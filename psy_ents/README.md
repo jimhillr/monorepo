@@ -17,8 +17,9 @@ Each story is a [Marp](https://marp.app/) slide deck, one deck per story:
 Jim's plan for a series of eleven picture books for ages 3 to 5, each teaching
 ten science words through an outdoor activity, 110 words in all. In these
 drafts the name is written "The Psy-Ents". That was version 1; version 2
-has sixteen books. Version 3, twenty books, is final (Jim, 2026-12-23) and
-[still to be added here](issues/v3-books-into-the-repo.md). The book PDFs
+has sixteen books. [Version 3](v3/README.md), twenty books, is final (Jim,
+2026-12-23): its words and scripts are here, and the finished books are
+[still to be added](issues/v3-books-into-the-repo.md). The book PDFs
 and pictures are Git LFS files:
 [how to get one](docs/series-production.md#where-things-are).
 
@@ -44,7 +45,7 @@ and pictures are Git LFS files:
 - [The books](v1/books/): per book the print PDF, the review PDF with whole
   spreads, and the fold-and-staple booklet PDF.
 
-Everything a version produces lives in its own folder (`v1/`, `v2/`). Later versions
+Everything a version produces lives in its own folder (`v1/`, `v2/`, `v3/`). Later versions
 get their own folder and the old ones are kept (Jim, 2026-12-22).
 
 The two Marp decks above are the earlier start and are unchanged. The [Node scripts that drew the art](v1/tools/draw/README.md) are a marked

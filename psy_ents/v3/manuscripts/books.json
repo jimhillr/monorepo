@@ -1,0 +1,4202 @@
+[
+ {
+  "n": 1,
+  "when": "A sunny day at the rocks",
+  "eggs": [
+   [
+    "easy otter",
+    "sunbathing on a boulder at the foot of the wall, spread 2"
+   ],
+   [
+    "hard otter",
+    "a small cloud above the ledge has an otter’s shape, spread 8"
+   ],
+   [
+    "snail",
+    "sets off from a mossy stump with its tiny flag"
+   ],
+   [
+    "mitten",
+    "caught on a twig beside the path"
+   ],
+   [
+    "number",
+    "1 red kite, the only kite in the sky"
+   ],
+   [
+    "acorn",
+    "the squirrel buries it under a tree root"
+   ],
+   [
+    "door",
+    "between the roots of a giant tree by the path"
+   ],
+   [
+    "hat",
+    "a chipmunk wears it"
+   ]
+  ],
+  "spreads": [
+   {
+    "word": "",
+    "lines": [
+     "Deep in the woods where tall trees grow,",
+     "live little folk you may not know.",
+     "The Psy-Ents! Small as twigs, and shy.",
+     "No person sees them passing by.",
+     "Miss Willow, Twig, small Fern and Pip",
+     "saw one red kite take off and slip."
+    ],
+    "pic": "Wide view. A forest of giant trees, trunks so tall they run off the top of the page, with a tall rock wall rising among them, a red kite sailing off. The ents march along a fallen log in the front, big and close, Pip running behind.",
+    "place": "top right, in the sky"
+   },
+   {
+    "word": "granite",
+    "lines": [
+     "It stuck upon a ledge, up high.",
+     "“I’ll get it,” Kate said. “Let me try!”",
+     "Miss Willow ~peeked through time~: aglow,",
+     "hot *granite* cooled here, long ago."
+    ],
+    "pic": "Looking up the wall from below. Kate ties in beside Ben. Twig and Fern ride inside Ben’s open backpack, only their heads and arms peeking over the edge, with space between them. A wavy purple magic-mirror window, joined to Miss Willow by a stream of purple stars, shows the rock glowing hot deep underground, long ago. A round zoom shows the speckles in the rock.",
+    "place": "top left",
+    "sub": "Rocks and landforms",
+    "discipline": "Earth and space",
+    "nod": "a yellow raft (from Raft the Canyon, the rocks and landforms book)"
+   },
+   {
+    "word": "gravity",
+    "lines": [
+     "Each step was hard for Kate. “You see,”",
+     "Miss Willow said, “that’s *gravity*.",
+     "It pulls all things straight to the ground.”",
+     "An acorn fell. Bonk! What a sound!"
+    ],
+    "pic": "Kate low on the wall, filling the left page. On the right, Miss Willow on a boulder as an acorn bonks Pip on the head. A big arrow points down.",
+    "place": "top right",
+    "sub": "Forces and motion",
+    "discipline": "Physical science"
+   },
+   {
+    "word": "friction",
+    "lines": [
+     "Twig ~heard Kate think~, “This rock is rough.",
+     "My shoes and fingers grip enough.”",
+     "Rough things that rub will hold on tight.",
+     "That rub is *friction*. Kate’s all right!"
+    ],
+    "pic": "Close-up of Kate’s hand and shoe on rough rock. Twig clings to her shoelace, listening.",
+    "place": "bottom, across both pages",
+    "sub": "Forces and motion",
+    "discipline": "Physical science"
+   },
+   {
+    "word": "perspiration",
+    "lines": [
+     "The sun was hot. Kate’s hands got wet.",
+     "“That’s *perspiration*. Some say sweat.",
+     "Your skin makes water, drop by drop,",
+     "to cool you down.” Chalk made it stop."
+    ],
+    "pic": "Kate dips a damp hand in the small chalk bag clipped to the back of her harness, drops on her forehead. Fern sits on a ledge beside her, dusted white with chalk.",
+    "place": "left page, middle",
+    "sub": "Human body",
+    "discipline": "Life science",
+    "nod": "a toy sailboat (from Go Swimming, the human body book)"
+   },
+   {
+    "word": "bacteria",
+    "lines": [
+     "She scraped her thumb. “It’s just a nick.”",
+     "She wrapped a bandage round it, quick.",
+     "It keeps *bacteria* away:",
+     "small living specks. Not here today!"
+    ],
+    "pic": "Kate sits at normal size and holds up her bandaged thumb. A magnifying lens, tied to the thumb by zoom lines, shows the skin up close with real bacteria shapes (rods, chains of round ones, spirals) kept outside the bandage. Pip stands guard beside her.",
+    "place": "top left",
+    "sub": "Tiny life",
+    "discipline": "Life science",
+    "nod": "a rolled yoga mat (from Do Yoga in a Meadow, the tiny life book)"
+   },
+   {
+    "word": "anchor",
+    "lines": [
+     "A metal bolt sat in the stone.",
+     "Kate clipped her rope on, all alone.",
+     "An *anchor* is a thing set fast",
+     "that holds your rope as you climb past."
+    ],
+    "pic": "At the top of the route: three bolts in the rock, a sling from each down to one master point with a locking carabiner. Kate clips her rope through it. Twig sits on a ledge beside the anchor. Ben small, far below, with the other ents spaced out on the ground.",
+    "place": "top right",
+    "sub": "Structures",
+    "discipline": "Technology and math",
+    "nod": "a stick fort (from Build a Fort, the structures book)"
+   },
+   {
+    "word": "energy",
+    "lines": [
+     "She climbed up high, and higher still.",
+     "Pip ~shrank~ and rode her shoe. What skill!",
+     "Up high, you hold more *energy*:",
+     "stored up, and waiting to be free."
+    ],
+    "pic": "Tall view, Kate near the top of the page with the meadow far below. Tiny Pip rides the toe of her shoe. A side bar fills up like a battery as she climbs.",
+    "place": "lower left",
+    "sub": "Forces and motion",
+    "discipline": "Physical science"
+   },
+   {
+    "word": "momentum",
+    "lines": [
+     "She reached up high. She missed her grip!",
+     "“Oh no!” the Psy-Ents cried. “A slip!”",
+     "A thing that moves will keep its go.",
+     "*Momentum*! That’s the word to know."
+    ],
+    "pic": "Kate comes off the wall, surprised but not scared, the rope clipped just below her. The ents gasp from a crack in the rock.",
+    "place": "top left",
+    "sub": "Forces and motion",
+    "discipline": "Physical science"
+   },
+   {
+    "word": "tension",
+    "lines": [
+     "Fern ~caught her with a thought~, mid-air.",
+     "“No need!” Miss Willow smiled. “Look there:",
+     "The rope pulled tight and took her weight.",
+     "That’s *tension*, and it’s holding Kate.”"
+    ],
+    "pic": "Kate hangs safely on a tight rope, in a purple glow she does not need. Fern stands on the ledge with both arms out. Ben holds the rope, calm.",
+    "place": "right page, middle",
+    "sub": "Forces and motion",
+    "discipline": "Physical science"
+   },
+   {
+    "word": "pulley",
+    "lines": [
+     "She reached the ledge and grabbed the kite.",
+     "Ben fed the rope out, slow and light.",
+     "It ran up through the anchor clip:",
+     "a *pulley* for her downward trip."
+    ],
+    "pic": "Kate comes down holding the kite. The rope runs up from Ben, through the carabiner at the anchor (three bolts joined to one master point) and down to Kate. Tiny Pip rides the rope through the carabiner. No pulley wheel: climbers do not use one.",
+    "place": "top left",
+    "sub": "Machines",
+    "discipline": "Technology and math",
+    "nod": "a tiny bicycle (from Go Biking, the machines book)"
+   },
+   {
+    "word": "",
+    "lines": [
+     "The kite flew up. Kate held the string.",
+     "Ben packed up each and every thing:",
+     "the rope, the chalk, the bandage wrap.",
+     "They left the rocks without a scrap.",
+     "The Psy-Ents hiked back home to rest,",
+     "for days outside are just the best."
+    ],
+    "pic": "Kate flies the kite in the meadow while Ben zips the pack, the rocks clean behind them. The ents walk home along the log, Pip waving.",
+    "place": "top left"
+   }
+  ],
+  "humans": "Kate (a child who climbs) and Ben (the grown-up who holds her rope)",
+  "cast": "Twig (can hear thoughts), Fern (can move things with a thought), Pip (can shrink), with Miss Willow (can peek through time)",
+  "clue": "snail",
+  "title": "The Psy-Ents Go Climbing!",
+  "discipline": "Physical science",
+  "sub": "Forces and motion",
+  "slug": "01-go-climbing",
+  "words": 366,
+  "moon": "thin waning crescent"
+ },
+ {
+  "n": 2,
+  "when": "A warm summer day at the bay",
+  "eggs": [
+   [
+    "easy otter",
+    "floating on its back in the middle of the bay, spread 6"
+   ],
+   [
+    "hard otter",
+    "only a nose and whiskers among the seaweed, spread 8"
+   ],
+   [
+    "snail",
+    "crossing the sand toward the water’s edge"
+   ],
+   [
+    "mitten",
+    "flying as the flag on the toy boat’s mast"
+   ],
+   [
+    "number",
+    "2 dragonflies"
+   ],
+   [
+    "acorn",
+    "the squirrel tucks it under the dune grass"
+   ],
+   [
+    "door",
+    "in a driftwood log at the water’s edge"
+   ],
+   [
+    "hat",
+    "a crab wears it"
+   ]
+  ],
+  "spreads": [
+   {
+    "word": "",
+    "lines": [
+     "Beside the bay, one summer day,",
+     "Sam’s little boat had sailed away.",
+     "It bobbed far out, beyond his reach.",
+     "The Psy-Ents watched him from the beach:",
+     "small Moss and Reed and Kelp, all three,",
+     "as quiet as a twig can be."
+    ],
+    "pic": "A calm bay with a sandy beach, a toy boat drifting far out. Sam points. The ents sit in a row on the rim of his sand bucket.",
+    "place": "top left, in the sky"
+   },
+   {
+    "word": "tides",
+    "lines": [
+     "“I left it here, right on the sand!”",
+     "“The sea crept up and wet the land.",
+     "Two times a day the *tides* roll in,",
+     "pulled by the Moon, then out again.”"
+    ],
+    "pic": "The wet line on the sand where the boat sat, with the sea now past it. A small picture shows the Moon pulling the sea. Reed wades at the edge.",
+    "place": "lower right",
+    "sub": "Sky and stars",
+    "discipline": "Earth and space",
+    "nod": "a tiny tent (from Go Camping, the sky and stars book)"
+   },
+   {
+    "word": "ultraviolet",
+    "lines": [
+     "“First, lotion, Sam,” said Lou. “Hold tight.",
+     "The Sun sends out a hidden light.",
+     "It’s *ultraviolet*, unseen,",
+     "and burns your skin. So wear sunscreen.”"
+    ],
+    "pic": "Lou rubs sunscreen on Sam’s nose. Wavy purple-edged rays come from the Sun and bounce off. Moss hides in the shade under the sunscreen bottle.",
+    "place": "left page, middle",
+    "sub": "Light",
+    "discipline": "Physical science",
+    "nod": "a tiny big wheel (from Go to a Carnival, the light book)"
+   },
+   {
+    "word": "reflex",
+    "lines": [
+     "He dipped one toe. Brr! Back it flew.",
+     "Kelp ~felt the cold~ and jumped back too.",
+     "A *reflex* is a move so quick",
+     "your body does it in a tick."
+    ],
+    "pic": "Sam’s foot jerks back from a small wave. Kelp, on a shell beside him, jerks one root-foot back the same way, joined by a purple link.",
+    "place": "top right",
+    "sub": "Human body",
+    "discipline": "Life science"
+   },
+   {
+    "word": "lungs",
+    "lines": [
+     "“Now breathe in deep,” said Lou. “Like so.”",
+     "Moss ~looked inside~ and watched them grow:",
+     "two *lungs*, like bags that fill with air.",
+     "“You’ll need a lot to get out there!”"
+    ],
+    "pic": "Sam chest-deep, cheeks puffed. A purple see-through circle on his chest shows two lungs filling. Moss rides on Lou’s shoulder.",
+    "place": "bottom, across both pages",
+    "sub": "Human body",
+    "discipline": "Life science"
+   },
+   {
+    "word": "buoyancy",
+    "lines": [
+     "“Lie back,” said Lou. “Just let it go.”",
+     "The water held him from below.",
+     "It pushed him up. He did not sink.",
+     "“That’s *buoyancy*! It’s fun, I think!”"
+    ],
+    "pic": "From above: Sam on his back, arms wide, Lou’s hand near. Arrows push up from the water. Reed floats beside him on a leaf.",
+    "place": "top left",
+    "sub": "Forces and motion",
+    "discipline": "Physical science",
+    "nod": "a tiny rock climber on a far cliff (from Go Climbing, the forces and motion book)"
+   },
+   {
+    "word": "muscle",
+    "lines": [
+     "Then kick, kick, kick! His legs worked hard.",
+     "He moved a foot, and then a yard.",
+     "Each *muscle* squeezes, pulls a bone,",
+     "and off he went, all on his own."
+    ],
+    "pic": "Sam swims with a big splash of kicks, moving left to right. A round zoom on his leg shows a muscle pulling. Kelp surfs the splash.",
+    "place": "top right",
+    "sub": "Human body",
+    "discipline": "Life science"
+   },
+   {
+    "word": "skeleton",
+    "lines": [
+     "Moss ~looked again~, right through his skin:",
+     "two hundred bones are tucked within.",
+     "A *skeleton*’s the frame inside",
+     "that holds Sam up for every glide."
+    ],
+    "pic": "Sam mid-stroke, seen from the side. A long purple see-through window shows his friendly skeleton swimming too.",
+    "place": "lower left",
+    "sub": "Human body",
+    "discipline": "Life science"
+   },
+   {
+    "word": "heart",
+    "lines": [
+     "Thump-thump, thump-thump! Moss ~saw it~ go:",
+     "Sam’s *heart*, a pump that’s never slow.",
+     "It beats much faster when you’re brave",
+     "or swimming hard through every wave."
+    ],
+    "pic": "Close on Sam’s face and chest, the boat nearly in reach. A see-through circle shows his heart with thump lines.",
+    "place": "right page, middle",
+    "sub": "Human body",
+    "discipline": "Life science"
+   },
+   {
+    "word": "waterproof",
+    "lines": [
+     "He reached the boat! He looked inside.",
+     "Not one drop in from all that ride.",
+     "Its coat of wax is *waterproof*:",
+     "it keeps things dry, just like a roof."
+    ],
+    "pic": "Sam holds the boat up, water beading and rolling off it. The ents have climbed aboard and sit dry on the deck.",
+    "place": "top left",
+    "sub": "Materials and making",
+    "discipline": "Technology and math",
+    "nod": "Bolt the robot (from Build a Robot, the materials and making book)"
+   },
+   {
+    "word": "evaporation",
+    "lines": [
+     "Back on the sand, Sam dripped. But soon",
+     "the sun had dried him, well by noon.",
+     "*Evaporation*! Water flies",
+     "as tiny bits up to the skies."
+    ],
+    "pic": "Sam on a towel in the sun with the boat. Wavy lines of water rise from his skin toward a small cloud. Kelp dries off the same way.",
+    "place": "lower right",
+    "sub": "Matter",
+    "discipline": "Physical science",
+    "nod": "a soup pot (from Cook Dinner, the matter book)"
+   },
+   {
+    "word": "",
+    "lines": [
+     "“One more swim!” Then the day was done.",
+     "They packed their things up, every one:",
+     "the towel, bottle, cup and lid.",
+     "No one could tell what fun they did.",
+     "The Psy-Ents clapped, though no one heard.",
+     "Reed ~told the crab~, who told a bird."
+    ],
+    "pic": "Evening light. Sam and Lou walk off with their bag, the beach smooth and clean. The ents clap from the driftwood log.",
+    "place": "top right"
+   }
+  ],
+  "humans": "Sam (a child) and his Aunt Lou (a grown-up)",
+  "cast": "Moss (can see through things), Reed (can talk to animals), Kelp (can feel what others feel)",
+  "clue": "mitten",
+  "title": "The Psy-Ents Go Swimming!",
+  "discipline": "Life science",
+  "sub": "Human body",
+  "slug": "02-go-swimming",
+  "words": 365,
+  "moon": "new moon (a dark disc you can only just see)"
+ },
+ {
+  "n": 3,
+  "when": "A clear night at the campsite",
+  "eggs": [
+   [
+    "easy otter",
+    "toasting its paws at the fire from behind a log, spread 2"
+   ],
+   [
+    "hard otter",
+    "a pattern of stars joined like an otter, spread 7"
+   ],
+   [
+    "snail",
+    "climbing the tent rope"
+   ],
+   [
+    "mitten",
+    "pegged to the tent’s guy line"
+   ],
+   [
+    "number",
+    "3 marshmallows on a stick"
+   ],
+   [
+    "acorn",
+    "the squirrel sleeps in a tree hole, hugging it"
+   ],
+   [
+    "door",
+    "at the foot of the pine beside the tent"
+   ],
+   [
+    "hat",
+    "the owl wears it"
+   ]
+  ],
+  "spreads": [
+   {
+    "word": "",
+    "lines": [
+     "The woods grew dark. The day was done.",
+     "June sat up late. Her sleep had run!",
+     "“What’s out there in the dark?” thought she.",
+     "Twig ~heard that thought~ behind a tree.",
+     "Miss Maeve ~glowed softly~, like a spark,",
+     "with Reed and Maple, in the dark."
+    ],
+    "pic": "A small round tent and a low campfire at night. June in a blanket beside Max. Twig peeks from June’s boot by the fire; Miss Maeve glows behind a tree.",
+    "place": "top right, in the dark sky"
+   },
+   {
+    "word": "dome",
+    "lines": [
+     "The wind got up. June looked behind.",
+     "The tent stood firm. It didn’t mind.",
+     "A *dome* is round from side to top.",
+     "The wind slides over. It won’t flop."
+    ],
+    "pic": "The tent large, wind lines sliding over its curve. Maple clings to the top of the tent like a flag.",
+    "place": "lower left",
+    "sub": "Structures",
+    "discipline": "Technology and math",
+    "nod": "a stick fort (from Build a Fort, the structures book)"
+   },
+   {
+    "word": "rotation",
+    "lines": [
+     "“Why is it dark?” “The Earth has spun.",
+     "Our side has turned away from Sun.",
+     "That spin’s *rotation*. Round we go,",
+     "from day to night. It’s smooth and slow.”"
+    ],
+    "pic": "A big Earth turning across the fold, half in light and half in dark, with a tiny tent on the dark side. June and Max small in the corner.",
+    "place": "top left",
+    "sub": "Sky and stars",
+    "discipline": "Earth and space"
+   },
+   {
+    "word": "nocturnal",
+    "lines": [
+     "“Hoo! Hoo!” June jumped. “Who’s there?” Reed ~heard~",
+     "and ~asked~. “It’s me,” replied a bird.",
+     "“An owl! *Nocturnal* is my way:",
+     "I wake at night and sleep all day.”"
+    ],
+    "pic": "An owl with big round eyes fills the right page. Reed sits on the same branch, chatting, with purple speech ripples. June looks up from below.",
+    "place": "left page, middle",
+    "sub": "Animals",
+    "discipline": "Life science",
+    "nod": "a red sled (from Go Sledding, the animals book)"
+   },
+   {
+    "word": "decompose",
+    "lines": [
+     "“This log’s all soft!” “It’s very old.",
+     "Small living things, and damp, and mold",
+     "will *decompose* it: break it down",
+     "to make new soil, all rich and brown.”"
+    ],
+    "pic": "June pokes a crumbling log. A round zoom shows beetles, fungus threads and crumbs of new soil. Twig sits inside the hollow end.",
+    "place": "top right",
+    "sub": "Tiny life",
+    "discipline": "Life science",
+    "nod": "a rolled yoga mat (from Do Yoga in a Meadow, the tiny life book)"
+   },
+   {
+    "word": "bioluminescence",
+    "lines": [
+     "Small lights blinked on. “Stars, way down low?”",
+     "“They’re fireflies. They make that glow.",
+     "It’s *bioluminescence*: light",
+     "that living things make in the night.”"
+    ],
+    "pic": "Fireflies all around June’s hands. Miss Maeve stands among them, glowing purple, enjoying the company.",
+    "place": "bottom, across both pages",
+    "sub": "Light",
+    "discipline": "Physical science",
+    "nod": "a tiny big wheel (from Go to a Carnival, the light book)"
+   },
+   {
+    "word": "constellation",
+    "lines": [
+     "June looked straight up. So many lights!",
+     "Small Maple ~flew~ to see the sights.",
+     "“Join stars like dots. What do you see?”",
+     "“A *constellation*! Bear!” said she."
+    ],
+    "pic": "A sky full of stars with a bear drawn in thin lines. Maple flies high among them. June lies on her back, pointing.",
+    "place": "lower right",
+    "sub": "Sky and stars",
+    "discipline": "Earth and space"
+   },
+   {
+    "word": "planet",
+    "lines": [
+     "“That one’s not twinkling!” “You are right.",
+     "A *planet* shines with borrowed light.",
+     "A world that circles round our Sun,",
+     "like Earth. Tonight you’ve spotted one!”"
+    ],
+    "pic": "One steady bright dot among twinkling stars. A small card shows planets going round the Sun. Reed and Twig share June’s blanket.",
+    "place": "top left",
+    "sub": "Sky and stars",
+    "discipline": "Earth and space"
+   },
+   {
+    "word": "moon phases",
+    "lines": [
+     "The Moon rose thin, a silver smile.",
+     "“It changes shape, but takes a while.",
+     "From thin to round, then thin, and then",
+     "the *Moon’s phases* start again.”"
+    ],
+    "pic": "A thin crescent Moon over the trees. A row of small Moons arcs across both pages showing the phases in order.",
+    "place": "lower left",
+    "sub": "Sky and stars",
+    "discipline": "Earth and space"
+   },
+   {
+    "word": "telescope",
+    "lines": [
+     "Max set his *telescope* just right.",
+     "Its glass and mirrors gather light",
+     "and make far things look big and near.",
+     "The Moon had bumps! June gave a cheer."
+    ],
+    "pic": "June at the telescope. A big round view shows the Moon’s craters. Maple sits on the end of the telescope, looking the wrong way down it.",
+    "place": "top right",
+    "sub": "Space travel",
+    "discipline": "Earth and space",
+    "nod": "a bottle rocket (from Launch a Rocket, the space travel book)"
+   },
+   {
+    "word": "galaxy",
+    "lines": [
+     "A milky stripe ran overhead.",
+     "“Our *galaxy*,” her brother said.",
+     "“More stars than all the sand at sea,",
+     "and one shines down on you and me.”"
+    ],
+    "pic": "The Milky Way across the whole spread. June and Max lie on their backs, small, at the bottom, with the ents in a row beside them.",
+    "place": "lower right, small",
+    "sub": "Sky and stars",
+    "discipline": "Earth and space"
+   },
+   {
+    "word": "",
+    "lines": [
+     "June wasn’t scared now. Not one bit.",
+     "The dark had wonders tucked in it.",
+     "Max poured the fire out, cold and black,",
+     "and tucked their trash inside his pack.",
+     "Miss Maeve’s glow dimmed. “Sleep well,” said she.",
+     "“The night is kind, as you can see.”"
+    ],
+    "pic": "June asleep under the stars. Max pours water on the fire, a tied trash bag beside the pack. Miss Maeve’s glow fades to a soft dot.",
+    "place": "top left"
+   }
+  ],
+  "humans": "June (a child) and her big brother Max",
+  "cast": "Twig (can hear thoughts), Reed (can talk to animals), Maple (can fly), with Miss Maeve (can glow)",
+  "clue": "hat",
+  "title": "The Psy-Ents Go Camping!",
+  "discipline": "Earth and space",
+  "sub": "Sky and stars",
+  "slug": "03-go-camping",
+  "words": 363,
+  "moon": "thin waxing crescent"
+ },
+ {
+  "n": 4,
+  "when": "Spring to autumn in the garden",
+  "eggs": [
+   [
+    "easy otter",
+    "carrying a tiny watering can along the path, spread 3"
+   ],
+   [
+    "hard otter",
+    "just a tail tip behind the compost heap, spread 11"
+   ],
+   [
+    "snail",
+    "climbing the bean pole"
+   ],
+   [
+    "mitten",
+    "on the scarecrow’s hand"
+   ],
+   [
+    "number",
+    "4 worms in the soil"
+   ],
+   [
+    "acorn",
+    "the squirrel digs in the corner of the bed"
+   ],
+   [
+    "door",
+    "at the foot of the garden gate post"
+   ],
+   [
+    "hat",
+    "a sparrow wears it"
+   ]
+  ],
+  "spreads": [
+   {
+    "word": "",
+    "lines": [
+     "Rose had a plan, one day in spring:",
+     "to grow a tall and sunny thing.",
+     "“A sunflower, taller than my head!”",
+     "She tucked a seed into its bed.",
+     "The Psy-Ents came to watch it grow:",
+     "Miss Willow, Pip and Reed. Hello!"
+    ],
+    "pic": "A small garden bed. Rose pats the soil with Pop beside her. The ents sit in an empty flowerpot lying on its side, close to the front.",
+    "place": "top right"
+   },
+   {
+    "word": "topsoil",
+    "lines": [
+     "Pop dug down deep. The top was brown,",
+     "but pale and stony further down.",
+     "“That dark part’s *topsoil*. Plants all need",
+     "its crumbly richness, root and seed.”"
+    ],
+    "pic": "Cut-away of the ground: a dark top layer over pale stony earth. Pop’s spade at the top. Reed leans over the edge of the hole to look.",
+    "place": "lower left, in the pale earth",
+    "sub": "Rocks and landforms",
+    "discipline": "Earth and space",
+    "nod": "a yellow raft (from Raft the Canyon, the rocks and landforms book)"
+   },
+   {
+    "word": "mixture",
+    "lines": [
+     "Rose stirred in sand and crumbled leaves.",
+     "“More, Pop?” “A bit. Roll up your sleeves!”",
+     "A *mixture* is some things combined",
+     "that you could still pick out and find."
+    ],
+    "pic": "Rose stirs a bucket with both hands. A round zoom shows soil, sand and leaf bits side by side. Pip balances on the bucket rim.",
+    "place": "top left",
+    "sub": "Matter",
+    "discipline": "Physical science",
+    "nod": "a soup pot (from Cook Dinner, the matter book)"
+   },
+   {
+    "word": "germination",
+    "lines": [
+     "Day one. Day two. No green. Day three!",
+     "Pip ~shrank~ and slid below to see.",
+     "The seed had split! A root poked through.",
+     "That’s *germination*. Life, brand new!"
+    ],
+    "pic": "Top half: Rose on her tummy staring at bare soil. Bottom half, under the ground: the split seed with its white root, and tiny Pip waving beside it.",
+    "place": "right page, middle",
+    "sub": "Plants",
+    "discipline": "Life science"
+   },
+   {
+    "word": "nutrients",
+    "lines": [
+     "“Is it hungry?” Rose asked Pop.",
+     "“Its roots drink water, drop by drop,",
+     "with *nutrients*: small bits of food",
+     "that keep it in a growing mood.”"
+    ],
+    "pic": "Rose waters the seedling. Under the soil, small dots flow into the roots with the water. Tiny Pip rides a water drop down.",
+    "place": "top right",
+    "sub": "Plants",
+    "discipline": "Life science"
+   },
+   {
+    "word": "photosynthesis",
+    "lines": [
+     "Then up it came! Two leaves spread wide",
+     "and caught the sun on every side.",
+     "They make its food from light and air.",
+     "That’s *photosynthesis*. So there!"
+    ],
+    "pic": "Two green leaves in the sun, large. Arrows of sunlight and air go in. Rose cheers. Miss Willow suns herself beside it.",
+    "place": "lower left",
+    "sub": "Plants",
+    "discipline": "Life science"
+   },
+   {
+    "word": "chlorophyll",
+    "lines": [
+     "“Why green?” asked Rose. “Why not bright blue?”",
+     "“There’s *chlorophyll* in leaves. It’s true!",
+     "That green stuff catches sunny rays",
+     "to feed the plant on summer days.”"
+    ],
+    "pic": "Rose holds a leaf up to the sun so it glows. A round zoom shows green dots inside the leaf. Reed lies on a leaf like a hammock.",
+    "place": "bottom, across both pages",
+    "sub": "Plants",
+    "discipline": "Life science"
+   },
+   {
+    "word": "graph",
+    "lines": [
+     "Each week Rose drew a dot to show",
+     "how tall it was. Up, up they go!",
+     "A *graph*’s a picture numbers make.",
+     "It passed her head, for goodness’ sake!"
+    ],
+    "pic": "Rose’s chart pinned to the fence, a line of dots climbing. The sunflower is now taller than she is. Pip stands on the top dot.",
+    "place": "top left",
+    "sub": "Shapes and measuring",
+    "discipline": "Technology and math",
+    "nod": "a tiny treehouse (from Build a Treehouse, the shapes and measuring book)"
+   },
+   {
+    "word": "metamorphosis",
+    "lines": [
+     "A caterpillar chewed a leaf.",
+     "Reed ~asked it why~. “My stay is brief.",
+     "I’ll change to wings! That’s what I’ll do.",
+     "It’s *metamorphosis*. Who knew!”"
+    ],
+    "pic": "A fat caterpillar on a sunflower leaf, with Reed beside it and purple speech ripples. A small card shows caterpillar, chrysalis, butterfly.",
+    "place": "lower right",
+    "sub": "Animals",
+    "discipline": "Life science",
+    "nod": "a red sled (from Go Sledding, the animals book)"
+   },
+   {
+    "word": "pollination",
+    "lines": [
+     "A bee flew in. Reed ~asked~, “What for?”",
+     "“For sweet stuff! And I carry more:",
+     "the yellow dust from bloom to bloom.",
+     "That’s *pollination*. Zoom, zoom, zoom!”"
+    ],
+    "pic": "The open sunflower fills the spread. A fuzzy bee dusted with yellow lands on it. Reed sits on a petal.",
+    "place": "top right",
+    "sub": "Plants",
+    "discipline": "Life science"
+   },
+   {
+    "word": "compost",
+    "lines": [
+     "The stalk turned brown. “It’s done,” said Pop.",
+     "“We’ll put it on the heap, on top.”",
+     "There, worms and time turn old to new:",
+     "that’s *compost*. Soil for spring. Who knew?"
+    ],
+    "pic": "Pop and Rose lay the brown stalk on the compost heap. Worms at work inside it. Miss Willow nods from the wheelbarrow.",
+    "place": "left page, middle",
+    "sub": "Ecosystems",
+    "discipline": "Life science",
+    "nod": "a diver’s mask (from Go Scuba Diving, the ecosystems book)"
+   },
+   {
+    "word": "",
+    "lines": [
+     "Miss Willow ~peeked at next year’s sun~:",
+     "ten golden flowers, grown from one!",
+     "Rose kept one seed, the best of all,",
+     "to plant next spring, and watch grow tall.",
+     "The rest she left for birds to eat.",
+     "A garden shares. And that is sweet."
+    ],
+    "pic": "Rose holds one seed in her palm while birds feed on the old flower head. In a purple time window, ten sunflowers stand in next summer’s garden.",
+    "place": "lower left"
+   }
+  ],
+  "humans": "Rose (a child) and her grandfather, Pop",
+  "cast": "Pip (can shrink), Reed (can talk to animals), with Miss Willow (can peek through time)",
+  "clue": "door",
+  "title": "The Psy-Ents Plant a Garden!",
+  "discipline": "Life science",
+  "sub": "Plants",
+  "slug": "04-plant-a-garden",
+  "words": 361,
+  "moon": "first quarter (right half lit)"
+ },
+ {
+  "n": 5,
+  "when": "A summer afternoon on the hill",
+  "eggs": [
+   [
+    "easy otter",
+    "holding a big leaf as an umbrella, spread 8"
+   ],
+   [
+    "hard otter",
+    "the dark cloud has an otter’s shape for one spread, spread 2"
+   ],
+   [
+    "snail",
+    "sheltering under a mushroom, flag dripping"
+   ],
+   [
+    "mitten",
+    "blowing away with the napkins"
+   ],
+   [
+    "number",
+    "5 raindrops on one leaf"
+   ],
+   [
+    "acorn",
+    "the squirrel hides it under the corner of the picnic blanket"
+   ],
+   [
+    "door",
+    "at the foot of the hill’s one tree"
+   ],
+   [
+    "hat",
+    "a crow wears it"
+   ]
+  ],
+  "spreads": [
+   {
+    "word": "",
+    "lines": [
+     "A picnic on the hill was set,",
+     "with bread and jam, and no rain yet.",
+     "But far away, all dark and gray,",
+     "a cloud grew tall. “It comes this way!”",
+     "The Psy-Ents watched it, big and small:",
+     "Pip, Maple, Reed, and Rowan, tall."
+    ],
+    "pic": "A picnic blanket on a green hilltop, a tall dark cloud far off. The ents sit among the picnic things: Pip in a cup, Reed on the bread, Mr Rowan beside the basket.",
+    "place": "lower left"
+   },
+   {
+    "word": "forecast",
+    "lines": [
+     "“Will there be time to eat?” asked Jack.",
+     "May eyed the cloud, so tall and black.",
+     "“My *forecast*: rain, but not just yet.",
+     "A forecast says what we may get.”"
+    ],
+    "pic": "May stands on the basket to study the cloud, a hand over her eyes. A thought bubble shows a cloud, a clock and a raindrop. Maple copies her pose on her shoulder.",
+    "place": "top left",
+    "sub": "Weather",
+    "discipline": "Earth and space"
+   },
+   {
+    "word": "humidity",
+    "lines": [
+     "The air felt heavy, damp and thick.",
+     "Jack’s shirt clung to him. “Ick, ick, ick!”",
+     "“*Humidity*,” said May. “It’s high:",
+     "there’s lots of water in the sky.”"
+    ],
+    "pic": "Close on Jack tugging his sticky shirt, hair frizzed. Tiny drops hang in the air. Reed fans himself with a leaf.",
+    "place": "right page, middle",
+    "sub": "Weather",
+    "discipline": "Earth and space"
+   },
+   {
+    "word": "antenna",
+    "lines": [
+     "Dad’s radio went hiss and squeak.",
+     "He pulled a thin rod up to seek",
+     "the signal. An *antenna* hears",
+     "the waves in air that miss our ears."
+    ],
+    "pic": "Dad holds up a small radio with its rod pulled out. Curved waves arrive from a far tower. Pip swings from the tip of the rod.",
+    "place": "lower right",
+    "sub": "Space travel",
+    "discipline": "Earth and space",
+    "nod": "a bottle rocket (from Launch a Rocket, the space travel book)"
+   },
+   {
+    "word": "density",
+    "lines": [
+     "A cold gust slid in, low and fast.",
+     "The warm air rose as it went past.",
+     "Cold air has greater *density*:",
+     "it’s packed in tight, as tight can be."
+    ],
+    "pic": "Side view of the hill. A blue wedge of cold air slides under red warm air, which lifts. Napkins fly. A small card shows dots packed tight and dots spread out.",
+    "place": "top right",
+    "sub": "Matter",
+    "discipline": "Physical science",
+    "nod": "a soup pot (from Cook Dinner, the matter book)"
+   },
+   {
+    "word": "condensation",
+    "lines": [
+     "Pip ~shrank~, and Maple ~flew~ him high",
+     "into the cloud, up in the sky.",
+     "“It’s tiny drops! Damp air got cold:",
+     "that’s *condensation*, I am told.”"
+    ],
+    "pic": "Inside the cloud, filling the spread: tiny Pip on Maple’s back among thousands of tiny drops. The hill is small, far below.",
+    "place": "bottom, across both pages",
+    "sub": "Weather",
+    "discipline": "Earth and space"
+   },
+   {
+    "word": "precipitation",
+    "lines": [
+     "The drops grew fat. Too fat to stay!",
+     "They fell on hills not far away.",
+     "*Precipitation*: rain or snow",
+     "or hail that falls on all below."
+    ],
+    "pic": "Rain falling in gray streaks on the next hill. The family hurries a tarp over the picnic. Small pictures show rain, snow and hail.",
+    "place": "top left",
+    "sub": "Weather",
+    "discipline": "Earth and space"
+   },
+   {
+    "word": "water cycle",
+    "lines": [
+     "The rain will run to stream and sea,",
+     "then rise again, invisibly.",
+     "The *water cycle*: round it goes,",
+     "from cloud to ground. It never slows."
+    ],
+    "pic": "A loop of arrows across both pages: cloud, rain, stream, sea, and up again. The ents ride round it on a leaf boat.",
+    "place": "middle of the loop",
+    "sub": "Weather",
+    "discipline": "Earth and space"
+   },
+   {
+    "word": "lightning",
+    "lines": [
+     "FLASH! Far away, a jagged light.",
+     "“That’s *lightning*: one great spark, so bright.",
+     "A cloud builds up electric charge.",
+     "It jumps the gap. And it is large!”"
+    ],
+    "pic": "A far-off bolt from cloud to ground, seen safely from under the tarp. The ents watch, dry, from inside Mr Rowan’s purple bubble.",
+    "place": "lower left",
+    "sub": "Electricity",
+    "discipline": "Physical science",
+    "nod": "a string of lights (from Decorate the House, the electricity book)"
+   },
+   {
+    "word": "data",
+    "lines": [
+     "“Flash! Count till boom,” said May. “That’s five.”",
+     "Then, “Three!” She wrote them. “Sakes alive!",
+     "These numbers are my *data*: clues.",
+     "They shrink. The storm is near. Big news!”"
+    ],
+    "pic": "May’s notebook, large, with tally marks: 5, then 3. Jack counts on his fingers. Reed holds May’s pencil steady.",
+    "place": "top right",
+    "sub": "Computing",
+    "discipline": "Technology and math",
+    "nod": "a geocache box (from Go Geocaching, the computing book)"
+   },
+   {
+    "word": "pollution",
+    "lines": [
+     "The rain blew past. The air smelled new.",
+     "Reed ~asked a lark~, who sang, “It’s true!",
+     "Rain washes dust and smoke away:",
+     "less air *pollution* here today."
+    ],
+    "pic": "Wide view after the storm, everything bright and clear, a rainbow over the far town. Reed chats with a lark on a fence post, purple ripples between them.",
+    "place": "lower right",
+    "sub": "Ecosystems",
+    "discipline": "Life science",
+    "nod": "a diver’s mask (from Go Scuba Diving, the ecosystems book)"
+   },
+   {
+    "word": "",
+    "lines": [
+     "The picnic stayed dry as a bone.",
+     "They ate it by a puddled stone,",
+     "then packed each wrapper, cup and core.",
+     "The hill looked as it had before.",
+     "A rainbow shone. Then Rowan’s ~dome~",
+     "went pop. The Psy-Ents drifted home."
+    ],
+    "pic": "The family walks down the hill with the full basket, the hilltop clean under the rainbow. The purple bubble pops behind them.",
+    "place": "top left"
+   }
+  ],
+  "humans": "Jack and his big sister May (children), with their dad",
+  "cast": "Pip (can shrink), Maple (can fly), Reed (can talk to animals), with Mr Rowan (can make a safe bubble)",
+  "clue": "moon",
+  "title": "The Psy-Ents Go Storm Chasing!",
+  "discipline": "Earth and space",
+  "sub": "Weather",
+  "slug": "05-go-storm-chasing",
+  "words": 356,
+  "moon": "waxing gibbous"
+ },
+ {
+  "n": 6,
+  "when": "A late afternoon on Windmill Hill",
+  "eggs": [
+   [
+    "easy otter",
+    "sitting in the basket of a parked bike, spread 3"
+   ],
+   [
+    "hard otter",
+    "a tiny reflection in the bike bell, spread 9"
+   ],
+   [
+    "snail",
+    "on the signpost of the zigzag path"
+   ],
+   [
+    "mitten",
+    "caught on a sail of the windmill"
+   ],
+   [
+    "number",
+    "6 beads on the spokes of one wheel"
+   ],
+   [
+    "acorn",
+    "the squirrel that runs out is carrying it"
+   ],
+   [
+    "door",
+    "at the foot of the roadside oak"
+   ],
+   [
+    "hat",
+    "a hedgehog wears it"
+   ]
+  ],
+  "spreads": [
+   {
+    "word": "",
+    "lines": [
+     "“Let’s ride up Windmill Hill tonight",
+     "and watch the sun set. What a sight!”",
+     "But Bea’s old bike had sat for years",
+     "in Grandpa’s shed, with squeaky gears.",
+     "Three Psy-Ents peeked: Burr, Moss and Twig.",
+     "“That hill,” Twig thought, “is very big.”"
+    ],
+    "pic": "Bea and Finn wheel an old bike out of a garden shed, Windmill Hill far off. The ents sit in the bike’s front basket.",
+    "place": "top right"
+   },
+   {
+    "word": "air pressure",
+    "lines": [
+     "The tires were flat. Finn pumped. Hiss, hiss!",
+     "“Squeeze more air in, and it does this:",
+     "it pushes back. *Air pressure*! Feel?",
+     "It makes a firm and bouncy wheel.”"
+    ],
+    "pic": "Finn works the pump while Bea squeezes the tire. Small arrows push out from inside it. Burr bounces on the tire like a trampoline.",
+    "place": "lower left",
+    "sub": "Air and flight",
+    "discipline": "Earth and space",
+    "nod": "a kite (from Fly a Kite, the air and flight book)"
+   },
+   {
+    "word": "bearing",
+    "lines": [
+     "Finn dripped some oil. “Now spin it. See?”",
+     "Moss ~looked inside~: small balls rolled free.",
+     "Each *bearing* is a rolling ball",
+     "that lets wheels spin. No squeak at all!"
+    ],
+    "pic": "The wheel spins upside down. A purple see-through circle on the hub shows a ring of little balls. Moss leans in close.",
+    "place": "top left",
+    "sub": "Machines",
+    "discipline": "Technology and math"
+   },
+   {
+    "word": "wheel and axle",
+    "lines": [
+     "How does a wheel turn? Moss ~looked through~.",
+     "A rod goes through its middle, too.",
+     "The *wheel and axle* share the load:",
+     "one spins, one holds. They rule the road."
+    ],
+    "pic": "Bea rolls out along the lane, seen from low down by the front wheel. The see-through circle shows the axle rod. Twig rides the pedal.",
+    "place": "right page, middle",
+    "sub": "Machines",
+    "discipline": "Technology and math"
+   },
+   {
+    "word": "gear",
+    "lines": [
+     "The hill began. Bea’s legs went slow.",
+     "“Click to your small *gear*. There you go!",
+     "A gear’s a wheel with teeth that bite.",
+     "It makes a hard climb feel more light.”"
+    ],
+    "pic": "Bea starts up the hill, leaning into it. A round zoom shows the toothed gears and chain. The ents puff along in the basket as if they were pedaling.",
+    "place": "top right",
+    "sub": "Machines",
+    "discipline": "Technology and math"
+   },
+   {
+    "word": "inclined plane",
+    "lines": [
+     "The path went zig, the path went zag.",
+     "“Why not straight up?” “Your legs would sag.",
+     "A gentle slope, an *inclined plane*,",
+     "gets you up high with far less strain.”"
+    ],
+    "pic": "The whole hill from far off, a zigzag path with two small riders. A dotted straight line shows the steep way they did not take.",
+    "place": "lower left",
+    "sub": "Machines",
+    "discipline": "Technology and math"
+   },
+   {
+    "word": "brain",
+    "lines": [
+     "A squirrel ran out! Burr ~slowed the scene~",
+     "to show us what went on between:",
+     "Bea’s eyes told *brain*, her brain told hand:",
+     "“Squeeze now!” A blink is all it spanned."
+    ],
+    "pic": "Everything slowed inside a purple clock-swirl. A squirrel in mid-dash. A dotted line runs from Bea’s eyes to her brain to her hand. Burr stands on the handlebar, arms out.",
+    "place": "bottom, across both pages",
+    "sub": "Human body",
+    "discipline": "Life science",
+    "nod": "a toy sailboat (from Go Swimming, the human body book)"
+   },
+   {
+    "word": "lever",
+    "lines": [
+     "She squeezed the brake. One little pull",
+     "made brake pads grip the wheel in full.",
+     "A *lever* turns a gentle squeeze",
+     "to something strong. She stopped with ease."
+    ],
+    "pic": "Close on Bea’s hand on the brake lever. A small arrow at her fingers, a big arrow at the brake pads. The squirrel is safe.",
+    "place": "top left",
+    "sub": "Machines",
+    "discipline": "Technology and math"
+   },
+   {
+    "word": "climate",
+    "lines": [
+     "The top! Bea watched the windmill spin.",
+     "“No smoke from bikes or wind,” said Finn.",
+     "“That helps the *climate*: what the weather",
+     "is like for years and years together.”"
+    ],
+    "pic": "Bea and Finn at the top beside the big windmill, the sun low over the hills. The ents sit on a sail going slowly round.",
+    "place": "lower right",
+    "sub": "Weather",
+    "discipline": "Earth and space",
+    "nod": "a small dark storm cloud (from Go Storm Chasing, the weather book)"
+   },
+   {
+    "word": "reflector",
+    "lines": [
+     "They watched the sun sink, red and round,",
+     "then rolled for home on darker ground.",
+     "Bea’s red *reflector* caught each light",
+     "and bounced it back. She’s seen at night."
+    ],
+    "pic": "Dusk, riding downhill, seen from behind. The red reflector glows, with arrows of light bouncing back from it.",
+    "place": "top right",
+    "sub": "Light",
+    "discipline": "Physical science",
+    "nod": "a tiny big wheel (from Go to a Carnival, the light book)"
+   },
+   {
+    "word": "battery",
+    "lines": [
+     "Bea clicked her lamp. It lit the lane.",
+     "“How?” “From its *battery*. I’ll explain:",
+     "it stores up power, packed inside,",
+     "and lets it out to light your ride.”"
+    ],
+    "pic": "The lamp’s bright beam cuts across both pages. A round zoom shows the battery inside the lamp. Moss peers into it.",
+    "place": "lower left, in the dark",
+    "sub": "Electricity",
+    "discipline": "Physical science",
+    "nod": "a string of lights (from Decorate the House, the electricity book)"
+   },
+   {
+    "word": "",
+    "lines": [
+     "Home, down the hill, all in a glide.",
+     "Twig ~heard Bea think~, “What a ride!”",
+     "They took their snack bags home again",
+     "and left the hill to owl and wren.",
+     "The Psy-Ents waved from Windmill Hill.",
+     "The stars came out. The night was still."
+    ],
+    "pic": "Two small bike lamps going home through the dark fields. The hilltop is clean and quiet. The ents wave from the windmill under the first stars.",
+    "place": "top left"
+   }
+  ],
+  "humans": "Bea (a child) and her big cousin Finn",
+  "cast": "Burr (can slow down time), Moss (can see through things), Twig (can hear thoughts)",
+  "clue": "number",
+  "title": "The Psy-Ents Go Biking!",
+  "discipline": "Technology and math",
+  "sub": "Machines",
+  "slug": "06-go-biking",
+  "words": 380,
+  "moon": "full moon"
+ },
+ {
+  "n": 7,
+  "when": "Summer days in the big oak",
+  "eggs": [
+   [
+    "easy otter",
+    "on the ground below, wearing a tiny tool belt, spread 5"
+   ],
+   [
+    "hard otter",
+    "a knot in one board is shaped like an otter, spread 10"
+   ],
+   [
+    "snail",
+    "crawling along the tape measure"
+   ],
+   [
+    "mitten",
+    "nailed up as the lookout’s flag"
+   ],
+   [
+    "number",
+    "7 nails in a row"
+   ],
+   [
+    "acorn",
+    "the squirrel pushes it into a hole in the oak"
+   ],
+   [
+    "door",
+    "at the foot of the big oak itself"
+   ],
+   [
+    "hat",
+    "a woodpecker wears it"
+   ]
+  ],
+  "spreads": [
+   {
+    "word": "",
+    "lines": [
+     "High in the oak, where branches spread,",
+     "“Let’s build a lookout!” Nell had said.",
+     "“We’ll watch the birds, and they won’t see.”",
+     "“We’ll need some wood,” said Cole. “Trust me.”",
+     "Three Psy-Ents watched them from the tree:",
+     "Fern, Moss and Reed. “What will it be?”"
+    ],
+    "pic": "Looking down from high in the oak at Nell and Cole pointing up. The ents sit on a branch in the front, large, their backs half to us.",
+    "place": "lower right"
+   },
+   {
+    "word": "deciduous",
+    "lines": [
+     "The oak was thick with leaves of green.",
+     "“In there, we never will be seen!”",
+     "“This oak’s *deciduous*: each fall",
+     "its leaves turn gold and drop. Yes, all!”"
+    ],
+    "pic": "The leafy oak fills the left page. On the right, a small card shows the same oak in four seasons. Reed hangs upside down from a twig.",
+    "place": "top right",
+    "sub": "Plants",
+    "discipline": "Life science",
+    "nod": "a sunflower (from Plant a Garden, the plants book)"
+   },
+   {
+    "word": "estimate",
+    "lines": [
+     "“How many boards?” Cole looked. “Say, ten?”",
+     "They counted. Eight! “Guess close again!",
+     "An *estimate*’s a thinking guess.",
+     "It’s near, not perfect. More or less.”"
+    ],
+    "pic": "Cole squints at a stack of old boards with Gramps. Fern sits on top of the stack, counting on twig fingers.",
+    "place": "lower left",
+    "sub": "Shapes and measuring",
+    "discipline": "Technology and math"
+   },
+   {
+    "word": "measurement",
+    "lines": [
+     "Cole cut a board. Too short! Oh dear.",
+     "“We guessed,” said Nell. “The tape is here.",
+     "A *measurement* says just how long.",
+     "Now nothing will be cut out wrong.”"
+    ],
+    "pic": "A too-short board beside its gap. Nell pulls out a yellow tape measure that stretches across both pages. Moss walks along it.",
+    "place": "top left",
+    "sub": "Shapes and measuring",
+    "discipline": "Technology and math"
+   },
+   {
+    "word": "fraction",
+    "lines": [
+     "One board must make two steps, so: through",
+     "the middle goes the saw. Now, two!",
+     "Two equal parts. Each one’s a half.",
+     "A *fraction*! Cole began to laugh."
+    ],
+    "pic": "Gramps saws a board in the middle while Cole holds it. The halves are marked 1/2 and 1/2. Sawdust lands on Reed.",
+    "place": "right page, middle",
+    "sub": "Shapes and measuring",
+    "discipline": "Technology and math"
+   },
+   {
+    "word": "corrosion",
+    "lines": [
+     "An old nail snapped. Moss ~looked inside~:",
+     "all orange crumbs. “It’s rust,” Gramps sighed.",
+     "“*Corrosion*: wet air eats the steel.",
+     "We’ll use new screws that shine. Good deal!”"
+    ],
+    "pic": "Gramps holds a snapped orange nail. A purple see-through circle shows it crumbly inside. A jar of shiny new screws beside him, Moss perched on the lid.",
+    "place": "top right",
+    "sub": "Matter",
+    "discipline": "Physical science",
+    "nod": "a soup pot (from Cook Dinner, the matter book)"
+   },
+   {
+    "word": "angle",
+    "lines": [
+     "The corner gaped. The corner leaned.",
+     "“The *angle*’s off,” said Nell. “It means",
+     "how wide a corner opens. Square",
+     "ones sit down flat. Let’s fix it there.”"
+    ],
+    "pic": "Up in the tree. A leaning corner beside a square one, a square tool in the good corner. Fern peeks through the gap.",
+    "place": "lower left",
+    "sub": "Shapes and measuring",
+    "discipline": "Technology and math"
+   },
+   {
+    "word": "screw",
+    "lines": [
+     "Fern ~held the board up with a thought~",
+     "while Nell drove in the *screw* she’d brought.",
+     "A screw’s a ramp wound round a nail.",
+     "It grips the wood and will not fail."
+    ],
+    "pic": "Nell turns a screwdriver. The board floats in place in a purple glow the children do not notice. Fern stands right beside Nell’s elbow. A big screw shows its winding ramp.",
+    "place": "bottom, across both pages",
+    "sub": "Machines",
+    "discipline": "Technology and math",
+    "nod": "a tiny bicycle (from Go Biking, the machines book)"
+   },
+   {
+    "word": "column",
+    "lines": [
+     "They stood on it. It wobbled! “Whoa!”",
+     "Gramps set a thick post down below.",
+     "A *column* is a post, stood tall,",
+     "that holds things up so they don’t fall."
+    ],
+    "pic": "Side view: the platform with a new thick post under it. The children jump and it holds. Reed hugs the post.",
+    "place": "top left",
+    "sub": "Structures",
+    "discipline": "Technology and math",
+    "nod": "a stick fort (from Build a Fort, the structures book)"
+   },
+   {
+    "word": "symmetry",
+    "lines": [
+     "The roof sloped left. The roof sloped right.",
+     "Each side the same in width and height.",
+     "Fold it in half, the two would meet:",
+     "that’s *symmetry*. It’s matched and neat."
+    ],
+    "pic": "The lookout seen from the front, a dotted line down the middle of its roof. The ents sit in a row on the ridge, two on one side and one on the other, spoiling it.",
+    "place": "lower right",
+    "sub": "Shapes and measuring",
+    "discipline": "Technology and math"
+   },
+   {
+    "word": "sundial",
+    "lines": [
+     "Nell stood a stick up in the sun.",
+     "Its shadow moved as hours run.",
+     "A *sundial* tells the time of day",
+     "by where the shadow points its way."
+    ],
+    "pic": "A stick on the platform with pebbles marking the hours and a sharp shadow. Moss lies along the shadow.",
+    "place": "top right",
+    "sub": "Sky and stars",
+    "discipline": "Earth and space",
+    "nod": "a tiny tent (from Go Camping, the sky and stars book)"
+   },
+   {
+    "word": "",
+    "lines": [
+     "A nest sat on the branch next door.",
+     "Reed ~told the bird~, “We’ll watch. No more.”",
+     "Now from their lookout, still as stone,",
+     "they see four chicks, all fluff, half grown.",
+     "They swept up every nail and chip.",
+     "The oak tree swayed, a leafy ship."
+    ],
+    "pic": "Nell, Cole and Gramps peek from the lookout at four fluffy chicks. Reed sits by the nest with purple speech ripples. Below, a tidy bucket of swept-up scraps.",
+    "place": "lower left"
+   }
+  ],
+  "humans": "Nell and Cole (children), with their grandfather, Gramps",
+  "cast": "Fern (can move things with a thought), Moss (can see through things), Reed (can talk to animals)",
+  "clue": "acorn",
+  "title": "The Psy-Ents Build a Treehouse!",
+  "discipline": "Technology and math",
+  "sub": "Shapes and measuring",
+  "slug": "07-build-a-treehouse",
+  "words": 374,
+  "moon": "waning gibbous"
+ },
+ {
+  "n": 8,
+  "when": "An evening in the yard",
+  "eggs": [
+   [
+    "easy otter",
+    "licking a wooden spoon beside the pot, spread 3"
+   ],
+   [
+    "hard otter",
+    "the steam from the pot curls into an otter’s shape, spread 11"
+   ],
+   [
+    "snail",
+    "sitting on a lemon"
+   ],
+   [
+    "mitten",
+    "hanging on a hook by the fire, used to lift the pot lid"
+   ],
+   [
+    "number",
+    "8 peas in a row"
+   ],
+   [
+    "acorn",
+    "the squirrel hides it under a log seat"
+   ],
+   [
+    "door",
+    "at the foot of the tree beside the fire"
+   ],
+   [
+    "hat",
+    "a mouse wears it"
+   ]
+  ],
+  "spreads": [
+   {
+    "word": "",
+    "lines": [
+     "For Gran’s birthday, beneath the trees,",
+     "cooked Tess and Ray. “No peeking, please!”",
+     "A fire, a pot, some dough on sticks:",
+     "bread, soup and lemonade to mix.",
+     "And Reed and Pip and Kelp crept near.",
+     "“It smells,” said Kelp, “like dinner here!”"
+    ],
+    "pic": "A backyard with a cooking fire, a pot and a table under the trees. The ents are on the table itself, hiding among the vegetables.",
+    "place": "top left"
+   },
+   {
+    "word": "wedge",
+    "lines": [
+     "Dad chopped the carrots. Thunk, thunk, thunk!",
+     "The blade slid in and split each chunk.",
+     "A *wedge* is thick, then thin, like this.",
+     "It pushes things apart. Don’t miss!"
+    ],
+    "pic": "Close on the chopping board. A side view of the blade shows its wedge shape with arrows. Reed rolls a carrot coin away like a wheel.",
+    "place": "right page, middle",
+    "sub": "Machines",
+    "discipline": "Technology and math",
+    "nod": "a tiny bicycle (from Go Biking, the machines book)"
+   },
+   {
+    "word": "ceramic",
+    "lines": [
+     "The soup went in Gran’s old clay pot.",
+     "It sat in flames and minded not.",
+     "*Ceramic*’s clay, baked hard as stone.",
+     "It holds heat well. (It’s Gran’s alone!)"
+    ],
+    "pic": "The round clay pot on the fire, large and warm. A small card shows soft clay going into a kiln and coming out hard. Kelp warms both hands near it.",
+    "place": "lower left",
+    "sub": "Materials and making",
+    "discipline": "Technology and math",
+    "nod": "Bolt the robot (from Build a Robot, the materials and making book)"
+   },
+   {
+    "word": "temperature",
+    "lines": [
+     "“Is it hot yet?” Dad dipped a stick",
+     "with numbers on. They climbed up quick.",
+     "The *temperature* is hot or cold:",
+     "how warm things are, in numbers told."
+    ],
+    "pic": "Dad holds a cooking thermometer in the soup, its red line rising. Tess reads the number. Pip climbs the thermometer like a ladder.",
+    "place": "top right",
+    "sub": "Weather",
+    "discipline": "Earth and space",
+    "nod": "a small dark storm cloud (from Go Storm Chasing, the weather book)"
+   },
+   {
+    "word": "states of matter",
+    "lines": [
+     "Ice in the jug. Soup in the pot.",
+     "And steam above it, puffing hot.",
+     "Solid, liquid, gas: these three",
+     "are *states of matter*. Count with me!"
+    ],
+    "pic": "Three things in a row across the spread: ice cubes in the jug, soup in the ladle, steam rising. Each has a small label. Reed skates on an ice cube.",
+    "place": "bottom, across both pages",
+    "sub": "Matter",
+    "discipline": "Physical science"
+   },
+   {
+    "word": "atom",
+    "lines": [
+     "Pip ~shrank and shrank~, till he could see",
+     "what all things are, from soup to tree:",
+     "small dots called *atoms*. Everything",
+     "is built from them. Yes, even string!"
+    ],
+    "pic": "A purple-edged journey down: Pip small, smaller, smallest, ending among round dots. On the edge, the ordinary table far above.",
+    "place": "top left",
+    "sub": "Matter",
+    "discipline": "Physical science"
+   },
+   {
+    "word": "molecule",
+    "lines": [
+     "The atoms joined in little teams.",
+     "“A *molecule*,” said Pip, “it seems,",
+     "is atoms stuck together tight.",
+     "This team makes water. What a sight!”"
+    ],
+    "pic": "Tiny Pip floats among water molecules, each one big dot with two small ones, drawn friendly.",
+    "place": "lower right",
+    "sub": "Matter",
+    "discipline": "Physical science"
+   },
+   {
+    "word": "dissolve",
+    "lines": [
+     "Tess stirred a spoon of sugar through",
+     "warm water. Gone! But small Pip knew:",
+     "“It’s still in here, in bits so small!",
+     "Things that *dissolve* just hide, that’s all.”"
+    ],
+    "pic": "A glass of water with a spoon, seen from the side. Tiny Pip swims among very small sugar bits. Tess stares into the glass from the other side.",
+    "place": "top right",
+    "sub": "Matter",
+    "discipline": "Physical science"
+   },
+   {
+    "word": "yeast",
+    "lines": [
+     "The dough sat flat. It would not rise.",
+     "Reed ~heard small voices~, tiny size:",
+     "“We’re *yeast*! Alive! But cold, and thin.",
+     "Please warm us up and we’ll begin.”"
+    ],
+    "pic": "A flat lump of dough in a bowl. A round zoom shows tiny round yeast with sleepy faces, and purple speech ripples reach Reed, who has an ear to the bowl.",
+    "place": "lower left",
+    "sub": "Tiny life",
+    "discipline": "Life science",
+    "nod": "a rolled yoga mat (from Do Yoga in a Meadow, the tiny life book)"
+   },
+   {
+    "word": "reaction",
+    "lines": [
+     "Then baking soda in the juice:",
+     "it fizzed and foamed and bubbled loose!",
+     "“Two things mixed up make something new.",
+     "*Reaction*! Lemon fizz for you!”"
+    ],
+    "pic": "A jug of lemonade foaming over as Tess tips in a spoon of baking soda. Behind, the dough has risen high by the fire. The ents duck under a leaf from the foam.",
+    "place": "top left",
+    "sub": "Matter",
+    "discipline": "Physical science"
+   },
+   {
+    "word": "digestion",
+    "lines": [
+     "Gran ate her soup. Ray ate his bread.",
+     "Kelp ~felt full too~. “Yum, yum,” she said.",
+     "*Digestion* turns the food you chew",
+     "to fuel for everything you do."
+    ],
+    "pic": "Gran at the table under paper flags, everyone eating. A simple card shows food going down to the tummy. Kelp pats a round tummy, joined to Ray by a purple link.",
+    "place": "right page, middle",
+    "sub": "Human body",
+    "discipline": "Life science",
+    "nod": "a toy sailboat (from Go Swimming, the human body book)"
+   },
+   {
+    "word": "",
+    "lines": [
+     "Gran hugged them both. “You clever two!",
+     "Warm bread, hot soup, and fizz. Thank you!”",
+     "The peels were for the compost bin.",
+     "They doused the fire. The dark crept in.",
+     "The yard was clean, the plates were done.",
+     "The Psy-Ents yawned. Good night, each one."
+    ],
+    "pic": "Ray tips peels into the compost while Dad pours water on the fire. The table is cleared. The ents curl up asleep in an empty bread basket.",
+    "place": "top right"
+   }
+  ],
+  "humans": "Tess and Ray (children), with their dad, cooking for Gran",
+  "cast": "Reed (can talk to animals), Pip (can shrink), Kelp (can feel what others feel)",
+  "clue": "ladybug",
+  "title": "The Psy-Ents Cook Dinner!",
+  "discipline": "Physical science",
+  "sub": "Matter",
+  "slug": "08-cook-dinner",
+  "words": 360,
+  "moon": "last quarter (left half lit)"
+ },
+ {
+  "n": 9,
+  "when": "A late afternoon in the park",
+  "eggs": [
+   [
+    "easy otter",
+    "sitting on top of the hollow log, spread 10"
+   ],
+   [
+    "hard otter",
+    "a tiny otter drawn on the map, beside the pond, spread 2"
+   ],
+   [
+    "snail",
+    "riding on the compass"
+   ],
+   [
+    "mitten",
+    "inside the cache box, among the small treasures"
+   ],
+   [
+    "number",
+    "9 pebbles in the black and white row"
+   ],
+   [
+    "acorn",
+    "the squirrel buries it in map square C-3"
+   ],
+   [
+    "door",
+    "at the foot of the tree beside the hollow log"
+   ],
+   [
+    "hat",
+    "one of the two brown hares wears it"
+   ]
+  ],
+  "spreads": [
+   {
+    "word": "",
+    "lines": [
+     "Somewhere inside the park, they say,",
+     "a small box hides, tucked well away.",
+     "A geocache! To find and sign.",
+     "Jo held the clues. “The first is mine!”",
+     "Kai held the map. And close behind",
+     "flew Maple, Moss and Twig. Let’s find!"
+    ],
+    "pic": "A park gate in late afternoon light. Jo with paper clues, Kai with a paper map, Mom behind with a flask. Moss and Twig ride in Kai’s hood; Maple flies ahead.",
+    "place": "top left"
+   },
+   {
+    "word": "coordinates",
+    "lines": [
+     "The map had lines across and through,",
+     "with letters, numbers. Kai said, “Ooh!",
+     "*Coordinates*! They name each square.",
+     "Start in B-2. The bridge is there.”"
+    ],
+    "pic": "The map fills the spread like a tabletop, letters along the top and numbers down the side, B-2 ringed. Twig walks across it, leaving tiny footprints.",
+    "place": "lower right, on the map margin",
+    "sub": "Computing",
+    "discipline": "Technology and math"
+   },
+   {
+    "word": "cipher",
+    "lines": [
+     "The first clue read, “HP OPSUI.” What?",
+     "“Is that a word?” “No, it is not.",
+     "A *cipher*: letters swapped about",
+     "to keep a secret getting out.”"
+    ],
+    "pic": "Jo and Kai on the bridge, heads tilted over the clue sheet with HP OPSUI in big letters. Moss reads it upside down from the rail.",
+    "place": "top right",
+    "sub": "Computing",
+    "discipline": "Technology and math"
+   },
+   {
+    "word": "code",
+    "lines": [
+     "A tiny note below it said,",
+     "“Go one step back.” Jo scratched her head.",
+     "“That’s the *code*: the secret rule!",
+     "H back to G... ‘GO NORTH’! How cool!”"
+    ],
+    "pic": "An alphabet strip runs across both pages with small arrows stepping back one letter. Under it, GO NORTH appears. Maple hops along the strip from H to G.",
+    "place": "bottom, under the strip",
+    "sub": "Computing",
+    "discipline": "Technology and math"
+   },
+   {
+    "word": "algorithm",
+    "lines": [
+     "Clue two had steps, in order, so:",
+     "“Ten steps. Turn left. Hop log. Then go!”",
+     "An *algorithm*: step by step,",
+     "just follow it, and keep in step."
+    ],
+    "pic": "Seen from above: a dotted trail of ten footprints, a left turn and a log, each numbered. Jo and Kai mid-hop over the log, the ents hopping behind.",
+    "place": "left page, middle",
+    "sub": "Computing",
+    "discipline": "Technology and math"
+   },
+   {
+    "word": "tree rings",
+    "lines": [
+     "“Now find the stump and count each ring.",
+     "Then walk that many steps.” “Good thing",
+     "that *tree rings* grow just one a year!",
+     "It’s twelve. So twelve steps. Over here!”"
+    ],
+    "pic": "Close on a stump top with twelve clear rings, Kai’s finger counting. Twig sits in the middle ring like a bullseye.",
+    "place": "top left",
+    "sub": "Plants",
+    "discipline": "Life science",
+    "nod": "a sunflower (from Plant a Garden, the plants book)"
+   },
+   {
+    "word": "magnetism",
+    "lines": [
+     "Twig ~heard Kai think~, “But north is where?”",
+     "Jo’s compass needle swung. “Right there!",
+     "That’s *magnetism*: Earth’s hidden pull.",
+     "It turns the needle. Wonderful!”"
+    ],
+    "pic": "A big compass in Jo’s hand, the red end of the needle on N. A small card shows the Earth with curved pull lines. Twig leans on Kai’s ear, listening.",
+    "place": "lower right",
+    "sub": "Electricity",
+    "discipline": "Physical science",
+    "nod": "a string of lights (from Decorate the House, the electricity book)"
+   },
+   {
+    "word": "binary",
+    "lines": [
+     "The next clue: pebbles, black and white,",
+     "laid in a row. “Two kinds? That’s light!”",
+     "“It’s *binary*. With only two,",
+     "you still can spell out any clue.”"
+    ],
+    "pic": "Nine pebbles in a row on a flat rock, some black and some white. Jo matches them to a little chart. Moss holds up a tenth pebble, unsure where it goes.",
+    "place": "top right",
+    "sub": "Computing",
+    "discipline": "Technology and math"
+   },
+   {
+    "word": "north star",
+    "lines": [
+     "The sun went down. One star came through.",
+     "Small Maple ~flew~ up for the view.",
+     "“The *North Star* stays above the north",
+     "all night. Walk under it. Go forth!”"
+    ],
+    "pic": "Dusk. One bright star over the trees with the other stars drawn wheeling round it. Maple high in the sky. The children walk toward it, small.",
+    "place": "lower left",
+    "sub": "Sky and stars",
+    "discipline": "Earth and space",
+    "nod": "a tiny tent (from Go Camping, the sky and stars book)"
+   },
+   {
+    "word": "transparent",
+    "lines": [
+     "Deep in a log Moss ~saw a gleam~.",
+     "Jo’s flashlight found it with its beam:",
+     "a box, *transparent*, clear right through.",
+     "It lets light in, and lets you view."
+    ],
+    "pic": "A hollow log, seen from inside looking out at Jo’s face and flashlight. The clear box sits in front with small treasures showing. Moss points.",
+    "place": "top left",
+    "sub": "Light",
+    "discipline": "Physical science",
+    "nod": "a tiny big wheel (from Go to a Carnival, the light book)"
+   },
+   {
+    "word": "fossil",
+    "lines": [
+     "Inside, a stone shaped like a shell:",
+     "a *fossil*! “Long ago it fell",
+     "in mud, a sea shell. Then, in time,",
+     "it turned to stone.” “Can it be mine?”"
+    ],
+    "pic": "Kai holds the spiral fossil in the flashlight beam. A small card shows the shell under an old sea, then in rock.",
+    "place": "right page, middle",
+    "sub": "Rocks and landforms",
+    "discipline": "Earth and space",
+    "nod": "a yellow raft (from Raft the Canyon, the rocks and landforms book)"
+   },
+   {
+    "word": "",
+    "lines": [
+     "They signed the book: “Jo. Kai. Today.”",
+     "“The fossil stays. That is the way.”",
+     "They left a shell for someone new",
+     "and hid the box, as finders do.",
+     "The path was clean. The stars were bright.",
+     "The next to find it? You, some night!"
+    ],
+    "pic": "Jo slides the box back into the log while Kai signs the book and Mom claps. The ents wave goodbye to the box.",
+    "place": "top right, among the stars"
+   }
+  ],
+  "humans": "Jo and Kai (children), with their mom walking behind",
+  "cast": "Maple (can fly), Moss (can see through things), Twig (can hear thoughts)",
+  "clue": "otters",
+  "title": "The Psy-Ents Go Geocaching!",
+  "discipline": "Technology and math",
+  "sub": "Computing",
+  "slug": "09-go-geocaching",
+  "words": 359,
+  "moon": "thin waning crescent"
+ },
+ {
+  "n": 10,
+  "when": "A snowy afternoon on the hill",
+  "eggs": [
+   [
+    "easy otter",
+    "sliding down the hill on its belly, spread 7"
+   ],
+   [
+    "hard otter",
+    "white on white in a snowdrift, only its nose and eyes showing, spread 3"
+   ],
+   [
+    "snail",
+    "wearing a tiny scarf, its flag stiff with frost"
+   ],
+   [
+    "mitten",
+    "FOUND! Dean pulls it out of the snow on spread 6 and wears it to the end"
+   ],
+   [
+    "number",
+    "10 geese in the V"
+   ],
+   [
+    "acorn",
+    "the squirrel digs in the snow for it"
+   ],
+   [
+    "door",
+    "at the foot of a snowy fir, with a tiny shovel beside it"
+   ],
+   [
+    "hat",
+    "the sleeping bear wears it"
+   ]
+  ],
+  "spreads": [
+   {
+    "word": "",
+    "lines": [
+     "The hill was white. The sled was red.",
+     "“A baby hare!” Hope stopped and said.",
+     "“It’s all alone. Let’s take it home.”",
+     "Burr, Reed and Kelp, beneath a dome",
+     "of snowy fern, heard Reed ask, “Where?”",
+     "“Down in the valley,” said the hare."
+    ],
+    "pic": "A snowy hill with a red sled. Hope kneels by a small white hare. The ents shelter under a snowy fern right beside the hare, close to the front.",
+    "place": "top right"
+   },
+   {
+    "word": "instinct",
+    "lines": [
+     "The baby froze. It did not run.",
+     "“Who taught it that?” Reed ~asked~. “No one.",
+     "It’s *instinct*: what I’m born to know.",
+     "’When big things come, sit still in snow.’”"
+    ],
+    "pic": "Close on the hare, stock still, ears flat. Reed crouches nose to nose with it, purple speech ripples between them. The children’s boots at the edge.",
+    "place": "lower left",
+    "sub": "Animals",
+    "discipline": "Life science"
+   },
+   {
+    "word": "camouflage",
+    "lines": [
+     "The baby hopped down off the sled.",
+     "“It’s gone!” “It can’t be,” Hope then said.",
+     "White fur on snow is hard to see.",
+     "That’s *camouflage*. “There! By the tree!”"
+    ],
+    "pic": "A white snowfield across both pages where the hare is nearly invisible, only two ear tips and an eye. Kelp, green, is very easy to see beside it.",
+    "place": "top left",
+    "sub": "Animals",
+    "discipline": "Life science"
+   },
+   {
+    "word": "insulation",
+    "lines": [
+     "Hope tucked it in her puffy coat.",
+     "Kelp ~felt it warm~, from toes to throat.",
+     "The fluff traps air and holds heat in.",
+     "That’s *insulation*: warm, though thin."
+    ],
+    "pic": "The hare’s head pokes from Hope’s puffy coat. A round zoom shows fluff and trapped air. Kelp, tucked in Hope’s pocket, glows cozy through a purple link.",
+    "place": "right page, middle",
+    "sub": "Materials and making",
+    "discipline": "Technology and math",
+    "nod": "Bolt the robot (from Build a Robot, the materials and making book)"
+   },
+   {
+    "word": "hexagon",
+    "lines": [
+     "New snow came down. Burr ~slowed the fall~",
+     "so we could see one, clear and small:",
+     "a snowflake! Like a *hexagon*:",
+     "six sides. Go count them, one by one."
+    ],
+    "pic": "Falling snow held still inside a purple clock-swirl. One big six-armed flake with a hexagon drawn round it. Burr stands on the flake.",
+    "place": "bottom, across both pages",
+    "sub": "Shapes and measuring",
+    "discipline": "Technology and math",
+    "nod": "a tiny treehouse (from Build a Treehouse, the shapes and measuring book)"
+   },
+   {
+    "word": "static electricity",
+    "lines": [
+     "Dean pulled his woolly hat off. Zap!",
+     "His hair stood up! A crackle-snap!",
+     "“*Static electricity*:",
+     "a charge from rubbing. Look at me!”"
+    ],
+    "pic": "Dean with his hair on end and tiny sparks, hat in hand. Reed’s leaves stand on end too. A red mitten pokes out of the snow at Dean’s feet.",
+    "place": "top right",
+    "sub": "Electricity",
+    "discipline": "Physical science",
+    "nod": "a string of lights (from Decorate the House, the electricity book)"
+   },
+   {
+    "word": "frost",
+    "lines": [
+     "Each twig wore sparkles, white and fine.",
+     "“Is that snow too?” “No. See it shine?",
+     "It’s *frost*: the damp air, freezing fast,",
+     "grows tiny ice on what it passed.”"
+    ],
+    "pic": "Close on a twig furred with frost, the sled passing behind. A round zoom shows the spiky ice. Kelp breathes on a twig and watches it sparkle.",
+    "place": "lower left",
+    "sub": "Weather",
+    "discipline": "Earth and space",
+    "nod": "a small dark storm cloud (from Go Storm Chasing, the weather book)"
+   },
+   {
+    "word": "inertia",
+    "lines": [
+     "The sled stopped short in deep, soft snow.",
+     "But Dean slid on! He had to go:",
+     "*inertia* keeps a moving thing",
+     "in motion. Flump! A snowy fling."
+    ],
+    "pic": "The sled stuck in a drift on the left page. Dean sails off it, laughing, into soft snow on the right. The ents tumble after him.",
+    "place": "top left",
+    "sub": "Forces and motion",
+    "discipline": "Physical science",
+    "nod": "a tiny rock climber on a far cliff (from Go Climbing, the forces and motion book)"
+   },
+   {
+    "word": "adaptation",
+    "lines": [
+     "“Look at its feet!” Big, wide and furred,",
+     "like snowshoes! Reed ~passed on its word~:",
+     "“An *adaptation* helps us fit",
+     "the place we live. I’m proud of it!”"
+    ],
+    "pic": "The hare’s big furry hind foot, large, beside a snowshoe drawn the same shape. Reed measures his own small foot against it.",
+    "place": "lower right",
+    "sub": "Animals",
+    "discipline": "Life science"
+   },
+   {
+    "word": "migration",
+    "lines": [
+     "Honk! Honk! A V of geese flew by,",
+     "all heading south across the sky.",
+     "*Migration*: when the cold comes on,",
+     "they travel far till winter’s gone."
+    ],
+    "pic": "Ten geese in a V across a pale sky, from one page to the other. The children look up from the sled, small at the bottom. Burr rides the last goose.",
+    "place": "lower left",
+    "sub": "Animals",
+    "discipline": "Life science"
+   },
+   {
+    "word": "hibernation",
+    "lines": [
+     "The tracks went past a cave. Inside,",
+     "a big bear slept, curled on its side.",
+     "“Shh. *Hibernation*: sleeping through",
+     "the winter. Let’s not wake it. Phew!”"
+    ],
+    "pic": "A snowy den with a bear asleep inside, Zs rising. The children tiptoe past with the sled. Kelp yawns, feeling the bear’s sleepiness.",
+    "place": "top right",
+    "sub": "Animals",
+    "discipline": "Life science"
+   },
+   {
+    "word": "",
+    "lines": [
+     "One last long slide! And at the end,",
+     "the mother hare came round the bend.",
+     "The baby hopped home, safe and sound.",
+     "They’d left the bear asleep, and found",
+     "no need to take a thing away.",
+     "Tread softly on a winter’s day."
+    ],
+    "pic": "The bottom of the hill at dusk. The baby hare bounds to its mother. The children pull the sled home, only tracks behind them. The ents wave.",
+    "place": "top left"
+   }
+  ],
+  "humans": "Hope and her brother Dean (children)",
+  "cast": "Burr (can slow down time), Reed (can talk to animals), Kelp (can feel what others feel)",
+  "clue": "mitten",
+  "title": "The Psy-Ents Go Sledding!",
+  "discipline": "Life science",
+  "sub": "Animals",
+  "slug": "10-go-sledding",
+  "words": 359,
+  "moon": "new moon (a dark disc you can only just see)"
+ },
+ {
+  "n": 11,
+  "when": "A calm, sunny day out at sea",
+  "eggs": [
+   [
+    "easy otter",
+    "a sea otter floating by the boat, cracking a shell, spread 1"
+   ],
+   [
+    "hard otter",
+    "one clump of coral has an otter’s shape, spread 6"
+   ],
+   [
+    "snail",
+    "on the rail of the boat, enjoying the ride"
+   ],
+   [
+    "mitten",
+    "a pair of red mittens now, drying on the boat rail"
+   ],
+   [
+    "number",
+    "11 small fish in one group"
+   ],
+   [
+    "acorn",
+    "the squirrel stands on a far-off island, tiny, holding it"
+   ],
+   [
+    "door",
+    "at the foot of a branching coral"
+   ],
+   [
+    "hat",
+    "a crab wears it"
+   ]
+  ],
+  "spreads": [
+   {
+    "word": "",
+    "lines": [
+     "The sea lay calm. The boat rocked slow.",
+     "“A turtle lives down there, you know,”",
+     "said Ana. Lin and Gus said, “Where?”",
+     "Splash! Down they sank to find its lair.",
+     "Then Rowan’s ~bubble~ dived with Reed,",
+     "with Pip, and Kelp, the young seaweed."
+    ],
+    "pic": "Split view: above, a small boat on a calm sea; below, two young divers and Ana sinking. The ents’ purple bubble bobs right behind Gus’s fins.",
+    "place": "top left, in the sky"
+   },
+   {
+    "word": "oxygen",
+    "lines": [
+     "Each diver wore a tank of air.",
+     "“Why bring it down?” asked Kelp. “What’s there?”",
+     "“The air holds *oxygen*, and we",
+     "all need it. Breathe along with me!”"
+    ],
+    "pic": "Lin from behind, her yellow tank large. A round zoom shows tiny dots inside, some marked O. Bubbles rise past the ents’ bubble.",
+    "place": "right page, middle",
+    "sub": "Air and flight",
+    "discipline": "Earth and space",
+    "nod": "a kite (from Fly a Kite, the air and flight book)"
+   },
+   {
+    "word": "spacesuit",
+    "lines": [
+     "“You look like astronauts!” said Reed.",
+     "“A *spacesuit* gives you all you need",
+     "where people cannot breathe: your air,",
+     "your warmth. A dive suit does that there.”"
+    ],
+    "pic": "Gus floating, arms out, like a spacewalker. A small card shows an astronaut in the same pose. Reed copies it inside the bubble.",
+    "place": "lower left",
+    "sub": "Space travel",
+    "discipline": "Earth and space",
+    "nod": "a bottle rocket (from Launch a Rocket, the space travel book)"
+   },
+   {
+    "word": "pressure",
+    "lines": [
+     "Down deeper, Gus’s ears felt tight.",
+     "Kelp ~felt it too~. “A squeeze, all right!”",
+     "The water up above pressed in.",
+     "That squeeze is *pressure* on your skin."
+    ],
+    "pic": "Looking up from the deep: Gus with arrows pressing in from every side, the boat a small shape far above. Kelp holds both ears, joined by a purple link.",
+    "place": "top right",
+    "sub": "Forces and motion",
+    "discipline": "Physical science",
+    "nod": "a tiny rock climber on a far cliff (from Go Climbing, the forces and motion book)"
+   },
+   {
+    "word": "sensor",
+    "lines": [
+     "Lin wore a dial upon her wrist.",
+     "Pip ~shrank~ inside. He couldn’t resist!",
+     "A *sensor* feels how deep they are",
+     "and tells the dial: “Not too far!”"
+    ],
+    "pic": "Close on Lin’s wrist gauge, its needle near a green mark. A round zoom shows tiny Pip inside beside a small part that feels the squeeze.",
+    "place": "lower right",
+    "sub": "Computing",
+    "discipline": "Technology and math",
+    "nod": "a geocache box (from Go Geocaching, the computing book)"
+   },
+   {
+    "word": "gills",
+    "lines": [
+     "A fish swam by. Reed ~asked it~, “Hey,",
+     "don’t you need tanks?” “I breathe my way.",
+     "My *gills* take oxygen from sea.”",
+     "Gus watched it go, so light and free."
+    ],
+    "pic": "A big bright fish crosses both pages with its gills shown. Reed leans out of the bubble to chat, purple ripples between them.",
+    "place": "top left",
+    "sub": "Animals",
+    "discipline": "Life science",
+    "nod": "a red sled (from Go Sledding, the animals book)"
+   },
+   {
+    "word": "coral reef",
+    "lines": [
+     "No turtle. But a garden, bright",
+     "with pink and gold. “Is it rock?” “Not quite.",
+     "A *coral reef*: small creatures. They",
+     "build stony walls, a bit each day.”"
+    ],
+    "pic": "The reef opens out across the spread, the divers small above it. A round zoom shows the tiny coral animals with their little arms.",
+    "place": "bottom, across both pages",
+    "sub": "Ecosystems",
+    "discipline": "Life science"
+   },
+   {
+    "word": "habitat",
+    "lines": [
+     "In every crack, somebody stayed:",
+     "a crab, an eel, a shrimp in shade.",
+     "A *habitat*’s a home: the place",
+     "that gives you food and hiding space."
+    ],
+    "pic": "Close on the reef wall with a crab, an eel and a shrimp each in its own hole. In a fourth hole, the ents’ bubble, parked.",
+    "place": "top right",
+    "sub": "Ecosystems",
+    "discipline": "Life science"
+   },
+   {
+    "word": "food chain",
+    "lines": [
+     "Small fish eat plankton. Big eat small.",
+     "A *food chain* links them, one and all.",
+     "“And turtles?” Reed ~asked round~. “They eat",
+     "the jellyfish. Their favorite treat.”"
+    ],
+    "pic": "A chain of arrows curving across the spread: specks, small fish, big fish. To one side, a jellyfish and a turtle outline with a question mark.",
+    "place": "lower left",
+    "sub": "Ecosystems",
+    "discipline": "Life science"
+   },
+   {
+    "word": "symbiosis",
+    "lines": [
+     "A clownfish hid where stingers sway.",
+     "They keep the bigger fish away.",
+     "He cleans them. Each one helps its friend.",
+     "That’s *symbiosis* in the end."
+    ],
+    "pic": "A clownfish snug in a waving anemone, large. A bigger fish turns away. Kelp waves her fronds the same way.",
+    "place": "top left",
+    "sub": "Ecosystems",
+    "discipline": "Life science"
+   },
+   {
+    "word": "ecosystem",
+    "lines": [
+     "The reef, the fish, the weeds, the sea:",
+     "each needs the rest, like you and me.",
+     "An *ecosystem*: living things",
+     "and their whole home, tied as with strings."
+    ],
+    "pic": "The whole reef in one wide view with thin lines joining fish, coral, weed and sunlight. Something pale drifts in at the far right edge.",
+    "place": "lower right",
+    "sub": "Ecosystems",
+    "discipline": "Life science"
+   },
+   {
+    "word": "",
+    "lines": [
+     "A plastic bag! Lin caught it fast.",
+     "And out behind it, swimming past,",
+     "the turtle came, so slow and grand.",
+     "It glided right by Lin’s own hand.",
+     "They took the bag up. Seabirds sing:",
+     "the sea’s no place for such a thing."
+    ],
+    "pic": "The sea turtle glides between Lin and Gus, filling the spread. Lin holds the bag. Above, Ana reaches for it from the boat ladder. The ents cheer.",
+    "place": "top right"
+   }
+  ],
+  "humans": "Lin and Gus (children), with their dive guide Ana (a grown-up)",
+  "cast": "Kelp (can feel what others feel), Reed (can talk to animals), Pip (can shrink), with Mr Rowan (can make a safe bubble)",
+  "clue": "hat",
+  "title": "The Psy-Ents Go Scuba Diving!",
+  "discipline": "Life science",
+  "sub": "Ecosystems",
+  "slug": "11-go-scuba-diving",
+  "words": 358,
+  "moon": "thin waxing crescent"
+ },
+ {
+  "n": 12,
+  "when": "A long day on the river",
+  "eggs": [
+   [
+    "easy otter",
+    "floating on its back beside the raft, waving, spread 3"
+   ],
+   [
+    "hard otter",
+    "the stripes of the canyon wall make an otter’s shape, spread 5"
+   ],
+   [
+    "snail",
+    "on the raft’s rope"
+   ],
+   [
+    "mitten",
+    "the pair of red mittens is tied to the dry bag"
+   ],
+   [
+    "number",
+    "12 candles on Dad’s cake"
+   ],
+   [
+    "acorn",
+    "the squirrel sits on a rock ledge with it"
+   ],
+   [
+    "door",
+    "at the foot of the cottonwood tree at camp"
+   ],
+   [
+    "hat",
+    "a lizard wears it"
+   ]
+  ],
+  "spreads": [
+   {
+    "word": "",
+    "lines": [
+     "Dad’s birthday cake sat in a sack,",
+     "tied to the raft, right at the back.",
+     "“Dad’s camp is ten bends down,” said Mom.",
+     "“We’ll float there before dark. Stay calm.”",
+     "And on the raft, unseen, sat three:",
+     "Fern, Reed and Maple. “Whee!” said she."
+    ],
+    "pic": "A yellow raft pushing off between tall red walls. Ty and Ida in life jackets, Mom at the oars. The ents sit on the dry bag at the back, Maple with arms up.",
+    "place": "top right, in the strip of sky"
+   },
+   {
+    "word": "streamlined",
+    "lines": [
+     "A trout shot past, as quick as light.",
+     "Reed ~asked it how~. “My shape is right!",
+     "I’m *streamlined*: pointed, smooth and thin,",
+     "so water slides past scale and fin.”"
+    ],
+    "pic": "Half above, half under water. A trout darts under the raft with flow lines sliding round it. Reed hangs over the side, head under, with purple ripples.",
+    "place": "lower left",
+    "sub": "Air and flight",
+    "discipline": "Earth and space",
+    "nod": "a kite (from Fly a Kite, the air and flight book)"
+   },
+   {
+    "word": "erosion",
+    "lines": [
+     "Bump! On a boulder, smooth and round.",
+     "(Fern’s ~secret lift~ got them unbound.)",
+     "“The river rubbed it, grain by grain.",
+     "*Erosion*: worn by stream and rain.”"
+    ],
+    "pic": "The raft nosed against a big boulder. Mom pushes with an oar; a purple glow under the raft helps. Fern stands at the bow, arms raised. A card shows a rough rock wearing round.",
+    "place": "top left",
+    "sub": "Rocks and landforms",
+    "discipline": "Earth and space"
+   },
+   {
+    "word": "adhesive",
+    "lines": [
+     "Hiss! From the raft: a tiny tear.",
+     "Mom pressed a sticky patch on there.",
+     "“*Adhesive*’s glue: it grips and stays.",
+     "This patch will hold for days and days.”"
+    ],
+    "pic": "On a sandbar. Mom presses a patch on the raft while Ida holds the tube. Maple is stuck to the spare patch by one foot.",
+    "place": "right page, middle",
+    "sub": "Materials and making",
+    "discipline": "Technology and math",
+    "nod": "Bolt the robot (from Build a Robot, the materials and making book)"
+   },
+   {
+    "word": "strata",
+    "lines": [
+     "Up ~flew~ small Maple, wall to wall:",
+     "red stripe, gold stripe, brown stripe, and tall.",
+     "“They’re *strata*: layers, laid like bread.",
+     "The oldest sit beneath,” Mom said."
+    ],
+    "pic": "Tall view of the canyon wall in bold stripes. Maple flies up past them, tiny. The raft is small at the bottom. An arrow at the foot says oldest.",
+    "place": "lower right",
+    "sub": "Rocks and landforms",
+    "discipline": "Earth and space"
+   },
+   {
+    "word": "sediment",
+    "lines": [
+     "A side creek joined. The water turned",
+     "to brown, like cocoa. Ida learned:",
+     "“It’s *sediment*: sand, mud and clay",
+     "the river carries on its way.”"
+    ],
+    "pic": "From above: clear green water meets brown water from a side creek. A jar in Ida’s hand shows the brown water settling. Reed peers into the jar.",
+    "place": "top left",
+    "sub": "Rocks and landforms",
+    "discipline": "Earth and space"
+   },
+   {
+    "word": "mineral",
+    "lines": [
+     "A pebble glittered in Ty’s hand:",
+     "pink, black and white, like colored sand.",
+     "“Each speck’s a *mineral*. Rocks are made",
+     "of minerals, in every shade.”"
+    ],
+    "pic": "Ty’s open hand, large, with a speckled pebble. A round zoom shows the pink, black and white specks. Fern sits on his thumb.",
+    "place": "lower left",
+    "sub": "Rocks and landforms",
+    "discipline": "Earth and space"
+   },
+   {
+    "word": "crystal",
+    "lines": [
+     "A dull gray stone lay split in two.",
+     "Inside it sparkled, purple-blue!",
+     "“A *crystal*: minerals that grow",
+     "with flat, smooth sides, all in a row.”"
+    ],
+    "pic": "Ida kneels over a split stone full of purple crystals, light glinting. The ents see their faces in the flat sides.",
+    "place": "top right",
+    "sub": "Rocks and landforms",
+    "discipline": "Earth and space"
+   },
+   {
+    "word": "echo",
+    "lines": [
+     "“Hello!” yelled Ty. “Hello... lo... lo!”",
+     "“Who’s that?” “It’s you!” laughed Mom. “You know,",
+     "sound bounces off the canyon wall.",
+     "An *echo* answers every call.”"
+    ],
+    "pic": "Ty shouts with hands round his mouth. Curved sound lines cross the whole spread to the far wall and bounce back. Maple shouts too.",
+    "place": "bottom, across both pages",
+    "sub": "Sound and waves",
+    "discipline": "Physical science",
+    "nod": "a tiny trumpet (from Start a Band, the sound and waves book)"
+   },
+   {
+    "word": "predator",
+    "lines": [
+     "A bird dropped like a stone. Splash! Then",
+     "flew up, a fish in claws, again.",
+     "“An osprey. She’s a *predator*:",
+     "she hunts to eat. That’s what they’re for.”"
+    ],
+    "pic": "An osprey lifting from the river with a fish, wings wide across the fold. The children watch, mouths open. The ents duck.",
+    "place": "lower right",
+    "sub": "Animals",
+    "discipline": "Life science",
+    "nod": "a red sled (from Go Sledding, the animals book)"
+   },
+   {
+    "word": "algae",
+    "lines": [
+     "The camp! But at the landing, green",
+     "and slippery rocks. “That slimy sheen",
+     "is *algae*: tiny, living, wet.",
+     "Step slow. Don’t drop the cake! Not yet...”"
+    ],
+    "pic": "Mom steps onto green rocks holding the dry bag high. A round zoom shows the algae as tiny green dots. Fern steadies the bag with a faint purple glow. Dad waves.",
+    "place": "top left",
+    "sub": "Tiny life",
+    "discipline": "Life science",
+    "nod": "a rolled yoga mat (from Do Yoga in a Meadow, the tiny life book)"
+   },
+   {
+    "word": "",
+    "lines": [
+     "The sun went down. The fire burned bright.",
+     "Dad cut the cake by lantern light.",
+     "Inside: red stripe, gold stripe, and brown.",
+     "“A canyon cake!” The best in town.",
+     "At dawn they’d leave the sandbar clean,",
+     "as if no camp had ever been."
+    ],
+    "pic": "The camp at sunset. Dad cuts a cake whose layers match the canyon wall behind. A tied trash bag hangs ready on the raft. The ents share a crumb.",
+    "place": "top right"
+   }
+  ],
+  "humans": "Ty and Ida (children), with their mom, rafting to their dad's camp",
+  "cast": "Fern (can move things with a thought), Reed (can talk to animals), Maple (can fly)",
+  "clue": "snail",
+  "title": "The Psy-Ents Raft the Canyon!",
+  "discipline": "Earth and space",
+  "sub": "Rocks and landforms",
+  "slug": "12-raft-the-canyon",
+  "words": 351,
+  "moon": "first quarter (right half lit)"
+ },
+ {
+  "n": 13,
+  "when": "The longest night of winter, outside the house",
+  "eggs": [
+   [
+    "easy otter",
+    "wearing a string of lights like a scarf, spread 4"
+   ],
+   [
+    "hard otter",
+    "a patch of frost on the window has an otter’s shape, spread 2"
+   ],
+   [
+    "snail",
+    "on the fir tree like an ornament, its flag as the star"
+   ],
+   [
+    "mitten",
+    "Ivy wears the pair of red mittens"
+   ],
+   [
+    "number",
+    "13 stars in the sky"
+   ],
+   [
+    "acorn",
+    "the squirrel tucks it into the wreath on the door"
+   ],
+   [
+    "door",
+    "at the foot of the fir, with its own tiny wreath"
+   ],
+   [
+    "hat",
+    "a robin wears it"
+   ]
+  ],
+  "spreads": [
+   {
+    "word": "",
+    "lines": [
+     "The lane was dark. The snow was deep.",
+     "And Grandma’s car would have to creep",
+     "to find the house, tonight, by eight.",
+     "“Let’s light it up, so she’s not late!”",
+     "said Noel and Ivy. Miss Maeve came,",
+     "with Pip and Moss, to watch the game."
+    ],
+    "pic": "A house at the end of a dark snowy lane, seen from the yard. The children and Dad carry boxes of lights. The ents ride in the top box, tangled in a string of bulbs.",
+    "place": "top left, in the dark sky"
+   },
+   {
+    "word": "solstice",
+    "lines": [
+     "“Why is it dark so soon today?”",
+     "“The *solstice*,” Dad said. “It’s the day",
+     "with winter’s longest night. And so",
+     "a house needs lights, to make it glow.”"
+    ],
+    "pic": "A low sun already setting behind the roof, long blue shadows. A strip shows a short day and a long night. Miss Maeve begins to glow in Ivy’s shadow.",
+    "place": "lower right",
+    "sub": "Sky and stars",
+    "discipline": "Earth and space",
+    "nod": "a tiny tent (from Go Camping, the sky and stars book)"
+   },
+   {
+    "word": "evergreen",
+    "lines": [
+     "The fir tree by the door stood green",
+     "when other trees were bare and lean.",
+     "An *evergreen* keeps leaves all year:",
+     "thin needles. “Hang the first lights here!”"
+    ],
+    "pic": "The green fir, large, beside a bare tree. A round zoom shows the needles. Pip and Moss sit on a fir branch like ornaments.",
+    "place": "top right",
+    "sub": "Plants",
+    "discipline": "Life science",
+    "nod": "a sunflower (from Plant a Garden, the plants book)"
+   },
+   {
+    "word": "spiral",
+    "lines": [
+     "They wound the lights from low to high,",
+     "round and around, up to the sky.",
+     "A *spiral* is a curling line",
+     "that winds and climbs. It looks so fine!"
+    ],
+    "pic": "Looking up the fir from its foot as the string winds round it. Ivy on Dad’s shoulders. Pip runs up the string like a path.",
+    "place": "lower left",
+    "sub": "Shapes and measuring",
+    "discipline": "Technology and math",
+    "nod": "a tiny treehouse (from Build a Treehouse, the shapes and measuring book)"
+   },
+   {
+    "word": "electricity",
+    "lines": [
+     "“Now, flip it on!” Click. Nothing. Dark.",
+     "Not one small glow. Not one small spark.",
+     "What lights a bulb? *Electricity*:",
+     "a flow in wires, too small to see."
+    ],
+    "pic": "The children stare at the dark tree. Miss Maeve, standing between them, is the only light on the page. A bulb drawn large with its wire.",
+    "place": "top left",
+    "sub": "Electricity",
+    "discipline": "Physical science"
+   },
+   {
+    "word": "circuit",
+    "lines": [
+     "Pip ~shrank~ and ran along the wire.",
+     "“The flow must loop, or lamps won’t fire.",
+     "A *circuit* is a full round track:",
+     "out from the plug, and then right back.”"
+    ],
+    "pic": "The string of lights runs round the whole spread as a loop from the plug and back. Tiny Pip runs along it, halfway round.",
+    "place": "middle of the loop",
+    "sub": "Electricity",
+    "discipline": "Physical science"
+   },
+   {
+    "word": "conductor",
+    "lines": [
+     "Moss ~looked right through~ the wire. Inside",
+     "ran metal, where the flow can ride.",
+     "“A *conductor*! But this bulb’s not tight.",
+     "Its metal doesn’t touch. No light!”"
+    ],
+    "pic": "Close on one loose bulb. A purple see-through circle shows the metal inside the wire and the gap at the socket. Moss hangs from the string beside it.",
+    "place": "lower right",
+    "sub": "Electricity",
+    "discipline": "Physical science"
+   },
+   {
+    "word": "insulator",
+    "lines": [
+     "Dad pulled the plug before the fix.",
+     "“Safe hands first! Wires play no tricks:",
+     "the plastic coat keeps power in.",
+     "An *insulator*. Thick, not thin.”"
+    ],
+    "pic": "Dad holds the pulled plug up, large. A round zoom shows the metal middle and the plastic coat. Noel copies him, holding nothing.",
+    "place": "top right",
+    "sub": "Electricity",
+    "discipline": "Physical science"
+   },
+   {
+    "word": "voltage",
+    "lines": [
+     "Dad twisted in the bulb. “Now, see",
+     "this box? It’s marked with a big V.",
+     "The *voltage* is how hard the flow",
+     "is pushed along. These lights? It’s low.”"
+    ],
+    "pic": "The small power box by the plug with a big V on it. Arrows show a gentle push along the wire. Pip pushes an arrow along from behind.",
+    "place": "lower left",
+    "sub": "Electricity",
+    "discipline": "Physical science"
+   },
+   {
+    "word": "prism",
+    "lines": [
+     "Click! Every bulb lit. Gold light fell",
+     "on icicles. And, strange to tell,",
+     "each one became a *prism*: light",
+     "went in, came out in colors bright."
+    ],
+    "pic": "The whole house lit in gold. Close in front, an icicle on the porch splits a beam into colors that fall on Miss Maeve’s face.",
+    "place": "top left",
+    "sub": "Light",
+    "discipline": "Physical science",
+    "nod": "a tiny big wheel (from Go to a Carnival, the light book)"
+   },
+   {
+    "word": "conservation",
+    "lines": [
+     "“They’ll all switch off when we’re in bed.",
+     "We’ll save the power,” Noel said.",
+     "“That’s *conservation*: don’t waste! Use",
+     "just what you need. That’s how to choose.”"
+    ],
+    "pic": "Noel turns a small timer dial marked with a sun, a moon and a bed. The lit house behind him. Moss holds the dial steady.",
+    "place": "right page, middle",
+    "sub": "Ecosystems",
+    "discipline": "Life science",
+    "nod": "a diver’s mask (from Go Scuba Diving, the ecosystems book)"
+   },
+   {
+    "word": "",
+    "lines": [
+     "Far down the lane, two headlights turned",
+     "toward the only house that burned",
+     "with gold and red. “I saw your light!”",
+     "said Grandma. “Happy longest night!”",
+     "Miss Maeve ~glowed too~. Nobody knew.",
+     "But you did. Yes, I think you do."
+    ],
+    "pic": "Grandma steps from her car into the glow and hugs the children. Miss Maeve glows right beside them at the foot of the fir, unseen.",
+    "place": "top right"
+   }
+  ],
+  "humans": "Noel and Ivy (children), with their dad, waiting for Grandma",
+  "cast": "Pip (can shrink), Moss (can see through things), with Miss Maeve (can glow)",
+  "clue": "door",
+  "title": "The Psy-Ents Decorate the House!",
+  "discipline": "Physical science",
+  "sub": "Electricity",
+  "slug": "13-decorate-the-house",
+  "words": 362,
+  "moon": "waxing gibbous"
+ },
+ {
+  "n": 14,
+  "when": "Sunset at the carnival",
+  "eggs": [
+   [
+    "easy otter",
+    "riding a horse on the carousel, spread 1"
+   ],
+   [
+    "hard otter",
+    "one of the ten Minas in the mirrors is an otter, spread 5"
+   ],
+   [
+    "snail",
+    "on the roof of the ticket booth"
+   ],
+   [
+    "mitten",
+    "the pair of red mittens hangs as a prize at a stall"
+   ],
+   [
+    "number",
+    "14 seats on the big wheel"
+   ],
+   [
+    "acorn",
+    "the squirrel carries it past the popcorn cart"
+   ],
+   [
+    "door",
+    "at the foot of the tree by the carousel"
+   ],
+   [
+    "hat",
+    "a prize duck wears it"
+   ]
+  ],
+  "spreads": [
+   {
+    "word": "",
+    "lines": [
+     "The carnival had come to town!",
+     "With rides that spun round, up and down.",
+     "One ticket left in Mina’s hand:",
+     "“The big wheel, when it’s lit. How grand!”",
+     "Twig ~heard her wish~. With Maple, Moss,",
+     "he tagged along. The field to cross!"
+    ],
+    "pic": "A carnival in a field at sunset, the big wheel far off. Mina holds one ticket up. The ents ride past on the carousel, each on a horse.",
+    "place": "top left"
+   },
+   {
+    "word": "diameter",
+    "lines": [
+     "Above the tents, she saw it rise:",
+     "a giant circle in the skies.",
+     "Straight through the middle, side to side:",
+     "that’s its *diameter*. So wide!"
+    ],
+    "pic": "The big wheel fills the right page, a dotted line across its middle. Maple flies along the line, measuring.",
+    "place": "left page, middle",
+    "sub": "Shapes and measuring",
+    "discipline": "Technology and math",
+    "nod": "a tiny treehouse (from Build a Treehouse, the shapes and measuring book)"
+   },
+   {
+    "word": "amplify",
+    "lines": [
+     "“Step up!” a man called through a cone.",
+     "It boomed much louder than his own",
+     "small voice. To *amplify*’s to make",
+     "a sound grow big. The tent poles shake!"
+    ],
+    "pic": "A man in a striped coat with a megaphone, sound rings widening across the spread. Twig, inside the cone, holds his ears.",
+    "place": "lower right",
+    "sub": "Sound and waves",
+    "discipline": "Physical science",
+    "nod": "a tiny trumpet (from Start a Band, the sound and waves book)"
+   },
+   {
+    "word": "opaque",
+    "lines": [
+     "The sun sat low behind her now.",
+     "Her shadow stretched out long. And how!",
+     "She’s *opaque*: she blocks the light,",
+     "and makes a patch as dark as night."
+    ],
+    "pic": "Mina from behind with the low sun and a very long shadow pointing at the wheel. The ents walk in the shadow, hidden in it.",
+    "place": "top right",
+    "sub": "Light",
+    "discipline": "Physical science"
+   },
+   {
+    "word": "reflection",
+    "lines": [
+     "Then mirrors! Rows, out in the air.",
+     "A maze! Ten Minas, everywhere.",
+     "Light hits a mirror, bounces back:",
+     "*reflection*. “Which one’s the real track?”"
+    ],
+    "pic": "An open-air maze of tall mirrors on the grass. Many Minas look back. Moss is in none of the mirrors but stands right at her feet.",
+    "place": "bottom, across both pages",
+    "sub": "Light",
+    "discipline": "Physical science"
+   },
+   {
+    "word": "refraction",
+    "lines": [
+     "Her brother’s straw looked bent in two",
+     "inside his drink. “It broke!” “Not true.",
+     "Light bends in water. That’s *refraction*.",
+     "It fools your eyes.” (Great satisfaction.)"
+    ],
+    "pic": "Close on Theo’s clear cup with the straw looking snapped at the water line. Maple sits on the rim, legs looking bent in the drink.",
+    "place": "top left",
+    "sub": "Light",
+    "discipline": "Physical science"
+   },
+   {
+    "word": "lens",
+    "lines": [
+     "Then at a stall, her brother found",
+     "a curved clear disc, all thick and round.",
+     "A *lens* bends light, and so his eye",
+     "looked giant-sized. “A monster! My!”"
+    ],
+    "pic": "Theo holds a big magnifying lens to his face, and his eye looks huge. Through the edge of the lens, Twig looks huge too.",
+    "place": "lower left",
+    "sub": "Light",
+    "discipline": "Physical science"
+   },
+   {
+    "word": "spectrum",
+    "lines": [
+     "A bubble floated, round and thin,",
+     "with every color swirled within:",
+     "red, orange, yellow, green and blue.",
+     "The *spectrum*! Light’s whole rainbow crew."
+    ],
+    "pic": "A bubble stall. One big bubble, large, with bands of color. Moss looks through it. More bubbles drift across both pages.",
+    "place": "top right",
+    "sub": "Light",
+    "discipline": "Physical science"
+   },
+   {
+    "word": "parachute",
+    "lines": [
+     "Dad threw a toy man way up high.",
+     "A cloth spread open in the sky.",
+     "A *parachute* will catch the air",
+     "and float you down with time to spare."
+    ],
+    "pic": "Tall view. A toy parachute man floats down, arrows of air pushing up under the cloth. Maple flies down beside it, holding hands with the toy.",
+    "place": "lower right",
+    "sub": "Air and flight",
+    "discipline": "Earth and space",
+    "nod": "a kite (from Fly a Kite, the air and flight book)"
+   },
+   {
+    "word": "pupil",
+    "lines": [
+     "Dusk fell. Moss ~watched her eye~. The dot",
+     "of black grew wide. It grew a lot!",
+     "Your *pupil* opens in the night",
+     "to let in every bit of light."
+    ],
+    "pic": "Two close views of Mina’s eye inside purple circles: a small pupil in daylight, a wide one at dusk. Moss sits on her shoulder.",
+    "place": "top left",
+    "sub": "Human body",
+    "discipline": "Life science",
+    "nod": "a toy sailboat (from Go Swimming, the human body book)"
+   },
+   {
+    "word": "pixel",
+    "lines": [
+     "A sign blinked on: an arrow, made",
+     "of dots of light, in rows arrayed.",
+     "Each dot’s a *pixel*. Small ones team",
+     "to make a picture. “WHEEL,” they beam."
+    ],
+    "pic": "A big sign made of rows of round lamps that form an arrow and the word WHEEL. A round zoom shows single dots. Twig is one of the dots.",
+    "place": "lower left",
+    "sub": "Computing",
+    "discipline": "Technology and math",
+    "nod": "a geocache box (from Go Geocaching, the computing book)"
+   },
+   {
+    "word": "",
+    "lines": [
+     "She’s on! The seat swung up and round.",
+     "A thousand lamps lit up the ground.",
+     "Small Maple ~flew~ up, just to see.",
+     "“The best ride ever!” All agree.",
+     "Dad put their cups in the right bin.",
+     "Then home, with one last sleepy grin."
+    ],
+    "pic": "The view from the top: the whole carnival glittering below at night. Maple flies beside the seat; Twig and Moss sit behind Mina. Far below, a tidy row of bins.",
+    "place": "top right"
+   }
+  ],
+  "humans": "Mina and her little brother Theo (children), with their dad",
+  "cast": "Twig (can hear thoughts), Maple (can fly), Moss (can see through things)",
+  "clue": "moon",
+  "title": "The Psy-Ents Go to a Carnival!",
+  "discipline": "Physical science",
+  "sub": "Light",
+  "slug": "14-go-to-a-carnival",
+  "words": 354,
+  "moon": "full moon"
+ },
+ {
+  "n": 15,
+  "when": "A sunny day in the backyard",
+  "eggs": [
+   [
+    "easy otter",
+    "handing Ada a wrench, spread 6"
+   ],
+   [
+    "hard otter",
+    "a tiny otter doodle in the corner of the blueprint, spread 2"
+   ],
+   [
+    "snail",
+    "racing Bolt across the lawn"
+   ],
+   [
+    "mitten",
+    "the pair of red mittens hangs on the washing line"
+   ],
+   [
+    "number",
+    "15 screws in a jar"
+   ],
+   [
+    "acorn",
+    "the squirrel puts it on Bolt’s tray"
+   ],
+   [
+    "door",
+    "at the foot of the apple tree"
+   ],
+   [
+    "hat",
+    "a cat wears it"
+   ]
+  ],
+  "spreads": [
+   {
+    "word": "",
+    "lines": [
+     "Grandpa sat far across the lawn.",
+     "His knees were sore. He gave a yawn.",
+     "“We’ll build a robot,” Ada said,",
+     "“to bring him apples, ripe and red!”",
+     "Fern, Pip and Twig crept up to see.",
+     "“A robot? What’s that going to be?”"
+    ],
+    "pic": "A backyard with an apple tree at one end and Grandpa in a chair at the other. Ada and Lee kneel by a box of scraps. The ents are inside the scrap box, peeking over the edge.",
+    "place": "top right"
+   },
+   {
+    "word": "blueprint",
+    "lines": [
+     "They drew it first: a box, two eyes,",
+     "four wheels, a tray of apple size.",
+     "A *blueprint* is a builder’s plan:",
+     "draw first, then build it, if you can."
+    ],
+    "pic": "The drawing fills the spread like a tabletop, seen from above with the children’s hands and crayons at the edges. Twig adds a tiny leaf to the robot’s head.",
+    "place": "lower left, on the paper",
+    "sub": "Materials and making",
+    "discipline": "Technology and math"
+   },
+   {
+    "word": "ore",
+    "lines": [
+     "An old tin can became the chest.",
+     "“It’s metal. Guess where from?” “A nest?”",
+     "“From *ore*: a rock dug from the ground,",
+     "then melted till the metal’s found.”"
+    ],
+    "pic": "The shiny can as the robot’s body, large. A card shows rock from the ground, a fire, a sheet of metal. Fern sees her face in the can.",
+    "place": "top left",
+    "sub": "Rocks and landforms",
+    "discipline": "Earth and space",
+    "nod": "a yellow raft (from Raft the Canyon, the rocks and landforms book)"
+   },
+   {
+    "word": "alloy",
+    "lines": [
+     "The bolts were brass, all gold and bright.",
+     "“Two metals, melted, mixed just right,",
+     "will make an *alloy*: stronger than",
+     "each one alone. That’s quite a plan!”"
+    ],
+    "pic": "A handful of golden bolts in Lee’s palm. A small card shows two colors of metal pouring into one. Pip tries to lift a bolt.",
+    "place": "right page, middle",
+    "sub": "Materials and making",
+    "discipline": "Technology and math"
+   },
+   {
+    "word": "polymer",
+    "lines": [
+     "Four bottle caps would make the wheels.",
+     "“They’re plastic. Stretch one. How it feels!",
+     "A *polymer*: long chains, like string,",
+     "of tiny links. A bendy thing.”"
+    ],
+    "pic": "Four bright bottle caps as wheels. A round zoom shows long chains of beads. Twig rolls inside a cap like a hamster wheel.",
+    "place": "lower right",
+    "sub": "Materials and making",
+    "discipline": "Technology and math"
+   },
+   {
+    "word": "spring",
+    "lines": [
+     "Bolt’s neck’s a coil of bouncy wire.",
+     "Press down. Let go. It jumps up higher!",
+     "A *spring* gets squashed, then pushes back",
+     "to its old shape. Boing! What a knack."
+    ],
+    "pic": "Ada presses the robot’s head down on its coil neck, then lets go. Pip, sitting on the head, is flung up into the air, delighted.",
+    "place": "top right",
+    "sub": "Machines",
+    "discipline": "Technology and math",
+    "nod": "a tiny bicycle (from Go Biking, the machines book)"
+   },
+   {
+    "word": "assembly",
+    "lines": [
+     "Wheels on the rods. Rods on the frame.",
+     "The tray on top. (Fern ~helped the same~,",
+     "unseen.) *Assembly*: parts in turn",
+     "are joined together. Watch and learn."
+    ],
+    "pic": "The parts joined in order, with numbers 1, 2, 3. The tray floats into place in a purple glow the children do not notice. Fern stands on the toolbox, arms out.",
+    "place": "bottom, across both pages",
+    "sub": "Materials and making",
+    "discipline": "Technology and math"
+   },
+   {
+    "word": "microscope",
+    "lines": [
+     "A wire was loose, too thin to see.",
+     "“Use Grandpa’s *microscope*,” said Lee.",
+     "“Its lenses make the small look grand.”",
+     "Pip ~shrank~ to lend a tiny hand."
+    ],
+    "pic": "Lee’s eye at a small brass microscope on the garden table. A big round view shows the wire end, with tiny Pip holding it in place.",
+    "place": "top left",
+    "sub": "Tiny life",
+    "discipline": "Life science",
+    "nod": "a rolled yoga mat (from Do Yoga in a Meadow, the tiny life book)"
+   },
+   {
+    "word": "prototype",
+    "lines": [
+     "“Go, Bolt!” It rolled. It rocked. It tipped",
+     "flat on its nose. The apple slipped.",
+     "“Our *prototype*: the first to try.",
+     "It shows what’s wrong. Wide wheels! That’s why.”"
+    ],
+    "pic": "Bolt tipped forward on its nose, the apple rolling toward the ents, who scatter. Ada and Lee already point at the narrow wheels.",
+    "place": "top left",
+    "sub": "Materials and making",
+    "discipline": "Technology and math"
+   },
+   {
+    "word": "sonar",
+    "lines": [
+     "New wheels! Now Bolt must find the chair.",
+     "Its two eyes beep into the air.",
+     "The beeps bounce back. That’s *sonar*: sound",
+     "that tells you where a thing is found."
+    ],
+    "pic": "Bolt with wide jar-lid wheels. Curved lines go from its eyes to Grandpa’s chair and bounce back. Twig stands in the way and the lines curve round him.",
+    "place": "top right",
+    "sub": "Sound and waves",
+    "discipline": "Physical science",
+    "nod": "a tiny trumpet (from Start a Band, the sound and waves book)"
+   },
+   {
+    "word": "rover",
+    "lines": [
+     "The lawn was bumpy, full of stones.",
+     "Bolt climbed them all with clicks and groans.",
+     "A *rover* is a robot car",
+     "that drives on Mars. Yes, Mars! That far."
+    ],
+    "pic": "Low view from the grass: Bolt climbs over a stone like a hill, the apple on its tray. A card shows a rover on red ground. Fern and Pip ride on the tray.",
+    "place": "lower right",
+    "sub": "Space travel",
+    "discipline": "Earth and space",
+    "nod": "a bottle rocket (from Launch a Rocket, the space travel book)"
+   },
+   {
+    "word": "",
+    "lines": [
+     "Bolt rolled across the grass, and stopped,",
+     "and bowed. The apple never dropped.",
+     "“For me?” said Grandpa. “Well, I say!”",
+     "Bolt blinked. And Twig ~heard~... was it “Yay”?",
+     "The scraps went back into the box",
+     "for next time. (Bolt may need new socks.)"
+    ],
+    "pic": "Bolt bows in front of Grandpa with the apple. Lee packs the leftover scraps into the box. Twig tilts his head at a tiny purple thought-wave from Bolt.",
+    "place": "top left"
+   }
+  ],
+  "humans": "Ada and Lee (children), with their grandpa",
+  "cast": "Fern (can move things with a thought), Pip (can shrink), Twig (can hear thoughts)",
+  "clue": "acorn",
+  "title": "The Psy-Ents Build a Robot!",
+  "discipline": "Technology and math",
+  "sub": "Materials and making",
+  "slug": "15-build-a-robot",
+  "words": 367,
+  "moon": "waning gibbous"
+ },
+ {
+  "n": 16,
+  "when": "An early morning in the meadow",
+  "eggs": [
+   [
+    "easy otter",
+    "doing tree pose beside the mats, spread 1"
+   ],
+   [
+    "hard otter",
+    "the patch of lichen has an otter’s shape, spread 11"
+   ],
+   [
+    "snail",
+    "on the edge of Ollie’s mat, flag up, still traveling"
+   ],
+   [
+    "mitten",
+    "the pair of red mittens lies on Wren’s rolled-up towel"
+   ],
+   [
+    "number",
+    "16 clover flowers"
+   ],
+   [
+    "acorn",
+    "the squirrel pats the soil over it under the meadow’s one tree"
+   ],
+   [
+    "door",
+    "at the foot of the meadow’s one tree"
+   ],
+   [
+    "hat",
+    "a field mouse wears it"
+   ]
+  ],
+  "spreads": [
+   {
+    "word": "",
+    "lines": [
+     "The meadow grass was soft and wide.",
+     "Two mats lay rolled out, side by side.",
+     "“Tree pose,” said Wren. “Stand still. Count ten.”",
+     "But Ollie wobbled. “One... again!”",
+     "Three Psy-Ents sat among the clover:",
+     "Pip, Burr and Moss. “He’s tipping over!”"
+    ],
+    "pic": "A flowery meadow in early light, seen from low in the grass. The ents, large in front among clover, watch Wren steady and Ollie wobbling on their mats.",
+    "place": "top right"
+   },
+   {
+    "word": "balance",
+    "lines": [
+     "“Arms out,” said Wren. “Stand tall. Now lean",
+     "a bit each way, and stay between.",
+     "That’s *balance*: weight held evenly",
+     "so you don’t tip.” “Whoa!” “One, two, three...”"
+    ],
+    "pic": "Ollie on one leg, arms out, a dotted line straight down from his head to his foot. Burr balances on one root-foot on Ollie’s mat.",
+    "place": "lower left",
+    "sub": "Forces and motion",
+    "discipline": "Physical science",
+    "nod": "a tiny rock climber on a far cliff (from Go Climbing, the forces and motion book)"
+   },
+   {
+    "word": "hinge",
+    "lines": [
+     "“Now bend your knee.” It folded. So!",
+     "Moss ~looked inside~ and watched it go:",
+     "a joint that swings one way, no more,",
+     "is called a *hinge*, like on a door."
+    ],
+    "pic": "Ollie in a deep bend. A purple see-through circle on his knee shows the joint. A small card shows a door hinge moving the same way.",
+    "place": "top left",
+    "sub": "Structures",
+    "discipline": "Technology and math",
+    "nod": "a stick fort (from Build a Fort, the structures book)"
+   },
+   {
+    "word": "dew",
+    "lines": [
+     "Nose to the grass! Each blade held beads",
+     "of water on the leaves and weeds.",
+     "“That’s *dew*. At night the cool air leaves",
+     "small drops on grass and spider weaves.”"
+    ],
+    "pic": "Ollie in a nose-down pose, his face large, close to grass hung with drops and a jeweled spider web. Pip drinks from a drop.",
+    "place": "right page, middle",
+    "sub": "Weather",
+    "discipline": "Earth and space",
+    "nod": "a small dark storm cloud (from Go Storm Chasing, the weather book)"
+   },
+   {
+    "word": "surface tension",
+    "lines": [
+     "One drop sat round, a perfect ball.",
+     "Pip ~shrank~ and poked it. “Like a wall!",
+     "Its skin pulls tight. That’s *surface tension*.",
+     "It holds the drop. (A fine invention.)”"
+    ],
+    "pic": "One huge round dewdrop on a leaf fills the left page. Tiny Pip presses both hands into it and it dents like a balloon.",
+    "place": "lower right",
+    "sub": "Matter",
+    "discipline": "Physical science",
+    "nod": "a soup pot (from Cook Dinner, the matter book)"
+   },
+   {
+    "word": "species",
+    "lines": [
+     "A clover, daisy, buttercup,",
+     "a beetle, bee... He counted up.",
+     "“Each kind’s a *species*. In one square",
+     "of meadow, twenty kinds live there!”"
+    ],
+    "pic": "From above: a square of meadow marked out by four sticks, crowded with different flowers and insects. Ollie’s finger counts. Moss counts too, and loses track.",
+    "place": "top left",
+    "sub": "Ecosystems",
+    "discipline": "Life science",
+    "nod": "a diver’s mask (from Go Scuba Diving, the ecosystems book)"
+   },
+   {
+    "word": "cell",
+    "lines": [
+     "Still small, Pip found the leaf was vast.",
+     "He saw small boxes, packed in fast.",
+     "Each living thing is built of these.",
+     "A *cell*’s a building block. Yes, please!"
+    ],
+    "pic": "Tiny Pip stands on a leaf made of rows of little green boxes stretching away like a tiled floor.",
+    "place": "bottom, across both pages",
+    "sub": "Tiny life",
+    "discipline": "Life science"
+   },
+   {
+    "word": "microbe",
+    "lines": [
+     "And in the soil, yet smaller still,",
+     "swam specks alive, that won’t sit still.",
+     "A *microbe* is too small to see.",
+     "A spoon of dirt holds millions. Gee!"
+    ],
+    "pic": "Cut-away of the soil under the mat. A round zoom shows wiggly, friendly microbes of many shapes, and Pip waving among them.",
+    "place": "top right",
+    "sub": "Tiny life",
+    "discipline": "Life science"
+   },
+   {
+    "word": "fungus",
+    "lines": [
+     "A mushroom stood beside his mat.",
+     "“A plant?” “No.” “Animal?” “Not that.",
+     "A *fungus* is a thing apart.",
+     "It turns dead leaves to soil. That’s smart.”"
+    ],
+    "pic": "A red-brown mushroom, large, by the mat, pale threads spreading under dead leaves. Burr shelters under it like an umbrella.",
+    "place": "lower left",
+    "sub": "Tiny life",
+    "discipline": "Life science"
+   },
+   {
+    "word": "spore",
+    "lines": [
+     "He poked a puffball. Poof! A cloud.",
+     "Burr ~slowed it down~. A drifting crowd",
+     "of *spores*, like tiny seeds, set free",
+     "to grow new fungus. One, two, three!"
+    ],
+    "pic": "A puffball puffing a cloud across both pages, held still inside a purple clock-swirl so each spore shows. Burr stands in the middle of the cloud.",
+    "place": "top left",
+    "sub": "Tiny life",
+    "discipline": "Life science"
+   },
+   {
+    "word": "lichen",
+    "lines": [
+     "“Now tree pose.” On a rock he saw",
+     "a crusty patch, gray-green. “What for?”",
+     "“That’s *lichen*: two small lives that blend",
+     "and live as one. Each helps its friend.”"
+    ],
+    "pic": "Ollie on one leg, staring at a crusty gray-green patch on a rock. A round zoom shows the two partners side by side. Moss and Pip stand arm in arm on the rock.",
+    "place": "right page, middle",
+    "sub": "Tiny life",
+    "discipline": "Life science"
+   },
+   {
+    "word": "",
+    "lines": [
+     "He stared and stared. And Wren said, “...Ten!",
+     "You did it, Ollie!” “What? Since when?”",
+     "They rolled their mats. No flower was picked.",
+     "No bug was moved. No mushroom kicked.",
+     "The meadow hummed with tiny things.",
+     "The Psy-Ents danced in fairy rings."
+    ],
+    "pic": "Wren and Ollie walk off with rolled mats, the meadow untouched behind them. The ents dance in a ring of small mushrooms in the front.",
+    "place": "top right"
+   }
+  ],
+  "humans": "Ollie and his big sister Wren (children)",
+  "cast": "Pip (can shrink), Burr (can slow down time), Moss (can see through things)",
+  "clue": "ladybug",
+  "title": "The Psy-Ents Do Yoga in a Meadow!",
+  "discipline": "Life science",
+  "sub": "Tiny life",
+  "slug": "16-do-yoga-in-a-meadow",
+  "words": 363,
+  "moon": "last quarter (left half lit)"
+ },
+ {
+  "n": 17,
+  "when": "A late afternoon at the park gazebo",
+  "eggs": [
+   [
+    "easy otter",
+    "tapping one foot on the gazebo steps, spread 2"
+   ],
+   [
+    "hard otter",
+    "the notes on the sheet music make an otter’s shape, spread 8"
+   ],
+   [
+    "snail",
+    "on the gazebo rail, flag up"
+   ],
+   [
+    "mitten",
+    "the pair of red mittens hangs on the music stand"
+   ],
+   [
+    "number",
+    "17 music notes drifting in the air"
+   ],
+   [
+    "acorn",
+    "the squirrel carries it along the gazebo roof"
+   ],
+   [
+    "door",
+    "at the foot of the park’s big chestnut tree"
+   ],
+   [
+    "hat",
+    "a pigeon wears it"
+   ]
+  ],
+  "spreads": [
+   {
+    "word": "",
+    "lines": [
+     "The park gazebo, white and round,",
+     "was waiting for a brand-new sound.",
+     "A concert, when the sun went low!",
+     "But Leo’s trumpet squeaked. “Oh no.”",
+     "Four Psy-Ents came along to hear:",
+     "Twig, Burr and Maple, Miss Maeve near."
+    ],
+    "pic": "A white gazebo in a park, late afternoon. Nia carries a drum, Leo a trumpet, Joy a triangle. The ents ride inside the drum, peeking out of the top.",
+    "place": "top left"
+   },
+   {
+    "word": "vibration",
+    "lines": [
+     "Boom! Nia hit the drum. Burr ~slowed~",
+     "~the moment down~. The drum skin showed",
+     "a wobble, back and forth, so fast.",
+     "*Vibration*! Sound begins at last."
+    ],
+    "pic": "Close on the drum from the side, inside a purple clock-swirl, the skin drawn in three wobbling positions. Burr stands on the rim; Twig bounces on the skin.",
+    "place": "lower right",
+    "sub": "Sound and waves",
+    "discipline": "Physical science"
+   },
+   {
+    "word": "flexible",
+    "lines": [
+     "A wooden block just went “tok, tok.”",
+     "The drum went “BOOM!” Why not the block?",
+     "The drum skin’s *flexible*: it bends",
+     "and springs right back. The boom it sends!"
+    ],
+    "pic": "Joy taps a wood block on the left page; Nia’s drum booms on the right. A small card shows a finger pressing the skin and the skin springing back. Maple is flung up by the boom.",
+    "place": "top right",
+    "sub": "Materials and making",
+    "discipline": "Technology and math",
+    "nod": "Bolt the robot (from Build a Robot, the materials and making book)"
+   },
+   {
+    "word": "sound wave",
+    "lines": [
+     "The wobble gives the air a shove.",
+     "That air shoves more: beside, above.",
+     "A *sound wave* ripples out, like rings",
+     "in ponds, from drums and horns and strings."
+    ],
+    "pic": "Seen from above: the gazebo in the middle with rings spreading out across the whole park. Maple surfs on one ring.",
+    "place": "lower left",
+    "sub": "Sound and waves",
+    "discipline": "Physical science"
+   },
+   {
+    "word": "eardrum",
+    "lines": [
+     "The ripples rolled to Joy’s small ear.",
+     "Inside, a thin skin shook. “I hear!”",
+     "Your *eardrum* is a tiny drum.",
+     "It wobbles when the sound waves come."
+    ],
+    "pic": "Joy’s ear, large, with rings arriving. A round zoom shows the eardrum wobbling. Twig cups his own ear beside hers.",
+    "place": "top left",
+    "sub": "Human body",
+    "discipline": "Life science",
+    "nod": "a toy sailboat (from Go Swimming, the human body book)"
+   },
+   {
+    "word": "pitch",
+    "lines": [
+     "Squeak! Leo’s note came out too high.",
+     "Twig ~heard him think~, “I want to cry.”",
+     "A sound’s *pitch* is how high or low.",
+     "Fast wobbles: high. And low ones: slow."
+    ],
+    "pic": "Leo, red-faced, with a jagged squeak coming from his trumpet. Twig sits on the trumpet’s bell, leaning toward him. A card shows tight waves and wide waves.",
+    "place": "right page, middle",
+    "sub": "Sound and waves",
+    "discipline": "Physical science"
+   },
+   {
+    "word": "carbon dioxide",
+    "lines": [
+     "“Breathe deep,” said Nia. “In, then blow.”",
+     "Fresh air went in. Then, nice and slow,",
+     "out went *carbon dioxide*: gas",
+     "his body’s done with. Through the brass!"
+    ],
+    "pic": "Leo side on, cheeks full. Blue arrows of air go in at his nose; gray dots go out along the trumpet. Burr is blown backward off the bell.",
+    "place": "lower right",
+    "sub": "Air and flight",
+    "discipline": "Earth and space",
+    "nod": "a kite (from Fly a Kite, the air and flight book)"
+   },
+   {
+    "word": "loop",
+    "lines": [
+     "The tune had four notes. “Play them, then",
+     "go back and play all four again.",
+     "A *loop*: the same part, round and round.”",
+     "Each time, he made a better sound."
+    ],
+    "pic": "The sheet music with four notes and a curved arrow back to the start, drawn large across the spread. The ents walk the arrow round and round.",
+    "place": "top right",
+    "sub": "Computing",
+    "discipline": "Technology and math",
+    "nod": "a geocache box (from Go Geocaching, the computing book)"
+   },
+   {
+    "word": "decibel",
+    "lines": [
+     "Small Maple ~flew~ far down the lawn.",
+     "“Too soft back here!” The band played on",
+     "with *decibels* to spare: they tell",
+     "how loud a sound is. Loud as a bell!"
+    ],
+    "pic": "Long view down the lawn, the gazebo small at the far end and Maple large in front, a hand to her ear. A simple loudness bar climbs beside her.",
+    "place": "lower left",
+    "sub": "Sound and waves",
+    "discipline": "Physical science"
+   },
+   {
+    "word": "speed of sound",
+    "lines": [
+     "She saw the drumstick land. But oh!",
+     "The boom came after. Sound is slow",
+     "beside the light. The *speed of sound*:",
+     "it takes its time across the ground."
+    ],
+    "pic": "Same long view. The drumstick is down on the drum, far away, and the boom’s ring has only reached halfway to Maple.",
+    "place": "top left",
+    "sub": "Sound and waves",
+    "discipline": "Physical science"
+   },
+   {
+    "word": "echolocation",
+    "lines": [
+     "The sun went down. Out flew some bats",
+     "from underneath the roof’s wood slats.",
+     "*Echolocation*: squeaks they throw",
+     "bounce back and tell them where to go."
+    ],
+    "pic": "Dusk. Bats stream from the gazebo roof. Curved lines go from one bat to a moth and bounce back. Miss Maeve begins to glow in the rafters.",
+    "place": "bottom, across both pages",
+    "sub": "Animals",
+    "discipline": "Life science",
+    "nod": "a red sled (from Go Sledding, the animals book)"
+   },
+   {
+    "word": "",
+    "lines": [
+     "The lamps came on. Miss Maeve ~glowed~ too.",
+     "The band played on, and Leo blew",
+     "with not one squeak! The whole park cheered.",
+     "Then, when the crowd had disappeared,",
+     "they picked up every cup and sheet.",
+     "The gazebo was clean and neat."
+    ],
+    "pic": "Night. The band bows in the lit gazebo, then, small in the corner, Joy carries a bag of cups to the bin. The ents take their own bow on the rail.",
+    "place": "top right"
+   }
+  ],
+  "humans": "Nia, Leo and little Joy (children)",
+  "cast": "Twig (can hear thoughts), Burr (can slow down time), Maple (can fly), with Miss Maeve (can glow)",
+  "clue": "number",
+  "title": "The Psy-Ents Start a Band!",
+  "discipline": "Physical science",
+  "sub": "Sound and waves",
+  "slug": "17-start-a-band",
+  "words": 361,
+  "moon": "thin waning crescent"
+ },
+ {
+  "n": 18,
+  "when": "A bright day in the big field",
+  "eggs": [
+   [
+    "easy otter",
+    "wearing swim goggles, holding the pump hose, spread 3"
+   ],
+   [
+    "hard otter",
+    "the splash of water under the rocket has an otter’s shape, spread 4"
+   ],
+   [
+    "snail",
+    "on the launch pad, flag up"
+   ],
+   [
+    "mitten",
+    "the pair of red mittens is tucked in Nana’s toolbox"
+   ],
+   [
+    "number",
+    "18 daisies round the launch pad"
+   ],
+   [
+    "acorn",
+    "the squirrel carries it across the field"
+   ],
+   [
+    "door",
+    "at the foot of the field’s one old pear tree"
+   ],
+   [
+    "hat",
+    "a rabbit wears it"
+   ]
+  ],
+  "spreads": [
+   {
+    "word": "",
+    "lines": [
+     "A bottle, tape and card lay round",
+     "a wide and empty field of ground.",
+     "“Today,” said Zoe, “we will send",
+     "a rocket to the sky’s far end!”",
+     "Miss Willow, Fern and Moss came too.",
+     "And Pip? An acorn cap would do."
+    ],
+    "pic": "A wide field under a big sky. Zoe and Ravi kneel over a bottle, card and tape, with Nana on a folding stool. Pip, in an acorn-cap helmet, salutes from the bottle top.",
+    "place": "top right"
+   },
+   {
+    "word": "recycle",
+    "lines": [
+     "The rocket was a bottle: one",
+     "they’d finished drinking. Not yet done!",
+     "To *recycle* is to give",
+     "old things a brand-new way to live."
+    ],
+    "pic": "The bottle shown three times across the spread: full of juice, empty, then with fins and a nose cone. Fern holds a fin in place for the tape.",
+    "place": "bottom, across both pages",
+    "sub": "Ecosystems",
+    "discipline": "Life science",
+    "nod": "a diver’s mask (from Go Scuba Diving, the ecosystems book)"
+   },
+   {
+    "word": "cylinder",
+    "lines": [
+     "Its shape? A *cylinder*: a tube,",
+     "round all the way. (Not like a cube!)",
+     "A tube is strong, and slim, and so",
+     "it slips through air. That’s how they go."
+    ],
+    "pic": "The finished rocket standing tall on the left page. On the right, a card shows a tube and a cube with air sliding past one and bumping the other. Moss looks down the tube from the top.",
+    "place": "lower left",
+    "sub": "Shapes and measuring",
+    "discipline": "Technology and math",
+    "nod": "a tiny treehouse (from Build a Treehouse, the shapes and measuring book)"
+   },
+   {
+    "word": "fuel",
+    "lines": [
+     "They poured in water. Pumped in air.",
+     "Moss ~looked inside~: a squeeze in there!",
+     "A rocket’s *fuel* is what it burns",
+     "or pushes out. Now watch. It churns!"
+    ],
+    "pic": "Ravi works a bike pump joined to the rocket. A purple see-through window shows water below and squeezed air above. Moss presses his face to the bottle.",
+    "place": "top left",
+    "sub": "Space travel",
+    "discipline": "Earth and space"
+   },
+   {
+    "word": "thrust",
+    "lines": [
+     "Three, two, one, whoosh! The water shot",
+     "straight down. The rocket? Up, a lot!",
+     "Push one way, and you go the other.",
+     "That push is *thrust*. It flies! But, bother..."
+    ],
+    "pic": "Launch! Water blasts down, the rocket leaps up, a big arrow each way. The children lean back. The ents are soaked.",
+    "place": "right page, middle",
+    "sub": "Space travel",
+    "discipline": "Earth and space"
+   },
+   {
+    "word": "debug",
+    "lines": [
+     "It tipped. It skidded through the grass.",
+     "“One fin is crooked. It won’t pass.”",
+     "To *debug* means to find what’s wrong",
+     "and fix it. That won’t take us long!"
+    ],
+    "pic": "The rocket on its side in the grass at the end of a skid mark. Zoe points to a bent fin. Fern and Pip inspect the other fins with great care.",
+    "place": "top right",
+    "sub": "Computing",
+    "discipline": "Technology and math",
+    "nod": "a geocache box (from Go Geocaching, the computing book)"
+   },
+   {
+    "word": "acceleration",
+    "lines": [
+     "Whoosh! Launch two. It started slow,",
+     "then fast, then faster. Watch it go!",
+     "*Acceleration*: speeding up,",
+     "each blink, more speed. Up, up, up, up!"
+    ],
+    "pic": "Tall view. The rocket shown four times up the page, the gaps between getting bigger. The children are small at the bottom, arms up.",
+    "place": "lower left",
+    "sub": "Forces and motion",
+    "discipline": "Physical science",
+    "nod": "a tiny rock climber on a far cliff (from Go Climbing, the forces and motion book)"
+   },
+   {
+    "word": "astronaut",
+    "lines": [
+     "Pip ~shrank~ and rode it, holding tight.",
+     "Miss Willow ~peeked through time~: a sight!",
+     "A crew climbed in a rocket, tall.",
+     "Each *astronaut* waved. Brave and small."
+    ],
+    "pic": "Tiny Pip clings to the nose cone, helmet on. Beside him, a purple time window shows a real crew in suits walking to a real rocket.",
+    "place": "top left",
+    "sub": "Space travel",
+    "discipline": "Earth and space"
+   },
+   {
+    "word": "weightless",
+    "lines": [
+     "Right at the top, for one small blink,",
+     "Pip floated free. No up! No sink!",
+     "He’s *weightless*: falling with his seat,",
+     "so nothing presses on his feet."
+    ],
+    "pic": "The top of the flight, the field tiny far below. Pip floats just off the rocket, arms and legs out, acorn cap drifting beside him.",
+    "place": "lower right",
+    "sub": "Space travel",
+    "discipline": "Earth and space"
+   },
+   {
+    "word": "satellite",
+    "lines": [
+     "That evening, one bright dot slid by,",
+     "too smooth for stars, across the sky.",
+     "“A *satellite*! A real machine",
+     "that people launched. It’s rarely seen.”"
+    ],
+    "pic": "Dusk in the field. A steady dot crosses the sky with a thin trail. Nana points. A round zoom shows the satellite with its panels.",
+    "place": "top right",
+    "sub": "Space travel",
+    "discipline": "Earth and space"
+   },
+   {
+    "word": "orbit",
+    "lines": [
+     "“Will it fall down?” “It falls around!",
+     "So fast, it always misses ground.",
+     "Its path’s an *orbit*: round the Earth",
+     "it circles, for all it is worth.”"
+    ],
+    "pic": "A big Earth across the fold with the satellite’s path circling it. The field and the children are a tiny dot on the Earth. The ents ride the dotted line.",
+    "place": "lower left",
+    "sub": "Sky and stars",
+    "discipline": "Earth and space",
+    "nod": "a tiny tent (from Go Camping, the sky and stars book)"
+   },
+   {
+    "word": "",
+    "lines": [
+     "Their rocket had come floating down.",
+     "(Fern ~caught it~, though the grass was brown",
+     "and soft enough.) They picked up all",
+     "the tape and card, both big and small.",
+     "The field lay empty, wide and still,",
+     "all ready for the next launch thrill."
+    ],
+    "pic": "The rocket rests in Fern’s purple glow just above the grass. Zoe and Ravi carry a bag of scraps to Nana. The field is clean under the first stars.",
+    "place": "top left"
+   }
+  ],
+  "humans": "Zoe and Ravi (children), with their grandma, Nana",
+  "cast": "Pip (can shrink), Fern (can move things with a thought), Moss (can see through things), with Miss Willow (can peek through time)",
+  "clue": "otters",
+  "title": "The Psy-Ents Launch a Rocket!",
+  "discipline": "Earth and space",
+  "sub": "Space travel",
+  "slug": "18-launch-a-rocket",
+  "words": 355,
+  "moon": "new moon (a dark disc you can only just see)"
+ },
+ {
+  "n": 19,
+  "when": "A windy day on the hill",
+  "eggs": [
+   [
+    "easy otter",
+    "holding the end of the kite’s tail, spread 5"
+   ],
+   [
+    "hard otter",
+    "the patches on the kite make an otter’s face, spread 4"
+   ],
+   [
+    "snail",
+    "halfway up the hill path, flag streaming in the wind"
+   ],
+   [
+    "mitten",
+    "the pair of red mittens is tied to the kite’s tail as bows"
+   ],
+   [
+    "number",
+    "19 dandelion seeds in the air"
+   ],
+   [
+    "acorn",
+    "the squirrel holds it tight against the wind"
+   ],
+   [
+    "door",
+    "at the foot of a windblown hawthorn"
+   ],
+   [
+    "hat",
+    "a sheep wears it"
+   ]
+  ],
+  "spreads": [
+   {
+    "word": "",
+    "lines": [
+     "Two sticks, some paper and some string",
+     "would make a high and flying thing.",
+     "“A kite!” said Mia. Eli frowned.",
+     "“Will ours stay up, or hit the ground?”",
+     "And up the hill, behind the two,",
+     "came Maple, Reed, Kelp, Rowan too."
+    ],
+    "pic": "A grassy hill with the wind bending everything one way. Mia runs ahead with sticks and paper; Eli follows with the string. The ents hold on to Eli’s scarf as it streams out.",
+    "place": "lower left"
+   },
+   {
+    "word": "truss",
+    "lines": [
+     "They crossed two sticks and tied them tight,",
+     "with string all round. So strong! So light!",
+     "A *truss*: thin bars joined in a frame",
+     "that’s stiff. A bridge is built the same."
+    ],
+    "pic": "The kite frame on the grass, seen from above, the children’s hands tying it. A small card shows a bridge made of the same criss-cross. Reed tests the frame by standing on it.",
+    "place": "top right",
+    "sub": "Structures",
+    "discipline": "Technology and math",
+    "nod": "a stick fort (from Build a Fort, the structures book)"
+   },
+   {
+    "word": "fiber",
+    "lines": [
+     "The string was made of threads, all twined.",
+     "“From plants,” said Rue. “The stringy kind.",
+     "Each thread’s a *fiber*: long and thin.",
+     "Twist lots together. Strength comes in!”"
+    ],
+    "pic": "Close on the string in Aunt Rue’s fingers. A round zoom shows many fine threads twisted into one. Kelp and Maple play tug-of-war with a loose end.",
+    "place": "lower right",
+    "sub": "Plants",
+    "discipline": "Life science",
+    "nod": "a sunflower (from Plant a Garden, the plants book)"
+   },
+   {
+    "word": "atmosphere",
+    "lines": [
+     "Up went the kite into the blue.",
+     "“What’s up there?” “Air! We’re in it, too.",
+     "The *atmosphere*: a sea of air",
+     "wrapped round the Earth. Kites swim up there.”"
+    ],
+    "pic": "Tall view: the kite climbing, the children small below. A card shows the Earth with a thin blue skin of air.",
+    "place": "top left",
+    "sub": "Air and flight",
+    "discipline": "Earth and space"
+   },
+   {
+    "word": "lift",
+    "lines": [
+     "The wind pushed underneath the kite",
+     "and held it up. It felt so light!",
+     "That upward push is known as *lift*.",
+     "And Maple ~flew~ beside it. Swift!"
+    ],
+    "pic": "The kite large in the sky, arrows of wind pushing up under it. Maple flies wing to wing with it. The hill is far below.",
+    "place": "bottom, across both pages",
+    "sub": "Air and flight",
+    "discipline": "Earth and space"
+   },
+   {
+    "word": "drag",
+    "lines": [
+     "It spun! It dived! Kelp ~felt the fear~",
+     "in Eli’s chest. “My fault. Oh dear.”",
+     "“The pull of air on things is *drag*.",
+     "A tail adds drag. Tie on this rag!”"
+    ],
+    "pic": "The kite spinning down on the left page. On the right, Eli with a worried face, Kelp on his shoulder joined by a purple link, and Aunt Rue holding out a strip of cloth.",
+    "place": "top right",
+    "sub": "Air and flight",
+    "discipline": "Earth and space"
+   },
+   {
+    "word": "crank",
+    "lines": [
+     "Now Eli turned the reel’s small arm",
+     "to let out string. No fuss, no harm.",
+     "A *crank*’s a handle that you wind",
+     "to turn a wheel. (It’s well designed.)"
+    ],
+    "pic": "Close on Eli’s hands on the reel, a curved arrow round the handle. The kite, with its new tail, steady in the distance. Reed rides the reel round and round.",
+    "place": "lower left",
+    "sub": "Machines",
+    "discipline": "Technology and math",
+    "nod": "a tiny bicycle (from Go Biking, the machines book)"
+   },
+   {
+    "word": "updraft",
+    "lines": [
+     "The sun-warmed hill heated the air.",
+     "It rose, and took the kite up there!",
+     "An *updraft*: warm air on the rise.",
+     "The kite shrank small before their eyes."
+    ],
+    "pic": "Side view of the hill with wavy red arrows of warm air rising up its sunny slope and lifting the kite very high.",
+    "place": "top left",
+    "sub": "Air and flight",
+    "discipline": "Earth and space"
+   },
+   {
+    "word": "glide",
+    "lines": [
+     "A hawk hung near it, wings held wide.",
+     "Reed ~asked it how~. “I do not ride",
+     "by flapping. I just *glide*: I lean",
+     "on air and slide. So smooth. So clean.”"
+    ],
+    "pic": "A hawk with wings spread fills the spread, the kite beside it. Reed sits on the kite, chatting, with purple speech ripples.",
+    "place": "right page, middle",
+    "sub": "Air and flight",
+    "discipline": "Earth and space"
+   },
+   {
+    "word": "frequency",
+    "lines": [
+     "The tight string hummed. Pull tighter: higher!",
+     "It sang just like a singing wire.",
+     "*Frequency* is how fast it shakes:",
+     "each second, all the hums it makes."
+    ],
+    "pic": "The string crosses both pages, drawn blurred with a wave along it. Mia holds her ear near it. Kelp hangs from the string, shaking with it.",
+    "place": "top right",
+    "sub": "Sound and waves",
+    "discipline": "Physical science",
+    "nod": "a tiny trumpet (from Start a Band, the sound and waves book)"
+   },
+   {
+    "word": "generator",
+    "lines": [
+     "Far off, tall towers turned in rows.",
+     "“The same wind spins those arms. It goes",
+     "inside a *generator*: there",
+     "the spin makes power. From thin air!”"
+    ],
+    "pic": "The far ridge with a row of wind turbines. A round zoom shows the spinning part inside one. Gray clouds are building behind them.",
+    "place": "lower left",
+    "sub": "Electricity",
+    "discipline": "Physical science",
+    "nod": "a string of lights (from Decorate the House, the electricity book)"
+   },
+   {
+    "word": "",
+    "lines": [
+     "Gray clouds rolled in. “Reel in! Let’s go.”",
+     "In Rowan’s ~bubble~, dry, in tow,",
+     "the Psy-Ents watched them wind up string,",
+     "each bit of it, and every thing.",
+     "No string was left to tangle wings.",
+     "The hill kept all its flying things."
+    ],
+    "pic": "First drops of rain. Eli winds the last of the string while Mia carries the kite. The ents float behind in the purple bubble. The hawk circles the clean hilltop.",
+    "place": "top left"
+   }
+  ],
+  "humans": "Mia and Eli (children), with their Aunt Rue",
+  "cast": "Maple (can fly), Reed (can talk to animals), Kelp (can feel what others feel), with Mr Rowan (can make a safe bubble)",
+  "clue": "hat",
+  "title": "The Psy-Ents Fly a Kite!",
+  "discipline": "Earth and space",
+  "sub": "Air and flight",
+  "slug": "19-fly-a-kite",
+  "words": 371,
+  "moon": "thin waxing crescent"
+ },
+ {
+  "n": 20,
+  "when": "An autumn day in the woods",
+  "eggs": [
+   [
+    "easy otter",
+    "carrying a stick twice its size, spread 3"
+   ],
+   [
+    "hard otter",
+    "the gaps between the fort’s sticks make an otter’s shape, spread 9"
+   ],
+   [
+    "snail",
+    "it ARRIVES. On the last page it reaches the tiny door and plants its flag"
+   ],
+   [
+    "mitten",
+    "the pair of red mittens hangs over the arch like a door sign"
+   ],
+   [
+    "number",
+    "20 pine cones"
+   ],
+   [
+    "acorn",
+    "on the last page the acorn has become a small oak sprout"
+   ],
+   [
+    "door",
+    "at the foot of the old stump, open a crack on the last page"
+   ],
+   [
+    "hat",
+    "the snail wears it on the last page"
+   ]
+  ],
+  "spreads": [
+   {
+    "word": "",
+    "lines": [
+     "A pile of branches wind had dropped",
+     "lay in the woods. Two children stopped.",
+     "“A fort!” said Lena. “Just our size!”",
+     "“With walls!” said Omar. “And supplies!”",
+     "Four Psy-Ents watched them from a stump:",
+     "Twig, Moss and Burr, Miss Willow. Thump!"
+    ],
+    "pic": "Autumn woods, gold leaves. Lena and Omar drag branches into a clearing with Uncle Dev. The ents sit on an old stump in front, large, as a branch lands beside them.",
+    "place": "top right"
+   },
+   {
+    "word": "foundation",
+    "lines": [
+     "“Start low,” said Dev. “Find flat, firm ground.",
+     "Put big logs first, laid all around.",
+     "A fort’s *foundation* is its base.",
+     "It keeps the whole thing in its place.”"
+    ],
+    "pic": "Low view at ground level: fat logs laid in a ring on flat earth. Twig and Burr roll a small log into place, copying the children.",
+    "place": "top left",
+    "sub": "Structures",
+    "discipline": "Technology and math"
+   },
+   {
+    "word": "beam",
+    "lines": [
+     "One branch was long. Moss ~looked inside~:",
+     "no rot. They set it, high and wide.",
+     "A *beam*’s a long bar, lying flat,",
+     "that carries weight. The roof’s on that!"
+    ],
+    "pic": "A long branch laid between the forks of two trees, the children on tiptoe. A purple see-through window shows sound wood inside it. Moss walks along the beam.",
+    "place": "top left",
+    "sub": "Structures",
+    "discipline": "Technology and math"
+   },
+   {
+    "word": "stability",
+    "lines": [
+     "It leaned. It wobbled. Then, a crash!",
+     "Burr ~slowed the fall~: no sudden smash.",
+     "It tipped one way. *Stability*",
+     "means standing firm, just like a tree."
+    ],
+    "pic": "The first fort falling over sideways inside a purple clock-swirl, sticks hanging in the air. The children step back, laughing. Burr stands with arms out.",
+    "place": "lower right",
+    "sub": "Structures",
+    "discipline": "Technology and math"
+   },
+   {
+    "word": "brace",
+    "lines": [
+     "They built again. This time, a stick",
+     "went slantwise, propped up. Clever trick!",
+     "A *brace* is set against a wall",
+     "to hold it so it cannot fall."
+    ],
+    "pic": "Side view of the new wall with a slanted stick propping it, the triangle it makes shaded. Twig leans on the wall to test it.",
+    "place": "top right",
+    "sub": "Structures",
+    "discipline": "Technology and math"
+   },
+   {
+    "word": "arch",
+    "lines": [
+     "Two bendy branches, tied on top,",
+     "became a door. It did not flop.",
+     "An *arch* curves over, side to side,",
+     "and holds up weight. Now step inside!"
+    ],
+    "pic": "The doorway from the front: two bent branches tied in a curve. Omar ducks through. The ents march through behind him in a line.",
+    "place": "left page, middle",
+    "sub": "Structures",
+    "discipline": "Technology and math"
+   },
+   {
+    "word": "sap",
+    "lines": [
+     "“My hands are sticky!” Omar cried.",
+     "“That’s *sap*. It flows deep down inside",
+     "a tree, like blood, and seals a cut.",
+     "It’s nature’s glue. (Now you’re stuck shut!)”"
+    ],
+    "pic": "Omar’s hands, large, with golden sap and a pine needle stuck to them. A round zoom shows sap beading on a cut branch. Burr is stuck to a twig.",
+    "place": "lower right",
+    "sub": "Plants",
+    "discipline": "Life science",
+    "nod": "a sunflower (from Plant a Garden, the plants book)"
+   },
+   {
+    "word": "clay",
+    "lines": [
+     "The walls had gaps. Mud from the creek",
+     "was smooth and sticky, thick and sleek:",
+     "that’s *clay*. Miss Willow ~peeked~ and saw",
+     "folk build this way, long years before."
+    ],
+    "pic": "Lena presses gray clay into the gaps. In a purple time window beside her, people long ago daub a hut the same way. Miss Willow holds the window open.",
+    "place": "top left",
+    "sub": "Rocks and landforms",
+    "discipline": "Earth and space",
+    "nod": "a yellow raft (from Raft the Canyon, the rocks and landforms book)"
+   },
+   {
+    "word": "wind chill",
+    "lines": [
+     "The wind blew cold. Outside, brr, brr!",
+     "Inside the fort, no chill, no stir.",
+     "*Wind chill*: the wind steals warmth away,",
+     "so cold feels colder. Not today!"
+    ],
+    "pic": "Cut-away of the fort: outside, leaves fly and Uncle Dev holds his hat; inside, the children sit snug. The ents are inside too, by Lena’s knee.",
+    "place": "bottom, across both pages",
+    "sub": "Weather",
+    "discipline": "Earth and space",
+    "nod": "a small dark storm cloud (from Go Storm Chasing, the weather book)"
+   },
+   {
+    "word": "soundproof",
+    "lines": [
+     "Inside, the woods went hushed and small.",
+     "The leaves and clay soaked up each call.",
+     "A *soundproof* wall keeps noises out.",
+     "Twig still ~heard thoughts~, without a doubt."
+    ],
+    "pic": "Inside the fort, dim and cozy, looking out through the arch at the bright woods. Sound lines from a woodpecker stop at the wall. Twig listens to Lena’s thoughts.",
+    "place": "top right",
+    "sub": "Sound and waves",
+    "discipline": "Physical science",
+    "nod": "a tiny trumpet (from Start a Band, the sound and waves book)"
+   },
+   {
+    "word": "space station",
+    "lines": [
+     "“Let’s say we’re up in space, alone!",
+     "A *space station*: a far-off home",
+     "where people live above the sky",
+     "with all they need packed in. Let’s fly!”"
+    ],
+    "pic": "The fort drawn as it is on the left page, and as the children imagine it on the right: the same shape floating above the Earth with round windows. The ents float past a window.",
+    "place": "lower left",
+    "sub": "Space travel",
+    "discipline": "Earth and space",
+    "nod": "a bottle rocket (from Launch a Rocket, the space travel book)"
+   },
+   {
+    "word": "",
+    "lines": [
+     "The sun got low. They’d had their fun.",
+     "They’d used just fallen wood. Now, done,",
+     "they took it down, and spread it round,",
+     "and left the woods the way they’d found.",
+     "The Psy-Ents waved. Good night, tall trees.",
+     "Come back and play here when you please."
+    ],
+    "pic": "Evening. The branches lie scattered as before; the children and Uncle Dev walk away. In front, the ents wave from the old stump.",
+    "place": "top left"
+   }
+  ],
+  "humans": "Lena and Omar (children), with their Uncle Dev",
+  "cast": "Twig (can hear thoughts), Moss (can see through things), Burr (can slow down time), with Miss Willow (can peek through time)",
+  "clue": "snail",
+  "title": "The Psy-Ents Build a Fort!",
+  "discipline": "Technology and math",
+  "sub": "Structures",
+  "slug": "20-build-a-fort",
+  "words": 364,
+  "moon": "first quarter (right half lit)"
+ }
+]

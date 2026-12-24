@@ -1,8 +1,9 @@
 # How the series books are made
 
 State on 2026-12-22, after versions 1 and 2. Jim, 2026-12-22: every
-version lives in its own folder (`v1/`, `v2/`) and old ones are kept.
-Version 3 is final (Jim, 2026-12-23) but not in the repo yet
+version lives in its own folder (`v1/`, `v2/`, `v3/`) and old ones are kept.
+Version 3 is final (Jim, 2026-12-23). Its words and scripts are in
+[v3/](../v3/README.md); the finished books are still to be added
 ([v3-books-into-the-repo](../issues/v3-books-into-the-repo.md)).
 
 The PDF, PNG and JPEG files are Git LFS files: a clone holds only pointers
@@ -134,3 +135,19 @@ without words and then the covers and last spreads with words. The print
 PDFs have 26 pages of 486 points, the spreads PDFs 13 pages and the
 booklets 14 sides. Nobody has printed one. The known gaps are listed in
 [v2/books/README.md](../v2/books/README.md).
+
+## Version 3 (final, 2026-12-23)
+
+Version 3 keeps the page and the three files per book. What changed:
+
+- Twenty books, so the cover badge says "N of 20" and the booklet lists
+  twenty titles.
+- The "Meet the Psy-Ents" and "More Psy-Ents adventures" pages are in all
+  three files, so the print PDF has 28 pages and the spreads PDF has 14.
+- The verse panel moves from spread to spread. Its place comes from the
+  "words:" note in the manuscript.
+- The build lists figures that overlap, sit under the verse or stand on
+  the fold. The list is for a person to read, not a gate.
+- [The nit log](../v3/nits.md) holds the drawing rules that came out of
+  Jim's close review of book 1, and what the build still can't check.
+- Where things are: [v3/README.md](../v3/README.md).

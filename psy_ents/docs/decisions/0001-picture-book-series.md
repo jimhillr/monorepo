@@ -121,9 +121,46 @@ His answers and later rules, in the order he gave them:
     whimsical and playful for kids." The second sample was accepted:
     "This is good enough for version 2. We can revisit the artwork in
     version 3." All sixteen books were then drawn in that look.
-20. **Version 3 is final (2026-12-23).** "All approved. psy-ents v3 is
-    finalized." Its twenty books are
-    [still to be added to the repo](../../issues/v3-books-into-the-repo.md).
+20. **Version 3: four disciplines, twenty books (2026-12-22).** "Maybe we
+    have high level disciplines and then sub-disciplines. Each book gets
+    five panels of a sub-discipline, but each high level discipline needs
+    to have the same amount of sub-disciplines." So there are four
+    disciplines with five sub-disciplines each, and one book per
+    sub-discipline. Jim picked the four new books: Start a Band ("have
+    them prepare for a concert at an outdoor gazebo"), Launch a Rocket
+    ("it can be a play rocket"), Fly a Kite and Build a Fort. The full
+    hierarchy is in [the version 3 proposal](../../v3/proposal.md).
+21. **Harder words (2026-12-22).** "Each 'science word' should be
+    reasonably advanced for a 3-5 year old." On
+    [the word table](../../v3/words.md): "These words are great. I want
+    kids to be able to go back to them as the age and remember how cool
+    this words are."
+22. **Powers (2026-12-22).** Powers read as what an ent can do ("Can see
+    through walls"), and the "Meet the Psy-Ents" page gives the proper
+    word with it, "has telekinesis (can move things with a thought)". Jim
+    said the ten other power words "look great". In the verse only the
+    power is purple and bold, "very similar to the science word", with no
+    star and no "just for fun" under every text box.
+23. **Pages (2026-12-22).** Ents and people share the action, and the
+    verse moves around the page: "a more playful way to have the
+    characters interact that is less rigid and more natural". Hidden
+    things are easier to find, with "just a subtle clue" to one of them on
+    the "Meet the Psy-Ents" page. A callback to another book "shouldn't be
+    so blatant". The last spread is about leaving no trace, as in
+    version 1.
+24. **Art (2026-12-22).** "Let's just use our current art strategy for
+    v3", so code still draws every picture. AI art is version 4
+    ([decision 0002](0002-v4-ai-art-pipeline.md)). "Let's not have weird
+    clouds/fog/smoke in the book."
+25. **One book is picked over per version (2026-12-22).** "I will only nit
+    pick one book per version until I am fully happy with every book."
+    Each nit is logged first and all are fixed in one go, so that the
+    "fine tuning" can "feedback into the build each time". Version 3's
+    was book 1: [the nit log and the rules it made](../../v3/nits.md).
+26. **Version 3 is final (2026-12-23).** "All approved. psy-ents v3 is
+    finalized." Its words and scripts are in [v3/](../../v3/README.md);
+    the finished books and pictures are
+    [still to be added](../../issues/v3-books-into-the-repo.md).
 
 ## Choices Claude made that Jim has not confirmed
 
@@ -144,13 +181,16 @@ His answers and later rules, in the order he gave them:
   appear in which book, and where each hidden thing sits.
 - The ten words of each book, beyond the ones Jim named (gravity,
   momentum, tension and pulleys for book 1, pressure for book 11).
+- In version 3: every verse and scene, the names of the new books' people,
+  and Fly a Kite counted under Earth and space, so each discipline has five
+  books.
 - In the version 2 art: every scene, how the people look, where the
   hidden things sit, and the size of the figures on the page.
 
 ## Consequences
 
 - Version 1 is eleven books, 110 science words and eleven ents; version 2 is
-  sixteen books and 160 words.
+  sixteen books and 160 words; version 3 is twenty books and 200 words.
 - Every book has the same shape: 12 spreads, one word per spread, and a
   "Real or pretend?" list on the last spread.
 - The older writing notes in the README (a 5, 5, 7, 7 syllable cadence)
