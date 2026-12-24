@@ -64,7 +64,7 @@ in any order. Anything else there is the description.
 | `Yield:` | no | text | What it makes, in words, when servings don't say it: `24 cookies`, `one 9-inch loaf`, `1 quart`. |
 | `Source:` | no | text | Who or where the recipe came from, credited in the book. Name the person and, for a published recipe, the book or page and a link. |
 | `Safe Temperature:` | yes for raw meat or fish | text naming `<n>°F` | The USDA safe internal temperature for the recipe's raw meat or fish, such as `165°F (74°C) for the chicken`. Required by the safety checks below. |
-| `Tags:` | no | comma-separated | Meal, cuisine and diet, plus the `day-<n>` tag of the day it holds. |
+| `Tags:` | no | comma-separated | Meal, cuisine and diet, plus the `day-<n>` tag of the day it holds. `leftovers` marks a recipe made from an earlier dinner: the shopping list leaves off its "cooked" or "leftover" meat when an earlier recipe that week buys that meat. |
 
 A time is `<n> minutes`, `<n> hours` or `<n> hours <n> minutes`, in whole
 numbers: `45 minutes`, `2 hours`, `3 hours 30 minutes`. Any other wording

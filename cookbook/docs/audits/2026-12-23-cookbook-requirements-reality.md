@@ -74,7 +74,7 @@ Progress toward the book itself has not moved: 0 of 365 recipes are
    ham" beside the spiral ham they come from. 34 ingredient lines are
    plain water. COOK-003's evals check summing and aisles, not whether an
    item needs buying. Issue:
-   [shopping-list-leaves-out-water-and-leftovers](../../issues/shopping-list-leaves-out-water-and-leftovers.md).
+   `shopping-list-leaves-out-water-and-leftovers`, fixed on 2026-12-24.
 5. **The requirements and mission predate the one-app decision.** Jim
    folded the management app into Cookbook on 2026-12-19, but the mission,
    COOK-011, COOK-012, the `manage-api-live-refuses-strangers` eval's host

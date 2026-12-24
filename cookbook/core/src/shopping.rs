@@ -14,12 +14,15 @@
 //! ([`ShoppingList::by_aisle`]).
 //!
 //! Staples that most kitchens already have (oils, salt, pepper, garlic) are
-//! listed separately from the things to buy.
+//! listed separately from the things to buy. Tap water and the
+//! week's own leftovers are not listed at all (`at_home`).
 
 mod aisle;
+mod at_home;
 mod name;
 
 pub use aisle::{Aisle, aisle_of};
+pub(crate) use at_home::lines_to_buy;
 pub use name::item_key;
 
 use std::collections::BTreeMap;
@@ -568,7 +571,7 @@ impl Tally {
 /// Sum ingredient lines into a shopping list: one line per item, with its
 /// quantities summed per unit, and staples listed separately. Lines that
 /// name the same thing in different words ("2 yellow onions", "1 large
-/// yellow onion") are one item.
+/// yellow onion") are one item. Water from the tap is left off.
 ///
 /// ```
 /// use cookbook_core::shopping::build_shopping_list;
@@ -591,6 +594,10 @@ where
             size,
             item,
         } = parse_ingredient(&line);
+        if at_home::is_tap_water(&item) {
+            continue;
+        }
+        let item = at_home::without_mixing_water(&item).to_string();
         let (unit, item) = herb_leaves(unit, item);
         let forms = NameForms::new(&item);
         let entry = by_key.entry(forms.key.clone()).or_insert_with(|| Tally {

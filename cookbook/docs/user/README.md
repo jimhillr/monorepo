@@ -120,6 +120,9 @@ list.
    both on its line, such as "1 cup + 2 tablespoons butter", and "(and more
    to taste)" means a recipe adds some without a measure. Where a recipe
    gives a range, such as "2 to 4 chiles", the list counts the top of it.
+   Tap water is left off, and so is meat left over from an earlier dinner
+   that week, such as the ham for a soup the day after the roast ham. Save
+   those leftovers when you clear the table.
 
 The boxes beside each item are only a guide for your eye: pressing one
 doesn't tick it, and the site doesn't remember what you've bought. To keep

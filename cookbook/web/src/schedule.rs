@@ -936,6 +936,50 @@ mod tests {
     }
 
     #[test]
+    fn test_get_week_shopping_list_adds_up_without_water_or_leftovers() {
+        // Week 52 asked for 10 1/2 cups of water, and for the bone and the
+        // cooked ham left from its own Christmas ham.
+        for week in [52, 53] {
+            let list = get_week_shopping_list(week);
+            let ham: Vec<String> = list
+                .items
+                .iter()
+                .filter(|line| line.item.contains("ham"))
+                .map(ToString::to_string)
+                .collect();
+            assert_eq!(
+                ham,
+                ["1 fully cooked bone-in spiral ham (8 to 10 lb)"],
+                "week {week}"
+            );
+        }
+        // Week 48 roasts a turkey breast, then makes a soup and a casserole
+        // of what is left. The broth is still to buy.
+        let week_48 = get_week_shopping_list(48);
+        let turkey: Vec<String> = week_48
+            .items
+            .iter()
+            .filter(|line| line.item.contains("turkey"))
+            .map(ToString::to_string)
+            .collect();
+        assert_eq!(
+            turkey,
+            [
+                "1 bone-in turkey breast (6 to 7 lb)",
+                "7 cups chicken or turkey broth"
+            ]
+        );
+        for week in 1..=53 {
+            for line in &get_week_shopping_list(week).items {
+                assert!(
+                    !line.item.ends_with("water") || line.item.contains(" or "),
+                    "week {week} lists {line}"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn test_get_week_shopping_list_valid_weeks() {
         // Every valid week has a list, empty while all its recipes are placeholders.
         for week in 1..=53 {

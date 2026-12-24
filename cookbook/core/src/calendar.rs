@@ -10,8 +10,8 @@
 
 use chrono::{Datelike, Duration, NaiveDate, Weekday};
 
-use crate::shopping::{ShoppingList, build_shopping_list};
-use crate::{PlanReader, RecipeReader, RecipeStatus};
+use crate::shopping::{ShoppingList, build_shopping_list, lines_to_buy};
+use crate::{PlanReader, Recipe, RecipeReader, RecipeStatus};
 
 /// One day of a week's plan, as the plan page lists it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -220,7 +220,8 @@ pub fn recipe_day_in_plan(
 /// The shopping list for ISO `week`: every ingredient of its plan's real
 /// recipes, summed per item and unit, with staples apart (see
 /// [`crate::shopping`]). Placeholder recipes are left out, so nobody shops
-/// for a recipe that isn't real yet. Empty when the week has no plan.
+/// for a recipe that isn't real yet. So is what an earlier dinner that week
+/// leaves over. Empty when the week has no plan.
 pub fn week_shopping_list(
     plans: &impl PlanReader,
     recipes: &impl RecipeReader,
@@ -229,20 +230,20 @@ pub fn week_shopping_list(
     let Ok(plan) = plans.get_by_week(week) else {
         return ShoppingList::default();
     };
-    let ingredients = plan
+    let to_cook: Vec<Recipe> = plan
         .recipe_uuids
         .iter()
         .filter_map(|uuid| recipes.get_by_uuid(uuid).ok())
         .filter(|recipe| recipe.status != RecipeStatus::Placeholder)
-        .flat_map(|recipe| recipe.ingredients);
-    build_shopping_list(ingredients)
+        .collect();
+    build_shopping_list(lines_to_buy(&to_cook))
 }
 
 #[cfg(test)]
 #[allow(clippy::unwrap_used, clippy::expect_used)]
 mod tests {
     use super::*;
-    use crate::{Plan, PlanError, PlanResult, Recipe, RecipeError, RecipeResult};
+    use crate::{Plan, PlanError, PlanResult, RecipeError, RecipeResult};
     use uuid::Uuid;
 
     fn date(year: i32, month: u32, day: u32) -> NaiveDate {
