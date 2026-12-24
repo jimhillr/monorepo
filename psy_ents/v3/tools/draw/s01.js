@@ -101,8 +101,8 @@ exports.eggs = {
 };
 // Version 4 moves the psy-ents in from the page's edge, off each other and out from under the number badge. The rope
 // goes in front so the scaffold does not mirror it past the page.
-exports.cover = () => { const line = QD([[470, 470], [480, 380]]) + rope(`${LAYERED ? 'M310 518' : 'M300 560'} L470 482 L480 392 L500 330`); return grove(5, { near: [[40, 150, 600, 3]], gap: [380, 700] }) + crag(360, { seed: 7 }) + (LAYERED ? '' : line) + P(BEN, 290, 560, 'belay', { s: 1.9, look: [2, -2] }) + P(KATE, 500, 330, 'climb', { s: 2.1, noShadow: true })
-  + E('twig', LAYERED ? 72 : 62, 652, 1.35, { look: [3, -3] }) + E('fern', LAYERED ? 187 : 176, 656, 1.35, { look: [3, -3] }) + E('pip', LAYERED ? 452 : 590, 656, 1.3, { flip: true, look: [3, -3] }) + front(ledge(530, 600, 262) + kite(566, 238, 1.1, 20) + (LAYERED ? line : '')); };
+exports.cover = () => { const low = LAYERED ? 28 : 0; /* clear of version 4's two-line title */ const line = QD([[470, 470], [480, 380 + low]]) + rope(`${LAYERED ? 'M310 518' : 'M300 560'} L470 482 L480 ${392 + low} L500 ${330 + low}`); return grove(5, { near: [[40, 150, 600, 3]], gap: [380, 700] }) + crag(360, { seed: 7 }) + (LAYERED ? '' : line) + P(BEN, 290, 560, 'belay', { s: 1.9, look: [2, -2] }) + P(KATE, 500, 330 + low, 'climb', { s: 2.1, noShadow: true })
+  + E('twig', LAYERED ? 72 : 62, 652, 1.35, { look: [3, -3] }) + E('fern', LAYERED ? 187 : 176, 656, 1.35, { look: [3, -3] }) + E('pip', LAYERED ? 452 : 590, 656, 1.3, { flip: true, look: [3, -3] }) + front(ledge(530, 600, 262) + kite(566, 238 + low, 1.1, 20) + (LAYERED ? line : '')); };
 exports.back = () => grove(9, { near: [[600, 150, 596, 4]], gap: [200, 480] }) + log2(90, 470, 622, 28) + E('willow', 150, 598, 1.35, { eyes: 'happy' }) + E('twig', 262, 598, 1.4, {}) + E('fern', 372, 598, 1.4, { mouth: 'grin' }) + E('pip', 540, 650, 1.35, { armL: [-36, -50], mouth: 'grin' });
 exports.spreads = [
   // 1 opening: a forest of giant trees, the rock wall rising among them; the ents sit on a fallen log in front

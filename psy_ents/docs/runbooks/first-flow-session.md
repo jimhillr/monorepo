@@ -1,6 +1,6 @@
-# Paint Go Climbing in Flow
+# Paint a book in Flow
 
-The steps for the first version 4 book
+The steps for a version 4 book
 ([decision 0002](../decisions/0002-v4-ai-art-pipeline.md)): Jim runs the
 pictures in Flow, and an agent does everything between the sessions.
 
@@ -23,26 +23,28 @@ of each character is also his to choose.
 
 Jim never runs a command: the agent does everything outside Flow.
 
-## Session 1: the six characters
+## How many sessions
 
-Every later picture copies these sheets, so they come first: Twig, Fern,
-Pip, Miss Willow, Kate, Ben. The agent posts one file, `batch.html`: download
-it and open it in a browser, since its buttons may not work in a preview. In
-Flow, choose making images with Nano Banana, the wide shape (16:9) and 2 or
-more pictures per prompt. Then, for each character on the page:
+Jim, 2026-12-24: one session for every new character in the series, then
+batches of four books. That is six sessions for 20 books. Version 4 already
+had books 1 and 2, so it runs all the other characters, then books 3 and 4
+as a test, then 5 to 8, 9 to 12, 13 to 16 and 17 to 20. `art together` joins
+the books' batches into one zip and one prompt.
 
-1. Press **Save the picture** and upload it to a new prompt in Flow.
-2. Press **Copy the prompt**, paste it unchanged and generate.
-3. Look for the same face, colors and clothes as the drawing, and no
-   letters. If none is right, generate once more with the same words.
-4. Download the one or two you like best, at the largest size offered.
+## Session 1: the new characters
 
-**Where to save them:** attach them in the project thread. Flow puts the
-character in the file's name; if it didn't, say who it is in the message.
+Every later picture copies these sheets, so they come first. Each character is
+painted once: the approved sheets are in [v4/cast/](../../v4/cast/README.md),
+and the agent asks only for the book's characters who have none yet. If
+everyone has one, skip to session 2.
+
+The agent posts a zip of the drawings and one prompt. Do the same steps as in
+session 2. Look for the same face, colors and clothes as the drawing, and no
+letters.
 
 ## Session 2: the spreads, then the covers
 
-Once all six sheets are approved, the agent posts a zip of every picture and
+Once every sheet is approved, the agent posts a zip of every picture and
 one prompt that calls them by name. One of them is a key: the Agent sees only
 an ID for each picture, so it looks the names up there. One upload, one prompt, one
 download:
@@ -86,7 +88,7 @@ psy-ents art ingest --batch <batch> --runs ../v4/runs <downloads>
 psy-ents art check --batch <batch> --scaffolds <scaffolds> --runs ../v4/runs \
   --books ../v3/manuscripts/books.json   # fill in review.toml, run again
 psy-ents art batch --flow whole --scaffolds <scaffolds> --date <the run's date> \
-  --runs ../v4/runs --books ../v3/manuscripts/books.json --cast <cast check folder>/paint
+  --runs ../v4/runs --books ../v3/manuscripts/books.json --cast ../v4/cast
 ```
 
 Where a page fails, look at our drawing before blaming the paint. The model

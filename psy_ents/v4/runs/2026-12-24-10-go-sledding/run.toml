@@ -1,0 +1,30 @@
+book = "10-go-sledding"
+date = "2026-12-24"
+
+[[item]]
+id = "cast-hope"
+flow = "cast"
+prompt = "Make a character sheet for Hope, for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Hope is a child. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "/tmp/castb/2026-12-24-10-go-sledding-cast/01-cast-hope/upload.png"
+sha256 = "d603b5f6924b361409079ec5ae3f681901786e9c15dcfbf378172054ef8a0502"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cast-dean"
+flow = "cast"
+prompt = "Make a character sheet for Dean (children), for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Dean is a child. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "/tmp/castb/2026-12-24-10-go-sledding-cast/02-cast-dean/upload.png"
+sha256 = "7650f6daf97d54d2d7bb4cd3f38eb8a1f8f6848978329e64d8d7523c76bab9de"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"

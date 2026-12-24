@@ -43,8 +43,7 @@ pictures.
 `ONLY=svg` draws no pictures and needs no Chrome. It writes each spread as
 `<book>/svg/NN-spread.svg` and the covers as `00-front-cover.svg` and
 `13-back-cover.svg`, tagged for
-[`psy-ents art scaffold`](../../cli/README.md#scaffold), and the Meet
-page's hidden thing as `<book>/svg/clue.svg`:
+[`psy-ents art scaffold`](../../cli/README.md#scaffold):
 
 ```bash
 ONLY=svg node build4.js /tmp/books 1

@@ -131,11 +131,11 @@ function eggs(b, mod, i) { // i = spread number 1..12
   if (e.door === i) { const [x, y, bare] = at('door', bg, 1); g += door(x, y + 4, bare ? 1.5 : 1.25, bare); }
   if (e.number === i && !cfg.noNumber) g += cfg.number ? cfg.number() : birdsN(b.n, 760, 250);
   if (e.snail === i) { const [x, y, bare] = at('snail', fg, 1); g += snailOn(x, y, bare ? 1.5 : 1.35, bare); }
-  if (e.mitten === i && !cfg.noMitten) { const [x, y, bare] = at('mitten', bg, 2); g += bare ? mitten(x, y, bare === true ? 0.9 : bare, 18) : b.n > 10 ? mittenOn(x - 16, y, 1.4) + mittenOn(x + 16, y + 3, 1.3) : mittenOn(x, y, 1.5); }
+  if (e.mitten === i && cfg.mittenArt) g += cfg.mittenArt(mitten); else if (e.mitten === i && !cfg.noMitten) { const [x, y, bare] = at('mitten', bg, 2); g += bare ? mitten(x, y, bare === true ? 0.9 : bare, 18) : b.n > 10 ? mittenOn(x - 16, y, 1.4) + mittenOn(x + 16, y + 3, 1.3) : mittenOn(x, y, 1.5); }
   if (e.moon === i && !cfg.noMoon) { const [x, y] = cfg.moon || (clear([1215, 78]) ? [1215, 78] : [110, 78]); g += moonE(x, y, b.n); }
   if (e.hat === i) { const [x, y] = at('hat', fg, 2), a = HATS[b.n - 1]; g += shadow(x, y + 1, 22, 4, 0.2) + G(x, y, 1.35, CRIT[a]() + tinyHat(...hatTop[a])); }
   if (e.acorn === i) { const [x, y] = at('acorn', fg, 3); g += b.n === 20 ? G(x, y, 1.8, K.sprout(0, 0, 1, 2)) : shadow(x + 6, y + 1, 26, 4, 0.2) + `<g transform="translate(${x} ${y}) scale(1.1)" filter="url(#ink)">${K.squirrel(0, -4, 1)}${K.acorn(24, -6, 1, 10)}</g>`; }
-  if (e.easy === i) { const [x, y] = at('easy', fg, 0); g += otter(x, y, 1.0); }
+  if (e.easy === i && cfg.easyArt) g += cfg.easyArt(); else if (e.easy === i) { const [x, y] = at('easy', fg, 0); g += otter(x, y, 1.0); }
   if (e.hard === i && cfg.hardArt) g += cfg.hardArt(); else if (e.hard === i) { const [x, y] = at('hard', bg, 3); g += `<g transform="translate(${x} ${y})"><defs><clipPath id="ho${b.n}"><rect x="-40" y="-90" width="80" height="56"/></clipPath></defs><g clip-path="url(#ho${b.n})">${otter(0, 0, 0.62)}</g>${bushB(0, 0, 0.6, ['#2F7A3C', '#4EA052', '#8FD06A'], b.n)}</g>`; }
   // the ladybug: on a leaf of its own little plant, or hand-placed on a surface the scene draws ([x, y, turn, size])
   if (cfg.bug && cfg.bug[i]) { const [x, y, rot, sz] = cfg.bug[i]; return g + bugBare(x, y, rot || 0, sz || 0.62); }
@@ -184,14 +184,13 @@ for (const n of nums.map(Number)) {
   const [ci, side] = mod.coverFrom || [2, 'R'], night0 = typeof mod.night === 'function' ? mod.night(0) : mod.night;
   const coverArt = () => mod.cover ? mod.cover() : `<g transform="translate(${side === 'R' ? -650 : 0} 0)">${mod.spreads[ci - 1]()}</g>`, backCover = () => mod.back ? mod.back() : backArt(b);
   const img = (i) => path.join(art, i === 0 ? '00-front-cover.jpg' : i === 13 ? '13-back-cover.jpg' : `${String(i).padStart(2, '0')}-spread.jpg`);
-  if (LY.ON) { // ONLY=svg: the layered SVGs and the Meet page's clue for version 4, and nothing else
+  if (LY.ON) { // ONLY=svg: the layered SVGs for version 4, and nothing else
     const svg = path.join(out, 'svg'); fs.mkdirSync(svg, { recursive: true });
-    for (let i = 1; i <= 12; i++) if (!only || only.includes(i)) { K.REG.length = 0; const body = mod.spreads[i - 1](); checks(b, i); const hidden = eggs(b, mod, i); saveLayers(body + leaves(i) + K.front(leaves(i)), hidden, path.join(svg, `${String(i).padStart(2, '0')}-spread.svg`), { night: nightAt(i) }); }
+    for (let i = 1; i <= 12; i++) if (!only || only.includes(i)) { K.REG.length = 0; const body = mod.spreads[i - 1](); checks(b, i); const hidden = eggs(b, mod, i), inPaint = mod.paintEggs === true; saveLayers(body + (inPaint ? hidden : '') + leaves(i) + K.front(leaves(i)), inPaint ? '' : hidden, path.join(svg, `${String(i).padStart(2, '0')}-spread.svg`), { night: nightAt(i) }); }
     // the covers: the page is the left 675 of the drawing, and the rest of it carries on past the page's right edge.
     // No dark corners: they belong to the page, and here the page is the middle of a wider picture
     if (!only || only.includes(0)) saveLayers(coverArt(), '', path.join(svg, '00-front-cover.svg'), { vig: 0, night: night0 }, 675);
     if (!only || only.includes(13)) saveLayers(backCover(), '', path.join(svg, '13-back-cover.svg'), { vig: 0, night: mod.backNight }, 675);
-    fs.writeFileSync(path.join(svg, 'clue.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-60 -100 120 120" x="-60" y="-100" width="120" height="120">${LY.plain(clueArt(b))}</svg>\n`);
     console.log('svg', n); continue;
   }
   for (let i = 1; i <= 12; i++) if (!only || only.includes(i)) shot((K.REG.length = 0, mod.spreads[i - 1]()) + (checks(b, i), eggs(b, mod, i)) + leaves(i), img(i), { night: nightAt(i) });

@@ -1,0 +1,44 @@
+book = "17-start-a-band"
+date = "2026-12-24"
+
+[[item]]
+id = "cast-nia"
+flow = "cast"
+prompt = "Make a character sheet for Nia, for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Nia is a child. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "/tmp/castb/2026-12-24-17-start-a-band-cast/01-cast-nia/upload.png"
+sha256 = "a0b6201c314d313e6d5ec956e15cbdce276c5f2162b1ebcd2a91755fd6da741d"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cast-leo"
+flow = "cast"
+prompt = "Make a character sheet for Leo, for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Leo is a child. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "/tmp/castb/2026-12-24-17-start-a-band-cast/02-cast-leo/upload.png"
+sha256 = "4ca445823706da83deffd29dfb22597a35d69bb29b5d98ade3a89dff08892e89"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cast-joy"
+flow = "cast"
+prompt = "Make a character sheet for Joy (children), for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Joy is a small child. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "/tmp/castb/2026-12-24-17-start-a-band-cast/03-cast-joy/upload.png"
+sha256 = "fb233c040a5c4c8eb3792b3d82e8ed4b85076c358548507d6ef7ce2773c69c76"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"

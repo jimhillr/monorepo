@@ -1,0 +1,58 @@
+book = "03-go-camping"
+date = "2026-12-24"
+
+[[item]]
+id = "cast-maple"
+flow = "cast"
+prompt = "Make a character sheet for Maple (can fly), for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "/tmp/castb/2026-12-24-03-go-camping-cast/01-cast-maple/upload.png"
+sha256 = "a4c8b741ce25def6267909a88cffc7ee0e22b7b7774ed4363174a3efdeb58297"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cast-miss-maeve"
+flow = "cast"
+prompt = "Make a character sheet for Miss Maeve (can glow), for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "/tmp/castb/2026-12-24-03-go-camping-cast/02-cast-miss-maeve/upload.png"
+sha256 = "8eed7560d97867866f53e774f2e0ccf8587f2057acb66d4d8fc25412422cb3c1"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cast-june"
+flow = "cast"
+prompt = "Make a character sheet for June (a child), for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. June is a child. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "/tmp/castb/2026-12-24-03-go-camping-cast/03-cast-june/upload.png"
+sha256 = "8d75de4e88f7b14bdcbcbab12af50d439298d2c7752f8119073a386f28b1d01f"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cast-max"
+flow = "cast"
+prompt = "Make a character sheet for Max, for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Max is a teenager, June's big brother. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "/tmp/castb/2026-12-24-03-go-camping-cast/04-cast-max/upload.png"
+sha256 = "b951d6a9458e1aa60acaaed221bcdee65d1a7a212c138bce29dcc421d21615da"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"

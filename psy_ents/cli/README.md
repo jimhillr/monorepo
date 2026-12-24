@@ -52,6 +52,11 @@ cargo run --quiet --manifest-path psy_ents/cli/Cargo.toml -- <command>
   [Batch](#batch)) in `target/psy-ents/batches/` and notes each item as
   waiting in the run record under `--runs` (`../v4/runs` for a real run,
   committed; decision 0002 point 7).
+- `psy-ents art together --batch <batch> --batch <batch> --out <folder>`: one
+  upload and one prompt for several books' batches, so many books take one
+  Flow session. Names start with `book-NN-`, with a key for every 16
+  pictures. Run ingest on each book's own batch with the same downloads: it
+  keeps only that book's pictures.
 - `psy-ents art ingest --batch <batch folder> --runs <folder> [--app
   flow|gemini] <downloads folder>`: matches the downloaded pictures to their items
   (see [Ingest](#ingest)) and records each as a try. For a clean batch it
@@ -66,8 +71,8 @@ cargo run --quiet --manifest-path psy_ents/cli/Cargo.toml -- <command>
   [--next]`: checks what came back, takes the review's verdicts and makes
   the next batch (see [Check](#check)).
 - `psy-ents art book --books <books.json> --scaffolds <book folder>
-  [--batch <whole or clean batch>]... [--runs <folder>] [--draft] [--clue
-  <egg.svg>] [--front 2:right] [--back 1:left]`: makes the three PDFs (see
+  [--batch <whole or clean batch>]... [--runs <folder>] [--draft]
+  [--front 2:right] [--back 1:left]`: makes the three PDFs (see
   [Book](#book)) in `target/psy-ents/books/<book>/`.
 
 ## Scaffold
@@ -122,7 +127,7 @@ Two checks are printed and kept in `scaffold.toml`:
 
 The kit writes its side with `ONLY=svg`
 ([v3/tools](../v3/tools/README.md#layers-for-version-4)): the spreads, the
-two covers and `clue.svg`, the book step's `--clue`. Go Climbing is tagged; the other
+two covers. Go Climbing is tagged; the other
 books are in
 [../issues/v4-art-tag-other-books.md](../issues/v4-art-tag-other-books.md).
 
@@ -140,18 +145,22 @@ is one flow for one book:
 | `diagram` | The `diagram` layer, the rest white | None | Pages with a diagram |
 | `clean` | The stitched picture, `<--from>/<page>.png` | Cast sheets | One per page |
 
-Cast sheets are `<--cast>/<character>.png` (`miss-willow.png`); a
-character without one is named in the output. `--note ben="Ben's helmet has
-no brim."` adds a sentence to every page that character is on, for something
-their sheet got wrong. Prompts are one line each,
+Cast sheets are `<--cast>/<character>.png` (`miss-willow.png`), or
+`<--cast>/<book>/<character>.png` for a book's own people, which goes first:
+five books have a Dad. The approved ones are in
+[../v4/cast/](../v4/cast/README.md). A character without
+one is named in the output; the cast flow asks for those alone, or only for `--who maple,dad`. `--pose lin=spread-02` picks the page a character's drawing is taken from. `--note ben="Ben's helmet has
+no brim."` adds a sentence to that character's sheet and every page they are
+on, for something a sheet got wrong or a drawing can't show. With a page's
+name (`--note spread-07="Sam swims on his front."`) it is said there only. Prompts are one line each,
 keep the scaffold's poses and places, and never ask for painted words.
 
 The batch folder, `<date>-<book>-<flow>/`, holds:
 
 | File | What it is |
 | --- | --- |
-| `upload/`, `prompt-for-all.txt` | Whole flow: what Jim gets, the folder as one zip. It has every page (`spread-02.jpg`) and character sheet (`character-ben.jpg`) once, at full size, and `key.jpg`, all of them small with their names, since the Agent sees only an ID for each. The one prompt calls them by those names, for Flow's Agent to work through |
-| `batch.html` | One item at a time: the cast flow, or when the one prompt doesn't work. He opens it in a browser: every item in order, with buttons to save its pictures and copy its prompt. The pictures inside are JPEG copies, so a whole book is about 30 MB, not over 100 |
+| `upload/`, `prompt-for-all.txt` | Whole and cast flows: what Jim gets, the folder as one zip. It has every page (`spread-02.jpg`) and character sheet (`character-ben.jpg`), or for the cast flow every character's drawing (`cast-ben.jpg`), once, at full size, and `key.jpg`, all of them small with their names, since the Agent sees only an ID for each. The one prompt calls them by those names, for Flow's Agent to work through |
+| `batch.html` | One item at a time, for when the one prompt doesn't work. He opens it in a browser: every item in order, with buttons to save its pictures and copy its prompt. The pictures inside are JPEG copies, so a whole book is about 30 MB, not over 100 |
 | `NN-<item>/upload.png` | The picture to upload first |
 | `NN-<item>/ref-1-<names>.png` | The cast sheets of who is on the page, on one picture, two across: Flow takes only 4 pictures in a prompt, so each item is at most 2 uploads |
 | `sheets/` | Each character's sheet, and the joined ones |
@@ -338,8 +347,9 @@ bytes.
   (`2:right`) or a picture file.
 - **Portraits** on the Meet page are cut from the painted spreads, where
   each psy-ent shows largest and clear of the words.
-- `--clue` is a small drawing of one hidden thing for the Meet page; the
-  output says when there is none.
+- **The clue:** the back cover ends with the book's `hint`, one line about
+  one hidden thing. The hidden things themselves are never on the covers or
+  the pages after the story (Jim, 2026-12-24).
 
 A draft of Go Climbing, all 12 spreads, takes about 12 seconds and 13 MB a
 PDF. The PDFs stay out of git until a book is approved, then go to Git LFS

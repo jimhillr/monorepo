@@ -1,0 +1,44 @@
+book = "11-go-scuba-diving"
+date = "2026-12-24"
+
+[[item]]
+id = "cast-lin"
+flow = "cast"
+prompt = "Make a character sheet for Lin, for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Lin is a child. Standing upright, and in the front view with the mask pushed up so the face shows. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "/tmp/castb/2026-12-24-11-go-scuba-diving-cast/01-cast-lin/upload.png"
+sha256 = "0a199ba9c8fe392141a047abb2eafe5ff7db59874582273572f36d9edaa79acb"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cast-gus"
+flow = "cast"
+prompt = "Make a character sheet for Gus (children), for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Gus is a child. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "/tmp/castb/2026-12-24-11-go-scuba-diving-cast/02-cast-gus/upload.png"
+sha256 = "af474152e6c40eacae98957edeefec0c9c637cbceacbdcc7aab4b237aa5fe442"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cast-ana"
+flow = "cast"
+prompt = "Make a character sheet for Ana (a grown-up), for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Ana is a grown-up, a dive guide. Standing upright, and in the front view with the mask pushed up so the face shows. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "/tmp/castb/2026-12-24-11-go-scuba-diving-cast/03-cast-ana/upload.png"
+sha256 = "ecc09bb37f415d391172ecb688e281710129a5281f50c2e76dba4593b9ebe271"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"

@@ -2,28 +2,25 @@
 //! and the book's number in front; the science words and what the colors
 //! mean at the back.
 
-use std::fmt::Write as _;
-
 use super::PAGE;
-use super::lettering::{Lettering, Style, text};
+use super::lettering::{Lettering, Style, bark, byline, heading, text};
 use super::verse::magnifier;
 use crate::scaffold::book::{Book, Rect};
 use crate::scaffold::compose::{PAPER, POWER, SCIENCE};
 
-/// The warm color of a book's own name.
-pub const TITLE: &str = "#FF6B4A";
 /// Quiet text.
 pub const SOFT: &str = "#7A6A5E";
 /// The author on every cover.
 pub const AUTHOR: &str = "Jim Hill";
-const SERIES: &str = "The Psy-Ents";
+/// The series name, the last words of every title.
+pub const SERIES: &str = "Psy-Ents";
 /// Where the front cover's title goes: kept calm by the model. The author
-/// line under it has an outline and needs no calm.
+/// line is in it too.
 pub const FRONT_WORDS: Rect = Rect {
     x: 40.0,
     y: 40.0,
     w: 595.0,
-    h: 160.0,
+    h: 215.0,
 };
 /// The back cover's panel.
 pub const BACK_WORDS: Rect = Rect {
@@ -45,59 +42,38 @@ pub fn color_key(y: f64, size: f64) -> String {
     )
 }
 
-/// The front cover's words on a page.
+/// The front cover's words on a page: what the book is about, then the
+/// series name, in one bark for every book, then the author and the number.
+/// All in one plain block, so no badge can land on a character.
 #[must_use]
 pub fn front(book: &Book, count: usize, letters: &Lettering) -> String {
-    let name = book
-        .title
-        .strip_prefix(SERIES)
-        .map_or(book.title.as_str(), str::trim);
-    let size = letters.fit(name, true, 580.0, 64.0);
-    let mut out = text(MIDDLE, 112.0, SERIES, Style::bold(78.0, POWER).halo(12.0));
-    out.push_str(&text(
+    let name = book.activity();
+    let size = letters.fit_title(&[name, SERIES], 600.0, 87.0);
+    let (first, second) = (size.mul_add(1.0, 28.0), size.mul_add(2.0, 28.0));
+    let mut out = bark(MIDDLE, &[(first, name), (second, SERIES)], size);
+    out.push_str(&letters.leaves(MIDDLE, [(first, name), (second, SERIES)], size));
+    out.push_str(&byline(
         MIDDLE,
-        126.0 + size,
-        name,
-        Style::bold(size, TITLE).halo(12.0),
-    ));
-    out.push_str(&text(
-        MIDDLE,
-        168.0 + size,
-        &format!("by {AUTHOR}"),
-        Style::bold(25.0, crate::scaffold::compose::INK).halo(7.0),
-    ));
-    let _ = write!(
-        out,
-        r#"<circle cx="596" cy="604" r="38" fill="{SCIENCE}"/>"#
-    );
-    out.push_str(&text(
-        596.0,
-        600.0,
-        &book.n.to_string(),
-        Style::bold(34.0, "#fff"),
-    ));
-    out.push_str(&text(
-        596.0,
-        620.0,
-        &format!("of {count}"),
-        Style::bold(13.0, "#fff"),
+        second + 48.0,
+        &format!("by {AUTHOR}  ·  Book {} of {count}", book.n),
+        22.0,
     ));
     out
 }
 
 /// The back cover's words on a page.
 #[must_use]
-pub fn back(book: &Book) -> String {
+pub fn back(book: &Book, letters: &Lettering) -> String {
     let words = book.science_words();
     let Rect { x, y, w, h } = BACK_WORDS;
     let mut out = format!(
         r#"<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="24" fill="{PAPER}" opacity="0.95"/>"#
     );
-    out.push_str(&text(
+    out.push_str(&heading(
         MIDDLE,
         100.0,
         "A Psy-Ents science adventure",
-        Style::bold(27.0, TITLE),
+        27.0,
     ));
     out.push_str(&text(
         MIDDLE,
@@ -125,11 +101,18 @@ pub fn back(book: &Book) -> String {
         ));
     }
     out.push_str(&color_key(346.0, 17.0));
+    // One clue in words. The hidden thing itself never shows on a cover
+    // (Jim, 2026-12-24).
+    let hint = if book.hint.is_empty() {
+        "Look closely. Small things hide on every page."
+    } else {
+        book.hint.as_str()
+    };
     out.push_str(&text(
         MIDDLE,
         376.0,
-        "Look closely. Small things hide on every page.",
-        Style::bold(19.0, POWER),
+        hint,
+        Style::bold(letters.fit(hint, true, w - 36.0, 19.0), POWER),
     ));
     out
 }

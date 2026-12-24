@@ -1,5 +1,5 @@
 //! `psy-ents art ...`: one module per pipeline step. Scaffold, batch,
-//! ingest, stitch, check, book and the fake seat's dry run.
+//! together, ingest, stitch, check, book and the fake seat's dry run.
 
 mod batch;
 mod book;
@@ -16,6 +16,7 @@ mod scaffold;
 mod stitch;
 #[cfg(test)]
 mod tests;
+mod together;
 
 use anyhow::Result;
 use clap::Subcommand;
@@ -29,6 +30,8 @@ pub enum Art {
     /// Make a batch for Jim to run in Flow: a numbered folder per item (the
     /// picture to upload, references, the prompt) and one page listing them.
     Batch(batch::Batch),
+    /// Put several books' batches into one upload with one prompt.
+    Together(together::Together),
     /// Take a batch's downloaded pictures back, any names and any order:
     /// match each to its item, keep tries side by side, record them.
     Ingest(ingest::Ingest),
@@ -58,6 +61,7 @@ impl Art {
         match self {
             Self::Scaffold(scaffold) => scaffold.run(),
             Self::Batch(batch) => batch.run(),
+            Self::Together(together) => together.run(),
             Self::Ingest(ingest) => ingest.run(),
             Self::Stitch(stitch) => stitch.run(),
             Self::Check(check) => check.run(),

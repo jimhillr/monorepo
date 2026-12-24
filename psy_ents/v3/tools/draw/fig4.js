@@ -103,7 +103,8 @@ function person(o) {
   // legs
   feet.forEach((p, i) => {
     const sg = i ? 1 : -1, dir = (o.kneeDir == null ? sg : o.kneeDir), [kn, ft] = ik(sg * hw * 0.62, 0, p[0], p[1], d.th, d.sh, dir), fd = o.face || sg;
-    g += seg([sg * hw * 0.62, 0], kn, d.lw, pants) + (o.shorts ? seg(kn, ft, d.lw - 1.8, skin) + seg([ft[0], ft[1] - 4], ft, d.lw - 1.4, o.sock || '#fff') : seg(kn, ft, d.lw - 0.8, pants));
+    g += seg([sg * hw * 0.62, 0], kn, d.lw, pants) + (o.shorts ? seg(kn, ft, d.lw - 1.8, skin) + (o.bare ? '' : seg([ft[0], ft[1] - 4], ft, d.lw - 1.4, o.sock || '#fff')) : seg(kn, ft, d.lw - 0.8, pants));
+    if (o.bare) { g += `<g transform="translate(${f(ft[0])} ${f(ft[1])}) scale(${fd} 1)"><path d="M-4.6 3.6 Q-5.4 -3 -1 -3.4 Q3 -2.6 6.4 -0.6 Q9.8 0.6 9.4 3.6Z" fill="${skin}"/><path d="M6 0.4 l0.4 1.8 M7.8 1 l0.2 1.4" stroke="${shade(skin, 0.7)}" stroke-width="0.9" stroke-linecap="round"/></g>`; return; }
     g += `<g transform="translate(${f(ft[0])} ${f(ft[1])}) scale(${fd} 1)"><path d="M-5 3.6 Q-6 -3.6 0 -3.6 Q4 -3.6 8 0 Q10.6 1.4 10.4 3.6Z" fill="${shoe}"/><path d="M-5 3.8 L10.4 3.8" stroke="#FFFDF4" stroke-width="2" stroke-linecap="round"/><path d="M1 -2.6 l3 2.2" stroke="#FFFDF4" stroke-width="1" opacity=".8"/></g>`;
   });
   // torso

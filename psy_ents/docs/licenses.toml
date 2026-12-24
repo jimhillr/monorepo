@@ -6,3 +6,10 @@ files = ["cli/fonts/Fredoka-*.ttf"]
 license = "OFL-1.1"
 source = "https://github.com/googlefonts/Fredoka-One"
 license_file = "cli/fonts/Fredoka-OFL.txt"
+
+[[asset]]
+name = "Young Serif"
+files = ["cli/fonts/YoungSerif-Regular.ttf"]
+license = "OFL-1.1"
+source = "https://github.com/noirblancrouge/YoungSerif"
+license_file = "cli/fonts/YoungSerif-OFL.txt"

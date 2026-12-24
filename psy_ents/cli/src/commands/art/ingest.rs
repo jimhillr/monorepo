@@ -13,7 +13,7 @@ use crate::batch::BatchFile;
 use crate::commands::art::batch::{BATCH_FILE, SHEETS, together_path};
 use crate::commands::art::stitch::SEAMS;
 use crate::ingest::{
-    Match, Matcher, Reason, by_character, by_name, same_picture, side_by_side, small,
+    Match, Matcher, Reason, book_in, by_character, by_name, same_picture, side_by_side, small,
 };
 use crate::key::KEY;
 use crate::person_seat::{App, UPLOAD};
@@ -42,6 +42,19 @@ pub struct Ingest {
     downloads: PathBuf,
 }
 
+/// Say that a picture matched nothing, and what came closest.
+fn say_unsure(file: &str, top: &[(usize, f64)], ids: &[String]) {
+    let near = top
+        .iter()
+        .map(|(i, s)| format!("{} {s:.2}", ids[*i]))
+        .collect::<Vec<_>>()
+        .join(", ");
+    println!(
+        "{file}: no clear match (closest: {}); kept in results/unsure. Rename it in the downloads to hold its item id and ingest again.",
+        if near.is_empty() { "none" } else { &near }
+    );
+}
+
 impl Ingest {
     /// Match, keep and record every picture in the downloads folder.
     ///
@@ -68,7 +81,9 @@ impl Ingest {
         let results = self.batch.join("results");
         let uploads = self.uploads(batch.flow, &sent)?;
         let (mut kept, mut unsure, mut skipped) = (0_usize, 0_usize, 0_usize);
-        for path in downloaded(&self.downloads)? {
+        let (paths, many) = ours(downloaded(&self.downloads)?, &batch.book);
+        for path in paths {
+            let file = file_name(&path);
             let bytes = read_bytes(&path)?;
             let picture = image::load_from_memory(&bytes)
                 .with_context(|| format!("decoding {}", path.display()))?
@@ -78,34 +93,19 @@ impl Ingest {
                 skipped += 1;
                 continue;
             }
-            let file = path
-                .file_name()
-                .and_then(|n| n.to_str())
-                .unwrap_or_default();
-            let named = by_name(file, &ids).or_else(|| {
-                (batch.flow == Flow::Cast)
-                    .then(|| by_character(file, &ids))
-                    .flatten()
-            });
-            let found = named
+            let cast = batch.flow == Flow::Cast;
+            let found = named(file, &ids, cast)
                 .map(|i| Match::Item(i, Reason::Name))
-                // A cast sheet is a new layout, so only its name can tell.
-                .or_else(|| (batch.flow == Flow::Cast).then(|| Match::Unsure(Vec::new())))
+                // Only its name can tell whose cast sheet it is, a new
+                // layout, or which book a page is from.
+                .or_else(|| (cast || many).then(|| Match::Unsure(Vec::new())))
                 .unwrap_or_else(|| matcher.pick(&picture));
             let index = match found {
                 Match::Item(i, _) => i,
                 Match::Unsure(top) => {
                     unsure += 1;
                     copy(&path, &results.join("unsure").join(file))?;
-                    let near = top
-                        .iter()
-                        .map(|(i, s)| format!("{} {s:.2}", ids[*i]))
-                        .collect::<Vec<_>>()
-                        .join(", ");
-                    println!(
-                        "{file}: no clear match (closest: {}); kept in results/unsure. Rename it in the downloads to hold its item id and ingest again.",
-                        if near.is_empty() { "none" } else { &near }
-                    );
+                    say_unsure(file, &top, &ids);
                     continue;
                 }
             };
@@ -151,7 +151,7 @@ impl Ingest {
     /// back. Only a whole batch goes up as one project; a good clean pass
     /// may hardly change its upload, so there nothing is taken for a copy.
     fn uploads(&self, flow: Flow, sent: &[Option<RgbaImage>]) -> Result<Vec<RgbaImage>> {
-        if flow != Flow::Whole {
+        if !matches!(flow, Flow::Whole | Flow::Cast) {
             return Ok(Vec::new());
         }
         let mut out: Vec<RgbaImage> = sent.iter().flatten().map(small).collect();
@@ -213,6 +213,42 @@ impl Ingest {
         side_by_side(&all, SHEET_HEIGHT).write_to(&mut png, image::ImageFormat::Png)?;
         write(&dir.join("side-by-side.png"), &png.into_inner())
     }
+}
+
+fn file_name(path: &Path) -> &str {
+    path.file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or_default()
+}
+
+/// The item a file name says, by its id or, for a cast sheet, its character.
+fn named(file: &str, ids: &[String], cast: bool) -> Option<usize> {
+    by_name(file, ids).or_else(|| cast.then(|| by_character(file, ids)).flatten())
+}
+
+/// This book's pictures, and whether the download holds several books: then
+/// a name says whose it is.
+fn ours(mut paths: Vec<PathBuf>, book: &str) -> (Vec<PathBuf>, bool) {
+    let number = book.split('-').next().unwrap_or_default();
+    let many = paths.iter().any(|p| book_in(file_name(p)).is_some());
+    if many {
+        let all = paths.len();
+        paths.retain(|p| !not_ours(file_name(p), number));
+        println!(
+            "{} were another book's, a sheet or a key, skipped",
+            all - paths.len()
+        );
+    }
+    (paths, many)
+}
+
+/// In a download of several books: another book's picture, or a character
+/// sheet or key that went up with them.
+fn not_ours(file: &str, number: &str) -> bool {
+    let name = file.to_lowercase();
+    name.starts_with(KEY)
+        || name.starts_with("character-")
+        || book_in(file).is_some_and(|n| n != number)
 }
 
 /// Every picture in the downloads and the folders in them: Flow hands back

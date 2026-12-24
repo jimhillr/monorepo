@@ -1,0 +1,58 @@
+book = "13-decorate-the-house"
+date = "2026-12-24"
+
+[[item]]
+id = "cast-noel"
+flow = "cast"
+prompt = "Make a character sheet for Noel, for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Noel is a child. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "/tmp/castb/2026-12-24-13-decorate-the-house-cast/01-cast-noel/upload.png"
+sha256 = "b096d6aa45ab511baf7da3895196d7672cd19ea3f707d45fd30743fa881ce4d7"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cast-ivy"
+flow = "cast"
+prompt = "Make a character sheet for Ivy (children), for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Ivy is a child. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "/tmp/castb/2026-12-24-13-decorate-the-house-cast/02-cast-ivy/upload.png"
+sha256 = "0f139625d58bc60e8e2948fa67eaa5eb540e2b3cfa79574efef3832a26e86ed9"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cast-dad"
+flow = "cast"
+prompt = "Make a character sheet for Dad, for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Dad is a grown-up. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "/tmp/castb/2026-12-24-13-decorate-the-house-cast/03-cast-dad/upload.png"
+sha256 = "1cca864443a14f02e226b63de4bad8f19b470bd6a989cb28248e1c897396a775"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cast-grandma"
+flow = "cast"
+prompt = "Make a character sheet for Grandma, for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Grandma is a grandmother. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "/tmp/castb/2026-12-24-13-decorate-the-house-cast/04-cast-grandma/upload.png"
+sha256 = "044dc8b55df7fd1f21c262195ec9256a80f4ef2c6994c3178dff439684a673df"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"

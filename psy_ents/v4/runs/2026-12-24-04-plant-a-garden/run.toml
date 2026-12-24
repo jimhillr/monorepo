@@ -1,0 +1,30 @@
+book = "04-plant-a-garden"
+date = "2026-12-24"
+
+[[item]]
+id = "cast-rose"
+flow = "cast"
+prompt = "Make a character sheet for Rose (a child), for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Rose is a child. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "/tmp/castb/2026-12-24-04-plant-a-garden-cast/01-cast-rose/upload.png"
+sha256 = "be0ecc5027ace63b93103204812a4d9d2f48dcbefffc11758c088800e00c4242"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cast-pop"
+flow = "cast"
+prompt = "Make a character sheet for Pop, for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Pop is a grandfather. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "/tmp/castb/2026-12-24-04-plant-a-garden-cast/02-cast-pop/upload.png"
+sha256 = "0ac74e26709691fd91ce063e453297c179bfd628938090eccbe211e60caa5f9f"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"

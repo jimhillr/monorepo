@@ -1,0 +1,58 @@
+book = "05-go-storm-chasing"
+date = "2026-12-24"
+
+[[item]]
+id = "cast-mr-rowan"
+flow = "cast"
+prompt = "Make a character sheet for Mr Rowan (can make a safe bubble), for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "/tmp/castb/2026-12-24-05-go-storm-chasing-cast/01-cast-mr-rowan/upload.png"
+sha256 = "e2d5409f9521ba017ca54736782e2a518184094030b691416860993cb2d95f59"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cast-jack"
+flow = "cast"
+prompt = "Make a character sheet for Jack, for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Jack is a child. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "/tmp/castb/2026-12-24-05-go-storm-chasing-cast/02-cast-jack/upload.png"
+sha256 = "c136939e369f495f3c3f526a0977fdcdc09bf5247d8e2d2ffc4f63f75064e07e"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cast-may"
+flow = "cast"
+prompt = "Make a character sheet for May (children), for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. May is a child, Jack's big sister. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "/tmp/castb/2026-12-24-05-go-storm-chasing-cast/03-cast-may/upload.png"
+sha256 = "71c8a428e4d9c9872a9e9b5f24eed84c43df480ba339bcc5b9d899a868a509a0"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cast-dad"
+flow = "cast"
+prompt = "Make a character sheet for Dad, for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Dad is a grown-up. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "/tmp/castb/2026-12-24-05-go-storm-chasing-cast/04-cast-dad/upload.png"
+sha256 = "6db2b95e19222983cd3a0803a952d446628da4638d8b7ed4aeb232db16c293fe"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
