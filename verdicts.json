@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-24T18:44:05.003529211Z",
+  "generated_at": "2026-12-24T18:51:21.905945342Z",
   "coverage": {
     "projects": 41,
     "projects_with_requirements": 19,
-    "percent": 11.4,
+    "percent": 11.3,
     "musts_percent": 20.6,
     "judged_percent": 11.5,
     "warn_below": 80.0,
@@ -125,8 +125,8 @@
       "musts_in_production": 7,
       "coverage": {
         "requirements": 23,
-        "met": 10,
-        "percent": 43.5,
+        "met": 9,
+        "percent": 39.1,
         "musts_met": 3,
         "musts_percent": 42.9,
         "warning": true
@@ -231,7 +231,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-24 18:35:31.534163596 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-24 18:50:06.675223163 UTC"
           ]
         },
         {
@@ -251,7 +251,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-24 18:35:31.534163596 UTC"
+            "live-archive-index failed in cd at 2026-12-24 18:50:06.675223163 UTC"
           ]
         },
         {
@@ -306,7 +306,11 @@
           "requirement": "BEAR-020",
           "title": "This week's injury reports in one place",
           "priority": "should",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "injuries-refresh-before-kickoff has no ci results yet",
+            "injuries-refresh-keeps-only-a-report has no ci results yet"
+          ]
         },
         {
           "requirement": "BEAR-021",
