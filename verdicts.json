@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-24T21:43:44.214741609Z",
+  "generated_at": "2026-12-24T21:47:39.698731072Z",
   "coverage": {
     "projects": 42,
     "projects_with_requirements": 20,
     "percent": 11.4,
-    "musts_percent": 14.6,
-    "judged_percent": 12.4,
+    "musts_percent": 14.0,
+    "judged_percent": 12.2,
     "warn_below": 80.0,
     "warning": true
   },
@@ -2677,10 +2677,10 @@
       "musts_in_production": 13,
       "coverage": {
         "requirements": 30,
-        "met": 12,
-        "percent": 40.0,
-        "musts_met": 5,
-        "musts_percent": 35.7,
+        "met": 11,
+        "percent": 36.7,
+        "musts_met": 4,
+        "musts_percent": 28.6,
         "warning": true
       },
       "requirements": [
@@ -2731,7 +2731,10 @@
           "requirement": "SPRK-006",
           "title": "Nothing a learner types or draws leaves their device unless a grown-up shares it",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "delete-clears-the-tablet has no ci results yet"
+          ]
         },
         {
           "requirement": "SPRK-007",
