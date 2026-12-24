@@ -180,7 +180,7 @@ inside 10 GB.
 
 Workers Paid ($5 a month) is approved for two uses: Cloudflare Email
 Service, which sends sign-in email from `jimhillr.com`
-([HUM task](../../issues/human/turn-on-workers-paid.md),
+([runbook](runbooks/turn-on-workers-paid.md),
 `infra/src/stacks/email_sending.rs`), and Bear Down's odds Container
 (Jim, 2026-12-19,
 [plan](../../bear_down/docs/plans/2026-12-odds-compute-on-final.md)). Email

@@ -2,7 +2,7 @@
 
 - **Kind:** on demand (after a change to fan feedback, or when feedback
   seems missing)
-- **Status:** open (issues/human/test-bear-down-voting.md)
+- **Status:** done 2026-12-19 (HUM-HZP3): Jim sent feedback on the Bills guide with Do Not Track on, and the export counted it ([run](https://github.com/jimhillr/monorepo/actions/runs/50552353739))
 - **Time:** about 10 minutes, plus waiting for the weekly export to see the counts
 - **Cost:** $0 (a few events against the telemetry Worker's free 100,000
   requests a day and Analytics Engine's free data points)

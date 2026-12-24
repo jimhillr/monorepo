@@ -1,7 +1,7 @@
 # Make one Cloudflare deploy token per project
 
 - **Kind:** one-time (then Infra Mint rolls each token every quarter)
-- **Status:** open (issues/human/make-project-deploy-tokens.md)
+- **Status:** done 2026-12-15 (HUM-Z3G2): Jim approved both runs, and [Infra Mint](https://github.com/jimhillr/monorepo/actions/runs/49462973595) made the five Pages-only tokens. The projects that deploy Workers wait for a per-Worker scope at Cloudflare ([issue](../../../iam/issues/deploy-token-activate.md)). Kept for a rebuild
 - **Time:** about 10 minutes, most of it waiting for runs
 - **Cost:** $0. Cloudflare account tokens and GitHub environments are free;
   two Actions runs of a few minutes each.

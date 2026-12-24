@@ -1,19 +1,18 @@
-# Turn off GitHub email notifications on the jimhillr accounts
+# Turn off GitHub email notifications on the jimhillr account
 
-- **Kind:** one-time per account (do it again for any new jimhillr
+- **Kind:** one-time (do it again for any new jimhillr
   account), then a settings check every 180 days
 - **Status:** open (issues/human/github-email-notifications-off.md)
-- **Time:** about 5 minutes per account, 15 in all
+- **Time:** about 5 minutes
 - **Cost:** $0 (account settings on GitHub's Free plan)
 - **Asked for:** Jim, 2026-11-28: "remove all email notifications from all
   three of the jimhillr-** users."
 
 ## What it's for
 
-Agents open, push, review and merge many PRs a day as `jimhillr-agt`, the
-reviewer App reviews them, and Actions runs on every push, so each
-account gets a flood of GitHub email. This turns all of it off. Nothing
-is lost: every notification still reaches the GitHub web inbox
+Agents open, push, review and merge many PRs a day through GitHub Apps,
+and Actions runs on every push, so your account gets a flood of GitHub
+email. This turns all of it off. Nothing is lost: every notification still reaches the GitHub web inbox
 (github.com/notifications) and GitHub Mobile, the weekly human issues
 digest still lists what waits on Jim, and the thread that needs Jim asks
 him in the project chat.
@@ -31,14 +30,11 @@ hold a password or session for these accounts (decision 0010).
 
 ## Before you start
 
-- Signed in to GitHub as each account in turn: `jimhillr` and
-  `jimhillr-agt`. A separate browser profile (or a private window) per
-  account saves signing out and in. The `jimhillr-reviewer` user was
-  deleted on 2026-12-19, so it is no longer on this list.
+- Signed in to GitHub as `jimhillr`. The `jimhillr-agt` and
+  `jimhillr-reviewer` users were deleted on 2026-12-19, so they are no
+  longer on this list.
 
 ## Steps
-
-Do steps 1 to 4 once for each account.
 
 1. **Notifications page.** Open https://github.com/settings/notifications
    (avatar > Settings > Notifications).
@@ -86,10 +82,10 @@ None: no credential is made or changed.
 
 ## Verify
 
-1. Each account's Notifications page shows no **Email** tick under
+1. The Notifications page shows no **Email** tick under
    Watching, Participating, Actions or Dependabot.
-2. Over the next day, no GitHub email arrives for either
-   account except account security or billing mail, while
+2. Over the next day, no GitHub email arrives
+   except account security or billing mail, while
    github.com/notifications still fills up.
 3. Tell any agent "done": it deletes
    [the human task](../../../issues/human/github-email-notifications-off.md).

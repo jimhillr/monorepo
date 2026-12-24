@@ -1,7 +1,7 @@
 # Put a card on file in Auth0 for the sign-in domain
 
 - **Kind:** one-time
-- **Status:** open (issues/human/auth0-card-for-custom-domain.md)
+- **Status:** done 2026-12-12 (HUM-E6PV): Jim added the card, and `account.jimhillr.com` has been the live sign-in address since 2026-12-15. The page template still needs a paid plan ([issue](../../../infra/issues/sign-in-page-template-paid-plan.md)). Kept for a rebuild
 - **Time:** about 5 minutes
 - **Cost:** $0. Auth0's free plan includes one custom domain; the card is
   only verified, never charged. The Auth0 budget
@@ -53,9 +53,11 @@ or OpenTofu state.
 - **Settings > Subscription** still shows the **Free** plan, with the card
   as payment method and no invoice.
 - After the apply, **Branding > Custom Domains** lists
-  `account.jimhillr.com` as pending verification (its DNS-only CNAME is `account` in
-  [the zone code](../../../infra/src/stacks/zones.rs), and verification is
-  `auth0_custom_domain_verification` in the auth0 stack).
+  `account.jimhillr.com` as pending verification, then ready: Auth0
+  checks the DNS-only CNAME `account` in [the zone code](../../../infra/src/stacks/zones.rs) on its
+  own (about an hour on 2026-12-15).
+- <https://account.jimhillr.com/.well-known/openid-configuration> answers
+  with `"issuer":"https://account.jimhillr.com/"`.
 - The quarterly `auth0-billing` settings check in
   [standards/settings.toml](../../settings.toml) keeps confirming the plan
   and that nothing was billed.

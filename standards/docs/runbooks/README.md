@@ -39,7 +39,7 @@ run book in the task."
 | [Delete old Pages projects](delete-old-pages-projects.md) | on demand | `delete-jimhillr-pane-pages-project-after-worker.md` |
 | [Make the billing read credentials](billing-read-credentials.md) | one-time, then yearly | `billing-read-credentials.md` |
 | [Get a free EIN and open a separate free account for project money](open-project-bank-account-and-ein.md) | one-time | `open-project-bank-account-and-ein.md` |
-| [Turn off GitHub email notifications on the jimhillr accounts](github-email-notifications-off.md) | one-time per account, checked every 180 days | `github-email-notifications-off.md` |
+| [Turn off GitHub email notifications on the jimhillr account](github-email-notifications-off.md) | one-time, checked every 180 days | `github-email-notifications-off.md` |
 | [Assign the cookbook-manager Auth0 role to Jim and his wife](assign-cookbook-manager-role.md) | closed 2026-12-19 without steps 5 and 6 (HUM-624Z) | none |
 | [Save the account recovery codes offline](account-recovery-codes.md) | one-time, checked every 365 days | `save-account-recovery-codes.md` |
 | [Turn on R2 for backups](turn-on-r2.md) | one-time | `turn-on-r2.md` |

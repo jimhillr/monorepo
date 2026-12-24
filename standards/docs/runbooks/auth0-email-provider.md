@@ -35,7 +35,7 @@ Infra Mint run, as for every credential (decision 0010).
 
 ## Before you start
 
-- Workers Paid is on ([HUM-BRDZ](../../../issues/human/turn-on-workers-paid.md));
+- Workers Paid is on ([since 2026-12-15](turn-on-workers-paid.md));
   before that Cloudflare sends only to verified addresses.
 - Infra Apply of the `cloudflare` stack has onboarded `jimhillr.com`.
 

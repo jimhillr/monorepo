@@ -1,7 +1,7 @@
 # Turn on Workers Paid for sign-in email
 
 - **Kind:** one-time
-- **Status:** open (issues/human/turn-on-workers-paid.md)
+- **Status:** done 2026-12-15 (HUM-BRDZ): Jim turned it on, and a password reset from `sign-in@jimhillr.com` reached his Gmail the same day. Kept for a rebuild
 - **Time:** about 5 minutes
 - **Cost:** $5 a month (Workers Paid). It includes 3,000 emails a month from Cloudflare Email Service, then $0.35 per 1,000, and 10 million Worker requests a month. Budget $10 a month with an alert past $5 ([cost/budgets/cloudflare.toml](../../../cost/budgets/cloudflare.toml), Jim, 2026-12-15).
 
