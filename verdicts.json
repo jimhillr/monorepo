@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-24T21:03:36.463700291Z",
+  "generated_at": "2026-12-24T21:12:00.616183569Z",
   "coverage": {
     "projects": 41,
     "projects_with_requirements": 19,
-    "percent": 11.3,
-    "musts_percent": 20.4,
-    "judged_percent": 11.5,
+    "percent": 11.7,
+    "musts_percent": 21.3,
+    "judged_percent": 12.7,
     "warn_below": 80.0,
     "warning": true
   },
@@ -231,7 +231,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-24 20:56:44.638729799 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-24 21:03:50.887812830 UTC"
           ]
         },
         {
@@ -251,7 +251,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-24 20:56:44.638729799 UTC"
+            "live-archive-index failed in cd at 2026-12-24 21:03:50.887812830 UTC"
           ]
         },
         {
@@ -835,10 +835,10 @@
       "musts_in_production": 1,
       "coverage": {
         "requirements": 7,
-        "met": 0,
-        "percent": 0.0,
-        "musts_met": 0,
-        "musts_percent": 0.0,
+        "met": 1,
+        "percent": 14.3,
+        "musts_met": 1,
+        "musts_percent": 50.0,
         "warning": true
       },
       "requirements": [
@@ -846,10 +846,7 @@
           "requirement": "DSGN-001",
           "title": "Every theme is readable for everyone",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "live-tokens-have-accessible-mode failed 2 of its last 7 cd runs"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "DSGN-002",
@@ -866,7 +863,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-theme-script-saves-choice failed in cd at 2026-12-24 18:32:24.419856068 UTC"
+            "live-theme-script-saves-choice failed in cd at 2026-12-24 20:59:14.216329458 UTC"
           ]
         },
         {
@@ -884,8 +881,8 @@
           "priority": "could",
           "verdict": "at-risk",
           "reasons": [
-            "live-preview-loads-only-its-own-files failed in cd at 2026-12-24 18:32:24.419856068 UTC",
-            "live-preview-shows-gamey failed in cd at 2026-12-24 18:32:24.419856068 UTC"
+            "live-preview-loads-only-its-own-files failed in cd at 2026-12-24 20:59:14.216329458 UTC",
+            "live-preview-shows-gamey failed in cd at 2026-12-24 20:59:14.216329458 UTC"
           ]
         },
         {
@@ -1918,8 +1915,8 @@
       "musts_in_production": 13,
       "coverage": {
         "requirements": 30,
-        "met": 11,
-        "percent": 36.7,
+        "met": 12,
+        "percent": 40.0,
         "musts_met": 5,
         "musts_percent": 35.7,
         "warning": true
@@ -1978,10 +1975,7 @@
           "requirement": "SPRK-007",
           "title": "Blue Eel works and installs like an app on a phone or tablet",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "no-serious-axe-findings failed in cd at 2026-12-24 20:58:50.980958201 UTC"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "SPRK-008",
