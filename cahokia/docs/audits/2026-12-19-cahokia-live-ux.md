@@ -46,7 +46,7 @@ Screenshots and the raw walk (`walk.json`) are in the inbox folder,
    Attempted Matches: ..." in red monospace on a white page, with no
    header and no way back, and axe flags its contrast. Pages falls back to
    `index.html`, so the status is 200 (WEB-106).
-   [unknown-address-shows-router-error](../../web/issues/unknown-address-shows-router-error.md)
+   `unknown-address-shows-router-error` (done)
 2. **The family tree is hidden behind the menu.** The top bar links four
    pages about the ancient city; the tree, the app's only feature, is
    reachable only from the ☰ sidebar, and the home page's "Discover your

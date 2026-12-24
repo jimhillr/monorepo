@@ -93,3 +93,37 @@ fn test_mise_toml_uses_cloudflare_pages_tasks() {
         "mise.toml should include standards/tasks/cloudflare-pages.toml"
     );
 }
+
+/// The first quoted string after each `marker` in `text`.
+fn quoted_after<'a>(text: &'a str, marker: &str) -> Vec<&'a str> {
+    text.split(marker)
+        .skip(1)
+        .filter_map(|rest| rest.split('"').next())
+        .collect()
+}
+
+/// With a `404.html` Pages answers 404 for every path that has no file
+/// (WEB-106), so `release` must copy the app shell for every route the app
+/// has: a route missing there would be a 404 on the live site.
+#[test]
+fn test_release_writes_a_page_for_every_route_and_a_404() {
+    let app = include_str!("../../web/src/main.rs");
+    let mut routes: Vec<&str> = quoted_after(app, "#[route(\"/")
+        .into_iter()
+        // The home page is index.html itself; `:..` is the catch-all.
+        .filter(|route| !route.is_empty() && !route.starts_with(':'))
+        .collect();
+    routes.push("404");
+    routes.sort_unstable();
+    assert!(routes.contains(&"family-tree"), "found {routes:?}");
+
+    let mise = include_str!("../mise.toml");
+    let pages = mise
+        .split_once("for page in ")
+        .and_then(|(_, rest)| rest.split_once(';'))
+        .map(|(pages, _)| pages)
+        .unwrap_or_default();
+    let mut pages: Vec<&str> = pages.split_whitespace().collect();
+    pages.sort_unstable();
+    assert_eq!(pages, routes);
+}

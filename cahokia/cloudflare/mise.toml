@@ -22,6 +22,14 @@ SMOKE_DIR = "../web"
 includes = ["../../standards/tasks/cloudflare-pages.toml"]
 
 [tasks.release]
-description = "Build the web app this project deploys"
+description = "Build the web app this project deploys, with a page per route and a 404"
 dir = "{{config_root}}/../web"
-run = "mise run release"
+# 404.html makes Pages answer an address with no file with a real 404
+# (WEB-106); the app itself then shows its "Page not found" page. Without
+# one, Pages answers every address with index.html and 200. So each of the
+# app's routes needs a file too: the same page, which loads the app.
+# tests/integration_tests.rs checks this list against the app's routes.
+run = [
+  "mise run release",
+  "for page in 404 about explore family-tree history; do cp dist/public/index.html \"dist/public/$page.html\" || exit 1; done",
+]

@@ -87,6 +87,8 @@ In the desktop and phone apps the same box is at the foot of each page.
 
 ## Getting help
 
+- **It says "Page not found".** The address is mistyped or out of date.
+  Use the links on that page to go home or to the family tree.
 - **The tree is blank or the page won't load.** Reload the page. Cahokia
   needs a recent version of Chrome, Edge, Firefox or Safari with JavaScript
   turned on.

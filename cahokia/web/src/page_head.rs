@@ -29,6 +29,10 @@ pub const FAMILY_TREE: Head = Head {
     title: "Family Tree · Cahokia",
     description: "Try the family tree with a made-up sample family: press a person to see their ancestors and descendants, then move around and zoom.",
 };
+pub const NOT_FOUND: Head = Head {
+    title: "Page not found · Cahokia",
+    description: "There is nothing at this address. Go to the Cahokia home page, or try the family tree with its made-up sample family.",
+};
 
 /// Writes the page's title and description into the document's head.
 ///
@@ -51,7 +55,7 @@ pub fn set_head(head: Head) {
 mod tests {
     use super::*;
 
-    const ALL: [Head; 5] = [HOME, ABOUT, HISTORY, EXPLORE, FAMILY_TREE];
+    const ALL: [Head; 6] = [HOME, ABOUT, HISTORY, EXPLORE, FAMILY_TREE, NOT_FOUND];
 
     #[test]
     fn every_page_has_its_own_title_and_description() {

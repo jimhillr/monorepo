@@ -26,6 +26,8 @@ use views::family_tree::FamilyTree;
 use views::history::History;
 #[cfg(target_arch = "wasm32")]
 use views::home::Home;
+#[cfg(target_arch = "wasm32")]
+use views::not_found::NotFound;
 
 #[cfg(any(target_arch = "wasm32", test))]
 mod page_head;
@@ -53,6 +55,10 @@ enum Route {
     Explore {},
     #[route("/family-tree")]
     FamilyTree {},
+    // Last, so it only takes what no route above matches. The deploy answers
+    // these addresses with 404 (`release` in ../cloudflare/mise.toml).
+    #[route("/:..segments")]
+    NotFound { segments: Vec<String> },
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -65,6 +71,7 @@ impl Route {
             Self::History {} => page_head::HISTORY,
             Self::Explore {} => page_head::EXPLORE,
             Self::FamilyTree {} => page_head::FAMILY_TREE,
+            Self::NotFound { .. } => page_head::NOT_FOUND,
         }
     }
 }
@@ -174,8 +181,10 @@ fn WebNavbar() -> Element {
     use_effect(use_reactive!(|head| page_head::set_head(head)));
 
     rsx! {
-        // Every page names its address on the canonical host.
-        document::Link { rel: "canonical", href: canonical_url(&route.to_string()) }
+        // Every real page names its address on the canonical host.
+        if !matches!(route, Route::NotFound { .. }) {
+            document::Link { rel: "canonical", href: canonical_url(&route.to_string()) }
+        }
         // Header bar with Cahokia title and navigation links
         div {
             id: "header",
@@ -281,7 +290,7 @@ fn return_route(path: &str) -> Option<Route> {
     let path = path.split(['?', '#']).next().unwrap_or("/");
     path.parse::<Route>()
         .ok()
-        .filter(|route| *route != Route::Home {})
+        .filter(|route| !matches!(route, Route::Home {} | Route::NotFound { .. }))
 }
 
 #[cfg(test)]
