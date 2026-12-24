@@ -77,7 +77,7 @@ impl BookRecipe<'_> {
         parts.join(" · ")
     }
 
-    /// The allergens, the safe temperature and a note for each step that stops
+    /// The allergens, the labels to check, the safe temperature and a note for each step that stops
     /// before the USDA calls the food safe, on one line, such as
     /// `Contains: milk, wheat · Safe temperature: 165°F (74°C) for the chicken`.
     /// Empty when the recipe has neither.
@@ -86,6 +86,7 @@ impl BookRecipe<'_> {
         let recipe = self.recipe;
         let mut parts = Vec::new();
         parts.extend(safety::allergen_line(recipe));
+        parts.extend(safety::label_line(recipe));
         if let Some(temperature) = recipe.safe_temperature.as_deref().map(str::trim)
             && !temperature.is_empty()
         {
@@ -402,11 +403,15 @@ mod tests {
     fn safety_joins_allergens_and_safe_temperature() {
         let mut chicken = recipe("Chicken", RecipeStatus::Draft);
         assert_eq!(at_day(&chicken, 1).safety(), "");
-        chicken.ingredients = vec!["2 lb chicken thighs".into(), "2 tbsp butter".into()];
+        chicken.ingredients = vec![
+            "2 lb chicken thighs".into(),
+            "2 tbsp butter".into(),
+            "1 lb gnocchi".into(),
+        ];
         chicken.safe_temperature = Some("165°F (74°C) for the chicken".into());
         assert_eq!(
             at_day(&chicken, 1).safety(),
-            "Contains: milk · Safe temperature: 165°F (74°C) for the chicken"
+            "Contains: milk, wheat · Check the label for: eggs (gnocchi) · Safe temperature: 165°F (74°C) for the chicken"
         );
     }
 

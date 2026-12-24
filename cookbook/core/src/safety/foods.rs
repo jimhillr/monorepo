@@ -32,8 +32,8 @@ pub enum Food {
     /// and mixes that often hide wheat (bouillon, taco seasoning): these
     /// rule out `gluten-free` but aren't listed as an allergen.
     OtherGluten,
-    /// Clams, mussels, oysters, scallops and squid: not a major allergen,
-    /// but not vegetarian.
+    /// Clams, mussels, oysters, scallops and squid: not one of the nine US
+    /// allergens, but named for readers who avoid all shellfish.
     Mollusks,
     /// Beef, pork, lamb and other meat, cured meat and meat broth.
     Meat,
@@ -74,12 +74,22 @@ impl Food {
                 &["root beer", "ginger beer"],
                 &["gluten-free"],
             ),
-            Food::Mollusks => (MOLLUSKS, &["oyster mushroom"], &["vegan", "vegetarian"]),
+            Food::Mollusks => (
+                MOLLUSKS,
+                &["oyster mushroom", "oyster cracker"],
+                &["vegan", "vegetarian"],
+            ),
             Food::Meat => (MEAT, &["goat cheese", "hamburger bun"], MEAT_SUBSTITUTE),
             Food::Poultry => (POULTRY, &[], MEAT_SUBSTITUTE),
             Food::Gelatin => (GELATIN, &[], &["vegan", "plant-based"]),
             Food::Honey => (&["honey"], &["honeydew"], &["vegan"]),
         }
+    }
+
+    /// Words that say a product was made without this group, such as
+    /// "dairy-free".
+    pub(super) fn free_from(self) -> &'static [&'static str] {
+        self.lists().2
     }
 
     /// The word in `ingredient` that puts it in this group, if one does.

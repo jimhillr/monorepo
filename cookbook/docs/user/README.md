@@ -72,8 +72,12 @@ Above the ingredients, a box gives the safety facts:
   as for a medium-rare steak or a runny yolk, the box names the step, says
   it's a choice, and says who should have it cooked through.
 - **Contains**, the major allergens in the ingredients: milk, eggs, fish,
-  shellfish, tree nuts, peanuts, wheat, soy and sesame. When a line gives
-  a choice, such as "butter or olive oil", both count.
+  shellfish, tree nuts, peanuts, wheat, soy and sesame. It also names
+  mollusks, such as clams and mussels. When a line gives a choice, such as
+  "butter or olive oil", both count.
+- **Check the label for**, the allergens that something you buy often
+  holds, with its name, such as "shellfish (curry paste)". Your brand may
+  or may not have it, so read the label.
 - **Not yet kitchen-tested**, on recipes we've written but not cooked from
   this page yet.
 
@@ -125,7 +129,8 @@ list.
    such as oils, salt and pepper, and garlic, with how much the week's
    recipes use in all. Check your cupboard before you shop.
 3. **Shopping List** lists everything else the week's real recipes need,
-   once, with the amounts added up, grouped by where it is in the shop:
+   including what they are served with, such as bread or rice, once, with
+   the amounts added up, grouped by where it is in the shop:
    **Produce**, **Meat and seafood**, **Dairy and eggs**, **Bread and
    bakery**, **Pantry**, **Spices** and **Frozen**. The same thing in
    different words is one line, so "2 yellow onions" and "1 large yellow

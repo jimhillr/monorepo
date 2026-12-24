@@ -27,6 +27,21 @@ test.describe('Recipe safety', { tag: ['@req:COOK-016', '@smoke'] }, () => {
     expect(safetyBox!.y).toBeLessThan(ingredientsBox!.y);
   });
 
+  test('a recipe with a bought product says which allergens to check its label for', async ({ page }) => {
+    await page.goto('/recipe/66');
+    await pageReady(page);
+
+    await expect(page.locator('.recipe-label-check')).toHaveText(
+      'Check the label for: shellfish (curry paste)',
+    );
+  });
+
+  test('the book says once to check the labels', async ({ page }) => {
+    await page.goto('/book/2');
+    await expect(page.locator('.book-safety-caveat')).toHaveCount(1);
+    await expect(page.locator('.book-safety-caveat')).toContainText('check the labels');
+  });
+
   test('the book prints the allergens and safe temperature on the recipe page', async ({ page }) => {
     await page.goto('/book');
     await expect(page.locator('.book-sheet.is-current')).toBeVisible();

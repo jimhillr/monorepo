@@ -5,7 +5,7 @@ Status: draft
 
 Thin tilapia fillets seasoned with paprika and Old Bay, seared golden in a
 hot pan, and spooned with a quick garlicky lemon butter. Under twenty
-minutes; serve with green beans or rice.
+minutes; serve with green beans.
 
 Prep Time: 5 minutes
 Cook Time: 10 minutes

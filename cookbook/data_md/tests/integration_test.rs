@@ -257,7 +257,7 @@ fn test_duplicate_recipe_titles_do_not_increase() -> Result<(), Box<dyn std::err
         .collect();
 
     assert!(
-        report.extra_duplicates <= DUPLICATE_TITLE_BASELINE,
+        report.extra_duplicates == DUPLICATE_TITLE_BASELINE,
         "Duplicate recipe titles increased from {DUPLICATE_TITLE_BASELINE} to {} \
          extra duplicate entries ({} recipes sharing {} repeated titles). \
          Give the new or edited recipe a unique title (COOK-007). Top duplicates: {}",
@@ -265,18 +265,6 @@ fn test_duplicate_recipe_titles_do_not_increase() -> Result<(), Box<dyn std::err
         report.recipes_sharing_title,
         report.repeated_titles.len(),
         top_duplicates.join(", "),
-    );
-    assert_eq!(
-        report.extra_duplicates,
-        DUPLICATE_TITLE_BASELINE,
-        "Duplicate recipe titles dropped from {DUPLICATE_TITLE_BASELINE} to {} \
-         ({} recipes sharing {} repeated titles)! Lower DUPLICATE_TITLE_BASELINE in \
-         cookbook/data_md/tests/integration_test.rs to {} so the COOK-007 ratchet \
-         locks in progress toward 0.",
-        report.extra_duplicates,
-        report.recipes_sharing_title,
-        report.repeated_titles.len(),
-        report.extra_duplicates,
     );
     Ok(())
 }
@@ -338,7 +326,8 @@ fn test_count_duplicate_titles_normalizes_case_and_whitespace() {
 }
 
 /// Every real recipe's safety information agrees with its ingredients: no diet
-/// tag an ingredient contradicts, and a USDA safe temperature for raw meat
+/// tag an ingredient contradicts, a USDA safe temperature for raw meat, and no
+/// food that a step serves but the ingredients leave out
 /// (rules in `cookbook_core::safety` and "Safety checks" in
 /// `docs/content-format.md`).
 #[test]
@@ -393,9 +382,36 @@ fn test_safety_allergens_once_missed_are_listed() {
         (200, "Contains: milk, shellfish, wheat"),
         (244, "Contains: milk, eggs, fish, shellfish, wheat"),
         (264, "Contains: milk, wheat"),
+        (14, "Contains: milk"),
+        (329, "Contains: eggs, wheat"),
+        (361, "Contains: fish, shellfish, mollusks, wheat"),
     ] {
         assert_eq!(
             cookbook_core::safety::allergen_line(&recipes[&day]).as_deref(),
+            Some(line),
+            "day {day}: {}",
+            recipes[&day].title
+        );
+    }
+}
+
+/// Bought products that often hold an allergen say to check the label
+/// (2026-12-24 risk audit).
+#[test]
+fn test_safety_bought_products_say_to_check_the_label() {
+    let recipes = recipes_by_day();
+    for (day, line) in [
+        (66, "Check the label for: shellfish (curry paste)"),
+        (143, "Check the label for: milk (naan)"),
+        (162, "Check the label for: tree nuts (mortadella)"),
+        (
+            219,
+            "Check the label for: fish (kimchi), shellfish (kimchi)",
+        ),
+        (358, "Check the label for: eggs (tortellini)"),
+    ] {
+        assert_eq!(
+            cookbook_core::safety::label_line(&recipes[&day]).as_deref(),
             Some(line),
             "day {day}: {}",
             recipes[&day].title

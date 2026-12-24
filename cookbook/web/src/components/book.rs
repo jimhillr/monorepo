@@ -201,6 +201,10 @@ fn render_page(page: &Page<'static>, number: usize) -> Element {
         Page::Intro => rsx! {
             h2 { class: "book-heading", "Introduction" }
             div { class: "book-intro", MarkdownBlocks { markdown: INTRO_MD } }
+            p {
+                class: "book-safety book-safety-caveat",
+                "Allergens and diet tags are worked out from the ingredient lists, so treat them as a guide and check the labels on what you buy."
+            }
             p { class: "book-folio", "{number}" }
         },
         Page::Recipe(r) => render_recipe(r, number),

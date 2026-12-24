@@ -2,7 +2,7 @@
 
 use chrono::Local;
 use cookbook_core::duration;
-use cookbook_core::safety::{allergen_line, undercooked_notes};
+use cookbook_core::safety::{allergen_line, label_line, undercooked_notes};
 use cookbook_core::{RecipeReader, RecipeStatus};
 use cookbook_data_md::embedded::EmbeddedRecipeStore;
 use dioxus::prelude::*;
@@ -92,6 +92,9 @@ pub fn Recipe(day: u32) -> Element {
                                 }
                                 if let Some(allergens) = allergen_line(&recipe) {
                                     p { class: "recipe-allergens", strong { "{allergens}" } }
+                                }
+                                if let Some(labels) = label_line(&recipe) {
+                                    p { class: "recipe-label-check", "{labels}" }
                                 }
                                 p {
                                     class: "recipe-safety-caveat",

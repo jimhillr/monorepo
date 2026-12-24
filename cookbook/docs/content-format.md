@@ -134,7 +134,7 @@ shrinks to zero.
 
 ## Safety checks
 
-Every recipe that isn't a `placeholder` passes three checks, in
+Every recipe that isn't a `placeholder` passes these checks, in
 `cookbook_core::safety` ([`core/src/safety/`](../core/src/safety/)), run by
 `test_every_recipe_passes_the_safety_checks` in `data_md`, so a failing
 recipe fails CI (COOK-016 in [requirements.md](requirements.md)):
@@ -168,11 +168,24 @@ recipe fails CI (COOK-016 in [requirements.md](requirements.md)):
   and who should cook it through; for poultry, pork and ground meat it says
   to keep cooking. Nothing is typed by hand. When resting finishes the job,
   say so in the steps: "they will rise to 145°F".
+- **What a step serves is an ingredient.** A step or headnote that says to
+  serve bread, rice, sour cream or another food, or a step that names an
+  allergen, needs an ingredient line for it, so the shopping list and
+  "Contains" both have it. Give each food its own line, ending "to serve"
+  (`1 crusty loaf, to serve`), with "(optional)" after it for a
+  suggestion, because the shopping list drops what follows a comma. On a
+  recipe with a diet tag, suggest something the tag allows.
 - **Allergens come from the ingredients.** The nine major US allergens
-  (milk, eggs, fish, shellfish, tree nuts, peanuts, wheat, soy, sesame)
-  are worked out from the ingredient lines, never typed by hand, and shown
+  (milk, eggs, fish, shellfish, tree nuts, peanuts, wheat, soy, sesame),
+  and mollusks (clams, mussels, oysters, scallops, squid), which many
+  people who avoid shellfish avoid too, are worked out from the ingredient lines, never typed by hand, and shown
   as "Contains: ..." on the recipe page and its book page. There is no
   `Allergens:` field to fall out of date.
+- **"Check the label for" is what isn't certain.** Bought products that
+  usually or often hold an allergen the line doesn't name, such as shrimp
+  in red curry paste or egg in brioche, are listed in
+  [`labels.rs`](../core/src/safety/labels.rs) and shown on a second line.
+  When unsure whether a product often holds one, list it.
 
 The word lists are for everyday supermarket ingredients. When a check
 misses a food or flags one wrongly, fix the list in `core/src/safety/` with

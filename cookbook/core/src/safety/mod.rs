@@ -9,22 +9,28 @@
 
 pub mod doneness;
 pub mod foods;
+mod labels;
+mod serving;
 pub mod temperature;
 mod terms;
 
 pub use doneness::undercooked_notes;
 pub use foods::Food;
+pub use labels::label_line;
+pub use serving::{served_but_unlisted, unlisted_allergens};
 pub use temperature::{RawMeat, temperatures_f};
 
 use crate::{Recipe, RecipeStatus};
 
-/// The nine major food allergens a US label must name (FALCPA and the FASTER
-/// Act), in the order they are listed on a recipe.
-pub const ALLERGENS: [Food; 9] = [
+/// The allergens a recipe names, in the order they are listed: the nine a US
+/// label must name (FALCPA and the FASTER Act), and mollusks, which many
+/// people allergic to shellfish avoid too.
+pub const ALLERGENS: [Food; 10] = [
     Food::Milk,
     Food::Eggs,
     Food::Fish,
     Food::Shellfish,
+    Food::Mollusks,
     Food::TreeNuts,
     Food::Peanuts,
     Food::Wheat,
@@ -94,7 +100,7 @@ pub const DIET_TAGS: [DietTag; 7] = [
 
 impl Food {
     /// The allergen's name as a reader sees it, such as "tree nuts", or
-    /// `None` for a group that isn't one of the nine major allergens.
+    /// `None` for a group that isn't one of [`ALLERGENS`].
     #[must_use]
     pub fn allergen_name(self) -> Option<&'static str> {
         Some(match self {
@@ -102,6 +108,7 @@ impl Food {
             Food::Eggs => "eggs",
             Food::Fish => "fish",
             Food::Shellfish => "shellfish",
+            Food::Mollusks => "mollusks",
             Food::TreeNuts => "tree nuts",
             Food::Peanuts => "peanuts",
             Food::Wheat => "wheat",
@@ -159,7 +166,8 @@ pub fn safe_minimum_f(recipe: &Recipe) -> Option<u32> {
     raw_meat(recipe).into_iter().map(RawMeat::minimum_f).max()
 }
 
-/// Everything wrong with `recipe`'s safety information, one sentence each.
+/// Everything wrong with `recipe`'s safety information, one sentence each:
+/// tags and temperatures, and foods its steps name but its ingredients don't.
 /// Placeholders are left out: they say not to cook from them.
 #[must_use]
 pub fn problems(recipe: &Recipe) -> Vec<String> {
@@ -168,6 +176,8 @@ pub fn problems(recipe: &Recipe) -> Vec<String> {
     }
     let mut found = diet_tag_problems(recipe);
     found.extend(temperature_problem(recipe));
+    found.extend(unlisted_allergens(recipe));
+    found.extend(served_but_unlisted(recipe));
     found
 }
 
@@ -319,6 +329,17 @@ mod tests {
             let expected = (!names.is_empty()).then(|| format!("Contains: {names}"));
             assert_eq!(allergen_line(&recipe(&[], &[line])), expected, "{line}");
         }
+    }
+
+    #[test]
+    fn names_mollusks_beside_the_nine_major_allergens() {
+        let chowder = recipe(&[], &["3 cans chopped clams", "Oyster crackers, to serve"]);
+        assert_eq!(
+            allergen_line(&chowder).as_deref(),
+            Some("Contains: mollusks, wheat")
+        );
+        let mushrooms = recipe(&[], &["8 oz oyster mushrooms"]);
+        assert_eq!(allergen_line(&mushrooms), None);
     }
 
     #[test]
