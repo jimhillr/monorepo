@@ -1,0 +1,10 @@
+---
+kind: todo
+priority: priority
+tags: [agent-generated]
+epic: "Self-service privacy requests (risk 0005)"
+order: 40
+added: 2026-12-24
+---
+
+Add a job-engine job, `privacy-workflow`, that tests the whole privacy request workflow against the live services ([risk decision 0005](../../risk/docs/decisions/0005-privacy-requests-are-self-service.md) section 7; Jim, 2026-12-24: "we should have some e2e test that properly tests the entire workflow every 90 days"). Deterministic, on our engine ([decision 0003](../docs/decisions/0003-job-engine.md)), never a forge schedule or an agent. Steps: (1) send a request to `privacy@` through real mail from a throwaway jimhillr.com address and check the answer has a reference, a date 28 days out and a line for every right; (2) in a real browser, as a throwaway account in Blue Eel, see the data, take the copy and check it holds what was just made, correct a field, delete the account, choose **Erase now instead**, and check the account, its rows and the Auth0 user are gone and the deletion record exists; (3) reply to the answer and check the request moves to `needs_person` and `health()` counts it; (4) send a message with a word from `words.toml` and check it is `urgent`; (5) move a test request's clock and check the day 14 nudge and day 28 close; (6) erase every test row and the account, check none remain, and push the result to pane. Everything it makes is marked as a test so it never shows in pane's list or turns the light. Runs every 30 days; the light goes red at 90 days without a pass (Jim to confirm monthly over every 90 days, question 3). Work out with [the persona account](../../standards/docs/runbooks/persona-eval-account.md) how a throwaway account gets a confirmed email, and what Email Routing rule the test address needs (a second rule needs Jim's approval, design_system decision 0005 item 1). Add it to `chores schedules` and the scheduled-process inventory. Needs [the lanes](../../design_system/issues/privacy-inbox-lanes.md) and [the light](../../pane/issues/privacy-light.md).
