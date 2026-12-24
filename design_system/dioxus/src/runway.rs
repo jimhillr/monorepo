@@ -6,7 +6,7 @@
 //!
 //! rsx! {
 //!     header { class: "ds-masthead",
-//!         RunwayBar { app_on: RUNWAY_BAR, support: Support::new("Bear Down") }
+//!         RunwayBar { app_on: RUNWAY_BAR, support: Support::new("Bear Down"), report: report() }
 //!         // the app's own header
 //!     }
 //! }
@@ -19,10 +19,12 @@
 //! (`app_on`) are both on, and as a `preview` to people the app's admin
 //! chose ([`bar_shows`]). While hidden it draws and requests nothing.
 //!
-//! In the browser it reads `/health.json` from the app's own origin once,
-//! with no cookies. It turns yellow or red at once when an answer passed to
-//! [`note_answer`] says so. It makes no other request and stores nothing
-//! (DEG-106).
+//! It makes no request itself and stores nothing. The app asks its own API,
+//! `GET /v1/health` ([`design_system_health::HEALTH_PATH`]), once and only
+//! while the bar shows, and passes what it answered as `report`
+//! ([`HealthReport::from_api`]), since only the app holds the pass its API
+//! wants (DEG-106). The strip also turns yellow or red at once when an
+//! answer passed to [`note_answer`] says so.
 
 use design_system_health::{
     BAR_CLASS, HealthReport, Live, MONEY_LABEL, SPONSOR_LABEL, Showing, bar_shows,
@@ -54,9 +56,9 @@ pub fn note_answer(status: u16, health: Option<&str>, body: &str) {
 /// the app's header.
 ///
 /// `app_on` is the app's own flag, a constant in its code; `preview` is
-/// whether this person was given the app's `runway_bar` flag. `report` is the health the
-/// page starts with, if the build has one; without it the strip is neutral
-/// until `/health.json` arrives.
+/// whether this person was given the app's `runway_bar` flag. `report` is what the
+/// app's API answered; until it has, or when it can't be reached, the strip
+/// is neutral ([`HealthReport::unknown`]).
 ///
 /// `on_money` opens the money page inside the app, for an app whose router
 /// has it: without it the link loads the page afresh, which loses anything
@@ -83,24 +85,15 @@ pub fn RunwayBar(
 /// The strip and the explainer it opens.
 #[component]
 fn Strip(support: Support, report: HealthReport, on_money: Option<EventHandler<()>>) -> Element {
-    #[allow(unused_mut)] // only the browser sets it
-    let mut report = use_signal(|| report);
     let mut open = use_signal(|| false);
     let mut strip = use_signal(|| None::<Rc<MountedData>>);
 
-    #[cfg(target_arch = "wasm32")]
-    use_future(move || async move {
-        if let Some(read) = browser::health_file().await {
-            report.set(read);
-        }
-    });
-
-    let showing = use_memo(move || Showing::new(&report.read(), *LIVE.read()));
-    use_effect(move || {
-        if showing() == Showing::Paused {
+    let showing = Showing::new(&report, *LIVE.read());
+    use_effect(use_reactive!(|showing| {
+        if showing == Showing::Paused {
             open.set(true);
         }
-    });
+    }));
 
     let focus_strip = move || {
         if let Some(strip) = strip.peek().clone() {
@@ -115,11 +108,11 @@ fn Strip(support: Support, report: HealthReport, on_money: Option<EventHandler<(
     };
 
     let app = &support.app;
-    let name = showing().name(app);
+    let name = showing.name(app);
     rsx! {
         div {
             class: BAR_CLASS,
-            "data-level": showing().level().as_str(),
+            "data-level": showing.level().as_str(),
             onkeydown: move |event| {
                 if event.key() == Key::Escape && open() {
                     event.stop_propagation();
@@ -139,12 +132,12 @@ fn Strip(support: Support, report: HealthReport, on_money: Option<EventHandler<(
                     // needs the focus inside the bar.
                     focus_strip();
                 },
-                span { class: "ds-runway-label", {showing().label()} }
+                span { class: "ds-runway-label", {showing.label()} }
             }
             if open() {
                 Explainer {
                     support,
-                    showing: showing(),
+                    showing,
                     on_close: move |()| close(),
                     on_money: on_money.map(|go| EventHandler::new(move |()| {
                         open.set(false);
@@ -200,33 +193,6 @@ fn Explainer(
                 }
             }
         }
-    }
-}
-
-/// Reading `/health.json` in the browser.
-#[cfg(target_arch = "wasm32")]
-mod browser {
-    use design_system_health::{HEALTH_PATH, HealthReport};
-    use wasm_bindgen::JsCast;
-    use wasm_bindgen_futures::JsFuture;
-    use web_sys::{RequestCredentials, RequestInit, Response};
-
-    /// The app's own health file, the same for every visitor, asked for
-    /// without cookies. `None` when it can't be read.
-    pub async fn health_file() -> Option<HealthReport> {
-        let init = RequestInit::new();
-        init.set_credentials(RequestCredentials::Omit);
-        let asked = web_sys::window()?.fetch_with_str_and_init(HEALTH_PATH, &init);
-        let answer: Response = JsFuture::from(asked).await.ok()?.dyn_into().ok()?;
-        if !answer.ok() {
-            return None;
-        }
-        let text = JsFuture::from(answer.text().ok()?)
-            .await
-            .ok()?
-            .as_string()?;
-        let now = (js_sys::Date::now() / 1000.0) as i64;
-        Some(HealthReport::parse(&text, now))
     }
 }
 

@@ -1,8 +1,8 @@
 //! A small JSON reader and string writer, so the crate needs no
-//! dependencies. It reads only what `health.json` needs: input is capped
+//! dependencies. It reads only what a health report needs: input is capped
 //! at [`crate::MAX_HEALTH_BYTES`] and nesting at [`MAX_DEPTH`].
 
-/// The deepest nesting the reader follows. `health.json` nests three deep.
+/// The deepest nesting the reader follows. A health report nests three deep.
 pub const MAX_DEPTH: usize = 8;
 
 /// A parsed JSON value.
@@ -204,7 +204,7 @@ impl Reader<'_> {
             b'n' => '\n',
             b'r' => '\r',
             b't' => '\t',
-            // A lone or paired surrogate isn't needed in health.json;
+            // A lone or paired surrogate isn't needed in a health report;
             // `from_u32` turns it into the replacement character.
             b'u' => char::from_u32(self.hex4()?).unwrap_or('\u{fffd}'),
             _ => return None,

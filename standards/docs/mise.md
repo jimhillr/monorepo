@@ -119,9 +119,7 @@ project's changes don't deploy after a normal landing.
 
 Every deploy also puts `/version.json` (project, commit, deploy time, CI
 run) on the live app, and the job then checks that the live file names the
-deployed commit ([deploy/AGENTS.md](../../deploy/AGENTS.md)). A product's
-site also gets `/health.json`, the runway bar's data, which the `plan` job
-makes once a run ([cost/docs/health.md](../../cost/docs/health.md#how-it-reaches-each-site)).
+deployed commit ([deploy/AGENTS.md](../../deploy/AGENTS.md)).
 
 A deploy builds nothing (SEC-008 in [security.md](security.md#checks)).
 The job runs `mise run release` first, in a step with no secrets, and

@@ -157,6 +157,10 @@ pub enum Route {
     /// `GET` [`auth_sdk_authz::flags::api::PATH`]: the caller's own flag
     /// choices, signed in or not, answered by [`crate::flags::for_caller`].
     CallerFlags,
+    /// `GET` [`crate::health::PATH`]: how Blue Eel is doing, for the
+    /// runway bar, to anyone signed in, answered by
+    /// [`crate::health::answer`].
+    ProductHealth,
     /// `GET` or `POST` [`deletion::PATH`]: **Delete my account**, **Keep my
     /// account** and where a delete stands, passed on to the account
     /// service, which checks the token itself. The one signed-in route a
@@ -191,6 +195,7 @@ impl Route {
                 | Route::Schools
                 | Route::Flags
                 | Route::Personas
+                | Route::ProductHealth
         )
     }
 
@@ -240,7 +245,10 @@ impl Route {
 /// Whether `path` is one the Worker answers rather than the static assets.
 #[must_use]
 pub fn is_api(path: &str) -> bool {
-    path.starts_with(PREFIX) || path == "/api" || path == auth_sdk_authz::flags::api::PATH
+    path.starts_with(PREFIX)
+        || path == "/api"
+        || path == auth_sdk_authz::flags::api::PATH
+        || path == crate::health::PATH
 }
 
 /// Which route `method` (upper case) and `path` ask for.
@@ -262,6 +270,7 @@ pub fn route(method: &str, path: &str) -> Route {
         crate::flags::FLAGS_PATH if read_or_write => Route::Flags,
         crate::persona::PERSONAS_PATH if read_or_write => Route::Personas,
         auth_sdk_authz::flags::api::PATH if read => Route::CallerFlags,
+        crate::health::PATH if read => Route::ProductHealth,
         deletion::PATH if read_or_write => Route::Deletion,
         deletion::CHANGED_PATH if method == "POST" => Route::DeletionChanged,
         "/api/me"
@@ -283,6 +292,7 @@ pub fn route(method: &str, path: &str) -> Route {
         | crate::flags::FLAGS_PATH
         | crate::persona::PERSONAS_PATH
         | auth_sdk_authz::flags::api::PATH
+        | crate::health::PATH
             if method == "OPTIONS" =>
         {
             Route::Preflight
@@ -311,6 +321,7 @@ pub fn route(method: &str, path: &str) -> Route {
         | crate::flags::FLAGS_PATH
         | crate::persona::PERSONAS_PATH
         | auth_sdk_authz::flags::api::PATH
+        | crate::health::PATH
         | deletion::PATH
         | session::SESSION_PATH => Route::WrongMethod,
         _ => Route::NotFound,
@@ -355,6 +366,7 @@ pub async fn answer<S: AccessStore, D: FeedbackDb>(
         | Route::Flags
         | Route::Personas
         | Route::CallerFlags
+        | Route::ProductHealth
         | Route::Deletion
         | Route::DeletionChanged
         | Route::Join => {
@@ -410,6 +422,7 @@ pub async fn answer<S: AccessStore, D: FeedbackDb>(
         | Route::Flags
         | Route::Personas
         | Route::CallerFlags
+        | Route::ProductHealth
         | Route::Deletion
         | Route::DeletionChanged
         | Route::Join => ApiResponse::error(404, "no such API route"),
@@ -590,7 +603,11 @@ mod tests {
         assert_eq!(route("OPTIONS", "/v1/flags"), Route::Preflight);
         assert!(Route::Flags.needs_user() && Route::Flags.takes_body());
         assert!(!Route::CallerFlags.needs_user());
-        assert!(is_api("/v1/flags") && !is_api("/v1/other"));
+        assert_eq!(route("GET", "/v1/health"), Route::ProductHealth);
+        assert_eq!(route("POST", "/v1/health"), Route::WrongMethod);
+        assert_eq!(route("OPTIONS", "/v1/health"), Route::Preflight);
+        assert!(Route::ProductHealth.needs_user() && !Route::ProductHealth.uses_db());
+        assert!(is_api("/v1/health") && is_api("/v1/flags") && !is_api("/v1/other"));
         assert_eq!(route("GET", "/api/account/deletion"), Route::Deletion);
         assert_eq!(route("POST", "/api/account/deletion"), Route::Deletion);
         assert_eq!(route("OPTIONS", "/api/account/deletion"), Route::Preflight);

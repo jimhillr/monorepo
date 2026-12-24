@@ -1,7 +1,7 @@
 # Health: what feeds each app's runway bar
 
-`cost health` writes one `health.json` per product, the file the runway
-bar reads from the app's own origin ([design_system decision 0004](../../design_system/docs/decisions/0004-runway-bar-and-graceful-degradation.md),
+`cost health` writes one report per product, `health.json`. The product's
+own API answers the runway bar from it, at `GET /v1/health` ([design_system decision 0004](../../design_system/docs/decisions/0004-runway-bar-and-graceful-degradation.md),
 [DEG rules](../../design_system/docs/degradation.md), format in the
 [runway bar plan](../../design_system/docs/plans/2026-12-runway-bar-and-degradation.md#how-the-level-is-made)).
 The levels, thresholds and modes come from the `design_system_health`
@@ -49,26 +49,32 @@ without the money signal would hide it.
   red only because Jim fronts the costs slows nothing (decision 0004,
   Jim's answer).
 
-## How it reaches each site
+## How it reaches each app
 
-Every deploy run makes the files afresh: the `plan` job of
+No site ships the report as a file (Jim, 2026-12-24: "an API not a json").
+Every deploy run makes the reports afresh: the `plan` job of
 [mise-projects.yml](../../.github/workflows/mise-projects.yml) runs
-`cost money` and `cost health`, and the shared deploy tasks in
-`standards/tasks/` copy `target/health/<product>/health.json` into the
-site as `/health.json` and put its `as_of` into `/version.json` as
-`health_as_of`. A site of a project that isn't a product ships none. If the
-step fails, the deploy goes on without the file and the bar says it doesn't
-know.
+`cost money` and `cost health`. A Worker that answers the bar declares
+`HEALTH_REPORT = ""` under `[vars]` in its `wrangler.toml`, and its deploy
+([cloudflare-worker-assets.toml](../../standards/tasks/cloudflare-worker-assets.toml))
+puts the product's report there. `GET /v1/health` answers from it with
+`design_system_health`'s `HealthReport::api_body`, which leaves out the
+months of runway, the meters' names and shares, and the reason for a manual
+level. Blue Eel's API
+([src/health.rs](../../sparkhill/blue_eel_manage_worker/src/health.rs)) does
+this today.
 
-These files have the money level and Jim's manual levels, but no capacity
+If the step fails, the deploy goes on, the API answers `unknown` and the
+bar is gray. So it is when the report is more than 3 days old, which
+happens to a Worker not deployed for 3 days.
+
+These reports have the money level and Jim's manual levels, but no capacity
 meters: a deploy run can't read the daily usage. So today the bar never
 warns ahead of time that an app is near a free limit; it still turns red the
-moment the host refuses a request. They also age: a site not deployed for 3
-days shows a gray bar. The [daily refresh](../../operate/issues/runway-bar-daily-health.md)
-fixes both.
+moment the host refuses a request. The
+[daily refresh](../../operate/issues/runway-bar-daily-health.md) fixes both.
 
 ## Where it runs
-
 
 The `health` job of the daily All Free Tier Usage workflow runs
 `cost money` and `cost health` after the usage and billing jobs and keeps

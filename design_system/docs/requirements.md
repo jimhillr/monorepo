@@ -88,6 +88,6 @@ use the tokens check their own pages.
   name says it in words; pressing it opens an explainer that says why,
   that the app is free and where the money goes; red for money alone never
   says the app may stop; an API answer or the host's daily limit error
-  turns it red at once; it requests only `/health.json` on the app's own
-  origin and stores nothing; its colours meet 3:1 (4.5:1 in accessible
+  turns it red at once; it asks only the
+  product's own API (`GET /v1/health`), once, and stores nothing; its colours meet 3:1 (4.5:1 in accessible
   mode) in every theme.

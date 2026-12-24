@@ -1,5 +1,6 @@
-//! The `health.json` file each app ships at `/health.json` (written by
-//! `cost health`; format in the runway bar plan, "How the level is made").
+//! A product's health: the report `cost health` writes (format in the
+//! runway bar plan, "How the level is made"), which the product's API
+//! Worker holds, and the shorter answer that API gives the runway bar.
 
 use crate::json::{self, Value};
 use crate::thresholds::MoneyStatus;
@@ -38,11 +39,11 @@ pub enum Cause {
     Money,
 }
 
-/// One product's health, as read from its `health.json`.
+/// One product's health.
 ///
-/// Reading never fails: a missing, broken, too big or stale file, or one
+/// Reading never fails: a missing, broken, too big or stale report, or one
 /// with levels this version doesn't know, reads as `unknown` in normal
-/// mode, which is what the bar shows when no data shipped.
+/// mode, which is what the bar shows when it can't reach the API.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct HealthReport {
     pub product: Option<String>,
@@ -65,9 +66,9 @@ impl HealthReport {
         Self::default()
     }
 
-    /// Reads a `health.json` body. `now` is the current time in seconds
-    /// since 1970 (UTC); a file whose `as_of` is missing or older than 3
-    /// days reads as `unknown` in normal mode.
+    /// Reads a report as `cost health` writes it. `now` is the current
+    /// time in seconds since 1970 (UTC); a report whose `as_of` is missing
+    /// or older than 3 days reads as `unknown` in normal mode.
     #[must_use]
     pub fn parse(text: &str, now: i64) -> Self {
         let Some(doc) = json::parse(text) else {
@@ -82,6 +83,42 @@ impl HealthReport {
             report.mode = Mode::Normal;
         }
         report
+    }
+
+    /// Reads what `GET /v1/health` answered ([`Self::api_body`]). The API
+    /// already answers `unknown` for an old report, so this needs no clock.
+    #[must_use]
+    pub fn from_api(body: &str) -> Self {
+        json::parse(body).map_or_else(Self::unknown, |doc| Self::from_value(&doc))
+    }
+
+    /// What `GET /v1/health` answers for the `stored` report at `now`: the
+    /// level, the mode, which half of the level caused it and when it was
+    /// made. The months of runway, the meters' names and shares and the
+    /// reason for a manual level stay in the Worker, since the bar shows
+    /// none of them. A missing, broken or old report answers `unknown`.
+    #[must_use]
+    pub fn api_body(stored: &str, now: i64) -> String {
+        let report = Self::parse(stored, now);
+        let as_of = json::parse(stored).and_then(|doc| field(&doc, "as_of").map(str::to_string));
+        let (Some(as_of), true) = (as_of, report.level != Level::Unknown) else {
+            return format!(
+                r#"{{"level":"{}","mode":"{}"}}"#,
+                Level::Unknown.as_str(),
+                Mode::Normal.as_str()
+            );
+        };
+        let money = report.money.as_ref().map_or(Level::Unknown, |m| m.level);
+        let mut out = format!(
+            r#"{{"level":"{}","mode":"{}","money":{{"level":"{}"}},"capacity":[{{"level":"{}"}}],"as_of":"#,
+            report.level.as_str(),
+            report.mode.as_str(),
+            money.as_str(),
+            report.capacity_level().as_str(),
+        );
+        json::write_string(&mut out, &as_of);
+        out.push('}');
+        out
     }
 
     fn from_value(doc: &Value) -> Self {
@@ -274,6 +311,46 @@ mod tests {
             "override":{"level":"critical","reason":"planned move","until":"2026-12-14"}}"#;
         let r = HealthReport::parse(manual, AS_OF);
         assert_eq!((r.manual, r.cause()), (Some(Level::Critical), None));
+    }
+
+    #[test]
+    fn the_api_answers_what_the_bar_shows_and_no_more() {
+        let body = HealthReport::api_body(PLAN_EXAMPLE, AS_OF + 3_600);
+        assert_eq!(
+            body,
+            r#"{"level":"critical","mode":"conserve","money":{"level":"critical"},"capacity":[{"level":"watch"}],"as_of":"2026-12-13T06:00:00Z"}"#
+        );
+        let (full, short) = (
+            HealthReport::parse(PLAN_EXAMPLE, AS_OF),
+            HealthReport::from_api(&body),
+        );
+        assert_eq!(
+            (short.level, short.mode, short.cause()),
+            (full.level, full.mode, full.cause())
+        );
+    }
+
+    #[test]
+    fn a_manual_levels_reason_stays_in_the_worker() {
+        let manual = r#"{"level":"critical","mode":"shed","as_of":"2026-12-13T06:00:00Z",
+            "override":{"level":"critical","reason":"planned move","until":"2026-12-14"}}"#;
+        let body = HealthReport::api_body(manual, AS_OF);
+        assert!(!body.contains("planned move"), "{body}");
+        let read = HealthReport::from_api(&body);
+        assert_eq!((read.level, read.cause()), (Level::Critical, None));
+    }
+
+    #[test]
+    fn the_api_answers_unknown_without_a_fresh_report() {
+        let unknown = r#"{"level":"unknown","mode":"normal"}"#;
+        for stored in ["", "not json", r#"{"level":"good"}"#] {
+            assert_eq!(HealthReport::api_body(stored, AS_OF), unknown, "{stored}");
+        }
+        let old = HealthReport::api_body(PLAN_EXAMPLE, AS_OF + STALE_AFTER_SECS + 1);
+        assert_eq!(old, unknown);
+        for body in [unknown, "", "<!DOCTYPE html>", r#"{"error":"sign in"}"#] {
+            assert_eq!(HealthReport::from_api(body).level, Level::Unknown, "{body}");
+        }
     }
 
     #[test]

@@ -43,12 +43,13 @@ flowchart LR
   money -->|"suite money signal"| health
   usage -->|"per-product capacity, projected"| health
   override --> health
-  health -->|"health.json per product"| build["Every deploy of the app<br/>(daily refresh: phase 4b)"]
-  build --> origin["App's own origin<br/>/health.json (static, same for all)"]
+  health -->|"one report per product"| build["Every deploy of the product's API<br/>(daily refresh: phase 4b)"]
+  build --> origin["Product's own API<br/>GET /v1/health (site-only, same for all)"]
   deg --> build
 ```
 
-`cost health` writes one file per product:
+`cost health` writes one report per product, which stays inside our
+systems:
 
 ```json
 {
@@ -64,6 +65,13 @@ flowchart LR
 }
 ```
 
+The product's API holds that report and gives the bar less of it
+([decision, amendment of 2026-12-24](../decisions/0004-runway-bar-and-graceful-degradation.md#amendment-the-data-comes-from-each-products-api-jim-2026-12-24)):
+
+```json
+{ "level": "critical", "mode": "conserve", "money": { "level": "critical" }, "capacity": [{ "level": "watch" }], "as_of": "2026-12-13T06:00:00Z" }
+```
+
 The bar uses `level`, which half made it (`money.level` or the capacity meters) and `as_of`; servers use `mode`, which follows capacity only; the rest is for
 pane and the evals. Nothing in it is about a person.
 
@@ -71,7 +79,7 @@ pane and the evals. Nothing in it is about a person.
 
 ```mermaid
 stateDiagram-v2
-  [*] --> unknown: no health.json, or older than 3 days
+  [*] --> unknown: no answer, or a report older than 3 days
   unknown --> good
   good --> watch: money under low_months, or a meter at 70% projected
   watch --> critical: money under 1 month, a meter at 90% projected, or a cap hit
@@ -124,11 +132,11 @@ otherwise, and lands in its own PR.
 
 | Phase | Issue | What | Effort |
 | --- | --- | --- | --- |
-| 1 | [design_system](../../health/) (done) | `design_system_health` crate: levels, thresholds, modes, the `health.json` reader and the response body helpers (reusing `pay402`'s type once it exists), with tests | 1 session |
-| 2 | [cost](../../../cost/docs/health.md) (done) | `cost health`: money in hand only (Jim's answer), capacity per product from the usage and billing jobs, `health.toml` overrides, `health.json` per product | 1 to 2 sessions |
+| 1 | [design_system](../../health/) (done) | `design_system_health` crate: levels, thresholds, modes, the health report's reader and the response body helpers (reusing `pay402`'s type once it exists), with tests | 1 session |
+| 2 | [cost](../../../cost/docs/health.md) (done) | `cost health`: money in hand only (Jim's answer), capacity per product from the usage and billing jobs, `health.toml` overrides, one report per product | 1 to 2 sessions |
 | 3 | [design_system](../../README.md#runway-bar-and-graceful-degradation) (done) | `RunwayBar`, the explainer, health tokens in every theme, the no-JS CSS version, the preview sheet with screenshots for Jim; `Runway` and `FundingBanner` move onto it | 1 session |
-| 4 | [cost](../../../cost/docs/health.md#how-it-reaches-each-site) (done) | Ship `health.json` with every deploy of a product's site | Half a session |
-| 4b | [operate](../../../operate/issues/runway-bar-daily-health.md) | Refresh each site's `health.json` daily from the job engine, with the capacity meters, so the level is at most a day old | 1 session |
+| 4 | [cost](../../../cost/docs/health.md#how-it-reaches-each-app) (done, Blue Eel) | `GET /v1/health` on the product's own API, which gets a fresh report with each deploy (Jim, 2026-12-24: an API, not a file) | Half a session |
+| 4b | [operate](../../../operate/issues/runway-bar-daily-health.md) | Refresh each API's report daily from the job engine, with the capacity meters, so the level is at most a day old | 1 session |
 | 5 | [design_system](../../issues/runway-bar-phase-5-degradation-check.md) | `docs/degradation.toml` format and a `chores degradation` check for DEG-102, DEG-103 and DEG-106 | 1 session |
 | 6 | [design_system](../../issues/runway-bar-phase-6-server-throttle.md) | Server side: the `x-jimhillr-health` header, per-route and per-pass limits, 503 and 429 with the shared body, an hourly level in each product's KV (its token scope declared under IAM, Jim approves) | 1 to 2 sessions |
 | 7 | [bear_down](../../../bear_down/issues/runway-bar-adopt.md), [sparkhill](../../../sparkhill/blue_eel/README.md#runway-bar) (done) | First adopters: Bear Down (live-score polling conserves first) and Blue Eel (proves the bar adds no tracking); other apps get their own issues as they adopt | Half a session each |
@@ -140,10 +148,10 @@ Phases 1 and 2 can run in parallel; 3 needs 1; 4 needs 2 and 3; 6 needs
 
 - **Bar present**: every adopted app's prerendered pages contain the bar
   with a level and an accessible name (a site check).
-- **No tracking**: the bar and notices make no request except
-  `/health.json` on the same origin (browser test with a network log).
+- **No tracking**: the bar and notices make no request except one
+  `GET /v1/health` to the product's own API (browser test with a network log).
 - **No surprise caps**: no product hit a vendor cap without at least a
-  day at `watch` first (read from the daily `health.json` history).
+  day at `watch` first (read from the history of daily reports).
 - **Essentials**: in shed mode, each `essential` route in
   `degradation.toml` still answers 200 (local `wrangler dev` test; never
   load anything Cloudflare runs, PERF-201).

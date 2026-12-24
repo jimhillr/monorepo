@@ -1,4 +1,4 @@
-//! Reads the RFC 3339 times `health.json` uses (`2026-12-13T06:00:00Z`).
+//! Reads the RFC 3339 times a health report uses (`2026-12-13T06:00:00Z`).
 
 /// Seconds since 1970-01-01T00:00:00Z for an RFC 3339 time with a `Z` or
 /// `+hh:mm`/`-hh:mm` offset and optional fractional seconds (dropped).

@@ -14,7 +14,7 @@ once its phase lands; until then, reviewers do.
 | `good` | `--ds-health-good` | normal | Money for `low_months` or more, and every capacity meter under 70% projected |
 | `watch` | `--ds-health-watch` | conserve | Money for 1 to `low_months`, or a meter at 70% projected |
 | `critical` | `--ds-health-critical` | shed | Money for under a month, a meter at 90% projected, or a cap hit |
-| `unknown` | `--ds-health-unknown` | normal | No `health.json` shipped, or one older than 3 days |
+| `unknown` | `--ds-health-unknown` | normal | The product's API can't be reached, or has no report under 3 days old |
 
 The bar's level is the worse of the suite's money (money in hand only, Jim 2026-12-13) and the product's capacity. The mode follows the capacity level alone, or a manual level from Jim, so a bar that is red only for money slows nothing.
 "Paused" is not a level we choose: it is what happens when a vendor cap
@@ -29,7 +29,7 @@ stops our code, and the app shell says so.
 | DEG-103 | **Every feature is classified.** Each app lists its features in `docs/degradation.toml` as `essential`, `standard` or `optional`, with what each does in conserve and shed mode. A new feature adds its entry in the same PR. |
 | DEG-104 | **Tell the person.** A slowed or refused person sees, in plain words from us, what happened, that it isn't their fault, when to try again, and links to the app's own `/money` page and the sponsor portal (once it takes money). No guilt, no countdowns, no vendor error page where we can avoid one. |
 | DEG-105 | **One response shape.** Shed is `503`, a rate limit is `429`, both with `Retry-After`; `402` only for payment. All carry the shared body from `pay402` and the `x-jimhillr-health` header. |
-| DEG-106 | **Track no one.** The bar and every notice load nothing from a third party, store nothing, and read only `health.json` from the app's own origin, which is the same for every visitor. |
+| DEG-106 | **Track no one.** The bar and every notice load nothing from a third party, store nothing, and ask only the product's own API (`GET /v1/health`), once, whose answer is the same for everyone it answers. The sign-in or site pass that API needs is sent; no cookie is, and nothing about the caller is kept. |
 | DEG-107 | **Degrade before the cap.** Conserve mode starts at 70% projected so that no product meets a vendor cap first. A product at `critical` for 7 days asks Jim a cost question. |
 | DEG-108 | **Never lose work.** Read paths degrade first. A write of someone's own content is queued or refused with a message, never dropped silently. |
 | DEG-109 | **Only Jim sets a level by hand**, with a reason and an end date, in `standards/money/health.toml`. |

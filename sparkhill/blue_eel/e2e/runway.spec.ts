@@ -4,8 +4,8 @@ import { openLab, signInAsExpert } from './expert';
 /**
  * The runway bar across the top of every page (src/health.rs, design_system
  * decision 0004): it shows how Blue Eel is doing, opens a short explainer,
- * and tracks no one (DEG-106, SPRK-006). It asks only for /health.json on
- * Blue Eel's own origin and stores nothing. It is off for everyone
+ * and tracks no one (DEG-106, SPRK-006). It asks only GET /v1/health on Blue
+ * Eel's own API, once, and stores nothing. It is off for everyone
  * (RUNWAY_BAR), so the tests that see it sign in as the admin with the
  * runway_bar flag on for them.
  */
@@ -13,21 +13,21 @@ import { openLab, signInAsExpert } from './expert';
 const strip = (page: Page) => page.getByRole('button', { name: /^Blue Eel health/ });
 const bar = (page: Page) => page.locator('#main .ds-runway');
 
-/** Answers /health.json as `cost health` writes it, made just now. */
-async function health(page: Page, level: string, money: string, capacity: string): Promise<void> {
-  await page.route('**/health.json', (route) =>
-    route.fulfill({
-      json: {
-        product: 'sparkhill',
-        level,
-        mode: 'normal',
-        money: { level: money, status: money === 'critical' ? 'out' : 'ok', months: 0 },
-        capacity: [{ meter: 'workers_requests_day', used_pct: 10, projected_pct: 20, level: capacity }],
-        override: null,
-        as_of: new Date().toISOString().replace(/\.\d+Z$/, 'Z'),
-      },
-    }),
-  );
+const HEALTH = 'https://api.blue-eel.jimhillr.com/v1/health';
+const isHealth = (request: Request) => new URL(request.url()).pathname.includes('health');
+
+/** Answers GET /v1/health as the Worker does (../../blue_eel_manage_worker/src/health.rs), or with `status` and no level. */
+async function health(page: Page, level: string, money: string, capacity: string, status = 200): Promise<void> {
+  await page.route(HEALTH, (route) => {
+    const headers = {
+      'access-control-allow-origin': route.request().headers().origin ?? '*',
+      'access-control-allow-headers': 'authorization, content-type',
+    };
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    if (status !== 200) return route.fulfill({ status, headers, json: { error: 'try again in a minute' } });
+    const json = { level, mode: 'normal', money: { level: money }, capacity: [{ level: capacity }], as_of: '2026-12-24T02:40:00Z' };
+    return route.fulfill({ headers, json });
+  });
 }
 
 /** Opens Blue Eel as the admin, previewing the bar. */
@@ -41,16 +41,18 @@ async function preview(page: Page): Promise<void> {
 const kept = (page: Page) =>
   page.evaluate(() => ({ local: { ...localStorage }, session: { ...sessionStorage }, cookies: document.cookie }));
 
-test('previewing the bar asks for one file on Blue Eel\'s own origin and stores nothing @req:SPRK-006', async ({ page, baseURL }) => {
+test('previewing the bar asks Blue Eel\'s own API once and stores nothing @req:SPRK-006', async ({ page }) => {
+  await health(page, 'critical', 'critical', 'unknown');
   const requests: Request[] = [];
   page.on('request', (request) => requests.push(request));
-  const files = () => requests.filter((r) => new URL(r.url()).pathname === '/health.json');
+  // Not the CORS preflight, which the browser asks by itself.
+  const asks = () => requests.filter((r) => isHealth(r) && r.method() !== 'OPTIONS');
   await page.goto('/');
   await expect(page.locator('.actor-chip')).toBeVisible();
-  expect(files()).toEqual([]);
+  expect(asks()).toEqual([]);
   await signInAsExpert(page, { admin: true, runwayBar: true });
   await expect(strip(page)).toBeVisible();
-  await expect.poll(() => files().length).toBe(1);
+  await expect(bar(page)).toHaveAttribute('data-level', 'critical');
   await page.waitForLoadState('networkidle');
   const before = await kept(page);
 
@@ -62,13 +64,16 @@ test('previewing the bar asks for one file on Blue Eel\'s own origin and stores 
   await expect(page.getByRole('link', { name: 'Where the money goes' })).toHaveCount(0);
   expect(requests.slice(asked).map((r) => r.url())).toEqual([]);
 
-  const [file] = files();
-  expect(file.url()).toBe(`${new URL(baseURL!).origin}/health.json`);
-  expect(file.method()).toBe('GET');
-  expect(file.postData()).toBeNull();
-  const headers = await file.allHeaders();
+  expect(asks()).toHaveLength(1);
+  const [ask] = asks();
+  expect(ask.url()).toBe(HEALTH);
+  expect(ask.method()).toBe('GET');
+  expect(ask.postData()).toBeNull();
+  const headers = await ask.allHeaders();
   expect(headers.cookie).toBeUndefined();
-  expect(headers.authorization).toBeUndefined();
+  expect(headers.referer).toBeUndefined();
+  // The sign-in is what lets Blue Eel's own pages in; the answer is the same for everyone.
+  expect(headers.authorization).toBe('Bearer token-1');
   expect(await kept(page)).toEqual(before);
 });
 
@@ -78,7 +83,7 @@ for (const { name, state, level, label, says, color } of [
   { name: 'yellow', state: ['watch', 'good', 'watch'], level: 'watch', label: 'Running low', says: 'running low on its free hosting', color: 'rgb(194, 106, 0)' },
   { name: 'green', state: ['good', 'good', 'good'], level: 'good', label: 'Running well', says: 'running well', color: 'rgb(43, 138, 62)' },
 ]) {
-  test(`the strip is ${name} when the health file says so`, async ({ page }) => {
+  test(`the strip is ${name} when the API says so`, async ({ page }) => {
     await health(page, state[0], state[1], state[2]);
     await preview(page);
     await expect(bar(page)).toHaveAttribute('data-level', level);
@@ -91,8 +96,8 @@ for (const { name, state, level, label, says, color } of [
   });
 }
 
-test('without the file the strip is gray and says only that Blue Eel is free', async ({ page }) => {
-  await page.route('**/health.json', (route) => route.fulfill({ status: 404, body: 'no' }));
+test('when the API fails the strip is gray and says only that Blue Eel is free', async ({ page }) => {
+  await health(page, 'critical', 'critical', 'good', 503);
   await preview(page);
   await strip(page).click();
   await expect(bar(page)).toHaveAttribute('data-level', 'unknown');
@@ -147,10 +152,10 @@ test('the money page opens in the app, so nothing kept in memory is lost', async
   expect(await page.evaluate(() => (window as any).sameLoad)).toBe(true);
 });
 
-test('nobody signed out sees the runway bar or asks for its health file @smoke @req:SPRK-006 @eval:no-request-leaves-the-site', async ({ page }) => {
+test('nobody signed out sees the runway bar or asks how Blue Eel is doing @smoke @req:SPRK-006 @eval:no-request-leaves-the-site', async ({ page }) => {
   const health: string[] = [];
   page.on('request', (request) => {
-    if (new URL(request.url()).pathname === '/health.json') health.push(request.url());
+    if (isHealth(request)) health.push(request.url());
   });
   for (const path of ['/', '/letter', '/money']) {
     await page.goto(path);

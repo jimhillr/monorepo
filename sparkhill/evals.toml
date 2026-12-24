@@ -1237,6 +1237,21 @@ warn_until = "2026-12-30"
 description = "A signed-in caller's own flag choices, read as each page opens."
 
 [[eval]]
+id = "api-runway-bar-health-under-load"
+requirement = "SPRK-017"
+stages = ["ci"]
+kind = "load"
+worker = "blue_eel_manage_worker"
+path = "/v1/health"
+header = "Authorization: Bearer ${PERF_TOKEN_GUARDIAN}"
+rate = [20]
+duration = "10s"
+p95_ms = 100
+p99_ms = 300
+warn_until = "2026-12-30"
+description = "How Blue Eel is doing, read once when the runway bar appears."
+
+[[eval]]
 id = "api-guardian-under-load"
 requirement = "SPRK-017"
 stages = ["ci"]

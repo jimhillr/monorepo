@@ -176,6 +176,12 @@ access = "public"
 data = "personal"
 notes = "The caller's own flag choices (src/flags.rs, rule API-009): theirs with a token that passes, the defaults with none or one that fails, so it never says anything about anyone else. Only from LEARNER_ORIGINS (CORS), behind the signed-in per-IP limit, Cache-Control: private, no-store."
 [[surface.endpoint]]
+path = "/v1/health"
+methods = ["GET", "OPTIONS"]
+access = "auth0"
+data = "none"
+notes = "How Blue Eel is doing, for the runway bar (src/health.rs, design_system decision 0004). Any signed-in adult gets the same answer: levels (good, watch, critical or unknown), a mode and a time, from a variable the deploy sets. No amounts, months of runway, meter or vendor names, or manual reasons, and nothing about the caller. Only from LEARNER_ORIGINS (CORS), behind the signed-in per-IP limit."
+[[surface.endpoint]]
 path = "/api/programs"
 methods = ["GET", "POST", "OPTIONS"]
 access = "auth0"

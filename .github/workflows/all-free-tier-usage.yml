@@ -248,8 +248,8 @@ jobs:
   # one health.json per product from it, today's usage and the budget
   # lines (`cost health`). It runs even when usage or billing went red,
   # since that is when the bar matters most; a missing file just leaves
-  # those meters out. Reads only; the apps pick up health.json when they
-  # adopt the bar (design_system runway bar phases 5 to 7). Moves to the
+  # those meters out. Reads only; each product's own API will answer from
+  # these (operate/issues/runway-bar-daily-health.md). Moves to the
   # job engine with this workflow (operate/issues/jobs-free-tier-usage.md).
   health:
     name: Runway bar health

@@ -105,8 +105,9 @@ Option 3.
    button's accessible name says the level in words, and each level's
    colour is a theme token that meets 3:1 against the header (WCAG
    1.4.11). It never animates, counts down or guilts.
-4. **It tracks no one.** The bar reads one `health.json` from the app's
-   own origin: the same bytes for every visitor, cacheable, no cookie,
+4. **It tracks no one.** (Where the data comes from changed on
+   2026-12-24: [amendment](#amendment-the-data-comes-from-each-products-api-jim-2026-12-24).)
+   The bar reads one `health.json` from the app's own origin: the same bytes for every visitor, cacheable, no cookie,
    no identifier, no third-party request, nothing stored. It also turns
    red on its own when the app's API answers with a degraded response
    (point 6) or the host's cap error, so "any minute" shows the minute
@@ -252,3 +253,54 @@ for all users."
 
 The money pages stay public whatever the flags say. Cost: $0 at every
 scale in the table above, since a hidden bar requests nothing.
+
+## Amendment: the data comes from each product's API (Jim, 2026-12-24)
+
+Jim, 2026-12-24: "The runway bar data should definitely be supplied by an
+API not a json." This replaces the `/health.json` file each site served for
+a few hours on 2026-12-24 (points 4 and 10, and the "Cost at scale" row's
+"static asset"). No site ships that file any more.
+
+1. **`GET /v1/health` on the product's own API** (`api.<product>.jimhillr.com`,
+   [cost 0005](../../../cost/docs/decisions/0005-product-api-access-and-endpoint-revenue.md))
+   answers how that product is doing. Blue Eel's has it first; another
+   product adds it when it adopts the bar.
+2. **It is `site-only`**, like every other endpoint: the product's own
+   pages, with a sign-in or a site pass. There is no public category
+   (cost 0005 point 2), so nobody else can read it. Everyone it answers
+   gets the same answer.
+3. **It says only what the bar shows:** the level, the mode, whether money
+   or capacity caused it, and when it was made. The months of runway, the
+   ledger's status, the meters' names and shares and the reason for a
+   manual level stay in the Worker.
+4. **When it can't be reached,** refuses, or has no report under 3 days
+   old, the strip is neutral ("Health not known") and its explainer says
+   only that the app is free and links the money page. Nothing else in the
+   app waits for it.
+5. **The Worker holds the report** `cost health` makes. Today each deploy
+   hands it over in the `HEALTH_REPORT` variable; the
+   [daily refresh](../../../operate/issues/runway-bar-daily-health.md) will
+   put a fresh one in the product's own storage.
+
+| Option | Money now | Why, or why not |
+| --- | --- | --- |
+| A file on each site | $0 | Jim ruled it out. Anyone can read it, and only a deploy can change it |
+| **A route on each product's API** (chosen) | $0 | Follows the API rules as they are, keeps products independent, and can later answer from live data |
+| One shared health service for every product | $0 | One place to refresh, but every product would call another service at run time, which [planes.md](../../../standards/docs/planes.md) keeps to a minimum and nothing here needs |
+
+**What it costs.** While the bar is off, nothing: only people previewing it
+ask. With it on, it is one request each time the app loads, two counting
+the browser's cross-origin check. Assumed: 10 loads a month for each person,
+all of them signed in, on the 5 products of the table above.
+
+| Scale | Requests a month, all products | Money a month |
+| --- | --- | --- |
+| Now (1,000 a product) | 100,000, 1% of the 10 million Workers Paid includes | $0 |
+| 5x (5,000 a product) | 500,000, 5% | $0 |
+| 100x (100,000 a product) | 10 million, all of what is included | About $3 at most, at $0.30 a million, once other traffic has used the included requests |
+
+**Downsides.** Someone signed out of Blue Eel would see a gray bar, since
+a sign-in is its only pass (cost 0005 allows no Turnstile there without
+Jim). A product without an API can't color its bar. The bar now depends on
+the Worker, so it can't warn while the Worker is down; the host's cap error
+still turns it red (point 4).

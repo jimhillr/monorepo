@@ -8,6 +8,7 @@
 # affected-by: ../../auth_sdk/account
 # affected-by: ../../auth_sdk/access_ui
 # affected-by: ../../product_db
+# affected-by: ../../design_system/health
 # Every deploy copies risk/docs/security.txt to /.well-known/ (THR-014):
 # affected-by: ../../risk/docs/security.txt
 # affected-by: ../../feedback

@@ -30,12 +30,14 @@ not_found_handling = "404-page"
 # The status paths (deploy decision 0002, src/status.rs) run the Worker
 # too, so the 404 page never answers them.
 # /v1/flags is each person's flag choices (auth_sdk decision 0007, rule
-# API-009, src/flags.rs).
+# API-009, src/flags.rs). /v1/health is the runway bar's data
+# (src/health.rs).
 run_worker_first = [
   "/api/*",
   # A private support link's page (src/help_desk.rs SUPPORT_PAGE).
   "/support/*",
   "/v1/flags",
+  "/v1/health",
   "/livez",
   "/livez/*",
   "/readyz",
@@ -93,6 +95,10 @@ GUARDIAN_SIGN_UP = "on"
 # what waits is dropped after 7 days. Off since Jim, 2026-12-22 ("Land
 # with emails off"); turning it on is a needs-human PR.
 GUARDIAN_MAIL = "off"
+# How Blue Eel is doing, for the runway bar (src/health.rs): the report
+# `cost health` makes, which the deploy puts here (cost/docs/health.md).
+# Empty means nobody knows, so the bar is gray.
+HEALTH_REPORT = ""
 
 # Rights phase 4 (src/retention.rs): one hourly run sends waiting guardian
 # emails, and the 03:07 UTC run first sweeps away what decision 0006 item 8

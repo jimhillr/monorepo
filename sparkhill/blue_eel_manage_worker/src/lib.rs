@@ -33,6 +33,7 @@ pub mod flags;
 pub mod grants;
 pub mod guard;
 pub mod guardians;
+pub mod health;
 pub mod help_desk;
 pub mod persona;
 pub mod programs;
@@ -51,8 +52,8 @@ pub mod whats_new;
 mod worker_glue {
     use crate::guardians::{consent::Consent, route as guardian};
     use crate::{
-        access, api, closing, flags, grants, guard, guardians, help_desk, persona, programs,
-        retention, schools, sessions, status,
+        access, api, closing, flags, grants, guard, guardians, health, help_desk, persona,
+        programs, retention, schools, sessions, status,
     };
     use auth_sdk_account::product as account;
     use auth_sdk_authz::access::{Access, D1Store};
@@ -179,6 +180,7 @@ mod worker_glue {
             Route::Join => join_call(req, env, ip).await,
             Route::Flags | Route::CallerFlags => flags_call(req, env, route, method).await,
             Route::Personas => personas_call(req, env, method).await,
+            Route::ProductHealth => health_call(&req, env).await,
             _ => return Err(req),
         })
     }
@@ -753,6 +755,24 @@ mod worker_glue {
         };
         let answer = flags::admin(&access, store.as_ref(), &user.sub, method, &body, now).await;
         respond(answer, &headers)
+    }
+
+    /// How Blue Eel is doing (`GET /v1/health`), for the runway bar: anyone
+    /// signed in, from Blue Eel, with the CORS headers.
+    async fn health_call(req: &Request, env: &Env) -> Result<Response> {
+        let headers = Headers::new();
+        if !same_origin(req)
+            && let Some(refused) = cors(req, env, &headers)?
+        {
+            return Ok(refused);
+        }
+        if let Err(rejection) = check(req, env).await {
+            worker::console_log!("refused the health route: {}", rejection.reason());
+            return respond(api::ApiResponse::refused(rejection), &headers);
+        }
+        let report = env.var(health::VAR).map_or_default(|v| v.to_string());
+        let now = worker::Date::now().as_millis() / 1000;
+        respond(health::answer(&report, now), &headers)
     }
 
     /// Blue Eel's flags on the `DB` binding, `None` when it is missing.

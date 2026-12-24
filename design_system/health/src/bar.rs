@@ -71,7 +71,7 @@ impl Showing {
         Self::Paused,
     ];
 
-    /// The state for the app's `health.json` and what its API last said.
+    /// The state for the app's health report and what its API last said.
     ///
     /// The bar shows the worse of the two. The header carries capacity, so
     /// a `critical` one means "may stop soon" even while the file is red

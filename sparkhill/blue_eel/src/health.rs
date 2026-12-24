@@ -4,27 +4,29 @@
 //! what the color means, that Blue Eel is free and stays free, and links
 //! **Where the money goes** (`pages/money.rs`).
 //!
-//! Blue Eel stays analytics-free (SPRK-006): the bar asks only for
-//! `/health.json` on Blue Eel's own origin, the same file for everyone, with
-//! no cookies, and stores nothing (`e2e/runway.spec.ts`). Each deploy
-//! ships that file (`cost/docs/health.md`); the strip is gray when it is
-//! missing or old.
+//! Blue Eel stays analytics-free (SPRK-006): the bar asks only Blue Eel's
+//! own API, `GET /v1/health` (`../blue_eel_manage_worker/src/health.rs`),
+//! once, with the sign-in and no cookies, gets the same answer as everyone
+//! else, and stores nothing (`e2e/runway.spec.ts`). The strip is gray when
+//! the API can't be reached or doesn't know, and for someone signed out,
+//! whom the API doesn't answer.
 //!
 //! Its look is the design system's `css/health.css`. The classic look links
 //! none of the design system's sheets (`look.rs`), so that one file is
 //! copied to `public/assets/runway.css`, and `app.css` sets the tokens it
 //! uses to the light values of Blue Eel's theme.
-
 //!
 //! **The bar is off** ([`RUNWAY_BAR`]; Jim, 2026-12-23): no strip, no
-//! `/health.json` request and the header at its plain height, except for
+//! `/v1/health` request and the header at its plain height, except for
 //! someone the admin turned the `runway_bar` flag on for (the Flags page),
 //! who previews it while signed in ([`shows`]).
 
 use crate::Route;
 use crate::account::Account;
 use crate::components::learner_session::SessionState;
-use design_system_dioxus::{RunwayBar, Support, bar_shows};
+use crate::learner_session::{Answer, call_path_js};
+use design_system_dioxus::{HEALTH_PATH, HealthReport, RunwayBar, Support, bar_shows};
+use dioxus::document::eval;
 use dioxus::prelude::*;
 
 /// Blue Eel's flag for the runway bar, off for everyone. It can't go on
@@ -45,17 +47,41 @@ fn previews(account: Option<&Account>) -> bool {
     account.is_some_and(|a| a.runway_bar)
 }
 
-/// The bar. The money page opens in the app: loading it afresh would sign
+/// What the API's `answer` says. Anything but a clear answer is "not
+/// known", which is a gray strip.
+#[must_use]
+pub fn read(answer: &Answer) -> HealthReport {
+    if answer.status == 200 {
+        HealthReport::from_api(&answer.body)
+    } else {
+        HealthReport::unknown()
+    }
+}
+
+/// The bar, which asks the API once each time it appears. The money page opens in the app: loading it afresh would sign
 /// an adult out, since a sign-in lives in memory only (decision 0006).
 #[component]
 pub fn HealthBar() -> Element {
     let nav = navigator();
     let session = use_context::<SessionState>();
+    let report = use_resource(move || async move {
+        // Peeked, so news for the account doesn't ask again.
+        let token = (session.account.peek()).as_ref().map(|a| a.token.0.clone());
+        let Some(token) = token else {
+            return HealthReport::unknown();
+        };
+        let answer = eval(&call_path_js(HEALTH_PATH, &token, None))
+            .join::<String>()
+            .await
+            .unwrap_or_default();
+        read(&Answer::parse(&answer))
+    });
     rsx! {
         RunwayBar {
             app_on: RUNWAY_BAR,
             preview: previews((session.account)().as_ref()),
             support: Support::new("Blue Eel"),
+            report: report().unwrap_or_default(),
             on_money: move |()| {
                 nav.push(Route::Money {});
             },
@@ -87,6 +113,25 @@ mod tests {
         assert!(!shows(Some(&account)) && !shows(None));
         account.runway_bar = true;
         assert!(shows(Some(&account)));
+    }
+
+    #[test]
+    fn only_a_clear_answer_colors_the_strip() {
+        use design_system_dioxus::{Cause, Level};
+        let answer = |status: i64, body: &str| {
+            read(&Answer::parse(
+                &serde_json::json!({ "status": status, "body": body }).to_string(),
+            ))
+        };
+        let body = r#"{"level":"critical","mode":"normal","money":{"level":"critical"},"capacity":[{"level":"unknown"}],"as_of":"2026-12-24T02:40:00Z"}"#;
+        let red = answer(200, body);
+        assert_eq!(
+            (red.level, red.cause()),
+            (Level::Critical, Some(Cause::Money))
+        );
+        for (status, body) in [(0, ""), (401, body), (503, "{}"), (200, "<html>")] {
+            assert_eq!(answer(status, body).level, Level::Unknown, "{status}");
+        }
     }
 
     #[test]

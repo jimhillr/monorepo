@@ -253,7 +253,7 @@ use design_system_dioxus::{RunwayBar, Support, note_answer};
 
 rsx! {
     header { class: "ds-masthead",
-        RunwayBar { app_on: RUNWAY_BAR, support: Support::new("Bear Down") }
+        RunwayBar { app_on: RUNWAY_BAR, support: Support::new("Bear Down"), report: report() }
         // the app's own header, its controls at least 8 pixels below the strip
     }
 }
@@ -276,8 +276,11 @@ so the link doesn't reload the app and lose a sign-in kept in memory. An app
 that doesn't link `base.css` copies `css/health.css` and sets the tokens it
 uses, as Blue Eel's classic look does (`sparkhill/blue_eel/src/health.rs`).
 
-It reads `/health.json` from the app's own origin once, without cookies,
-and stores nothing. `note_answer` turns it red at once when an answer says
+It requests and stores nothing itself. The app asks its product's own API,
+`GET /v1/health` (`HEALTH_PATH`), once and only while the bar shows, and
+passes `HealthReport::from_api(&body)` as `report`, since only the app holds
+the sign-in or site pass that API wants. Until it answers, or when it
+can't, the strip is neutral. `note_answer` turns it red at once when an answer says
 `x-jimhillr-health: critical` or is the host's daily limit error. An API
 on another origin must send `Access-Control-Expose-Headers:
 x-jimhillr-health`, or the browser hides the header.
@@ -288,8 +291,8 @@ time. Its look is `css/health.css`, part of `base.css`.
 
 The dependency-free `design_system_health` crate (`health/`) holds the
 levels, the bar's words, the money and capacity thresholds, the modes and
-feature classes, a reader for `/health.json` (a missing, broken or
-3-day-old file reads as `unknown`), the `x-jimhillr-health` header and the
+feature classes, what `GET /v1/health` answers and its reader (a missing,
+broken or 3-day-old report is `unknown`), the `x-jimhillr-health` header and the
 shared 503, 429 and 403 answers. Workers and every Dioxus app can use it;
 CI builds it for `wasm32-unknown-unknown`.
 
@@ -380,7 +383,7 @@ palette/             design_system_palette: the values as Rust constants (genera
 dioxus/              design_system_dioxus: Stylesheets, ThemePicker, SchemeToggle, SiteFooter, AccountButton, PersonaBanner, ConsentProvider, RunwayBar, use_theme for Dioxus 0.7
 privacy/             design_system_privacy: the standard privacy page as static HTML, from docs/privacy/policy.md and an app's docs/privacy.toml
 privacy_inbox/       the Email Worker behind privacy@jimhillr.com: keeps each request, answers at once, lists open ones to pane (its own project, decision 0005)
-health/              design_system_health: runway bar levels, words, no-JavaScript HTML, thresholds, modes, the health.json reader and the 503/429 answers (no dependencies)
+health/              design_system_health: runway bar levels, words, no-JavaScript HTML, thresholds, modes, the health API's answer and its reader, and the 503/429 answers (no dependencies)
 dioxus/assets/       tokens.css and base.css (generated copies of dist/), linked in the browser
 dioxus/assets/design-system-fonts/
                      Atkinson Hyperlegible and Press Start 2P (SIL OFL), latin subsets, and fonts.css

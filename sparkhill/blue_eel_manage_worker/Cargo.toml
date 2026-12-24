@@ -38,6 +38,9 @@ product_db = { path = "../../product_db", features = ["d1"] }
 # The labelled tracing format the experts' uploads must be exactly
 # (../tracing/src/labelled.rs) and the lettering versions they name.
 sparkhill_tracing = { path = "../tracing" }
+# What GET /v1/health answers for the runway bar (src/health.rs). It has no
+# dependencies of its own.
+design_system_health = { path = "../../design_system/health" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # The guardian's export (src/guardians/export.rs) travels as base64 in JSON.

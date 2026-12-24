@@ -14,14 +14,12 @@ app/service when debugging issues."
   production URL with:
 
   ```json
-  {"project": "cookbook/cloudflare", "commit": "<full git SHA>", "deployed_at": "2026-11-29T02:17:19Z", "run": "<CI run URL>", "health_as_of": "2026-11-29T02:12:40Z"}
+  {"project": "cookbook/cloudflare", "commit": "<full git SHA>", "deployed_at": "2026-11-29T02:17:19Z", "run": "<CI run URL>"}
   ```
 
   `commit` is the commit that was deployed (for a rollback, the commit
   rolled back to), and `deployed_at` is when this deploy ran, in UTC.
   `run` is the CI run that deployed it, or empty for a deploy outside CI.
-  `health_as_of` is when the site's `/health.json` was made, or empty when
-  the deploy shipped none; a Worker without static assets leaves it out.
 - The shared deploy tasks in `standards/tasks/` do it for you:
   - Pages sites and game web builds (`cloudflare-pages.toml`,
     `bevy-game.toml`) and Workers with static assets
@@ -45,18 +43,6 @@ app/service when debugging issues."
   is only a notice.
 - The deploy service (decision 0001, phase 2) keeps this rule: it writes
   the same file, or sets the same vars, for every target it deploys.
-
-## Every product site ships its health
-
-The shared deploy tasks also copy the product's `health.json` to
-`/health.json`, which the runway bar reads
-([cost/docs/health.md](../cost/docs/health.md#how-it-reaches-each-site)).
-It ships even while an app's bar is off, and anyone can read it.
-The run's `plan` job makes the files; if it can't, the deploy goes on, the
-site ships none and the bar says it doesn't know. A file older than 3 days
-reads as "not known" too, so a site that hasn't deployed for 3 days shows a
-gray bar until the
-[daily refresh](../operate/issues/runway-bar-daily-health.md) exists.
 
 ## Debugging a live app
 

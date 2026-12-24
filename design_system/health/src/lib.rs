@@ -4,7 +4,7 @@
 //! It holds the four levels (`good`, `watch`, `critical`, `unknown`), the
 //! money and capacity thresholds that make them, the three modes (normal,
 //! conserve, shed) and the feature classes (`essential`, `standard`,
-//! `optional`), a reader for the `health.json` file each app ships, the
+//! `optional`), what `GET /v1/health` answers and its reader, the
 //! `x-jimhillr-health` header, the shared 503 and 429 answers, and the
 //! runway bar's words and no-JavaScript HTML.
 //!
@@ -38,12 +38,13 @@ pub use thresholds::{
 /// (decision 0004 point 6). The runway bar reads it.
 pub const HEALTH_HEADER: &str = "x-jimhillr-health";
 
-/// Where an app serves its health file, on its own origin (DEG-106).
-pub const HEALTH_PATH: &str = "/health.json";
+/// Where a product's own API answers its health (DEG-106), to the
+/// product's own site only: [`HealthReport::api_body`].
+pub const HEALTH_PATH: &str = "/v1/health";
 
-/// A `health.json` older than this reads as `unknown` (3 days).
+/// A health report older than this is answered as `unknown` (3 days).
 pub const STALE_AFTER_SECS: i64 = 3 * 24 * 60 * 60;
 
-/// The largest `health.json` the reader accepts. A real file is well
+/// The largest health report the reader accepts. A real one is well
 /// under 4 KiB; anything bigger reads as `unknown` (P10-3).
 pub const MAX_HEALTH_BYTES: usize = 64 * 1024;

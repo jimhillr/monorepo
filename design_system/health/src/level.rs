@@ -19,7 +19,7 @@ impl Level {
     /// Every level, worst last.
     pub const ALL: [Self; 4] = [Self::Unknown, Self::Good, Self::Watch, Self::Critical];
 
-    /// The level's name in `health.json` and the header.
+    /// The level's name in a health report and the header.
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {
@@ -30,7 +30,7 @@ impl Level {
         }
     }
 
-    /// Reads a level from `health.json` or the `x-jimhillr-health`
+    /// Reads a level from a health report or the `x-jimhillr-health`
     /// header. Anything it doesn't know reads as `Unknown`.
     #[must_use]
     pub fn parse(text: &str) -> Self {
@@ -88,7 +88,7 @@ pub enum Mode {
 }
 
 impl Mode {
-    /// The mode's name in `health.json`.
+    /// The mode's name in a health report.
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {

@@ -206,9 +206,10 @@ jobs:
 
       # The runway bar's data (cost/docs/health.md): one health.json per
       # product, made here once a run because `cost money` needs the full
-      # history and this job already has the cost CLI's cache. The shared
-      # deploy tasks ship each product's file at /health.json. It has the
-      # money level and Jim's manual levels but no capacity meters yet
+      # history and this job already has the cost CLI's cache. The deploy
+      # of a Worker that answers GET /v1/health hands it its product's
+      # report; no site ships the file. It has the money level and Jim's
+      # manual levels but no capacity meters yet
       # (operate/issues/runway-bar-daily-health.md). It must never stop a
       # deploy: without it the bar just says it doesn't know.
       - name: Runway bar health
@@ -561,8 +562,9 @@ jobs:
             echo "release: no wrangler.toml, so nothing for deploy to upload"
           fi
 
-      # Each product's health.json, for the deploy task to ship (the plan
-      # job's "Runway bar health"). None is fine: the site ships none.
+      # Each product's health.json, for the deploy task to hand to the
+      # product's API Worker (the plan job's "Runway bar health"). None is
+      # fine: the API then says it doesn't know.
       - name: Get the health files
         if: ${{ inputs.deploy && steps.turn.outputs.skip != 'true' }}
         continue-on-error: true

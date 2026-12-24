@@ -193,11 +193,6 @@
 /version.json
   Cache-Control: public, max-age=0, must-revalidate
 
-# The runway bar's health file (../blue_eel/src/health.rs), which each
-# deploy ships (../../cost/docs/health.md).
-/health.json
-  Cache-Control: public, max-age=0, must-revalidate
-
 /assets/manifest.webmanifest
   Cache-Control: public, max-age=0, must-revalidate
 

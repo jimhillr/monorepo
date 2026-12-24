@@ -1,7 +1,8 @@
-//! Every deploy ships the runway bar's data (cost/docs/health.md): the plan
-//! job makes one `health.json` per product and the shared deploy tasks copy
-//! the product's into its site. The deploy tasks here are the real ones, run
-//! with stand-ins for `mise` and `wrangler`.
+//! The runway bar's data (cost/docs/health.md): the plan job makes one
+//! report per product, and the deploy of a Worker that answers
+//! `GET /v1/health` hands it its product's. No site ships it as a file. The
+//! deploy task here is the real one, run with stand-ins for `mise` and
+//! `wrangler`.
 
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
@@ -9,18 +10,10 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use workflow_tests::{get_repo_root, get_workflow_path};
 
-const HEALTH: &str = r#"{"product":"app","level":"critical","as_of":"2026-12-23T17:59:01Z"}"#;
-
-/// Each shared task file that deploys a site, with the wrangler.toml line
-/// that names the site's folder.
-const SITE_TASKS: [(&str, &str); 3] = [
-    ("cloudflare-pages", "pages_build_output_dir = \"dist\"\n"),
-    ("bevy-game", "pages_build_output_dir = \"dist\"\n"),
-    (
-        "cloudflare-worker-assets",
-        "main = \"worker.mjs\"\n[assets]\ndirectory = \"dist\"\n",
-    ),
-];
+const TASK: &str = "cloudflare-worker-assets";
+const REPORT: &str = "{\n  \"product\": \"app\",\n  \"level\": \"critical\",\n  \"as_of\": \"2026-12-23T17:59:01Z\"\n}\n";
+const VAR: &str =
+    r#"HEALTH_REPORT:{"product":"app","level":"critical","as_of":"2026-12-23T17:59:01Z"}"#;
 
 fn write(path: &Path, content: &str) {
     if let Some(parent) = path.parent() {
@@ -35,29 +28,37 @@ fn write_exe(path: &Path, content: &str) {
         .unwrap_or_else(|e| panic!("chmod {}: {e}", path.display()));
 }
 
-fn deploy_script(task: &str) -> String {
-    let path = get_repo_root().join(format!("standards/tasks/{task}.toml"));
+fn deploy_script() -> String {
+    let path = get_repo_root().join(format!("standards/tasks/{TASK}.toml"));
     let text = fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
-    let tasks: toml::Table = toml::from_str(&text).unwrap_or_else(|e| panic!("{task}: {e}"));
+    let tasks: toml::Table = toml::from_str(&text).unwrap_or_else(|e| panic!("{TASK}: {e}"));
     tasks["deploy"]["run"]
         .as_str()
-        .unwrap_or_else(|| panic!("{task}: deploy has no script"))
+        .unwrap_or_else(|| panic!("{TASK}: deploy has no script"))
         .to_string()
 }
 
-/// A repo with one site at `app/cloudflare`, built, with a health file left
-/// over from an earlier build of it.
-fn fixture(task: &str, wrangler: &str, label: &str) -> PathBuf {
-    let root = std::env::temp_dir().join(format!("health-{task}-{label}-{}", std::process::id()));
+/// A repo with one built Worker at `app/cloudflare`, whose `[vars]` are
+/// `vars`, and a report for it and for another product.
+fn fixture(vars: &str, label: &str) -> PathBuf {
+    let root = std::env::temp_dir().join(format!("health-{label}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&root);
-    write(&root.join("app/cloudflare/wrangler.toml"), wrangler);
+    let wrangler =
+        format!("main = \"worker.mjs\"\n[assets]\ndirectory = \"dist\"\n[vars]\n{vars}\n");
+    write(&root.join("app/cloudflare/wrangler.toml"), &wrangler);
+    write(&root.join("target/health/app/health.json"), REPORT);
+    write(&root.join("target/health/other/health.json"), "not ours");
     write(&root.join("app/cloudflare/worker.mjs"), "");
-    write(&root.join("app/cloudflare/dist/health.json"), "old");
+    write(&root.join("app/cloudflare/dist/index.html"), "");
     write(&root.join("risk/docs/security.txt"), "Contact: x\n");
     write(&root.join("standards/scripts/free-tiers.sh"), "");
-    for tool in ["mise", "wrangler"] {
-        write_exe(&root.join("bin").join(tool), "#!/bin/sh\n");
-    }
+    write_exe(&root.join("bin/mise"), "#!/bin/sh\n");
+    // One line per argument, so a test sees exactly what wrangler got.
+    let wrangler = format!(
+        "#!/bin/sh\nprintf '%s\\n' \"$@\" > '{}'\n",
+        root.join("args").display()
+    );
+    write_exe(&root.join("bin/wrangler"), &wrangler);
     for args in [
         vec!["init", "-q"],
         vec![
@@ -82,15 +83,15 @@ fn fixture(task: &str, wrangler: &str, label: &str) -> PathBuf {
     root
 }
 
-/// Runs the task's deploy and returns the site's folder and version.json.
-fn deploy(task: &str, root: &Path) -> (PathBuf, serde_yaml::Value) {
+/// Runs the task's deploy and returns the arguments `wrangler` got.
+fn deploy(root: &Path) -> Vec<String> {
     let path = format!(
         "{}:{}",
         root.join("bin").display(),
         std::env::var("PATH").unwrap_or_default()
     );
     let out = Command::new("bash")
-        .args(["-ec", &deploy_script(task)])
+        .args(["-ec", &deploy_script()])
         .current_dir(root.join("app/cloudflare"))
         .env("PATH", path)
         .env_remove("CLOUDFLARE_API_TOKEN")
@@ -99,44 +100,48 @@ fn deploy(task: &str, root: &Path) -> (PathBuf, serde_yaml::Value) {
         .unwrap_or_else(|e| panic!("run deploy: {e}"));
     assert!(
         out.status.success(),
-        "{task}: {}",
+        "{}",
         String::from_utf8_lossy(&out.stderr)
     );
-    let site = root.join("app/cloudflare/dist");
-    let text = fs::read_to_string(site.join("version.json"))
-        .unwrap_or_else(|e| panic!("{task}: version.json: {e}"));
-    let version = serde_yaml::from_str(&text).unwrap_or_else(|e| panic!("{task}: {text}: {e}"));
-    (site, version)
+    assert!(
+        !root.join("app/cloudflare/dist/health.json").exists(),
+        "a file anyone could read"
+    );
+    let args = fs::read_to_string(root.join("args")).unwrap_or_default();
+    args.lines().map(str::to_string).collect()
 }
 
 #[test]
-fn a_site_ships_its_products_health_and_says_how_old_it_is() {
-    for (task, wrangler) in SITE_TASKS {
-        let root = fixture(task, wrangler, "ships");
-        write(&root.join("target/health/app/health.json"), HEALTH);
-        write(&root.join("target/health/other/health.json"), "not ours");
-        let (site, version) = deploy(task, &root);
-        let shipped = fs::read_to_string(site.join("health.json")).unwrap_or_default();
-        assert_eq!(shipped, HEALTH, "{task}");
-        assert_eq!(
-            version["health_as_of"].as_str(),
-            Some("2026-12-23T17:59:01Z"),
-            "{task}"
-        );
-        assert_eq!(version["project"].as_str(), Some("app/cloudflare"));
-        let _ = fs::remove_dir_all(root);
-    }
+fn a_worker_that_answers_v1_health_gets_its_products_report() {
+    let root = fixture("HEALTH_REPORT = \"\"", "gets");
+    let args = deploy(&root);
+    assert!(args.iter().any(|a| a == VAR), "{args:?}");
+    let _ = fs::remove_dir_all(root);
 }
 
 #[test]
-fn without_a_health_file_the_site_deploys_and_ships_none() {
-    for (task, wrangler) in SITE_TASKS {
-        let root = fixture(task, wrangler, "none");
-        let (site, version) = deploy(task, &root);
-        assert!(!site.join("health.json").exists(), "{task}: an old one");
-        assert_eq!(version["health_as_of"].as_str(), Some(""), "{task}");
-        let _ = fs::remove_dir_all(root);
-    }
+fn without_a_report_it_deploys_and_keeps_the_empty_one() {
+    let root = fixture("HEALTH_REPORT = \"\"", "none");
+    fs::remove_file(root.join("target/health/app/health.json"))
+        .unwrap_or_else(|e| panic!("remove the report: {e}"));
+    let args = deploy(&root);
+    assert!(args.iter().any(|a| a == "deploy"), "{args:?}");
+    assert!(
+        !args.iter().any(|a| a.contains("HEALTH_REPORT")),
+        "{args:?}"
+    );
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
+fn any_other_worker_gets_none() {
+    let root = fixture("OTHER = \"\"", "other");
+    let args = deploy(&root);
+    assert!(
+        !args.iter().any(|a| a.contains("HEALTH_REPORT")),
+        "{args:?}"
+    );
+    let _ = fs::remove_dir_all(root);
 }
 
 fn steps(job: &str) -> Vec<serde_yaml::Value> {

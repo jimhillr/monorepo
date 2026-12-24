@@ -302,7 +302,6 @@ fn pages_and_bundle_are_cached_by_web_305() {
         "/",
         "/index.html",
         "/version.json",
-        "/health.json",
         "/assets/manifest.webmanifest",
         "/assets/first-paint.js",
         "/assets/app.css",

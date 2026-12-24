@@ -81,6 +81,13 @@ conserve = "Nothing changes."
 shed = "Limited to a few requests a minute; past that, the page says when to try again."
 
 [[feature]]
+name = "The runway bar"
+class = "optional"
+routes = ["/v1/health"]
+conserve = "Nothing changes: one small request when the bar appears."
+shed = "Still answered: it tells people why the rest is slow, from what the Worker already holds."
+
+[[feature]]
 name = "Trying a feature early (the account's own flags)"
 class = "optional"
 routes = ["/v1/flags"]

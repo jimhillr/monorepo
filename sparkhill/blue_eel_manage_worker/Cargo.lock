@@ -141,6 +141,7 @@ dependencies = [
  "auth_sdk_token_check",
  "base64",
  "chacha20",
+ "design_system_health",
  "feedback_manage",
  "feedback_worker",
  "product_db",
@@ -294,6 +295,10 @@ dependencies = [
  "quote",
  "syn 2.0.119",
 ]
+
+[[package]]
+name = "design_system_health"
+version = "0.1.0"
 
 [[package]]
 name = "design_system_icons"

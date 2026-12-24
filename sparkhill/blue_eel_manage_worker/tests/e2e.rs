@@ -791,7 +791,36 @@ fn no_device_sharing_and_flags(
     failures: &mut Vec<String>,
 ) -> Result<()> {
     no_device_sharing(port, failures)?;
-    flags(port, dir, owner, failures)
+    flags(port, dir, owner, failures)?;
+    health(port, dir, owner, failures)
+}
+
+/// The runway bar's data (src/health.rs): any signed-in adult, and nobody
+/// else. Without a deploy's report the Worker says it doesn't know.
+fn health(
+    port: u16,
+    dir: &Path,
+    owner: &serde_json::Value,
+    failures: &mut Vec<String>,
+) -> Result<()> {
+    let parent = adult(dir, owner, "auth0|parent", None)?;
+    for (name, headers, want, says) in [
+        (
+            "parent",
+            &parent,
+            200,
+            r#"{"level":"unknown","mode":"normal"}"#,
+        ),
+        ("no token", &Vec::new(), 401, "error"),
+    ] {
+        let (status, body) = request(port, "GET", "/v1/health", headers)?;
+        if status != want || !body.contains(says) {
+            failures.push(format!(
+                "/v1/health as {name}: got {status} '{body}', want {want} with {says}"
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// Blue Eel's flags (`auth_sdk` decision 0007, src/flags.rs): only the
