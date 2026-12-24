@@ -64,20 +64,21 @@ Three facts shape the design:
 Say what happened, in the middle of the page, in the app's own look. Let
 a new account in before its email is confirmed, for one day, holding back
 everything that touches another person, a child's data or mail. After
-that day the account can only confirm or delete itself, and after seven
-days an account that never confirmed is removed.
+that day the account can only confirm or delete itself, it gets one reminder at
+day 7, and an account that never confirmed is removed at day 14.
 
 How an account's email standing changes:
 
 ```mermaid
 stateDiagram-v2
     accTitle: An account's email standing from sign-up to confirmed or removed
-    accDescr: A new account is limited for one day. Confirming the email at any time makes it full. After one day unconfirmed it can only confirm or delete itself. After seven days unconfirmed it is removed.
+    accDescr: A new account is limited for one day. Confirming the email at any time makes it full. After one day unconfirmed it can only confirm or delete itself. It is reminded once at day 7. After fourteen days unconfirmed it is removed.
     [*] --> Limited: sign up
     Limited --> Full: email confirmed
     Limited --> ConfirmOnly: one day passes
     ConfirmOnly --> Full: email confirmed
-    ConfirmOnly --> Removed: day 7, never confirmed
+    ConfirmOnly --> ConfirmOnly: day 7, one reminder
+    ConfirmOnly --> Removed: day 14, never confirmed
     Limited --> Removed: Delete my account
     Removed --> [*]
 ```
@@ -159,21 +160,50 @@ stateDiagram-v2
    mistyped their address and wants to start over. Nothing the account
    kept is lost; it shows again once the email is confirmed.
 
-8. **An account never confirmed is removed after seven days.** The
-   account service erases it through decision 0008's steps, with no undo
-   window, since nobody proved it was theirs. The line in item 5 and the
-   confirmation mail both say so. This frees the address for its real
-   owner and stops a stranger from holding an account on someone else's
-   address.
+8. **One reminder at day 7, removed at day 14, with nobody in the
+   loop** (Jim, 2026-12-24: "7 days seems pretty short. maybe send a
+   reminder in 7 days but delete after 14"). The reminder is the
+   confirmation mail sent once more, so it stays inside item 5's rule on
+   what we mail to an unproven address. At day 14 the account service
+   erases the account through decision 0008's steps, with no undo
+   window, since nobody proved it was theirs. The line in item 5 and
+   the mail both give the date. This frees the address for its real
+   owner. No person approves or starts a removal, and nothing about it
+   is added to pane.
 
-9. **The confirmation mail says what to do if it wasn't you.** "Someone
-   made a jimhillr account with this address. If that was you, confirm
-   it. If not, do nothing: the account is removed in 7 days and can't be
-   used for anything that involves you until then."
+9. **The account service keeps its own short list, so it needs no new
+   permission.** When a product sees a limited or confirm-only token it
+   tells the account service, over the binding it already has, "this
+   account is unconfirmed, made on this date". The service keeps the
+   account ID, that date, which products saw it and when it was
+   reminded: no email. It never searches Auth0's users, so its key
+   keeps today's two permissions. Right before the reminder and again
+   right before removing, it asks Auth0 about that one account with a
+   call its key already allows (updating a user answers with the user,
+   including whether the email is confirmed), and drops a confirmed
+   account from the list instead. A product that sees a full token for
+   a listed account says so too.
+
+10. **Each product's admins see it in their own app** (Jim, 2026-12-24:
+    "This is an admin activity in blue-eel"). The shared **People and
+    access** page gains **Unconfirmed accounts**: how many are waiting,
+    and a row for each with the day it was made, whether it was reminded
+    and the day it will be removed. No email is shown, because the
+    address isn't proven. There is nothing to press: it is a view of
+    what the software does. The jimhillr account is shared, so an
+    account is removed once, for every product. Blue Eel's admin sees
+    the accounts that signed in to Blue Eel, Cookbook's admin those that
+    signed in to Cookbook, and an account that used both shows in both
+    until it is confirmed or removed.
+
+11. **The confirmation mail says what to do if it wasn't you.** "Someone
+    made a jimhillr account with this address. If that was you, confirm
+    it. If not, do nothing: the account is removed 14 days after it was
+    made and can't be used for anything that involves you until then."
 
 ### Blue Eel and children's data
 
-10. **Nothing about a child is kept before the email is confirmed.**
+12. **Nothing about a child is kept before the email is confirmed.**
     Sparkhill decision 0006 item 2 stands: the adult question, adding a
     learner, sessions, programs, schools, invitations and asking to join
     as an expert all need a verified email, and the API Worker already
@@ -187,7 +217,7 @@ stateDiagram-v2
 
 ### Linking and invitations
 
-11. **People are matched by account, and by email only when the token
+13. **People are matched by account, and by email only when the token
     carries a verified one.** An invitation, a grant or an appointment
     made out to an address attaches only when an account signs in with
     that address verified, at the moment of accepting. A limited account
@@ -198,18 +228,18 @@ stateDiagram-v2
 
 ### A code at sign-up, if Auth0's Free plan allows it
 
-12. **Try confirming the email with a code on the sign-up page.** Auth0
+14. **Try confirming the email with a code on the sign-up page.** Auth0
     can send a one-time code during sign-up and create the account only
     once it is typed, so a new account is confirmed from its first
     second and never enters the limited day. That would be better than
-    items 4 to 9 for new accounts: one step people know, and nobody can
+    items 4 to 11 for new accounts: one step people know, and nobody can
     make an account on an address they can't read. It needs Auth0's
     Flexible Identifiers switched on for our connection. Whether the Free
     plan allows the code, and how it sits with passkeys, isn't stated in
     Auth0's docs, and on 2026-12-19 the same connection refused email
     one-time codes for signing in. So it is a
     [trial through IaC](../../../infra/issues/first-sign-in-code-at-sign-up-trial.md),
-    not a promise. Items 4 to 9 are built either way: they cover every
+    not a promise. Items 4 to 11 are built either way: they cover every
     account that exists today and anyone whose code never arrives.
 
 ## Mockups
@@ -234,6 +264,10 @@ After one day:
 
 ![The confirm only page with Send it again and Delete this account](0009/confirm-only.png)
 
+What a product's admin sees:
+
+![People and access with a list of unconfirmed accounts, the day each was made, its reminder and the day it will be removed](0009/admin.png)
+
 ## What can go first
 
 Items 1 to 3 need no change at Auth0 and no approval run: the app keeps
@@ -247,7 +281,7 @@ what Jim saw, including the true answer for an account being erased.
 
 | # | Option | Verdict |
 | --- | --- | --- |
-| 1 | **Clear messages now; a limited day, then confirm only, removed at day 7; try a sign-up code** | **Chosen** |
+| 1 | **Clear messages now; a limited day, then confirm only, reminded at day 7, removed at day 14; try a sign-up code** | **Chosen** |
 | 2 | Clear messages only, keep refusing at Auth0 | Kept as the first step. On its own a new person still bounces off the app once before they can use it |
 | 3 | Let unconfirmed accounts in with no time limit | Rejected: accounts on other people's addresses would pile up, and the real owner could never sign up |
 | 4 | Let unconfirmed accounts do everything for a day | Rejected: a stranger could ask for expert access, accept an invitation or add a child under someone else's address |
@@ -256,35 +290,47 @@ what Jim saw, including the true answer for an account being erased.
 
 ## Cost at scale
 
-No new vendor, Worker or database. The account service gains two routes
-and one daily sweep. The design adds no Action: Auth0's Free plan allows
+No new vendor, Worker or database. The account service gains two routes,
+one small table and one daily sweep, and needs no new permission. The design adds no Action: Auth0's Free plan allows
 5 Actions and Forms together, we use 2 Actions and 1 retired Form.
 
 | | Money a month | Tightest free limit | Claude Code effort |
 | --- | --- | --- | --- |
 | Now | $0 | Auth0 Free's 5 Actions and Forms: stays at 3, and 2 once the [retired form](../../../infra/issues/delete-verify-email-check-flow.md) goes | About 6 threads, one per to-do |
 | 5x projects | $0 | Same; each new product reads the standing from `auth_sdk` and adds no Auth0 piece | About an hour per product to place the line and the card |
-| 100x projects | $0 | Auth0's 25,000 monthly active users, where unconfirmed sign-ups now count for up to 7 days; resent mail is capped at 5 a day an account | Same per product |
+| 100x projects | $0 | Auth0's 25,000 monthly active users, where unconfirmed sign-ups now count for up to 14 days; resent mail is capped at 5 a day an account | Same per product |
 
 ## Downsides
 
-- **An account can exist for 7 days on an address its maker can't
+- **An account can exist for 14 days on an address its maker can't
   read.** Today it can exist for ever, refused at every sign-in. In the
   limited day it can keep only its own settings. The real owner who then
-  tries to sign up is told by Auth0 the address is taken until day 7;
+  tries to sign up is told by Auth0 the address is taken until day 14;
   the confirmation mail tells them what happened.
 - **If the real owner presses the link in a mail they didn't ask for,**
   the stranger's account becomes confirmed with their address. The mail's
-  wording (item 9) is the guard today. The sign-up code (item 12) closes
+  wording (item 11) is the guard today. The sign-up code (item 14) closes
   it, because the code is typed where the account is being made.
 - **Whether an unconfirmed account can add a passkey isn't known.** If it
   can, a stranger's passkey would outlive a password reset by the real
   owner. The check is in the
-  [to-do](../../issues/first-sign-in-check-what-auth0-reveals.md); day 7
+  [to-do](../../issues/first-sign-in-check-what-auth0-reveals.md); day 14
   removal bounds it.
-- **A new permission.** Finding accounts to remove needs the account
-  service's Auth0 key to read users (`read:users`), which is Jim's
-  approval in pane ([iam](../../../iam/AGENTS.md)).
+- **An account that never comes back isn't on the list.** Someone who
+  signs up and closes the page before the app loads is never seen by a
+  product, so the service never learns of them. That account holds
+  nothing and can do nothing; it is listed the first time it signs in,
+  reminded, and removed no sooner than 7 days after that reminder. The
+  only cost is that its address stays taken at Auth0. Searching Auth0's
+  users would close this, and would need `read:users` on the service's
+  key, added by one Infra Mint run that Jim approves, the same way the
+  key got the two permissions it has. This record doesn't ask for it.
+- **The check before removing leans on one Auth0 behavior:** that an
+  update answers with the user's current state. The build proves it on
+  a test account first. If Auth0 doesn't, the service can't tell a
+  confirmed account from an unconfirmed one without `read:users`, and
+  that one permission comes back to Jim as above before any removal is
+  switched on.
 - **Every product must fail closed.** Once the Action stops refusing, a
   management API receives tokens with no email. Each must refuse what
   item 5 lists, checked product by product before the Action changes
@@ -324,7 +370,7 @@ in [`auth_sdk/issues/README.md`](../../issues/README.md#a-better-first-sign-in).
    the words, the card and Blue Eel. Goes first, alone.
 2. [Check what Auth0 reveals](../../issues/first-sign-in-check-what-auth0-reveals.md).
 3. [The standing in the token check](../../issues/first-sign-in-2-email-standing.md).
-4. [Send it again and day 7 removal](../../issues/first-sign-in-3-resend-and-remove.md)
+4. [Send it again, the reminder and day 14 removal](../../issues/first-sign-in-3-resend-and-remove.md)
    in the account service.
 5. [Every product holds back](../../issues/first-sign-in-4-products-hold-back.md),
    with [Blue Eel's pages](../../../sparkhill/issues/blue-eel-first-sign-in-limited.md).

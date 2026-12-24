@@ -78,7 +78,8 @@ and phase 7 in `bear_down/issues/`.
 A sign-in that doesn't finish says what happened, in the same words in
 every product, and a new account whose email isn't confirmed gets one
 limited day instead of a refusal, then can only confirm or delete
-itself, and is removed after seven days:
+itself, gets one reminder at day 7 and is removed at day 14, with no person in
+the loop and a view for each product's admins:
 [decision 0009](../docs/decisions/0009-first-sign-in-says-what-happened.md).
 Step 1 (the messages) goes first and alone. Steps 2 to 4 are here, Blue
 Eel's pages in `sparkhill/issues/`, and the last step (the Auth0 Action
