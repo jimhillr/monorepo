@@ -16,8 +16,8 @@ pub fn MyClass() -> Element {
     rsx! {
         PageHead { head: page_head::MY_CLASS }
         div {
-            style: "max-width: 560px; margin: 0 auto; color: #072A40; display: flex; flex-direction: column; gap: 14px;",
-            h1 { id: "my-class-title", style: "margin: 0; color: #178CA4; font-size: 1.4rem;", "My class" }
+            class: "eel-page",
+            h1 { id: "my-class-title", class: "eel-title", "My class" }
             if let Some(token) = token {
                 GrownUpsPart { part: Part::MyClass { token } }
             } else {

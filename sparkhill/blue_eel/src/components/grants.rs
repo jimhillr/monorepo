@@ -11,7 +11,6 @@
 //! does (`grants.rs`).
 
 use crate::components::learner_data::date;
-use crate::components::my_learners::{BUTTON, CARD, FAILED, FIELD, INPUT, NOTE, QUIET_BUTTON};
 use crate::grants::consent_form::{self, Share};
 use crate::grants::wire::{
     Given, GrantCode, GrantsAction, GrantsPage, Kind, MAX_GRANTS, Scope, Waiting,
@@ -64,10 +63,10 @@ pub fn GuardianGrants(
             Some(Ok(page)) => rsx! {
                 GrantsPanel { page, learners, notice_items, error: error(), busy: busy(), on_action }
             },
-            Some(Err(words)) if !only_waiting => rsx! { p { role: "status", style: NOTE, "{words}" } },
+            Some(Err(words)) if !only_waiting => rsx! { p { role: "status", class: "eel-note", "{words}" } },
             Some(Err(_)) => rsx! {},
             None if only_waiting => rsx! {},
-            None => rsx! { p { role: "status", style: NOTE, "Loading what you share…" } },
+            None => rsx! { p { role: "status", class: "eel-note", "Loading what you share…" } },
         }
     }
 }
@@ -89,9 +88,9 @@ pub fn GrantsPanel(
         .cloned()
         .collect();
     rsx! {
-        section { class: "grants", "aria-label": "Sharing", style: "display: flex; flex-direction: column; gap: 12px;",
+        section { class: "grants eel-stack eel-gap-12", "aria-label": "Sharing",
             if let Some(words) = error.clone() {
-                p { role: "alert", style: FAILED, "{words}" }
+                p { role: "alert", class: "eel-failed", "{words}" }
             }
             if let Some(code) = page.code.clone() {
                 GrantCodeCard { code }
@@ -101,9 +100,9 @@ pub fn GrantsPanel(
             }
             GivenList { given: page.given.clone(), notice: page.notice, busy, on_action }
             if learners.is_empty() {
-                p { style: NOTE, "Add a learner under My learners first, then share them here." }
+                p { class: "eel-note", "Add a learner under My learners first, then share them here." }
             } else if room.is_empty() {
-                p { style: NOTE, "Each learner shares with at most {MAX_GRANTS} experts or educators. Stop one to share with someone else." }
+                p { class: "eel-note", "Each learner shares with at most {MAX_GRANTS} experts or educators. Stop one to share with someone else." }
             } else {
                 ShareByEmail { learners: room.clone(), notice: page.notice, notice_items: notice_items.clone(), busy, on_action }
                 ShareLinkForm { learners: room, notice: page.notice, notice_items, busy, on_action }
@@ -123,8 +122,8 @@ pub fn SharingKeeps(items: Vec<NoticeItem>) -> Element {
         .collect();
     rsx! {
         div { class: "sharing-keeps",
-            p { style: "margin: 0; font-weight: 600;", "What sharing keeps" }
-            ul { style: "margin: 0;",
+            p { class: "eel-strong", "What sharing keeps" }
+            ul { class: "eel-plain",
                 for (i, says) in sharing.into_iter().enumerate() { li { key: "{i}", "{says}" } }
             }
         }
@@ -148,12 +147,12 @@ pub fn WaitingList(
         format!("{count} requests wait for you")
     };
     rsx! {
-        section { class: "grant-requests", "aria-labelledby": "grant-requests-title", style: CARD,
-            h2 { id: "grant-requests-title", style: "margin: 0; font-size: 1.1rem;", "{heading}" }
+        section { class: "grant-requests eel-card", "aria-labelledby": "grant-requests-title",
+            h2 { id: "grant-requests-title", class: "eel-heading", "{heading}" }
             if let Some(words) = error {
-                p { role: "alert", style: FAILED, "{words}" }
+                p { role: "alert", class: "eel-failed", "{words}" }
             }
-            p { style: NOTE, "Nothing is shared until you approve and sign Blue Eel's consent form. A request you don't answer ends by itself." }
+            p { class: "eel-note", "Nothing is shared until you approve and sign Blue Eel's consent form. A request you don't answer ends by itself." }
             for waiting in page.waiting.clone() {
                 WaitingCard { key: "{waiting.id}", waiting, notice: page.notice, busy, on_action }
             }
@@ -175,14 +174,14 @@ fn WaitingCard(
     let scopes = scope_list(&waiting.scopes);
     let ends = date(waiting.expires_at);
     rsx! {
-        article { class: "grant-request", style: "display: flex; flex-direction: column; gap: 6px; border-top: 1px solid #D4E6EA; padding-top: 8px;",
-            p { style: "margin: 0;",
+        article { class: "grant-request eel-share",
+            p { class: "eel-plain",
                 "{waiting.email}, as an {kind}, asks to see {waiting.nickname}'s {scopes}. It ends by itself on {ends}."
             }
-            div { style: "display: flex; gap: 8px; flex-wrap: wrap;",
+            div { class: "eel-row",
                 button {
                     r#type: "button",
-                    style: BUTTON,
+                    class: "eel-button",
                     disabled: busy,
                     aria_label: "Approve sharing {waiting.nickname} with {waiting.email}",
                     onclick: move |_| on_action.call(GrantsAction::Approve { request: approve.clone(), notice }),
@@ -190,7 +189,7 @@ fn WaitingCard(
                 }
                 button {
                     r#type: "button",
-                    style: QUIET_BUTTON,
+                    class: "eel-button-quiet",
                     disabled: busy,
                     aria_label: "Decline sharing {waiting.nickname} with {waiting.email}",
                     onclick: move |_| on_action.call(GrantsAction::Decline { request: decline.clone() }),
@@ -210,10 +209,10 @@ pub fn GivenList(
     on_action: EventHandler<GrantsAction>,
 ) -> Element {
     rsx! {
-        section { class: "grants-given", "aria-labelledby": "grants-given-title", style: CARD,
-            h2 { id: "grants-given-title", style: "margin: 0; font-size: 1.1rem;", "Shared now" }
+        section { class: "grants-given eel-card", "aria-labelledby": "grants-given-title",
+            h2 { id: "grants-given-title", class: "eel-heading", "Shared now" }
             if given.is_empty() {
-                p { style: "margin: 0;", "You don't share any learner. Nobody but you and any second guardian sees them." }
+                p { class: "eel-plain", "You don't share any learner. Nobody but you and any second guardian sees them." }
             }
             for grant in given {
                 GivenCard { key: "{grant.id}", grant, notice, busy, on_action }
@@ -239,15 +238,15 @@ fn GivenCard(
     let since = date(grant.approved_at);
     let ends = date(grant.expires_at);
     rsx! {
-        article { class: "grant-given", style: "display: flex; flex-direction: column; gap: 6px; border-top: 1px solid #D4E6EA; padding-top: 8px;",
-            p { style: "margin: 0;",
+        article { class: "grant-given eel-share",
+            p { class: "eel-plain",
                 strong { "{grant.nickname}" }
                 " shares {scopes} with {grant.email}, an {kind}, since {since}, until {ends}."
             }
-            div { style: "display: flex; gap: 8px; flex-wrap: wrap;",
+            div { class: "eel-row",
                 button {
                     r#type: "button",
-                    style: QUIET_BUTTON,
+                    class: "eel-button-quiet",
                     disabled: busy,
                     aria_label: "Renew sharing {grant.nickname} with {grant.email}",
                     onclick: move |_| on_action.call(GrantsAction::Renew { grant: renew.clone(), notice }),
@@ -255,7 +254,7 @@ fn GivenCard(
                 }
                 button {
                     r#type: "button",
-                    style: QUIET_BUTTON,
+                    class: "eel-button-quiet",
                     disabled: busy,
                     aria_label: "Stop sharing {grant.nickname} with {grant.email}",
                     onclick: move |_| on_action.call(GrantsAction::Revoke { grant: stop.clone() }),
@@ -276,25 +275,25 @@ fn WaitingForForm(grant: Given, busy: bool, on_action: EventHandler<GrantsAction
     let scopes = scope_list(&grant.scopes);
     let ends = date(grant.expires_at);
     rsx! {
-        article { class: "grant-given grant-waiting-form", style: "display: flex; flex-direction: column; gap: 6px; border-top: 1px solid #D4E6EA; padding-top: 8px;",
-            p { style: "margin: 0;",
+        article { class: "grant-given grant-waiting-form eel-share",
+            p { class: "eel-plain",
                 strong { "{grant.nickname}" }
                 " is waiting for the signed form: you approved sharing {scopes} with {grant.email}, an {kind}."
             }
-            p { style: NOTE,
+            p { class: "eel-note",
                 "Download the consent form, print and sign it, and give it to {grant.email}. They upload it to Blue Eel, and only then is anything shared. If they don't by {ends}, it ends by itself."
             }
-            div { style: "display: flex; gap: 8px; flex-wrap: wrap;",
+            div { class: "eel-row",
                 DownloadForm {
                     nickname: grant.nickname.clone(),
                     grantee: Some(grant.email.clone()),
                     kind: grant.kind,
                     scopes: grant.scopes.clone(),
-                    style: BUTTON.to_owned(),
+                    class: "eel-button",
                 }
                 button {
                     r#type: "button",
-                    style: QUIET_BUTTON,
+                    class: "eel-button-quiet",
                     disabled: busy,
                     aria_label: "Stop sharing {grant.nickname} with {grant.email}",
                     onclick: move |_| on_action.call(GrantsAction::Revoke { grant: stop.clone() }),
@@ -315,7 +314,6 @@ pub fn DownloadForm(
     kind: Kind,
     scopes: Vec<Scope>,
     #[props(default)] class: String,
-    #[props(default)] style: String,
 ) -> Element {
     let mut failed = use_signal(|| false);
     let label = format!("Download the consent form for {nickname}");
@@ -323,7 +321,6 @@ pub fn DownloadForm(
         button {
             r#type: "button",
             class: "{class}",
-            style: "{style}",
             aria_label: "{label}",
             onclick: move |_| {
                 let nickname = nickname.clone();
@@ -349,7 +346,7 @@ pub fn DownloadForm(
             "Download the consent form"
         }
         if failed() {
-            p { role: "alert", style: FAILED, "The form couldn't be saved on this device. Try another browser." }
+            p { role: "alert", class: "eel-failed", "The form couldn't be saved on this device. Try another browser." }
         }
     }
 }
@@ -360,11 +357,11 @@ fn PickLearner(learners: Vec<LearnerProfile>, picked: Signal<String>) -> Element
     let mut picked = picked;
     rsx! {
         if learners.len() > 1 {
-            label { style: FIELD,
+            label { class: "eel-field",
                 "Learner"
                 select {
                     name: "learner",
-                    style: INPUT,
+                    class: "eel-input",
                     onchange: move |e| picked.set(e.value()),
                     for l in learners.clone() {
                         option { key: "{l.id}", value: "{l.id}", selected: picked() == l.id, "{l.nickname}" }
@@ -372,7 +369,7 @@ fn PickLearner(learners: Vec<LearnerProfile>, picked: Signal<String>) -> Element
                 }
             }
         } else if let Some(l) = learners.first() {
-            p { style: "margin: 0;", "Learner: {l.nickname}" }
+            p { class: "eel-plain", "Learner: {l.nickname}" }
         }
     }
 }
@@ -382,10 +379,10 @@ fn PickLearner(learners: Vec<LearnerProfile>, picked: Signal<String>) -> Element
 fn PickScopes(offered: Vec<Scope>, scopes: Signal<Vec<Scope>>) -> Element {
     let mut scopes = scopes;
     rsx! {
-        fieldset { style: "border: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px;",
-            legend { style: "font-weight: 600; margin-bottom: 4px;", "What to share" }
+        fieldset { class: "eel-group eel-stack eel-gap-6",
+            legend { class: "eel-legend eel-legend-4", "What to share" }
             for scope in offered {
-                label { key: "{grants::scope_name(scope)}", style: "display: flex; gap: 8px; align-items: flex-start;",
+                label { key: "{grants::scope_name(scope)}", class: "eel-check",
                     input {
                         r#type: "checkbox",
                         name: "scope",
@@ -414,7 +411,7 @@ fn Agree(notice_items: Vec<NoticeItem>, agreed: Signal<bool>) -> Element {
     let mut agreed = agreed;
     rsx! {
         SharingKeeps { items: notice_items }
-        label { style: "display: flex; gap: 8px; align-items: flex-start;",
+        label { class: "eel-check",
             input {
                 r#type: "checkbox",
                 name: "agree",
@@ -444,8 +441,7 @@ fn ShareByEmail(
     let ready = email().contains('@') && !scopes().is_empty() && agreed();
     rsx! {
         form {
-            class: "share-by-email",
-            style: CARD,
+            class: "share-by-email eel-card",
             onsubmit: move |e: FormEvent| {
                 e.prevent_default();
                 on_action.call(GrantsAction::Share {
@@ -457,23 +453,23 @@ fn ShareByEmail(
                 email.set(String::new());
                 agreed.set(false);
             },
-            h2 { style: "margin: 0; font-size: 1.1rem;", "Share with an expert" }
-            p { style: NOTE, "Blue Eel's experts are people we appointed to help learners trace. Type the email they sign in with. Then sign the consent form Blue Eel gives you and hand it to them: nothing is shared until they upload it." }
+            h2 { class: "eel-heading", "Share with an expert" }
+            p { class: "eel-note", "Blue Eel's experts are people we appointed to help learners trace. Type the email they sign in with. Then sign the consent form Blue Eel gives you and hand it to them: nothing is shared until they upload it." }
             PickLearner { learners, picked }
-            label { style: FIELD,
+            label { class: "eel-field",
                 "Expert's email"
                 input {
                     r#type: "email",
                     name: "expert-email",
                     autocomplete: "off",
-                    style: INPUT,
+                    class: "eel-input",
                     value: "{email}",
                     oninput: move |e| email.set(e.value()),
                 }
             }
             PickScopes { offered: scopes_for(Kind::Expert).to_vec(), scopes }
             Agree { notice_items, agreed }
-            button { r#type: "submit", style: BUTTON, disabled: busy || !ready, "Share" }
+            button { r#type: "submit", class: "eel-button", disabled: busy || !ready, "Share" }
         }
     }
 }
@@ -495,8 +491,7 @@ fn ShareLinkForm(
     let ready = !scopes().is_empty() && agreed();
     rsx! {
         form {
-            class: "share-link",
-            style: CARD,
+            class: "share-link eel-card",
             onsubmit: move |e: FormEvent| {
                 e.prevent_default();
                 on_action.call(GrantsAction::ShareLink {
@@ -507,13 +502,13 @@ fn ShareLinkForm(
                 });
                 agreed.set(false);
             },
-            h2 { style: "margin: 0; font-size: 1.1rem;", "Make a share link" }
-            p { style: NOTE, "For a teacher, or an expert whose email you don't know: they open the link, sign in and accept. It works once, for 14 days. Then they ask you to sign Blue Eel's consent form, and nothing is shared until they upload it." }
+            h2 { class: "eel-heading", "Make a share link" }
+            p { class: "eel-note", "For a teacher, or an expert whose email you don't know: they open the link, sign in and accept. It works once, for 14 days. Then they ask you to sign Blue Eel's consent form, and nothing is shared until they upload it." }
             PickLearner { learners, picked }
-            fieldset { style: "border: none; margin: 0; padding: 0; display: flex; gap: 12px; flex-wrap: wrap;",
-                legend { style: "font-weight: 600; margin-bottom: 4px;", "Who it's for" }
+            fieldset { class: "eel-group eel-row eel-gap-12",
+                legend { class: "eel-legend eel-legend-4", "Who it's for" }
                 for (k, words) in [(Kind::Educator, "A teacher (educator)"), (Kind::Expert, "One of Blue Eel's experts")] {
-                    label { key: "{kind_word(k)}", style: "display: flex; gap: 6px; align-items: center; min-height: 44px;",
+                    label { key: "{kind_word(k)}", class: "eel-radio eel-tall",
                         input {
                             r#type: "radio",
                             name: "share-kind",
@@ -532,7 +527,7 @@ fn ShareLinkForm(
             }
             PickScopes { offered: scopes_for(kind()).to_vec(), scopes }
             Agree { notice_items, agreed }
-            button { r#type: "submit", style: BUTTON, disabled: busy || !ready, "Make the link" }
+            button { r#type: "submit", class: "eel-button", disabled: busy || !ready, "Make the link" }
         }
     }
 }
@@ -556,24 +551,23 @@ pub fn GrantCodeCard(code: GrantCode) -> Element {
     let qr = invitation::qr_path(&link);
     let ends = date(code.expires_at);
     rsx! {
-        section { class: "grant-code", style: CARD, "aria-label": "{title}",
-            h2 { style: "margin: 0; font-size: 1.1rem;", "{title}" }
-            p { style: "margin: 0;", "{says} It works once, until {ends}." }
+        section { class: "grant-code eel-card", "aria-label": "{title}",
+            h2 { class: "eel-heading", "{title}" }
+            p { class: "eel-plain", "{says} It works once, until {ends}." }
             if let Some((size, path)) = qr {
                 svg {
-                    class: "invitation-qr",
+                    class: "invitation-qr eel-qr",
                     role: "img",
                     "aria-label": "QR code of the link",
                     "viewBox": "0 0 {size} {size}",
                     "shape-rendering": "crispEdges",
-                    style: "width: 180px; height: 180px;",
                     rect { width: "{size}", height: "{size}", fill: "#ffffff" }
                     path { d: "{path}", fill: "#000000" }
                 }
             }
-            p { style: "margin: 0; overflow-wrap: anywhere;", code { class: "invitation-link", "{link}" } }
-            p { style: NOTE, "Or type this code at blue-eel.jimhillr.com/join:" }
-            p { style: "margin: 0; font-size: 1.4rem; font-weight: 700; letter-spacing: 0.1em;", "{spaced}" }
+            p { class: "eel-plain eel-wrap", code { class: "invitation-link", "{link}" } }
+            p { class: "eel-note", "Or type this code at blue-eel.jimhillr.com/join:" }
+            p { class: "eel-code", "{spaced}" }
         }
     }
 }

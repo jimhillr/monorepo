@@ -3,9 +3,8 @@
 //! the notice's terms and the list that goes home, and sends the version
 //! shown, only once the teacher ticks that they agree.
 
+use super::Desk;
 use super::home_list::HomeWords;
-use super::{COLUMN, Desk};
-use crate::components::my_learners::{BUTTON, FAILED, FIELD, INPUT, NOTE};
 use crate::guardian_mode::typed;
 use crate::schools::wire::{School, SchoolsAction, SchoolsPage};
 use dioxus::prelude::*;
@@ -23,25 +22,25 @@ pub fn AddSchool(page: SchoolsPage, desk: Desk) -> Element {
     }));
     let ready = !name().trim().is_empty() && agreed();
     rsx! {
-        form { "aria-label": "Add a school", style: COLUMN,
+        form { "aria-label": "Add a school", class: "eel-stack",
             onsubmit: move |e: FormEvent| {
                 e.prevent_default();
                 desk.on_action.call(SchoolsAction::AddSchool { name: name().trim().to_owned(), notice });
             },
-            label { style: FIELD,
+            label { class: "eel-field",
                 "The school's name"
                 input {
                     r#type: "text",
                     name: "school-name",
                     maxlength: 60,
                     autocomplete: "off",
-                    style: INPUT,
+                    class: "eel-input",
                     value: "{name}",
                     oninput: move |e| name.set(e.value()),
                 }
             }
             Terms { page, agreed }
-            button { r#type: "submit", style: BUTTON, disabled: desk.busy || !ready, "Add the school" }
+            button { r#type: "submit", class: "eel-button", disabled: desk.busy || !ready, "Add the school" }
         }
     }
 }
@@ -59,7 +58,7 @@ pub fn JoinSchool(page: SchoolsPage, desk: Desk) -> Element {
     }));
     let ready = !code().trim().is_empty() && agreed();
     rsx! {
-        form { "aria-label": "Join a school", style: COLUMN,
+        form { "aria-label": "Join a school", class: "eel-stack",
             onsubmit: move |e: FormEvent| {
                 e.prevent_default();
                 match typed(&code()) {
@@ -70,8 +69,8 @@ pub fn JoinSchool(page: SchoolsPage, desk: Desk) -> Element {
                     None => wrong.set(true),
                 }
             },
-            p { style: NOTE, "Another teacher at your school makes the code in their My class. You then act for every class and learner of the school, as they do." }
-            label { style: FIELD,
+            p { class: "eel-note", "Another teacher at your school makes the code in their My class. You then act for every class and learner of the school, as they do." }
+            label { class: "eel-field",
                 "The code you were given"
                 input {
                     r#type: "text",
@@ -80,16 +79,16 @@ pub fn JoinSchool(page: SchoolsPage, desk: Desk) -> Element {
                     autocapitalize: "characters",
                     spellcheck: "false",
                     placeholder: "K7M2-QX9P-WR",
-                    style: INPUT,
+                    class: "eel-input",
                     value: "{code}",
                     oninput: move |e| code.set(e.value()),
                 }
             }
             if wrong() {
-                p { role: "alert", style: FAILED, "A code is 10 letters and numbers, such as K7M2-QX9P-WR." }
+                p { role: "alert", class: "eel-failed", "A code is 10 letters and numbers, such as K7M2-QX9P-WR." }
             }
             Terms { page, agreed }
-            button { r#type: "submit", style: BUTTON, disabled: desk.busy || !ready, "Join the school" }
+            button { r#type: "submit", class: "eel-button", disabled: desk.busy || !ready, "Join the school" }
         }
     }
 }
@@ -102,14 +101,14 @@ pub fn AgreeAgain(school: School, page: SchoolsPage, desk: Desk) -> Element {
     let notice = page.notice;
     let id = school.id.clone();
     rsx! {
-        form { class: "agree-again", "aria-label": "Agree to the new terms for {school.name}", style: COLUMN,
+        form { class: "agree-again eel-stack", "aria-label": "Agree to the new terms for {school.name}",
             onsubmit: move |e: FormEvent| {
                 e.prevent_default();
                 desk.on_action.call(SchoolsAction::AgreeTerms { school: id.clone(), notice });
             },
-            p { style: "margin: 0; font-weight: 600;", "The school terms changed. Read them and agree again before you add another learner here." }
+            p { class: "eel-strong", "The school terms changed. Read them and agree again before you add another learner here." }
             Terms { page, agreed }
-            button { r#type: "submit", style: BUTTON, disabled: desk.busy || !agreed(), "Agree for {school.name}" }
+            button { r#type: "submit", class: "eel-button", disabled: desk.busy || !agreed(), "Agree for {school.name}" }
         }
     }
 }
@@ -119,14 +118,14 @@ pub fn AgreeAgain(school: School, page: SchoolsPage, desk: Desk) -> Element {
 fn Terms(page: SchoolsPage, agreed: Signal<bool>) -> Element {
     let mut agreed = agreed;
     rsx! {
-        div { class: "school-terms", style: COLUMN,
-            p { style: "margin: 0; font-weight: 600;", "What you agree to for the school" }
-            ul { style: "margin: 0;",
+        div { class: "school-terms eel-stack",
+            p { class: "eel-strong", "What you agree to for the school" }
+            ul { class: "eel-plain",
                 for (i, term) in page.terms.into_iter().enumerate() { li { key: "{i}", "{term}" } }
             }
-            p { style: "margin: 0; font-weight: 600;", "The list you give each family" }
-            div { style: "border-left: 3px solid #D4E6EA; padding-left: 12px;", HomeWords { home: page.home } }
-            label { style: "display: flex; gap: 8px; align-items: flex-start; min-height: 44px;",
+            p { class: "eel-strong", "The list you give each family" }
+            div { class: "eel-quote", HomeWords { home: page.home } }
+            label { class: "eel-check eel-tall",
                 input {
                     r#type: "checkbox",
                     name: "school-agree",

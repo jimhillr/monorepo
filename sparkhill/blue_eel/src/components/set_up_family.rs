@@ -15,15 +15,9 @@
 
 use crate::carry_over;
 use crate::components::learner_session::Picture;
-use crate::components::my_learners::{
-    AddLearner, BUTTON, CARD, FAILED, FIELD, INPUT, NOTE, NoticeList, QUIET_BUTTON, start,
-};
+use crate::components::my_learners::{AddLearner, NoticeList, start};
 use crate::guardian_mode::wire::{GuardianAction, GuardianPage, NoticeItem, Role};
 use dioxus::prelude::*;
-
-const STEP: &str = "margin: 0; font-size: 1.05rem; color: #072A40;";
-const DONE: &str = "margin: 0; color: #0E7A80; font-weight: 600;";
-const LATER: &str = "margin: 0; font-size: 0.9rem; color: #3D5A6C; font-style: italic;";
 
 /// The step a guardian is on, from what the Worker said.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -78,60 +72,59 @@ pub fn SetUpFamily(
     let educator = page.adult.as_ref().is_some_and(|a| a.educator);
     let first = page.learners.first().cloned();
     rsx! {
-        section { class: "set-up-family", "aria-labelledby": "set-up-title",
-            style: "display: flex; flex-direction: column; gap: 12px;",
-            h2 { id: "set-up-title", style: "margin: 0; color: #178CA4; font-size: 1.25rem;", "Set up your family" }
-            p { style: NOTE,
+        section { class: "set-up-family eel-stack eel-gap-12", "aria-labelledby": "set-up-title",
+            h2 { id: "set-up-title", class: "eel-title eel-title-2", "Set up your family" }
+            p { class: "eel-note",
                 "Four short steps, then your learner practices. A learner is a nickname and a picture you pick, never an account."
             }
             if step == Step::AboutYou {
                 AdultQuestion { notice: page.notice, items: page.notice_items.clone(), educator, busy, on_action }
             } else {
-                p { class: "set-up-done", style: DONE, "Step 1 of 4, about you: done." }
-                details { style: CARD,
+                p { class: "set-up-done eel-done", "Step 1 of 4, about you: done." }
+                details { class: "eel-card",
                     summary { "Step 2 of 4, what Blue Eel keeps: read" }
                     NoticeList { items: page.notice_items.clone() }
                 }
             }
             match (step, first.clone()) {
                 (Step::AboutYou, _) => rsx! {
-                    h3 { style: STEP, "Step 3 of 4: Your first learner" }
-                    p { style: LATER, "After the first two steps." }
+                    h3 { class: "eel-step", "Step 3 of 4: Your first learner" }
+                    p { class: "eel-note eel-later", "After the first two steps." }
                 },
                 (Step::FirstLearner, _) => rsx! {
                     AddLearner { busy, on_action, title: "Step 3 of 4: Your first learner", guests, on_bring }
                 },
                 (Step::Start, Some(learner)) => rsx! {
-                    p { class: "set-up-done", style: "{DONE} display: flex; align-items: center; gap: 8px;",
+                    p { class: "set-up-done eel-done eel-with-picture",
                         Picture { name: learner.avatar.clone(), size: 28 }
                         "Step 3 of 4, your first learner: {learner.nickname} is added."
                     }
                     if let Some(line) = brought_line(brought) {
-                        p { role: "status", style: NOTE, "{line}" }
+                        p { role: "status", class: "eel-note", "{line}" }
                     }
                 },
                 (Step::Start, None) => rsx! {},
             }
-            section { style: CARD, "aria-labelledby": "set-up-start",
-                h3 { id: "set-up-start", style: STEP, "Step 4 of 4: Start practicing" }
+            section { class: "eel-card", "aria-labelledby": "set-up-start",
+                h3 { id: "set-up-start", class: "eel-step", "Step 4 of 4: Start practicing" }
                 if let Some(learner) = first {
-                    p { style: "margin: 0;",
+                    p { class: "eel-plain",
                         "Pick what {learner.nickname} practices and for how long, then hand them the tablet. Until the time is up only practice is open."
                     }
                     button {
                         r#type: "button",
-                        style: BUTTON,
+                        class: "eel-button",
                         onclick: move |_| start(&learner.id),
                         "Start {learner.nickname}'s session"
                     }
                     button {
                         r#type: "button",
-                        style: QUIET_BUTTON,
+                        class: "eel-button-quiet",
                         onclick: move |_| on_done.call(()),
                         "Go to My learners"
                     }
                 } else {
-                    p { style: LATER, "Once your first learner is added." }
+                    p { class: "eel-note eel-later", "Once your first learner is added." }
                 }
             }
         }
@@ -153,7 +146,7 @@ fn AdultQuestion(
     let mut wrong = use_signal(|| false);
     rsx! {
         form {
-            style: "display: flex; flex-direction: column; gap: 12px;",
+            class: "eel-stack eel-gap-12",
             onsubmit: move |e: FormEvent| {
                 e.prevent_default();
                 match year().trim().parse::<u16>() {
@@ -164,12 +157,12 @@ fn AdultQuestion(
                     Err(_) => wrong.set(true),
                 }
             },
-            div { style: CARD,
-                h3 { style: STEP, "Step 1 of 4: About you" }
+            div { class: "eel-card",
+                h3 { class: "eel-step", "Step 1 of 4: About you" }
                 if educator {
-                    p { style: "margin: 0;", "You confirmed you are an educator. To add learners of your own, confirm you are their parent or legal guardian too." }
+                    p { class: "eel-plain", "You confirmed you are an educator. To add learners of your own, confirm you are their parent or legal guardian too." }
                 }
-                label { style: FIELD,
+                label { class: "eel-field",
                     "What year were you born?"
                     input {
                         r#type: "text",
@@ -177,22 +170,22 @@ fn AdultQuestion(
                         inputmode: "numeric",
                         autocomplete: "off",
                         maxlength: 4,
-                        style: INPUT,
+                        class: "eel-input",
                         value: "{year}",
                         oninput: move |e| year.set(e.value()),
                     }
                 }
                 if wrong() {
-                    p { role: "alert", style: FAILED, "Type the year as four digits." }
+                    p { role: "alert", class: "eel-failed", "Type the year as four digits." }
                 }
-                p { style: NOTE, "We use it once and never keep it." }
+                p { class: "eel-note", "We use it once and never keep it." }
             }
-            div { style: CARD, "aria-labelledby": "notice-title",
-                h3 { id: "notice-title", style: STEP, "Step 2 of 4: What Blue Eel keeps" }
-                p { style: "margin: 0;", "Before you start, read what we keep. Continuing says you are a learner's parent or legal guardian and agree to it." }
+            div { class: "eel-card", "aria-labelledby": "notice-title",
+                h3 { id: "notice-title", class: "eel-step", "Step 2 of 4: What Blue Eel keeps" }
+                p { class: "eel-plain", "Before you start, read what we keep. Continuing says you are a learner's parent or legal guardian and agree to it." }
                 NoticeList { items }
-                p { style: NOTE, "Notice version {notice}." }
-                button { r#type: "submit", style: BUTTON, disabled: busy, "Agree and continue" }
+                p { class: "eel-note", "Notice version {notice}." }
+                button { r#type: "submit", class: "eel-button", disabled: busy, "Agree and continue" }
             }
         }
     }
@@ -212,7 +205,7 @@ pub fn BringOver(
         let only = only.clone();
         let label = carry_over::label(&only);
         return rsx! {
-            label { class: "bring-over", style: "display: flex; gap: 8px; align-items: flex-start;",
+            label { class: "bring-over eel-check",
                 input {
                     r#type: "checkbox",
                     name: "bring-over",
@@ -228,9 +221,9 @@ pub fn BringOver(
         };
     }
     rsx! {
-        fieldset { class: "bring-over", style: "border: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px;",
-            legend { style: "font-weight: 600; margin-bottom: 6px;", "Bring over the practice already on this device" }
-            p { style: NOTE, "More than one name has practice here. Pick this learner's, if any; it is copied on this device and nothing is sent." }
+        fieldset { class: "bring-over eel-group eel-stack eel-gap-6",
+            legend { class: "eel-legend", "Bring over the practice already on this device" }
+            p { class: "eel-note", "More than one name has practice here. Pick this learner's, if any; it is copied on this device and nothing is sent." }
             for name in guests {
                 label { key: "{name}",
                     input {

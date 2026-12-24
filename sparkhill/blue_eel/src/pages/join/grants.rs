@@ -13,7 +13,7 @@
 use super::{BUTTON, CARD, FAILED, NOTE, QUIET_BUTTON, send};
 use crate::Route;
 use crate::components::grants::SharingKeeps;
-use crate::components::my_learners::{FIELD, GuardianPanel, INPUT};
+use crate::components::my_learners::GuardianPanel;
 use crate::grants;
 use crate::grants::wire::GrantsAction;
 use crate::guardian_mode::invitation;
@@ -91,11 +91,11 @@ pub fn ApproveFollow(token: String, code: String) -> Element {
                     p { role: "alert", style: FAILED, "{words}" }
                 }
                 if page.learners.len() > 1 {
-                    label { style: FIELD,
+                    label { class: "eel-field",
                         "Which learner?"
                         select {
                             name: "learner",
-                            style: INPUT,
+                            class: "eel-input",
                             onchange: move |e| picked.set(e.value()),
                             for l in page.learners.clone() {
                                 option { key: "{l.id}", value: "{l.id}", selected: picked() == l.id, "{l.nickname}" }

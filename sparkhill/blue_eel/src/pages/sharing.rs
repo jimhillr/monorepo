@@ -7,7 +7,6 @@
 use crate::Route;
 use crate::components::grants::GuardianGrants;
 use crate::components::learner_session::SessionState;
-use crate::components::my_learners::{FAILED, NOTE};
 use crate::components::page_head::{self, PageHead};
 use crate::components::sign_in_here::SignInHere;
 use crate::grown_ups::{GrownUpsPart, Part};
@@ -25,8 +24,8 @@ pub fn Sharing() -> Element {
         PageHead { head: page_head::SHARING }
         section {
             "aria-labelledby": "sharing-title",
-            style: "max-width: 560px; margin: 0 auto; color: #072A40; display: flex; flex-direction: column; gap: 14px;",
-            h1 { id: "sharing-title", style: "margin: 0; color: #178CA4; font-size: 1.4rem;", "Sharing" }
+            class: "eel-page",
+            h1 { id: "sharing-title", class: "eel-title", "Sharing" }
             if let Some(token) = token {
                 GrownUpsPart { part: Part::Sharing { token } }
             } else {
@@ -59,11 +58,11 @@ pub fn Learners(token: String) -> Element {
     let loaded = page.read().clone();
     rsx! {
         match loaded {
-            None => rsx! { p { role: "status", style: NOTE, "Loading your learners…" } },
-            Some(Err(words)) => rsx! { p { role: "alert", style: FAILED, "{words}" } },
+            None => rsx! { p { role: "status", class: "eel-note", "Loading your learners…" } },
+            Some(Err(words)) => rsx! { p { role: "alert", class: "eel-failed", "{words}" } },
             Some(Ok(page)) => rsx! {
                 if page.learners.is_empty() {
-                    p { style: "margin: 0;",
+                    p { class: "eel-plain",
                         "You haven't added any learners yet. Add them under "
                         Link { to: crate::Route::MyLearners {}, "My learners" }
                         "."

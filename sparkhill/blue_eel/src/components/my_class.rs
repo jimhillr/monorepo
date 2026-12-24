@@ -21,9 +21,7 @@ mod program_form;
 mod tests;
 
 use crate::components::learner_session::Picture;
-use crate::components::my_learners::{
-    BUTTON, CARD, FAILED, FIELD, INPUT, NOTE, NoticeList, QUIET_BUTTON,
-};
+use crate::components::my_learners::NoticeList;
 use crate::components::schools::MySchools;
 use crate::experts::learners::held::HeldGrants;
 use crate::grants::wire::Kind;
@@ -37,10 +35,6 @@ use crate::programs::{self, practice_path};
 use dioxus::document::eval;
 use dioxus::prelude::*;
 pub use program_form::ProgramForm;
-
-const STEP: &str = "margin: 0; font-size: 1.05rem; color: #072A40;";
-const DONE: &str = "margin: 0; color: #0E7A80; font-weight: 600;";
-const LINK: &str = "color: #0E7A80; font-weight: 600; min-height: 44px; display: inline-flex; align-items: center;";
 
 /// `GET` (no `action`) or `POST` one to the guardian route with `token`:
 /// the adult question lives there for every role.
@@ -152,8 +146,8 @@ pub fn MyClass(token: String) -> Element {
     let loaded = page.read().clone();
     rsx! {
         match loaded_adult {
-            None => rsx! { p { style: NOTE, role: "status", "Reading your class…" } },
-            Some(Err(words)) => rsx! { p { style: FAILED, role: "alert", "{words}" } },
+            None => rsx! { p { class: "eel-note", role: "status", "Reading your class…" } },
+            Some(Err(words)) => rsx! { p { class: "eel-failed", role: "alert", "{words}" } },
             Some(Ok(adult_page)) if !teaches(&adult_page) => rsx! {
                 AboutYou {
                     notice: adult_page.notice,
@@ -165,22 +159,21 @@ pub fn MyClass(token: String) -> Element {
             },
             Some(Ok(_)) => rsx! {
                 match loaded {
-                    None => rsx! { p { style: NOTE, role: "status", "Reading your programs…" } },
-                    Some(Err(words)) => rsx! { p { style: FAILED, role: "alert", "{words}" } },
+                    None => rsx! { p { class: "eel-note", role: "status", "Reading your programs…" } },
+                    Some(Err(words)) => rsx! { p { class: "eel-failed", role: "alert", "{words}" } },
                     Some(Ok(page)) => rsx! {
                         ClassPanel { page, origin: origin(), busy: busy(), error: error(), on_action, on_copy }
                     },
                 }
                 MySchools { token: token.clone(), on_changed: on_school_changed }
-                section { class: "class-families", "aria-labelledby": "families-title",
-                    style: "display: flex; flex-direction: column; gap: 8px;",
-                    h2 { id: "families-title", style: "margin: 0; color: #178CA4; font-size: 1.2rem;", "Families who share with you" }
-                    p { style: NOTE,
+                section { class: "class-families eel-stack", "aria-labelledby": "families-title",
+                    h2 { id: "families-title", class: "eel-title eel-title-3", "Families who share with you" }
+                    p { class: "eel-note",
                         "To see a learner's progress and set their program, their guardian approves your invitation for that learner and signs a consent form you upload."
                     }
                     HeldGrants { token: token.clone(), on: grants_on, kind: Kind::Educator }
                     if !grants_on() {
-                        p { class: "class-invite-later", style: NOTE,
+                        p { class: "class-invite-later eel-note",
                             "Inviting families isn't open yet. Your programs already work as practice links."
                         }
                     }
@@ -203,14 +196,13 @@ pub fn AboutYou(
     let mut year = use_signal(String::new);
     let mut wrong = use_signal(|| false);
     rsx! {
-        section { class: "set-up-class", "aria-labelledby": "set-up-class-title",
-            style: "display: flex; flex-direction: column; gap: 12px;",
-            h2 { id: "set-up-class-title", style: "margin: 0; color: #178CA4; font-size: 1.25rem;", "Set up your class" }
-            p { style: NOTE,
+        section { class: "set-up-class eel-stack eel-gap-12", "aria-labelledby": "set-up-class-title",
+            h2 { id: "set-up-class-title", class: "eel-title eel-title-2", "Set up your class" }
+            p { class: "eel-note",
                 "About you first, then make a program your class can practice at once. Nobody's learner is shared with you until their guardian says so."
             }
             form {
-                style: "display: flex; flex-direction: column; gap: 12px;",
+                class: "eel-stack eel-gap-12",
                 onsubmit: move |e: FormEvent| {
                     e.prevent_default();
                     match year().trim().parse::<u16>() {
@@ -221,9 +213,9 @@ pub fn AboutYou(
                         Err(_) => wrong.set(true),
                     }
                 },
-                div { style: CARD,
-                    h3 { style: STEP, "Step 1 of 3: About you" }
-                    label { style: FIELD,
+                div { class: "eel-card",
+                    h3 { class: "eel-step", "Step 1 of 3: About you" }
+                    label { class: "eel-field",
                         "What year were you born?"
                         input {
                             r#type: "text",
@@ -231,28 +223,28 @@ pub fn AboutYou(
                             inputmode: "numeric",
                             autocomplete: "off",
                             maxlength: 4,
-                            style: INPUT,
+                            class: "eel-input",
                             value: "{year}",
                             oninput: move |e| year.set(e.value()),
                         }
                     }
                     if wrong() {
-                        p { role: "alert", style: FAILED, "Type the year as four digits." }
+                        p { role: "alert", class: "eel-failed", "Type the year as four digits." }
                     }
-                    p { style: NOTE, "We use it once and never keep it." }
+                    p { class: "eel-note", "We use it once and never keep it." }
                     details {
                         summary { "What Blue Eel keeps (notice version {notice})" }
                         NoticeList { items }
                     }
-                    p { style: "margin: 0;", "Continuing says you teach and agree to what Blue Eel keeps." }
-                    button { r#type: "submit", style: BUTTON, disabled: busy, "Agree and continue" }
+                    p { class: "eel-plain", "Continuing says you teach and agree to what Blue Eel keeps." }
+                    button { r#type: "submit", class: "eel-button", disabled: busy, "Agree and continue" }
                 }
             }
             if let Some(words) = error {
-                p { role: "alert", style: FAILED, "{words}" }
+                p { role: "alert", class: "eel-failed", "{words}" }
             }
-            h3 { style: STEP, "Step 2 of 3: Make a program" }
-            h3 { style: STEP, "Step 3 of 3: Share it" }
+            h3 { class: "eel-step", "Step 2 of 3: Make a program" }
+            h3 { class: "eel-step", "Step 3 of 3: Share it" }
         }
     }
 }
@@ -272,19 +264,18 @@ pub fn ClassPanel(
     let first_run = page.programs.is_empty();
     let mine: Vec<Program> = page.programs.clone();
     rsx! {
-        section { class: "class-programs", "aria-labelledby": "programs-title",
-            style: "display: flex; flex-direction: column; gap: 12px;",
+        section { class: "class-programs eel-stack eel-gap-12", "aria-labelledby": "programs-title",
             if first_run {
-                h2 { id: "programs-title", style: "margin: 0; color: #178CA4; font-size: 1.25rem;", "Set up your class" }
-                p { class: "set-up-done", style: DONE, "Step 1 of 3, about you: done." }
-                p { style: NOTE,
+                h2 { id: "programs-title", class: "eel-title eel-title-2", "Set up your class" }
+                p { class: "set-up-done eel-done", "Step 1 of 3, about you: done." }
+                p { class: "eel-note",
                     "A program is the letters and words your class practices, and how. Make one, try it here, then share it as a link: anyone who opens it practices those letters on their own device, with no account."
                 }
             } else {
-                h2 { id: "programs-title", style: "margin: 0; color: #178CA4; font-size: 1.25rem;", "Your programs" }
+                h2 { id: "programs-title", class: "eel-title eel-title-2", "Your programs" }
             }
             if let Some(words) = error {
-                p { role: "alert", style: FAILED, "{words}" }
+                p { role: "alert", class: "eel-failed", "{words}" }
             }
             for program in page.programs.clone() {
                 if editing().is_some_and(|e| e.id == program.id) {
@@ -308,7 +299,7 @@ pub fn ClassPanel(
                 }
             }
             if mine.len() >= MAX_PROGRAMS {
-                p { style: NOTE, "You keep {MAX_PROGRAMS} programs, the most there is room for. Remove one to make another." }
+                p { class: "eel-note", "You keep {MAX_PROGRAMS} programs, the most there is room for. Remove one to make another." }
             } else {
             ProgramForm {
                 // A new key once a program is made empties the form.
@@ -321,15 +312,14 @@ pub fn ClassPanel(
             }
             }
             if first_run {
-                h3 { style: STEP, "Step 3 of 3: Share it" }
-                p { style: NOTE, "Once your program is made, its Share it as a link gives you the address to hand out." }
+                h3 { class: "eel-step", "Step 3 of 3: Share it" }
+                p { class: "eel-note", "Once your program is made, its Share it as a link gives you the address to hand out." }
             }
         }
-        section { class: "class-learners", "aria-labelledby": "class-title",
-            style: "display: flex; flex-direction: column; gap: 8px;",
-            h2 { id: "class-title", style: "margin: 0; color: #178CA4; font-size: 1.2rem;", "Your class" }
+        section { class: "class-learners eel-stack", "aria-labelledby": "class-title",
+            h2 { id: "class-title", class: "eel-title eel-title-3", "Your class" }
             if page.learners.is_empty() {
-                p { class: "class-empty", style: NOTE,
+                p { class: "class-empty eel-note",
                     "No learner is in your class yet. Make your invitation below and hand it to a family: once their guardian approves, the learner is here and you can set their program."
                 }
             }
@@ -362,40 +352,40 @@ fn ProgramCard(
     let remove = program.id.clone();
     let edit = program.clone();
     rsx! {
-        article { class: "program-card", style: CARD,
-            h3 { style: "margin: 0; font-size: 1.05rem;", "{program.name}" }
-            p { style: "margin: 0;", "{words}, with {technique}." }
-            div { style: "display: flex; flex-wrap: wrap; gap: 8px; align-items: center;",
+        article { class: "program-card eel-card",
+            h3 { class: "eel-heading eel-heading-2", "{program.name}" }
+            p { class: "eel-plain", "{words}, with {technique}." }
+            div { class: "eel-row eel-row-center",
                 // A new tab, so this one stays signed in (the token is in
                 // memory only).
-                a { href: "{path}", target: "_blank", rel: "noopener", style: LINK,
+                a { href: "{path}", target: "_blank", rel: "noopener", class: "eel-link",
                     "aria-label": "Try it here: {program.name}",
                     "Try it here"
                 }
-                button { r#type: "button", style: QUIET_BUTTON,
+                button { r#type: "button", class: "eel-button-quiet",
                     "aria-label": "Change {program.name}",
                     onclick: move |_| on_edit.call(edit.clone()),
                     "Change"
                 }
-                button { r#type: "button", style: QUIET_BUTTON,
+                button { r#type: "button", class: "eel-button-quiet",
                     "aria-label": "Remove {program.name}",
                     onclick: move |_| on_action.call(ProgramsAction::Remove { program: remove.clone() }),
                     "Remove"
                 }
             }
             details { class: "program-share",
-                summary { style: "min-height: 44px; cursor: pointer;", "Share it as a link" }
-                p { style: NOTE,
+                summary { class: "eel-tall eel-press", "Share it as a link" }
+                p { class: "eel-note",
                     "Anyone who opens this link practices these letters on their own device, with no account. It carries the letters and the technique, never your name or a learner's."
                 }
                 input {
                     r#type: "text",
                     readonly: true,
-                    style: "{INPUT} width: 100%; box-sizing: border-box;",
+                    class: "eel-input eel-input-wide",
                     "aria-label": "The link for {program.name}",
                     value: "{link}",
                 }
-                button { r#type: "button", style: BUTTON,
+                button { r#type: "button", class: "eel-button",
                     onclick: move |_| on_copy.call(copied.clone()),
                     "Copy the link"
                 }
@@ -427,17 +417,17 @@ fn ClassLearner(
     // Another adult's program they practice stays listed so it reads true.
     let theirs = current.filter(|p| !programs.iter().any(|m| m.id == p.id));
     rsx! {
-        article { class: "class-learner", style: CARD,
-            div { style: "display: flex; align-items: center; gap: 8px;",
+        article { class: "class-learner eel-card",
+            div { class: "eel-with-picture",
                 Picture { name: learner.avatar.clone(), size: 32 }
-                h3 { style: "margin: 0; font-size: 1.05rem;", "{learner.nickname}" }
+                h3 { class: "eel-heading eel-heading-2", "{learner.nickname}" }
             }
-            p { style: NOTE, "{how}. Practicing: {now}." }
-            label { style: FIELD,
+            p { class: "eel-note", "{how}. Practicing: {now}." }
+            label { class: "eel-field",
                 "Program for {learner.nickname}"
                 select {
                     name: "learner-program",
-                    style: INPUT,
+                    class: "eel-input",
                     disabled: busy,
                     onchange: move |e| {
                         let value = e.value();

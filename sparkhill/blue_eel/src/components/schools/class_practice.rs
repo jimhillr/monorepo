@@ -3,16 +3,13 @@
 //! turns its picture codes on or off, and sees how each learner is doing
 //! in its sessions, never a drawing.
 
-use super::{COLUMN, Desk, ROW, SUMMARY};
+use super::Desk;
 use crate::components::learner_data::date;
-use crate::components::my_learners::{BUTTON, CARD, NOTE, QUIET_BUTTON};
 use crate::experts::learners::wire::LetterProgress;
 use crate::learner_session::{HandedOver, Learner};
 use crate::pages::start_session::default_length;
 use crate::schools::wire::{Class, ClassProgress, SESSION_LENGTHS, SchoolsAction};
 use dioxus::prelude::*;
-
-const CHOICE: &str = "display: flex; align-items: center; gap: 6px; padding: 8px 12px; min-height: 44px; box-sizing: border-box; border: 2px solid #178CA4; border-radius: 8px; background: white;";
 
 /// How a learner did on one letter or word, in plain words.
 #[must_use]
@@ -42,14 +39,14 @@ pub fn ClassPractice(
     rsx! {
         if open {
             details { class: "class-practice",
-                summary { style: SUMMARY, "Practice in {class.name}" }
+                summary { class: "eel-summary", "Practice in {class.name}" }
                 HandOver { class: class.clone(), desk: desk.clone() }
             }
         }
-        div { style: ROW,
+        div { class: "eel-row eel-row-center",
             button {
                 r#type: "button",
-                style: QUIET_BUTTON,
+                class: "eel-button-quiet",
                 disabled: desk.busy,
                 onclick: move |_| on_action.call(SchoolsAction::ClassProgress { class: id.clone() }),
                 "See how {class.name} is doing"
@@ -74,7 +71,7 @@ fn HandOver(class: Class, desk: Desk) -> Element {
     let (id, name) = (class.id.clone(), class.name.clone());
     let on_action = desk.on_action;
     rsx! {
-        form { "aria-label": "Practice in {name}", style: COLUMN,
+        form { "aria-label": "Practice in {name}", class: "eel-stack",
             onsubmit: move |e: FormEvent| {
                 e.prevent_default();
                 desk.on_hand_over.call(HandedOver {
@@ -92,13 +89,13 @@ fn HandOver(class: Class, desk: Desk) -> Element {
                     codes,
                 });
             },
-            p { style: "margin: 0;",
+            p { class: "eel-plain",
                 "This tablet shows the class's pictures and nothing of yours. A learner taps theirs and practices their program, or the letters if they have none. When the time is up, Blue Eel signs you out."
             }
-            fieldset { style: "{ROW} border: none; margin: 0; padding: 0;",
-                legend { style: "font-weight: 600; margin-bottom: 8px; padding: 0;", "How long?" }
+            fieldset { class: "eel-group eel-row eel-row-center",
+                legend { class: "eel-legend eel-legend-8", "How long?" }
                 for m in SESSION_LENGTHS {
-                    label { key: "{m}", style: CHOICE,
+                    label { key: "{m}", class: "eel-choice",
                         input {
                             r#type: "radio",
                             name: "minutes-{id}",
@@ -111,10 +108,10 @@ fn HandOver(class: Class, desk: Desk) -> Element {
                     }
                 }
             }
-            button { r#type: "submit", style: BUTTON, disabled: desk.busy, "Show {name}'s pictures" }
+            button { r#type: "submit", class: "eel-button", disabled: desk.busy, "Show {name}'s pictures" }
         }
-        div { class: "picture-codes", style: "{COLUMN} margin-top: 12px;",
-            p { style: NOTE,
+        div { class: "picture-codes eel-stack eel-below-12",
+            p { class: "eel-note",
                 if codes {
                     "Picture codes are on: each learner taps their own picture, then the three beside their name above. It keeps classmates from starting as each other; it isn't a secret from anyone who watches."
                 } else {
@@ -123,7 +120,7 @@ fn HandOver(class: Class, desk: Desk) -> Element {
             }
             button {
                 r#type: "button",
-                style: "{QUIET_BUTTON} align-self: flex-start;",
+                class: "eel-button-quiet",
                 disabled: desk.busy,
                 onclick: {
                     let id = id.clone();
@@ -139,21 +136,21 @@ fn HandOver(class: Class, desk: Desk) -> Element {
 #[component]
 fn Progress(class: Class, progress: ClassProgress) -> Element {
     rsx! {
-        section { class: "class-progress", style: CARD, "aria-label": "How {class.name} is doing",
-            p { style: NOTE,
+        section { class: "class-progress eel-card", "aria-label": "How {class.name} is doing",
+            p { class: "eel-note",
                 "From practice at school only, newest first. Blue Eel keeps no drawings. A learner's guardian who claimed them sees that a teacher looked."
             }
             for learner in class.learners.clone() {
-                div { key: "{learner.id}", class: "class-progress-learner", style: COLUMN,
+                div { key: "{learner.id}", class: "class-progress-learner eel-stack",
                     strong { "{learner.nickname}" }
                     if let Some(found) = progress.learners.iter().find(|p| p.learner == learner.id) {
-                        ul { style: "margin: 0; padding-left: 20px;",
+                        ul { class: "eel-plain eel-indent",
                             for letter in found.letters.iter() {
                                 li { key: "{letter.expression}", "{letter_words(letter)}" }
                             }
                         }
                     } else {
-                        p { style: "margin: 0;", "Hasn't practiced at school yet." }
+                        p { class: "eel-plain", "Hasn't practiced at school yet." }
                     }
                 }
             }

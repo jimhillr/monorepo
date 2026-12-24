@@ -3,9 +3,8 @@
 
 use super::adding::AgreeAgain;
 use super::class_card::ClassCard;
-use super::{Answer, CODE, COLUMN, Confirm, Desk, ROW, SUMMARY};
+use super::{Answer, Confirm, Desk};
 use crate::components::learner_data::date;
-use crate::components::my_learners::{BUTTON, CARD, FIELD, INPUT, NOTE, QUIET_BUTTON};
 use crate::guardian_mode::spaced;
 use crate::schools::wire::{
     EducatorInvite, MAX_CLASS_SECONDS, MAX_CLASSES, MAX_SCHOOL_EDUCATORS, School, SchoolsAction,
@@ -66,9 +65,9 @@ pub fn SchoolCard(school: School, page: SchoolsPage, desk: Desk) -> Element {
     let on_action = desk.on_action;
     let invite = page.invite.clone().filter(|i| i.school == id);
     rsx! {
-        article { class: "school-card", style: "{CARD} gap: 12px;", "aria-label": "{school.name}",
-            h3 { style: "margin: 0; font-size: 1.1rem;", "{school.name}" }
-            p { class: "school-teachers", style: NOTE, "{teachers(&school)}" }
+        article { class: "school-card eel-card eel-gap-12", "aria-label": "{school.name}",
+            h3 { class: "eel-heading", "{school.name}" }
+            p { class: "school-teachers eel-note", "{teachers(&school)}" }
             Answer { at: id.clone(), said: desk.said.clone() }
             if !current {
                 AgreeAgain { key: "agree-{page.notice}", school: school.clone(), page: page.clone(), desk: desk.clone() }
@@ -78,20 +77,20 @@ pub fn SchoolCard(school: School, page: SchoolsPage, desk: Desk) -> Element {
             }
             if school.classes.len() < MAX_CLASSES {
                 details { class: "add-class", open: school.classes.is_empty(),
-                    summary { style: SUMMARY, "Add a class" }
+                    summary { class: "eel-summary", "Add a class" }
                     AddClass { school: school.clone(), desk: desk.clone() }
                 }
             } else {
-                p { style: NOTE, "{school.name} has {MAX_CLASSES} classes, the most there is room for at once." }
+                p { class: "eel-note", "{school.name} has {MAX_CLASSES} classes, the most there is room for at once." }
             }
             if let Some(invite) = invite {
                 InviteCard { invite, school: school.name.clone(), desk: desk.clone() }
             }
-            div { style: ROW,
+            div { class: "eel-row eel-row-center",
                 if (school.educators as usize) < MAX_SCHOOL_EDUCATORS {
                     button {
                         r#type: "button",
-                        style: QUIET_BUTTON,
+                        class: "eel-button-quiet",
                         disabled: desk.busy,
                         aria_label: "Invite another teacher to {school.name}",
                         onclick: move |_| on_action.call(SchoolsAction::InviteEducator { school: inviting.clone() }),
@@ -132,7 +131,7 @@ fn AddClass(school: School, desk: Desk) -> Element {
     // The Worker checks the same: after today, within 13 months.
     let (first, last) = (date(desk.now + DAY), date(desk.now + MAX_CLASS_SECONDS));
     rsx! {
-        form { "aria-label": "Add a class at {school.name}", style: COLUMN,
+        form { "aria-label": "Add a class at {school.name}", class: "eel-stack",
             onsubmit: move |e: FormEvent| {
                 e.prevent_default();
                 desk.on_action.call(SchoolsAction::AddClass {
@@ -141,7 +140,7 @@ fn AddClass(school: School, desk: Desk) -> Element {
                     ends_on: ends_on(),
                 });
             },
-            label { style: FIELD,
+            label { class: "eel-field",
                 "The class's name"
                 input {
                     r#type: "text",
@@ -149,25 +148,25 @@ fn AddClass(school: School, desk: Desk) -> Element {
                     maxlength: 60,
                     autocomplete: "off",
                     placeholder: "Room 4, 2026-27",
-                    style: INPUT,
+                    class: "eel-input",
                     value: "{name}",
                     oninput: move |e| name.set(e.value()),
                 }
             }
-            label { style: FIELD,
+            label { class: "eel-field",
                 "The day it ends"
                 input {
                     r#type: "date",
                     name: "class-ends",
                     min: "{first}",
                     max: "{last}",
-                    style: INPUT,
+                    class: "eel-input",
                     value: "{ends_on}",
                     oninput: move |e| ends_on.set(e.value()),
                 }
             }
-            p { style: NOTE, "Often the last day of the school year, within 13 months. On the 31 August after it, Blue Eel deletes the class's learners no guardian claimed." }
-            button { r#type: "submit", style: BUTTON, disabled: desk.busy || !ready, "Add the class" }
+            p { class: "eel-note", "Often the last day of the school year, within 13 months. On the 31 August after it, Blue Eel deletes the class's learners no guardian claimed." }
+            button { r#type: "submit", class: "eel-button", disabled: desk.busy || !ready, "Add the class" }
         }
     }
 }
@@ -179,14 +178,14 @@ fn InviteCard(invite: EducatorInvite, school: String, desk: Desk) -> Element {
     let copied = code.clone();
     let ends = date(invite.expires_at);
     rsx! {
-        section { class: "teacher-invite", style: CARD, "aria-label": "Code for another teacher at {school}",
-            p { style: "margin: 0; font-weight: 600;", "Code for another teacher at {school}" }
-            p { style: CODE, "{code}" }
-            p { style: "margin: 0;",
+        section { class: "teacher-invite eel-card", "aria-label": "Code for another teacher at {school}",
+            p { class: "eel-strong", "Code for another teacher at {school}" }
+            p { class: "eel-code", "{code}" }
+            p { class: "eel-plain",
                 "Give it only to a teacher at {school}: they will see and change every class and learner there. In their My class they open Join a school with another teacher's code and type it."
             }
-            p { style: NOTE, "It works once, until {ends}. Blue Eel shows it only now, so copy it or write it down." }
-            button { r#type: "button", style: QUIET_BUTTON,
+            p { class: "eel-note", "It works once, until {ends}. Blue Eel shows it only now, so copy it or write it down." }
+            button { r#type: "button", class: "eel-button-quiet",
                 onclick: move |_| desk.on_copy.call((invite.school.clone(), copied.clone())),
                 "Copy the code"
             }

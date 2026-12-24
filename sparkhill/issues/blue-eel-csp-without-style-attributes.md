@@ -5,4 +5,14 @@ tags: [agent-generated]
 added: 2026-12-22
 ---
 
-Take `style-src-attr 'unsafe-inline'` out of Blue Eel's Content Security Policy ([_headers](../blue_eel_cloudflare/_headers), threat SPK-T15 in [threat.toml](../docs/threat.toml)), now that `'unsafe-eval'` is gone (Blue Eel's JavaScript is module files, `blue_eel/src/device.rs`). About 430 `style:` attributes in 30 files under `blue_eel/src` set `style=""` on elements. Move them to classes in `blue_eel/public/assets/app.css` (and `look.css` for the design system look), a few components per PR, until no `style:` is left; then set `style-src-attr 'none'` and let [e2e/csp.ts](../blue_eel/e2e/csp.ts) prove nothing breaks. Styles set from JavaScript (`el.style.x = ...` in `canvas.js` and `bevy.js`) are CSSOM, which the policy allows, so they can stay. Values that change at run time (a width from a number) need a class per value or a CSS custom property set from a module file.
+Take `style-src-attr 'unsafe-inline'` out of Blue Eel's Content Security Policy ([_headers](../blue_eel_cloudflare/_headers), threat SPK-T15 in [threat.toml](../docs/threat.toml)), now that `'unsafe-eval'` is gone (Blue Eel's JavaScript is module files, `blue_eel/src/device.rs`).
+
+Done: the grown-ups' screens (My learners, Data, Sharing, My class and its schools). Their parts are the `.eel-` classes in [app.css](../blue_eel/public/assets/app.css), and [tests/styles.rs](../blue_eel/tests/styles.rs) lists the files that must stay free of `style:`.
+
+Left: the `style:` attributes in the other files under `blue_eel/src` (`grep -rn "style:" blue_eel/src` finds them; 300 in 30 files on 2026-12-24). Move them to classes in `app.css`, a few components per PR, reusing the `.eel-` parts where the values match, and add each finished file to the list in `tests/styles.rs`:
+
+1. Invitations and sessions: `pages/join.rs`, `pages/join/grants.rs`, `pages/start_session.rs`, `components/learner_session.rs` (its picture's size is a number: a class per size), `components/class_pictures.rs`.
+2. The pages anyone can open: privacy, money, home, grown-ups, welcome, sign in, help, congratulations, not found.
+3. The header, the left bar, the settings drawer and the practice page (`main.rs`, `left_bar.rs`, `actor_chip.rs`, `settings_form.rs`, `practice.rs`). [look.css](../blue_eel/public/assets/look.css) restyles these with `!important`, which can go with their inline styles.
+
+Then set `style-src-attr 'none'` and let [e2e/csp.ts](../blue_eel/e2e/csp.ts) prove nothing breaks, the shared libraries' components on the pages included. Styles set from JavaScript (`el.style.x = ...` in `canvas.js` and `bevy.js`) are CSSOM, which the policy allows, so they can stay. Values that change at run time (a width from a number) need a class per value or a CSS custom property set from a module file.

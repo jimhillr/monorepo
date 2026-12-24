@@ -16,8 +16,8 @@ pub fn Data() -> Element {
     rsx! {
         PageHead { head: page_head::DATA }
         div {
-            style: "max-width: 560px; margin: 0 auto; color: #072A40; display: flex; flex-direction: column; gap: 14px;",
-            h1 { id: "data-title", style: "margin: 0; color: #178CA4; font-size: 1.4rem;", "Data" }
+            class: "eel-page",
+            h1 { id: "data-title", class: "eel-title", "Data" }
             if let Some(token) = token {
                 GrownUpsPart { part: Part::Data { token } }
             } else {

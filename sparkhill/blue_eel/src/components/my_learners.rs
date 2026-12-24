@@ -25,15 +25,6 @@ use dioxus::document::eval;
 use dioxus::prelude::*;
 use sparkhill_tracing::avatars::AVATARS;
 
-pub(crate) const CARD: &str = "background: white; border: 2px solid #178CA4; border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px;";
-pub(crate) const BUTTON: &str = "background-color: #0E7A80; color: white; border: none; padding: 10px 14px; border-radius: 8px; font-size: 1rem; cursor: pointer; align-self: flex-start; min-height: 44px;";
-pub(crate) const QUIET_BUTTON: &str = "background: white; color: #0E7A80; border: 2px solid #0E7A80; padding: 8px 12px; border-radius: 8px; font-size: 0.95rem; cursor: pointer; align-self: flex-start; min-height: 44px;";
-pub(crate) const FIELD: &str = "display: flex; flex-direction: column; gap: 4px; font-weight: 600;";
-pub(crate) const INPUT: &str =
-    "font-size: 1rem; padding: 8px; border: 2px solid #178CA4; border-radius: 8px;";
-pub(crate) const NOTE: &str = "margin: 0; font-size: 0.9rem; color: #3D5A6C;";
-pub(crate) const FAILED: &str = "margin: 0; color: #9B1C1C;";
-
 /// `GET` (no `action`) or `POST` one to the Worker with `token`.
 async fn send(token: &str, action: Option<&GuardianAction>) -> Result<GuardianPage, String> {
     let body = action.and_then(|a| serde_json::to_string(a).ok());
@@ -149,8 +140,8 @@ pub fn MyLearners(token: String) -> Element {
                     on_done: move |()| setting_up.set(Some(false)),
                 }
             },
-            Some(Err(words)) => rsx! { p { role: "alert", style: FAILED, "{words}" } },
-            None => rsx! { p { role: "status", style: NOTE, "Loading your learners…" } },
+            Some(Err(words)) => rsx! { p { role: "alert", class: "eel-failed", "{words}" } },
+            None => rsx! { p { role: "status", class: "eel-note", "Loading your learners…" } },
         }
     }
 }
@@ -176,16 +167,15 @@ pub fn GuardianPanel(
     let setting_up = setting_up || !guardian;
     rsx! {
         section {
-            class: "my-learners",
+            class: "my-learners eel-stack eel-gap-12",
             "aria-label": "My learners",
-            style: "display: flex; flex-direction: column; gap: 12px;",
             if !page.open {
-                p { role: "status", style: CARD,
+                p { role: "status", class: "eel-card",
                     "Guardian accounts aren't open where you are yet. Nothing you could add is kept until they are."
                 }
             }
             if let Some(words) = error {
-                p { role: "alert", style: FAILED, "{words}" }
+                p { role: "alert", class: "eel-failed", "{words}" }
             }
             if let Some(code) = page.code.clone() {
                 CodeCard { code }
@@ -193,7 +183,7 @@ pub fn GuardianPanel(
             if setting_up {
                 SetUpFamily { page, guests, brought, busy, on_action, on_bring, on_done }
             } else {
-                p { style: NOTE,
+                p { class: "eel-note",
                     "Press Start on a learner to hand them the tablet for a set time. A learner is a nickname and a picture you pick, never an account."
                 }
                 for learner in page.learners.clone() {
@@ -203,7 +193,7 @@ pub fn GuardianPanel(
                     AddLearner { busy, on_action }
                 }
                 JoinAsGuardian {}
-                details { style: CARD,
+                details { class: "eel-card",
                     summary { "What Blue Eel keeps" }
                     NoticeList { items: page.notice_items.clone() }
                 }
@@ -227,13 +217,13 @@ pub fn NoticeList(items: Vec<NoticeItem>) -> Element {
         .map(|i| i.says.clone())
         .collect();
     rsx! {
-        h3 { style: "margin: 0; font-size: 1rem;", "What we keep when you add a learner" }
-        ul { style: "margin: 0;",
+        h3 { class: "eel-heading eel-heading-3", "What we keep when you add a learner" }
+        ul { class: "eel-plain",
             for (i, says) in now.into_iter().enumerate() { li { key: "{i}", "{says}" } }
         }
         if !sharing.is_empty() {
-            h3 { style: "margin: 0; font-size: 1rem;", "Only if you later share a learner's practice" }
-            ul { style: "margin: 0;",
+            h3 { class: "eel-heading eel-heading-3", "Only if you later share a learner's practice" }
+            ul { class: "eel-plain",
                 for (i, says) in sharing.into_iter().enumerate() { li { key: "{i}", "{says}" } }
             }
         }
@@ -256,15 +246,15 @@ fn LearnerCard(
     let invite_id = learner.id.clone();
     let start_id = learner.id.clone();
     rsx! {
-        article { class: "learner-card", style: CARD,
-            h2 { style: "margin: 0; font-size: 1.1rem; display: flex; align-items: center; gap: 8px;",
+        article { class: "learner-card eel-card",
+            h2 { class: "eel-heading eel-with-picture",
                 Picture { name: learner.avatar.clone(), size: 36 }
                 "{learner.nickname}"
             }
-            p { style: NOTE, "{others}" }
+            p { class: "eel-note", "{others}" }
             button {
                 r#type: "button",
-                style: BUTTON,
+                class: "eel-button",
                 aria_label: "Start {learner.nickname}'s session",
                 onclick: move |_| start(&start_id),
                 "Start"
@@ -272,7 +262,7 @@ fn LearnerCard(
             if usize::from(learner.guardians) < MAX_GUARDIANS {
                 button {
                     r#type: "button",
-                    style: QUIET_BUTTON,
+                    class: "eel-button-quiet",
                     disabled: busy,
                     onclick: move |_| on_action.call(GuardianAction::InviteGuardian { learner: invite_id.clone() }),
                     "Invite another guardian"
@@ -299,32 +289,32 @@ pub(crate) fn AddLearner(
     let mut from = use_signal(|| preselected);
     rsx! {
         form {
-            style: CARD,
+            class: "eel-card",
             onsubmit: move |e: FormEvent| {
                 e.prevent_default();
                 on_bring.call(from());
                 on_action.call(GuardianAction::AddLearner { nickname: nickname().trim().to_owned(), avatar: picked().to_owned() });
                 nickname.set(String::new());
             },
-            h2 { style: "margin: 0; font-size: 1rem;", "{title}" }
-            label { style: FIELD,
+            h2 { class: "eel-heading eel-heading-3", "{title}" }
+            label { class: "eel-field",
                 "Nickname"
                 input {
                     r#type: "text",
                     name: "nickname",
                     autocomplete: "off",
                     maxlength: 24,
-                    style: INPUT,
+                    class: "eel-input",
                     value: "{nickname}",
                     oninput: move |e| nickname.set(e.value()),
                 }
             }
-            p { style: NOTE, "A first name or a made-up name. Please don't use a full name." }
+            p { class: "eel-note", "A first name or a made-up name. Please don't use a full name." }
             PickPicture { picked }
             if !guests.is_empty() {
                 BringOver { guests, from: from(), on_pick: move |picked: Option<String>| from.set(picked) }
             }
-            button { r#type: "submit", style: BUTTON, disabled: busy || nickname().trim().is_empty(), "Add learner" }
+            button { r#type: "submit", class: "eel-button", disabled: busy || nickname().trim().is_empty(), "Add learner" }
         }
     }
 }
@@ -336,10 +326,10 @@ pub(crate) fn AddLearner(
 pub(crate) fn PickPicture(picked: Signal<&'static str>) -> Element {
     let mut picked = picked;
     rsx! {
-        fieldset { style: "border: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px;",
-            legend { style: "font-weight: 600; margin-bottom: 6px;", "Their picture, to tap on the tablet" }
+        fieldset { class: "eel-group eel-row",
+            legend { class: "eel-legend", "Their picture, to tap on the tablet" }
             for a in AVATARS {
-                label { key: "{a.name}", style: "display: flex; align-items: center; gap: 4px; padding: 6px 10px; border: 2px solid #178CA4; border-radius: 8px;",
+                label { key: "{a.name}", class: "eel-picture-choice",
                     input {
                         r#type: "radio",
                         name: "avatar",
@@ -360,11 +350,11 @@ pub(crate) fn PickPicture(picked: Signal<&'static str>) -> Element {
 #[component]
 fn JoinAsGuardian() -> Element {
     rsx! {
-        section { style: CARD, "aria-label": "Join as a second guardian",
-            h2 { style: "margin: 0; font-size: 1rem;", "Join as a second guardian" }
-            p { style: "margin: 0;", "Another guardian sent you a link or a code? Open the link, or type the code on the invitation page." }
+        section { class: "eel-card", "aria-label": "Join as a second guardian",
+            h2 { class: "eel-heading eel-heading-3", "Join as a second guardian" }
+            p { class: "eel-plain", "Another guardian sent you a link or a code? Open the link, or type the code on the invitation page." }
             // A plain link, so the panel renders outside a router too.
-            a { href: "/join", style: QUIET_BUTTON, "Open an invitation" }
+            a { href: "/join", class: "eel-button-quiet", "Open an invitation" }
         }
     }
 }
@@ -377,24 +367,23 @@ fn CodeCard(code: Code) -> Element {
     let link = invitation::link(&code.code);
     let qr = invitation::qr_path(&link);
     rsx! {
-        section { style: CARD, "aria-label": "Invitation for a second guardian",
-            h2 { style: "margin: 0; font-size: 1rem;", "Invitation for a second guardian" }
-            p { style: "margin: 0;", "Send the other guardian this link, show them the QR code, or read them the code. They see what joining shares before they sign in with their own jimhillr account, then accept or decline. It works once, for 14 days." }
+        section { class: "eel-card", "aria-label": "Invitation for a second guardian",
+            h2 { class: "eel-heading eel-heading-3", "Invitation for a second guardian" }
+            p { class: "eel-plain", "Send the other guardian this link, show them the QR code, or read them the code. They see what joining shares before they sign in with their own jimhillr account, then accept or decline. It works once, for 14 days." }
             if let Some((size, path)) = qr {
                 svg {
-                    class: "invitation-qr",
+                    class: "invitation-qr eel-qr",
                     role: "img",
                     "aria-label": "QR code of the invitation link",
                     "viewBox": "0 0 {size} {size}",
                     "shape-rendering": "crispEdges",
-                    style: "width: 180px; height: 180px;",
                     rect { width: "{size}", height: "{size}", fill: "#ffffff" }
                     path { d: "{path}", fill: "#000000" }
                 }
             }
-            p { style: "margin: 0; overflow-wrap: anywhere;", code { class: "invitation-link", "{link}" } }
-            p { style: NOTE, "Or type this code at blue-eel.jimhillr.com/join:" }
-            p { style: "margin: 0; font-size: 1.4rem; font-weight: 700; letter-spacing: 0.1em;", "{spaced}" }
+            p { class: "eel-plain eel-wrap", code { class: "invitation-link", "{link}" } }
+            p { class: "eel-note", "Or type this code at blue-eel.jimhillr.com/join:" }
+            p { class: "eel-code", "{spaced}" }
         }
     }
 }

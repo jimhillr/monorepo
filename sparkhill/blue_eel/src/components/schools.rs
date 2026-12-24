@@ -22,7 +22,6 @@ mod tests;
 
 use crate::components::learner_session::{SessionState, now};
 use crate::components::my_class::copy_js;
-use crate::components::my_learners::{CARD, FAILED, NOTE, QUIET_BUTTON};
 use crate::guardian_mode::invitation;
 use crate::learner_session::{HandedOver, Phase};
 use crate::schools::wire::{MAX_SCHOOLS, SchoolsAction, SchoolsPage};
@@ -33,13 +32,6 @@ use dioxus::document::eval;
 use dioxus::prelude::*;
 use home_list::HomeList;
 use school_card::SchoolCard;
-
-const COLUMN: &str = "display: flex; flex-direction: column; gap: 8px;";
-const ROW: &str = "display: flex; flex-wrap: wrap; gap: 8px; align-items: center;";
-const SUMMARY: &str =
-    "padding: 12px 0; line-height: 1.5; cursor: pointer; font-weight: 600; color: #0E7A80;";
-const DONE: &str = "margin: 0; color: #0E7A80; font-weight: 600;";
-const CODE: &str = "margin: 0; font-size: 1.4rem; font-weight: 700; letter-spacing: 0.1em;";
 
 /// The answer to the last thing the educator did.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -164,7 +156,7 @@ pub fn MySchools(token: String, on_changed: EventHandler<()>) -> Element {
     rsx! {
         match loaded {
             None => rsx! {},
-            Some(Err(words)) => rsx! { p { role: "alert", style: FAILED, "{words}" } },
+            Some(Err(words)) => rsx! { p { role: "alert", class: "eel-failed", "{words}" } },
             Some(Ok(page)) => rsx! {
                 SchoolsPanel {
                     page,
@@ -181,10 +173,9 @@ pub fn MySchools(token: String, on_changed: EventHandler<()>) -> Element {
 pub fn SchoolsPanel(page: SchoolsPage, desk: Desk) -> Element {
     let first_run = page.schools.is_empty();
     rsx! {
-        section { class: "class-schools", "aria-labelledby": "schools-title",
-            style: "display: flex; flex-direction: column; gap: 12px;",
-            h2 { id: "schools-title", style: "margin: 0; color: #178CA4; font-size: 1.2rem;", "Your schools" }
-            p { style: NOTE,
+        section { class: "class-schools eel-stack eel-gap-12", "aria-labelledby": "schools-title",
+            h2 { id: "schools-title", class: "eel-title eel-title-3", "Your schools" }
+            p { class: "eel-note",
                 "With your school's consent, you can add your class's learners yourself: a nickname and a picture each, and nothing else. A family can claim their child with a code from you."
             }
             Answer { at: TOP, said: desk.said.clone() }
@@ -192,16 +183,16 @@ pub fn SchoolsPanel(page: SchoolsPage, desk: Desk) -> Element {
                 SchoolCard { key: "{school.id}", school, page: page.clone(), desk: desk.clone() }
             }
             if page.schools.len() < MAX_SCHOOLS {
-                details { class: "add-school", style: CARD, open: first_run,
-                    summary { style: SUMMARY, "Add a school" }
+                details { class: "add-school eel-card", open: first_run,
+                    summary { class: "eel-summary", "Add a school" }
                     AddSchool { page: page.clone(), desk: desk.clone() }
                 }
-                details { class: "join-school", style: CARD,
-                    summary { style: SUMMARY, "Join a school with another teacher's code" }
+                details { class: "join-school eel-card",
+                    summary { class: "eel-summary", "Join a school with another teacher's code" }
                     JoinSchool { page: page.clone(), desk: desk.clone() }
                 }
             } else {
-                p { style: NOTE, "You act for {MAX_SCHOOLS} schools, the most there is room for. Leave or end one to add another." }
+                p { class: "eel-note", "You act for {MAX_SCHOOLS} schools, the most there is room for. Leave or end one to add another." }
             }
             if !first_run {
                 HomeList { home: page.home.clone(), desk }
@@ -223,11 +214,11 @@ fn Answer(at: String, said: Option<Said>) -> Element {
     rsx! {
         div { role: "status",
             if let Some(words) = told {
-                p { class: "schools-said", style: DONE, "{words}" }
+                p { class: "schools-said eel-done", "{words}" }
             }
         }
         if let Some(words) = failed {
-            p { role: "alert", style: FAILED, "{words}" }
+            p { role: "alert", class: "eel-failed", "{words}" }
         }
     }
 }
@@ -247,18 +238,18 @@ fn Confirm(
     rsx! {
         button {
             r#type: "button",
-            style: QUIET_BUTTON,
+            class: "eel-button-quiet",
             aria_expanded: "{open}",
             onclick: move |_| open.toggle(),
             "{ask}"
         }
         if open() {
-            div { class: "schools-confirm", role: "group", aria_label: "{ask}", style: "{COLUMN} flex-basis: 100%;",
-                p { style: "margin: 0;", "{says}" }
-                div { style: ROW,
+            div { class: "schools-confirm eel-stack", role: "group", aria_label: "{ask}",
+                p { class: "eel-plain", "{says}" }
+                div { class: "eel-row eel-row-center",
                     button {
                         r#type: "button",
-                        style: "background: #9B1C1C; color: white; border: none; padding: 10px 14px; border-radius: 8px; font-size: 1rem; cursor: pointer; min-height: 44px;",
+                        class: "eel-button-end",
                         disabled: busy,
                         onclick: move |_| {
                             open.set(false);
@@ -268,7 +259,7 @@ fn Confirm(
                     }
                     button {
                         r#type: "button",
-                        style: QUIET_BUTTON,
+                        class: "eel-button-quiet",
                         onclick: move |_| open.set(false),
                         "Cancel"
                     }
@@ -286,12 +277,11 @@ fn LinkQr(link: String) -> Element {
     };
     rsx! {
         svg {
-            class: "invitation-qr",
+            class: "invitation-qr eel-qr",
             role: "img",
             "aria-label": "QR code of the link",
             "viewBox": "0 0 {size} {size}",
             "shape-rendering": "crispEdges",
-            style: "width: 180px; height: 180px;",
             rect { width: "{size}", height: "{size}", fill: "#ffffff" }
             path { d: "{path}", fill: "#000000" }
         }

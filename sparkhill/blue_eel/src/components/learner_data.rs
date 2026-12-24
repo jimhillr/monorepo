@@ -9,7 +9,6 @@
 //! natively; [`LearnerData`] loads it and sends what the guardian does.
 
 use crate::components::learner_session::Picture;
-use crate::components::my_learners::{BUTTON, CARD, FAILED, FIELD, INPUT, NOTE, QUIET_BUTTON};
 use crate::components::schools::letter_words;
 use crate::guardian_mode::wire::{
     DataEvent, DataPage, ExportFile, GUARDIAN_PATH, GuardianAction, GuardianPage,
@@ -19,8 +18,6 @@ use crate::learner_session::{Answer, call_path_js};
 use dioxus::document::eval;
 use dioxus::prelude::*;
 use sparkhill_tracing::avatars::AVATARS;
-
-const DANGER_BUTTON: &str = "background-color: #B3261E; color: white; border: none; padding: 10px 14px; border-radius: 8px; font-size: 1rem; cursor: pointer; align-self: flex-start; min-height: 44px;";
 
 /// `GET` (no `action`) or `POST` one to the Worker with `token`, read as `T`.
 async fn send<T: serde::de::DeserializeOwned>(
@@ -308,8 +305,8 @@ pub fn LearnerData(token: String) -> Element {
                     on_action,
                 }
             },
-            Some(Err(words)) => rsx! { p { role: "alert", style: FAILED, "{words}" } },
-            None => rsx! { p { role: "status", style: NOTE, "Loading your learners' data…" } },
+            Some(Err(words)) => rsx! { p { role: "alert", class: "eel-failed", "{words}" } },
+            None => rsx! { p { role: "status", class: "eel-note", "Loading your learners' data…" } },
         }
     }
 }
@@ -331,28 +328,27 @@ pub fn DataPanel(
 ) -> Element {
     rsx! {
         section {
-            class: "learner-data",
+            class: "learner-data eel-stack eel-gap-12",
             "aria-label": "Your learners' data",
-            style: "display: flex; flex-direction: column; gap: 12px;",
-            p { style: NOTE,
+            p { class: "eel-note",
                 "Everything Blue Eel keeps about each learner you look after. You can see it, save a copy, correct it, pause it or delete it here, any time, without asking anyone."
             }
             if let Some(words) = error {
-                p { role: "alert", style: FAILED, "{words}" }
+                p { role: "alert", class: "eel-failed", "{words}" }
             }
             if let Some(name) = saved {
-                p { role: "status", style: NOTE, "Saved {name}." }
+                p { role: "status", class: "eel-note", "Saved {name}." }
             }
             if page.learners.is_empty() {
-                p { style: CARD, "You don't look after any learners yet. Add them on My learners." }
+                p { class: "eel-card", "You don't look after any learners yet. Add them on My learners." }
             } else {
                 nav { "aria-label": "Pick a learner",
-                    style: "display: flex; flex-wrap: wrap; gap: 8px;",
+                    class: "eel-row",
                     for learner in page.learners.clone() {
                         button {
                             key: "{learner.id}",
                             r#type: "button",
-                            style: if picked.as_deref() == Some(learner.id.as_str()) { BUTTON } else { QUIET_BUTTON },
+                            class: if picked.as_deref() == Some(learner.id.as_str()) { "eel-button" } else { "eel-button-quiet" },
                             "aria-pressed": if picked.as_deref() == Some(learner.id.as_str()) { "true" } else { "false" },
                             disabled: busy,
                             onclick: {
@@ -367,7 +363,7 @@ pub fn DataPanel(
                 if let Some(data) = data {
                     LearnerRecord { key: "{data.learner.id}", data, busy, on_action }
                 } else if picked.is_some() {
-                    p { role: "status", style: NOTE, "Loading…" }
+                    p { role: "status", class: "eel-note", "Loading…" }
                 }
             }
             AccountData { busy, on_action }
@@ -392,13 +388,13 @@ fn LearnerRecord(data: DataPage, busy: bool, on_action: EventHandler<GuardianAct
         "Not paused."
     };
     rsx! {
-        article { class: "learner-record", style: CARD,
-            h2 { style: "margin: 0; font-size: 1.1rem; display: flex; align-items: center; gap: 8px;",
+        article { class: "learner-record eel-card",
+            h2 { class: "eel-heading eel-with-picture",
                 Picture { name: learner.avatar.clone(), size: 36 }
                 "{learner.nickname}"
             }
-            h3 { style: "margin: 0; font-size: 1rem;", "What Blue Eel keeps" }
-            ul { style: "margin: 0;",
+            h3 { class: "eel-heading eel-heading-3", "What Blue Eel keeps" }
+            ul { class: "eel-plain",
                 li { "Nickname: {learner.nickname}. Picture: {learner.avatar}." }
                 li { "Added by {data.created_by} on {date(data.created_at)}." }
                 li { "Looked after by: {others}." }
@@ -437,18 +433,18 @@ fn LearnerRecord(data: DataPage, busy: bool, on_action: EventHandler<GuardianAct
             }
             details {
                 summary { "History ({data.history.len()})" }
-                ol { style: "margin: 0;",
+                ol { class: "eel-plain",
                     for (i, e) in data.history.iter().enumerate() {
                         li { key: "h{i}", "{event_words(e)}" }
                     }
                 }
-                p { style: NOTE, "The history keeps what happened and when, never a nickname, for three years as the record of your consent." }
+                p { class: "eel-note", "The history keeps what happened and when, never a nickname, for three years as the record of your consent." }
             }
             Correct { key: "{id}-correct", learner: learner.clone(), busy, on_action }
-            div { style: "display: flex; flex-wrap: wrap; gap: 8px;",
+            div { class: "eel-row",
                 button {
                     r#type: "button",
-                    style: QUIET_BUTTON,
+                    class: "eel-button-quiet",
                     disabled: busy,
                     onclick: {
                         let id = id.clone();
@@ -459,7 +455,7 @@ fn LearnerRecord(data: DataPage, busy: bool, on_action: EventHandler<GuardianAct
                 if learner.paused {
                     button {
                         r#type: "button",
-                        style: QUIET_BUTTON,
+                        class: "eel-button-quiet",
                         disabled: busy,
                         onclick: {
                             let id = id.clone();
@@ -470,7 +466,7 @@ fn LearnerRecord(data: DataPage, busy: bool, on_action: EventHandler<GuardianAct
                 } else {
                     button {
                         r#type: "button",
-                        style: QUIET_BUTTON,
+                        class: "eel-button-quiet",
                         disabled: busy,
                         onclick: {
                             let id = id.clone();
@@ -481,13 +477,13 @@ fn LearnerRecord(data: DataPage, busy: bool, on_action: EventHandler<GuardianAct
                 }
             }
             if asking() {
-                p { role: "alert", style: "margin: 0; font-weight: 600;",
+                p { role: "alert", class: "eel-strong",
                     "Delete {learner.nickname} for good? Everything above goes at once, for every guardian, and can't be brought back."
                 }
-                div { style: "display: flex; flex-wrap: wrap; gap: 8px;",
+                div { class: "eel-row",
                     button {
                         r#type: "button",
-                        style: DANGER_BUTTON,
+                        class: "eel-button-danger",
                         disabled: busy,
                         onclick: {
                             let id = id.clone();
@@ -498,12 +494,12 @@ fn LearnerRecord(data: DataPage, busy: bool, on_action: EventHandler<GuardianAct
                         },
                         "Yes, delete {learner.nickname}"
                     }
-                    button { r#type: "button", style: QUIET_BUTTON, onclick: move |_| asking.set(false), "Keep them" }
+                    button { r#type: "button", class: "eel-button-quiet", onclick: move |_| asking.set(false), "Keep them" }
                 }
             } else {
                 button {
                     r#type: "button",
-                    style: QUIET_BUTTON,
+                    class: "eel-button-quiet",
                     disabled: busy,
                     onclick: move |_| asking.set(true),
                     "Delete {learner.nickname}…"
@@ -527,7 +523,7 @@ fn Correct(
         details {
             summary { "Correct the nickname or picture" }
             form {
-                style: "display: flex; flex-direction: column; gap: 8px; margin-top: 8px;",
+                class: "eel-stack eel-below-8",
                 onsubmit: move |e: FormEvent| {
                     e.prevent_default();
                     on_action.call(GuardianAction::Correct {
@@ -536,22 +532,22 @@ fn Correct(
                         avatar: picked(),
                     });
                 },
-                label { style: FIELD,
+                label { class: "eel-field",
                     "Nickname"
                     input {
                         r#type: "text",
                         name: "nickname",
                         autocomplete: "off",
                         maxlength: 24,
-                        style: INPUT,
+                        class: "eel-input",
                         value: "{nickname}",
                         oninput: move |e| nickname.set(e.value()),
                     }
                 }
-                fieldset { style: "border: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px;",
-                    legend { style: "font-weight: 600; margin-bottom: 6px;", "Their picture" }
+                fieldset { class: "eel-group eel-row",
+                    legend { class: "eel-legend", "Their picture" }
                     for a in AVATARS {
-                        label { key: "{a.name}", style: "display: flex; align-items: center; gap: 4px; padding: 6px 10px; border: 2px solid #178CA4; border-radius: 8px;",
+                        label { key: "{a.name}", class: "eel-picture-choice",
                             input {
                                 r#type: "radio",
                                 name: "avatar",
@@ -564,7 +560,7 @@ fn Correct(
                         }
                     }
                 }
-                button { r#type: "submit", style: BUTTON, disabled: busy || nickname().trim().is_empty(), "Save the correction" }
+                button { r#type: "submit", class: "eel-button", disabled: busy || nickname().trim().is_empty(), "Save the correction" }
             }
         }
     }
@@ -576,12 +572,12 @@ fn AccountData(busy: bool, on_action: EventHandler<GuardianAction>) -> Element {
     // Only inside the router: the app always has one, a test may not.
     let routed = try_use_context::<dioxus::router::RouterContext>().is_some();
     rsx! {
-        section { style: CARD, "aria-label": "Your account",
-            h2 { style: "margin: 0; font-size: 1.1rem;", "Your account" }
-            p { style: "margin: 0;", "Save one file with every learner's data and what you confirmed about yourself. To delete your account, or only what Blue Eel keeps about you, open Your account." }
+        section { class: "eel-card", "aria-label": "Your account",
+            h2 { class: "eel-heading", "Your account" }
+            p { class: "eel-plain", "Save one file with every learner's data and what you confirmed about yourself. To delete your account, or only what Blue Eel keeps about you, open Your account." }
             button {
                 r#type: "button",
-                style: QUIET_BUTTON,
+                class: "eel-button-quiet",
                 disabled: busy,
                 onclick: move |_| on_action.call(GuardianAction::Export { learner: None }),
                 "Save a copy of everything"

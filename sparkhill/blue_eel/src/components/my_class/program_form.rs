@@ -3,7 +3,6 @@
 //! change one. The Worker checks every field again
 //! (`../blue_eel_manage_worker/src/programs/check.rs`).
 
-use crate::components::my_learners::{BUTTON, CARD, FIELD, INPUT, NOTE, QUIET_BUTTON};
 use crate::programs::typed;
 use crate::programs::wire::{MAX_PRACTICE, Program, ProgramsAction};
 use dioxus::prelude::*;
@@ -48,8 +47,7 @@ pub fn ProgramForm(
     };
     rsx! {
         form {
-            class: "program-form",
-            style: CARD,
+            class: "program-form eel-card",
             "aria-label": "{title}",
             onsubmit: move |e: FormEvent| {
                 e.prevent_default();
@@ -60,8 +58,8 @@ pub fn ProgramForm(
                 };
                 on_action.call(action);
             },
-            h3 { style: "margin: 0; font-size: 1.05rem;", "{title}" }
-            label { style: FIELD,
+            h3 { class: "eel-heading eel-heading-2", "{title}" }
+            label { class: "eel-field",
                 "Name"
                 input {
                     r#type: "text",
@@ -69,12 +67,12 @@ pub fn ProgramForm(
                     maxlength: 40,
                     autocomplete: "off",
                     placeholder: "Week 1 letters",
-                    style: INPUT,
+                    class: "eel-input",
                     value: "{name}",
                     oninput: move |e| name.set(e.value()),
                 }
             }
-            label { style: FIELD,
+            label { class: "eel-field",
                 "Letters and words"
                 input {
                     r#type: "text",
@@ -83,27 +81,27 @@ pub fn ProgramForm(
                     autocapitalize: "none",
                     spellcheck: "false",
                     placeholder: "b, d, p, bed",
-                    style: INPUT,
+                    class: "eel-input",
                     value: "{words}",
                     oninput: move |e| words.set(e.value()),
                 }
             }
-            p { style: NOTE, "Separate them with commas or spaces: small letters, capitals or whole words, up to {MAX_PRACTICE}." }
-            label { style: FIELD,
+            p { class: "eel-note", "Separate them with commas or spaces: small letters, capitals or whole words, up to {MAX_PRACTICE}." }
+            label { class: "eel-field",
                 "Technique"
                 select {
                     name: "program-technique",
-                    style: INPUT,
+                    class: "eel-input",
                     onchange: move |e| technique.set(e.value()),
                     for (value, words) in TECHNIQUES {
                         option { value, selected: technique() == value, "{words}" }
                     }
                 }
             }
-            div { style: "display: flex; flex-wrap: wrap; gap: 8px;",
-                button { r#type: "submit", style: BUTTON, disabled: busy, "{button}" }
+            div { class: "eel-row",
+                button { r#type: "submit", class: "eel-button", disabled: busy, "{button}" }
                 if let Some(cancel) = on_cancel {
-                    button { r#type: "button", style: QUIET_BUTTON, onclick: move |_| cancel.call(()), "Cancel" }
+                    button { r#type: "button", class: "eel-button-quiet", onclick: move |_| cancel.call(()), "Cancel" }
                 }
             }
         }
