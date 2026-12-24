@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-24T10:49:10.837343645Z",
+  "generated_at": "2026-12-24T11:09:42.516558960Z",
   "coverage": {
     "projects": 41,
     "projects_with_requirements": 19,
@@ -2013,7 +2013,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "first-load-weight failed 4 of its last 7 cd runs"
+            "first-load-weight failed 3 of its last 7 cd runs"
           ]
         },
         {
@@ -2070,7 +2070,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "pages-prerendered failed 4 of its last 7 cd runs"
+            "pages-prerendered failed 3 of its last 7 cd runs"
           ]
         },
         {
