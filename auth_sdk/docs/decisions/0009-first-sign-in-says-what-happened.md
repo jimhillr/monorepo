@@ -164,46 +164,42 @@ stateDiagram-v2
    loop** (Jim, 2026-12-24: "7 days seems pretty short. maybe send a
    reminder in 7 days but delete after 14"). The reminder is the
    confirmation mail sent once more, so it stays inside item 5's rule on
-   what we mail to an unproven address. At day 14 the account service
-   erases the account through decision 0008's steps, with no undo
-   window, since nobody proved it was theirs. The line in item 5 and
-   the mail both give the date. This frees the address for its real
-   owner. No person approves or starts a removal, and nothing about it
-   is added to pane.
+   what we mail to an unproven address. At day 14 the account is erased
+   through decision 0008's steps, with no undo window, since nobody
+   proved it was theirs. The line in item 5 and the mail both give the
+   date. This frees the address for its real owner.
 
-9. **The account service keeps its own short list, so it needs no new
-   permission.** When a product sees a limited or confirm-only token it
-   tells the account service, over the binding it already has, "this
-   account is unconfirmed, made on this date". The service keeps the
-   account ID, that date, which products saw it and when it was
-   reminded: no email. It never searches Auth0's users, so its key
-   keeps today's two permissions. Right before the reminder and again
-   right before removing, it asks Auth0 about that one account with a
-   call its key already allows (updating a user answers with the user,
-   including whether the email is confirmed), and drops a confirmed
-   account from the list instead. A product that sees a full token for
-   a listed account says so too.
+9. **One daily job does it for every jimhillr account, and no app takes
+   part** (Jim, 2026-12-24: "All accounts on jimhillr will behave this
+   way and individual apps need not care about it. We can just have a
+   simple job run each day and do an account cleanup process."). The
+   job runs in the account service, which already holds the Auth0 key
+   and already runs on a schedule. Each day it asks Auth0 for accounts
+   whose email is unconfirmed and that were made 7 or more days ago,
+   taking only each account's ID, the day it was made and whether it was
+   reminded, never the address. It sends the reminder once and marks
+   the account as reminded. At day 14, and never sooner than 7 days
+   after the reminder, it reads that one account again and erases it
+   only if the email is still unconfirmed. No person approves or starts
+   a run, nothing about it is in pane, and products keep no list and
+   show no page for it. It keeps no email address in its logs or its
+   database: a run records counts only.
 
-10. **Each product's admins see it in their own app** (Jim, 2026-12-24:
-    "This is an admin activity in blue-eel"). The shared **People and
-    access** page gains **Unconfirmed accounts**: how many are waiting,
-    and a row for each with the day it was made, whether it was reminded
-    and the day it will be removed. No email is shown, because the
-    address isn't proven. There is nothing to press: it is a view of
-    what the software does. The jimhillr account is shared, so an
-    account is removed once, for every product. Blue Eel's admin sees
-    the accounts that signed in to Blue Eel, Cookbook's admin those that
-    signed in to Cookbook, and an account that used both shows in both
-    until it is confirmed or removed.
+   Asking Auth0 for that list needs one more permission on the
+   service's key, `read:users`. Auth0 has nothing narrower, and it can
+   read every account's profile, email included; the job asks only for
+   the three fields above. Jim agreed to that one approval on
+   2026-12-24. It is made once, when the key is re-minted
+   ([iam](../../../iam/AGENTS.md)), and never again per run.
 
-11. **The confirmation mail says what to do if it wasn't you.** "Someone
+10. **The confirmation mail says what to do if it wasn't you.** "Someone
     made a jimhillr account with this address. If that was you, confirm
     it. If not, do nothing: the account is removed 14 days after it was
     made and can't be used for anything that involves you until then."
 
 ### Blue Eel and children's data
 
-12. **Nothing about a child is kept before the email is confirmed.**
+11. **Nothing about a child is kept before the email is confirmed.**
     Sparkhill decision 0006 item 2 stands: the adult question, adding a
     learner, sessions, programs, schools, invitations and asking to join
     as an expert all need a verified email, and the API Worker already
@@ -217,7 +213,7 @@ stateDiagram-v2
 
 ### Linking and invitations
 
-13. **People are matched by account, and by email only when the token
+12. **People are matched by account, and by email only when the token
     carries a verified one.** An invitation, a grant or an appointment
     made out to an address attaches only when an account signs in with
     that address verified, at the moment of accepting. A limited account
@@ -228,18 +224,18 @@ stateDiagram-v2
 
 ### A code at sign-up, if Auth0's Free plan allows it
 
-14. **Try confirming the email with a code on the sign-up page.** Auth0
+13. **Try confirming the email with a code on the sign-up page.** Auth0
     can send a one-time code during sign-up and create the account only
     once it is typed, so a new account is confirmed from its first
     second and never enters the limited day. That would be better than
-    items 4 to 11 for new accounts: one step people know, and nobody can
+    items 4 to 10 for new accounts: one step people know, and nobody can
     make an account on an address they can't read. It needs Auth0's
     Flexible Identifiers switched on for our connection. Whether the Free
     plan allows the code, and how it sits with passkeys, isn't stated in
     Auth0's docs, and on 2026-12-19 the same connection refused email
     one-time codes for signing in. So it is a
     [trial through IaC](../../../infra/issues/first-sign-in-code-at-sign-up-trial.md),
-    not a promise. Items 4 to 11 are built either way: they cover every
+    not a promise. Items 4 to 10 are built either way: they cover every
     account that exists today and anyone whose code never arrives.
 
 ## Mockups
@@ -264,10 +260,6 @@ After one day:
 
 ![The confirm only page with Send it again and Delete this account](0009/confirm-only.png)
 
-What a product's admin sees:
-
-![People and access with a list of unconfirmed accounts, the day each was made, its reminder and the day it will be removed](0009/admin.png)
-
 ## What can go first
 
 Items 1 to 3 need no change at Auth0 and no approval run: the app keeps
@@ -290,8 +282,8 @@ what Jim saw, including the true answer for an account being erased.
 
 ## Cost at scale
 
-No new vendor, Worker or database. The account service gains two routes,
-one small table and one daily sweep, and needs no new permission. The design adds no Action: Auth0's Free plan allows
+No new vendor, Worker or database. The account service gains one route
+and one daily job, and its key gains one permission (`read:users`). The design adds no Action: Auth0's Free plan allows
 5 Actions and Forms together, we use 2 Actions and 1 retired Form.
 
 | | Money a month | Tightest free limit | Claude Code effort |
@@ -309,27 +301,21 @@ one small table and one daily sweep, and needs no new permission. The design add
   the confirmation mail tells them what happened.
 - **If the real owner presses the link in a mail they didn't ask for,**
   the stranger's account becomes confirmed with their address. The mail's
-  wording (item 11) is the guard today. The sign-up code (item 14) closes
+  wording (item 10) is the guard today. The sign-up code (item 13) closes
   it, because the code is typed where the account is being made.
 - **Whether an unconfirmed account can add a passkey isn't known.** If it
   can, a stranger's passkey would outlive a password reset by the real
   owner. The check is in the
   [to-do](../../issues/first-sign-in-check-what-auth0-reveals.md); day 14
   removal bounds it.
-- **An account that never comes back isn't on the list.** Someone who
-  signs up and closes the page before the app loads is never seen by a
-  product, so the service never learns of them. That account holds
-  nothing and can do nothing; it is listed the first time it signs in,
-  reminded, and removed no sooner than 7 days after that reminder. The
-  only cost is that its address stays taken at Auth0. Searching Auth0's
-  users would close this, and would need `read:users` on the service's
-  key, added by one Infra Mint run that Jim approves, the same way the
-  key got the two permissions it has. This record doesn't ask for it.
-- **The check before removing leans on one Auth0 behavior:** that an
-  update answers with the user's current state. The build proves it on
-  a test account first. If Auth0 doesn't, the service can't tell a
-  confirmed account from an unconfirmed one without `read:users`, and
-  that one permission comes back to Jim as above before any removal is
+- **One more permission on a strong key.** `read:users` lets the
+  account service read every account's profile. The key stays in the one
+  Worker with no public address, the job asks for three fields and no
+  email, and its logs hold counts only.
+- **The first run meets every old unconfirmed account at once.** Each
+  gets its reminder first and is removed no sooner than 7 days later, so
+  nobody is removed without a mail. The job runs in a counting-only mode
+  on the live tenant, and removes one test account, before removal is
   switched on.
 - **Every product must fail closed.** Once the Action stops refusing, a
   management API receives tokens with no email. Each must refuse what
