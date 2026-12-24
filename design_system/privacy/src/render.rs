@@ -1,5 +1,6 @@
 //! Turns the shared policy text and a manifest into HTML.
 
+use design_system_i18n::{I18n, Message, msg, tr_in};
 use pulldown_cmark::{Parser, html};
 
 use crate::manifest::{Manifest, Sent, Stored, Vendor};
@@ -37,6 +38,7 @@ code { font-size: 0.9em; overflow-wrap: anywhere; }
 /// The policy for `manifest` as an HTML fragment: the shared text after
 /// its preamble, with the app's details filled in.
 pub fn body(manifest: &Manifest) -> String {
+    let i18n = &I18n::en_us();
     let text = POLICY
         .split_once("\n---\n")
         .map_or(POLICY, |(_, after)| after)
@@ -54,30 +56,37 @@ pub fn body(manifest: &Manifest) -> String {
         .replace("</h3>", "</h2>")
         .replace(
             "<p>{stored}</p>",
-            &stored_table(&manifest.app, &manifest.stored),
+            &stored_table(i18n, &manifest.app, &manifest.stored),
         )
-        .replace("<p>{sent}</p>", &sent_table(&manifest.app, &manifest.sent))
-        .replace("<p>{vendors}</p>", &vendor_table(&manifest.vendors))
+        .replace(
+            "<p>{sent}</p>",
+            &sent_table(i18n, &manifest.app, &manifest.sent),
+        )
+        .replace("<p>{vendors}</p>", &vendor_table(i18n, &manifest.vendors))
         .replace("<p>{children}</p>\n", &children)
 }
 
 /// The whole page, linking `stylesheet` (a same-origin path, so a strict
 /// Content Security Policy allows it).
 pub fn page(manifest: &Manifest, stylesheet: &str) -> String {
-    let app = escape(&manifest.app);
+    let i18n = I18n::en_us();
+    let app = manifest.app.as_str();
+    let title = escape(&tr_in!(i18n, msg::DS_PRIVACY_TITLE, app = app));
+    let description = escape(&tr_in!(i18n, msg::DS_PRIVACY_DESCRIPTION, app = app));
+    let back = escape(&tr_in!(i18n, msg::DS_PRIVACY_BACK, app = app));
     format!(
         "<!DOCTYPE html>
 <html lang=\"en\">
 <head>
 <meta charset=\"utf-8\">
 <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">
-<title>Privacy · {app}</title>
-<meta name=\"description\" content=\"What {app} keeps in your browser, what it sends and to whom, and your rights.\">
+<title>{title}</title>
+<meta name=\"description\" content=\"{description}\">
 <link rel=\"stylesheet\" href=\"{}\">
 </head>
 <body>
 <main>
-<p class=\"back\"><a href=\"/\">Back to {app}</a></p>
+<p class=\"back\"><a href=\"/\">{back}</a></p>
 {}</main>
 </body>
 </html>
@@ -94,64 +103,93 @@ fn last_changed(manifest: &Manifest) -> String {
         .to_string()
 }
 
-fn stored_table(app: &str, rows: &[Stored]) -> String {
+fn stored_table(i18n: &I18n, app: &str, rows: &[Stored]) -> String {
     if rows.is_empty() {
-        return format!("<p>{} keeps nothing in your browser.</p>\n", escape(app));
+        let nothing = tr_in!(i18n, msg::DS_PRIVACY_KEEPS_NOTHING, app = app);
+        return format!("<p>{}</p>\n", escape(&nothing));
     }
     let body: String = rows
         .iter()
         .map(|row| {
-            let by = if row.set_by == "us" {
-                String::new()
+            let kind = i18n.text(row.kind.label(), &[]);
+            let place = if row.set_by == "us" {
+                kind
             } else {
-                format!(", set by {}", escape(&row.set_by))
+                let service = row.set_by.as_str();
+                tr_in!(
+                    i18n,
+                    msg::DS_PRIVACY_SET_BY,
+                    place = kind,
+                    service = service
+                )
             };
-            let leaves = if row.leaves_device { " It is sent to the service that set it." } else { "" };
+            let why = if row.leaves_device {
+                tr_in!(i18n, msg::DS_PRIVACY_LEAVES_DEVICE, why = row.why.as_str())
+            } else {
+                row.why.clone()
+            };
             format!(
-                "<tr><td><code>{}</code></td><td>{}{by}</td><td>{}{leaves}</td><td>{}</td><td>{}</td></tr>\n",
+                "<tr><td><code>{}</code></td><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>\n",
                 escape(&row.key),
-                row.kind.label(),
-                escape(&row.why),
+                escape(&place),
+                escape(&why),
                 escape(&row.lifetime),
-                yes_no(row.asks_first()),
+                yes_no(i18n, row.asks_first()),
             )
         })
         .collect();
-    table(&["What", "Where", "Why", "How long", "Asks first"], &body)
+    table(
+        i18n,
+        &[
+            msg::DS_PRIVACY_STORED_WHAT,
+            msg::DS_PRIVACY_STORED_WHERE,
+            msg::DS_PRIVACY_STORED_WHY,
+            msg::DS_PRIVACY_STORED_HOW_LONG,
+            msg::DS_PRIVACY_ASKS_FIRST,
+        ],
+        &body,
+    )
 }
 
-fn sent_table(app: &str, rows: &[Sent]) -> String {
+fn sent_table(i18n: &I18n, app: &str, rows: &[Sent]) -> String {
     if rows.is_empty() {
-        return format!(
-            "<p>{} sends nothing about you beyond what any web page request carries.</p>\n",
-            escape(app)
-        );
+        let nothing = tr_in!(i18n, msg::DS_PRIVACY_SENDS_NOTHING, app = app);
+        return format!("<p>{}</p>\n", escape(&nothing));
     }
     let body: String = rows
         .iter()
         .map(|row| {
+            let published = if row.counts_only {
+                msg::DS_PRIVACY_ONLY_AS_COUNTS
+            } else {
+                msg::DS_PRIVACY_NO
+            };
             format!(
                 "<tr><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>\n",
                 escape(&row.what),
                 escape(&row.to),
                 escape(&row.why),
                 escape(&row.kept),
-                if row.counts_only {
-                    "Only as counts"
-                } else {
-                    "No"
-                },
-                yes_no(row.asks_first()),
+                word(i18n, published),
+                yes_no(i18n, row.asks_first()),
             )
         })
         .collect();
     table(
-        &["What", "Sent to", "Why", "Kept", "Published", "Asks first"],
+        i18n,
+        &[
+            msg::DS_PRIVACY_SENT_WHAT,
+            msg::DS_PRIVACY_SENT_TO,
+            msg::DS_PRIVACY_SENT_WHY,
+            msg::DS_PRIVACY_SENT_KEPT,
+            msg::DS_PRIVACY_SENT_PUBLISHED,
+            msg::DS_PRIVACY_ASKS_FIRST,
+        ],
         &body,
     )
 }
 
-fn vendor_table(rows: &[Vendor]) -> String {
+fn vendor_table(i18n: &I18n, rows: &[Vendor]) -> String {
     let body: String = rows
         .iter()
         .map(|row| {
@@ -163,21 +201,41 @@ fn vendor_table(rows: &[Vendor]) -> String {
             )
         })
         .collect();
-    table(&["Service", "What it does", "Where it keeps data"], &body)
+    table(
+        i18n,
+        &[
+            msg::DS_PRIVACY_VENDOR_SERVICE,
+            msg::DS_PRIVACY_VENDOR_ROLE,
+            msg::DS_PRIVACY_VENDOR_LOCATION,
+        ],
+        &body,
+    )
 }
 
-fn table(headers: &[&str], body: &str) -> String {
+fn table(i18n: &I18n, headers: &[Message], body: &str) -> String {
     let head: String = headers
         .iter()
-        .map(|h| format!("<th scope=\"col\">{h}</th>"))
+        .map(|h| format!("<th scope=\"col\">{}</th>", word(i18n, *h)))
         .collect();
     format!(
         "<div class=\"table-wrap\"><table>\n<thead><tr>{head}</tr></thead>\n<tbody>\n{body}</tbody>\n</table></div>\n"
     )
 }
 
-fn yes_no(asks: bool) -> &'static str {
-    if asks { "Yes" } else { "No" }
+fn yes_no(i18n: &I18n, asks: bool) -> String {
+    word(
+        i18n,
+        if asks {
+            msg::DS_PRIVACY_YES
+        } else {
+            msg::DS_PRIVACY_NO
+        },
+    )
+}
+
+/// A message with no arguments, safe inside HTML.
+fn word(i18n: &I18n, message: Message) -> String {
+    escape(&i18n.text(message, &[]))
 }
 
 /// Text made safe inside HTML.

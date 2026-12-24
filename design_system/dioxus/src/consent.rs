@@ -20,6 +20,7 @@
 //! Reject. [`ConsentProvider`](crate::ConsentProvider)'s banner and
 //! [`PrivacyChoices`](crate::PrivacyChoices) panel write it.
 
+use design_system_i18n::{Message, msg};
 use serde::{Deserialize, Serialize};
 
 /// The `localStorage` key that keeps the visitor's answer. It is itself
@@ -76,20 +77,20 @@ impl ConsentPurpose {
     }
 
     /// Its name on a switch.
-    pub fn label(self) -> &'static str {
+    pub fn label(self) -> Message {
         match self {
-            ConsentPurpose::Measurement => "Measurement",
-            ConsentPurpose::Experiment => "Experiments",
-            ConsentPurpose::Replay => "Session recording",
+            ConsentPurpose::Measurement => msg::DS_CONSENT_MEASUREMENT,
+            ConsentPurpose::Experiment => msg::DS_CONSENT_EXPERIMENT,
+            ConsentPurpose::Replay => msg::DS_CONSENT_REPLAY,
         }
     }
 
     /// What it means, in one short line.
-    pub fn summary(self) -> &'static str {
+    pub fn summary(self) -> Message {
         match self {
-            ConsentPurpose::Measurement => "count how the site is used",
-            ConsentPurpose::Experiment => "try one version of a page against another",
-            ConsentPurpose::Replay => "record visits to find problems",
+            ConsentPurpose::Measurement => msg::DS_CONSENT_MEASUREMENT_SUMMARY,
+            ConsentPurpose::Experiment => msg::DS_CONSENT_EXPERIMENT_SUMMARY,
+            ConsentPurpose::Replay => msg::DS_CONSENT_REPLAY_SUMMARY,
         }
     }
 }

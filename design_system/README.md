@@ -230,6 +230,13 @@ IconName::Menu }` from `design_system_dioxus`; static sites use the
 dependency-free `design_system_icons` crate. The rules, accessible names
 and how to add an icon are in [docs/icons.md](docs/icons.md).
 
+## Words
+
+Every text people read is a message in a Fluent file, so it can be
+translated: `tr!(msg::DS_FOOTER_BY, app = "Bear Down")` from
+`design_system_i18n`. How an app adds its own is in
+[docs/i18n.md](docs/i18n.md#using-it-in-an-app).
+
 ## Testing a screen in Rust
 
 A Dioxus app tests its screens without a browser on the pretend device,
@@ -381,6 +388,8 @@ model/               design_system_model: parse, resolve, contrast maths
 cli/                 design_system_cli: render and check
 palette/             design_system_palette: the values as Rust constants (generated)
 dioxus/              design_system_dioxus: Stylesheets, ThemePicker, SchemeToggle, SiteFooter, AccountButton, PersonaBanner, ConsentProvider, RunwayBar, use_theme for Dioxus 0.7
+i18n/                design_system_i18n: translated text, falling back to en-US, with message ids and arguments checked at compile time; the shared components' words are in locales/en-US/ (docs/i18n.md)
+i18n_build/          design_system_i18n_build: the build script half, one Rust constant per message
 privacy/             design_system_privacy: the standard privacy page as static HTML, from docs/privacy/policy.md and an app's docs/privacy.toml
 privacy_inbox/       the Email Worker behind privacy@jimhillr.com: keeps each request, answers at once, lists open ones to pane (its own project, decision 0005)
 health/              design_system_health: runway bar levels, words, no-JavaScript HTML, thresholds, modes, the health API's answer and its reader, and the 503/429 answers (no dependencies)

@@ -1,0 +1,29 @@
+[package]
+name = "design_system_i18n"
+description = "Translated text for every app: Fluent messages with a compile-time check of ids and arguments, falling back along the locale chain to en-US, for Dioxus apps and plain Rust builds (design_system decision 0002)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+fluent-bundle = "0.16"
+unic-langid = { version = "0.9", default-features = false }
+# Only what a context hook needs, so it builds with every Dioxus we pin
+# (0.7.3 in cahokia, 0.7.10 elsewhere).
+dioxus = { version = "0.7.2", default-features = false, features = ["hooks", "signals"], optional = true }
+
+[build-dependencies]
+design_system_i18n_build = { workspace = true }
+
+[dev-dependencies]
+dioxus = { version = "0.7.2", default-features = false, features = ["macro", "html", "hooks", "signals"] }
+dioxus-ssr = "0.7"
+
+[features]
+# `use_i18n`, `use_i18n_provider` and `tr!`. Off by default, so a build
+# script or a Worker gets the messages without Dioxus.
+dioxus = ["dep:dioxus"]

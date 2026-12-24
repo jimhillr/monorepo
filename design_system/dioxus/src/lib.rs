@@ -16,6 +16,7 @@
 //! of the wrong theme on first paint, also inline [`head_script`] in the
 //! app's `index.html` (see the README).
 
+use design_system_i18n::{Label, Message, msg, tr, use_i18n};
 use dioxus::prelude::*;
 use serde::{Deserialize, Serialize};
 
@@ -28,10 +29,7 @@ pub use consent::{
 mod consent_ask;
 pub use consent_ask::{ConsentAsk, consent_asks};
 mod consent_ui;
-pub use consent_ui::{
-    ACCEPT_LABEL, CHOOSE_LABEL, ConsentProvider, ConsentScript, NOTHING_TO_ASK, PrivacyChoices,
-    REJECT_LABEL, SAVE_LABEL, SIGNAL_NOTE, use_consent,
-};
+pub use consent_ui::{ConsentProvider, ConsentScript, PrivacyChoices, use_consent};
 pub use design_system_privacy::Purpose;
 mod footer;
 mod icons;
@@ -40,7 +38,7 @@ pub use account::{
     ACCOUNT_HINT, AccountButton, AccountState, NO_RECORD_CLASS, SIGN_IN_LABEL, SIGN_OUT_LABEL,
     SIGNED_IN_TITLE,
 };
-pub use footer::{ABOUT_URL, FooterLink, OPERATOR, SiteFooter};
+pub use footer::{ABOUT_URL, FooterLink, SiteFooter};
 pub use icons::{Icon, IconName};
 pub use scheme::SchemeToggle;
 mod persona;
@@ -63,14 +61,14 @@ pub const THEME_JS: &str = include_str!("../../js/theme.js");
 pub const DEFAULT_THEME: &str = "jimhillr";
 
 /// The standard themes, `(name, label)`, in the order the picker lists them.
-pub const STANDARD_THEMES: [(&str, &str); 7] = [
-    ("jimhillr", "jimhillr"),
-    ("earthy", "Earthy"),
-    ("airy", "Airy"),
-    ("professional", "Professional"),
-    ("colorful", "Colorful"),
-    ("gamey", "Gamey (8-bit)"),
-    ("stadium", "Stadium"),
+pub const STANDARD_THEMES: [(&str, Message); 7] = [
+    ("jimhillr", msg::DS_THEME_NAME_JIMHILLR),
+    ("earthy", msg::DS_THEME_NAME_EARTHY),
+    ("airy", msg::DS_THEME_NAME_AIRY),
+    ("professional", msg::DS_THEME_NAME_PROFESSIONAL),
+    ("colorful", msg::DS_THEME_NAME_COLORFUL),
+    ("gamey", msg::DS_THEME_NAME_GAMEY),
+    ("stadium", msg::DS_THEME_NAME_STADIUM),
 ];
 
 /// The self-hosted fonts (all SIL Open Font License): Atkinson Hyperlegible
@@ -257,13 +255,16 @@ pub fn head_script(default_theme: &str, themes: &[&str]) -> String {
 
 /// The themes an app offers: its own custom theme first, if it has one, then
 /// the standard themes unless it turns them off.
-fn offered(custom: &Option<(String, String)>, offer_standard: bool) -> Vec<(String, String)> {
-    let mut out: Vec<(String, String)> = custom.iter().cloned().collect();
+fn offered(custom: &Option<(String, String)>, offer_standard: bool) -> Vec<(String, Label)> {
+    let mut out: Vec<(String, Label)> = custom
+        .iter()
+        .map(|(n, l)| (n.clone(), l.as_str().into()))
+        .collect();
     if offer_standard || custom.is_none() {
         out.extend(
             STANDARD_THEMES
                 .iter()
-                .map(|(n, l)| (n.to_string(), l.to_string())),
+                .map(|(n, l)| (n.to_string(), (*l).into())),
         );
     }
     out
@@ -538,6 +539,18 @@ pub fn ThemePicker(
     #[props(default = true)] offer_standard: bool,
 ) -> Element {
     let choice = use_theme();
+    let i18n = use_i18n();
+    let system = tr!(msg::DS_THEME_MATCH_SYSTEM);
+    let schemes = [
+        ("system", system.clone()),
+        ("light", tr!(msg::DS_THEME_LIGHT)),
+        ("dark", tr!(msg::DS_THEME_DARK)),
+    ];
+    let modes = [
+        ("system", system),
+        ("on", tr!(msg::DS_THEME_ON)),
+        ("off", tr!(msg::DS_THEME_OFF)),
+    ];
     let themes = offered(&custom, offer_standard);
     let current = choice.read().clone().unwrap_or(Choice {
         theme: themes.first().map(|t| t.0.clone()).unwrap_or_default(),
@@ -547,33 +560,33 @@ pub fn ThemePicker(
     let (c1, c2, c3) = (current.clone(), current.clone(), current.clone());
     rsx! {
         fieldset { class: "ds-theme-picker",
-            legend { "Appearance" }
+            legend { {tr!(msg::DS_THEME_APPEARANCE)} }
             label {
-                "Theme "
+                "{tr!(msg::DS_THEME_THEME)} "
                 select {
                     value: "{current.theme}",
                     onchange: move |e| set_theme(choice, Choice { theme: e.value(), ..c1.clone() }),
                     for (name, label) in themes {
-                        option { value: "{name}", selected: name == current.theme, "{label}" }
+                        option { value: "{name}", selected: name == current.theme, {label.text(&i18n)} }
                     }
                 }
             }
             label {
-                "Colors "
+                "{tr!(msg::DS_THEME_COLORS)} "
                 select {
                     value: "{current.scheme}",
                     onchange: move |e| set_theme(choice, Choice { scheme: e.value(), ..c2.clone() }),
-                    for (value, label) in [("system", "Match system"), ("light", "Light"), ("dark", "Dark")] {
+                    for (value, label) in schemes {
                         option { value, selected: value == current.scheme, "{label}" }
                     }
                 }
             }
             label {
-                "Accessible mode "
+                "{tr!(msg::DS_THEME_ACCESSIBLE_MODE)} "
                 select {
                     value: "{current.a11y}",
                     onchange: move |e| set_theme(choice, Choice { a11y: e.value(), ..c3.clone() }),
-                    for (value, label) in [("system", "Match system"), ("on", "On"), ("off", "Off")] {
+                    for (value, label) in modes {
                         option { value, selected: value == current.a11y, "{label}" }
                     }
                 }
@@ -598,8 +611,9 @@ mod tests {
             .collect();
         let ours: Vec<&str> = STANDARD_THEMES.iter().map(|t| t.0).collect();
         assert_eq!(names, ours);
+        let i18n = design_system_i18n::I18n::en_us();
         for (name, label) in STANDARD_THEMES {
-            assert_eq!(json[name]["$description"], label);
+            assert_eq!(json[name]["$description"], i18n.text(label, &[]));
         }
     }
 

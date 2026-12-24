@@ -1,0 +1,17 @@
+[package]
+name = "design_system_i18n_build"
+description = "The build script half of design_system_i18n: reads a crate's en-US Fluent files and writes one Rust constant per message, with its argument names (design_system decision 0002, point 3). Add it as a build-dependency."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+# The parser `chores i18n check` reads the same files with.
+fluent-syntax = "0.12"
+
+[dev-dependencies]
+tempfile = "3"

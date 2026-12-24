@@ -1,0 +1,5 @@
+# Internationalization settings (design_system/docs/i18n.md).
+# Locales users see; Jim approves each addition.
+shipped = []
+# Text literals left in rsx! and index.html; only goes down.
+strings = 21

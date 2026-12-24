@@ -3,6 +3,7 @@
 //! point 3). The privacy page is built from it, and `chores consent check`
 //! will keep it true.
 
+use design_system_i18n::{Message, msg};
 use serde::Deserialize;
 
 /// An app's privacy manifest.
@@ -101,13 +102,13 @@ pub enum Kind {
 
 impl Kind {
     /// How the page names it.
-    pub fn label(self) -> &'static str {
+    pub fn label(self) -> Message {
         match self {
-            Kind::LocalStorage => "Local storage",
-            Kind::SessionStorage => "Session storage (cleared when you close the tab)",
-            Kind::Cookie => "Cookie",
-            Kind::IndexedDb => "IndexedDB",
-            Kind::Script => "Script",
+            Kind::LocalStorage => msg::DS_PRIVACY_KIND_LOCAL_STORAGE,
+            Kind::SessionStorage => msg::DS_PRIVACY_KIND_SESSION_STORAGE,
+            Kind::Cookie => msg::DS_PRIVACY_KIND_COOKIE,
+            Kind::IndexedDb => msg::DS_PRIVACY_KIND_INDEXED_DB,
+            Kind::Script => msg::DS_PRIVACY_KIND_SCRIPT,
         }
     }
 }

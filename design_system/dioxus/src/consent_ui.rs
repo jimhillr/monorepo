@@ -30,21 +30,9 @@
 use crate::consent::current_answer;
 use crate::consent_ask::{ConsentAsk, consent_asks};
 use crate::{ConsentPurpose, answer_json};
+use design_system_i18n::{Message, msg, tagged, tr, use_i18n};
 use design_system_privacy::{Manifest, Purpose};
 use dioxus::prelude::*;
-
-/// What the banner and the panel call the controls.
-pub const ACCEPT_LABEL: &str = "Accept";
-/// See [`ACCEPT_LABEL`].
-pub const REJECT_LABEL: &str = "Reject";
-/// See [`ACCEPT_LABEL`].
-pub const CHOOSE_LABEL: &str = "Choose";
-/// See [`ACCEPT_LABEL`].
-pub const SAVE_LABEL: &str = "Save choices";
-/// The panel's words when the browser sends a privacy signal.
-pub const SIGNAL_NOTE: &str = "Your browser asks sites not to track you (Global Privacy Control or Do Not Track), so these stay off.";
-/// The panel's words when nothing needs consent.
-pub const NOTHING_TO_ASK: &str = "Nothing on this site needs your consent.";
 
 /// The page's consent state, shared by the provider's descendants.
 #[derive(Clone, Copy)]
@@ -206,14 +194,15 @@ fn ConsentBanner(policy_href: Option<String>) -> Element {
     let asks = consent.asks.read().clone();
     let app = consent.app.read().clone();
     rsx! {
-        section { class: "ds-consent", aria_label: "Your consent",
+        section { class: "ds-consent", aria_label: tr!(msg::DS_CONSENT_BANNER),
             p { class: "ds-consent-lede",
-                strong { "{app} works the same whatever you choose." }
-                " If you agree, it will also:"
+                strong { {tr!(msg::DS_CONSENT_WORKS_THE_SAME, app = app.as_str())} }
+                " "
+                {tr!(msg::DS_CONSENT_IT_WILL_ALSO)}
             }
             ul { class: "ds-consent-purposes",
                 for ask in asks.iter() {
-                    li { strong { "{ask.purpose.label()}" } ": {ask.purpose.summary()}." }
+                    li { Ask { purpose: ask.purpose } }
                 }
             }
             if choosing() {
@@ -229,30 +218,57 @@ fn ConsentBanner(policy_href: Option<String>) -> Element {
                     r#type: "button",
                     class: "ds-consent-button",
                     onclick: move |_| consent.answer(consent.all()),
-                    {ACCEPT_LABEL}
+                    {tr!(msg::DS_CONSENT_ACCEPT)}
                 }
                 button {
                     r#type: "button",
                     class: "ds-consent-button",
                     onclick: move |_| consent.answer(Vec::new()),
-                    {REJECT_LABEL}
+                    {tr!(msg::DS_CONSENT_REJECT)}
                 }
                 button {
                     r#type: "button",
                     class: "ds-consent-button",
                     aria_expanded: "{choosing()}",
                     onclick: move |_| choosing.set(!choosing()),
-                    {CHOOSE_LABEL}
+                    {tr!(msg::DS_CONSENT_CHOOSE)}
                 }
             }
             if let Some(href) = policy_href {
-                p { class: "ds-consent-more",
-                    a { href: "{href}", "Privacy" }
-                    " says what each one keeps and sends. Change your mind any time under Privacy choices."
-                }
+                p { class: "ds-consent-more", More { href } }
             }
         }
     }
+}
+
+/// One line of the banner's list: a purpose, in bold, and what it means.
+#[component]
+fn Ask(purpose: ConsentPurpose) -> Element {
+    let (name, means) = words(purpose);
+    let line = tr!(msg::DS_CONSENT_ASK, purpose = name, summary = means);
+    let (before, bold, after) = tagged(&line, "b");
+    rsx! { {before} strong { {bold} } {after} }
+}
+
+/// The banner's last line, with its link to the Privacy page.
+#[component]
+fn More(href: String) -> Element {
+    let line = tr!(msg::DS_CONSENT_MORE);
+    let (before, link, after) = tagged(&line, "a");
+    rsx! { {before} a { href: "{href}", {link} } {after} }
+}
+
+/// What a switch says: a purpose and what it means.
+fn switch_label(purpose: ConsentPurpose) -> String {
+    let (name, means) = words(purpose);
+    tr!(msg::DS_CONSENT_SWITCH, purpose = name, summary = means)
+}
+
+/// A purpose's name and what it means, in the page's locale.
+fn words(purpose: ConsentPurpose) -> (String, String) {
+    let i18n = use_i18n();
+    let word = |message: Message| i18n.text(message, &[]);
+    (word(purpose.label()), word(purpose.summary()))
 }
 
 /// One switch per purpose, starting from `initial`, and **Save choices**.
@@ -266,9 +282,9 @@ fn ChoiceForm(
     let mut draft = use_signal(|| initial.clone());
     rsx! {
         fieldset { class: "ds-consent-form",
-            legend { "Allow" }
+            legend { {tr!(msg::DS_CONSENT_ALLOW)} }
             for ask in asks {
-                div { class: "ds-consent-choice", key: "{ask.purpose.label()}",
+                div { class: "ds-consent-choice", key: "{ask.purpose:?}",
                     label {
                         input {
                             r#type: "checkbox",
@@ -283,11 +299,11 @@ fn ChoiceForm(
                                 }
                             },
                         }
-                        " {ask.purpose.label()}: {ask.purpose.summary()}"
+                        " {switch_label(ask.purpose)}"
                     }
                     if !ask.reasons.is_empty() {
                         details {
-                            summary { "What it keeps and sends" }
+                            summary { {tr!(msg::DS_CONSENT_DETAILS)} }
                             ul {
                                 for reason in ask.reasons.iter() {
                                     li { "{reason}" }
@@ -302,7 +318,7 @@ fn ChoiceForm(
                 class: "ds-consent-button",
                 disabled,
                 onclick: move |_| on_save.call(draft()),
-                {SAVE_LABEL}
+                {tr!(msg::DS_CONSENT_SAVE)}
             }
         }
     }
@@ -317,17 +333,17 @@ pub fn PrivacyChoices() -> Element {
     let mut saved = use_signal(|| false);
     let Some(consent) = consent.filter(|c| !c.asks.read().is_empty()) else {
         return rsx! {
-            section { class: "ds-consent-panel", aria_label: "Privacy choices",
-                p { {NOTHING_TO_ASK} }
+            section { class: "ds-consent-panel", aria_label: tr!(msg::DS_CONSENT_PANEL),
+                p { {tr!(msg::DS_CONSENT_NOTHING)} }
             }
         };
     };
     let granted = consent.granted.read().clone();
     let key = format!("{granted:?}");
     rsx! {
-        section { class: "ds-consent-panel", aria_label: "Privacy choices",
+        section { class: "ds-consent-panel", aria_label: tr!(msg::DS_CONSENT_PANEL),
             if consent.privacy_signal {
-                p { {SIGNAL_NOTE} }
+                p { {tr!(msg::DS_CONSENT_SIGNAL)} }
             }
             ChoiceForm {
                 key: "{key}",
@@ -340,7 +356,7 @@ pub fn PrivacyChoices() -> Element {
                 },
             }
             p { class: "ds-consent-status", role: "status",
-                if saved() { "Saved." }
+                if saved() { {tr!(msg::DS_CONSENT_SAVED)} }
             }
         }
     }
@@ -409,7 +425,7 @@ mod tests {
     fn the_banner_offers_three_equal_buttons_and_ticks_nothing() {
         let html = render(Open);
         assert!(html.contains(r#"aria-label="Your consent""#), "{html}");
-        for label in [ACCEPT_LABEL, REJECT_LABEL, CHOOSE_LABEL] {
+        for label in ["Accept", "Reject", "Choose"] {
             assert!(
                 html.contains(r#"class="ds-consent-button""#)
                     && html.contains(&format!(">{label}</button>")),
@@ -438,10 +454,7 @@ mod tests {
         assert!(panel.contains("<legend>Allow</legend>"), "{panel}");
         assert!(panel.contains(r#"type="checkbox""#), "{panel}");
         assert!(panel.contains("Keeps you on one version."), "{panel}");
-        assert!(
-            panel.contains(&format!(">{SAVE_LABEL}</button>")),
-            "{panel}"
-        );
+        assert!(panel.contains(">Save choices</button>"), "{panel}");
         assert!(panel.contains(r#"role="status""#), "{panel}");
     }
 
@@ -492,7 +505,10 @@ mod tests {
     fn a_privacy_signal_allows_nothing_and_locks_the_panel() {
         let html = render(Signalled);
         assert!(html.contains("probe true true false"), "{html}");
-        assert!(html.contains(SIGNAL_NOTE), "{html}");
+        assert!(
+            html.contains("Your browser asks sites not to track you"),
+            "{html}"
+        );
         assert!(html.contains("disabled"), "{html}");
     }
 
@@ -510,7 +526,10 @@ mod tests {
     fn nothing_to_ask_shows_no_banner() {
         let html = render(Nothing);
         assert!(!html.contains("ds-consent\""), "{html}");
-        assert!(html.contains(NOTHING_TO_ASK), "{html}");
+        assert!(
+            html.contains("Nothing on this site needs your consent."),
+            "{html}"
+        );
         assert!(html.contains("probe true true false"), "{html}");
     }
 
@@ -527,7 +546,7 @@ mod tests {
     #[test]
     fn a_prerendered_page_has_no_banner() {
         let html = render(Prerendered);
-        assert!(!html.contains(ACCEPT_LABEL), "{html}");
+        assert!(!html.contains(">Accept<"), "{html}");
         assert!(html.contains("probe true true false"), "{html}");
     }
 

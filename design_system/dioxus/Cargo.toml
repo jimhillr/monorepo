@@ -9,6 +9,8 @@ license.workspace = true
 workspace = true
 
 [dependencies]
+# The components' words, in the page's locale.
+design_system_i18n = { workspace = true, features = ["dioxus"] }
 dioxus = { version = "0.7.2", default-features = false, features = ["macro", "html", "signals", "hooks", "document", "asset"] }
 serde = { workspace = true }
 serde_json = { workspace = true }

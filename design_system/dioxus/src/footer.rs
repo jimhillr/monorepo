@@ -21,10 +21,8 @@
 //! toggle in the header) and accessible mode follows the device's contrast
 //! setting, so the footer holds only links.
 
+use design_system_i18n::{Label, msg, tr, use_i18n};
 use dioxus::prelude::*;
-
-/// Who runs every jimhillr app, as the footer names it.
-pub const OPERATOR: &str = "jimhillr";
 
 /// Where every app's "About" goes: the jimhillr site, which says who we
 /// are and lists the whole app suite (Jim, 2026-12-13: "All the about
@@ -35,7 +33,7 @@ pub const ABOUT_URL: &str = "https://www.jimhillr.com";
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FooterLink {
     /// The words shown.
-    pub label: String,
+    pub label: Label,
     /// Where it goes.
     pub href: String,
 }
@@ -43,7 +41,7 @@ pub struct FooterLink {
 impl FooterLink {
     /// A link with any label.
     #[must_use]
-    pub fn new(label: impl Into<String>, href: impl Into<String>) -> Self {
+    pub fn new(label: impl Into<Label>, href: impl Into<String>) -> Self {
         FooterLink {
             label: label.into(),
             href: href.into(),
@@ -53,26 +51,26 @@ impl FooterLink {
     /// "About": the jimhillr site ([`ABOUT_URL`]), the same for every app.
     #[must_use]
     pub fn about() -> Self {
-        FooterLink::new("About", ABOUT_URL)
+        FooterLink::new(msg::DS_FOOTER_ABOUT, ABOUT_URL)
     }
 
     /// "Privacy": what the app stores and sends, and why. Every app has one
     /// (decision 0001, point 9).
     #[must_use]
     pub fn privacy(href: impl Into<String>) -> Self {
-        FooterLink::new("Privacy", href)
+        FooterLink::new(msg::DS_FOOTER_PRIVACY, href)
     }
 
     /// "Help": the app's user guide or support.
     #[must_use]
     pub fn help(href: impl Into<String>) -> Self {
-        FooterLink::new("Help", href)
+        FooterLink::new(msg::DS_FOOTER_HELP, href)
     }
 
     /// "Source": the app's code.
     #[must_use]
     pub fn source(href: impl Into<String>) -> Self {
-        FooterLink::new("Source", href)
+        FooterLink::new(msg::DS_FOOTER_SOURCE, href)
     }
 
     /// Whether the link leaves the site, so it opens with `rel="noopener"`.
@@ -90,6 +88,8 @@ pub fn SiteFooter(
     links: Vec<FooterLink>,
     #[props(default)] children: Element,
 ) -> Element {
+    let i18n = use_i18n();
+    let by = tr!(msg::DS_FOOTER_BY, app = app.as_str());
     rsx! {
         footer { class: "ds-site-footer",
             {children}
@@ -98,15 +98,15 @@ pub fn SiteFooter(
                     for link in links {
                         li { key: "{link.href}",
                             if link.external() {
-                                a { href: "{link.href}", rel: "noopener", "{link.label}" }
+                                a { href: "{link.href}", rel: "noopener", {link.label.text(&i18n)} }
                             } else {
-                                a { href: "{link.href}", "{link.label}" }
+                                a { href: "{link.href}", {link.label.text(&i18n)} }
                             }
                         }
                     }
                 }
             }
-            p { class: "ds-site-footer-by", "{app} by {OPERATOR}" }
+            p { class: "ds-site-footer-by", {by} }
         }
     }
 }
@@ -114,13 +114,18 @@ pub fn SiteFooter(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use design_system_i18n::I18n;
+
+    fn words(link: &FooterLink) -> String {
+        link.label.text(&I18n::en_us())
+    }
 
     #[test]
     fn standard_links_have_standard_labels() {
-        assert_eq!(FooterLink::about().label, "About");
-        assert_eq!(FooterLink::privacy("/privacy").label, "Privacy");
-        assert_eq!(FooterLink::help("/h").label, "Help");
-        assert_eq!(FooterLink::source("/s").label, "Source");
+        assert_eq!(words(&FooterLink::about()), "About");
+        assert_eq!(words(&FooterLink::privacy("/privacy")), "Privacy");
+        assert_eq!(words(&FooterLink::help("/h")), "Help");
+        assert_eq!(words(&FooterLink::source("/s")), "Source");
     }
 
     #[test]

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["model", "cli", "palette", "dioxus", "preview", "privacy", "favicon", "favicons", "icons", "health", "pretend_device"]
+members = ["model", "cli", "palette", "dioxus", "preview", "privacy", "favicon", "favicons", "icons", "health", "pretend_device", "i18n", "i18n_build"]
 
 [workspace.package]
 version = "0.1.0"
@@ -18,6 +18,8 @@ unsafe_code = "forbid"
 design_system_model = { path = "model" }
 design_system_favicon = { path = "favicon" }
 design_system_health = { path = "health" }
+design_system_i18n = { path = "i18n" }
+design_system_i18n_build = { path = "i18n_build" }
 design_system_icons = { path = "icons" }
 design_system_pretend_device = { path = "pretend_device" }
 design_system_privacy = { path = "privacy" }

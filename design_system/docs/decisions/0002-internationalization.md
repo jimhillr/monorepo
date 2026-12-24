@@ -254,6 +254,40 @@ and money, so it needs his sign-off under the vendor rule either way.
     to a product is one of its promotion-gate facts, not a repo-wide
     switch.
 
+## Phase 1 as built (2026-12-24)
+
+The [design_system_i18n](../../i18n/README.md) crate follows points 1 to 3,
+with these details settled while building it:
+
+- **`en-US` needs no Fluent code.** The build script writes a message of
+  plain words and arguments out as Rust. Fluent is linked only by an app
+  that has a plural or a function in its `en-US` text, or loads another
+  locale. Release wasm of Bear Down web with the four shared components
+  moved, Brotli at quality 4 (which matches what Cloudflare serves):
+
+  | Build | Raw | Compressed | Added |
+  | --- | --- | --- | --- |
+  | Before | 1,301,330 B | 492,186 B | |
+  | `en-US` written out as Rust | 1,317,696 B | 499,086 B | 7 KB |
+  | Fluent linked | 1,381,019 B | 522,176 B | 30 KB |
+
+  WEB-304 allows 600 KB of JavaScript and wasm. Blue Eel's first visit is
+  about 576 KB on 2026-12-24, so it can take the 7 KB but not the 30 KB:
+  it needs room, or Fluent in a split file, before it uses a plural or
+  ships a language. Cookbook (about 807 KB) and Cahokia (about 1,005 KB)
+  are over the budget already.
+- **Each message carries its own `en-US` text**, so a shared component works
+  in an app that sets nothing up, and nobody registers catalogs.
+- **`tr!(msg::ID, name = value)`** takes a generated constant and named
+  arguments, all checked at compile time. `tr_in!` is the same for code
+  with no Dioxus page.
+- **Direction marks only in right-to-left text.** Fluent can wrap each
+  argument in invisible isolation marks; `en-US` text has none.
+- **The privacy policy stays Markdown** (point 11). The page around it, its
+  title and tables, is in Fluent.
+- The words of the other shared components are still in code:
+  [to-do](../../issues/i18n-shared-components-remaining-words.md).
+
 ## Consequences
 
 - Every app's strings move into Fluent files over time. The first apps

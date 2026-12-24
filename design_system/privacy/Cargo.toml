@@ -9,6 +9,8 @@ license.workspace = true
 workspace = true
 
 [dependencies]
+# The words around the policy.
+design_system_i18n = { workspace = true }
 serde = { workspace = true }
 toml = { version = "1", default-features = false, features = ["parse", "serde", "std"] }
 pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
