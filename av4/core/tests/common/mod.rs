@@ -51,3 +51,63 @@ pub fn placement(number: u16) -> Placement {
         back_order_charge_policy: ChargePolicy::default(),
     }
 }
+
+/// A made-up product in a campaign of 2007 (campaign 0 with
+/// `baseline_product` is the baseline catalog), taxed by both taxes.
+pub fn product(
+    number: u16,
+    catalog_number: &str,
+    description: &str,
+    price: &str,
+) -> av4_core::products::Product {
+    av4_core::products::Product {
+        campaign: campaign(number),
+        catalog_number: catalog_number.to_owned(),
+        page: "012".to_owned(),
+        description: description.to_owned(),
+        shade: "Rose".to_owned(),
+        size: "1 oz".to_owned(),
+        tax1: true,
+        tax2: true,
+        quantity_on_hand: 0,
+        last_price: m(price),
+        reg_price: m(price),
+        earnings_flag: "R".to_owned(),
+    }
+}
+
+/// A made-up product in the baseline catalog with stock on hand.
+pub fn baseline_product(
+    catalog_number: &str,
+    description: &str,
+    price: &str,
+    on_hand: i64,
+) -> av4_core::products::Product {
+    av4_core::products::Product {
+        campaign: av4_core::products::BASELINE,
+        quantity_on_hand: on_hand,
+        ..product(1, catalog_number, description, price)
+    }
+}
+
+/// Adds products to the database.
+pub fn stock_catalog(db: &Connection, products: &[av4_core::products::Product]) {
+    for product in products {
+        assert!(av4_core::products::add(db, product, "N").unwrap());
+    }
+}
+
+/// The product with this number in a campaign of 2007 (0 for the
+/// baseline catalog).
+pub fn product_in(
+    db: &Connection,
+    number: u16,
+    catalog_number: &str,
+) -> Option<av4_core::products::Product> {
+    let campaign = if number == 0 {
+        av4_core::products::BASELINE
+    } else {
+        campaign(number)
+    };
+    av4_core::products::get(db, campaign, catalog_number).unwrap()
+}

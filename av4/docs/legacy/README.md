@@ -60,6 +60,7 @@ published for customers and are data, not code.
 - [The screens and reports](screens-and-reports.md)
 - [The release after the source: 5.12.8](newer-release.md)
 - [How an order adds up](order-math.md), with a worked example
+- [Products, stock and the product file](products.md)
 - [What stays out of the repository](what-stays-out.md)
 
 ## The family of programs

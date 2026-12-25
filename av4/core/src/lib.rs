@@ -16,6 +16,7 @@ pub mod db;
 pub mod money;
 pub mod order;
 pub mod payments;
+pub mod products;
 pub mod text;
 
 pub use money::Money;

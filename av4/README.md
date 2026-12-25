@@ -17,8 +17,10 @@ It is being built. There is no app to run yet.
 
 - [`core/`](core/) is the `av4_core` crate: the old program's rules with
   no screen. It works out an order to the cent the way the original did,
-  names balances, numbers customers and orders, and creates the SQLite
-  database with the original's tables and starting values.
+  names balances, numbers customers and orders, finds a product for an
+  order line, counts stock, takes in a product file's products, and
+  creates the SQLite database with the original's tables and starting
+  values.
 - [`import/`](import/) is the `av4_import` crate: it reads a database
   file of the original, at any layout from 2 to 13, and
   [brings it into the new database](docs/legacy/import.md), checking that

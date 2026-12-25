@@ -325,6 +325,16 @@ requirement = "AVF-052"
 stages = ["ci"]
 kind = "cargo"
 
+# AVF-055: Saving an order keeps the product list up to date
+# The product list is checked here. The points boxes come with the order
+# entry screen (issues/order-entry-screen.md).
+
+[[eval]]
+id = "saving-an-order-keeps-the-product-list-up-to-date"
+requirement = "AVF-055"
+stages = ["ci"]
+kind = "cargo"
+
 # AVF-060: A payment comes off what the order owes
 
 [[eval]]
@@ -354,6 +364,41 @@ kind = "cargo"
 [[eval]]
 id = "payments-are-numbered-within-a-customers-campaign"
 requirement = "AVF-063"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-070: A product is found from this campaign or the baseline catalog
+
+[[eval]]
+id = "a-product-is-found-from-this-campaign-or-the-baseline-catalog"
+requirement = "AVF-070"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-071: A lower price in a past campaign is offered
+
+[[eval]]
+id = "a-lower-price-in-a-past-campaign-is-offered"
+requirement = "AVF-071"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-072: Stock on hand goes down as it is sold
+# The Inventory report comes with the reports (issues/reports.md).
+
+[[eval]]
+id = "stock-on-hand-goes-down-as-it-is-sold"
+requirement = "AVF-072"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-073: A product file can be imported
+# The rules are checked here on products already read from a file.
+# Reading the file itself: issues/read-product-files.md.
+
+[[eval]]
+id = "a-product-file-can-be-imported"
+requirement = "AVF-073"
 stages = ["ci"]
 kind = "cargo"
 

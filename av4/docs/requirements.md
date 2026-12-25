@@ -11,7 +11,7 @@ reports 080 to 089, options, totals and utilities 090 to 099, the look
 
 The requirements with a test in `av4_core` are listed in
 [evals.toml](../evals.toml): the database, campaigns, customers, order
-sums, saved rows, back orders and payments. The rest wait for their step
+sums, saved rows, back orders, payments and products. The rest wait for their step
 in the [plan](decisions/0001-port-av4-to-rust.md). Where the port differs
 from the original on purpose, the requirement says so in its Why: AVF-009
 (Jim: card details encrypted) and AVF-022 (Jim: a deleted customer's
@@ -467,7 +467,9 @@ payments go too).
 - Accept: each saved line with a catalog number, a description and no flag
   adds that product to the current campaign or updates it, changing its
   price only when "override product price" is on, and updates the baseline
-  catalog; the order's nine points boxes are saved to the customer.
+  catalog; a line priced from a past campaign or sold from stock updates
+  only the baseline catalog; the order's nine points boxes are saved to
+  the customer.
 
 ## AVF-056: An opened order comes back as it was typed
 
@@ -551,8 +553,10 @@ payments go too).
 - Accept: typing a catalog number on an order looks the product up in the
   current campaign, then in the baseline catalog (the products kept under
   no campaign), matching the number as typed, without its dash, and with a
-  dash added; only cells that are still empty are filled; a line priced
-  from the baseline catalog is marked so until the order is saved.
+  dash added; a description typed on a line with no catalog number finds
+  the product the same way; capitals and small letters count as the same;
+  only cells that are still empty are filled; a line priced from the
+  baseline catalog is marked so until the order is saved.
 
 ## AVF-071: A lower price in a past campaign is offered
 
@@ -571,16 +575,24 @@ payments go too).
 - Accept: when a catalog number is typed and that product has stock on
   hand, the user is asked how many to take from stock; that amount comes
   off the baseline product's quantity on hand at once, the line is marked
-  as from campaign 99 and its quantities become the amount taken; the
-  Inventory report lists what is left.
+  as from campaign 99 and its quantities become the amount taken;
+  deleting such a line offers to put the amount back; the Inventory
+  report lists what is left.
 
 ## AVF-073: A product file can be imported
 
 - Priority: should
 - Why: Typing a whole brochure is hours of work. SierraSoft supplied each
   campaign's products as a file.
-- Accept: a product file for a campaign adds its products to the catalog
-  without changing customers or orders.
+- Accept: a product file (`.AV4PD`, or a `.ZIP` holding one) adds its
+  campaigns' products to the catalog without changing customers or
+  orders; the user first chooses catalog numbers with or without dashes
+  and the product list and saved order lines take that spelling; a
+  product already in its campaign takes the file's values and keeps its
+  stock on hand; the file's baseline products are left out; a file from
+  before products had campaigns goes into a year (2000 to 2099) and
+  campaign (1 to 30) the user types; afterwards the baseline catalog has
+  every imported product at its regular price.
 
 ## AVF-080: The twenty reports of the original are there
 
