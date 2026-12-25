@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-25T02:12:53.329576565Z",
+  "generated_at": "2026-12-25T02:35:53.281435883Z",
   "coverage": {
     "projects": 43,
     "projects_with_requirements": 20,
     "percent": 11.1,
-    "musts_percent": 14.0,
+    "musts_percent": 13.9,
     "judged_percent": 11.9,
     "warn_below": 80.0,
     "warning": true
@@ -38,10 +38,10 @@
     },
     {
       "project": "auth_sdk",
-      "musts": 6,
+      "musts": 7,
       "musts_in_production": 0,
       "coverage": {
-        "requirements": 9,
+        "requirements": 10,
         "met": 0,
         "percent": 0.0,
         "musts_met": 0,
@@ -124,6 +124,15 @@
         {
           "requirement": "AUTH-009",
           "title": "Anyone can delete their account from any app, and change their mind for 90 days",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "AUTH-010",
+          "title": "Admins make other admins, and an app always has one",
           "priority": "must",
           "verdict": "unknown",
           "reasons": [
