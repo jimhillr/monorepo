@@ -33,6 +33,12 @@ a product is a call about its users. Agents prepare and run each step;
   ID, the commit suspected, and the time the damage began (the minute
   its version first took traffic).
 
+- **Before any risky change to a database**, not only in a disaster, save
+  its bookmark in the change's record:
+  `wrangler d1 time-travel info <database> --json`. A bookmark is the one
+  way back that worked every time in
+  [our trial](../research/2026-12-database-restore-trial.md).
+
 ## Steps
 
 ### 1. Stop
@@ -47,22 +53,46 @@ a product is a call about its users. Agents prepare and run each step;
 ### 2. Copy
 
 1. Record the damaged database's current bookmark:
-   `wrangler d1 time-travel info <database>`. Put it in the record.
+   `wrangler d1 time-travel info <database> --json`. Put it in the record.
 2. Export the damaged database and load it into a fresh evidence
    database (`chores resource-id new --type db --lifecycle p2`, with a
-   record saying which incident it is for).
+   record saying which incident it is for):
+
+   ```sh
+   wrangler d1 export <database> --remote -y --output <file>
+   wrangler d1 create <evidence database>
+   wrangler d1 execute <evidence database> --remote -y --file <file>
+   ```
+
+   About 5 seconds at 10 MB, 15 at 100 MB and 2 minutes at 1 GB. The
+   export prints a link that anyone can download the data from for an
+   hour: never let its output into a CI log.
 3. Send the same export to the backup store.
 4. Compare row counts, table by table, between the two. Do not go on
    until they match.
 
 ### 3. Restore
 
-1. Find the good minute: one minute before the damage began, or the
-   bookmark CD recorded before a remove.
+> **Restore by bookmark whenever there is one.** Restoring to a clock time
+> can bring back the wrong data and report no error: it did twice out of
+> three in [our trial](../research/2026-12-database-restore-trial.md).
+
+1. Find the bookmark saved before the damage: in the change's record, or
+   the one CD recorded before a remove.
 2. **Jim** approves
-   `wrangler d1 time-travel restore <database> --timestamp <good minute>`.
-3. Write the bookmark it returns into the record. Restoring to that
-   bookmark undoes this step.
+   `wrangler d1 time-travel restore <database> --bookmark <bookmark> --json`.
+   It asks for no confirmation, overwrites the database in place, and
+   takes about 2 seconds at 10 MB and 9 at 1 GB.
+3. Write the `previous_bookmark` it returns into the record. Restoring to
+   that bookmark undoes this step.
+4. Check the data before going on: the damage is gone, and the newest rows
+   are from just before it. If not, undo with the bookmark from item 3.
+5. Only when no bookmark was saved: **Jim** approves
+   `wrangler d1 time-travel restore <database> --timestamp <good minute> --json`,
+   with the good minute at least two minutes before the damage began, as
+   in `2026-12-24T22:05:00Z`. Then do items 3 and 4. If the data is wrong,
+   undo, and try a minute earlier. If Cloudflare answers "internal error"
+   (code 7500), try another minute.
 
 ### 4. Deleted stays deleted
 

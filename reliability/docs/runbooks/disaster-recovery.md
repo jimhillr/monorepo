@@ -46,10 +46,13 @@ The steps below are the bare restore.
 
 1. Stop the writes: an agent turns off the product's write path (a flag,
    or a deploy of the last good version).
-2. Within 30 days (Workers Paid, since 2026-12-15): the agent finds the bookmark from before the damage
-   with `wrangler d1 time-travel info <db> --timestamp <time>`. **Jim**
-   approves `wrangler d1 time-travel restore <db> --bookmark <id>`,
-   which overwrites the database.
+2. Within 30 days (Workers Paid, since 2026-12-15): the agent finds the bookmark saved before the damage.
+   **Jim** approves `wrangler d1 time-travel restore <db> --bookmark <id>`,
+   which overwrites the database. With no saved bookmark,
+   `wrangler d1 time-travel info <db> --timestamp <time>` gives one, but it
+   can be the wrong one, with no error
+   ([trial](../research/2026-12-database-restore-trial.md)): check the data
+   after the restore, and undo it if it is wrong.
 3. Older than 30 days, or the database is gone: load a nightly copy from
    the backup bucket, `jhr-os-p1-3c432btt` (`daily/<database>/` for 35
    days, `weekly/<database>/` for 358). The job's report

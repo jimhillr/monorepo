@@ -16,15 +16,6 @@ pub fn read(path: &str) -> Res<String> {
     std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))
 }
 
-#[expect(
-    clippy::disallowed_methods,
-    reason = "the size of the export wrangler wrote here"
-)]
-pub fn megabytes(path: &str) -> Res<u64> {
-    let meta = std::fs::metadata(path).map_err(|e| format!("{path}: {e}"))?;
-    Ok(meta.len() / 1_000_000)
-}
-
 /// Runs a program for at most `limit` and returns what it printed, or an
 /// error with it. What it prints is never echoed on success: an export
 /// prints a link anyone could download it from.

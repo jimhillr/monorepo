@@ -2,31 +2,18 @@
 
 use serde_json::Value;
 
-/// The rows each statement of `wrangler d1 execute --json` returned, as one
-/// text, so two databases can be compared.
-pub fn rows(json: &str) -> Option<String> {
+/// The `at` column of the rows the last statement of
+/// `wrangler d1 execute --json` returned.
+pub fn times(json: &str) -> Option<Vec<u64>> {
     let answers: Value = serde_json::from_str(json).ok()?;
-    let rows: Vec<&Value> = answers
-        .as_array()?
-        .iter()
-        .map(|a| {
-            a.get("results")
-                .filter(|r| r.as_array().is_some_and(|r| !r.is_empty()))
-        })
-        .collect::<Option<_>>()?;
-    serde_json::to_string(&rows).ok()
+    let rows = answers.as_array()?.last()?["results"].as_array()?;
+    rows.iter().map(|row| row["at"].as_u64()).collect()
 }
 
 /// One text field of a JSON object.
 pub fn field(json: &str, key: &str) -> Option<String> {
     let v: Value = serde_json::from_str(json).ok()?;
     v[key].as_str().map(str::to_string)
-}
-
-/// The size in `wrangler d1 info --json`, in MB.
-pub fn megabytes(json: &str) -> Option<u64> {
-    let v: Value = serde_json::from_str(json).ok()?;
-    v["database_size"].as_u64().map(|b| b / 1_000_000)
 }
 
 /// A message as one GitHub Actions notice, which shows on the run's page.
@@ -53,28 +40,20 @@ mod tests {
     use super::*;
 
     #[test]
-    fn rows_leave_out_timings() {
-        let a = r#"[{"results":[{"n":1}],"success":true,"meta":{"duration":5}}]"#;
-        let b = r#"[{"results":[{"n":1}],"success":true,"meta":{"duration":9}}]"#;
-        let c = r#"[{"results":[{"n":2}],"success":true,"meta":{"duration":5}}]"#;
-        assert_eq!(rows(a), rows(b));
-        assert!(rows(a).is_some());
-        assert_ne!(rows(a), rows(c));
-    }
-
-    #[test]
-    fn an_answer_with_nothing_in_it_is_not_a_match() {
-        for empty in [r#"[{"results":[]}]"#, r#"[{"success":true}]"#, "{}", "oops"] {
-            assert_eq!(rows(empty), None, "{empty}");
+    fn reads_the_times_of_rows() {
+        let two = r#"[{"results":[{"at":5},{"at":9}],"success":true}]"#;
+        assert_eq!(times(two), Some(vec![5, 9]));
+        assert_eq!(times(r#"[{"results":[]}]"#), Some(vec![]));
+        for bad in [r#"[{"results":[{"n":1}]}]"#, "[]", "{}", "oops"] {
+            assert_eq!(times(bad), None, "{bad}");
         }
     }
 
     #[test]
-    fn reads_bookmarks_and_sizes() {
+    fn reads_bookmarks() {
         let restored = r#"{"bookmark":"b2","previous_bookmark":"b1"}"#;
         assert_eq!(field(restored, "previous_bookmark").as_deref(), Some("b1"));
         assert_eq!(field(restored, "nope"), None);
-        assert_eq!(megabytes(r#"{"database_size":12000000}"#), Some(12));
     }
 
     #[test]

@@ -18,7 +18,7 @@ description = "Build the trial program, with no secrets in the environment (SEC-
 run = "cargo build --release --bin trial"
 
 [tasks.deploy]
-description = "Run the trial: make two throwaway databases, break, copy and restore one, delete both"
+description = "Run the trial: make a throwaway database, restore it to many times, delete it"
 # Builds nothing (SEC-008): it runs the program release built.
 shell = "bash -c"
 run = '''

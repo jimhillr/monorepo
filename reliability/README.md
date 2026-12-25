@@ -9,6 +9,7 @@ A dev-plane project. It owns how everything we run stays up: the uptime and reco
 - Decisions: [0001 A reliability domain](docs/decisions/0001-reliability-domain.md), [0002 Two SaaS seats and one self-hosted seat](docs/decisions/0002-two-saas-one-self-hosted.md), [0005 Recover a product whose data is broken](docs/decisions/0005-recover-a-product-whose-data-is-broken.md)
 - Plans: [vendor seats and uptime](docs/plans/2026-11-vendor-seats-and-uptime.md), [break-glass disaster recovery](docs/plans/2026-12-break-glass-dr.md)
 - Runbooks: [docs/runbooks](docs/runbooks) (the break-glass procedures)
+- Research: [what restoring a Cloudflare database does](docs/research/2026-12-database-restore-trial.md)
 - Issues: [docs/issues](docs/issues)
 - User docs: [docs/user/README.md](docs/user/README.md)
 - Works with: [forge](../forge/README.md) (the first dependency built this way), [deploy](../deploy/README.md) (rolls a change out seat by seat), operate (measures uptime, pages and runs incidents), [secrets](../secrets/README.md) (where a secret may live), [risk](../risk/README.md) (end-user data on any seat), [cost](../cost/README.md) (what each seat costs)

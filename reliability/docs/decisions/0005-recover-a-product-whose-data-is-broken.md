@@ -40,18 +40,22 @@ database, what keeps CD from deploying the broken commit again, or how
 to find and win back what the restore lost. Only Blue Eel has an
 after-restore runbook, and it stops the Worker by landing a PR.
 
-What Cloudflare's database gives us (checked 2026-12-24 through search
-results of its docs; the first to-do proves each in `s1`):
+What Cloudflare's database gives us (from its docs, then
+[tried on a throwaway database](../research/2026-12-database-restore-trial.md)
+on 2026-12-25):
 
 - Point-in-time restore to any minute of the last 30 days on Workers
   Paid, which we are on since 2026-12-15, at no charge
   ([limits](https://developers.cloudflare.com/d1/platform/limits/)).
+  **Not shown to hold for a clock time:** in the trial, two restores to a
+  time out of three gave the wrong data with no error. Restoring to a
+  bookmark was right every time.
 - A restore is **in place**: it overwrites the database. It can't
   restore into a new one. It returns a bookmark of the state it
   replaced, so the restore itself can be undone
   ([API](https://developers.cloudflare.com/api/python/resources/d1/subresources/database/subresources/time_travel/methods/restore/)).
 - A database can be exported to a SQL file and loaded into a new
-  database.
+  database: about 2 minutes at 1 GB.
 - Storage beyond the included 5 GB is $0.75 a GB a month
   ([pricing](https://developers.cloudflare.com/d1/platform/pricing/)).
 
@@ -99,10 +103,12 @@ Each item is a default, so Jim can answer "yes to all".
    to all the time, is not adopted: the database has no replication to
    another database, so we would write everything twice in our own
    code, for a recovery we can already do in an hour.
-5. **Restore to the minute before the damage.** The good minute comes
-   from the deploy records (when the broken version first took traffic)
-   or from the bookmark CD records before every remove and purge
-   (ZDD-011). Jim approves the restore; the bookmark it returns is
+5. **Restore to a bookmark from before the damage.** A bookmark is saved
+   before every risky change to a database, and CD records one before
+   every remove and purge (ZDD-011). Only when there is none is the
+   restore to a time, taken from the deploy records (when the broken
+   version first took traffic). Either way the data is checked before the
+   next move. Jim approves the restore; the bookmark it returns is
    written into the incident record.
 6. **Run the version that fits the restored database.** The migration
    runner's own table, restored with the rest, says which schema the

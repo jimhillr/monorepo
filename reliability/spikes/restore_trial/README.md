@@ -7,59 +7,48 @@ does Cloudflare's database do what our
 [recovery runbook](../../docs/runbooks/recover-broken-data.md) counts on,
 and how long does each step take?
 
-It uses two throwaway databases,
-[`jhr-db-s1-44r20c9x`](../../docs/resources/jhr-db-s1-44r20c9x.toml) (the
-one that is damaged) and
-[`jhr-db-s1-drv0mxn2`](../../docs/resources/jhr-db-s1-drv0mxn2.toml) (the
-evidence copy), with made-up rows. No product, no customer data, no secret.
-The PR that writes the answers into the runbook deletes this folder.
+It uses a throwaway database,
+[`jhr-db-s1-44r20c9x`](../../docs/resources/jhr-db-s1-44r20c9x.toml), with
+made-up rows. (The second run also used
+[`jhr-db-s1-drv0mxn2`](../../docs/resources/jhr-db-s1-drv0mxn2.toml), as the
+evidence copy.) No product, no customer data, no secret. The PR that writes
+the last answers into the runbook deletes this folder.
 
 ## How it runs
 
 Agents hold no Cloudflare token, so the trial runs where deploys do: Push
 Main runs `mise run release` (builds the program with no secrets) and
-`mise run deploy`, which runs it. It prints one notice per size on the run's
+`mise run deploy`, which runs it. It prints one notice per round on the run's
 page.
 
-- **It deletes only what it made.** It starts only when neither name exists
-  and refuses a name that isn't an `s1` database. Each database it creates is
-  noted with its ID, and only those are deleted, while the name still has
-  that ID.
+- **It deletes only what it made.** It starts only when the name is free
+  and refuses a name that isn't an `s1` database. The database it creates
+  is noted with its ID, and only that one is deleted, while the name still
+  has that ID.
 - **It cleans up after a failure too**, a crash included. It gives up after
   an hour, well inside the job's 90 minutes. A run cancelled from outside
-  leaves its databases behind, and the next one stops and says so.
+  leaves its database behind, and the next one stops and says so.
 - **Nothing waits for it.** Its job runs beside the other projects' deploys.
 
-## What it tries
+## What the third run tries
 
-At 10 MB, 100 MB and 1 GB, one after the other:
+The [second run](../../docs/research/2026-12-database-restore-trial.md)
+answered everything but this: restoring to a **time** gave the wrong data
+twice out of three, with no error. It had left 30 quiet seconds before each
+time, too few if Cloudflare rounds a time down to the minute. So this run
+measures how far off a restore to a time is:
 
-| Question | How |
-| --- | --- |
-| Does a restore to a time bring good data back, in place? | Damage the database as a bad change would (a new column, wrong amounts, deleted rows), then `wrangler d1 time-travel restore --timestamp` to over a minute before |
-| Does the restore return a bookmark that undoes it? | Restore to it; the damaged data must be back |
-| Does an export load into a new database with the same rows, lengths and sums? | `wrangler d1 export`, then `wrangler d1 execute --file` into the copy |
-| Is history from before a restore still there after it? | At 10 MB, restore to the time of the damage after three restores |
-| How long does each step take? | Seconds, as the commander would see them |
+1. Write a row every 10 seconds or so for 15 minutes, each holding the
+   database's own clock.
+2. Restore to 12 times spread over them. The newest row left says which
+   moment came back.
+3. Go back to the latest state by bookmark, write rows for 6 more minutes,
+   and restore to 6 times among those: does an earlier restore change the
+   answer?
 
-Two databases match when each table's columns, row counts, sums and text
-lengths do; a changed character of the same length could go unseen. The rows are few and wide (5,000 to 50,000
-characters), so the trial writes about 50,000 rows instead of millions;
-a database of many small rows may load more slowly than these times.
-
-## Why it runs twice
-
-The [first run](https://github.com/jimhillr/monorepo/actions/runs/51674591950)
-(2026-12-24) exported and loaded 9 MB, then stopped: Cloudflare answered
-"internal error" (code 7500) when asked for the restore point of a time, on a
-database a few minutes old. Someone else
-[reported the same](https://github.com/cloudflare/developer-platform/issues/102)
-in October, where restoring to a bookmark worked. So the trial now asks for
-the time three times, restores to the bookmark when the answer is still no,
-writes down which one worked, and asks again at the end, when the database
-is older.
+It takes about half an hour. The database is minutes old, where a product's
+is months old, so the drill in `s1` still has to check a restore to a time.
 
 ## Cost
 
-$0: about 2 GB for under an hour, and about 50,000 rows written, inside
-what the account already includes.
+$0: a few hundred small rows in one database.
