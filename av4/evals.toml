@@ -307,6 +307,14 @@ requirement = "AVF-051"
 stages = ["ci"]
 kind = "cargo"
 
+# AVF-052: A business helper's discount is shown on their invoice
+
+[[eval]]
+id = "a-business-helpers-discount-is-shown-on-their-invoice"
+requirement = "AVF-052"
+stages = ["ci"]
+kind = "cargo"
+
 # AVF-060: A payment comes off what the order owes
 
 [[eval]]

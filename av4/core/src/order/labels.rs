@@ -24,6 +24,9 @@ pub(crate) const SUBTOTAL: &str = "**  Sub Total";
 pub(crate) const LINE_DISCOUNTS: &str = "**  Line Item Discounts";
 pub(crate) const PROCESSING_CHARGE: &str = "**  Processing Charge";
 pub(crate) const GRAND_TOTAL: &str = "**  Grand Total";
+/// The words on a business helper's discount row. The earnings type's
+/// name follows in the shade column.
+pub(crate) const HELPER_DISCOUNT: &str = "**  Helper Discount - ";
 
 /// Thirty dashes: the line under the items.
 pub(crate) fn dashes() -> String {

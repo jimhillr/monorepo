@@ -4,8 +4,9 @@
 //! rounded where that routine rounded it, so a rebuilt order adds up to
 //! the same cents.
 //!
-//! Not ported yet: the business helper's discount rows, which need the
-//! helper's percents from the database (`issues/helper-discount-rows.md`).
+//! The business helper's discount rows are not added here: they need the
+//! helper's percents from the database, so `save` adds them
+//! (`order/helper.rs`).
 
 use crate::money::Money;
 use crate::order::input::{BackOrder, ChargePolicy, Item, OrderInput, OrderRules};

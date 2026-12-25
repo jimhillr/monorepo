@@ -234,7 +234,7 @@ impl Money {
 
 /// `Currency * Currency`: the product held to four decimals, returned in
 /// ten-thousandths.
-fn currency_product(a: Money, b: Money) -> i128 {
+pub(crate) fn currency_product(a: Money, b: Money) -> i128 {
     div_half_even(i128::from(a.0) * i128::from(b.0), SCALE)
 }
 
@@ -250,7 +250,7 @@ fn round_double_cents(amount: f64) -> Money {
 }
 
 /// Divides and rounds a tie to the even neighbor ("banker's rounding").
-fn div_half_even(value: i128, divisor: i128) -> i128 {
+pub(crate) fn div_half_even(value: i128, divisor: i128) -> i128 {
     let quotient = value.div_euclid(divisor);
     let remainder = value.rem_euclid(divisor);
     let twice = remainder * 2;
@@ -264,7 +264,7 @@ fn div_half_even(value: i128, divisor: i128) -> i128 {
 /// Brings a wide intermediate back to the stored width. Amounts in this
 /// program are far below the limit; one past it is pinned to the limit
 /// instead of wrapping.
-fn narrow(value: i128) -> i64 {
+pub(crate) fn narrow(value: i128) -> i64 {
     i64::try_from(value).unwrap_or(if value < 0 { i64::MIN } else { i64::MAX })
 }
 

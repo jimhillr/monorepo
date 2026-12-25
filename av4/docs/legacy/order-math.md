@@ -23,7 +23,7 @@ tells the rows apart.
 | `SPECIALCHG` | `**  ` and the words typed | A special charge or credit was typed |
 | `FLATCHG` | `**  Surcharge Amount` | Options has a flat amount and the order's switch is on |
 | `FLATCHG` | `**  Surcharge Percent 2%` | Options has a flat percent and the order's switch is on |
-| `HELPERDISC` | `**  Helper Discount - ` | The customer is a business helper who gets it on the invoice. Not ported yet |
+| `HELPERDISC` | `**  Helper Discount - `, with the earnings type's name beside it | One per earnings type, when the customer is a business helper who gets it on the invoice. See [below](#a-business-helpers-discount) |
 | `OPTIONS` | (no words) | Always. Remembers the order's five switches and its one-time discount |
 | `TOTAL` | `**  Grand Total` | Always |
 | `SAVINGS` | `**  Total Savings $4.00` | Options shows savings and there are some |
@@ -63,6 +63,50 @@ the port keeps what the v5.8.30 code does.
    flat percent is taken on the subtotal.
 8. **Grand total.** The subtotal plus every row after it.
 
+## A business helper's discount
+
+A helper is a customer who brings in other customers' orders and earns a
+percent of them, set per earnings type on the helper's record. When that
+record has "This Customer is a Helper" and "Show as Discount on Helper
+Invoice" ticked, every order saved for the helper gets discount rows,
+after the surcharges and before the switches row
+([`core/src/order/helper.rs`](../../core/src/order/helper.rs), tests in
+`core/tests/helper_discounts.rs`).
+
+- **What counts.** Every item row saved in the order's campaign whose
+  business helper number is this customer, whoever's order it is on. A
+  helper assigned to themself earns on their own items too, the order
+  being saved included.
+- **The sum.** For each earnings type: line total x the helper's percent
+  for that type / 100, added up over those items. With "use discounted
+  total" ticked, each line total first has its discount taken off (its
+  own line discount, or its share of the whole-order discount).
+- **The row.** A type whose sum is 0 gets no row. Otherwise the sum is
+  rounded to the cent once, a half cent going to the even cent, and
+  written as a minus, with the earnings type's name (cut at 30
+  characters) in the shade column. A sum under half a cent still gets a
+  row, of 0.00. Returns can turn the row into a charge.
+- **The grand total** has the rows taken off.
+- **Order of the rows.** By the earnings type's name, then its code,
+  whatever the case. The original did not ask for an order; this is the
+  order its database gave back for that statement.
+- **Only at save.** The rows show what was saved in the campaign at that
+  moment. An order the helper saved earlier is not caught up, which is
+  why the Customers screen said "The parent helper order must be SAVED
+  after all child orders are entered." The order that back ordered items
+  are added to is saved the same way, so it gets the rows for its own
+  campaign.
+
+Example: the helper earns 10% on Regular Items and 5% on Fixed. Their
+customers' orders in the campaign hold 28.25 of Regular Items and 20.00
+of Fixed. The helper's 10.00 order is saved with
+`Helper Discount - Fixed` -1.00 and `Helper Discount - Regular Items`
+-2.82 (2.825, half a cent to the even cent), and a grand total of 6.18.
+
+None of the old databases read for this (about 130 that hold orders)
+has a saved helper discount row, so these rules come from the original's
+code alone and were not checked against saved orders.
+)
 Back orders, when the order is processed (any line flagged B, U or S):
 
 - An item flagged **B** stays on this order with the words
