@@ -8,6 +8,7 @@ use serde_json::{Value, json};
 
 use super::*;
 use crate::access::tests::{ADMIN as GRANT, NOW, run, with_expert};
+use crate::agreements::tests::accepted;
 use crate::feedback::tests::{Sqlite, practice};
 use crate::feedback::{self, Author};
 use crate::questions;
@@ -71,10 +72,20 @@ fn letter_note(letter: &str, text: &str, name: &str) -> Value {
     })
 }
 
+/// Blue Eel's database once Ana and Ben accepted the expert agreement as
+/// it is now.
+fn experts() -> Sqlite {
+    let db = Sqlite::with_personas();
+    for expert in [ANA, BEN] {
+        accepted(&db, expert.sub);
+    }
+    db
+}
+
 /// Everything the experts' pages can keep: Ben and Ana write, Jim replies
 /// and closes.
 fn everything() -> Sqlite {
-    let db = Sqlite::with_personas();
+    let db = experts();
     let page = note(
         &db,
         BEN,
@@ -240,7 +251,7 @@ fn a_sender_keeps_one_label_whatever_the_request_asks_for() {
 
 #[test]
 fn a_note_its_author_kept_out_of_the_repo_stays_out() {
-    let db = Sqlite::with_personas();
+    let db = experts();
     let mut kept = letter_note("c", "Between us.", "Ana");
     kept["keep_out_of_repo"] = json!(true);
     note(&db, ANA, &kept, 0);
@@ -249,7 +260,7 @@ fn a_note_its_author_kept_out_of_the_repo_stays_out() {
 
 #[test]
 fn a_personas_sample_rows_are_never_read() {
-    let db = Sqlite::with_personas();
+    let db = experts();
     note(&db, ANA, &letter_note("c", "A real note.", "Ana"), NOW);
     note(&db, ANA, &letter_note("d", "A sample note.", "Ana"), NOW);
     db.batch("UPDATE blue_eel_feedback SET sample = 1 WHERE body = 'A sample note.'");
@@ -264,7 +275,7 @@ fn a_personas_sample_rows_are_never_read() {
 
 #[test]
 fn a_deleted_accounts_words_are_hidden_from_agents() {
-    let db = Sqlite::with_personas();
+    let db = experts();
     note(
         &db,
         ANA,
@@ -279,7 +290,7 @@ fn a_deleted_accounts_words_are_hidden_from_agents() {
 
 #[test]
 fn nothing_from_before_the_window_is_read() {
-    let db = Sqlite::with_personas();
+    let db = experts();
     let before = Window {
         since: now_ms() + 1000,
         ..window(None)
@@ -291,7 +302,7 @@ fn nothing_from_before_the_window_is_read() {
 
 #[test]
 fn a_full_table_says_older_items_are_missing() {
-    let db = Sqlite::with_personas();
+    let db = experts();
     note(&db, ANA, &letter_note("c", "Too wide.", "Ana"), 0);
     db.batch(&format!(
         "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < {MAX_ROWS})
@@ -362,4 +373,22 @@ fn the_limit_the_config_names_is_in_wrangler_toml() {
             .iter()
             .any(|l| l["name"].as_str() == Some(CONFIG.limiter))
     );
+}
+
+#[test]
+fn an_expert_who_hasnt_accepted_the_newest_agreement_is_left_out() {
+    let db = everything();
+    db.write_sql("UPDATE blue_eel_expert_asks SET agreement = NULL WHERE sub = 'auth0|ben'");
+    let access = with_expert();
+    let read = run(own(&db, &window(None), |sub| access.is_sealed_admin(sub))).unwrap();
+    let kinds: Vec<&str> = read.items.iter().map(|i| i.kind.as_str()).collect();
+    // Ben's letter note and his reply to Ana's answer are gone.
+    assert!(!kinds.contains(&LetterView::KIND), "{kinds:?}");
+    assert_eq!(kinds.len(), 3);
+    let text = serde_json::to_string(&read.items).unwrap();
+    assert!(
+        !text.contains("The bowl is too low.") && !text.contains("For most."),
+        "{text}"
+    );
+    assert!(text.contains("It helps."), "{text}");
 }

@@ -38,7 +38,7 @@ use super::tables::{FORMS, REQUESTS};
 use super::wire::{MAX_FORM_BYTES, REQUEST_SECONDS, SIGNED_FORM};
 use super::{
     NO_CONSENT, Once, Outcome, Request, RequestFields, approve, check, event, grant_id, live_grant,
-    live_request, may_receive, room_for,
+    live_request, may_take, room_for,
 };
 use crate::api::ApiResponse;
 use crate::feedback::store::FeedbackDb as Db;
@@ -53,7 +53,7 @@ use crate::retention::mail::{About, Notice as MailNotice, queue_for_guardians};
 pub const VIA: &str = "consent";
 
 /// The form's words, which guardians sign (`blue_eel` fills them in).
-const TEMPLATE: &str = include_str!("../../../docs/privacy/consent-form.txt");
+pub(crate) const TEMPLATE: &str = include_str!("../../../docs/privacy/consent-form.txt");
 
 /// What a wait that ended, or isn't this adult's, answers.
 pub const ENDED: &str = "that share has ended or was stopped; ask the guardian to share again";
@@ -234,7 +234,7 @@ pub(crate) async fn confirm<S: AccessStore, D: Db>(
         .filter(|w| w.grantee_sub == req.sub)
         .ok_or_else(|| ApiResponse::error(404, ENDED))?;
     let kind = check::kind(&waiting.kind).ok_or_else(unreadable)?;
-    may_receive(access, db, req.sub, kind).await?;
+    may_take(access, db, req.sub, kind).await?;
     may_ask(consent)?;
     let learner = waiting.learner_id.as_str();
     must_guard(db, &waiting.asked_by, learner)
@@ -318,9 +318,16 @@ pub(crate) async fn confirm<S: AccessStore, D: Db>(
 
 /// Whether the grant `grant` has its signed form kept, as a renewal needs.
 pub(crate) async fn has_form<D: Db>(db: &D, grant: &str) -> Result<bool, ApiResponse> {
-    let kept = crate::guardians::count(db, Select::all(&FORMS).filter("form_id", Op::Eq, grant))
-        .await
-        .map_err(|_| unreadable())?;
+    let kept = crate::guardians::count(
+        db,
+        Select::all(&FORMS).filter("form_id", Op::Eq, grant).filter(
+            "wording",
+            Op::Eq,
+            i64::from(wording()),
+        ),
+    )
+    .await
+    .map_err(|_| unreadable())?;
     Ok(kept > 0)
 }
 

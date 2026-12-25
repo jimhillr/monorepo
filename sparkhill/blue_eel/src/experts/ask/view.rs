@@ -6,7 +6,7 @@ use dioxus::prelude::*;
 use super::status;
 use super::wire::{Action, MAX_NOTE, MyRequest, PATH};
 use crate::experts::access::{Access, Token};
-use crate::experts::agreement::ExpertAgreement;
+use crate::experts::agreement::{CHANGED, ExpertAgreement, VERSION};
 use crate::experts::feedback::date;
 use crate::experts::learners::client;
 use crate::experts::{start, whats_new};
@@ -145,7 +145,8 @@ fn AskForm(email: Option<String>, sending: bool, on_ask: EventHandler<String>) -
 
 /// An appointed expert who hasn't accepted the agreement: it comes before
 /// anything else (decision 0008 item 7). Accepting opens **Start
-/// here**, a new expert's home.
+/// here**, a new expert's home. One who accepted an older version reads what
+/// changed, and accepting opens the page they were on.
 #[component]
 pub fn AgreementFirst(token: Token) -> Element {
     let mut error = use_signal(|| None::<String>);
@@ -155,16 +156,25 @@ pub fn AgreementFirst(token: Token) -> Element {
     let nav = router.as_ref().map(|_| navigator());
     let experts = try_use_context::<crate::experts::ExpertState>();
     let session = try_use_context::<crate::components::learner_session::SessionState>();
+    // Kept as it was when the page opened: accepting clears it.
+    let changed = use_hook(|| {
+        session.is_some_and(|s| {
+            let account = s.account.peek();
+            account
+                .as_ref()
+                .is_some_and(|a| a.waiting.expert_agreement_changed)
+        })
+    });
     let on_agree = EventHandler::new(move |()| {
         let token = token.clone();
         spawn(async move {
             sending.set(true);
             error.set(None);
-            let body = serde_json::to_string(&Action::Agree).ok();
+            let body = serde_json::to_string(&Action::Agree { version: VERSION }).ok();
             match client::call::<MyRequest>(&crate::experts::api_url(PATH), &token.0, body).await {
                 Ok(MyRequest::Approved { agreed: true }) => {
-                    agreed(experts, session);
-                    if let Some(nav) = nav {
+                    agreed(experts, session, changed);
+                    if let Some(nav) = nav.filter(|_| !changed) {
                         nav.push(crate::Route::StartHere {});
                     }
                 }
@@ -177,16 +187,18 @@ pub fn AgreementFirst(token: Token) -> Element {
         });
     });
     rsx! {
-        AgreementView { error: error(), sending: sending(), on_agree }
+        AgreementView { changed, error: error(), sending: sending(), on_agree }
     }
 }
 
 /// Marks the agreement accepted in the experts' state and the account, so
-/// the expert's pages open without signing in again, and puts Start here
-/// in the left bar: another expert may have hidden it on this device.
+/// the expert's pages open without signing in again. For a new expert, not
+/// one accepting a `changed` agreement, it puts Start here in the left bar:
+/// another expert may have hidden it on this device.
 fn agreed(
     experts: Option<crate::experts::ExpertState>,
     session: Option<crate::components::learner_session::SessionState>,
+    changed: bool,
 ) {
     if let Some(mut experts) = experts.map(|e| e.access) {
         experts.with_mut(|access| {
@@ -195,12 +207,15 @@ fn agreed(
             }
         });
     }
-    eval(&start::show_js(true));
+    if !changed {
+        eval(&start::show_js(true));
+    }
     if let Some(mut account) = session.map(|s| s.account) {
         account.with_mut(|account| {
             if let Some(account) = account.as_mut() {
                 account.waiting.expert_agreement = false;
-                account.start_here = true;
+                account.waiting.expert_agreement_changed = false;
+                account.start_here |= !changed;
             }
         });
         // Not `spawn`: this page goes as soon as the agreement does.
@@ -208,15 +223,29 @@ fn agreed(
     }
 }
 
-/// The agreement page, as [`AgreementFirst`] shows it.
+/// The agreement page, as [`AgreementFirst`] shows it: `changed` for an
+/// expert who accepted an older version.
 #[component]
-pub fn AgreementView(error: Option<String>, sending: bool, on_agree: EventHandler<()>) -> Element {
+pub fn AgreementView(
+    #[props(default)] changed: bool,
+    error: Option<String>,
+    sending: bool,
+    on_agree: EventHandler<()>,
+) -> Element {
     rsx! {
         section { class: "manage-card ask-to-join", "aria-labelledby": "agree-title",
-            h1 { id: "agree-title", "Welcome, expert" }
-            div { class: "ask-state", role: "status",
-                p { class: "ask-status", strong { "Approved" } }
-                p { "Blue Eel's admin appointed you as one of its domain experts. One step first: the expert agreement." }
+            if changed {
+                h1 { id: "agree-title", "The expert agreement changed" }
+                div { class: "ask-state", role: "status",
+                    p { "{CHANGED}" }
+                    p { "Read it and agree to go on. Until you do, Blue Eel takes nothing new from you and no agent reads what you wrote before." }
+                }
+            } else {
+                h1 { id: "agree-title", "Welcome, expert" }
+                div { class: "ask-state", role: "status",
+                    p { class: "ask-status", strong { "Approved" } }
+                    p { "Blue Eel's admin appointed you as one of its domain experts. One step first: the expert agreement." }
+                }
             }
         }
         ExpertAgreement {}
@@ -230,7 +259,9 @@ pub fn AgreementView(error: Option<String>, sending: bool, on_agree: EventHandle
                 onclick: move |_| on_agree.call(()),
                 if sending { "Saving…" } else { "I agree" }
             }
-            p { class: "manage-note", "Then Start here opens: the three things that help Blue Eel most." }
+            if !changed {
+                p { class: "manage-note", "Then Start here opens: the three things that help Blue Eel most." }
+            }
         }
     }
 }

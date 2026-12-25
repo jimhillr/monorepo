@@ -894,6 +894,22 @@ filter = "nothing_is_shared_without_consent_or_the_current_notice"
 description = "Nothing is shared until a guardian approves under the current learner notice and the expert or educator confirms the consent form the guardian signed."
 
 [[eval]]
+id = "sharing-waits-for-the-newest-notice"
+requirement = "SPRK-017"
+stages = ["ci"]
+kind = "cargo"
+filter = "an_older_notice_keeps_nothing_new_and_never_stops_a_right"
+description = "A guardian who agreed to an older learner notice adds, invites and starts nothing new until they agree to the newest, and still sees, exports, corrects, pauses and deletes everything (standards AGR-106 and AGR-107)."
+
+[[eval]]
+id = "guardian-newest-notice"
+requirement = "SPRK-017"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:guardian-newest-notice"
+description = "Against the real API Worker: a guardian who agreed to an older learner notice reads what changed on My learners and agrees before their learners show again, and Data works without agreeing."
+
+[[eval]]
 id = "sharing-only-appointed-experts-with-agreement"
 requirement = "SPRK-017"
 stages = ["ci"]
@@ -1794,6 +1810,14 @@ stages = ["ci"]
 kind = "cargo"
 filter = "an_agent_never_learns_who_an_expert_is"
 description = "With notes, answers, replies and an outcome from three accounts kept, what an agent reads holds no account ID, email, phone number or display name."
+
+[[eval]]
+id = "agent-reads-only-experts-on-the-newest-agreement"
+requirement = "SPRK-032"
+stages = ["ci"]
+kind = "cargo"
+filter = "an_expert_who_hasnt_accepted_the_newest_agreement_is_left_out"
+description = "An expert who hasn't accepted the expert agreement as it is now, which says agents may read what they write, is in nothing an agent reads (standards AGR-106)."
 
 [[eval]]
 id = "agent-access-end-to-end"

@@ -125,6 +125,29 @@ fn a_newcomer_the_worker_turns_down_reads_why() {
 }
 
 #[test]
+fn a_teacher_agrees_to_a_changed_notice_above_their_class() {
+    let agree = GuardianAction::AgreeNotice { notice: 3 };
+    let mut old = adult(true);
+    old.agree_again = Some("Drawings are now kept a year.".into());
+    let mut screen = Screen::new(
+        Class,
+        (),
+        &[
+            guardian_reads(&old),
+            reads(PROGRAMS_PATH, &programs()),
+            posts(GUARDIAN_PATH, &agree, &adult(true)),
+        ],
+    );
+    screen.assert_role("heading", "What Blue Eel keeps has changed");
+    assert_has(&words(&screen), &["Drawings are now kept a year."]);
+    // What they have stays in reach, to remove or end.
+    screen.assert_role("heading", "Your programs");
+    screen.click("Agree and continue");
+    assert!(!screen.has_role("heading", "What Blue Eel keeps has changed"));
+    screen.assert_role("heading", "Your programs");
+}
+
+#[test]
 fn a_program_is_made_from_what_was_typed() {
     let make = ProgramsAction::Make {
         name: "Week 2".into(),

@@ -227,7 +227,12 @@ fn the_migrations_make_every_table_as_declared() {
         table.check().unwrap();
         let mut columns: Vec<&str> = table.names().collect();
         columns.extend(table.owner().map(|_| product_db::DELETED_AT));
-        assert_eq!(db.columns(table.name), columns, "{}", table.name);
+        // A column a later migration added comes after `deleted_at` there;
+        // every query names its columns, so only which there are counts.
+        columns.sort_unstable();
+        let mut made = db.columns(table.name);
+        made.sort_unstable();
+        assert_eq!(made, columns, "{}", table.name);
         let mut indexes: Vec<&str> = table.indexes.iter().map(|i| i.name).collect();
         indexes.sort_unstable();
         assert_eq!(db.indexes(table.name), indexes, "{}", table.name);

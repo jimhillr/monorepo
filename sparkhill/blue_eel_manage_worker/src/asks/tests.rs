@@ -10,6 +10,7 @@ use super::wire::{Action, DECLINED_SECS, MAX_NOTE, MyRequest};
 use super::{AGREE_FIRST, EMPTY_NOTE, LONG_NOTE, agreed, answer, note, tables, with_notes};
 use crate::access::load;
 use crate::access::tests::{ADMIN, NOW, run, with_expert};
+use crate::agreements::tests::expert;
 use crate::feedback::tests::Sqlite;
 
 fn user(sub: &str) -> User {
@@ -170,7 +171,7 @@ fn once_approved_the_agreement_comes_before_any_learner() {
         &access,
         &db,
         &user("auth0|pat"),
-        Some(&Action::Agree),
+        Some(&Action::Agree { version: expert() }),
         NOW + 180,
     );
     assert_eq!(status, 200, "{body}");
@@ -201,7 +202,13 @@ fn an_expert_appointed_before_notes_still_agrees_first_and_the_admin_never_does(
 fn only_an_expert_can_agree_and_nobody_appointed_asks() {
     let access = with_expert();
     let db = Sqlite::new();
-    let (status, body) = call(&access, &db, &user("auth0|pat"), Some(&Action::Agree), NOW);
+    let (status, body) = call(
+        &access,
+        &db,
+        &user("auth0|pat"),
+        Some(&Action::Agree { version: expert() }),
+        NOW,
+    );
     assert_eq!(status, 403);
     assert!(!body.contains(AGREE_FIRST));
     let (status, body) = call(&access, &db, &user("auth0|expert"), Some(&ask("me")), NOW);

@@ -4,7 +4,9 @@
 //! app's Worker says, with no TOML parser in the wasm. Its invitations'
 //! words go to `/join` (`src/pages/join.rs`, decision 0008 item 8). The
 //! school notice's `[home]` list (`../docs/privacy/school-notice.toml`)
-//! goes to the privacy page too, as the list a teacher sends home. It also
+//! goes to the privacy page too, as the list a teacher sends home. The
+//! expert agreement (`../docs/privacy/expert-agreement.toml`) goes to the
+//! page an expert accepts it on (`src/experts/agreement.rs`). It also
 //! compiles in the user guide (`../docs/user`) for the help page
 //! (`src/pages/help.rs`); a broken link in it fails the build.
 
@@ -13,6 +15,7 @@ use std::path::Path;
 use std::{env, fs};
 
 const NOTICE: &str = "../docs/privacy/learner-notice.toml";
+const EXPERT_AGREEMENT: &str = "../docs/privacy/expert-agreement.toml";
 const SCHOOL_NOTICE: &str = "../docs/privacy/school-notice.toml";
 
 #[derive(serde::Deserialize)]
@@ -31,6 +34,32 @@ struct Invitation {
     shares: Vec<String>,
     never: Vec<String>,
     days: u32,
+}
+
+/// The expert agreement.
+#[derive(serde::Deserialize)]
+struct ExpertAgreement {
+    version: u32,
+    changed: String,
+    terms: Vec<String>,
+}
+
+/// The expert agreement as Rust constants.
+fn expert_agreement() -> String {
+    println!("cargo::rerun-if-changed={EXPERT_AGREEMENT}");
+    let text =
+        fs::read_to_string(EXPERT_AGREEMENT).unwrap_or_else(|e| panic!("{EXPERT_AGREEMENT}: {e}"));
+    let agreement: ExpertAgreement =
+        toml::from_str(&text).unwrap_or_else(|e| panic!("{EXPERT_AGREEMENT}: {e}"));
+    format!(
+        "/// The version an expert accepts.\n\
+         pub const VERSION: u32 = {};\n\
+         /// What that version changed.\n\
+         pub const CHANGED: &str = {:?};\n\
+         /// What an expert agrees to, in order.\n\
+         pub const TERMS: &[&str] = &{:?};\n",
+        agreement.version, agreement.changed, agreement.terms
+    )
 }
 
 /// The school notice: only what the privacy page shows.
@@ -112,6 +141,11 @@ fn main() {
     }
     words.push_str("];\n");
     let dir = env::var("OUT_DIR").unwrap_or_else(|e| panic!("OUT_DIR: {e}"));
+    fs::write(
+        Path::new(&dir).join("expert_agreement.rs"),
+        expert_agreement(),
+    )
+    .unwrap_or_else(|e| panic!("expert_agreement.rs: {e}"));
     fs::write(Path::new(&dir).join("notice.rs"), out).unwrap_or_else(|e| panic!("notice.rs: {e}"));
     fs::write(Path::new(&dir).join("invitations.rs"), words)
         .unwrap_or_else(|e| panic!("invitations.rs: {e}"));

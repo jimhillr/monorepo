@@ -1,0 +1,31 @@
+# What a domain expert agrees to before any of the experts' pages open
+# (sparkhill decision 0006 item 2, decision 0008 item 7). Blue Eel's
+# agreement page and its API Worker read this one file: the page shows
+# `terms`, and the Worker keeps which `version` each expert accepted and
+# when (blue_eel_expert_asks).
+#
+# Only the current version is live (../../../standards/docs/agreements.md).
+# A change to what an expert agrees to is a new `version` and a new
+# `changed`; everyone who accepted an older one is asked again at their
+# next visit, and until they agree Blue Eel takes nothing new from them. A
+# spelling fix is neither. The old words stay in git's history, never here.
+#
+# The wording is a draft until the lawyer review (HUM-EQXE) approves it
+# (Jim, 2026-12-14: pending, not blocking).
+
+# Version 2 (2026-12-24): the last term, about agents. An expert who
+# agreed before versions were kept counts as older than any version.
+version = 2
+
+# What the newest version changed, in a sentence for someone who agreed to
+# the one before.
+changed = "The last term is new: Blue Eel's admin can let an agent, an AI assistant, read your notes and answers without your name to write to-dos."
+
+# In order. The first is the age rule every role but learner has.
+terms = [
+  "You are 18 or over.",
+  "You use what learners share with you only to review their practice for Blue Eel.",
+  "You never try to find out who a learner is: you see a code, never a name, and you keep it that way.",
+  "You don't copy, save or pass on a learner's drawings, and you stop looking at them once a guardian stops sharing.",
+  "Blue Eel uses the notes and answers you write to decide what to change. The admin can let an agent, an AI assistant, read them without your name to write to-dos. Your words stay stored in Blue Eel, and you never write about a learner in them.",
+]

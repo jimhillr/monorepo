@@ -51,8 +51,10 @@ expert** on the welcome page. **Ask to join** opens:
 3. If Jim approves it, your next sign-in opens **Welcome, expert** and
    **The expert agreement**. Select **I agree** to open **Start here**; no
    learner's practice reaches you before you agree, and Blue Eel keeps
-   the day you agreed. Experts appointed before this page existed see
-   the agreement once at their next sign-in too.
+   the day you agreed and which version. When the agreement changes, your
+   next visit opens **The expert agreement changed**, with what is new.
+   Until you select **I agree**, you can't leave notes, answers or
+   tracings, and no agent reads the ones you left before.
 4. If Jim declines it, the page says **Not this time** for 30 days. You
    can ask again on the same page, with more about your work.
 
@@ -519,8 +521,8 @@ here: see
 - **The page says Ask to join**: Jim hasn't appointed you yet. Ask with
   a note (see [Asking to join](#asking-to-join)), or if the page says to
   ask the admin directly, tell Jim the email you signed in with.
-- **"Accept the expert agreement first"**: sign in again; the agreement
-  opens first.
+- **"Accept the expert agreement first"**: you haven't accepted it, or it
+  changed since you did. Sign in again; the agreement opens first.
 - **"Something went wrong"**: check your connection and reload the page.
   If it keeps happening, tell Jim what the page says.
 - **A letter looks wrong**: that's what the app is for. Open the letter

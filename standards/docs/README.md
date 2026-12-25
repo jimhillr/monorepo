@@ -12,6 +12,7 @@ This directory contains development standards and guidelines for the monorepo.
 - [Sending email](./email.md) - Sender name, address, SPF, DKIM, DMARC and reply rules (EML-1xx) for any mail we send
 - [Privacy promises](./privacy-promises.md) - Every privacy promise is a feature: self-serve delete, 90 days to undo then erased, backups honor deletes (PRIV rules)
 - [People in databases](./account-ids.md) - Account IDs, never emails; an email lives only on an open request or invitation (PID rules)
+- [Agreements](./agreements.md) - One live version of anything people agree to: the version kept in the product's database, everyone asked again when it changes (AGR rules)
 - [Project isolation](./project-isolation.md) - Every project independent; shared live resources documented with migration guides
 - [Product identity](./product-identity.md) - Each product's name, address, mail and look in one file, `docs/product.toml`, read at build time (ISO-006 to ISO-009)
 - [Cost](./cost.md) - Each project's cost analysis (`docs/cost.toml`), the cost check and how an expense is approved

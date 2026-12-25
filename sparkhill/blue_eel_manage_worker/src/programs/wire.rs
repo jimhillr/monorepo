@@ -92,3 +92,16 @@ pub enum ProgramsAction {
         program: Option<String>,
     },
 }
+
+impl ProgramsAction {
+    /// Whether it keeps something new, which waits until the adult agreed
+    /// to the learner notice as it is now (standards decision 0057).
+    #[must_use]
+    pub fn needs_newest_notice(&self) -> bool {
+        match self {
+            Self::Make { .. } | Self::Change { .. } => true,
+            Self::Assign { program, .. } => program.is_some(),
+            Self::Remove { .. } => false,
+        }
+    }
+}

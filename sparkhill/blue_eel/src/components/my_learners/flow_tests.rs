@@ -112,6 +112,31 @@ fn a_teacher_setting_up_a_family_isnt_asked_the_year_again() {
 }
 
 #[test]
+fn a_changed_notice_is_agreed_to_before_the_family_shows() {
+    let agree = GuardianAction::AgreeNotice { notice: 3 };
+    let mut old = guardian_page();
+    old.agree_again = Some("Drawings are now kept a year.".into());
+    let mut screen = my_learners(&old, &[], &[posts(GUARDIAN_PATH, &agree, &guardian_page())]);
+    screen.assert_role("heading", "What Blue Eel keeps has changed");
+    let html = words(&screen);
+    assert_has(
+        &html,
+        &[
+            "Drawings are now kept a year.",
+            "Everything Blue Eel keeps (notice version 3)",
+            "For each learner you add",
+        ],
+    );
+    assert!(
+        !html.contains("Robin") && !html.contains(">Add learner</button>"),
+        "{html}"
+    );
+    screen.click("Agree and continue");
+    screen.assert_role("button", "Start Robin's session");
+    assert!(!screen.has_role("heading", "What Blue Eel keeps has changed"));
+}
+
+#[test]
 fn the_only_guests_practice_comes_over_to_the_new_learner() {
     let copy = carry_over::copy_js("Ada", ROBIN);
     let mut screen = my_learners(

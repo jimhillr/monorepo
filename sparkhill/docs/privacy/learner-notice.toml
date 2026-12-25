@@ -11,6 +11,10 @@
 
 version = 13
 
+# What the newest version changed, in a sentence for someone who agreed to
+# the one before (../../../standards/docs/agreements.md).
+changed = "If you delete your account, you now have 90 days to keep it instead. The list says what is hidden for those days and what is deleted at once."
+
 [[item]]
 level = 0
 table = "blue_eel_adults"

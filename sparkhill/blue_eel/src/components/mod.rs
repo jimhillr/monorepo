@@ -10,6 +10,7 @@ pub mod learner_session;
 pub mod left_bar;
 pub mod my_class;
 pub mod my_learners;
+pub mod new_notice;
 pub mod page_head;
 pub mod persona_bar;
 pub mod practice;

@@ -9,10 +9,11 @@ use product_db::{Delete, Op, Update};
 use super::forms::{has_form, wait_for_form};
 use super::wire::{Kind, Scope};
 use super::{
-    Once, Outcome, Request, RequestFields, check, current_notice, event, expert_by_email, grant_id,
-    guardian, link, live_grant, live_request, may_ask, may_receive, new_link, request_row,
-    room_for,
+    Once, Outcome, Request, RequestFields, can_be_given, check, current_notice, event,
+    expert_by_email, grant_id, guardian, link, live_grant, live_request, may_ask, new_link,
+    request_row, room_for,
 };
+use crate::agreements::newest_for;
 use crate::api::ApiResponse;
 use crate::feedback::check::id as row_id;
 use crate::feedback::store::FeedbackDb as Db;
@@ -42,7 +43,7 @@ pub(crate) async fn share<S: AccessStore, D: Db>(
     current_notice(notice)?;
     let scopes = check::scopes(Kind::Expert, scopes).map_err(|w| ApiResponse::error(400, w))?;
     let expert = expert_by_email(access, email).await?;
-    may_receive(access, db, &expert, Kind::Expert).await?;
+    can_be_given(access, db, &expert, Kind::Expert).await?;
     may_ask(consent)?;
     room_for(db, learner, &expert, req.now).await?;
     let email = email.trim().to_lowercase();
@@ -111,7 +112,7 @@ pub(crate) async fn accept_follow<S: AccessStore, D: Db>(
     must_guard(db, req.sub, learner).await?;
     current_notice(notice)?;
     let kind = check::kind(&asked.kind).ok_or_else(unreadable)?;
-    may_receive(access, db, &asked.grantee_sub, kind).await?;
+    can_be_given(access, db, &asked.grantee_sub, kind).await?;
     may_ask(consent)?;
     room_for(db, learner, &asked.grantee_sub, req.now).await?;
     let scopes = check::read(&asked.scopes);
@@ -144,6 +145,7 @@ pub(crate) async fn ask<S: AccessStore, D: Db>(
     scopes: &[Scope],
 ) -> Outcome {
     must_guard(db, req.sub, learner).await?;
+    newest_for(db, req.sub).await?;
     let live = sessions::live(db, req.sub, learner, req.now)
         .await
         .map_err(|_| unreadable())?;
@@ -199,7 +201,7 @@ pub(crate) async fn approve_request<S: AccessStore, D: Db>(
     must_guard(db, req.sub, &asked.learner_id).await?;
     current_notice(notice)?;
     let kind = check::kind(&asked.kind).ok_or_else(unreadable)?;
-    may_receive(access, db, &asked.grantee_sub, kind).await?;
+    can_be_given(access, db, &asked.grantee_sub, kind).await?;
     may_ask(consent)?;
     room_for(db, &asked.learner_id, &asked.grantee_sub, req.now).await?;
     let scopes = check::read(&asked.scopes);
@@ -251,14 +253,17 @@ pub(crate) async fn renew<S: AccessStore, D: Db>(
         .await?
         .ok_or_else(|| ApiResponse::error(404, "that grant has ended; share again instead"))?;
     must_guard(db, req.sub, &grant.learner_id).await?;
+    newest_for(db, req.sub).await?;
     current_notice(notice)?;
     let kind = check::kind(&grant.kind).ok_or_else(unreadable)?;
-    may_receive(access, db, &grant.grantee_sub, kind).await?;
+    can_be_given(access, db, &grant.grantee_sub, kind).await?;
     may_ask(consent)?;
+    // The form covers a renewal only while its words are the ones Blue Eel
+    // gives out now.
     if !has_form(db, id).await? {
         return Err(ApiResponse::error(
             403,
-            "this share has no signed consent form kept; stop it and share again",
+            "this share has no signed consent form with today's words; stop it and share again",
         ));
     }
     let until = check::term(kind, req.now);

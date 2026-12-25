@@ -1,22 +1,18 @@
 //! The expert agreement (sparkhill decision 0006 item 2): what an
 //! appointed expert accepts at their first sign-in after the admin
 //! approved them, before any learner's practice reaches them (decision
-//! 0008 item 7; the Worker keeps when they agreed). The admin vets each
+//! 0008 item 7; the Worker keeps when they agreed and to which version).
+//! When it changes they are asked again before any of their pages
+//! (standards decision 0057). The admin vets each
 //! person before appointing them.
 //! The wording is a plain draft; the legal review (HUM-EQXE) replaces it
 //! when it answers (Jim, 2026-12-14: pending, not blocking).
 
 use dioxus::prelude::*;
 
-/// What an expert agrees to, in order. The first is the age rule every
-/// role but learner has (decision 0006 item 2).
-pub const TERMS: [&str; 5] = [
-    "You are 18 or over.",
-    "You use what learners share with you only to review their practice for Blue Eel.",
-    "You never try to find out who a learner is: you see a code, never a name, and you keep it that way.",
-    "You don't copy, save or pass on a learner's drawings, and you stop looking at them once a guardian stops sharing.",
-    "Blue Eel uses the notes and answers you write to decide what to change. The admin can let an agent, an AI assistant, read them without your name to write to-dos. Your words stay stored in Blue Eel, and you never write about a learner in them.",
-];
+// What an expert agrees to, from `../docs/privacy/expert-agreement.toml`:
+// `VERSION`, `CHANGED` and `TERMS`, written by build.rs.
+include!(concat!(env!("OUT_DIR"), "/expert_agreement.rs"));
 
 /// The agreement, as a card.
 #[component]

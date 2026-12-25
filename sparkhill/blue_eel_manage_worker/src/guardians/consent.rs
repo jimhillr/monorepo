@@ -120,6 +120,9 @@ pub struct Invitation {
 #[serde(deny_unknown_fields)]
 pub struct Notice {
     pub version: u32,
+    /// What the newest version changed, for someone who agreed to the one
+    /// before.
+    pub changed: String,
     pub item: Vec<Item>,
     #[serde(default)]
     pub invitation: Vec<Invitation>,

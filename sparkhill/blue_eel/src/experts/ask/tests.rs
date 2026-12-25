@@ -22,8 +22,8 @@ fn AskHarness(request: Option<Result<MyRequest, String>>, error: Option<String>)
 }
 
 #[component]
-fn AgreeHarness() -> Element {
-    rsx! { AgreementView { error: None, sending: false, on_agree: |()| {} } }
+fn AgreeHarness(changed: bool) -> Element {
+    rsx! { AgreementView { changed, error: None, sending: false, on_agree: |()| {} } }
 }
 
 fn ask(request: Option<Result<MyRequest, String>>, error: Option<&str>) -> String {
@@ -118,11 +118,29 @@ fn loading_and_failures_are_said_once_with_one_h1() {
     }
 }
 
+fn agreement(changed: bool) -> String {
+    let mut dom = VirtualDom::new_with_props(AgreeHarness, AgreeHarnessProps { changed });
+    dom.rebuild_in_place();
+    dioxus_ssr::render(&dom).replace("&#39;", "'")
+}
+
+#[test]
+fn an_expert_who_agreed_before_reads_what_changed_and_agrees_again() {
+    let html = agreement(true);
+    assert!(
+        html.contains(">The expert agreement changed</h1>"),
+        "{html}"
+    );
+    assert!(html.contains(crate::experts::agreement::CHANGED), "{html}");
+    assert!(html.contains("As one of Blue Eel's domain experts, you agree that:"));
+    assert!(html.contains(">I agree</button>"));
+    assert!(!html.contains("Welcome, expert") && !html.contains("Start here"));
+    assert_eq!(html.matches("<h1").count(), 1);
+}
+
 #[test]
 fn the_agreement_comes_with_one_button() {
-    let mut dom = VirtualDom::new(AgreeHarness);
-    dom.rebuild_in_place();
-    let html = dioxus_ssr::render(&dom).replace("&#39;", "'");
+    let html = agreement(false);
     assert!(html.contains("<strong>Approved</strong>"));
     assert!(html.contains("As one of Blue Eel's domain experts, you agree that:"));
     assert!(html.contains(">I agree</button>"));
@@ -137,8 +155,8 @@ fn actions_read_as_the_worker_takes_them() {
         r#"{"action":"ask","note":"Hi"}"#
     );
     assert_eq!(
-        serde_json::to_string(&Action::Agree).unwrap(),
-        r#"{"action":"agree"}"#
+        serde_json::to_string(&Action::Agree { version: 2 }).unwrap(),
+        r#"{"action":"agree","version":2}"#
     );
     let waiting: MyRequest =
         serde_json::from_str(r#"{"state":"waiting","asked_at":5,"note":"x"}"#).unwrap();

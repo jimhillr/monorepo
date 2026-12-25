@@ -467,11 +467,11 @@ fn the_wire_file_is_what_the_worker_reads_and_writes() {
     assert_eq!(wire.page.learners[0].guardians, 1);
     assert_eq!(
         wire.actions.len(),
-        13,
+        14,
         "one of each action, two of them twice"
     );
     assert!(matches!(
-        &wire.actions[4],
+        &wire.actions[5],
         GuardianAction::AcceptInvite { code } if check::typed_code(code).is_some()
     ));
     assert_eq!(wire.avatars, check::AVATARS, "the pictures Blue Eel draws");

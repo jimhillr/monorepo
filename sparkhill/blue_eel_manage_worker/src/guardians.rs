@@ -29,6 +29,7 @@ pub mod zip;
 use product_db::{Insert, Op, Select, Write};
 use serde::Deserialize;
 
+use crate::agreements;
 use crate::api::ApiResponse;
 use crate::feedback::check::id as row_id;
 use crate::feedback::store::FeedbackDb as Db;
@@ -73,6 +74,8 @@ pub(crate) struct AdultRow {
     pub(crate) guardian: i64,
     pub(crate) educator: i64,
     pub(crate) blocked: i64,
+    /// The learner notice version they agreed to.
+    pub(crate) notice: i64,
     confirmed_at: i64,
 }
 
@@ -154,7 +157,7 @@ pub(crate) async fn adult_of<D: Db>(
     let rows: Vec<AdultRow> = db
         .all(
             &Select::all(&ADULTS)
-                .columns(&["guardian", "educator", "blocked", "confirmed_at"])
+                .columns(&["guardian", "educator", "blocked", "notice", "confirmed_at"])
                 .filter("sub", Op::Eq, sub)
                 .limit(1),
         )
@@ -189,12 +192,12 @@ async fn page<D: Db>(
     open: bool,
     code: Option<Code>,
 ) -> Result<GuardianPage, product_db::Error> {
-    let adult = adult_of(db, sub).await?.and_then(|a| {
-        (a.blocked == 0).then(|| wire::Adult {
-            guardian: a.guardian != 0,
-            educator: a.educator != 0,
-            confirmed_at: seconds(a.confirmed_at),
-        })
+    let adult = adult_of(db, sub).await?.filter(|a| a.blocked == 0);
+    let newest = adult.as_ref().is_none_or(agreements::is_newest);
+    let adult = adult.map(|a| wire::Adult {
+        guardian: a.guardian != 0,
+        educator: a.educator != 0,
+        confirmed_at: seconds(a.confirmed_at),
     });
     let mut learners = Vec::new();
     for id in learner_ids(db, sub).await? {
@@ -219,7 +222,13 @@ async fn page<D: Db>(
             paused: row.paused != 0,
         });
     }
-    let (notice, notice_items) = consent::Notice::committed().map_or((0, Vec::new()), |n| {
+    let committed = consent::Notice::committed();
+    let agree_again = committed
+        .as_ref()
+        .ok()
+        .filter(|_| !newest)
+        .map(|n| n.changed.clone());
+    let (notice, notice_items) = committed.map_or((0, Vec::new()), |n| {
         let items = n
             .item
             .into_iter()
@@ -234,6 +243,7 @@ async fn page<D: Db>(
         open,
         notice,
         notice_items,
+        agree_again,
         adult,
         learners,
         code,
@@ -277,24 +287,21 @@ pub async fn handle<D: Db>(db: &D, consent: &Consent, req: Request<'_>) -> ApiRe
     {
         return confirm_adult(db, req, open, adult.as_ref(), role, birth_year, notice).await;
     }
-    // Anyone may delete what Blue Eel keeps, experts included.
-    let any_adult = matches!(action, GuardianAction::DeleteAccount);
-    if !any_adult && adult.as_ref().is_none_or(|a| a.guardian == 0) {
-        return ApiResponse::error(403, "answer the adult question as a guardian first");
+    if let GuardianAction::AgreeNotice { notice } = action {
+        return agree_notice(db, req, open, adult.as_ref(), notice).await;
+    }
+    if let Err(refusal) = may_act(&action, open, adult.as_ref()) {
+        return refusal;
     }
     let outcome = match action {
-        GuardianAction::ConfirmAdult { .. } => return unreadable(),
+        GuardianAction::ConfirmAdult { .. } | GuardianAction::AgreeNotice { .. } => {
+            return unreadable();
+        }
         GuardianAction::AddLearner { nickname, avatar } => {
-            if !open {
-                return ApiResponse::error(403, NOT_OPEN_HERE);
-            }
             add_learner(db, req, &nickname, &avatar).await
         }
         GuardianAction::InviteGuardian { learner } => invite(db, req, &learner).await,
         GuardianAction::AcceptInvite { code } => {
-            if !open {
-                return ApiResponse::error(403, NOT_OPEN_HERE);
-            }
             return match joining::accept(db, req, &code).await {
                 Ok(()) => answer_page(db, req.sub, open, None).await,
                 Err(refusal) => refusal,
@@ -346,8 +353,60 @@ pub async fn handle<D: Db>(db: &D, consent: &Consent, req: Request<'_>) -> ApiRe
     }
 }
 
+/// Whether `adult` may do `action` at all: as a guardian, on the newest
+/// learner notice when it keeps something new, and, for a learner new to
+/// them, where sign-up is open.
+fn may_act(
+    action: &GuardianAction,
+    open: bool,
+    adult: Option<&AdultRow>,
+) -> Result<(), ApiResponse> {
+    // Anyone may delete what Blue Eel keeps, experts included.
+    let any_adult = matches!(action, GuardianAction::DeleteAccount);
+    if !any_adult && adult.is_none_or(|a| a.guardian == 0) {
+        return Err(ApiResponse::error(
+            403,
+            "answer the adult question as a guardian first",
+        ));
+    }
+    if action.needs_newest_notice()
+        && let Some(adult) = adult
+    {
+        agreements::newest(adult)?;
+    }
+    let joins = matches!(
+        action,
+        GuardianAction::AddLearner { .. } | GuardianAction::AcceptInvite { .. }
+    );
+    if joins && !open {
+        return Err(ApiResponse::error(403, NOT_OPEN_HERE));
+    }
+    Ok(())
+}
+
 /// What an action writes and the code it shows, or why it was refused.
 type Outcome = Result<(Vec<Write>, Option<Code>), ApiResponse>;
+
+/// Any adult may agree to the notice as it is now, wherever they are:
+/// sign-up closing never leaves someone on an old one.
+async fn agree_notice<D: Db>(
+    db: &D,
+    req: Request<'_>,
+    open: bool,
+    adult: Option<&AdultRow>,
+    notice: u32,
+) -> ApiResponse {
+    if adult.is_none() {
+        return ApiResponse::error(403, "answer the adult question first");
+    }
+    match agreements::agree(req.sub, notice, req.now) {
+        Ok(writes) => match db.write(&writes).await {
+            Ok(()) => answer_page(db, req.sub, open, None).await,
+            Err(error) => not_saved(&error),
+        },
+        Err(refusal) => refusal,
+    }
+}
 
 /// Confirms `role` for the caller. The year of birth decides it once: an
 /// account that already confirmed a role isn't asked again, and a year it

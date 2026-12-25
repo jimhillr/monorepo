@@ -733,6 +733,13 @@ guardians read under **My learners**, item by item), and what sharing a
 learner's practice with an expert sends. The **Sign in** page links to
 it too.
 
+When that notice changes, **My learners** and **My class** open with **What
+Blue Eel keeps has changed**: what is new, the whole list, and **Agree and
+continue**. Until you agree, you can't add a learner, invite, start a
+session or share, and nothing new is kept. **Data** and **Your account**
+work as always, so you can see, save or delete everything without
+agreeing. A session already running goes on to its end.
+
 ## Where Blue Eel's experts sign in
 
 Blue Eel's domain experts and its admin have their own pages in the app,

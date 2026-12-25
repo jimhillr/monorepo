@@ -46,6 +46,9 @@ pub enum GuardianAction {
     },
     /// Add a learner the guardian looks after.
     AddLearner { nickname: String, avatar: String },
+    /// Agree to the learner notice as it is now, after it changed
+    /// ([`GuardianPage::agree_again`]): the version shown.
+    AgreeNotice { notice: u32 },
     /// An invite code for a second guardian.
     InviteGuardian { learner: String },
     /// Become a learner's second guardian with an invite code.
@@ -128,6 +131,10 @@ pub struct GuardianPage {
     /// the app shows the very words the Worker holds the adult to.
     #[serde(default)]
     pub notice_items: Vec<NoticeItem>,
+    /// What changed, when they agreed to an older notice: they agree to
+    /// this one before anything new (`components/new_notice.rs`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub agree_again: Option<String>,
     /// `None` until they answer the adult question.
     pub adult: Option<Adult>,
     pub learners: Vec<LearnerProfile>,

@@ -175,6 +175,10 @@ pub struct SchoolsPage {
     /// The school notice's version, which [`SchoolsAction::AddSchool`]
     /// must name.
     pub notice: u32,
+    /// What the newest version changed, for a school that agreed to an
+    /// older one.
+    #[serde(default)]
+    pub changed: String,
     /// What the educator confirms for each school.
     pub terms: Vec<String>,
     /// What they send home.

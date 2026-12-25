@@ -11,8 +11,10 @@
 -- people asking to be one.
 INSERT INTO blue_eel_appointments (sub, relation, email, appointed_by, appointed_at)
 VALUES ('test|expert', 'domain_expert', 'expert@test.invalid', 'test|owner', 1797033600);
-INSERT INTO blue_eel_expert_asks (sub, note, asked_at, declined_at, agreed_at)
-VALUES ('test|expert', 'I teach reading.', 1797033500, NULL, 1797033700);
+-- `agreement` is docs/privacy/expert-agreement.toml's version: on an older
+-- one the agent's read would be empty and measure nothing.
+INSERT INTO blue_eel_expert_asks (sub, note, asked_at, declined_at, agreed_at, agreement)
+VALUES ('test|expert', 'I teach reading.', 1797033500, NULL, 1797033700, 2);
 WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 11)
 INSERT INTO blue_eel_appointments (sub, relation, email, appointed_by, appointed_at)
 SELECT 'perf|expert' || i, 'domain_expert', 'expert' || i || '@test.invalid', 'test|owner', 1797033600 + i FROM n;

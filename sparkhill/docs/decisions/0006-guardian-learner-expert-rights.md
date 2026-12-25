@@ -285,7 +285,9 @@ flowchart LR
    `sparkhill/docs/privacy/learner-notice.toml`, that Blue Eel's guardian mode,
    its privacy page and its user guide all render. Every consent
    and every grant stores the notice version it was given under. A
-   changed notice asks guardians again before anything new is sent, and
+   changed notice asks guardians again before anything new is sent
+   ([standards 0057](../../../standards/docs/decisions/0057-everyone-on-the-newest-agreement.md),
+   built 2026-12-24), and
    an e2e test checks the notice names every field the Worker stores.
 
 7. **Guardians have every data right in the app, no request needed.**

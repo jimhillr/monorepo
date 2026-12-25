@@ -29,6 +29,7 @@ pub mod wire;
 use product_db::{Op, Order, Select};
 use serde::Deserialize;
 
+use crate::agreements::newest_for;
 use crate::api::ApiResponse;
 use crate::feedback::store::FeedbackDb as Db;
 use crate::guardians::check::NOT_CONFIRMED;
@@ -308,6 +309,11 @@ async fn start<D: Db>(db: &D, req: Request<'_>, learner: &str, minutes: u16) -> 
         return ApiResponse::error(400, "pick one of the session lengths Blue Eel offers");
     }
     if let Err(refusal) = must_guard(db, req.sub, learner).await {
+        return refusal;
+    }
+    // A session already running goes on to its end; a new one waits until
+    // they agree to what Blue Eel keeps as it is now.
+    if let Err(refusal) = newest_for(db, req.sub).await {
         return refusal;
     }
     match rights::paused(db, learner).await {

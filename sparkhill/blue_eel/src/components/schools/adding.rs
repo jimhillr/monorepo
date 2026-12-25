@@ -107,6 +107,9 @@ pub fn AgreeAgain(school: School, page: SchoolsPage, desk: Desk) -> Element {
                 desk.on_action.call(SchoolsAction::AgreeTerms { school: id.clone(), notice });
             },
             p { class: "eel-strong", "The school terms changed. Read them and agree again before you add another learner here." }
+            if !page.changed.is_empty() {
+                p { "{page.changed}" }
+            }
             Terms { page, agreed }
             button { r#type: "submit", class: "eel-button", disabled: desk.busy || !agreed(), "Agree for {school.name}" }
         }

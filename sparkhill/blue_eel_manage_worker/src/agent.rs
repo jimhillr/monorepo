@@ -13,6 +13,8 @@
 //!   database for a display name, and an account ID goes no further than
 //!   `Senders`. Nothing here is about a learner: a note is an expert's
 //!   own words, and the setup beside it never names what a learner wrote.
+//!   An expert who hasn't accepted the expert agreement as it is now, which
+//!   says agents may read their words, is left out ([`crate::agreements`]).
 //! - The tables are `feedback_worker`'s [`agent_requests` and
 //!   `agent_grants`](feedback_worker::agent), made by
 //!   `migrations/0026_blue_eel_agent_access.sql`.
@@ -114,10 +116,10 @@ pub async fn own<D: FeedbackDb>(
 ) -> Result<Own, Problem> {
     let db = &crate::persona::Scoped::new(db, false);
     let since = window.since.div_euclid(1000);
-    let notes: Vec<NoteRow> = newest(db, &FEEDBACK, NOTE_COLUMNS, since).await?;
-    let replies: Vec<ReplyRow> = newest(db, &REPLIES, REPLY_COLUMNS, since).await?;
-    let answers: Vec<AnswerRow> = newest(db, &ANSWERS, ANSWER_COLUMNS, since).await?;
-    let answer_replies: Vec<AnswerReplyRow> =
+    let mut notes: Vec<NoteRow> = newest(db, &FEEDBACK, NOTE_COLUMNS, since).await?;
+    let mut replies: Vec<ReplyRow> = newest(db, &REPLIES, REPLY_COLUMNS, since).await?;
+    let mut answers: Vec<AnswerRow> = newest(db, &ANSWERS, ANSWER_COLUMNS, since).await?;
+    let mut answer_replies: Vec<AnswerReplyRow> =
         newest(db, &ANSWER_REPLIES, ANSWER_REPLY_COLUMNS, since).await?;
     let outcomes: Vec<OutcomeRow> = newest(db, &OUTCOMES, OUTCOME_COLUMNS, since).await?;
 
@@ -129,6 +131,14 @@ pub async fn own<D: FeedbackDb>(
             || is_full(&outcomes),
         ..Own::default()
     };
+    // The expert agreement is what lets an agent read an expert's words, so
+    // one who hasn't accepted it as it is now is left out.
+    let agreed = crate::asks::all_agreed(db).await?;
+    let may_read = |sub: &str| is_admin(sub) || agreed.contains(sub);
+    notes.retain(|r| may_read(&r.author_sub));
+    replies.retain(|r| may_read(&r.author_sub));
+    answers.retain(|r| may_read(&r.author_sub));
+    answer_replies.retain(|r| may_read(&r.author_sub));
     // Everyone in the window, whatever the request asks for, so a label is
     // the same person on every page of a read.
     let mut sent_at: Vec<(i64, &str)> = notes

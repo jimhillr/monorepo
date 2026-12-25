@@ -29,6 +29,11 @@ function device(name: keyof typeof devices) {
   return { ...preset, userAgent: `${preset.userAgent} ${SYNTHETIC_UA}` };
 }
 
+/* A machine too small for four tests at once sets PLAYWRIGHT_WORKERS, and
+   gets CI's retry and time limit too (standards/docs/git-hooks.md). */
+const workers = Number(process.env.PLAYWRIGHT_WORKERS) || (process.env.CI ? 2 : 4);
+const slow = !!process.env.CI || !!process.env.PLAYWRIGHT_WORKERS;
+
 export default defineConfig({
   testDir: './e2e',
 
@@ -38,12 +43,12 @@ export default defineConfig({
 
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 1 : 0,
+  retries: slow ? 1 : 0,
 
   /* The unoptimised dev build loads slowly on CI runners, and the level
      tests trace several letters. */
-  timeout: process.env.CI ? 90 * 1000 : 60 * 1000,
-  workers: process.env.CI ? 2 : 4,
+  timeout: slow ? 90 * 1000 : 60 * 1000,
+  workers,
   reporter: 'list',
 
   use: {

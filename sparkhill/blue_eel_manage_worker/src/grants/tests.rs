@@ -3,6 +3,7 @@
 
 use auth_sdk_authz::access::{Access, MemoryStore};
 
+use super::rules::THEY_AGREE_FIRST;
 use super::wire::{GrantsAction, GrantsPage, Held, Kind, REQUEST_SECONDS, Scope, Waiting};
 use super::*;
 use crate::access::tests::{NOW, run, with_expert};
@@ -47,7 +48,8 @@ fn notice() -> u32 {
 fn access(db: &Sqlite) -> Access<MemoryStore> {
     let access = with_expert();
     db.batch(&format!(
-        "INSERT INTO blue_eel_expert_asks (sub, agreed_at) VALUES ('{EXPERT}', {NOW});"
+        "INSERT INTO blue_eel_expert_asks (sub, agreed_at, agreement) VALUES ('{EXPERT}', {NOW}, {});",
+        crate::agreements::tests::expert()
     ));
     access
 }
@@ -444,10 +446,18 @@ fn only_an_appointed_expert_past_the_agreement_receives_and_never_the_admin() {
     let db = Sqlite::new();
     let access = with_expert();
     let robin = learner(&db, PAT, "Robin", 3);
-    // Ana hasn't accepted the agreement yet.
-    let (status, body) = post(&access, &db, PAT, &share(&robin));
-    assert_eq!(status, 403, "{body}");
-    assert!(body.contains("agreement"), "{body}");
+    // Ana hasn't accepted the agreement yet, or only an older one: Pat is
+    // told what Ana has to do.
+    let share_waits = || {
+        let (status, body) = post(&access, &db, PAT, &share(&robin));
+        assert_eq!(status, 409, "{body}");
+        assert!(body.contains(THEY_AGREE_FIRST), "{body}");
+    };
+    share_waits();
+    db.batch(&format!(
+        "INSERT INTO blue_eel_expert_asks (sub, agreed_at) VALUES ('{EXPERT}', {NOW});"
+    ));
+    share_waits();
     for email in ["stranger@example.com", "owner@example.com", "not an email"] {
         let action = GrantsAction::Share {
             learner: robin.clone(),
