@@ -73,9 +73,10 @@ a product is a call about its users. Agents prepare and run each step;
 
 ### 3. Restore
 
-> **Restore by bookmark whenever there is one.** Restoring to a clock time
-> can bring back the wrong data and report no error: it did twice out of
-> three in [our trial](../research/2026-12-database-restore-trial.md).
+> **Restore by bookmark whenever there is one: it is exact.** A clock time
+> goes back up to about two minutes further than asked and doesn't say so
+> ([our trial](../research/2026-12-database-restore-trial.md)). It didn't
+> bring damage back, but good rows from just before it can be missing.
 
 1. Find the bookmark saved before the damage: in the change's record, or
    the one CD recorded before a remove.
@@ -89,10 +90,11 @@ a product is a call about its users. Agents prepare and run each step;
    are from just before it. If not, undo with the bookmark from item 3.
 5. Only when no bookmark was saved: **Jim** approves
    `wrangler d1 time-travel restore <database> --timestamp <good minute> --json`,
-   with the good minute at least two minutes before the damage began, as
-   in `2026-12-24T22:05:00Z`. Then do items 3 and 4. If the data is wrong,
-   undo, and try a minute earlier. If Cloudflare answers "internal error"
-   (code 7500), try another minute.
+   with the last minute before the damage began, as in
+   `2026-12-24T22:05:00Z`. Then do items 3 and 4. The good rows of the
+   minutes before it may be missing: step 8 wins them back from the
+   evidence database. "Internal error" (code 7500) means the time is from
+   before the database's first restore point.
 
 ### 4. Deleted stays deleted
 

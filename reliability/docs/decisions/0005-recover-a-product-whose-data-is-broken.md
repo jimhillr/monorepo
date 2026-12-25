@@ -47,9 +47,9 @@ on 2026-12-25):
 - Point-in-time restore to any minute of the last 30 days on Workers
   Paid, which we are on since 2026-12-15, at no charge
   ([limits](https://developers.cloudflare.com/d1/platform/limits/)).
-  **Not shown to hold for a clock time:** in the trial, two restores to a
-  time out of three gave the wrong data with no error. Restoring to a
-  bookmark was right every time.
+  **A clock time is not exact:** in the trial it went back to a point up
+  to about two minutes earlier, never later. A bookmark was exact every
+  time.
 - A restore is **in place**: it overwrites the database. It can't
   restore into a new one. It returns a bookmark of the state it
   replaced, so the restore itself can be undone
@@ -107,9 +107,9 @@ Each item is a default, so Jim can answer "yes to all".
    before every risky change to a database, and CD records one before
    every remove and purge (ZDD-011). Only when there is none is the
    restore to a time, taken from the deploy records (when the broken
-   version first took traffic). Either way the data is checked before the
-   next move. Jim approves the restore; the bookmark it returns is
-   written into the incident record.
+   version first took traffic); it can lose about two minutes more.
+   Either way the data is checked before the next move. Jim approves the
+   restore; the bookmark it returns is written into the incident record.
 6. **Run the version that fits the restored database.** The migration
    runner's own table, restored with the rest, says which schema the
    database is at. Deploy records hold the schema each version needs,

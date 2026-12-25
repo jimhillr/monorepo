@@ -252,6 +252,22 @@ delete_after = "2026-12-31"
 deleted = ""
 
 [[retired]]
+kind = "d1"
+name = "jhr-db-s1-44r20c9x"
+why = "reliability's throwaway database for the trial of restores (reliability decision 0005, first to-do). Each of the trial's three runs made it and deleted it (last: Push Main run 51732525510); made-up rows only."
+retired = "2026-12-25"
+delete_after = "2027-01-01"
+deleted = "2026-12-25"
+
+[[retired]]
+kind = "d1"
+name = "jhr-db-s1-drv0mxn2"
+why = "The evidence copy of the same trial, made and deleted in its first two runs; made-up rows only."
+retired = "2026-12-25"
+delete_after = "2027-01-01"
+deleted = "2026-12-25"
+
+[[retired]]
 kind = "worker"
 name = "jhr-sv-s1-gqkcz6yj"
 url = "https://jhr-sv-s1-gqkcz6yj.jim-hill-r.workers.dev"

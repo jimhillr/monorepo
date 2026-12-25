@@ -1,3 +1,0 @@
-[project]
-name = "restore_trial"
-description = "reliability's one-off trial of restoring a database: makes two throwaway databases of made-up rows, breaks one, restores it, and deletes both."

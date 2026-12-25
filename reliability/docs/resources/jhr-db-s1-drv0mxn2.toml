@@ -1,7 +1,0 @@
-# Resource record (standards/docs/name-mutability.md, NAM-203).
-id = "jhr-db-s1-drv0mxn2"
-type = "db"
-lifecycle = "s1"
-purpose = "The restore trial's throwaway evidence copy: made-up rows only (reliability decision 0005, first to-do). The trial makes it and deletes it in the same run."
-created = "2026-12-24"
-bound_in = ["reliability/spikes/restore_trial/wrangler.toml"]

@@ -85,7 +85,6 @@ config_roots = [
   "psy_ents",
   "psy_ents/cli",
   "reliability",
-  "reliability/spikes/restore_trial",
   "risk",
   "royalty",
   "forge/gate",
