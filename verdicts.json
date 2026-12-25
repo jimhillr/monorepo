@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-25T06:00:01.612870799Z",
+  "generated_at": "2026-12-25T06:00:29.474194347Z",
   "coverage": {
     "projects": 42,
     "projects_with_requirements": 19,
-    "percent": 11.4,
+    "percent": 11.3,
     "musts_percent": 20.2,
     "judged_percent": 12.2,
     "warn_below": 80.0,
@@ -147,8 +147,8 @@
       "musts_in_production": 7,
       "coverage": {
         "requirements": 23,
-        "met": 10,
-        "percent": 43.5,
+        "met": 9,
+        "percent": 39.1,
         "musts_met": 3,
         "musts_percent": 42.9,
         "warning": true
@@ -253,7 +253,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-25 04:03:00.787045952 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-25 05:59:27.050308621 UTC"
           ]
         },
         {
@@ -273,7 +273,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-25 04:03:00.787045952 UTC"
+            "live-archive-index failed in cd at 2026-12-25 05:59:27.050308621 UTC"
           ]
         },
         {
@@ -298,7 +298,10 @@
           "requirement": "BEAR-016",
           "title": "The odds are calibrated and the record is shown",
           "priority": "should",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "accuracy-section failed in cd at 2026-12-25 05:59:27.050308621 UTC"
+          ]
         },
         {
           "requirement": "BEAR-017",
