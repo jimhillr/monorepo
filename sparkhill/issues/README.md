@@ -170,3 +170,16 @@ States, but anything that keeps or shares a learner's practice (levels 1
 and 2) still needs the consent methods the review names, because COPPA
 requires verifiable parental consent for them. Run the phases one at a
 time: they all touch the management Worker.
+
+## Blue Eel native apps
+
+Goal: Blue Eel in the app stores for iPads and Android tablets, then on
+Windows, Linux and macOS, from the web app's own code
+([decision 0009](../docs/decisions/0009-native-apps.md), phases in the
+[roadmap](../docs/roadmap.md#native-apps)). Nothing starts until Jim
+approves the decision. Work the to-dos by `order`: 10 comes first, 20 and
+30 can then run together, and so can 40 and 50. No agent opens a store
+account, pays a fee or submits to a store without Jim; the accounts are
+the human tasks `open-apple-developer-account`,
+`open-google-play-account` and `open-microsoft-store-account`. The first
+release is practice only, with no account and no network request.

@@ -63,3 +63,44 @@ the rest of its roadmap are still to be written.
   [`tracing/`](../tracing/README.md). Step 2 done: the practice screen
   in Bevy, [`blue_eel_bevy/`](../blue_eel_bevy/README.md). Step 3 done:
   the `practice-screen` mode's `bevy` choice loads it in the app.
+
+## Native apps
+
+Jim, 2026-12-24: "let's design and roadmap launching iOS and android apps
+for iPads and Android tablets. Also lets include support for windows,
+Linux and macos". The design is
+[decision 0009](decisions/0009-native-apps.md) (proposed). The steps are
+the to-dos of the epic "Blue Eel native apps" in [`../issues/`](../issues/).
+
+A sentence first: prove the app on Linux for free, prove it on tablets
+before paying a store, release the tablets, then the computers, then bring
+accounts in.
+
+```mermaid
+flowchart LR
+  accTitle: The order Blue Eel's native apps are built in
+  accDescr: Phase 1 builds the app window on Linux at no cost. Phase 2 tries it on an iPad simulator and an Android emulator, and only if it passes does Jim open the store accounts, after which the tablet apps are tested and released. Phase 3 releases Linux, Windows and macOS. Phase 4 adds grown-ups' accounts.
+  p1["Phase 1: the app, on Linux"]
+  p2["Phase 2: iPad and Android tablet"]
+  exit{"Exit test passes?"}
+  fees["Jim opens the store accounts"]
+  tablets["Tablets in the stores"]
+  p3["Phase 3: Linux, Windows, macOS"]
+  p4["Phase 4: grown-ups' accounts"]
+  tauri["Fall back to Tauri"]
+  p1 --> p2 --> exit
+  exit -->|"yes"| fees --> tablets
+  exit -->|"no"| tauri --> p2
+  tablets --> p3 --> p4
+```
+
+| Phase | Done when | Costs | Waits on |
+| --- | --- | --- | --- |
+| 1. The app, on Linux | Practice works offline in a window, keeps its progress and makes no network request, checked on every pull request | $0 | Jim approving decision 0009 |
+| 2. iPad and Android tablet | **Exit test:** the app opens, traces and keeps progress on an iPad simulator and an Android tablet emulator. **Release:** both are in their stores | $99 a year, $25 once, only after the exit test | Jim: store accounts, a real iPad and Android tablet, 12 testers for 14 days |
+| 3. Computers | Linux download, Microsoft Store and Mac App Store | $0 more | Jim: a Microsoft account |
+| 4. Accounts | A guardian can sign in, start a learner session and delete their account in the app | $0 more | The lawyer review (HUM-EQXE) for anything that keeps a child's practice |
+
+The waits outside our control are Apple's and Google's reviews, Google's
+14-day test and, if a company is the seller, up to 28 days for its D-U-N-S
+number.
