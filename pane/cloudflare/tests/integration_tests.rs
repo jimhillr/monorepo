@@ -201,3 +201,19 @@ fn test_reports_database_is_declared() -> Result {
     assert!(Path::new(&format!("../docs/resources/{name}.toml")).exists());
     Ok(())
 }
+
+#[test]
+fn every_product_on_the_strip_is_bound() -> Result {
+    let config = wrangler()?;
+    let services = config["services"].as_array().ok_or("[[services]]")?;
+    for product in pane_model::products::PRODUCTS {
+        assert!(
+            services
+                .iter()
+                .any(|s| s["binding"].as_str() == Some(product.binding)),
+            "{} has no binding",
+            product.name
+        );
+    }
+    Ok(())
+}

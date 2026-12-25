@@ -1,0 +1,13 @@
+# access's favicon in the jimhillr favicon system
+# (design_system/docs/favicons.md). Run `mise run favicons` in design_system
+# after editing; the check fails while the generated files are stale.
+motif = "an inbox tray with one letter waiting"
+sky = "#e0e7ff"
+ink = "#312e81"
+accent = "#6366f1"
+art = '''
+<rect x="10" y="6" width="12" height="13" rx="1.5" fill="{accent}"/>
+<rect x="12.5" y="9" width="7" height="1.5" rx="0.75" fill="{sky}"/>
+<rect x="12.5" y="12" width="5" height="1.5" rx="0.75" fill="{sky}"/>
+<path d="M5 16h6l2 4h6l2-4h6v8a2.5 2.5 0 0 1-2.5 2.5h-17A2.5 2.5 0 0 1 5 24z" fill="{ink}"/>
+'''

@@ -240,3 +240,18 @@ later phases and have no evals until they are built.
   person can start one, only checks that change nothing can be started,
   and each runs at most once a minute
   ([pane decision 0006](decisions/0006-start-checks-from-pane.md)).
+
+## PANE-020: Today says which product needs its admin
+
+- Priority: should
+- Why: Jim, 2026-12-24: "Consider what my user experience could be such
+  that pane also surfaces just enough information to let me know something
+  needs action in a product admin portal."
+- Accept: Today lists each product with something waiting for its admin,
+  how many of what and the oldest due day, red once it has passed, with a
+  link to that product's Inbox. Pane gets counts and dates only: an answer
+  holding a name, an address or any other text is dropped whole. A product
+  that couldn't be asked is listed and says so, never shown as having
+  nothing waiting
+  ([standards decision 0055](../../standards/docs/decisions/0055-each-product-stands-on-its-own.md)
+  item 8).

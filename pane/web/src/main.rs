@@ -18,6 +18,7 @@ mod markdown;
 mod money;
 mod priorities;
 mod privacy;
+mod products;
 mod repo_health;
 mod requirements;
 mod resources;
@@ -409,6 +410,7 @@ fn TodayBody(snapshot: Snapshot) -> Element {
             }
             privacy::PrivacyRequests {}
         }
+        products::Products {}
         section { class: "group", id: "new", "data-testid": "today-new",
             h2 {
                 "New since your last visit "

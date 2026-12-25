@@ -7,6 +7,7 @@
 
 use pane_model::job_reports::{JOBS_URL, READABLE};
 use pane_model::lights::{CHECKS_URL, CheckLight, Report};
+use pane_model::products::PRODUCTS_URL;
 
 /// The prefix for JSON API routes handled after Cloudflare Access
 /// verification (while `run_worker_first = true` routes all requests through
@@ -107,6 +108,10 @@ fn index() -> String {
                 "path": format!("{JOBS_URL}/<job>"),
                 "jobs": READABLE,
                 "returns": "our own jobs' latest report, as the job wrote it: the job engine's daily cost checks, and the job runner's eval results (requirements); 404 when it has never run",
+            },
+            {
+                "path": PRODUCTS_URL,
+                "returns": "how many things wait for each product's admin, the oldest due day and where to open them; counts and dates only, never who asked or what they wrote",
             },
         ],
     })

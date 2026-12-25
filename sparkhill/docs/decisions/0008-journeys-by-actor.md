@@ -189,7 +189,9 @@ flowchart TD
 9. **Every role has one home, and the app always says what to do next.**
    Signing in lands on the role's home: **My learners** (guardian), **My
    class** (educator), **Learners shared with me** (expert), **Experts**
-   (admin). Each home shows what is waiting first and has an empty state
+   (admin; since 2026-12-24 **Inbox**, which says how many wait in each
+   inbox and opens it, [standards decision 0055](../../../standards/docs/decisions/0055-each-product-stands-on-its-own.md)
+   item 8). Each home shows what is waiting first and has an empty state
    that names the next step. Decision 0007's left bar changes to match:
    a guest's **Grown-ups** section links what an account adds and
    **Sign in**; a guardian's bar leads with **My learners**, and **Start

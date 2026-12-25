@@ -945,7 +945,7 @@ fn only_the_admins_and_experts_signed_tokens_get_in() -> Result<()> {
             "admin",
             bearer(sign(&dir, "tenant", "k1", &owner)?),
             200,
-            r#""roles":["admin"],"sub":"auth0|owner","waiting":{"expert_requests":0}"#,
+            r#""roles":["admin"],"sub":"auth0|owner","waiting":{"attention":{"access":{"open":0},"support":{"open":0}},"expert_requests":0}"#,
         ),
         (
             "domain expert",

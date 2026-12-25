@@ -1,0 +1,25 @@
+[package]
+name = "access_admin_area"
+description = "The Admin inbox every product mounts, and the counts-only answer that tells pane something there needs its admin (standards decision 0055 item 8)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+# The default is only the answer and its words, so a product's Worker, its
+# app and pane agree on it without building a page. `ui` adds the Dioxus
+# page for the app's browser build.
+[features]
+default = []
+ui = ["dep:dioxus"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+dioxus = { version = "0.7.2", default-features = false, features = ["macro", "html", "signals", "hooks", "document", "asset"], optional = true }
+
+[dev-dependencies]
+dioxus-ssr = "0.7"
+serde_json = "1"

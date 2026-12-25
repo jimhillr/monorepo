@@ -81,6 +81,14 @@ service = "jhr-sv-p1-aa57ecnj"
 binding = "PRIVACY_INBOX"
 service = "jhr-sv-p1-22g4tq5b"
 
+# Blue Eel's API Worker (standards decision 0055 item 8): /api/v1/products
+# asks its `attention` RPC method how many things wait for its admin. It
+# answers counts and dates only and never calls pane. One binding per
+# product in pane/model/src/products.rs.
+[[services]]
+binding = "PRODUCT_BLUE_EEL"
+service = "jimhillr-blue-eel-api"
+
 # Read-only GitHub App credentials for `/api/github/*` (private GitHub Phase 6):
 # - GITHUB_APP_ID: read-only GitHub App ID (var or secret)
 # - GITHUB_APP_KEY: GitHub App private key (.pem text, Worker secret)

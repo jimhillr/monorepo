@@ -35,6 +35,10 @@ path = "/api/v1/jobs/*"
 methods = ["GET", "HEAD"]
 notes = "The job engine's daily free-tier-usage and billing-check reports and the job runner's eval results (requirements), behind Access. Reads only those three named objects from operate's private R2 bucket (pane_model::job_reports::READABLE); any other name is 404. Counts, plan prices and amounts, never card or address details; the eval results are already public on the evals-results branch."
 [[surface.endpoint]]
+path = "/api/v1/products"
+methods = ["GET"]
+notes = "How many things wait for each product's admin and the oldest due day (standards decision 0055 item 8), behind Access. Asks each product's API Worker over Workers RPC (one PRODUCT_* service binding each) on every request and keeps nothing. Counts and dates only, never who asked or what they wrote (PANE-T7)."
+[[surface.endpoint]]
 path = "/api/jobs/*"
 methods = ["POST"]
 notes = "Run now (pane decision 0006): POST /api/jobs/<job>/run starts one of the read-only jobs in pane_model::job_reports::JOBS on the job engine over the private JOB_ENGINE service binding, and answers when its report is written. Behind Access and only for a person (an email), never a service token; must be application/json, which a cross-site form can't send. Any other name is 404. The engine keeps its own list and refuses a second run within a minute. Not part of the read-only /api/v1 API."

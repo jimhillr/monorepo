@@ -18,7 +18,7 @@ pub fn YourAccount() -> Element {
             class: "your-account your-account-page",
             h1 { class: "eel-plain", "Your account" }
             if let Some(account) = (state.account)() {
-                GrownUpsPart { part: Part::YourAccount { account } }
+                GrownUpsPart { part: Part::YourAccount { account: Box::new(account) } }
             } else {
                 SignInHere {
                     purpose: "Delete your account, with 90 days to change your mind, or only what Blue Eel keeps about you. Sign in first, so we know it's yours.",

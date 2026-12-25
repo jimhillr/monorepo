@@ -45,7 +45,7 @@ export async function mockExpert(page: Page, { admin = false, runwayBar = false 
     const path = new URL(route.request().url()).pathname;
     const body =
       path === '/api/me'
-        ? { sub, email: 'ana@example.com', roles: [admin ? 'admin' : 'expert'], waiting: admin ? { expert_requests: 0 } : {}, runway_bar: runwayBar }
+        ? { sub, email: 'ana@example.com', roles: [admin ? 'admin' : 'expert'], waiting: admin ? { expert_requests: 2, attention: { support: { open: 1 }, access: { open: 2 } } } : {}, runway_bar: runwayBar }
         : path === '/api/flags'
           ? FLAGS_PAGE
         : path === '/api/manage/agent-access'

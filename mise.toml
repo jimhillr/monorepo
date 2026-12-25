@@ -14,6 +14,7 @@ experimental = true
 # list matches.
 [monorepo]
 config_roots = [
+  "access",
   "athenaeum",
   "athenaeum/learning/computer_science/algorithms/neet_code_150",
   "account",

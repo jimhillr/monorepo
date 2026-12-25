@@ -153,6 +153,10 @@ pub const SUPPORT_REQUEST: Head = Head {
     title: "Your question · Blue Eel",
     description: "Your question to Blue Eel and every answer, on a private link: read it, reply to it, and keep the link to yourself.",
 };
+pub const ADMIN_INBOX: Head = Head {
+    title: "Inbox · Blue Eel experts",
+    description: "For Blue Eel's admin: how many support requests, pieces of feedback and requests to be an expert wait, and where to answer them.",
+};
 pub const SUPPORT_INBOX: Head = Head {
     title: "Support · Blue Eel experts",
     description: "For Blue Eel's admin: what grown-ups asked with Ask for help, the questions waiting first, to answer on their private links.",
@@ -182,10 +186,11 @@ pub fn PageHead(head: Head) -> Element {
 mod tests {
     use super::*;
 
-    const ALL: [Head; 36] = [
+    const ALL: [Head; 37] = [
         SEND_FEEDBACK,
         ASK_FOR_HELP,
         SUPPORT_REQUEST,
+        ADMIN_INBOX,
         SUPPORT_INBOX,
         FEEDBACK_INBOX,
         DATA,

@@ -7,6 +7,7 @@
 # affected-by: ../../auth_sdk/authz
 # affected-by: ../../auth_sdk/account
 # affected-by: ../../auth_sdk/access_ui
+# affected-by: ../../access
 # affected-by: ../../product_db
 # affected-by: ../docs/feedback.toml
 # affected-by: ../../design_system/health

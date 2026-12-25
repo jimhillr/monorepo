@@ -31,6 +31,7 @@ mod worker_glue {
     use pane_model::job_runs;
     use pane_model::lights::{self, Lookup, Report};
     use pane_model::privacy;
+    use pane_model::products::{self, Product};
     use pane_model::repo_health::RepoHealth;
     use product_db::{Delete, Insert, Op, ProductDb, Select, Write};
     use serde_json::Value;
@@ -683,6 +684,51 @@ mod worker_glue {
         }
     }
 
+    #[wasm_bindgen::prelude::wasm_bindgen]
+    extern "C" {
+        /// A product's API Worker's default entrypoint, seen over RPC
+        /// (`sparkhill/blue_eel_manage_worker/src/rpc.rs`).
+        #[wasm_bindgen(extends = js_sys::Object)]
+        type ProductApi;
+
+        #[wasm_bindgen(method, catch)]
+        fn attention(this: &ProductApi) -> std::result::Result<Promise, JsValue>;
+    }
+
+    /// `GET /api/v1/products`: how many things wait for each product's
+    /// admin, asked now (standards decision 0055 item 8). A product that
+    /// can't be asked is a row that says so, never an error for the rest.
+    async fn handle_products(env: &Env, now: u64) -> Result<Response> {
+        let time = lights::format_time(now);
+        let today = time.split('T').next().unwrap_or_default();
+        let mut rows = Vec::new();
+        for product in &products::PRODUCTS {
+            let answer = ask_product(env, product).await;
+            rows.push(products::row(product, answer.as_deref(), today));
+        }
+        json_response(ApiResponse {
+            status: 200,
+            body: serde_json::to_string(&rows)?,
+        })
+    }
+
+    /// What `product` answered. The log never holds the answer.
+    async fn ask_product(env: &Env, product: &Product) -> Option<String> {
+        let Ok(binding) = env.service(product.binding) else {
+            worker::console_log!("{} isn't bound to pane", product.binding);
+            return None;
+        };
+        let api: ProductApi = binding.into_rpc();
+        let answer = match api.attention() {
+            Ok(promise) => JsFuture::from(promise).await,
+            Err(e) => Err(e),
+        };
+        answer
+            .inspect_err(|e| worker::console_log!("asking {} failed: {e:?}", product.name))
+            .ok()?
+            .as_string()
+    }
+
     #[event(fetch)]
     async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
         let method = req.method().as_ref().to_string();
@@ -717,6 +763,12 @@ mod worker_glue {
         }
         if let Some(job) = job_runs::target(&path) {
             return handle_job_run(&env, &req, job, &actor).await;
+        }
+        if path == products::PRODUCTS_URL {
+            if !matches!(method.as_str(), "GET" | "HEAD") {
+                return json_response(ApiResponse::error(405, "use GET"));
+            }
+            return handle_products(&env, now).await;
         }
         if path.starts_with("/api/github/") {
             if method != "GET" {

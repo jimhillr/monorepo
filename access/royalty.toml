@@ -1,0 +1,3 @@
+[project]
+name = "access"
+description = "What a product's admin uses to run it: the Admin inbox and its counts."

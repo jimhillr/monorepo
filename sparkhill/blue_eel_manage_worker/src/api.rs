@@ -722,7 +722,7 @@ mod tests {
         assert_eq!(response.status, 200);
         assert_eq!(
             response.body,
-            r#"{"roles":["admin"],"sub":"auth0|owner","waiting":{"expert_requests":1}}"#
+            r#"{"roles":["admin"],"sub":"auth0|owner","waiting":{"attention":{"access":{"open":1},"support":{"open":0}},"expert_requests":1}}"#
         );
     }
 

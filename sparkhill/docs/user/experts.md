@@ -19,11 +19,11 @@ and Blue Eel stays free, with no account.
    you in by itself.
 3. You come back to the page you signed in from; from **Sign in** in the
    left bar you land on **Start here** (or **Questions**, once you hide
-   Start here; the admin lands on **Experts**). The header's chip names you under **Expert** (or
+   Start here; the admin lands on **Inbox**). The header's chip names you under **Expert** (or
    **Admin**), with the email you signed in with, and the left bar lists your views: **Start here**, **Questions**, **Learners shared with
    me**, **Tracings**, **Feedback**, **Letters**, **Contact sheets**,
-   **Setup links** and **Practice lab**; the admin gets **Experts**,
-   **Flags** and **Agent access** above them in place of **Start here**. On a phone the left bar is behind the menu button at the
+   **Setup links** and **Practice lab**; the admin gets **Inbox**, **Experts**,
+   **Flags**, **Agent access** and the two inboxes above them in place of **Start here**. On a phone the left bar is behind the menu button at the
    top left. Each view has its own address, so Back works and you can
    bookmark one. Your sign-in lasts until you reload the page or sign
    out; after a reload Blue Eel says you were signed out, with a **Sign
@@ -298,9 +298,21 @@ version on one sheet, with the same numbers, dots and arrows, for a big
 screen or to print (the page's buttons are left off the printout). Pick
 another version with the same buttons to compare.
 
+## How to see what waits for you (Inbox, the admin)
+
+Only the admin has **Inbox**, at the top of the left bar, and signing in
+opens it. It lists **Support requests** (what grown-ups asked with **Ask for
+help**), **Feedback** (what people sent with **Send feedback**) and
+**Access requests** (people asking to be experts), and says how many
+support and access requests wait. Pick one to open it. The numbers are read
+again each time you open the page.
+
+Pane shows the same numbers, with a button that opens this page. It never
+shows who asked or what they wrote.
+
 ## How to give experts access (the admin)
 
-Only the admin has **Experts**, at the top of the left bar. When people
+Only the admin has **Experts**, under **Inbox** in the left bar. When people
 are asking for access, a note on every other page says how many. When
 experts have written since you last looked, a line on every page says so,
 such as **3 new answers and 1 new note since you last looked.** It goes

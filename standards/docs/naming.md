@@ -63,6 +63,7 @@ row here before a project's first `docs/requirements.md`.
 
 | Project | Prefix |
 | --- | --- |
+| access | `ACCS` |
 | athenaeum | `ATHN` |
 | auth_sdk | `AUTH` |
 | av4 | `AVF` |

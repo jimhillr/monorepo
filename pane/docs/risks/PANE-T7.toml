@@ -1,0 +1,5 @@
+id = "PANE-T7"
+stride = "information-disclosure"
+what = "What people write to a product (a privacy or support request, who asked for access) reaches pane through the Products strip, and with it the agents that read pane's API."
+mitigation = "Each product answers only access_admin_area::Attention, numbers and one day (standards decision 0055 item 8). pane parses the answer into the same type, which refuses any other field and any date that isn't YYYY-MM-DD, and drops the whole answer if it doesn't fit; the log names the product, never the answer. Tests: pane/model/src/products.rs and access/admin_area/src/attention.rs."
+surface = "site"

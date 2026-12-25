@@ -453,11 +453,12 @@ are sequenced by the coordinator and have no to-do files.
 1. [product-mail-address-spike](../../../infra/issues/product-mail-address-spike.md):
    tried 2026-12-25, result in item 3; the address itself waits for 4
 2. [product-identity-file](../../issues/product-identity-file.md)
-3. [admin-attention-counts](../../../auth_sdk/issues/admin-attention-counts.md)
+3. admin-attention-counts: done, the [`access`](../../../access/README.md)
+   library, in Blue Eel first
 4. [privacy-inbox-as-a-library](../../../design_system/issues/privacy-inbox-as-a-library.md)
 5. [delete-this-product-first](../../../auth_sdk/issues/delete-this-product-first.md)
 6. [sign-in-names-the-product](../../../auth_sdk/issues/sign-in-names-the-product.md)
-7. [products-strip](../../../pane/issues/products-strip.md)
+7. products-strip: done, [`pane/model/src/products.rs`](../../../pane/model/src/products.rs)
 8. [sponsor-page-per-product](../../../sponsor/issues/sponsor-page-per-product.md)
 9. [blue-eel-move-drill](../../../sparkhill/issues/blue-eel-move-drill.md)
 

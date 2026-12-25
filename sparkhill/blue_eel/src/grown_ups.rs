@@ -72,7 +72,7 @@ pub enum Part {
     HealthBar,
     /// Deleting the account, or only what Blue Eel keeps about it.
     YourAccount {
-        account: Account,
+        account: Box<Account>,
     },
     /// All an account its owner deleted is shown.
     ClosedAccount {
@@ -110,7 +110,7 @@ fn draw(part: Part) -> Element {
         Part::Switcher { token } => rsx! { Switcher { token } },
         Part::PersonaBanner => rsx! { Banner {} },
         Part::HealthBar => rsx! { crate::health::Bar {} },
-        Part::YourAccount { account } => rsx! { AccountCards { account } },
+        Part::YourAccount { account } => rsx! { AccountCards { account: *account } },
         Part::ClosedAccount { sign_in } => rsx! { ClosedAccount { sign_in } },
         Part::SendFeedback { page } => rsx! { FeedbackForm { product: product(), page } },
         Part::AskForHelp { page } => rsx! {

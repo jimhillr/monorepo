@@ -183,6 +183,10 @@
   Cache-Control: public, max-age=0, must-revalidate
   X-Robots-Tag: noindex, nofollow
 
+/admin
+  Cache-Control: public, max-age=0, must-revalidate
+  X-Robots-Tag: noindex, nofollow
+
 /support-inbox
   Cache-Control: public, max-age=0, must-revalidate
   X-Robots-Tag: noindex, nofollow

@@ -23,6 +23,12 @@ changes the repo.
 - **Today** lists the human tasks waiting on you and everything new since
   your last visit (human tasks, deliverables, TODOs and FIXes). Pane
   remembers what it showed you in this browser only.
+- **Products**, on Today, lists each product with something waiting for its
+  admin: how many privacy requests, support requests or access requests, and
+  the oldest due day, red once it has passed. **Open Blue Eel admin** opens
+  that product's Inbox, where you read and answer them. Pane only ever
+  gets the numbers, never who asked or what they wrote. A product pane
+  couldn't ask is listed and says so. Blue Eel is the only one so far.
 - **Approve** lists the pull requests whose checks passed and that wait on
   your review, clear ones first. **Approve on GitHub** opens the pull
   request's review form: Review changes, Approve, Submit. A

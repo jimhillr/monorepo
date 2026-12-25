@@ -1,6 +1,7 @@
 # pane/cloudflare: cloudflare-worker-assets project. Standard tasks: ci, fix, build, test, dev, release, deploy.
 # Run with: mise run <task>
 # affected-by: ../web
+# affected-by: ../../access
 # Deploys when pane/ changes, on Weekly CD / pane-redeploy, or via workflow_dispatch (decision 0009).
 # The lights are the checks the snapshot was built with, so a new or changed
 # one needs a deploy; pane-report.yml then sends it its latest result:

@@ -113,7 +113,7 @@ guardian, a teacher, or a reading or handwriting expert) signs in once:
    button's menu, asks the same question later.
 3. After that, signing in opens your role's home: **My learners** for a
    guardian, **My class** for a teacher, **Learners shared with me** for
-   an expert, **Experts** for the admin. Signing in from a page (**My learners**, say) brings you
+   an expert, **Inbox** for the admin. Signing in from a page (**My learners**, say) brings you
    back to that page.
 
 Blue Eel keeps your sign-in only in the open page, never on the device.

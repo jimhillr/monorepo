@@ -13,8 +13,8 @@
 //!   ([`crate::guardians`], decision 0006 item 2): what the adult
 //!   confirmed. Someone who answered as a child holds neither, ever.
 //!
-//! What is waiting: for the admin, how many people ask to be experts; for
-//! an expert, the expert agreement until they accept it ([`crate::asks`]);
+//! What is waiting: for the admin, how many people ask to be experts and
+//! how many wait in each inbox ([`crate::attention`]); for an expert, the expert agreement until they accept it ([`crate::asks`]);
 //! for anyone else, their own request to be one while it waits; for a
 //! guardian, how many requests to share a learner wait for them (rights
 //! phase 3).
@@ -24,6 +24,7 @@
 //! learner, and the email only as Auth0 verified it, for the person's own
 //! chip.
 
+use access_admin_area::Attention;
 use auth_sdk_access_ui::server;
 use auth_sdk_authz::access::{Access, AccessStore};
 use auth_sdk_token_check::User;
@@ -62,6 +63,11 @@ pub struct Waiting {
     /// The admin only: how many people are asking to be experts.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expert_requests: Option<usize>,
+    /// The admin only: how many wait in each of their inboxes, for the
+    /// **Inbox** page and pane alike ([`crate::attention`]). Left out when
+    /// it can't be counted, so the page lists the inboxes without numbers.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attention: Option<Attention>,
     /// Their own request to be an expert, while it waits: when they asked
     /// (seconds since the Unix epoch).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -124,6 +130,7 @@ pub async fn answer<S: AccessStore, D: Db>(
     if can.appoint {
         roles.push(Role::Admin);
         waiting.expert_requests = server::waiting(access, &user.sub, now).await;
+        waiting.attention = crate::attention::read(access, db, now).await.ok();
     } else if can.tune {
         roles.push(Role::Expert);
         let Ok(agreed) = crate::asks::agreed(access, db, &user.sub).await else {
@@ -242,10 +249,13 @@ mod tests {
         let owner = account("auth0|owner", &access, &db);
         assert_eq!(owner.roles, vec![Role::Admin]);
         assert_eq!(owner.waiting.expert_requests, Some(1));
+        let counts = owner.waiting.attention.unwrap();
+        assert_eq!(counts.needs(), ["1 access request"]);
         // Pat's own request is waiting for them.
         let pat = account("auth0|pat", &access, &db);
         assert_eq!(pat.roles, Vec::<Role>::new());
         assert_eq!(pat.waiting.my_expert_request, Some(NOW));
+        assert_eq!(pat.waiting.attention, None);
     }
 
     #[test]

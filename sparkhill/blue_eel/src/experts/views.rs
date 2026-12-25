@@ -14,6 +14,7 @@ use sparkhill_tracing::letters::{LetterSet, Letters};
 use crate::actor::View;
 use crate::components::page_head::{self, Head};
 use crate::experts::access::{Access, Token};
+use crate::experts::admin_inbox::InboxPage;
 use crate::experts::agents::AgentsPage;
 use crate::experts::ask::{AgreementFirst, AskToJoin};
 use crate::experts::feedback::{NotesPage, use_notes};
@@ -32,6 +33,9 @@ use crate::experts::whats_new::{AdminNews, use_opened};
 /// page.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Page {
+    /// What waits for the admin in each inbox (standards decision 0055
+    /// item 8): the admin's home.
+    Admin,
     /// The three things a new expert does first (expert feedback phase 3).
     Start,
     /// What Blue Eel asks its experts (expert feedback phase 1).
@@ -64,7 +68,8 @@ pub enum Page {
 
 impl Page {
     #[cfg(test)]
-    pub const ALL: [Page; 14] = [
+    pub const ALL: [Page; 15] = [
+        Page::Admin,
         Page::Experts,
         Page::Flags,
         Page::Agents,
@@ -86,6 +91,7 @@ impl Page {
     #[must_use]
     pub fn view(self) -> View {
         match self {
+            Page::Admin => View::AdminInbox,
             Page::Experts => View::Experts,
             Page::Flags => View::Flags,
             Page::Agents => View::AgentAccess,
@@ -107,6 +113,7 @@ impl Page {
     #[must_use]
     pub fn head(self) -> Head {
         match self {
+            Page::Admin => page_head::ADMIN_INBOX,
             Page::Experts => page_head::EXPERTS,
             Page::Flags => page_head::FLAGS,
             Page::Agents => page_head::AGENT_ACCESS,
@@ -129,6 +136,7 @@ impl Page {
     pub fn route(self) -> crate::Route {
         use crate::Route;
         match self {
+            Page::Admin => Route::AdminInbox {},
             Page::Experts => Route::Experts {},
             Page::Flags => Route::Flags {},
             Page::Agents => Route::AgentAccess {
@@ -152,6 +160,7 @@ impl Page {
     #[must_use]
     pub fn name(self) -> &'static str {
         match self {
+            Page::Admin => "Inbox",
             Page::Experts => "Experts",
             Page::Flags => "Flags",
             Page::Agents => "Agent access",
@@ -174,6 +183,7 @@ impl Page {
     #[must_use]
     pub fn purpose(self) -> &'static str {
         match self {
+            Page::Admin => "Where Blue Eel's admin sees what waits for them.",
             Page::Experts => {
                 "Where Blue Eel's admin appoints its domain experts, and where anyone can ask to be one."
             }
@@ -207,13 +217,13 @@ impl Page {
         }
     }
 
-    /// Whether only the admin may open this page: Experts, Flags, Agent
-    /// access and the two inboxes.
+    /// Whether only the admin may open this page: Inbox, Experts, Flags,
+    /// Agent access and the two inboxes Inbox opens.
     #[must_use]
     pub fn admin_only(self) -> bool {
         matches!(
             self,
-            Page::Experts | Page::Flags | Page::Agents | Page::Support | Page::Inbox
+            Page::Admin | Page::Experts | Page::Flags | Page::Agents | Page::Support | Page::Inbox
         )
     }
 
@@ -319,6 +329,7 @@ pub fn Workspace(name: String, admin: bool, waiting: usize, token: Token, page: 
                 Page::Setup => rsx! { SetupPage {} },
                 Page::Lab => rsx! { LabPage {} },
                 Page::Learners => rsx! { LearnersView { token: token.0.clone() } },
+                Page::Admin => rsx! { InboxPage { token: token.0.clone() } },
                 Page::Experts => rsx! {
                     PeopleAndAccess { url: crate::experts::api_url(wire::PATH), token: token.0.clone() }
                 },
@@ -487,6 +498,7 @@ mod tests {
             let html = render_at(expert(true, 0), page);
             assert!(html.contains(words), "{page:?} should say {words}");
         };
+        contains(Page::Admin, ">Inbox</h1>");
         contains(Page::Experts, "People and access");
         contains(Page::Flags, ">Flags</h1>");
         contains(Page::Agents, ">Agent access</h1>");

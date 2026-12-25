@@ -1,6 +1,7 @@
 # sparkhill/blue_eel: dioxus-web project. Standard tasks: ci, fix, build, test, dev, release, deploy.
 # Run with: mise run <task>
 # The design system look (src/look.rs) links its tokens and base CSS.
+# affected-by: ../../access
 # affected-by: ../../design_system
 # The guardian and expert tests (e2e/guardian-worker.spec.ts,
 # e2e/journey-*.spec.ts) run the API Worker under

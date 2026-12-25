@@ -72,12 +72,21 @@ test('an expert hides Start here and brings it back @req:SPRK-026 @eval:start-he
   expect((await viewNames(page))[0]).toBe('Start here');
 });
 
-test('the admin gets Experts, Flags, Agent access and the inboxes above every expert view', async ({ page }) => {
+test('the admin starts on Inbox, which says how many wait and opens each inbox', async ({ page }) => {
   await page.goto('/');
   await signInAsExpert(page, { admin: true });
+  await expect(page).toHaveURL(/\/admin$/);
+  const inbox = page.getByRole('main').getByRole('list');
+  await expect(inbox.getByRole('listitem').filter({ hasText: 'Support requests' })).toContainText('1 waiting');
+  await expect(inbox.getByRole('listitem').filter({ hasText: 'Access requests' })).toContainText('2 waiting');
+  expect(await viewNames(page)).toEqual(['Inbox', 'Experts', 'Flags', 'Agent access', 'Support', "People's feedback", ...EXPERT_VIEWS, 'Help', 'Ask for help', 'Send feedback', 'Privacy', 'Sign out']);
+
+  // Opening one keeps them signed in, and Back returns to the Inbox.
+  await inbox.getByRole('link', { name: /^Access requests/ }).click();
   await expect(page).toHaveURL(/\/experts$/);
   await expect(page.getByRole('heading', { name: 'People and access' })).toBeVisible();
-  expect(await viewNames(page)).toEqual(['Experts', 'Flags', 'Agent access', 'Support', "People's feedback", ...EXPERT_VIEWS, 'Help', 'Ask for help', 'Send feedback', 'Privacy', 'Sign out']);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/admin$/);
 });
 
 /**
@@ -105,8 +114,8 @@ async function markedViews(page: Page): Promise<string[]> {
 test('the left bar marks only the view open now as the admin moves between views', async ({ page }) => {
   await page.goto('/');
   await signInAsExpert(page, { admin: true });
-  await expect(page).toHaveURL(/\/experts$/);
-  expect(await markedViews(page)).toEqual(['Experts']);
+  await expect(page).toHaveURL(/\/admin$/);
+  expect(await markedViews(page)).toEqual(['Inbox']);
   await goToView(page, /^Flags/);
   await expect(page).toHaveURL(/\/flags$/);
   expect(await markedViews(page)).toEqual(['Flags']);
@@ -189,7 +198,7 @@ for (const width of [390, 1280]) {
     test('every expert view fits the screen, and its selects are big enough to tap', async ({ page }) => {
       await page.goto('/');
       await signInAsExpert(page, { admin: true });
-      for (const view of ['Experts', 'Flags', 'Agent access', ...EXPERT_VIEWS]) {
+      for (const view of ['Inbox', 'Experts', 'Flags', 'Agent access', ...EXPERT_VIEWS]) {
         await goToView(page, new RegExp(`^${view}`));
         // The view draws its heading, or says the (mocked, empty) server failed.
         const main = page.getByRole('main').first();

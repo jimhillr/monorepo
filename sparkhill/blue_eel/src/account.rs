@@ -16,9 +16,10 @@ use crate::actor::Actor;
 use crate::experts::access::Token;
 use crate::experts::whats_new::wire::News;
 use crate::learner_session::Phase;
+use access_admin_area::Attention;
 use auth_sdk_access_ui::ui::SignIn;
 use auth_sdk_access_ui::wire::account as deletion;
-use serde::Deserialize;
+use serde::{Deserialize, Deserializer};
 
 /// The Worker's route, the same path as the Worker's `src/account.rs`.
 pub const PATH: &str = "/api/me";
@@ -56,6 +57,10 @@ pub struct Waiting {
     /// The admin only: how many people are asking to be experts.
     #[serde(default)]
     pub expert_requests: Option<usize>,
+    /// The admin only: how many wait in each of their inboxes, for the
+    /// **Inbox** page.
+    #[serde(default, deserialize_with = "counts")]
+    pub attention: Option<Attention>,
     /// Their own request to be an expert, while it waits.
     #[serde(default)]
     pub my_expert_request: Option<u64>,
@@ -70,6 +75,24 @@ pub struct Waiting {
     /// When the admin declined their request, within the last 30 days.
     #[serde(default)]
     pub my_expert_declined: Option<u64>,
+}
+
+/// Reads the admin's counts, or none: the counts only help, so ones this
+/// build can't read never keep anyone from signing in.
+fn counts<'de, D: Deserializer<'de>>(from: D) -> Result<Option<Attention>, D::Error> {
+    let counts = serde_json::Value::deserialize(from)?;
+    Ok(serde_json::from_value(counts).ok())
+}
+
+/// The admin's counts in the Worker's answer to `GET` [`PATH`], if it holds
+/// any.
+#[must_use]
+pub fn attention(status: i64, body: &str) -> Option<Attention> {
+    if status != 200 {
+        return None;
+    }
+    let wire: Wire = serde_json::from_str(body).ok()?;
+    wire.waiting.attention
 }
 
 /// The signed-in account, and its token, kept in memory only.
@@ -272,10 +295,25 @@ pub(crate) mod tests {
         assert_eq!(account.roles, vec![Role::Admin, Role::Guardian]);
         assert_eq!(account.waiting.expert_requests, Some(2));
         assert_eq!(account.name(), "ana@example.com");
-        assert_eq!(account.home(None), Route::Experts {});
+        assert_eq!(account.home(None), Route::AdminInbox {});
         // The role last picked on this device wins while the account holds it.
         assert_eq!(account.home(Some("Guardian")), Route::MyLearners {});
-        assert_eq!(account.home(Some("Expert")), Route::Experts {});
+        assert_eq!(account.home(Some("Expert")), Route::AdminInbox {});
+    }
+
+    #[test]
+    fn the_admins_counts_are_read_and_ones_it_cant_read_never_stop_a_sign_in() {
+        let body =
+            r#"{"sub":"auth0|1","roles":["admin"],"waiting":{"attention":{"access":{"open":2}}}}"#;
+        let counts = attention(200, body).unwrap();
+        assert_eq!(counts.needs(), ["2 access requests"]);
+        assert_eq!(attention(503, body), None);
+        let later = parse(
+            r#"{"sub":"auth0|1","roles":["admin"],"waiting":{"attention":{"sponsors":{"open":2}}}}"#,
+        )
+        .unwrap();
+        assert_eq!(later.waiting.attention, None);
+        assert!(later.holds(Role::Admin));
     }
 
     #[test]

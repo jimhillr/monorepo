@@ -15,6 +15,7 @@
 //! show what it answered.
 
 pub mod access;
+mod admin_inbox;
 mod agents;
 mod agreement;
 mod ask;

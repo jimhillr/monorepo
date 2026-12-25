@@ -19,6 +19,22 @@
 version: 2
 updates:
   - package-ecosystem: "cargo"
+    directory: "/access"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+    groups:
+      rust-dependencies:
+        patterns:
+          - "*"
+    labels:
+      - "dependencies"
+      - "rust"
+
+  - package-ecosystem: "cargo"
     directory: "/athenaeum/learning/computer_science/algorithms/neet_code_150"
     schedule:
       interval: "weekly"

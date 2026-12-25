@@ -48,6 +48,11 @@ export default defineConfig({
   /* The unoptimised dev build loads slowly on CI runners, and the level
      tests trace several letters. */
   timeout: slow ? 90 * 1000 : 60 * 1000,
+  /* A tab that loads the 147 MB debug build again and again takes 4 times as
+     long for one load in about 20 (3.3 s against 0.8 s on an idle machine,
+     never in a fresh tab), and over 5 s on a busy one. A live site is the
+     small release build, so it keeps the default 5 s. */
+  expect: { timeout: liveURL ? 5_000 : 15_000 },
   workers,
   reporter: 'list',
 

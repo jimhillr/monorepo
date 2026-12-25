@@ -1,0 +1,7 @@
+# Project metadata (decision 0022). Field names copied from pay/docs/project.toml.
+name = "access"
+plane = "shared"
+kind = "library"
+mission = "Each product's admin finds what waits for them in that product, in the same place and order everywhere, and pane learns only how many."
+owner = "jimhillr"
+status = "phase-1"

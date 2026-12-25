@@ -16,12 +16,14 @@ pub const ORIGIN: &str = "https://blue-eel.jimhillr.com";
 /// `<route>.html` (tests/config.rs checks this matches `../blue_eel`'s
 /// router), with whether it belongs in the sitemap. The congratulations
 /// screen is reached only by finishing a level, so it isn't listed.
-pub const ROUTES: [(&str, bool); 36] = [
+pub const ROUTES: [(&str, bool); 37] = [
     ("letter", true),
     ("word", true),
     ("capital", true),
     ("congratulations", false),
     ("experts", false),
+    // The admin's home, their Inbox (standards decision 0055 item 8).
+    ("admin", false),
     ("flags", false),
     ("agent-access", false),
     // The admin's inbox (user feedback phase 6).

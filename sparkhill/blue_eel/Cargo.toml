@@ -24,6 +24,9 @@ design_system_dioxus = { path = "../../design_system/dioxus" }
 # links' QR codes, drawn here so no QR service sees a link.
 auth_sdk_access_ui = { path = "../../auth_sdk/access_ui", features = ["ui"] }
 qrcodegen = "1.8"
+# The admin's Inbox and its counts (standards decision 0055 item 8,
+# src/experts/admin_inbox.rs).
+access_admin_area = { path = "../../access/admin_area", features = ["ui"] }
 # The user guide (../docs/user), compiled in by build.rs and shown on
 # /help (src/pages/help.rs, the feedback plan's in-app user guides).
 feedback_help = { path = "../../feedback/help" }

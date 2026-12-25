@@ -29,6 +29,7 @@ pub mod agent;
 pub mod agreements;
 pub mod api;
 pub mod asks;
+pub mod attention;
 pub mod closing;
 pub mod feedback;
 pub mod flags;
@@ -49,6 +50,9 @@ pub mod start;
 pub mod status;
 pub mod tracings;
 pub mod whats_new;
+
+#[cfg(target_arch = "wasm32")]
+mod rpc;
 
 #[cfg(target_arch = "wasm32")]
 mod worker_glue {
@@ -1020,7 +1024,7 @@ mod worker_glue {
     }
 
     /// Whether the `[vars]` switch `name` is `on`.
-    fn switch(env: &Env, name: &str) -> bool {
+    pub(super) fn switch(env: &Env, name: &str) -> bool {
         env.var(name).is_ok_and(|v| v.to_string() == "on")
     }
 
@@ -1174,7 +1178,7 @@ mod worker_glue {
     /// The admin from the `AUTHZ_RELATIONSHIPS` secret (none until the
     /// grant is deployed, which lets nobody in) and the appointed experts
     /// from the `DB` binding, Blue Eel's own `jimhillr-blue-eel`.
-    fn load(env: &Env) -> Option<Access<D1Store>> {
+    pub(super) fn load(env: &Env) -> Option<Access<D1Store>> {
         let relationships = env
             .secret("AUTHZ_RELATIONSHIPS")
             .map_or_default(|s| s.to_string());

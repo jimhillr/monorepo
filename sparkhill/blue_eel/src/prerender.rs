@@ -24,7 +24,7 @@ use std::{fmt, fs};
 /// head. `index.html` and `404.html` are the home and wrong-page screens;
 /// `site_files` writes the rest, one per route
 /// (`../blue_eel_cloudflare/src/site.rs`, `ROUTES`).
-pub const PAGES: [(&str, &str, Head); 38] = [
+pub const PAGES: [(&str, &str, Head); 39] = [
     ("index.html", "/", page_head::HOME),
     ("letter.html", "/letter", page_head::LETTER),
     ("word.html", "/word", page_head::WORD),
@@ -35,6 +35,7 @@ pub const PAGES: [(&str, &str, Head); 38] = [
         page_head::CONGRATULATIONS,
     ),
     ("experts.html", "/experts", page_head::EXPERTS),
+    ("admin.html", "/admin", page_head::ADMIN_INBOX),
     ("flags.html", "/flags", page_head::FLAGS),
     ("personas.html", "/personas", page_head::PERSONAS),
     (
@@ -282,7 +283,7 @@ mod tests {
                 assert!(matches!(route, crate::Route::NotFound { .. }));
             }
         }
-        let words: [&[&str]; 38] = [
+        let words: [&[&str]; 39] = [
             &[
                 ">Blue Eel</h1>",
                 ">Writing made simple!</h2>",
@@ -302,6 +303,7 @@ mod tests {
             // The experts' pages and an expert's views, signed out: what
             // each is for and one Sign in (sparkhill decision 0008 item 9).
             &[">Experts</h1>", ">Sign in</button>"],
+            &[">Inbox</h1>", ">Sign in</button>"],
             &[">Flags</h1>", ">Sign in</button>"],
             &[">Personas</h1>", ">Sign in</button>"],
             &[">Agent access</h1>", ">Sign in</button>"],

@@ -124,6 +124,7 @@ test('no serious accessibility problem on the experts\' views @req:SPRK-007 @eva
   await page.goto('/');
   await signInAsExpert(page, { admin: true });
   for (const [view, heading] of [
+    [/^Inbox/, 'Inbox'] as [RegExp, string],
     [/^Experts/, 'People and access'] as [RegExp, string],
     [/^Flags/, 'Flags'] as [RegExp, string],
     [/^Agent access/, 'Agent access'] as [RegExp, string],

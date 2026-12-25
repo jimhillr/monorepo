@@ -63,8 +63,8 @@ use dioxus::document::eval;
 use dioxus::prelude::*;
 use experts::Experts;
 use experts::routes::{
-    AgentAccess, ContactSheets, Feedback, FeedbackInbox, Flags, Lettering, PracticeLab, Questions,
-    SetupLinks, SharedLearners, StartHere, SupportInbox, Tracings,
+    AdminInbox, AgentAccess, ContactSheets, Feedback, FeedbackInbox, Flags, Lettering, PracticeLab,
+    Questions, SetupLinks, SharedLearners, StartHere, SupportInbox, Tracings,
 };
 use grown_ups::{GrownUpsPart, Part};
 use health::HealthBar;
@@ -119,6 +119,10 @@ mod routes {
         /// (`experts.rs`).
         #[route("/experts")]
         Experts {},
+        /// The admin's home, their Inbox (standards decision 0055 item 8,
+        /// `experts/admin_inbox.rs`).
+        #[route("/admin")]
+        AdminInbox {},
         /// The admin's per-user flags (auth_sdk decision 0007,
         /// `experts/routes.rs`).
         #[route("/flags")]
@@ -249,6 +253,7 @@ impl Route {
         matches!(
             self,
             Route::Experts {}
+                | Route::AdminInbox {}
                 | Route::Flags {}
                 | Route::AgentAccess { .. }
                 | Route::StartHere {}

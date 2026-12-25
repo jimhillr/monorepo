@@ -95,6 +95,8 @@ impl Sqlite {
             "../../migrations/0024_blue_eel_expert_opened.sql"
         ))
         .unwrap();
+        db.execute_batch(include_str!("../../migrations/0025_blue_eel_help_desk.sql"))
+            .unwrap();
         db.execute_batch(include_str!(
             "../../migrations/0026_blue_eel_agent_access.sql"
         ))

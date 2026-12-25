@@ -1,0 +1,32 @@
+# How each requirement in docs/requirements.md is checked.
+# Format: standards/docs/evals.md.
+
+prefix = "ACCS"
+
+# ACCS-001: Only counts and dates leave a product
+
+[[eval]]
+id = "only-counts-and-dates-are-written"
+requirement = "ACCS-001"
+stages = ["ci"]
+kind = "cargo"
+filter = "accs_001_only_counts_and_dates_are_written"
+description = "Every value in the answer is a number or a day."
+
+[[eval]]
+id = "any-other-field-is-refused"
+requirement = "ACCS-001"
+stages = ["ci"]
+kind = "cargo"
+filter = "accs_001_any_other_field_or_text_is_refused"
+description = "A name, an address, text in place of a date and any other field are refused."
+
+# ACCS-002: The Admin inbox is the same in every product
+
+[[eval]]
+id = "same-order-everywhere"
+requirement = "ACCS-002"
+stages = ["ci"]
+kind = "cargo"
+filter = "accs_002_every_product_lists_its_inboxes_in_the_same_order"
+description = "Inboxes listed in any order are drawn in the shared one, and a missing one is left out."

@@ -1,0 +1,22 @@
+# access: risk model. Format and rules: standards/docs/security.md
+reviewed = "2026-12-24"
+summary = "Rust libraries that a product's API Worker, its app and pane share: the shape of the counts a product answers, and the Admin inbox page that shows them to its admin (standards decision 0055 item 8)."
+
+[[surface]]
+name = "library"
+kind = "library"
+access = "none"
+data = "private"
+notes = "Not published. It holds numbers and one date, never who asked or what they wrote. Each Worker's routes, sign-in and bindings are in its own risk model."
+
+[[threat]]
+id = "ACC-T1"
+stride = "information-disclosure"
+what = "The counts a product hands to pane grow a name, an address or someone's words, so people's requests leave the product they wrote to."
+mitigation = "Attention holds only numbers and a Day, and Day reads nothing but YYYY-MM-DD. Both ends refuse any other field (deny_unknown_fields), and the ACCS-001 tests fail one."
+
+[[threat]]
+id = "ACC-T2"
+stride = "elevation-of-privilege"
+what = "Someone who isn't the product's admin opens the Admin inbox and reads requests."
+mitigation = "The page holds no data of its own: it shows counts the app read from its Worker, which answers them only to its admin, and each inbox it opens checks the admin again on every call."

@@ -457,3 +457,20 @@ requirement = "PANE-019"
 stages = ["ci"]
 kind = "cargo"
 filter = "the_job_engine_lets_each_one_be_started"
+
+# PANE-020: Today says which product needs its admin
+
+[[eval]]
+id = "products-strip"
+requirement = "PANE-020"
+stages = ["ci"]
+kind = "playwright"
+description = "Today lists a product with something waiting, how many of what and a link to its Inbox; a late one is red, one that couldn't be asked says so, and a quiet one isn't listed."
+
+[[eval]]
+id = "products-counts-and-dates-only"
+requirement = "PANE-020"
+stages = ["ci"]
+kind = "cargo"
+filter = "anything_but_counts_and_dates_is_dropped_whole"
+description = "An answer with a name, an address or any other text is dropped whole and the product reads as not asked."

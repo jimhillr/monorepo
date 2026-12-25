@@ -9,7 +9,7 @@ import { AUDIENCE, connect, signIn } from './worker-sign-in';
  * and 12), against the real API Worker as journey-guardian.spec.ts runs
  * it. A reading specialist makes an account from the landing page, picks
  * expert, and asks to join with a note; the page says Waiting. The admin
- * signs in to their home, Experts, reads the note beside the request and
+ * signs in to their home, Inbox, opens Experts, reads the note beside the request and
  * approves it. The expert's next sign-in shows the expert agreement
  * first, then Start here. Someone the admin declines sees
  * Not this time at their next sign-in.
@@ -71,7 +71,9 @@ async function adminAnswers(browser: Browser, baseURL: string, who: string, note
   await connect(admin, tenant!, worker!, 'jim', ORIGIN);
   await signIn(admin);
   await expect(admin.locator('.actor-role')).toHaveText('Admin');
-  // The admin's home lists who is waiting first, each with their note.
+  // The admin's home says how many wait, and opens who they are, each with their note.
+  await expect(admin).toHaveURL(/\/admin$/);
+  await admin.getByRole('link', { name: /^Access requests/ }).click();
   await expect(admin).toHaveURL(/\/experts$/);
   const row = admin.locator('.access-row', { hasText: `${who}@test.invalid` });
   await expect(row).toContainText(note);

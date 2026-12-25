@@ -3,6 +3,13 @@
 version = 4
 
 [[package]]
+name = "access_admin_area"
+version = "0.1.0"
+dependencies = [
+ "serde",
+]
+
+[[package]]
 name = "aead"
 version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -135,6 +142,7 @@ dependencies = [
 name = "blue_eel_manage_worker"
 version = "0.1.0"
 dependencies = [
+ "access_admin_area",
  "auth_sdk_access_ui",
  "auth_sdk_account",
  "auth_sdk_authz",
@@ -145,6 +153,7 @@ dependencies = [
  "feedback_manage",
  "feedback_model",
  "feedback_worker",
+ "js-sys",
  "product_db",
  "rusqlite",
  "serde",
@@ -152,6 +161,8 @@ dependencies = [
  "sha2",
  "sparkhill_tracing",
  "toml",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
  "worker",
 ]
 

@@ -1,0 +1,57 @@
+/* access_admin_area: the Admin inbox. Only the design system's tokens
+   (design_system/tokens), so the page takes each product's theme. */
+
+.admin-inbox {
+  display: grid;
+  gap: var(--ds-space-3);
+  margin-inline: auto;
+  max-width: 48rem;
+  padding: var(--ds-space-4) var(--ds-space-3);
+}
+
+.admin-inbox-intro,
+.admin-inbox-about,
+.admin-inbox-due {
+  color: var(--ds-color-text-muted);
+}
+
+.admin-inbox-list {
+  display: grid;
+  gap: var(--ds-space-2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.admin-inbox-row {
+  align-items: center;
+  background: var(--ds-color-surface);
+  border: var(--ds-border-width) solid var(--ds-color-border);
+  border-radius: var(--ds-radius-md);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2) var(--ds-space-3);
+  padding: var(--ds-space-2) var(--ds-space-3);
+}
+
+.admin-inbox-waits {
+  background: var(--ds-color-accent-soft);
+}
+
+.admin-inbox-link {
+  color: var(--ds-color-text);
+  display: grid;
+  flex: 1 1 16rem;
+  min-block-size: 44px;
+  text-decoration: none;
+}
+
+.admin-inbox-name,
+.admin-inbox-count {
+  font-weight: var(--ds-weight-strong);
+}
+
+.admin-inbox-link:hover .admin-inbox-name,
+.admin-inbox-link:focus-visible .admin-inbox-name {
+  text-decoration: underline;
+}

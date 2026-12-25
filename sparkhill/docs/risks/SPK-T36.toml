@@ -1,0 +1,6 @@
+id = "SPK-T36"
+stride = "information-disclosure"
+what = "The call that tells pane something waits for Blue Eel's admin (standards decision 0055 item 8) hands out more than numbers, or is reached from outside: who asked to be an expert or what a grown-up wrote leaves Blue Eel."
+mitigation = "attention() is a Workers RPC method, not a route, so only a Worker of the same Cloudflare account with a service binding can call it, and only pane has one. It answers access_admin_area::Attention: how many access and support requests wait, and nothing else fits the type (blue_eel_manage_worker/src/attention.rs, whose test puts names and words in the database and checks the exact answer). Its errors name nobody. On /api/me the same counts go only to the admin."
+surface = "api"
+covers = ["cloudflare-d1"]

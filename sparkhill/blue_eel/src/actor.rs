@@ -253,6 +253,7 @@ impl Actor {
                 Section {
                     title: "Admin",
                     views: vec![
+                        View::AdminInbox,
                         View::Experts,
                         View::Flags,
                         View::AgentAccess,
@@ -265,7 +266,7 @@ impl Actor {
         }
     }
 
-    /// This role's home (decision 0008 item 9): the admin on Experts, an
+    /// This role's home (decision 0008 item 9): the admin on Inbox, an
     /// expert on Start here until they hide it and then on what Blue Eel
     /// asks them, a guardian on My learners,
     /// a new account on the welcome page, a guest on Letter Practice.
@@ -292,6 +293,9 @@ pub enum View {
     Word,
     Capital,
     Settings,
+    /// The admin's home: how many wait in each inbox (standards decision
+    /// 0055 item 8).
+    AdminInbox,
     /// The admin's page that appoints the experts (also where an expert
     /// signs in).
     Experts,
@@ -349,12 +353,13 @@ impl View {
 
     /// Every view, for the tests that check each has words and a route.
     #[cfg(test)]
-    pub const ALL: [View; 27] = [
+    pub const ALL: [View; 28] = [
         View::Personas,
         View::Letter,
         View::Word,
         View::Capital,
         View::Settings,
+        View::AdminInbox,
         View::Experts,
         View::Flags,
         View::AgentAccess,
@@ -386,6 +391,7 @@ impl View {
             View::Word => Route::Word {},
             View::Capital => Route::Capital {},
             View::Settings => Route::PracticeSettings {},
+            View::AdminInbox => Route::AdminInbox {},
             View::Experts => Route::Experts {},
             View::Flags => Route::Flags {},
             View::SupportInbox => Route::SupportInbox {},
@@ -422,6 +428,7 @@ impl View {
             View::Word => "Word Practice",
             View::Capital => "Capital Practice",
             View::Settings => "Practice settings",
+            View::AdminInbox => "Inbox",
             View::Experts => "Experts",
             View::Flags => "Flags",
             View::SupportInbox => "Support",
@@ -456,6 +463,7 @@ impl View {
             View::Word => "Practice combining letters to form complete words",
             View::Capital => "Practice writing capital letters",
             View::Settings => "Who is practicing, what and how",
+            View::AdminInbox => "What waits for you",
             View::Experts => "Appoint Blue Eel's domain experts",
             View::Flags => "Turn features on for everyone or a few",
             View::SupportInbox => "Answer what grown-ups ask",
@@ -560,8 +568,9 @@ mod tests {
         assert_eq!(Actor::pick(&open, Some("Learner")).role(), "Admin");
         let admin = Actor::pick(&open, None);
         assert_eq!(
-            views(&admin)[..5],
+            views(&admin)[..6],
             [
+                View::AdminInbox,
                 View::Experts,
                 View::Flags,
                 View::AgentAccess,
@@ -569,9 +578,9 @@ mod tests {
                 View::FeedbackInbox
             ]
         );
-        assert_eq!(admin.first_route(), Route::Experts {});
+        assert_eq!(admin.first_route(), Route::AdminInbox {});
         // Then every expert view, and no practice or settings.
-        assert_eq!(views(&admin)[5..], View::EXPERT);
+        assert_eq!(views(&admin)[6..], View::EXPERT);
         assert!(!views(&admin).contains(&View::Settings));
         assert_eq!(
             views(&Actor::Guardian),

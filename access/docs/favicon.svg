@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Access: an inbox tray with one letter waiting</title>
+  <!-- Generated from access/docs/favicon.toml by the jimhillr favicon system (design_system/docs/favicons.md). Edit that file, not this one. -->
+  <clipPath id="tile"><rect width="32" height="32" rx="7"/></clipPath>
+  <g clip-path="url(#tile)">
+    <rect width="32" height="32" fill="#e0e7ff"/>
+    <path d="M0 26.5C6 22 26 22 32 26.5V32H0Z" fill="#8a6fc4"/>
+    <rect x="10" y="6" width="12" height="13" rx="1.5" fill="#6366f1"/>
+    <rect x="12.5" y="9" width="7" height="1.5" rx="0.75" fill="#e0e7ff"/>
+    <rect x="12.5" y="12" width="5" height="1.5" rx="0.75" fill="#e0e7ff"/>
+    <path d="M5 16h6l2 4h6l2-4h6v8a2.5 2.5 0 0 1-2.5 2.5h-17A2.5 2.5 0 0 1 5 24z" fill="#312e81"/>
+  </g>
+</svg>

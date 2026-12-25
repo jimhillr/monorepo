@@ -76,3 +76,9 @@ pub fn SupportInbox() -> Element {
 pub fn FeedbackInbox() -> Element {
     rsx! { ExpertsAt { page: Page::Inbox } }
 }
+
+/// The admin's home: what waits for them in each inbox.
+#[component]
+pub fn AdminInbox() -> Element {
+    rsx! { ExpertsAt { page: Page::Admin } }
+}

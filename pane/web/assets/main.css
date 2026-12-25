@@ -190,6 +190,27 @@ h1 {
   border-bottom: var(--ds-border-width) solid var(--ds-color-border);
 }
 
+/* Today's Products strip: what waits, and a button to that product's Inbox. */
+.product-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-space-2) var(--ds-space-3);
+}
+
+.product-row > div {
+  flex: 1 1 14rem;
+}
+
+.product-open {
+  align-content: center;
+  min-block-size: var(--ds-target-min);
+  padding: 0 var(--ds-space-3);
+  border: var(--ds-border-width) solid var(--ds-color-accent);
+  border-radius: var(--ds-radius-md);
+  text-decoration: none;
+}
+
 .row-text {
   margin: 0;
   overflow-wrap: anywhere;
