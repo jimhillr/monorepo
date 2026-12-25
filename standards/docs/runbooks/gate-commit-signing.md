@@ -1,7 +1,7 @@
 # Let both forges verify the gate's commits
 
 - **Kind:** one-time, then on demand (a new key)
-- **Status:** open (issues/human/gate-commit-signing-key.md)
+- **Status:** done 2026-12-25 (HUM-ZZFW)
 - **Time:** about 10 minutes
 - **Cost:** $0
 
@@ -53,6 +53,10 @@ An agent reads the signed sample from secret management's `GET /gate`
 (`signing.sample`), pushes that exact commit to a `claude/` branch on both
 forges and checks that each shows Verified. Only then does a PR set
 `SIGN_COMMITS` to `"1"`.
+
+Push the sample only once both accounts hold the key and have confirmed the
+address. GitLab keeps its first verdict for a commit, so one it judged too
+early stays Unverified there (2026-12-25).
 
 ## Undo or rotate
 

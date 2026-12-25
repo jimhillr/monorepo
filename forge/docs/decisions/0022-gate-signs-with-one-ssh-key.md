@@ -1,6 +1,6 @@
 # forge decision 0022: the gate signs each landing once, with one SSH key
 
-- Status: Proposed (needs Jim's approval).
+- Status: Accepted (Jim approved #2103, 2026-12-24).
 - Date: 2026-12-24
 - Deciders: Jim
 - Asked by: Jim, 2026-12-24 05:50 UTC: "I just noticed commits are unverified
@@ -43,6 +43,10 @@ the commit would have to be made at GitHub first.
    commit shows Verified on a branch on both forges. With no usable key the
    gate lands unsigned and logs an error, so a lost key can't stop every
    merge, its own fix included.
+   *2026-12-25:* the sample is Verified on GitHub. GitLab judged it before
+   the key was on the gate's account, and keeps its first verdict for a
+   commit, so there the first signed landing is the proof. If GitLab doesn't
+   show it as Verified, `SIGN_COMMITS` goes back to `0`.
 
 History isn't rewritten: older commits stay unsigned.
 
