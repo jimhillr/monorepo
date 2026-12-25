@@ -82,8 +82,8 @@ pub fn synth(apps: &[WebApp], access_apps: &[AccessApp]) -> anyhow::Result<Synth
 
     zones::add_all(&mut stack, &mut synth, &account_id, &guards);
     email_sending::add_all(&mut stack);
-    let member = billing_alert::add(&mut stack, &account_id);
-    email_routing::add_all(&mut stack, &account_id, &member);
+    billing_alert::add(&mut stack, &account_id);
+    email_routing::add_all(&mut stack);
 
     synth.finish(&stack)
 }

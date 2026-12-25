@@ -24,9 +24,14 @@ public key (`ssh-ed25519 AAAA...`). It isn't a secret.
 
 ## Steps
 
+For a new key, only steps 1 (Infra Mint), 4 and 6 apply. Steps 2, 3 and 5
+confirmed the address once, on 2026-12-25, and its forward is gone since. To
+confirm it again somewhere, first bring the forward back in
+`infra/src/stacks/email_routing.rs`.
+
 1. Approve the Infra Mint run. Infra Apply runs the `cloudflare` stack by
-   itself, with no approval, and is expected to stop at the forwarding rule the first
-   time: Cloudflare won't forward to an address it hasn't verified.
+   itself, with no approval, and is expected to stop at the forwarding rule
+   the first time: Cloudflare won't forward to an address it hasn't verified.
 2. Open Cloudflare's email about verifying your `+jimhillr` address (every
    forward goes there) and click its link. Then start a new run from main:
    **Actions > Infra Apply > Run workflow**, branch `main`. Never re-run the

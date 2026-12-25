@@ -182,7 +182,7 @@ every = "90d"
 id = "email-routing-no-forwarding"
 vendor = "Cloudflare"
 where = "dash.cloudflare.com > jimhillr.com > Email > Email Routing (Routing rules and Destination addresses)"
-expect = "Email Routing is on for jimhillr.com, made by the cloudflare stack (infra/src/stacks/email_routing.rs). The catch-all is off. One custom rule sends privacy@jimhillr.com to the privacy inbox Worker jhr-sv-p1-22g4tq5b (design_system decision 0005). blue-eel.jimhillr.com is also on for Email Routing, with no rule, so its mail bounces: it is left from a trial and must not be deleted, because that turns mail off for all of jimhillr.com (standards decision 0055 item 3). The only forward rule is jimhillr-gate@jimhillr.com to the one destination address, the Cloudflare account member's with the +jimhillr plus tag, and both go once GitHub and GitLab have confirmed the address (forge decision 0022, forge/issues/gate-signing-turn-on.md)."
+expect = "Email Routing is on for jimhillr.com, made by the cloudflare stack (infra/src/stacks/email_routing.rs). The catch-all is off. One custom rule sends privacy@jimhillr.com to the privacy inbox Worker jhr-sv-p1-22g4tq5b (design_system decision 0005). blue-eel.jimhillr.com is also on for Email Routing, with no rule, so its mail bounces: it is left from a trial and must not be deleted, because that turns mail off for all of jimhillr.com (standards decision 0055 item 3). There are no destination addresses and no forward rules: no mail on our zones goes to a personal inbox."
 why = "Jim, 2026-12-23: privacy requests are logged to long-term storage and surfaced in pane as human tasks, never forwarded to his personal email, where he would mostly ignore them."
 every = "90d"
 

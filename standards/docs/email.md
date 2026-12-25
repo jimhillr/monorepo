@@ -46,7 +46,7 @@ Checked 2026-12-15:
 
 ## Receiving email
 
-We keep no mailboxes and, but for one short exception below, forward nothing to a personal inbox (Jim,
+We keep no mailboxes and forward nothing to a personal inbox (Jim,
 2026-12-23: "I don't really want things going to my personal email since
 I would mostly ignore it in that context."). The `cloudflare` stack turns
 on Cloudflare Email Routing for jimhillr.com
@@ -70,16 +70,10 @@ shows one until the product's own inbox answers there
 ([to-do](../../design_system/issues/privacy-inbox-as-a-library.md)).
 Until then it bounces.
 
-One address forwards to Jim for now: `jimhillr-gate@jimhillr.com` (Jim,
-2026-12-24), so Jim can click the links that confirm it on each forge
-([forge decision 0022](../../forge/docs/decisions/0022-gate-signs-with-one-ssh-key.md)).
-The forward is deleted once both have
-([issue](../../forge/issues/gate-signing-turn-on.md)).
-
-Every forward goes to the Cloudflare account member's address with the plus
-tag `+jimhillr`, never the bare address (Jim, 2026-12-24). `email_routing.rs`
-builds it from the account at plan time, and a test fails any other
-destination. The address itself is never written in the repo, a plan or a PR.
+Nothing forwards today. If a forward is ever needed, it goes to the
+Cloudflare account member's address with the plus tag `+jimhillr`, never the
+bare address (Jim, 2026-12-24). A test in `email_routing.rs` fails any other
+destination, and the address is never written in the repo, a plan or a PR.
 
 ## Not doing
 

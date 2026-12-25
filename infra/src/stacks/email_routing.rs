@@ -12,15 +12,11 @@
 //! decision 0005), which keeps each message, answers it and lists it in
 //! pane. Every other address on the zone bounces (no catch-all).
 //!
-//! The one exception is [`GATE`] (Jim, 2026-12-24: "can we make a forwarding
-//! email at jimhillr.com?"). Each forge mails it a link to confirm it as the
-//! committer address of the gate's signed commits (forge decision 0022), and
-//! only a person may click those, so it forwards to the account's member.
-//! Every forward goes to that member's address with the [`TAG`] tag (Jim,
-//! 2026-12-24), through [`forward_to`]. The address is read at plan time and
-//! `sensitive`, so it is never in git or a plan log. Cloudflare refuses the rule until the destination's owner
-//! clicks its own link. The forward goes once both forges have confirmed the
-//! address (`forge/issues/gate-signing-turn-on.md`).
+//! Nothing forwards. jimhillr-gate@jimhillr.com did for a day, while each
+//! forge confirmed it as the committer address of the gate's signed commits
+//! (forge decision 0022). A forward we ever need goes to the Cloudflare
+//! account member's address with the `+jimhillr` tag (Jim, 2026-12-24), read
+//! at plan time and `sensitive`; the test below holds it to that.
 //!
 //! Turning routing on makes Cloudflare add and lock its own DNS records on
 //! the zone (three `MX` records on the apex, the apex SPF `TXT` record and
@@ -28,27 +24,9 @@
 //! `email_sending.rs`. Email Routing is free on every plan.
 
 use crate::tfschema::cloudflare::{
-    BuildEmailRoutingAddress, BuildEmailRoutingDns, BuildEmailRoutingRule,
-    BuildEmailRoutingRule_Actions, BuildEmailRoutingRule_Matchers, BuildEmailRoutingSettings,
+    BuildEmailRoutingDns, BuildEmailRoutingRule, BuildEmailRoutingRule_Actions,
+    BuildEmailRoutingRule_Matchers, BuildEmailRoutingSettings,
 };
-use terrars::{Expr as _, PrimExpr, Variable};
-
-/// The gate App's address, named exactly as the App (Jim, 2026-12-24).
-pub const GATE: &str = "jimhillr-gate@jimhillr.com";
-
-/// The plus tag on every address we forward to (Jim, 2026-12-24: "I want all
-/// forwarding from cloudflare to be" the `+jimhillr` one), so that mail can
-/// be told apart and filtered.
-const TAG: &str = "jimhillr";
-
-/// Where every forward goes: `member`'s address with [`TAG`] as its plus
-/// tag, in place of any tag it already has.
-fn forward_to(stack: &terrars::Stack, member: &PrimExpr<String>) -> PrimExpr<String> {
-    let (_, address) = member.expr_raw();
-    stack.expr(format!(
-        "sensitive(replace({address}, \"/([+][^@]*)?@/\", \"+{TAG}@\"))"
-    ))
-}
 
 /// A zone that receives mail through Email Routing.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -139,13 +117,8 @@ pub fn routes() -> Vec<Route> {
     }]
 }
 
-/// Turn Email Routing on for each receiving zone, add each route, and
-/// forward [`GATE`] to the account's `member`, at the [`TAG`] address.
-pub fn add_all(
-    stack: &mut terrars::Stack,
-    account_id: &Variable<String>,
-    member: &PrimExpr<String>,
-) {
+/// Turn Email Routing on for each receiving zone, and add each route.
+pub fn add_all(stack: &mut terrars::Stack) {
     for receiver in receivers() {
         // The Enable endpoint, for the zone apex. Not
         // `cloudflare_email_routing_dns`: its `name` must be a subdomain (the
@@ -204,40 +177,6 @@ pub fn add_all(
             }
         }
     }
-    let to = forward_to(stack, member);
-    let destination = BuildEmailRoutingAddress {
-        tf_id: "gate_owner".into(),
-        account_id: account_id.into(),
-        email: to.into(),
-    }
-    .build(stack);
-    for receiver in receivers()
-        .iter()
-        .filter(|r| GATE.ends_with(&format!("@{}", r.zone)))
-    {
-        BuildEmailRoutingRule {
-            tf_id: "jimhillr_gate_at_jimhillr_com".into(),
-            zone_id: receiver.zone_id.into(),
-            matchers: vec![
-                BuildEmailRoutingRule_Matchers {
-                    type_: "literal".into(),
-                }
-                .build()
-                .set_field("to")
-                .set_value(GATE),
-            ],
-            actions: vec![
-                BuildEmailRoutingRule_Actions {
-                    type_: "forward".into(),
-                }
-                .build()
-                .set_value(vec![destination.email().into()]),
-            ],
-        }
-        .build(stack)
-        .set_name(format!("{GATE}: confirm the gate's committer address"))
-        .set_enabled(true);
-    }
 }
 
 #[cfg(test)]
@@ -259,30 +198,21 @@ mod tests {
         }
     }
 
-    /// Routing is on for jimhillr.com, and only the gate's address forwards,
-    /// to an address that is never written out (Jim, 2026-12-23 and 24).
+    /// Routing is on for jimhillr.com, and nothing forwards anywhere: no
+    /// destination address and no forward rule (Jim, 2026-12-23).
     #[test]
-    fn jimhillr_com_receives_and_forwards_only_the_gates_address() -> anyhow::Result<()> {
+    fn jimhillr_com_receives_and_forwards_nowhere() -> anyhow::Result<()> {
         let json = crate::stacks::cloudflare::synth(&[], &[])?.json;
         let settings = &json["resource"]["cloudflare_email_routing_settings"]["jimhillr_com"];
         assert_eq!(settings["zone_id"], "45326438cef725f2b5eb0e816b5504a8");
         assert_eq!(settings["lifecycle"]["prevent_destroy"], true);
-        let to = &json["resource"]["cloudflare_email_routing_address"]["gate_owner"]["email"];
-        let to = to.as_str().unwrap_or_default();
-        assert!(to.starts_with("${sensitive("), "{to}");
-        let rules = &json["resource"]["cloudflare_email_routing_rule"];
-        let forwards: Vec<_> = rules
-            .as_object()
-            .into_iter()
-            .flat_map(serde_json::Map::values)
-            .filter(|r| r["actions"][0]["type"] == "forward")
-            .map(|r| r["matchers"][0]["value"].clone())
-            .collect();
-        assert_eq!(forwards, [GATE]);
+        assert!(json["resource"]["cloudflare_email_routing_address"].is_null());
+        let text = json.to_string();
+        assert!(!text.contains("\"forward\""), "a forward rule in the stack");
         Ok(())
     }
 
-    /// Every forward, now or later, goes to the account member's address with
+    /// There is none now. Any later forward goes to the account member's address with
     /// the `+jimhillr` tag (Jim, 2026-12-24): each destination address is that
     /// one expression, and each forward names a destination made here.
     #[test]
@@ -290,7 +220,6 @@ mod tests {
         let json = crate::stacks::cloudflare::synth(&[], &[])?.json;
         let made = &json["resource"]["cloudflare_email_routing_address"];
         let made = made.as_object().cloned().unwrap_or_default();
-        assert!(!made.is_empty());
         for (name, address) in &made {
             let to = address["email"].as_str().unwrap_or_default();
             assert!(
@@ -317,7 +246,6 @@ mod tests {
             .keys()
             .map(|n| serde_json::json!(format!("${{cloudflare_email_routing_address.{n}.email}}")))
             .collect();
-        assert!(!targets.is_empty());
         assert!(targets.iter().all(|t| names.contains(t)), "{targets:?}");
         Ok(())
     }
@@ -328,7 +256,7 @@ mod tests {
     fn privacy_goes_to_its_email_worker() -> anyhow::Result<()> {
         let json = crate::stacks::cloudflare::synth(&[], &[])?.json;
         let rules = &json["resource"]["cloudflare_email_routing_rule"];
-        assert_eq!(rules.as_object().map(serde_json::Map::len), Some(2));
+        assert_eq!(rules.as_object().map(serde_json::Map::len), Some(1));
         let rule = &rules["privacy_at_jimhillr_com"];
         assert_eq!(rule["zone_id"], "45326438cef725f2b5eb0e816b5504a8");
         assert_eq!(rule["enabled"], true);

@@ -6,10 +6,6 @@ pub mod dns_record;
 
 pub use dns_record::*;
 
-pub mod email_routing_address;
-
-pub use email_routing_address::*;
-
 pub mod email_routing_dns;
 
 pub use email_routing_dns::*;

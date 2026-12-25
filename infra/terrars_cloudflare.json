@@ -4,7 +4,6 @@
   "include": [
     "data_account_members",
     "dns_record",
-    "email_routing_address",
     "email_routing_dns",
     "email_routing_rule",
     "email_routing_settings",
@@ -122,10 +121,6 @@
       "filters.product",
       "filters.total_spend_dollars",
       "mechanisms.email"
-    ],
-    "email_routing_address": [
-      "account_id",
-      "email"
     ],
     "email_routing_dns": [
       "name",

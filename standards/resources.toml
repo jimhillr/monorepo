@@ -111,6 +111,22 @@ delete_after = "2026-12-30"
 deleted = ""
 
 [[retired]]
+kind = "cloudflare_email_routing_address"
+name = "gate_owner"
+why = "The forward's destination while GitHub and GitLab confirmed jimhillr-gate@jimhillr.com (forge decision 0022). Both have; the infra apply deletes it."
+retired = "2026-12-25"
+delete_after = "2027-01-01"
+deleted = ""
+
+[[retired]]
+kind = "cloudflare_email_routing_rule"
+name = "jimhillr_gate_at_jimhillr_com"
+why = "The jimhillr-gate@jimhillr.com forward, needed only until GitHub and GitLab had confirmed the address (forge decision 0022); a confirmed address that forwards could receive password resets. The infra apply deletes it."
+retired = "2026-12-25"
+delete_after = "2027-01-01"
+deleted = ""
+
+[[retired]]
 kind = "cloudflare_email_routing_rule"
 name = "jimhillr_com_privacy"
 why = "The privacy@ forward rule; its create failed because the destination was unverified, so it never existed. privacy@ gets a rule to the privacy inbox Worker instead (design_system decision 0005)."
