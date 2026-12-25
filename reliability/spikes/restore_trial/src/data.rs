@@ -66,8 +66,9 @@ pub const DAMAGE: &str = "ALTER TABLE people ADD COLUMN broken TEXT; \
      DELETE FROM people WHERE id > 500 AND id <= 600; \
      INSERT INTO visits (person) VALUES (1);";
 
-/// Statements whose answers are the same only for the same data: each
-/// table's columns, and counts and sums that cover every character.
+/// Statements that compare two databases: each table's columns, row counts,
+/// sums of the numbers, and the length of the text. Changed characters of the
+/// same length can go unseen.
 pub fn check(rows: u32) -> String {
     let mut out = String::from(
         "SELECT name, type FROM pragma_table_info('people'); \

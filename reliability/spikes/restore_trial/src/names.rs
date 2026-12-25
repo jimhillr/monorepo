@@ -47,15 +47,15 @@ mod tests {
 
     #[test]
     fn only_staging_databases_pass() {
-        assert!(is_throwaway("jhr-db-s1-6h6j0wx1"));
+        assert!(is_throwaway("jhr-db-s1-44r20c9x"));
         for name in [
             "",
             "jimhillr-blue-eel",
             "jhr-db-p1-1c5nk0j4",
-            "jhr-sv-s1-gqkcz6yj",
+            "jhr-sv-s1-m4k7t2wq",
             "jhr-db-s1-",
-            "jhr-db-s1-6h6j0wx1-x",
-            "jhr-db-s1-6H6J0WX1",
+            "jhr-db-s1-44r20c9x-x",
+            "jhr-db-s1-44R20C9X",
         ] {
             assert!(!is_throwaway(name), "{name}");
         }

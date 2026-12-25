@@ -45,11 +45,15 @@ struct Trial {
     copy: String,
     made: Vec<Made>,
     start: Instant,
+    /// When `live` was made.
+    born: Option<Instant>,
 }
 
 /// What a size's drill leaves for the questions about history.
 struct Drill {
     good_bookmark: String,
+    good_at: String,
+    damaged_bookmark: String,
     damaged_at: String,
     good: String,
     damaged: String,
@@ -91,6 +95,7 @@ impl Trial {
             copy: name("COPY")?,
             made: Vec::new(),
             start: Instant::now(),
+            born: None,
         })
     }
 
@@ -105,11 +110,17 @@ impl Trial {
 
     /// Like `d1`, for a call that is safe to send again.
     fn retry(&self, args: &[&str]) -> Res<String> {
+        self.retry_timed(SHORT, args).map(|(out, _)| out)
+    }
+
+    /// Also gives the seconds the try that worked took.
+    fn retry_timed(&self, limit: Duration, args: &[&str]) -> Res<(String, f32)> {
         let mut last = String::new();
         for wait in [0, 5, 20] {
             sleep(Duration::from_secs(wait));
-            match self.d1(SHORT, args) {
-                Ok(out) => return Ok(out),
+            let from = Instant::now();
+            match self.d1(limit, args) {
+                Ok(out) => return Ok((out, from.elapsed().as_secs_f32())),
                 Err(e) => last = e,
             }
         }
@@ -135,13 +146,50 @@ impl Trial {
         field(&json, "bookmark").ok_or_else(|| "no bookmark given".into())
     }
 
+    /// Can Cloudflare find the restore point of a time? It is asked before
+    /// each restore to a time, which starts with the same question: the
+    /// first run stopped here, on an internal error (code 7500). A no is an
+    /// answer, not a reason to stop.
+    fn finds(&self, at: &str, lines: &mut Vec<String>) -> bool {
+        let args = [
+            "time-travel",
+            "info",
+            &self.live,
+            "--timestamp",
+            at,
+            "--json",
+        ];
+        let asked = self.retry(&args);
+        let age = self.born.map_or(0, |b| b.elapsed().as_secs() / 60);
+        lines.push(match &asked {
+            Ok(_) => format!("restore point of a time: found, on a database {age} minutes old"),
+            Err(e) => format!(
+                "restore point of a time: NOT found, on a database {age} minutes old, asked 3 times: {}",
+                tail(e)
+            ),
+        });
+        asked.is_ok()
+    }
+
+    /// Restores to a time, or to the bookmark of the same data when the time
+    /// can't be found. Returns the bookmark that undoes it.
+    fn restore_time(&self, at: &str, same: &str, lines: &mut Vec<String>) -> Res<String> {
+        let (to, value) = if self.finds(at, lines) {
+            ("--timestamp", at)
+        } else {
+            ("--bookmark", same)
+        };
+        let (undo, took) = self.restore(to, value)?;
+        lines.push(format!("restore with {to}: {took:.0} s"));
+        Ok(undo)
+    }
+
     /// Restores `live` and returns the bookmark that undoes it and the
-    /// seconds it took. `to` is `--bookmark` or `--timestamp`.
+    /// seconds it took. `to` is `--bookmark` or `--timestamp`. Restoring
+    /// to the same point twice gives the same data, so it may be sent again.
     fn restore(&self, to: &str, value: &str) -> Res<(String, f32)> {
-        let from = Instant::now();
         let args = ["time-travel", "restore", &self.live, to, value, "--json"];
-        let json = self.d1(LONG, &args)?;
-        let took = from.elapsed().as_secs_f32();
+        let (json, took) = self.retry_timed(LONG, &args)?;
         let undo = field(&json, "previous_bookmark").ok_or("the restore gave no bookmark")?;
         Ok((undo, took))
     }
@@ -169,6 +217,7 @@ impl Trial {
                 .find_map(|(n, id)| (n == name).then_some(id))
                 .ok_or_else(|| format!("made {name} but it isn't listed"))?;
             self.made.push(Made { name, id });
+            self.born.get_or_insert_with(Instant::now);
         }
         self.sql(&self.live, SCHEMA).map(|_| ())
     }
@@ -193,7 +242,7 @@ impl Trial {
         let load = ["execute", &self.copy, "--remote", "-y", "--file", EXPORT];
         self.d1(LONG, &load)?;
         lines.push(format!(
-            "load into a new database: {:.0} s; same data: {}",
+            "load into a new database: {:.0} s; same rows, lengths and sums: {}",
             from.elapsed().as_secs_f32(),
             yes(self.holds(&self.copy, size)? == damaged)
         ));
@@ -221,6 +270,7 @@ impl Trial {
         if damaged == good {
             return Err("the damage changed nothing the check can see".into());
         }
+        let damaged_bookmark = self.bookmark()?;
         let damaged_at = quiet_time()?;
         let info = self.retry(&["info", &self.live, "--json"])?;
         lines.push(format!(
@@ -230,9 +280,9 @@ impl Trial {
         ));
         // The restore is tried even when the copy fails.
         let copied = self.copy(size, &damaged, lines);
-        let (undo, took) = self.restore("--timestamp", &good_at)?;
+        let undo = self.restore_time(&good_at, &good_bookmark, lines)?;
         lines.push(format!(
-            "restore to a time: {took:.0} s; good data back: {}",
+            "good data back: {}",
             yes(self.holds(&self.live, size)? == good)
         ));
         let (_, took) = self.restore("--bookmark", &undo)?;
@@ -252,6 +302,8 @@ impl Trial {
         copied?;
         Ok(Drill {
             good_bookmark,
+            good_at,
+            damaged_bookmark,
             damaged_at,
             good,
             damaged,
@@ -261,20 +313,17 @@ impl Trial {
     /// Is the time between the damage and the restores still there after
     /// them? Leaves `live` on its good data.
     fn history(&self, size: Size, drill: &Drill) -> Res<()> {
-        self.restore("--timestamp", &drill.damaged_at)?;
+        let mut lines = Vec::new();
+        self.restore_time(&drill.damaged_at, &drill.damaged_bookmark, &mut lines)?;
         let damaged = self.holds(&self.live, size)? == drill.damaged;
         self.restore("--bookmark", &drill.good_bookmark)?;
         let good = self.holds(&self.live, size)? == drill.good;
-        say(
-            "History from before a restore",
-            &[
-                format!(
-                    "a time before three restores, damaged data back: {}",
-                    yes(damaged)
-                ),
-                format!("and the good bookmark again: {}", yes(good)),
-            ],
-        );
+        lines.push(format!(
+            "from before three restores, damaged data back: {}",
+            yes(damaged)
+        ));
+        lines.push(format!("and the good bookmark again: {}", yes(good)));
+        say("History from before a restore", &lines);
         if good {
             Ok(())
         } else {
@@ -285,6 +334,7 @@ impl Trial {
     fn claims(&mut self) -> Res<()> {
         self.make()?;
         let mut from = 0;
+        let mut first_time = None;
         for (i, size) in SIZES.into_iter().enumerate() {
             let mut lines = Vec::new();
             let drill = self.drill(from, size, &mut lines);
@@ -292,8 +342,15 @@ impl Trial {
             let drill = drill?;
             if i == 0 {
                 self.history(size, &drill)?;
+                first_time = Some(drill.good_at);
             }
             from = size.rows;
+        }
+        // The same time as the first drill's, on an older database.
+        if let Some(at) = first_time {
+            let mut lines = Vec::new();
+            self.finds(&at, &mut lines);
+            say("The first time, asked again at the end", &lines);
         }
         Ok(())
     }

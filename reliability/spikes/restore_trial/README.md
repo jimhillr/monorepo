@@ -38,14 +38,26 @@ At 10 MB, 100 MB and 1 GB, one after the other:
 | --- | --- |
 | Does a restore to a time bring good data back, in place? | Damage the database as a bad change would (a new column, wrong amounts, deleted rows), then `wrangler d1 time-travel restore --timestamp` to over a minute before |
 | Does the restore return a bookmark that undoes it? | Restore to it; the damaged data must be back |
-| Does an export load into a new database with the same data? | `wrangler d1 export`, then `wrangler d1 execute --file` into the copy |
+| Does an export load into a new database with the same rows, lengths and sums? | `wrangler d1 export`, then `wrangler d1 execute --file` into the copy |
 | Is history from before a restore still there after it? | At 10 MB, restore to the time of the damage after three restores |
 | How long does each step take? | Seconds, as the commander would see them |
 
-"Same data" compares each table's columns, its row count, and sums that
-cover every character. The rows are few and wide (5,000 to 50,000
+Two databases match when each table's columns, row counts, sums and text
+lengths do; a changed character of the same length could go unseen. The rows are few and wide (5,000 to 50,000
 characters), so the trial writes about 50,000 rows instead of millions;
 a database of many small rows may load more slowly than these times.
+
+## Why it runs twice
+
+The [first run](https://github.com/jimhillr/monorepo/actions/runs/51674591950)
+(2026-12-24) exported and loaded 9 MB, then stopped: Cloudflare answered
+"internal error" (code 7500) when asked for the restore point of a time, on a
+database a few minutes old. Someone else
+[reported the same](https://github.com/cloudflare/developer-platform/issues/102)
+in October, where restoring to a bookmark worked. So the trial now asks for
+the time three times, restores to the bookmark when the answer is still no,
+writes down which one worked, and asks again at the end, when the database
+is older.
 
 ## Cost
 
