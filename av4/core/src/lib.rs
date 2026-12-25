@@ -13,10 +13,12 @@
 pub mod campaign;
 pub mod customer;
 pub mod db;
+pub mod earnings;
 pub mod money;
 pub mod order;
 pub mod payments;
 pub mod products;
 pub mod text;
+pub mod totals;
 
 pub use money::Money;

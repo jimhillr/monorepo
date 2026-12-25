@@ -58,6 +58,7 @@ published for customers and are data, not code.
 - [The database](database.md): each table, and how it maps to SQLite
 - [Importing a database from the original](import.md)
 - [The screens and reports](screens-and-reports.md)
+- [Campaign totals and earnings](campaign-totals-and-earnings.md)
 - [The release after the source: 5.12.8](newer-release.md)
 - [The 5.12.8 database: layout 18](layout-18.md)
 - [The windows and menus of 5.12.8](menus-5-12-8.md)

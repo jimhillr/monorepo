@@ -101,6 +101,14 @@ requirement = "AVF-012"
 stages = ["ci"]
 kind = "cargo"
 
+# AVF-091: Campaign totals and earnings match the original
+
+[[eval]]
+id = "campaign-totals-and-earnings-match-the-original"
+requirement = "AVF-091"
+stages = ["ci"]
+kind = "cargo"
+
 # AVF-020: A new customer gets the lowest unused number
 
 [[eval]]
