@@ -143,7 +143,7 @@ fn everything() -> Sqlite {
 fn page(db: &Sqlite, only: Option<&str>) -> Value {
     let access = with_expert();
     let window = window(only);
-    let own = run(own(db, &window, |sub| access.is_admin(sub))).unwrap();
+    let own = run(own(db, &window, |sub| access.is_sealed_admin(sub))).unwrap();
     let mut found = Found::default();
     found.add(own.items, own.cut);
     let ask = ReadAsk {
@@ -282,11 +282,7 @@ fn a_deleted_accounts_words_are_hidden_from_agents() {
         &letter_note("c", "Hidden with her account.", "Ana"),
         NOW,
     );
-    let closing = crate::closing::Closing {
-        db: &db,
-        record_id: "deletion-1",
-        now: NOW,
-    };
+    let closing = crate::closing::Closing::new(&db, "deletion-1", NOW);
     run(closing.close(ANA.sub)).unwrap();
     let read = run(own(&db, &window(None), |_| false)).unwrap();
     assert_eq!(read.items.len(), 0);
@@ -384,7 +380,7 @@ fn an_expert_who_hasnt_accepted_the_newest_agreement_is_left_out() {
     let db = everything();
     db.write_sql("UPDATE blue_eel_expert_asks SET agreement = NULL WHERE sub = 'auth0|ben'");
     let access = with_expert();
-    let read = run(own(&db, &window(None), |sub| access.is_admin(sub))).unwrap();
+    let read = run(own(&db, &window(None), |sub| access.is_sealed_admin(sub))).unwrap();
     let kinds: Vec<&str> = read.items.iter().map(|i| i.kind.as_str()).collect();
     // Ben's letter note and his reply to Ana's answer are gone.
     assert!(!kinds.contains(&LetterView::KIND), "{kinds:?}");

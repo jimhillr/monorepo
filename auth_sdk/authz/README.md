@@ -131,8 +131,9 @@ set. Pipe it straight into the secret; never let it reach a log.
 ## Appointed access levels
 
 Phase 1 of [decision 0002](../docs/decisions/0002-one-admin-appoints-access-levels.md),
-the access pattern every management app uses: one admin, sealed in the
-repo, appoints the app's own levels to people from the app. Behind the
+the access pattern every management app uses: an admin, sealed in the
+repo until the app moves to [admins in the app](#admins-in-the-app),
+appoints the app's own levels to people from the app. Behind the
 `levels` feature (`toml`, `serde`, `sha2`) and the `d1` feature (the
 Workers `worker` crate, wasm32 only). The page the admin does it on, and
 the `/api/access` handler a Worker routes to it, are phase 2,
@@ -161,7 +162,7 @@ description = "Reviews the lettering and leaves feedback on each letter."
   admin's notice), `appoint`, `change_level`, `remove`, `decline`,
   `prune_requests` (30 days), `requests`, `appointments`, `history` and
   `verify_history`. Only someone with `appoint` (the admin) may change or
-  list anything, the admin can't be changed in the app, and only a level
+  list anything, a sealed admin can't be changed in the app, and only a level
   in `levels.toml`, or `tester`, can be given.
 - **Every app has a `tester` level** (`levels::TESTER`, decision 0007
   item 5), added by the library and refused in `levels.toml` (AUZ-007).
@@ -170,8 +171,8 @@ description = "Reviews the lettering and leaves feedback on each letter."
   personas on for themselves and nothing else. `Levels::appointable`
   lists the file's levels then the tester, for the People and access page.
 - **Fails closed.** No row, a store error, or a row naming a relation that
-  isn't a level all mean "no". The admin comes from the sealed grant (the
-  `AUTHZ_RELATIONSHIPS` secret), so they still pass when D1 is down.
+  isn't a level all mean "no". A sealed admin comes from the
+  `AUTHZ_RELATIONSHIPS` secret, so they still pass when D1 is down.
   Removing someone takes effect on their next request.
 - **Storage is a trait,** `access::AccessStore`, so another vendor seat
   is a new adapter. `access::D1Store` (feature `d1`) is the D1 one;
@@ -198,6 +199,25 @@ description = "Reviews the lettering and leaves feedback on each letter."
   memory store and on SQLite (`rusqlite`, a dev dependency) with the same
   statements the D1 store sends, including the triggers, the batch
   rollback and finding an edited row.
+
+### Admins in the app
+
+[Decision 0006](../docs/decisions/0006-admin-is-an-in-app-role.md): an
+admin is a person with a row in the app's own store, and nothing about
+them is in the repo. An app opens its store with `Access::in_app(schema,
+levels, store)` instead of `Access::new`, which keeps the sealed admin
+until the last app has moved
+([phase 3](../issues/admin-in-app-3-retire-sealed-grants.md)).
+
+| What | How |
+| --- | --- |
+| Making an admin | `appoint` or `change_level` with `admin`, by an admin, for someone with a level or a waiting request with that email (`NoRequest` otherwise) |
+| Never none | `remove` and `change_level` refuse the last admin (`LastAdmin`). `Sql::admin_migration()`, a second migration the app commits, adds triggers that abort any delete, update or `INSERT OR REPLACE` that would leave no admin |
+| The first admin | `bootstrap(expected, sub, verified_email, now)`: only with no admin row, and only when the token's verified email is the `AUTHZ_BOOTSTRAP_ADMIN` Worker secret. Call it for each signed-in person before checking them. The shared deploy sets the secret for an app with `AUTHZ_IN_APP_ADMINS = "1"` in its `mise.toml` ([runbook](../../standards/docs/runbooks/bootstrap-first-admin.md)) |
+| Moving from a sealed admin | `seed_from_sealed(&relationships, now)`: the same, from the opened `AUTHZ_RELATIONSHIPS` |
+| Telling every admin | `admin_changes`: changes to who is an admin in the last 14 days |
+| An outage | Everyone gets "no", admins too. `may_appoint` answers `Store` rather than `Forbidden`, so the page can say why |
+| Every admin locked out | `Sql::remove_every_admin` makes a one-off migration (`examples/break_glass_admin.rs`, [runbook](../docs/runbooks/break-glass-admin.md)) |
 
 ### The crates (checked 2026-12-08)
 

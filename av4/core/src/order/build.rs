@@ -4,13 +4,15 @@
 //! rounded where that routine rounded it, so a rebuilt order adds up to
 //! the same cents.
 //!
-//! Not ported yet: the business helper's discount rows, which need the
-//! helper's percents from the database (`issues/helper-discount-rows.md`).
+//! The business helper's discount rows are not added here: they need the
+//! helper's percents from the database, so `save` adds them
+//! (`order/helper.rs`).
 
 use crate::money::Money;
 use crate::order::input::{BackOrder, ChargePolicy, Item, OrderInput, OrderRules};
 use crate::order::labels;
 use crate::order::rows::{BuiltOrder, MovedItem, Row, RowKind};
+use crate::text::left;
 
 /// Running sums over the items.
 #[derive(Default)]
@@ -278,12 +280,18 @@ fn detail_row(
     moved: &mut Vec<MovedItem>,
 ) -> Row {
     let mut item = typed.clone();
+    // Text is cut to what the old database's fields held (AVF-097).
+    item.page = left(&typed.page, labels::PAGE_WIDTH);
+    item.catalog_number = left(&typed.catalog_number, labels::CATALOG_NUMBER_WIDTH);
+    item.product = left(&typed.product, labels::ITEM_TEXT_WIDTH);
+    item.shade = left(&typed.shade, labels::ITEM_TEXT_WIDTH);
+    item.size = left(&typed.size, labels::ITEM_TEXT_WIDTH);
     item.unit_price = typed.unit_price.round_cents();
     item.reg_price = typed.reg_price.round_cents();
-    item.earnings_flag = typed.earnings_flag.trim().to_owned();
+    item.earnings_flag = left(typed.earnings_flag.trim(), 1);
     // A typed message is kept only on a line already marked processed.
     item.bo_message = if typed.back_order == BackOrder::Processed {
-        typed.bo_message.trim().to_owned()
+        left(typed.bo_message.trim(), labels::MESSAGE_WIDTH)
     } else {
         String::new()
     };
@@ -310,12 +318,16 @@ fn detail_row(
             }
             BackOrder::Unavailable => {
                 item.back_order = BackOrder::Processed;
-                item.bo_message.clone_from(&rules.unavailable_message);
+                item.bo_message = left(&rules.unavailable_message, labels::MESSAGE_WIDTH);
                 zero_processed(&mut item);
                 unit_total = Money::ZERO;
             }
-            BackOrder::Processed => item.bo_message.clone_from(&typed.bo_message),
-            BackOrder::Substituted => item.bo_message.clone_from(&rules.substitution_message),
+            BackOrder::Processed => {
+                item.bo_message = left(&typed.bo_message, labels::MESSAGE_WIDTH);
+            }
+            BackOrder::Substituted => {
+                item.bo_message = left(&rules.substitution_message, labels::MESSAGE_WIDTH);
+            }
             BackOrder::None => {}
         }
     }
@@ -330,7 +342,7 @@ fn detail_row(
         row.discount_applied = line_discount;
     } else if order_discount_percent(input, rules).is_some() {
         row.discount_applied = if input.this_order_discount_percent > Money::ZERO {
-            -unit_total.percent_exact(input.this_order_discount_percent)
+            -unit_total.percent_of_number(input.this_order_discount_percent)
         } else {
             -unit_total.percent_of_currency(rules.customer_discount_percent)
         };
@@ -347,7 +359,10 @@ fn detail_row(
         sums.taxable_2 += unit_total;
     }
 
-    row.tax_message = tax_message(&item, unit_total, line_discount, input, rules);
+    row.tax_message = left(
+        &tax_message(&item, unit_total, line_discount, input, rules),
+        labels::MESSAGE_WIDTH,
+    );
 
     if rules.show_savings
         && item.reg_price > item.unit_price

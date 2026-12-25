@@ -17,8 +17,9 @@ issue files in [`../issues/`](../issues/).
 
 ### Next
 
-- Import a customer's old database
-  ([issue](../issues/import-a-legacy-database.md)).
+- Import a customer's old database: layouts 2 to 13 are
+  [done](legacy/import.md); the layout 5.12.8 writes is
+  [next](../issues/import-layouts-14-to-18.md).
 - The desktop window with the main menu
   ([issue](../issues/desktop-main-window.md)), then Customers and Order
   entry.
@@ -32,8 +33,9 @@ issue files in [`../issues/`](../issues/).
 
 ## Technical roadmap
 
-- **Now:** one crate, `av4_core`, with `rusqlite` and no network.
-- **Next:** `av4_import` (Jet to SQLite) and `av4_desktop` (Dioxus
+- **Now:** `av4_core` and `av4_import` (Jet to SQLite), with `rusqlite`
+  and no network.
+- **Next:** `av4_desktop` (Dioxus
   desktop). Add Dioxus desktop to the tech radar with the first screen.
 - **Later:** release evals against the built app, so every `must`
   requirement has a check on what customers actually install; signed

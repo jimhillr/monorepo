@@ -648,3 +648,119 @@ fn a_real_session_never_sees_a_sample_row_through_the_join_page_or_the_sweep() {
         ["Rosa"]
     );
 }
+
+/// Everything `tester`'s sample account can leave: the family a persona
+/// loads and what each one lets them write, which no route here needs to
+/// make one by one.
+fn use_every_persona(db: &Sqlite, tester: &str) -> String {
+    let sub = sample_sub(tester);
+    let sample = Scoped::new(db, true);
+    run(sample::load(&sample, &sub, GUARDIAN, NOW)).unwrap();
+    let add = r#"{"action":"add_learner","nickname":"Cleo","avatar":"cat"}"#;
+    let random = if tester == ADMIN { [3; 32] } else { [4; 32] };
+    let added = guardian_with(&sample, &sub, "POST", add, &random);
+    assert_eq!(added.status, 200, "{}", added.body);
+    // A fresh start drops Cleo's guardian link, and leaves her row.
+    run(sample::load(&sample, &sub, EDUCATOR, NOW + 1)).unwrap();
+    db.batch(&format!(
+        "INSERT INTO blue_eel_programs (program_id, owner_sub, name, practice, technique, made_at, changed_at, sample)
+           VALUES ('p-{sub}', '{sub}', 'Vowels', 'a,e', '', 5, 5, 1);
+         INSERT INTO blue_eel_schools (school_id, name, made_by, made_at, terms, agreed_at, sample)
+           VALUES ('s-{sub}', 'Sample School', '{sub}', 5, 1, 5, 1);
+         INSERT INTO blue_eel_school_educators (school_id, educator_sub, since, sample)
+           VALUES ('s-{sub}', '{sub}', 5, 1);
+         INSERT INTO blue_eel_adult_seen (sub, email, seen_at, warned_at, sample)
+           VALUES ('{sub}', 'tester@example.com', 5, 0, 1);
+         INSERT INTO blue_eel_expert_asks (sub, asked_at, agreed_at, sample) VALUES ('{sub}', 5, 6, 1);
+         INSERT INTO blue_eel_feedback (id, version, aligned, letter, tags, body, author_sub, author_name, at, state, keep_out_of_repo, sample)
+           VALUES ('n-{sub}', 'v2', 0, 'a', 'size', 'Too short', '{sub}', 'Tester', 5, 'open', 0, 1);
+         INSERT INTO blue_eel_feedback_replies (id, feedback_id, body, author_sub, author_name, at, sample)
+           VALUES ('r-{sub}', 'n-{sub}', 'Agreed', '{sub}', 'Tester', 6, 1);
+         INSERT INTO blue_eel_tracings (id, version, aligned, expression, technique, label, file, uploaded_by, at, state, sample)
+           VALUES ('t-{sub}', 'v2', 0, 'a', 'Tracing', 'right', '{{}}', '{sub}', 5, 'new', 1);
+         INSERT INTO blue_eel_tracing_scores (tracing_id, checks, points, curves) VALUES ('t-{sub}', '1', 1, 0);
+         INSERT INTO blue_eel_question_answers (id, question_id, choice, body, author_sub, author_name, at, sample)
+           VALUES ('a-{sub}', 'q', NULL, 'Curves', '{sub}', 'Tester', 5, 1);
+         INSERT INTO blue_eel_question_replies (id, answer_id, body, author_sub, author_name, at, sample)
+           VALUES ('q-{sub}', 'a-{sub}', 'Agreed', '{sub}', 'Tester', 6, 1);
+         INSERT INTO blue_eel_expert_opened (sub, view, opened_at, since) VALUES ('{sub}', 'feedback', 6, 5);"
+    ));
+    sub
+}
+
+/// Each table but the append-only histories that still names `sub`.
+fn left_by(db: &Sqlite, sub: &str) -> Vec<String> {
+    db.tables()
+        .into_iter()
+        .filter(|t| !t.ends_with("_history") && db.dump(t).contains(sub))
+        .collect()
+}
+
+fn erase_account(db: &Sqlite, sub: &str, now: u64) {
+    use auth_sdk_account::product::Handler;
+    let record = format!("record-{now}");
+    run(crate::closing::Closing::new(db, &record, now).erase(sub)).unwrap();
+}
+
+#[test]
+fn erasing_an_account_takes_what_it_left_as_a_persona() {
+    let db = Sqlite::with_personas();
+    with_pat(&db);
+    let mine = use_every_persona(&db, ADMIN);
+    let others = use_every_persona(&db, EXPERT);
+    let others_before = left_by(&db, &others);
+    assert_eq!(left_by(&db, &mine), others_before);
+    assert_eq!(others_before.len(), 16, "{others_before:?}");
+
+    erase_account(&db, ADMIN, NOW + 60);
+    assert_eq!(left_by(&db, &mine), Vec::<String>::new());
+    // Another tester's sample rows and a real family stay.
+    assert_eq!(left_by(&db, &others), others_before);
+    assert_eq!(db.count("blue_eel_tracing_scores"), 1);
+    let learners = db.dump("blue_eel_learners");
+    assert_eq!(learners.matches("Cleo").count(), 1);
+    assert_eq!(learners.matches("Sample Ava").count(), 1);
+    assert_eq!(
+        nicknames(&guardian_page(&Scoped::new(&db, false), PAT)),
+        ["Rosa"]
+    );
+    // The account service may ask twice.
+    erase_account(&db, ADMIN, NOW + 120);
+    assert_eq!(left_by(&db, &mine), Vec::<String>::new());
+}
+
+#[test]
+fn a_restore_erases_the_sample_rows_again() {
+    let db = Sqlite::with_personas();
+    let mine = use_every_persona(&db, ADMIN);
+    erase_account(&db, ADMIN, NOW + 60);
+    let restored = Sqlite::with_personas();
+    use_every_persona(&restored, ADMIN);
+    for table in ["blue_eel_learner_history", "product_db_deletions"] {
+        restored.copy(table, &db);
+    }
+    restored.batch(include_str!("../../restore/replay-deletes.sql"));
+    assert_eq!(left_by(&restored, &mine), Vec::<String>::new());
+}
+
+#[test]
+fn erasing_an_account_that_never_used_a_persona_leaves_no_sample_history() {
+    let db = Sqlite::with_personas();
+    with_pat(&db);
+    erase_account(&db, PAT, NOW + 60);
+    assert!(
+        !db.dump("blue_eel_learner_history")
+            .contains(&sample_sub(PAT))
+    );
+}
+
+#[test]
+fn only_a_sample_account_is_erased_as_one() {
+    let db = Sqlite::with_personas();
+    with_pat(&db);
+    assert_eq!(
+        run(sample::erase(&Scoped::new(&db, true), PAT, NOW)),
+        Err(sample::Refused::NotSample)
+    );
+    assert_eq!(db.count("blue_eel_learners"), 1);
+}

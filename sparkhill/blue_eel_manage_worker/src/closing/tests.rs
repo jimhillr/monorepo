@@ -14,11 +14,8 @@ const TEA: &str = "auth0|tea";
 const EIGHT_DAYS: u64 = 8 * 86_400;
 
 fn at(db: &Sqlite, now: u64) -> Closing<'_, Sqlite> {
-    Closing {
-        db,
-        record_id: if now == NOW { "record-1" } else { "record-2" },
-        now,
-    }
+    let record_id = if now == NOW { "record-1" } else { "record-2" };
+    Closing::new(db, record_id, now)
 }
 
 fn close(db: &Sqlite, sub: &str) {
@@ -74,7 +71,7 @@ fn names(db: &Sqlite, sub: &str) -> Vec<&'static str> {
 /// way, a school with two teachers and one Pat runs alone, and Pat's work
 /// as an expert.
 fn a_full_house() -> Sqlite {
-    let db = Sqlite::new();
+    let db = Sqlite::with_personas();
     let end = NOW + 1_000_000;
     db.batch(&format!(
         "INSERT INTO blue_eel_adults (sub, guardian, educator, blocked, notice, confirmed_at, consent_method, consent_at)
@@ -385,7 +382,7 @@ fn an_account_never_closed_is_erased_all_the_same() {
 
 #[test]
 fn an_account_with_only_its_own_learners_goes_at_once() {
-    let db = Sqlite::new();
+    let db = Sqlite::with_personas();
     db.batch(&format!(
         "INSERT INTO blue_eel_adults (sub, guardian, educator, blocked, notice, confirmed_at, consent_method, consent_at)
            VALUES ('{PAT}', 1, 0, 0, 1, 5, '', 0);
@@ -405,7 +402,7 @@ fn an_account_with_only_its_own_learners_goes_at_once() {
 
 #[test]
 fn deleting_only_the_blue_eel_data_takes_an_experts_work_too() {
-    let db = Sqlite::new();
+    let db = Sqlite::with_personas();
     expert(&db);
     run(db.write(&expert_rows(PAT))).unwrap();
     assert_eq!(names(&db, PAT), Vec::<&str>::new());
@@ -516,7 +513,7 @@ fn the_account_service_lists_blue_eel_by_the_name_it_calls_with() {
 
 #[test]
 fn answers_alone_are_enough_to_keep_an_undo() {
-    let db = Sqlite::new();
+    let db = Sqlite::with_personas();
     db.batch(&format!(
         "INSERT INTO blue_eel_adults (sub, guardian, educator, blocked, notice, confirmed_at, consent_method, consent_at)
            VALUES ('{SAM}', 1, 0, 0, 1, 5, '', 0);

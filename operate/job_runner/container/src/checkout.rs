@@ -11,7 +11,7 @@ use std::sync::atomic::AtomicBool;
 
 use gix::ObjectId;
 use gix::bstr::ByteSlice;
-use operate_job_runner::run::MAIN;
+use operate_job_runner::run::is_commit_id;
 
 /// The local branch the fetched commit is written to.
 const LOCAL: &str = "refs/heads/run";
@@ -20,7 +20,8 @@ const LOCAL: &str = "refs/heads/run";
 /// `x-access-token`; GitLab accepts any user name with a token).
 const TOKEN_USER: &str = "x-access-token";
 
-/// Fetches `rev` (a full commit id, or `main`) from `source` into a new
+/// Fetches `rev` (a full commit id, or a branch, which the ask's check
+/// keeps to the step's own) from `source` into a new
 /// bare repository at `dir`, `depth` commits deep (all of history when
 /// `None`), and returns the repository and the commit's id.
 ///
@@ -36,10 +37,10 @@ pub fn fetch(
     dir: &Path,
 ) -> Result<(gix::Repository, ObjectId), String> {
     let repo = gix::init_bare(dir).map_err(|e| format!("making the repository: {e}"))?;
-    let spec = if rev == MAIN {
-        format!("+refs/heads/{MAIN}:{LOCAL}")
-    } else {
+    let spec = if is_commit_id(rev) {
         format!("+{rev}:{LOCAL}")
+    } else {
+        format!("+refs/heads/{rev}:{LOCAL}")
     };
     let remote = repo
         .remote_at(source)
@@ -83,7 +84,7 @@ pub fn fetch(
         .peel_to_id()
         .map_err(|e| format!("{rev} wasn't fetched: {e}"))?
         .detach();
-    if rev != MAIN && id != *rev {
+    if is_commit_id(rev) && id != *rev {
         return Err(format!("asked for {rev}, fetched {id}"));
     }
     Ok((repo, id))
@@ -126,6 +127,8 @@ pub fn log_one(repo: &gix::Repository, id: ObjectId) -> Result<String, String> {
 #[cfg(test)]
 mod tests {
     use std::path::PathBuf;
+
+    use operate_job_runner::run::MAIN;
 
     use super::*;
 

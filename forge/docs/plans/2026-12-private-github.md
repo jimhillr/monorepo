@@ -224,7 +224,11 @@ as written; this is the checklist that gets us through them.
    [Containers seat](../../issues/private-github-containers-seat.md), built and off
    until Jim turns it on: he chose to wait for cash flow (below).
 3. **Deploys and OpenTofu on that seat** (phase 5): Push Main's deploy
-   jobs, Weekly CD, Pane redeploy, Tofu state deploy, Infra Apply and Plan.
+   jobs, Weekly CD, Tofu state deploy, Infra Apply and Plan. The to-dos
+   are `deploys-1` to `deploys-5` in [forge/issues](../../issues/); what
+   building on that seat would cost, and why deploys upload what the PR
+   checks built instead, is in
+   ["Deploys off GitHub: what they cost"](#deploys-off-github-what-they-cost).
 4. **The flip** ([phase 7](../../issues/private-github-phase-7-flip.md)),
    which is also an IaC change: `infra/src/stacks/github.rs` sets
    `visibility = "public"`, secret scanning and push protection (public
@@ -238,6 +242,32 @@ and its `jobs-*` to-dos, and this plan's phases. New to-dos are only for
 gaps: nothing yet builds the Container step Jim chose on 2026-12-20, nothing
 retires the game-day workflow, and phase 6's token and security-contact
 items are split out of [its to-do](../../issues/private-github-phase-6-public-dependencies.md).
+
+### Deploys off GitHub: what they cost
+
+Jim, 2026-12-24 22:03 UTC: "The GitHub concern is mitigated by migrating
+off of GitHub and onto our own runners in cloudflare." The concern: GitHub
+runs at most 20 of our jobs at once, so a deploy can wait up to an hour
+behind PR checks. PR checks stay on GitHub until Jim turns on the paid
+seat; deploys can leave before them.
+
+Rough monthly figures, from about 100 landings a day and 1.44 deploy jobs
+a landing (16 Push Main runs sampled on 2026-12-24). The 8 minutes a build
+takes on 4 vCPU and 12 GiB, and the 1 minute an upload takes on 1/4 vCPU
+and 1 GiB, are assumptions, not measurements ($0 is an upload that needs no
+Container):
+
+| Way | Now | 5x | 100x |
+| --- | --- | --- | --- |
+| Rebuild every deploy on Containers | about $230 | about $1,150 | about $23,000 |
+| **Upload the bundle the PR checks built (chosen)** | $0 to $2 | $0 to $10 | $0 to $200 |
+
+Jim holds CI and CD under $10 a month (2026-12-23), so deploys never
+rebuild on Containers. That is also the accepted design: build once in the
+checks and upload the same bytes under a lease (deploy decisions
+[0001](../../../deploy/docs/decisions/0001-deploy-domain.md) and
+[0004](../../../deploy/docs/decisions/0004-deploy-deliver-distribute.md)).
+A bundle is used only when it was built from the same files that landed.
 
 ### Every workflow, where it goes
 
@@ -254,7 +284,8 @@ items are split out of [its to-do](../../issues/private-github-phase-6-public-de
 | nightly-downloads | Game builds | [downloads to R2](../issues/forge-phase-1-downloads-to-r2.md) clears the last [private-ready](../../../standards/private-ready-baseline.toml) entries; the macOS build needs a decision (no macOS on Containers, and private macOS minutes count 10x) | Jim, later |
 | tools-chores, tools-clis | Tool releases | [prebuilt-binaries-off-github](../../issues/prebuilt-binaries-off-github.md) | job-runner-container |
 | pull-request-ci, mise-projects, infra-plan, pull-request-review-decks, evals-fire-drill, all-licenses, nightly-ci, nightly-coverage | CI | [Containers seat](../../issues/private-github-containers-seat.md), with [phase 2](../../issues/private-github-phase-2-cheaper-ci.md) cuts to keep its bill small | job-runner-container, Jim's spending choice |
-| push-main, weekly-cd, pane-redeploy, tofu-state-deploy, evals-store, infra-apply, infra-mint | Deploy | [phase 5](../../issues/private-github-phase-5-deploys-off-runners.md), split one workflow per to-do once the runner exists | job-runner-container |
+| pane-redeploy | Deploy | [Delete it](../../issues/deploys-1-delete-pane-redeploy.md): the job runner refreshes pane's eval results every 6 hours, so pane needs no rebuild for them | one live run |
+| push-main, weekly-cd, tofu-state-deploy, evals-store, infra-apply, infra-mint | Deploy | [phase 5](../../issues/private-github-phase-5-deploys-off-runners.md), split one workflow per to-do once the runner exists | job-runner-container |
 | all-delete-branches, all-prune-actions-storage | GitHub housekeeping | Delete with the last workflow that uses the Actions cache (phase 7) | none |
 
 ### Other blockers to a private repository

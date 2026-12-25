@@ -52,8 +52,10 @@ top-level project with its verdict and reasons, and each eval's latest
 result with its evidence link and its last ten runs as dots, newest first.
 The data comes from the `evals-results` branch, which the `eval-results`
 task copies into `target/evals-results/` for the snapshot; without it the
-section says the snapshot was built without eval results. The Pane redeploy
-workflow redeploys pane after each eval run, so the verdicts are current.
+section says the snapshot was built without eval results. The page also
+reads `/api/v1/jobs/requirements`, which our job runner makes from the
+branch every 6 hours ([operate/job_runner](../../operate/job_runner/README.md)),
+and shows it instead when it is newer, so new verdicts need no rebuild.
 
 Documents are rendered with `pulldown-cmark`. Raw HTML in a document is
 shown as text, `javascript:`, `vbscript:` and `data:` links are dropped, and

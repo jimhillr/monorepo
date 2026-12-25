@@ -337,17 +337,13 @@ mod worker_glue {
         else {
             return respond(try_again(), &headers);
         };
-        // Real rows only: a persona never reaches this.
-        let db = persona::Scoped::new(&db, false);
         let account = account::Account {
             service,
             product: closing::PRODUCT.to_owned(),
         };
-        let closing = closing::Closing {
-            db: &db,
-            record_id: &base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(random),
-            now: worker::Date::now().as_millis() / 1000,
-        };
+        let record_id = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(random);
+        let now = worker::Date::now().as_millis() / 1000;
+        let closing = closing::Closing::new(&db, &record_id, now);
         match account::route(&mut req, &account, &closing).await {
             Some(Ok(mut answer)) => {
                 let answer = api::ApiResponse {
@@ -425,7 +421,7 @@ mod worker_glue {
                         message: api::UNREADABLE.to_owned(),
                     })
                 })?;
-                match agent::own(db, window, |sub| access.is_admin(sub)).await {
+                match agent::own(db, window, |sub| access.is_sealed_admin(sub)).await {
                     Ok(own) => Ok(OwnItems {
                         items: own.items,
                         cut: own.cut,

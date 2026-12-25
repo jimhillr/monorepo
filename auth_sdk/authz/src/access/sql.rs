@@ -9,7 +9,7 @@ use crate::Error;
 /// The statements for one tenant's tables.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Sql {
-    tenant: String,
+    pub(super) tenant: String,
 }
 
 impl Sql {
@@ -39,7 +39,8 @@ impl Sql {
 
     /// The migration that makes the tables and the triggers that keep the
     /// history append-only. An app commits it as one of its D1 migrations;
-    /// it is safe to run twice.
+    /// it is safe to run twice. An app whose admins are in the app commits
+    /// [`Sql::admin_migration`] too.
     #[must_use]
     pub fn migration(&self) -> String {
         let t = &self.tenant;

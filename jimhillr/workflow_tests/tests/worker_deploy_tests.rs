@@ -50,3 +50,43 @@ fn migrations_go_to_the_database_whatever_is_bound_before_it() {
         assert_eq!(String::from_utf8_lossy(&out.stdout), "DB", "{task}");
     }
 }
+
+/// Runs the assets deploy's first-admin block with a stand-in `wrangler`
+/// that keeps what it was given, and returns the log and what it kept.
+fn first_admin_block(env: &[(&str, &str)]) -> (String, String) {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let path = root.join("standards/tasks/cloudflare-worker-assets.toml");
+    let tasks: toml::Table = fs::read_to_string(path).unwrap().parse().unwrap();
+    let run = tasks["deploy"]["run"].as_str().unwrap();
+    let start = run.find("if [ -n \"${AUTHZ_IN_APP_ADMINS:-}\" ]").unwrap();
+    let end = start + run[start..].find("\nfi\n").unwrap() + 4;
+    let script = format!(
+        "wrangler() {{ printf '%s=' \"$*\" >&2; cat >&2; }}\n{}",
+        &run[start..end]
+    );
+    let out = Command::new("bash")
+        .args(["-c", &script])
+        .env_remove("AUTHZ_IN_APP_ADMINS")
+        .env_remove("AUTHZ_BOOTSTRAP_ADMIN")
+        .envs(env.iter().copied())
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let text = |bytes| String::from_utf8_lossy(bytes).into_owned();
+    (text(&out.stdout), text(&out.stderr))
+}
+
+#[test]
+fn only_an_app_with_in_app_admins_gets_the_first_admins_email() {
+    let email = ("AUTHZ_BOOTSTRAP_ADMIN", "first@example.com");
+    let opted_in = ("AUTHZ_IN_APP_ADMINS", "1");
+    assert_eq!(first_admin_block(&[email]), (String::new(), String::new()));
+
+    let (log, kept) = first_admin_block(&[email, opted_in]);
+    assert_eq!(kept, "secret put AUTHZ_BOOTSTRAP_ADMIN=first@example.com");
+    assert!(!log.contains("first@example.com"), "{log}");
+
+    let (log, kept) = first_admin_block(&[opted_in]);
+    assert!(log.contains("::warning::"), "{log}");
+    assert_eq!(kept, "");
+}

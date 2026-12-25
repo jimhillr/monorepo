@@ -33,7 +33,7 @@ notes = "Repo health traffic lights as JSON (pane decision 0003), behind Access.
 [[surface.endpoint]]
 path = "/api/v1/jobs/*"
 methods = ["GET", "HEAD"]
-notes = "The job engine's daily free-tier-usage and billing-check reports, behind Access. Reads only those two named objects from operate's private R2 bucket (pane_model::job_reports::JOBS); any other name is 404. Counts, plan prices and amounts, never card or address details."
+notes = "The job engine's daily free-tier-usage and billing-check reports and the job runner's eval results (requirements), behind Access. Reads only those three named objects from operate's private R2 bucket (pane_model::job_reports::READABLE); any other name is 404. Counts, plan prices and amounts, never card or address details; the eval results are already public on the evals-results branch."
 [[surface.endpoint]]
 path = "/api/jobs/*"
 methods = ["POST"]

@@ -82,6 +82,9 @@ makes comes back with one run; the bootstrap credentials follow
 2. Once back in, rotate every credential the account holds
    (case D), because a lockout may be a compromise.
 
+An app whose every admin is locked out has its own steps:
+[Replace an app's admins when none can sign in](../../../auth_sdk/docs/runbooks/break-glass-admin.md).
+
 ### F. GitHub is gone (account, repository, or both)
 
 1. **Jim**: try GitHub account recovery and GitHub Support first. A

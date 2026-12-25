@@ -118,6 +118,21 @@ impl Snapshot {
         }
     }
 
+    /// This snapshot with `fresh` eval results in place of its own, when
+    /// they were made later. Older or equal ones change nothing.
+    #[must_use]
+    pub fn with_newer_requirements(mut self, fresh: requirements::Requirements) -> Self {
+        // RFC 3339 times in UTC sort as text.
+        if self
+            .requirements
+            .as_ref()
+            .is_none_or(|own| own.generated_at < fresh.generated_at)
+        {
+            self.requirements = Some(fresh);
+        }
+        self
+    }
+
     /// Parse a snapshot, refusing one written with a different format version.
     pub fn from_json(json: &str) -> Result<Self, SnapshotError> {
         #[derive(Deserialize)]

@@ -13,7 +13,7 @@ use super::*;
 use crate::levels::Levels;
 use crate::{Relationship, Schema};
 
-const SCHEMA: &str = "definition user {}
+pub(super) const SCHEMA: &str = "definition user {}
     definition blue_eel {
       relation admin: user
       relation domain_expert: user
@@ -23,7 +23,7 @@ const SCHEMA: &str = "definition user {}
       permission review = reviewer + domain_expert + admin
     }";
 
-const LEVELS: &str = r#"
+pub(super) const LEVELS: &str = r#"
     [[level]]
     relation = "domain_expert"
     name = "Domain expert"
@@ -35,13 +35,13 @@ const LEVELS: &str = r#"
     description = "Reads the feedback."
 "#;
 
-const JIM: &str = "auth0|jim";
-const ANN: &str = "auth0|ann";
-const BOB: &str = "auth0|bob";
-const NOW: u64 = 1_765_000_000;
+pub(super) const JIM: &str = "auth0|jim";
+pub(super) const ANN: &str = "auth0|ann";
+pub(super) const BOB: &str = "auth0|bob";
+pub(super) const NOW: u64 = 1_765_000_000;
 
 /// Runs a future whose store never waits (memory or SQLite).
-fn run<F: Future>(future: F) -> F::Output {
+pub(super) fn run<F: Future>(future: F) -> F::Output {
     let mut future = pin!(future);
     match future
         .as_mut()
@@ -353,13 +353,13 @@ fn a_tenant_is_a_plain_identifier() {
 }
 
 /// The D1 store's statements on SQLite, which D1 runs.
-struct SqliteStore {
-    db: Connection,
+pub(super) struct SqliteStore {
+    pub(super) db: Connection,
     sql: Sql,
 }
 
 impl SqliteStore {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         let db = Connection::open_in_memory().unwrap();
         let sql = Sql::new("blue_eel").unwrap();
         db.execute_batch(&sql.migration()).unwrap();

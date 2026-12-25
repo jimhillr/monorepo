@@ -17,11 +17,11 @@ use worker::{
 };
 
 use crate::run::{
-    self, ContainerAnswer, ContainerAsk, MAIN, NOT_RUN, RunRequest, RunResult, SELF_TEST_KEY,
+    self, ContainerAnswer, ContainerAsk, NOT_RUN, RunRequest, RunResult, SELF_TEST_KEY,
 };
 use crate::step::Step;
 use crate::workflow_audit::{REPORT_KEY, WorkflowAudit};
-use crate::{Daily, IMAGE, PORT, Route};
+use crate::{IMAGE, PORT, Route, Scheduled};
 
 /// How many times to try the Container's port while it starts, a second
 /// apart.
@@ -76,19 +76,20 @@ pub async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response
     }
 }
 
-/// The daily jobs, each a step on `main` ([`crate::job_for_cron`]).
+/// The scheduled jobs, each one step ([`crate::job_for_cron`]).
 #[event(scheduled)]
 pub async fn scheduled(event: ScheduledEvent, env: Env, _ctx: ScheduleContext) {
     match crate::job_for_cron(&event.cron()) {
-        Some(Daily::SelfTest) => self_test(&env).await,
-        Some(Daily::WorkflowAudit) => workflow_audit(&env).await,
+        Some(Scheduled::SelfTest) => self_test(&env).await,
+        Some(Scheduled::WorkflowAudit) => workflow_audit(&env).await,
+        Some(Scheduled::EvalResults) => eval_results(&env).await,
         None => console_log!("job runner: unmapped cron {}", event.cron()),
     }
 }
 
-/// Runs `step` on `main` and answers its result, or why there is none.
-async fn run_on_main(env: &Env, step: Step) -> std::result::Result<RunResult, String> {
-    let body = serde_json::json!({ "step": step.name(), "sha": MAIN }).to_string();
+/// Runs `step` on its branch and answers its result, or why there is none.
+async fn run_newest(env: &Env, step: Step) -> std::result::Result<RunResult, String> {
+    let body = serde_json::json!({ "step": step.name(), "sha": step.branch() }).to_string();
     let mut res = ask_runner(env, &body)
         .await
         .map_err(|e| format!("the Runner didn't answer: {e}"))?;
@@ -113,7 +114,7 @@ async fn keep_json(env: &Env, key: &str, value: &impl serde::Serialize) {
 /// The daily self-test: the dry-run step, its result also kept at
 /// [`SELF_TEST_KEY`] so one read shows whether the runner works.
 async fn self_test(env: &Env) {
-    match run_on_main(env, Step::GitLog).await {
+    match run_newest(env, Step::GitLog).await {
         Ok(result) => {
             console_log!(
                 "job runner self-test {}: exit {}, passed {}",
@@ -130,7 +131,7 @@ async fn self_test(env: &Env) {
 /// The daily workflow audit: zizmor over every workflow, and its report for
 /// pane, written whether or not the audit could run.
 async fn workflow_audit(env: &Env) {
-    let report = match run_on_main(env, Step::Zizmor).await {
+    let report = match run_newest(env, Step::Zizmor).await {
         Ok(result) => WorkflowAudit::from_run(&result),
         Err(e) => WorkflowAudit::not_run(run::rfc3339(now_ms()), e),
     };
@@ -140,6 +141,20 @@ async fn workflow_audit(env: &Env) {
         report.errors.len()
     );
     keep_json(env, REPORT_KEY, &report).await;
+}
+
+/// The eval results for pane. The Runner keeps the step's file when it
+/// passed, so a failed run leaves the last good one, and pane shows its date.
+async fn eval_results(env: &Env) {
+    match run_newest(env, Step::EvalResults).await {
+        Ok(result) => console_log!(
+            "job runner eval results {}: exit {}, passed {}",
+            result.id,
+            result.exit_code,
+            result.passed()
+        ),
+        Err(e) => console_log!("job runner eval results: {e}"),
+    }
 }
 
 /// Hands a checked request body to the one `Runner`.
@@ -235,7 +250,11 @@ async fn ask_container(
                         text.chars().take(200).collect::<String>()
                     ));
                 }
-                if text.len() > run::MAX_LOG + 64 * 1024 {
+                // A made file is JSON inside JSON, so its quotes are escaped:
+                // allow twice its size.
+                let most =
+                    run::MAX_LOG + 64 * 1024 + step.output_key().map_or(0, |_| 2 * run::MAX_OUTPUT);
+                if text.len() > most {
                     return Err(format!("the answer is {} bytes", text.len()));
                 }
                 return serde_json::from_str(&text).map_err(|e| e.to_string());
@@ -288,7 +307,7 @@ impl Runner {
             (None, Some(e)) => format!("job runner: {e}\n"),
             (None, None) => String::new(),
         };
-        let result = RunResult {
+        let mut result = RunResult {
             log_key: run::log_key(&id),
             log_bytes: log.len(),
             id,
@@ -303,8 +322,30 @@ impl Runner {
             finished_at: run::rfc3339(now_ms()),
             error,
         };
+        // Only the branch's newest commit replaces what pane shows, never
+        // an older one a caller named.
+        if let (true, Some(key), Some(output)) = (
+            result.passed() && request.sha == step.branch(),
+            step.output_key(),
+            answer.and_then(|a| a.output),
+        ) {
+            self.keep_output(&mut result, key, output).await;
+        }
         self.keep(&result, log).await;
         result
+    }
+
+    /// Writes the file the step made to R2 at `key`. A failure is the
+    /// caller's to see: the run then says it didn't pass.
+    async fn keep_output(&self, result: &mut RunResult, key: &str, output: String) {
+        let written = match self.env.bucket("ARTIFACTS") {
+            Ok(bucket) => bucket.put(key, output).execute().await.map(|_| ()),
+            Err(e) => Err(e),
+        };
+        if let Err(e) = written {
+            console_log!("job runner {}: R2 write of {key} failed: {e}", result.id);
+            result.error = Some(format!("writing {key}: {e}"));
+        }
     }
 
     /// Writes the log and the result to R2. A failed write is logged and

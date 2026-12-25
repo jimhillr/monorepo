@@ -16,6 +16,7 @@ experimental = true
 config_roots = [
   "athenaeum",
   "athenaeum/learning/computer_science/algorithms/neet_code_150",
+  "account",
   "auth_sdk",
   "auth_sdk/access_ui",
   "auth_sdk/account",

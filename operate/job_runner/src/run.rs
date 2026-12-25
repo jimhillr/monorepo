@@ -20,6 +20,10 @@ pub const MAIN: &str = "main";
 /// The most bytes of a step's log kept; past it the log is cut and says so.
 pub const MAX_LOG: usize = 1024 * 1024;
 
+/// The most bytes of the file a step makes ([`Step::output_key`]). The eval
+/// results were about 2.5 MB in December 2026.
+pub const MAX_OUTPUT: usize = 8 * 1024 * 1024;
+
 /// The most bytes of a request body read.
 pub const MAX_REQUEST: usize = 16 * 1024;
 
@@ -33,7 +37,8 @@ const MAX_INPUT_BYTES: usize = 1024;
 pub struct RunRequest {
     /// A step's name from the allow-list ([`Step::named`]).
     pub step: String,
-    /// The commit to check out: 40 lowercase hex characters, or [`MAIN`].
+    /// The commit to check out: 40 lowercase hex characters, or the step's
+    /// own branch ([`Step::branch`], [`MAIN`] for most).
     pub sha: String,
     /// The step's inputs, by name; only names the step accepts.
     #[serde(default)]
@@ -46,13 +51,14 @@ impl RunRequest {
     /// # Errors
     ///
     /// When the step isn't on the allow-list, the commit isn't a full id
-    /// or `main`, or an input is unknown to the step or too long.
+    /// or the step's branch, or an input is unknown to the step or too long.
     pub fn check(&self) -> Result<Step, String> {
         let step = Step::named(&self.step)
             .ok_or_else(|| format!("{:?} is not a step the runner runs", self.step))?;
-        if !is_revision(&self.sha) {
+        if self.sha != step.branch() && !is_commit_id(&self.sha) {
             return Err(format!(
-                "sha must be a full 40-character commit id or {MAIN:?}, not {:?}",
+                "sha must be a full 40-character commit id or {:?}, not {:?}",
+                step.branch(),
                 self.sha
             ));
         }
@@ -69,12 +75,6 @@ impl RunRequest {
         }
         Ok(step)
     }
-}
-
-/// A full commit id (40 lowercase hex) or [`MAIN`].
-#[must_use]
-pub fn is_revision(sha: &str) -> bool {
-    sha == MAIN || is_commit_id(sha)
 }
 
 /// 40 lowercase hex characters.
@@ -174,6 +174,10 @@ pub struct ContainerAnswer {
     pub commit: String,
     /// What the step printed, at most [`MAX_LOG`] bytes, token cut out.
     pub log: String,
+    /// The file the step made, for the Worker to keep at
+    /// [`Step::output_key`], at most [`MAX_OUTPUT`] bytes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub output: Option<String>,
 }
 
 /// The exit code for a run that never got to its step (a bad ask, a failed
@@ -342,6 +346,18 @@ mod tests {
         ] {
             assert!(request("git-log", sha).check().is_err(), "{sha:?}");
         }
+    }
+
+    #[test]
+    fn a_branch_goes_only_with_its_own_step() {
+        assert_eq!(
+            request("eval-results", "evals-results").check(),
+            Ok(Step::EvalResults)
+        );
+        assert_eq!(request("eval-results", SHA).check(), Ok(Step::EvalResults));
+        assert!(request("eval-results", MAIN).check().is_err());
+        assert!(request("git-log", "evals-results").check().is_err());
+        assert!(is_run_id(&run_id(0, Step::EvalResults, "evals-results")));
     }
 
     #[test]

@@ -10,20 +10,23 @@
 //! sample account's programs and invite codes go, any sample session ends,
 //! and the learner persona's timed session starts. [`unload`] ends the
 //! session when the persona stops. The learner history is append-only, so
-//! its sample rows stay, as a real learner's do.
+//! its sample rows stay, as a real learner's do. [`erase`] deletes the rest
+//! once the tester's account is erased.
 //!
-//! Both take `db` already pinned to sample rows ([`super::Scoped`]); they
-//! refuse a `sub` that isn't a sample account.
+//! All three take `db` already pinned to sample rows ([`super::Scoped`]);
+//! they refuse a `sub` that isn't a sample account.
 
-use product_db::{Delete, Insert, Op, Write};
+use product_db::{Delete, Insert, Op, Select, Write};
+use serde::Deserialize;
 
 use super::{DOMAIN_EXPERT, EDUCATOR, GUARDIAN, LEARNER, is_sample_sub};
 use crate::feedback::store::FeedbackDb as Db;
 use crate::guardians::check::hash;
-use crate::guardians::rights::Leaving;
-use crate::guardians::tables::{ADULTS, CODES, GUARDIANS, LEARNERS};
-use crate::guardians::{at, history};
+use crate::guardians::rights::{Leaving, account_rows, delete_rows};
+use crate::guardians::tables::{ADULTS, CODES, GUARDIANS, HISTORY, LEARNERS};
+use crate::guardians::{at, count, guardians_of, history};
 use crate::programs::tables::LEARNER_PROGRAMS;
+use crate::schools::tables::SCHOOL_LEARNERS;
 use crate::sessions::wire::LENGTHS;
 use crate::sessions::{ENDED, STARTED};
 
@@ -166,6 +169,74 @@ pub async fn unload<D: Db>(db: &D, sub: &str, now: u64) -> Result<(), Refused> {
     db.write(&ended(sub, now)).await.map_err(Refused::Store)
 }
 
+/// Deletes every row `sub` (a sample account) left, at `now`, once the
+/// tester's own account is erased ([`crate::closing`]): the sample
+/// learners, and what they wrote as a guardian, an educator or an expert,
+/// such as a note on a letter. The histories stay, as a real account's do,
+/// and say it was deleted, so `restore/replay-deletes.sql` deletes it
+/// again after a restore. An account that never used a persona has
+/// nothing, and gets no history.
+///
+/// # Errors
+///
+/// [`Refused`]. Asking again deletes what is left.
+pub async fn erase<D: Db>(db: &D, sub: &str, now: u64) -> Result<(), Refused> {
+    if !is_sample_sub(sub) {
+        return Err(Refused::NotSample);
+    }
+    // Every start writes to the first sample learner's history ([`load`]),
+    // and nothing deletes sample history.
+    let [first, _] = learner_ids(sub);
+    let starts = Select::all(&HISTORY).filter("learner_id", Op::Eq, first);
+    if count(db, starts).await.map_err(Refused::Store)? == 0 {
+        return Ok(());
+    }
+    let mut writes = account_rows(db, sub, "persona", now)
+        .await
+        .map_err(|_| unreadable("rows"))?;
+    writes.extend(crate::closing::expert_rows(sub));
+    db.write(&writes.into_iter().map(once).collect::<Vec<_>>())
+        .await
+        .map_err(Refused::Store)?;
+    // The learners no guardian link leads to: an educator's and an
+    // expert's, and any a later start unlinked.
+    let made: Vec<LearnerId> = db
+        .all(
+            &Select::all(&LEARNERS)
+                .columns(&["learner_id"])
+                .filter("created_by", Op::Eq, sub),
+        )
+        .await
+        .map_err(Refused::Store)?;
+    let mut writes = Vec::new();
+    for LearnerId { learner_id } in made {
+        let links = Select::all(&SCHOOL_LEARNERS).filter("learner_id", Op::Eq, &*learner_id);
+        // One another tester's sample account still has stays with it.
+        let held = count(db, guardians_of(&learner_id))
+            .await
+            .map_err(Refused::Store)?
+            + count(db, links).await.map_err(Refused::Store)?;
+        if held == 0 {
+            writes.extend(delete_rows(&learner_id, sub, now).into_iter().map(once));
+        }
+    }
+    if writes.is_empty() {
+        return Ok(());
+    }
+    db.write(&writes).await.map_err(Refused::Store)
+}
+
+#[derive(Deserialize)]
+struct LearnerId {
+    learner_id: String,
+}
+
+fn unreadable(what: &str) -> Refused {
+    Refused::Store(product_db::Error::Database {
+        message: format!("the sample account's {what} couldn't be read"),
+    })
+}
+
 /// The rows a fresh load replaces: the sample learners, their guardian
 /// links, programs and invite codes, the sample account's adult answer and
 /// programs, and an end to any session still running.
@@ -200,19 +271,13 @@ async fn clear<D: Db>(db: &D, sub: &str, now: u64) -> Result<Vec<Write>, Refused
             .into(),
     );
     writes.push(Delete::rows(&CODES).filter("made_by", Op::Eq, sub).into());
-    let programs = crate::programs::delete_owned(db, sub).await.map_err(|_| {
-        Refused::Store(product_db::Error::Database {
-            message: "the sample account's programs couldn't be read".to_owned(),
-        })
-    })?;
+    let programs = crate::programs::delete_owned(db, sub)
+        .await
+        .map_err(|_| unreadable("programs"))?;
     writes.extend(programs);
     let schools = crate::schools::delete_for_educator(db, sub, Leaving::ForGood, now)
         .await
-        .map_err(|_| {
-            Refused::Store(product_db::Error::Database {
-                message: "the sample account's schools couldn't be read".to_owned(),
-            })
-        })?;
+        .map_err(|_| unreadable("schools"))?;
     writes.extend(schools);
     Ok(writes)
 }

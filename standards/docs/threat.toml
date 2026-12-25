@@ -31,6 +31,13 @@ scope = "The opened grants (role and Auth0 sub) of one product, written to that 
 setting = "authz-open-keys"
 
 [[secret]]
+name = "AUTHZ_BOOTSTRAP_ADMIN"
+where = "github"
+used_by = ["mise-projects.yml deploy step, apps with management access only", "push-main.yml", "weekly-cd.yml", "infra-bootstrap-admin.yml, which writes it"]
+scope = "One verified email, not a credential: whoever signs in with it becomes the first admin of an app that has none; production environment only"
+setting = "authz-bootstrap-admin"
+
+[[secret]]
 name = "CLOUDFLARE_ACCOUNT_ID"
 where = "github"
 used_by = ["push-main.yml", "weekly-cd.yml", "all-free-tier-usage.yml", "all-security-scans.yml"]

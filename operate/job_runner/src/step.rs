@@ -6,6 +6,14 @@
 //! anything. Each step says how deep a checkout it needs, which Container
 //! instance type it runs on and how long it may take.
 
+use crate::run::MAIN;
+
+/// The branch CI stores eval results on (standards/docs/evals.md).
+pub const EVAL_RESULTS_BRANCH: &str = "evals-results";
+
+/// Where the [`Step::EvalResults`] file is kept in R2, for pane.
+pub const EVAL_RESULTS_KEY: &str = "reports/requirements.json";
+
 /// One step the runner can run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Step {
@@ -17,11 +25,16 @@ pub enum Step {
     /// the rules and severity of standards/scripts/workflows-check.sh. It
     /// exits with zizmor's own code ([`crate::workflow_audit`]).
     Zizmor,
+    /// The eval results pane shows: `verdicts.json` with each eval's newest
+    /// runs, from the `evals-results` branch, kept for pane at
+    /// [`EVAL_RESULTS_KEY`]. It replaces a rebuild of pane
+    /// (`pane-redeploy.yml`).
+    EvalResults,
 }
 
 impl Step {
     /// Every step, for the tests and `/infoz`.
-    pub const ALL: [Step; 2] = [Step::GitLog, Step::Zizmor];
+    pub const ALL: [Step; 3] = [Step::GitLog, Step::Zizmor, Step::EvalResults];
 
     /// The step a caller named, or `None` when it isn't on the allow-list.
     #[must_use]
@@ -35,15 +48,36 @@ impl Step {
         match self {
             Step::GitLog => "git-log",
             Step::Zizmor => "zizmor",
+            Step::EvalResults => "eval-results",
+        }
+    }
+
+    /// The one branch a caller may name instead of a full commit id, for its
+    /// newest commit.
+    #[must_use]
+    pub fn branch(self) -> &'static str {
+        match self {
+            Step::GitLog | Step::Zizmor => MAIN,
+            Step::EvalResults => EVAL_RESULTS_BRANCH,
+        }
+    }
+
+    /// The R2 key of the file the step makes, if it makes one. It is
+    /// replaced only by a run that passed.
+    #[must_use]
+    pub fn output_key(self) -> Option<&'static str> {
+        match self {
+            Step::GitLog | Step::Zizmor => None,
+            Step::EvalResults => Some(EVAL_RESULTS_KEY),
         }
     }
 
     /// How many commits of history the checkout fetches: `git log -1`
-    /// needs one, and zizmor reads only today's files. A step that reads all of history (gitleaks) will say `None`.
+    /// needs one, and the others read only today's files. A step that reads all of history (gitleaks) will say `None`.
     #[must_use]
     pub fn depth(self) -> Option<u32> {
         match self {
-            Step::GitLog | Step::Zizmor => Some(1),
+            Step::GitLog | Step::Zizmor | Step::EvalResults => Some(1),
         }
     }
 
@@ -54,7 +88,7 @@ impl Step {
     #[must_use]
     pub fn instance(self) -> &'static str {
         match self {
-            Step::GitLog | Step::Zizmor => "basic",
+            Step::GitLog | Step::Zizmor | Step::EvalResults => "basic",
         }
     }
 
@@ -63,15 +97,15 @@ impl Step {
     #[must_use]
     pub fn timeout_secs(self) -> u64 {
         match self {
-            Step::GitLog | Step::Zizmor => 120,
+            Step::GitLog | Step::Zizmor | Step::EvalResults => 120,
         }
     }
 
-    /// The inputs the step accepts, by name. Neither takes any.
+    /// The inputs the step accepts, by name. None takes any.
     #[must_use]
     pub fn inputs(self) -> &'static [&'static str] {
         match self {
-            Step::GitLog | Step::Zizmor => &[],
+            Step::GitLog | Step::Zizmor | Step::EvalResults => &[],
         }
     }
 }

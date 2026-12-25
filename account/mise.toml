@@ -1,0 +1,5 @@
+# account: docs only until the account service moves here from auth_sdk.
+# Standard tasks: ci, fix, build, test, dev, release, deploy.
+
+[task_config]
+includes = ["../standards/tasks/docs.toml"]

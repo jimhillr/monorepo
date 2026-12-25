@@ -113,6 +113,71 @@ fn avf_032_an_order_with_no_line_discount_has_no_discount_row() {
     assert!(built.first(RowKind::LineDiscounts).is_none());
 }
 
+/// The original worked a line discount out as a binary number
+/// (`Round(total * percent / 100, 2)` on a `Double`), so a discount that
+/// is half a cent on paper does not always go to the even cent. These
+/// were worked out by hand from the binary sums.
+#[test]
+fn avf_032_a_half_cent_line_discount_follows_the_binary_sum() {
+    let discount = |price: &str, percent: &str| {
+        let mut line = item("Night Cream", 1, price);
+        line.discount_percent = m(percent);
+        let built = build(&order(vec![line]), &plain());
+        built.details().next().unwrap().discount_applied
+    };
+    // 8.995 on paper. In binary 8.995 times 100 is a hair under 899.5.
+    assert_eq!(discount("17.99", "50"), m("-8.99"), "the even cent is 9.00");
+    // 4.105 on paper; in binary a hair over 410.5 cents.
+    assert_eq!(discount("8.21", "50"), m("-4.11"), "the even cent is 4.10");
+    // 4.395 on paper; in binary a hair under 439.5 cents.
+    assert_eq!(discount("14.65", "30"), m("-4.39"), "the even cent is 4.40");
+    // Where the binary sum is exactly half a cent, the even cent wins.
+    assert_eq!(discount("5.99", "50"), m("-3.00"));
+    assert_eq!(discount("1.29", "50"), m("-0.64"));
+    // A refund line mirrors a sale.
+    assert_eq!(discount("-17.99", "50"), m("8.99"));
+
+    // The row of line discounts is the sum of the lines' own.
+    let mut cream = item("Night Cream", 1, "17.99");
+    cream.discount_percent = m("50");
+    let mut soap = item("Soap", 1, "8.21");
+    soap.discount_percent = m("50");
+    let built = build(&order(vec![cream, soap]), &plain());
+    assert_eq!(built.amount(RowKind::LineDiscounts), m("-13.10"));
+    assert_eq!(
+        built.details().next().unwrap().discount_message,
+        "(Discount 50% for $-8.99)"
+    );
+    assert_eq!(built.grand_total, m("13.10"));
+}
+
+#[test]
+fn avf_033_a_lines_share_of_the_customer_discount_follows_the_binary_sum() {
+    let rules = OrderRules {
+        customer_discount_percent: m("50"),
+        ..plain()
+    };
+    let built = build(&order(vec![item("Night Cream", 1, "17.99")]), &rules);
+    assert_eq!(
+        built.details().next().unwrap().discount_applied,
+        m("-8.99"),
+        "the line's share, a binary sum"
+    );
+    assert_eq!(
+        built.amount(RowKind::Discount),
+        m("-9.00"),
+        "the row itself passes through four decimals: 8.995 to the even cent"
+    );
+
+    let input = OrderInput {
+        this_order_discount_percent: m("50"),
+        ..order(vec![item("Soap", 1, "8.21")])
+    };
+    let built = build(&input, &plain());
+    assert_eq!(built.details().next().unwrap().discount_applied, m("-4.11"));
+    assert_eq!(built.amount(RowKind::Discount), m("-4.10"));
+}
+
 #[test]
 fn avf_033_the_customer_discount_skips_lines_with_their_own_discount() {
     let mut cream = item("Hand Cream", 2, "10.00");
@@ -396,6 +461,33 @@ fn avf_038_tax_two_can_be_charged_on_tax_one() {
     assert_eq!(built.grand_total, m("112.88"));
 }
 
+/// With tax 2 on tax 1 and tax after discounts both on, the original
+/// added tax 1 to the taxed total first and then took every discount
+/// off, so the discounts come off once and tax 1 is taxed in full.
+#[test]
+fn avf_038_tax_two_on_tax_one_together_with_tax_after_discounts() {
+    let mut cream = item("Hand Cream", 1, "100.00");
+    cream.discount_percent = m("10");
+    let rules = OrderRules {
+        tax_rate_1: m("5"),
+        tax_rate_2: m("7.5"),
+        tax_2_includes_tax_1: true,
+        tax_after_discounts: true,
+        customer_discount_percent: m("20"),
+        ..plain()
+    };
+    let built = build(&order(vec![cream, item("Perfume", 1, "50.00")]), &rules);
+    assert_eq!(built.amount(RowKind::LineDiscounts), m("-10.00"));
+    assert_eq!(built.amount(RowKind::Discount), m("-10.00"));
+    assert_eq!(built.amount(RowKind::Tax1), m("6.50"), "5% of 130.00");
+    assert_eq!(
+        built.amount(RowKind::Tax2),
+        m("10.24"),
+        "7.5% of 150.00 + 6.50 - 20.00 = 136.50 is 10.2375"
+    );
+    assert_eq!(built.grand_total, m("146.74"));
+}
+
 #[test]
 fn avf_039_tax_can_be_worked_out_after_discounts() {
     let mut cream = item("Hand Cream", 1, "100.00");
@@ -420,6 +512,28 @@ fn avf_039_tax_can_be_worked_out_after_discounts() {
     let built = build(&input, &after);
     assert_eq!(built.amount(RowKind::Tax1), m("10.40"), "8% of 130.00");
     assert_eq!(built.grand_total, m("140.40"));
+}
+
+/// The original took every discount off the taxed total, also the
+/// discount on a line that is not taxed.
+#[test]
+fn avf_039_a_discount_on_an_untaxed_line_still_comes_off_the_taxed_total() {
+    let mut gift_card = item("Gift Card", 1, "40.00");
+    gift_card.discount_percent = m("25");
+    gift_card.tax1 = false;
+    let rules = OrderRules {
+        tax_rate_1: m("8"),
+        tax_after_discounts: true,
+        ..plain()
+    };
+    let built = build(&order(vec![gift_card, item("Perfume", 1, "50.00")]), &rules);
+    assert_eq!(built.amount(RowKind::LineDiscounts), m("-10.00"));
+    assert_eq!(
+        built.amount(RowKind::Tax1),
+        m("3.20"),
+        "8% of 50.00 - 10.00, though the 10.00 came off an untaxed line"
+    );
+    assert_eq!(built.grand_total, m("83.20"));
 }
 
 #[test]

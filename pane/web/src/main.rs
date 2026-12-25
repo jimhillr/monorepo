@@ -3,6 +3,8 @@
 
 use design_system_dioxus::{Choice, FooterLink, SchemeToggle, SiteFooter, set_theme, use_theme};
 use dioxus::prelude::*;
+use pane_model::job_reports::{JOBS_URL, REQUIREMENTS};
+use pane_model::requirements::Requirements;
 use pane_model::{
     Deliverable, DeliverableKind, HumanIssue, Review, ScorecardRow, Snapshot, WorkItem, WorkKind,
     signoff::SignOff,
@@ -62,6 +64,17 @@ async fn load_snapshot() -> Result<Snapshot, String> {
     Snapshot::from_json(&text).map_err(|e| e.to_string())
 }
 
+/// The job runner's eval results, or `None` when there are none yet or they
+/// can't be read: the page then keeps the snapshot's own, with their date.
+async fn load_requirements() -> Option<Requirements> {
+    let url = format!("{JOBS_URL}/{REQUIREMENTS}");
+    let response = gloo_net::http::Request::get(&url).send().await.ok()?;
+    if !response.ok() {
+        return None;
+    }
+    serde_json::from_str(&response.text().await.ok()?).ok()
+}
+
 /// Seconds since the Unix epoch, from the browser's clock.
 fn now() -> i64 {
     // f64 to i64: whole seconds are all we need.
@@ -92,7 +105,15 @@ fn App() -> Element {
     let choice = use_theme();
     use_hook(move || reset_retired_choices(choice));
     let snapshot = use_resource(load_snapshot);
-    let loaded: Memo<Loaded> = use_memo(move || snapshot.read().clone());
+    // Read beside the snapshot, never before it, so it can't hold a page up.
+    let fresh = use_resource(load_requirements);
+    let loaded: Memo<Loaded> = use_memo(move || {
+        let snapshot = snapshot.read().clone()?;
+        Some(snapshot.map(|s| match fresh.read().clone().flatten() {
+            Some(newer) => s.with_newer_requirements(newer),
+            None => s,
+        }))
+    });
     use_context_provider(|| loaded);
     rsx! {
         document::Title { "Pane" }

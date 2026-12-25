@@ -16,11 +16,11 @@
 
 use std::collections::HashMap;
 
-use auth_sdk_authz::access::{Access, AccessStore};
+use auth_sdk_authz::access::{Access, AccessError, AccessStore};
 use auth_sdk_authz::flags::{FlagError, FlagService, FlagStore, HistoryEntry, State};
-use auth_sdk_authz::levels::APPOINT;
 
 use super::Reply;
+use super::page::shown_email;
 use crate::wire::flags::{
     ActiveView, FlagAction, FlagView, FlagsPage, PERSONA_FLAG, PersonOption, PersonaAction,
     PersonaView, PersonasPage, SettingView, StateView, YOU_ADMIN, flag_history_text,
@@ -48,8 +48,10 @@ pub async fn handle_flags<A: AccessStore, F: FlagStore>(
     now: u64,
 ) -> Reply {
     // Nothing is read, parsed or changed for someone who may not appoint.
-    if !matches!(access.check(actor, APPOINT).await, Ok(true)) {
-        return refused(&FlagError::Forbidden);
+    match access.may_appoint(actor).await {
+        Ok(()) => {}
+        Err(AccessError::Store(_)) => return Reply::error(503, STORE_DOWN),
+        Err(_) => return refused(&FlagError::Forbidden),
     }
     match method {
         "GET" => {}
@@ -171,7 +173,7 @@ async fn act<A: AccessStore, F: FlagStore>(
 /// Whether `sub` is someone the page lists: the admin or someone with a
 /// level.
 async fn known<A: AccessStore>(access: &Access<A>, actor: &str, sub: &str) -> bool {
-    access.is_admin(sub)
+    access.is_sealed_admin(sub)
         || access
             .appointments(actor)
             .await
@@ -193,7 +195,7 @@ async fn flags_page<A: AccessStore, F: FlagStore>(
         .map_err(|_| FlagError::Forbidden)?;
 
     let mut people: Vec<PersonOption> = access
-        .admin_subs()
+        .sealed_admin_subs()
         .map(|sub| PersonOption {
             sub: sub.to_owned(),
             who: YOU_ADMIN.to_owned(),
@@ -201,7 +203,7 @@ async fn flags_page<A: AccessStore, F: FlagStore>(
         .collect();
     people.extend(appointed.iter().map(|p| PersonOption {
         sub: p.sub.clone(),
-        who: p.email.clone(),
+        who: shown_email(&p.email),
     }));
     let names: HashMap<String, String> = people
         .iter()

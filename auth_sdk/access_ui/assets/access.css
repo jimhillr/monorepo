@@ -132,6 +132,29 @@
   justify-self: start;
 }
 
+.access-confirm {
+  flex: 1 1 100%;
+  overflow-wrap: anywhere;
+}
+
+/* Email, level, date and both buttons on one line where there is room. */
+@media (min-width: 48rem) {
+  .access-row .access-who:has(~ .access-make-admin) {
+    flex-basis: 9rem;
+  }
+}
+
+.access-admin-changes {
+  display: grid;
+  gap: var(--ds-space-2);
+}
+
+.access-admin-changes p,
+.access-admin-changes ul {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 /* Flags and Personas pages (src/ui/flags.rs). */
 .access-flag {
   border-block-start: var(--ds-border-width) solid var(--ds-color-border);

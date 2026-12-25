@@ -22,6 +22,11 @@ procedures live as [Agent Skills](https://agentskills.io) in `.agents/skills/`
   Rules: [standards/docs/privacy-promises.md](standards/docs/privacy-promises.md)
   (PRIV rules), design:
   [risk decision 0004](risk/docs/decisions/0004-self-serve-data-deletion.md).
+- **Account IDs, never emails, in databases (Jim, 2026-12-24).** A row
+  refers to a person by account ID. An email is stored only on an open
+  request or invitation and erased when it closes. Rules:
+  [standards/docs/account-ids.md](standards/docs/account-ids.md) (PID
+  rules).
 - **Everyone is on the newest agreement (Jim, 2026-12-24).** "We should
   track what version of any documentation a user agrees to and store that
   in product databases ... We don't want to support a long history of

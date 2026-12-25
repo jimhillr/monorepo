@@ -13,14 +13,21 @@ compiles its own copy, and no request passes through anything shared.
 ## What the admin sees
 
 One page, shown only to someone with the schema's `appoint` permission
-(the app's admin, from the sealed grant):
+(the app's admins):
 
 - **Asking for access:** each person who pressed **Request access** on
   the "no access" page, by email and the day they asked, with a level to pick and **Approve** or
   **Decline**.
-- **People with access:** the admin, marked "set in the repo, so it
-  can't be changed here", then everyone with a level, with a level picker
-  to move them and **Remove** (which asks once more).
+- **People with access:** everyone with a level, with a level picker to
+  move them and **Remove** (which asks once more). In an app whose admins
+  are in the app (`Access::in_app`, decision 0006), admins are listed
+  here too, and anyone listed or asking has **Make admin**, which asks
+  first and names them by email. The only admin can't be moved or
+  removed, and a hint says to add a second. In an app that hasn't moved
+  (`Access::new`), one row for the admin says "set in the repo, so it
+  can't be changed here".
+- **The admins changed:** each change to who is an admin in the last 14
+  days.
 - **What each level can do:** the names and descriptions from the app's
   `authz/levels.toml`.
 - **History:** every change, newest first, in plain words ("The admin
@@ -37,8 +44,8 @@ own origin, and never to a forge. The admin's guide is
 | Feature | What it adds | Who turns it on |
 | --- | --- | --- |
 | (none) | `wire`: the JSON both halves exchange on `/api/access`, and every sentence a person reads | Both |
-| `ui` | `ui::PeopleAndAccess` (loads and sends), `ui::PeopleAndAccessView` (draws, no I/O), `ui::NoAccess` and `ui::NoAccessView` (the "no access" page and its button), `ui::WaitingNotice`, `ui::FlagsAdmin`, `ui::PersonasAdmin` and `ui::PersonaSwitcher` (each with a view that does no I/O), and `ui::ACCESS_CSS` | The management app's browser build |
-| `server` | `server::handle`, `server::handle_request`, `server::waiting`, `server::signed_in`, `server::handle_flags`, `server::handle_personas` and `server::active_persona`, on `auth_sdk_authz`'s `access` and `flags` | The management Worker |
+| `ui` | `ui::PeopleAndAccess` (loads and sends), `ui::PeopleAndAccessView` (draws, no I/O), `ui::NoAccess` and `ui::NoAccessView` (the "no access" page and its button), `ui::WaitingNotice`, `ui::AdminChangesNotice`, `ui::FlagsAdmin`, `ui::PersonasAdmin` and `ui::PersonaSwitcher` (each with a view that does no I/O), and `ui::ACCESS_CSS` | The management app's browser build |
+| `server` | `server::handle`, `server::handle_request`, `server::waiting`, `server::admin_changes`, `server::signed_in`, `server::handle_flags`, `server::handle_personas` and `server::active_persona`, on `auth_sdk_authz`'s `access` and `flags` | The management Worker |
 
 ### In the Worker
 
@@ -55,10 +62,13 @@ if path == PATH {
 ```
 
 - `GET` answers the page; `POST` takes one `wire::Action` (`approve`,
-  `decline`, `change_level`, `remove`) and answers the page after it.
+  `decline`, `change_level`, `make_admin`, `remove`) and answers the page
+  after it. `admin` is refused as a level in `approve` and
+  `change_level`: only `make_admin`, which the page confirms, gives it.
 - Anyone without `appoint` gets a 403 that names nobody, before the body
   is even read. A bad action is a 400, a store outage a 503 ("nothing was
-  changed"), each with a sentence for the admin.
+  changed"), each with a sentence for the admin. An admin who takes their
+  own admin level away gets a 200 with `no_longer_admin` and nobody on it.
 - **Approving takes the email from the stored request,** never from the
   page, and needs a request: nobody is appointed by an ID typed in.
 - Loading the page deletes requests older than 30 days.
@@ -78,6 +88,9 @@ if path == PATH {
 - Put `server::waiting(&access, &user.sub, now)` in the admin's `/api/me`
   answer: it is `None` for anyone but the admin. The app shows it with
   `ui::WaitingNotice` and names the tab with `wire::people_tab`.
+- Put `server::admin_changes(&access, &user.sub, now)` in the same
+  answer: it is empty for anyone but an admin. The app shows it with
+  `ui::AdminChangesNotice`.
 - When an appointee opens the app, `server::signed_in(&access, sub,
   email)` keeps their row's email current.
 
@@ -94,6 +107,7 @@ rsx! {
     NoAccess { app: "Blue Eel", email: Some(email), url: format!("{origin}/api/access/request"), token }
     // For the admin, on the app's main page:
     WaitingNotice { waiting: me.waiting.unwrap_or(0) }
+    AdminChangesNotice { changes: me.admin_changes }
 }
 ```
 

@@ -13,7 +13,7 @@ use auth_sdk_authz::{Relationship, Schema};
 use super::{HAS_ACCESS, NO_EMAIL, NO_REQUEST, Reply, handle, handle_request, signed_in, waiting};
 use crate::wire::{AccessPage, ErrorBody, MyRequest};
 
-const SCHEMA: &str = "definition user {}
+pub(super) const SCHEMA: &str = "definition user {}
     definition blue_eel {
       relation admin: user
       relation domain_expert: user
@@ -23,7 +23,7 @@ const SCHEMA: &str = "definition user {}
       permission review = reviewer + tune
     }";
 
-const LEVELS: &str = r#"
+pub(super) const LEVELS: &str = r#"
     [[level]]
     relation = "domain_expert"
     name = "Domain expert"
@@ -35,14 +35,14 @@ const LEVELS: &str = r#"
     description = "Reads the feedback."
 "#;
 
-const JIM: &str = "auth0|jim";
-const ANN: &str = "auth0|ann";
-const BOB: &str = "auth0|bob";
-const NOW: u64 = 1_797_033_600;
-const DAY: u64 = 86_400;
+pub(super) const JIM: &str = "auth0|jim";
+pub(super) const ANN: &str = "auth0|ann";
+pub(super) const BOB: &str = "auth0|bob";
+pub(super) const NOW: u64 = 1_797_033_600;
+pub(super) const DAY: u64 = 86_400;
 
 /// Runs a future whose store never waits.
-fn run<F: Future>(future: F) -> F::Output {
+pub(super) fn run<F: Future>(future: F) -> F::Output {
     let mut future = pin!(future);
     match future
         .as_mut()
@@ -60,26 +60,26 @@ fn access() -> Access<MemoryStore> {
     Access::new(schema, levels, admins, MemoryStore::new()).unwrap()
 }
 
-fn get(access: &Access<MemoryStore>, actor: &str) -> Reply {
+pub(super) fn get(access: &Access<MemoryStore>, actor: &str) -> Reply {
     run(handle(access, actor, "GET", "", NOW))
 }
 
-fn post(access: &Access<MemoryStore>, actor: &str, body: &str) -> Reply {
+pub(super) fn post(access: &Access<MemoryStore>, actor: &str, body: &str) -> Reply {
     run(handle(access, actor, "POST", body, NOW))
 }
 
-fn page(reply: &Reply) -> AccessPage {
+pub(super) fn page(reply: &Reply) -> AccessPage {
     assert_eq!(reply.status, 200, "{}", reply.body);
     serde_json::from_str(&reply.body).unwrap()
 }
 
-fn error(reply: &Reply) -> String {
+pub(super) fn error(reply: &Reply) -> String {
     serde_json::from_str::<ErrorBody>(&reply.body)
         .unwrap()
         .error
 }
 
-fn ask(access: &Access<MemoryStore>, sub: &str, email: &str) {
+pub(super) fn ask(access: &Access<MemoryStore>, sub: &str, email: &str) {
     let reply = run(handle_request(access, sub, Some(email), "POST", NOW));
     assert_eq!(reply.status, 200, "{}", reply.body);
 }
@@ -262,7 +262,7 @@ fn wrong_methods_and_bodies_are_refused() {
 }
 
 /// The memory store behind `access`, to make it fail.
-fn access_store(access: &Access<MemoryStore>) -> &MemoryStore {
+pub(super) fn access_store(access: &Access<MemoryStore>) -> &MemoryStore {
     access.store()
 }
 

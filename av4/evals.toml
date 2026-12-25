@@ -57,8 +57,18 @@ requirement = "AVF-006"
 stages = ["ci"]
 kind = "cargo"
 
+# AVF-007: A database from the original can be opened
+# Layouts 2 to 13. Layouts 14 to 18 are issues/import-layouts-14-to-18.md.
+
+[[eval]]
+id = "a-database-from-the-original-can-be-opened"
+requirement = "AVF-007"
+stages = ["ci"]
+kind = "cargo"
+
 # AVF-009: Card details are only ever stored encrypted
-# So far: no column holds them in the clear. The encrypted storage itself
+# So far: no column holds them in the clear. An import leaves card
+# details out. The encrypted storage itself
 # is issues/card-details-encrypted.md.
 
 [[eval]]
@@ -307,6 +317,14 @@ requirement = "AVF-051"
 stages = ["ci"]
 kind = "cargo"
 
+# AVF-052: A business helper's discount is shown on their invoice
+
+[[eval]]
+id = "a-business-helpers-discount-is-shown-on-their-invoice"
+requirement = "AVF-052"
+stages = ["ci"]
+kind = "cargo"
+
 # AVF-060: A payment comes off what the order owes
 
 [[eval]]
@@ -346,5 +364,15 @@ kind = "cargo"
 [[eval]]
 id = "evaluation-limit-is-ten-customers"
 requirement = "AVF-113"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-097: Text fits the original's field lengths
+# Only the cut when an order is worked out so far; the boxes come with the
+# screens (issues/order-entry-screen.md).
+
+[[eval]]
+id = "order-text-is-cut-to-the-original-field-lengths"
+requirement = "AVF-097"
 stages = ["ci"]
 kind = "cargo"

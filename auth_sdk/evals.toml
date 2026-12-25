@@ -62,3 +62,9 @@ id = "delete-my-account-everywhere"
 requirement = "AUTH-009"
 stages = ["ci"]
 kind = "cargo"
+
+[[eval]]
+id = "admins-make-admins-never-none"
+requirement = "AUTH-010"
+stages = ["ci"]
+kind = "cargo"

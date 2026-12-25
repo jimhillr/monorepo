@@ -27,6 +27,10 @@ pub enum RowKind {
     SpecialCharge,
     /// The flat amount or flat percent surcharge (FLATCHG).
     FlatCharge,
+    /// What a business helper earned on one earnings type, taken off
+    /// their order (HELPERDISC). Only [`save`](crate::order::save) adds
+    /// it: it is worked out from the database.
+    HelperDiscount,
     /// The order's switches, kept so the order can be opened again
     /// (OPTIONS).
     Options,
@@ -51,6 +55,7 @@ impl RowKind {
             RowKind::Tax2 => "TAX2",
             RowKind::SpecialCharge => "SPECIALCHG",
             RowKind::FlatCharge => "FLATCHG",
+            RowKind::HelperDiscount => "HELPERDISC",
             RowKind::Options => "OPTIONS",
             RowKind::Total => "TOTAL",
             RowKind::Savings => "SAVINGS",
@@ -70,7 +75,9 @@ pub struct Row {
     pub product: String,
     /// The row's amount. An item's is its line total before discounts.
     pub unit_total: Money,
-    /// The item as saved; `None` on every row that is not an item.
+    /// The item as saved; `None` on every row that is not an item,
+    /// but for a helper discount row, which keeps the earnings type's
+    /// name in an otherwise empty item's shade.
     pub item: Option<Item>,
     /// On an item: its line discount, or its share of the whole-order
     /// discount. Negative or 0.

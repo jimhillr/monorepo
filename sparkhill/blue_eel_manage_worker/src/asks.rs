@@ -325,7 +325,7 @@ pub async fn after_admin<D: Db>(db: Option<&D>, body: &str, now: u64) {
             .value("note", None::<String>)
             .value("declined_at", at(now))
             .or_update(&["note", "declined_at"]),
-        AdminAction::Approve { sub, .. } => Insert::row(&ASKS)
+        AdminAction::Approve { sub, .. } | AdminAction::MakeAdmin { sub } => Insert::row(&ASKS)
             .value("sub", sub)
             .value("note", None::<String>)
             .value("declined_at", None::<i64>)

@@ -39,7 +39,7 @@ kind = "worker"
 worker = "jhr-sv-p1-7fmhtn6d"
 access = "none"
 data = "private"
-notes = "Private Worker `jhr-sv-p1-7fmhtn6d` (operate/job_runner: `workers_dev = false`, `preview_urls = false`, no route), reached only through a service binding or its own two daily Cron Triggers. Its Runner Durable Object starts the job runner Container (`jhr-cp-p1-2ecdx1a4`, `job-runner serve` on distroless static, uid 65532), which fetches one commit read-only and runs one step from the allow-list in src/step.rs; logs and results go to `jhr-os-p1-qkefkb4y` R2 under runs/."
+notes = "Private Worker `jhr-sv-p1-7fmhtn6d` (operate/job_runner: `workers_dev = false`, `preview_urls = false`, no route), reached only through a service binding or its own three Cron Triggers. Its Runner Durable Object starts the job runner Container (`jhr-cp-p1-2ecdx1a4`, `job-runner serve` on distroless static, uid 65532), which fetches one commit read-only and runs one step from the allow-list in src/step.rs; logs and results go to `jhr-os-p1-qkefkb4y` R2 under runs/."
 
 [[threat]]
 id = "OP-002"
@@ -47,7 +47,7 @@ stride = "elevation-of-privilege"
 surface = "job-runner"
 covers = ["cloudflare-worker"]
 what = "A caller of the job runner (or anything that reaches its Container) gets it to run a command of its choosing, turning the Linux step into a general shell on our account."
-mitigation = "Nothing reaches the runner from the internet: no route, no workers.dev, no preview URLs, so only a Worker bound to it by PR can call POST /run. A request names a step, never a command: the step must be on the allow-list in code (src/step.rs), the commit a full 40-character id or `main`, and inputs only those the step names, with unknown fields refused (src/run.rs, deny_unknown_fields). The Worker checks before it starts a Container and the Container checks again. The image has no shell, no package manager and no git binary (IMG-003): the checkout is Rust (gitoxide) and git-log is Rust too. The one other program is zizmor, its makers' static binary pinned by checksum in the Dockerfile, run with fixed arguments, offline and with an empty environment, over the commit's workflow files, which it only reads. The Container listens only for its own Runner, runs one step at a time and is destroyed after every run."
+mitigation = "Nothing reaches the runner from the internet: no route, no workers.dev, no preview URLs, so only a Worker bound to it by PR can call POST /run. A request names a step, never a command: the step must be on the allow-list in code (src/step.rs), the commit a full 40-character id or the step's own branch (`main` or `evals-results`), and inputs only those the step names, with unknown fields refused (src/run.rs, deny_unknown_fields). The Worker checks before it starts a Container and the Container checks again. The image has no shell, no package manager and no git binary (IMG-003): the checkout is Rust (gitoxide) and git-log is Rust too. The one other program is zizmor, its makers' static binary pinned by checksum in the Dockerfile, run with fixed arguments, offline and with an empty environment, over the commit's workflow files, which it only reads. The Container listens only for its own Runner, runs one step at a time and is destroyed after every run."
 
 [[threat]]
 id = "OP-003"

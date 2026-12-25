@@ -52,8 +52,8 @@ migrations_dir = "migrations"
 
 # operate's private bucket of job reports (operate/docs/resources/
 # jhr-os-p1-qkefkb4y.toml). The Worker only reads it, and only the reports
-# pane_model::job_reports::JOBS names, for GET /api/v1/jobs/<job> and the
-# Money page.
+# pane_model::job_reports::READABLE names, for GET /api/v1/jobs/<job>, the
+# Money page and each Project page's Requirements.
 [[r2_buckets]]
 binding = "JOB_REPORTS"
 bucket_name = "jhr-os-p1-qkefkb4y"

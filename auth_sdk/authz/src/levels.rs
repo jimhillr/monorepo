@@ -23,7 +23,8 @@ use crate::Error;
 use crate::grants::SUBJECT_TYPE;
 use crate::schema::{Member, Schema};
 
-/// The relation every app's admin holds, as a sealed grant.
+/// The relation every app's admin holds: a row in the app's own store
+/// (decision 0006), or a sealed grant until the app moves.
 pub const ADMIN: &str = "admin";
 
 /// The permission that lets someone appoint, change and remove levels.
@@ -35,6 +36,20 @@ pub const APPOINT: &str = "appoint";
 /// nothing else. It gives no relation in the schema, so it passes no
 /// permission check.
 pub const TESTER: &str = "tester";
+
+/// What the People and access page says about [`ADMIN`] in an app whose
+/// admins are in the app. The library adds it; it is never in
+/// `levels.toml` (AUZ-007).
+#[must_use]
+pub fn admin() -> Level {
+    Level {
+        relation: ADMIN.to_owned(),
+        name: "Admin".to_owned(),
+        description:
+            "Everything in this app, and giving and taking access, other admins' included."
+                .to_owned(),
+    }
+}
 
 /// What the People and access page says about [`TESTER`].
 #[must_use]
@@ -99,7 +114,7 @@ impl Levels {
             if relation == ADMIN {
                 return Err(fail(
                     "AUZ-007",
-                    "`admin` is never a level: the admin is a sealed grant in the repo",
+                    "`admin` is never in levels.toml: every app has it, from the library",
                 ));
             }
             if relation == TESTER {

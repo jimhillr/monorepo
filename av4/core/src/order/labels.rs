@@ -6,13 +6,27 @@ use crate::text::left;
 /// The longest label the product column held.
 pub(crate) const LABEL_WIDTH: usize = 30;
 
-/// The longest back order message.
-const BO_MESSAGE_WIDTH: usize = 50;
+/// The longest back order, discount, tax or savings message.
+pub(crate) const MESSAGE_WIDTH: usize = 50;
+
+/// The longest product name, shade or size on an item. The original held
+/// 30 until its last releases widened the three fields to 255
+/// (docs/legacy/newer-release.md); the port matches those.
+pub(crate) const ITEM_TEXT_WIDTH: usize = 255;
+
+/// The longest brochure page.
+pub(crate) const PAGE_WIDTH: usize = 8;
+
+/// The longest catalog number.
+pub(crate) const CATALOG_NUMBER_WIDTH: usize = 10;
 
 pub(crate) const SUBTOTAL: &str = "**  Sub Total";
 pub(crate) const LINE_DISCOUNTS: &str = "**  Line Item Discounts";
 pub(crate) const PROCESSING_CHARGE: &str = "**  Processing Charge";
 pub(crate) const GRAND_TOTAL: &str = "**  Grand Total";
+/// The words on a business helper's discount row. The earnings type's
+/// name follows in the shade column.
+pub(crate) const HELPER_DISCOUNT: &str = "**  Helper Discount - ";
 
 /// Thirty dashes: the line under the items.
 pub(crate) fn dashes() -> String {
@@ -52,19 +66,22 @@ pub(crate) fn tax_message_part(description: &str, amount: Money) -> String {
 
 /// "**  Shipping".
 pub(crate) fn starred(description: &str) -> String {
-    format!("**  {description}")
+    left(&format!("**  {description}"), LABEL_WIDTH)
 }
 
 /// "**  Surcharge Percent 2.5%".
 pub(crate) fn flat_percent(description: &str, percent: Money) -> String {
-    format!("**  {description} {}%", percent.shortest_no_leading_zero())
+    left(
+        &format!("**  {description} {}%", percent.shortest_no_leading_zero()),
+        LABEL_WIDTH,
+    )
 }
 
 /// "** Back Ordered ** 2@4.99": the option's message, cut short if need
 /// be so the quantity and price always fit in fifty characters.
 pub(crate) fn back_ordered(message: &str, quantity: i64, unit_price: Money) -> String {
     let tail = format!(" {quantity}@{}", unit_price.plain_cents_no_leading_zero());
-    let room = BO_MESSAGE_WIDTH.saturating_sub(tail.chars().count());
+    let room = MESSAGE_WIDTH.saturating_sub(tail.chars().count());
     format!("{}{tail}", left(message, room))
 }
 

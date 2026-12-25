@@ -6,6 +6,7 @@ use crate::campaign::Campaign;
 use crate::db::Result;
 use crate::money::Money;
 use crate::order::build::build;
+use crate::order::helper;
 use crate::order::input::{BackOrder, ChargePolicy, Item, OrderInput, OrderRules, Switches};
 use crate::order::rows::{BuiltOrder, MovedItem, Row, RowKind};
 
@@ -143,9 +144,7 @@ pub fn save(
         summarized: placement.summarized,
         helper_number: placement.helper_number,
     };
-    for row in &order.rows {
-        insert(&tx, &stamp, row)?;
-    }
+    insert_order(&tx, &stamp, order)?;
     if !order.moved_to_next_order.is_empty() {
         add_back_orders(&tx, placement, &order.moved_to_next_order, rules)?;
     }
@@ -256,8 +255,18 @@ fn add_back_orders(
         summarized,
         helper_number: placement.helper_number,
     };
-    for row in &rebuilt.rows {
-        insert(tx, &stamp, row)?;
+    insert_order(tx, &stamp, &rebuilt)
+}
+
+/// Writes an order's items, then the rows after them. A business
+/// helper's discount rows are worked out in between, from the items
+/// saved so far (`order::helper`).
+fn insert_order(tx: &Transaction<'_>, stamp: &Stamp<'_>, order: &BuiltOrder) -> Result<()> {
+    for row in order.details() {
+        insert(tx, stamp, row)?;
+    }
+    for row in helper::rows_after_items(tx, stamp.customer, stamp.campaign, order)? {
+        insert(tx, stamp, &row)?;
     }
     Ok(())
 }

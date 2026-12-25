@@ -8,8 +8,9 @@
 //! `wrangler.toml`, threat SPK-T20) stands before it, and it answers 503
 //! while `GUARDIAN_SIGN_UP` is off, as every guardian route does.
 
+use super::joining::{Opens, opens};
 use super::wire::{Invitation, InvitationKind, JoinAsk};
-use super::{SIGN_UP_OFF, WRONG_CODE, live_code, seconds};
+use super::{SIGN_UP_OFF, WRONG_CODE, seconds};
 use crate::api::ApiResponse;
 use crate::feedback::store::FeedbackDb as Db;
 
@@ -48,15 +49,14 @@ pub async fn preview<D: Db>(db: Option<&D>, body: &str, now: u64, on: bool) -> A
 /// school learner's claim code (rights phase 6), or a grant's follow or
 /// share link (rights phase 3).
 async fn found<D: Db>(db: &D, typed: &str, now: u64) -> Result<Option<Invitation>, ApiResponse> {
-    if let Some(code) = live_code(db, typed, "invite", now).await? {
+    let code = match opens(db, typed, now).await? {
+        Some(Opens::Invite(code)) => Some((InvitationKind::SecondGuardian, code)),
+        Some(Opens::Claim(code)) => Some((InvitationKind::SchoolLearner, code)),
+        None => None,
+    };
+    if let Some((kind, code)) = code {
         return Ok(Some(Invitation {
-            kind: InvitationKind::SecondGuardian,
-            expires_at: seconds(code.expires_at),
-        }));
-    }
-    if let Some(code) = live_code(db, typed, crate::schools::CLAIM, now).await? {
-        return Ok(Some(Invitation {
-            kind: InvitationKind::SchoolLearner,
+            kind,
             expires_at: seconds(code.expires_at),
         }));
     }

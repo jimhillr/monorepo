@@ -9,7 +9,7 @@ use std::time::Duration;
 use operate_job_runner::run::{self, ContainerAnswer, ContainerAsk, NOT_RUN, TIMED_OUT};
 use operate_job_runner::step::Step;
 
-use crate::{checkout, zizmor};
+use crate::{checkout, eval_results, zizmor};
 
 /// Where runs' folders go: the one writable place on a read-only root
 /// (IMG-005).
@@ -43,6 +43,7 @@ pub fn answer(ask: &ContainerAsk, work: &Path) -> ContainerAnswer {
                 step.name(),
                 step.timeout_secs()
             ),
+            output: None,
         },
     };
     remove(&dir);
@@ -58,6 +59,7 @@ fn not_run(log: &str) -> ContainerAnswer {
         timed_out: false,
         commit: String::new(),
         log: log.to_string(),
+        output: None,
     }
 }
 
@@ -82,6 +84,7 @@ fn run_step(step: Step, ask: &ContainerAsk, dir: &Path) -> ContainerAnswer {
         }
     };
     let _ = writeln!(log, "job-runner: checked out {id}");
+    let mut output = None;
     let (exit_code, out) = match step {
         Step::GitLog => match checkout::log_one(&repo, id) {
             Ok(text) => (0, text),
@@ -89,6 +92,13 @@ fn run_step(step: Step, ask: &ContainerAsk, dir: &Path) -> ContainerAnswer {
         },
         Step::Zizmor => zizmor::run(&repo, id, &dir.join("files"), Path::new(zizmor::PROGRAM))
             .unwrap_or_else(|e| (NOT_RUN, format!("job-runner: zizmor didn't run: {e}\n"))),
+        Step::EvalResults => match eval_results::run(&repo, id) {
+            Ok((made, said)) => {
+                output = Some(made);
+                (0, said)
+            }
+            Err(e) => (1, format!("job-runner: eval-results failed: {e}\n")),
+        },
     };
     log.push_str(&out);
     let _ = writeln!(log, "job-runner: exit {exit_code}");
@@ -97,6 +107,7 @@ fn run_step(step: Step, ask: &ContainerAsk, dir: &Path) -> ContainerAnswer {
         timed_out: false,
         commit: id.to_string(),
         log,
+        output,
     }
 }
 

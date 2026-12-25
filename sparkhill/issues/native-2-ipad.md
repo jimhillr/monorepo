@@ -1,0 +1,10 @@
+---
+kind: todo
+priority: backlog
+tags: [agent-generated]
+epic: "Blue Eel native apps / Phase 2: tablets"
+order: 50
+added: 2026-12-24
+---
+
+Build Blue Eel for iPad and run it in a simulator on a GitHub macOS runner ([decision 0009](../docs/decisions/0009-native-apps.md) items 2 and 7), with Xcode 26 or later. iPad only (`UIDeviceFamily` 2; `dx` writes 1 and 2), all orientations and Split View, with the privacy manifest Apple requires. Launch it, trace a letter by touch, restart, check progress, keep a screenshot. This is the other half of the exit test, and extends E2E-007, which leaves iOS out: amend [standards decision 0053](../../standards/docs/decisions/0053-e2e-ui-testing.md) in the same PR. No Apple account is needed for a simulator. Run it on demand and weekly, not on every pull request.

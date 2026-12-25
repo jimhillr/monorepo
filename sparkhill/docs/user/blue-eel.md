@@ -198,7 +198,8 @@ see it only if Blue Eel's admin turned it on for you.
 5. **Make a code** for a learner's family if a parent or guardian wants to look
    after their child on Blue Eel themselves. Give them the link, the QR
    code or the short code. It works once, for 14 days, and Blue Eel shows
-   it only once. See
+   it only once. After a guardian has claimed the learner, no other code from
+   the class works, and only that guardian can invite another. See
    [How to claim your child from their class](#how-to-claim-your-child-from-their-class).
 
 #### Practice at school
@@ -585,6 +586,9 @@ a code that makes you their guardian.
    everything a guardian can do there, and stays with you when the class
    ends. The teacher never sees your name or email.
 
+Once your child is yours on Blue Eel, no code from the class works for
+them anymore. Only you can add their other guardian: see
+[How to invite a second guardian](#how-to-invite-a-second-guardian).
 ## How to forget a learner on this device
 
 On a shared family or classroom tablet, a learner's name and practice

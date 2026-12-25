@@ -198,7 +198,8 @@ approved in pane under iam decision 0001, and stays that way.
 
 Issue files, one per phase (epic "Admin in the app"):
 
-1. [auth_sdk: admin as an in-app level](../../issues/admin-in-app-1-library.md)
+1. auth_sdk: admin as an in-app level (done 2026-12-24,
+   [`authz`](../../authz/README.md#admins-in-the-app))
 2. [sparkhill: Blue Eel's admin moves into the app](../../../sparkhill/issues/admin-in-app-2-blue-eel.md)
 3. [auth_sdk: retire sealed grants](../../issues/admin-in-app-3-retire-sealed-grants.md)
 4. [auth_sdk: admin review and weekly admin report](../../issues/admin-in-app-4-review-and-report.md)
@@ -229,3 +230,17 @@ now bootstraps Jim as in item 4 instead of sealing a grant.
   5x and at 100x; Jim's attention drops from one bootstrap card per new
   app (200 at 100x) to none, and the Claude Code effort of phase 1 is
   unchanged.
+
+- 2026-12-24, items 1, 3 and 5, as built in phase 1. **An app moves by
+  choosing it:** `Access::in_app` reads admins from the store, and
+  `Access::new` keeps the sealed admin until phase 3 removes it, so
+  Blue Eel is unchanged until phase 2. The triggers are a migration of
+  their own, `Sql::admin_migration()`, because Blue Eel's first migration
+  has already run. They also guard `INSERT`, because SQLite's `INSERT OR
+  REPLACE` deletes the old row without running a delete trigger. The
+  notice of a change shows to every admin for 14 days.
+  **Items 2, 4 and 8 count on multi-factor sign-in, which is off**: Auth0
+  Free includes no second factor (Jim, 2026-12-15,
+  `infra/src/stacks/auth0_mfa.rs`). Until it is back, an admin account is
+  as safe as its password or passkey, so admins should sign in with a
+  passkey.

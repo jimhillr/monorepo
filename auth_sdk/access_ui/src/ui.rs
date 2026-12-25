@@ -9,6 +9,8 @@
 //!   **Request access** button; [`NoAccessView`] draws it with no I/O.
 //! - [`WaitingNotice`] tells the admin, anywhere in the app, that people
 //!   are asking for access.
+//! - [`AdminChangesNotice`] tells every admin, anywhere in the app, that
+//!   someone became an admin or stopped being one.
 //! - [`SignInStopped`] says why a sign-in didn't finish, for any app
 //!   (decision 0009).
 //! - [`DeleteAccount`] and [`AccountGate`]: **Delete my account** and
@@ -20,12 +22,16 @@
 use dioxus::prelude::*;
 
 use crate::wire::{
-    AccessPage, Action, MyRequest, PersonView, RequestView, TITLE, day, waiting_text,
+    ADMIN_RELATION, AccessPage, Action, HistoryLine, MyRequest, NO_LONGER_ADMIN, TITLE, day,
+    waiting_text,
 };
 
 mod account;
+#[cfg(test)]
+mod admin_tests;
 mod client;
 mod flags;
+mod people;
 mod stopped;
 #[cfg(test)]
 mod tests;
@@ -38,6 +44,8 @@ pub use flags::{
     stop_persona,
 };
 pub use stopped::SignInStopped;
+
+use people::{PersonRow, RequestRow};
 
 /// The page's stylesheet, in the design system's tokens. Linked as a file
 /// so an app's Content Security Policy needs no inline styles.
@@ -80,6 +88,7 @@ pub fn PeopleAndAccess(url: String, token: String) -> Element {
                     page.set(Some(Ok(after)));
                     notice.set(Some(Notice::Done(text)));
                 }
+                Err(error) if error == NO_LONGER_ADMIN => page.set(Some(Err(error))),
                 Err(error) => notice.set(Some(Notice::Failed(error))),
             }
             busy.set(false);
@@ -117,7 +126,9 @@ pub fn PeopleAndAccessView(
     notice: Option<Notice>,
     on_action: EventHandler<Action>,
 ) -> Element {
-    let levels = page.levels.clone();
+    let levels = page.choices();
+    let in_app = page.admins_in_app;
+    let one_admin = in_app && page.admin_count() == 1;
     rsx! {
         section { class: "access", aria_busy: if busy { "true" } else { "false" },
             h1 { {TITLE} }
@@ -130,35 +141,52 @@ pub fn PeopleAndAccessView(
                 None => rsx! {},
             }
 
+            AdminChangesNotice { changes: page.admin_changes.clone() }
+
             h2 { "Asking for access" }
             if page.requests.is_empty() {
                 p { class: "access-empty", "Nobody is waiting. When someone signs in without access, their request shows here." }
             } else {
                 ul { class: "access-list",
                     for request in page.requests.iter().cloned() {
-                        RequestRow { key: "{request.sub}", request, levels: levels.clone(), busy, on_action }
+                        RequestRow { key: "{request.sub}", request, levels: levels.clone(), admins_in_app: in_app, busy, on_action }
                     }
                 }
             }
 
             h2 { "People with access" }
-            ul { class: "access-list",
-                li { class: "access-row access-admin",
-                    span { class: "access-who", "The admin" }
-                    span { class: "access-level", "Everything, and gives access to others" }
-                    span { class: "access-note", "Set in the repo, so it can't be changed here." }
-                }
-                for person in page.people.iter().cloned() {
-                    PersonRow { key: "{person.sub}", person, levels: levels.clone(), busy, on_action }
+            if one_admin {
+                p { class: "access-notice access-waiting access-second-admin",
+                    "There is only one admin. Make someone else you trust an admin too, so the app can still be managed if you can't sign in."
                 }
             }
-            if page.people.is_empty() {
+            ul { class: "access-list",
+                if !in_app {
+                    li { class: "access-row access-admin",
+                        span { class: "access-who", "The admin" }
+                        span { class: "access-level", "Everything, and gives access to others" }
+                        span { class: "access-note", "Set in the repo, so it can't be changed here." }
+                    }
+                }
+                for person in page.people.iter().cloned() {
+                    PersonRow {
+                        key: "{person.sub}",
+                        only_admin: one_admin && person.relation == ADMIN_RELATION,
+                        person,
+                        levels: levels.clone(),
+                        admins_in_app: in_app,
+                        busy,
+                        on_action,
+                    }
+                }
+            }
+            if page.people.len() <= usize::from(in_app) {
                 p { class: "access-empty", "Nobody else has access yet." }
             }
 
             h2 { "What each level can do" }
             dl { class: "access-levels",
-                for level in levels.iter() {
+                for level in page.levels.iter() {
                     dt { "{level.name}" }
                     dd { "{level.description}" }
                 }
@@ -177,98 +205,6 @@ pub fn PeopleAndAccessView(
                         }
                     }
                 }
-            }
-        }
-    }
-}
-
-#[component]
-fn RequestRow(
-    request: RequestView,
-    levels: Vec<crate::wire::LevelView>,
-    busy: bool,
-    on_action: EventHandler<Action>,
-) -> Element {
-    let first = levels.first().map_or_default(|l| l.relation.clone());
-    let mut chosen = use_signal(|| first);
-    let label = format!("Level for {}", request.email);
-    let (approve_sub, decline_sub) = (request.sub.clone(), request.sub.clone());
-    rsx! {
-        li { class: "access-row",
-            span { class: "access-who", "{request.email}" }
-            span { class: "access-note", "Asked on {day(request.requested_at)}" }
-            if !request.note.is_empty() {
-                span { class: "access-request-note", "{request.note}" }
-            }
-            select {
-                aria_label: "{label}",
-                disabled: busy,
-                onchange: move |e| chosen.set(e.value()),
-                for level in levels.iter() {
-                    option { value: "{level.relation}", selected: level.relation == chosen(), "{level.name}" }
-                }
-            }
-            button {
-                class: "access-approve",
-                disabled: busy,
-                onclick: move |_| on_action.call(Action::Approve { sub: approve_sub.clone(), relation: chosen() }),
-                "Approve"
-            }
-            button {
-                class: "access-decline",
-                disabled: busy,
-                onclick: move |_| on_action.call(Action::Decline { sub: decline_sub.clone() }),
-                "Decline"
-            }
-        }
-    }
-}
-
-#[component]
-fn PersonRow(
-    person: PersonView,
-    levels: Vec<crate::wire::LevelView>,
-    busy: bool,
-    on_action: EventHandler<Action>,
-) -> Element {
-    let mut confirming = use_signal(|| false);
-    let label = format!("Level for {}", person.email);
-    let current = person.relation.clone();
-    let (change_sub, remove_sub) = (person.sub.clone(), person.sub.clone());
-    rsx! {
-        li { class: "access-row",
-            span { class: "access-who", "{person.email}" }
-            select {
-                aria_label: "{label}",
-                disabled: busy,
-                onchange: move |e| {
-                    let relation = e.value();
-                    if relation != current {
-                        on_action.call(Action::ChangeLevel { sub: change_sub.clone(), relation });
-                    }
-                },
-                for level in levels.iter() {
-                    option { value: "{level.relation}", selected: level.relation == person.relation, "{level.name}" }
-                }
-                if !levels.iter().any(|l| l.relation == person.relation) {
-                    option { value: "{person.relation}", selected: true, "{person.relation} (no longer a level)" }
-                }
-            }
-            span { class: "access-note", "Since {day(person.appointed_at)}" }
-            if confirming() {
-                span { class: "access-confirm", "Remove {person.email}'s access?" }
-                button {
-                    class: "access-remove",
-                    disabled: busy,
-                    onclick: move |_| {
-                        confirming.set(false);
-                        on_action.call(Action::Remove { sub: remove_sub.clone() });
-                    },
-                    "Yes, remove"
-                }
-                button { disabled: busy, onclick: move |_| confirming.set(false), "Keep" }
-            } else {
-                button { class: "access-remove", disabled: busy, onclick: move |_| confirming.set(true), "Remove" }
             }
         }
     }
@@ -300,6 +236,10 @@ pub fn done_text(before: &AccessPage, action: &Action) -> String {
         Action::ChangeLevel { sub, relation } => {
             format!("{} is now {}.", email(sub), before.level_name(relation))
         }
+        Action::MakeAdmin { sub } => format!(
+            "{} is now an admin. Every admin will see a notice about it.",
+            email(sub)
+        ),
         Action::Remove { sub } => format!(
             "Removed {}'s access. It stops working the next time they do anything.",
             email(sub)
@@ -429,6 +369,28 @@ pub fn WaitingNotice(waiting: usize) -> Element {
         if let Some(text) = waiting_text(waiting) {
             document::Link { rel: "stylesheet", href: ACCESS_CSS }
             p { class: "access-notice access-waiting", role: "status", "{text}" }
+        }
+    }
+}
+
+/// What every admin sees for 14 days after someone becomes an admin or
+/// stops being one, so nobody is made an admin quietly: mount it beside
+/// [`WaitingNotice`] with the lines from `server::admin_changes` (the
+/// app's "who am I" answer). People and access shows it too. Shows nothing
+/// when nothing changed.
+#[component]
+pub fn AdminChangesNotice(changes: Vec<HistoryLine>) -> Element {
+    rsx! {
+        if !changes.is_empty() {
+            document::Link { rel: "stylesheet", href: ACCESS_CSS }
+            div { class: "access-notice access-waiting access-admin-changes", role: "status",
+                p { "The admins changed in the last 14 days. If you didn't expect this, check who is an admin on {TITLE}." }
+                ul {
+                    for line in changes.iter() {
+                        li { key: "{line.id}", "{day(line.at)}: {line.text}" }
+                    }
+                }
+            }
         }
     }
 }

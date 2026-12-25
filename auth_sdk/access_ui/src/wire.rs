@@ -24,8 +24,23 @@ pub const TITLE: &str = "People and access";
 /// no longer have a row (the history keeps account IDs, never emails).
 pub const GONE: &str = "someone who no longer has access";
 
-/// How the page names the admin.
+/// How the page names an admin who is set in the repo. An admin in the app
+/// is named by their email, like everyone else.
 pub const ADMIN: &str = "The admin";
+
+/// The level the library adds for admins in the app. It is offered only
+/// through **Make admin** ([`Action::MakeAdmin`]), never in a list of
+/// levels.
+pub const ADMIN_RELATION: &str = "admin";
+
+/// How the page names someone whose row has no email yet: an admin moved
+/// from the repo, until they next open the app.
+pub const NO_EMAIL_YET: &str = "someone who hasn't opened the app yet";
+
+/// What an admin reads after taking their own admin level away: the change
+/// was made, and the page is no longer theirs to see.
+pub const NO_LONGER_ADMIN: &str =
+    "Done. You're no longer an admin of this app, so you can't see this page any more.";
 
 pub mod account;
 pub mod flags;
@@ -80,19 +95,49 @@ pub struct HistoryLine {
 }
 
 /// Everything the page shows.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AccessPage {
-    /// The levels, in the order `levels.toml` lists them.
+    /// The levels, in the order `levels.toml` lists them, after `admin`
+    /// when admins are in the app.
     pub levels: Vec<LevelView>,
     /// Requests waiting, oldest first.
     pub requests: Vec<RequestView>,
-    /// People with a level, oldest first. The admin is never one of them.
+    /// People with a level, oldest first. An admin set in the repo is never
+    /// one of them.
     pub people: Vec<PersonView>,
     /// The history, newest first.
     pub history: Vec<HistoryLine>,
+    /// Whether admins are people in the app (decision 0006) rather than set
+    /// in the repo.
+    #[serde(default)]
+    pub admins_in_app: bool,
+    /// Changes to who is an admin in the last 14 days, newest first.
+    #[serde(default)]
+    pub admin_changes: Vec<HistoryLine>,
+    /// True, with nothing else on the page, right after an admin took their
+    /// own admin level away: it worked, and the page isn't theirs to see.
+    #[serde(default)]
+    pub no_longer_admin: bool,
 }
 
 impl AccessPage {
+    /// How many people are admins in the app.
+    #[must_use]
+    pub fn admin_count(&self) -> usize {
+        self.people
+            .iter()
+            .filter(|p| p.relation == ADMIN_RELATION)
+            .count()
+    }
+
+    /// The levels the page offers in a list: all but `admin`.
+    #[must_use]
+    pub fn choices(&self) -> Vec<LevelView> {
+        let mut levels = self.levels.clone();
+        levels.retain(|l| l.relation != ADMIN_RELATION);
+        levels
+    }
+
     /// What the page calls `relation`: its level's name, or the relation
     /// itself for one `levels.toml` no longer has.
     #[must_use]
@@ -116,6 +161,10 @@ pub enum Action {
     Decline { sub: String },
     /// Move someone to another level.
     ChangeLevel { sub: String, relation: String },
+    /// Make someone with a level or a waiting request an admin, after the
+    /// page asked "are you sure?" with their email. `admin` is refused in
+    /// the other actions.
+    MakeAdmin { sub: String },
     /// Take someone's level away; it stops working on their next request.
     Remove { sub: String },
 }
@@ -128,6 +177,7 @@ impl Action {
             Action::Approve { .. } => "approved their request",
             Action::Decline { .. } => "declined their request",
             Action::ChangeLevel { .. } => "changed their level",
+            Action::MakeAdmin { .. } => "made them an admin",
             Action::Remove { .. } => "removed their access",
         }
     }
@@ -189,6 +239,17 @@ pub fn history_text(
         (None, None) => format!("{actor} changed the access of {person}."),
     }
 }
+
+/// The history row of an app's first admin, who made themselves one with
+/// the bootstrap secret.
+#[must_use]
+pub fn first_admin_text(person: &str) -> String {
+    format!("{person} became the first admin.")
+}
+
+/// The history row the break-glass steps write.
+pub const BREAK_GLASS_TEXT: &str =
+    "Every admin was removed with the emergency steps, so that a first admin could be made again.";
 
 const MONTHS: [&str; 12] = [
     "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
@@ -269,7 +330,7 @@ mod tests {
             )
             .is_err()
         );
-        assert!(serde_json::from_str::<Action>(r#"{"action":"make_admin","sub":"a"}"#).is_err());
+        assert!(serde_json::from_str::<Action>(r#"{"action":"make_owner","sub":"a"}"#).is_err());
     }
 
     #[test]
@@ -282,6 +343,14 @@ mod tests {
             Some("1 person is asking for access. Answer them on People and access.")
         );
         assert!(waiting_text(3).is_some_and(|t| t.starts_with("3 people are asking")));
+    }
+
+    #[test]
+    fn an_answer_from_a_worker_with_a_sealed_admin_still_reads() {
+        let old = r#"{"levels":[],"requests":[],"people":[],"history":[]}"#;
+        let page: AccessPage = serde_json::from_str(old).unwrap();
+        assert!(!page.admins_in_app);
+        assert_eq!(page.admin_count(), 0);
     }
 
     #[test]
@@ -310,6 +379,9 @@ mod tests {
             requests: vec![],
             people: vec![],
             history: vec![],
+            admins_in_app: false,
+            admin_changes: vec![],
+            no_longer_admin: false,
         };
         assert_eq!(page.level_name("domain_expert"), "Domain expert");
         assert_eq!(page.level_name("old_level"), "old_level");

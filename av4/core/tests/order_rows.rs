@@ -656,3 +656,85 @@ fn avf_051_each_lines_tax_can_be_printed_on_the_order() {
     let built = build(&input, &rules);
     assert!(built.details().all(|row| row.tax_message.is_empty()));
 }
+
+#[test]
+fn avf_097_order_text_is_cut_to_the_original_field_lengths() {
+    let long = "Moisturizing Hand And Body Lotion With Aloe And Vitamin E, Family Size";
+    // The last releases widened product, shade and size from 30 to 255.
+    let very_long = long.repeat(4);
+    assert_eq!(very_long.chars().count(), 280);
+    let mut lotion = Item {
+        page: "123456789".to_owned(),
+        catalog_number: "12345678901".to_owned(),
+        shade: very_long.clone(),
+        size: very_long.clone(),
+        earnings_flag: " RX ".to_owned(),
+        back_order: BackOrder::Processed,
+        bo_message: long.to_owned(),
+        ..item(&very_long, 1, "5.00")
+    };
+    let mut input = order(vec![lotion.clone()]);
+    input.special_charge_amount = m("3.00");
+    input.special_charge_description = "Shipping by overnight courier".to_owned();
+    let rules = OrderRules {
+        flat_amount: m("1.00"),
+        flat_amount_desc: "A Surcharge With A Long Name".to_owned(),
+        flat_percent: m("2.125"),
+        flat_percent_desc: "Percent Surcharge Du".to_owned(),
+        ..plain()
+    };
+    let built = build(&input, &rules);
+
+    let row = built.details().next().unwrap();
+    let saved = row.item.as_ref().unwrap();
+    assert_eq!(saved.page, "12345678");
+    assert_eq!(saved.catalog_number, "1234567890");
+    assert_eq!(saved.product.chars().count(), 255);
+    assert!(very_long.starts_with(&saved.product));
+    assert_eq!(row.product, saved.product);
+    assert_eq!(saved.shade, saved.product);
+    assert_eq!(saved.size, saved.product);
+    assert_eq!(saved.earnings_flag, "R");
+    assert_eq!(
+        saved.bo_message,
+        "Moisturizing Hand And Body Lotion With Aloe And Vi"
+    );
+    assert_eq!(saved.bo_message.chars().count(), 50);
+
+    assert_eq!(
+        built.first(RowKind::SpecialCharge).unwrap().product,
+        "**  Shipping by overnight cour"
+    );
+    let flat: Vec<&str> = built
+        .rows
+        .iter()
+        .filter(|row| row.kind == RowKind::FlatCharge)
+        .map(|row| row.product.as_str())
+        .collect();
+    assert_eq!(
+        flat,
+        [
+            "**  A Surcharge With A Long Na",
+            "**  Percent Surcharge Du 2.125"
+        ]
+    );
+    assert!(
+        built
+            .rows
+            .iter()
+            .filter(|row| row.kind != RowKind::Detail)
+            .all(|row| row.product.chars().count() <= 30)
+    );
+
+    // Options' own messages are cut the same way when they go on a line.
+    lotion.back_order = BackOrder::Unavailable;
+    let mut input = order(vec![lotion]);
+    input.process_back_orders = true;
+    let rules = OrderRules {
+        unavailable_message: long.to_owned(),
+        ..plain()
+    };
+    let built = build(&input, &rules);
+    let saved = built.details().next().unwrap().item.as_ref().unwrap();
+    assert_eq!(saved.bo_message.chars().count(), 50);
+}

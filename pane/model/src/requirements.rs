@@ -189,6 +189,23 @@ mod tests {
     use crate::Health;
 
     #[test]
+    fn only_newer_results_replace_the_snapshots() {
+        let made = |at: &str| Requirements {
+            generated_at: at.into(),
+            projects: Vec::new(),
+        };
+        let at = |s: &crate::Snapshot| s.requirements.as_ref().map(|r| r.generated_at.clone());
+        let (old, new) = ("2026-12-23T00:00:00Z", "2026-12-24T00:00:00Z");
+        let bare = crate::Snapshot::new("abc", new);
+        let first = bare.with_newer_requirements(made(old));
+        assert_eq!(at(&first).as_deref(), Some(old));
+        let second = first.with_newer_requirements(made(new));
+        assert_eq!(at(&second).as_deref(), Some(new));
+        let kept = second.with_newer_requirements(made(old));
+        assert_eq!(at(&kept).as_deref(), Some(new));
+    }
+
+    #[test]
     fn reads_a_verdicts_json_project() -> Result<(), serde_json::Error> {
         let json = r#"{"generated_at":"2026-11-28T04:37:48Z","coverage":{"projects":2},
           "projects":[{"project":"pane","musts":2,"musts_in_production":1,

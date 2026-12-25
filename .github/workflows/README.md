@@ -217,8 +217,12 @@ read-only credentials and no lock. `infra-apply.yml` plans on `main` in the
 `tofu-state-deploy.yml` deploys the OpenTofu state Worker (`tofu_state`,
 decision 0009) in `infra`. `infra-mint.yml`, run by hand in
 `infra-credentials`, mints every other infra secret straight into GitHub
-secrets from the bootstrap credentials (decision 0011). Every job that touches state on `main` shares the
-`infra` concurrency group. Details are in `infra/README.md` and
+secrets from the bootstrap credentials (decision 0011).
+`infra-bootstrap-admin.yml`, which only Jim can start by hand and which
+waits for his approval in `infra-credentials`, saves the email of every
+app's first admin as a secret
+([runbook](../../standards/docs/runbooks/bootstrap-first-admin.md)). Every
+job that touches state on `main` shares the `infra` concurrency group. Details are in `infra/README.md` and
 `tofu_state/README.md`. Tests: `jimhillr/workflow_tests/tests/infra_workflows_tests.rs`
 and `tofu_state_deploy_tests.rs`.
 
@@ -230,7 +234,10 @@ on `workflow_dispatch`), and deploys `pane/cloudflare` from the latest
 the `evals-results` branch after their own jobs, so this redeploy is what
 puts the new verdicts and runs on each Project page's Requirements section
 (pane's snapshot reads the branch at build time). A newer run cancels a
-pending redeploy (`pane-redeploy` concurrency group). Tests:
+pending redeploy (`pane-redeploy` concurrency group). Our job runner now
+brings pane new results without a rebuild, so this workflow goes once that
+is seen working live
+([to-do](../../forge/issues/deploys-1-delete-pane-redeploy.md)). Tests:
 `jimhillr/workflow_tests/tests/pane_redeploy_workflow_tests.rs`.
 
 ## pane-report.yml (Pane report)

@@ -23,6 +23,7 @@
   (per-user flags), the lifecycle codes in
   [name-mutability.md](../../../standards/docs/name-mutability.md#lifecycles)
   (`p1`, `p2`)
+- Amended by: [decision 0005](0005-safe-to-deliver.md) (proposed): items 6, 8, 9, 11 and 12
 - To-dos: epic "Deploy, deliver, distribute" in [deploy/issues](../../issues/)
   and [auth_sdk/issues](../../../auth_sdk/issues/)
 

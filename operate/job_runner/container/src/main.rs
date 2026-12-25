@@ -12,6 +12,7 @@
 //! answer, for trying the image by hand (`docker run`); it takes no token.
 
 mod checkout;
+mod eval_results;
 mod http;
 mod steps;
 mod zizmor;
