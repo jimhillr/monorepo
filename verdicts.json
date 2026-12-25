@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-25T02:49:05.777872988Z",
+  "generated_at": "2026-12-25T03:00:23.193453050Z",
   "coverage": {
     "projects": 43,
     "projects_with_requirements": 20,
     "percent": 11.1,
-    "musts_percent": 13.9,
+    "musts_percent": 13.5,
     "judged_percent": 11.9,
     "warn_below": 80.0,
     "warning": true
@@ -143,10 +143,10 @@
     },
     {
       "project": "av4",
-      "musts": 49,
+      "musts": 54,
       "musts_in_production": 0,
       "coverage": {
-        "requirements": 83,
+        "requirements": 99,
         "met": 0,
         "percent": 0.0,
         "musts_met": 0,
@@ -574,7 +574,7 @@
           "priority": "should",
           "verdict": "unknown",
           "reasons": [
-            "no evals"
+            "no production-stage results yet"
           ]
         },
         {
@@ -664,7 +664,7 @@
           "priority": "must",
           "verdict": "unknown",
           "reasons": [
-            "no evals"
+            "no production-stage results yet"
           ]
         },
         {
@@ -673,7 +673,7 @@
           "priority": "should",
           "verdict": "unknown",
           "reasons": [
-            "no evals"
+            "no production-stage results yet"
           ]
         },
         {
@@ -682,7 +682,7 @@
           "priority": "should",
           "verdict": "unknown",
           "reasons": [
-            "no evals"
+            "no production-stage results yet"
           ]
         },
         {
@@ -691,7 +691,7 @@
           "priority": "should",
           "verdict": "unknown",
           "reasons": [
-            "no evals"
+            "no production-stage results yet"
           ]
         },
         {
@@ -899,6 +899,150 @@
           "verdict": "unknown",
           "reasons": [
             "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "AVF-120",
+          "title": "Stock kept at home has its own table",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "AVF-121",
+          "title": "The database keeps invoice words and a history of versions",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "AVF-122",
+          "title": "A new database has the invoice words in Spanish, French and Custom",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "AVF-123",
+          "title": "A customer has a gender, a language and a picture",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "AVF-124",
+          "title": "An order line and a product can carry a note and a special price",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "AVF-125",
+          "title": "Options has a title for each points box and the representative's state, zip and country",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "AVF-126",
+          "title": "An older database is brought to layout 18 the way 5.12.8 did it",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "AVF-127",
+          "title": "Inventory can be kept, sold from and reported",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "AVF-128",
+          "title": "An invoice prints in the customer's language",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "AVF-129",
+          "title": "The invoice can carry a watermark and an image",
+          "priority": "could",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "AVF-130",
+          "title": "Delivered and deposited are marked per order and per payment",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "AVF-131",
+          "title": "The main window has the two buttons and the backup choice of 5.12.8",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "AVF-132",
+          "title": "Every grid's layout can be saved and reset",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "AVF-133",
+          "title": "Product, shade and size can be 255 characters",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "AVF-134",
+          "title": "A backup can be a .AV4BK file",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "AVF-135",
+          "title": "More reports, labels and summaries of 5.12.8 are there",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
           ]
         }
       ]
