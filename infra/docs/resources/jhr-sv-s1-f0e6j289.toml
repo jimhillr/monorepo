@@ -1,7 +1,0 @@
-# Resource record (standards/docs/name-mutability.md, NAM-203).
-id = "jhr-sv-s1-f0e6j289"
-type = "sv"
-lifecycle = "s1"
-purpose = "infra's throwaway Email Worker for trying a product's own mail address (standards decision 0055 item 3): it answers mail to the trial's addresses and keeps nothing. It goes when the trial's result is written down."
-created = "2026-12-24"
-bound_in = ["infra/spikes/product_mail/wrangler.toml"]

@@ -96,16 +96,13 @@ impl MailHost {
 /// routing and sending together.
 pub fn mail_hosts() -> Vec<MailHost> {
     vec![MailHost {
-        // On trial while the same name serves the site (standards decision
-        // 0055 item 3, spikes/product_mail).
+        // Left from a trial that chose the plus form (standards decision
+        // 0055 item 3). It has no rule, so its mail bounces. It stays
+        // because deleting it isn't safe (see `add_all`).
         host: "blue-eel.jimhillr.com",
         zone_id: "45326438cef725f2b5eb0e816b5504a8",
     }]
 }
-
-/// The trial's throwaway Email Worker (spikes/product_mail), record
-/// docs/resources/jhr-sv-s1-f0e6j289.toml.
-const TRIAL_WORKER: &str = "jhr-sv-s1-f0e6j289";
 
 /// One address that hands its mail to an Email Worker, never to a personal
 /// inbox (Jim, 2026-12-23).
@@ -133,27 +130,13 @@ impl Route {
 
 /// Every address with a rule.
 pub fn routes() -> Vec<Route> {
-    vec![
-        Route {
-            // design_system/privacy_inbox (design_system decision 0005), record
-            // design_system/docs/resources/jhr-sv-p1-22g4tq5b.toml.
-            address: "privacy@jimhillr.com",
-            zone_id: "45326438cef725f2b5eb0e816b5504a8",
-            worker: "jhr-sv-p1-22g4tq5b",
-        },
-        // The two forms on trial for a product's own address (standards
-        // decision 0055 item 3). No page shows either.
-        Route {
-            address: "privacy@blue-eel.jimhillr.com",
-            zone_id: "45326438cef725f2b5eb0e816b5504a8",
-            worker: TRIAL_WORKER,
-        },
-        Route {
-            address: "privacy+blue-eel@jimhillr.com",
-            zone_id: "45326438cef725f2b5eb0e816b5504a8",
-            worker: TRIAL_WORKER,
-        },
-    ]
+    vec![Route {
+        // design_system/privacy_inbox (design_system decision 0005), record
+        // design_system/docs/resources/jhr-sv-p1-22g4tq5b.toml.
+        address: "privacy@jimhillr.com",
+        zone_id: "45326438cef725f2b5eb0e816b5504a8",
+        worker: "jhr-sv-p1-22g4tq5b",
+    }]
 }
 
 /// Turn Email Routing on for each receiving zone, add each route, and
@@ -345,7 +328,7 @@ mod tests {
     fn privacy_goes_to_its_email_worker() -> anyhow::Result<()> {
         let json = crate::stacks::cloudflare::synth(&[], &[])?.json;
         let rules = &json["resource"]["cloudflare_email_routing_rule"];
-        assert_eq!(rules.as_object().map(serde_json::Map::len), Some(4));
+        assert_eq!(rules.as_object().map(serde_json::Map::len), Some(2));
         let rule = &rules["privacy_at_jimhillr_com"];
         assert_eq!(rule["zone_id"], "45326438cef725f2b5eb0e816b5504a8");
         assert_eq!(rule["enabled"], true);
@@ -358,32 +341,15 @@ mod tests {
         Ok(())
     }
 
-    /// Blue Eel's host takes mail beside the site, and both addresses on
-    /// trial go to the throwaway Worker (standards decision 0055 item 3).
+    /// Blue Eel's host is only kept: no rule sends its mail anywhere
+    /// (standards decision 0055 item 3).
     #[test]
-    fn a_products_own_address_goes_to_the_trial_worker() -> anyhow::Result<()> {
+    fn a_kept_mail_host_has_no_rule() -> anyhow::Result<()> {
         let json = crate::stacks::cloudflare::synth(&[], &[])?.json;
         let dns = &json["resource"]["cloudflare_email_routing_dns"]["blue_eel_jimhillr_com"];
         assert_eq!(dns["name"], "blue-eel.jimhillr.com");
         assert_eq!(dns["lifecycle"]["prevent_destroy"], true);
-        let rules = &json["resource"]["cloudflare_email_routing_rule"];
-        for (name, address) in [
-            (
-                "privacy_at_blue_eel_jimhillr_com",
-                "privacy@blue-eel.jimhillr.com",
-            ),
-            (
-                "privacy_blue_eel_at_jimhillr_com",
-                "privacy+blue-eel@jimhillr.com",
-            ),
-        ] {
-            let rule = &rules[name];
-            assert_eq!(rule["matchers"][0]["value"], address);
-            assert_eq!(rule["actions"][0]["type"], "worker");
-            assert_eq!(rule["actions"][0]["value"][0], TRIAL_WORKER);
-        }
-        let first = &rules["privacy_at_blue_eel_jimhillr_com"]["depends_on"][0];
-        assert_eq!(first, "cloudflare_email_routing_dns.blue_eel_jimhillr_com");
+        assert!(!routes().iter().any(|r| r.address.contains("blue-eel")));
         Ok(())
     }
 

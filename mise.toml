@@ -62,7 +62,6 @@ config_roots = [
   "homer",
   "iam",
   "infra",
-  "infra/spikes/product_mail",
   "jimhillr",
   "jimhillr/www",
   "jimhillr/www_worker",

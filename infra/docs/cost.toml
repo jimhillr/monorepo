@@ -16,9 +16,7 @@ why = "The cloudflare stack turns on Web Analytics (free, no usage limit we trac
 [[service]]
 blip = "Cloudflare Workers"
 plan = "free"
-why = "The cloudflare stack manages Cloudflare Zero Trust Access applications and policies for internal Workers (`jimhillr-pane`), on the Zero Trust Free plan (up to 50 users, 1 used, $0 a month). It creates no Workers; wrangler does, and free-tiers.sh counts them. For now infra also has one throwaway Email Worker (jhr-sv-s1-f0e6j289, spikes/product_mail) that answers a few test mails and is deleted after its trial."
-[service.usage]
-workers = 1
+why = "The cloudflare stack manages Cloudflare Zero Trust Access applications and policies for internal Workers (`jimhillr-pane`), on the Zero Trust Free plan (up to 50 users, 1 used, $0 a month). It creates no Workers; wrangler does, and free-tiers.sh counts them."
 
 [[service]]
 blip = "Auth0"

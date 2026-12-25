@@ -119,6 +119,33 @@ delete_after = "2026-12-30"
 deleted = ""
 
 [[retired]]
+kind = "worker"
+name = "jhr-sv-s1-f0e6j289"
+url = "https://jhr-sv-s1-f0e6j289.jim-hill-r.workers.dev"
+why = "infra's throwaway Email Worker for the trial of a product's own mail address (standards decision 0055 item 3). Its two mail rules go in the same PR; it stored nothing."
+retired = "2026-12-25"
+delete_after = "2027-01-01"
+deleted = ""
+
+[[retired]]
+kind = "cloudflare_email_routing_rule"
+name = "privacy_at_blue_eel_jimhillr_com"
+why = "The same trial's rule for the address on Blue Eel's own host, whose test mail got no answer. The infra apply deletes it."
+retired = "2026-12-25"
+delete_after = "2027-01-01"
+deleted = ""
+
+[[retired]]
+kind = "cloudflare_email_routing_rule"
+name = "privacy_blue_eel_at_jimhillr_com"
+# The plus form won, so this name comes back; match nothing.
+match_name = false
+why = "The same trial's rule for privacy+blue-eel@jimhillr.com, which sent mail to the trial Worker. The infra apply deletes it. Remove this entry when Blue Eel's own inbox gets that address (infra/issues/product-mail-address-spike.md)."
+retired = "2026-12-25"
+delete_after = "2027-01-01"
+deleted = ""
+
+[[retired]]
 kind = "cloudflare_workers_custom_domain"
 name = "jimhillr_com_manage_blue_eel"
 url = "https://manage.blue-eel.jimhillr.com"

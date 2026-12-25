@@ -121,19 +121,40 @@ This is a separate file from `docs/project.toml` on purpose: that file
 decides who may approve a change, so it stays small and in the minting
 review domain.
 
-### 3. Addresses follow the product's host
+### 3. Each product has its own addresses, in the plus form
 
-A product's mail addresses sit on its own host:
-`privacy@blue-eel.jimhillr.com`, and mail from
-`Blue Eel <hello@blue-eel.jimhillr.com>`. The address then moves with
-the site: on `blue-eel.com` it is `privacy@blue-eel.com` and the old one
-keeps working for a year.
+A product's mail address is `jimhillr.com`'s with the product's name as a
+tag: `privacy+blue-eel@jimhillr.com`. A product with its own domain drops
+the tag: `privacy@blue-eel.com`, and the old address keeps working for a
+year.
+
+This was the fallback. The first choice was an address on the product's
+host, and its test mail got no answer (below).
 
 | Form | Example | For | Against |
 | --- | --- | --- | --- |
-| **Host (recommended)** | `privacy@blue-eel.jimhillr.com` | Reads as Blue Eel's own; same shape as the site; each product gets its own sending reputation | Not proven for a name that also serves a site (below). At most 30 mail domains in one zone |
-| Plus (Jim's example) | `privacy+blue-eel@jimhillr.com` | Documented by Cloudflare since July 2025; a rule for the exact address can go to the product's own Worker, and by the docs that needs no switch | Reads as jimhillr's inbox with a label; some forms refuse a `+` |
-| Hyphen | `blue-eel-privacy@jimhillr.com` | Works today with a plain rule | Reads as jimhillr's; 200 rules a domain |
+| Host (tried first) | `privacy@blue-eel.jimhillr.com` | Reads as Blue Eel's own; same shape as the site; each product gets its own sending reputation | **The test mail got no answer.** At most 30 mail domains in one zone |
+| **Plus (chosen; Jim's example)** | `privacy+blue-eel@jimhillr.com` | **The test mail was answered.** A rule for the exact address can go to the product's own Worker, with no switch to turn on | Reads as jimhillr's inbox with a label; some forms refuse a `+` |
+| Hyphen | `blue-eel-privacy@jimhillr.com` | A plain rule, like `privacy@` today | Reads as jimhillr's; 200 rules a domain |
+
+**The trial, 2026-12-25.** A throwaway Email Worker answered mail to the
+first two forms from the address each came to
+([PR 2131](https://github.com/jimhillr/monorepo/pull/2131),
+[PR 2213](https://github.com/jimhillr/monorepo/pull/2213)). Jim sent one
+mail to both from an outside mailbox, about 10 minutes after the routing
+went live.
+
+| | Plus | Host |
+| --- | --- | --- |
+| Cloudflare took the setup | Yes | Yes, and the site kept serving. `MX` and SPF records appeared on the name although its own record is a proxied `CNAME` |
+| An answer came back | Yes | No, within a few minutes |
+| SPF, DKIM and DMARC on the answer | Not read one by one. It arrived, and `jimhillr.com` publishes `p=reject` | No answer to read |
+
+Why the host form got no answer is unknown: the Worker kept nothing, so
+we can't tell whether the mail or the answer was lost. Slow DNS is
+possible, because the records were new. So is a refused answer: the name
+had no DKIM record at `cf2024-1._domainkey`, where `jimhillr.com` has
+one. Look there first if the host form is ever tried again.
 
 What Cloudflare's docs say, read at the source on 2026-12-24:
 
@@ -142,24 +163,26 @@ What Cloudflare's docs say, read at the source on 2026-12-24:
 - On a name with a proxied `CNAME`, "queries for other record types on the
   same name are not supported"
   ([record types](https://developers.cloudflare.com/dns/manage-dns-records/reference/dns-record-types/#proxied-cname-records)).
-  `blue-eel.jimhillr.com` is one today, and mail needs `MX` records there.
-  If the trial shows the same, the site's record becomes a Workers custom
-  domain, which has no `CNAME`, before the host form is used.
+  In the trial, `MX` and `TXT` queries on such a name did answer.
 - The subaddressing switch makes `user+anything@` match the `user@` rule. A
   rule for the exact plus address is separate and wins over it
   ([subaddressing](https://developers.cloudflare.com/email-service/configuration/email-routing-addresses/#subaddressing)).
-  If we ever want the switch, the provider has it as `support_subaddress`
-  on `cloudflare_email_routing_settings`.
+  The trial's rule worked without the switch. If we ever want it, the
+  provider has it as `support_subaddress` on
+  `cloudflare_email_routing_settings`; we haven't set it from code.
 - An answer sent with `reply()` must come from the domain that got the
   mail, and the mail must have passed DMARC
   ([email handler](https://developers.cloudflare.com/email-service/api/route-emails/email-handler/#reply-to-emails)).
 
-The [trial](../../../infra/spikes/product_mail/README.md) sends one real
-mail to two addresses: Blue Eel's host and the plus form.
+**`blue-eel.jimhillr.com` stays on for Email Routing, with no rule**, so
+mail to it bounces. It can't be deleted safely: in provider 5.30.0 the
+delete call leaves the name out
+([source](https://github.com/cloudflare/terraform-provider-cloudflare/blob/v5.30.0/internal/services/email_routing_dns/resource.go)),
+and without a name it turns Email Routing off for all of `jimhillr.com`,
+`privacy@` included. `infra` refuses any plan that tries.
 
-No page shows a product address until a test mail has gone through
-([to-do](../../../infra/issues/product-mail-address-spike.md)). If the
-host form fails that test, we use Jim's plus form.
+No page shows a product's address until that product's own inbox answers
+there ([to-do](../../../design_system/issues/privacy-inbox-as-a-library.md)).
 
 ### 4. Privacy belongs to the product
 
@@ -167,7 +190,7 @@ host form fails that test, we use Jim's plus form.
    Worker. Its code (the door checks, the store, the automatic answer,
    the sweep) becomes a library a product's own API Worker mounts, with
    the messages in the product's own database. Cloudflare routes
-   `privacy@<product host>` straight to that Worker.
+   `privacy+<product>@jimhillr.com` straight to that Worker.
 2. **Requests are answered in the product's admin area**, by a person
    holding the product's admin role. Pane no longer lists, opens or
    closes them.
@@ -371,7 +394,7 @@ it.
 | PRIV-201, PRIV-202 | Delete my account deletes in every product | Delete this product first; everywhere is the explicit second choice; the sign-in goes when no product is left |
 | PRIV-203 | A person can delete one product's data and keep the account | Becomes the default path, so it merges into PRIV-201 |
 | PRIV-501 and the privacy line in `AGENTS.md` | Mail shows in pane as a human task | Mail shows in the product's admin area; pane shows a count |
-| email.md "Receiving email", EML-102 | Public addresses on `jimhillr.com` | Product addresses on the product's host |
+| email.md "Receiving email", EML-102 | One public address for every product | An address per product, in the plus form |
 | risk 0005 (PR 2105, in review) | One inbox, lanes and a light in pane, one test | Lanes, clock and test per product; the light is the pane strip |
 | subdomains.md | A host is a line in `zones.rs` | The line is generated from `docs/product.toml` |
 | sponsor requirements | One portal | A page per product from the library, plus the suite page |
@@ -397,8 +420,8 @@ account already has (Workers Paid, Auth0 Free).
 | Scale | Products | Money a month | Tightest limit | Claude Code effort |
 | --- | --- | --- | --- | --- |
 | Now | 5 | $0 | None near. No new Workers: the inbox and sponsor page ride in each product's API Worker | About 12 PRs in all |
-| 5x | 25 | $0 | Cloudflare allows 30 mail domains in a zone (routing and sending together), so the host form of item 3 is nearly full | About 1 PR per new product, from the libraries |
-| 100x | 500 | $0 for this design, plus about $1 a month per product that has its own domain | The 30 mail domains and the zone's 200 DNS records are long passed: products with users have their own domains and zones by then (decision 0029); the rest use the plus form. Auth0's shared 25,000 users is the first real bill | The same per product |
+| 5x | 25 | $0 | Cloudflare allows 200 mail rules a domain; at two addresses a product that is 50 | About 1 PR per new product, from the libraries |
+| 100x | 500 | $0 for this design, plus about $1 a month per product that has its own domain | The 200 mail rules and the zone's 200 DNS records are long passed: products with users have their own domains and zones by then (decision 0029). Auth0's shared 25,000 users is the first real bill | The same per product |
 
 Jim's time is the other cost. Today: one list in pane. After: one strip
 in pane and an inbox per product, one tap apart. At 25 products that is
@@ -410,6 +433,7 @@ Approving the PR takes the default for each.
 
 1. **Address form.** Default: `privacy@blue-eel.jimhillr.com`, falling
    back to your `privacy+blue-eel@jimhillr.com` if the test mail fails.
+   It got no answer on 2026-12-25, so it is the plus form (item 3).
 2. **Sign-in look.** Default: stay on Auth0 Free with the product named
    in words and a neutral page. The other choice is about $35 a month
    for a page that wears each product's logo and colors.
@@ -426,7 +450,8 @@ Approving the PR takes the default for each.
 In order. The first three unblock the rest. The folder moves of item 10
 are sequenced by the coordinator and have no to-do files.
 
-1. [product-mail-address-spike](../../../infra/issues/product-mail-address-spike.md)
+1. [product-mail-address-spike](../../../infra/issues/product-mail-address-spike.md):
+   tried 2026-12-25, result in item 3; the address itself waits for 4
 2. [product-identity-file](../../issues/product-identity-file.md)
 3. [admin-attention-counts](../../../auth_sdk/issues/admin-attention-counts.md)
 4. [privacy-inbox-as-a-library](../../../design_system/issues/privacy-inbox-as-a-library.md)
@@ -452,8 +477,7 @@ Telemetry already has its own to-do,
 - **Each product's Worker holds more**: an inbox, a sponsor page, the
   attention call. All library code, but a bug in the library is now in
   every product at once.
-- **The host form of the address is unproven.** Nothing depends on it
-  until the test mail passes.
+- **The address still says jimhillr** until a product has its own domain.
 
 ## Sources
 

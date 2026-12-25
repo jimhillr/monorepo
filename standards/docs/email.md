@@ -62,11 +62,13 @@ person's message, from `privacy@` with the name `jimhillr privacy`;
 replies to it come back to the same Worker (EML-105).
 Anything else sent to the zone bounces (no catch-all).
 
-A product's own address goes on the product's host, such as
-`privacy@blue-eel.jimhillr.com`
-([decision 0055](decisions/0055-each-product-stands-on-its-own.md) item 3).
-That is being [tried](../../infra/spikes/product_mail/README.md), and no
-page shows such an address until a test mail has gone through.
+A product's own address is the plus form, such as
+`privacy+blue-eel@jimhillr.com`, with a rule for that exact address
+([decision 0055](decisions/0055-each-product-stands-on-its-own.md) item 3,
+which has the trial's result). It needs no subaddressing switch. No page
+shows one until the product's own inbox answers there
+([to-do](../../design_system/issues/privacy-inbox-as-a-library.md)).
+Until then it bounces.
 
 One address forwards to Jim for now: `jimhillr-gate@jimhillr.com` (Jim,
 2026-12-24), so Jim can click the links that confirm it on each forge

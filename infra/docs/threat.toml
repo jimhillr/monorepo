@@ -25,21 +25,6 @@ notes = "Auth0 answers 302 to https://jimhillr.com/; it holds nothing."
 path = "/*"
 notes = "Auth0's sign-in, sign-up, password reset and OAuth endpoints for the tenant."
 
-[[surface]]
-name = "product mail trial"
-kind = "worker"
-url = "https://jhr-sv-s1-f0e6j289.jim-hill-r.workers.dev"
-access = "public"
-data = "public"
-headers = "infra/spikes/product_mail/src/glue.rs"
-notes = "spikes/product_mail, a throwaway staging Worker (standards decision 0055 item 3): only the status routes answer over HTTP. It answers a test mail from the address it came to and keeps nothing: no storage, no secret, and its logs hold the address tried and the outcome, never the sender. Removed once the trial's result is written down."
-[[surface.endpoint]]
-path = "/*"
-methods = ["GET"]
-access = "public"
-data = "public"
-notes = "/livez, /readyz, /startupz, /healthz, /health, /version.json, /infoz; anything else is 404."
-
 [[secret]]
 name = "TOFU_STATE_READ_PASSWORD"
 where = "github"
@@ -209,10 +194,3 @@ stride = "spoofing"
 surface = "account.jimhillr.com"
 what = "The account CNAME is pointed somewhere other than Auth0, or left dangling after the custom domain is removed, so someone else serves a sign-in page on our name."
 mitigation = "The record is IaC only (prevent_destroy, reviewed in the PR plan), its target is the origin the auth0 stack prints as sign_in_origin, a test pins it to Auth0's edge, and Auth0 only issues a certificate for the custom domain on our tenant. Removing the custom domain means removing this host in the same PR."
-
-[[threat]]
-id = "INFRA-T7"
-stride = "spoofing"
-surface = "product mail trial"
-what = "Someone forges a sender so the trial's automatic answer goes to a stranger, or two robots answer each other forever."
-mitigation = "Cloudflare's reply() refuses a mail without a passing DMARC result and answers each mail at most once; the Worker never answers automatic, bulk or list mail, or a sender that isn't one plain address, and marks its answer Auto-Submitted. Tests in infra/spikes/product_mail/src/tests.rs. The addresses are on no page, and the Worker goes when the trial ends."

@@ -1,3 +1,0 @@
-[project]
-name = "product_mail"
-description = "A throwaway Email Worker that tries which mail address a product can have."

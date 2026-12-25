@@ -295,29 +295,6 @@
         "name": "jimhillr-gate@jimhillr.com: confirm the gate's committer address",
         "zone_id": "45326438cef725f2b5eb0e816b5504a8"
       },
-      "privacy_at_blue_eel_jimhillr_com": {
-        "actions": [
-          {
-            "type": "worker",
-            "value": [
-              "jhr-sv-s1-f0e6j289"
-            ]
-          }
-        ],
-        "depends_on": [
-          "cloudflare_email_routing_dns.blue_eel_jimhillr_com"
-        ],
-        "enabled": true,
-        "matchers": [
-          {
-            "field": "to",
-            "type": "literal",
-            "value": "privacy@blue-eel.jimhillr.com"
-          }
-        ],
-        "name": "privacy@blue-eel.jimhillr.com to its Email Worker",
-        "zone_id": "45326438cef725f2b5eb0e816b5504a8"
-      },
       "privacy_at_jimhillr_com": {
         "actions": [
           {
@@ -336,26 +313,6 @@
           }
         ],
         "name": "privacy@jimhillr.com to its Email Worker",
-        "zone_id": "45326438cef725f2b5eb0e816b5504a8"
-      },
-      "privacy_blue_eel_at_jimhillr_com": {
-        "actions": [
-          {
-            "type": "worker",
-            "value": [
-              "jhr-sv-s1-f0e6j289"
-            ]
-          }
-        ],
-        "enabled": true,
-        "matchers": [
-          {
-            "field": "to",
-            "type": "literal",
-            "value": "privacy+blue-eel@jimhillr.com"
-          }
-        ],
-        "name": "privacy+blue-eel@jimhillr.com to its Email Worker",
         "zone_id": "45326438cef725f2b5eb0e816b5504a8"
       }
     },
