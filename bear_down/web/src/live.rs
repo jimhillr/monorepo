@@ -162,7 +162,9 @@ impl Feed {
     }
 
     /// Whether scores may be shown at all: the Worker has a source and is
-    /// not paused. `stale` still shows finals, which don't age.
+    /// not paused. `stale` is no reason to hide them: the Worker says it
+    /// after a single failed poll, when the scores can be 15 seconds old,
+    /// so a score being played goes by its age alone.
     fn has_scores(&self) -> bool {
         matches!(self.state.as_str(), "live" | "idle" | "stale")
     }
@@ -188,7 +190,7 @@ impl Feed {
         if !any_on {
             return None;
         }
-        if self.state == "stale" || age > TAKEN_DOWN_AFTER_SECONDS {
+        if age > TAKEN_DOWN_AFTER_SECONDS {
             return Some(FeedStatus {
                 text: format!(
                     "Live scores from {} are more than 2 minutes old, so they are hidden until they catch up.",
@@ -227,7 +229,7 @@ impl Feed {
         let mut delayed = false;
         if on {
             let age = self.age_seconds(now_ms)?;
-            if self.state == "stale" || age > TAKEN_DOWN_AFTER_SECONDS {
+            if age > TAKEN_DOWN_AFTER_SECONDS {
                 return None;
             }
             delayed = age > DELAYED_AFTER_SECONDS;
@@ -418,11 +420,24 @@ mod tests {
     }
 
     #[test]
-    fn a_stale_file_hides_live_games() {
+    fn one_failed_poll_hides_nothing_until_the_scores_are_2_minutes_old() {
         let mut feed = fixture();
         feed.state = "stale".to_string();
-        assert_eq!(feed.score("2026_15_DET_MIN", now_plus(1.0)), None);
-        assert!(feed.score("2026_15_JAX_HOU", now_plus(1.0)).is_some());
+        let shown = |age| {
+            feed.score("2026_15_DET_MIN", now_plus(age))
+                .map(|s| (s.line, s.delayed))
+        };
+        let line = "Lions 17, Vikings 14".to_string();
+        assert_eq!(shown(16.0), Some((line.clone(), false)));
+        assert_eq!(shown(45.0), Some((line, true)));
+        assert_eq!(shown(121.0), None);
+        let says = |age, words| {
+            feed.status(now_plus(age))
+                .is_some_and(|s| s.text.contains(words))
+        };
+        assert!(says(16.0, "updated 16 seconds ago"));
+        assert!(says(121.0, "hidden"));
+        assert!(feed.score("2026_15_JAX_HOU", now_plus(121.0)).is_some());
     }
 
     #[test]

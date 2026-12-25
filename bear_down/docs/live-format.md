@@ -16,7 +16,7 @@ All times are RFC 3339 in UTC (`2026-12-13T19:42:10Z`).
 | Field | What it is |
 | --- | --- |
 | `format` | Always `"bear-down-live/1"`. A change the page can't read gets a new number. |
-| `state` | `live` (a game is on and the scores are current), `idle` (nothing on), `stale` (the last fetch failed, or the file is over 2 minutes old while games are on), `paused` (the day's 300,000 requests are spent, or this client's 6,000; no games until midnight UTC) or `no_source` (no live source is switched on). |
+| `state` | `live` (a game is on and the scores are current), `idle` (nothing on), `stale` (the last fetch failed, or the file is over 2 minutes old while games are on; the page still goes by `fetched_at`, so one failed fetch hides nothing), `paused` (the day's 300,000 requests are spent, or this client's 6,000; no games until midnight UTC) or `no_source` (no live source is switched on). |
 | `source` | The seat the scores came from, named on the page. |
 | `fetched_at` | When the scores were last fetched successfully; empty if never. |
 | `next_poll_seconds` | When the page should ask again: 15 while a game is on, 60 once most of the day's budget is spent, until midnight UTC when paused, and up to an hour when nothing is on. |
@@ -44,5 +44,6 @@ Freshness rules from the plan's
 ["Trust"](plans/2026-12-real-time.md#trust-every-number-says-what-it-is-and-how-old-it-is)
 section: show the age and source, say **Delayed** past 30 seconds, take
 live scores down past 2 minutes, and fall back to the kickoff clock for
-`paused`, `no_source` and `stale`. The page work is
+`paused` and `no_source`. `stale` changes none of that: the scores' age
+decides. The page work is
 [`web/src/live.rs`](../web/src/live.rs) (BEAR-015).
