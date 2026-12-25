@@ -113,6 +113,8 @@ fn scratch(name: &str) -> PathBuf {
 }
 
 /// Runs git in `dir` with a private HOME and no proxy for the local server.
+/// `chores creds push` sets `GIT_LFS_SKIP_PUSH`, and its pre-push hook runs
+/// this test: without the removal, the push here would upload nothing.
 fn git(home: &Path, dir: &Path, args: &[&str], env: &[(&str, &str)]) -> Output {
     let output = Command::new("git")
         .args(args)
@@ -120,6 +122,7 @@ fn git(home: &Path, dir: &Path, args: &[&str], env: &[(&str, &str)]) -> Output {
         .env("HOME", home)
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_TERMINAL_PROMPT", "0")
+        .env_remove("GIT_LFS_SKIP_PUSH")
         .env("NO_PROXY", "127.0.0.1,localhost")
         .env("no_proxy", "127.0.0.1,localhost")
         .envs(env.iter().copied())

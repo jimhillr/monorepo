@@ -56,6 +56,9 @@ fn read_any<T: DeserializeOwned>(status: u16, body: &str) -> Result<T, String> {
 
 const UNEXPECTED: &str = "The app's server didn't answer as expected. Try again in a minute.";
 
+#[cfg(test)]
+pub(super) mod pretend_worker;
+
 fn capitalized(text: &str) -> String {
     let mut chars = text.chars();
     let mut out: String = chars.next().map_or_default(|c| c.to_uppercase().collect());
@@ -87,7 +90,13 @@ async fn send(url: &str, token: &str, body: Option<String>) -> Result<(u16, Stri
     Ok((status, body))
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(test)]
+#[allow(clippy::unused_async)] // The same signature as in the browser.
+async fn send(url: &str, token: &str, body: Option<String>) -> Result<(u16, String), String> {
+    pretend_worker::send(url, token, body)
+}
+
+#[cfg(all(not(target_arch = "wasm32"), not(test)))]
 #[allow(clippy::unused_async)] // The same signature as in the browser.
 async fn send(_url: &str, _token: &str, _body: Option<String>) -> Result<(u16, String), String> {
     Err("This page talks to the app's server only in a browser.".to_owned())

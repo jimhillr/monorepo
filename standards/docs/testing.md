@@ -214,7 +214,8 @@ Line coverage of every Rust project is measured each night (Jim,
 2026-11-27) by `nightly-coverage.yml` with
 [cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov), through
 `standards/scripts/coverage.sh`. It runs the same tests as `mise run ci`
-(`cargo test`, so a workspace's default members), one job per top-level
+(`cargo test` with the features the `ci` task gives it, so a workspace's
+default members), one job per top-level
 Rust project; a project inside another Cargo workspace is counted in that
 workspace.
 

@@ -1,6 +1,8 @@
 //! The page drawn on the server: what a non-engineer admin reads, and
 //! what it never shows.
 
+mod wired;
+
 use dioxus::prelude::*;
 
 use super::client::{read, read_request};

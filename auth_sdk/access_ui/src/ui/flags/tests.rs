@@ -14,7 +14,7 @@ use crate::wire::flags::{
 
 const DEC_12_2026: u64 = 1_797_033_600;
 
-fn flags_sample() -> FlagsPage {
+pub(in crate::ui) fn flags_sample() -> FlagsPage {
     FlagsPage {
         flags: vec![FlagView {
             key: "sponsor".into(),
@@ -50,7 +50,7 @@ fn flags_sample() -> FlagsPage {
     }
 }
 
-fn personas_sample(active: bool) -> PersonasPage {
+pub(in crate::ui) fn personas_sample(active: bool) -> PersonasPage {
     PersonasPage {
         personas: vec![PersonaView {
             key: "guardian".into(),

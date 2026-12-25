@@ -300,4 +300,50 @@ mod tests {
         let response = route("POST", "/run", ask.as_bytes(), &std::env::temp_dir(), &busy);
         assert_eq!(response.status, 409);
     }
+
+    /// Sends `raw` to a listening `serve` and reads the whole answer.
+    #[expect(
+        clippy::disallowed_types,
+        reason = "talks to its own listener on this machine"
+    )]
+    fn over_the_wire(address: std::net::SocketAddr, raw: &str) -> String {
+        let mut stream = std::net::TcpStream::connect(address).unwrap();
+        stream.write_all(raw.as_bytes()).unwrap();
+        let mut answer = String::new();
+        stream.read_to_string(&mut answer).unwrap();
+        answer
+    }
+
+    #[test]
+    #[expect(
+        clippy::disallowed_types,
+        reason = "listens on a free port on this machine"
+    )]
+    fn serve_answers_health_checks_and_runs_a_step() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let work = std::env::temp_dir().join(format!("job-runner-serve-{}", std::process::id()));
+        std::thread::spawn(move || serve(&listener, &work));
+
+        let health = over_the_wire(address, "GET /livez HTTP/1.1\r\nHost: c\r\n\r\n");
+        assert!(health.starts_with("HTTP/1.1 200 OK\r\n"), "{health}");
+        let cut_off = over_the_wire(address, "GET /livez HTTP/2\r\n\r\n");
+        assert!(cut_off.starts_with("HTTP/1.1 400 "), "{cut_off}");
+
+        // Nothing listens on port 9, so the step answers that it did not run.
+        let ask = serde_json::json!({
+            "id": "19700101T000000000Z-git-log-main",
+            "step": "git-log",
+            "sha": "main",
+            "source": "https://127.0.0.1:9/x.git",
+        })
+        .to_string();
+        let post = format!(
+            "POST /run HTTP/1.1\r\nContent-Length: {}\r\n\r\n{ask}",
+            ask.len()
+        );
+        let ran = over_the_wire(address, &post);
+        assert!(ran.starts_with("HTTP/1.1 200 OK\r\n"), "{ran}");
+        assert!(ran.contains("checkout failed"), "{ran}");
+    }
 }

@@ -166,6 +166,23 @@ mod tests {
     }
 
     #[test]
+    fn git_log_answers_the_commit_and_its_log() {
+        let (origin, head) = checkout::tests::origin("step");
+        let dir = work().join("git-log");
+        remove(&dir);
+        let mut ask = ask("git-log", &head, origin.to_str().unwrap());
+        ask.token = None;
+        let a = run_step(Step::GitLog, &ask, &dir);
+        remove(&dir);
+        remove(&origin);
+        assert_eq!((a.exit_code, a.timed_out), (0, false), "{}", a.log);
+        assert_eq!(a.commit, head);
+        assert!(a.log.contains(&format!("checked out {head}")), "{}", a.log);
+        assert!(a.log.contains("    second\n"), "{}", a.log);
+        assert!(a.log.ends_with("job-runner: exit 0\n"), "{}", a.log);
+    }
+
+    #[test]
     fn a_failed_checkout_is_an_answer_without_the_token() {
         let a = answer(
             &ask("git-log", run::MAIN, "https://127.0.0.1:9/x.git"),

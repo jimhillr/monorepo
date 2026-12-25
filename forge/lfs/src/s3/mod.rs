@@ -318,6 +318,9 @@ fn unescape(text: &str) -> String {
 }
 
 #[cfg(test)]
+mod pretend_s3;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 

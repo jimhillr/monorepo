@@ -50,6 +50,32 @@ if [ "$status" -eq 0 ]; then ok "a project with no lines passes"; else fail "a p
 out=$(bash "$script" check genai 0 10 2>&1); status=$?
 if [ "$status" -eq 1 ]; then ok "the real baseline is read"; else fail "the real baseline: genai at 0% exited $status: $out"; fi
 
+# run: the features the ci task tests with, with a stand-in for cargo.
+mkdir -p "$work/bin" "$work/features"
+cat >"$work/bin/cargo" <<'CARGO'
+#!/usr/bin/env bash
+echo "$*" >>"$CARGO_ARGS"
+while [ $# -gt 0 ]; do
+  if [ "$1" = --output-path ]; then
+    echo '{"data":[{"totals":{"lines":{"count":10,"covered":9,"percent":90}}}]}' >"$2"
+  fi
+  shift
+done
+CARGO
+chmod +x "$work/bin/cargo"
+git init -q "$work/features"
+touch "$work/features/Cargo.toml"
+cargo_args() { # cargo_args CI_COMMAND: what `run` gives cargo for that ci task
+  : >"$work/args"
+  printf '[tasks.ci]\nrun = [\n  "report cargo-test %s",\n  "cargo test --test e2e -- --ignored",\n]\n' "$1" >"$work/features/mise.toml"
+  (cd "$work/features" && PATH="$work/bin:$PATH" CARGO_ARGS="$work/args" COVERAGE_BASELINE="$work/baseline.toml" PROJECT=fine bash "$script" run >/dev/null 2>&1) || echo "run failed"
+  tail -n 1 "$work/args"
+}
+expect "run counts code behind every feature" "$(cargo_args "cargo test --all-features")" " --all-features"
+expect "run counts code behind a named feature" "$(cargo_args "cargo test --features a,b-c")" " --features a,b-c"
+out=$(cargo_args "cargo test")
+if [[ "$out" == *"llvm-cov"* && "$out" != *"feature"* ]]; then ok "run adds no features the ci task doesn't"; else fail "features without any in ci: $out"; fi
+
 mkdir -p "$work/norust"
 out=$(cd "$work/norust" && git init -q && bash "$script" run 2>&1)
 status=$?

@@ -10,6 +10,7 @@
 #       (COV-001), unless standards/coverage.toml lists the project with a
 #       floor: then it is a warning, and a failure only more than 0.5 points
 #       under that floor. A project with no lines has nothing to measure.
+#       It builds the features the project's ci task gives `cargo test`.
 #   coverage.sh projects
 #       Prints the projects to measure as a JSON list, for the workflow's
 #       matrix: each project with a Cargo.toml, except one that is a member
@@ -104,6 +105,17 @@ check() {
   fi
 }
 
+# test_features: the feature flags the project's ci task gives `cargo test`
+# (`--all-features`, `--features a,b`), one word a line, or nothing: code and
+# tests behind a feature count only when they are built.
+test_features() {
+  local flags
+  [ -f mise.toml ] || return 0
+  flags=$(grep -v '^ *#' mise.toml | grep -oE 'report cargo-test cargo test( --all-features| --features [A-Za-z0-9_,/-]+)' | head -n 1)
+  flags=${flags#report cargo-test cargo test}
+  [ -z "$flags" ] || tr ' ' '\n' <<<"${flags# }"
+}
+
 # member <outer> <inner>: the project <inner> is a package of <outer>'s Cargo
 # workspace, so measuring <outer> already counts its lines.
 member() {
@@ -130,8 +142,9 @@ case "${1:-}" in
       cmd=(mise exec "github:taiki-e/cargo-llvm-cov@$CARGO_LLVM_COV_VERSION" -- cargo llvm-cov)
     fi
     # The same tests as the project's ci task (`cargo test`, so a workspace's
-    # default members), and bevy games need a display.
-    cmd+=(--summary-only --json --output-path "$raw")
+    # default members and with the same features), and bevy games need a display.
+    mapfile -t features < <(test_features)
+    cmd+=(--summary-only --json --output-path "$raw" "${features[@]}")
     if command -v xvfb-run >/dev/null; then cmd=(xvfb-run -a "${cmd[@]}"); fi
     log=$(mktemp)
     # Streamed and kept, to tell "no coverage data" from failed tests

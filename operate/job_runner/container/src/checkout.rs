@@ -125,7 +125,7 @@ pub fn log_one(repo: &gix::Repository, id: ObjectId) -> Result<String, String> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use std::path::PathBuf;
 
     use operate_job_runner::run::MAIN;
@@ -133,13 +133,13 @@ mod tests {
     use super::*;
 
     /// A repository with two commits, made with the git CLI, and its
-    /// newest commit's id.
+    /// newest commit's id. The step tests run on it too.
     #[expect(
         clippy::disallowed_types,
         clippy::disallowed_methods,
         reason = "the test makes a throwaway repository under the temp folder"
     )]
-    fn origin(name: &str) -> (PathBuf, String) {
+    pub(crate) fn origin(name: &str) -> (PathBuf, String) {
         let dir = std::env::temp_dir().join(format!("job-runner-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();

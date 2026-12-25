@@ -42,5 +42,7 @@ auth_sdk_authz = { path = "../authz", features = ["levels", "flags"], optional =
 reqwest = { version = "0.13", default-features = false, optional = true }
 
 [dev-dependencies]
+# Presses the pages' buttons and answers what they send, with no browser.
+design_system_pretend_device = { path = "../../design_system/pretend_device" }
 dioxus-ssr = "0.7"
 serde_json = "1"
