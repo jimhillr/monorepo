@@ -271,11 +271,7 @@ fn a_deleted_accounts_words_are_hidden_from_agents() {
         &letter_note("c", "Hidden with her account.", "Ana"),
         NOW,
     );
-    let closing = crate::closing::Closing {
-        db: &db,
-        record_id: "deletion-1",
-        now: NOW,
-    };
+    let closing = crate::closing::Closing::new(&db, "deletion-1", NOW);
     run(closing.close(ANA.sub)).unwrap();
     let read = run(own(&db, &window(None), |_| false)).unwrap();
     assert_eq!(read.items.len(), 0);

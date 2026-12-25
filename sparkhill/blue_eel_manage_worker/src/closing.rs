@@ -13,7 +13,8 @@
 //!   nothing left to undo, so its rows go for good too.
 //! - **open**, when they keep their account: the adult's own things come
 //!   back.
-//! - **erase**, 90 days on or after **Erase now instead**: the rest goes.
+//! - **erase**, 90 days on or after **Erase now instead**: the rest goes,
+//!   and so does what they left as a persona ([`sample::erase`]).
 //!
 //! While an account is closed, [`closed`] is true and the Worker refuses
 //! every signed-in call it makes. The history keeps that each of the three
@@ -37,6 +38,7 @@ use crate::guardians::rights::{self, Leaving, children_rows};
 use crate::guardians::tables::GUARDIANS;
 use crate::guardians::wire::MAX_GUARDIANS;
 use crate::guardians::{count, guardians_of, history};
+use crate::persona::{Scoped, sample, sample_sub};
 use crate::programs::tables::{LEARNER_PROGRAMS, PROGRAMS};
 use crate::questions::tables::{ANSWERS, REPLIES as ANSWER_REPLIES};
 use crate::retention::tables::OUTBOX;
@@ -61,11 +63,27 @@ pub mod event {
 
 /// What the account service asks of Blue Eel, at one moment.
 pub struct Closing<'a, D> {
-    pub db: &'a D,
+    /// The adult's own rows: everything here but [`Self::sample`] is
+    /// pinned to real ones.
+    db: Scoped<'a, D>,
+    /// What they left as a persona.
+    sample: Scoped<'a, D>,
     /// A fresh random ID for the deletion record.
     pub record_id: &'a str,
     /// Seconds since the Unix epoch, as all of Blue Eel's times.
     pub now: u64,
+}
+
+impl<'a, D: Db> Closing<'a, D> {
+    #[must_use]
+    pub fn new(db: &'a D, record_id: &'a str, now: u64) -> Self {
+        Self {
+            db: Scoped::new(db, false),
+            sample: Scoped::new(db, true),
+            record_id,
+            now,
+        }
+    }
 }
 
 /// One access row taken out of `auth_sdk`'s tables, to put back.
@@ -176,10 +194,10 @@ fn unreadable(refusal: &ApiResponse) -> Error {
 
 impl<D: Db> Closing<'_, D> {
     async fn try_close(&self, sub: &str) -> Result<(), Error> {
-        if closed(self.db, sub).await? {
+        if closed(&self.db, sub).await? {
             return Ok(());
         }
-        let (mut writes, learners) = children_rows(self.db, sub, Leaving::ForNow, self.now)
+        let (mut writes, learners) = children_rows(&self.db, sub, Leaving::ForNow, self.now)
             .await
             .map_err(|refusal| unreadable(&refusal))?;
         let parked = self.parked(sub).await?;
@@ -213,13 +231,13 @@ impl<D: Db> Closing<'_, D> {
     }
 
     async fn try_open(&self, sub: &str) -> Result<(), Error> {
-        if !closed(self.db, sub).await? {
+        if !closed(&self.db, sub).await? {
             return Ok(());
         }
         let mut writes = Vec::new();
         for learner in self.hidden_learners(sub).await? {
             // Another guardian was invited meanwhile: two is the most.
-            if count(self.db, guardians_of(&learner)).await? >= MAX_GUARDIANS {
+            if count(&self.db, guardians_of(&learner)).await? >= MAX_GUARDIANS {
                 writes.push(
                     Delete::rows(&GUARDIANS)
                         .filter("learner_id", Op::Eq, learner.as_str())
@@ -249,7 +267,14 @@ impl<D: Db> Closing<'_, D> {
 
     async fn try_erase(&self, sub: &str) -> Result<(), Error> {
         self.try_close(sub).await?;
-        let Some(record) = record(self.db, sub).await? else {
+        // First, and in its own batch: if either fails, the record is still
+        // there, so the account service asks again.
+        sample::erase(&self.sample, &sample_sub(sub), self.now)
+            .await
+            .map_err(|refused| Error::Database {
+                message: format!("the sample rows couldn't be erased ({refused:?})"),
+            })?;
+        let Some(record) = record(&self.db, sub).await? else {
             return Err(Error::Database {
                 message: "the deletion record is missing".to_owned(),
             });
@@ -312,7 +337,7 @@ impl<D: Db> Closing<'_, D> {
             (&crate::asks::tables::ASKS, "sub"),
         ];
         for (table, owner) in own {
-            if count(self.db, Select::all(table).filter(owner, Op::Eq, sub)).await? > 0 {
+            if count(&self.db, Select::all(table).filter(owner, Op::Eq, sub)).await? > 0 {
                 return Ok(true);
             }
         }

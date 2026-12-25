@@ -398,7 +398,8 @@ Sample Dan, who have some progress, and Sample Fay, who has none yet.
 3. The **Learner** persona opens a timed learner session as Sample Ava,
    with the guardian's pages off. **Stop** on the banner ends both.
 4. Select **Stop** on the banner to be yourself again. Starting a
-   persona again begins from a fresh sample family.
+   persona again begins from a fresh sample family. What you did as a
+   persona is deleted for good with your account.
 
 A persona never gives a power you don't have: it can only hide some.
 It can't give or change consent, approve or end a share, upload a
