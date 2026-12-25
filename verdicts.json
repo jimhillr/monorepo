@@ -1,15 +1,28 @@
 {
-  "generated_at": "2026-12-25T01:20:27.022344023Z",
+  "generated_at": "2026-12-25T02:12:53.329576565Z",
   "coverage": {
-    "projects": 42,
+    "projects": 43,
     "projects_with_requirements": 20,
-    "percent": 11.4,
+    "percent": 11.1,
     "musts_percent": 14.0,
-    "judged_percent": 12.2,
+    "judged_percent": 11.9,
     "warn_below": 80.0,
     "warning": true
   },
   "projects": [
+    {
+      "project": "account",
+      "musts": 0,
+      "musts_in_production": 0,
+      "coverage": {
+        "requirements": 0,
+        "met": 0,
+        "percent": 0.0,
+        "musts_met": 0,
+        "warning": true
+      },
+      "requirements": []
+    },
     {
       "project": "athenaeum",
       "musts": 0,
@@ -192,7 +205,7 @@
           "priority": "must",
           "verdict": "unknown",
           "reasons": [
-            "no evals"
+            "no production-stage results yet"
           ]
         },
         {
@@ -525,7 +538,7 @@
           "priority": "should",
           "verdict": "unknown",
           "reasons": [
-            "no evals"
+            "no production-stage results yet"
           ]
         },
         {
@@ -786,7 +799,7 @@
           "priority": "should",
           "verdict": "unknown",
           "reasons": [
-            "no evals"
+            "no production-stage results yet"
           ]
         },
         {
