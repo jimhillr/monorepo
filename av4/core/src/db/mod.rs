@@ -3,17 +3,22 @@
 //!
 //! `schema.sql` is the layout and `defaults.sql` is what a new file
 //! starts with. Both follow `Av4_Load.bas` and `cOption.cls` of v5.8.30.
+//! `layout_18.sql` and `translations.sql` add what release 5.12.8 has
+//! on top, read from that program because it has no source
+//! (docs/legacy/layout-18.md).
 
 use rusqlite::Connection;
 
 use crate::campaign;
 
-/// The layout this code reads and writes. The old program's last known
-/// layout was 13, and this is that layout carried over.
-pub const LAYOUT_VERSION: i64 = 13;
+/// The layout this code reads and writes: 18, the layout of release
+/// 5.12.8, the newest the old program had. The v5.8.30 source stops at 13.
+pub const LAYOUT_VERSION: i64 = 18;
 
 const SCHEMA: &str = include_str!("schema.sql");
 const DEFAULTS: &str = include_str!("defaults.sql");
+const LAYOUT_18: &str = include_str!("layout_18.sql");
+const TRANSLATIONS: &str = include_str!("translations.sql");
 
 /// What can go wrong with the database.
 #[derive(Debug, thiserror::Error)]
@@ -44,6 +49,9 @@ pub fn create(db: &mut Connection, current_year: u16) -> Result<()> {
     let tx = db.transaction()?;
     tx.execute_batch(SCHEMA)?;
     tx.execute_batch(&DEFAULTS.replace("?1", &current_year.to_string()))?;
+    tx.execute_batch(LAYOUT_18)?;
+    tx.execute_batch(TRANSLATIONS)?;
+    tx.execute("UPDATE database_version SET version = ?1", [LAYOUT_VERSION])?;
     tx.commit()?;
     ensure_year(db, current_year)
 }

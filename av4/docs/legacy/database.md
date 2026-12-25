@@ -6,9 +6,14 @@ name). A backup is the same file copied to `.AV4WK`. The layout is created
 and upgraded by `Av4_Load.bas`; a `Versions` table holds one number, the
 layout version, which is 13 in v5.8.30.
 
+Release 5.12.8, which has no source, is at layout 18: three more
+tables (`Inventory`, `Translations`, `ExeHistory`) and more fields, all
+listed in [layout 18](layout-18.md). The port's database is layout 18.
+
 The port keeps the same tables in one SQLite file. The full column list,
 with each column's legacy name, is
-[`core/src/db/schema.sql`](../../core/src/db/schema.sql).
+[`core/src/db/schema.sql`](../../core/src/db/schema.sql) for layout 13
+and [`layout_18.sql`](../../core/src/db/layout_18.sql) for what 18 adds.
 
 ## Tables
 
@@ -28,6 +33,9 @@ with each column's legacy name, is
 | `Notes` | `notes` | A customer's free-form notes | customer |
 | `Dates` | `dates` | A date to remember for a customer (a birthday), with days of notice | id |
 | `Versions` | `database_version` | The layout number | one row |
+| `Inventory` (layout 18) | `inventory` | Stock on hand, or a sale from stock | none |
+| `Translations` (layout 18) | `translations` | The invoice's words for one key in one language | none |
+| `ExeHistory` (layout 18) | `exe_history` | A time the program opened the database, and its version | none |
 
 ## What changes on the way to SQLite
 
@@ -43,7 +51,7 @@ with each column's legacy name, is
 
 ## Older layouts
 
-Databases in the wild have layouts from 2 to 13 (the archives hold ones at
+Databases in the wild have layouts from 2 to 18 (the archives hold ones at
 2, 3, 4 and 5, and a few test files at 97 to 99). `Av4_Load.bas` upgrades
 any of them one step at a time. The big steps:
 
@@ -52,6 +60,8 @@ any of them one step at a time. The big steps:
 - **13 (v5.8):** "the major payment upgrade". Payments moved to their own
   `Payments` table; `HelperPercents`, `Mileage`, `Dates` and `Notes` were
   added along the way.
+- **18 (v5.12.8):** inventory, translations, order line notes and special
+  prices, the delivered mark on the order: [layout 18](layout-18.md).
 
 The import does the same upgrade for layouts 2 to 13: see
 [Importing a database from the original](import.md).

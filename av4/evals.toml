@@ -421,3 +421,54 @@ id = "order-text-is-cut-to-the-original-field-lengths"
 requirement = "AVF-097"
 stages = ["ci"]
 kind = "cargo"
+
+# AVF-120: Stock kept at home has its own table
+
+[[eval]]
+id = "stock-kept-at-home-has-its-own-table"
+requirement = "AVF-120"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-121: The database keeps invoice words and a history of versions
+
+[[eval]]
+id = "the-database-keeps-invoice-words-and-a-history-of-versions"
+requirement = "AVF-121"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-122: A new database has the invoice words in Spanish, French and Custom
+
+[[eval]]
+id = "a-new-database-has-the-invoice-words-in-spanish-french-and-custom"
+requirement = "AVF-122"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-123: A customer has a gender, a language and a picture
+# Only the starting values so far; the screen comes with issues/customers-screen.md.
+
+[[eval]]
+id = "a-customer-has-a-gender-a-language-and-a-picture"
+requirement = "AVF-123"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-124: An order line and a product can carry a note and a special price
+# Only the columns so far; saving them with an order is
+# issues/order-lines-keep-notes-and-special-price.md.
+
+[[eval]]
+id = "an-order-line-and-a-product-can-carry-a-note-and-a-special-price"
+requirement = "AVF-124"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-125: Options has a title for each points box and the representative's state, zip and country
+
+[[eval]]
+id = "options-has-a-title-for-each-points-box-and-the-representatives-state-zip-and-country"
+requirement = "AVF-125"
+stages = ["ci"]
+kind = "cargo"

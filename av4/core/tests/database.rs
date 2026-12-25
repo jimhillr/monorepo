@@ -31,8 +31,10 @@ fn avf_001_a_new_database_has_every_legacy_table() {
             "database_version",
             "dates",
             "earnings",
+            "exe_history",
             "expenses",
             "helper_percents",
+            "inventory",
             "mileage",
             "notes",
             "options",
@@ -40,6 +42,7 @@ fn avf_001_a_new_database_has_every_legacy_table() {
             "payments",
             "products",
             "totals",
+            "translations",
         ]
     );
 }
@@ -65,8 +68,8 @@ fn avf_001_every_legacy_customer_and_order_field_has_a_column() {
     }
     assert_eq!(
         customers.len(),
-        60,
-        "the 63 legacy fields less the three card fields, which come back encrypted"
+        63,
+        "the 66 legacy fields less the three card fields, which come back encrypted"
     );
     let orders = names(&db, "SELECT name FROM pragma_table_info('orders')");
     for column in [
@@ -228,14 +231,14 @@ fn avf_005_a_year_gets_its_thirty_campaigns_once() {
 #[test]
 fn avf_006_the_database_says_which_layout_it_has() {
     let db = new_database();
-    assert_eq!(db::layout_version(&db).unwrap(), 13);
+    assert_eq!(db::layout_version(&db).unwrap(), 18);
     db::check_layout(&db).unwrap();
-    db.execute("UPDATE database_version SET version = 14", [])
+    db.execute("UPDATE database_version SET version = 19", [])
         .unwrap();
     let error = db::check_layout(&db).unwrap_err();
     assert_eq!(
         error.to_string(),
-        "this database has layout 14, and this version of AV4 reads layout 13"
+        "this database has layout 19, and this version of AV4 reads layout 18"
     );
 }
 

@@ -7,7 +7,11 @@ original; [order math](legacy/order-math.md) explains the sums.
 Numbers are grouped: database 001 to 009, campaigns 010 to 019, customers
 020 to 029, orders 030 to 059, payments 060 to 069, products 070 to 079,
 reports 080 to 089, options, totals and utilities 090 to 099, the look
-100 to 109, and privacy and platform from 110.
+100 to 109, privacy and platform 110 to 119, and what release 5.12.8
+added over the source 120 to 139. There is no source for 5.12.8; those
+requirements are written from the program itself
+([layout 18](legacy/layout-18.md),
+[its windows and menus](legacy/menus-5-12-8.md)).
 
 The requirements with a test in `av4_core` are listed in
 [evals.toml](../evals.toml): the database, campaigns, customers, order
@@ -25,9 +29,10 @@ payments go too).
   imported.
 - Accept: a new database has the 14 tables of the original's layout 13
   (customers, orders, payments, products, options, earnings, helper
-  percents, totals, expenses, mileage, comments, notes, dates, version),
-  with a column for every original field except those listed as left out in
-  docs/legacy/database.md.
+  percents, totals, expenses, mileage, comments, notes, dates, version)
+  and the three that release 5.12.8 added (AVF-120, AVF-121), with a
+  column for every original field except those listed as left out in
+  docs/legacy/database.md and docs/legacy/layout-18.md.
 
 ## AVF-002: Money is kept exactly, to four decimals
 
@@ -74,7 +79,8 @@ payments go too).
   opened, after asking and after a backup. Version 5.12.8 refuses a file
   made by a later version ("Your current database was created with a
   later version of AV4."); 5.8.30 had no such check.
-- Accept: a new database reports layout 13; a database of an older layout
+- Accept: a new database reports layout 18, the layout of release
+  5.12.8; a database of an older layout
   of this app is upgraded in place only after the user agrees and a backup
   has been written, and not at all if the backup fails; a file reporting a
   newer layout is refused with a message naming both numbers.
@@ -83,14 +89,14 @@ payments go too).
 
 - Priority: must
 - Why: Customers have years of customers, orders and payments in their
-  `.AV4DB` file. The original upgraded every older layout to 13 itself,
-  step by step.
+  `.AV4DB` file. The original upgraded every older layout itself, step
+  by step: to 13 in the source, and to 18 in release 5.12.8.
 - Accept: a `.AV4DB` file of any layout the original could upgrade (up to
-  13) is imported into a new database with the same customers, orders,
+  18) is imported into a new database with the same customers, orders,
   payments, products, options, earnings, totals, expenses, mileage,
   comments, notes and dates, each older layout getting the same changes
   the original's upgrade made, including payments moved out of the orders
-  table for layouts before 13; every order's grand total and every
+  table for layouts before 13 and the steps to 18 (AVF-126); every order's grand total and every
   customer's balance are the same before and after; the old file is not
   changed.
 
@@ -796,3 +802,194 @@ payments go too).
   features the original once sold as "Professional" are on for everyone;
   the title bar and main window say whether the copy is registered and to
   whom; the values the check depends on are in no file of the repository.
+
+## AVF-120: Stock kept at home has its own table
+
+- Priority: must
+- Why: Release 5.12.8 moved stock out of the product list into an
+  inventory of its own, so the same item can be in stock and sold from
+  stock, each sale with who bought it and in which campaign.
+- Accept: a new database has an inventory table with the 14 fields of
+  5.12.8 (catalog number, description, shade, size, notes, category,
+  price, quantity, storage location, sold to name, sold to quantity, sold
+  to campaign year and number, delete flag), empty, and with no key, so
+  one catalog number can have many rows.
+
+## AVF-121: The database keeps invoice words and a history of versions
+
+- Priority: should
+- Why: 5.12.8 keeps the invoice's words in other languages, and a record
+  of which version opened the file, in the database itself. An imported
+  database brings both.
+- Accept: a new database has a translations table (language, key,
+  description, female, male) and a run history table (run date, program
+  version, database version, comments); the run history starts empty.
+
+## AVF-122: A new database has the invoice words in Spanish, French and Custom
+
+- Priority: should
+- Why: Representatives with Spanish- and French-speaking customers print
+  their invoices in those languages. The words are the original's own,
+  mistakes included, so an invoice reads as it always has.
+- Accept: a new database has 55 rows of invoice words for each of
+  Spanish, French and Custom, keys 1 to 46 and 51 to 59, word for word
+  those in docs/legacy/translations.md; Custom starts as the English
+  words; French has a second wording for a man on "Customer" and
+  "Customer Number"; key 1 is the date format (mm/dd/yyyy for Spanish,
+  yyyy/mm/dd for French and Custom).
+
+## AVF-123: A customer has a gender, a language and a picture
+
+- Priority: should
+- Why: 5.12.8 added the three so an invoice can be printed in the
+  customer's language, worded for a woman or a man, and so the
+  representative can see who they are.
+- Accept: a customer has a gender, a language and a picture file; a new
+  customer starts as F, English and "No Picture"; the Customers screen
+  shows and changes all three, picking the picture from a jpg, gif or
+  bmp file; the invoice uses the customer's language and gender
+  (AVF-128).
+
+## AVF-124: An order line and a product can carry a note and a special price
+
+- Priority: must
+- Why: 5.12.8 added a note and a special price to every order line and
+  every product, saved with them. Customers' databases hold them.
+- Accept: an order row and a product each have notes (up to 255
+  characters) and a special price, empty and 0 to start; an order row
+  also keeps its first back order message beside the current one, and
+  whether the order was delivered; saving and reopening an order gives
+  back each line's note and special price; the order grid can show or
+  hide the Notes and Special Price columns from the Columns menu;
+  products can be filtered by notes, special price and regular price. How a special price changes a line's total is not
+  yet known (issues/check-the-port-against-a-5-12-8-database.md).
+
+## AVF-125: Options has a title for each points box and the representative's state, zip and country
+
+- Priority: should
+- Why: 5.12.8 let a representative name the nine points boxes, and split
+  the state, zip and country out of one address line.
+- Accept: Options holds a title of up to 20 characters for each of the
+  nine points boxes, starting as "Points 1" to "Points 9"; the
+  representative's state (50), zip (10) and country (2), starting
+  empty; and a baseline price update choice starting as N.
+
+## AVF-126: An older database is brought to layout 18 the way 5.12.8 did it
+
+- Priority: must
+- Why: A customer's file may have been last opened by an older release.
+  5.12.8 changed its data in set ways when it upgraded it, and the port
+  has to end up with the same data.
+- Accept: importing a database older than layout 18 marks each order
+  delivered where its payment-delivered mark was set and not delivered
+  where it was clear, and delivered where there was neither; moves every
+  product's stock on hand into an inventory row (catalog number,
+  description, shade, size, last price, quantity) and sets the product's
+  stock on hand to 0; copies each row's back order message into its
+  original back order message; gives every customer gender F, language
+  English and picture "NO Picture"; and gives Options the starting values
+  of AVF-125.
+
+## AVF-127: Inventory can be kept, sold from and reported
+
+- Priority: must
+- Why: The Inventory window and its reports are what 5.12.8 added for
+  representatives who keep stock.
+- Accept: the Inventory window finds an item by catalog number and adds,
+  changes or deletes it, with the original's messages; category and
+  storage location offer the values already used; a row may have a
+  quantity in stock or a quantity sold, not both; the window filters by
+  In Stock, Sold and By Product; an order line sold from stock takes its
+  quantity out of inventory through "Adjust Quantity In Stock", and an
+  order with such a line warns that deleting it does not put the stock
+  back; reports 8A to 8D print stock on hand and stock sold, each long
+  and short; Utilities can delete all inventory.
+
+## AVF-128: An invoice prints in the customer's language
+
+- Priority: should
+- Why: The point of the translations: a Spanish- or French-speaking
+  customer gets an invoice they can read.
+- Accept: an invoice for a customer whose language is Spanish, French
+  or Custom prints each of the 55 worded items from that language's
+  rows, using the male wording for a man where one exists, and dates in that language's date format; an English
+  customer's invoice is unchanged; Options has a Language tab where the
+  words of each language can be changed.
+
+## AVF-129: The invoice can carry a watermark and an image
+
+- Priority: could
+- Why: 5.12.8 let a representative put a picture behind the invoice or
+  on it.
+- Accept: the invoice report has a Watermark Graphic tab and an Image
+  tab, each with a picture file (jpg or gif), an alignment and a size
+  mode; the picture prints as set.
+
+## AVF-130: Delivered and deposited are marked per order and per payment
+
+- Priority: should
+- Why: 5.12.8 moved the delivered mark onto the order and added batch
+  tools for both marks, which representatives use at delivery time.
+- Accept: an order is marked delivered or not, and the Customers screen
+  shows the marks of up to ten orders ("Delivered By Order (Max 10)");
+  Utilities can mark every order of a campaign delivered or not
+  delivered, mark payments deposited, pay in full every order of the
+  campaign that has no payment, and delete a campaign's payments after
+  asking; the Customers screen has Apply Previous Balance, Clear & Pay
+  In Full and Pay Another Campaign In Full; when an earlier credit is
+  larger than the campaign's orders a REFUND payment is made, with the
+  original's message.
+
+## AVF-131: The main window has the two buttons and the backup choice of 5.12.8
+
+- Priority: must
+- Why: The main window is the first thing a customer sees, and theirs
+  is 5.12.8's.
+- Accept: the main window has ten buttons (Customers, Reports, Options,
+  Products, Expenses, Utilities, Histories, Web Submission, Inventory,
+  Exit) with the original's help lines; a Backup Options box with None,
+  Manual and Auto in place of the "Backup DB on Exit" tick box; and a
+  Misc menu of Print Screen, Reset Screen Size / Position, Reset All
+  Screens Sizes / Positions and Reset All Grids. Where this differs
+  from AVF-100, this wins. Web Submission opens the order summary only
+  (sending to the company's web site is left out of the port).
+
+## AVF-132: Every grid's layout can be saved and reset
+
+- Priority: should
+- Why: 5.12.8 added Save Grid Layout and Reset Grid Layout to every
+  window with a grid, and Reset Screen Size / Position to every window.
+- Accept: each window listed in docs/legacy/menus-5-12-8.md has the
+  Save and Reset Grid Layout items named there, one pair per grid, and
+  Reset Screen Size / Position; a saved layout (column order, widths
+  and hidden columns) comes back the next time the window opens.
+
+## AVF-133: Product, shade and size can be 255 characters
+
+- Priority: should
+- Why: 5.12.8 raised the limit from 30 so long product names are not
+  cut. This replaces the 30-character limit of AVF-097 for these six
+  fields.
+- Accept: an order line's product, shade and size and a product's
+  description, shade and size each keep up to 255 characters; text past
+  the limit is not accepted.
+
+## AVF-134: A backup can be a .AV4BK file
+
+- Priority: should
+- Why: 5.12.8 writes and opens backups with this file type, and
+  customers have them.
+- Accept: the open and restore dialogs list `.AV4BK`, `.AV4DB`, `.MDB`
+  and `.AV4WK` files, and a `.AV4BK` backup from the original can be
+  imported like a `.AV4DB`.
+
+## AVF-135: More reports, labels and summaries of 5.12.8 are there
+
+- Priority: should
+- Why: Beyond inventory, 5.12.8 added to the report list.
+- Accept: the report list has label size E (29.7 mm x 52.5 mm on A4, 4
+  across, 10 down, 4 lines), and payment summaries by type, by
+  customer, by helper and of balances as of a campaign; the Payment
+  Summary window prints the customer's payment summary; Utilities can
+  import customers from a text file of name, two address lines, city,
+  state and zip code.

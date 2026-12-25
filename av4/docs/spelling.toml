@@ -6,4 +6,7 @@
 #   quanity: the original database's own column names ("Orders Quanity",
 #     "Products Quanity On Hand"). They are quoted so an old database can
 #     be matched to the new one; the port's own column is `quantity`.
-words = ["quanity"]
+#   tema, cliente, producto, titre, partiel, sur: Spanish and French words
+#     of the invoice translations release 5.12.8 puts in every database
+#     (core/src/db/translations.sql). They are the original's data.
+words = ["quanity", "tema", "cliente", "producto", "titre", "partiel", "sur"]

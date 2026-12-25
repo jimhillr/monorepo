@@ -59,6 +59,9 @@ published for customers and are data, not code.
 - [Importing a database from the original](import.md)
 - [The screens and reports](screens-and-reports.md)
 - [The release after the source: 5.12.8](newer-release.md)
+- [The 5.12.8 database: layout 18](layout-18.md)
+- [The windows and menus of 5.12.8](menus-5-12-8.md)
+- [The invoice in other languages](translations.md)
 - [How an order adds up](order-math.md), with a worked example
 - [Products, stock and the product file](products.md)
 - [What stays out of the repository](what-stays-out.md)

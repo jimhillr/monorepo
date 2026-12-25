@@ -32,6 +32,11 @@ It is being built. There is no app to run yet.
   folder and file by file, with the database, the screens, the reports
   and the order sums. The files themselves hold real customers' data and
   are [kept out of this repository](docs/legacy/what-stays-out.md).
+- Customers run release 5.12.8, which has no source. What it added
+  (inventory, invoice languages, order line notes and more) was read
+  from the program: [layout 18](docs/legacy/layout-18.md) and
+  [its windows and menus](docs/legacy/menus-5-12-8.md). The database is
+  already that layout.
 - [The port plan](docs/decisions/0001-port-av4-to-rust.md) and the
   [roadmap](docs/roadmap.md) give the steps; each step is a file in
   [`issues/`](issues/).
