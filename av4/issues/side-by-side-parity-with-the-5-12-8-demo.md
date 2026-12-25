@@ -9,6 +9,19 @@ added: 2026-12-25
 
 Prove that AV4 version 6 behaves like release 5.12.8 by feeding both programs the same made-up input and comparing what each one saves, sums, prints and shows. Jim asked for this on Dec 25: side by side with the demo, and fuzzing at scale, with "exactly the same" as the bar.
 
+## Jim's plan (2026-12-25)
+
+This is the order of work, and it wins where the rest of this page says otherwise.
+
+1. **Review first.** Keep porting from the source and the demo's own text until we think the port is ready. The live suite comes after that, not before.
+2. **Design a live test suite for Windows.** An automated run that presses every button and menu entry many times, in a random, seeded order, and builds a fairly complex database over time: creates, updates and deletes of customers, orders, payments, products and stock. Along the way it looks at each screen, takes screenshots, and exports the database at set stages and at the end. It only has to run once or twice, so it can be far more thorough than a nightly check would be.
+3. **Jim runs it on both programs** (5.12.8 and version 6) on Windows and sends back the results: the exported databases, the text read from the screens, the printed reports and the screenshots.
+4. **We compare and fix**, and Jim runs it again, until nothing differs beyond the list of intended differences.
+5. **Then old into new.** Many tests of exporting a database from the old program and loading it into the new one, and of opening an old database in the new one directly.
+6. **When all of that is done, 6.0 is the official release.**
+
+The suite itself is its own piece of work with its own thread. The sections below are the design notes for it.
+
 ## What is compared
 
 One case is a small script of actions in plain data (TOML): set these options, add these customers, enter this order with these lines, take this payment, close the campaign, print this invoice. A runner for each program plays the same case.
@@ -22,7 +35,7 @@ One case is a small script of actions in plain data (TOML): set these options, a
 
 A generator in Rust (`av4/parity`, test-only) makes cases from a seed number. Same seed, same cases, on any computer, so any mismatch can be replayed by its seed and case number. It covers the things the sums depend on: prices with odd cents, quantities, percent and amount discounts, the tax switches and rates, helper discounts, back orders, special prices, sales from stock, partial and over payments, and the option switches in every combination. It also makes edge input: empty fields, the longest text each field holds, apostrophes, zero and negative amounts.
 
-- Start with 200 cases to shake out the runners, then 2,000, then 10,000 on a nightly run.
+- Start with 200 cases to shake out the runners, then as many as a one-off run can hold (thousands). It runs once or twice, by Jim, not nightly.
 - A mismatch is shrunk to the smallest case that still differs, and that case is kept forever as a named test.
 - All data is made up by the generator. No customer file is ever used as input.
 - The demo runs in evaluation mode, which (in the 5.8.30 source) stops new customers after ten. Each case starts from a fresh, empty database and uses at most ten customers, so the limit never decides a result. Anything else evaluation mode turns out to block is listed here when found.
@@ -43,7 +56,7 @@ The installer is a Visual Basic 6 setup (setup.exe, SETUP.LST, one .CAB). It car
 
 Driving the old program: a small Rust runner sends keys and clicks through the Windows UI Automation interface and reads text back from the windows. Where a screen's grid does not answer to that, the runner falls back to keystrokes only, which the original supports throughout.
 
-Recommended: a Windows virtual machine as the reference, started by hand or by a private job, never by public CI.
+Decided (Jim, 2026-12-25): Jim runs the suite on Windows himself, on both programs, and sends the results. Wine and a rented machine are only for trying the runner out beforehand. Never public CI.
 
 ## Keeping the demo private
 
@@ -63,10 +76,10 @@ Anything else that differs is a bug in the port, or a new line on this list that
 
 ## Steps
 
-1. Try the installer under Wine on an ordinary Linux machine (one hour at most). If it starts, enter one order with a special price and read the database. This also settles `check-the-port-against-a-5-12-8-database.md`.
-2. If Wine fails, Jim installs the demo once on Windows, or we rent a Windows machine.
-3. Write the case format, the generator and the port's runner. These need no demo and can start now.
-4. Write the Windows runner; record 200 cases; fix what differs; grow to 2,000 and 10,000.
-5. Add the fixtures to CI as release-stage evals.
-
-Fallback if nothing can drive the demo: Jim runs a recording script once on his Windows computer and uploads the fixtures folder.
+1. Finish the port's screens and reports, checked against the source and the demo's text (the other to-dos in this epic).
+2. Write the case format, the generator and one runner that drives either program on Windows the same way. Try it under Wine or on a rented Windows machine if that helps; that also settles `check-the-port-against-a-5-12-8-database.md`.
+3. Package the suite so Jim can run it with one command per program, and say where the results folder is and how to send it. The results hold only made-up data.
+4. Jim runs it on both; we compare, fix and repeat until nothing differs.
+5. Keep the recorded results of the old program as fixtures, and add them to CI as release-stage evals.
+6. Old-into-new tests: export and load, and open an old database directly.
+7. Call 6.0 official.

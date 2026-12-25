@@ -1,6 +1,6 @@
 # 0001. Port AV4 to Rust: Dioxus desktop, SQLite, rules first
 
-- Status: Proposed
+- Status: Accepted (Jim, 2026-12-25, with the whole port as the first usable release)
 - Date: 2026-12-24
 
 ## Context
@@ -104,7 +104,9 @@ representative moves over only when everything they do in a campaign is
 there (their old database brought in, customers, orders, payments, the
 invoice and the other reports, backup), so nothing smaller is given to
 customers. Until then the app is built and run by us only, with made-up
-data.
+data. Version 6.0 becomes official once the live test run on both programs
+shows no difference
+([the plan](../../issues/side-by-side-parity-with-the-5-12-8-demo.md)).
 
 ## Cost at scale
 
