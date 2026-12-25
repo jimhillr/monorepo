@@ -49,6 +49,7 @@ use std::collections::HashMap;
 use product_db::{Delete, Insert, Op, Order, Select, Update, Write};
 use serde::Deserialize;
 
+use crate::agreements::newest;
 use crate::api::ApiResponse;
 use crate::feedback::store::FeedbackDb as Db;
 use crate::guardians::rights::Leaving;
@@ -128,6 +129,8 @@ const CLASSES_PER_RUN: u32 = 5;
 #[serde(deny_unknown_fields)]
 pub struct Notice {
     pub version: u32,
+    /// What the newest version changed.
+    pub changed: String,
     pub terms: Vec<String>,
     pub home: Home,
 }
@@ -215,9 +218,9 @@ pub async fn handle<D: Db>(db: &D, req: Request<'_>) -> ApiResponse {
     let Ok(adult) = adult_of(db, req.sub).await else {
         return unreadable();
     };
-    if !adult.is_some_and(|a| a.blocked == 0 && a.educator != 0) {
+    let Some(adult) = adult.filter(|a| a.blocked == 0 && a.educator != 0) else {
         return ApiResponse::error(403, "answer the adult question as a teacher first");
-    }
+    };
     let Ok(notice) = Notice::committed() else {
         return unreadable();
     };
@@ -226,6 +229,11 @@ pub async fn handle<D: Db>(db: &D, req: Request<'_>) -> ApiResponse {
         let Ok(action) = serde_json::from_str::<SchoolsAction>(req.body) else {
             return ApiResponse::error(400, "that isn't a schools action");
         };
+        if action.needs_newest_notice()
+            && let Err(refusal) = newest(&adult)
+        {
+            return refusal;
+        }
         let writes = match act(db, req, &notice, action).await {
             Ok((writes, made)) => {
                 shown = made;
@@ -256,6 +264,30 @@ struct Shown {
 
 /// What an action writes and what it shows, or why it was refused.
 type Outcome = Result<(Vec<Write>, Shown), ApiResponse>;
+
+// Here, not beside the type: Blue Eel keeps an exact copy of `wire.rs`.
+impl SchoolsAction {
+    /// Whether it keeps something new, which waits until the educator
+    /// agreed to the learner notice as it is now (standards decision
+    /// 0057). The school's own terms are checked as well.
+    #[must_use]
+    pub fn needs_newest_notice(&self) -> bool {
+        match self {
+            Self::AddSchool { .. }
+            | Self::AddClass { .. }
+            | Self::AddLearner { .. }
+            | Self::ClaimCode { .. }
+            | Self::InviteEducator { .. }
+            | Self::JoinSchool { .. } => true,
+            Self::PictureCodes { on, .. } => *on,
+            Self::AgreeTerms { .. }
+            | Self::RemoveLearner { .. }
+            | Self::EndSchool { .. }
+            | Self::LeaveSchool { .. }
+            | Self::ClassProgress { .. } => false,
+        }
+    }
+}
 
 async fn act<D: Db>(db: &D, req: Request<'_>, notice: &Notice, action: SchoolsAction) -> Outcome {
     let none = |writes| Ok((writes, Shown::default()));
@@ -889,6 +921,7 @@ async fn page<D: Db>(
     }
     Ok(SchoolsPage {
         notice: notice.version,
+        changed: notice.changed,
         terms: notice.terms,
         home: notice.home,
         schools,

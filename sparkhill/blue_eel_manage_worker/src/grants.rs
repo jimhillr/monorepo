@@ -73,7 +73,9 @@ pub use cleanup::{
     delete_for_learner, delete_held, delete_left, end_for_removed, for_data, forms_for_data,
 };
 pub(crate) use forms::may_ask;
-pub(crate) use rules::{current_notice, expert_by_email, guardian, may_receive, room_for};
+pub(crate) use rules::{
+    can_be_given, current_notice, expert_by_email, guardian, may_receive, may_take, room_for,
+};
 
 /// The history events grants write. Each detail is a grant's or a
 /// request's ID, but [`event::FORM_CONFIRMED`]'s, the form's

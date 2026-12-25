@@ -22,6 +22,7 @@ mod tests;
 
 use crate::components::learner_session::Picture;
 use crate::components::my_learners::NoticeList;
+use crate::components::new_notice::NewNotice;
 use crate::components::schools::MySchools;
 use crate::components::set_up_family::{BirthYear, answered};
 use crate::experts::learners::held::HeldGrants;
@@ -159,7 +160,19 @@ pub fn MyClass(token: String) -> Element {
                     on_action: on_adult,
                 }
             },
-            Some(Ok(_)) => rsx! {
+            Some(Ok(adult_page)) => rsx! {
+                if let Some(changed) = adult_page.agree_again.clone() {
+                    if let Some(words) = error() {
+                        p { class: "eel-failed", role: "alert", "{words}" }
+                    }
+                    NewNotice {
+                        changed,
+                        notice: adult_page.notice,
+                        items: adult_page.notice_items.clone(),
+                        busy: busy(),
+                        on_action: on_adult,
+                    }
+                }
                 match loaded {
                     None => rsx! { p { class: "eel-note", role: "status", "Reading your programs…" } },
                     Some(Err(words)) => rsx! { p { class: "eel-failed", role: "alert", "{words}" } },

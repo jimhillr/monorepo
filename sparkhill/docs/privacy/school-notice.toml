@@ -19,6 +19,10 @@
 
 version = 2
 
+# What the newest version changed, in a sentence for someone who agreed to
+# the one before (../../../standards/docs/agreements.md).
+changed = "Learners can now practice at school, and Blue Eel keeps the class's progress for their teacher."
+
 # What the educator confirms, once per school, before it is made.
 terms = [
   "I am 18 or over and I teach at this school.",

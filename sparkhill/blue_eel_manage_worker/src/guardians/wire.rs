@@ -45,6 +45,9 @@ pub enum GuardianAction {
         birth_year: Option<u16>,
         notice: u32,
     },
+    /// Agree to the learner notice as it is now, after it changed
+    /// ([`GuardianPage::agree_again`]): the version shown.
+    AgreeNotice { notice: u32 },
     /// Add a learner the guardian looks after.
     AddLearner { nickname: String, avatar: String },
     /// An invite code for a second guardian.
@@ -76,6 +79,29 @@ pub enum GuardianAction {
     /// goes as [`GuardianAction::DeleteLearner`] does; a learner with a
     /// second guardian stays with them.
     DeleteAccount,
+}
+
+impl GuardianAction {
+    /// Whether it keeps or shares something new, which waits until the
+    /// adult agreed to the learner notice as it is now (standards decision
+    /// 0057). Their data rights never wait.
+    #[must_use]
+    pub fn needs_newest_notice(&self) -> bool {
+        match self {
+            Self::AddLearner { .. }
+            | Self::InviteGuardian { .. }
+            | Self::AcceptInvite { .. }
+            | Self::Resume { .. } => true,
+            Self::ConfirmAdult { .. }
+            | Self::AgreeNotice { .. }
+            | Self::Data { .. }
+            | Self::Export { .. }
+            | Self::Correct { .. }
+            | Self::Pause { .. }
+            | Self::DeleteLearner { .. }
+            | Self::DeleteAccount => false,
+        }
+    }
 }
 
 /// Anyone's route, signed in or not (sparkhill decision 0008 item 8):
@@ -129,6 +155,10 @@ pub struct GuardianPage {
     /// the app shows the very words the Worker holds the adult to.
     #[serde(default)]
     pub notice_items: Vec<NoticeItem>,
+    /// What changed, when they agreed to an older notice: the app shows it
+    /// with the notice and asks them to agree before anything new.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub agree_again: Option<String>,
     /// `None` until they answer the adult question.
     pub adult: Option<Adult>,
     pub learners: Vec<LearnerProfile>,

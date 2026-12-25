@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from './csp';
-import { ManageWorker, missingTools } from './manage-worker';
+import { LEARNER_NOTICE, SCHOOL_NOTICE, ManageWorker, missingTools } from './manage-worker';
 import { goToView } from './settings-panel';
 import { TestTenant } from './test-tenant';
 import { trace } from './trace';
@@ -203,9 +203,9 @@ test('a class practices on the teacher\'s tablet and only the counts reach the t
   const ends = now + 100 * 86_400;
   worker!.execute(`
     INSERT INTO blue_eel_adults (sub, guardian, educator, blocked, notice, confirmed_at, consent_method, consent_at)
-      VALUES ('test|room-teacher', 0, 1, 0, 13, ${now}, 'checkbox', ${now});
+      VALUES ('test|room-teacher', 0, 1, 0, ${LEARNER_NOTICE}, ${now}, 'checkbox', ${now});
     INSERT INTO blue_eel_schools (school_id, name, made_by, made_at, terms, agreed_at)
-      VALUES ('e2e-school', 'Lake School', 'test|room-teacher', ${now}, 2, ${now});
+      VALUES ('e2e-school', 'Lake School', 'test|room-teacher', ${now}, ${SCHOOL_NOTICE}, ${now});
     INSERT INTO blue_eel_school_educators (school_id, educator_sub, since)
       VALUES ('e2e-school', 'test|room-teacher', ${now});
     INSERT INTO blue_eel_classes (class_id, school_id, name, ends_at, delete_at, made_by, made_at)

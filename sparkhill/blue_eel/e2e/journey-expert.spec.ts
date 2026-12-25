@@ -1,6 +1,6 @@
 import { type Browser, type Page } from '@playwright/test';
 import { expect, test } from './csp';
-import { ManageWorker, missingTools } from './manage-worker';
+import { EXPERT_AGREEMENT, ManageWorker, missingTools } from './manage-worker';
 import { TestTenant } from './test-tenant';
 import { AUDIENCE, connect, signIn } from './worker-sign-in';
 
@@ -96,9 +96,19 @@ test('a reading specialist asks to join, the admin approves, and the agreement c
   // Wait for the counts to load, so the page's call to the Worker ends before the test does.
   await expect(page.getByRole('region', { name: 'Answer the open questions' })).toContainText('To do');
   // The Worker keeps when they agreed, and the note went once Jim answered.
-  expect(worker!.query("SELECT note, agreed_at IS NOT NULL AS agreed FROM blue_eel_expert_asks WHERE sub = 'test|reader'")).toEqual([
-    { note: null, agreed: 1 },
-  ]);
+  const kept = () =>
+    worker!.query("SELECT note, agreed_at IS NOT NULL AS agreed, agreement FROM blue_eel_expert_asks WHERE sub = 'test|reader'");
+  expect(kept()).toEqual([{ note: null, agreed: 1, agreement: EXPERT_AGREEMENT }]);
+
+  // The agreement changes (as if they accepted it before versions were
+  // kept): their next sign-in says so, and they agree again.
+  worker!.query("UPDATE blue_eel_expert_asks SET agreement = NULL WHERE sub = 'test|reader'");
+  await signIn(page);
+  await expect(page.getByRole('heading', { name: 'The expert agreement changed' })).toBeVisible();
+  await page.getByRole('button', { name: 'I agree' }).click();
+  await expect(page.getByRole('heading', { name: 'The expert agreement changed' })).toHaveCount(0);
+  await expect(page.locator('.actor-role')).toHaveText('Expert');
+  expect(kept()).toEqual([{ note: null, agreed: 1, agreement: EXPERT_AGREEMENT }]);
   // A page still asking the Worker when the test ends isn't a failure.
   await page.unrouteAll({ behavior: 'ignoreErrors' });
 });

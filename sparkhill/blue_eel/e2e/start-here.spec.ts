@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from './csp';
-import { ManageWorker, missingTools } from './manage-worker';
+import { EXPERT_AGREEMENT, ManageWorker, missingTools } from './manage-worker';
 import { goToView } from './settings-panel';
 import { TestTenant } from './test-tenant';
 import { AUDIENCE, connect, signIn } from './worker-sign-in';
@@ -38,7 +38,7 @@ test.beforeAll(async ({ baseURL }, testInfo) => {
   worker.query(
     "INSERT INTO blue_eel_appointments (sub, relation, email, appointed_by, appointed_at) VALUES ('test|ana', 'domain_expert', 'ana@test.invalid', 'test|jim', 1797033600)",
   );
-  worker.query("INSERT INTO blue_eel_expert_asks (sub, note, asked_at, declined_at, agreed_at) VALUES ('test|ana', NULL, NULL, NULL, 1797033600)");
+  worker.query(`INSERT INTO blue_eel_expert_asks (sub, note, asked_at, declined_at, agreed_at, agreement) VALUES ('test|ana', NULL, NULL, NULL, 1797033600, ${EXPERT_AGREEMENT})`);
 });
 
 test.afterAll(async () => {

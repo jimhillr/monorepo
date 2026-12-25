@@ -22,6 +22,14 @@ procedures live as [Agent Skills](https://agentskills.io) in `.agents/skills/`
   Rules: [standards/docs/privacy-promises.md](standards/docs/privacy-promises.md)
   (PRIV rules), design:
   [risk decision 0004](risk/docs/decisions/0004-self-serve-data-deletion.md).
+- **Everyone is on the newest agreement (Jim, 2026-12-24).** "We should
+  track what version of any documentation a user agrees to and store that
+  in product databases ... We don't want to support a long history of
+  differing disclosures." One live version of each document; its product's
+  database keeps the version each person agreed to; a new version asks
+  them again before anything new, and never blocks seeing, exporting or
+  deleting their data. Rules:
+  [standards/docs/agreements.md](standards/docs/agreements.md) (AGR rules).
 - **No local clone required.** The repo is meant to be fully automated. Do
   maintenance through a GitHub workflow in `.github/workflows/` or an agent skill
   in `.agents/skills/`, never through a script someone has to run locally.

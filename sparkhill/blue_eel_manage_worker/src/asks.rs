@@ -2,7 +2,8 @@
 //! appoints its experts: an adult asks with a short note on who they are,
 //! and their page shows **Waiting**, **Approved** or **Not this time** each
 //! time they sign in. Once appointed, they accept the expert agreement
-//! before any learner's practice reaches them.
+//! before any learner's practice reaches them, and again whenever it
+//! changes ([`crate::agreements`]).
 //!
 //! `auth_sdk`'s access tables still decide who is waiting and who is
 //! appointed ([`crate::access`]); [`tables::ASKS`] keeps only the note,
@@ -23,8 +24,10 @@ use auth_sdk_authz::access::{Access, AccessError, AccessStore};
 use auth_sdk_token_check::User;
 use product_db::{Delete, Insert, Op, Select, Write};
 use serde::Deserialize;
+use std::collections::BTreeSet;
 
 use crate::access::permissions;
+use crate::agreements::ExpertAgreement;
 use crate::api::{ApiResponse, NOT_APPOINTED};
 use crate::feedback::store::FeedbackDb as Db;
 use crate::guardians::{at, not_saved, seconds};
@@ -43,6 +46,10 @@ pub const LONG_NOTE: &str = "keep the note under 500 characters";
 /// What asking for the agreement says to someone not appointed.
 pub const AGREE_FIRST: &str = "accept the expert agreement first; it opens at your next sign-in";
 
+/// What agreeing to an older agreement says.
+pub const AGREEMENT_CHANGED: &str =
+    "the expert agreement changed; load the page again and read it first";
+
 #[derive(Debug, Default, Deserialize)]
 struct Row {
     #[serde(default)]
@@ -51,6 +58,27 @@ struct Row {
     declined_at: Option<i64>,
     #[serde(default)]
     agreed_at: Option<i64>,
+    /// The version of the expert agreement they accepted.
+    #[serde(default)]
+    agreement: Option<i64>,
+}
+
+impl Row {
+    /// Whether they accepted the expert agreement as it is now.
+    fn agreed(&self) -> bool {
+        self.agreed_at.is_some() && self.agreement.is_some_and(is_current)
+    }
+}
+
+/// Whether `version` is the committed expert agreement's. One that can't
+/// be read is nobody's.
+fn is_current(version: i64) -> bool {
+    ExpertAgreement::committed().is_ok_and(|a| i64::from(a.version) == version)
+}
+
+#[derive(Debug, Deserialize)]
+struct SubRow {
+    sub: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -89,7 +117,7 @@ pub fn note(text: &str) -> Result<String, &'static str> {
 }
 
 /// Whether `sub` may see learners' practice as an expert: appointed and
-/// past the agreement. The admin set the agreement's terms, so they need
+/// past the agreement as it is now. The admin set the agreement's terms, so they need
 /// not accept it.
 ///
 /// # Errors
@@ -104,7 +132,36 @@ pub async fn agreed<S: AccessStore, D: Db>(
     if can.appoint {
         return Ok(true);
     }
-    Ok(can.tune && row(db, sub).await?.agreed_at.is_some())
+    Ok(can.tune && row(db, sub).await?.agreed())
+}
+
+/// Whether `sub` accepted some version of the expert agreement, so a page
+/// that asks says it changed.
+///
+/// # Errors
+///
+/// The database's error.
+pub async fn agreed_before<D: Db>(db: &D, sub: &str) -> Result<bool, product_db::Error> {
+    Ok(row(db, sub).await?.agreed_at.is_some())
+}
+
+/// Everyone who accepted the expert agreement as it is now.
+///
+/// # Errors
+///
+/// The database's error.
+pub async fn all_agreed<D: Db>(db: &D) -> Result<BTreeSet<String>, product_db::Error> {
+    let Ok(current) = ExpertAgreement::committed() else {
+        return Ok(BTreeSet::new());
+    };
+    let rows: Vec<SubRow> = db
+        .all(&Select::all(&ASKS).columns(&["sub"]).filter(
+            "agreement",
+            Op::Eq,
+            i64::from(current.version),
+        ))
+        .await?;
+    Ok(rows.into_iter().map(|r| r.sub).collect())
 }
 
 /// When `sub` accepted the expert agreement: when they became an expert.
@@ -146,7 +203,7 @@ async fn mine<S: AccessStore, D: Db>(
     let row = row(db, sub).await.map_err(|_| ())?;
     if can.tune {
         return Ok(MyRequest::Approved {
-            agreed: can.appoint || row.agreed_at.is_some(),
+            agreed: can.appoint || row.agreed(),
         });
     }
     if let Some(asked_at) = access.my_request(sub, now).await.map_err(|_| ())? {
@@ -235,15 +292,19 @@ async fn act<S: AccessStore, D: Db>(
                 .await
                 .map_err(|e| not_saved(&e))
         }
-        Action::Agree => {
+        Action::Agree { version } => {
             if !permissions(access, &user.sub).await.tune {
                 return Err(ApiResponse::error(403, NOT_APPOINTED));
+            }
+            if !is_current(i64::from(*version)) {
+                return Err(ApiResponse::error(409, AGREEMENT_CHANGED));
             }
             let agree = Insert::row(&ASKS)
                 .value("sub", user.sub.as_str())
                 .value("note", None::<String>)
                 .value("agreed_at", at(now))
-                .or_update(&["note", "agreed_at"]);
+                .value("agreement", i64::from(*version))
+                .or_update(&["note", "agreed_at", "agreement"]);
             db.write(&[agree.into()]).await.map_err(|e| not_saved(&e))
         }
     }

@@ -459,6 +459,25 @@ pub async fn answer<S: AccessStore, D: FeedbackDb>(
     }
 }
 
+/// The refusal for an appointed `user` who posts (`method`) without having
+/// accepted the expert agreement as it is now, since it says what Blue Eel
+/// does with what they write (standards decision 0057). Reading goes on.
+async fn before_agreeing<S: AccessStore, D: FeedbackDb>(
+    user: &User,
+    access: &Access<S>,
+    db: &D,
+    method: &str,
+) -> Option<ApiResponse> {
+    if method != "POST" {
+        return None;
+    }
+    match asks::agreed(access, db, &user.sub).await {
+        Ok(true) => None,
+        Ok(false) => Some(ApiResponse::error(403, asks::AGREE_FIRST)),
+        Err(_) => Some(ApiResponse::error(503, UNREADABLE)),
+    }
+}
+
 /// The feedback route for an appointed `user`: a 403 for anyone else.
 async fn notes_for<S: AccessStore, D: FeedbackDb>(
     user: &User,
@@ -473,6 +492,9 @@ async fn notes_for<S: AccessStore, D: FeedbackDb>(
     let Some(notes) = notes else {
         return ApiResponse::error(503, "the notes could not be read; try again in a minute");
     };
+    if let Some(refusal) = before_agreeing(user, access, notes, call.method).await {
+        return refusal;
+    }
     let author = Author {
         sub: &user.sub,
         admin: appoint,
@@ -497,6 +519,9 @@ async fn questions_for<S: AccessStore, D: FeedbackDb>(
             "the questions could not be read; try again in a minute",
         );
     };
+    if let Some(refusal) = before_agreeing(user, access, db, call.method).await {
+        return refusal;
+    }
     let author = Author {
         sub: &user.sub,
         admin: appoint,
@@ -517,6 +542,9 @@ async fn tracings_for<S: AccessStore, D: FeedbackDb>(
     let Some(db) = db else {
         return ApiResponse::error(503, "the tracings could not be read; try again in a minute");
     };
+    if let Some(refusal) = before_agreeing(user, access, db, call.method).await {
+        return refusal;
+    }
     tracings::handle(db, &user.sub, call.method, call.body, call.now).await
 }
 
@@ -838,7 +866,11 @@ mod tests {
         assert!(now_in.body.contains(r#""expert_agreement":true"#));
         // The agreement, which every grant waits for (`grants::may_receive`).
         let agreed = on_db(
-            call(Route::AccessRequest, "POST", r#"{"action":"agree"}"#),
+            call(
+                Route::AccessRequest,
+                "POST",
+                crate::agreements::tests::agree(),
+            ),
             pat(),
         );
         assert_eq!(agreed.status, 200, "{}", agreed.body);
@@ -887,6 +919,7 @@ mod tests {
     fn experts_and_the_admin_use_the_feedback_and_nobody_else_does() {
         let access = with_expert();
         let notes = Sqlite::new();
+        crate::agreements::tests::accepted(&notes, "auth0|expert");
         let note = r#"{"action":"add","version":"v2","letter":"a","text":"Too wide","name":"Ana"}"#;
         let post = call(Route::Feedback, "POST", note);
         let added = run(answer(
@@ -935,6 +968,7 @@ mod tests {
         assert!(questions.needs_user() && questions.uses_db() && questions.takes_body());
         let access = with_expert();
         let db = Sqlite::new();
+        crate::agreements::tests::accepted(&db, "auth0|expert");
         let answer_ = r#"{"action":"answer","question":"default-look","choice":"Not sure","text":"Teal is calm","name":"Ana"}"#;
         let post = call(Route::Questions, "POST", answer_);
         let sent = run(answer(

@@ -389,6 +389,18 @@ fn feedback(
     parent["sub"] = "auth0|parent".into();
     let parent = bearer(sign(dir, "tenant", "k1", &parent)?);
     let note = r#"{"action":"add","version":"v2","letter":"g","tags":["shape"],"text":"The tail is too short.","name":"Ana"}"#;
+    // The expert agreement comes before anything an expert writes.
+    let agreement = blue_eel_manage_worker::agreements::ExpertAgreement::committed()?.version;
+    let agree = format!(r#"{{"action":"agree","version":{agreement}}}"#);
+    for (what, path, body, want) in [
+        ("note before the agreement", "/api/notes", note, 403),
+        ("the agreement", "/api/access/request", agree.as_str(), 200),
+    ] {
+        let (status, got) = send(port, "POST", path, &expert, body)?;
+        if status != want {
+            failures.push(format!("{what}: got {status} '{got}', want {want}"));
+        }
+    }
     for (name, method, headers, body, want_status, want_body) in [
         (
             "note, expert",

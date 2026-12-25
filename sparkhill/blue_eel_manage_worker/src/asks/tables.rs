@@ -6,7 +6,8 @@
 //! `auth_sdk`'s access tables keep who is waiting and who is appointed;
 //! this table keeps only what Blue Eel adds to that: the short note an
 //! adult wrote when they asked, that the admin said "not this time", and
-//! when an appointed expert accepted the expert agreement.
+//! when an appointed expert accepted the expert agreement, and which
+//! version of it.
 
 use product_db::{Column, Kind, Table};
 
@@ -25,6 +26,9 @@ pub static ASKS: Table = Table {
         Column::optional("declined_at", Kind::Integer),
         // When they accepted the expert agreement, once appointed.
         Column::optional("agreed_at", Kind::Integer),
+        // Which version of it (`../../docs/privacy/expert-agreement.toml`).
+        // Empty for one accepted before versions were kept.
+        Column::optional("agreement", Kind::Integer),
     ],
     key: &["sub"],
     indexes: &[],

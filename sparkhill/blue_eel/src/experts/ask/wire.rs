@@ -23,6 +23,11 @@ pub enum MyRequest {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(tag = "action", rename_all = "snake_case")]
 pub enum Action {
-    Ask { note: String },
-    Agree,
+    Ask {
+        note: String,
+    },
+    /// The version of the expert agreement on the page.
+    Agree {
+        version: u32,
+    },
 }

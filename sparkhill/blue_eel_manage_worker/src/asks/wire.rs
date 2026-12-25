@@ -36,6 +36,10 @@ pub enum MyRequest {
 pub enum Action {
     /// Ask to join, or ask again, with a short note on who they are.
     Ask { note: String },
-    /// Accept the expert agreement, once appointed.
-    Agree,
+    /// Accept the expert agreement, once appointed: the version shown. An
+    /// app from before versions sends none, which is never the newest.
+    Agree {
+        #[serde(default)]
+        version: u32,
+    },
 }

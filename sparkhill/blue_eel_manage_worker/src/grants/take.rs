@@ -11,7 +11,7 @@ use super::tables::{FORMS, GRANTS, REQUESTS};
 use super::wire::{Kind, Scope};
 use super::{
     NOT_SHARED, Once, Outcome, Request, RequestFields, check, event, held, link, live_grant,
-    live_request, may_ask, may_receive, new_link, room_for,
+    live_request, may_ask, may_receive, may_take, new_link, room_for,
 };
 use crate::api::ApiResponse;
 use crate::feedback::store::FeedbackDb as Db;
@@ -28,7 +28,7 @@ pub(crate) async fn follow_link<S: AccessStore, D: Db>(
     kind: Kind,
     scopes: &[Scope],
 ) -> Outcome {
-    may_receive(access, db, req.sub, kind).await?;
+    may_take(access, db, req.sub, kind).await?;
     let scopes = check::scopes(kind, scopes).map_err(|w| ApiResponse::error(400, w))?;
     let email = req.email.unwrap_or_default().trim().to_lowercase();
     let row = RequestFields {
@@ -61,7 +61,7 @@ pub(crate) async fn accept_share<S: AccessStore, D: Db>(
 ) -> Outcome {
     let shared = link(db, req.sub, code, "share", req.now).await?;
     let kind = check::kind(&shared.kind).ok_or_else(unreadable)?;
-    may_receive(access, db, req.sub, kind).await?;
+    may_take(access, db, req.sub, kind).await?;
     let learner = shared.learner_id.as_str();
     must_guard(db, &shared.asked_by, learner)
         .await

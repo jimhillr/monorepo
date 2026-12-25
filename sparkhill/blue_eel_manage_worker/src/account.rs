@@ -66,10 +66,14 @@ pub struct Waiting {
     /// (seconds since the Unix epoch).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub my_expert_request: Option<u64>,
-    /// An appointed expert who hasn't accepted the expert agreement yet:
+    /// An appointed expert who hasn't accepted the expert agreement as it is:
     /// Blue Eel shows it before anything else (decision 0008 item 7).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub expert_agreement: bool,
+    /// With [`Self::expert_agreement`]: they accepted an older version, so
+    /// Blue Eel says what changed instead of welcoming them.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub expert_agreement_changed: bool,
     /// When the admin declined their request to be an expert, within the
     /// last 30 days, so their sign-in opens the page that says so.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -126,6 +130,12 @@ pub async fn answer<S: AccessStore, D: Db>(
             return ApiResponse::error(503, UNREADABLE);
         };
         waiting.expert_agreement = !agreed;
+        if !agreed {
+            let Ok(before) = crate::asks::agreed_before(db, &user.sub).await else {
+                return ApiResponse::error(503, UNREADABLE);
+            };
+            waiting.expert_agreement_changed = before;
+        }
     } else {
         waiting.my_expert_request = access.my_request(&user.sub, now).await.ok().flatten();
         if waiting.my_expert_request.is_none() {

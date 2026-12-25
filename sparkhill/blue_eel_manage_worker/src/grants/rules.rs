@@ -6,7 +6,12 @@ use super::{
     Access, AccessStore, DOMAIN_EXPERT, Db, Kind, MAX_GRANTS, Notice, adult_of, asks, grants_on,
     permissions, unreadable,
 };
+use crate::agreements::{newest, newest_for};
 use crate::api::ApiResponse;
+
+/// What a guardian is told when the expert hasn't accepted the expert
+/// agreement as it is now.
+pub const THEY_AGREE_FIRST: &str = "this expert has to accept Blue Eel's expert agreement first; ask them to sign in to Blue Eel, then try again";
 
 /// Refuses unless `notice` is the committed learner notice's version.
 pub(crate) fn current_notice(notice: u32) -> Result<(), ApiResponse> {
@@ -21,16 +26,16 @@ pub(crate) fn current_notice(notice: u32) -> Result<(), ApiResponse> {
     }
 }
 
-/// Refuses unless `sub` answered the adult question as a guardian.
+/// Refuses unless `sub` answered the adult question as a guardian and
+/// agreed to the learner notice as it is now.
 pub(crate) async fn guardian<D: Db>(db: &D, sub: &str) -> Result<(), ApiResponse> {
     let adult = adult_of(db, sub).await.map_err(|_| unreadable())?;
-    if adult.is_some_and(|a| a.guardian != 0 && a.blocked == 0) {
-        Ok(())
-    } else {
-        Err(ApiResponse::error(
+    match adult.filter(|a| a.guardian != 0 && a.blocked == 0) {
+        Some(adult) => newest(&adult),
+        None => Err(ApiResponse::error(
             403,
             "answer the adult question as a guardian first",
-        ))
+        )),
     }
 }
 
@@ -70,6 +75,44 @@ pub(crate) async fn may_receive<S: AccessStore, D: Db>(
             }
         }
     }
+}
+
+/// Refuses unless `sub` may take on something new as `kind`: what
+/// [`may_receive`] asks for and, for an educator, the learner notice as it
+/// is now. Opening what is already shared needs only [`may_receive`].
+pub(crate) async fn may_take<S: AccessStore, D: Db>(
+    access: &Access<S>,
+    db: &D,
+    sub: &str,
+    kind: Kind,
+) -> Result<(), ApiResponse> {
+    may_receive(access, db, sub, kind).await?;
+    match kind {
+        // They agreed to the expert agreement, checked above.
+        Kind::Expert => Ok(()),
+        Kind::Educator => newest_for(db, sub).await,
+    }
+}
+
+/// Refuses unless `grantee` may receive a grant of `kind`, in words for the
+/// guardian who gives it.
+pub(crate) async fn can_be_given<S: AccessStore, D: Db>(
+    access: &Access<S>,
+    db: &D,
+    grantee: &str,
+    kind: Kind,
+) -> Result<(), ApiResponse> {
+    let checked = may_receive(access, db, grantee, kind).await;
+    if kind == Kind::Expert
+        && permissions(access, grantee).await.tune
+        && checked.as_ref().is_err_and(|e| e.status == 403)
+        && !asks::agreed(access, db, grantee)
+            .await
+            .map_err(|_| unreadable())?
+    {
+        return Err(ApiResponse::error(409, THEY_AGREE_FIRST));
+    }
+    checked
 }
 
 /// The appointed expert who signs in with `email`.

@@ -33,6 +33,7 @@ use super::{
     ClassRow, LinkRow, Notice, SCHOOLS_OFF, class_row, event, learner_link, links_in, must_act,
     not_yours,
 };
+use crate::agreements::newest_for;
 use crate::api::ApiResponse;
 use crate::feedback::store::FeedbackDb as Db;
 use crate::guardians::check::{AVATARS, hash, hex};
@@ -188,6 +189,7 @@ async fn start<D: Db>(
             "pick one of the session lengths Blue Eel offers",
         ));
     }
+    newest_for(db, req.sub).await?;
     let link = may_practice(db, req, learner).await?;
     if let Some(seed) = seed_of(db, &link.class_id).await?
         && pictures(&seed, learner)[..] != *tapped

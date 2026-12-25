@@ -13,6 +13,7 @@ use crate::Route;
 use crate::carry_over;
 use crate::components::grants::GuardianGrants;
 use crate::components::learner_session::Picture;
+use crate::components::new_notice::NewNotice;
 use crate::components::set_up_family::{BringOver, SetUpFamily};
 use crate::guardian_mode::wire::{
     Code, GUARDIAN_PATH, GuardianAction, GuardianPage, LearnerProfile, MAX_GUARDIANS, MAX_LEARNERS,
@@ -119,8 +120,9 @@ pub fn MyLearners(token: String) -> Element {
         match loaded {
             Some(Ok(page)) => rsx! {
                 // Requests to share a learner come first (decision 0008
-                // item 9); nothing shows while none wait or sharing is off.
-                if !setting_up().unwrap_or(false) {
+                // item 9); nothing shows while none wait or sharing is off, or
+                // until the guardian agrees to a changed notice.
+                if !setting_up().unwrap_or(false) && page.agree_again.is_none() {
                     GuardianGrants {
                         token: grants_token,
                         learners: page.learners.clone(),
@@ -150,7 +152,8 @@ pub fn MyLearners(token: String) -> Element {
 /// refusal, and `busy` whether one is on its way. While `setting_up`, the
 /// page is Set up your family, which offers to bring over `guests`'
 /// practice (`on_bring` says whose) and says how much was `brought`;
-/// `on_done` leaves it for the guardian's home.
+/// `on_done` leaves it for the guardian's home. A guardian who agreed to an
+/// older notice gets the changed one instead, until they agree.
 #[component]
 pub fn GuardianPanel(
     page: GuardianPage,
@@ -180,7 +183,15 @@ pub fn GuardianPanel(
             if let Some(code) = page.code.clone() {
                 CodeCard { code }
             }
-            if setting_up {
+            if let Some(changed) = page.agree_again.clone().filter(|_| guardian) {
+                NewNotice {
+                    changed,
+                    notice: page.notice,
+                    items: page.notice_items.clone(),
+                    busy,
+                    on_action,
+                }
+            } else if setting_up {
                 SetUpFamily { page, guests, brought, busy, on_action, on_bring, on_done }
             } else {
                 p { class: "eel-note",

@@ -63,6 +63,10 @@ pub struct Waiting {
     /// opens before any expert page (decision 0008 item 7).
     #[serde(default)]
     pub expert_agreement: bool,
+    /// With [`Self::expert_agreement`]: they accepted an older version, so
+    /// the page says what changed instead of welcoming them.
+    #[serde(default)]
+    pub expert_agreement_changed: bool,
     /// When the admin declined their request, within the last 30 days.
     #[serde(default)]
     pub my_expert_declined: Option<u64>,

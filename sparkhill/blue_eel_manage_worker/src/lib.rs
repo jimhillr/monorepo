@@ -26,6 +26,7 @@
 pub mod access;
 pub mod account;
 pub mod agent;
+pub mod agreements;
 pub mod api;
 pub mod asks;
 pub mod closing;

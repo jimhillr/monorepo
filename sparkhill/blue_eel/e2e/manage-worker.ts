@@ -28,6 +28,16 @@ function relationships(admin: string): string {
 export const EXPERT_EMAIL = 'ana@example.com';
 const EXPERT = `INSERT INTO blue_eel_appointments (sub, relation, email, appointed_by, appointed_at) VALUES ('auth0|expert', 'domain_expert', '${EXPERT_EMAIL}', 'auth0|owner', 1797033600)`;
 
+/** The live version of an agreement in sparkhill/docs/privacy/, which someone past it agreed to. */
+function live(name: string): number {
+  const file = readFileSync(resolve(WORKER_DIR, `../docs/privacy/${name}.toml`), 'utf8');
+  return Number(/^version = (\d+)$/m.exec(file)![1]);
+}
+
+export const EXPERT_AGREEMENT = live('expert-agreement');
+export const LEARNER_NOTICE = live('learner-notice');
+export const SCHOOL_NOTICE = live('school-notice');
+
 /** The tools the Worker needs; `ci` in blue_eel's mise.toml installs them. */
 export function missingTools(): string[] {
   return ['wrangler', 'worker-build'].filter(

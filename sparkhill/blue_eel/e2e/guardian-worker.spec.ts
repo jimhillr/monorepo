@@ -128,6 +128,40 @@ test('a new guardian adds a learner and starts their session, and the Worker kee
   expect(stored).not.toContain(token);
 });
 
+test('a guardian on an older notice agrees to the newest before anything new @eval:guardian-newest-notice', async ({ page }) => {
+  await connect(page, 'returning');
+  await signIn(page);
+  await pickGuardian(page);
+  const view = page.getByRole('region', { name: 'My learners' });
+  await view.getByLabel('What year were you born?').fill('1984');
+  await view.getByRole('button', { name: 'Agree and continue' }).click();
+  await view.getByLabel('Nickname').fill('Lou');
+  await view.getByLabel(/Owl/).check();
+  await view.getByRole('button', { name: 'Add learner' }).click();
+  await expect(view.getByRole('img', { name: 'Owl' })).toBeVisible();
+
+  // The notice changes: as if they had agreed to the one before.
+  const kept = () => worker!.query("SELECT notice FROM blue_eel_adults WHERE sub = 'test|returning'")[0].notice as number;
+  const newest = kept();
+  worker!.query("UPDATE blue_eel_adults SET notice = notice - 1 WHERE sub = 'test|returning'");
+  await signIn(page);
+  await expect(page).toHaveURL(/\/learners$/);
+  const changed = view.getByRole('region', { name: 'What Blue Eel keeps has changed' });
+  await expect(changed).toContainText('Nothing new is kept until you agree');
+  await expect(view.getByRole('button', { name: "Start Lou's session" })).toHaveCount(0);
+
+  // Their rights don't wait for it.
+  await goToView(page, /^Data/);
+  const data = page.getByRole('region', { name: "Your learners' data" });
+  await data.getByRole('button', { name: 'Pause Lou' }).click();
+  await expect(data.getByRole('button', { name: 'Resume Lou' })).toBeVisible();
+
+  await goToView(page, /^My learners/);
+  await changed.getByRole('button', { name: 'Agree and continue' }).click();
+  await expect(view.getByRole('button', { name: "Start Lou's session" })).toBeVisible();
+  expect(kept()).toBe(newest);
+});
+
 test('someone who answers as a child adds no learner and stays out', async ({ page }) => {
   await connect(page, 'young');
   await signIn(page);

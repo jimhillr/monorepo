@@ -40,6 +40,7 @@ use std::collections::{HashMap, HashSet};
 use product_db::{Delete, Insert, Op, Order, Select, Update, Write};
 use serde::Deserialize;
 
+use crate::agreements::newest;
 use crate::api::ApiResponse;
 use crate::feedback::store::FeedbackDb as Db;
 use crate::grants::check::{kind, read as read_scopes};
@@ -144,16 +145,22 @@ pub async fn handle<D: Db>(db: &D, req: Request<'_>) -> ApiResponse {
     let Ok(adult) = adult_of(db, req.sub).await else {
         return unreadable();
     };
-    if !adult.is_some_and(|a| a.blocked == 0 && (a.educator != 0 || a.guardian != 0)) {
+    let Some(adult) = adult.filter(|a| a.blocked == 0 && (a.educator != 0 || a.guardian != 0))
+    else {
         return ApiResponse::error(
             403,
             "answer the adult question as a teacher or a guardian first",
         );
-    }
+    };
     if req.method == "POST" {
         let Ok(action) = serde_json::from_str::<ProgramsAction>(req.body) else {
             return ApiResponse::error(400, "that isn't a programs action");
         };
+        if action.needs_newest_notice()
+            && let Err(refusal) = newest(&adult)
+        {
+            return refusal;
+        }
         let writes = match act(db, req, action).await {
             Ok(writes) => writes,
             Err(refusal) => return refusal,

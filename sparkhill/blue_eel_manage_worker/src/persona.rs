@@ -294,7 +294,8 @@ pub fn refusal(
         Route::Guardian => {
             let action: serde_json::Value = serde_json::from_str(body).ok()?;
             let kind = action.get("action").and_then(serde_json::Value::as_str)?;
-            matches!(kind, "confirm_adult" | "delete_account").then_some(NOT_AS_PERSONA)
+            matches!(kind, "confirm_adult" | "agree_notice" | "delete_account")
+                .then_some(NOT_AS_PERSONA)
         }
         _ => None,
     }

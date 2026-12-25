@@ -282,7 +282,13 @@ fn new_school_terms_are_agreed_to_before_another_learner() {
     after["schools"][0]["terms"] = json!(2);
     let mut screen = screen("on", &changed, &[(agree, answer(200, &after))]);
     let html = words(&screen);
-    assert_has(&html, &["The school terms changed."]);
+    assert_has(
+        &html,
+        &[
+            "The school terms changed.",
+            "Learners can now practice at school.",
+        ],
+    );
     assert!(!html.contains("Add a learner to Room 4"));
     // Nor does anyone practice until they agree.
     assert!(!html.contains("Practice in Room 4"));
