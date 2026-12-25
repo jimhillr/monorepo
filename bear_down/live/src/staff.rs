@@ -1,0 +1,209 @@
+//! Bear Down's admins and per-user flags, for the pages it will show them
+//! inside the one app (standards decision 0044; `auth_sdk` decisions 0006
+//! and 0007). Fans need no account: nothing they use asks who they are.
+//!
+//! - **On the site's own origin**, each for a signed-in jimhillr account
+//!   and nobody else: [`ME_PATH`] (what this account may do),
+//!   [`REQUEST_PATH`] (ask the admin for access), and for the admin only
+//!   [`ACCESS_PATH`] and [`FLAGS_PATH`] (the shared People and access and
+//!   Flags pages).
+//! - **On the API host**, [`CALLER_FLAGS_PATH`]: the caller's own choices.
+//!   With no sign-in, or one that fails the check, it answers the state for
+//!   everyone, so it says nothing about anyone.
+//!
+//! Who someone is comes from their Auth0 token (`auth_sdk_token_check`);
+//! what they may do comes from `../authz/` and Bear Down's own database
+//! ([`TENANT`]). With no admin there, every admin route refuses everyone; the first one
+//! comes from the [`FIRST_ADMIN`] secret ([`welcome`]).
+//! Plain Rust, so `cargo test` checks it; `glue/staff.rs` connects it.
+
+use auth_sdk_access_ui::server::{self, Reply};
+use auth_sdk_authz::access::{Access, AccessStore, Sql};
+use auth_sdk_authz::flags::{FlagService, FlagStore, Flags, Personas, Resolved, api};
+use auth_sdk_authz::levels::{APPOINT, Levels};
+use auth_sdk_authz::{Error, Schema, flags};
+use auth_sdk_token_check::{Rejection, User};
+
+pub use auth_sdk_access_ui::wire::flags::FLAGS_PATH;
+pub use auth_sdk_access_ui::wire::{PATH as ACCESS_PATH, REQUEST_PATH};
+pub use auth_sdk_authz::flags::api::PATH as CALLER_FLAGS_PATH;
+
+/// What the signed-in account may do, for the page to show its links by.
+pub const ME_PATH: &str = "/api/me";
+
+/// Compiled in, so the Worker and the repo can't disagree.
+pub const SCHEMA: &str = include_str!("../../authz/schema.zed");
+/// The levels the admin can give, beside the library's own.
+pub const LEVELS: &str = include_str!("../../authz/levels.toml");
+/// The flags the admin can set.
+pub const FLAGS: &str = include_str!("../../authz/flags.toml");
+
+/// The prefix of Bear Down's access and flag tables.
+pub const TENANT: &str = "bear_down";
+
+/// The Worker secret with the first admin's email. Unset, nobody becomes
+/// the first admin.
+pub const FIRST_ADMIN: &str = "AUTHZ_BOOTSTRAP_ADMIN";
+
+/// The rate-limit binding in front of every route here, before a token is
+/// read.
+pub const LIMITER: &str = "STAFF_LIMITER";
+
+/// The largest body a route here takes, in bytes: one action and its reason.
+pub const MAX_BODY: usize = 4096;
+
+/// What a caller hears when the database or the settings can't be read.
+pub const UNREADABLE: &str = "access couldn't be read; try again in a minute";
+
+/// A route on the site's own origin that needs a signed-in account.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Page {
+    Me,
+    Request,
+    Access,
+    Flags,
+}
+
+impl Page {
+    /// The page at `path`, if it is one.
+    #[must_use]
+    pub fn at(path: &str) -> Option<Self> {
+        match path {
+            ME_PATH => Some(Self::Me),
+            REQUEST_PATH => Some(Self::Request),
+            ACCESS_PATH => Some(Self::Access),
+            FLAGS_PATH => Some(Self::Flags),
+            _ => None,
+        }
+    }
+}
+
+/// `migrations/0006_bear_down_staff.sql`: the access and flag
+/// tables, and the triggers that keep Bear Down from losing its last admin.
+///
+/// # Errors
+///
+/// Never for [`TENANT`], which is a plain identifier.
+pub fn migration() -> Result<String, Error> {
+    let access = Sql::new(TENANT)?;
+    let (tables, keep_an_admin) = (access.migration(), access.admin_migration());
+    let flags = flags::sql::Sql::new(TENANT)?.migration();
+    Ok(format!("{tables}{keep_an_admin}{flags}"))
+}
+
+/// Who may do what, over `store`: the admins are rows there, and nothing
+/// about them is in the repo. `None` when the schema or levels don't
+/// load (the audit's AUZ rules keep that off `main`).
+#[must_use]
+pub fn access<S: AccessStore>(store: S) -> Option<Access<S>> {
+    let schema = Schema::parse(SCHEMA).ok()?;
+    let levels = Levels::parse(LEVELS, &schema).ok()?;
+    Access::in_app(schema, levels, store).ok()
+}
+
+/// Bear Down's flags over `store`. `None` when `flags.toml` doesn't parse
+/// (the audit's PER-001).
+#[must_use]
+pub fn flag_service<S: FlagStore>(store: S) -> Option<FlagService<S>> {
+    let declared = Flags::parse(FLAGS).ok()?;
+    Some(FlagService::new(declared, Personas::default(), store))
+}
+
+/// A JSON refusal.
+#[must_use]
+pub fn error(status: u16, message: &str) -> Reply {
+    Reply {
+        status,
+        body: serde_json::json!({ "error": message }).to_string(),
+    }
+}
+
+/// The refusal for a token that didn't pass. Its reason never holds the
+/// token.
+#[must_use]
+pub fn refused(rejection: Rejection) -> Reply {
+    error(rejection.status(), rejection.reason())
+}
+
+/// Makes `user` the first admin when Bear Down has none and their verified
+/// email is `expected`, the [`FIRST_ADMIN`] secret; does nothing for anyone
+/// else. Call it before [`answer`].
+///
+/// # Errors
+///
+/// The [`UNREADABLE`] refusal, when the database can't be read; nobody is
+/// an admin because of the call then.
+pub async fn welcome<A: AccessStore>(
+    access: &Access<A>,
+    expected: &str,
+    user: &User,
+    now: u64,
+) -> Result<(), Reply> {
+    access
+        .bootstrap(expected, &user.sub, user.email.as_deref(), now)
+        .await
+        .map(|_| ())
+        .map_err(|_| error(503, UNREADABLE))
+}
+
+/// Answers `page` for `user`, whose token the Worker has checked.
+pub async fn answer<A: AccessStore, F: FlagStore>(
+    page: Page,
+    user: &User,
+    access: &Access<A>,
+    flags: &FlagService<F>,
+    method: &str,
+    body: &str,
+    now: u64,
+) -> Reply {
+    let sub = user.sub.as_str();
+    match page {
+        Page::Me if method == "GET" => me(user, access, now).await,
+        Page::Me => error(405, "use GET"),
+        Page::Request => {
+            server::handle_request(access, sub, user.email.as_deref(), method, now).await
+        }
+        Page::Access => server::handle(access, sub, method, body, now).await,
+        Page::Flags => server::handle_flags(access, flags, sub, method, body, now).await,
+    }
+}
+
+/// `GET /api/me`: whether this account is an admin or a tester, and for an
+/// admin how many people are asking for access and who became or stopped
+/// being an admin lately.
+async fn me<A: AccessStore>(user: &User, access: &Access<A>, now: u64) -> Reply {
+    let sub = user.sub.as_str();
+    if let Some(email) = &user.email
+        && server::signed_in(access, sub, email).await.is_err()
+    {
+        return error(503, UNREADABLE);
+    }
+    let body = serde_json::json!({
+        "email": user.email,
+        "appoint": matches!(access.check(sub, APPOINT).await, Ok(true)),
+        "tester": access.is_tester(sub).await,
+        "waiting": server::waiting(access, sub, now).await,
+        "admin_changes": server::admin_changes(access, sub, now).await,
+    });
+    Reply {
+        status: 200,
+        body: body.to_string(),
+    }
+}
+
+/// `GET /v1/flags` for `sub`, or for a signed-out caller. Without a store
+/// every flag is its default.
+pub async fn caller_flags<F: FlagStore>(
+    flags: Option<&FlagService<F>>,
+    sub: Option<&str>,
+    now: u64,
+) -> String {
+    if let Some(flags) = flags {
+        return api::body(&flags.resolve(sub, now).await);
+    }
+    let declared = Flags::parse(FLAGS).unwrap_or_default();
+    api::body(&Resolved::defaults(&declared))
+}
+
+#[cfg(test)]
+mod tests;

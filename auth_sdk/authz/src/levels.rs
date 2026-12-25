@@ -103,9 +103,6 @@ impl Levels {
                 &format!("levels.toml doesn't parse: {}", e.message()),
             )
         })?;
-        if file.level.is_empty() {
-            return Err(fail("AUZ-007", "levels.toml names no `[[level]]`"));
-        }
         let Some(definition) = schema.definition(&resource_type) else {
             return Err(fail("AUZ-006", "the main type went missing"));
         };
@@ -322,8 +319,11 @@ mod tests {
     #[test]
     fn every_level_is_a_user_relation_on_the_main_type() {
         let schema = Schema::parse(SCHEMA).unwrap();
+        // An app may have no level of its own: it still has the tester.
+        let none = Levels::parse("# none yet", &schema).unwrap();
+        assert!(none.levels().is_empty() && none.can_give(TESTER));
         for levels in [
-            "",
+            "[[levels]]",
             "[[level]]\nrelation = \"admin\"\nname = \"Admin\"\ndescription = \"All of it.\"",
             "[[level]]\nrelation = \"tester\"\nname = \"Tester\"\ndescription = \"Ours.\"",
             "[[level]]\nrelation = \"tune\"\nname = \"Tuner\"\ndescription = \"A permission.\"",

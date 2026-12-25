@@ -29,6 +29,7 @@ pub mod routes;
 pub mod sample;
 pub mod schedule;
 pub mod source;
+pub mod staff;
 pub mod time;
 pub mod verifier;
 

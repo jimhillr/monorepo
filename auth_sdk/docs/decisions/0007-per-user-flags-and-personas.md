@@ -246,7 +246,10 @@ Issue files, one per phase (epic "Flags and personas"):
    [`auth_sdk_edge_flags::signin`](../../edge_flags/README.md#sign-in-at-the-edge)
    and an Auth0 application per site in infra's `auth0` stack
 6. [jimhillr: www off `/preview`](../../../jimhillr/issues/flags-personas-6-www-off-preview.md)
-7. [bear_down: Bear Down personas](../../../bear_down/issues/flags-personas-7-bear-down.md)
+7. bear_down: the Worker's half (admins, testers and flags) is done, in
+   [`live/src/staff.rs`](../../../bear_down/live/src/staff.rs); sign-in, the
+   admin's page in the app and personas are
+   [Bear Down personas](../../../bear_down/issues/flags-personas-7-bear-down.md)
 
 The edge flags epic in `standards/issues/` changes with it: phase 3 (KV
 and pane switches) is replaced by phases 1 and 2 here, phase 4 (the

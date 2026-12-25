@@ -62,3 +62,33 @@ path = "/v1/site/odds/{team}.json"
 access = "site-only"
 sources = ["nflverse", "balldontlie"]
 notes = "The rooting guide our own page shows: the newest provisional computation (bear_down_odds_provisional, made on a final both live sources agree on before nflverse has it, fast-guide-refresh step 4) while it is newer than the current one, else the current one. Site-only forever: a provisional final comes from BALLDONTLIE, whose terms forbid any substitute feed (bear_down decision 0019 point 5)."
+
+[[endpoint]]
+path = "/v1/flags"
+access = "flags"
+sources = []
+notes = "Which of Bear Down's flags are on for the caller (auth_sdk decision 0007 item 2): their own with a sign-in token, the state for everyone without one. Only Bear Down's origin (CORS); private, no-store."
+
+[[endpoint]]
+path = "/api/me"
+access = "site-only"
+sources = []
+notes = "Sign-in pass: whether this account is Bear Down's admin or a tester. On the site's own host only, like the three below; fans never sign in."
+
+[[endpoint]]
+path = "/api/access/request"
+access = "site-only"
+sources = []
+notes = "Sign-in pass: ask Bear Down's admin for access, and see your own request."
+
+[[endpoint]]
+path = "/api/access"
+access = "site-only"
+sources = []
+notes = "Sign-in pass, the admin only: the People and access page."
+
+[[endpoint]]
+path = "/api/flags"
+access = "site-only"
+sources = []
+notes = "Sign-in pass, the admin only: the Flags page, Bear Down's per-user flags (auth_sdk decision 0007)."

@@ -1,0 +1,12 @@
+# Bear Down's per-user flags (auth_sdk decision 0007;
+# ../live/src/staff.rs). The admin sets each one for everyone or only for
+# the people they list. Fans need no sign-in: with none, they get the
+# state for everyone. `chores personas` checks this file (PER-001).
+
+# runway_bar: the strip that says how Bear Down is doing (design_system
+# decision 0004), for people previewing it. The bar itself is
+# ../issues/runway-bar-adopt.md.
+[[flag]]
+key = "runway_bar"
+description = "Runway bar: the thin strip that shows how Bear Down is doing."
+people_only = "sponsorship is live"

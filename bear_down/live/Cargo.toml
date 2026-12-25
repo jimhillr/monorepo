@@ -33,6 +33,12 @@ bear_down_core = { path = "../core" }
 # What fans send (src/fans.rs): the shared /api/feedback route, its checks
 # and its table. `worker` builds nothing extra natively.
 feedback_worker = { path = "../../feedback/worker", features = ["worker"] }
+# Who an admin is and what they may do (src/staff.rs): the token check, the
+# in-app roles and flags, and the shared pages' routes. `d1` builds nothing
+# extra natively.
+auth_sdk_token_check = { path = "../../auth_sdk/token_check" }
+auth_sdk_authz = { path = "../../auth_sdk/authz", features = ["levels", "d1", "flags"] }
+auth_sdk_access_ui = { path = "../../auth_sdk/access_ui", features = ["server"] }
 # The record, in Bear Down's own D1 database (decision 0021): typed
 # queries and the daily write budget. `d1` builds nothing extra natively.
 product_db = { path = "../../product_db", features = ["d1"] }

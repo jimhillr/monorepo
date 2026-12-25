@@ -148,6 +148,17 @@ until then the file says `no_source`. What's left is in
   within the fans' share of the day's writes, and a sweep that didn't
   finish goes on at the next look. The exposure counts stay. The page has
   sent here since 2026-12-24 (`web/src/feedback.rs`).
+- **The admin's routes** (`src/staff.rs`, [auth_sdk decision 0007](../../auth_sdk/docs/decisions/0007-per-user-flags-and-personas.md)),
+  on the site's own origin: `/api/me`, `/api/access/request`, and for the
+  admin only `/api/access` and `/api/flags`. They need a jimhillr sign-in
+  token for Bear Down's API; who may do what is `../authz/` and the
+  `bear_down_*` access and flag tables (`migrations/0006_bear_down_staff.sql`).
+  The first admin is whoever signs in with the verified email in the
+  `AUTHZ_BOOTSTRAP_ADMIN` secret, which the deploy doesn't set yet.
+  Fans never sign in and no page calls these yet: sign-in and the admin's
+  page are [the next steps](../issues/flags-personas-7-bear-down.md). On the
+  API host, `GET /v1/flags` says which flags are on for the caller, or for
+  everyone when they aren't signed in.
 - `/livez`, `/readyz`, `/healthz`, `/startupz`, `/infoz` (which includes
   `odds_inputs`, read by the game-day workflow's `bear_down stale --current`,
   `feedback_swept_on`, the UTC date the last sweep of old feedback

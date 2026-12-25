@@ -55,3 +55,10 @@ d1_rows_written_per_day = 1000
 blip = "Cloudflare Turnstile"
 plan = "free"
 why = "The invisible `jimhillr-bear-down` widget the page runs before it reads live scores, so only this site gets a site pass (cost decision 0005). Free plan: unlimited checks, 20 widgets an account; this uses one."
+
+[[service]]
+blip = "Auth0"
+plan = "free"
+why = "Sign-in for Bear Down's admins and testers (the shared jimhillr tenant, decision 0027), whose tokens the live Worker checks (live/src/staff.rs). Nobody can sign in yet, until bear_down/issues/flags-personas-7b-auth0-api.md; fans never do."
+[service.usage]
+auth0_mau = 2

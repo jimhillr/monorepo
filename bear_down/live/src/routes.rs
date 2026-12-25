@@ -2,6 +2,8 @@
 
 use bear_down_core::Team;
 
+use crate::staff::{self, Page};
+
 /// A route the Worker answers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Route<'a> {
@@ -50,6 +52,11 @@ pub enum Route<'a> {
     /// report when the Worker has read one since the deploy
     /// (`src/injuries.rs`).
     Injuries,
+    /// The admin's pages on the site's own host, for a signed-in account
+    /// (`src/staff.rs`), which checks the method itself.
+    Staff(Page),
+    /// `GET /v1/flags`: which flags are on for the caller (`src/staff.rs`).
+    CallerFlags,
     /// `/livez`, `/readyz`, `/healthz`, `/startupz`.
     Health,
     /// `/infoz`: what the Worker is, which seat it polls and the current odds key; cacheable.
@@ -109,6 +116,9 @@ pub fn route<'a>(method: &str, path: &'a str) -> Route<'a> {
         "/api/exposure" => return Route::Exposure,
         _ => {}
     }
+    if let Some(page) = Page::at(path) {
+        return Route::Staff(page);
+    }
     let known = matches!(
         path,
         crate::injuries::PATH
@@ -117,6 +127,7 @@ pub fn route<'a>(method: &str, path: &'a str) -> Route<'a> {
             | "/v1/live/samples.json"
             | "/v1/live/socket"
             | "/v1/pass"
+            | staff::CALLER_FLAGS_PATH
             | "/livez"
             | "/readyz"
             | "/healthz"
@@ -130,12 +141,14 @@ pub fn route<'a>(method: &str, path: &'a str) -> Route<'a> {
             "/live/scoreboard.json"
             | "/v1/live/scoreboard.json"
             | "/v1/live/samples.json"
-            | "/v1/pass",
+            | "/v1/pass"
+            | staff::CALLER_FLAGS_PATH,
         ) => Route::Preflight,
         ("GET" | "HEAD", "/v1/live/scoreboard.json") => Route::PassedScoreboard,
         ("GET" | "HEAD", "/v1/live/samples.json") => Route::Samples,
         ("GET", "/v1/live/socket") => Route::Socket,
         ("POST", "/v1/pass") => Route::Pass,
+        ("GET", staff::CALLER_FLAGS_PATH) => Route::CallerFlags,
         ("GET" | "HEAD", "/live/scoreboard.json") => Route::Scoreboard,
         ("GET" | "HEAD", crate::injuries::PATH) => Route::Injuries,
         ("GET" | "HEAD", "/livez" | "/readyz" | "/healthz" | "/startupz") => Route::Health,
@@ -206,6 +219,13 @@ mod tests {
         assert_eq!(route("GET", "/api/injuries"), Route::Injuries);
         assert_eq!(route("POST", "/api/injuries"), Route::MethodNotAllowed);
         assert_eq!(route("POST", "/api/other"), Route::NotFound);
+        for method in ["GET", "POST"] {
+            assert_eq!(route(method, "/api/me"), Route::Staff(Page::Me));
+            assert_eq!(route(method, "/api/flags"), Route::Staff(Page::Flags));
+        }
+        assert_eq!(route("GET", "/v1/flags"), Route::CallerFlags);
+        assert_eq!(route("OPTIONS", "/v1/flags"), Route::Preflight);
+        assert_eq!(route("POST", "/v1/flags"), Route::MethodNotAllowed);
         // The record is never served: the site's build reads it from D1.
         assert_eq!(route("GET", "/v1/record/entries.jsonl"), Route::NotFound);
         assert_eq!(route("GET", "/"), Route::NotFound);

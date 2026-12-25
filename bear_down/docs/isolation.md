@@ -17,7 +17,7 @@ Worker (`live`). A copy of this folder needs:
    before each deploy and `evals.sh` for the smoke tests).
 2. **Path dependencies.** `web` uses `design_system_dioxus` and `cli` uses
    `design_system_privacy` by path (`../../design_system/...`). `live` uses
-   `feedback_worker`, `product_db` and `pay_gate` by path. Copy those
+   `feedback_worker`, `product_db`, `pay_gate` and three `auth_sdk` crates (`authz`, `access_ui`, `token_check`) by path. Copy those
    crates alongside, or depend on a published or git-pinned version.
 3. **Workflows.** CI and deploys run from the shared
    `.github/workflows/pull-request-ci.yml`, `push-main.yml` and Weekly CD,
@@ -82,7 +82,10 @@ shared with every other `*.jimhillr.com` project, and the old
    new repo.
 4. Export the record and the odds first: `wrangler d1 export
    jimhillr-bear-down --remote --no-schema --table bear_down_record
-   --table bear_down_odds --table bear_down_odds_current --output
+   --table bear_down_odds --table bear_down_odds_current
+   --table bear_down_appointments --table bear_down_access_history
+   --table bear_down_flag_states --table bear_down_flag_users
+   --table bear_down_flag_history --output
    bear-down.sql` on the old account (rows only: the new account's
    migrations make the tables and their triggers). Deploy `live`
    (`mise run deploy` in `live`; the Durable Objects come from the `v1`
@@ -122,6 +125,32 @@ host says `"format":"bear-down-live/1"`, and
 COUNT(*) FROM bear_down_record"` and `"SELECT COUNT(*) FROM
 bear_down_odds"` give the same counts on both accounts, and `"SELECT
 inputs FROM bear_down_odds_current"` the same key.
+
+### Auth0 tenant (`auth0-tenant`)
+
+#### Why it is shared
+
+Bear Down's admins and testers sign in with the one jimhillr Auth0 account
+(decision 0027), on the free plan's 25,000 monthly active users. Fans never
+sign in. The live Worker checks each token against the tenant's public keys
+(`AUTH0_ISSUER` and `AUTH0_AUDIENCE` in `live/wrangler.toml`); who is an
+admin or a tester is in Bear Down's own database, not in Auth0. The tenant
+has no application or API for Bear Down until
+[its sign-in to-do](../issues/flags-personas-7b-auth0-api.md) is done, so
+nobody can sign in yet.
+
+#### Migration guide
+
+1. Create a free Auth0 tenant for the new owner.
+2. Create an API with the identifier in `AUTH0_AUDIENCE` and, once Bear Down
+   has a sign-in page, a Single Page Application allowed on the site's origin.
+3. Set the Worker's `AUTH0_ISSUER` to the new tenant.
+4. Export the accounts and import them into the new tenant
+   ([auth0-user-export](../../auth_sdk/docs/runbooks/auth0-user-export.md)),
+   keeping their user IDs, which the exported appointments and flags name.
+
+Cost after separating: $0 (free plan). Verify: `/api/me` answers 401 with no
+token, and an admin's token gets their rights.
 
 ### Telemetry Worker (`telemetry-worker`)
 

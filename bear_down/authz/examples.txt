@@ -1,0 +1,6 @@
+// The admin appoints; a tester and a signed-in stranger may not.
+bear_down:main#admin@user:owner-1
+
+allow bear_down:main#appoint@user:owner-1
+deny bear_down:main#appoint@user:tester-1
+deny bear_down:main#appoint@user:fan-1

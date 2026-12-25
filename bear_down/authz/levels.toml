@@ -1,0 +1,4 @@
+# The access levels Bear Down's admin can give people, beside `admin` and
+# `tester`, which every app has from the library (auth_sdk decisions 0006
+# and 0007). None yet: nothing in Bear Down needs a role in between. Fans
+# need no sign-in and no level.

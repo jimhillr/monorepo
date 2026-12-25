@@ -37,6 +37,7 @@ mod odds;
 mod oddsmaker;
 mod push;
 mod recorder;
+mod staff;
 
 const BOARD: &str = "board";
 const BUDGET: &str = "budget";
@@ -327,6 +328,8 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
         Route::Exposure => fans::exposure(req, &env).await,
         Route::Injuries => injuries::serve(&req, &env).await,
         Route::Pass => pass_in_time(req, &env).await,
+        Route::Staff(page) => staff::page(req, &env, page).await,
+        Route::CallerFlags => staff::caller(&req, &env).await,
         Route::Preflight => {
             let h = headers("text/plain; charset=utf-8", "public, max-age=7200")?;
             cors(&h, &req, &env)?;

@@ -1,0 +1,10 @@
+// Who may do what in Bear Down, checked by auth_sdk_authz (auth_sdk
+// decisions 0001, 0002 and 0006). Fans need no account and are not in
+// here at all. The admin is the only role: they set flags and make
+// testers, the level every app has from the library.
+definition user {}
+
+definition bear_down {
+  relation admin: user
+  permission appoint = admin
+}
