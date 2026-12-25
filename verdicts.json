@@ -1,15 +1,48 @@
 {
-  "generated_at": "2026-12-25T07:07:48.549628242Z",
+  "generated_at": "2026-12-25T14:19:21.204342044Z",
   "coverage": {
-    "projects": 42,
-    "projects_with_requirements": 19,
-    "percent": 11.3,
-    "musts_percent": 20.2,
-    "judged_percent": 12.2,
+    "projects": 43,
+    "projects_with_requirements": 20,
+    "percent": 11.0,
+    "musts_percent": 20.0,
+    "judged_percent": 11.9,
     "warn_below": 80.0,
     "warning": true
   },
   "projects": [
+    {
+      "project": "access",
+      "musts": 1,
+      "musts_in_production": 0,
+      "coverage": {
+        "requirements": 2,
+        "met": 0,
+        "percent": 0.0,
+        "musts_met": 0,
+        "musts_percent": 0.0,
+        "warning": true
+      },
+      "requirements": [
+        {
+          "requirement": "ACCS-001",
+          "title": "Only counts and dates leave a product",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "ACCS-002",
+          "title": "The Admin inbox is the same in every product",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        }
+      ]
+    },
     {
       "project": "account",
       "musts": 0,
