@@ -12,7 +12,8 @@
 //!
 //! It holds the only Maintainer token (`MERGE_TOKEN`, a Wrangler secret Jim
 //! sets). Besides landing changes, all it writes with that token is the
-//! project settings a landing depends on (`gitlab_settings`).
+//! project settings a landing depends on (`gitlab_settings`) and its own
+//! account's signing key and address (`gitlab_identity`).
 //! `DRY_RUN = "1"` logs what it would do and writes nothing.
 
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
@@ -26,6 +27,7 @@ pub mod forge_events;
 pub mod front;
 pub mod gate_view;
 pub mod github_api;
+pub mod gitlab_identity;
 pub mod gitlab_settings;
 pub mod hook;
 pub mod hub;
@@ -54,6 +56,8 @@ mod forge_events_glue;
 mod gate_rpc;
 #[cfg(target_arch = "wasm32")]
 mod github_glue;
+#[cfg(target_arch = "wasm32")]
+mod gitlab_identity_glue;
 #[cfg(target_arch = "wasm32")]
 mod gitlab_settings_glue;
 #[cfg(target_arch = "wasm32")]
@@ -806,10 +810,13 @@ mod glue {
             if crate::sweep::due(minute) {
                 crate::sweep_glue::run(&env).await;
             }
-            if crate::gitlab_settings::due(minute)
-                && let Err(e) = crate::gitlab_settings_glue::keep(&env).await
-            {
-                console_log!("gitlab settings: {e}");
+            if crate::gitlab_settings::due(minute) {
+                if let Err(e) = crate::gitlab_settings_glue::keep(&env).await {
+                    console_log!("gitlab settings: {e}");
+                }
+                if let Err(e) = crate::gitlab_identity_glue::keep(&env).await {
+                    console_log!("gitlab identity: {e}");
+                }
             }
             return;
         }

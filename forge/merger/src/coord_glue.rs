@@ -409,6 +409,13 @@ impl GitLab {
         })
     }
 
+    /// The same, for the token's own account in place of the project.
+    pub(crate) fn account(env: &Env) -> Result<Self> {
+        let mut own = Self::new(env)?;
+        own.base = format!("{}/user", env.var("GITLAB_API")?);
+        Ok(own)
+    }
+
     /// `path` under the project; an empty one is the project itself.
     fn url(&self, path: &str) -> String {
         if path.is_empty() {

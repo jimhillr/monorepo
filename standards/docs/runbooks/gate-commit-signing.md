@@ -37,7 +37,10 @@ public key (`ssh-ed25519 AAAA...`). It isn't a secret.
 4. GitHub > **Settings > SSH and GPG keys > New SSH key**: title
    `jimhillr-forge-merger`, key type **Signing Key** (not Authentication
    Key), and paste the public key.
-5. Tell the thread it's done.
+5. GitLab: the gate adds the key and the address to its own account
+   within the hour. Click the link in the mail GitLab sends to
+   `jimhillr-gate@jimhillr.com`, which is forwarded to you.
+6. Tell the thread it's done.
 
 ## Where secrets go
 

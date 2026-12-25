@@ -547,7 +547,9 @@ a commit only GitHub has.
 - Holds the only Maintainer token, `MERGE_TOKEN`, as a Worker secret that Jim
   sets in the dashboard. It's never in git, CI variables or an agent session.
 - Besides landing changes, all it writes on GitLab with that token is the
-  project settings listed in `src/gitlab_settings.rs`.
+  project settings listed in `src/gitlab_settings.rs`, and its own signing
+  public key and committer address on the token's own account, once an hour
+  if missing (`src/gitlab_identity.rs`, forge decision 0022).
 - Fails closed: with no token, every run logs an error and does nothing.
 - `DRY_RUN = "1"` (the default) logs what it would do and writes nothing.
   Switching it to `"0"` is a one-line MR.
@@ -571,7 +573,8 @@ the landing's rules and [`src/land_glue.rs`](src/land_glue.rs) runs them.
 [`src/lfs.rs`](src/lfs.rs) finds LFS pointers
 and decides when one holds a change.
 [`src/gitlab_settings.rs`](src/gitlab_settings.rs) is the GitLab project
-settings the gate keeps.
+settings the gate keeps, and
+[`src/gitlab_identity.rs`](src/gitlab_identity.rs) its own account there.
 [`src/lib.rs`](src/lib.rs) is the workers-rs glue, built only for wasm.
 
 Live at <https://jimhillr-forge-merger.jim-hill-r.workers.dev/health>.
