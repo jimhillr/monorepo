@@ -498,6 +498,7 @@ version = "0.1.0"
 dependencies = [
  "auth_sdk_account",
  "auth_sdk_edge_flags",
+ "futures-util",
  "js-sys",
  "pane_model",
  "product_db",

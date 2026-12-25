@@ -125,6 +125,10 @@ notes = "As /api/access, the admin only: sets a flag for everyone or for a perso
 path = "/v1/flags"
 methods = ["GET", "OPTIONS"]
 notes = "On the API host: the caller's own flag choices with a sign-in token, the state for everyone without one or with one that fails, so it says nothing about anyone. CORS for the site only; private, no-store. A flag changes how the page looks, never what anyone may do."
+[[surface.endpoint]]
+path = "/infoz"
+methods = ["GET", "HEAD"]
+notes = "As /livez, open to anyone. Its problems list says what is wrong right now in fixed words, with no game, team or score (live/src/watch.rs)."
 
 [[surface]]
 name = "live-workers-dev"

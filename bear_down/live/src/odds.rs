@@ -145,6 +145,8 @@ pub fn provisional_migration() -> Result<String, product_db::Error> {
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct CurrentRow {
     pub inputs: String,
+    /// When it became current, RFC 3339 UTC.
+    pub set_at: String,
 }
 
 /// The row returned by [`guide_query`].
@@ -155,11 +157,12 @@ pub struct GuideRow {
     pub guide: String,
 }
 
-/// Reads the current computation's inputs key from [`CURRENT`] (slot 1).
+/// Reads the current computation's inputs key, and when it became current,
+/// from [`CURRENT`] (slot 1).
 #[must_use]
 pub fn current_key() -> Select {
     Select::all(&CURRENT)
-        .columns(&["inputs"])
+        .columns(&["inputs", "set_at"])
         .filter("slot", Op::Eq, 1_i64)
         .limit(1)
 }

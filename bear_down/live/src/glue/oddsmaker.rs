@@ -365,8 +365,10 @@ impl DurableObject for Oddsmaker {
     async fn fetch(&self, mut req: Request) -> Result<Response> {
         if req.path() == "/tally" && req.method() == Method::Get {
             let counts: Counts = self.load(COUNTS).await?;
+            let pending = self.pending().await?;
             return Response::from_json(&serde_json::json!({
-                "pending": self.pending().await?.games.len(),
+                "pending": pending.games.len(),
+                "oldest_pending_seconds": pending.oldest(now()),
                 "counts": counts,
             }));
         }

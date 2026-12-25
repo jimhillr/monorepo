@@ -1,0 +1,230 @@
+//! What is wrong right now, in words: `/infoz`'s `problems`, empty when all
+//! is well. The live Worker keeps no logs and nobody watches a game day by
+//! hand (Jim, 2026-12-25), so it says for itself when the scores stop, a
+//! final doesn't reach the odds or the injury reports miss a morning.
+//! Pane reads the list for its Bear Down live light
+//! (`pane/cloudflare/src/watched.rs`); a Worker that is down answers
+//! nothing, which is red there too.
+//!
+//! `/infoz` is public, so a problem never names a game, a team or a score.
+//! Plain Rust, so `cargo test` checks it natively; `glue/watch.rs` connects
+//! it to the Workers runtime.
+
+use serde::{Deserialize, Serialize};
+
+use crate::format::{FeedState, Game, GameState, Scoreboard};
+use crate::injuries::Tally;
+use crate::schedule::{self, LONGEST_GAME, LONGEST_SLEEP};
+use crate::time;
+
+/// Scores this old during a game are a problem: 20 missed polls. The page
+/// takes them down after 2 minutes.
+pub const SCORES_LATE: u64 = 5 * 60;
+/// Scores this old with no game on: two sleeps in a row read nothing, so
+/// the next game would open with none.
+pub const SCORES_ASLEEP: u64 = 2 * LONGEST_SLEEP + 3600;
+/// A game still "scheduled" this long after its kickoff: a long delay, or a
+/// source that is stuck.
+pub const START_LATE: u64 = 45 * 60;
+/// A final waiting this long for the odds. The first took 11 minutes; this
+/// is past the try an hour after it (`oddsmaker::STEPS`).
+pub const ODDS_LATE: u64 = 75 * 60;
+/// No game ends sooner than this after its kickoff, so odds older than that
+/// can't have its final.
+pub const SHORTEST_GAME: u64 = 2 * 3600;
+/// An injury report this old with a game near missed its morning.
+pub const INJURIES_LATE: u64 = 30 * 3600;
+/// How far from its kickoff a game counts as near.
+pub const NEAR: u64 = 36 * 3600;
+/// How long past its time a look may be before its alarm counts as lost.
+const LOOK_LATE: u64 = 3600;
+
+/// What to do when no scores come in.
+pub const CHECK_SOURCE: &str =
+    "Check that BALLDONTLIE is up, then the BALLDONTLIE_API_KEY secret, then the last deploy.";
+const RUN_THE_ODDS: &str = "Start the \"Bear Down game day\" workflow by hand.";
+const WAKE: &str = "Open /version.json on the API host once: that starts it again.";
+
+/// One thing that is wrong.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Problem {
+    /// Stays the same while the problem lasts.
+    pub key: String,
+    /// What a person reads beside the light.
+    pub what: String,
+    /// Where to look and what to do, shown with it. It lives here, not in
+    /// pane: a product's checks and their answers are its own
+    /// (standards/docs/planes.md, rule 5).
+    pub fix: String,
+}
+
+impl Problem {
+    #[must_use]
+    pub fn new(key: &str, what: impl Into<String>, fix: &str) -> Self {
+        Self {
+            key: key.into(),
+            what: what.into(),
+            fix: fix.into(),
+        }
+    }
+}
+
+/// What the `Scoreboard` says about itself.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Board {
+    pub problems: Vec<Problem>,
+    /// A game is near ([`NEAR`]), so today's injury report matters.
+    pub game_near: bool,
+    /// The current odds must have been made after this, in Unix seconds:
+    /// the latest final that has had time to reach them.
+    pub odds_after: Option<u64>,
+}
+
+fn since_kickoff(game: &Game, now: u64) -> Option<u64> {
+    now.checked_sub(time::parse(&game.kickoff)?)
+}
+
+fn minutes(seconds: u64) -> u64 {
+    seconds / 60
+}
+
+/// The scoreboard's own check: `stored` is the file it keeps, `source`
+/// whether it has a seat to poll.
+#[must_use]
+pub fn board(stored: Option<&Scoreboard>, source: bool, now: u64) -> Board {
+    let Some(file) = stored.filter(|f| source && f.state != FeedState::NoSource) else {
+        let what = if source {
+            "The live scores have never been read."
+        } else {
+            "The live scores have no source: its name or its key is missing."
+        };
+        return Board {
+            problems: vec![Problem::new("no-scores", what, CHECK_SOURCE)],
+            ..Board::default()
+        };
+    };
+    let mut problems = Vec::new();
+    let age = time::parse(&file.fetched_at).map_or(u64::MAX, |at| now.saturating_sub(at));
+    // Polling had begun `SCORES_LATE` ago, so there was time for a score.
+    let on = |at| schedule::live(&file.games, at);
+    if age > SCORES_LATE && on(now) && on(now - SCORES_LATE.min(now)) {
+        problems.push(Problem::new(
+            "scores-late",
+            format!(
+                "A game is on and the live scores were last read {} minutes ago.",
+                minutes(age)
+            ),
+            CHECK_SOURCE,
+        ));
+    } else if age > SCORES_ASLEEP {
+        problems.push(Problem::new(
+            "scores-asleep",
+            "The live scores haven't been read for over 13 hours, so the next game may have none.",
+            CHECK_SOURCE,
+        ));
+    }
+    let late = |state: fn(GameState) -> bool, after: u64, until: u64| {
+        file.games.iter().any(|g| {
+            state(g.state) && since_kickoff(g, now).is_some_and(|t| t > after && t < until)
+        })
+    };
+    if late(|s| s == GameState::Scheduled, START_LATE, LONGEST_GAME) {
+        problems.push(Problem::new(
+            "game-not-started",
+            "A game kicked off over 45 minutes ago and the score source still says it hasn't started. It may be delayed.",
+            "Look up the game: if it is being played, BALLDONTLIE is stuck.",
+        ));
+    }
+    if late(GameState::is_on, LONGEST_GAME, u64::MAX) {
+        problems.push(Problem::new(
+            "game-not-over",
+            "A game kicked off over 5 hours ago and the score source hasn't said it is final.",
+            "Look up the game: if it is over, BALLDONTLIE is stuck and the odds wait for it.",
+        ));
+    }
+    let near = |g: &Game| {
+        g.state != GameState::Off
+            && time::parse(&g.kickoff).is_some_and(|at| at.abs_diff(now) < NEAR)
+    };
+    Board {
+        problems,
+        game_near: file.games.iter().any(near),
+        odds_after: file
+            .games
+            .iter()
+            .filter(|g| g.state == GameState::Final)
+            .filter_map(|g| time::parse(&g.kickoff))
+            .filter(|kickoff| kickoff + LONGEST_GAME < now)
+            .max()
+            .map(|kickoff| kickoff + SHORTEST_GAME),
+    }
+}
+
+/// Whether every final reached the odds. `oldest_pending` is how long the
+/// `Oddsmaker` has waited for its oldest final; `set_at` is when the odds in
+/// D1 became current, `None` when that can't be read. The second check also
+/// catches a final the `Oddsmaker` gave up on or was never told about.
+#[must_use]
+pub fn odds(
+    oldest_pending: Option<u64>,
+    set_at: Option<&str>,
+    odds_after: Option<u64>,
+) -> Option<Problem> {
+    let Some(set_at) = set_at.and_then(time::parse) else {
+        return Some(Problem::new(
+            "odds-unread",
+            "The playoff odds can't be read from the database.",
+            "Check Cloudflare's status, then the last D1 migration.",
+        ));
+    };
+    if let Some(waited) = oldest_pending.filter(|waited| *waited > ODDS_LATE) {
+        return Some(Problem::new(
+            "final-not-in-odds",
+            format!(
+                "A game has been final for {} minutes and the playoff odds don't have it yet.",
+                minutes(waited)
+            ),
+            RUN_THE_ODDS,
+        ));
+    }
+    odds_after.is_some_and(|after| set_at < after).then(|| {
+        Problem::new(
+            "final-not-in-odds",
+            "A game ended and the playoff odds were not computed again.",
+            RUN_THE_ODDS,
+        )
+    })
+}
+
+/// Whether this morning's injury report is in. `tally` is `None` when it
+/// can't be read.
+#[must_use]
+pub fn injuries(tally: Option<&Tally>, game_near: bool, now: u64) -> Option<Problem> {
+    let at = |text: &Option<String>| text.as_deref().and_then(time::parse);
+    let Some(tally) = tally else {
+        return Some(Problem::new(
+            "injuries-unread",
+            "The injury reports' own record can't be read.",
+            WAKE,
+        ));
+    };
+    if at(&tally.next_look).is_none_or(|look| look + LOOK_LATE < now) {
+        return Some(Problem::new(
+            "injuries-asleep",
+            "The morning look for new injury reports has stopped.",
+            WAKE,
+        ));
+    }
+    let report = at(&tally.updated_at).or_else(|| at(&tally.built_at));
+    let old = report.is_none_or(|at| at + INJURIES_LATE < now);
+    (game_near && old).then(|| {
+        Problem::new(
+            "injuries-late",
+            "A game is near and the injury report is over 30 hours old.",
+            "Check that nflverse has published its injuries file, then the odds Container.",
+        )
+    })
+}
+
+#[cfg(test)]
+mod tests;

@@ -223,6 +223,24 @@ and the page shows kickoff times without live scores.
 The widget, the page, closing the old open address and the move to
 `api.bear-down.jimhillr.com` (2026-12-22) are done.
 
+## What is wrong right now
+
+`/infoz` has a `problems` list, empty when all is well (`src/watch.rs`).
+Pane's **Bear Down live** light reads it each time pane loads and shows the
+words, with what to do. It names no game, team or score, because `/infoz` is public. Nothing
+pages anyone yet ([the levels](../../operate/docs/issues/operate-three-alarm-levels.md)).
+
+| Key | It means | Look at |
+| --- | --- | --- |
+| `scores-late` | a game is on and no score was read for 5 minutes | BALLDONTLIE's status, then the `BALLDONTLIE_API_KEY` secret |
+| `scores-asleep`, `no-scores`, `scores-unread` | no score read for 13 hours, no source or key, or the `Scoreboard` didn't answer | the same, then the last deploy |
+| `game-not-started` | 45 minutes past kickoff, still "scheduled" | a real delay, or a stuck source |
+| `game-not-over` | 5 hours past kickoff, still being played | a stuck source: its final will be late too |
+| `final-not-in-odds` | a final waited 75 minutes for the odds, or a game that kicked off 5 hours ago is final and the odds are from before its end | `odds_tally` above; start the "Bear Down game day" workflow by hand |
+| `odds-unread` | D1 didn't give the current odds | Cloudflare's status, then the last migration |
+| `injuries-late` | a game within 36 hours, and a report over 30 hours old | nflverse's injuries file, then the odds Container |
+| `injuries-asleep`, `injuries-unread` | the morning look stopped, or its object didn't answer | open `/version.json` once, which starts it again |
+
 ## Sources
 
 `SOURCE` and `SECOND_SOURCE` in [wrangler.toml](wrangler.toml) name a seat:

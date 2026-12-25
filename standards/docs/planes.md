@@ -53,6 +53,12 @@ never ever be called by shared-plane services or product-plane services."
    service never calls a dev-plane service (pane, the gate, deploy, eval
    or cost services) at runtime. The dev plane may call into the other
    planes, for example to deploy them or check them live.
+5. **A product's checks and alerts are the product's.** What to check, when
+   it is wrong, how urgent it is and what to do about it live in the
+   product's own code and docs. Pane and the pager only show what the
+   product says and a way to deal with it, with no product's rules in them
+   (Jim, 2026-12-24: "product specific alerts and monitors belong with the
+   product and pane should just surface a way to deal with them").
 
 ## Where the labels live
 

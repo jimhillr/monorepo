@@ -10,7 +10,9 @@
 # repo-health.md), an optional `pane` route that drills into the detail in
 # pane, and one or more badges (`alt`, `image`, `link`). A check no workflow
 # runs has a `service` instead of badges: pane's Worker asks that service
-# itself (pane/cloudflare/src/lib.rs), and its light is only on pane. A
+# itself (pane/cloudflare/src/lib.rs), and its light is only on pane. A live
+# product's `service` is its public `/infoz` address, whose `problems` list is
+# empty when all is well (pane/cloudflare/src/watched.rs). A
 # check one of our own jobs runs has a `job`: pane's Worker reads the report
 # the job keeps in R2 (pane/model/src/job_lights.rs), late like a
 # workflow's by its `runs`. A check done by hand has a `review` instead: the day it was `last` done, and
@@ -323,6 +325,12 @@ alt = "Telemetry feedback export"
 image = "https://github.com/jimhillr/monorepo/actions/workflows/telemetry-feedback-export.yml/badge.svg"
 link = "https://github.com/jimhillr/monorepo/actions/workflows/telemetry-feedback-export.yml"
 
+[[domain.row]]
+area = "Bear Down live"
+runs = "Each time pane loads"
+checks = "What the product itself says is wrong now ([its checks](bear_down/live/README.md#what-is-wrong-right-now))"
+red = "the product names the problem and what to do in the light ([its checks](bear_down/live/README.md#what-is-wrong-right-now)). No report means its live service didn't answer"
+service = "https://api.bear-down.jimhillr.com/infoz"
 
 [[domain.row]]
 area = "Account deletions"

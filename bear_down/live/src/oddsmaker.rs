@@ -362,6 +362,15 @@ impl Pending {
             .collect()
     }
 
+    /// How long the oldest pending final has waited at `now`, in seconds.
+    #[must_use]
+    pub fn oldest(&self, now: u64) -> Option<u64> {
+        self.games
+            .values()
+            .min()
+            .map(|&seen| now.saturating_sub(seen))
+    }
+
     /// The pending ids, for an [`Ask`].
     #[must_use]
     pub fn ids(&self) -> Vec<String> {

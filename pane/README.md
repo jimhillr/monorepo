@@ -11,7 +11,9 @@ the repo stays the source of truth. The plan is
 and the requirements are in [docs/requirements.md](docs/requirements.md).
 Where it goes next, toward one simple dashboard of actions and domain
 scorecards with drill-down, is in [docs/roadmap.md](docs/roadmap.md), with
-the mission and vision in [docs/mission.md](docs/mission.md).
+the mission and vision in [docs/mission.md](docs/mission.md). Pane is about the dev plane; what is
+specific to a product stays in the product, with only a small link here
+([what belongs in pane](docs/mission.md#what-belongs-in-pane)).
 
 ## Layout
 

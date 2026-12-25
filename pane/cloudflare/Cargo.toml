@@ -37,6 +37,8 @@ toml = "1.2"
 # The Worker glue only builds for wasm, so `cargo test` checks the routes
 # natively without it.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
+# `select`, so a product that never answers can't hold up the lights.
+futures-util = { version = "0.3", default-features = false }
 js-sys = "0.3"
 wasm-bindgen = "0.2"
 wasm-bindgen-futures = "0.4"

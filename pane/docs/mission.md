@@ -12,6 +12,16 @@ act on it, from a laptop or a phone. It only reads the repo and proposes
 changes as pull requests, so the repo stays the source of truth and pane
 never disagrees with it, or with the README.
 
+## What belongs in pane
+
+Pane is mostly about the dev plane: its health, the health of the codebase
+and the running of the platform we code on. What is specific to a product
+belongs with that product: its checks, its alerts, its settings and its
+admin pages. Pane has only a small link to a product's admin page, or one
+light that opens it, where Jim needs that to see everything from one place
+(Jim, 2026-12-24; [planes](../../standards/docs/planes.md), rule 5). So a
+new page, table or rule about one product goes in the product.
+
 ## Vision
 
 Jim opens pane and, within a minute, sees two things on one screen: a

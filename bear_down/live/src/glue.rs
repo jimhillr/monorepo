@@ -39,6 +39,7 @@ mod oddsmaker;
 mod push;
 mod recorder;
 mod staff;
+mod watch;
 
 const BOARD: &str = "board";
 const BUDGET: &str = "budget";
@@ -341,7 +342,7 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
         Route::Health => text("ok\n", 200, "no-store"),
         Route::Info => {
             let feedback_swept_on = recorder::swept_on(&env).await;
-            let odds_inputs = odds::current_inputs(&env).await;
+            let current = odds::current(&env).await;
             let odds_tally = oddsmaker::tally(&env).await;
             let injuries = injuries::tally(&env).await;
             let reply_check = reply_check(&env).await;
@@ -349,6 +350,14 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
                 serde_json::json!({
                     "project": "bear_down/live",
                     "format": FORMAT,
+                    "problems": watch::problems(
+                        &env,
+                        odds_tally.as_ref(),
+                        current.as_ref(),
+                        injuries.as_ref(),
+                        now(),
+                    )
+                    .await,
                     "source": var(&env, "SOURCE"),
                     "second_source": var(&env, "SECOND_SOURCE"),
                     "daily_cap": DAILY_CAP,
@@ -359,7 +368,7 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
                     "feedback_swept_on": feedback_swept_on,
                     "live_push": var(&env, "LIVE_PUSH"),
                     "legacy_open": gate::legacy_open(&var(&env, "LEGACY_OPEN")),
-                    "odds_inputs": odds_inputs,
+                    "odds_inputs": current.map(|row| row.inputs),
                     "odds_seat": crate::oddsmaker::Seat::named(&var(&env, "ODDS_SEAT")).name(),
                     "odds_tally": odds_tally,
                     "injuries": injuries,
@@ -674,9 +683,15 @@ impl DurableObject for Scoreboard {
     /// against the pass, the client and the day's cap, and answers the file. A client past its share of the day (`src/clients.rs`) costs
     /// no budget: it is told "paused" alone. A client asking faster than the
     /// page does, or past its passes for the hour, gets `429 slow_down`.
+    /// `/watch` says what is wrong, for `/infoz` (`src/watch.rs`).
     async fn fetch(&self, req: Request) -> Result<Response> {
         let now = now();
         let path = req.path();
+        if path == "/watch" {
+            let stored: Option<File> = self.load(BOARD).await?;
+            let source = seat_named(&self.env, "SOURCE").is_some();
+            return Response::from_json(&crate::watch::board(stored.as_ref(), source, now));
+        }
         if path == "/keys" {
             return Response::from_json(&self.keys(now).await?);
         }

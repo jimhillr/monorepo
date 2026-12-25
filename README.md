@@ -79,6 +79,7 @@ Exports that copy product data back into the repo, and people's deleted accounts
 | Area | Status | Runs | Checks |
 | --- | --- | --- | --- |
 | Fan feedback export | [![Telemetry feedback export](https://github.com/jimhillr/monorepo/actions/workflows/telemetry-feedback-export.yml/badge.svg)](https://github.com/jimhillr/monorepo/actions/workflows/telemetry-feedback-export.yml) | Weekly | bear_down's fan votes and A/B exposures from Analytics Engine to the [`feedback-data`](https://github.com/jimhillr/monorepo/tree/feedback-data) branch, with a summary per arm |
+| Bear Down live | On pane | Each time pane loads | What the product itself says is wrong now ([its checks](bear_down/live/README.md#what-is-wrong-right-now)) |
 | Account deletions | On pane | Hourly, and asked each time pane loads | Every account somebody deleted or kept moves on in every product and in Auth0 ([the account service](auth_sdk/account_worker/README.md)) |
 
 <!-- repo-health:end -->

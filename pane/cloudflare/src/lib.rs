@@ -11,6 +11,7 @@ pub mod deletions;
 pub mod github_app;
 pub mod redirect;
 pub mod reports;
+pub mod watched;
 
 /// The Cloudflare Access check, from the shared crate.
 pub use auth_sdk_edge_flags::access;
@@ -23,7 +24,9 @@ mod worker_glue {
     use crate::github_app;
     use crate::redirect;
     use crate::reports;
+    use crate::watched;
     use auth_sdk_edge_flags::webcrypto;
+    use futures_util::future::{Either, select};
     use js_sys::{Array, Function, Object, Promise, Reflect, Uint8Array};
     use pane_model::job_runs;
     use pane_model::lights::{self, Lookup, Report};
@@ -31,11 +34,13 @@ mod worker_glue {
     use pane_model::repo_health::RepoHealth;
     use product_db::{Delete, Insert, Op, ProductDb, Select, Write};
     use serde_json::Value;
+    use std::pin::pin;
+    use std::time::Duration;
     use wasm_bindgen::{JsCast, JsValue};
     use wasm_bindgen_futures::JsFuture;
     use worker::{
-        Context, Date, Env, Fetch, Headers, Method, Request, RequestInit, Response, Result, Url,
-        event,
+        Context, Date, Delay, Env, Fetch, Headers, Method, Request, RequestInit, Response, Result,
+        Url, event,
     };
 
     fn now_secs() -> u64 {
@@ -334,7 +339,8 @@ mod worker_glue {
 
     /// Builds every check's light from the latest report of each workflow
     /// in pane's own database (one read of at most one row per workflow),
-    /// from what the account service says, and from our own jobs' reports.
+    /// from what the account service and the live products say, and from our
+    /// own jobs' reports.
     async fn build_report(env: &Env, now: u64) -> std::result::Result<Report, ApiResponse> {
         let health = snapshot_health(env).await?;
         let read = match ProductDb::open(env) {
@@ -350,10 +356,16 @@ mod worker_glue {
             let said = read_job_report(env, job).await.map_err(|e| e.to_string());
             jobs.push((job, pane_model::job_lights::lookup(job, said)));
         }
+        let mut products = Vec::new();
+        for address in watched::addresses(&health) {
+            let said = watched::lookup(ask_product(&address).await);
+            products.push((address, said));
+        }
         let job = |asked: &str| jobs.iter().find(|(job, _)| *job == asked);
         let lookup = |asked: &str| match &read {
             _ if asked == deletions::SERVICE => deletions.clone(),
             _ if let Some((_, said)) = job(asked) => said.clone(),
+            _ if let Some((_, said)) = products.iter().find(|(at, _)| at == asked) => said.clone(),
             Err(why) => Lookup::Failed(why.clone()),
             Ok(rows) => Lookup::Found(rows.iter().find(|r| r.workflow == asked).map(|r| r.run())),
         };
@@ -370,6 +382,22 @@ mod worker_glue {
             .map_err(|e| e.to_string())?;
         let body = answer.text().await.map_err(|e| e.to_string())?;
         Ok((answer.status_code(), body))
+    }
+
+    /// A live product's public `/infoz` at `address`: the status and the
+    /// body, or why there is none within [`watched::ANSWER_WITHIN`].
+    async fn ask_product(address: &str) -> std::result::Result<(u16, String), String> {
+        let url: Url = address.parse().map_err(|_| "bad address".to_string())?;
+        let answer = async {
+            let mut answer = Fetch::Url(url).send().await.map_err(|e| e.to_string())?;
+            let body = answer.text().await.map_err(|e| e.to_string())?;
+            Ok((answer.status_code(), body))
+        };
+        let late = Delay::from(Duration::from_secs(watched::ANSWER_WITHIN));
+        match select(pin!(answer), late).await {
+            Either::Left((said, _)) => said,
+            Either::Right(_) => Err(format!("no answer in {} seconds", watched::ANSWER_WITHIN)),
+        }
     }
 
     /// `GET /api/v1/checks[/<id>]`: the lights, worked out from the

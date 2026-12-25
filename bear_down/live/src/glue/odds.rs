@@ -17,14 +17,13 @@ use crate::odds::{self, CurrentRow, GuideRow, Pointer};
 
 use super::{checked_pass, cors, from_board, headers, json_status};
 
-/// Reads the current computation's inputs key from D1, or `None` when none
+/// Reads the current computation's key and time from D1, or `None` when none
 /// is set or D1 can't be read. Used by `/infoz` so the game-day workflow's
 /// `bear_down stale --current` can verify D1 without a Cloudflare token.
-pub async fn current_inputs(env: &Env) -> Option<String> {
+pub async fn current(env: &Env) -> Option<CurrentRow> {
     let db = ProductDb::open(env).ok()?;
     match db.first::<CurrentRow>(&odds::current_key()).await {
-        Ok(Some(row)) => Some(row.inputs),
-        Ok(None) => None,
+        Ok(row) => row,
         Err(e) => {
             console_log!("odds current_key read failed: {e}");
             None

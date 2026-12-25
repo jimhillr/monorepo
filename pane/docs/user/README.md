@@ -140,6 +140,9 @@ wrote says "Not written down".
   deleted or kept has waited more than a day, and names the product or
   Auth0 it waits on, never the person
   ([what to do](../../../auth_sdk/account_worker/README.md#when-something-is-stuck)).
+  A product's **live** light, also under Data, asks the product itself each
+  time pane loads. Each product keeps its own checks; when one is red, the
+  light says what is wrong and what to do, in the product's own words.
   **Eval coverage**, under Quality, says how much of what our projects must
   do is proven in production: green from 80%, yellow from 60%, red below. Red
   isn't a broken job, it is proof still to write.

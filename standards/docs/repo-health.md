@@ -88,6 +88,7 @@ behind it. Triage can't fix this one: it asks Jim, with the runbook.
 | Area | Runs | Red means |
 | --- | --- | --- |
 | Fan feedback export | Weekly | the weekly export from Analytics Engine to the `feedback-data` branch failed |
+| Bear Down live | Each time pane loads | the product names the problem and what to do in the light ([its checks](../../bear_down/live/README.md#what-is-wrong-right-now)). No report means its live service didn't answer |
 | Account deletions | Hourly, and asked each time pane loads | an account has waited more than a day to be deleted, erased or kept. The light names the product or Auth0 it waits on, never whose account it is: fix that one, and the next hourly run finishes the job ([what to do](../../auth_sdk/account_worker/README.md#when-something-is-stuck)). No report means the account service itself didn't answer |
 
 <!-- repo-health:end -->
