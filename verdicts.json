@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-25T14:19:21.204342044Z",
+  "generated_at": "2026-12-25T15:44:58.506063087Z",
   "coverage": {
     "projects": 43,
     "projects_with_requirements": 20,
-    "percent": 11.0,
+    "percent": 11.1,
     "musts_percent": 20.0,
     "judged_percent": 11.9,
     "warn_below": 80.0,
@@ -180,8 +180,8 @@
       "musts_in_production": 7,
       "coverage": {
         "requirements": 23,
-        "met": 9,
-        "percent": 39.1,
+        "met": 10,
+        "percent": 43.5,
         "musts_met": 3,
         "musts_percent": 42.9,
         "warning": true
@@ -253,7 +253,8 @@
             "live-odds-current-forged-pass-under-load has no ci results yet",
             "live-odds-current-with-a-pass-under-load has no ci results yet",
             "live-site-odds-forged-pass-under-load has no ci results yet",
-            "live-site-odds-with-a-pass-under-load has no ci results yet"
+            "live-site-odds-with-a-pass-under-load has no ci results yet",
+            "live-visit-counted-under-load has no ci results yet"
           ]
         },
         {
@@ -286,7 +287,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-25 05:59:27.050308621 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-25 15:43:29.749072685 UTC"
           ]
         },
         {
@@ -306,7 +307,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-25 05:59:27.050308621 UTC"
+            "live-archive-index failed in cd at 2026-12-25 15:43:29.749072685 UTC"
           ]
         },
         {
@@ -331,10 +332,7 @@
           "requirement": "BEAR-016",
           "title": "The odds are calibrated and the record is shown",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "accuracy-section failed in cd at 2026-12-25 05:59:27.050308621 UTC"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "BEAR-017",
