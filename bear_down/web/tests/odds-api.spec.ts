@@ -119,6 +119,8 @@ test.describe('Odds from the API', { tag: '@req:BEAR-008' }, () => {
     await page.goto(`${SITE}/?arm=a`);
     await expect(page.locator('.odds-stale')).toBeVisible();
     const fromCopy = await guideText(page);
+    // As a new tab would, start without the answer this one kept (src/kept.rs).
+    await page.evaluate(() => sessionStorage.clear());
 
     await page.unrouteAll({ behavior: 'ignoreErrors' });
     await routeSite(page, base);

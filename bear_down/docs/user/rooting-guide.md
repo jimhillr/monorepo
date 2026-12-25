@@ -216,7 +216,8 @@ for example "Lions 17, Vikings 14 · Q3 4:12", and above the games the page
 says how old the scores are and where they come from: "Live scores updated
 8 seconds ago, from BALLDONTLIE". Keep the page open; it checks about every
 15 seconds while a game is on, and not at all while the tab is hidden or
-you are offline.
+you are offline. Reload as often as you like: the last scores come back at
+once, with their age, and it still checks about every 15 seconds.
 
 - **Delayed** means the scores are more than 30 seconds old.
 - Past 2 minutes the page hides them and the card says "In progress"

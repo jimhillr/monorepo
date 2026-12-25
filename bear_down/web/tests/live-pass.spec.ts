@@ -220,6 +220,52 @@ test.describe('Live scores with a site pass', { tag: '@req:BEAR-015' }, () => {
     await expect.poll(() => seen.tokens.length).toBe(2);
   });
 
+  test('reloading over and over asks once and keeps the score', async ({ page, baseURL }) => {
+    await page.clock.setFixedTime(NOW);
+    await routeSite(page, baseURL ?? 'http://localhost:8080');
+    await stubTurnstile(page);
+    const seen = await stubWorker(page);
+    let odds = 0;
+    await page.route('**/v1/site/odds/**', (route) => {
+      if (route.request().method() === 'GET') odds += 1;
+      return route.fallback();
+    });
+    const later = (seconds: number) => page.clock.setFixedTime(new Date(NOW.getTime() + seconds * 1000));
+    await page.goto(`${SITE}/`);
+    await expect(score(page)).toHaveText('Seahawks 17, 49ers 14 · Q3 4:12');
+    await expect.poll(() => odds).toBe(1);
+    for (let n = 1; n <= 8; n += 1) {
+      await later(n);
+      await page.reload();
+      await expect(score(page)).toHaveText('Seahawks 17, 49ers 14 · Q3 4:12');
+    }
+    expect(seen.passed).toHaveLength(1);
+    expect(odds).toBe(1);
+    expect(seen.tokens).toHaveLength(1);
+
+    // The network blocks this address: the score stays, and the reloads that
+    // follow don't ask again at once.
+    let blocked = 0;
+    await page.route('**/v1/live/scoreboard.json', (route) => {
+      blocked += 1;
+      return route.abort();
+    });
+    await later(16);
+    await page.reload();
+    await expect(score(page)).toHaveText('Seahawks 17, 49ers 14 · Q3 4:12');
+    await expect.poll(() => blocked).toBe(1);
+    await later(18);
+    await page.reload();
+    await expect(score(page)).toHaveText('Seahawks 17, 49ers 14 · Q3 4:12');
+    expect(blocked).toBe(1);
+
+    // Too old to trust, it is not shown.
+    await later(130);
+    await page.reload();
+    await expect.poll(() => blocked).toBeGreaterThan(1);
+    await expect(score(page)).toHaveCount(0);
+  });
+
   for (const [status, why] of [[429, 'with no calls left this minute'], [403, 'the Worker refuses']] as const) {
     test(`a kept pass ${why} is replaced at once`, async ({ page, baseURL }) => {
       await page.clock.setFixedTime(NOW);
@@ -246,17 +292,21 @@ test.describe('Live scores with a site pass', { tag: '@req:BEAR-015' }, () => {
             return route.fulfill({ status, contentType: 'application/json', headers: cors, body: '{}' });
           }
           if (!path.includes('scoreboard')) return route.fallback();
-          return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: scoreboard() });
+          // Newer scores after the reload, so the kept ones, Delayed by then, don't pass for them.
+          const body = spent ? scoreboard().replace('21:59:52Z', '22:00:55Z') : scoreboard();
+          return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body });
         });
       }
       await page.goto(`${SITE}/`);
       await expect(score(page)).toHaveText('Seahawks 17, 49ers 14 · Q3 4:12');
       expect(minted).toBe(1);
       spent = true;
+      // Past the scores and odds the tab kept, so the page asks as it opens.
+      await page.clock.setFixedTime(new Date(NOW.getTime() + 61_000));
       await page.reload();
       // Within the first ask, not after the minute a "slow down" waits.
+      await expect.poll(() => minted, { timeout: 10_000 }).toBe(2);
       await expect(score(page)).toHaveText('Seahawks 17, 49ers 14 · Q3 4:12', { timeout: 10_000 });
-      expect(minted).toBe(2);
       // The scores and the odds each met it at most once.
       expect(answered.length).toBeGreaterThan(0);
       expect(answered.length).toBeLessThanOrEqual(2);

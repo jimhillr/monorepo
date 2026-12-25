@@ -14,6 +14,7 @@ use bear_down_core::Tier;
 use bear_down_core::kickoff;
 use bear_down_core::nav::keep_team;
 use bear_down_core::words::costs_playoffs::TradeOff;
+mod kept;
 mod live;
 mod live_odds;
 mod live_poll;
@@ -184,7 +185,7 @@ fn App() -> Element {
     // key is newer (decision 0019 point 6, `odds.rs`), then any newer one a
     // final brings in while the page is open (`refresh_odds`).
     let copy = use_resource(move || load(team()));
-    let api = use_resource(move || odds::fetch(team()));
+    let api = use_resource(move || odds::open(team()));
     let refreshed = use_signal(|| None::<Rooting>);
     let rooting = use_memo(move || {
         odds::overlay(
@@ -664,8 +665,9 @@ async fn fetch_text(path: &str) -> Result<String, String> {
         .ok_or_else(|| format!("{path} is not text"))
 }
 
-/// Reads the live Worker's file forever: at once when the page opens, then
-/// at the pace [`live_poll::Pace`] sets, or over a socket the file is pushed
+/// Reads the live Worker's file forever: at once when the page opens, or, after
+/// a reload, once the scores the tab kept ([`kept`]), which show meanwhile,
+/// are due to be read again; then at the pace [`live_poll::Pace`] sets, or over a socket the file is pushed
 /// on while it offers one ([`live_socket::Line`]). A hidden tab or an
 /// offline browser reads nothing, and asks at once when it is back. A failed
 /// read keeps the last file, which ages out by the trust rules.
@@ -673,10 +675,21 @@ async fn poll_live(mut feed: Signal<Option<live::Feed>>) {
     live_poll::listen();
     let mut pace = live_poll::Pace::default();
     let mut line = live_socket::Line::default();
+    let mut show = move |f: live::Feed| {
+        kept::keep_scores(&f);
+        feed.set(Some(f));
+    };
+    if let Some(last) = kept::scores() {
+        let wait = last.wait_seconds(js_sys::Date::now());
+        feed.set(Some(last.feed));
+        pace = live_poll::Pace::resumed();
+        sitepass::take();
+        live_poll::rest(wait).await;
+    }
     loop {
         live_poll::until_seen().await;
         if line.due(js_sys::Date::now()) {
-            let end = live_socket::watch(site_pass().await, |f| feed.set(Some(f))).await;
+            let end = live_socket::watch(site_pass().await, &mut show).await;
             match line.after(end, js_sys::Date::now(), js_sys::Math::random()) {
                 live_socket::Next::Ask => {}
                 live_socket::Next::Wait(seconds) => live_poll::rest(seconds).await,
@@ -686,9 +699,12 @@ async fn poll_live(mut feed: Signal<Option<live::Feed>>) {
         let ask = fetch_live().await.map(|f| {
             let hint = f.next_poll_seconds();
             line.on_file(f.pushes(live_socket::trying()));
-            feed.set(Some(f));
+            show(f);
             hint
         });
+        if ask.is_err() {
+            kept::missed_scores();
+        }
         let wait = pace.after(&ask);
         if ask.is_err() || !line.due(js_sys::Date::now()) {
             live_poll::rest(wait).await;

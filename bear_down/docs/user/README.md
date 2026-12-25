@@ -139,6 +139,11 @@ pass for live scores, which goes only to our scoreboard service:
   (`bear_down.pass` in `sessionStorage`). That page takes it out again, and
   your browser clears it when you close the tab. It works for 15 minutes at
   most.
+- **The last live scores and odds the page read**, so a reload shows them
+  right away without asking again each time (`bear_down.scores` and
+  `bear_down.odds` in `sessionStorage`, which your browser clears when you
+  close the tab). They hold the team you were looking at, nothing else
+  about you, and are never sent.
 
 An older version of the page kept every team you picked under
 `bear_down.team`; the page now deletes it. You can clear all of these at

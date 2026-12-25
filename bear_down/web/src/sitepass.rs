@@ -100,6 +100,13 @@ fn take_over(now_ms: f64) -> Option<Pass> {
     Pass::left(&left, now_ms)
 }
 
+/// Takes over the pass the page load before left, though this page doesn't
+/// need one yet, so it stays out of storage while the page is open.
+pub fn take() {
+    leave_on_pagehide();
+    let _ = kept();
+}
+
 /// Leaves a fresh pass for the next page load in this tab. Without storage
 /// the next one gets a new pass.
 fn leave() {

@@ -19,6 +19,7 @@ use std::collections::BTreeSet;
 use bear_down_core::kickoff::moment_label;
 
 use crate::data::Rooting;
+use crate::kept;
 use crate::live::{self, Feed, rfc3339_ms};
 use crate::live_poll::Miss;
 use crate::sitepass;
@@ -215,6 +216,15 @@ fn age_words(seconds: f64) -> String {
     format!("{n} {unit}{s} ago")
 }
 
+/// [`fetch`] as the page opens: what the API said moments ago, if this tab
+/// asked then (`kept.rs`), so a reload doesn't ask each time.
+pub async fn open(team: String) -> Result<Option<Rooting>, String> {
+    match kept::odds(&team) {
+        Some(answer) => understand(answer),
+        None => fetch(team).await,
+    }
+}
+
 /// Reads `team`'s current guide from the odds API with the site pass. Only
 /// on the Bear Down site itself, where the pass works (`live::uses_pass`);
 /// elsewhere, and when the API has no current odds (404), `Ok(None)`. After
@@ -228,9 +238,17 @@ pub async fn fetch(team: String) -> Result<Option<Rooting>, String> {
     if !live::uses_pass(&host) {
         return Ok(None);
     }
+    let answer = ask(&team).await;
+    kept::keep_odds(&team, &answer);
+    understand(answer)
+}
+
+/// The API's status and body for `team`, read again with a new pass where
+/// one may help.
+async fn ask(team: &str) -> Result<(u16, String), String> {
     let no_pass = |e| format!("no site pass: {e:?}");
     let mut pass = sitepass::pass().await.map_err(no_pass)?;
-    let (mut status, mut text) = read(&url(&team), &pass).await?;
+    let (mut status, mut text) = read(&url(team), &pass).await?;
     let miss = match status {
         403 => Some(Miss::Refused),
         429 => Some(Miss::SlowDown),
@@ -239,15 +257,21 @@ pub async fn fetch(team: String) -> Result<Option<Rooting>, String> {
     if miss.is_some_and(|m| sitepass::replaces(&m, &pass)) {
         sitepass::forget(&pass);
         pass = sitepass::pass().await.map_err(no_pass)?;
-        (status, text) = read(&url(&team), &pass).await?;
+        (status, text) = read(&url(team), &pass).await?;
     }
+    if status == 403 {
+        sitepass::forget(&pass);
+    }
+    Ok((status, text))
+}
+
+/// The guide in the API's answer, or why there is none.
+fn understand(answer: Result<(u16, String), String>) -> Result<Option<Rooting>, String> {
+    let (status, text) = answer?;
     match status {
         200 => Rooting::parse(&text).map(Some),
         404 => Ok(None),
-        403 => {
-            sitepass::forget(&pass);
-            Err("The odds API refused the site pass.".to_string())
-        }
+        403 => Err("The odds API refused the site pass.".to_string()),
         other => Err(format!("The odds API answered {other}.")),
     }
 }

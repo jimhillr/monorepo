@@ -5,7 +5,7 @@
 # when the page writes a storage key this file or the guide leaves out.
 
 app = "Bear Down"
-last_changed = "2026-12-24"
+last_changed = "2026-12-25"
 
 [[stored]]
 key = "bear_down.star"
@@ -70,6 +70,20 @@ purpose = "necessary"
 lifetime = "Until the next page opens in the same tab or you close the tab; the pass works for 15 minutes at most"
 leaves_device = true
 why = "The pass for live scores and odds, left for the next page you open here so a reload shows scores right away and Turnstile needn't run again. It holds a random number for rate limits and a scrambled code of your IP address, and is sent only to our scoreboard service."
+
+[[stored]]
+key = "bear_down.scores"
+kind = "session_storage"
+purpose = "necessary"
+lifetime = "Until you close the tab; shown for 2 minutes at most while a game is on, an hour otherwise"
+why = "The last live scores the page read, so a reload shows them right away and doesn't ask our scoreboard service each time. Nothing about you, and it is never sent."
+
+[[stored]]
+key = "bear_down.odds"
+kind = "session_storage"
+purpose = "necessary"
+lifetime = "Until you close the tab; used for a minute at most"
+why = "The latest odds the page read and the team they are for, so a reload doesn't ask for them each time. It is never sent."
 
 [[stored]]
 key = "static.cloudflareinsights.com"

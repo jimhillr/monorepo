@@ -86,6 +86,9 @@ test.describe('Pushed live scores', { tag: '@req:BEAR-015' }, () => {
     await expect.poll(() => seen.asks).toBeGreaterThan(1);
     expect(seen.sockets).toHaveLength(0);
     await page.goto('/?push=on');
+    // The tab kept the last score, so its first ask waits its turn (src/kept.rs).
+    await expect(score(page)).toHaveText('Seahawks 17, 49ers 14 · Q3 4:12', SOON);
+    await page.clock.runFor(16_000);
     await expect(score(page)).toHaveText('Seahawks 24, 49ers 14 · Q3 4:12', SOON);
     expect(seen.sockets).toHaveLength(1);
   });

@@ -91,7 +91,7 @@ const MIN_POLL_SECONDS: u32 = 15;
 const MAX_POLL_SECONDS: u32 = 3600;
 
 /// The file as a whole. Unknown fields are ignored.
-#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 pub struct Feed {
     pub format: String,
     pub state: String,
@@ -107,7 +107,7 @@ pub struct Feed {
 }
 
 /// One game in the file.
-#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 pub struct LiveGame {
     pub id: String,
     pub state: String,

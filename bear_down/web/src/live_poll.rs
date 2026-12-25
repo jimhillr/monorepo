@@ -12,9 +12,14 @@ use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::JsFuture;
 
 /// Waits before asking again, in seconds, while there is no first answer.
-/// Two only, so the opening asks and the odds stay within the 6 calls a
-/// minute one pass gets (`bear_down/live/src/gate.rs`).
-const EAGER_RETRY_SECONDS: [u32; 2] = [1, 3];
+/// The third outlasts the 10 seconds the network rule blocks an address
+/// that sent too many requests (`infra`, `rate_limit.rs`), which reads here
+/// as any failed ask. With the odds that is within the 6 calls a minute one
+/// pass gets (`bear_down/live/src/gate.rs`).
+const EAGER_RETRY_SECONDS: [u32; 3] = [1, 3, 15];
+/// The first failed ask after an answer waits this long, for the same
+/// reason: the scores on screen are Delayed by then, not yet hidden.
+const FIRST_RETRY_SECONDS: u32 = 15;
 /// Any other failed ask waits this long.
 const RETRY_SECONDS: u32 = 60;
 /// How often a hidden or offline page looks again, should the browser never
@@ -38,22 +43,41 @@ pub struct Pace {
     answered: bool,
     /// Eager retries used.
     eager: usize,
+    /// Asks failed since the last answer.
+    missed: bool,
 }
 
 impl Pace {
+    /// The pace of a page that opened with the scores the tab kept
+    /// (`kept.rs`): it has had its first answer.
+    pub fn resumed() -> Self {
+        Self {
+            answered: true,
+            ..Self::default()
+        }
+    }
+
     /// Seconds to wait after an ask that was answered with a poll hint, or
     /// missed. A "slow down" is never met with a quick retry.
     pub fn after(&mut self, ask: &Result<u32, Miss>) -> u32 {
         match ask {
             Ok(hint) => {
                 self.answered = true;
+                self.missed = false;
                 *hint
             }
             Err(Miss::SlowDown) => {
                 self.eager = EAGER_RETRY_SECONDS.len();
+                self.missed = true;
                 RETRY_SECONDS
             }
-            Err(_) if self.answered => RETRY_SECONDS,
+            Err(_) if self.answered => {
+                if std::mem::replace(&mut self.missed, true) {
+                    RETRY_SECONDS
+                } else {
+                    FIRST_RETRY_SECONDS
+                }
+            }
             Err(_) => {
                 let wait = EAGER_RETRY_SECONDS.get(self.eager).copied();
                 self.eager += 1;
@@ -163,20 +187,26 @@ mod tests {
     }
 
     #[test]
-    fn a_missed_first_ask_is_tried_again_quickly_but_only_twice() {
+    fn a_missed_first_ask_is_tried_again_quickly_but_only_three_times() {
         let mut pace = Pace::default();
         assert_eq!(pace.after(&failed()), 1);
         assert_eq!(pace.after(&Err(Miss::Refused)), 3);
-        assert_eq!(pace.after(&failed()), 60);
+        assert_eq!(pace.after(&failed()), 15);
         assert_eq!(pace.after(&failed()), 60);
         assert_eq!(pace.after(&Ok(15)), 15);
     }
 
     #[test]
-    fn after_a_first_answer_a_miss_waits_a_minute() {
+    fn after_an_answer_one_miss_is_tried_again_soon_then_each_minute() {
         let mut pace = Pace::default();
         assert_eq!(pace.after(&Ok(15)), 15);
-        assert_eq!(pace.after(&failed()), 60);
+        for mut pace in [pace, Pace::resumed()] {
+            assert_eq!(pace.after(&failed()), 15);
+            assert_eq!(pace.after(&failed()), 60);
+            assert_eq!(pace.after(&Ok(15)), 15);
+            assert_eq!(pace.after(&failed()), 15);
+            assert_eq!(pace.after(&Err(Miss::SlowDown)), 60);
+        }
     }
 
     #[test]
