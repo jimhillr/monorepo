@@ -8,7 +8,7 @@ import { test, expect } from './app';
  */
 test.describe('Why it matters', () => {
   test('shows a chevron that turns when the explanation opens', async ({ page }) => {
-    await page.route('**/api/{feedback,exposure}', (route) =>
+    await page.route('**/api/{feedback,exposure,visit}', (route) =>
       route.fulfill({ status: 202 }),
     );
     // Before the week's kickoffs, so the picks are in the list.

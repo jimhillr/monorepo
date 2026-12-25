@@ -106,6 +106,15 @@ pub enum Outcome {
     Count(Exposure),
 }
 
+/// Whether the browser asks not to be measured: Do Not Track or Global
+/// Privacy Control.
+#[must_use]
+pub fn opted_out(header: impl Fn(&str) -> Option<String>) -> bool {
+    ["dnt", "sec-gpc"]
+        .iter()
+        .any(|name| header(name).is_some_and(|v| v.trim() == "1"))
+}
+
 /// Decides what to do with an exposure. `header` looks a request header up
 /// by its lowercase name, `origin` is the request URL's own origin and
 /// `now` is Unix seconds.
@@ -129,10 +138,7 @@ pub fn check(
     }
     // The page sends none without consent, nor under these signals; a page
     // that got it wrong is still not counted.
-    let opted_out = ["dnt", "sec-gpc"]
-        .iter()
-        .any(|name| header(name).is_some_and(|v| v.trim() == "1"));
-    if opted_out || is_synthetic(&header) {
+    if opted_out(&header) || is_synthetic(&header) {
         return Outcome::Drop;
     }
     Outcome::Count(exposure)

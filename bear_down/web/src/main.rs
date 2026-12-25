@@ -29,6 +29,7 @@ mod settled;
 mod sitepass;
 mod teams;
 mod view;
+mod visits;
 mod watch;
 mod watch_view;
 mod week_ahead;
@@ -162,6 +163,8 @@ fn main() {
 fn App() -> Element {
     let choice = use_theme();
     use_hook(move || reset_retired_choices(choice));
+    // Counted once per page load, unless the fan asks not to be (decision 0023).
+    use_hook(visits::count);
     let team = use_signal(initial_team);
     let prefs = watch_view::Prefs {
         in_market: use_signal(watch::saved_in_market),
@@ -917,7 +920,7 @@ fn Guide(
         if let Some(week) = week_now.filter(|_| measured) {
             let key = exposure_key(&team_now, arm, season, week, goal);
             if mark_once(session_storage(), &key) {
-                count(exposure(&team_now, arm, season, week, goal));
+                post(EXPOSURE_PATH, &exposure(&team_now, arm, season, week, goal));
             }
         }
     });
@@ -1714,11 +1717,11 @@ fn mark_once(storage: Option<web_sys::Storage>, key: &str) -> bool {
     true
 }
 
-/// Posts an exposure to Bear Down's own `/api/exposure` without waiting for
-/// it, where the address has that route. `keepalive` lets it finish if the
+/// Posts `body` to `path`, one of Bear Down's own `/api/` routes, without
+/// waiting for it, where the address has them. `keepalive` lets it finish if the
 /// fan leaves the page. The mode is `cors` so the browser names the page's
 /// origin, which the Worker checks, whatever the Referrer-Policy.
-fn count(body: String) {
+fn post(path: &str, body: &str) {
     let Some(window) = web_sys::window() else {
         return;
     };
@@ -1735,7 +1738,7 @@ fn count(body: String) {
     init.set_headers(&headers);
     init.set_body(&body.into());
     let _ = js_sys::Reflect::set(&init, &"keepalive".into(), &true.into());
-    let request = window.fetch_with_str_and_init(EXPOSURE_PATH, &init);
+    let request = window.fetch_with_str_and_init(path, &init);
     wasm_bindgen_futures::spawn_local(async move {
         let _ = wasm_bindgen_futures::JsFuture::from(request).await;
     });

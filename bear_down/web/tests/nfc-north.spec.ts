@@ -37,7 +37,7 @@ test(
   'the NFC North tab reranks and re-explains the games for all four teams',
   { tag: ['@req:BEAR-009', '@smoke'] },
   async ({ page, request }) => {
-    await page.route('**/api/{feedback,exposure}', (route) =>
+    await page.route('**/api/{feedback,exposure,visit}', (route) =>
       route.fulfill({ status: 202 }),
     );
     // The first guide with an NFC North pick, else the first that offers

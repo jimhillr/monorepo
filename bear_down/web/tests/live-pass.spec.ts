@@ -30,7 +30,7 @@ async function routeSite(page: Page, baseURL: string): Promise<void> {
       // The test ended while this file was still loading.
     }
   });
-  await page.route('**/api/{feedback,exposure}', (route) =>
+  await page.route('**/api/{feedback,exposure,visit}', (route) =>
     route.fulfill({ status: 202 }),
   );
 }

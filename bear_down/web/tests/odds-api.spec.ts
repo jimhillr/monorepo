@@ -28,7 +28,7 @@ async function routeSite(page: Page, baseURL: string): Promise<void> {
       // The test ended while this file was still loading.
     }
   });
-  await page.route('**/api/{feedback,exposure}', (route) =>
+  await page.route('**/api/{feedback,exposure,visit}', (route) =>
     route.fulfill({ status: 202 }),
   );
   await page.route('https://challenges.cloudflare.com/turnstile/v0/api.js*', (route) =>
@@ -177,7 +177,7 @@ test.describe('Odds from the API', { tag: '@req:BEAR-008' }, () => {
       asked += 1;
       return route.abort();
     });
-    await page.route('**/api/{feedback,exposure}', (route) =>
+    await page.route('**/api/{feedback,exposure,visit}', (route) =>
       route.fulfill({ status: 202 }),
     );
     await page.goto('/');

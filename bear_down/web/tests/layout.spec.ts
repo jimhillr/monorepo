@@ -14,7 +14,7 @@ const sample = JSON.parse(readFileSync(join(__dirname, '..', 'public', 'rooting.
 async function open(page: Page, width: number, height = 900): Promise<void> {
   await page.setViewportSize({ width, height });
   await page.clock.setFixedTime(new Date(sample.generated_at));
-  await page.route('**/api/{feedback,exposure}', (route) =>
+  await page.route('**/api/{feedback,exposure,visit}', (route) =>
     route.fulfill({ status: 202 }),
   );
   await page.goto('/');

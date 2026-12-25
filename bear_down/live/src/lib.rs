@@ -33,6 +33,7 @@ pub mod source;
 pub mod staff;
 pub mod time;
 pub mod verifier;
+pub mod visits;
 pub mod watch;
 
 #[cfg(target_arch = "wasm32")]

@@ -20,6 +20,7 @@ bear_down's own "Chicago Bears" theme (`design/theme.css`, inside this crate so 
 - `src/watch_view.rs`: the watch plan (`/watch`); `src/week_ahead.rs`: the schedule (`/schedule`); `src/accuracy.rs`: how it works (`/how-it-works`). The deploy writes a page for each with it prerendered (`bear_down page`, `cli/src/places/`).
 - `src/data.rs`: the `rooting.json` and archive index types, and how numbers are shown.
 - `src/feedback.rs`: the A/B arm, exposures, and what the shared feedback form is told about the game.
+- `src/visits.rs`: says a page opened, so the live Worker can count visitors and visits (decision 0023).
 - `src/teams.rs`: which team's guide shows and its colors; the names are in `bear_down_core::names`.
 - `src/cries.rs`: tests for each team's rallying cry (the words are in `bear_down_core::cries`, [sources](../docs/team-cries.md)).
 - `src/live_socket.rs`: when the page has live scores pushed over a WebSocket instead of asking (the file offers it), and when it goes back to asking.

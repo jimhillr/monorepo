@@ -1283,6 +1283,24 @@ warn_until = "2026-12-31"
 description = "A fan's note kept in D1, then 429 past 5 a minute."
 
 [[eval]]
+id = "live-visit-counted-under-load"
+requirement = "BEAR-008"
+stages = ["ci"]
+kind = "load"
+worker = "live"
+method = "POST"
+path = "/api/visit"
+header = "Content-Type: application/json"
+synthetic = false
+body = '{"starts":true}'
+duration = "10s"
+p95_ms = 150
+p99_ms = 250
+status = [202, 429]
+warn_until = "2026-12-31"
+description = "A page that opened, counted in the Visits Durable Object (decision 0023), then 429 past 30 a minute."
+
+[[eval]]
 id = "live-exposure-synthetic-under-load"
 requirement = "BEAR-010"
 stages = ["ci"]

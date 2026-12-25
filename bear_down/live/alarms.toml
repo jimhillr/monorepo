@@ -21,3 +21,8 @@ code = "src/oddsmaker.rs"
 object = "Injuries"
 schedule = "daily at 07:15 UTC from September to February (about 2 AM US Eastern, when nflverse updates), then hourly to 12:15 until that day's update is in; a failed look again after 5 min, 3 times; each look asks the odds Container for the injuries page, with ODDS_SEAT on (BEAR-020). Out of season the alarm asks nothing"
 code = "src/injuries.rs"
+
+[[alarm]]
+object = "Visits"
+schedule = "once, at midnight UTC after a day somebody visited: keeps the day's two numbers, visitors and visits, and deletes its salt and sketch (decision 0023)"
+code = "src/visits.rs"

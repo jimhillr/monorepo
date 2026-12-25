@@ -132,6 +132,17 @@ class_name = "Injuries"
 tag = "v7"
 new_sqlite_classes = ["Injuries"]
 
+# How many people visit and how often (src/visits.rs, decision 0023): one
+# SQLite-backed Durable Object that counts the pages that open and, at
+# midnight UTC, keeps two numbers of the day and deletes the rest.
+[[durable_objects.bindings]]
+name = "VISITS"
+class_name = "Visits"
+
+[[migrations]]
+tag = "v8"
+new_sqlite_classes = ["Visits"]
+
 # The odds Container: `bear_down compute serve` from ../cli/Dockerfile,
 # built from the repository root, on Durable Object scheduling (the policy
 # Cloudflare moved Containers to; the default one is deprecated). The
@@ -179,7 +190,8 @@ namespace_id = "1009"
   limit = 5
   period = 60
 
-# A visit sends at most three exposures per team, so this fits a household.
+# A visit sends at most three exposures per team, and one count per page
+# that opens (src/visits.rs), so this fits a household.
 [[ratelimits]]
 name = "EXPOSURE_LIMITER"
 namespace_id = "1010"

@@ -12,7 +12,7 @@ const csp = pagesHeaders()['content-security-policy'];
 
 test('the page is styled under the deployed CSP with no inline styles', { tag: '@smoke' }, async ({ page, request }) => {
   expect(csp).not.toContain("'unsafe-inline'");
-  await page.route('**/api/{feedback,exposure}', (route) =>
+  await page.route('**/api/{feedback,exposure,visit}', (route) =>
     route.fulfill({ status: 202 }),
   );
   await page.route(

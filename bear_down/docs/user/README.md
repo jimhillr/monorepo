@@ -152,7 +152,20 @@ any time in your browser's settings for this site.
 What feedback sends, where
 it goes and how long it's kept are under
 [How to tell us a verdict is wrong](rooting-guide.md#how-to-tell-us-a-verdict-is-wrong). Cloudflare Web
-Analytics counts visits without cookies or a personal id. Live scores and
+Analytics counts visits without cookies or a personal id.
+
+Bear Down also counts how many people use it and how often, on its own
+server. When a page opens it says so, and whether that starts a new visit:
+no cookie, no id, and nothing kept in your browser. To count you once a
+day, our server mixes your IP address and your browser's name with a random
+number into a scrambled code, uses it to update a tally that can't list who
+was in it, and forgets the code. When the day ends (midnight UTC) the tally
+and its random number are deleted and two numbers stay for about 2 years:
+visitors and visits. Cloudflare's recovery copies can hold the tally up to
+30 days more. To not be counted, say no to **Measurement** under **Privacy
+choices**, or turn on Do Not Track or Global Privacy Control.
+
+Live scores and
 the latest odds come from our own scoreboard service: no cookie, no id,
 and it keeps no log of who asked. To keep them to this site, the page runs
 Cloudflare Turnstile whenever it needs a new pass for them. Turnstile looks at signals from

@@ -6,7 +6,7 @@ import { test, expect } from './app';
  * scheme, says what the next tap does, and the browser remembers it.
  */
 test('the masthead button flips light and dark and is remembered', async ({ page }) => {
-  await page.route('**/api/{feedback,exposure}', (route) =>
+  await page.route('**/api/{feedback,exposure,visit}', (route) =>
     route.fulfill({ status: 202 }),
   );
   await page.emulateMedia({ colorScheme: 'light' });

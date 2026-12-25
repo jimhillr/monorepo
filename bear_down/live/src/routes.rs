@@ -48,6 +48,12 @@ pub enum Route<'a> {
     /// `/api/exposure` on the site's own host: an A/B exposure, sent only
     /// with consent (`src/fans.rs`).
     Exposure,
+    /// `/api/visit` on the site's own host: a page opened
+    /// (`src/visits.rs`), which checks the method itself.
+    Visit,
+    /// `GET /api/traffic` on the site's own host: how many visitors and
+    /// visits, for the admin only (`src/visits.rs`, `src/staff.rs`).
+    Traffic,
     /// `GET /api/injuries` on the site's own host: the injuries page's
     /// report when the Worker has read one since the deploy
     /// (`src/injuries.rs`).
@@ -114,6 +120,7 @@ pub fn route<'a>(method: &str, path: &'a str) -> Route<'a> {
     match path {
         feedback_worker::PATH => return Route::Feedback,
         "/api/exposure" => return Route::Exposure,
+        crate::visits::PATH => return Route::Visit,
         _ => {}
     }
     if let Some(page) = Page::at(path) {
@@ -122,6 +129,7 @@ pub fn route<'a>(method: &str, path: &'a str) -> Route<'a> {
     let known = matches!(
         path,
         crate::injuries::PATH
+            | crate::visits::TRAFFIC_PATH
             | "/live/scoreboard.json"
             | "/v1/live/scoreboard.json"
             | "/v1/live/samples.json"
@@ -151,6 +159,7 @@ pub fn route<'a>(method: &str, path: &'a str) -> Route<'a> {
         ("GET", staff::CALLER_FLAGS_PATH) => Route::CallerFlags,
         ("GET" | "HEAD", "/live/scoreboard.json") => Route::Scoreboard,
         ("GET" | "HEAD", crate::injuries::PATH) => Route::Injuries,
+        ("GET", crate::visits::TRAFFIC_PATH) => Route::Traffic,
         ("GET" | "HEAD", "/livez" | "/readyz" | "/healthz" | "/startupz") => Route::Health,
         ("GET" | "HEAD", "/infoz") => Route::Info,
         ("GET" | "HEAD", "/version.json") => Route::Version,
@@ -215,9 +224,12 @@ mod tests {
         for method in ["POST", "GET", "OPTIONS"] {
             assert_eq!(route(method, "/api/feedback"), Route::Feedback);
             assert_eq!(route(method, "/api/exposure"), Route::Exposure);
+            assert_eq!(route(method, "/api/visit"), Route::Visit);
         }
         assert_eq!(route("GET", "/api/injuries"), Route::Injuries);
         assert_eq!(route("POST", "/api/injuries"), Route::MethodNotAllowed);
+        assert_eq!(route("GET", "/api/traffic"), Route::Traffic);
+        assert_eq!(route("POST", "/api/traffic"), Route::MethodNotAllowed);
         assert_eq!(route("POST", "/api/other"), Route::NotFound);
         for method in ["GET", "POST"] {
             assert_eq!(route(method, "/api/me"), Route::Staff(Page::Me));

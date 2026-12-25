@@ -17,7 +17,7 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
     // Like every test, it must never reach the real /api/exposure: until
     // 2026-12-08 this page stored one real-looking exposure per CI run.
     const page = await browser.newPage();
-    await page.route('**/api/{feedback,exposure}', (route) =>
+    await page.route('**/api/{feedback,exposure,visit}', (route) =>
       route.fulfill({ status: 202 }),
     );
     await page.goto(baseURL, { waitUntil: 'load', timeout: 600 * 1000 });

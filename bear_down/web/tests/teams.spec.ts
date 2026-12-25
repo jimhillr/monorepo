@@ -125,7 +125,7 @@ test.describe('Any team', { tag: '@req:BEAR-012' }, () => {
 });
 
 test('a star makes the page open on that team, and taking it off goes back to the Bears', { tag: '@req:BEAR-012' }, async ({ page }) => {
-  await page.route('**/api/{feedback,exposure}', (route) =>
+  await page.route('**/api/{feedback,exposure,visit}', (route) =>
     route.fulfill({ status: 202 }),
   );
   await page.route(/\/teams\/([A-Z]+)\.json$/, async (route) => {

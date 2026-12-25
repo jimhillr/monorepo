@@ -217,3 +217,14 @@ fn the_migration_is_the_one_committed_and_runs() {
     db.execute_batch(committed).unwrap();
     db.execute_batch(committed).unwrap();
 }
+
+#[test]
+fn only_the_admin_reads_how_many_people_visit() {
+    let app = App::new();
+    let status =
+        |who: &str| run(traffic_refusal(&user(who), &app.access)).map(|refusal| refusal.status);
+    assert_eq!(status("boss"), Some(403), "no admin yet");
+    app.call(Page::Me, "boss", "GET", "");
+    assert_eq!(status("boss"), None);
+    assert_eq!(status("someone"), Some(403));
+}

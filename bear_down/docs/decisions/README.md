@@ -29,3 +29,4 @@ The initial set was agreed with Jim on 2026-11-25 while planning the project.
 | [0019](0019-odds-computed-on-events-served-by-the-api.md) | Odds are computed when their inputs change, kept in D1 and served by the API | Proposed |
 | [0020](0020-ratings-learn-from-the-betting-lines.md) | Ratings learn from this week's and next week's betting lines | Proposed |
 | [0021](0021-one-menu-and-a-place-for-everything.md) | One menu, and a place for everything | Proposed |
+| [0023](0023-count-visitors-without-tracking.md) | Count visitors and visits on our own server, without tracking | Proposed |

@@ -13,7 +13,7 @@ pages_projects = 1
 [[service]]
 blip = "Cloudflare Workers"
 plan = "free"
-why = "The live scoreboard and odds API Worker with its Durable Objects (bear_down/live, decisions 0015 and 0019), and the odds Container its Oddsmaker starts on a final, inside Workers Paid's included Container usage (Paid is on for sign-in email; Jim approved it for this Container 2026-12-19). Live scores cap at 300,000 requests a UTC day and 6,000 per client (decision 0015, amendment 2026-12-23: the worst month, the cap spent all 31 days, is about $1.40 of Workers Paid usage, under the $5 alert); the usage below is a normal Sunday (alarms ~4,000 a game day), and the odds API adds about 4,800 requests on a Sunday at 1,000 MAU (~32 requests per MAU a month, cost decision 0004)."
+why = "The live scoreboard and odds API Worker with its Durable Objects (bear_down/live, decisions 0015 and 0019), and the odds Container its Oddsmaker starts on a final, inside Workers Paid's included Container usage (Paid is on for sign-in email; Jim approved it for this Container 2026-12-19). Live scores cap at 300,000 requests a UTC day and 6,000 per client (decision 0015, amendment 2026-12-23: the worst month, the cap spent all 31 days, is about $1.40 of Workers Paid usage, under the $5 alert); the usage below is a normal Sunday (alarms ~4,000 a game day), and the odds API adds about 4,800 requests on a Sunday at 1,000 MAU, and counting visits about 1,300 a day (one Durable Object request and one row each, decision 0023) (~32 requests per MAU a month, cost decision 0004)."
 [service.usage]
 workers = 1
 workers_requests_per_day = 35000

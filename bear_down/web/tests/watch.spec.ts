@@ -32,7 +32,7 @@ watch.in_market.games.unshift(teamGame('fox-one'));
 watch.out_of_market.games.unshift(teamGame('sunday-ticket-new'));
 
 async function serve(page: Page, body: object = { ...sample, watch }): Promise<void> {
-  await page.route('**/api/{feedback,exposure}', (route) =>
+  await page.route('**/api/{feedback,exposure,visit}', (route) =>
     route.fulfill({ status: 202 }),
   );
   await page.route('**/rooting.json', (route) =>

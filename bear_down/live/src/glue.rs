@@ -39,6 +39,7 @@ mod oddsmaker;
 mod push;
 mod recorder;
 mod staff;
+mod visits;
 mod watch;
 
 const BOARD: &str = "board";
@@ -330,6 +331,8 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
         Route::SiteOdds { team } => odds::serve_site(&req, &env, team).await,
         Route::Feedback => fans::feedback(req, &env).await,
         Route::Exposure => fans::exposure(req, &env).await,
+        Route::Visit => visits::opened(req, &env).await,
+        Route::Traffic => staff::traffic(&req, &env).await,
         Route::Injuries => injuries::serve(&req, &env).await,
         Route::Pass => pass_in_time(req, &env).await,
         Route::Staff(page) => staff::page(req, &env, page).await,
@@ -346,6 +349,7 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
             let odds_tally = oddsmaker::tally(&env).await;
             let injuries = injuries::tally(&env).await;
             let reply_check = reply_check(&env).await;
+            let visit_days_kept = visits::days_kept(&env).await;
             json(
                 serde_json::json!({
                     "project": "bear_down/live",
@@ -373,6 +377,7 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
                     "odds_tally": odds_tally,
                     "injuries": injuries,
                     "reply_check": reply_check,
+                    "visit_days_kept": visit_days_kept,
                 })
                 .to_string(),
                 "public, max-age=30",

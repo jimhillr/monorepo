@@ -3,14 +3,14 @@
 //! it nor their token.
 
 use auth_sdk_access_ui::server::Reply;
-use auth_sdk_authz::access::D1Store;
+use auth_sdk_authz::access::{Access, D1Store};
 use auth_sdk_authz::flags::{D1FlagStore, FlagService, api};
 use auth_sdk_token_check::{Policy, Rejection, User};
 use pay_gate::client::Client;
 use worker::{Env, Request, Response, Result, console_log};
 
 use super::fans::on_the_site;
-use super::{ADDRESS_HEADER, headers, json_status, now, text, var};
+use super::{ADDRESS_HEADER, headers, json_status, now, text, var, visits};
 use crate::staff::{self, Page};
 
 const DB: &str = "DB";
@@ -49,20 +49,52 @@ fn flags(env: &Env) -> Option<FlagService<D1FlagStore>> {
     staff::flag_service(store)
 }
 
-/// One call to a page's route, on the site's own host only.
-pub(super) async fn page(mut req: Request, env: &Env, page: Page) -> Result<Response> {
-    if !on_the_site(&req, env)? {
-        return text("not found\n", 404, "no-store");
+/// A signed-in caller and what decides what they may do.
+struct Caller {
+    user: User,
+    access: Access<D1Store>,
+}
+
+/// Who calls a route here, on the site's own host only, or the answer that
+/// refuses them. It makes the first admin one ([`staff::welcome`]).
+async fn admit(req: &Request, env: &Env) -> Result<std::result::Result<Caller, Response>> {
+    if !on_the_site(req, env)? {
+        return Ok(Err(text("not found\n", 404, "no-store")?));
     }
-    if !allowed(&req, env).await? {
-        return reply(staff::error(429, "too many calls; try again in a minute"));
+    let refuse = |refusal| Ok(Err(reply(refusal)?));
+    if !allowed(req, env).await? {
+        return refuse(staff::error(429, "too many calls; try again in a minute"));
     }
-    let user = match signed_in(&req, env).await? {
+    let user = match signed_in(req, env).await? {
         Ok(user) => user,
         Err(rejection) => {
             console_log!("staff: refused a call: {}", rejection.reason());
-            return reply(staff::refused(rejection));
+            return refuse(staff::refused(rejection));
         }
+    };
+    let access = env
+        .d1(DB)
+        .ok()
+        .and_then(|db| D1Store::new(db, staff::TENANT).ok())
+        .and_then(staff::access);
+    let Some(access) = access else {
+        console_log!("staff: the access rules or the database didn't load");
+        return refuse(staff::error(503, staff::UNREADABLE));
+    };
+    let expected = env
+        .secret(staff::FIRST_ADMIN)
+        .map_or_default(|s| s.to_string());
+    match staff::welcome(&access, &expected, &user, now()).await {
+        Ok(()) => Ok(Ok(Caller { user, access })),
+        Err(refusal) => refuse(refusal),
+    }
+}
+
+/// One call to a page's route.
+pub(super) async fn page(mut req: Request, env: &Env, page: Page) -> Result<Response> {
+    let Caller { user, access } = match admit(&req, env).await? {
+        Ok(caller) => caller,
+        Err(refusal) => return Ok(refusal),
     };
     let method = req.method().to_string();
     let body = if method == "POST" {
@@ -73,22 +105,24 @@ pub(super) async fn page(mut req: Request, env: &Env, page: Page) -> Result<Resp
     if body.len() > staff::MAX_BODY {
         return reply(staff::error(413, "that is too long"));
     }
-    let access = env
-        .d1(DB)
-        .ok()
-        .and_then(|db| D1Store::new(db, staff::TENANT).ok())
-        .and_then(staff::access);
-    let (Some(access), Some(flags)) = (access, flags(env)) else {
-        console_log!("staff: the access rules or the database didn't load");
+    let Some(flags) = flags(env) else {
+        console_log!("staff: the flags or the database didn't load");
         return reply(staff::error(503, staff::UNREADABLE));
     };
-    let expected = env
-        .secret(staff::FIRST_ADMIN)
-        .map_or_default(|s| s.to_string());
-    if let Err(refusal) = staff::welcome(&access, &expected, &user, now()).await {
+    reply(staff::answer(page, &user, &access, &flags, &method, &body, now()).await)
+}
+
+/// `GET /api/traffic`: how many people visit, for the admin.
+pub(super) async fn traffic(req: &Request, env: &Env) -> Result<Response> {
+    let Caller { user, access } = match admit(req, env).await? {
+        Ok(caller) => caller,
+        Err(refusal) => return Ok(refusal),
+    };
+    if let Some(refusal) = staff::traffic_refusal(&user, &access).await {
         return reply(refusal);
     }
-    reply(staff::answer(page, &user, &access, &flags, &method, &body, now()).await)
+    let body = visits::traffic(env).await?;
+    reply(Reply { status: 200, body })
 }
 
 /// `GET /v1/flags`: the caller's own choices, or the state for everyone

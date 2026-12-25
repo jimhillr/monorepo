@@ -1,5 +1,5 @@
 # bear_down: threat model. Format and rules: standards/docs/security.md
-reviewed = "2026-12-24"
+reviewed = "2026-12-25"
 summary = "Static site of weekly NFL rooting picks, built by a Rust simulator in CI and served from Pages. Fans need no sign-in; the live Worker has routes for Bear Down's own admin (BEAR-T18), which no page uses yet; a live scoreboard Worker (bear_down/live) serves scores from one score source (BALLDONTLIE's free plan, its key a Worker secret), read by the page with no cookies or identifiers; feedback a fan chooses to send ('Disagree? Tell us why') and counts of tab views go to the same Worker on the site's own origin and stay in Bear Down's own D1 database."
 notes = """
 Fan feedback (BEAR-010, docs/plans/2026-11-fan-feedback.md) is the one flow
@@ -101,6 +101,14 @@ notes = "Only on the site's own host, through the Workers route bear-down.jimhil
 path = "/api/exposure"
 methods = ["POST"]
 notes = "As /api/feedback: same-origin JSON under 256 bytes naming a real arm, season, week, tab and team and nothing else, 30 a minute per address; dropped under Do Not Track and Global Privacy Control. Kept as a count per day (live/src/fans.rs)."
+[[surface.endpoint]]
+path = "/api/visit"
+methods = ["POST"]
+notes = "As /api/exposure, with one field: whether a visit starts. Dropped under Do Not Track and Global Privacy Control and for tests and crawlers. Counted in the Visits Durable Object (live/src/visits.rs, decision 0023, BEAR-T19)."
+[[surface.endpoint]]
+path = "/api/traffic"
+methods = ["GET"]
+notes = "As /api/access, the admin only: visitors and visits a day, two numbers with nothing about anyone (live/src/visits.rs)."
 [[surface.endpoint]]
 path = "/api/injuries"
 methods = ["GET", "HEAD"]
@@ -271,8 +279,8 @@ surface = "live"
 [[threat]]
 id = "BEAR-T16"
 stride = "denial-of-service"
-what = "A script floods /api/feedback or /api/exposure, runs up the Cloudflare bill, skews the A/B test, or spends the database's daily rows so the published record (BEAR-016) can't be kept."
-mitigation = "The zone's rate limiting rule covers bear-down.jimhillr.com/api/* as it does the API host (20 requests in 10 seconds, infra rate_limit.rs), and the Worker allows a client (pay_gate's, the one the live scores count) 5 sends and 30 exposures a minute. Fans' writes stop with a 503 once the database has written 5,000 rows that day, half of product_db's budget, so the record always has the rest (test fans_leave_the_record_room_to_write). An exposure must name a real arm, this season, week, tab and team, which bounds the rows a script can make. Left: from many addresses a script can still fill the fans' half of a day or add false counts; the A/B decision stays a requirement change Jim approves (BEAR-T5)."
+what = "A script floods /api/feedback, /api/exposure or /api/visit, runs up the Cloudflare bill, skews the A/B test, or spends the database's daily rows so the published record (BEAR-016) can't be kept."
+mitigation = "The zone's rate limiting rule covers bear-down.jimhillr.com/api/* as it does the API host (20 requests in 10 seconds, infra rate_limit.rs), and the Worker allows a client (pay_gate's, the one the live scores count) 5 sends and 30 exposures a minute. Fans' writes stop with a 503 once the database has written 5,000 rows that day, half of product_db's budget, so the record always has the rest (test fans_leave_the_record_room_to_write). An exposure must name a real arm, this season, week, tab and team, which bounds the rows a script can make. Page loads share the exposures' 30 a minute and stop being counted at 50,000 a day (live/src/visits.rs, test a_script_stops_counting_at_the_days_cap); they write no D1 row. Left: from many addresses a script can still fill the fans' half of a day or add false counts; the A/B decision stays a requirement change Jim approves (BEAR-T5)."
 surface = "live"
 
 [[threat]]
@@ -288,4 +296,11 @@ stride = "elevation-of-privilege"
 covers = ["cloudflare-d1"]
 what = "Someone who isn't Bear Down's admin changes flags or gives themselves access, or the emails of the people who run Bear Down leak: anyone can make a jimhillr account, so signing in alone must let nobody in."
 mitigation = "The live Worker checks the Auth0 token on every call (auth_sdk_token_check: RS256 signature, issuer, Bear Down's own audience, lifetime), then asks auth_sdk_authz for appoint on bear_down:main from bear_down/authz/schema.zed and Bear Down's own D1 tables; no row, a store error or an unknown relation all mean no, and only the admin's routes answer with anyone's email (tests a_stranger_and_a_tester_get_nothing_from_the_admins_routes and with_no_admin_everyone_is_refused). The first admin is the account whose verified email is the AUTHZ_BOOTSTRAP_ADMIN Worker secret, and only while there is no admin (the_first_admin_gets_in_and_nobody_after_them); that secret isn't set yet. Triggers in the database keep the last admin. Until infra's auth0 stack has Bear Down's API no token can carry its audience, so every admin route refuses everyone. The routes answer only on the site's own host with no CORS headers, take a bearer token and no cookie, so another site can't use a signed-in browser. 60 calls a minute per client (pay_gate's), counted before a token is read. RS256 is classical-only because Auth0 offers no post-quantum signing (security rule 6 exception, as SPK's). Fans have no account, so none of this holds anything about a fan."
+surface = "live"
+
+[[threat]]
+id = "BEAR-T19"
+stride = "information-disclosure"
+what = "Counting visitors turns into tracking them: someone with the live Worker's storage learns who visited, or follows a fan from day to day."
+mitigation = "Nothing kept names a visitor. The page sends one yes or no. The Worker hashes the address and browser name with that UTC day's random salt, folds the hash into a HyperLogLog sketch and drops it; at midnight UTC the Durable Object's alarm keeps two numbers and deletes the salt and sketch, so days can't be matched (live/src/visits.rs, tests nothing_stored_names_a_visitor_and_the_day_ends_with_two_numbers and one_fan_is_one_visitor_however_many_pages_they_open). Do Not Track, Global Privacy Control and a no to measurement are not counted (test opted_out_browsers_tests_and_crawlers_are_not_counted, web/tests/visits.spec.ts). The counts go to the admin only; /infoz says how many days are kept, never a count. Left: during the day, and for the 30 days Cloudflare can restore a Durable Object, whoever runs the Worker could test whether an address and browser may have been in one day's sketch, with false matches; so the salt never lasts longer than a day."
 surface = "live"

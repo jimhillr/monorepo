@@ -13,7 +13,7 @@ import { join } from 'node:path';
 const wildCard = readFileSync(join(__dirname, 'fixtures', 'rooting-wild-card.json'), 'utf8');
 
 async function serve(page: Page, json: string): Promise<void> {
-  await page.route('**/api/{feedback,exposure}', (route) =>
+  await page.route('**/api/{feedback,exposure,visit}', (route) =>
     route.fulfill({ status: 202 }),
   );
   await page.route('**/rooting.json', (route) =>

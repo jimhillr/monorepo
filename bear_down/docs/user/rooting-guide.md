@@ -144,7 +144,8 @@ Here is exactly what the page sends and where it goes:
   verdicts, and how many views each version got, to decide what to fix.
   Only counts are kept longer.
 - **Page views:** Cloudflare Web Analytics, which hosts the site, counts
-  visits without cookies or a personal id.
+  visits without cookies or a personal id, and Bear Down counts visitors and
+  visits itself, also without either ([Privacy](README.md#privacy)).
 
 There are no cookies and no sign-in. Only if you have agreed to them,
 your browser keeps a random id that keeps you on the same version of the

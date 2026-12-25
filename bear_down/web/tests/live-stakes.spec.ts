@@ -38,7 +38,7 @@ const RESULTS = {
 
 async function open(page: Page, games: Game[], state = 'live'): Promise<void> {
   await page.clock.setFixedTime(NOW);
-  await page.route('**/api/{feedback,exposure}', (route) =>
+  await page.route('**/api/{feedback,exposure,visit}', (route) =>
     route.fulfill({ status: 202 }),
   );
   const fetched = new Date(NOW.getTime() - 8000).toISOString().replace(/\.\d+Z$/, 'Z');

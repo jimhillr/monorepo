@@ -69,7 +69,7 @@ until then the file says `no_source`. What's left is in
   `pay_gate`'s [limits](../../pay/gate/src/limits.rs)). The Durable Object
   counts a salted hash of the address in memory only, with a new random
   salt each UTC day, and never keeps the address.
-- **Nothing about fans.** No cookies, no identifiers, Workers Logs off,
+- **Nothing about any one fan.** No cookies, no identifiers, Workers Logs off,
   and the Worker logs only a source's own failures and the record's (the site or the database not answering).
 - **The published record** (BEAR-016,
   [decision 0016](../docs/decisions/0016-track-record-in-bear-downs-own-database.md)).
@@ -148,6 +148,15 @@ until then the file says `no_source`. What's left is in
   within the fans' share of the day's writes, and a sweep that didn't
   finish goes on at the next look. The exposure counts stay. The page has
   sent here since 2026-12-24 (`web/src/feedback.rs`).
+- **How many people visit** (`src/visits.rs`,
+  [decision 0023](../docs/decisions/0023-count-visitors-without-tracking.md)).
+  Each page load posts `{"starts":true}` or `false` to `/api/visit` on the
+  site's own origin, and the `Visits` Durable Object counts the UTC day's
+  different visitors and its visits. It keeps a salted sketch until
+  midnight UTC, then two numbers a day for 800 days, and never an address,
+  a browser name or an id. `GET /api/traffic` answers the counts to the
+  admin: today so far, each finished day, and the last 30 days with the
+  visitors as a range. `/infoz` says only `visit_days_kept`.
 - **The admin's routes** (`src/staff.rs`, [auth_sdk decision 0007](../../auth_sdk/docs/decisions/0007-per-user-flags-and-personas.md)),
   on the site's own origin: `/api/me`, `/api/access/request`, and for the
   admin only `/api/access` and `/api/flags`. They need a jimhillr sign-in
