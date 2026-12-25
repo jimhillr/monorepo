@@ -10,6 +10,10 @@ pub mod email_routing_address;
 
 pub use email_routing_address::*;
 
+pub mod email_routing_dns;
+
+pub use email_routing_dns::*;
+
 pub mod email_routing_rule;
 
 pub use email_routing_rule::*;

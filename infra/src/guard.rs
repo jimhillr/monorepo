@@ -67,6 +67,7 @@ pub const ALLOWED_RESOURCE_TYPES: &[&str] = &[
     // Free on every plan: Email Routing only forwards mail
     // (stacks/email_routing.rs).
     "cloudflare_email_routing_address",
+    "cloudflare_email_routing_dns",
     "cloudflare_email_routing_rule",
     "cloudflare_email_routing_settings",
     // Bills per email only on Workers Paid (3,000 a month included, then

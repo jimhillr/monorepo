@@ -123,7 +123,7 @@ fn cloudflare_needs(kind: &str, resource: &Value) -> Option<Need> {
         ),
         // Email Routing (email_routing.rs): turning it on is a zone
         // setting, destinations live on the account and rules on the zone.
-        "cloudflare_email_routing_settings" => need(
+        "cloudflare_email_routing_settings" | "cloudflare_email_routing_dns" => need(
             &[Zone("Zone Settings Read")],
             &[Zone("Zone Settings Write")],
         ),

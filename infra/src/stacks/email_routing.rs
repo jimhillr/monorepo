@@ -7,7 +7,7 @@
 //! Jim, 2026-12-23: no forwarding to a personal inbox ("I don't really want
 //! things going to my personal email since I would mostly ignore it in
 //! that context. I think logging it to a long term storage and surfacing
-//! it in pane as a human task is the way to go."). So the one rule hands
+//! it in pane as a human task is the way to go."). So the privacy rule hands
 //! privacy@ to the privacy inbox Email Worker ([`Route`], design_system
 //! decision 0005), which keeps each message, answers it and lists it in
 //! pane. Every other address on the zone bounces (no catch-all).
@@ -28,8 +28,8 @@
 //! `email_sending.rs`. Email Routing is free on every plan.
 
 use crate::tfschema::cloudflare::{
-    BuildEmailRoutingAddress, BuildEmailRoutingRule, BuildEmailRoutingRule_Actions,
-    BuildEmailRoutingRule_Matchers, BuildEmailRoutingSettings,
+    BuildEmailRoutingAddress, BuildEmailRoutingDns, BuildEmailRoutingRule,
+    BuildEmailRoutingRule_Actions, BuildEmailRoutingRule_Matchers, BuildEmailRoutingSettings,
 };
 use terrars::{Expr as _, PrimExpr, Variable};
 
@@ -74,6 +74,39 @@ pub fn receivers() -> Vec<Receiver> {
     }]
 }
 
+/// A host inside a receiving zone that takes mail on its own name. The zone
+/// itself is a [`Receiver`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MailHost {
+    /// The host, such as `blue-eel.jimhillr.com`.
+    pub host: &'static str,
+    /// The ID of the zone that holds it, a [`Receiver`]'s.
+    pub zone_id: &'static str,
+}
+
+impl MailHost {
+    /// A name for `OpenTofu` addresses: `blue-eel.jimhillr.com` is
+    /// `blue_eel_jimhillr_com`.
+    fn tf_name(&self) -> String {
+        self.host.replace(['.', '-'], "_")
+    }
+}
+
+/// Every host with mail of its own. A zone holds at most 30 mail domains,
+/// routing and sending together.
+pub fn mail_hosts() -> Vec<MailHost> {
+    vec![MailHost {
+        // On trial while the same name serves the site (standards decision
+        // 0055 item 3, spikes/product_mail).
+        host: "blue-eel.jimhillr.com",
+        zone_id: "45326438cef725f2b5eb0e816b5504a8",
+    }]
+}
+
+/// The trial's throwaway Email Worker (spikes/product_mail), record
+/// docs/resources/jhr-sv-s1-f0e6j289.toml.
+const TRIAL_WORKER: &str = "jhr-sv-s1-f0e6j289";
+
 /// One address that hands its mail to an Email Worker, never to a personal
 /// inbox (Jim, 2026-12-23).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -92,19 +125,35 @@ impl Route {
     /// A name for `OpenTofu` addresses: `privacy@jimhillr.com` is
     /// `privacy_at_jimhillr_com`.
     fn tf_name(&self) -> String {
-        self.address.replace('@', "_at_").replace(['.', '-'], "_")
+        self.address
+            .replace('@', "_at_")
+            .replace(['.', '-', '+'], "_")
     }
 }
 
 /// Every address with a rule.
 pub fn routes() -> Vec<Route> {
-    vec![Route {
-        // design_system/privacy_inbox (design_system decision 0005), record
-        // design_system/docs/resources/jhr-sv-p1-22g4tq5b.toml.
-        address: "privacy@jimhillr.com",
-        zone_id: "45326438cef725f2b5eb0e816b5504a8",
-        worker: "jhr-sv-p1-22g4tq5b",
-    }]
+    vec![
+        Route {
+            // design_system/privacy_inbox (design_system decision 0005), record
+            // design_system/docs/resources/jhr-sv-p1-22g4tq5b.toml.
+            address: "privacy@jimhillr.com",
+            zone_id: "45326438cef725f2b5eb0e816b5504a8",
+            worker: "jhr-sv-p1-22g4tq5b",
+        },
+        // The two forms on trial for a product's own address (standards
+        // decision 0055 item 3). No page shows either.
+        Route {
+            address: "privacy@blue-eel.jimhillr.com",
+            zone_id: "45326438cef725f2b5eb0e816b5504a8",
+            worker: TRIAL_WORKER,
+        },
+        Route {
+            address: "privacy+blue-eel@jimhillr.com",
+            zone_id: "45326438cef725f2b5eb0e816b5504a8",
+            worker: TRIAL_WORKER,
+        },
+    ]
 }
 
 /// Turn Email Routing on for each receiving zone, add each route, and
@@ -127,8 +176,23 @@ pub fn add_all(
         // Deleting it would bounce every address on the zone at once.
         .set_prevent_destroy(true);
     }
+    let mut hosts = Vec::new();
+    for host in mail_hosts() {
+        let dns = BuildEmailRoutingDns {
+            tf_id: host.tf_name(),
+            zone_id: host.zone_id.into(),
+        }
+        .build(stack)
+        .set_name(host.host)
+        // Never destroy it. Provider 5.30.0's delete call leaves the name
+        // out, and that call turns Email Routing off for the whole zone,
+        // privacy@jimhillr.com included. It is not in the guard's
+        // DELETABLE_TYPES either; retire one with a `removed` block.
+        .set_prevent_destroy(true);
+        hosts.push((host.host, dns));
+    }
     for route in routes() {
-        BuildEmailRoutingRule {
+        let mut rule = BuildEmailRoutingRule {
             tf_id: route.tf_name(),
             zone_id: route.zone_id.into(),
             matchers: vec![
@@ -150,6 +214,12 @@ pub fn add_all(
         .build(stack)
         .set_name(format!("{} to its Email Worker", route.address))
         .set_enabled(true);
+        // A host takes a rule only once it has Email Routing.
+        for (host, dns) in &hosts {
+            if route.address.ends_with(&format!("@{host}")) {
+                rule = rule.depends_on(dns);
+            }
+        }
     }
     let to = forward_to(stack, member);
     let destination = BuildEmailRoutingAddress {
@@ -275,7 +345,7 @@ mod tests {
     fn privacy_goes_to_its_email_worker() -> anyhow::Result<()> {
         let json = crate::stacks::cloudflare::synth(&[], &[])?.json;
         let rules = &json["resource"]["cloudflare_email_routing_rule"];
-        assert_eq!(rules.as_object().map(serde_json::Map::len), Some(2));
+        assert_eq!(rules.as_object().map(serde_json::Map::len), Some(4));
         let rule = &rules["privacy_at_jimhillr_com"];
         assert_eq!(rule["zone_id"], "45326438cef725f2b5eb0e816b5504a8");
         assert_eq!(rule["enabled"], true);
@@ -286,5 +356,41 @@ mod tests {
         assert_eq!(rule["actions"][0]["value"][0], "jhr-sv-p1-22g4tq5b");
         assert!(json["resource"]["cloudflare_email_routing_catch_all"].is_null());
         Ok(())
+    }
+
+    /// Blue Eel's host takes mail beside the site, and both addresses on
+    /// trial go to the throwaway Worker (standards decision 0055 item 3).
+    #[test]
+    fn a_products_own_address_goes_to_the_trial_worker() -> anyhow::Result<()> {
+        let json = crate::stacks::cloudflare::synth(&[], &[])?.json;
+        let dns = &json["resource"]["cloudflare_email_routing_dns"]["blue_eel_jimhillr_com"];
+        assert_eq!(dns["name"], "blue-eel.jimhillr.com");
+        assert_eq!(dns["lifecycle"]["prevent_destroy"], true);
+        let rules = &json["resource"]["cloudflare_email_routing_rule"];
+        for (name, address) in [
+            (
+                "privacy_at_blue_eel_jimhillr_com",
+                "privacy@blue-eel.jimhillr.com",
+            ),
+            (
+                "privacy_blue_eel_at_jimhillr_com",
+                "privacy+blue-eel@jimhillr.com",
+            ),
+        ] {
+            let rule = &rules[name];
+            assert_eq!(rule["matchers"][0]["value"], address);
+            assert_eq!(rule["actions"][0]["type"], "worker");
+            assert_eq!(rule["actions"][0]["value"][0], TRIAL_WORKER);
+        }
+        let first = &rules["privacy_at_blue_eel_jimhillr_com"]["depends_on"][0];
+        assert_eq!(first, "cloudflare_email_routing_dns.blue_eel_jimhillr_com");
+        Ok(())
+    }
+
+    /// Deleting a mail host through the provider turns Email Routing off for
+    /// the whole zone, so no plan may do it.
+    #[test]
+    fn no_plan_may_delete_a_mail_host() {
+        assert!(!crate::guard::DELETABLE_TYPES.contains(&"cloudflare_email_routing_dns"));
     }
 }
