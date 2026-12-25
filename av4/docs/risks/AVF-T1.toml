@@ -1,0 +1,5 @@
+id = "AVF-T1"
+stride = "information-disclosure"
+what = "A backup holds every customer the database does, and can be left on a shared drive, a memory stick or an old computer where someone else reads it."
+mitigation = "A backup is written only where the representative says, or beside the database on exit when they chose Auto; nothing is sent anywhere. Set-aside backups are deleted after a month. Card details are not stored yet, and will be only encrypted (AVF-009). Before the app ships, the user guide says where backups go and that they hold customers' details (issues/main-window-leftovers.md)."
+surface = "av4_desktop"

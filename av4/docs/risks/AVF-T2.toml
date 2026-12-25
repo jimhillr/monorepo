@@ -1,0 +1,6 @@
+id = "AVF-T2"
+stride = "tampering"
+what = "A representative loses or damages their working database: New or Restore written over it, a backup opened and worked in by mistake, or a file that is not an AV4 database opened and changed."
+mitigation = "New and Restore never write over a file that is there. Backup sets an existing backup aside before writing. Open refuses backup, working and product file names, a file that is not an AV4 database, and a database from a later version, and changes nothing in a file it refuses (AVF-008, AVF-109)."
+surface = "av4_desktop"
+eval = "new-and-open-refuse-what-is-not-a-customer-database"

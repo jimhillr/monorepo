@@ -107,7 +107,9 @@ payments go too).
   and representatives rely on it.
 - Accept: Backup asks where, and writes the database there as its name with
   "_Backup" added; a backup of that name already there is first renamed
-  with its date and kept for 30 days. Restore asks for a backup, then for
+  with its date and kept for a month. On exit, the Backup Options box
+  decides: Auto writes a backup beside the database without asking, Manual
+  shows the Backup window first, None does neither. Restore asks for a backup, then for
   the name of a new database, builds that new database from the backup and
   closes the program so it can be started on it; the database that was open
   is not changed. A backup file cannot be opened as a working database by
@@ -150,7 +152,8 @@ payments go too).
   Version 5.8.30 Registered" for campaign 5 of 2007 in a registered copy of
   version 5.8.30, with two spaces after AV4, and ends in " Evaluation" in
   an evaluation copy; with no campaign set it is only "Registered" or
-  "Evaluation".
+  "Evaluation". The Rust program is AV4 version 6 (Jim, 2026-12-24), so
+  its own title reads "Version 6.0.0".
 
 ## AVF-020: A new customer gets the lowest unused number
 
@@ -738,10 +741,13 @@ payments go too).
 - Priority: must
 - Why: Jim: "Try to keep the visuals exactly as they are." Long-time users
   find things by where they are.
-- Accept: the main window shows Customers, Reports, Options, Products,
-  Expenses, Utilities, Histories and Exit, Next and Previous campaign, and
-  File, Misc and Help menus with the original's entries, less those left out
-  in docs/legacy/screens-and-reports.md.
+- Accept: the main window shows the ten buttons of release 5.12.8
+  (Customers, Products, Options, Inventory, Reports, Expenses, Utilities,
+  Histories, Web Submission and Exit), Next and Previous campaign, the
+  Compact DB on Exit tick, the Backup Options box (Auto, Manual, None), and
+  File, Misc, Help and Register menus with the original's entries, less
+  those left out in docs/legacy/screens-and-reports.md. A button or entry
+  whose screen is not built yet says so.
 
 ## AVF-101: Screens keep the original's layout and wording
 
@@ -766,6 +772,75 @@ payments go too).
 - Accept: every button and menu entry keeps its original Alt-key letter; Tab
   moves through fields in the original's order; a full order can be entered
   without the mouse.
+
+## AVF-104: The main window is laid out by the original's own numbers
+
+- Priority: should
+- Why: Jim: "Try to keep the visuals exactly as they are." The original
+  form stores where every button sits, so the port can be checked against
+  it rather than against a picture.
+- Accept: every button, box, link and strip on the main window sits at the
+  place and size release 5.12.8's form gives it (within a pixel at the
+  starting size), keeps its share of the window when the window is
+  resized, and has the original's colors, caption and tool tip
+  ([the numbers](legacy/main-window.md)).
+
+## AVF-105: Buttons and menu entries follow whether a database is open
+
+- Priority: must
+- Why: The original grays out what cannot be used, so a representative
+  cannot start work with no database or open a second one over the first.
+- Accept: with no database open only Exit, New Database, Open Existing
+  Database, Restore Backup, Import Product Database and the Misc, Help and
+  Register entries can be used; with one open, the screen buttons, Next
+  and Previous campaign, Close, Backup, Repair and Compact can, and New,
+  Open and Restore cannot. Order This Software and the Register menu show
+  only in an evaluation copy.
+
+## AVF-106: The File menu lists the last ten databases
+
+- Priority: should
+- Why: Most representatives have one database and open it from this list.
+- Accept: each database opened or made goes to the top of a numbered list
+  of at most ten at the foot of the File menu, with no name twice
+  whatever its capitals; the list shows only while no database is open,
+  and choosing a name opens it.
+
+## AVF-107: The main window says what is open, when, and who owns the copy
+
+- Priority: should
+- Why: It is the first thing a representative reads.
+- Accept: the heading reads "Main Menu", white on blue; the yellow strip
+  shows the long date and the time, to the second, with the open
+  database's full name in capitals under it, or "No Database is Open.";
+  the status bar says what was last done ("... has been opened
+  sucessfully.", as the original spelled it); the lower strip reads
+  "Registered To:" and the name once a name is registered, with the "Your
+  Name ?" button beside it, and is empty before that.
+
+## AVF-108: AV4 remembers its setup between runs
+
+- Priority: should
+- Why: The original reopened the last database and kept the exit choices,
+  so starting the day is one double-click.
+- Accept: AV4 keeps the last database, the last-ten list, the Backup
+  Options choice, the Compact DB on Exit tick and the folders last used
+  for databases and backups in its settings file, and starts with them.
+  If the last run did not end properly it asks before reopening the last
+  database.
+
+## AVF-109: New and Open refuse what is not a customer database
+
+- Priority: must
+- Why: The original's checks stop a representative from working in a
+  backup, a product file or a database from a later version by mistake.
+- Accept: New Database refuses a reserved name (a backup, working or
+  product file name) and never writes over a file that is there. Open
+  refuses a missing file, a reserved name, a file that is not an AV4
+  database, a product file, and a database made by a later version, each
+  with the original's message, and leaves the file as it was. A database
+  from the original program is recognized and the representative is told
+  it has to be brought in first.
 
 ## AVF-110: AV4 works with no internet connection
 

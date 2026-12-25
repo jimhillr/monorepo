@@ -27,7 +27,8 @@
     "exemplars": [
       "cookbook/web",
       "cahokia",
-      "pane/web"
+      "pane/web",
+      "av4/desktop"
     ],
     "sources": [
       "standards/docs/README.md",
@@ -44,9 +45,26 @@
     "kind": "technology",
     "description": "Render Dioxus components in plain Rust tests to check text, links and classes without a browser.",
     "exemplars": [
-      "cahokia/ui"
+      "cahokia/ui",
+      "av4/desktop"
     ],
     "sources": [],
+    "claude": "",
+    "budget": 0
+  },
+  {
+    "name": "rfd",
+    "ring": "Trial",
+    "quadrant": "Languages & Frameworks",
+    "isNew": "TRUE",
+    "kind": "technology",
+    "description": "Native file windows and message boxes for a desktop app, where the page in the webview can't open them. Use the version Dioxus desktop already builds with, so only one copy is compiled. Open source, no service behind it.",
+    "exemplars": [
+      "av4/desktop"
+    ],
+    "sources": [
+      "av4/desktop/README.md"
+    ],
     "claude": "",
     "budget": 0
   },

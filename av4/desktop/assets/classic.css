@@ -1,0 +1,289 @@
+/* AV4's main window, in the style of the Windows controls the original
+   used: a gray face, raised buttons, sunken strips, Arial 8.25 point.
+   Positions and sizes are not here: they come from the original form's
+   own numbers (src/layout.rs) as each control's share of the window. */
+
+:root {
+  --face: #d4d0c8;
+  --text: #000000;
+  --gray-text: #808080;
+  --light: #ffffff;
+  --shadow: #808080;
+  --dark: #404040;
+  --highlight: #0a246a;
+  --highlight-text: #ffffff;
+  --menu-height: 20px;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--face);
+  color: var(--text);
+  font: 8.25pt Arial, "Liberation Sans", Helvetica, sans-serif;
+  user-select: none;
+  cursor: default;
+}
+
+#main {
+  height: 100%;
+}
+
+.av4 {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  outline: none;
+}
+
+.av4 u {
+  text-decoration: underline;
+}
+
+/* The menu bar. */
+
+.menu-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: var(--menu-height);
+  display: flex;
+  align-items: stretch;
+  background: var(--face);
+  border-bottom: 1px solid var(--light);
+  box-shadow: inset 0 -1px 0 var(--shadow);
+  z-index: 10;
+}
+
+.menu {
+  position: relative;
+}
+
+.menu-title {
+  height: 100%;
+  padding: 0 7px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  white-space: pre;
+}
+
+.menu-title:hover,
+.menu.open .menu-title {
+  background: var(--highlight);
+  color: var(--highlight-text);
+}
+
+.menu-list {
+  position: absolute;
+  left: 0;
+  top: 100%;
+  min-width: 100%;
+  margin: 0;
+  padding: 2px;
+  list-style: none;
+  background: var(--face);
+  border: 1px solid;
+  border-color: var(--light) var(--dark) var(--dark) var(--light);
+  box-shadow: inset -1px -1px 0 var(--shadow), 2px 2px 2px rgba(0, 0, 0, 0.35);
+  white-space: nowrap;
+}
+
+.menu-entry {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 3px 18px 3px 20px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.menu-entry:hover:not(:disabled),
+.menu-entry:focus-visible {
+  background: var(--highlight);
+  color: var(--highlight-text);
+  outline: none;
+}
+
+.menu-entry:disabled {
+  color: var(--gray-text);
+  text-shadow: 1px 1px 0 var(--light);
+}
+
+.menu-separator {
+  height: 0;
+  margin: 3px 1px;
+  border-top: 1px solid var(--shadow);
+  border-bottom: 1px solid var(--light);
+}
+
+/* The form: everything below the menu bar. Each control is placed by its
+   share of this box. */
+
+.form {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--menu-height);
+  bottom: 0;
+}
+
+.form > * {
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+}
+
+.button {
+  padding: 0;
+  background: var(--face);
+  color: var(--text);
+  font: bold 8.25pt Arial, "Liberation Sans", Helvetica, sans-serif;
+  border: 1px solid;
+  border-color: var(--light) var(--dark) var(--dark) var(--light);
+  box-shadow: inset -1px -1px 0 var(--shadow), inset 1px 1px 0 var(--face);
+}
+
+.button:active:not(:disabled) {
+  border-color: var(--dark) var(--light) var(--light) var(--dark);
+  box-shadow: inset 1px 1px 0 var(--shadow);
+  padding: 1px 0 0 1px;
+}
+
+.button:focus-visible {
+  outline: 1px dotted var(--text);
+  outline-offset: -5px;
+}
+
+.button.default {
+  border-color: var(--text);
+  box-shadow: inset -1px -1px 0 var(--dark), inset 1px 1px 0 var(--light),
+    inset -2px -2px 0 var(--shadow);
+}
+
+.button:disabled {
+  color: var(--gray-text);
+  text-shadow: 1px 1px 0 var(--light);
+}
+
+.button.your-name {
+  font-style: italic;
+}
+
+.heading-box {
+  border: 1px solid var(--text);
+}
+
+.heading {
+  font-size: 15.75pt;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.strip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border: 1px solid var(--text);
+  font-weight: bold;
+  text-align: center;
+  overflow: hidden;
+}
+
+.strip.registered {
+  justify-content: center;
+  font-size: 9.75pt;
+}
+
+.strip span {
+  min-height: 1.15em;
+  white-space: pre-wrap;
+}
+
+.tick {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.tick input {
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  flex: none;
+  background: var(--light);
+  border: 1px solid;
+  border-color: var(--shadow) var(--light) var(--light) var(--shadow);
+  box-shadow: inset 1px 1px 0 var(--dark), inset -1px -1px 0 var(--face);
+}
+
+.tick input:checked {
+  background: var(--light)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 13'%3E%3Cpath d='M3 6l2 2 4-4v2l-4 4-2-2z'/%3E%3C/svg%3E")
+    center / 13px 13px no-repeat;
+}
+
+.tick:focus-within span {
+  outline: 1px dotted var(--text);
+}
+
+.status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  border: 1px solid;
+  border-color: var(--shadow) var(--light) var(--light) var(--shadow);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* The "Backup Options" box and its three choices. */
+
+.group {
+  padding: 0;
+  border: 1px solid var(--shadow);
+  box-shadow: 1px 1px 0 var(--light), inset 1px 1px 0 var(--light);
+}
+
+.group legend {
+  margin-left: 6px;
+  padding: 0 2px;
+  line-height: 1;
+}
+
+.group .tick {
+  position: absolute;
+  box-sizing: border-box;
+}
+
+.tick.round input {
+  border-radius: 50%;
+}
+
+.tick.round input:checked {
+  background: radial-gradient(circle, var(--text) 0 2px, var(--light) 2.5px);
+}
+
+/* The two links. */
+
+.link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: bold 8.25pt Arial, "Liberation Sans", Helvetica, sans-serif;
+  text-align: left;
+  white-space: pre;
+  cursor: pointer;
+}

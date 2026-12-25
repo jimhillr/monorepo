@@ -7,20 +7,26 @@ What the port has to look and work like. The help pages (`HLP/` in
 
 Title bar: `AV4  (Campaign 5 For 2007) - Version 5.8.30 Registered`.
 
-Eight large buttons: **Customers, Reports, Options, Products, Expenses,
-Utilities, Histories, Exit**. "Next" and "Previous" buttons step the
-current campaign, between 1 and 30. Two tick boxes: "Compact DB on Exit"
-and "Backup DB on Exit". The window also shows who the copy is
+Every control's place, size, caption and tab order, for 5.8.30 and
+5.12.8, is in [the main window, by the numbers](main-window.md). The port
+builds the 5.12.8 window.
+
+Large buttons: **Customers, Products, Options, Reports, Expenses,
+Utilities, Histories, Exit**, and in 5.12.8 also **Inventory** and **Web
+Submission**. "Next Campaign" and "Previous Campaign" step the current
+campaign, between 1 and 30. A "Compact DB on Exit" tick box, and a
+"Backup DB on Exit" tick box that 5.12.8 replaced with a "Backup Options"
+box (Auto, Manual, None). The window also shows who the copy is
 registered to and today's date and time.
 
 Menus, with the old wording:
 
 - **File:** New Database, Open Existing Database, Close Database, Backup
   Database, Restore Backup, Repair Database, Compact Database, Exit, the
-  last ten databases used, Upload File or Database, Download File,
-  Import Product Database.
-- **Misc:** Print Screen, Reset All Screens Sizes to Defaults, Reset All
-  Report Fonts to Defaults, Reset All Grids to Defaults.
+  last ten databases used, Upload File or Database, Download File (both
+  hidden, and left out of the port), Import Product Database.
+- **Misc:** Print Screen, then the resets, worded differently in the two
+  releases ([the table](main-window.md#menus)).
 - **Help:** Help, About, Order This Software.
 - **Register:** Enter Registration Code.
 

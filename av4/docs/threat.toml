@@ -1,6 +1,6 @@
 # av4: threat model. Format and rules: standards/docs/security.md
 reviewed = "2026-12-24"
-summary = "A library with no network, no secrets and no deployed part. It reads and writes one SQLite file the caller opens. Redo this before the desktop app ships: that file holds a representative's customers (names, addresses, phones, what they bought and owe), so backups, exports, emailed reports and the import of old databases all need a risk model. The original's own files hold real customers' data and stay out of the repository (docs/legacy/what-stays-out.md)."
+summary = "A desktop app that runs on the representative's own computer, and the rules library under it. No network, no account, no secrets, nothing deployed, and not given to anyone yet. It reads and writes SQLite files the representative picks, which hold their customers (names, addresses, phones, what they bought and owe), and one settings file. Redo this before the app ships and with each step that adds a way for data to leave: exports, emailed reports, the import of old databases, and stored card details. The original's own files hold real customers' data and stay out of the repository (docs/legacy/what-stays-out.md)."
 
 [[surface]]
 name = "av4_core"

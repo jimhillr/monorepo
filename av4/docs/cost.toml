@@ -1,3 +1,4 @@
 # av4: cost analysis. Format and rules: standards/docs/cost.md
 reviewed = "2026-12-24"
 summary = "A desktop app that runs on the customer's own computer with a local SQLite file. No server, no account, no outside service. $0 a month."
+notes = "Checked again when the desktop app was added (2026-12-24): it opens no network connection and uses no outside service. The two web links on the main window are not opened yet; when they are, they open the customer's own browser. A code-signing certificate for the Windows installer is costed with the installer step (docs/decisions/0001-port-av4-to-rust.md)."

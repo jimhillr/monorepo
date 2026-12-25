@@ -87,7 +87,7 @@ Each is an issue file in [`../../issues/`](../../issues/), in the epic
 | 4 | Products: lookup, lower-price prompt, stock, product file import | 1 |
 | 5 | Campaign totals and earnings | 1 |
 | 6 | Import a legacy database | 1 |
-| 7 | Desktop shell: main window, menus, open, new, backup, restore | 1 |
+| 7 | Desktop shell: main window, menus, open, new, backup, restore | Done: `av4_desktop`, [the main window](../legacy/main-window.md) |
 | 8 | Customers screen | 7 |
 | 9 | Order entry screen | 4, 7 |
 | 10 | Options, Products, Expenses, Totals, Histories, Search, Utilities screens | 7 |
@@ -96,6 +96,15 @@ Each is an issue file in [`../../issues/`](../../issues/), in the epic
 
 Steps 2 to 7 do not touch the same files and can be worked at the same
 time.
+
+## First usable release
+
+The first release a customer can use is the whole port: steps 1 to 12. A
+representative moves over only when everything they do in a campaign is
+there (their old database brought in, customers, orders, payments, the
+invoice and the other reports, backup), so nothing smaller is given to
+customers. Until then the app is built and run by us only, with made-up
+data.
 
 ## Cost at scale
 

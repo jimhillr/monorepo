@@ -10,4 +10,4 @@ owner = "jimhillr"
 showcase = false
 # SDLC phase (standards/docs/product-lifecycle.md): planned, building, preview,
 # live, promoted, on-hold or retired. It moves only through its phase gate.
-phase = "planned"
+phase = "building"

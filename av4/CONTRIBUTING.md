@@ -1,7 +1,8 @@
 # Contributing to av4
 
-AV4 is a Rust workspace. So far it has one crate, `av4_core`
-([`core/`](core/)), which has no screen and no network.
+AV4 is a Rust workspace of two crates: `av4_core` ([`core/`](core/)), the
+rules and the database with no screen and no network, and `av4_desktop`
+([`desktop/`](desktop/)), the Dioxus desktop app.
 
 ## Getting Started
 
@@ -12,7 +13,12 @@ mise run ci
 ```
 
 `mise run ci` checks formatting, runs clippy with warnings as errors,
-builds, and runs the tests.
+builds, and runs the tests. `mise run dev` starts the app. On Linux the
+app needs GTK and WebKit (`libwebkit2gtk-4.1-dev libgtk-3-dev
+libxdo-dev`); without them `mise run ci` still runs every test and only
+leaves the program's start-up file unbuilt. How the desktop crate is
+split, and how to add a screen, is in
+[desktop/README.md](desktop/README.md).
 
 ## Porting a rule
 

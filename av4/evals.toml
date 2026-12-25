@@ -478,5 +478,87 @@ kind = "cargo"
 [[eval]]
 id = "options-has-a-title-for-each-points-box-and-the-representatives-state-zip-and-country"
 requirement = "AVF-125"
+
+# The main window (the av4_desktop crate). AVF-012 above is also checked
+# there, on the window's own title.
+
+# AVF-008: A database can be backed up and restored
+
+[[eval]]
+id = "backup-and-restore-work-on-a-database-file"
+requirement = "AVF-008"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-100: The main window has the original's buttons and menus
+
+[[eval]]
+id = "main-window-has-the-buttons-and-menus"
+requirement = "AVF-100"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-103: Everything can be done from the keyboard
+# The main window only so far; each screen adds its own.
+
+[[eval]]
+id = "main-window-keeps-its-alt-keys-and-tab-order"
+requirement = "AVF-103"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-104: The main window is laid out by the original's own numbers
+
+[[eval]]
+id = "main-window-follows-the-original-forms-numbers"
+requirement = "AVF-104"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-105: Buttons and menu entries follow whether a database is open
+
+[[eval]]
+id = "buttons-and-entries-follow-the-open-database"
+requirement = "AVF-105"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-106: The File menu lists the last ten databases
+
+[[eval]]
+id = "file-menu-lists-the-last-ten-databases"
+requirement = "AVF-106"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-107: The main window says what is open, when, and who owns the copy
+
+[[eval]]
+id = "main-window-says-what-is-open"
+requirement = "AVF-107"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-108: AV4 remembers its setup between runs
+
+[[eval]]
+id = "setup-is-remembered-between-runs"
+requirement = "AVF-108"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-109: New and Open refuse what is not a customer database
+
+[[eval]]
+id = "new-and-open-refuse-what-is-not-a-customer-database"
+requirement = "AVF-109"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-131: The main window has the two buttons and the backup choice of 5.12.8
+
+[[eval]]
+id = "main-window-has-the-buttons-and-backup-choice-of-5-12-8"
+requirement = "AVF-131"
 stages = ["ci"]
 kind = "cargo"

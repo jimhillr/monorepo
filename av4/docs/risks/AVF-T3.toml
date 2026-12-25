@@ -1,0 +1,5 @@
+id = "AVF-T3"
+stride = "elevation-of-privilege"
+what = "A file someone sends the representative (a database, a settings file) carries text that the window runs as a page script, or makes the app read or write files it should not."
+mitigation = "The window draws text through Dioxus, which escapes it; the app never builds HTML from a file's content and loads no page from outside. A database is opened by SQLite with typed parameters. The settings file holds only names and choices; a name in it is opened only through the same checks as Open. The webview's own sandbox is left on in the program: it is switched off only for tests in a build sandbox, by an environment variable the program never sets."
+surface = "av4_desktop"

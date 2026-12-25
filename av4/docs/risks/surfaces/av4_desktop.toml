@@ -1,0 +1,5 @@
+name = "av4_desktop"
+kind = "desktop"
+access = "none"
+data = "personal"
+notes = "The desktop app: so far the main window, with New, Open, Close, Backup and Restore on a SQLite file the representative picks. Built in CI and not given to anyone yet. It opens no network connection: the page it draws is built into the program, loads nothing from outside, and shows file names and settings only as text. It writes the database, its backups beside it or where the representative says, and one settings file (AV4.INI: file names and window choices, no customer data) in the user's own settings folder."

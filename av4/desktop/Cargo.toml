@@ -1,0 +1,35 @@
+[package]
+name = "av4_desktop"
+description = "AV4's desktop app: the main window, its menus, and the database files behind them"
+version.workspace = true
+edition.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "av4_desktop"
+
+# The program customers run. It opens a window through the system webview,
+# so it is only built with the `desktop` feature (on Linux that needs GTK
+# and WebKit; see ../mise.toml).
+[[bin]]
+name = "av4"
+path = "src/main.rs"
+required-features = ["desktop"]
+
+[features]
+desktop = ["dioxus/desktop", "dioxus/launch", "dep:rfd", "dep:tokio"]
+
+[dependencies]
+av4_core.workspace = true
+chrono.workspace = true
+dioxus.workspace = true
+rfd = { workspace = true, optional = true }
+tokio = { workspace = true, optional = true }
+rusqlite.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+dioxus-ssr.workspace = true
+tempfile.workspace = true

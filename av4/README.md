@@ -6,14 +6,15 @@ representatives in the late 1990s, in Visual Basic 6 with a Microsoft
 Access database, and sold it as SierraSoft Ltd. People still use it, and
 it can no longer be maintained.
 
-This project ports it to Rust: a desktop app built with Dioxus, with the
+This project ports it to Rust, as AV4 version 6: a desktop app built with Dioxus, with the
 data in SQLite. Jim, 2026-12-24: "Ultimately, we should have a set of
 requirements defined based on the original codebase that are all passing
 on the new codebase."
 
 ## Where it stands
 
-It is being built. There is no app to run yet.
+It is being built. The app starts and shows the main window; the screens
+behind its buttons are not built yet.
 
 - [`core/`](core/) is the `av4_core` crate: the old program's rules with
   no screen. It works out an order to the cent the way the original did,
@@ -25,6 +26,11 @@ It is being built. There is no app to run yet.
   file of the original, at any layout from 2 to 13, and
   [brings it into the new database](docs/legacy/import.md), checking that
   every order total and customer balance comes out the same.
+- [`desktop/`](desktop/) is the `av4_desktop` crate: the desktop app. So
+  far it is the main window of release 5.12.8, laid out from
+  [the original form's numbers](docs/legacy/main-window.md), with New,
+  Open, Close, Backup and Restore working on a SQLite file. Run it with
+  `mise run dev`.
 - [Requirements](docs/requirements.md) say what the original did and the
   port must do. Each one with a check names its tests in
   [`evals.toml`](evals.toml).

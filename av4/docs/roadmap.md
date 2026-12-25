@@ -11,6 +11,9 @@ issue files in [`../issues/`](../issues/).
 - The rules core, `av4_core`: an order adds up as the original's did, to
   the cent; payments and balances; customer and order numbering; a new
   SQLite database with the original's tables and starting values.
+- The desktop app, `av4_desktop`: the main window of release 5.12.8,
+  with New, Open, Close, Backup and Restore on a SQLite file. Its other
+  buttons say their screens are not built yet.
 - [Requirements](requirements.md) written from the original, each with
   tests where the rule is ported.
 - The original's files [mapped](legacy/README.md).
@@ -20,9 +23,8 @@ issue files in [`../issues/`](../issues/).
 - Import a customer's old database: layouts 2 to 13 are
   [done](legacy/import.md); the layout 5.12.8 writes is
   [next](../issues/import-layouts-14-to-18.md).
-- The desktop window with the main menu
-  ([issue](../issues/desktop-main-window.md)), then Customers and Order
-  entry.
+- Customers and Order entry on the desktop window, and the
+  [main window's leftovers](../issues/main-window-leftovers.md).
 
 ### Later
 
@@ -34,9 +36,8 @@ issue files in [`../issues/`](../issues/).
 ## Technical roadmap
 
 - **Now:** `av4_core` and `av4_import` (Jet to SQLite), with `rusqlite`
-  and no network.
-- **Next:** `av4_desktop` (Dioxus
-  desktop). Add Dioxus desktop to the tech radar with the first screen.
+  and no network, and `av4_desktop` (Dioxus desktop: the main window).
+- **Next:** each screen on the desktop window.
 - **Later:** release evals against the built app, so every `must`
   requirement has a check on what customers actually install; signed
   installers.
