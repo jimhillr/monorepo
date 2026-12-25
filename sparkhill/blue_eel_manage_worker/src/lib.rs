@@ -290,6 +290,12 @@ mod worker_glue {
                 Ok(deleted) => worker::console_log!("support sweep: {deleted} deleted"),
                 Err(e) => worker::console_log!("support sweep stopped: {e}"),
             }
+            // What people sent with Send feedback goes after 2 years
+            // (PRIV-307); the privacy page never said a shorter time.
+            match feedback_worker::sweep_feedback(&env, None).await {
+                Ok(done) => worker::console_log!("feedback sweep: finished {done}"),
+                Err(e) => worker::console_log!("feedback sweep stopped: {e}"),
+            }
         }
         if !switch(&env, "GUARDIAN_MAIL") {
             return;

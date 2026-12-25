@@ -3,7 +3,8 @@
 //! mode's My learners shows it, then how sharing with an expert works
 //! (decision 0006 item 5), and what a school keeps when a teacher adds a
 //! learner (rights phase 6), as the list the teacher sends home, and who reads what
-//! the domain experts write (expert feedback phase 4). The
+//! the domain experts write (expert feedback phase 4), and how long what
+//! people send us is kept (PRIV-307). The
 //! notices are compiled in from `../docs/privacy/learner-notice.toml` and
 //! `school-notice.toml` (`build.rs`), and release
 //! prerenders the page (`src/prerender.rs`), so it reads the same with no
@@ -33,6 +34,21 @@ const STAYS: &str = "Four things stay after that. The history of each learner, w
     days. And locked backups, for up to a year: nobody can read or change one, and restoring one \
     first deletes again everything deleted since. What you sent with Send feedback or Ask for \
     help isn't linked to your account, so deleting it doesn't delete them.";
+
+/// How long the experts' notes and answers are kept: they belong to an
+/// account, so they follow it, not the 2 years of [`FEEDBACK_KEPT`].
+const EXPERTS_KEPT: &str = "An expert's notes and answers stay until the expert deletes their \
+    account or what Blue Eel keeps about them.";
+
+/// How long Send feedback is kept (PRIV-307). The Worker's daily sweep does
+/// it, and a test there (`src/help_desk.rs`) reads these words.
+const FEEDBACK_KEPT: &str = "Send feedback keeps what you picked and typed, the page you came from \
+    and Blue Eel's version, never who you are. It is kept for about 2 years, so there is time to \
+    use it, then deleted. Only Blue Eel's admin reads it.";
+
+/// How long Ask for help is kept (`feedback_worker::sweep_support`).
+const HELP_KEPT: &str = "Ask for help keeps your question and its answers. A question closes 30 \
+    days after our answer if you don't reply, and is deleted about 12 months after it closes.";
 
 const SECTION: &str = "background: white; border: 2px solid #178CA4; border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; gap: 8px;";
 
@@ -111,6 +127,12 @@ pub fn Privacy() -> Element {
                 p { style: "margin: 0;",
                     "The admin can let an agent, an AI assistant that works on Blue Eel, read the notes and answers for one hour at a time to write to-dos. It sees a label such as expert-1, never a name, an email or an account, and it can't change anything. The words stay stored in Blue Eel. An agent never sees a learner's practice this way."
                 }
+                p { style: "margin: 0;", "{EXPERTS_KEPT}" }
+            }
+            section { style: SECTION, "aria-labelledby": "privacy-messages",
+                h2 { id: "privacy-messages", style: "margin: 0; font-size: 1.2rem;", "What you send us" }
+                p { style: "margin: 0;", "{FEEDBACK_KEPT}" }
+                p { style: "margin: 0;", "{HELP_KEPT}" }
             }
             section { style: SECTION, "aria-labelledby": "privacy-choices",
                 h2 { id: "privacy-choices", style: "margin: 0; font-size: 1.2rem;", "Privacy choices" }
@@ -169,6 +191,14 @@ mod tests {
         }
         assert!(page.contains("uploads the consent form the guardian signed"));
         assert!(page.contains(&format!("Notice version {NOTICE_VERSION}.")));
+    }
+
+    #[test]
+    fn the_page_says_how_long_what_people_send_is_kept() {
+        let page = text(&crate::prerender::markup("/privacy"));
+        for says in [FEEDBACK_KEPT, HELP_KEPT, EXPERTS_KEPT] {
+            assert!(page.contains(says), "missing: {says}");
+        }
     }
 
     #[test]

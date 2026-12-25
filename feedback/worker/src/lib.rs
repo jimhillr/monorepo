@@ -11,6 +11,9 @@
 //! - With the `worker` feature, `handle_feedback` runs it in a Worker: the
 //!   product's own rate-limit binding, then one write through
 //!   `product_db`, inside the product's daily budget.
+//! - [`retention`] is how long feedback is kept, 2 years (PRIV-307). With
+//!   the `worker` feature, `sweep_feedback` deletes what is older from the
+//!   product's scheduled handler.
 //! - [`support`] is `/api/support`: requests read and answered on a
 //!   private link, with no contact details (FDBK-010). With the `worker`
 //!   feature, `handle_support` serves it and `sweep_support` closes and
@@ -32,10 +35,11 @@ mod glue;
 #[cfg(all(feature = "worker", target_arch = "wasm32"))]
 pub use glue::{
     OwnItems, OwnProblem, handle_agent_access, handle_agent_feedback, handle_feedback,
-    handle_support, new_row_id, sweep_agent_access, sweep_support,
+    handle_support, new_row_id, sweep_agent_access, sweep_feedback, sweep_support,
 };
 
 pub mod agent;
+pub mod retention;
 pub mod support;
 
 pub use support::{SupportConfig, check_ask, check_link};

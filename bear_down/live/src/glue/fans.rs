@@ -8,7 +8,7 @@ use product_db::ProductDb;
 use worker::{Env, Request, Response, Result, console_log};
 
 use super::{now, text, var};
-use crate::fans::{self, EXPOSURE_LIMITER, FEEDBACK_CONFIG, Outcome, SentAt};
+use crate::fans::{self, EXPOSURE_LIMITER, FEEDBACK_CONFIG, Outcome};
 use crate::routes::SECURITY_HEADERS;
 
 const FULL: &str = "no more today, try tomorrow\n";
@@ -31,28 +31,6 @@ async fn room_today(env: &Env) -> bool {
             console_log!("fans: {e}");
             false
         }
-    }
-}
-
-/// Deletes the feedback kept longer than `fans::KEEP_NOTES_DAYS`, a page at
-/// a time. Answers whether none is left: it stops at the fans' share of the
-/// day's writes, so the published record keeps its own, and the next look
-/// goes on.
-///
-/// # Errors
-///
-/// The database's error.
-pub(super) async fn sweep(env: &Env) -> std::result::Result<bool, product_db::Error> {
-    let db = ProductDb::open(env)?;
-    loop {
-        let old: Vec<SentAt> = db.all(&fans::expired(now())).await?;
-        let Some(last) = old.last() else {
-            return Ok(true);
-        };
-        if !fans::within_day(db.written_today().await?) {
-            return Ok(false);
-        }
-        db.write(&[fans::delete_through(*last).into()]).await?;
     }
 }
 

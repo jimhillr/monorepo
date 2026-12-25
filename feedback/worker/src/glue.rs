@@ -13,6 +13,7 @@ use worker::{Env, Headers, Request, Response, Result};
 use feedback_model::Created;
 use pay_gate::client::Client;
 
+use crate::retention::{self, OlderPromise, SentAt};
 use crate::support::{self, IdRow, ReplyRow, RequestRow, Support, SupportConfig};
 use crate::{Config, Outcome, check, insert, row_id, write_failed};
 
@@ -198,6 +199,34 @@ pub async fn handle_support(
     match db.all::<ReplyRow>(&support::replies_of(&link.id)).await {
         Ok(replies) => json(200, &support::thread(&request, &replies)),
         Err(error) => refused(&error),
+    }
+}
+
+/// Deletes the feedback kept longer than
+/// [`KEEP_DAYS`](crate::retention::KEEP_DAYS), or than the `older` promise
+/// it was sent under, a page at a time, for a product's scheduled handler.
+/// Answers whether none is left: it stops at
+/// [`ROWS_PER_DAY`](crate::retention::ROWS_PER_DAY), and the next run goes
+/// on.
+///
+/// # Errors
+/// The database's error.
+pub async fn sweep_feedback(
+    env: &Env,
+    older: Option<OlderPromise>,
+) -> std::result::Result<bool, product_db::Error> {
+    let db = product_db::ProductDb::open(env)?;
+    loop {
+        let old = db
+            .all::<SentAt>(&retention::expired(now_ms(), older))
+            .await?;
+        let Some(last) = old.last() else {
+            return Ok(true);
+        };
+        if db.written_today().await? >= retention::ROWS_PER_DAY {
+            return Ok(false);
+        }
+        db.write(&[retention::delete_through(*last).into()]).await?;
     }
 }
 

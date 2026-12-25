@@ -132,6 +132,13 @@ traffic), 400 with the reason, 403 from another site, 429 past the limiter
 and 503 when the product's daily write budget is spent. List
 `/api/feedback` as a surface in the product's risk model.
 
+Call `feedback_worker::sweep_feedback(&env, None)` from the product's
+daily scheduled handler: it deletes feedback 2 years after it was sent
+([PRIV-307](../../../standards/docs/privacy-promises.md)). A page that once
+promised a shorter time passes it as an `OlderPromise`, which stands for
+what was sent before the page changed. Say "kept for about 2 years, then
+deleted" on the product's privacy page.
+
 ### Add Ask for help and the private link
 
 People ask without giving an email or a name and get a private link to read

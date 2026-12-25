@@ -161,7 +161,8 @@ The help desk's tables (feedback, support requests and their replies) are
 `feedback_worker`'s own, created by
 `migrations/0025_blue_eel_help_desk.sql`, which a test keeps equal to
 `feedback_worker`'s migrations. The daily cron sweeps support requests
-past their retention (`sweep_support`).
+past their retention (`sweep_support`) and feedback sent over 2 years ago
+(`sweep_feedback`, PRIV-307).
 
 The experts' uploaded tracings (management app phase 5,
 [`src/tracings.rs`](src/tracings.rs)) are two more:

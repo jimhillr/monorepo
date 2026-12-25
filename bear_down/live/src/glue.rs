@@ -351,7 +351,7 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
                     "client_daily_share": CLIENT_DAILY_SHARE,
                     "client_reads_per_minute": READS_PER_MINUTE,
                     "access": "site",
-                    "feedback_kept_days": crate::fans::KEEP_NOTES_DAYS,
+                    "feedback_kept_days": feedback_worker::retention::KEEP_DAYS,
                     "feedback_swept_on": feedback_swept_on,
                     "live_push": var(&env, "LIVE_PUSH"),
                     "legacy_open": gate::legacy_open(&var(&env, "LEGACY_OPEN")),

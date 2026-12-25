@@ -189,6 +189,21 @@ mod tests {
         assert!(app.contains(&format!("\"{PRODUCT}\"")));
     }
 
+    /// The privacy page and the guide promise what the daily sweep keeps.
+    #[test]
+    fn the_privacy_promise_is_what_the_sweep_does() {
+        let kept = format!(
+            "about {} years",
+            feedback_worker::retention::KEEP_DAYS / 365
+        );
+        for text in [
+            include_str!("../../blue_eel/src/pages/privacy.rs"),
+            include_str!("../../docs/user/blue-eel.md"),
+        ] {
+            assert!(text.contains(&kept), "no {kept}");
+        }
+    }
+
     #[test]
     fn the_migration_is_exactly_the_feedback_crates_tables() {
         let file = include_str!("../migrations/0025_blue_eel_help_desk.sql");

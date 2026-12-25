@@ -17,7 +17,7 @@ use worker::{
 };
 
 use super::ask::ask;
-use super::{USER_AGENT, fans as fans_glue, now, var};
+use super::{USER_AGENT, now, var};
 use crate::fans;
 use crate::record::{self, RECORD_EVERY, StampRow, Step};
 
@@ -150,7 +150,7 @@ impl Recorder {
         if !fans::sweep_due(last, now) {
             return Ok(());
         }
-        if fans_glue::sweep(&self.env)
+        if feedback_worker::sweep_feedback(&self.env, Some(fans::OLDER_PROMISE))
             .await
             .map_err(|e| e.to_string())?
         {

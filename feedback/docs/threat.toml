@@ -54,8 +54,8 @@ mitigation = "The id and the secret are 16 random bytes each from crypto.getRand
 [[threat]]
 id = "FDBK-T8"
 stride = "information-disclosure"
-what = "Support requests, which can hold personal details, are kept for ever."
-mitigation = "An answered request closes after 30 days without a reply from the person, and sweep_support deletes a closed request and its replies 12 months after closing, from the product's scheduled handler. A closed request takes no more replies (409)."
+what = "Support requests or feedback, which can hold personal details, are kept for ever."
+mitigation = "An answered request closes after 30 days without a reply from the person, and sweep_support deletes a closed request and its replies 12 months after closing, from the product's scheduled handler. A closed request takes no more replies (409). sweep_feedback deletes feedback 2 years after it was sent, or sooner where the product's page once promised less (PRIV-307, worker/src/retention.rs)."
 
 [[threat]]
 id = "FDBK-T9"

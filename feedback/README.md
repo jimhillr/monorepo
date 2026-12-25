@@ -19,7 +19,7 @@ keeps the data in its own D1 database through [product_db](../product_db/README.
 | [`help`](help/) (`feedback_help`) | Build and browser | In-app user guides: a project's `docs/user/*.md` compiled into the app as sections with anchors | 3 |
 | [`widget`](widget/) (`feedback_widget`) | Browser | The feedback form with no UI framework: what was picked and typed, the exact preview, one send per 30 seconds, the same-origin send; the Ask for help form, the private link's reads and replies, and the links this browser keeps (`localStorage`) | 4, 5 |
 | [`dioxus`](dioxus/) (`feedback_dioxus`) | Browser | `HelpPanel` and `HelpLink` (phase 3), `FeedbackForm` (phase 4), `AskForHelp`, `SupportLink` (the page at `/support/<id>#<secret>`) and `MyRequests` (phase 5) for Dioxus 0.7 apps (every app is on 0.7, so there is no 0.6 feature) | 3, 4, 5 |
-| [`worker`](worker/) (`feedback_worker`) | Server | `/api/feedback` and `/api/support` (ask, read, reply) for a product's Worker; the support tables, the staff answer and close writes, and the retention sweep (`sweep_support`); `/api/agent/access` (an agent asks and polls) and its sweep (`sweep_agent_access`); `/api/agent/feedback` (the agent-safe read, `handle_agent_feedback`) | 4, 5, decision 0001 |
+| [`worker`](worker/) (`feedback_worker`) | Server | `/api/feedback` and `/api/support` (ask, read, reply) for a product's Worker; the support tables, the staff answer and close writes, and the retention sweeps (`sweep_support`, `sweep_feedback`); `/api/agent/access` (an agent asks and polls) and its sweep (`sweep_agent_access`); `/api/agent/feedback` (the agent-safe read, `handle_agent_feedback`) | 4, 5, decision 0001 |
 | [`manage`](manage/) (`feedback_manage`) | Both | The Feedback and Support inbox pages of a product's app (`ui`: `FeedbackInbox`, `SupportInbox`) and the staff routes behind its own sign-in (`worker`: `handle_staff` on `/api/manage/feedback` and `/api/manage/support`); the admin's Agent access page (`AgentAccess`, `handle_agent_admin` on `/api/manage/agent-access`) | 5, decision 0001 |
 
 The later phases are issue files with `epic: "User feedback / ..."` in the
@@ -78,6 +78,12 @@ root [issues/](../issues/).
   counts by `pay_gate`'s client, then answers 429, and `product_db`'s
   daily budget 503. The row is the person's choices, what the page showed (`about_item`, `about_shown`,
   `variant`), the build and the time: no address, cookie or id.
+
+Feedback is kept 2 years, then deleted by `sweep_feedback` in the
+product's scheduled handler
+([PRIV-307](../standards/docs/privacy-promises.md),
+[`retention`](worker/src/retention.rs)); what was sent while a product's
+page promised a shorter time goes when that time ends.
 
 ## Support requests
 

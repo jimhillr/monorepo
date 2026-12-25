@@ -240,7 +240,8 @@ write down what to change:
 - **Only when Jim says so.** Jim approves each time, for one hour, and can
   end it sooner. An agent reads what was written in the last 90 days.
 - **Only to read.** An agent can't answer, change or delete anything. It
-  writes to-dos in its own words; yours stay stored in Blue Eel.
+  writes to-dos in its own words; yours stay stored in Blue Eel until you
+  delete your account or what Blue Eel keeps about you.
 
 An agent never sees your labeled tracings or a learner's practice this
 way.

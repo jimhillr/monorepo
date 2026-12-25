@@ -730,7 +730,8 @@ Open the **Menu** (three lines) and press **Privacy**, or go to
 <https://blue-eel.jimhillr.com/privacy>. The page says what stays on the
 device, what Blue Eel keeps once a guardian signs in (the same notice
 guardians read under **My learners**, item by item), and what sharing a
-learner's practice with an expert sends. The **Sign in** page links to
+learner's practice with an expert sends, and how long what you send us is
+kept. The **Sign in** page links to
 it too.
 
 When that notice changes, **My learners** and **My class** open with **What
@@ -784,7 +785,9 @@ with, type your question and press **Send**. You don't give an email or
 a name: Blue Eel gives you a private link instead, and keeps it in this
 browser under **Your questions** on the same page. Open the link later to
 read the answer and reply. Anyone with the link can read it, so keep it
-to yourself, and please don't write a learner's name.
+to yourself, and please don't write a learner's name. A question closes 30
+days after our answer if you don't reply, and is deleted about 12 months
+after it closes.
 
 To tell us what works and what doesn't, press **Send feedback** in the
 left bar, pick what it is about, add a rating or a note if you like, and
@@ -792,5 +795,6 @@ press **Send**. Before you press it, **What Send sends** shows exactly
 what will be sent: what you picked and typed (email addresses and phone
 numbers are removed), the address of the page you came from and Blue
 Eel's version. Nothing is sent until you press **Send**, and it goes only
-to Blue Eel, never to anyone else. You can also use **Contact Us** on the
+to Blue Eel, never to anyone else. It is kept for about 2 years, so there
+is time to use it, then deleted. You can also use **Contact Us** on the
 [Spark Hill website](website.md#getting-help).
