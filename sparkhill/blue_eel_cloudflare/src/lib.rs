@@ -1,4 +1,4 @@
-//! Deployment project for Cloudflare Pages.
+//! Builds the files around Blue Eel's release bundle, and checks that bundle.
 //!
 //! It holds no application code, only the wrangler and mise config that
 //! publish the Blue Eel web app (`../blue_eel`) as static files, and

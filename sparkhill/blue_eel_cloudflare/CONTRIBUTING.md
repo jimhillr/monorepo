@@ -1,15 +1,16 @@
 # Contributing to sparkhill/blue_eel_cloudflare
 
-This project only deploys the Blue Eel web app to Cloudflare Pages. Change the app itself in
-[`sparkhill/blue_eel`](../blue_eel/CONTRIBUTING.md); change this project's wrangler and mise
-config, or its config tests, here.
+This project only builds the Blue Eel web app's release, which
+[`sparkhill/blue_eel_manage_worker`](../blue_eel_manage_worker/README.md) deploys. Change the app itself in
+[`sparkhill/blue_eel`](../blue_eel/CONTRIBUTING.md); change this project's headers, site files and
+mise config, or its config tests, here.
 
 ## Getting Started
 
 ### Install Toolchain
 
 Install the toolchain with mise (see the root AGENTS.md "Dev commands"). It
-installs Rust, Node and wrangler:
+installs Rust and Node:
 
 ```bash
 cd sparkhill/blue_eel_cloudflare
@@ -18,14 +19,14 @@ mise install
 
 ### Build
 
-To build the static files this project deploys:
+To build the release:
 
 ```bash
 mise run release
 ```
 
-Deploys run in CI on pushes to `main` (`mise run deploy`, which needs the
-repo's Cloudflare secrets), so there is no need to deploy by hand.
+This project deploys nothing: `../blue_eel_manage_worker`'s deploy, in CI on
+pushes to `main`, uploads what this builds.
 
 ### Test
 

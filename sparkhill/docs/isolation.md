@@ -50,16 +50,16 @@ A copy of this folder needs:
 
 Every project's Workers and Pages run in one free Cloudflare account, so
 there is one deploy token to mint and rotate and one set of free-tier
-budgets to guard. sparkhill uses two Pages projects
-(`jimhillr-sparkhill`, `jimhillr-blue-eel`) and, for Blue Eel's API, the
+budgets to guard. sparkhill uses one Pages project
+(`jimhillr-sparkhill`) and, for Blue Eel's pages and API, the
 Worker `jimhillr-blue-eel-api` and its own D1 database `jimhillr-blue-eel`
 (the experts, guardians, learners, requests and history).
 
 The account's `jimhillr.com` zone (infra's `zones.rs`) also serves all
-three on their own hosts: `sparkhill.jimhillr.com` and
-`blue-eel.jimhillr.com` are Pages custom domains, and the API Worker
-answers only on `api.blue-eel.jimhillr.com`, a Workers custom domain
-(SUB-002; it has no `workers.dev` address).
+three on their own hosts: `sparkhill.jimhillr.com` is a Pages custom
+domain, and the Worker answers on `blue-eel.jimhillr.com` (a Workers
+route) and `api.blue-eel.jimhillr.com` (a Workers custom domain, SUB-002);
+it has no `workers.dev` address.
 Moving out means pointing a domain of the new owner's at the new sites
 and Worker and, for a while, keeping a redirect from each `jimhillr.com`
 host (SUB-006 in [subdomains](../../standards/docs/subdomains.md)).
@@ -72,7 +72,7 @@ host (SUB-006 in [subdomains](../../standards/docs/subdomains.md)).
    `CLOUDFLARE_ACCOUNT_ID` in the new repo.
 3. Export Blue Eel's data:
    `wrangler d1 export jimhillr-blue-eel --remote --no-schema --output blue_eel.sql`.
-4. Run `mise run deploy` in each deployed folder. The Pages projects, the
+4. Run `mise run deploy` in each deployed folder. The Pages project, the
    Worker and its D1 database (with its tables, from `migrations/`) are
    created on the new account. Then load the rows with
    `wrangler d1 execute jimhillr-blue-eel --remote --file blue_eel.sql`.

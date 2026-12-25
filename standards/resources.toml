@@ -74,8 +74,8 @@ delete_after = "2026-12-14"
 kind = "pages"
 name = "jimhillr-sparkhill-webapp"
 url = "https://jimhillr-sparkhill-webapp.pages.dev"
-replaced_by = "jimhillr-blue-eel"
-why = "Jim, 2026-12-06: Blue Eel moves to its own Pages project, jimhillr-blue-eel. The old project has no custom domain or Auth0 URL pointing at it; links in the repo moved with this PR."
+replaced_by = "jimhillr-blue-eel-api"
+why = "Jim, 2026-12-06: Blue Eel moves to its own Pages project, jimhillr-blue-eel (itself retired since; the Worker jimhillr-blue-eel-api serves Blue Eel). The old project has no custom domain or Auth0 URL pointing at it; links in the repo moved with this PR."
 retired = "2026-12-06"
 delete_after = "2026-12-13"
 deleted = ""
@@ -190,4 +190,26 @@ replaced_by = "jhr-cp-p1-pwrme9sc"
 why = "Bear Down's odds Container, bound to the retired live Worker's Oddsmaker namespace. A Containers application can't move to another Worker's Durable Object namespace, so the new live Worker on api.bear-down.jimhillr.com starts jhr-cp-p1-pwrme9sc instead. Holds no data and has no address; nothing starts it once the old Worker has no BALLDONTLIE key (no finals reach its Oddsmaker). All Retire Resources deletes it through the Containers API after delete_after."
 retired = "2026-12-22"
 delete_after = "2026-12-29"
+deleted = ""
+
+[[retired]]
+kind = "pages"
+name = "jimhillr-blue-eel"
+url = "https://jimhillr-blue-eel.pages.dev"
+replaced_by = "jimhillr-blue-eel-api"
+# Blue Eel's D1 database has the same name and stays, so look only for the url.
+match_name = false
+why = "Blue Eel's API Worker, jimhillr-blue-eel-api, serves its pages on blue-eel.jimhillr.com through a Workers route (user feedback phase 6). Nothing deploys the Pages project; it holds no data of ours. Progress a learner saved in a browser at the pages.dev address stays with that address and does not carry over."
+retired = "2026-12-24"
+delete_after = "2026-12-31"
+deleted = ""
+
+[[retired]]
+kind = "cloudflare_pages_domain"
+name = "jimhillr_com_blue_eel"
+# Blue Eel's record and Workers route share this address name and stay.
+match_name = false
+why = "The Pages project's custom domain for blue-eel.jimhillr.com. The Workers route answers every request on that host, so the infra apply that removes this takes nothing down."
+retired = "2026-12-24"
+delete_after = "2026-12-31"
 deleted = ""

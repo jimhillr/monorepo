@@ -18,11 +18,11 @@ command = "worker-build --release"
 # mise.toml), so the feedback form and Ask for help post to this Worker on
 # the page's own origin, which connect-src 'self' already allows (FDBK-004).
 # A Workers route on blue-eel.jimhillr.com sends every request here
-# (infra zones.rs, Target::Routed). Static asset requests are free and
+# (infra zones.rs, Target::WorkerRoute). Static asset requests are free and
 # unlimited; only the paths below run the Worker and count against the
 # free plan's 100,000 requests a day. `_headers` in the bundle sets each
 # page's security headers, and 404.html answers any other address with a
-# real 404 (WEB-106), as Pages did.
+# real 404 (WEB-106).
 [assets]
 directory = "../blue_eel/dist/public"
 binding = "ASSETS"
@@ -75,10 +75,10 @@ RESTORING = "off"
 # experts can try sharing before it is on for everyone.
 # LEARNER_ORIGINS are the only sites whose browsers may call this Worker:
 # sessions, grants, guardian mode (sparkhill decision 0006
-# item 13) and the experts' pages (standards decision 0044). Blue Eel's
-# two hosts.
+# item 13) and the experts' pages (standards decision 0044): Blue Eel's
+# own host.
 LEARNER_SHARING = "off"
-LEARNER_ORIGINS = "https://blue-eel.jimhillr.com https://jimhillr-blue-eel.pages.dev"
+LEARNER_ORIGINS = "https://blue-eel.jimhillr.com"
 # Guardian accounts and learner profiles (sparkhill decision 0006,
 # phase 1). On since Jim, 2026-12-14: "We can deploy without lawyer
 # review." Sign-up also needs the request's country listed in

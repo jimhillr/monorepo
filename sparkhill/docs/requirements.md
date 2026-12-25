@@ -4,8 +4,8 @@ What sparkhill promises its users. The format and the rules are in
 [standards/docs/evals.md](../../standards/docs/evals.md); the evals that
 check each requirement are in [evals.toml](../evals.toml).
 
-SPRK-001 to SPRK-018 cover **Blue Eel** (`blue_eel`, deployed by `blue_eel_cloudflare`
-to <https://blue-eel.jimhillr.com>), the letter and word
+SPRK-001 to SPRK-018 cover **Blue Eel** (`blue_eel`, deployed by
+`blue_eel_manage_worker` to <https://blue-eel.jimhillr.com>), the letter and word
 tracing app that helps learners, including children with dyslexia, learn
 to write. Jim made it top priority on 2026-11-27, with the goal of parity
 with the live app at <https://blue.eel.education>. SPRK-019 to SPRK-023

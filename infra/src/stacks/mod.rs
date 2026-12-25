@@ -66,9 +66,8 @@ pub fn web_apps() -> Vec<WebApp> {
         WebApp::new("sparkhill")
             .web_analytics()
             .at_host("sparkhill.jimhillr.com"),
-        // Blue Eel is analytics-free (sparkhill SPRK-006): never turn Web
-        // Analytics on for it, as Pages would inject Cloudflare's beacon.
-        WebApp::new("blue_eel").at_host("blue-eel.jimhillr.com"),
+        // Blue Eel is not here: its API Worker serves it (zones.rs,
+        // `Target::WorkerRoute`), and its old Pages project is retired.
     ]
 }
 
@@ -103,13 +102,7 @@ pub fn management_apis() -> Vec<ManagementApi> {
             // Blue Eel itself, where a guardian signs in to start a timed
             // learner session (sparkhill decision 0006 item 4). The app ships
             // it switched off until the lawyer review (HUM-EQXE).
-            .product_app(
-                "Blue Eel",
-                &[
-                    "https://blue-eel.jimhillr.com",
-                    "https://jimhillr-blue-eel.pages.dev",
-                ],
-            ),
+            .product_app("Blue Eel", &["https://blue-eel.jimhillr.com"]),
     ]
 }
 
@@ -280,7 +273,7 @@ mod tests {
             for host in &zone.hosts {
                 if let zones::Target::Worker(name)
                 | zones::Target::Routed(name)
-                | zones::Target::RoutedTo(_, name) = host.target
+                | zones::Target::WorkerRoute(name) = host.target
                 {
                     let service = zones::worker_service(name);
                     assert!(
@@ -404,7 +397,7 @@ mod tests {
             let served = zones::zones().iter().any(|zone| {
                 zone.hosts.iter().any(|host| {
                     zone.fqdn(host.label) == custom
-                        && matches!(host.target, zones::Target::Pages(p) | zones::Target::RoutedTo(p, _)
+                        && matches!(host.target, zones::Target::Pages(p)
                             if pages_project(p) == app.pages_project)
                 })
             });
@@ -417,14 +410,29 @@ mod tests {
     }
 
     /// Blue Eel is analytics-free (sparkhill/docs/requirements.md, SPRK-006):
-    /// Web Analytics would make Pages inject Cloudflare's beacon script.
+    /// no Web Analytics site names its host. Its Pages project is retired, so
+    /// it is no web app here and has no Pages custom domain, only its Worker's
+    /// route.
     #[test]
-    fn blue_eel_has_no_web_analytics() -> anyhow::Result<()> {
-        let blue_eel = web_apps().into_iter().find(|a| a.project == "blue_eel");
-        assert!(blue_eel.is_some_and(|a| !a.web_analytics));
+    fn blue_eel_has_no_web_analytics_and_no_pages_project() -> anyhow::Result<()> {
+        assert!(web_apps().iter().all(|a| a.project != "blue_eel"));
         let cloudflare = cloudflare::synth(&web_apps(), &access_apps())?;
-        let sites = &cloudflare.json["resource"]["cloudflare_web_analytics_site"];
-        assert!(sites.get("blue_eel").is_none());
+        let resources = &cloudflare.json["resource"];
+        assert!(
+            resources["cloudflare_web_analytics_site"]
+                .get("blue_eel")
+                .is_none()
+        );
+        assert!(
+            resources["cloudflare_pages_domain"]
+                .get("jimhillr_com_blue_eel")
+                .is_none()
+        );
+        let route = &resources["cloudflare_workers_route"]["jimhillr_com_blue_eel"];
+        assert_eq!(route["pattern"], "blue-eel.jimhillr.com/*");
+        assert_eq!(route["script"], "jimhillr-blue-eel-api");
+        let record = &resources["cloudflare_dns_record"]["jimhillr_com_blue_eel"];
+        assert_eq!(record["proxied"], true, "a route needs a proxied record");
         Ok(())
     }
 

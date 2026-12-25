@@ -1,6 +1,6 @@
 # sparkhill: threat model. Format and rules: standards/docs/security.md
 reviewed = "2026-12-19"
-summary = "Two static Pages sites and Blue Eel's API Worker. The Perseus website has no sign-in and holds nothing, but it loads Cloudflare Web Analytics (which Pages injects) and links out to Nextdoor and dyslexiaida.org (SPK-T18, SPK-T19). The Blue Eel Dioxus web app has its letter patterns bundled and no analytics; a learner needs no account, and their name and progress stay in the device's localStorage (SPK-T17). Blue Eel talks only to its own API Worker and the jimhillr Auth0 tenant, and only when an adult signs in or shares. The Worker's /api/* checks an Auth0 token for the guardians' and experts' pages inside Blue Eel (/experts, standards decision 0044), then Blue Eel's own access schema. It stores the experts the admin appointed, the requests for access (with the asker's email and, while the request waits, their short note), the experts' notes on the letters, guardians and their learners' nicknames, shared learners' drawings and the change histories in Blue Eel's own D1 database, jimhillr-blue-eel."
+summary = "A static Pages site, and Blue Eel, which its own Worker serves with its API. The Perseus website has no sign-in and holds nothing, but it loads Cloudflare Web Analytics (which Pages injects) and links out to Nextdoor and dyslexiaida.org (SPK-T18, SPK-T19). The Blue Eel Dioxus web app has its letter patterns bundled and no analytics; a learner needs no account, and their name and progress stay in the device's localStorage (SPK-T17). Blue Eel talks only to its own API Worker and the jimhillr Auth0 tenant, and only when an adult signs in or shares. The Worker's /api/* checks an Auth0 token for the guardians' and experts' pages inside Blue Eel (/experts, standards decision 0044), then Blue Eel's own access schema. It stores the experts the admin appointed, the requests for access (with the asker's email and, while the request waits, their short note), the experts' notes on the letters, guardians and their learners' nicknames, shared learners' drawings and the change histories in Blue Eel's own D1 database, jimhillr-blue-eel."
 
 [[surface]]
 name = "website"
@@ -14,16 +14,21 @@ notes = "Perseus export (sparkhill/website), on its custom domain in the jimhill
 
 [[surface]]
 name = "Blue Eel"
-kind = "pages"
+kind = "worker"
 url = "https://blue-eel.jimhillr.com"
 access = "public"
 data = "public"
-previews = "public"
 headers = "sparkhill/blue_eel_cloudflare/_headers"
-notes = "Dioxus web app (sparkhill/blue_eel); the deploy copies _headers into its build output. Anything a child types stays in the browser. The page connects only to itself, Auth0 and Blue Eel's API Worker at api.blue-eel.jimhillr.com (connect-src), and to the Worker only with a signed-in adult's token: no learner key, and no tracing is sent (decision 0005's device sharing was retired on 2026-12-22). Since user feedback phase 6, a Workers route on blue-eel.jimhillr.com/* sends every request to Blue Eel's API Worker, which serves the same bundle and _headers as static assets and runs only for /api/*, /support/* and the status paths, so Send feedback and Ask for help post to the page's own origin (endpoints under `api`, SPK-T34). The proxied CNAME to jimhillr-blue-eel.pages.dev stays until the Pages project retires (sparkhill/issues/blue-eel-retire-pages-project.md); TLS 1.2+, HTTPS only, ssl strict."
+notes = "Dioxus web app (sparkhill/blue_eel); the release copies _headers into its build output. Anything a child types stays in the browser. The page connects only to itself, Auth0 and Blue Eel's API Worker at api.blue-eel.jimhillr.com (connect-src), and to the Worker only with a signed-in adult's token: no learner key, and no tracing is sent (decision 0005's device sharing was retired on 2026-12-22). Since user feedback phase 6, a Workers route on blue-eel.jimhillr.com/* sends every request to Blue Eel's API Worker, which serves the same bundle and _headers as static assets and runs only for /api/*, /support/* and the status paths, so Send feedback and Ask for help post to the page's own origin (endpoints under `api`, SPK-T34). The proxied record behind the route points at the zone's apex, never at a name someone else could claim; TLS 1.2+, HTTPS only, ssl strict."
+[[surface.endpoint]]
+path = "/*"
+methods = ["GET", "HEAD"]
+access = "public"
+data = "public"
+notes = "Blue Eel's pages and files, static assets. The Worker also answers its API and status paths on this host, with the same code and checks: they are listed under `api`."
 
-# The Pages projects' own hosts, which still serve the same sites after
-# the move to jimhillr.com (Jim, 2026-12-13), until they are retired.
+# The website's Pages project's own host, which still serves the same site
+# after the move to jimhillr.com (Jim, 2026-12-13), until it is retired.
 [[surface]]
 name = "website-pages-dev"
 kind = "pages"
@@ -33,16 +38,6 @@ data = "public"
 previews = "public"
 headers = "sparkhill/website/_headers"
 notes = "The same Pages project as `website`, on its pages.dev host. Previews stay on *.jimhillr-sparkhill.pages.dev."
-
-[[surface]]
-name = "Blue Eel pages-dev"
-kind = "pages"
-url = "https://jimhillr-blue-eel.pages.dev"
-access = "public"
-data = "public"
-previews = "public"
-headers = "sparkhill/blue_eel_cloudflare/_headers"
-notes = "The same Pages project as `Blue Eel`, on its pages.dev host. Still no Web Analytics (SPRK-006). Previews stay on *.jimhillr-blue-eel.pages.dev."
 
 [[surface]]
 name = "api"
@@ -268,7 +263,7 @@ setting = "github-secret-cloudflare-account-id"
 id = "SPK-T1"
 stride = "tampering"
 what = "Someone changes what either site or the API Worker serves: a change that skips review reaches main, a commit that isn't on main is deployed, or an old build stays public after a fix."
-mitigation = "Only the gate writes main, and only after a reviewed PR with green checks (forge/AGENTS.md); no forge's auto-merge, merge button or push mirror may write it, which is how main was force-pushed on 2026-12-05 (the GitLab mirror, since deleted). Only Push Main CI/CD deploys, with CLOUDFLARE_API_TOKEN, a secret of the production environment that only main may use; its guard job refuses a commit that isn't on main, which is how #1095 went live on 2026-12-01, unless Jim approves that exact commit as a break-glass with a reason (reliability/docs/plans/2026-12-break-glass-dr.md and its runbooks; each use is an incident with its record). Every live /version.json names the deployed commit, so anyone can check it is on main. Open: each past Pages deployment stays public at its own hash URL (*.jimhillr-sparkhill.pages.dev and *.jimhillr-blue-eel.pages.dev), so an old build is still reachable after a fix; none holds data, and a rollback only serves a build that was on main (deploy/docs/runbooks/break-glass-deploy.md)."
+mitigation = "Only the gate writes main, and only after a reviewed PR with green checks (forge/AGENTS.md); no forge's auto-merge, merge button or push mirror may write it, which is how main was force-pushed on 2026-12-05 (the GitLab mirror, since deleted). Only Push Main CI/CD deploys, with CLOUDFLARE_API_TOKEN, a secret of the production environment that only main may use; its guard job refuses a commit that isn't on main, which is how #1095 went live on 2026-12-01, unless Jim approves that exact commit as a break-glass with a reason (reliability/docs/plans/2026-12-break-glass-dr.md and its runbooks; each use is an incident with its record). Every live /version.json names the deployed commit, so anyone can check it is on main. Open: each past Pages deployment of the website stays public at its own hash URL (*.jimhillr-sparkhill.pages.dev), so an old build is still reachable after a fix; none holds data, and a rollback only serves a build that was on main (deploy/docs/runbooks/break-glass-deploy.md)."
 
 [[threat]]
 id = "SPK-T2"

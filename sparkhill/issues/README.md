@@ -56,9 +56,7 @@ need are built (2026-12-23).
      design-system look ([default](blue-eel-design-system-default.md),
      [Dioxus 0.7 styles](webapp-dioxus-0-7-for-design-system.md)).
    - Waiting on the retirement date and the DNS move:
-     [redirect blue.eel.education](redirect-blue-eel-education.md); waiting on
-     the Workers route over blue-eel.jimhillr.com:
-     [retire the Pages project](blue-eel-retire-pages-project.md).
+     [redirect blue.eel.education](redirect-blue-eel-education.md).
    - Waiting on another project: Cedar (`auth_sdk/issues/cedar-3-blue-eel.md`).
 4. Cleanup and chores, last:
    [API folder name](blue-eel-api-folder-name.md) and
@@ -112,8 +110,8 @@ learner is ever part of a note or an answer.
 
 Jim (2026-11-27): Blue Eel, the web app in `../blue_eel`, is top priority:
 deploy it and bring it to parity with the live app at
-<https://blue.eel.education>. It deploys from `../blue_eel_cloudflare` to
-<https://jimhillr-sparkhill-webapp.pages.dev>. The first gaps were found from the
+<https://blue.eel.education>. It deploys from `../blue_eel_manage_worker` to
+<https://blue-eel.jimhillr.com>. The first gaps were found from the
 live app's page head and its public `eel3-data` S3 bucket, before cloud
 sandboxes could load blue.eel.education. Those four (install icons, each
 learner's progress, the live letter shapes, capitals) are done. Since

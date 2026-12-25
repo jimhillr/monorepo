@@ -13,7 +13,6 @@
 "blue_eel/src/experts/setup.rs" = 1
 "blue_eel/src/share.rs" = 1
 "blue_eel_cloudflare/_headers" = 1
-"blue_eel_cloudflare/mise.toml" = 1
 "blue_eel_cloudflare/src/site.rs" = 3
 "blue_eel_manage_worker/mise.toml" = 1
 "blue_eel_manage_worker/src/guardians/rights.rs" = 1
@@ -21,5 +20,5 @@
 "blue_eel_manage_worker/src/lib.rs" = 2
 "blue_eel_manage_worker/src/retention/mail.rs" = 2
 "blue_eel_manage_worker/wrangler.toml" = 4
-"evals.toml" = 5
+"evals.toml" = 4
 "tracing/src/setup_link.rs" = 2

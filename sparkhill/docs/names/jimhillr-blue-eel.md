@@ -6,8 +6,8 @@ checked_by: claude
 verdict: clear
 ---
 
-The Pages project and `jimhillr-blue-eel.pages.dev` address Blue Eel moved
-to on 2026-12-06 (Jim: "We should move blue eel to its own url
+The Pages project, and its `pages.dev` address, that Blue Eel moved to on
+2026-12-06 and left on 2026-12-24 for its Worker (Jim: "We should move blue eel to its own url
 jimhillr-blue-eel"). The words people see are "Blue Eel", the app's name
 since it was built: it is named after Jim's own live app at
 <https://blue.eel.education>, so the check is about whether anyone else

@@ -7,7 +7,7 @@ import { defineConfig, devices } from '@playwright/test';
  * http://localhost:8080), which the webServer below starts, or reuses
  * outside CI.
  *
- * With BASE_URL set (the `smoke` task after blue_eel_cloudflare deploys, see
+ * With BASE_URL set (the `smoke` task after blue_eel_manage_worker deploys, see
  * "After deploy" in standards/docs/evals.md), they run against that site
  * instead: no dev server, and only a failing test keeps its video, screenshot
  * and trace. Run the `@smoke` tests against production by hand with:

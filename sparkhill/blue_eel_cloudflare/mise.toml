@@ -1,33 +1,26 @@
-# sparkhill/blue_eel_cloudflare: cloudflare-pages project. Standard tasks: ci, fix, build, test, dev, release, deploy.
+# sparkhill/blue_eel_cloudflare: rust project. Standard tasks: ci, fix, build, test, dev, release, deploy.
 # Run with: mise run <task>
+#
+# Builds the bundle ../blue_eel_manage_worker deploys (its release:assets runs
+# release here) and deploys nothing itself, so it has no DEPLOY_URL.
 # affected-by: ../blue_eel
 # affected-by: ../blue_eel_bevy
-# Every deploy copies risk/docs/security.txt to /.well-known/ (THR-014):
-# affected-by: ../../risk/docs/security.txt
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy" }
 node = "24"
-"npm:wrangler" = "4"
-
-[env]
-# Production URL. CI shows it on the GitHub deployment and in the job summary.
-DEPLOY_URL = "https://blue-eel.jimhillr.com"
-# The deploy job runs this Playwright project's @smoke tests against
-# DEPLOY_URL (standards/scripts/evals.sh smoke).
-SMOKE_DIR = "../blue_eel"
 
 [task_config]
-includes = ["../../standards/tasks/cloudflare-pages.toml"]
+includes = ["../../standards/tasks/rust.toml"]
 
 [tasks.release]
-description = "Build the web app this project deploys, with its security headers"
+description = "Build the web app ../blue_eel_manage_worker deploys, with its security headers"
 dir = "{{config_root}}/../blue_eel"
 # site_files (src/site.rs) then writes robots.txt, sitemap.xml and llms.txt
 # (WEB-105, WEB-202, WEB-206) and a copy of the page for each of the app's
 # routes, so it loads with 200, with the route's own canonical link and
 # og:url (WEB-103, WEB-108). Its 404.html, the same page with no canonical
-# link, makes Pages answer any other address with a real 404 (WEB-106); the
+# link, makes the Worker answer any other address with a real 404 (WEB-106); the
 # app itself then shows its wrong-page screen. The app then prerenders each
 # of them. tests/config.rs checks the route list matches the app's routes.
 run = [

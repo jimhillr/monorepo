@@ -94,11 +94,6 @@ resource = "worker"
 name = "jimhillr-secrets"
 
 [[names]]
-file = "sparkhill/blue_eel_cloudflare/wrangler.toml"
-resource = "pages"
-name = "jimhillr-blue-eel"
-
-[[names]]
 file = "sparkhill/blue_eel_manage_worker/wrangler.toml"
 resource = "worker"
 name = "jimhillr-blue-eel-api"

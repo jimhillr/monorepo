@@ -146,7 +146,7 @@
       },
       "jimhillr_com_blue_eel": {
         "comment": "Managed by infra (cloudflare stack)",
-        "content": "jimhillr-blue-eel.pages.dev",
+        "content": "jimhillr.com",
         "lifecycle": {
           "create_before_destroy": false,
           "prevent_destroy": true,
@@ -379,16 +379,6 @@
         },
         "name": "bear-down.jimhillr.com",
         "project_name": "jimhillr-bear-down"
-      },
-      "jimhillr_com_blue_eel": {
-        "account_id": "${var.cloudflare_account_id}",
-        "lifecycle": {
-          "create_before_destroy": false,
-          "prevent_destroy": true,
-          "replace_triggered_by": []
-        },
-        "name": "blue-eel.jimhillr.com",
-        "project_name": "jimhillr-blue-eel"
       },
       "jimhillr_com_cahokia": {
         "account_id": "${var.cloudflare_account_id}",

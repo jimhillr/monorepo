@@ -27,4 +27,4 @@ deploy, the website's `@smoke` Playwright tests run against the live site
 then the `http` evals in `../evals.toml`.
 
 The Blue Eel web app (`../blue_eel`) deploys separately, from
-`../blue_eel_cloudflare`, to <https://blue-eel.jimhillr.com>.
+`../blue_eel_manage_worker`, to <https://blue-eel.jimhillr.com>.

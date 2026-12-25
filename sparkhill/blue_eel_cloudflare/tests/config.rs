@@ -1,5 +1,5 @@
-//! Checks the deploy config: the Pages project name, that it uploads the web
-//! app's release bundle, and that the release task builds that bundle.
+//! Checks the release config: that Blue Eel's Worker serves the bundle this
+//! project's release builds, and what that bundle holds.
 
 use std::fs;
 
@@ -10,18 +10,24 @@ fn read(path: &str) -> String {
 }
 
 #[test]
-fn pages_project_follows_the_naming_rule() {
-    // standards/docs/naming.md: jimhillr-<app>, the app's own name, because
-    // jimhillr-sparkhill already hosts the website (Jim, 2026-12-06).
-    let wrangler = read("wrangler.toml");
-    assert!(wrangler.contains("name = \"jimhillr-blue-eel\""));
-    assert!(read("mise.toml").contains("DEPLOY_URL = \"https://blue-eel.jimhillr.com\""));
+fn only_the_worker_deploys_blue_eel() {
+    // Two deploys naming one host fail each other's /version.json check: the
+    // host answers with whichever serves it, the Worker.
+    let worker = read("../blue_eel_manage_worker/mise.toml");
+    assert!(worker.contains("DEPLOY_URL = \"https://blue-eel.jimhillr.com\""));
+    assert!(worker.contains("SMOKE_DIR = \"../blue_eel\""));
+    assert!(!read("mise.toml").contains("DEPLOY_URL ="));
+    assert!(!std::path::Path::new("wrangler.toml").exists());
 }
 
 #[test]
-fn deploys_the_blue_eel_release_bundle() {
-    let wrangler = read("wrangler.toml");
-    assert!(wrangler.contains("pages_build_output_dir = \"../blue_eel/dist/public\""));
+fn the_worker_serves_the_blue_eel_release_bundle() {
+    let wrangler = read("../blue_eel_manage_worker/wrangler.toml");
+    assert!(wrangler.contains("directory = \"../blue_eel/dist/public\""));
+    assert!(
+        read("../blue_eel_manage_worker/mise.toml")
+            .contains("dir = \"{{config_root}}/../blue_eel_cloudflare\"")
+    );
     // The release task runs the web app's own release, a `dx bundle`.
     let mise = read("mise.toml");
     assert!(mise.contains("dir = \"{{config_root}}/../blue_eel\""));
@@ -92,24 +98,8 @@ fn connects_only_to_itself_the_experts_worker_and_auth0() {
 }
 
 #[test]
-fn free_plan_settings_only() {
-    // Pages Functions would count against the Workers free quota; this
-    // site is static. Paid-only settings are also refused by FT-005.
-    let wrangler = read("wrangler.toml");
-    for setting in ["usage_model", "[limits]", "logpush"] {
-        assert!(!wrangler.contains(setting), "wrangler.toml has {setting}");
-    }
-    assert!(!std::path::Path::new("functions").exists());
-}
-
-#[test]
-fn ignores_wrangler_state() {
-    assert!(read(".gitignore").contains(".wrangler/"));
-}
-
-#[test]
 fn release_adds_the_security_headers() {
-    // Pages reads _headers from the build output's root; release copies it
+    // The Worker's static assets read _headers from the bundle's root; release copies it
     // there after the dx bundle.
     assert!(read("mise.toml").contains(r#"cp \"{{config_root}}/_headers\" dist/public/_headers"#));
     let headers = read("_headers");
@@ -219,9 +209,9 @@ fn styles_come_only_from_files_and_nothing_else_is_allowed() {
 
 #[test]
 fn every_route_loads_and_other_addresses_are_404() {
-    // WEB-106: with 404.html in the bundle Pages answers unknown addresses
-    // with 404, and stops serving index.html for every path, so each of the
-    // app's routes needs its own copy of the page.
+    // WEB-106: the Worker answers an address with no page of its own with
+    // 404.html and a 404, so each of the app's routes needs its own copy of
+    // the page.
     // site_files writes 404.html and one page per route.
     assert!(read("mise.toml").contains("--bin site_files -- dist/public"));
     assert!(read("src/bin/site_files.rs").contains("\"404.html\""));
@@ -295,7 +285,7 @@ fn rule_headers(headers: &str, path: &str, name: &str) -> Vec<String> {
 fn pages_and_bundle_are_cached_by_web_305() {
     const REVALIDATE: &str = "public, max-age=0, must-revalidate";
     let headers = read("_headers");
-    // Pages joins the values of every matching rule, so the catch-all rule
+    // Cloudflare joins the values of every matching rule, so the catch-all rule
     // must not set one.
     assert!(rule_headers(&headers, "/*", "Cache-Control").is_empty());
     let mut pages: Vec<String> = [

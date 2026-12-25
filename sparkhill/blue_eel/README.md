@@ -403,8 +403,9 @@ mise run ci
 ## Deploying
 
 `mise run release` bundles the app into `dist/public`, and
-`../blue_eel_cloudflare` uploads that to Cloudflare Pages at
-<https://blue-eel.jimhillr.com> on every push to `main` that
+`../blue_eel_cloudflare`'s release finishes it with its headers and route
+pages. `../blue_eel_manage_worker` deploys that with its Worker, at
+<https://blue-eel.jimhillr.com>, on every push to `main` that
 changes the app. `Dioxus.toml` and `index.html` give the page the live app's
 title, description, theme color and no-zoom viewport, and link the web app
 manifest and icons in `public/assets/` (dx 0.7 copies `public/` to the

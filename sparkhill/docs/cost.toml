@@ -1,19 +1,19 @@
 # sparkhill: cost analysis. Format and rules: standards/docs/cost.md
 reviewed = "2026-12-13"
-summary = "The Perseus website and the Blue Eel Dioxus web app are static sites on Cloudflare Pages; the web app calls no outside service (its letter patterns are bundled). Blue Eel's management app is one Worker on the free plan, keeps who the admin appointed in its own D1 database and signs in through the shared Auth0 tenant. $0 a month."
+summary = "The Perseus website is a static site on Cloudflare Pages and the Blue Eel Dioxus web app is static assets on its Worker; the web app calls no outside service (its letter patterns are bundled). Blue Eel's management app is one Worker on the free plan, keeps who the admin appointed in its own D1 database and signs in through the shared Auth0 tenant. $0 a month."
 notes = "Blue Eel and the website have no server, Worker or database (docs/decisions/0001-static-site-on-cloudflare-pages.md). The management app's Worker keeps the experts' appointments, access requests and history in its own D1 database, jimhillr-blue-eel (one database per product, Jim 2026-12-13; auth_sdk decision 0002); the experts' notes on the letters are three more tables in the same database, written through product_db within Blue Eel's daily budget of 10,000 rows (decision 0021)."
 
 [[service]]
 blip = "Cloudflare Pages"
 plan = "free"
-why = "Hosts the website (Pages project `jimhillr-sparkhill`) and the Blue Eel web app (`jimhillr-blue-eel`), each deployed by direct upload with `wrangler pages deploy`, so they use no Pages builds."
+why = "Hosts the website (Pages project `jimhillr-sparkhill`), deployed by direct upload with `wrangler pages deploy`, so it uses no Pages builds."
 [service.usage]
-pages_projects = 2
+pages_projects = 1
 
 [[service]]
 blip = "Cloudflare Workers"
 plan = "free"
-why = "The Worker `jimhillr-blue-eel-api` is Blue Eel's API on api.blue-eel.jimhillr.com; it runs only for /api/* and the status paths (run_worker_first; its one static page is free and unlimited), deployed with `wrangler deploy`."
+why = "The Worker `jimhillr-blue-eel-api` serves Blue Eel on blue-eel.jimhillr.com and its API on api.blue-eel.jimhillr.com; it runs only for /api/*, /support/* and the status paths (run_worker_first; Blue Eel's pages are static assets, free and unlimited), deployed with `wrangler deploy`."
 [service.usage]
 workers = 1
 # One admin and one domain expert for now: a few dozen API calls a day,

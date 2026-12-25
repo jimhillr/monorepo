@@ -216,13 +216,11 @@
     "auth0_client": {
       "blue_eel_product": {
         "allowed_logout_urls": [
-          "https://blue-eel.jimhillr.com",
-          "https://jimhillr-blue-eel.pages.dev"
+          "https://blue-eel.jimhillr.com"
         ],
         "app_type": "spa",
         "callbacks": [
-          "https://blue-eel.jimhillr.com/",
-          "https://jimhillr-blue-eel.pages.dev/"
+          "https://blue-eel.jimhillr.com/"
         ],
         "grant_types": [
           "authorization_code"
@@ -235,8 +233,7 @@
         "name": "Blue Eel",
         "oidc_conformant": true,
         "web_origins": [
-          "https://blue-eel.jimhillr.com",
-          "https://jimhillr-blue-eel.pages.dev"
+          "https://blue-eel.jimhillr.com"
         ]
       },
       "cahokia": {

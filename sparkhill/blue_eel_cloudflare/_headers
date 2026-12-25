@@ -1,5 +1,5 @@
-# Cloudflare Pages response headers (https://developers.cloudflare.com/pages/configuration/headers/).
-# release (mise.toml) copies it into ../blue_eel/dist/public, the Pages build
+# Response headers of Blue Eel's static assets (https://developers.cloudflare.com/workers/static-assets/headers/).
+# release (mise.toml) copies it into ../blue_eel/dist/public, the bundle
 # output, and adds a year of caching for each hashed bundle file to it.
 # Every Blue Eel end-to-end test runs under this policy and fails on any
 # report of the page breaking it (../blue_eel/e2e/csp.ts, SPK-T15).
@@ -36,7 +36,7 @@
   Cross-Origin-Opener-Policy: same-origin
 
 # Caching (WEB-305 in standards/docs/web.md; tests/config.rs checks these).
-# No Cache-Control on /*: Pages joins the values of every rule that matches,
+# No Cache-Control on /*: Cloudflare joins the values of every rule that matches,
 # so each path gets exactly one rule below. The hashed wasm and JavaScript
 # get theirs from release (mise.toml), which adds one rule per hashed file
 # it finds, because /assets/ also holds the unhashed fonts, icons and
