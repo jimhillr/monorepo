@@ -1,6 +1,6 @@
 # 0004. Backups in R2, encrypted to a post-quantum key that lives only in Cloudflare Secrets Store
 
-- Status: Proposed. Jim chose the direction on 2026-12-08 22:19 UTC ("Yes option 1": backups in private R2, the key in Cloudflare's secret store, Jim holds nothing); the details below wait for his review of the PR.
+- Status: Proposed. Jim chose the direction on 2026-12-08 22:19 UTC ("Yes option 1": backups in private R2, the key in Cloudflare's secret store, Jim holds nothing); the details below wait for his review of the PR. What was built differs: see the [amendment of 2026-12-24](#amendment-2026-12-24-what-was-built).
 - Date: 2026-12-08
 - Deciders: Jim
 - Number: project-local
@@ -165,6 +165,55 @@ that way. To keep it true:
   keys, is answered in the
   [encryption audit](../../../risk/docs/audits/2026-12-09-encryption-at-rest-and-in-transit.md).
 
+### Amendment, 2026-12-24: what was built
+
+The nightly export is built, and differs from the text above in these
+ways. It is **not switched on yet**: one of our existing keys holds a wider
+R2 permission than it needs, and the
+[turn-on to-do](../issues/backups-turn-on.md) narrows it first.
+
+- **No key of ours.** As [secrets decision 0005](../../../secrets/docs/decisions/0005-own-keys-only-where-needed.md)
+  settled, R2 encrypts every copy at rest and TLS protects it on the way.
+  No age, no recipient, no Secrets Store identity. Each copy has a plain
+  manifest beside it: database, time, rows per table, SHA-256.
+- **Our own job engine, not a forge.** The `database-backup` job of
+  [operate/job_engine](../../../operate/job_engine/README.md) runs at 08:10
+  UTC. No runner ever holds user data, and it works with both forges down.
+- **It reads, it doesn't export.** Cloudflare's export needs a token that
+  can also write every database (D1 Write). Plain queries need only D1
+  Read, so the job reads the tables and writes the SQL itself. That is also
+  what lets it leave people out.
+- **People who asked to be deleted are left out** (PRIV-401): soft-deleted
+  rows, and every row of an account waiting to be erased. What stays is the
+  fingerprint a restore needs to erase them again (PRIV-402), and the
+  history tables that record consent.
+- **The bucket is `jhr-os-p1-3c432btt`**, made by the job engine's deploy
+  like our other Worker buckets. Dailies are locked 30 days and deleted at
+  35. Sundays' copies are locked 350 days and deleted at **358, not 400**:
+  Blue Eel promises guardians "up to a year", and 400 days would break it.
+- **One moment per database.** Up to 4 MiB of rows is read in one
+  transaction. A bigger database is read in several, and its manifest says
+  `one_moment: false`; Time Travel covers an exact minute for 30 days.
+- **A copy that wouldn't be whole fails** and turns the report red: rows
+  that don't match the count taken in the same transaction, a kind of table it can't rebuild, or a file past
+  24 MiB compressed, which the Worker's memory can't hold.
+- **Restore needs no Worker.** Download, unzip, load
+  ([case B](../runbooks/disaster-recovery.md#b-d1-data-is-wrong-or-deleted)).
+
+The second seat was meant to be on before any product kept user data in
+D1. Blue Eel, Bear Down and pane do today, so
+[backups-second-seat.md](../issues/backups-second-seat.md) is overdue.
+
+| Scale | Databases | Copies held | Money a month | What gives first |
+| --- | --- | --- | --- | --- |
+| Now | 6 | under 1 GB | $0 | Nothing: R2 has 10 GB free |
+| 5x | 30 | about 3 GB | $0 | R2 storage, about a third of the free 10 GB |
+| 100x | 600 | about 52 GB | about $0.62 | One night's run in one Worker: databases take turns, or each gets its own run |
+
+This counts 86 copies (35 dailies, 51 weeklies) of a database that is 1 MB
+compressed, and $0.015 per GB-month past R2's free 10 GB. Rows read stay
+inside Workers Paid's included 25 billion a month.
+
 ## Options weighed
 
 | Option | Jim holds | Survives losing GitHub | Survives losing Cloudflare | Money now |
@@ -190,10 +239,10 @@ that way. To keep it true:
   with the account until the second seat is on.
 - RELY-002 and RELY-003 in [requirements.md](../requirements.md) now
   describe R2 and the Worker drill.
-- Phases: [phase 0](../issues/backups-phase-0-key-and-bucket.md) (bucket,
-  key mint, Worker skeleton), [phase 1](../issues/backups-phase-1-d1-exports.md)
-  (nightly export), [phase 2](../issues/backups-phase-2-restore-drill.md)
-  (drill and restore).
+- Phases, as changed by the amendment of 2026-12-24: the bucket and the
+  nightly export are built ([turn it on](../issues/backups-turn-on.md));
+  the [monthly drill](../issues/backups-phase-2-restore-drill.md) and the
+  [second seat](../issues/backups-second-seat.md) are next.
 
 ## Cost at scale
 

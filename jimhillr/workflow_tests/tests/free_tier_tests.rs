@@ -898,6 +898,52 @@ fn test_r2_lfs_bucket_never_expires_whatever_the_caller_asks() {
     }
 }
 
+/// The backup bucket's copies are locked and then deleted within a year
+/// (reliability decision 0004), whatever the caller asks for.
+#[test]
+fn test_r2_backup_bucket_always_gets_the_backup_retention() {
+    let bucket = "jhr-os-p1-3c432btt";
+    for (name, buckets, days) in [
+        ("r2-backup-new", "[]".to_string(), None),
+        ("r2-backup-keep", "[]".to_string(), Some("keep")),
+        (
+            "r2-backup-old-7",
+            format!(r#"[{{"name":"{bucket}"}}]"#),
+            Some("7"),
+        ),
+    ] {
+        let dir = temp_dir(name);
+        write(
+            &dir.join("r2.json"),
+            &format!(r#"{{"success":true,"result":{{"buckets":{buckets}}}}}"#),
+        );
+        let path = stub_bin(&dir, &[]);
+        let mut args = vec!["r2-bucket", bucket];
+        args.extend(days);
+        let out = run_guard(&dir, &path, &args, &[]);
+        assert!(out.status.success(), "{name}: {}", stdout(&out));
+        let day = 86_400;
+        let lock = fs::read_to_string(dir.join("r2-lock.log")).unwrap_or_default();
+        let lifecycle = fs::read_to_string(dir.join("r2-lifecycle.log")).unwrap_or_default();
+        for (prefix, locked, kept) in [("daily/", 30, 35), ("weekly/", 350, 358)] {
+            let rule = format!(
+                r#""prefix":"{prefix}","condition":{{"type":"Age","maxAgeSeconds":{}}}"#,
+                locked * day
+            );
+            assert!(lock.contains(&rule), "{name}: {prefix} locked: {lock}");
+            let rule = format!(
+                r#""prefix":"{prefix}"}},"deleteObjectsTransition":{{"condition":{{"maxAge":{}"#,
+                kept * day
+            );
+            assert!(
+                lifecycle.contains(&rule),
+                "{name}: {prefix} deleted: {lifecycle}"
+            );
+        }
+        assert!(!lock.contains("Indefinite"), "{name}: nothing kept forever");
+    }
+}
+
 #[test]
 fn test_usage_takes_the_busiest_day_from_analytics() {
     let dir = temp_dir("usage-graphql");

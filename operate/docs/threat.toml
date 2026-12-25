@@ -1,6 +1,6 @@
 # operate: threat model. Format and rules: standards/docs/security.md
 reviewed = "2026-12-24"
-summary = "Private Cloudflare Cron Worker (`jimhillr-operate-jobs`, `workers_dev = false`, zero public HTTP routes) running deterministic scheduled jobs and writing reports to R2."
+summary = "Private Cloudflare Cron Worker (`jimhillr-operate-jobs`, `workers_dev = false`, zero public HTTP routes) running deterministic scheduled jobs, writing reports to R2 and, once turned on, a nightly copy of every D1 database to a locked, private R2 bucket."
 
 [[surface]]
 name = "docs"
@@ -15,7 +15,7 @@ kind = "worker"
 worker = "jimhillr-operate-jobs"
 access = "none"
 data = "private"
-notes = "Private Cron Worker (`workers_dev = false`, `preview_urls = false`, no route). Triggered by Cloudflare native Cron Triggers, and by a Worker bound to it in a reviewed PR (pane) with POST /run/<job>, for the jobs in src/run.rs STARTABLE only: those that change nothing, never retire-resources, and at most once a minute each. Writes JSON reports to `jhr-os-p1-qkefkb4y` R2."
+notes = "Private Cron Worker (`workers_dev = false`, `preview_urls = false`, no route). Triggered by Cloudflare native Cron Triggers, and by a Worker bound to it in a reviewed PR (pane) with POST /run/<job>, for the jobs in src/run.rs STARTABLE only: those that change nothing, never retire-resources, and at most once a minute each. Writes JSON reports to `jhr-os-p1-qkefkb4y` R2, and, once that job is turned on, each night a copy of every live D1 database, users' data included, to `jhr-os-p1-3c432btt` R2."
 
 [[threat]]
 id = "OP-001"
@@ -32,6 +32,30 @@ surface = "job-engine"
 covers = ["cloudflare-worker"]
 what = "Someone who reaches the run route starts a job that deletes things, or starts jobs over and over until a vendor limits or bills us."
 mitigation = "The Worker has no public address, so only a Worker bound to it by a reviewed PR can call it. Pane, the only one, lets through only a person signed in through Access and only JSON requests. The job names are a list in code (src/run.rs STARTABLE) of jobs that only read and write their own report; retire-resources, the one job that deletes, is not on it, and a test holds that. A job whose report is under a minute old isn't run again."
+
+[[threat]]
+id = "OP-009"
+stride = "information-disclosure"
+surface = "job-engine"
+covers = ["cloudflare-r2", "cloudflare-d1"]
+what = "The nightly backups put every product's user data in one bucket, and one token can read every database: a public bucket, a leaked token or a row in a log would show it all."
+mitigation = "The bucket has no public domain and no r2.dev address, is bound to this Worker only, and is encrypted at rest by R2 and by TLS on the way (secrets decision 0005: no key of ours to lose). The job stays off, and its token isn't made, until our existing keys' R2 permissions are narrowed to what each needs (reliability/docs/issues/backups-turn-on.md). Its own token will be a Worker secret of a Worker with no address, minted by Infra Mint and never in a forge or a log; it holds D1 Read, so it can't change or delete a database. Reports and logs carry database and table names, counts and errors, never a row (operate/job_engine/src/backup)."
+
+[[threat]]
+id = "OP-010"
+stride = "information-disclosure"
+surface = "job-engine"
+covers = ["cloudflare-r2"]
+what = "A backup keeps data someone asked us to delete, past what our privacy notices promise."
+mitigation = "Rows of a person waiting to be erased are left out of every copy (PRIV-401), tested on Blue Eel's real tables. No copy lives past 358 days, inside the year Blue Eel's notices promise: free-tiers.sh sets the lock and the delete rule by the bucket's name whatever a deploy asks for, and tests hold both sides to the same days."
+
+[[threat]]
+id = "OP-011"
+stride = "denial-of-service"
+surface = "job-engine"
+covers = ["cloudflare-r2", "cloudflare-d1"]
+what = "The copies we need after a disaster are missing, cut short or deleted by whoever caused it."
+mitigation = "Each copy is locked for 30 or 350 days, so a delete or an overwrite fails; lifting a lock takes R2 write access to the bucket's settings, which only reviewed code on main has. R2 checks each write against its SHA-256; a table whose rows don't match the count taken in the same transaction fails the copy rather than thinning it; and the report is red if any live database has no new copy. Still open: the copies share one Cloudflare account with the originals (reliability/docs/issues/backups-second-seat.md)."
 
 [[surface]]
 name = "job-runner"
@@ -91,6 +115,13 @@ name = "CLOUDFLARE_RETIRE_TOKEN"
 where = "worker"
 used_by = ["job_engine/src/glue.rs retire-resources job"]
 scope = "jimhillr-operate-jobs-retire-resources: Account Settings Read and Pages Write (deletes old Pages deployments), this account only; the only job token that can delete. Written by Infra Mint straight into the Worker."
+setting = "job-engine-tokens"
+
+[[secret]]
+name = "CLOUDFLARE_BACKUP_READ_TOKEN"
+where = "worker"
+used_by = ["job_engine/src/glue.rs database-backup job"]
+scope = "jimhillr-operate-jobs-database-backup: Account Settings Read and D1 Read (every row of every database, no writes), this account only. Not made yet: Infra Mint will write it straight into the Worker when the job is turned on (reliability/docs/issues/backups-turn-on.md)."
 setting = "job-engine-tokens"
 
 [[surface]]

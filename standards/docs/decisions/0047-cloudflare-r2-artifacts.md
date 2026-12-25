@@ -25,6 +25,7 @@ Adopt **Cloudflare R2** as the monorepo's object store for build artifacts, preb
    - **Ephemeral CI/test artifacts or scratch uploads:** expire after **7 days** (or 30 days for CI run-once logs).
    - `standards/scripts/free-tiers.sh r2-bucket NAME [RETENTION_DAYS]` enforces a positive retention limit (default `30` days) via Cloudflare's R2 lifecycle API whenever a bucket is created or ensured.
    - **Exception: kept forever (amendment, 2026-12-23).** [forge decision 0021](../../../forge/docs/decisions/0021-big-files-in-lfs-on-our-own-store.md) point 6 makes the LFS store's bucket (`jhr-os-p1-n61862e8`) the only copy of every big file, so it has no expiry. Instead `free-tiers.sh r2-bucket NAME keep` puts an indefinite bucket lock on it (no object can be deleted or overwritten), and a Worker's deploy passes `keep` for each bucket named in its `R2_KEEP` env (`standards/tasks/cloudflare-worker.toml`). Its growth is capped by the store's own 8 GB quota (`forge/lfs/lfs.toml`), not by expiry; past 5 GB in total the `r2_storage_bytes` budget above turns yellow, and raising that budget is Jim's call.
+   - **Exception: database backups (amendment, 2026-12-24).** [reliability decision 0004](../../../reliability/docs/decisions/0004-backups-in-r2-with-a-key-nobody-holds.md) keeps each nightly copy in `jhr-os-p1-3c432btt` locked and then deletes it: dailies locked 30 days and deleted at 35, Sundays' locked 350 days and deleted at 358. `free-tiers.sh` knows the bucket by name and sets these rules whatever a caller asks for.
 
 ## Cost envelope
 

@@ -30,3 +30,13 @@ reached only over a service binding.
 
 The logic is plain Rust that `cargo test` runs; `src/glue.rs` is the only
 code that touches the Workers runtime.
+
+## Database backups
+
+Built and off until [its to-do](../../reliability/docs/issues/backups-turn-on.md)
+is done. `database-backup` ([`src/backup`](src/backup)) copies every live D1
+database each night, without the people who asked to be deleted, to a
+private, locked bucket. Why, and for how long:
+[reliability decision 0004](../../reliability/docs/decisions/0004-backups-in-r2-with-a-key-nobody-holds.md#amendment-2026-12-24-what-was-built).
+How to restore: [disaster recovery, case B](../../reliability/docs/runbooks/disaster-recovery.md#b-d1-data-is-wrong-or-deleted).
+Its tests back up and restore every product's real tables.

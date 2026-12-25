@@ -30,6 +30,10 @@ Its reliability class says: class A about 43 minutes a month, class B about 3.6 
 
 Follow operate's incident process. The recovery table in [uptime.md](../uptime.md) says what covers each loss today and what will once the seats exist.
 
+### See whether last night's backup worked
+
+The nightly copy of every D1 database is built and [not on yet](../issues/backups-turn-on.md). Once it is, it runs at 08:10 UTC, and the job's report, `reports/database-backup.json`, lists each database with its file, size and rows, and is red if any has no new copy. [A light in pane](../issues/recover-6-pane-backups-light.md) comes next. To get data back, follow [disaster recovery, case B](../runbooks/disaster-recovery.md#b-d1-data-is-wrong-or-deleted).
+
 ## Getting help
 
 Open an issue in [reliability/docs/issues](../issues), or ask Claude in the project chat.

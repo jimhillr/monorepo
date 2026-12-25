@@ -1,5 +1,8 @@
 # operate/job_engine: private Cloudflare Cron Worker. Standard tasks: ci, fix, build, test, dev, release, deploy.
 # Run with: mise run <task>
+# src/backup/tests.rs backs up and restores every product's real tables:
+# affected-by: ../../*/migrations/*.sql
+# affected-by: ../../*/wrangler.toml
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }

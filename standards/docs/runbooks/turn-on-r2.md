@@ -28,7 +28,7 @@ run waits for your Approve tap.
 
 - Signed in to dash.cloudflare.com as the account's Super Administrator.
 - An agent has told you the billing check now accepts R2 (the first PR of
-  [backups phase 0](../../../reliability/docs/issues/backups-phase-0-key-and-bucket.md)).
+  [reliability decision 0004](../../../reliability/docs/decisions/0004-backups-in-r2-with-a-key-nobody-holds.md)).
   Before that, the weekly Billing check would ask you to remove the card.
 - A card you are happy to keep on the account. Charges are booked as
   owed back to you in the financial ledger if they ever happen.
@@ -39,7 +39,7 @@ run waits for your Approve tap.
    info**: add the card.
 2. Left menu > **R2 Object Storage** > **Purchase R2** (or **Get
    started**): accept the R2 plan. It shows $0 and the free allowance.
-   Don't create a bucket; the `infra` stack makes `jimhillr-backups`.
+   Don't create a bucket; the job engine's deploy makes the backup bucket.
 3. Don't add a notification by hand. The `infra` `cloudflare` stack
    makes Cloudflare's usage notifications and mails them to the
    account's members (`infra/src/stacks/billing_alert.rs`; Jim,

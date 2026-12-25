@@ -111,6 +111,18 @@ R2_BUCKETS_BUDGET=$(clamp "$R2_BUCKETS_BUDGET" "$R2_BUCKETS_LIMIT")
 R2_NEVER_EXPIRE="jhr-os-p1-n61862e8"
 r2_never_expires() { case " $R2_NEVER_EXPIRE " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 
+# The nightly database backups (reliability decision 0004): always the backup
+# retention, whatever a caller asks for. Each copy is locked, so nobody can
+# delete or change it, and then deleted, all within a year: Blue Eel promises
+# guardians "backups keep copies for up to a year". operate/job_engine's
+# tests hold its report to these days.
+R2_BACKUPS="jhr-os-p1-3c432btt"
+r2_is_backup() { case " $R2_BACKUPS " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
+BACKUP_DAILY_LOCK_DAYS=30
+BACKUP_DAILY_DAYS=35
+BACKUP_WEEKLY_LOCK_DAYS=350
+BACKUP_WEEKLY_DAYS=358
+
 CF_API=${FREE_TIERS_CF_API:-https://api.cloudflare.com/client/v4}
 GH_API=${FREE_TIERS_GH_API:-https://api.github.com}
 
@@ -378,11 +390,40 @@ cf_r2_set_lock() {
   jq -e '.success == true' >/dev/null <<<"$body" || die "Cloudflare API error setting the lock on $name: $(jq -c '.errors' <<<"$body")"
 }
 
+# cf_r2_put NAME lifecycle|lock RULES: replace a bucket's rules.
+cf_r2_put() {
+  local body
+  body=$(curl -fsS -X PUT \
+    -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+    -H "Content-Type: application/json" \
+    --data "$3" \
+    "$CF_API/accounts/$CLOUDFLARE_ACCOUNT_ID/r2/buckets/$1/$2") || die "could not set the $2 rules on R2 bucket $1"
+  jq -e '.success == true' >/dev/null <<<"$body" || die "Cloudflare API error setting $2 on $1: $(jq -c '.errors' <<<"$body")"
+}
+
+# The backup bucket: dailies and weeklies are each locked, then expire. The
+# lock goes on first, so no copy is ever in the bucket without one.
+cf_r2_set_backup_retention() {
+  local name=$1
+  cf_r2_put "$name" lock "$(jq -nc \
+    --argjson daily $((BACKUP_DAILY_LOCK_DAYS * 86400)) --argjson weekly $((BACKUP_WEEKLY_LOCK_DAYS * 86400)) '
+    def rule($p; $s): {id: "lock-\($p)", enabled: true, prefix: "\($p)/", condition: {type: "Age", maxAgeSeconds: $s}};
+    {rules: [rule("daily"; $daily), rule("weekly"; $weekly)]}')"
+  cf_r2_put "$name" lifecycle "$(jq -nc \
+    --argjson daily $((BACKUP_DAILY_DAYS * 86400)) --argjson weekly $((BACKUP_WEEKLY_DAYS * 86400)) '
+    def rule($p; $s): {id: "expire-\($p)", enabled: true, conditions: {prefix: "\($p)/"},
+      deleteObjectsTransition: {condition: {maxAge: $s, type: "Age"}},
+      abortMultipartUploadsTransition: {condition: {maxAge: 86400, type: "Age"}}};
+    {rules: [rule("daily"; $daily), rule("weekly"; $weekly)]}')"
+}
+
 # Retention for a bucket: N days of expiry (decision 0047), or "keep" for an
 # indefinite bucket lock and no expiry.
 r2_set_retention() {
   local name=$1 days=$2
-  if [ "$days" = keep ]; then
+  if r2_is_backup "$name"; then
+    cf_r2_set_backup_retention "$name"
+  elif [ "$days" = keep ]; then
     cf_r2_set_lock "$name"
   else
     cf_r2_set_lifecycle "$name" "$days"
@@ -395,6 +436,9 @@ r2_bucket() {
   if [ "$days" != keep ] && r2_never_expires "$name"; then
     echo "free-tiers: $name never expires; locking it instead of the $days days asked for" >&2
     days=keep
+  fi
+  if r2_is_backup "$name"; then
+    echo "free-tiers: $name holds backups; dailies kept $BACKUP_DAILY_DAYS days and weeklies $BACKUP_WEEKLY_DAYS, whatever was asked" >&2
   fi
   [[ "$days" =~ ^([1-9][0-9]*|keep)$ ]] || die "R2 retention must be a positive number of days or keep, not '$days' (decision 0047)"
   need_cf

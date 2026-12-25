@@ -21,6 +21,15 @@ unsafe_code = "forbid"
 [dependencies]
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
+# The nightly backup (src/backup): each export is gzipped (pure Rust, so it
+# builds for the Worker) and named with its SHA-256.
+flate2 = "1.1"
+sha2 = "0.11"
+
+[dev-dependencies]
+# The backup tests build every product database from its migrations, back it
+# up and restore it.
+rusqlite = { version = "0.44", features = ["bundled"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 worker = "0.9.0"

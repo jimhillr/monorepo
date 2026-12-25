@@ -56,7 +56,7 @@ key exchange from Cloudflare; our own Rust clients don't yet.
 
 | Gap | Where it went |
 | --- | --- |
-| No backups are live yet | [backups phase 0](../../../reliability/docs/issues/backups-phase-0-key-and-bucket.md) and the runbook [turn-on-r2.md](../../../standards/docs/runbooks/turn-on-r2.md) |
+| No backups are live yet | Built 2026-12-24, [not on yet](../../../reliability/docs/issues/backups-turn-on.md) ([reliability decision 0004](../../../reliability/docs/decisions/0004-backups-in-r2-with-a-key-nobody-holds.md)), and the runbook [turn-on-r2.md](../../../standards/docs/runbooks/turn-on-r2.md) |
 | Backups and originals share one Cloudflare account | [backups-second-seat.md](../../../reliability/docs/issues/backups-second-seat.md); decision 0004's amendment of 2026-12-09 says how any S3-compatible store joins |
 | User data in vendor stores is readable by anyone with our account | New: [encrypt-user-fields-with-our-key.md](../../issues/encrypt-user-fields-with-our-key.md), triggered by the first product that stores user data beyond an opaque ID |
 | Rust HTTPS clients use classical TLS (`ring`) | [rustls-off-ring.md](../issues/rustls-off-ring.md) |

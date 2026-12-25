@@ -24,7 +24,7 @@ container_disk_gb_hours_per_month = 6
 [[service]]
 blip = "Cloudflare R2"
 plan = "free"
-why = "Writes scheduled job JSON reports under `reports/<job>.json` (30-day retention, decision 0047) and the job runner's run logs and results under `runs/` (a few KB a run) and pane's eval results (one file, about 1.5 MB, replaced every 6 hours) in `jhr-os-p1-qkefkb4y`."
+why = "Writes scheduled job JSON reports under `reports/<job>.json` (30-day retention, decision 0047) and the job runner's run logs and results under `runs/` (a few KB a run) and pane's eval results (one file, about 1.5 MB, replaced every 6 hours) in `jhr-os-p1-qkefkb4y`. The nightly database backups, built but not on yet, go to `jhr-os-p1-3c432btt`, about 86 copies of each database: well under 1 GB now, and the job's report turns yellow when they head past 1 GB (reliability decision 0004 has 5x and 100x)."
 
 [[service]]
 blip = "PostHog"

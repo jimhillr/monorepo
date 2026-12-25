@@ -7,6 +7,7 @@
 
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
 
+pub mod backup;
 pub mod billing;
 pub mod free_tiers;
 pub mod osv;
@@ -25,6 +26,7 @@ pub fn job_for_cron(cron: &str) -> Option<&'static str> {
         "30 10 * * *" => Some("dependency-audit"),
         "40 6 * * *" => Some("free-tier-usage"),
         "45 6 * * *" => Some("billing-check"),
+        "10 8 * * *" => Some(backup::JOB),
         "20 14 * * 1" => Some("public-surfaces"),
         "0 16 * * 1" => Some("retire-resources"),
         _ => None,
@@ -42,6 +44,7 @@ pub fn cloudflare_token_slot(job: &str) -> Option<&'static str> {
         "billing-check" => Some("CLOUDFLARE_BILLING_READ_TOKEN"),
         "public-surfaces" => Some("CLOUDFLARE_SURFACES_READ_TOKEN"),
         "retire-resources" => Some("CLOUDFLARE_RETIRE_TOKEN"),
+        backup::JOB => Some("CLOUDFLARE_BACKUP_READ_TOKEN"),
         _ => None,
     }
 }
@@ -128,6 +131,7 @@ mod tests {
         assert_eq!(job_for_cron("30 10 * * *"), Some("dependency-audit"));
         assert_eq!(job_for_cron("40 6 * * *"), Some("free-tier-usage"));
         assert_eq!(job_for_cron("45 6 * * *"), Some("billing-check"));
+        assert_eq!(job_for_cron("10 8 * * *"), Some("database-backup"));
         assert_eq!(job_for_cron("20 14 * * 1"), Some("public-surfaces"));
         assert_eq!(job_for_cron("0 16 * * 1"), Some("retire-resources"));
         assert_eq!(job_for_cron("0 0 * * *"), None);
@@ -140,6 +144,7 @@ mod tests {
             "billing-check",
             "public-surfaces",
             "retire-resources",
+            backup::JOB,
         ];
         let slots: std::collections::BTreeSet<_> = jobs
             .iter()

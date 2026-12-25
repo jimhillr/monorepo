@@ -29,12 +29,11 @@ branch, a new vendor that keeps user data) adds its row here.
 
 | What | Owner | Tier | Backup | Restore |
 | --- | --- | --- | --- | --- |
-| D1 `jimhillr-tofu-state` (OpenTofu state, already encrypted) | tofu_state | 1 | 10 versions per stack in the Worker; Time Travel 7 days; nightly export to R2, encrypted ([decision 0004](../decisions/0004-backups-in-r2-with-a-key-nobody-holds.md)) | Roll back a version (tofu_state README), Time Travel, or restore through the `jimhillr-backups` Worker |
-| Product D1 data (flags, feedback, support; decisions 0018, 0020, 0021) | each product | 1 | Planned: nightly export to R2, encrypted, from the day it exists, and the second seat on first ([decision 0004](../decisions/0004-backups-in-r2-with-a-key-nobody-holds.md)) | Time Travel, or restore through the `jimhillr-backups` Worker |
+| D1 `jimhillr-tofu-state` (OpenTofu state, already encrypted) | tofu_state | 1 | 10 versions per stack in the Worker; Time Travel 30 days; nightly copy to R2, [built, not on yet](../issues/backups-turn-on.md) ([decision 0004](../decisions/0004-backups-in-r2-with-a-key-nobody-holds.md)) | Roll back a version (tofu_state README), Time Travel, or [load a nightly copy](../runbooks/disaster-recovery.md#b-d1-data-is-wrong-or-deleted) |
+| Product D1 data: `jimhillr-blue-eel`, and every other D1 database bound in a `wrangler.toml` (once on, the job lists the live ones each night, so a new one is covered from its first night) | each product | 1 | Time Travel 30 days; nightly copy to R2, without people who asked to be deleted, [built, not on yet](../issues/backups-turn-on.md) ([decision 0004](../decisions/0004-backups-in-r2-with-a-key-nobody-holds.md)). The second seat is still missing ([to-do](../issues/backups-second-seat.md)) | Time Travel, or [load a nightly copy](../runbooks/disaster-recovery.md#b-d1-data-is-wrong-or-deleted), then replay the deletes |
 | Pages projects, Workers, routes, bindings | each project | 2 | The repo (`wrangler.toml`, deploy workflows) and the `cloudflare` stack | Weekly CD and `infra-apply` |
 | Analytics Engine (telemetry events), Workers Logs | telemetry, observability | 4 | None | Accept the loss |
-| R2 `jimhillr-backups` (the encrypted D1 exports, locked 30 days and 1 year) | reliability | 1 | It is the backup. Same account as the originals, so a second seat is needed before product data ([decision 0004](../decisions/0004-backups-in-r2-with-a-key-nobody-holds.md)) | - |
-| Secrets Store `BACKUP_AGE_IDENTITY` (the backup key) | reliability | 3 | Never copied: lost means rotate, and the exports made to it become unreadable | Infra Mint makes a new pair, then a fresh export |
+| R2 `jhr-os-p1-3c432btt` (empty until the nightly copies are on: dailies locked 30 days, Sundays' locked 350) | operate | 1 | It is the backup. Same account as the originals, so a second seat is needed ([decision 0004](../decisions/0004-backups-in-r2-with-a-key-nobody-holds.md)) | - |
 
 ## Other vendors
 

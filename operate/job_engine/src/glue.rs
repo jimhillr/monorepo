@@ -13,6 +13,8 @@ use worker::{
     ScheduledEvent, console_error, console_log, event,
 };
 
+use crate::backup::export::{self, Rows, Source};
+use crate::backup::{self, BackupReport, Database, DatabaseResult, Manifest};
 use crate::billing::{self, BillingReport, VendorBudget};
 use crate::free_tiers::{self, CloudflareSnapshot, Limits, UsageReport};
 use crate::osv::{self, DependencyAuditReport};
@@ -491,6 +493,109 @@ async fn run_retire_resources(env: &Env) {
     }
 }
 
+/// One live D1 database, read over Cloudflare's API with a token that holds
+/// D1 Read and nothing that writes.
+struct LiveDatabase<'a> {
+    token: &'a str,
+    url: String,
+}
+
+impl Source for LiveDatabase<'_> {
+    async fn read(&self, statements: &[String]) -> Result<Vec<Rows>, String> {
+        let body = export::raw_body(statements);
+        let answer = post_json(&self.url, Some(self.token), body).await?;
+        export::parse_raw(&answer, statements.len())
+    }
+}
+
+/// Writes one object to the backup bucket. R2 checks the bytes it stored
+/// against the SHA-256 and refuses the write when they differ.
+async fn keep(env: &Env, key: &str, bytes: Vec<u8>, sha256: [u8; 32]) -> Result<(), String> {
+    let bucket = env.bucket("BACKUPS").map_err(|e| e.to_string())?;
+    bucket
+        .put(key, bytes)
+        .sha256(sha256.to_vec())
+        .execute()
+        .await
+        .map_err(|e| format!("writing {key}: {e}"))?;
+    Ok(())
+}
+
+async fn backup_one(
+    env: &Env,
+    (token, account): (&str, &str),
+    database: &Database,
+) -> Result<DatabaseResult, String> {
+    let now = now_ms();
+    let taken_at = iso_utc_from_ms(now);
+    let source = LiveDatabase {
+        token,
+        url: format!(
+            "{CF_API}/accounts/{account}/d1/database/{}/raw",
+            database.uuid
+        ),
+    };
+    let title = format!("{} at {taken_at}", database.name);
+    let export = export::export(&source, &title).await?;
+    let manifest = Manifest::new(&database.name, &taken_at, &export);
+    let record = serde_json::to_vec_pretty(&manifest).map_err(|e| e.to_string())?;
+    let record_sha256 = export::digest(&record);
+    let mut keys = Vec::new();
+    for stem in backup::object_stems(&database.name, &taken_at, backup::is_sunday(now)) {
+        let key = format!("{stem}.sql.gz");
+        keep(env, &key, export.gzip.clone(), export.sha256).await?;
+        keep(env, &format!("{stem}.json"), record.clone(), record_sha256).await?;
+        keys.push(key);
+    }
+    Ok(DatabaseResult::done(&manifest, keys))
+}
+
+async fn run_database_backup(env: &Env) {
+    let taken_at = iso_utc_from_ms(now_ms());
+    let report = match job_cloudflare(env, backup::JOB).await {
+        Ok((token, account)) => back_up_all(env, &token, &account, taken_at).await,
+        Err(e) => BackupReport::failed(taken_at, e),
+    };
+    if !report.error.is_empty() {
+        console_error!("database-backup: {}", report.error);
+    }
+    for d in report.databases.iter().filter(|d| !d.error.is_empty()) {
+        console_error!("database-backup: {}: {}", d.database, d.error);
+    }
+    console_log!("{}", report.summary());
+    if let Ok(json) = serde_json::to_string(&report) {
+        write_report(env, backup::JOB, json).await;
+    }
+}
+
+/// Each database on its own: one that fails is tried once more, then
+/// reported, and never stops the others.
+async fn back_up_all(env: &Env, token: &str, account: &str, taken_at: String) -> BackupReport {
+    let url = format!("{CF_API}/accounts/{account}/d1/database?per_page=100");
+    let live = match cf_get(token, &url)
+        .await
+        .and_then(|b| backup::parse_databases(&b))
+    {
+        Ok(live) => live,
+        Err(e) => return BackupReport::failed(taken_at, crate::hide_account(&e, account)),
+    };
+    let (ours, others): (Vec<_>, Vec<_>) = live
+        .into_iter()
+        .partition(|d| backup::is_production(&d.name));
+    let mut results = Vec::new();
+    for database in &ours {
+        let mut result = backup_one(env, (token, account), database).await;
+        if result.is_err() {
+            result = backup_one(env, (token, account), database).await;
+        }
+        results.push(result.unwrap_or_else(|e| {
+            DatabaseResult::failed(&database.name, crate::hide_account(&e, account))
+        }));
+    }
+    let others = others.into_iter().map(|d| d.name).collect();
+    BackupReport::new(taken_at, results, others)
+}
+
 /// Runs a job to its end. `false` when no job has that name.
 async fn run_job(env: &Env, job: Option<&str>) -> bool {
     match job {
@@ -499,6 +604,7 @@ async fn run_job(env: &Env, job: Option<&str>) -> bool {
         Some("billing-check") => run_billing_check(env).await,
         Some("public-surfaces") => run_public_surfaces(env).await,
         Some("retire-resources") => run_retire_resources(env).await,
+        Some(backup::JOB) => run_database_backup(env).await,
         _ => return false,
     }
     true

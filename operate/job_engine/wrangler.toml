@@ -25,6 +25,13 @@ crons = ["30 10 * * *", "40 6 * * *", "45 6 * * *"]
 binding = "ARTIFACTS"
 bucket_name = "jhr-os-p1-qkefkb4y"
 
+# The nightly database backups (src/backup): a resource ID
+# (../docs/resources/jhr-os-p1-3c432btt.toml). free-tiers.sh
+# knows it as the backup bucket and locks each copy in it.
+[[r2_buckets]]
+binding = "BACKUPS"
+bucket_name = "jhr-os-p1-3c432btt"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Scheduler"]

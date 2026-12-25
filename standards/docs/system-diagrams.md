@@ -133,7 +133,7 @@ flowchart TB
 
     subgraph cf_store["Location: Cloudflare Storage (US / Auto)"]
       tofu_d1["D1 Database (jimhillr-tofu-state: OpenTofu state)"]
-      dl_r2["R2 Buckets (jimhillr-artifacts + jhr-os-p1-qkefkb4y job reports)"]
+      dl_r2["R2 Buckets (jimhillr-artifacts + jhr-os-p1-qkefkb4y job reports + jhr-os-p1-3c432btt database backups, not on yet)"]
     end
   end
 

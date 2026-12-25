@@ -21,8 +21,8 @@ deletion that a person approves.
 
 - Your password manager with the recovery codes
   ([account-recovery-codes.md](../../../standards/docs/runbooks/account-recovery-codes.md)). There is no
-  backup key to bring: it lives only in Cloudflare Secrets Store and only
-  the `jimhillr-backups` Worker uses it ([decision 0004](../decisions/0004-backups-in-r2-with-a-key-nobody-holds.md)).
+  backup key to bring: the copies are encrypted by R2 itself
+  ([decision 0004](../decisions/0004-backups-in-r2-with-a-key-nobody-holds.md)).
 - Write the time it started and what is lost in an issue file (or, if
   GitHub is gone, a note) so the retro has a timeline.
 
@@ -50,12 +50,29 @@ The steps below are the bare restore.
    with `wrangler d1 time-travel info <db> --timestamp <time>`. **Jim**
    approves `wrangler d1 time-travel restore <db> --bookmark <id>`,
    which overwrites the database.
-3. Older than 30 days, or the database is gone: the agent picks the
-   newest good export in R2 `jimhillr-backups` (dailies for 30 days,
-   weeklies for a year). **Jim** signs in through Cloudflare Access and
-   calls `POST /restore` on the `jimhillr-backups` Worker, which decrypts
-   it into a new database (backups phase 2 writes the exact request).
-   The agent then switches the binding in a PR, and **Jim** approves.
+3. Older than 30 days, or the database is gone: load a nightly copy from
+   the backup bucket, `jhr-os-p1-3c432btt` (`daily/<database>/` for 35
+   days, `weekly/<database>/` for 358). The job's report
+   (`reports/database-backup.json` in `jhr-os-p1-qkefkb4y`) names last
+   night's files. No agent can read the bucket, so **Jim** runs or
+   approves each command:
+
+   ```bash
+   wrangler r2 object get "jhr-os-p1-3c432btt/<path>.sql.gz" --remote --file copy.sql.gz
+   wrangler r2 object get "jhr-os-p1-3c432btt/<path>.json" --remote --file copy.json
+   sha256sum copy.sql.gz   # must match "sha256" in copy.json
+   gunzip copy.sql.gz
+   tail -1 copy.sql        # must say "-- end of backup"
+   wrangler d1 create <new name from chores resource-id new --type db --lifecycle p1>
+   wrangler d1 execute <new name> --remote --file copy.sql
+   ```
+
+   Compare the rows per table with `copy.json`, then delete both files:
+   they hold users' data. The agent switches the binding in a PR, and
+   **Jim** approves. The file is plain SQL, so `sqlite3 new.db < copy.sql`
+   opens it anywhere else. These commands haven't been run on a live copy
+   yet, and there are no copies until
+   [the job is turned on](../issues/backups-turn-on.md).
 4. Before the product serves again, follow its own after-restore
    runbook if it has one: a product that keeps users' deletes in a
    history replays them, so a restore never brings back what someone
@@ -112,9 +129,10 @@ An app whose every admin is locked out has its own steps:
    then case D for its credentials, `infra-apply` for its config, nightly
    CD for the sites, and case B step 3 for each D1 database from the
    second backup seat. Until that seat is on, D1 history is lost with
-   the account, because the R2 backups and their key were in it too
-   ([decision 0004](../decisions/0004-backups-in-r2-with-a-key-nobody-holds.md)); today that is only
-   `jimhillr-tofu-state`, rebuilt with `tofu import`. Analytics and logs
+   the account, because the R2 backups were in it too
+   ([decision 0004](../decisions/0004-backups-in-r2-with-a-key-nobody-holds.md)); that includes
+   every product's user data. `jimhillr-tofu-state` is rebuilt with
+   `tofu import`. Analytics and logs
    are not restored (tier 4).
 
 ### Yearly tabletop drill
@@ -126,8 +144,8 @@ agent fixes every step here that is wrong or missing in a PR.
 ## Where secrets go
 
 Restores make no new secret except in cases D to G, which follow their
-own runbooks. The backup key never leaves Cloudflare Secrets Store; restores
-decrypt inside the `jimhillr-backups` Worker, so no one handles it.
+own runbooks. Backups have no key of ours. A downloaded copy holds
+users' data: keep it out of git and delete it once it is loaded.
 
 ## Verify
 

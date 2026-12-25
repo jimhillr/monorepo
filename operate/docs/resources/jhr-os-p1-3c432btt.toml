@@ -1,0 +1,7 @@
+# Resource record (standards/docs/name-mutability.md, NAM-203).
+id = "jhr-os-p1-3c432btt"
+type = "os"
+lifecycle = "p1"
+purpose = "R2 bucket for the nightly database backups (reliability decision 0004), written by the database-backup job of jimhillr-operate-jobs: `daily/<database>/<time>.sql.gz` (locked 30 days, deleted at 35) and Sunday's `weekly/<database>/<time>.sql.gz` (locked 350 days, deleted at 358), each with a `.json` manifest beside it. Private: no public domain, no r2.dev."
+created = "2026-12-24"
+bound_in = ["operate/job_engine/wrangler.toml"]

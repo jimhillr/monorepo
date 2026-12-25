@@ -118,7 +118,7 @@ a product is a call about its users. Agents prepare and run each step;
 
 ## Where secrets go
 
-None. The export is encrypted by the backup store's own key
+None. The backup store encrypts every copy itself
 ([decision 0004](../decisions/0004-backups-in-r2-with-a-key-nobody-holds.md));
 nobody handles a key.
 
