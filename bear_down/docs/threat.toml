@@ -92,7 +92,7 @@ notes = "The guide our own page shows, for a valid site pass only (403 site_only
 [[surface.endpoint]]
 path = "/livez"
 methods = ["GET", "HEAD"]
-notes = "Also /readyz, /healthz, /startupz, /infoz (includes the current odds_inputs key and the Oddsmaker's counts and waits, with no game or score) and /version.json."
+notes = "Also /readyz, /healthz, /startupz, /infoz (includes the current odds_inputs key and the Oddsmaker's counts and waits, with no game or score, and reply_check, how the adapter understood the real replies: counts, delays and the source's status words with digits taken out) and /version.json."
 [[surface.endpoint]]
 path = "/api/feedback"
 methods = ["POST"]
@@ -253,7 +253,7 @@ surface = "live"
 id = "BEAR-T14"
 stride = "information-disclosure"
 what = "The real-reply route (GET /v1/live/samples.json) hands out BALLDONTLIE's data as an open feed, which its terms forbid (section 6), or leaks the key or account details with it."
-mitigation = "It answers only while RECORD_REPLY_DAY names a day, from 10:00 UTC that day to 16:00 UTC the next, so a day left in wrangler.toml turns itself off; once off it is a 404 and the Durable Object deletes every kept reply on its next poll. It needs a site pass like the scores (cost decision 0005, site-only in docs/api.toml). It keeps only the reply's data array, the same games the scoreboard serves: never the reply's meta, never a header, and the key travels only in the request's Authorization header, never in a reply (live/src/sample.rs, tests keeps_only_the_games_never_the_meta and the_switch_is_on_for_one_game_day_only). At most 24 status-change replies plus the latest and a 600-line timeline are kept."
+mitigation = "It answers only while RECORD_REPLY_DAY names a day, from 10:00 UTC that day to 16:00 UTC the next, so a day left in wrangler.toml turns itself off; once off it is a 404 and the Durable Object deletes every kept reply on its next poll. It needs a site pass like the scores (cost decision 0005, site-only in docs/api.toml). It keeps only the reply's data array, the same games the scoreboard serves: never the reply's meta, never a header, and the key travels only in the request's Authorization header, never in a reply (live/src/sample.rs, tests keeps_only_the_games_never_the_meta and the_switch_is_on_for_one_game_day_only). At most 24 status-change replies plus the latest and a 600-line timeline are kept. /infoz is open to anyone, so its reply_check says only counts, seconds from kickoff and the source's status words with every digit replaced, never a game, team, score or clock time (live/src/reply_check.rs, test the_tally_names_no_game_team_score_or_time)."
 surface = "live"
 
 [[threat]]

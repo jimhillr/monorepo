@@ -24,6 +24,7 @@ use crate::crosscheck;
 use crate::deadline::ANSWER_WITHIN;
 use crate::format::{FORMAT, FeedState, Scoreboard as File};
 use crate::gate::{self, KeyCache, Keys, Limiter};
+use crate::reply_check::{ReplyCheck, Tally};
 use crate::routes::{self, Route, SECURITY_HEADERS};
 use crate::sample::{self, Kept, Samples};
 use crate::schedule;
@@ -47,6 +48,8 @@ const SECOND_AT: &str = "second_at";
 const SAMPLES: &str = "samples";
 const SAMPLE_LATEST: &str = "sample/latest";
 const SAMPLE_SLOT: &str = "sample/";
+/// What the adapter understood of the replies so far (`src/reply_check.rs`).
+const REPLY_CHECK: &str = "reply_check";
 /// The var naming the one game day the replies are kept for; empty is off.
 const SAMPLE_DAY: &str = "RECORD_REPLY_DAY";
 /// The least time between two asks of the second source, in seconds, so a
@@ -341,6 +344,7 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
             let odds_inputs = odds::current_inputs(&env).await;
             let odds_tally = oddsmaker::tally(&env).await;
             let injuries = injuries::tally(&env).await;
+            let reply_check = reply_check(&env).await;
             json(
                 serde_json::json!({
                     "project": "bear_down/live",
@@ -359,6 +363,7 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
                     "odds_seat": crate::oddsmaker::Seat::named(&var(&env, "ODDS_SEAT")).name(),
                     "odds_tally": odds_tally,
                     "injuries": injuries,
+                    "reply_check": reply_check,
                 })
                 .to_string(),
                 "public, max-age=30",
@@ -377,6 +382,25 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
         }
         Route::MethodNotAllowed => text("method not allowed\n", 405, "no-store"),
         Route::NotFound => text("not found\n", 404, "no-store"),
+    }
+}
+
+/// What the score adapter understood of the real replies, for `/infoz`;
+/// `None` when it can't be read. Counts only: no game, no score.
+async fn reply_check(env: &Env) -> Option<Tally> {
+    let read = async {
+        scoreboard_stub(env)?
+            .fetch_with_str("https://scoreboard/reply_check")
+            .await?
+            .json()
+            .await
+    };
+    match read.await {
+        Ok(tally) => Some(tally),
+        Err(e) => {
+            console_log!("reply check read failed: {e}");
+            None
+        }
     }
 }
 
@@ -575,6 +599,37 @@ impl Scoreboard {
         Ok(())
     }
 
+    /// Counts what the adapter understood of a real reply, for `/infoz`
+    /// (`src/reply_check.rs`). A failure is only logged: checking never
+    /// stops the scores.
+    async fn check_reply(&self, seat: &dyn Source, body: Option<&str>, now: u64) {
+        let Some(body) = body.filter(|_| seat.url(now).is_some()) else {
+            return;
+        };
+        if let Err(e) = self.count_reply(seat, body, now).await {
+            console_log!("checking the seat's reply failed: {e}");
+        }
+    }
+
+    async fn count_reply(&self, seat: &dyn Source, body: &str, now: u64) -> Result<()> {
+        let before: ReplyCheck = self.load(REPLY_CHECK).await?.unwrap_or_default();
+        let mut check = before.clone();
+        match seat.readings(body) {
+            Ok(readings) => {
+                check.read(&readings, now);
+                if check.due(&readings, now) {
+                    let played = odds::played(&self.env).await;
+                    check.compare(&readings, &played, now);
+                }
+            }
+            Err(_) => check.unreadable(now),
+        }
+        if check == before {
+            return Ok(());
+        }
+        self.save(REPLY_CHECK, &check).await
+    }
+
     /// `/samples`: the kept replies while the switch is on, else 404.
     async fn serve_samples(&self, now: u64) -> Result<Response> {
         let day = var(&self.env, SAMPLE_DAY);
@@ -611,7 +666,8 @@ impl DurableObject for Scoreboard {
 
     /// Internal only, reached through the `SCOREBOARD` binding by the
     /// Worker above, which has already checked the pass. `/keys` answers the
-    /// pass keys for that check; `/pass` mints a site pass bound to the
+    /// pass keys for that check; `/reply_check` counts what the adapter
+    /// understood, for `/infoz`; `/pass` mints a site pass bound to the
     /// client; `/check` counts a call by a pass without touching the
     /// scoreboard's budget (used by `/v1/odds/`); `/socket` opens a
     /// pushed connection (`glue/push.rs`); `/serve` counts one request
@@ -623,6 +679,10 @@ impl DurableObject for Scoreboard {
         let path = req.path();
         if path == "/keys" {
             return Response::from_json(&self.keys(now).await?);
+        }
+        if path == "/reply_check" {
+            let check: ReplyCheck = self.load(REPLY_CHECK).await?.unwrap_or_default();
+            return Response::from_json(&check.tally);
         }
         let client = Client::of(req.headers().get(CLIENT_HEADER)?.as_deref());
         if path == "/pass" {
@@ -679,6 +739,8 @@ impl DurableObject for Scoreboard {
         let previous: Option<File> = self.load(BOARD).await?;
         let reply = fetch_reply(seat.as_ref(), now).await;
         self.sample(seat.as_ref(), reply.as_deref().ok(), now).await;
+        self.check_reply(seat.as_ref(), reply.as_deref().ok(), now)
+            .await;
         let fetched = reply.and_then(|body| seat.parse(&body));
         if let Err(e) = &fetched {
             // The source's failure only: nothing about any fan.

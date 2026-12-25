@@ -7,6 +7,8 @@
 //! for our own page only, serves the newest provisional computation while
 //! nflverse catches up (fast-guide-refresh step 4).
 
+use std::collections::BTreeMap;
+
 use bear_down_core::Team;
 use product_db::ProductDb;
 use worker::{Env, Request, Response, Result, console_log};
@@ -28,6 +30,21 @@ pub async fn current_inputs(env: &Env) -> Option<String> {
             None
         }
     }
+}
+
+/// nflverse's finals of the week, from the current guide in D1, to hold our
+/// own against (`src/reply_check.rs`). Empty when they can't be read, so the
+/// next look tries again.
+pub(super) async fn played(env: &Env) -> BTreeMap<String, (u16, u16)> {
+    let read = async {
+        let db = ProductDb::open(env).ok()?;
+        let current: CurrentRow = db.first(&odds::current_key()).await.ok()??;
+        let guide = odds::guide_query(&current.inputs, Team::BEARS);
+        let row = db.first::<GuideRow>(&guide).await.ok()??;
+        odds::non_provisional(row)
+    };
+    read.await
+        .map_or_else(BTreeMap::new, |row| crate::reply_check::played(&row.guide))
 }
 
 /// Checks the site pass in the Worker, then counts the call against the

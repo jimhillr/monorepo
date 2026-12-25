@@ -12,6 +12,7 @@ use std::fmt;
 
 pub use crate::balldontlie::BallDontLie;
 use crate::format::{Game, Scoreboard};
+use crate::reply_check::Reading;
 
 /// Why an adapter couldn't read a reply.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -50,6 +51,16 @@ pub trait Source {
     /// When the reply isn't in the shape the adapter knows, so the feed
     /// goes `stale` instead of showing a wrong score.
     fn parse(&self, body: &str) -> Result<Vec<Game>, SourceError>;
+    /// Each game of the reply with the seat's own words for it, to check
+    /// what [`Source::parse`] made of them (`src/reply_check.rs`). Empty for
+    /// a seat already in our format.
+    ///
+    /// # Errors
+    ///
+    /// As [`Source::parse`].
+    fn readings(&self, _body: &str) -> Result<Vec<Reading>, SourceError> {
+        Ok(vec![])
+    }
 }
 
 /// The recorded Sunday in `fixtures/`, already in our format. For

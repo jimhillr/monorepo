@@ -164,9 +164,30 @@ until then the file says `no_source`. What's left is in
   `feedback_swept_on`, the UTC date the last sweep of old feedback
   finished, `odds_seat`, and `odds_tally`: the Oddsmaker's counts, how many finals
   are pending, the Container's seconds and how long each of the last 32
-  finals took to reach the odds, with no game or score, and `injuries`:
-  when the kept report was read and when the next look is due)
+  finals took to reach the odds, with no game or score, `injuries`:
+  when the kept report was read and when the next look is due, and
+  `reply_check`, below)
   and `/version.json`.
+
+## Checking the adapter on real games
+
+Every poll, the `Scoreboard` also checks what the adapter made of the real
+reply (`src/reply_check.rs`) and `/infoz` says the counts under
+`reply_check`, so a game day proves the adapter with nobody watching:
+
+- `unreadable`, `unknown`, `contradictions`, `finals.differ` and
+  `finals.not_adding_up` are 0 or empty when all is well: replies it
+  couldn't read, state words it doesn't know, status texts that say
+  something else than our state, finals that differ from nflverse's score
+  and finals whose quarters don't sum to it.
+- `finals.agree`: finals with nflverse's score, compared once our current
+  guide has them.
+- `states`: how many games were seen in each state. `starts`: seconds from
+  each kickoff to the first poll that showed the game on. `shapes`: the
+  status texts, each run of digits as `#`.
+
+It names no game, team, score or clock time, because `/infoz` is open and
+the source's terms allow no open feed (BEAR-T14).
 
 ## Who may read it
 

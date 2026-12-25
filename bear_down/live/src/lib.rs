@@ -25,6 +25,7 @@ pub mod odds;
 pub mod oddsmaker;
 pub mod push;
 pub mod record;
+pub mod reply_check;
 pub mod routes;
 pub mod sample;
 pub mod schedule;

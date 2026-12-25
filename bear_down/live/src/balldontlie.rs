@@ -12,6 +12,7 @@
 use serde::Deserialize;
 
 use crate::format::{FinalCheck, Game, GameState};
+use crate::reply_check::Reading;
 use crate::source::{Source, SourceError};
 use crate::time;
 
@@ -66,6 +67,19 @@ struct BdlGame {
     visitor_team_q4: Option<u16>,
     visitor_team_ot: Option<u16>,
 }
+
+/// Every `status_state` [`BdlGame::state`] was written for, for
+/// [`Source::readings`].
+const STATES: [&str; 8] = [
+    "scheduled",
+    "in_progress",
+    "final",
+    "delayed",
+    "postponed",
+    "cancelled",
+    "suspended",
+    "abandoned",
+];
 
 /// nflverse's abbreviation for a team, so ids join the guide's. Variants
 /// other feeds use map to nflverse's; anything else passes through.
@@ -133,6 +147,29 @@ impl BdlGame {
         latest
     }
 
+    /// Whether each team's quarters sum to its score.
+    fn adds_up(&self) -> bool {
+        let sum = |quarters: [Option<u16>; 5]| -> u32 {
+            quarters.into_iter().flatten().map(u32::from).sum()
+        };
+        let home = [
+            self.home_team_q1,
+            self.home_team_q2,
+            self.home_team_q3,
+            self.home_team_q4,
+            self.home_team_ot,
+        ];
+        let away = [
+            self.visitor_team_q1,
+            self.visitor_team_q2,
+            self.visitor_team_q3,
+            self.visitor_team_q4,
+            self.visitor_team_ot,
+        ];
+        sum(home) == u32::from(self.home_team_score.unwrap_or(0))
+            && sum(away) == u32::from(self.visitor_team_score.unwrap_or(0))
+    }
+
     fn game(&self) -> Result<Game, SourceError> {
         let kickoff = time::parse(&self.date)
             .ok_or_else(|| SourceError(format!("balldontlie: bad date {:?}", self.date)))?;
@@ -174,6 +211,12 @@ impl BdlGame {
     }
 }
 
+fn games(body: &str) -> Result<Vec<BdlGame>, SourceError> {
+    serde_json::from_str::<Reply>(body)
+        .map(|reply| reply.data)
+        .map_err(|e| SourceError(format!("balldontlie: {e}")))
+}
+
 /// The days to ask for at `now`, as `YYYY-MM-DD`.
 fn dates(now: u64) -> Vec<String> {
     DAYS.filter_map(|offset| now.checked_add_signed(offset * 86_400))
@@ -204,9 +247,22 @@ impl Source for BallDontLie {
     }
 
     fn parse(&self, body: &str) -> Result<Vec<Game>, SourceError> {
-        let reply: Reply =
-            serde_json::from_str(body).map_err(|e| SourceError(format!("balldontlie: {e}")))?;
-        reply.data.iter().map(BdlGame::game).collect()
+        games(body)?.iter().map(BdlGame::game).collect()
+    }
+
+    fn readings(&self, body: &str) -> Result<Vec<Reading>, SourceError> {
+        games(body)?
+            .iter()
+            .map(|g| {
+                Ok(Reading {
+                    game: g.game()?,
+                    word: g.status_state.clone(),
+                    known: STATES.contains(&g.status_state.as_str()),
+                    text: g.status.clone(),
+                    adds_up: g.adds_up(),
+                })
+            })
+            .collect()
     }
 }
 
