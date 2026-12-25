@@ -1,28 +1,30 @@
 # operate: cost analysis. Format and rules: standards/docs/cost.md
-reviewed = "2026-12-23"
+reviewed = "2026-12-25"
 summary = "Two private Workers on Cloudflare Workers Paid: the job engine (`jimhillr-operate-jobs`, native Cron Triggers, reports to R2) and the job runner (`jhr-sv-p1-7fmhtn6d`), which starts one small Container per step and keeps logs in the same R2 bucket. $0 more a month: the Container runs inside Workers Paid's included usage."
 
 [[service]]
 blip = "Cloudflare Workers"
 plan = "free"
-why = "Private Cron Worker (`jimhillr-operate-jobs`, operate decision 0003 simplified to native Cron Triggers under the account's Workers Paid plan). The job runner (`operate/job_runner`), private, with one Durable Object and the job runner Container on `basic` (1/4 vCPU, 1 GiB, 4 GB), started twice a day by its self-test and its workflow audit, and later by the job engine's Linux steps (operate/docs/plans/2026-12-off-github-actions.md)."
+why = "Private Cron Worker (`jimhillr-operate-jobs`, operate decision 0003 simplified to native Cron Triggers under the account's Workers Paid plan). The job runner (`operate/job_runner`), private, with one Durable Object and the job runner Container on `basic` (1/4 vCPU, 1 GiB, 4 GB), started six times a day by its self-test, its workflow audit and the eval results for pane, and later by the job engine's Linux steps (operate/docs/plans/2026-12-off-github-actions.md)."
 
 [service.usage]
 workers = 2
-cron_triggers = 5
+cron_triggers = 6
 # The job runner Container: at most one instance, destroyed after each
-# step. Now two runs a day, the self-test (git-log on main) and the
-# workflow audit (zizmor on main), about 30 seconds each with start-up.
+# step. Now six runs a day of about 30 seconds each with start-up: the
+# self-test (git-log on main), the workflow audit (zizmor on main) and,
+# every 6 hours, the eval results for pane. 6 x 30 days x 30 s at 1/4 vCPU,
+# 1 GiB and 4 GB.
 # Each Linux-step job that moves onto it adds its own.
 container_instances = 1
-container_vcpu_minutes_per_month = 8
-container_memory_gib_hours_per_month = 1
-container_disk_gb_hours_per_month = 2
+container_vcpu_minutes_per_month = 23
+container_memory_gib_hours_per_month = 2
+container_disk_gb_hours_per_month = 6
 
 [[service]]
 blip = "Cloudflare R2"
 plan = "free"
-why = "Writes scheduled job JSON reports under `reports/<job>.json` (30-day retention, decision 0047) and the job runner's run logs and results under `runs/` (a few KB a run) in `jhr-os-p1-qkefkb4y`."
+why = "Writes scheduled job JSON reports under `reports/<job>.json` (30-day retention, decision 0047) and the job runner's run logs and results under `runs/` (a few KB a run) and pane's eval results (one file, about 1.5 MB, replaced every 6 hours) in `jhr-os-p1-qkefkb4y`."
 
 [[service]]
 blip = "PostHog"

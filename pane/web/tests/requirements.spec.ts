@@ -5,6 +5,8 @@ import { test, expect, type Page } from '@playwright/test';
  * snapshot reads from the evals-results branch. The snapshot is served with
  * a fixed `requirements` block, so the tests never depend on today's
  * results; the smoke test checks only the structure, against any snapshot.
+ * The job runner's newer results come from /api/v1/jobs/requirements, which
+ * only the deployed pane has, so each test says what it answers.
  */
 
 const RUN = (status: string, at: string, n: number) => ({
@@ -51,7 +53,11 @@ const REQUIREMENTS = {
   ],
 };
 
+const JOB = '**/api/v1/jobs/requirements';
+
+/** Serves `requirements` in the snapshot, and no job runner results. */
 async function serveRequirements(page: Page, requirements: unknown) {
+  await page.route(JOB, (route) => route.fulfill({ status: 404, json: {} }));
   await page.route('**/data/snapshot.json', async (route) => {
     const response = await route.fetch();
     const snapshot = await response.json();
@@ -92,6 +98,41 @@ test('a project page shows each requirement verdict with its evals @req:PANE-005
 
   await expect(rows.nth(2)).toContainText('No eval results yet.');
 });
+
+/** The results above, made at `at`, with every must met. */
+const allMet = (at: string) => ({
+  generated_at: at,
+  projects: REQUIREMENTS.projects.map((p) => ({
+    ...p,
+    coverage: { requirements: 3, met: 3, percent: 100, musts_met: 2, musts_percent: 100, warning: false },
+    requirements: p.requirements.map((r) => ({ ...r, verdict: 'met', reasons: [] })),
+  })),
+});
+
+const OLD_LIGHT = 'Red 1 must(s) not met; 1 of 2 musts and 1 of 3 requirements met';
+
+test('newer job runner results show without a rebuild @req:PANE-005', async ({ page }) => {
+  await serveRequirements(page, REQUIREMENTS);
+  await page.route(JOB, (route) => route.fulfill({ json: allMet('2026-11-29T00:00:00Z') }));
+  await page.goto('/projects/pane');
+
+  await expect(page.getByTestId('project-requirements-light')).toHaveText(/^Green .*2 of 2 musts and 3 of 3 requirements met/);
+});
+
+for (const [what, answer] of [
+  ['older', { json: allMet('2026-11-27T00:00:00Z') }],
+  ['broken', { body: 'not json' }],
+] as const) {
+  test(`${what} job runner results leave the snapshot's own`, async ({ page }) => {
+    await serveRequirements(page, REQUIREMENTS);
+    await page.route(JOB, (route) => route.fulfill(answer));
+    const read = page.waitForResponse(JOB);
+    await page.goto('/projects/pane');
+    await read;
+
+    await expect(page.getByTestId('project-requirements-light')).toHaveText(OLD_LIGHT);
+  });
+}
 
 test('a project without eval results says so', async ({ page }) => {
   await serveRequirements(page, null);

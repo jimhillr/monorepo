@@ -7,9 +7,10 @@
 //! the one `Runner` Durable Object starts a Container from a pinned image,
 //! which checks the commit out read-only and runs the step from the
 //! allow-list in [`step`]. The exit code and the log go to R2 under
-//! `runs/<id>/` ([`run`]). Two daily Cron Triggers run a step on `main`: the
-//! dry-run step as a self-test, and zizmor over every workflow, whose report
-//! pane reads ([`workflow_audit`]).
+//! `runs/<id>/` ([`run`]). Cron Triggers run a step: daily
+//! on `main`, the dry-run step as a self-test and zizmor over every workflow,
+//! whose report pane reads ([`workflow_audit`]); and every 6 hours, the eval
+//! results pane shows.
 //!
 //! The rules here are plain Rust, shared with the Container binary in
 //! `container/`, so `cargo test` checks them natively; `glue.rs` only
@@ -49,20 +50,23 @@ pub enum Route {
 
 /// What a Cron Trigger starts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Daily {
+pub enum Scheduled {
     /// The dry-run step, its result kept at [`run::SELF_TEST_KEY`].
     SelfTest,
     /// zizmor over every workflow, its report at
     /// [`workflow_audit::REPORT_KEY`].
     WorkflowAudit,
+    /// The eval results pane shows, kept at [`step::EVAL_RESULTS_KEY`].
+    EvalResults,
 }
 
 /// The job a cron in `wrangler.toml` starts.
 #[must_use]
-pub fn job_for_cron(cron: &str) -> Option<Daily> {
+pub fn job_for_cron(cron: &str) -> Option<Scheduled> {
     match cron.trim() {
-        "15 6 * * *" => Some(Daily::SelfTest),
-        "35 10 * * *" => Some(Daily::WorkflowAudit),
+        "15 6 * * *" => Some(Scheduled::SelfTest),
+        "35 10 * * *" => Some(Scheduled::WorkflowAudit),
+        "5 */6 * * *" => Some(Scheduled::EvalResults),
         _ => None,
     }
 }
@@ -128,7 +132,7 @@ mod tests {
     }
 
     /// A cron in `wrangler.toml` that maps to nothing would fire and do
-    /// nothing, and both daily jobs must stay switched on.
+    /// nothing, and every job must stay switched on.
     #[test]
     fn every_live_cron_starts_a_job() {
         let toml = include_str!("../wrangler.toml");
@@ -139,7 +143,14 @@ mod tests {
             .step_by(2)
             .map(job_for_cron)
             .collect();
-        assert_eq!(jobs, [Some(Daily::SelfTest), Some(Daily::WorkflowAudit)]);
+        assert_eq!(
+            jobs,
+            [
+                Some(Scheduled::SelfTest),
+                Some(Scheduled::WorkflowAudit),
+                Some(Scheduled::EvalResults)
+            ]
+        );
         assert_eq!(job_for_cron("0 0 * * *"), None);
     }
 
@@ -155,6 +166,9 @@ mod tests {
     fn infoz_lists_the_steps() {
         let body = info_json(|_| None);
         let v: serde_json::Value = serde_json::from_str(&body).unwrap_or_default();
-        assert_eq!(v["steps"], serde_json::json!(["git-log", "zizmor"]));
+        assert_eq!(
+            v["steps"],
+            serde_json::json!(["git-log", "zizmor", "eval-results"])
+        );
     }
 }

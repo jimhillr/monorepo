@@ -11,9 +11,9 @@ the first item on the critical path to a private repository
 ```mermaid
 flowchart LR
   accTitle: How a job runner run flows
-  accDescr: A bound Worker or a daily Cron Trigger calls the job runner Worker, whose one Runner Durable Object starts the Container, which fetches the commit read-only from the forge; the Runner keeps the log and result in R2.
+  accDescr: A bound Worker or a Cron Trigger calls the job runner Worker, whose one Runner Durable Object starts the Container, which fetches the commit read-only from the forge; the Runner keeps the log and result in R2.
   caller["Bound Worker<br/>(job engine, later CI and deploys)"] -- "POST /run<br/>service binding" --> worker["Job runner Worker<br/>jhr-sv-p1-7fmhtn6d"]
-  cron["Daily Cron Triggers<br/>self-test, workflow audit"] --> worker
+  cron["Cron Triggers<br/>self-test, workflow audit, eval results"] --> worker
   worker --> runner["Runner Durable Object<br/>one run at a time"]
   runner -- "start, POST /run, destroy" --> container["job-runner Container<br/>jhr-cp-p1-2ecdx1a4"]
   container -- "shallow fetch, read-only" --> forge["Forge (CHECKOUT_FROM)"]
@@ -27,7 +27,7 @@ call it: it has no route, no workers.dev address and no preview URLs.
 
 ```http
 POST /run
-{"step": "git-log", "sha": "<40 hex characters, or main>", "inputs": {}}
+{"step": "git-log", "sha": "<40 hex characters, or the step's branch>", "inputs": {}}
 ```
 
 The answer, also kept at `runs/<id>/result.json`:
@@ -40,12 +40,15 @@ The answer, also kept at `runs/<id>/result.json`:
 ```
 
 - **Steps are code, not commands** ([src/step.rs](src/step.rs)). A step
-  names its checkout depth, its Container instance type, its timeout and
-  the inputs it takes. Anything else is refused (`400`) before a Container
-  starts, and refused again inside the Container. Today there are two:
-  `git-log`, the dry run, prints the commit the way `git log -1` does, and
+  names its branch (`main` for most), its checkout depth, its Container
+  instance type, its timeout, the inputs it takes and the file it makes, if
+  any. Anything else is refused (`400`) before a Container
+  starts, and refused again inside the Container. Today there are three:
+  `git-log`, the dry run, prints the commit the way `git log -1` does;
   `zizmor` audits every GitHub Actions workflow (SEC-005) and exits with
-  [zizmor's code](https://docs.zizmor.sh/usage/#exit-codes).
+  [zizmor's code](https://docs.zizmor.sh/usage/#exit-codes); and
+  `eval-results` makes the eval results pane shows, from the
+  `evals-results` branch.
 - **One run at a time.** A second call while a step runs gets `409`.
 - **Exit codes.** `0` passed; `124` the step ran past its timeout; `125` it
   never ran (refused, or the checkout failed); anything else is the step's
@@ -58,6 +61,12 @@ The answer, also kept at `runs/<id>/result.json`:
   severity, where the log is, and why if it couldn't finish. Pane's
   Threats: workflows light reads it. To see the findings, run
   `bash standards/scripts/workflows-check.sh --all`.
+- **Eval results.** Every 6 hours, at 5 past, it runs `eval-results` on the
+  newest commit of `evals-results` and writes `reports/requirements.json`
+  ([container/src/eval_results.rs](container/src/eval_results.rs)): the
+  same data pane's build puts in its snapshot. Pane shows it when it is
+  newer, so new results need no rebuild of pane. Only a run that passed
+  replaces the file, so a failed one leaves the last good results.
 - **Health.** `/livez`, `/readyz`, `/healthz`, `/startupz`, `/infoz` and
   `/version.json`, on the Worker and on the Container.
 
@@ -72,7 +81,7 @@ the transport as a credential, never in a URL, and cuts it out of the log.
 ## Adding a step
 
 1. Add a variant to `Step` in [src/step.rs](src/step.rs) with its name,
-   depth, instance type, timeout and inputs.
+   branch, depth, instance type, timeout, inputs and output file.
 2. Run it in [container/src/steps.rs](container/src/steps.rs). A step that
    needs a tool (zizmor, gitleaks, OpenTofu) adds that one static binary to
    [container/Dockerfile](container/Dockerfile), from its own build stage or

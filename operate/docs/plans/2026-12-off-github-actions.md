@@ -119,7 +119,7 @@ Planned elsewhere, which this plan follows rather than repeats:
 | bear-down-gameday | every 10 min on game days | Product compute | Bear Down odds container | [odds-compute-container-seat](../../../bear_down/issues/odds-compute-container-seat.md) |
 | push-main (deploy jobs) | push to main | Deploy | Deploy Worker | [phase 5](../../../forge/issues/private-github-phase-5-deploys-off-runners.md) |
 | weekly-cd | Sun 10:30 | Deploy | Deploy Worker | phase 5 |
-| pane-redeploy | after other runs | Deploy | Deploy Worker | phase 5 |
+| pane-redeploy | after other runs | Deploy | Job runner step `eval-results`: pane reads the results, so no redeploy | [deploys-1](../../../forge/issues/deploys-1-delete-pane-redeploy.md) |
 | tofu-state-deploy | push | Deploy | Deploy Worker | phase 5 |
 | tools-chores | push | Release of the chores binary | Deploy Worker (R2 by tree hash) | phase 5 |
 | nightly-downloads | Sun 10:30 | Release of game builds | R2 through the deploy Worker | phase 5 |

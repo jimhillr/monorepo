@@ -5,7 +5,7 @@
 //! `/api/v1/*` is pane's read-only API for people and agents (pane decision
 //! 0003): `GET` only, JSON only, nothing that changes state.
 
-use pane_model::job_reports::{JOBS, JOBS_URL};
+use pane_model::job_reports::{JOBS_URL, READABLE};
 use pane_model::lights::{CHECKS_URL, CheckLight, Report};
 
 /// The prefix for JSON API routes handled after Cloudflare Access
@@ -73,10 +73,10 @@ pub fn checks_answer(report: &Report, id: Option<&str>) -> ApiResponse {
 }
 
 /// The job whose report `path` asks for. `None` for any other path and for
-/// a job that isn't one of [`JOBS`], so nothing else in the bucket is read.
+/// a job that isn't one of [`READABLE`], so nothing else in the bucket is read.
 pub fn job_target(path: &str) -> Option<&'static str> {
     let name = path.strip_prefix(JOBS_URL)?.strip_prefix('/')?;
-    JOBS.into_iter().find(|job| *job == name)
+    READABLE.into_iter().find(|job| *job == name)
 }
 
 /// The answer to a job report request, from what the bucket held.
@@ -105,8 +105,8 @@ fn index() -> String {
             },
             {
                 "path": format!("{JOBS_URL}/<job>"),
-                "jobs": JOBS,
-                "returns": "the job engine's latest report of a daily cost job, as the job wrote it; 404 when it has never run",
+                "jobs": READABLE,
+                "returns": "our own jobs' latest report, as the job wrote it: the job engine's daily cost checks, and the job runner's eval results (requirements); 404 when it has never run",
             },
         ],
     })
@@ -204,6 +204,10 @@ mod tests {
         assert_eq!(
             job_target("/api/v1/jobs/free-tier-usage"),
             Some("free-tier-usage")
+        );
+        assert_eq!(
+            job_target("/api/v1/jobs/requirements"),
+            Some("requirements")
         );
         for bad in [
             "/api/v1/jobs",
