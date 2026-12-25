@@ -430,9 +430,14 @@ from [`src/guardians/tables.rs`](src/guardians/tables.rs)):
   the educator sends home. A claim code (kind `claim` in
   `blue_eel_learner_codes`, 14 days) lets a guardian take the learner
   with `accept_invite`, as a second guardian's invite does, and `/join`
-  shows it as `school_learner`. The daily sweep ends each class on the 31
-  August after it ends: learners no guardian claimed are deleted with
-  every row about them, claimed ones lose only the school's link.
+  shows it as `school_learner`. Once a learner has a guardian, only that
+  guardian's own invite adds another: no claim code is made for them, and
+  any made earlier stops working. Joins are saved one at a time, however
+  many people use codes at once
+  ([`src/guardians/joining.rs`](src/guardians/joining.rs)). The daily
+  sweep ends each class on the 31 August after it ends: learners no
+  guardian claimed are deleted with every row about them, claimed ones
+  lose only the school's link.
   Removing a learner, ending the school, or its last educator deleting
   their account does the same at once. An educator invites another
   teacher at the school with `invite_educator` (kind `educator` in

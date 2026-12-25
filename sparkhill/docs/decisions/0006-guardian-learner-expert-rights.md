@@ -367,6 +367,10 @@ flowchart LR
       counts belong to the school's link, so they are deleted when it
       ends even for a claimed learner, whose guardian sees them, and each
       time a teacher opened them, while it lasts.
+      Codes (amended 2026-12-24): a teacher's claim code is only for a
+      learner no guardian looks after. Once one does, every claim code
+      for the learner stops working, no new one is made, and only that
+      guardian's own invite (item 1) adds another.
 
 11. **A lawyer reviews it; the review is pending, not blocking.**
     Guardian sign-up, learner sync and every grant ship off behind modes.

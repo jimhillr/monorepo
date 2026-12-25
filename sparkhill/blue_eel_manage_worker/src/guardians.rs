@@ -19,13 +19,14 @@
 pub mod check;
 pub mod consent;
 pub mod join;
+pub mod joining;
 pub mod rights;
 pub mod route;
 pub mod tables;
 pub mod wire;
 pub mod zip;
 
-use product_db::{Delete, Insert, Op, Select, Write};
+use product_db::{Insert, Op, Select, Write};
 use serde::Deserialize;
 
 use crate::api::ApiResponse;
@@ -294,7 +295,10 @@ pub async fn handle<D: Db>(db: &D, consent: &Consent, req: Request<'_>) -> ApiRe
             if !open {
                 return ApiResponse::error(403, NOT_OPEN_HERE);
             }
-            accept(db, req, &code).await
+            return match joining::accept(db, req, &code).await {
+                Ok(()) => answer_page(db, req.sub, open, None).await,
+                Err(refusal) => refusal,
+            };
         }
         // The data rights (decision 0006 item 7) work wherever the
         // guardian is: sign-up closing never locks anyone out of them.
@@ -568,70 +572,6 @@ pub(crate) async fn wrong_codes<D: Db>(db: &D, sub: &str, now: u64) -> Result<us
     )
     .await
     .map_err(|_| unreadable())
-}
-
-async fn accept<D: Db>(db: &D, req: Request<'_>, typed: &str) -> Outcome {
-    let wrong = wrong_codes(db, req.sub, req.now).await?;
-    if wrong >= WRONG_CODES {
-        return Err(ApiResponse::error(429, TOO_MANY_WRONG));
-    }
-    let invite = live_code(db, typed, "invite", req.now).await?;
-    let claim = match invite {
-        Some(_) => None,
-        None => live_code(db, typed, crate::schools::CLAIM, req.now).await?,
-    };
-    let claiming = claim.is_some();
-    let Some(code) = invite.or(claim) else {
-        // Counted in the history before answering, so the next try sees it.
-        let try_number = (wrong + 1).to_string();
-        db.write(&[history("", req.sub, WRONG_EVENT, &try_number, req.now)])
-            .await
-            .map_err(|e| not_saved(&e))?;
-        return Err(ApiResponse::error(404, WRONG_CODE));
-    };
-    let used = Delete::rows(&CODES)
-        .filter("code_hash", Op::Eq, code.code_hash.as_str())
-        .into();
-    let learner = code.learner_id.as_str();
-    if must_guard(db, req.sub, learner).await.is_ok() {
-        return Ok((vec![used], None));
-    }
-    let guardians = count(db, guardians_of(learner))
-        .await
-        .map_err(|_| unreadable())?;
-    if guardians >= MAX_GUARDIANS {
-        return Err(ApiResponse::error(
-            400,
-            "a learner can have up to 2 guardians",
-        ));
-    }
-    let mine = learner_ids(db, req.sub).await.map_err(|_| unreadable())?;
-    if mine.len() >= MAX_LEARNERS {
-        return Err(ApiResponse::error(
-            400,
-            "a guardian can look after up to 10 learners",
-        ));
-    }
-    let mut writes = vec![
-        Insert::row(&GUARDIANS)
-            .value("learner_id", learner)
-            .value("guardian_sub", req.sub)
-            .value("since", at(req.now))
-            .into(),
-        used,
-        history(learner, req.sub, "guardian_added", &code.made_by, req.now),
-    ];
-    if claiming {
-        // A school learner's claim code (rights phase 6): they stay with
-        // this guardian when the class ends.
-        writes.extend(crate::schools::claim(
-            learner,
-            req.sub,
-            &code.made_by,
-            req.now,
-        ));
-    }
-    Ok((writes, None))
 }
 
 #[cfg(test)]

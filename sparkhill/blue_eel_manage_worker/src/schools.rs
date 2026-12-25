@@ -38,6 +38,8 @@ pub mod wire;
 #[cfg(test)]
 mod educator_tests;
 #[cfg(test)]
+mod joining_tests;
+#[cfg(test)]
 mod practice_tests;
 #[cfg(test)]
 mod size_tests;
@@ -51,12 +53,10 @@ use serde::Deserialize;
 
 use crate::api::ApiResponse;
 use crate::feedback::store::FeedbackDb as Db;
+use crate::guardians::joining::has_guardian;
 use crate::guardians::rights::Leaving;
 use crate::guardians::tables::{CODES, LEARNERS};
-use crate::guardians::wire::MAX_GUARDIANS;
-use crate::guardians::{
-    adult_of, at, count, guardians_of, history, not_saved, seconds, unreadable,
-};
+use crate::guardians::{adult_of, at, count, history, not_saved, seconds, unreadable};
 use tables::{CLASS_LETTERS, CLASSES, PICTURE_CODES, SCHOOL_EDUCATORS, SCHOOL_LEARNERS, SCHOOLS};
 use wire::{
     CLAIM_SECONDS, ClaimCode, Class, ClassLearner, ClassProgress, EducatorInvite, Home,
@@ -119,6 +119,10 @@ pub const SCHOOLS_OFF: &str = "school accounts aren't open yet";
 
 /// What a school, class or learner that isn't the educator's says.
 const NOT_YOURS: &str = "that isn't one of your schools, classes or learners";
+
+/// What a claim code for a learner a guardian looks after says: only that
+/// guardian adds another ([`crate::guardians::joining`]).
+const HAS_GUARDIAN: &str = "a guardian looks after this learner now; only they can invite another";
 
 /// How many classes the sweep ends in one run.
 const CLASSES_PER_RUN: u32 = 5;
@@ -490,14 +494,8 @@ async fn add_learner<D: Db>(
 
 async fn claim_code<D: Db>(db: &D, req: Request<'_>, learner: &str) -> Outcome {
     learner_link(db, req.sub, learner).await?;
-    let guardians = count(db, guardians_of(learner))
-        .await
-        .map_err(|_| unreadable())?;
-    if guardians >= MAX_GUARDIANS {
-        return Err(ApiResponse::error(
-            400,
-            "this learner already has 2 guardians",
-        ));
+    if has_guardian(db, learner).await? {
+        return Err(ApiResponse::error(400, HAS_GUARDIAN));
     }
     let code = crate::guardians::check::make_code(&req.random[16..]);
     let expires_at = req.now + CLAIM_SECONDS;
@@ -803,13 +801,17 @@ pub async fn delete_for_educator<D: Db>(
 /// A guardian `sub` claiming `learner` with a claim code `made_by` an
 /// educator (from [`crate::guardians`]'s `AcceptInvite`): they become the
 /// learner's guardian, and the learner stays with them when the class
-/// ends.
+/// ends. Every other claim code for the learner goes.
 #[must_use]
 pub fn claim(learner: &str, sub: &str, made_by: &str, now: u64) -> Vec<Write> {
     vec![
         Update::rows(&SCHOOL_LEARNERS)
             .set("claimed", 1)
             .filter("learner_id", Op::Eq, learner)
+            .into(),
+        Delete::rows(&CODES)
+            .filter("learner_id", Op::Eq, learner)
+            .filter("kind", Op::Eq, CLAIM)
             .into(),
         history(learner, sub, event::CLAIMED, made_by, now),
     ]
