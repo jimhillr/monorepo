@@ -1,0 +1,3 @@
+# account: cost analysis. Format and rules: standards/docs/cost.md
+reviewed = "2026-12-24"
+summary = "Decisions and to-dos only; no code, nothing deployed. The running account service is counted in auth_sdk. $0 a month."

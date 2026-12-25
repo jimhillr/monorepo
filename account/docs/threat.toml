@@ -1,0 +1,10 @@
+# account: threat model. Format and rules: standards/docs/security.md
+reviewed = "2026-12-24"
+summary = "Decisions only; no code, nothing deployed and no secrets. The running account service is in auth_sdk's threat model. Redo this when changing an email is built: whoever changes the email holds the account."
+
+[[surface]]
+name = "docs"
+kind = "library"
+access = "none"
+data = "public"
+notes = "Files in the repo only: decisions, to-dos and a user guide."

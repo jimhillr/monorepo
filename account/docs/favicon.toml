@@ -1,0 +1,14 @@
+# account's favicon in the jimhillr favicon system
+# (design_system/docs/favicons.md). Run `mise run favicons` in design_system
+# after editing; the check fails while the generated files are stale.
+# A person on a card.
+motif = "a person on a card"
+sky = "#3d3a6b"
+accent = "#9fd3c7"
+art = '''
+<rect x="4" y="7" width="24" height="18" rx="3" fill="{accent}"/>
+<circle cx="12" cy="14" r="3" fill="{sky}"/>
+<path d="M7 21a5 4 0 0 1 10 0z" fill="{sky}"/>
+<line x1="20" y1="14" x2="25" y2="14" stroke="{sky}" stroke-width="2"/>
+<line x1="20" y1="18" x2="25" y2="18" stroke="{sky}" stroke-width="2"/>
+'''

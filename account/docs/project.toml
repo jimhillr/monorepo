@@ -1,0 +1,10 @@
+# Project metadata (decision 0022). The gate reads `plane` from main to
+# decide who may approve a change here (standards/docs/planes.md).
+name = "account"
+plane = "shared"
+kind = "service"
+mission = "One jimhillr account a person can use in every product, change and delete by themselves."
+owner = "jimhillr"
+# Docs only: the account service still runs from auth_sdk/account_worker.
+showcase = false
+phase = "planned"

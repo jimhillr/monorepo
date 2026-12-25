@@ -22,6 +22,11 @@ procedures live as [Agent Skills](https://agentskills.io) in `.agents/skills/`
   Rules: [standards/docs/privacy-promises.md](standards/docs/privacy-promises.md)
   (PRIV rules), design:
   [risk decision 0004](risk/docs/decisions/0004-self-serve-data-deletion.md).
+- **Account IDs, never emails, in databases (Jim, 2026-12-24).** A row
+  refers to a person by account ID. An email is stored only on an open
+  request or invitation and erased when it closes. Rules:
+  [standards/docs/account-ids.md](standards/docs/account-ids.md) (PID
+  rules).
 - **No local clone required.** The repo is meant to be fully automated. Do
   maintenance through a GitHub workflow in `.github/workflows/` or an agent skill
   in `.agents/skills/`, never through a script someone has to run locally.
