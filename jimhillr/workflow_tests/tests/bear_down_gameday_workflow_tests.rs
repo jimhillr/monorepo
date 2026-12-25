@@ -1,5 +1,5 @@
 //! Tests for .github/workflows/bear-down-gameday.yml, which redeploys
-//! bear_down from main every 10 minutes on NFL game days (bear_down decision 0015).
+//! bear_down from main every 10 minutes at most on NFL game days (bear_down decision 0015).
 
 use serde_yaml::Value;
 use std::fs;
@@ -54,9 +54,42 @@ fn test_it_runs_every_10_minutes_at_most_and_only_in_season() {
             !range.starts_with('0') && range != "*",
             "{cron} should start off the top of the hour, GitHub's busiest time"
         );
-        assert_eq!(fields[3], "9-12,1,2", "{cron} should run only in season");
         assert_ne!(fields[1], "*", "{cron} should name its game-window hours");
-        assert_ne!(fields[4], "*", "{cron} should name its game days");
+        // A weekday all season, or the dates of the Christmas games.
+        let weekdays = fields[2] == "*" && fields[3] == "9-12,1,2" && fields[4] != "*";
+        let christmas = matches!(fields[2], "25" | "26") && fields[3] == "12" && fields[4] == "*";
+        assert!(
+            weekdays || christmas,
+            "{cron} should name its game days and run only in season"
+        );
+    }
+}
+
+/// Friday 2026-12-25 has three games, final near 21:15, 00:45 and 04:30 UTC.
+#[test]
+fn test_each_christmas_final_has_runs_after_it() {
+    let wf = workflow();
+    let runs: Vec<(&str, Vec<u8>)> = wf["on"]["schedule"]
+        .as_sequence()
+        .expect("a schedule")
+        .iter()
+        .filter_map(|entry| entry["cron"].as_str())
+        .map(|cron| cron.split_whitespace().collect::<Vec<_>>())
+        .filter(|fields| fields[3] == "12")
+        .map(|fields| {
+            let hours = match fields[1].split_once('-') {
+                Some((from, to)) => (from.parse().unwrap()..=to.parse().unwrap()).collect(),
+                None => fields[1].split(',').map(|h| h.parse().unwrap()).collect(),
+            };
+            (fields[2], hours)
+        })
+        .collect();
+    for (day, hour) in [("25", 22), ("26", 1), ("26", 5)] {
+        assert!(
+            runs.iter()
+                .any(|(d, hours)| *d == day && hours.contains(&hour)),
+            "no run on December {day} at {hour}:00 UTC"
+        );
     }
 }
 

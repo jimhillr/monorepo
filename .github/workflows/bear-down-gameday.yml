@@ -33,6 +33,13 @@ name: Bear Down game day
     - cron: '5-55/10 0-5 * 9-12,1,2 0,1'
     # Thursday and Monday night games, final near 04:30 UTC the next day.
     - cron: '5-55/10 3-5 * 9-12,1,2 2,5'
+    # December 25, when the NFL plays on any weekday (Friday in 2026, final
+    # near 21:15, 00:45 and 04:30 UTC): twice an hour, late enough for
+    # nflverse to have each score. The odds Container carries these finals;
+    # this is its fallback, so it starts few runs. Saturday's games are in
+    # Sunday's window above.
+    - cron: '15-45/30 21-23 25 12 *'
+    - cron: '15-45/30 1,2,5,6 26 12 *'
   workflow_dispatch:
     inputs:
       whole:

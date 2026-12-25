@@ -262,7 +262,9 @@ coverage, from `verdicts.json` on `evals-results` (`contents: read`). Its two li
 Runs every 10 minutes while NFL games finish, September to February: Sunday
 from 20:05 UTC to 05:55 UTC on Monday, the same early-morning hours on
 Sunday for Saturday's games, and 03:05 to 05:55 UTC after Thursday and
-Monday night games (and on `workflow_dispatch`). GitHub starts scheduled
+Monday night games (and on `workflow_dispatch`). December 25's games get
+two runs an hour, at 21:15 to 23:45 UTC that day and 01:15 to 02:45 and
+05:15 to 06:45 UTC the next. GitHub starts scheduled
 runs late or drops them when it is busy (1 of 10 ran on 2026-12-13, 8
 hours late), so
 [odds-compute-container-seat](../../bear_down/issues/odds-compute-container-seat.md)

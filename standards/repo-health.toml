@@ -116,7 +116,7 @@ link = "https://github.com/jimhillr/monorepo/actions/workflows/tools-ci-image.ym
 
 [[domain.row]]
 area = "Bear Down game day"
-runs = "Hourly while NFL games finish (Sunday, and Thursday, Saturday and Monday nights, September to February)"
+runs = "Hourly while NFL games finish (Sunday, Thursday, Saturday and Monday nights, and December 25, September to February)"
 checks = "A quick check, then CI and deploy of bear_down from `main` only when a game the live guide lists has gone final, so a final score reaches the rooting guide within about an hour ([bear_down decision 0015](bear_down/docs/decisions/0015-live-data-apart-from-the-simulation.md))"
 red = "the game-day check, CI or deploy failed, so a final score may not reach the rooting guide"
 [[domain.row.badge]]
