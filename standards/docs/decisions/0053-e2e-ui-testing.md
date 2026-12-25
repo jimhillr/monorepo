@@ -70,9 +70,9 @@ Choose **D**.
    example axe scans, the HTML report and the review deck recorder. Never
    rsasaki0109's rustwright, and Skyvern's runs with its PostHog telemetry
    off (E2E-008). Both Rust drivers go on the tech radar as Trial. Existing
-   TypeScript tests stay until their app moves; the
-   [pilot](../../../bear_down/issues/rust-browser-tests-pilot.md) moves
-   the first.
+   TypeScript tests stay until their app moves. The
+   [pilot](../research/2026-12-e2e-ui-testing.md#the-bear-down-pilot) on
+   Bear Down stopped on 2026-12-24: it works, but isn't worth the move yet.
 2. **A browser test must need a browser** (E2E-001). It is for layout and
    computed style at a screen size, pointer and touch input, accessibility
    scans, the content security policy, a flow across the app and its

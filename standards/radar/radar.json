@@ -1802,7 +1802,7 @@
     "quadrant": "Tools",
     "isNew": "TRUE",
     "kind": "technology",
-    "description": "Rust bindings to the real Playwright server (all three engines, routing, tracing), pre-1.0. Still downloads Playwright's driver with its own Node, and has no test runner or report. Used only where Skyvern's rustwright lacks a feature (E2E-009): network stubs, the clock, device and touch emulation, Firefox and WebKit, traces. Its trial ported a spec 6 of 6 (decision 0053).",
+    "description": "Rust bindings to the real Playwright server (all three engines, routing, tracing), pre-1.0. Drives Playwright's server on Node (its own download, or the one npm installed), and has no test runner or report. Used only where Skyvern's rustwright lacks a feature (E2E-009): network stubs, the clock, device and touch emulation, Firefox and WebKit, traces. Its trial ported a spec 6 of 6; the Bear Down pilot passed 16 of 16 and stopped, since the move isn't worth it yet (decision 0053).",
     "exemplars": [],
     "sources": [
       "standards/docs/decisions/0053-e2e-ui-testing.md",

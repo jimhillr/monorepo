@@ -56,6 +56,8 @@ of 2026-12-06, not from this week.
    test costs about half a second on every stack, so the switch saves
    about 2 seconds of start-up per CI job. With both drivers, no
    TypeScript is left, only four small scripts the pages load.
+   A [pilot](#the-bear-down-pilot) on 2026-12-24 confirmed it and stopped:
+   the move costs more than it gives today.
 
 ## What we run today
 
@@ -517,11 +519,79 @@ driver until rustwright can replace it.
   the machine.
 - **It saves time and money only at the edges.** The move is worth making
   for one language, shared types and coverage, not for CI minutes.
-- The next step, if Jim wants it started, is the pilot:
-  [rust-browser-tests-pilot](../../../bear_down/issues/rust-browser-tests-pilot.md)
-  ports Bear Down's browser tests that remain after the render-only move,
-  one spec file a PR, on a shared runner over both drivers, rustwright
-  first, and keeps TypeScript only for the list above.
+- The next step was a pilot on Bear Down. It ran on 2026-12-24 and
+  stopped: [the Bear Down pilot](#the-bear-down-pilot).
+
+## The Bear Down pilot
+
+Run on 2026-12-24 in a cloud sandbox (4 cores, 15 GB). **It works, and it
+isn't worth moving the tests yet, so the pilot stops and Bear Down's browser
+tests stay in TypeScript.** No code landed. CI was not run: the CI figures
+below are worked out from sandbox timings.
+
+What was built: a test crate outside `bear_down/web`, with one runner over
+both drivers (one Chromium per test binary on playwright-rs, a desktop and
+a Pixel 5 run of each test, retries with a `FLAKY` line, a trace of each
+retry), and eight tests ported from `menu.spec.ts`, `standings.spec.ts` and
+`footer.spec.ts`. One ran on Skyvern's rustwright, seven on playwright-rs.
+All 16 runs passed in each of ten full runs.
+
+| | TypeScript today | Rust pilot | Change |
+| --- | ---: | ---: | --- |
+| The same 16 runs, 2 workers as in CI (average of 3) | 8.3 s | 6.4 s | 2 s less, once per job: it is start-up, not time per test |
+| Install or compile, cold | `npm ci`, about 1 s | 46 s, plus 22 s for clippy | about 68 s more |
+| Compile after a test edit | none | about 1 s | |
+| Packages | 4 in `package.json` | 219 crates | |
+| Build folder | | 814 MB, 243 MB compressed | 2.4% of the 10 GB Actions cache |
+| Lines for the eight tests, without comments | 132 | 214 | 62% more |
+| Lines of shared helpers and runner | 99 | 264 | |
+
+**In CI the compile would be cold every time.** `mise-projects.yml` caches
+the build folders of the project and of `evals` only, so a new test crate
+starts from nothing until that workflow caches it too. Per web job that is
+about a minute more on a 10 to 13 minute job, to save 2 seconds. Cached, it
+is about even. Money: $0 while the repo is public; private at $0.006 a
+Linux minute, about $0.007 more a job, $7 a month at 1,000 web jobs.
+
+**What moving to Rust was meant to buy, checked:**
+
+- *No TypeScript in the app:* not reachable today. Accessibility scans need
+  `@axe-core/playwright` in five of the spec files, and 47 of Bear Down's
+  118 browser tests are `@smoke` tests that the deploy job runs against the
+  live site. In Rust those need the test crate compiled in the deploy job
+  as well. Until both have an answer, Bear Down would keep two test stacks.
+- *Coverage:* none gained. A Rust browser test drives the app's Wasm in
+  Chromium, so the app's lines still don't count for COV-001. Only tests on
+  the pretend device count.
+- *Rustwright carrying most of it:* no. Only 3 of the 32 spec files use no
+  network stub, fixed clock, storage set before load or axe scan, and
+  rustwright 0.3.2 has none of those. It also has no browser contexts, so
+  two pages of one browser share storage and each test needs its own
+  Chromium.
+- *Less Node:* no change. playwright-rs still drives Playwright's own
+  server on Node.
+
+**What the pilot learned that a later try should reuse:**
+
+- playwright-rs 0.22.0 ran on the Playwright 1.66.1 that `npm ci` already
+  installs, though it pins 1.65.2. `PLAYWRIGHT_SKIP_DRIVER_DOWNLOAD=1`,
+  `PLAYWRIGHT_NODE_EXE=node` and `PLAYWRIGHT_CLI_JS` pointing at
+  `node_modules/playwright-core/cli.js` do it, set in the test crate's
+  `.cargo/config.toml`. So no driver download in a build script and no
+  second browser in the cache, which the trial above expected to need.
+- Turn its default features off and `aws-lc` on: the defaults bring native
+  TLS and `ring`. Rustwright still pulls in `ring`.
+- It has no assertion that reads a list of texts, and no
+  `toBeInViewport`; the second took a small helper.
+- The runner refuses to start rustwright unless its telemetry is off
+  (E2E-008).
+
+**When to try again:** when Skyvern's rustwright has network stubs, a clock
+and init scripts, or when a Rust accessibility scan exists and the deploy
+job can run prebuilt Rust tests. The
+[January rustwright review](../../issues/rustwright-review-2027-01.md)
+checks this. Until then the Rust gain stays one layer down: a test that
+needs no browser goes on the pretend device (E2E-001).
 
 ## Rust instead of TypeScript: what it would and wouldn't buy
 
@@ -722,7 +792,7 @@ The decision proposes these; each is an issue file.
 | Trace Blue Eel with touch, and run its tracing tests in WebKit nightly | SPRK-007 is about fingers on tablets | Touch done 2026-12-21 in [touch.spec.ts](../../../sparkhill/blue_eel/e2e/touch.spec.ts); WebKit with the [shared config](../../issues/shared-playwright-config-and-matrix.md) |
 | No fixed sleeps; list tests that passed only on retry | Flakiness we can see | [e2e-no-fixed-waits-and-flaky-list](../../../chores/issues/e2e-no-fixed-waits-and-flaky-list.md) |
 | Trial: run one app's browser tests against its release bundle | Tests what ships and un-skips the first-paint tests, if the build time allows | [e2e-against-release-bundle-trial](../../issues/e2e-against-release-bundle-trial.md) |
-| Trial: port one spec to playwright-rs and report | Done 2026-12-21: [the trial](#the-playwright-rs-and-rustwright-trial). Next, if wanted, a pilot on Bear Down | [rust-browser-tests-pilot](../../../bear_down/issues/rust-browser-tests-pilot.md) |
+| Trial: port one spec to playwright-rs and report | Done 2026-12-21: [the trial](#the-playwright-rs-and-rustwright-trial). The pilot on Bear Down ran and stopped on 2026-12-24: [the pilot](#the-bear-down-pilot) | [rustwright-review-2027-01](../../issues/rustwright-review-2027-01.md) looks again |
 | Android emulator smoke test for the games' APKs and cahokia mobile | Nothing launches them today | [android-emulator-smoke](../../../issues/android-emulator-smoke.md) |
 
 Not proposed: replacing Playwright now, a paid device farm (no real
