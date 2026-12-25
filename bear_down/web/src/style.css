@@ -47,6 +47,18 @@ body { margin: 0; }
   width: 1px;
 }
 
+/* Holds Turnstile's invisible widget (sitepass.rs): on screen, so the browser
+ * runs it at full speed, and too small to see. */
+.pass-check {
+  bottom: 0;
+  height: 1px;
+  left: 0;
+  overflow: hidden;
+  pointer-events: none;
+  position: fixed;
+  width: 1px;
+}
+
 /* Sticky broadcast masthead (.ds-masthead gives the frosted bar). */
 .masthead-inner {
   align-items: center;

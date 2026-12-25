@@ -206,8 +206,8 @@ net is, including when the net is close to zero.
   and the card goes back to "In progress". A game is final only when the
   source says so, and "Final, being checked" when the second source
   disagrees. When the Worker is paused or has no source the page says so
-  or shows only the kickoff clock, and when its asks keep failing while a
-  game is on it says that scores aren't reaching it, with a short code for
+  or shows only the kickoff clock, and when its asks keep failing, or one
+  has had no answer for 8 seconds, while a game is on it says that scores aren't reaching it, with a short code for
   why. The page asks for the first score as
   it opens, and at the interval the file names only once it has an
   answer; a first ask that fails is tried again within seconds. A reload shows

@@ -5,7 +5,7 @@ tags: [agent-generated]
 added: 2026-12-24
 ---
 
-Make `chores creds change ask` judge checks as the merge gate does when a cancelled run is left behind. On 2026-12-24 [PR 2144](https://github.com/jimhillr/monorepo/pull/2144) had passed every check and the gate said so (`checks_ok`), but `ask` exited 1 with "ci / ci (${{ matrix.project }}) ended cancelled", and only a new commit would have cleared it.
+Make `chores creds change ask` judge checks as the merge gate does when a cancelled run is left behind. On 2026-12-24 [PR 2144](https://github.com/jimhillr/monorepo/pull/2144) had passed every check and the gate said so (`checks_ok`), but `ask` exited 1 with "ci / ci (${{ matrix.project }}) ended cancelled", and only a new commit would have cleared it. It happened again on 2026-12-25 with [PR 2231](https://github.com/jimhillr/monorepo/pull/2231), a fix wanted during a game, which cost a second full run of its checks.
 
 **Cause.** The pull request was marked ready seconds after a push to it as a draft. The draft's run then cancelled the real one (`cancel-in-progress` in [pull-request-ci.yml](../../.github/workflows/pull-request-ci.yml)) before its matrix was read, which leaves a check under the unexpanded name that no later run replaces. Moving it back to draft, waiting 20 seconds and marking it ready ran CI properly, but the leftover stays on the commit.
 

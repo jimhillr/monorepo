@@ -30,6 +30,10 @@ const TOKEN_TIMEOUT_MS: i32 = 30_000;
 /// Give up on our own service after this long. Without a limit, one request
 /// that never ends would stop every later ask until a reload.
 const ANSWER_TIMEOUT_MS: i32 = 10_000;
+/// Keeps the widget's holder out of sight but laid out. Chromium slows the
+/// timers of a frame in a `display: none` element, and a check that waits on
+/// them can hang with no token and no error.
+const HOLDER_CLASS: &str = "pass-check";
 
 thread_local! {
     static PASS: RefCell<Option<Pass>> = const { RefCell::new(None) };
@@ -40,8 +44,24 @@ thread_local! {
     static MISSED: RefCell<Option<Miss>> = const { RefCell::new(None) };
     /// The pass this page took over from the page load before it.
     static TAKEN_OVER: RefCell<Option<String>> = const { RefCell::new(None) };
+    /// What a read of the scores waits for now, for [`waiting`].
+    static WAITING: Cell<&'static str> = const { Cell::new("") };
     /// Whether [`leave`] runs when the page goes away.
     static LEAVING: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Says what is being waited for from now on: "check script", "check",
+/// "pass" or "scores", as the codes name them.
+pub fn waits_for(what: &'static str) {
+    WAITING.with(|w| w.set(what));
+}
+
+/// The code for a read that has had no answer yet, such as "waiting check".
+pub fn waiting() -> String {
+    WAITING
+        .with(|w| format!("waiting {}", w.get()))
+        .trim_end()
+        .to_string()
 }
 
 fn js(e: JsValue) -> String {
@@ -182,6 +202,7 @@ async fn ask() -> Result<JsValue, JsValue> {
 
 /// Trades a Turnstile token for a pass.
 async fn mint(token: &str) -> Result<Pass, Miss> {
+    waits_for("pass");
     let window = web_sys::window().ok_or("no browser window")?;
     let init = web_sys::RequestInit::new();
     init.set_method("POST");
@@ -218,6 +239,7 @@ async fn load() -> Result<(), String> {
     if LOADED.with(|l| *l.borrow()) {
         return Ok(());
     }
+    waits_for("check script");
     let document = web_sys::window()
         .and_then(|w| w.document())
         .ok_or("no document")?;
@@ -243,6 +265,7 @@ async fn load() -> Result<(), String> {
 /// Runs the invisible widget once and answers its token.
 async fn token() -> Result<String, String> {
     load().await?;
+    waits_for("check");
     let window = web_sys::window().ok_or("no browser window")?;
     let turnstile = Reflect::get(&window, &"turnstile".into()).map_err(js)?;
     if turnstile.is_undefined() {
@@ -250,7 +273,7 @@ async fn token() -> Result<String, String> {
     }
     let document = window.document().ok_or("no document")?;
     let holder = document.create_element("div").map_err(js)?;
-    holder.set_attribute("hidden", "").map_err(js)?;
+    holder.set_class_name(HOLDER_CLASS);
     document
         .body()
         .ok_or("no body")?
@@ -269,6 +292,12 @@ async fn token() -> Result<String, String> {
         let _ = Reflect::set(&options, &"error-callback".into(), &reject);
         let _ = Reflect::set(&options, &"expired-callback".into(), &reject);
         let _ = Reflect::set(&options, &"timeout-callback".into(), &reject);
+        // Called instead of the error callback on a browser Turnstile can't
+        // run in, which was silence before.
+        let unsupported = Closure::once_into_js(move || {
+            let _ = reject.call1(&JsValue::NULL, &"unsupported".into());
+        });
+        let _ = Reflect::set(&options, &"unsupported-callback".into(), &unsupported);
         widget = render
             .call2(&turnstile, &holder, &options)
             .unwrap_or(JsValue::UNDEFINED);

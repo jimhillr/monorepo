@@ -146,6 +146,26 @@ test.describe('Live scores with a site pass', { tag: '@req:BEAR-015' }, () => {
     expect(seen.open).toBe(0);
   });
 
+  test('a check that never answers says so within seconds, and runs in a holder the browser lays out', async ({ page, baseURL }) => {
+    await page.clock.setFixedTime(NOW);
+    await routeSite(page, baseURL ?? 'http://localhost:8080');
+    await page.route('https://challenges.cloudflare.com/turnstile/v0/api.js*', (route) =>
+      route.fulfill({
+        status: 200, contentType: 'text/javascript',
+        body: "window.turnstile = { render(el, o) { window.check = { shown: el.checkVisibility(), width: el.offsetWidth, giveUp: o['unsupported-callback'] }; return 'w1'; }, remove() {} };",
+      }),
+    );
+    await stubWorker(page);
+    await page.goto(`${SITE}/`);
+    const line = page.locator('.live-status');
+    await expect(line).toHaveText("Live scores aren't reaching this page. We keep trying. (Code: waiting check)", { timeout: 15_000 });
+    const check = () => page.evaluate(() => (window as unknown as { check: { shown: boolean; width: number; giveUp(): void } }).check);
+    expect(await check()).toMatchObject({ shown: true, width: 1 });
+    // A browser Turnstile can't run in is told apart from one that hangs.
+    await page.evaluate(() => (window as unknown as { check: { giveUp(): void } }).check.giveUp());
+    await expect(line).toContainText('(Code: check unsupported)');
+  });
+
   test('a refused pass shows no live scores', async ({ page, baseURL }) => {
     await page.clock.setFixedTime(NOW);
     await routeSite(page, baseURL ?? 'http://localhost:8080');

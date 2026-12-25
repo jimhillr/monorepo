@@ -668,6 +668,11 @@ async fn fetch_text(path: &str) -> Result<String, String> {
         .ok_or_else(|| format!("{path} is not text"))
 }
 
+/// An ask for live scores with no answer after this long says so. A check
+/// that hangs takes 30 seconds to give up, and the page said nothing until the
+/// second one had: over a minute, longer than a fan looks (2026-12-25).
+const SLOW_ASK_MS: u32 = 8_000;
+
 /// Why the last asks for live scores got none, for [`live::unreached`].
 static LIVE_MISS: GlobalSignal<Option<String>> = Signal::global(|| None);
 
@@ -718,7 +723,16 @@ async fn poll_live(mut feed: Signal<Option<live::Feed>>) {
             }
             continue;
         }
-        let ask = fetch_live().await.map(|f| {
+        let slow = spawn(async {
+            sleep_ms(SLOW_ASK_MS).await;
+            // What failed before says more than what is slow now.
+            if LIVE_MISS.peek().is_none() {
+                *LIVE_MISS.write() = Some(sitepass::waiting());
+            }
+        });
+        let ask = fetch_live().await;
+        slow.cancel();
+        let ask = ask.map(|f| {
             let hint = f.next_poll_seconds();
             line.on_file(f.pushes(live_socket::trying()));
             show(f);
@@ -727,7 +741,7 @@ async fn poll_live(mut feed: Signal<Option<live::Feed>>) {
         if let Err(miss) = &ask {
             kept::missed_scores();
             missed += 1;
-            if missed > 1 {
+            if missed > 1 || LIVE_MISS.peek().is_some() {
                 *LIVE_MISS.write() = Some(miss.code().to_string());
             }
         } else {
@@ -837,6 +851,7 @@ async fn site_pass() -> Result<Option<String>, Miss> {
 async fn read_live(url: &str, pass: Option<&str>) -> Result<live::Feed, Miss> {
     use wasm_bindgen::JsCast;
 
+    sitepass::waits_for("scores");
     let js = |e: wasm_bindgen::JsValue| Miss::Other(sitepass::code("scores", &e));
     let window = web_sys::window().ok_or(Miss::Other("no browser window".into()))?;
     let init = web_sys::RequestInit::new();
