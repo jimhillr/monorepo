@@ -132,7 +132,7 @@ fn everything() -> Sqlite {
 fn page(db: &Sqlite, only: Option<&str>) -> Value {
     let access = with_expert();
     let window = window(only);
-    let own = run(own(db, &window, |sub| access.is_admin(sub))).unwrap();
+    let own = run(own(db, &window, |sub| access.is_sealed_admin(sub))).unwrap();
     let mut found = Found::default();
     found.add(own.items, own.cut);
     let ask = ReadAsk {

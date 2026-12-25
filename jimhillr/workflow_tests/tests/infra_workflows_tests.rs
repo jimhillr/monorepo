@@ -442,6 +442,7 @@ fn every_infra_job_secret_is_provisioned_in_its_environment() {
         "infra-apply.yml",
         "infra-drift.yml",
         "infra-mint.yml",
+        "infra-bootstrap-admin.yml",
         "tofu-state-deploy.yml",
     ] {
         let (_, wf) = load(wf_name);
@@ -553,4 +554,76 @@ fn the_deploy_token_is_read_only_in_main_only_environments() {
         readers >= 7,
         "expected the deploy and read jobs, found {readers}"
     );
+}
+
+/// The step of `infra-bootstrap-admin.yml` that checks the typed email, run
+/// on an event file holding `email` and `again`: whether it passed, and its
+/// log.
+fn check_typed_email(email: &str, again: &str) -> (bool, String) {
+    let (_, wf) = load("infra-bootstrap-admin.yml");
+    let steps = wf["jobs"]["save"]["steps"].as_sequence().expect("steps");
+    let script = steps
+        .iter()
+        .filter_map(|s| s["run"].as_str())
+        .find(|run| run.contains("::add-mask::"))
+        .expect("the masking step");
+    let name = format!("bootstrap-admin-{}-{}", std::process::id(), email.len());
+    let path = std::env::temp_dir().join(name);
+    let event = format!(r#"{{"inputs":{{"email":{email:?},"email_again":{again:?}}}}}"#);
+    fs::write(&path, event).expect("write the event");
+    let out = std::process::Command::new("bash")
+        .args(["-c", script])
+        .env("GITHUB_EVENT_PATH", &path)
+        .output()
+        .expect("run bash");
+    fs::remove_file(&path).expect("remove the event");
+    let log = String::from_utf8_lossy(&out.stdout).into_owned();
+    (out.status.success(), log)
+}
+
+#[test]
+fn the_first_admins_email_is_checked_and_never_logged() {
+    let (ok, log) = check_typed_email(" first@example.com ", "first@example.com");
+    assert!(ok, "{log}");
+    assert_eq!(
+        log,
+        "::add-mask::first@example.com\n::add-mask::first@example.com\n"
+    );
+    for (email, again) in [
+        ("first@example.com", "frist@example.com"),
+        (
+            "first@example.com, b@example.com",
+            "first@example.com, b@example.com",
+        ),
+        ("not an email", "not an email"),
+        ("", ""),
+        ("a@example.com\n::warning::b@example.com", "x"),
+    ] {
+        let (ok, log) = check_typed_email(email, again);
+        assert!(!ok, "{email:?}");
+        for line in log.lines() {
+            let hidden = line.starts_with("::add-mask::") || line.starts_with("::error::");
+            assert!(hidden, "{email:?} logs {line:?}");
+        }
+    }
+}
+
+#[test]
+fn only_the_owner_saves_the_first_admins_email_and_no_step_prints_it() {
+    let (text, wf) = load("infra-bootstrap-admin.yml");
+    let on = wf["on"].as_mapping().expect("on");
+    assert_eq!(on.len(), 1, "started by hand only");
+    let job = &wf["jobs"]["save"];
+    assert_eq!(job["environment"].as_str(), Some("infra-credentials"));
+    let condition = job["if"].as_str().expect("a condition");
+    for needed in [
+        "github.ref == 'refs/heads/main'",
+        "github.actor == github.repository_owner",
+        "github.triggering_actor == github.repository_owner",
+    ] {
+        assert!(condition.contains(needed), "{condition}");
+    }
+    // GitHub logs a step's env and run, so an input may never be in either.
+    assert!(!text.contains("${{ inputs."), "{text}");
+    assert!(!text.contains("event.inputs"), "{text}");
 }

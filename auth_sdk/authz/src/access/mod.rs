@@ -1,19 +1,27 @@
 //! Appointed access levels ([decision 0002](../../docs/decisions/0002-one-admin-appoints-access-levels.md)
 //! items 1, 5 and 6), behind the `levels` feature.
 //!
-//! An app's admin is one sealed grant in the repo; everyone else holds a
-//! level the admin gives them in the management app. [`Access`] keeps
-//! those appointments in three tables of the app's own tenant through an
+//! An app's admins are rows in its own store like every other level
+//! ([decision 0006](../../docs/decisions/0006-admin-is-an-in-app-role.md),
+//! [`Access::in_app`]), or, in an app that hasn't moved yet, one sealed
+//! grant in the repo ([`Access::new`]). Everyone else holds a level an
+//! admin gives them in the app. [`Access`] keeps those appointments in three tables of the app's own tenant through an
 //! [`AccessStore`] (the `d1` feature's `D1Store` in a Worker,
-//! [`MemoryStore`] in tests), and answers [`Access::check`] from them and
-//! the sealed admin together:
+//! [`MemoryStore`] in tests), and answers [`Access::check`] from them:
 //!
 //! - No row, a store error or a row naming a relation that isn't a level
-//!   all mean "no". The admin, read from the Worker's secret, still passes.
+//!   all mean "no", for admins in the app too. Only a sealed admin, read
+//!   from the Worker's secret, still passes.
+//! - An app with an admin never ends up with none: the logic refuses it
+//!   ([`AccessError::LastAdmin`]) and so does the database
+//!   ([`Sql::admin_migration`]).
 //! - Removing someone takes effect on their next request.
 //! - Every change and its history row are written in one batch, and the
 //!   history is append-only and hash-chained ([`chain`]).
 
+mod admins;
+#[cfg(test)]
+mod admins_tests;
 pub mod chain;
 #[cfg(all(feature = "d1", target_arch = "wasm32"))]
 mod d1;
@@ -21,9 +29,11 @@ mod error;
 mod memory;
 mod service;
 pub mod sql;
+mod sql_admins;
 #[cfg(test)]
 mod tests;
 
+pub use admins::{ADMIN_NOTICE_SECS, BOOTSTRAP_REASON};
 pub use chain::ChainBreak;
 #[cfg(all(feature = "d1", target_arch = "wasm32"))]
 pub use d1::D1Store;
@@ -31,6 +41,7 @@ pub use error::{AccessError, StoreError};
 pub use memory::MemoryStore;
 pub use service::Access;
 pub use sql::Sql;
+pub use sql_admins::{BREAK_GLASS_REASON, EVERY_ADMIN};
 
 /// Requests older than this are deleted by [`Access::prune_requests`]:
 /// 30 days, in seconds.

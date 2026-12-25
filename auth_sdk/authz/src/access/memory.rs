@@ -1,8 +1,11 @@
 //! [`MemoryStore`]: an [`AccessStore`] in memory, for tests of the logic
 //! and of the apps that use it. It keeps the D1 store's promises: a commit
-//! with a taken history id or a change that doesn't apply changes nothing.
+//! with a taken history id, a change that doesn't apply or one that would
+//! leave no admin changes nothing.
 
 use std::cell::RefCell;
+
+use crate::levels::ADMIN;
 
 use super::{AccessRequest, AccessStore, Appointment, Change, HistoryEntry, StoreError};
 
@@ -129,6 +132,10 @@ impl AccessStore for MemoryStore {
                 let i = row(sub, &mut next).ok_or_else(|| StoreError("no row".to_owned()))?;
                 next.appointments.remove(i);
             }
+        }
+        let has_admin = |t: &Tables| t.appointments.iter().any(|a| a.relation == ADMIN);
+        if has_admin(&self.tables.borrow()) && !has_admin(&next) {
+            return Err(StoreError(super::sql_admins::ALWAYS_ONE.to_owned()));
         }
         next.history.push(entry.clone());
         *self.tables.borrow_mut() = next;

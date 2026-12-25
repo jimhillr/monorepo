@@ -10,9 +10,9 @@ use super::{
 };
 use crate::wire::{AccessPage, Action, HistoryLine, LevelView, MyRequest, PersonView, RequestView};
 
-const DEC_12_2026: u64 = 1_797_033_600;
+pub(super) const DEC_12_2026: u64 = 1_797_033_600;
 
-fn sample() -> AccessPage {
+pub(super) fn sample() -> AccessPage {
     AccessPage {
         levels: vec![
             LevelView {
@@ -43,6 +43,9 @@ fn sample() -> AccessPage {
             at: DEC_12_2026,
             text: "The admin gave ann@example.com the Domain expert level.".into(),
         }],
+        admins_in_app: false,
+        admin_changes: vec![],
+        no_longer_admin: false,
     }
 }
 
@@ -51,14 +54,14 @@ fn Harness(page: AccessPage, notice: Option<Notice>) -> Element {
     rsx! { PeopleAndAccessView { page, busy: false, notice, on_action: |_| {} } }
 }
 
-fn render(page: AccessPage, notice: Option<Notice>) -> String {
+pub(super) fn render(page: AccessPage, notice: Option<Notice>) -> String {
     let mut dom = VirtualDom::new_with_props(Harness, HarnessProps { page, notice });
     dom.rebuild_in_place();
     dioxus_ssr::render(&dom).replace("&#39;", "'")
 }
 
 /// The text a person reads: the HTML without its tags and attributes.
-fn text(html: &str) -> String {
+pub(super) fn text(html: &str) -> String {
     let mut out = String::new();
     let mut in_tag = false;
     for c in html.chars() {

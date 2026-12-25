@@ -420,7 +420,7 @@ mod worker_glue {
                         message: api::UNREADABLE.to_owned(),
                     })
                 })?;
-                match agent::own(db, window, |sub| access.is_admin(sub)).await {
+                match agent::own(db, window, |sub| access.is_sealed_admin(sub)).await {
                     Ok(own) => Ok(OwnItems {
                         items: own.items,
                         cut: own.cut,

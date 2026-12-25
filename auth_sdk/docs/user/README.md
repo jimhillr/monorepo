@@ -16,10 +16,10 @@ Three kinds of people use what auth_sdk ships:
 ## Getting started
 
 **Admins:** open your app's management app and sign in with your
-jimhillr account. You are the admin because your account is written into
-the app's settings in the repo, so you can always get in, even if the
-app's access list can't be read. Open **People and access** from the
-app's menu.
+jimhillr account. Open **People and access** from the app's menu. If it
+lists you as **Admin**, admins are people in your app and you can make
+more of them. If it says **The admin** is "Set in the repo", your app
+hasn't moved yet and has that one admin.
 
 **Developers:** add the crates you need by path from your app (they are
 not published):
@@ -105,9 +105,34 @@ working the next time they do anything in the app.
 access shows as "someone who no longer has access", because the history
 never keeps emails.
 
-Your own row says "Set in the repo, so it can't be changed here": nobody,
-you included, can make someone an admin or remove the admin from the
-page.
+In an app that hasn't moved yet, the admin's row says "Set in the repo, so
+it can't be changed here": nobody can make someone an admin or remove the
+admin from the page.
+
+## How to make someone else an admin
+
+An admin can do everything in the app, including making and removing
+admins. Keep at least two, so nobody is locked out if one can't sign in.
+The page reminds you while there is only one. Ask each admin to sign in
+with a [passkey](#how-to-sign-in-with-a-passkey), because an admin's
+account can change everyone's access.
+
+1. They need a level already, or a request waiting under **Asking for
+   access**.
+2. Press **Make admin** next to their email.
+3. Check the email in the question, then press **Yes, make admin**.
+
+Every admin sees a notice about it for 14 days, wherever they are in the
+app. If you see one you didn't expect, open **People and access** and
+check who is an admin.
+
+To **stop someone being an admin**, pick another level next to their
+email, or press **Remove**. Any admin can do it to any other, and to
+themselves. The last admin can't be changed or removed: make someone else
+an admin first.
+
+**A new app** has no admin until its first one signs in. That is whoever
+signs in with the email the people who run the app saved for it.
 
 ## How to make someone a tester
 
@@ -161,14 +186,18 @@ persona don't count in the app's numbers.
    admin`, and list its levels in `authz/levels.toml`
    ([appointed access levels](../../authz/README.md#appointed-access-levels)).
 2. In the Worker, turn on `auth_sdk_authz`'s `levels` and `d1` features,
-   commit `access::Sql::new("<tenant>").migration()` as a D1 migration,
+   commit `access::Sql::new("<tenant>").migration()` and
+   `.admin_migration()` as D1 migrations, open the store with
+   `Access::in_app`, call `Access::bootstrap` for each signed-in person
+   ([admins in the app](../../authz/README.md#admins-in-the-app)),
    route `/api/access` to `auth_sdk_access_ui::server::handle` and
    `/api/access/request` to `server::handle_request`, and put
-   `server::waiting` in the admin's "who am I" answer
+   `server::waiting` and `server::admin_changes` in the admin's "who am
+   I" answer
    ([how](../../access_ui/README.md#in-the-worker)).
 3. In the app, mount `PeopleAndAccess` for someone with `appoint`, and
    `NoAccess` for someone the Worker answered with "no access", and
-   `WaitingNotice` on the admin's main page
+   `WaitingNotice` and `AdminChangesNotice` on the admin's main page
    ([how](../../access_ui/README.md#in-the-app)).
 4. For flags and personas, declare them in `authz/flags.toml` and
    `authz/personas.toml`, route `/api/flags` and `/api/personas` to
@@ -224,15 +253,18 @@ person. It takes one pull request:
   declined already, or asked more than 30 days ago. Ask them to press
   **Request access** again.
 - **"The access list couldn't be read or changed."** The app's database
-  didn't answer, and nothing was changed. Try again in a minute. You can
-  still sign in, because the admin doesn't come from that list.
+  didn't answer, and nothing was changed. Try again in a minute. If admins
+  are people in your app, you can't manage it until the database is back.
 - **Someone you approved still sees "You don't have access to this
   app".** Ask them to reload the page.
 - **"Your sign-in has no verified email."** (Someone asking for access
   sees this.) The admin approves people by their email, so a request
   needs one. Verify the email on the account, or ask the admin directly.
-- **Lost the admin's account?** Nobody can appoint until a new admin is
-  set in the repo; ask the people who run the app.
+- **"They're the only admin."** Make someone else an admin first, then
+  change or remove this one.
+- **Lost an admin's account?** Another admin can remove it and make a new
+  one. If there is no other admin, ask the people who run the app: they
+  can [start again with a new first admin](../runbooks/break-glass-admin.md).
 
 To report a problem, use the feedback button in the app where there is
 one, or tell the person who runs the app.

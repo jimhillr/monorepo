@@ -1,0 +1,168 @@
+//! The access route of an app whose admins are in the app (decision 0006):
+//! who can make an admin, that there is always one, and what admins read.
+
+use auth_sdk_authz::Schema;
+use auth_sdk_authz::access::{Access, MemoryStore};
+use auth_sdk_authz::levels::Levels;
+
+use super::tests::{
+    ANN, BOB, DAY, JIM, LEVELS, NOW, SCHEMA, access_store, ask, error, get, page, post, run,
+};
+use super::{NO_REQUEST, USE_MAKE_ADMIN, admin_changes, handle, signed_in};
+use crate::wire::{ADMIN_RELATION, AccessPage, NO_EMAIL_YET};
+
+/// An app Jim has bootstrapped, with admins in the app.
+fn access() -> Access<MemoryStore> {
+    let access = empty();
+    let email = "jim@example.com";
+    assert!(run(access.bootstrap(email, JIM, Some(email), NOW)).unwrap());
+    access
+}
+
+fn empty() -> Access<MemoryStore> {
+    let schema = Schema::parse(SCHEMA).unwrap();
+    let levels = Levels::parse(LEVELS, &schema).unwrap();
+    Access::in_app(schema, levels, MemoryStore::new()).unwrap()
+}
+
+fn make_admin(sub: &str) -> String {
+    format!(r#"{{"action":"make_admin","sub":"{sub}"}}"#)
+}
+
+fn change(sub: &str, relation: &str) -> String {
+    format!(r#"{{"action":"change_level","sub":"{sub}","relation":"{relation}"}}"#)
+}
+
+fn remove(sub: &str) -> String {
+    format!(r#"{{"action":"remove","sub":"{sub}"}}"#)
+}
+
+#[test]
+fn auth_010_admins_are_people_with_a_level() {
+    let page = page(&get(&access(), JIM));
+    assert!(page.admins_in_app);
+    assert_eq!(page.admin_count(), 1);
+    assert_eq!(page.people[0].email, "jim@example.com");
+    assert_eq!(page.levels[0].relation, ADMIN_RELATION);
+    assert!(page.choices().iter().all(|l| l.relation != ADMIN_RELATION));
+    assert_eq!(
+        page.history[0].text,
+        "jim@example.com became the first admin."
+    );
+}
+
+#[test]
+fn auth_010_an_admin_makes_an_admin_of_someone_who_asked_or_has_a_level() {
+    let access = access();
+    ask(&access, ANN, "ann@example.com");
+    let after = page(&post(&access, JIM, &make_admin(ANN)));
+    assert_eq!(after.admin_count(), 2);
+    assert_eq!(after.requests.len(), 0);
+    let told = "jim@example.com gave ann@example.com the Admin level.";
+    assert_eq!(after.history[0].text, told);
+
+    // Ann can do it too, and take the first admin's place.
+    ask(&access, BOB, "bob@example.com");
+    let approve = format!(r#"{{"action":"approve","sub":"{BOB}","relation":"reviewer"}}"#);
+    page(&post(&access, ANN, &approve));
+    let after = page(&post(&access, ANN, &make_admin(BOB)));
+    assert_eq!(
+        after.history[0].text,
+        "ann@example.com moved bob@example.com from Reviewer to Admin."
+    );
+    page(&post(&access, ANN, &remove(JIM)));
+    assert_eq!(get(&access, JIM).status, 403);
+}
+
+#[test]
+fn auth_010_an_admin_who_steps_down_is_told_it_worked() {
+    let access = access();
+    ask(&access, ANN, "ann@example.com");
+    page(&post(&access, JIM, &make_admin(ANN)));
+    let after = page(&post(&access, JIM, &change(JIM, "reviewer")));
+    let nobody = AccessPage {
+        no_longer_admin: true,
+        ..AccessPage::default()
+    };
+    assert_eq!(after, nobody);
+    assert_eq!(page(&get(&access, ANN)).admin_count(), 1);
+    assert_eq!(get(&access, JIM).status, 403);
+}
+
+#[test]
+fn auth_010_nobody_becomes_an_admin_any_other_way() {
+    let access = access();
+    // Not by an ID typed in.
+    let reply = post(&access, JIM, &make_admin(ANN));
+    assert_eq!((reply.status, error(&reply).as_str()), (400, NO_REQUEST));
+    // Not as an ordinary level, which the page wouldn't confirm.
+    ask(&access, ANN, "ann@example.com");
+    let approve = format!(r#"{{"action":"approve","sub":"{ANN}","relation":"admin"}}"#);
+    let reply = post(&access, JIM, &approve);
+    assert_eq!(
+        (reply.status, error(&reply).as_str()),
+        (400, USE_MAKE_ADMIN)
+    );
+    page(&post(&access, JIM, &approve.replace("admin", "reviewer")));
+    assert_eq!(post(&access, JIM, &change(ANN, "admin")).status, 400);
+    // Not by someone who isn't one.
+    for body in [make_admin(ANN), remove(JIM), change(JIM, "reviewer")] {
+        assert_eq!(post(&access, ANN, &body).status, 403, "{body}");
+    }
+    assert!(!run(access.check(ANN, "appoint")).unwrap());
+    assert!(run(access.check(JIM, "appoint")).unwrap());
+}
+
+#[test]
+fn auth_010_the_last_admin_cant_be_removed_or_moved() {
+    let access = access();
+    for body in [remove(JIM), change(JIM, "reviewer")] {
+        let reply = post(&access, JIM, &body);
+        assert_eq!(reply.status, 400, "{body}");
+        assert!(error(&reply).contains("only admin"), "{}", reply.body);
+    }
+    assert_eq!(page(&get(&access, JIM)).admin_count(), 1);
+}
+
+#[test]
+fn auth_010_every_admin_is_told_about_each_change_for_two_weeks() {
+    let access = access();
+    ask(&access, ANN, "ann@example.com");
+    page(&post(&access, JIM, &make_admin(ANN)));
+    for admin in [JIM, ANN] {
+        let told = run(admin_changes(&access, admin, NOW + DAY));
+        assert_eq!(told.len(), 2, "{admin}");
+        assert_eq!(
+            told[0].text,
+            "jim@example.com gave ann@example.com the Admin level."
+        );
+        assert_eq!(page(&get(&access, admin)).admin_changes, told);
+    }
+    assert_eq!(run(admin_changes(&access, JIM, NOW + 15 * DAY)).len(), 0);
+    assert_eq!(run(admin_changes(&access, BOB, NOW)).len(), 0);
+    access_store(&access).fail(true);
+    assert_eq!(run(admin_changes(&access, JIM, NOW)).len(), 0);
+}
+
+#[test]
+fn auth_010_an_outage_says_so_and_changes_nothing() {
+    let access = access();
+    ask(&access, ANN, "ann@example.com");
+    access_store(&access).fail(true);
+    assert_eq!(get(&access, JIM).status, 503, "not a 403 to an admin");
+    assert_eq!(post(&access, JIM, &make_admin(ANN)).status, 503);
+    access_store(&access).fail(false);
+    assert!(!run(access.check(ANN, "appoint")).unwrap());
+    assert_eq!(run(handle(&access, ANN, "GET", "", NOW)).status, 403);
+}
+
+#[test]
+fn auth_010_an_admin_moved_from_the_repo_gets_their_email_on_their_next_visit() {
+    let access = empty();
+    let line = format!("blue_eel:main#admin@user:{JIM}");
+    let sealed = auth_sdk_authz::Relationship::parse_lines(&line).unwrap();
+    assert!(run(access.seed_from_sealed(&sealed, NOW)).unwrap());
+    assert_eq!(page(&get(&access, JIM)).people[0].email, NO_EMAIL_YET);
+    run(signed_in(&access, JIM, "jim@example.com")).unwrap();
+    assert_eq!(page(&get(&access, JIM)).people[0].email, "jim@example.com");
+}

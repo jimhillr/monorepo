@@ -1,0 +1,99 @@
+# Save the email of every app's first admin as one secret (auth_sdk
+# decision 0006 item 4 and its 2026-12-19 amendment), until secret
+# management writes it through an approval in pane (secrets decision 0004).
+#
+# Jim runs it once, by hand, and approves it in `infra-credentials`
+# (standards/docs/runbooks/bootstrap-first-admin.md). The next deploy of each
+# app with management access puts it into that app's Worker, which uses it
+# only while the app has no admin.
+#
+# The email is typed in, so it is never in git or OpenTofu state. It is
+# read from the event file on the runner, never through an expression,
+# because GitHub prints a step's `env` and `run` in the log, and it is
+# masked before anything else happens.
+name: Infra Bootstrap Admin
+
+'on':
+  workflow_dispatch:
+    inputs:
+      email:
+        description: The verified email the first admin signs in with
+        required: true
+        type: string
+      email_again:
+        description: The same email again, to catch a typo
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: infra-bootstrap-admin
+  cancel-in-progress: false
+
+# Tool telemetry off in CI (forge decision 0020).
+env:
+  DO_NOT_TRACK: "1"
+  DISABLE_TELEMETRY: "1"
+  WRANGLER_SEND_METRICS: "false"
+
+jobs:
+  save:
+    # Only the owner's own run: the approval can't show whose email was
+    # typed, so nobody else's run may ask for one.
+    if: >-
+      github.ref == 'refs/heads/main' && github.actor == github.repository_owner
+      && github.triggering_actor == github.repository_owner
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: infra-credentials
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Decision 0010: never write a secret unless this environment really
+      # waited for Jim.
+      - name: Stop unless infra-credentials needs an approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash infra/scripts/env-gate.sh infra-credentials
+
+      - name: Hide the email from the log and check it
+        run: |
+          set -euo pipefail
+          email=$(jq -r '.inputs.email // "" | gsub("^\\s+|\\s+$"; "")' "$GITHUB_EVENT_PATH")
+          again=$(jq -r '.inputs.email_again // "" | gsub("^\\s+|\\s+$"; "")' "$GITHUB_EVENT_PATH")
+          for value in "$email" "$again"; do
+            [ -z "$value" ] || echo "::add-mask::${value//$'\n'/ }"
+          done
+          if ! [[ "$email" =~ ^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$ ]]; then
+            echo "::error::that isn't one email address; nothing was saved"
+            exit 1
+          fi
+          if [ "$email" != "$again" ]; then
+            echo "::error::the two emails differ; nothing was saved"
+            exit 1
+          fi
+
+      - name: GitHub App token
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.GH_INFRA_CREDENTIALS_APP_ID }}
+          private-key: ${{ secrets.GH_INFRA_CREDENTIALS_APP_KEY }}
+          # No permission-* inputs, as in infra-mint.yml.
+          repositories: ${{ github.event.repository.name }}
+
+      - name: Save it as the production secret AUTHZ_BOOTSTRAP_ADMIN
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          set -euo pipefail
+          jq -j '.inputs.email | gsub("^\\s+|\\s+$"; "")' "$GITHUB_EVENT_PATH" |
+            gh secret set AUTHZ_BOOTSTRAP_ADMIN --env production --repo "$GITHUB_REPOSITORY"
+          echo "Saved the first admin's email. Each app gets it at its next deploy and uses it only while it has no admin." >>"$GITHUB_STEP_SUMMARY"

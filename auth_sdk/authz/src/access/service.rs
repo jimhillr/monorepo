@@ -4,21 +4,22 @@ use crate::grants::{RESOURCE_ID, SUBJECT_TYPE};
 use crate::levels::{ADMIN, APPOINT, Levels, TESTER};
 use crate::{Authorizer, Error, Object, Relationship, Schema};
 
+use super::admins::Admins;
 use super::chain::{self, ChainBreak, GENESIS};
 use super::{
     AccessError, AccessRequest, AccessStore, Appointment, Change, HistoryEntry, STALE_REQUEST_SECS,
 };
 
-/// One app's access: its schema and levels, its admin from the sealed
-/// grant (the Worker's `AUTHZ_RELATIONSHIPS` secret), and its store.
+/// One app's access: its schema and levels, where its admins are kept
+/// (the app's own store, or the sealed grant), and its store.
 #[derive(Debug, Clone)]
 pub struct Access<S> {
     schema: Schema,
-    levels: Levels,
-    admins: Vec<Relationship>,
+    pub(super) levels: Levels,
+    pub(super) admins: Admins,
     resource: Object,
     admin_only: Authorizer,
-    store: S,
+    pub(super) store: S,
 }
 
 impl<S> Access<S> {
@@ -30,7 +31,32 @@ impl<S> Access<S> {
 }
 
 impl<S: AccessStore> Access<S> {
-    /// Ties the parts together. `admins` are the opened grant's
+    /// An app whose admins are rows in its own store, like any level
+    /// (decision 0006): [`Access::bootstrap`] makes the first one, and from
+    /// then on admins make and remove admins in the app. With no admin row,
+    /// or a store that can't be read, nobody is an admin.
+    ///
+    /// The app's D1 migrations hold both [`super::Sql::migration`] and
+    /// [`super::Sql::admin_migration`].
+    ///
+    /// # Errors
+    ///
+    /// [`Error`] when the levels don't belong to the schema.
+    pub fn in_app(schema: Schema, levels: Levels, store: S) -> Result<Self, Error> {
+        let resource = Object::new(levels.resource_type(), RESOURCE_ID)?;
+        let admin_only = Authorizer::new(schema.clone(), Vec::new())?;
+        Ok(Self {
+            schema,
+            levels,
+            admins: Admins::InApp,
+            resource,
+            admin_only,
+            store,
+        })
+    }
+
+    /// An app whose admin is still the sealed grant (decision 0002), until
+    /// it moves to [`Access::in_app`]. `admins` are the opened grant's
     /// relationships; only `<main type>:main#admin@user:...` ones are kept
     /// and any other is an error, so a mistaken secret fails the deploy.
     ///
@@ -45,24 +71,12 @@ impl<S: AccessStore> Access<S> {
         store: S,
     ) -> Result<Self, Error> {
         let resource = Object::new(levels.resource_type(), RESOURCE_ID)?;
-        for admin in &admins {
-            if admin.resource() != &resource
-                || admin.relation() != ADMIN
-                || admin.subject().kind() != SUBJECT_TYPE
-            {
-                return Err(Error::NotAllowed {
-                    relationship: admin.to_string(),
-                    message: format!(
-                        "the sealed grants hold only `{resource}#admin@{SUBJECT_TYPE}:...`"
-                    ),
-                });
-            }
-        }
+        super::admins::only_admins(&admins, &resource)?;
         let admin_only = Authorizer::new(schema.clone(), admins.clone())?;
         Ok(Self {
             schema,
             levels,
-            admins,
+            admins: Admins::Sealed(admins),
             resource,
             admin_only,
             store,
@@ -75,15 +89,14 @@ impl<S: AccessStore> Access<S> {
         &self.levels
     }
 
-    /// Whether `sub` is an admin, from the sealed grant.
-    #[must_use]
-    pub fn is_admin(&self, sub: &str) -> bool {
-        self.admins.iter().any(|a| a.subject().id() == sub)
+    pub(super) fn resource(&self) -> &Object {
+        &self.resource
     }
 
     /// Whether `sub` has `permission` on the app (`<main type>:main`).
     /// Reads their row; a store error or a row with a relation that isn't
-    /// a level counts as no row, so only the admin's grant is left.
+    /// a level (or, in the app, `admin`) counts as no row, so only a sealed
+    /// admin is left.
     ///
     /// # Errors
     ///
@@ -143,20 +156,16 @@ impl<S: AccessStore> Access<S> {
         matches!(self.check(sub, APPOINT).await, Ok(true)) || self.is_tester(sub).await
     }
 
-    /// The admins' account IDs, from the sealed grant, so the Flags page
-    /// can offer the admin themselves when picking a person.
-    pub fn admin_subs(&self) -> impl Iterator<Item = &str> {
-        self.admins.iter().map(|a| a.subject().id())
-    }
-
-    /// The admin's grant plus `sub`'s own row, if it names a level. A
+    /// The sealed admin's grant, if the app still has one, plus `sub`'s own
+    /// row, if it names a level (or `admin`, when admins are in the app). A
     /// [`TESTER`] row names no relation in the schema, so it adds nothing.
     pub async fn authorizer(&self, sub: &str) -> Authorizer {
         if let Ok(Some(row)) = self.store.appointment(sub).await
-            && self.levels.get(&row.relation).is_some()
+            && (self.levels.get(&row.relation).is_some()
+                || (row.relation == ADMIN && self.admins_in_app()))
             && let Ok(held) = self.relationship(sub, &row.relation)
         {
-            let mut relationships = self.admins.clone();
+            let mut relationships = self.admins.sealed().to_vec();
             relationships.push(held);
             if let Ok(authorizer) = Authorizer::new(self.schema.clone(), relationships) {
                 return authorizer;
@@ -174,7 +183,7 @@ impl<S: AccessStore> Access<S> {
     ///
     /// [`AccessError::Store`].
     pub async fn signed_in(&self, sub: &str, email: &str) -> Result<(), AccessError> {
-        if !self.is_admin(sub) && self.store.appointment(sub).await?.is_some() {
+        if !self.is_sealed_admin(sub) && self.store.appointment(sub).await?.is_some() {
             self.store.refresh_email(sub, email).await?;
         }
         Ok(())
@@ -190,7 +199,7 @@ impl<S: AccessStore> Access<S> {
     /// someone who has access already, [`AccessError::BadSubject`], or
     /// [`AccessError::Store`].
     pub async fn ask(&self, sub: &str, email: &str, now: u64) -> Result<(), AccessError> {
-        if self.is_admin(sub) {
+        if self.is_sealed_admin(sub) {
             return Err(AccessError::IsAdmin);
         }
         subject(sub)?;
@@ -242,6 +251,8 @@ impl<S: AccessStore> Access<S> {
     }
 
     /// Gives `sub` the level `relation`. Their request, if any, goes.
+    /// `admin` needs their waiting request, with the email being approved
+    /// (decision 0006 item 2).
     ///
     /// # Errors
     ///
@@ -261,6 +272,9 @@ impl<S: AccessStore> Access<S> {
         if self.store.appointment(sub).await?.is_some() {
             return Err(AccessError::AlreadyAppointed);
         }
+        if relation == ADMIN {
+            self.waiting_request(sub, email, now).await?;
+        }
         let change = Change::Appoint(Appointment {
             sub: sub.to_owned(),
             relation: relation.to_owned(),
@@ -276,7 +290,8 @@ impl<S: AccessStore> Access<S> {
     ///
     /// # Errors
     ///
-    /// As [`Access::appoint`], or [`AccessError::NotAppointed`].
+    /// As [`Access::appoint`], or [`AccessError::NotAppointed`], or
+    /// [`AccessError::LastAdmin`] for the only admin.
     pub async fn change_level(
         &self,
         actor: &str,
@@ -291,6 +306,10 @@ impl<S: AccessStore> Access<S> {
             .appointment(sub)
             .await?
             .ok_or(AccessError::NotAppointed)?;
+        if relation == ADMIN && row.relation == ADMIN {
+            return Err(AccessError::AlreadyAppointed);
+        }
+        self.keeps_an_admin(&row).await?;
         let change = Change::ChangeLevel {
             sub: sub.to_owned(),
             relation: relation.to_owned(),
@@ -320,7 +339,7 @@ impl<S: AccessStore> Access<S> {
         now: u64,
     ) -> Result<HistoryEntry, AccessError> {
         self.may_appoint(actor).await?;
-        if self.is_admin(sub) {
+        if self.is_sealed_admin(sub) {
             return Err(AccessError::IsAdmin);
         }
         let row = self
@@ -328,6 +347,7 @@ impl<S: AccessStore> Access<S> {
             .appointment(sub)
             .await?
             .ok_or(AccessError::NotAppointed)?;
+        self.keeps_an_admin(&row).await?;
         let change = Change::Remove {
             sub: sub.to_owned(),
         };
@@ -365,8 +385,9 @@ impl<S: AccessStore> Access<S> {
         Ok(self.store.requests().await?)
     }
 
-    /// Everyone with a level, for the admin. The admin isn't a row; the
-    /// page shows them from [`Access::is_admin`] as "set in the repo".
+    /// Everyone with a level, for the admin. Admins kept in the app are
+    /// rows here too; a sealed admin isn't, and the page shows them as "set
+    /// in the repo".
     ///
     /// # Errors
     ///
@@ -396,19 +417,33 @@ impl<S: AccessStore> Access<S> {
         Ok(chain::verify(&self.store.history().await?))
     }
 
-    async fn may_appoint(&self, actor: &str) -> Result<(), AccessError> {
-        match self.check(actor, APPOINT).await {
-            Ok(true) => Ok(()),
-            _ => Err(AccessError::Forbidden),
+    /// Whether `actor` may appoint: the same answer as [`Access::check`]
+    /// with `appoint`, but when admins are in the app it tells a store that
+    /// can't be read apart from a "no", so an admin isn't told they aren't
+    /// one during an outage.
+    ///
+    /// # Errors
+    ///
+    /// [`AccessError::Forbidden`] or, only when admins are in the app,
+    /// [`AccessError::Store`].
+    pub async fn may_appoint(&self, actor: &str) -> Result<(), AccessError> {
+        if matches!(self.check(actor, APPOINT).await, Ok(true)) {
+            return Ok(());
         }
+        if self.admins_in_app() {
+            self.store.appointment(actor).await?;
+        }
+        Err(AccessError::Forbidden)
     }
 
     async fn may_change(&self, actor: &str, sub: &str, relation: &str) -> Result<(), AccessError> {
         self.may_appoint(actor).await?;
-        if !self.levels.can_give(relation) {
+        let can_give =
+            self.levels.can_give(relation) || (relation == ADMIN && self.admins_in_app());
+        if !can_give {
             return Err(AccessError::UnknownLevel(relation.to_owned()));
         }
-        if self.is_admin(sub) {
+        if self.is_sealed_admin(sub) {
             return Err(AccessError::IsAdmin);
         }
         subject(sub)?;
@@ -416,7 +451,7 @@ impl<S: AccessStore> Access<S> {
     }
 
     #[allow(clippy::too_many_arguments)] // One history row's fields.
-    async fn record(
+    pub(super) async fn record(
         &self,
         change: Change,
         actor: &str,
@@ -452,6 +487,6 @@ impl<S: AccessStore> Access<S> {
     }
 }
 
-fn subject(sub: &str) -> Result<Object, AccessError> {
+pub(super) fn subject(sub: &str) -> Result<Object, AccessError> {
     Object::new(SUBJECT_TYPE, sub).map_err(AccessError::BadSubject)
 }

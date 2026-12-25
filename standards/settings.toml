@@ -383,6 +383,14 @@ why = "An opening key in a repository secret could be read by any branch's workf
 every = "180d"
 
 [[setting]]
+id = "authz-bootstrap-admin"
+vendor = "GitHub"
+where = "jimhillr/monorepo > Settings > Environments > production > Environment secrets, and Actions > Infra Bootstrap Admin"
+expect = "AUTHZ_BOOTSTRAP_ADMIN, once made, is a secret of the production environment only, never a repository secret, and every green Infra Bootstrap Admin run was started and approved by Jim."
+why = "Whoever it names becomes the first admin of every app that has none (standards/docs/runbooks/bootstrap-first-admin.md)."
+every = "180d"
+
+[[setting]]
 id = "rotate-github-app-infra-key"
 vendor = "GitHub"
 where = "github.com/settings/apps > the infra app > Private keys"

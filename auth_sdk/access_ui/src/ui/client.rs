@@ -5,7 +5,7 @@ use serde::de::DeserializeOwned;
 
 use super::account::SignIn;
 use crate::wire::account::{self, AccountState, Refused};
-use crate::wire::{AccessPage, Action, ErrorBody, MyRequest};
+use crate::wire::{AccessPage, Action, ErrorBody, MyRequest, NO_LONGER_ADMIN};
 
 /// `GET` the page, or `POST` `action` and get the page after it. The error
 /// is a sentence for the admin.
@@ -29,7 +29,10 @@ pub async fn call_request(url: &str, token: &str, ask: bool) -> Result<MyRequest
 pub fn read(status: u16, body: &str) -> Result<AccessPage, String> {
     match status {
         403 => Err("Only the admin can see who has access.".to_owned()),
-        _ => read_any(status, body),
+        _ => match read_any::<AccessPage>(status, body)? {
+            page if page.no_longer_admin => Err(NO_LONGER_ADMIN.to_owned()),
+            page => Ok(page),
+        },
     }
 }
 

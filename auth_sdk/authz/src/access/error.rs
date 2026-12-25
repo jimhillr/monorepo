@@ -22,14 +22,22 @@ impl std::error::Error for StoreError {}
 pub enum AccessError {
     /// The caller doesn't have `appoint`.
     Forbidden,
-    /// The relation isn't one of the app's levels (and `admin` never is).
+    /// The relation isn't one of the app's levels (and `admin` is one only when
+    /// admins are in the app).
     UnknownLevel(String),
     /// They already have a level: change it instead.
     AlreadyAppointed,
     /// They have no level to change or remove.
     NotAppointed,
-    /// The admin's access comes from the repo and can't be changed here.
+    /// The sealed admin's access comes from the repo and can't be changed
+    /// here.
     IsAdmin,
+    /// They are the only admin, and an app always has one (decision 0006
+    /// item 3).
+    LastAdmin,
+    /// Making someone an admin needs their level or their own waiting
+    /// request (decision 0006 item 2).
+    NoRequest,
     /// A `sub` that can't be a user ID.
     BadSubject(crate::Error),
     /// The store failed; nothing was changed.
@@ -48,6 +56,14 @@ impl fmt::Display for AccessError {
             Self::IsAdmin => write!(
                 f,
                 "the admin is set in the repo and can't be changed in the app"
+            ),
+            Self::LastAdmin => write!(
+                f,
+                "they're the only admin, and there always has to be one; make someone else an admin first"
+            ),
+            Self::NoRequest => write!(
+                f,
+                "only someone with a level, or whose own request is waiting, can be made an admin"
             ),
             Self::BadSubject(e) => write!(f, "{e}"),
             Self::Store(e) => write!(f, "{e}"),

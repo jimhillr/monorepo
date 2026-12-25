@@ -28,6 +28,7 @@ Data restores (D1, R2, backups) are the [backups](../../../backups/README.md) pr
 | 3 | A deploy must go out from a commit not yet on main | [break-glass-deploy-unlanded-commit](../runbooks/break-glass-deploy-unlanded-commit.md) | Jim only approves, agent runs | Twice live, before the guard; not drilled |
 | 4 | Main must be rewound, or a forge's main repaired by hand | [break-glass-repair-main](../runbooks/break-glass-repair-main.md) | Jim only | Never |
 | 5 | One forge is down | [break-glass-one-forge-down](../runbooks/break-glass-one-forge-down.md) | Commander | [Drill 0001](../drills/0001-gitlab-outage.md) designed, not run |
+| 6 | Every admin of an app has lost their account | [break-glass-admin](../../../auth_sdk/docs/runbooks/break-glass-admin.md) | Jim approves, agent writes the migration | Never on a live app; the migration is tested in auth_sdk/authz |
 
 ```mermaid
 flowchart TD

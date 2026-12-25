@@ -41,8 +41,8 @@ need are built (2026-12-23).
       (Educators, programs and the educator's first run landed
       2026-12-22.)
 2. Admin, after auth_sdk is ready:
-   - [Admin in the app](admin-in-app-2-blue-eel.md), after auth_sdk's
-     `admin-in-app-1`.
+   - [Admin in the app](admin-in-app-2-blue-eel.md): auth_sdk's part is built
+     (2026-12-24).
 3. Waiting on people or on other projects. No agent can start these yet:
    - Waiting on the domain experts, who join through the app (they ask
      to join, the admin approves under **Experts**); the

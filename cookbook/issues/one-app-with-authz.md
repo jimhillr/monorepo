@@ -11,7 +11,7 @@ Step 1 is done (2026-12-23): the library page, the only page the management app 
 
 What is left, in this order; delete this file with the last one:
 
-1. [Admin as an in-app level](../../auth_sdk/issues/admin-in-app-1-library.md) in `auth_sdk`, then [Cookbook's curators as in-app grants](authz-phase-4-cookbook-grants.md), whose access pages go into Cookbook, not `manage/`.
+1. [Cookbook's curators as in-app grants](authz-phase-4-cookbook-grants.md), on `auth_sdk`'s [admins in the app](../../auth_sdk/authz/README.md#admins-in-the-app), whose access pages go into Cookbook, not `manage/`.
 2. [Turn the curators' pages on](one-app-3-turn-curator-pages-on.md).
 3. [Retire the management app](one-app-4-retire-management-app.md).
 

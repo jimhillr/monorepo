@@ -23,8 +23,8 @@ the sign-in flows still need theirs
 - Why: who may use a management app protects the product's users; a
   mistake or an outage must never let someone in.
 - Accept: anyone without the app's `appoint` permission gets "no" and
-  learns nobody's email; nobody can be made admin or remove the admin
-  from the page; approving needs a request from that person and uses
+  learns nobody's email; an admin set in the repo can't be changed from
+  the page, and one in the app only as AUTH-010 says; approving needs a request from that person and uses
   the email they signed in with, not one typed into the page; a
   database outage changes nothing and says so.
 
@@ -114,3 +114,19 @@ the sign-in flows still need theirs
   **Erase now instead**, every product erases its rows, and only then is
   the Auth0 user deleted; a product or Auth0 being down delays that and
   loses nothing.
+
+## AUTH-010: Admins make other admins, and an app always has one
+
+- Priority: must
+- Why: Jim, 2026-12-14: "at some point we can give someone else admin
+  through the app itself. There always needs to be one but we shouldn't
+  have to store anything in the repo once it's bootstrapped"
+  ([decision 0006](decisions/0006-admin-is-an-in-app-role.md)).
+- Accept: in an app whose admins are in the app, only an admin can make,
+  move or remove an admin, and only someone who has a level or asked for
+  access; the page confirms by email first; the last admin can't be
+  removed or moved, by the page or by a query on the database; every
+  admin sees each change for 14 days; one admin alone is told to add
+  another; the first admin is only whoever signs in with the one saved,
+  verified email while the app has none; a database outage makes nobody
+  an admin.

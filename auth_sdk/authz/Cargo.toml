@@ -39,6 +39,10 @@ d1 = ["levels", "dep:worker"]
 # levels; with `d1` it adds their store on D1 too.
 flags = ["levels"]
 
+[[example]]
+name = "break_glass_admin"
+required-features = ["levels"]
+
 [dependencies]
 x-wing = { version = "0.1.1", optional = true, default-features = false, features = ["zeroize"] }
 aes-gcm = { version = "0.11.1", optional = true, default-features = false, features = ["aes", "alloc", "zeroize"] }
