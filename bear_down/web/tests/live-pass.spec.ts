@@ -138,7 +138,8 @@ test.describe('Live scores with a site pass', { tag: '@req:BEAR-015' }, () => {
     const seen = await stubWorker(page);
     await page.goto(`${SITE}/`);
     await expect(page.locator('li.game', { hasText: 'Seahawks at 49ers' })).toBeVisible();
-    await page.waitForTimeout(1500);
+    // It says why, with Turnstile's own code, once the first quick retry fails too.
+    await expect(page.locator('.live-status')).toHaveText("Live scores aren't reaching this page. We keep trying. (Code: check 110200)");
     await expect(score(page)).toHaveCount(0);
     expect(seen.tokens).toHaveLength(0);
     expect(seen.passed).toHaveLength(0);

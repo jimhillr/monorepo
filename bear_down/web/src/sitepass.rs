@@ -24,8 +24,12 @@ use crate::live_poll::Miss;
 use crate::session_storage;
 
 const SCRIPT: &str = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-/// Give up on Turnstile after this long and read without a pass.
-const TOKEN_TIMEOUT_MS: i32 = 15_000;
+/// Give up on Turnstile after this long: a phone on a weak signal can take
+/// more than 15 seconds to load it and answer.
+const TOKEN_TIMEOUT_MS: i32 = 30_000;
+/// Give up on our own service after this long. Without a limit, one request
+/// that never ends would stop every later ask until a reload.
+const ANSWER_TIMEOUT_MS: i32 = 10_000;
 
 thread_local! {
     static PASS: RefCell<Option<Pass>> = const { RefCell::new(None) };
@@ -42,6 +46,16 @@ thread_local! {
 
 fn js(e: JsValue) -> String {
     format!("{e:?}")
+}
+
+/// `at`, and what `e` says when that is a short code, such as Turnstile's
+/// `300030` or our own `timeout`: "check 300030". Never a browser's own error
+/// text, which the page would show as it is.
+pub fn code(at: &str, e: &JsValue) -> String {
+    let what = e
+        .as_string()
+        .filter(|s| (1..=16).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_alphanumeric()));
+    what.map_or_else(|| at.to_string(), |what| format!("{at} {what}"))
 }
 
 impl From<String> for Miss {
@@ -180,21 +194,21 @@ async fn mint(token: &str) -> Result<Pass, Miss> {
     let body = serde_json::json!({ "token": token }).to_string();
     init.set_body(&JsValue::from_str(&body));
     let response: web_sys::Response =
-        JsFuture::from(window.fetch_with_str_and_init(live::PASS_URL, &init))
+        answered(window.fetch_with_str_and_init(live::PASS_URL, &init))
             .await
-            .map_err(js)?
+            .map_err(|e| code("pass", &e))?
             .dyn_into()
             .map_err(js)?;
-    let text = JsFuture::from(response.text().map_err(js)?)
+    let text = answered(response.text().map_err(js)?)
         .await
-        .map_err(js)?
+        .map_err(|e| code("pass", &e))?
         .as_string()
         .unwrap_or_default();
     if response.status() == 429 {
         return Err(Miss::SlowDown);
     }
     if !response.ok() {
-        return Err(format!("no site pass: {}", response.status()).into());
+        return Err(format!("pass {}", response.status()).into());
     }
     Ok(Pass::parse(&text)?)
 }
@@ -219,7 +233,9 @@ async fn load() -> Result<(), String> {
         .ok_or("no head")?
         .append_child(&script)
         .map_err(js)?;
-    with_timeout(done).await?;
+    within(done, TOKEN_TIMEOUT_MS)
+        .await
+        .map_err(|e| code("check script", &e))?;
     LOADED.with(|l| *l.borrow_mut() = true);
     Ok(())
 }
@@ -230,7 +246,7 @@ async fn token() -> Result<String, String> {
     let window = web_sys::window().ok_or("no browser window")?;
     let turnstile = Reflect::get(&window, &"turnstile".into()).map_err(js)?;
     if turnstile.is_undefined() {
-        return Err("Turnstile didn't load".to_string());
+        return Err("check script".to_string());
     }
     let document = window.document().ok_or("no document")?;
     let holder = document.create_element("div").map_err(js)?;
@@ -257,7 +273,9 @@ async fn token() -> Result<String, String> {
             .call2(&turnstile, &holder, &options)
             .unwrap_or(JsValue::UNDEFINED);
     });
-    let token = with_timeout(got).await;
+    let token = within(got, TOKEN_TIMEOUT_MS)
+        .await
+        .map_err(|e| code("check", &e));
     // One widget per token: take it away, then its holder.
     if let Ok(remove) =
         Reflect::get(&turnstile, &"remove".into()).and_then(|f| f.dyn_into::<Function>())
@@ -268,23 +286,24 @@ async fn token() -> Result<String, String> {
     token?
         .as_string()
         .filter(|t| !t.is_empty())
-        .ok_or_else(|| "Turnstile gave no token".to_string())
+        .ok_or_else(|| "check empty".to_string())
 }
 
-/// Waits for a promise, or fails after [`TOKEN_TIMEOUT_MS`].
-async fn with_timeout(p: Promise) -> Result<JsValue, String> {
+/// Waits for our own service's answer, or fails after [`ANSWER_TIMEOUT_MS`].
+pub async fn answered(p: Promise) -> Result<JsValue, JsValue> {
+    within(p, ANSWER_TIMEOUT_MS).await
+}
+
+/// Waits for a promise, or fails with `timeout` after `ms`.
+async fn within(p: Promise, ms: i32) -> Result<JsValue, JsValue> {
     let timeout = Promise::new(&mut |_, reject| {
         let fail = Closure::once_into_js(move || {
-            let _ = reject.call1(&JsValue::NULL, &"timed out".into());
+            let _ = reject.call1(&JsValue::NULL, &"timeout".into());
         });
         if let Some(window) = web_sys::window() {
-            let _ = window.set_timeout_with_callback_and_timeout_and_arguments_0(
-                fail.unchecked_ref(),
-                TOKEN_TIMEOUT_MS,
-            );
+            let _ = window
+                .set_timeout_with_callback_and_timeout_and_arguments_0(fail.unchecked_ref(), ms);
         }
     });
-    JsFuture::from(Promise::race(&js_sys::Array::of2(&p, &timeout)))
-        .await
-        .map_err(js)
+    JsFuture::from(Promise::race(&js_sys::Array::of2(&p, &timeout))).await
 }

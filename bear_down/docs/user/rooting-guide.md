@@ -223,6 +223,10 @@ once, with their age, and it still checks about every 15 seconds.
 - **Delayed** means the scores are more than 30 seconds old.
 - Past 2 minutes the page hides them and the card says "In progress"
   again, because an old score shown as current is worse than none.
+- "Live scores aren't reaching this page" means your browser gets none at
+  all. The page keeps trying. The code at the end says what failed: a
+  "check" code is Cloudflare's visitor check, which an ad blocker or a weak
+  signal can stop. Try a reload, or Wi-Fi.
 - A game says **Final** only when the score source says so, and "Final,
   being checked" when two sources disagree.
 - "Live scores are paused until Sun, Dec 13 · 7:00 PM ET" means the

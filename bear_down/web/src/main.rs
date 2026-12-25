@@ -668,6 +668,18 @@ async fn fetch_text(path: &str) -> Result<String, String> {
         .ok_or_else(|| format!("{path} is not text"))
 }
 
+/// Why the last asks for live scores got none, for [`live::unreached`].
+static LIVE_MISS: GlobalSignal<Option<String>> = Signal::global(|| None);
+
+/// The line that says why no live score is here, while one of this week's
+/// `games` is on by the clock.
+pub(crate) fn unreached(games: &[Game], now: f64) -> Option<String> {
+    let on = games.iter().any(|g| {
+        kickoff::status(&g.gameday, g.gametime.as_deref(), now) == kickoff::Status::InProgress
+    });
+    live::unreached(LIVE_MISS.read().as_deref(), on)
+}
+
 /// Reads the live Worker's file forever: at once when the page opens, or, after
 /// a reload, once the scores the tab kept ([`kept`]), which show meanwhile,
 /// are due to be read again; then at the pace [`live_poll::Pace`] sets, or over a socket the file is pushed
@@ -678,7 +690,11 @@ async fn poll_live(mut feed: Signal<Option<live::Feed>>) {
     live_poll::listen();
     let mut pace = live_poll::Pace::default();
     let mut line = live_socket::Line::default();
+    // Asks missed in a row. One alone says nothing: the next, a second or a
+    // few later, may be answered.
+    let mut missed = 0_u32;
     let mut show = move |f: live::Feed| {
+        *LIVE_MISS.write() = None;
         kept::keep_scores(&f);
         feed.set(Some(f));
     };
@@ -690,6 +706,9 @@ async fn poll_live(mut feed: Signal<Option<live::Feed>>) {
         live_poll::rest(wait).await;
     }
     loop {
+        if live_poll::offline() {
+            *LIVE_MISS.write() = Some("offline".to_string());
+        }
         live_poll::until_seen().await;
         if line.due(js_sys::Date::now()) {
             let end = live_socket::watch(site_pass().await, &mut show).await;
@@ -705,8 +724,14 @@ async fn poll_live(mut feed: Signal<Option<live::Feed>>) {
             show(f);
             hint
         });
-        if ask.is_err() {
+        if let Err(miss) = &ask {
             kept::missed_scores();
+            missed += 1;
+            if missed > 1 {
+                *LIVE_MISS.write() = Some(miss.code().to_string());
+            }
+        } else {
+            missed = 0;
         }
         let wait = pace.after(&ask);
         if ask.is_err() || !line.due(js_sys::Date::now()) {
@@ -811,9 +836,8 @@ async fn site_pass() -> Result<Option<String>, Miss> {
 /// One read of the live scores at `url`, with the pass when there is one.
 async fn read_live(url: &str, pass: Option<&str>) -> Result<live::Feed, Miss> {
     use wasm_bindgen::JsCast;
-    use wasm_bindgen_futures::JsFuture;
 
-    let js = |e: wasm_bindgen::JsValue| Miss::Other(format!("{e:?}"));
+    let js = |e: wasm_bindgen::JsValue| Miss::Other(sitepass::code("scores", &e));
     let window = web_sys::window().ok_or(Miss::Other("no browser window".into()))?;
     let init = web_sys::RequestInit::new();
     init.set_cache(web_sys::RequestCache::NoStore);
@@ -829,11 +853,12 @@ async fn read_live(url: &str, pass: Option<&str>) -> Result<live::Feed, Miss> {
         .map_err(js)?;
         init.set_headers(&headers);
     }
-    let response: web_sys::Response = JsFuture::from(window.fetch_with_str_and_init(url, &init))
-        .await
-        .map_err(js)?
-        .dyn_into()
-        .map_err(js)?;
+    let response: web_sys::Response =
+        sitepass::answered(window.fetch_with_str_and_init(url, &init))
+            .await
+            .map_err(js)?
+            .dyn_into()
+            .map_err(js)?;
     if pass.is_some() && response.status() == 403 {
         return Err(Miss::Refused);
     }
@@ -841,17 +866,14 @@ async fn read_live(url: &str, pass: Option<&str>) -> Result<live::Feed, Miss> {
         return Err(Miss::SlowDown);
     }
     if !response.ok() {
-        return Err(Miss::Other(format!(
-            "The live scores answered {}.",
-            response.status()
-        )));
+        return Err(Miss::Other(format!("scores {}", response.status())));
     }
-    let text = JsFuture::from(response.text().map_err(js)?)
+    let text = sitepass::answered(response.text().map_err(js)?)
         .await
         .map_err(js)?
         .as_string()
-        .ok_or(Miss::Other("live scores are not text".into()))?;
-    live::Feed::parse(&text).map_err(Miss::Other)
+        .ok_or(Miss::Other("scores unreadable".into()))?;
+    live::Feed::parse(&text).map_err(|_| Miss::Other("scores unreadable".into()))
 }
 
 /// Waits `ms` milliseconds on the browser's timer.
@@ -941,6 +963,9 @@ fn Guide(
     // Live scores only on this week's guide, never on a past week's.
     let feed = live_feed.read().clone().filter(|_| !archived);
     let live_status = feed.as_ref().and_then(|f| f.status(now));
+    let unreached = (!archived && live_status.is_none())
+        .then(|| unreached(&rooting.games, now))
+        .flatten();
     // The team's odds moved by the games on now: an estimate beside the
     // published odds, never in their place (the plan's estimate loop).
     let estimate = feed
@@ -1185,6 +1210,9 @@ fn Guide(
                             }
                             "{status.text}"
                         }
+                    }
+                    if let Some(why) = unreached {
+                        p { class: "live-status", role: "status", "{why}" }
                     }
                     if !picks.is_empty() {
                         ol { class: "picks",

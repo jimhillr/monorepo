@@ -36,6 +36,17 @@ pub enum Miss {
     Other(String),
 }
 
+impl Miss {
+    /// Why, in a few words a fan can read out.
+    pub fn code(&self) -> &str {
+        match self {
+            Self::Refused => "pass refused",
+            Self::SlowDown => "slow down",
+            Self::Other(why) => why,
+        }
+    }
+}
+
 /// How long to wait after each ask.
 #[derive(Debug, Default)]
 pub struct Pace {
@@ -107,6 +118,13 @@ pub fn seen() -> bool {
     };
     let visible = window.document().is_some_and(|d| !d.hidden());
     visible && window.navigator().on_line()
+}
+
+/// Whether the page is on screen but the browser says it is offline, which
+/// stops the asks.
+pub fn offline() -> bool {
+    web_sys::window()
+        .is_some_and(|w| !w.navigator().on_line() && w.document().is_some_and(|d| !d.hidden()))
 }
 
 /// Listens, for the page's life, for the tab being shown and the browser
@@ -214,5 +232,13 @@ mod tests {
         let mut pace = Pace::default();
         assert_eq!(pace.after(&Err(Miss::SlowDown)), 60);
         assert_eq!(pace.after(&failed()), 60);
+    }
+
+    /// The page shows these to a fan, so they are never empty.
+    #[test]
+    fn every_miss_has_a_code_to_read_out() {
+        assert_eq!(Miss::Refused.code(), "pass refused");
+        assert_eq!(Miss::SlowDown.code(), "slow down");
+        assert_eq!(Miss::Other("check 300030".into()).code(), "check 300030");
     }
 }

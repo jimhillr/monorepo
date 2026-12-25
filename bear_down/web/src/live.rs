@@ -299,6 +299,15 @@ pub struct FeedStatus {
     pub delayed: bool,
 }
 
+/// Why a page with a game on has no live score, when asking for scores
+/// keeps failing: `code` is what failed ([`crate::live_poll::Miss::code`]).
+/// Silence left a fan, and us, with nothing to go on (2026-12-25).
+pub fn unreached(code: Option<&str>, game_on: bool) -> Option<String> {
+    code.filter(|_| game_on).map(|code| {
+        format!("Live scores aren't reaching this page. We keep trying. (Code: {code})")
+    })
+}
+
 /// What a game card shows.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Score {
@@ -559,6 +568,16 @@ mod tests {
                 "{directive}: {d}"
             );
         }
+    }
+
+    #[test]
+    fn a_page_no_scores_reach_says_why_while_a_game_is_on() {
+        assert_eq!(
+            unreached(Some("check 300030"), true).as_deref(),
+            Some("Live scores aren't reaching this page. We keep trying. (Code: check 300030)")
+        );
+        assert_eq!(unreached(Some("check 300030"), false), None);
+        assert_eq!(unreached(None, true), None);
     }
 
     #[test]
