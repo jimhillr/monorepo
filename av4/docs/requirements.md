@@ -251,7 +251,10 @@ payments go too).
 - Why: Representatives discount single items.
 - Accept: a 20.00 line at 15% shows "(Discount 15% for $-3.00)"; the order
   shows "** Line Item Discounts" with the sum of them; the line total itself
-  stays 20.00; an order with no line discount has no such row.
+  stays 20.00; an order with no line discount has no such row. A
+  discount that is half a cent on paper follows the original's binary sum,
+  not the even cent: 50% off 17.99 is 8.99 and 50% off 8.21 is 4.11, while
+  50% off 5.99 is 3.00.
 
 ## AVF-033: A customer's discount skips lines that have their own
 
@@ -691,7 +694,9 @@ payments go too).
   re-imported file must fit.
 - Accept: no more can be typed in a box than the original field held
   (product 30, page 8, catalog number 10, messages 50, and the rest as
-  listed in docs/legacy/database.md).
+  listed in docs/legacy/database.md). Text that reaches an order
+  longer than that is cut when the order is worked out; there product,
+  shade and size are cut at 255, the width the last releases gave them.
 
 ## AVF-098: Utilities does the original's batch jobs
 

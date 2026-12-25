@@ -39,6 +39,8 @@ or the page for that area.
 - **Card details only encrypted.** No column, test, log or message holds
   them in the clear (AVF-009).
 - **Money is whole ten-thousandths** (`Money`), never floating point, and
-  is rounded where the original rounded it.
+  is rounded where the original rounded it. The one place a binary number
+  is used is inside `Money`, where the original itself rounded one
+  ([rounding](docs/legacy/order-math.md#rounding)).
 - **The app works with no network.** A representative's data stays on
   their computer ([user trust](../standards/docs/user-trust.md)).

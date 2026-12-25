@@ -9,6 +9,11 @@
 //! * A value put into a `Currency` is first rounded to four decimals, the
 //!   same way.
 //!
+//! * A sum that divides, or that takes in a plain number, is worked out
+//!   as a binary `Double`, so `Round` there sees a binary number and not
+//!   the decimal one: half of 2.49 is 1.245 on paper and goes to 1.25,
+//!   where the even cent would be 1.24.
+//!
 //! The percent helpers below follow the old expressions step by step, so
 //! a tax rate such as 8.375 gives the cent the old program gave.
 
@@ -101,22 +106,22 @@ impl Money {
     }
 
     /// `Round(amount * percent / 100, 2)` where the percent is a plain
-    /// number (the old `Val(text)`): one exact rounding to the cent.
+    /// number (the old `Val(text)`, a `Double`): the whole sum is done in
+    /// binary and `Round` is given the binary result.
     #[must_use]
-    pub fn percent_exact(self, percent: Money) -> Money {
-        // amount * percent is in hundred-millionths; a cent of the result
-        // is 10^8 of those.
-        let product = i128::from(self.0) * i128::from(percent.0);
-        Money(narrow(div_half_even(product, 100_000_000) * 100))
+    pub fn percent_of_number(self, percent: Money) -> Money {
+        round_double_cents(self.as_double() * percent.as_double() / 100.0)
     }
 
     /// `Round(amount * percent / 100, 2)` where both are `Currency`: the
     /// product is first held to four decimals, then the hundredth is taken
-    /// and rounded to the cent.
+    /// as a binary `Double` and `Round` is given that. A line discount is
+    /// worked out this way; the saved orders the port was checked against
+    /// agree with it on every line (docs/legacy/order-math.md).
     #[must_use]
     pub fn percent_of_currency(self, percent: Money) -> Money {
-        let product = currency_product(self, percent);
-        Money(narrow(div_half_even(product, 10_000) * 100))
+        let product = Money(narrow(currency_product(self, percent)));
+        round_double_cents(product.as_double() / 100.0)
     }
 
     /// `c = (amount * percent) / 100` then `Round(c, 2)` where `c` is a
@@ -136,6 +141,15 @@ impl Money {
     pub fn percent_into_currency(self, percent: Money) -> Money {
         let product = i128::from(self.0) * i128::from(percent.0);
         Money(narrow(div_half_even(product, 1_000_000))).round_cents()
+    }
+
+    /// The amount as the `Double` Visual Basic made of a `Currency`.
+    #[expect(
+        clippy::cast_precision_loss,
+        reason = "the old program lost the same digits; amounts here are far below 2^53"
+    )]
+    fn as_double(self) -> f64 {
+        self.0 as f64 / 10_000.0
     }
 
     /// The legacy `Format(x, "###,###,##0.00")`: "1,234.50", "-0.75".
@@ -222,6 +236,17 @@ impl Money {
 /// ten-thousandths.
 fn currency_product(a: Money, b: Money) -> i128 {
     div_half_even(i128::from(a.0) * i128::from(b.0), SCALE)
+}
+
+/// `Round(x, 2)` of a `Double`: the amount times 100, then to the
+/// nearest whole cent, a tie in the binary number going to the even cent.
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "a float cast pins at the limits, and amounts are far below them"
+)]
+fn round_double_cents(amount: f64) -> Money {
+    let cents = (amount * 100.0).round_ties_even() as i64;
+    Money(narrow(i128::from(cents) * 100))
 }
 
 /// Divides and rounds a tie to the even neighbor ("banker's rounding").

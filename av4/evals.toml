@@ -348,3 +348,13 @@ id = "evaluation-limit-is-ten-customers"
 requirement = "AVF-113"
 stages = ["ci"]
 kind = "cargo"
+
+# AVF-097: Text fits the original's field lengths
+# Only the cut when an order is worked out so far; the boxes come with the
+# screens (issues/order-entry-screen.md).
+
+[[eval]]
+id = "order-text-is-cut-to-the-original-field-lengths"
+requirement = "AVF-097"
+stages = ["ci"]
+kind = "cargo"
