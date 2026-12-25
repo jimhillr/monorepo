@@ -244,7 +244,7 @@
       },
       "jimhillr_com_www": {
         "comment": "Managed by infra (cloudflare stack)",
-        "content": "jimhillr-www.pages.dev",
+        "content": "jimhillr.com",
         "lifecycle": {
           "create_before_destroy": false,
           "prevent_destroy": true,
@@ -483,16 +483,6 @@
         },
         "name": "sparkhill.jimhillr.com",
         "project_name": "jimhillr-sparkhill"
-      },
-      "jimhillr_com_www": {
-        "account_id": "${var.cloudflare_account_id}",
-        "lifecycle": {
-          "create_before_destroy": false,
-          "prevent_destroy": true,
-          "replace_triggered_by": []
-        },
-        "name": "www.jimhillr.com",
-        "project_name": "jimhillr-www"
       }
     },
     "cloudflare_r2_bucket": {

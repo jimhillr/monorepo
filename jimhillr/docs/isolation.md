@@ -32,18 +32,16 @@ can move on its own. A copy of `www/` needs:
 
 Every project's Pages sites and Workers run in one free Cloudflare account,
 so there is one deploy token to mint and rotate and one set of free-tier
-budgets to guard. The site uses one Pages project, `jimhillr-www`, on the
-free plan, with no bindings.
+budgets to guard. The site uses one Worker, `jimhillr-www`, on the
+free plan, with static assets and no other bindings.
 
 #### Migration guide
 
 1. Create a free Cloudflare account for the new owner (no payment method).
-2. Create an API token with Cloudflare Pages:Edit for that account only,
+2. Create an API token with Workers Scripts:Edit for that account only,
    and set it and the account ID as the new repo's deploy secrets.
-3. Deploy from the new repo; the first `wrangler pages deploy` creates the
-   Pages project. Pages names are global, so pick a new name if
-   `jimhillr-www` is still taken and update `wrangler.toml` and
-   `DEPLOY_URL`.
-4. Once the new site answers, move any custom domain (such as
-   `www.jimhillr.com`) to the new project, then delete `jimhillr-www` here
+3. Deploy from the new repo; the first `wrangler deploy` creates the
+   Worker. Set `DEPLOY_URL` to its new address.
+4. Once the new site answers, move any host (such as
+   `www.jimhillr.com`) to the new Worker, then delete `jimhillr-www` here
    through `standards/docs/resources.md`.

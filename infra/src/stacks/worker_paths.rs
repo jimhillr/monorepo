@@ -2,7 +2,7 @@
 //! Pages keeps serving the rest of the host. For a product whose pages are
 //! on Pages and whose forms must post to the page's own origin (standards
 //! decision 0020 point 6). A host whose every request goes to a Worker is a
-//! `Target::Routed` in `zones.rs` instead.
+//! `Target::WorkerRoute` in `zones.rs` instead.
 
 use super::zones::{Zone, worker_service};
 use crate::tfschema::cloudflare::BuildWorkersRoute;
@@ -76,7 +76,7 @@ mod tests {
                     zone.name,
                     path.worker
                 );
-                assert!(path.prefix.len() > 2, "a whole host is Target::Routed");
+                assert!(path.prefix.len() > 2, "a whole host is Target::WorkerRoute");
                 assert!(path.prefix.starts_with('/') && path.prefix.ends_with('/'));
             }
         }

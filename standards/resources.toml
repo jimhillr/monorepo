@@ -80,12 +80,6 @@ retired = "2026-12-06"
 delete_after = "2026-12-13"
 deleted = ""
 
-[[keep]]
-kind = "pages"
-name = "jimhillr-www"
-why = "The jimhillr site moved to the Worker jimhillr-www (jimhillr/www_worker), which takes www.jimhillr.com with a Workers route (Jim, 2026-12-12). The Pages project stays until infra forgets www's CNAME and Pages domain and Auth0 branding stops linking jimhillr-www.pages.dev; then it is retired (jimhillr/issues/www-retire-pages-project.md)."
-review = "2027-01-31"
-
 [[retired]]
 kind = "worker"
 name = "jimhillr-blue-eel-manage"
@@ -238,3 +232,25 @@ why = "The trial Worker's every-minute cron, which went when the trial deleted t
 retired = "2026-12-24"
 delete_after = "2026-12-31"
 deleted = "2026-12-24"
+
+[[retired]]
+kind = "pages"
+name = "jimhillr-www"
+url = "https://jimhillr-www.pages.dev"
+replaced_by = "jimhillr-www"
+# The Worker that replaces it has the same name, so look only for the url.
+match_name = false
+why = "The Worker jimhillr-www (jimhillr/www_worker) serves www.jimhillr.com through a Workers route (Jim, 2026-12-12). Nothing deploys the Pages project or links it; it holds no data and is frozen at its last deploy, so it has no security.txt."
+retired = "2026-12-25"
+delete_after = "2027-01-01"
+deleted = ""
+
+[[retired]]
+kind = "cloudflare_pages_domain"
+name = "jimhillr_com_www"
+# www's record and Workers route share this address name and stay.
+match_name = false
+why = "The Pages project's custom domain for www.jimhillr.com. The Workers route answers every request on that host, so the infra apply that removes this takes nothing down."
+retired = "2026-12-25"
+delete_after = "2027-01-01"
+deleted = ""

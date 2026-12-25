@@ -39,21 +39,13 @@ pub enum Target {
     /// domain. Its `workers.dev` address keeps working until the Worker
     /// turns it off.
     Worker(&'static str),
-    /// Keep the host's proxied `CNAME` to the Pages project of this name
-    /// (and its Pages custom domain), and send every request to the
-    /// Worker of the same name with a Workers route on `<host>/*`. The
-    /// Worker takes the host over with no downtime and nothing deleted,
-    /// since a custom domain can't be made while the record exists and IaC
-    /// never deletes; the record and Pages project retire later (Jim,
-    /// 2026-12-12, jimhillr/www's edge flags Worker).
-    Routed(&'static str),
     /// Serve this Worker (its name without `jimhillr-`) through a Workers
     /// route on `<host>/*`, with no Pages project behind it. A route needs a
     /// proxied record to match, so the host keeps a `CNAME` to the zone's
-    /// apex, which no request follows. What a [`Target::Routed`] host
-    /// becomes when its Pages project retires: the record only changes where
-    /// it points, so the host never stops answering, as it would while a
-    /// Workers custom domain replaced the record.
+    /// apex, which no request follows. What a [`Target::Pages`] host becomes
+    /// when a Worker takes it over: the record only changes where it points,
+    /// so the host never stops answering, as it would while a Workers custom
+    /// domain replaced the record.
     WorkerRoute(&'static str),
     /// A DNS-only (not proxied) `CNAME` to a name outside the zone, for a
     /// vendor that serves the host with its own certificate and must see
@@ -167,10 +159,11 @@ pub fn zones() -> Vec<Zone> {
             },
             // The public jimhillr site: jimhillr/www prerenders it and the
             // jimhillr-www Worker (jimhillr/www_worker) serves it, with
-            // edge flags (standards decision 0018, amendment of 2026-12-12).
+            // edge flags (standards decision 0018, amendment of 2026-12-12). Its old Pages
+            // project is retired (standards/resources.toml).
             Host {
                 label: "www",
-                target: Target::Routed("www"),
+                target: Target::WorkerRoute("www"),
                 existing_record: Some("dedbc63219a10e115255fd375e7a7e67"),
             },
             // Jim, 2026-12-12: me and app "can point to our new 'me'
@@ -364,9 +357,7 @@ impl Zone {
     /// domain makes its own record.
     pub fn cname_target(&self, host: &Host) -> Option<String> {
         match host.target {
-            Target::Pages(project) | Target::Routed(project) => {
-                Some(format!("{}.pages.dev", super::pages_project(project)))
-            }
+            Target::Pages(project) => Some(format!("{}.pages.dev", super::pages_project(project))),
             Target::Redirect(to) => Some(self.fqdn(to)),
             Target::WorkerRoute(_) => Some(self.fqdn("@")),
             Target::DnsOnly(to) => Some(to.to_string()),
@@ -438,10 +429,10 @@ fn add_zone(
                 &format!("{}/{record}", zone.id),
             );
         }
-        if let Target::Routed(name) | Target::WorkerRoute(name) = host.target {
+        if let Target::WorkerRoute(name) = host.target {
             add_worker_route(stack, zone, host, name, &tf_id, guards);
         }
-        if let Target::Pages(project) | Target::Routed(project) = host.target {
+        if let Target::Pages(project) = host.target {
             BuildPagesDomain {
                 tf_id,
                 account_id: account_id.into(),
@@ -689,7 +680,6 @@ fn add_redirects(stack: &mut terrars::Stack, zone: &Zone) {
             Target::Redirect(to) => Some((host, to)),
             Target::Pages(_)
             | Target::Worker(_)
-            | Target::Routed(_)
             | Target::WorkerRoute(_)
             | Target::DnsOnly(_)
             | Target::Bucket(_) => None,
@@ -820,7 +810,7 @@ mod tests {
                     !NOT_A_PROJECT.contains(&label),
                     "{label} is reserved (SUB-004)"
                 );
-                if let Target::Pages(project) | Target::Routed(project) = host.target {
+                if let Target::Pages(project) = host.target {
                     assert_eq!(
                         label,
                         project.replace('_', "-"),
@@ -1001,14 +991,15 @@ mod tests {
                 .map(|h| h.target.clone())
         };
         assert_eq!(target("@"), Some(Target::Redirect("www")));
-        assert_eq!(target("www"), Some(Target::Routed("www")));
+        assert_eq!(target("www"), Some(Target::WorkerRoute("www")));
         assert_eq!(target("me"), Some(Target::Pages("me")));
         assert_eq!(target("app"), Some(Target::Redirect("me")));
         assert_eq!(target("cookbook"), Some(Target::Pages("cookbook")));
         assert_eq!(target("cahokia"), Some(Target::Pages("cahokia")));
         assert_eq!(
             zone.cname_target(&zone.hosts[1]).as_deref(),
-            Some("jimhillr-www.pages.dev")
+            Some("jimhillr.com"),
+            "nothing points at the retired Pages project"
         );
         assert_eq!(
             zone.cname_target(&zone.hosts[0]).as_deref(),

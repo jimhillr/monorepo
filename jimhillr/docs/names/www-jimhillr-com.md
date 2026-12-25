@@ -6,7 +6,7 @@ checked_by: claude
 verdict: clear
 ---
 
-The public site's address, its Pages project `jimhillr-www` and the words
+The public site's address, its Worker `jimhillr-www` and the words
 it shows as its own: the brand "jimhillr" in the header and title, and the
 heading "Never enshittified".
 
@@ -40,5 +40,5 @@ one mildly crude word on the page: Jim may prefer a softer heading such as
 
 ## Verdict
 
-Clear for `www.jimhillr.com` and `jimhillr-www.pages.dev`. "Never
+Clear for `www.jimhillr.com`. "Never
 enshittified" is clear of marks and flagged to Jim for tone only.

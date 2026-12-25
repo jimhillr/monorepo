@@ -114,7 +114,7 @@ mod tests {
         for url in [
             "https://127.0.0.1:8787/",
             "http://api.blue-eel.jimhillr.com/",
-            "http://jimhillr-www.pages.dev/",
+            "http://jimhillr-me.pages.dev/",
             "http://127.0.0.1.example.com/",
         ] {
             assert!(split(url).is_err(), "{url}");

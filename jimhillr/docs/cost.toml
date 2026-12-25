@@ -10,10 +10,3 @@ why = "The Worker `jimhillr-www` serves the prerendered site as Workers static a
 workers = 1
 # A few hundred page views a day; every other file is a free static asset.
 workers_requests_per_day = 500
-
-[[service]]
-blip = "Cloudflare Pages"
-plan = "free"
-why = "The old Pages project `jimhillr-www`, no longer deployed, kept until it retires (jimhillr/issues/www-retire-pages-project.md)."
-[service.usage]
-pages_projects = 1

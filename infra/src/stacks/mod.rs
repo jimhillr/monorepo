@@ -58,7 +58,7 @@ pub fn web_apps() -> Vec<WebApp> {
         WebApp::new("me").at_host("me.jimhillr.com"),
         // The public jimhillr site (jimhillr/www) is not here: the
         // jimhillr-www Worker serves it on www.jimhillr.com (zones.rs,
-        // `Target::Routed`), and its old Pages project is retired.
+        // `Target::WorkerRoute`), and its old Pages project is retired.
         // pane is not here: it is a Worker with static assets on
         // workers.dev (pane/cloudflare), where Web Analytics can't be
         // auto-installed, and it sits behind Cloudflare Access for one person.
@@ -238,7 +238,7 @@ mod tests {
 
     /// `(pages project, DEPLOY_URL host)` for every `wrangler.toml` in the
     /// repo that deploys a Pages project, such as
-    /// `("jimhillr-www", "jimhillr-www.pages.dev")`.
+    /// `("jimhillr-me", "jimhillr-me.pages.dev")`.
     fn pages_projects_in_repo() -> anyhow::Result<Vec<(String, String)>> {
         let mut found = Vec::new();
         for (path, wrangler) in wranglers_in_repo()? {
@@ -271,9 +271,7 @@ mod tests {
             .collect();
         for zone in zones::zones() {
             for host in &zone.hosts {
-                if let zones::Target::Worker(name)
-                | zones::Target::Routed(name)
-                | zones::Target::WorkerRoute(name) = host.target
+                if let zones::Target::Worker(name) | zones::Target::WorkerRoute(name) = host.target
                 {
                     let service = zones::worker_service(name);
                     assert!(
@@ -445,6 +443,12 @@ mod tests {
         let route = &cloudflare.json["resource"]["cloudflare_workers_route"]["jimhillr_com_www"];
         assert_eq!(route["pattern"], "www.jimhillr.com/*");
         assert_eq!(route["script"], "jimhillr-www");
+        assert!(
+            cloudflare.json["resource"]["cloudflare_pages_domain"]
+                .get("jimhillr_com_www")
+                .is_none(),
+            "its old Pages project is retired"
+        );
         assert_eq!(
             route["depends_on"],
             serde_json::json!(["cloudflare_zero_trust_access_application.www_preview"])
