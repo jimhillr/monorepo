@@ -1,7 +1,0 @@
-# Resource record (standards/docs/name-mutability.md, NAM-203).
-id = "jhr-db-s1-6h6j0wx1"
-type = "db"
-lifecycle = "s1"
-purpose = "The trial Worker's throwaway database: made-up rows only (deploy decision 0004, phase 1). The trial makes it and deletes it in the same run."
-created = "2026-12-24"
-bound_in = ["deploy/spikes/versions_trial/wrangler.toml"]

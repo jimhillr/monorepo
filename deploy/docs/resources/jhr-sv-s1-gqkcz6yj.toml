@@ -1,7 +1,0 @@
-# Resource record (standards/docs/name-mutability.md, NAM-203).
-id = "jhr-sv-s1-gqkcz6yj"
-type = "sv"
-lifecycle = "s1"
-purpose = "deploy's throwaway Worker for trying Cloudflare Worker versions (deploy decision 0004, phase 1). The trial makes it and deletes it in the same run."
-created = "2026-12-24"
-bound_in = ["deploy/spikes/versions_trial/wrangler.toml"]

@@ -1,6 +1,6 @@
 # 0005. Safe to deliver: evidence before traffic, one version per page, and signals per version
 
-- Status: Proposed (needs Jim's approval; item 5 is his call as risk reviewer)
+- Status: Accepted (Jim approved PR [#2203](https://github.com/jimhillr/monorepo/pull/2203), 2026-12-25 02:03 UTC)
 - Date: 2026-12-24
 - Deciders: Jim
 - Asked by: Jim, 2026-12-24 21:54 UTC, on the rollout trial's result:
@@ -30,7 +30,7 @@
 
 ## Context
 
-The rollout trial (to-do `three-d-10`, results in its own research note)
+The rollout trial ([research note](../research/2026-12-worker-versions-trial.md))
 split a throwaway Worker with static assets 50/50. Without a key per
 visitor, 31 of 50 page loads broke: the page came from one version and
 its hashed files were asked of the other. With a key, none broke. A new

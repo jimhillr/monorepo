@@ -1,3 +1,0 @@
-[project]
-name = "versions_trial"
-description = "deploy's one-off trial of Cloudflare Worker versions: makes a throwaway Worker and database, tries each claim in deploy decision 0004, and deletes both."

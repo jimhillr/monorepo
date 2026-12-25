@@ -213,3 +213,28 @@ why = "The Pages project's custom domain for blue-eel.jimhillr.com. The Workers 
 retired = "2026-12-24"
 delete_after = "2026-12-31"
 deleted = ""
+
+[[retired]]
+kind = "worker"
+name = "jhr-sv-s1-gqkcz6yj"
+url = "https://jhr-sv-s1-gqkcz6yj.jim-hill-r.workers.dev"
+why = "deploy's throwaway Worker for the trial of Worker versions (deploy decision 0004, phase 1). The trial made it and deleted it in the same run (Push Main run 51665425699); made-up data only."
+retired = "2026-12-24"
+delete_after = "2026-12-31"
+deleted = "2026-12-24"
+
+[[retired]]
+kind = "d1"
+name = "jhr-db-s1-6h6j0wx1"
+why = "The database of the same trial, made and deleted in the same run; made-up rows only."
+retired = "2026-12-24"
+delete_after = "2026-12-31"
+deleted = "2026-12-24"
+
+[[retired]]
+kind = "cron"
+name = "jhr-sv-s1-gqkcz6yj/* * * * *"
+why = "The trial Worker's every-minute cron, which went when the trial deleted the Worker."
+retired = "2026-12-24"
+delete_after = "2026-12-31"
+deleted = "2026-12-24"
