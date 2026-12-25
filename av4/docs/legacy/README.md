@@ -56,6 +56,7 @@ published for customers and are data, not code.
 - [Archive.zip, folder by folder](archive-zip.md)
 - [The 5.8.30 source, file by file](source-files.md)
 - [The database](database.md): each table, and how it maps to SQLite
+- [Importing a database from the original](import.md)
 - [The screens and reports](screens-and-reports.md)
 - [The release after the source: 5.12.8](newer-release.md)
 - [How an order adds up](order-math.md), with a worked example

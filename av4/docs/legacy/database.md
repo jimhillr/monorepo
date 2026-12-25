@@ -53,6 +53,5 @@ any of them one step at a time. The big steps:
   `Payments` table; `HelperPercents`, `Mileage`, `Dates` and `Notes` were
   added along the way.
 
-An importer has to do the same upgrade, or ask the customer to open the
-file once in their newest AV4 first. That choice is an
-[open to-do](../../issues/import-a-legacy-database.md).
+The import does the same upgrade for layouts 2 to 13: see
+[Importing a database from the original](import.md).

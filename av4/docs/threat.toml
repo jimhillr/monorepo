@@ -8,3 +8,10 @@ kind = "library"
 access = "none"
 data = "personal"
 notes = "Rules and SQLite storage only. Card details are not stored yet; when they are, only encrypted (AVF-009), and that step needs its own risk model. SQL takes typed values as parameters, never built into the statement. Tests use made-up customers."
+
+[[surface]]
+name = "av4_import"
+kind = "library"
+access = "none"
+data = "personal"
+notes = "Reads a database file of the original that the person chose, and writes it into the SQLite database the caller opens. The file is untrusted input: every read is bounds checked, a damaged file is an error, and the crate forbids unsafe code. The old file is never written. Card details in it are counted and dropped before anything else runs, and never written (AVF-009). Errors and the report hold table names, column names and counts, never a value from a row. Tests use made-up databases."

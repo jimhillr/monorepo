@@ -34,7 +34,7 @@ Jim chose on 2026-12-24 that the port matches 5.12.8, built on the 5.8.30
 source: port from the source first, then add what 5.12.8 added.
 
 - Customers run 5.12.8 or near it, so their databases have a newer layout
-  than 13. [Import](../../issues/import-a-legacy-database.md) has to read
+  than 13. [Import](../../issues/import-layouts-14-to-18.md) has to read
   that layout, and must not lose the inventory, notes, special prices and
   marks listed above.
 - The order sums in 5.12.8 could differ from 5.8.30 in ways text alone

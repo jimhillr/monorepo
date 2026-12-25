@@ -19,6 +19,10 @@ It is being built. There is no app to run yet.
   no screen. It works out an order to the cent the way the original did,
   names balances, numbers customers and orders, and creates the SQLite
   database with the original's tables and starting values.
+- [`import/`](import/) is the `av4_import` crate: it reads a database
+  file of the original, at any layout from 2 to 13, and
+  [brings it into the new database](docs/legacy/import.md), checking that
+  every order total and customer balance comes out the same.
 - [Requirements](docs/requirements.md) say what the original did and the
   port must do. Each one with a check names its tests in
   [`evals.toml`](evals.toml).

@@ -1,0 +1,13 @@
+[package]
+name = "av4_import"
+description = "Reads a database of the original AV4 (.AV4DB) into the SQLite database of the port"
+version.workspace = true
+edition.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+av4_core = { path = "../core" }
+rusqlite.workspace = true
+thiserror.workspace = true

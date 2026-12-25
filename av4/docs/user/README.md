@@ -18,7 +18,12 @@ download. Keep using the AV4 you have; nothing about it changes.
 
 When it is ready, you will open your existing database file (the one
 ending in `.AV4DB`) in the new program, and your customers, orders,
-payments and products will be there. This guide will give the steps.
+payments and products will be there. Your old file is only read, never
+changed, so the AV4 you have keeps working with it. This guide will give
+the steps.
+
+Card details kept on a customer are not brought over yet. The new AV4
+will tell you how many customers had them.
 
 Until then, keep making backups the way you do now: **File**, then
 **Backup Database**.
