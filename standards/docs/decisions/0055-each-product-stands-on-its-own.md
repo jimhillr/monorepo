@@ -1,6 +1,6 @@
 # 0055. Each product stands on its own: its own name on sign-in, privacy, feedback, sponsorship, mail and admin, built from shared libraries
 
-- Status: Proposed (Jim decides by approving the PR that adds this record)
+- Status: Accepted (Jim approved [PR 2121](https://github.com/jimhillr/monorepo/pull/2121), 2026-12-24)
 - Date: 2026-12-24
 - Deciders: Jim
 - Asked by: Jim, 2026-12-24: "I want every product to look/feel as though
@@ -131,9 +131,31 @@ keeps working for a year.
 
 | Form | Example | For | Against |
 | --- | --- | --- | --- |
-| **Host (recommended)** | `privacy@blue-eel.jimhillr.com` | Reads as Blue Eel's own; same shape as the site; each product gets its own sending reputation | Not proven: Cloudflare must accept mail for a name that also serves a site. At most 30 mail domains in one zone |
-| Plus (Jim's example) | `privacy+blue-eel@jimhillr.com` | Documented by Cloudflare since July 2025; one switch, and a rule for the exact address can go to the product's own Worker | Reads as jimhillr's inbox with a label; some forms refuse a `+`; the switch is in the dashboard, so it may not be code |
+| **Host (recommended)** | `privacy@blue-eel.jimhillr.com` | Reads as Blue Eel's own; same shape as the site; each product gets its own sending reputation | Not proven for a name that also serves a site (below). At most 30 mail domains in one zone |
+| Plus (Jim's example) | `privacy+blue-eel@jimhillr.com` | Documented by Cloudflare since July 2025; a rule for the exact address can go to the product's own Worker, and by the docs that needs no switch | Reads as jimhillr's inbox with a label; some forms refuse a `+` |
 | Hyphen | `blue-eel-privacy@jimhillr.com` | Works today with a plain rule | Reads as jimhillr's; 200 rules a domain |
+
+What Cloudflare's docs say, read at the source on 2026-12-24:
+
+- A subdomain can have Email Routing, with a rule per address and no
+  catch-all ([subdomains](https://developers.cloudflare.com/email-service/configuration/subdomains/)).
+- On a name with a proxied `CNAME`, "queries for other record types on the
+  same name are not supported"
+  ([record types](https://developers.cloudflare.com/dns/manage-dns-records/reference/dns-record-types/#proxied-cname-records)).
+  `blue-eel.jimhillr.com` is one today, and mail needs `MX` records there.
+  If the trial shows the same, the site's record becomes a Workers custom
+  domain, which has no `CNAME`, before the host form is used.
+- The subaddressing switch makes `user+anything@` match the `user@` rule. A
+  rule for the exact plus address is separate and wins over it
+  ([subaddressing](https://developers.cloudflare.com/email-service/configuration/email-routing-addresses/#subaddressing)).
+  If we ever want the switch, the provider has it as `support_subaddress`
+  on `cloudflare_email_routing_settings`.
+- An answer sent with `reply()` must come from the domain that got the
+  mail, and the mail must have passed DMARC
+  ([email handler](https://developers.cloudflare.com/email-service/api/route-emails/email-handler/#reply-to-emails)).
+
+The [trial](../../../infra/spikes/product_mail/README.md) sends one real
+mail to two addresses: Blue Eel's host and the plus form.
 
 No page shows a product address until a test mail has gone through
 ([to-do](../../../infra/issues/product-mail-address-spike.md)). If the

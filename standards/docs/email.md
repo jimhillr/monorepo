@@ -62,6 +62,12 @@ person's message, from `privacy@` with the name `jimhillr privacy`;
 replies to it come back to the same Worker (EML-105).
 Anything else sent to the zone bounces (no catch-all).
 
+A product's own address goes on the product's host, such as
+`privacy@blue-eel.jimhillr.com`
+([decision 0055](decisions/0055-each-product-stands-on-its-own.md) item 3).
+That is being [tried](../../infra/spikes/product_mail/README.md), and no
+page shows such an address until a test mail has gone through.
+
 One address forwards to Jim for now: `jimhillr-gate@jimhillr.com` (Jim,
 2026-12-24), so Jim can click the links that confirm it on each forge
 ([forge decision 0022](../../forge/docs/decisions/0022-gate-signs-with-one-ssh-key.md)).
