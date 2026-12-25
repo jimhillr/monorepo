@@ -703,7 +703,7 @@ mod worker_glue {
         let today = time.split('T').next().unwrap_or_default();
         let mut rows = Vec::new();
         for product in &products::PRODUCTS {
-            let answer = ask_product(env, product).await;
+            let answer = ask_attention(env, product).await;
             rows.push(products::row(product, answer.as_deref(), today));
         }
         json_response(ApiResponse {
@@ -712,8 +712,9 @@ mod worker_glue {
         })
     }
 
-    /// What `product` answered. The log never holds the answer.
-    async fn ask_product(env: &Env, product: &Product) -> Option<String> {
+    /// What `product` says waits for its admin. The log never holds the
+    /// answer.
+    async fn ask_attention(env: &Env, product: &Product) -> Option<String> {
         let Ok(binding) = env.service(product.binding) else {
             worker::console_log!("{} isn't bound to pane", product.binding);
             return None;
