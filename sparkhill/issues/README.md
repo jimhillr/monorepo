@@ -54,7 +54,7 @@ need are built (2026-12-23).
      [curves as default](tracing-default-becomes-curves.md),
      [feedback hints](tracing-feedback-says-what-to-fix.md), and the
      design-system look ([default](blue-eel-design-system-default.md),
-     [Dioxus 0.7 styles](webapp-dioxus-0-7-for-design-system.md)).
+     with the linked design system styles).
    - Waiting on the retirement date and the DNS move:
      [redirect blue.eel.education](redirect-blue-eel-education.md).
    - Waiting on another project: Cedar (`auth_sdk/issues/cedar-3-blue-eel.md`).

@@ -7,4 +7,14 @@ order: 10
 added: 2026-11-28
 ---
 
-Write psy_ents's `docs/requirements.md` and `evals.toml` in the format of [standards/docs/evals.md](../../standards/docs/evals.md), for the children's book: what a reader gets and how it is published. Draft must, should and could requirements from the README, plans and decisions, give every must at least one production-stage eval (a `cd` check of real content, or a `trycmd` case against the release binary for a CLI), and open the PR for Jim, who approves requirements. Today psy_ents has none, so it adds nothing to the eval coverage figure. Part of the [evals roadmap](../../evals/docs/roadmap.md).
+Write `psy_ents/docs/requirements.md` for the picture book series, in the format of [standards/docs/evals.md](../../standards/docs/evals.md) with the `PSYE` prefix ([naming.md](../../standards/docs/naming.md#requirement-prefixes)). psy_ents is a `product` (decision 0019) with none, so its eval coverage badge reads "0%, no requirements". Part of the [evals roadmap](../../evals/docs/roadmap.md).
+
+Base them on what Jim has already chosen in [decision 0001](../docs/decisions/0001-picture-book-series.md), not on the two early Marp decks. Candidates to put to him:
+
+- PSYE-001 (must): every book is 12 spreads and two covers, with one real science word a spread, marked in the verse and never repeated in the series.
+- PSYE-002 (must): what is pretend is shown as pretend: purple is kept for powers, and the last spread says what is real.
+- PSYE-003 (must): nothing dangerous or scary (item 2), and grown-ups are only there to guide.
+- PSYE-004 (should): the verse is rhyming iambic lines, in stanzas of four.
+- PSYE-005 (should): every book is built as a print, a review and a booklet PDF with the right pages in the right order.
+
+Open the PR on its own, labeled `needs-human`: Jim approves requirements. The evals are [add-evals](add-evals.md).
