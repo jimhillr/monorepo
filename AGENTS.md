@@ -61,6 +61,16 @@ procedures live as [Agent Skills](https://agentskills.io) in `.agents/skills/`
   it by deleting the file, and see the list with `mise run //:issues`; never
   commit a generated index. The format is in
   `standards/docs/issue-management.md`.
+- **Work the planned migration, not a fix to what it replaces (Jim,
+  2026-12-26).** "If we have a plan to migrate something to cloudflare
+  worker and we have a security issue on GitHub workflow, that we just do
+  the migration rather than fix deprecated plans." Before a fix, look for
+  a plan or to-do that retires what is broken. If there is one, name it in
+  the fix's `replaced_by:` and work the migration; build no stopgap. Ask
+  Jim first when users are at risk, or when a security gap is open today
+  and the migration is far off. To-dos also say what they wait for
+  (`blocked_by:`), so the most valuable work comes first:
+  [Which to-do comes first](standards/docs/issue-management.md#which-to-do-comes-first).
 - **Tasks only a person can do** (dashboards, accounts, secrets, billing,
   sign-offs) go in the root `issues/human/`, one file each, never in a
   project's `issues/` and never only in a chat thread. Agents don't work

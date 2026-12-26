@@ -5,6 +5,7 @@ tags: [agent-generated]
 epic: "secrets / Mint and approve in pane / Phase 3: every write through pane"
 order: 40
 added: 2026-12-12
+blocked_by: [secrets/issues/mint-in-pane-2-approvals.md]
 ---
 
 Phase 3 of [secrets decision 0004](../docs/decisions/0004-mint-and-approve-in-pane.md) ([plan section 6](../docs/plans/2026-12-mint-and-approvals-in-pane.md#6-every-secret-write-goes-through-pane-jim-2026-12-12)). Jim, 2026-12-12: "every single secret that is ever written by any user need to go through an approval flow in secret management/pane and we should be able to track it. That includes root credentials."

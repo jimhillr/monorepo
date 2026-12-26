@@ -28,7 +28,7 @@ c next-task --count 5 --exclude pane,epic:Cost check   # one per project, for ne
 c next-task --skip cookbook/issues/x.md   # an open PR already has it
 c next-task --count 5 --working cookbook,pane,repo   # prefer products while under half
 c next-task --count 5 --claims        # also leave out what live claims hold
-c next-task --json
+c next-task --json                    # also lists what is held back and why
 
 # Jim's work priorities (genai decision 0002): a table per half with each
 # project's usage target, actual share, outstanding work and weeks to finish.
@@ -102,6 +102,8 @@ c gate --author jimhillr-agt --head <sha> --body body.md --labels cost,docs \
 c new-issue --folder cookbook --slug fix-week-header --kind fix --priority backlog \
   --text "The week header overlaps on phones; see ..."
 c new-issue --folder cost --slug cost-phase-4 --epic "Cost check / Phase 4: evals" --order 10 --text "..."
+c new-issue --folder infra --slug narrow-token --kind fix --replaced-by operate/issues/jobs-infra-drift.md \
+  --text "..."        # held back while that migration is open (--blocked-by works the same)
 c new-human-task --slug make-state-passwords --title "Make the OpenTofu state passwords" \
   --requirement "..." --why "..." --unblocks "IaC applies on main"
 c human-ids          # every human task by its HUM-XXXX ID, to find the one Jim names

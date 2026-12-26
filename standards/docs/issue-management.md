@@ -89,6 +89,8 @@ project, kind, priority or backlog, and tag.
 | `tags` | no | `[agent-generated]` if an agent wrote it, `[agent-ignore]` if agents must not work it, or both |
 | `epic` | no | the epic, and phase, it belongs to: `Epic` or `"Epic / Phase N: name"` |
 | `order` | no | a whole number that orders the issues of one epic (use steps of 10 so an issue can go between two) |
+| `blocked_by` | no | open issue files this one waits for: `[path, path]` |
+| `replaced_by` | no | issue files of the planned migration that makes this one unnecessary: `[path, path]` |
 
 Front matter is plain `key: value` lines. Quote a value that has a `:`, `#`
 or quote in it. Links in the text are relative to the issue file, so a link
@@ -103,6 +105,43 @@ after the epic. `README.md` is never an issue.
 Which projects come first is not in any README: Jim sets it in
 [`genai/priorities.toml`](../../genai/priorities.toml)
 ([format](../../genai/docs/priorities.md), genai decision 0002).
+
+## Which to-do comes first
+
+Jim, 2026-12-26: "we need to introduce some kinda of sequencing into our
+todos such that we do most valuable work first without churning on polish.
+Some todos can be blocked by others." The same day: "if we have a plan to
+migrate something to cloudflare worker and we have a security issue on
+GitHub workflow, that we just do the migration rather than fix deprecated
+plans."
+
+Two fields say it, both naming issue files by path from the repo root, for
+example `blocked_by: [forge/issues/deploys-2-keep-the-checked-bundle.md]`:
+
+- **`blocked_by`**: this to-do can't start, or would be done twice, until
+  those close. A human task (`issues/human/...`) can be named too.
+- **`replaced_by`**: a planned migration removes what this to-do would fix.
+  Work the migration, and delete this file in the PR that finishes it. Build
+  no stopgap in the meantime.
+
+`chores next-task` holds both kinds back, and gives what they wait for the
+best place in the order of anything waiting for it, so a backlog migration
+that would clear a `priority` fix is picked in that fix's place. A link counts only while the
+file it names exists: closing a to-do deletes its file, which frees whatever
+waited for it, so there are no links to clean up. When every file in
+`replaced_by` is gone, the fix comes up again with a note to check what is
+left and usually just delete it.
+
+Use `replaced_by` only when the migration has a to-do and removes the whole
+problem. If it removes part, narrow the text to what stays.
+
+**Ask Jim instead of waiting** when users are at risk, or when the to-do is a
+security gap open today and its migration is far off (`backlog`, or behind
+other work that hasn't started). Leave the field out until he chooses.
+
+`mise run //:audit` fails (ISS-007) on a link that isn't an issue file's
+path, on a to-do that names itself, and on to-dos that wait for each other in
+a loop.
 
 ## TODO Comment Conventions
 
@@ -144,7 +183,8 @@ When looking for work to do, check these in priority order:
 2. **Other `issues/` folders**, then backlog issues.
 3. **TODO/FIX comments in code** (skip items marked `(agent-ignore)`).
 
-`chores next-task` picks in that order; `mise run //:issues` lists them in
+`chores next-task` picks in that order, after leaving out what waits for
+another to-do ([Which to-do comes first](#which-to-do-comes-first)); `mise run //:issues` lists them in
 it apart from the focus projects, which you pick out by path. Within an epic, work the phases and
 `order` in order.
 
@@ -187,17 +227,20 @@ When creating issues that are too complex to tackle immediately:
 3. Tag new issues `[agent-generated]` if created by an agent.
 4. Give the tasks of a multi-phase epic the same `epic` (with the phase) and
    an `order`, and put the epic's notes in the folder's `README.md`.
+5. Look for a planned migration that already covers it. If there is one,
+   add what is missing to that migration, or name it in `replaced_by`.
 
 ## Working on Issues
 
 When working on an issue:
 
 1. **Check the project's status** - Do not work on issues in a project with `status = "hold"` in `genai/priorities.toml`, and in a `status = "low"` one only on priority fixes
-2. **Start with tests** - Use Test-Driven Development when possible
-3. **Make minimal changes** - Only change what's necessary to fix the issue
-4. **Update documentation** - Update relevant docs for your changes
-5. **Add out-of-scope issues** - If you find improvements that are out of scope, add an issue file (or a `TODO (agent-generated)` comment next to the code)
-6. **Close the issue** - Delete its issue file (and any TODO/FIX comment) in the PR that does the work
+2. **Check for a planned migration** - If a plan or to-do retires what you are about to fix, work that instead ([Which to-do comes first](#which-to-do-comes-first))
+3. **Start with tests** - Use Test-Driven Development when possible
+4. **Make minimal changes** - Only change what's necessary to fix the issue
+5. **Update documentation** - Update relevant docs for your changes
+6. **Add out-of-scope issues** - If you find improvements that are out of scope, add an issue file (or a `TODO (agent-generated)` comment next to the code)
+7. **Close the issue** - Delete its issue file (and any TODO/FIX comment) in the PR that does the work, and any to-do it replaces
 
 ## Best Practices
 

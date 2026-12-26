@@ -20,6 +20,7 @@ c() { cargo run --quiet --manifest-path chores/Cargo.toml -- "$@"; }
 c new-issue --folder <the owning project or sub-project> \
   --slug <short-kebab-slug> --kind todo|fix --priority priority|backlog \
   [--epic "<Epic> / Phase <n>: <name>" --order <10, 20, ...>] [--ignore] \
+  [--blocked-by <issue file>] [--replaced-by <issue file>] \
   --text "<what to do and why, with links relative to the issue file>"
 ```
 
@@ -32,6 +33,10 @@ Your judgment:
   `genai/priorities.toml` unless Jim asked.
 - **Priority:** `priority` only for work that should come before the
   project's other issues; most new findings are `backlog`.
+- **Order:** search the open issues for a planned migration that removes the
+  problem. If one does, name it with `--replaced-by`; if this waits for
+  another to-do, `--blocked-by` (`standards/docs/issue-management.md`,
+  "Which to-do comes first").
 - **Text:** one task, specific enough to start without asking: the file
   or behaviour, what done looks like, and a link to the plan, review or
   decision behind it. Links are relative to the issue file

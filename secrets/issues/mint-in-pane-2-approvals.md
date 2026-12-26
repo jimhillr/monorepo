@@ -5,6 +5,7 @@ tags: [agent-generated]
 epic: "secrets / Mint and approve in pane / Phase 2: approve in pane"
 order: 30
 added: 2026-12-12
+blocked_by: [secrets/issues/mint-in-pane-1-change-log.md]
 ---
 
 Phase 2 of [secrets decision 0004](../docs/decisions/0004-mint-and-approve-in-pane.md) ([plan sections 5 and 8](../docs/plans/2026-12-mint-and-approvals-in-pane.md#5-what-jim-sees-before-he-approves)). The pane UI is [pane's passkey page issue](../../pane/issues/secrets-passkey-approval-page.md); this is secret management side.

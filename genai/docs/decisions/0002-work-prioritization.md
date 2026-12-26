@@ -74,6 +74,17 @@ Option 2, as the plan describes:
   sliders capped per half, saved as a `pane-edit` PR.
 - The weekly pacer decides how many threads; this decides which.
 
+## Amendment: to-dos wait for each other (Jim, 2026-12-26)
+
+"We need to introduce some kinda of sequencing into our todos such that we do
+most valuable work first without churning on polish. Some todos can be blocked
+by others." Percentages choose between projects; `blocked_by` and
+`replaced_by` now order the to-dos themselves
+([Which to-do comes first](../../../standards/docs/issue-management.md#which-to-do-comes-first)).
+Option 3, a score per issue, stays rejected: a link is a fact an agent can
+check, a score is a guess. Keeping polish last with a level of its own is
+[a to-do](../../issues/polish-priority-level.md).
+
 ## Consequences
 
 - Half of agent effort stays on products by rule, visible in pane.

@@ -55,7 +55,9 @@ project has one); the root folder (`repo`) is other work, and holds no issues of
 
 `chores next-task` (phase 1) works focus projects first, highest `usage`
 first, skips `hold` projects, and takes only `kind: fix` issues with
-`priority: priority` from `low` ones. Picking by the gap between target
+`priority: priority` from `low` ones. It holds back a to-do that waits for
+another one or that a planned migration replaces, and lifts what it waits for
+([Which to-do comes first](../../standards/docs/issue-management.md#which-to-do-comes-first)). Picking by the gap between target
 and actual, spikes and the thread cap come in phase 2. The audit exempts
 `hold` projects from DOC and LIN checks (`standards/scripts/project-check.sh`).
 

@@ -28,6 +28,7 @@ mod human_id;
 mod i18n;
 mod identity;
 mod isolation;
+mod issue_links;
 mod issues;
 mod licenses;
 mod main_deploy;
@@ -624,6 +625,14 @@ enum Command {
         /// Orders the issues of one epic; use steps of 10.
         #[arg(long)]
         order: Option<u64>,
+        /// Open issue files that must close first, by path from the repo
+        /// root. Comma separated or repeated.
+        #[arg(long, value_delimiter = ',')]
+        blocked_by: Vec<String>,
+        /// Issue files of the planned migration that will make this one
+        /// unnecessary: work the migration instead.
+        #[arg(long, value_delimiter = ',')]
+        replaced_by: Vec<String>,
         /// Tag it agent-ignore as well, so agents leave it alone.
         #[arg(long)]
         ignore: bool,
@@ -1442,6 +1451,8 @@ fn run() -> Result<ExitCode> {
             priority,
             epic,
             order,
+            blocked_by,
+            replaced_by,
             ignore,
             text,
             date,
@@ -1455,6 +1466,8 @@ fn run() -> Result<ExitCode> {
                     priority,
                     epic,
                     order,
+                    blocked_by,
+                    replaced_by,
                     ignore,
                     text,
                     date,

@@ -5,6 +5,7 @@ tags: [agent-generated]
 epic: "Private GitHub / Phase 5: deploys off runners"
 order: 54
 added: 2026-12-25
+blocked_by: [forge/issues/deploys-2-keep-the-checked-bundle.md, forge/issues/deploys-3-deploy-credential-for-our-runner.md, deploy/docs/issues/deploy-phase-0-lease-object.md]
 ---
 
 Deploy one low-risk Worker from our side instead of Push Main: `operate/events`, which is private and serves no customer. Needs [deploys-2](deploys-2-keep-the-checked-bundle.md), [deploys-3](deploys-3-deploy-credential-for-our-runner.md) and the [lease](../../deploy/docs/issues/deploy-phase-0-lease-object.md).

@@ -5,6 +5,7 @@ priority: priority
 tags: [agent-generated]
 epic: "secrets / Zero-trust dev plane"
 order: 33
+blocked_by: [secrets/docs/issues/zero-trust-2b-service-token-in-claude-env.md]
 ---
 
 # Zero-trust 2c: Cloudflare Access in front of all of secret management

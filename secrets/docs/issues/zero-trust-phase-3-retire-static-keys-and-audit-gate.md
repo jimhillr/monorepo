@@ -5,6 +5,7 @@ priority: backlog
 tags: [agent-generated]
 epic: "secrets / Zero-trust dev plane"
 order: 40
+blocked_by: [secrets/docs/issues/zero-trust-phase-2-migrate-claude-to-zero-trust.md]
 ---
 
 # Zero-trust Phase 3: retire static keys and enforce dev-plane Zero-Trust audit gate

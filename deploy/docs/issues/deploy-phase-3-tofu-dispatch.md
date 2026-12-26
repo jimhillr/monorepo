@@ -5,8 +5,11 @@ priority: backlog
 tags: [agent-generated]
 epic: "deploy / Phase 3"
 order: 30
+blocked_by: [operate/issues/jobs-infra-drift.md, deploy/docs/issues/deploy-phase-0-lease-object.md]
 ---
 
 # Phase 3: CD dispatches OpenTofu jobs to the primary forge
 
 On `mr-updated` for `infra/**`, CD dispatches a plan job to that forge's runner, in a protected job that doesn't run the MR's CI config, and posts `jimhillr/infra-plan` through the gate. On `merged`, CD takes the `infra` lease and dispatches plan-then-apply on the primary forge (`workflow_dispatch` on GitHub, the pipeline trigger API on GitLab). The job checks its fencing token before apply and reports back. Infra tokens stay in the forge's protected `infra` environment. Retire the push-triggered `infra-apply.yml` and `tofu-state-deploy.yml` triggers. Jim chose (2026-12-20) to run jobs that need an OS as Cloudflare Container steps from the job engine, so dispatch plans and applies there instead of to a forge runner; drift moved to [jobs-infra-drift](../../../operate/issues/jobs-infra-drift.md) ([plan](../../../operate/docs/plans/2026-12-off-github-actions.md)).
+
+The newest plan replaces an older one still waiting for approval, so Jim only ever sees the latest ([why](../../../infra/issues/infra-apply-supersede-stale-runs.md)).
