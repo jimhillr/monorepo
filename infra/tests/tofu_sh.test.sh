@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for infra/scripts/tofu.sh with stub `tofu` and `cargo` on PATH: they
+# Tests for infra/scripts/tofu.sh with stub `tofu`, `curl` and `infra`: they
 # log their arguments and the credentials they were given, so the tests can
 # check which secret reaches which provider variable, the lock flag, and
 # that apply refuses a plan whose hash doesn't match.
@@ -38,10 +38,16 @@ case "\$1" in
     echo '{"pane_access_aud":{"sensitive":false,"value":"aud-123"},"pane_access_team":{"sensitive":false,"value":"jimhillr"},"secret_thing":{"sensitive":true,"value":"nope"}}' ;;
 esac
 EOF
+# cargo: only drift may still build (operate/issues/jobs-infra-drift.md).
 cat >"$work/bin/cargo" <<EOF
 #!/usr/bin/env bash
 # cargo run --quiet -- <subcommand> ...
+echo "cargo \$*" >>"$work/cargo.log"
 shift 3
+exec "$work/bin/infra" "\$@"
+EOF
+cat >"$work/bin/infra" <<EOF
+#!/usr/bin/env bash
 case "\$1" in
   encryption)
     if [ "\$2" -gt 1 ]; then echo "{\"state\":{\"method\":\"method.aes_gcm.gen_\$2\"}}"; else echo '{"state":{"method":"method.aes_gcm.state"}}'; fi ;;
@@ -104,11 +110,12 @@ case "\$method \$url" in
     printf '%s' "\${STUB_STATE:-}" ;;
 esac
 EOF
-chmod +x "$work/bin/tofu" "$work/bin/cargo" "$work/bin/curl"
+chmod +x "$work/bin/tofu" "$work/bin/cargo" "$work/bin/infra" "$work/bin/curl"
+: >"$work/cargo.log"
 export PATH="$work/bin:$PATH"
 
 base_env() {
-  env -i PATH="$PATH" HOME="$HOME" \
+  env -i PATH="$PATH" HOME="$HOME" INFRA_BIN="$work/bin/infra" \
     TOFU_STATE_ORIGIN=https://state.example.com TF_HTTP_PASSWORD=state-pw TOFU_STATE_PASSPHRASE=pass \
     AUTH0_INFRA_READ_DOMAIN=read.auth0 AUTH0_INFRA_READ_CLIENT_ID=read-id AUTH0_INFRA_READ_CLIENT_SECRET=read-secret \
     AUTH0_INFRA_APPLY_DOMAIN=apply.auth0 AUTH0_INFRA_APPLY_CLIENT_ID=apply-id AUTH0_INFRA_APPLY_CLIENT_SECRET=apply-secret \
@@ -351,6 +358,21 @@ base_env AUTH0_INFRA_CREDENTIALS_DOMAIN=a0.example AUTH0_INFRA_CREDENTIALS_CLIEN
 ! grep -q 'PATCH.*api/v2/client-grants' "$work/curl.log" &&
   grep -q "AUTH0_DOMAIN=a0.example AUTH0_CLIENT_ID=cred-id" "$work/tofu.log" &&
   ok "auth0 credentials apply skips PATCH when all required scopes are already present" || fail "unexpected auth0 grant PATCH: $(cat "$work/curl.log")"
+
+# Nothing is built while a secret is set (SEC-009), and a missing binary
+# stops the run before any credential is used.
+[ ! -s "$work/cargo.log" ] && ok "tofu.sh runs the built binary, never cargo" || fail "cargo ran: $(cat "$work/cargo.log")"
+: >"$work/tofu.log"
+: >"$work/curl.log"
+for args in "plan auth0 read $work/unbuilt" "apply auth0 apply $work/gen1" "rekey auth0"; do
+  code=0
+  # shellcheck disable=SC2086
+  out=$(base_env INFRA_BIN="$work/none" bash "$script" $args 2>&1) || code=$?
+  [ "$code" = 1 ] && grep -q "isn't built" <<<"$out" && [ ! -s "$work/tofu.log" ] && [ ! -s "$work/curl.log" ] &&
+    ok "${args%% *} stops when infra isn't built" || fail "unbuilt ${args%% *}: code $code, $out"
+done
+base_env INFRA_BIN= STUB_UNREAD=true bash "$script" drift auth0 >/dev/null 2>&1 && grep -q "^cargo run" "$work/cargo.log" &&
+  ok "drift still builds, until its workflow goes" || fail "drift without a built binary"
 
 # Bad input.
 base_env bash "$script" plan "../etc" read "$work/x" >/dev/null 2>&1 && fail "bad stack accepted" || ok "bad stack names are refused"

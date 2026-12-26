@@ -104,6 +104,120 @@ fn test_signing_secrets_are_not_passed_to_pull_requests() {
     }
 }
 
+/// SEC-009: the build runs dependencies' build code, so only the later
+/// signing step, which builds nothing, holds the release key.
+#[test]
+fn test_the_release_key_is_not_set_while_building() {
+    let (_, parsed) = load();
+    let job = &parsed["jobs"]["build"];
+    assert!(job.get("env").is_none());
+    let steps = job["steps"].as_sequence().expect("steps");
+    let find = |text: &str| {
+        steps
+            .iter()
+            .position(|s| s["run"].as_str().is_some_and(|r| r.contains(text)))
+            .unwrap_or_else(|| panic!("no step runs {text}"))
+    };
+    let (build, sign) = (find("mise run release:"), find("sign-android"));
+    assert!(build < sign);
+    for (i, step) in steps.iter().enumerate() {
+        let text = serde_yaml::to_string(step).expect("step yaml");
+        assert_eq!(text.contains("secrets."), i == sign, "{text}");
+    }
+}
+
+/// Run `bevy-release.sh sign-android` in a folder holding one APK, with a
+/// stub `apksigner` that logs its arguments, and `cargo` made to fail.
+/// Returns whether it passed, its output, the stub's log and what it left
+/// in the runner's temporary folder.
+fn sign_android(case: &str, env: &[(&str, &str)]) -> (bool, String, String, usize) {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = std::env::temp_dir().join(format!("sign-android-{}-{case}", std::process::id()));
+    let tools = dir.join("sdk/build-tools/35.0.0");
+    for d in [
+        &tools,
+        &dir.join("dist"),
+        &dir.join("tmp"),
+        &dir.join("bin"),
+    ] {
+        fs::create_dir_all(d).expect("make folder");
+    }
+    fs::write(dir.join("dist/game-android.apk"), "apk").expect("write apk");
+    let log = dir.join("log");
+    fs::write(&log, "").expect("write log");
+    let stub = |path: &std::path::Path, body: &str| {
+        fs::write(path, format!("#!/usr/bin/env bash\n{body}\n")).expect("write stub");
+        fs::set_permissions(path, fs::Permissions::from_mode(0o755)).expect("chmod stub");
+    };
+    stub(
+        &tools.join("apksigner"),
+        &format!(
+            "echo \"$*\" >>'{0}'\nif [ \"$1\" = sign ]; then echo \"key: $(cat \"$3\")\" >>'{0}'; fi",
+            log.display()
+        ),
+    );
+    stub(&dir.join("bin/cargo"), "echo cargo ran >&2; exit 1");
+    let path = std::env::var("PATH").unwrap_or_default();
+    let out = Command::new("bash")
+        .arg(script("bevy-release.sh"))
+        .arg("sign-android")
+        .current_dir(&dir)
+        .env_remove("ANDROID_KEYSTORE_BASE64")
+        .env_remove("ANDROID_KEYSTORE_PASSWORD")
+        .env("PATH", format!("{}:{path}", dir.join("bin").display()))
+        .env("ANDROID_HOME", dir.join("sdk"))
+        .env("RUNNER_TEMP", dir.join("tmp"))
+        .envs(env.iter().copied())
+        .output()
+        .expect("run bevy-release.sh");
+    let text =
+        String::from_utf8_lossy(&out.stdout).into_owned() + &String::from_utf8_lossy(&out.stderr);
+    let log = fs::read_to_string(&log).expect("read log");
+    let left = fs::read_dir(dir.join("tmp")).expect("read tmp").count();
+    fs::remove_dir_all(&dir).expect("remove folder");
+    (out.status.success(), text, log, left)
+}
+
+#[test]
+fn test_sign_android_signs_with_the_release_key_and_leaves_no_copy() {
+    // "a2V5" is "key" in base64.
+    let (ok, out, log, left) = sign_android(
+        "release",
+        &[
+            ("ANDROID_KEYSTORE_BASE64", "a2V5"),
+            ("ANDROID_KEYSTORE_PASSWORD", "hunter2"),
+        ],
+    );
+    assert!(ok, "{out}");
+    assert!(log.starts_with("sign --ks "), "{log}");
+    assert!(
+        log.contains("--ks-pass env:ANDROID_KEYSTORE_PASSWORD"),
+        "{log}"
+    );
+    assert!(log.contains("key: key"), "{log}");
+    assert!(log.contains("verify dist/game-android.apk"), "{log}");
+    assert!(!log.contains("hunter2") && !out.contains("hunter2"));
+    assert_eq!(left, 0, "the keystore must not stay on the runner");
+}
+
+#[test]
+fn test_sign_android_without_a_key_keeps_the_debug_signature() {
+    let (ok, out, log, _) = sign_android("debug", &[("ANDROID_KEYSTORE_BASE64", "")]);
+    assert!(ok, "{out}");
+    assert!(out.contains("keeps its new debug key"), "{out}");
+    assert!(log.is_empty(), "{log}");
+}
+
+#[test]
+fn test_sign_android_needs_the_password() {
+    let (ok, out, log, _) = sign_android("nopass", &[("ANDROID_KEYSTORE_BASE64", "a2V5")]);
+    assert!(!ok && log.is_empty(), "{out}");
+    assert!(
+        out.contains("ANDROID_KEYSTORE_PASSWORD is not set"),
+        "{out}"
+    );
+}
+
 #[test]
 fn test_downloads_list_names_controlled_chaos() {
     let out = Command::new("bash")

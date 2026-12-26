@@ -69,8 +69,10 @@ the bundles and binaries first, in a step with no secrets. wrangler 4 has
 no `--no-build` flag and always runs `[build]`, so a Worker deploys from
 `.wrangler.deploy.toml`, a copy of wrangler.toml without it. SEC-008 and
 SEC-009 (`chores secret-builds`,
-[security.md](../../../standards/docs/security.md#checks)) keep it so. Left:
-[other workflows that build with a secret](../../issues/side-effects-secret-steps-build.md)
+[security.md](../../../standards/docs/security.md#checks)) keep it so. Since 2026-12-26 the infra workflows build `infra` before any
+step holds a secret to act with, and the Android APK is signed after it is
+built. Left: the weekly drift job, which goes with
+[its move to the job engine](../../../operate/issues/jobs-infra-drift.md),
 and [the deploy in its own job](../../issues/side-effects-deploy-own-job.md),
 so a build step can't leave something behind for it.
 

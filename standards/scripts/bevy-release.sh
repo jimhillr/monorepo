@@ -15,10 +15,13 @@
 #   bevy-release.sh android  dist/<name>-android.apk, built with cargo-apk
 #                            from the game's cdylib. Needs ANDROID_HOME and
 #                            ANDROID_NDK_ROOT (GitHub's Ubuntu runners set
-#                            both). Signed with the key in
-#                            ANDROID_KEYSTORE_BASE64 and
-#                            ANDROID_KEYSTORE_PASSWORD when they are set,
-#                            otherwise with a debug key.
+#                            both). Signed with a throwaway debug key.
+#   bevy-release.sh sign-android  sign the APK in dist/ again, with the key
+#                            in ANDROID_KEYSTORE_BASE64 and
+#                            ANDROID_KEYSTORE_PASSWORD; without them it keeps
+#                            its debug key. Builds nothing, so the key is
+#                            never set while a dependency's build code runs
+#                            (SEC-009).
 #
 # GAME_TITLE (from the game's mise.toml [env]) names the app and the page;
 # it defaults to the Cargo package name.
@@ -32,8 +35,11 @@ die() { echo "bevy-release: $*" >&2; exit 1; }
 # Cloudflare Pages serves files up to 25 MiB (standards/docs/free-tiers.md).
 PAGES_MAX_FILE_BYTES=$((25 * 1024 * 1024))
 
-name=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].name')
-title=${GAME_TITLE:-$name}
+# Signing holds the release key, so it doesn't even start cargo.
+if [ "${1:-}" != sign-android ]; then
+  name=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].name')
+  title=${GAME_TITLE:-$name}
+fi
 canonical=""
 if [ -n "${DEPLOY_URL:-}" ]; then
   canonical="  <link rel=\"canonical\" href=\"${DEPLOY_URL%/}/\">"
@@ -144,24 +150,16 @@ EOF
 android() {
   [ -n "${ANDROID_HOME:-}" ] || die "ANDROID_HOME is not set (the Android SDK)"
   [ -n "${ANDROID_NDK_ROOT:-}" ] || die "ANDROID_NDK_ROOT is not set (the Android NDK)"
-  if [ -n "${ANDROID_KEYSTORE_BASE64:-}" ]; then
-    local ks="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/release.keystore"
-    base64 --decode <<<"$ANDROID_KEYSTORE_BASE64" >"$ks"
-    export CARGO_APK_RELEASE_KEYSTORE="$ks"
-    export CARGO_APK_RELEASE_KEYSTORE_PASSWORD="${ANDROID_KEYSTORE_PASSWORD:?ANDROID_KEYSTORE_PASSWORD is not set}"
-    echo "bevy-release: signing with the release key"
-  else
-    # cargo-apk insists on a release keystore for --release, so make a
-    # throwaway one, as Android's own debug keystore would be.
-    local ks="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/debug.keystore"
-    rm -f "$ks"
-    keytool -genkeypair -noprompt -keystore "$ks" -storepass android -keypass android \
-      -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
-      -dname "CN=Android Debug,O=Android,C=US" >/dev/null
-    export CARGO_APK_RELEASE_KEYSTORE="$ks"
-    export CARGO_APK_RELEASE_KEYSTORE_PASSWORD=android
-    echo "bevy-release: no ANDROID_KEYSTORE_BASE64, so the APK is signed with a new debug key (uninstall the old build before installing a new one)"
-  fi
+  # cargo-apk insists on a release keystore for --release, so make a
+  # throwaway one, as Android's own debug keystore would be. sign-android
+  # replaces the signature with the release key's.
+  local ks="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/debug.keystore"
+  rm -f "$ks"
+  keytool -genkeypair -noprompt -keystore "$ks" -storepass android -keypass android \
+    -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+    -dname "CN=Android Debug,O=Android,C=US" >/dev/null
+  export CARGO_APK_RELEASE_KEYSTORE="$ks"
+  export CARGO_APK_RELEASE_KEYSTORE_PASSWORD=android
   cargo apk build --release --lib
   local apk
   apk=$(find target/release/apk -maxdepth 1 -name '*.apk' | head -n1)
@@ -171,9 +169,32 @@ android() {
   echo "bevy-release: Android APK in dist/$name-android.apk"
 }
 
+sign_android() {
+  local apks=(dist/*-android.apk)
+  [ "${#apks[@]}" -eq 1 ] && [ -f "${apks[0]}" ] || die "expected one dist/*-android.apk; run release:android first"
+  if [ -z "${ANDROID_KEYSTORE_BASE64:-}" ]; then
+    echo "bevy-release: no ANDROID_KEYSTORE_BASE64, so ${apks[0]} keeps its new debug key (uninstall the old build before installing a new one)"
+    return 0
+  fi
+  : "${ANDROID_KEYSTORE_PASSWORD:?ANDROID_KEYSTORE_PASSWORD is not set}"
+  [ -n "${ANDROID_HOME:-}" ] || die "ANDROID_HOME is not set (the Android SDK)"
+  local apksigner
+  apksigner=$(find "$ANDROID_HOME/build-tools" -mindepth 2 -maxdepth 2 -name apksigner | sort -V | tail -n1)
+  [ -n "$apksigner" ] || die "no apksigner in $ANDROID_HOME/build-tools"
+  release_ks=$(mktemp "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/release.keystore.XXXXXX")
+  trap 'rm -f "$release_ks"' EXIT
+  base64 --decode <<<"$ANDROID_KEYSTORE_BASE64" >"$release_ks"
+  # The password goes by name, never as an argument other processes can see.
+  "$apksigner" sign --ks "$release_ks" --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
+    --v4-signing-enabled false "${apks[0]}"
+  "$apksigner" verify "${apks[0]}"
+  echo "bevy-release: ${apks[0]} is signed with the release key"
+}
+
 case "${1:-}" in
   web) web ;;
   macos) macos ;;
   android) android ;;
-  *) die "usage: bevy-release.sh web|macos|android" ;;
+  sign-android) sign_android ;;
+  *) die "usage: bevy-release.sh web|macos|android|sign-android" ;;
 esac
