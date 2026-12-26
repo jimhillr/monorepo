@@ -128,6 +128,10 @@ pub fn System(at: Option<String>, vendor: Option<String>, open: Option<String>) 
     };
     rsx! {
         h1 { "System" }
+        crate::NotNarrowed {
+            what: "The map",
+            why: "it has its own levels; open a plane or a project on it.",
+        }
         match &*page.read() {
             None => rsx! { p { class: "muted", "Loading the map…" } },
             Some(Err(e)) => rsx! {

@@ -50,7 +50,7 @@ The list of issues is generated, never committed (a committed index would
 conflict just like the old files):
 
 ```bash
-mise run //:issues               # agent issues: priority first, then backlog
+mise run //:issues               # agent issues: priority, then backlog, then polish
 mise run //:issues -- --human    # human tasks, oldest first
 mise run //:issues -- --check    # validate every issue file (part of the audit)
 ```
@@ -84,7 +84,7 @@ project, kind, priority or backlog, and tag.
 | Field | Required | Values |
 | --- | --- | --- |
 | `kind` | yes | `todo` (work to do) or `fix` (something broken) |
-| `priority` | yes | `priority` (work it first) or `backlog` |
+| `priority` | yes | `priority` (work it first), `backlog` or `polish` (work it last: [what counts](#polish-comes-last)) |
 | `added` | yes | the date it was added, `YYYY-MM-DD` |
 | `tags` | no | `[agent-generated]` if an agent wrote it, `[agent-ignore]` if agents must not work it, or both |
 | `epic` | no | the epic, and phase, it belongs to: `Epic` or `"Epic / Phase N: name"` |
@@ -135,6 +135,24 @@ left and usually just delete it.
 Use `replaced_by` only when the migration has a to-do and removes the whole
 problem. If it removes part, narrow the text to what stays.
 
+### Polish comes last
+
+`polish` is work nobody would miss for a month: spacing, small wording,
+tidying a page nobody is confused by, a rename, a refactor or a doc touch-up
+with no bug behind it. `chores next-task` picks it only when no `priority` or
+`backlog` to-do is left to pick in any project, whichever plane is ahead in
+the product share. A more valuable to-do that waits for it (`blocked_by`)
+lifts it into that to-do's place.
+
+**Never call these polish**: accessibility, privacy, safety or security work,
+and anything that is broken, or untrue, for the people who use it. If you
+aren't sure, use `backlog`. When a polish to-do turns out to matter, change
+its `priority`; when it is done along the way by other work, delete it.
+
+Human tasks have no `polish` level: they stay `priority` or `backlog`.
+
+### When to ask Jim
+
 **Ask Jim instead of waiting** when users are at risk, or when the to-do is a
 security gap open today and its migration is far off (`backlog`, or behind
 other work that hasn't started). Leave the field out until he chooses.
@@ -181,7 +199,8 @@ When looking for work to do, check these in priority order:
 1. **Focus projects' `issues/`** with `priority: priority`: the projects
    with a `usage` percentage in `genai/priorities.toml`, highest first.
 2. **Other `issues/` folders**, then backlog issues.
-3. **TODO/FIX comments in code** (skip items marked `(agent-ignore)`).
+3. **Polish**, in the same project order, once nothing above is left.
+4. **TODO/FIX comments in code** (skip items marked `(agent-ignore)`).
 
 `chores next-task` picks in that order, after leaving out what waits for
 another to-do ([Which to-do comes first](#which-to-do-comes-first)); `mise run //:issues` lists them in
@@ -246,7 +265,7 @@ When working on an issue:
 
 1. **Be specific** - Write clear, actionable issues that explain what needs to be done
 2. **Link to context** - Reference related issues, PRs, or documentation when helpful
-3. **Prioritize appropriately** - Use `priority` for important work, `backlog` for nice-to-haves
+3. **Prioritize appropriately** - Use `priority` for important work, `backlog` for the rest, `polish` for work nobody would miss for a month
 4. **Keep issues up-to-date** - Delete completed or obsolete issue files
 5. **One issue per file** - Never list several tasks in one issue file
 

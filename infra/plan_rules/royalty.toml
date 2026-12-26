@@ -1,0 +1,3 @@
+[project]
+name = "plan_rules"
+description = "infra's library that reads an OpenTofu plan: which differences count and what they touch, in names only."

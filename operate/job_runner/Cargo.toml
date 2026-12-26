@@ -32,6 +32,8 @@ worker = "0.9.0"
 # The Durable Object macro and the Container start binding are
 # wasm-bindgen code.
 wasm-bindgen = "0.2.130"
+# Awaits the RPC methods of the Workers it is bound to (tofu_glue.rs).
+wasm-bindgen-futures = "0.4.80"
 
 [profile.release]
 opt-level = "s"

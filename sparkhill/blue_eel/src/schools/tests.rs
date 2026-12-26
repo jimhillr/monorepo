@@ -30,6 +30,28 @@ fn the_schools_wire_file_is_what_blue_eel_reads_and_writes() {
 }
 
 #[test]
+fn only_learners_no_guardian_claimed_are_deleted() {
+    let page = wire().page;
+    let learners = &page.schools[0].classes[0].learners;
+    let (robin, sam) = (learners[0].id.clone(), learners[1].id.clone());
+    assert!(!learners[0].claimed && learners[1].claimed);
+    let remove = |learner: &str| SchoolsAction::RemoveLearner {
+        learner: learner.into(),
+    };
+    let end = |school: &str| SchoolsAction::EndSchool {
+        school: school.into(),
+    };
+    assert_eq!(deletes(&page, &remove(&robin)), [robin.as_str()]);
+    assert_eq!(deletes(&page, &end("5c1f")), [robin.as_str()]);
+    let leave = SchoolsAction::LeaveSchool {
+        school: "5c1f".into(),
+    };
+    for nothing in [remove(&sam), remove("nobody"), end("another"), leave] {
+        assert!(deletes(&page, &nothing).is_empty(), "{nothing:?}");
+    }
+}
+
+#[test]
 fn blue_eels_copy_of_the_types_is_the_workers() {
     // From the first type on, both files hold the same text.
     let worker = include_str!("../../../blue_eel_manage_worker/src/schools/wire.rs");

@@ -174,7 +174,7 @@ one of these ways:
   code ask for what the provider reads back. Ignore an attribute only when
   the vendor writes it itself, that one attribute only, with the reason
   beside it. Settings GitHub hides from the read App are handled in
-  `infra/src/hidden.rs`
+  `infra/plan_rules/src/hidden.rs`
   ([infra README](../../infra/README.md#settings-the-read-credential-cant-see)).
 
 Ask Jim which it was when you can't tell; don't overwrite a dashboard

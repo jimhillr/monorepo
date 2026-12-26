@@ -81,7 +81,7 @@ a repository's merge settings and a ruleset's bypass list, Auth0 a
 connection's options (they need `read:connections_options`, which also
 shows a social connection's client secret; only the credential-level apply
 holds it). Such a plan always looks like it turns those settings back on.
-`src/hidden.rs` marks an update **unread** only when every attribute it
+`plan_rules/src/hidden.rs` marks an update **unread** only when every attribute it
 changes is one of those, reads as left out, and was already set to exactly
 what the code asks by the last apply. When that is the whole plan,
 `scripts/tofu.sh` writes `changes=no`, so Jim isn't asked to approve
@@ -138,6 +138,7 @@ a step with no secrets, so a dependency's build script can't read them
 | `infra-apply.yml`, apply | a stack with changes | write | apply | `infra` |
 | `infra-apply.yml`, apply credentials | a stack with a credential change | write | credentials | `infra-credentials` (waits for Jim) |
 | `infra-drift.yml` | Mondays | read, `-lock=false` | read | none |
+| The job runner's [`infra-drift` step](../operate/docs/runbooks/infra-drift.md), which replaces it | Mondays | a read-only copy, over a service binding | read | none |
 
 Each plan is written to the job summary with its SHA-256, the guard result
 and whether it changes a credential. A PR whose plan changes a credential

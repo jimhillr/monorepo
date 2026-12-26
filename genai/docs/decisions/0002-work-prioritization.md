@@ -82,8 +82,8 @@ by others." Percentages choose between projects; `blocked_by` and
 `replaced_by` now order the to-dos themselves
 ([Which to-do comes first](../../../standards/docs/issue-management.md#which-to-do-comes-first)).
 Option 3, a score per issue, stays rejected: a link is a fact an agent can
-check, a score is a guess. Keeping polish last with a level of its own is
-[a to-do](../../issues/polish-priority-level.md).
+check, a score is a guess. Polish has a level of its own, `polish`, which every project's other work
+goes ahead of ([Polish comes last](../../../standards/docs/issue-management.md#polish-comes-last)).
 
 ## Consequences
 

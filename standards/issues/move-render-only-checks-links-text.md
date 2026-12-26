@@ -1,6 +1,6 @@
 ---
 kind: todo
-priority: backlog
+priority: polish
 tags: [agent-generated]
 epic: Browser tests on a system browser (decision 0005)
 order: 30

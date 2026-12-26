@@ -5,8 +5,8 @@
 # lands it (a protected path). The comments are written by pane
 # (pane/model/src/priorities.rs), so keep notes in each entry's `note`.
 # `chores priorities` shows the table; `chores priorities --check` checks it.
-updated = 2026-12-14
-review_by = 2026-12-22
+updated = 2026-12-26
+review_by = 2027-01-09
 
 [split]
 product = 50 # % of usage for product work; other work gets the rest
@@ -54,18 +54,19 @@ note = "Blue Eel and the Sparkhill site; was filed under the old blueeel stub (J
 [[project]]
 name = "bear_down"
 usage = 9
+note = "Second, right after Blue Eel (Jim, 2026-12-26: chose \"Move Bear Down to second\")"
 
-# Other work (50%): 12 + 21 + 2 + 5 + 5 spikes = 45; the other 5% is shared by its active projects with work to do.
+# Other work (50%): 7 + 8 + 2 + 5 + 5 spikes = 27; the other 23% is shared by its active projects with work to do.
 
 [[project]]
 name = "cost"
-usage = 12
-note = "Sponsorship portal, urgent: \"No reason to keep building stuff if we can't get paid\" (Jim, 2026-12-07); most portal issues live here"
+usage = 7
+note = "After Bear Down (Jim, 2026-12-26). Sponsorship portal: \"No reason to keep building stuff if we can't get paid\" (Jim, 2026-12-07); most portal issues live here"
 
 [[project]]
 name = "sponsor"
-usage = 21
-note = "Sponsorship portal Worker, urgent (Jim, 2026-12-07)"
+usage = 8
+note = "After Bear Down (Jim, 2026-12-26). Sponsorship portal Worker (Jim, 2026-12-07)"
 
 [[project]]
 name = "pay"

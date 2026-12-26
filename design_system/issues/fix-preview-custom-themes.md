@@ -1,6 +1,6 @@
 ---
 kind: fix
-priority: backlog
+priority: polish
 tags: [agent-generated]
 added: 2026-11-27
 ---

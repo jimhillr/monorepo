@@ -1,6 +1,6 @@
 ---
 kind: fix
-priority: backlog
+priority: polish
 tags: [agent-generated]
 epic: "Big files in LFS (forge decision 0021)"
 order: 85

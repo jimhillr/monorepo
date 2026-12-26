@@ -11,8 +11,12 @@ drill down into projects."). The format follows the product strategy plan
 dashboard plan, [plans/2026-11-review-dashboard.md](plans/2026-11-review-dashboard.md),
 holds the architecture.
 
-Pane today has eleven pages, each good at one thing. The roadmap doesn't
-add pages: it puts a summary on top of them and makes the rest drill-downs.
+Pane's pages are each good at one thing. The roadmap doesn't add pages: it
+puts a summary on top of them and makes the rest drill-downs. Since
+2026-12-26 pane is read by project
+([decision 0007](decisions/0007-projects-first.md)): one filter of planes
+and projects above every page, nothing chosen being the roll-up of
+everything, and the left bar grouped by domain.
 
 ## Product roadmap
 
@@ -28,6 +32,11 @@ add pages: it puts a summary on top of them and makes the rest drill-downs.
 - **Read-only API.** `GET /api/v1` for people and agents, starting with the
   lights at `/api/v1/checks`; agents reach it through secret management
   ([PANE-015](requirements.md)).
+- **Projects first.** The filter bar, the left bar by domain and Today's
+  row per project are in. Next, the lists that still show everything get
+  narrowed: pull requests, human tasks, repo health checks, the System
+  map and the Scale estimates ([PANE-021](requirements.md),
+  [decision 0007](decisions/0007-projects-first.md), "What comes next").
 - **One list of actions on Today.** Human issues, PRs to approve, merged
   PRs to acknowledge and decks to sign off in one list, oldest first, each
   with one action ([today-one-needs-you-list](../issues/today-one-needs-you-list.md)).
@@ -45,9 +54,9 @@ add pages: it puts a summary on top of them and makes the rest drill-downs.
 - **System map.** Our system design as a map to explore, filter by concern
   and flag, today's and the target's ([PANE-018](requirements.md),
   [decision 0005](decisions/0005-system-map.md)).
-- **Fewer pages in the nav.** Today, Projects and Health up top, the rest
-  behind More and reachable from the dashboard
-  ([simplify-pane-nav](../issues/simplify-pane-nav.md)).
+- **A light on each domain in the left bar**, once the scorecards exist,
+  and a column per domain in Today's roll-up
+  ([decision 0007](decisions/0007-projects-first.md), "What comes next").
 
 ### Later
 

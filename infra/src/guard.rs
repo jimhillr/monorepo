@@ -22,6 +22,7 @@
 //! environment, where it waits for Jim's second approval (decision 0010).
 
 use anyhow::Context;
+use plan_rules::plan::{actions, changed_attributes, is_unknown, resource_changes, str_field};
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::fmt;
@@ -271,27 +272,6 @@ pub fn check(plan: &Value, budgets: &Budgets) -> Vec<Finding> {
     findings
 }
 
-pub fn resource_changes(plan: &Value) -> impl Iterator<Item = &Value> {
-    plan.get("resource_changes")
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-}
-
-pub fn str_field<'a>(value: &'a Value, key: &str) -> &'a str {
-    value.get(key).and_then(Value::as_str).unwrap_or_default()
-}
-
-pub fn actions(change: &Value) -> Vec<&str> {
-    change
-        .pointer("/change/actions")
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-        .filter_map(Value::as_str)
-        .collect()
-}
-
 /// Every managed resource the plan deletes, alone or as half of a replace.
 fn deleted(plan: &Value) -> impl Iterator<Item = &Value> {
     resource_changes(plan)
@@ -389,15 +369,6 @@ fn is_set(value: Option<&Value>) -> bool {
         Some(Value::Object(map)) => !map.is_empty(),
         Some(Value::String(s)) => !s.is_empty(),
         Some(_) => true,
-    }
-}
-
-pub fn is_unknown(value: Option<&Value>) -> bool {
-    match value {
-        Some(Value::Bool(b)) => *b,
-        Some(Value::Array(items)) => items.iter().any(|v| is_unknown(Some(v))),
-        Some(Value::Object(map)) => map.values().any(|v| is_unknown(Some(v))),
-        _ => false,
     }
 }
 
@@ -744,30 +715,6 @@ pub struct CredentialChange {
     pub actions: Vec<String>,
     /// The attributes that change (all of them for a create).
     pub attributes: Vec<String>,
-}
-
-/// The top-level attributes whose value differs between `before` and
-/// `after`, or that are unknown until apply.
-pub fn changed_attributes(change: &Value) -> Vec<String> {
-    let empty = serde_json::Map::new();
-    let object = |pointer: &str| {
-        change
-            .pointer(pointer)
-            .and_then(Value::as_object)
-            .unwrap_or(&empty)
-    };
-    let (before, after, unknown) = (
-        object("/change/before"),
-        object("/change/after"),
-        object("/change/after_unknown"),
-    );
-    let mut keys: Vec<&String> = before.keys().chain(after.keys()).collect();
-    keys.sort();
-    keys.dedup();
-    keys.into_iter()
-        .filter(|k| before.get(*k) != after.get(*k) || is_unknown(unknown.get(*k)))
-        .cloned()
-        .collect()
 }
 
 /// Every create or update in the plan that changes a credential (decision

@@ -1,8 +1,9 @@
 //! One class at a school: its learners, adding one, the code a guardian
-//! claims one with, and taking one out.
+//! claims one with, clearing one from the tablet, and taking one out.
 
 use super::class_practice::ClassPractice;
 use super::{Answer, Confirm, Desk, LinkQr};
+use crate::components::learner_data::clear_tablet::ClearTablet;
 use crate::components::learner_data::date;
 use crate::components::learner_session::Picture;
 use crate::components::my_learners::PickPicture;
@@ -85,11 +86,11 @@ fn LearnerRow(
     let name = learner.nickname.clone();
     let says = if learner.claimed {
         format!(
-            "{name}'s guardian claimed them, so they keep {name} and everything Blue Eel has about them. Only the link to this class ends."
+            "{name}'s guardian claimed them, so they keep {name} and everything Blue Eel has about them. Only the link to this class ends. Their practice stays on this tablet unless you clear it first."
         )
     } else {
         format!(
-            "No guardian has claimed {name}, so {name} and everything Blue Eel keeps about them are deleted at once. This can't be undone."
+            "No guardian has claimed {name}, so {name} and everything Blue Eel keeps about them are deleted at once, with their practice on this tablet. Another tablet keeps its copy. This can't be undone."
         )
     };
     rsx! {
@@ -127,6 +128,7 @@ fn LearnerRow(
                     on_yes: move |()| on_action.call(SchoolsAction::RemoveLearner { learner: remove.clone() }),
                 }
             }
+            ClearTablet { id: learner.id.clone(), nickname: learner.nickname.clone(), busy: desk.busy }
             if let Some(code) = code {
                 ClaimCard { code, name: learner.nickname, class, desk }
             }

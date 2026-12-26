@@ -64,6 +64,16 @@ pub fn PrioritiesView() -> Element {
 #[component]
 fn PrioritiesBody(snapshot: Snapshot) -> Element {
     let page = snapshot.priorities.clone();
+    // The projects the filter bar shows, or `None` for all of them. Only
+    // the rows are narrowed: the file stays whole, since saving writes all
+    // of it back.
+    let shown: Option<Vec<String>> = (!crate::scope::use_scope().read().is_all()).then(|| {
+        snapshot
+            .projects
+            .iter()
+            .map(|p| pane_model::scope::top_level(&p.path).to_owned())
+            .collect()
+    });
     let Some(file) = page.file.clone() else {
         return rsx! {
             p { class: "error", role: "alert",
@@ -75,6 +85,7 @@ fn PrioritiesBody(snapshot: Snapshot) -> Element {
     rsx! {
         Editor {
             page,
+            shown,
             file,
             threads_a_week: snapshot.backlog.threads_a_week,
             commit: snapshot.commit.clone(),
@@ -83,7 +94,13 @@ fn PrioritiesBody(snapshot: Snapshot) -> Element {
 }
 
 #[component]
-fn Editor(page: PrioritiesPage, file: Priorities, threads_a_week: u32, commit: String) -> Element {
+fn Editor(
+    page: PrioritiesPage,
+    shown: Option<Vec<String>>,
+    file: Priorities,
+    threads_a_week: u32,
+    commit: String,
+) -> Element {
     let original = file.clone();
     let mut draft = use_signal(move || file);
     let mut copied = use_signal(|| false);
@@ -114,7 +131,12 @@ fn Editor(page: PrioritiesPage, file: Priorities, threads_a_week: u32, commit: S
             HalfTable {
                 key: "{half:?}",
                 half,
-                rows: page.projects.iter().filter(|p| half_of(&p.name) == half).cloned().collect::<Vec<_>>(),
+                rows: page
+                    .projects
+                    .iter()
+                    .filter(|p| half_of(&p.name) == half && shown.as_ref().is_none_or(|s| s.contains(&p.name)))
+                    .cloned()
+                    .collect::<Vec<_>>(),
                 draft,
                 used: d.half_use(half, &half_of),
                 threads_a_week,

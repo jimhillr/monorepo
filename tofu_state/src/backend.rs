@@ -20,7 +20,7 @@ pub const MAX_STATE_BYTES: usize = 1_000_000;
 
 /// The header that says when the state in a `GET` was stored, which is when
 /// the last apply finished (UTC, RFC 3339). `infra` compares it with the time
-/// of a hand edit it can't otherwise see (infra/src/hidden.rs).
+/// of a hand edit it can't otherwise see (infra/plan_rules/src/hidden.rs).
 pub const WRITTEN_AT_HEADER: &str = "X-State-Written-At";
 
 /// How many versions of each stack's state are kept (decision 0009, item 3).
@@ -128,6 +128,26 @@ pub async fn handle<S: Store>(store: &S, passwords: Passwords<'_>, req: Request<
         _ => return Response::error(405, "method not allowed"),
     };
     result.unwrap_or_else(|_| Response::error(500, "state store error"))
+}
+
+/// The latest state of a stack for a Worker bound to this one (the job
+/// runner's weekly drift check), as JSON: `{"state", "written_at"}`, or
+/// `{"refuse": why}`. The state is OpenTofu's ciphertext, as it is over HTTP,
+/// and there is no way to write or lock from here.
+pub async fn for_bound_worker<S: Store>(store: &S, stack: &str) -> String {
+    let refuse = |why: &str| serde_json::json!({ "refuse": why }).to_string();
+    if stack_from_path(&format!("/states/{stack}")).is_none() {
+        return refuse("not a stack's name");
+    }
+    match store.state(stack).await {
+        Ok(Some(stored)) => serde_json::json!({
+            "state": stored.body,
+            "written_at": stored.written_at,
+        })
+        .to_string(),
+        Ok(None) => refuse("no state yet"),
+        Err(_) => refuse("state store error"),
+    }
 }
 
 async fn get<S: Store>(store: &S, stack: &str) -> Result<Response, StoreError> {
@@ -408,6 +428,40 @@ mod tests {
         let got = send(&store, "GET", "/states/auth0", "read-secret", "");
         assert_eq!((got.status, got.body.as_str()), (200, r#"{"v":2}"#));
         assert_eq!(got.written_at.as_deref(), Some(WRITTEN_AT));
+    }
+
+    #[test]
+    fn a_bound_worker_reads_the_latest_state_and_when_it_was_written() {
+        let store = MemStore::default();
+        let read = |store: &MemStore, stack: &str| -> serde_json::Value {
+            serde_json::from_str(&block_on(for_bound_worker(store, stack))).unwrap_or_default()
+        };
+        assert_eq!(read(&store, "auth0")["refuse"], "no state yet");
+        send(
+            &store,
+            "POST",
+            "/states/auth0",
+            "write-secret",
+            r#"{"serial":1}"#,
+        );
+        send(
+            &store,
+            "POST",
+            "/states/auth0",
+            "write-secret",
+            r#"{"serial":2}"#,
+        );
+        let got = read(&store, "auth0");
+        assert_eq!(got["state"], r#"{"serial":2}"#);
+        assert_eq!(got["written_at"], WRITTEN_AT);
+        for bad in ["", "../x", "auth0/x", "AUTH0"] {
+            assert_eq!(read(&store, bad)["refuse"], "not a stack's name", "{bad:?}");
+        }
+        let down = MemStore {
+            fail: true,
+            ..MemStore::default()
+        };
+        assert_eq!(read(&down, "auth0")["refuse"], "state store error");
     }
 
     #[test]

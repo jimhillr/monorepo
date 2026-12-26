@@ -17,6 +17,11 @@ serde_json = "1"
 # use the protocol in src/backend.rs with an in-memory store.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 worker = { version = "0.9", features = ["d1"] }
+# The Workers RPC method the job runner reads state with.
+wasm-bindgen = "0.2.130"
+wasm-bindgen-futures = "0.4.80"
+# worker-build sets WASM_BINDGEN_USE_JS_SYS=1, so it expands to js_sys paths.
+js-sys = "0.3.107"
 
 [lints.rust]
 unsafe_code = "forbid"

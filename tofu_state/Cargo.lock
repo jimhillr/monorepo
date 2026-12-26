@@ -532,7 +532,10 @@ name = "tofu_state"
 version = "0.1.0"
 dependencies = [
  "base64",
+ "js-sys",
  "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
  "worker",
 ]
 

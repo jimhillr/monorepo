@@ -99,6 +99,9 @@ pub enum Mint {
     SshSigningKey,
     /// A GitHub App key made by hand; infra mint never makes it.
     GithubApp,
+    /// A value another place already holds, written into a job's Worker as
+    /// it is (`mint/copy.rs`). Never made, changed or remade here.
+    Copy,
 }
 
 /// What a credential may do.
@@ -301,6 +304,20 @@ impl Declarations {
                 ));
             }
         }
+        for c in self.credential.iter().filter(|c| c.mint == Mint::Copy) {
+            for name in &c.secrets {
+                let source = self
+                    .credential
+                    .iter()
+                    .any(|o| o.mint != Mint::Copy && o.secrets.contains(name));
+                if !source {
+                    problems.push(format!(
+                        "{}: nothing here declares {name}, so there is nothing to copy",
+                        c.id
+                    ));
+                }
+            }
+        }
         if problems.is_empty() {
             Ok(())
         } else {
@@ -401,10 +418,15 @@ impl Credential {
     }
 
     /// A value written into a Worker's own secrets: a Cloudflare token for
-    /// one scheduled job, in that one Worker and nowhere else.
+    /// one scheduled job, in that one Worker and nowhere else; a copy for
+    /// such a job; or a stack's Auth0 read app, shared with a job.
     fn worker_target_problems(&self) -> Vec<&'static str> {
         let workers: Vec<&str> = self.targets.iter().filter_map(|t| worker_of(t)).collect();
         let is_job = self.level == Level::Job;
+        // The drift job reads Auth0 with the plans' own read app: Auth0's
+        // free plan stops at 10 applications (decision 0006's downside about
+        // vendor caps), so it gets no app of its own.
+        let shared_app = self.mint == Mint::Auth0App && self.level == Level::Read;
         if workers.is_empty() {
             return if is_job {
                 vec!["a job's token lives in its job engine Worker: targets = [\"worker:<name>\"]"]
@@ -418,20 +440,23 @@ impl Credential {
                 "worker:<name> names a Worker: lowercase letters, digits and -",
             ),
             (
-                self.targets.len() != 1,
+                self.targets.len() != 1 && !shared_app,
                 "a Worker secret has exactly one target, its Worker (one key per workload, secrets decision 0006)",
             ),
             (
-                self.mint != Mint::SshSigningKey && (self.mint != Mint::CloudflareToken || !is_job),
-                "only a job's Cloudflare token (mint cloudflare-token, level job) or a commit signing key goes into a Worker's secrets",
+                !shared_app
+                    && self.mint != Mint::SshSigningKey
+                    && !(is_job && matches!(self.mint, Mint::CloudflareToken | Mint::Copy)),
+                "only a job's Cloudflare token or copy (level job), a stack's Auth0 read app or a commit signing key goes into a Worker's secrets",
             ),
             (
                 self.redeploys.is_some(),
                 "a Worker secret needs no redeploy: Infra Mint writes it into the running Worker",
             ),
             (
-                !self.scopes.zone.is_empty() || !self.scopes.worker.is_empty(),
-                "a job's token holds only scopes.account",
+                !self.scopes.worker.is_empty()
+                    || self.scopes.zone.iter().any(|g| !g.ends_with(" Read")),
+                "a job's token holds scopes.account, and in scopes.zone only Read permissions",
             ),
         ];
         rules
@@ -562,6 +587,7 @@ impl Credential {
                 self.scopes.github.is_empty(),
                 "a GitHub App lists its scopes.github permissions",
             )],
+            Mint::Copy => self.copy_rules(),
             Mint::Password => vec![(!one_secret, "a password is exactly one secret")],
             Mint::AndroidKeystore => vec![(
                 self.secrets.len() != 2 || !self.secrets.iter().any(|n| n.ends_with("_PASSWORD")),
@@ -675,6 +701,19 @@ impl Credential {
             (
                 self.rotation != Rotation::OnDemand,
                 "a commit signing key is rotation on-demand: a person adds each new public key to the forges",
+            ),
+        ]
+    }
+
+    fn copy_rules(&self) -> Vec<(bool, &'static str)> {
+        vec![
+            (
+                self.level != Level::Job,
+                "a copy is for one job: level job, targets = [\"worker:<name>\"]",
+            ),
+            (
+                self.rotation != Rotation::Never,
+                "a copy is rotation never: its source is what rotates, and each run copies it again",
             ),
         ]
     }
@@ -1056,9 +1095,9 @@ runbook = "r.md"
             (
                 JOB.replace(
                     "account = [\"Pages Read\"]",
-                    "account = [\"Pages Read\"]\nzone = [\"DNS Read\"]",
+                    "account = [\"Pages Read\"]\nzone = [\"DNS Write\"]",
                 ),
-                "only scopes.account",
+                "in scopes.zone only Read",
             ),
         ];
         for (text, want) in cases {
@@ -1067,17 +1106,99 @@ runbook = "r.md"
         }
     }
 
+    const COPY: &str = r#"
+[[credential]]
+id = "source"
+mint = "password"
+level = "state"
+targets = ["repo"]
+secrets = ["X_PASSPHRASE"]
+rotation = "never"
+why = "w"
+generation = 1
+runbook = "r.md"
+
+[[credential]]
+id = "copy-x"
+mint = "copy"
+level = "job"
+targets = ["worker:a-job"]
+secrets = ["X_PASSPHRASE"]
+rotation = "never"
+why = "w"
+generation = 1
+runbook = "r.md"
+"#;
+
+    #[test]
+    fn a_copy_names_its_source_and_one_job_worker() {
+        assert_eq!(err_of(COPY), "");
+        let copy = |from: &str, to: &str| {
+            let at = COPY.rfind("[[credential]]").unwrap_or_default();
+            format!("{}{}", &COPY[..at], COPY[at..].replace(from, to))
+        };
+        for (text, want) in [
+            (copy("X_PASSPHRASE", "Y_PASSPHRASE"), "nothing to copy"),
+            (
+                copy("worker:a-job", "production"),
+                "in its job engine Worker",
+            ),
+            (copy("level = \"job\"", "level = \"deploy\""), "level job"),
+            (copy("\"never\"", "\"quarterly\""), "rotation never"),
+        ] {
+            let err = err_of(&text);
+            assert!(err.contains(want), "want {want:?}, got {err}");
+        }
+    }
+
+    /// The drift check reads what the stack's plans read, so a scope added
+    /// for the plans must reach it too.
+    #[test]
+    fn the_drift_token_holds_the_plans_read_scopes() -> anyhow::Result<()> {
+        let d = Declarations::load(Path::new(DEFAULT_PATH))?;
+        let scopes = |id: &str| d.get(id).map(|c| c.scopes.clone());
+        assert!(scopes("cloudflare-infra-read").is_some());
+        assert_eq!(
+            scopes("job-runner-infra-drift"),
+            scopes("cloudflare-infra-read")
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn only_a_read_app_is_shared_with_a_worker() {
+        let app = r#"
+[[credential]]
+id = "a"
+mint = "auth0-app"
+vendor_name = "a"
+level = "read"
+stack = "auth0"
+targets = ["repo", "worker:a-job"]
+secrets = ["A_CLIENT_SECRET"]
+plain = ["A_DOMAIN", "A_CLIENT_ID"]
+rotation = "quarterly"
+generation = 1
+runbook = "r.md"
+[credential.scopes]
+auth0 = ["read:clients"]
+"#;
+        assert_eq!(err_of(app), "");
+        let err = err_of(&app.replace("\"read\"", "\"apply\""));
+        assert!(err.contains("exactly one target"), "{err}");
+    }
+
     #[test]
     fn the_declared_job_tokens_each_have_their_own_worker_secret() -> anyhow::Result<()> {
         let d = Declarations::load(Path::new(DEFAULT_PATH))?;
         let jobs: Vec<&Credential> = d
             .credential
             .iter()
-            .filter(|c| c.level == Level::Job)
+            .filter(|c| c.level == Level::Job && c.mint == Mint::CloudflareToken)
             .collect();
-        assert_eq!(jobs.len(), 4);
+        assert_eq!(jobs.len(), 5);
         let names: BTreeSet<&str> = jobs.iter().map(|c| c.secrets[0].as_str()).collect();
-        assert_eq!(names.len(), 4, "one slot per job");
+        assert_eq!(names.len(), 5, "one slot per job");
         let pages_write: Vec<&str> = jobs
             .iter()
             .filter(|c| c.scopes.account.iter().any(|g| g == "Pages Write"))

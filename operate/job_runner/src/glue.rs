@@ -2,7 +2,8 @@
 //! jobs and the `Runner` Durable Object that starts the Container.
 //! The rules are in `run.rs` and `step.rs`.
 //!
-//! Holds no credential. A run's log is written to R2 and never to the
+//! The only credentials it holds are the drift check's read-only ones
+//! (`tofu_glue.rs`), which reach only that step's ask. A run's log is written to R2 and never to the
 //! Worker's own logs, which see only the run id, the step and the exit code.
 
 use std::cell::Cell;
@@ -16,10 +17,13 @@ use worker::{
     Response, Result, ScheduleContext, ScheduledEvent, State, console_log, durable_object, event,
 };
 
+use crate::infra_drift::{self, InfraDrift, StackDrift};
 use crate::run::{
     self, ContainerAnswer, ContainerAsk, NOT_RUN, RunRequest, RunResult, SELF_TEST_KEY,
 };
 use crate::step::Step;
+use crate::tofu::{STACK, Stack, TofuAsk};
+use crate::tofu_glue;
 use crate::workflow_audit::{REPORT_KEY, WorkflowAudit};
 use crate::{IMAGE, PORT, Route, Scheduled};
 
@@ -83,13 +87,28 @@ pub async fn scheduled(event: ScheduledEvent, env: Env, _ctx: ScheduleContext) {
         Some(Scheduled::SelfTest) => self_test(&env).await,
         Some(Scheduled::WorkflowAudit) => workflow_audit(&env).await,
         Some(Scheduled::EvalResults) => eval_results(&env).await,
+        Some(Scheduled::InfraDrift) => infra_drift(&env).await,
         None => console_log!("job runner: unmapped cron {}", event.cron()),
     }
 }
 
 /// Runs `step` on its branch and answers its result, or why there is none.
 async fn run_newest(env: &Env, step: Step) -> std::result::Result<RunResult, String> {
-    let body = serde_json::json!({ "step": step.name(), "sha": step.branch() }).to_string();
+    run_with(env, step, BTreeMap::new()).await
+}
+
+/// [`run_newest`] with the step's `inputs`.
+async fn run_with(
+    env: &Env,
+    step: Step,
+    inputs: BTreeMap<String, String>,
+) -> std::result::Result<RunResult, String> {
+    let request = RunRequest {
+        step: step.name().to_string(),
+        sha: step.branch().to_string(),
+        inputs,
+    };
+    let body = serde_json::to_string(&request).map_err(|e| e.to_string())?;
     let mut res = ask_runner(env, &body)
         .await
         .map_err(|e| format!("the Runner didn't answer: {e}"))?;
@@ -157,6 +176,42 @@ async fn eval_results(env: &Env) {
     }
 }
 
+/// The weekly infra drift check: each stack in turn, and one report for
+/// pane, written whether or not every stack could be checked.
+async fn infra_drift(env: &Env) {
+    let mut stacks = Vec::new();
+    for stack in Stack::ALL {
+        let inputs = BTreeMap::from([(STACK.to_string(), stack.name().to_string())]);
+        let run = run_with(env, Step::InfraDrift, inputs).await;
+        let said = StackDrift::from_run(stack, run.as_ref().map_err(Clone::clone));
+        console_log!(
+            "job runner infra drift: {} {} drifted{}",
+            said.stack,
+            said.drifted.len(),
+            if said.error.is_some() {
+                ", couldn't finish"
+            } else {
+                ""
+            }
+        );
+        stacks.push(said);
+        // Kept after each stack, so a check cut short still reports: the
+        // stacks not reached yet say so.
+        let waiting = Stack::ALL.iter().skip(stacks.len()).map(|next| {
+            StackDrift::from_run(
+                *next,
+                Err("the check stopped before this stack".to_string()),
+            )
+        });
+        let report = InfraDrift {
+            version: 1,
+            taken_at: run::rfc3339(now_ms()),
+            stacks: stacks.iter().cloned().chain(waiting).collect(),
+        };
+        keep_json(env, infra_drift::REPORT_KEY, &report).await;
+    }
+}
+
 /// Hands a checked request body to the one `Runner`.
 #[expect(
     clippy::disallowed_methods,
@@ -189,7 +244,7 @@ extern "C" {
     fn start(this: &ScheduledContainer, options: &JsValue) -> std::result::Result<(), JsValue>;
 }
 
-fn js_text(value: &JsValue) -> String {
+pub(crate) fn js_text(value: &JsValue) -> String {
     value.as_string().unwrap_or_else(|| format!("{value:?}"))
 }
 
@@ -277,9 +332,22 @@ pub struct Runner {
 }
 
 impl Runner {
+    /// The state and credentials of the stack `request` names.
+    async fn gather(&self, request: &RunRequest) -> std::result::Result<TofuAsk, String> {
+        tofu_glue::gather(&self.env, request.stack()?).await
+    }
+
     async fn run(&self, request: &RunRequest, step: Step) -> RunResult {
         let started = now_ms();
         let id = run::run_id(started, step, &request.sha);
+        let (tofu, untold) = if step.holds_credentials() {
+            match self.gather(request).await {
+                Ok(tofu) => (Some(tofu), None),
+                Err(why) => (None, Some(why)),
+            }
+        } else {
+            (None, None)
+        };
         let ask = ContainerAsk {
             id: id.clone(),
             step: request.step.clone(),
@@ -290,8 +358,9 @@ impl Runner {
             // repository is public. A token minted per run is the to-do
             // operate/issues/job-runner-read-token.md, before the flip.
             token: None,
+            tofu,
         };
-        let (answer, error) = match ask.check() {
+        let (answer, error) = match untold.map_or_else(|| ask.check(), Err) {
             Err(e) => (None, Some(e)),
             Ok(_) => match ask_container(&self.state, step, &ask).await {
                 Ok(answer) => (Some(answer), None),
@@ -303,7 +372,7 @@ impl Runner {
             let _ = container.destroy(None).await;
         }
         let log = match (&answer, &error) {
-            (Some(answer), _) => run::clean_log(&answer.log, ask.token.as_deref()),
+            (Some(answer), _) => run::clean_log(&answer.log, &ask.secrets()),
             (None, Some(e)) => format!("job runner: {e}\n"),
             (None, None) => String::new(),
         };
@@ -318,6 +387,7 @@ impl Runner {
                 .map_or_else(String::new, |a| a.commit.clone()),
             exit_code: answer.as_ref().map_or(NOT_RUN, |a| a.exit_code),
             timed_out: answer.as_ref().is_some_and(|a| a.timed_out),
+            found: answer.as_ref().map_or_else(Vec::new, |a| a.found.clone()),
             started_at: run::rfc3339(started),
             finished_at: run::rfc3339(now_ms()),
             error,

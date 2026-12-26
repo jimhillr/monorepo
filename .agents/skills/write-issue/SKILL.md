@@ -18,7 +18,7 @@ c() { cargo run --quiet --manifest-path chores/Cargo.toml -- "$@"; }
 
 ```bash
 c new-issue --folder <the owning project or sub-project> \
-  --slug <short-kebab-slug> --kind todo|fix --priority priority|backlog \
+  --slug <short-kebab-slug> --kind todo|fix --priority priority|backlog|polish \
   [--epic "<Epic> / Phase <n>: <name>" --order <10, 20, ...>] [--ignore] \
   [--blocked-by <issue file>] [--replaced-by <issue file>] \
   --text "<what to do and why, with links relative to the issue file>"
@@ -32,7 +32,10 @@ Your judgment:
   issue"); the root folder fails the audit (ISS-006). Never a project with `status = "hold"` in
   `genai/priorities.toml` unless Jim asked.
 - **Priority:** `priority` only for work that should come before the
-  project's other issues; most new findings are `backlog`.
+  project's other issues; most new findings are `backlog`. Use
+  `polish` for work nobody would miss for a month (spacing, small wording, a
+  refactor with no bug behind it), never for accessibility, privacy, safety
+  or security (`standards/docs/issue-management.md`, "Polish comes last").
 - **Order:** search the open issues for a planned migration that removes the
   problem. If one does, name it with `--replaced-by`; if this waits for
   another to-do, `--blocked-by` (`standards/docs/issue-management.md`,

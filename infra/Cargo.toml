@@ -24,6 +24,9 @@ auth_sdk_authz = { path = "../auth_sdk/authz", features = ["seal"] }
 # Infra Mint makes the gate's commit signing key with the code that signs
 # (forge decision 0022).
 forge_commit = { path = "../forge/commit" }
+# What a plan changes and which differences count, shared with the drift job
+# (operate/job_runner).
+plan_rules = { path = "plan_rules" }
 clap = { version = "4", features = ["derive"] }
 getrandom = { version = "0.4", features = ["sys_rng"] }
 serde = { version = "1", features = ["derive"] }

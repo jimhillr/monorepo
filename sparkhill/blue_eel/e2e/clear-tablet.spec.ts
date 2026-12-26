@@ -8,8 +8,9 @@ import { mockAccount } from './account';
  * decision 0006 item 7): deleting the learner on Data, or everything Blue
  * Eel keeps on Your account, also removes the practice kept under the
  * learner's ID in this browser, and **Clear from this tablet** removes it
- * without deleting them. Auth0 and the API Worker are mocked;
- * guardian-worker.spec.ts deletes a learner with the real one.
+ * without deleting them. A class's learner leaves it the same way from My
+ * class. Auth0 and the API Worker are mocked; guardian-worker.spec.ts and
+ * journey-school.spec.ts delete learners with the real one.
  */
 
 const AUTH0 = 'https://account.jimhillr.com';
@@ -41,16 +42,15 @@ const kept = (id: string) => [
 /** A guest's practice and the tablet's own settings. */
 const OTHERS = ['blueeel.place.Ada', 'blueeel.progress.letter.Ada', 'blueeel.technique'];
 
-/** Mocks Auth0 and the Worker for a guardian of [`LEARNERS`]; returns the actions the Worker was sent. */
-async function mock(page: Page): Promise<string[]> {
-  const actions: string[] = [];
-  let learners = [...LEARNERS];
-  const json = (body: unknown) => ({
-    status: 200,
-    headers: { ...CORS, 'content-type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  await mockAccount(page, { roles: () => ['guardian'] });
+const json = (body: unknown) => ({
+  status: 200,
+  headers: { ...CORS, 'content-type': 'application/json' },
+  body: JSON.stringify(body),
+});
+
+/** Mocks Auth0's sign-in for an adult with `role`. */
+async function mockSignIn(page: Page, role: string): Promise<void> {
+  await mockAccount(page, { roles: () => [role] });
   await page.route(`${AUTH0}/authorize**`, async (route) => {
     const url = new URL(route.request().url());
     const back = new URL(url.searchParams.get('redirect_uri') ?? '/');
@@ -65,6 +65,13 @@ async function mock(page: Page): Promise<string[]> {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
     await route.fulfill(json({ access_token: 'token-1', id_token: 'id-1', token_type: 'Bearer', expires_in: 3600 }));
   });
+}
+
+/** Mocks Auth0 and the Worker for a guardian of [`LEARNERS`]; returns the actions the Worker was sent. */
+async function mock(page: Page): Promise<string[]> {
+  const actions: string[] = [];
+  let learners = [...LEARNERS];
+  await mockSignIn(page, 'guardian');
   await page.route(`${API}/account/deletion`, async (route) => {
     const request = route.request();
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
@@ -88,7 +95,39 @@ async function mock(page: Page): Promise<string[]> {
   return actions;
 }
 
-/** Signs the guardian in at `path`, on a tablet every learner and a guest practiced on. */
+/**
+ * Mocks Auth0 and the Worker for a teacher whose class has every one of
+ * [`LEARNERS`], Kit claimed by a guardian. `claim` has a guardian claim
+ * another at Blue Eel, which an open page doesn't know yet.
+ */
+async function mockClass(page: Page): Promise<{ actions: string[]; claim: (id: string) => void }> {
+  const actions: string[] = [];
+  let learners = LEARNERS.map(({ id, nickname, avatar }) => ({ id, nickname, avatar, claimed: id === 'l-kit' }));
+  let ended = false;
+  await mockSignIn(page, 'educator');
+  const answer = (path: string, reply: (action: { action: string; learner?: string } | null) => unknown) =>
+    page.route(`https://api.blue-eel.jimhillr.com${path}`, async (route) => {
+      const request = route.request();
+      if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
+      await route.fulfill(json(reply(request.method() === 'POST' ? request.postDataJSON() : null)));
+    });
+  const adult = { guardian: false, educator: true, confirmed_at: 1_797_033_600 };
+  await answer('/api/guardian', () => ({ ...wire('guardians').page, adult, learners: [], code: null }));
+  await answer('/api/programs', () => ({ programs: [], learners: [] }));
+  await answer('/v1/flags', () => ({ flags: { school_accounts: 'on' }, persona: null }));
+  await answer('/api/schools', (action) => {
+    if (action) actions.push(`${action.action} ${action.learner ?? ''}`.trim());
+    if (action?.action === 'remove_learner') learners = learners.filter((l) => l.id !== action.learner);
+    if (action?.action === 'end_school') ended = true;
+    const { page: whole } = wire('schools');
+    const [school] = whole.schools;
+    const classes = [{ ...school.classes[0], learners }];
+    return { ...whole, code: null, invite: null, progress: null, schools: ended ? [] : [{ ...school, classes }] };
+  });
+  return { actions, claim: (id) => (learners = learners.map((l) => (l.id === id ? { ...l, claimed: true } : l))) };
+}
+
+/** Signs the adult in at `path`, on a tablet every learner and a guest practiced on. */
 async function open(page: Page, path: string) {
   await page.goto('/privacy');
   await page.evaluate(
@@ -131,6 +170,45 @@ test('a guardian clears one learner from the tablet without deleting them @eval:
   await data.getByRole('button', { name: 'Yes, clear Robin' }).click();
   await expect(data.getByRole('status')).toHaveText("Robin's practice is cleared from this tablet.");
   await expect(data).toContainText('Nickname: Robin.');
+  expect(actions).toEqual([]);
+  expect(await left(page)).toEqual([...kept('l-sam'), ...kept('l-kit'), ...OTHERS].sort());
+});
+
+test('taking a learner out of a class clears their practice from the tablet, and only theirs @eval:delete-clears-the-tablet', async ({ page }) => {
+  const { actions } = await mockClass(page);
+  await open(page, '/class');
+  const schools = page.getByRole('region', { name: 'Your schools' });
+  await schools.getByRole('button', { name: 'Take out Robin' }).click();
+  await expect(schools).toContainText('Another tablet keeps its copy');
+  expect(await left(page)).toEqual(expect.arrayContaining(kept('l-robin')));
+  await schools.getByRole('button', { name: 'Yes, take out Robin' }).click();
+  await expect(schools).toContainText('Robin is out of the class.');
+  await schools.getByRole('button', { name: 'Take out Kit' }).click();
+  await schools.getByRole('button', { name: 'Yes, take out Kit' }).click();
+  await expect(schools).toContainText('Kit is out of the class.');
+  expect(actions).toEqual(['remove_learner l-robin', 'remove_learner l-kit']);
+  expect(await left(page)).toEqual([...kept('l-sam'), ...kept('l-kit'), ...OTHERS].sort());
+});
+
+test('ending a school clears the learners it deletes, but not one claimed since the page opened @eval:delete-clears-the-tablet', async ({ page }) => {
+  const { actions, claim } = await mockClass(page);
+  await open(page, '/class');
+  const schools = page.getByRole('region', { name: 'Your schools' });
+  await schools.getByRole('button', { name: 'End Hill School' }).click();
+  claim('l-sam');
+  await schools.getByRole('button', { name: 'Yes, end Hill School' }).click();
+  await expect(schools).toContainText('Hill School has ended.');
+  expect(actions).toEqual(['end_school']);
+  expect(await left(page)).toEqual([...kept('l-sam'), ...kept('l-kit'), ...OTHERS].sort());
+});
+
+test('a teacher clears one learner from the tablet and keeps them in the class @eval:delete-clears-the-tablet', async ({ page }) => {
+  const { actions } = await mockClass(page);
+  await open(page, '/class');
+  const robin = page.getByRole('region', { name: 'Your schools' }).getByRole('listitem').filter({ hasText: 'Robin' });
+  await robin.getByRole('button', { name: 'Clear Robin from this tablet…' }).click();
+  await robin.getByRole('button', { name: 'Yes, clear Robin' }).click();
+  await expect(robin.getByRole('status')).toHaveText("Robin's practice is cleared from this tablet.");
   expect(actions).toEqual([]);
   expect(await left(page)).toEqual([...kept('l-sam'), ...kept('l-kit'), ...OTHERS].sort());
 });

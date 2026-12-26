@@ -151,8 +151,8 @@ pub fn standards(snapshot: &Snapshot, project: &str) -> Signal {
     signal
 }
 
-/// **Requirements**: the worst verdict of the top-level project's `must`
-/// requirements (the eval engine judges `cookbook`, not `cookbook/web`),
+/// **Requirements**: red until the top-level project has one requirement
+/// met, then the worst verdict of its `must` requirements (the eval engine judges `cookbook`, not `cookbook/web`),
 /// with its requirement coverage. Grey when the snapshot has no eval
 /// results. Each must that isn't met is evidence, linking its latest
 /// failing run, or its project's `docs/requirements.md`.
@@ -295,6 +295,7 @@ mod tests {
                 deploy_url: None,
                 summary: None,
                 status,
+                plane: None,
             });
         }
         s
@@ -708,7 +709,12 @@ mod tests {
     #[test]
     fn requirements_of_an_unlisted_project_says_so() {
         let s = with_requirements(vec![]);
-        assert_eq!(requirements(&s, "cookbook").reason, "No requirements");
+        let none = requirements(&s, "cookbook");
+        assert_eq!(none.health, Health::Red);
+        assert_eq!(
+            none.reason,
+            "No requirements: a project needs at least one, met"
+        );
         let met = with_requirements(vec![requirement("PANE-001", "must", Verdict::Met, &[])]);
         assert_eq!(requirements(&met, "pane").health, Health::Green);
     }

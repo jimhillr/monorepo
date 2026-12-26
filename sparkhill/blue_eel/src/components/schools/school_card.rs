@@ -43,13 +43,13 @@ fn end_says(school: &School) -> String {
     );
     if deleted > 0 {
         says.push_str(&format!(
-            " {} no guardian claimed: deleted at once, which can't be undone.",
+            " {} no guardian claimed: deleted at once, with their practice on this tablet. Another tablet keeps its copy. This can't be undone.",
             learners(deleted)
         ));
     }
     if claimed > 0 {
         says.push_str(&format!(
-            " {} a guardian claimed: kept by their guardian.",
+            " {} a guardian claimed: kept by their guardian. Their practice stays on this tablet unless you clear it first.",
             learners(claimed)
         ));
     }

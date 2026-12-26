@@ -172,6 +172,28 @@ impl Field {
         })
     }
 
+    /// The season once `team` has won its next game against `rival`, or
+    /// `None` when they don't play again.
+    pub fn after_win(&self, team: Team, rival: Team) -> Option<Field> {
+        let next = self
+            .left
+            .iter()
+            .position(|game| game.has(team) && game.has(rival))?;
+        let mut left = self.left.clone();
+        let game = left.remove(next);
+        let mut standings = self.standings.clone();
+        standings.add_result(game.home, game.away, game.win(team));
+        let mut now = self.points;
+        now[team.index()] += 2;
+        Some(Field {
+            standings,
+            points: now,
+            left,
+            wild_cards: self.wild_cards,
+            week: self.week,
+        })
+    }
+
     /// How many games `team` has left.
     pub fn games_left(&self, team: Team) -> u32 {
         self.left.iter().map(|game| u32::from(game.has(team))).sum()

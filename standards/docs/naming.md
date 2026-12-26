@@ -75,7 +75,9 @@ row here before a project's first `docs/requirements.md`.
 | design_system | `DSGN` |
 | evals | `EVAL` |
 | feedback | `FDBK` |
+| forge | `FORG` |
 | homer | `HOME` |
+| infra | `INFR` |
 | jimhillr | `JIMH` |
 | luggage | `LUGG` |
 | my_lang | `LANG` |
@@ -86,6 +88,7 @@ row here before a project's first `docs/requirements.md`.
 | psy_ents | `PSYE` |
 | reliability | `RELY` |
 | royalty | `ROYL` |
+| secrets | `SECR` |
 | sparkhill | `SPRK` |
 | sponsor | `SPON` |
 | standards | `STND` |

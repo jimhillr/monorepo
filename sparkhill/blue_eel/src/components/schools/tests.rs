@@ -2,6 +2,7 @@
 //! the Worker's `tests/schools-wire.json`.
 
 use super::*;
+use crate::forget::clear_js;
 use crate::learner_session::call_path_js;
 use crate::schools::wire::SCHOOLS_PATH;
 use crate::schools::{FLAGS_PATH, home_text};
@@ -12,6 +13,8 @@ const TOKEN: &str = "t0ken";
 /// 2026-12-23, before Room 4 ends.
 const NOW: u64 = 1_797_984_000;
 const ROBIN: &str = "0a1b2c3d4e5f60718293a4b5c6d7e8f9";
+/// Claimed by a guardian.
+const SAM: &str = "f9e8d7c6b5a4938271605f4e3d2c1b0a";
 
 /// The wire file's page with no code just made.
 fn page() -> Value {
@@ -195,19 +198,67 @@ fn taking_a_learner_out_says_what_is_deleted_and_asks_first() {
     screen.click("Take out Sam");
     assert_has(
         &words(&screen),
-        &["Sam's guardian claimed them, so they keep Sam"],
+        &[
+            "Sam's guardian claimed them, so they keep Sam",
+            "Their practice stays on this tablet unless you clear it first.",
+        ],
     );
     screen.click("Cancel");
     screen.click("Take out Robin");
     assert_has(
         &words(&screen),
-        &["everything Blue Eel keeps about them are deleted at once. This can't be undone."],
+        &[
+            "everything Blue Eel keeps about them are deleted at once, with their practice on this tablet.",
+            "Another tablet keeps its copy. This can't be undone.",
+        ],
     );
     assert!(!screen.ran_containing("remove_learner"));
     screen.click("Yes, take out Robin");
     let html = words(&screen);
     assert_has(&html, &["Robin is out of the class."]);
     assert!(!html.contains("<strong>Robin</strong>"));
+    assert!(screen.ran(&clear_js(ROBIN)));
+    assert!(!screen.ran(&clear_js(SAM)));
+}
+
+#[test]
+fn a_claimed_learner_taken_out_or_a_refusal_clears_nothing_from_the_tablet() {
+    let remove = |learner: &str| json!({ "action": "remove_learner", "learner": learner });
+    let mut after = page();
+    after["schools"][0]["classes"][0]["learners"]
+        .as_array_mut()
+        .unwrap()
+        .remove(1);
+    let no = json!({ "error": "try again in a minute" });
+    let mut screen = screen(
+        "on",
+        &page(),
+        &[
+            (remove(SAM), answer(200, &after)),
+            (remove(ROBIN), answer(503, &no)),
+        ],
+    );
+    screen.click("Take out Sam");
+    screen.click("Yes, take out Sam");
+    assert_has(&words(&screen), &["Sam is out of the class."]);
+    screen.click("Take out Robin");
+    screen.click("Yes, take out Robin");
+    screen.assert_role("alert", "Try again in a minute.");
+    assert!(!screen.ran_containing("forget.learner"));
+}
+
+#[test]
+fn a_teacher_clears_one_learner_from_the_tablet_and_keeps_them_in_the_class() {
+    let mut screen = screen("on", &page(), &[]);
+    screen.click("Clear Robin from this tablet…");
+    screen.assert_role("alert", "Clear Robin from this tablet?");
+    screen.click("Yes, clear Robin");
+    assert!(screen.ran(&clear_js(ROBIN)));
+    assert!(!screen.ran(&clear_js(SAM)));
+    let html = words(&screen);
+    assert_has(&html, &["<strong>Robin</strong>", "changed 0 times"]);
+    // One the class shares with their guardian can be cleared here too.
+    screen.assert_role("button", "Clear Sam from this tablet…");
 }
 
 #[test]
@@ -265,12 +316,14 @@ fn a_teacher_leaves_a_school_others_act_for_and_the_only_one_ends_it() {
     assert_has(
         &words(&one),
         &[
-            "1 learner no guardian claimed: deleted at once",
+            "1 learner no guardian claimed: deleted at once, with their practice on this tablet.",
             "1 learner a guardian claimed: kept by their guardian.",
         ],
     );
     one.click("Yes, end Hill School");
     assert_has(&words(&one), &["Hill School has ended."]);
+    assert!(one.ran(&clear_js(ROBIN)));
+    assert!(!one.ran(&clear_js(SAM)));
 }
 
 #[test]

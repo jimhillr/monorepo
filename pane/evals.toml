@@ -474,3 +474,34 @@ stages = ["ci"]
 kind = "cargo"
 filter = "anything_but_counts_and_dates_is_dropped_whole"
 description = "An answer with a name, an address or any other text is dropped whole and the product reads as not asked."
+
+# PANE-021: Every page reads by project and plane
+
+[[eval]]
+id = "scope-narrows-the-snapshot"
+requirement = "PANE-021"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_project_scope_keeps_its_sub_projects_and_drops_the_rest"
+description = "A scope of one project keeps its sub-projects, and counts and sums made from the snapshot are that project's."
+
+[[eval]]
+id = "scope-repo-wide-in-the-dev-plane"
+requirement = "PANE-021"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_plane_scope_takes_repo_wide_with_the_dev_plane"
+
+[[eval]]
+id = "scope-roll-up-rows"
+requirement = "PANE-021"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_scope_leaves_only_its_projects_and_counts_match"
+
+[[eval]]
+id = "scope-filter-bar"
+requirement = "PANE-021"
+stages = ["ci"]
+kind = "playwright"
+description = "A plane or projects chosen in the bar narrow Today's roll-up, Backlog, Projects and the work list, stay across pages and a reload, never hide a page opened by its address, say so where a list isn't narrowed, and fit a phone; the left bar is grouped by domain."

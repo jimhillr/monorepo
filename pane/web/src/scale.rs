@@ -124,6 +124,10 @@ fn ScaleBody(snapshot: Snapshot) -> Element {
         .filter_map(|p| actual_cents(&snapshot, &p.project))
         .sum();
     rsx! {
+        crate::NotNarrowed {
+            what: "The estimates at each level",
+            why: "they price the whole suite together, sharing each vendor's free allowance. The products listed are the ones shown.",
+        }
         p {
             "Each product's users, what it costs this month, and what it would cost a month at more users. "
             "An estimate is each product's traffic for one user times the users at that level, priced with "

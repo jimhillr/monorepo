@@ -15,6 +15,7 @@ pub mod job_runs;
 pub mod priorities;
 pub mod resources;
 pub mod scale;
+pub mod scope;
 pub mod signals;
 
 use serde::{Deserialize, Serialize};
@@ -194,6 +195,11 @@ pub struct Project {
     pub summary: Option<String>,
     #[serde(default)]
     pub status: ProjectStatus,
+    /// The plane of its top-level project (`dev`, `shared` or `product`),
+    /// from that project's `docs/project.toml`; `None` when it names none,
+    /// which is the root plane, the dev plane (`standards/docs/planes.md`).
+    #[serde(default)]
+    pub plane: Option<String>,
 }
 
 /// Where a project stands in `genai/priorities.toml` (genai decision 0002).
@@ -222,7 +228,7 @@ pub struct WorkItem {
     /// 1-based line number (where an issue file's text starts).
     pub line: u32,
     pub source: WorkSource,
-    /// `Priority Issues` or `Backlog`, from an issue file's `priority`.
+    /// `Priority Issues`, `Backlog` or `Polish`, from an issue file's `priority`.
     #[serde(default)]
     pub section: Option<String>,
     /// An issue file's `epic`, such as `Epic / Phase 1: start`.
@@ -452,6 +458,7 @@ mod tests {
             deploy_url: Some("https://jimhillr-pane.jim-hill-r.workers.dev".into()),
             summary: Some("The web frontend for pane.".into()),
             status: ProjectStatus::Priority,
+            plane: Some("dev".into()),
         });
         s.work_items.push(WorkItem {
             kind: WorkKind::Todo,

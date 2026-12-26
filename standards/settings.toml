@@ -147,6 +147,14 @@ why = "A job token in the wrong place, or with more than its job needs, widens w
 every = "90d"
 
 [[setting]]
+id = "job-runner-infra-drift"
+vendor = "Cloudflare"
+where = "dash.cloudflare.com > Manage Account > Account API Tokens, and > Workers & Pages > jhr-sv-p1-7fmhtn6d > Settings > Variables and Secrets"
+expect = "The token jhr-sv-p1-7fmhtn6d has only the Read permissions in infra/docs/secrets.toml, and the job runner Worker holds exactly five Secrets: CLOUDFLARE_INFRA_DRIFT_READ_TOKEN, AUTH0_INFRA_READ_DOMAIN, AUTH0_INFRA_READ_CLIENT_ID, AUTH0_INFRA_READ_CLIENT_SECRET and TOFU_STATE_PASSPHRASE (operate/docs/runbooks/infra-drift.md)."
+why = "The weekly drift check only reads. A permission that writes, or a sixth secret, would let a broken step change live settings."
+every = "90d"
+
+[[setting]]
 id = "cloudflare-billing"
 vendor = "Cloudflare"
 where = "jimhillr/monorepo > Actions > All Free Tier Usage > the latest run's summary (dash.cloudflare.com > Manage Account > Billing if it says not checked)"

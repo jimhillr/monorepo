@@ -80,7 +80,11 @@ Tell the IaC thread "done" so an agent deletes the issue.
 ## Undo or rotate
 
 - Rotate: on the app's General page, generate a new private key, replace
-  the `GH_INFRA_READ_APP_KEY` secret, then delete the old key there.
+  the `GH_INFRA_READ_APP_KEY` secret, run Infra Mint once from the Actions
+  tab and approve it, then delete the old key on the app page. The Infra
+  Mint run copies the new key to secret management (the Worker
+  `jimhillr-secrets`), which signs with it for the weekly drift check
+  ([infra-drift.md](../../../operate/docs/runbooks/infra-drift.md)).
 - Revoke after a leak: delete the key on the app page first. A leaked key
   shows settings, not secrets, but rotate it anyway.
 - Undo: uninstall and delete the app, then delete the secret and the

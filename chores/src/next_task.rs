@@ -7,6 +7,9 @@
 //!    (genai decision 0002), highest usage first.
 //! 3. Any other `priority` issue, then backlog issues (root first, then the
 //!    focus projects by usage, then the rest by name).
+//! 4. `polish` issues, in that same project order, once nothing above is
+//!    left (Jim, 2026-12-26: "do most valuable work first without churning on
+//!    polish").
 //!
 //! Within a group, issues sort by project, epic, phase, `order` and path, so
 //! an epic's earliest phase and lowest order come first; a named phase
@@ -23,7 +26,8 @@
 //! recent work (threads working now and PRs merged in the last week, against
 //! the dev and shared planes, see [`crate::planes`]) is under half, each pick takes the first qualifying
 //! product issue in that order instead, if there is one. A soft heuristic:
-//! with no product issue left it falls back to the plain order.
+//! with no product issue left it falls back to the plain order, and product
+//! polish never goes ahead of another plane's more valuable issue.
 
 use std::fmt::Write as _;
 use std::fs;
@@ -143,30 +147,29 @@ pub fn run(root: &Path, options: &Options) -> Result<Outcome> {
 }
 
 /// The ordering key: (group, rank within the group's project list).
-fn group(issue: &Issue, lists: &ProjectLists) -> (u8, usize, String) {
+fn group(issue: &Issue, lists: &ProjectLists) -> (usize, usize, String) {
     let project = issue.project();
     let listed = project.and_then(|p| lists.priority.iter().position(|l| l == p));
     let name = project.unwrap_or("").to_string();
-    let priority = issue.priority == "priority";
-    match (priority, project, listed) {
-        (true, None, _) => (0, 0, name),
-        (true, Some(_), Some(i)) => (1, i, name),
-        (true, Some(_), None) => (2, 0, name),
-        (false, None, _) => (3, 0, name),
-        (false, Some(_), Some(i)) => (4, i, name),
-        (false, Some(_), None) => (5, 0, name),
-    }
+    let (place, rank) = match (project, listed) {
+        (None, _) => (0, 0),
+        (Some(_), Some(i)) => (1, i),
+        (Some(_), None) => (2, 0),
+    };
+    // Three groups a level: `priority` 0 to 2, `backlog` 3 to 5, `polish` 6 to 8.
+    (issue.level() * 3 + place, rank, name)
 }
+
+/// The first of the `polish` groups.
+const POLISH: usize = 6;
 
 fn reason(issue: &Issue, lists: &ProjectLists) -> String {
     let (g, i, name) = group(issue, lists);
-    match g {
-        0 => "priority issue in the root issues/ folder".to_string(),
-        1 => format!("priority issue of focus project #{} ({name})", i + 1),
-        2 => format!("priority issue of {name}"),
-        3 => "backlog issue in the root issues/ folder".to_string(),
-        4 => format!("backlog issue of focus project #{} ({name})", i + 1),
-        _ => format!("backlog issue of {name}"),
+    let level = issues::PRIORITIES[issue.level()];
+    match g % 3 {
+        0 => format!("{level} issue in the root issues/ folder"),
+        1 => format!("{level} issue of focus project #{} ({name})", i + 1),
+        _ => format!("{level} issue of {name}"),
     }
 }
 
@@ -299,10 +302,11 @@ fn candidates<'a>(
 
 /// Each to-do's (group, place in the focus list), after what waits for it
 /// has lifted it, and the to-do that rank came from.
-type Ranks<'a> = std::collections::BTreeMap<&'a str, ((u8, usize), &'a str)>;
+type Ranks<'a> = std::collections::BTreeMap<&'a str, ((usize, usize), &'a str)>;
 
 /// Picks in the plain order, except that while `balance` says products
-/// are under half, each pick is the first product issue left (if any).
+/// are under half, each pick is the first product issue left (if any, and
+/// never polish while another plane has a more valuable issue).
 /// Each pick then counts as a working thread in its plane.
 pub fn pick_balanced(
     all: &[Issue],
@@ -319,20 +323,26 @@ pub fn pick_balanced(
         })
     });
     let candidates = candidates(all, lists, options, &links, &ranks);
+    let is_polish = |i: &Issue| {
+        ranks
+            .get(i.path.as_str())
+            .is_some_and(|((group, _), _)| *group >= POLISH)
+    };
     let count = options.count.max(1);
     let mut picks: Vec<Pick> = Vec::new();
     while picks.len() < count {
         let free = |i: &&&Issue| !picks.iter().any(|p| p.key == key(i));
         let wants_product = balance.as_ref().is_some_and(Balance::wants_product);
+        let first = candidates.iter().find(free);
         let preferred = if wants_product {
             candidates
                 .iter()
                 .filter(free)
                 .find(|i| plane(i) == Plane::Product)
+                .filter(|i| !is_polish(i) || first.is_some_and(|f| is_polish(f)))
         } else {
             None
         };
-        let first = candidates.iter().find(free);
         let Some(issue) = preferred.or(first) else {
             break;
         };
@@ -348,7 +358,7 @@ pub fn pick_balanced(
         {
             let share = b.product_share().unwrap_or(0.0) * 100.0;
             if s != Plane::Product {
-                why.push_str(" (no product issue left to prefer)");
+                why.push_str(" (no product issue left to prefer, polish aside)");
             } else if f.path == issue.path {
                 let _ = write!(
                     why,
@@ -599,6 +609,44 @@ mod tests {
                 "issues/b.md",
                 "homer/issues/h.md",
             ]
+        );
+    }
+
+    #[test]
+    fn polish_comes_after_every_other_issue() {
+        let mut all = all();
+        all.push(issue("sparkhill/issues/spacing.md", "polish", ""));
+        all.push(issue("account/issues/wording.md", "polish", ""));
+        // Polish that something valuable waits for is no longer polish.
+        all.push(issue("zeta/issues/rename.md", "polish", ""));
+        all.push(issue(
+            "zeta/issues/feature.md",
+            "backlog",
+            "blocked_by: [zeta/issues/rename.md]\n",
+        ));
+        let opts = Options {
+            count: 10,
+            ..Options::default()
+        };
+        // Blue Eel's polish waits although its project comes first.
+        let skip = vec!["sparkhill/webapp/issues/s.md".to_string()];
+        let picks = pick(&all, &lists(), &Options { skip, ..opts });
+        assert_eq!(
+            paths(&picks),
+            vec![
+                "issues/r.md",
+                "cookbook/issues/c.md",
+                "pane/issues/p.md",
+                "issues/b.md",
+                "homer/issues/h.md",
+                "zeta/issues/rename.md",
+                "sparkhill/issues/spacing.md",
+                "account/issues/wording.md",
+            ]
+        );
+        assert_eq!(
+            picks[6].reason,
+            "polish issue of focus project #1 (sparkhill)"
         );
     }
 
@@ -886,6 +934,31 @@ mod tests {
         let picks = pick_balanced(&only_other, &lists(), &opts, Some(behind), &product_side);
         assert_eq!(paths(&picks), vec!["issues/r.md", "pane/issues/p.md"]);
         assert!(picks[0].reason.contains("no product issue left"));
+    }
+
+    #[test]
+    fn product_polish_never_goes_ahead_of_valuable_work() {
+        let mut all = vec![
+            issue("cookbook/issues/spacing.md", "polish", ""),
+            issue("pane/issues/p.md", "backlog", ""),
+        ];
+        let behind = Balance {
+            working: planes::Counts {
+                product: 0,
+                dev: 3,
+                shared: 2,
+            },
+            ..Balance::default()
+        };
+        let first = |all: &[Issue]| {
+            let opts = Options::default();
+            let picks = pick_balanced(all, &lists(), &opts, Some(behind.clone()), &product_side);
+            picks[0].issue.path.clone()
+        };
+        assert_eq!(first(&all), "pane/issues/p.md");
+        // Among polish alone, products still come first.
+        all[1] = issue("issues/z.md", "polish", "");
+        assert_eq!(first(&all), "cookbook/issues/spacing.md");
     }
 
     #[test]

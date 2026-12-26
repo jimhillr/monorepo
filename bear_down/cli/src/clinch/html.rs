@@ -16,7 +16,15 @@ pub fn section(clinch: &Clinch) -> String {
     }
     html += "</ul>";
     if let Some(rule) = &clinch.rule {
-        let _ = write!(html, "<p class=\"clinch-rule\">{}</p>", escape(rule));
+        let _ = write!(html, "<p class=\"clinch-rule\">{}", escape(rule));
+        if let Some(url) = &clinch.rule_url {
+            let _ = write!(
+                html,
+                " <a href=\"{}\" rel=\"noopener\">What is a magic number?</a>",
+                escape(url)
+            );
+        }
+        html += "</p>";
     }
     html += "</div>";
     html

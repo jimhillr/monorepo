@@ -239,17 +239,30 @@ teacher looked. Practice at home never counts here.
 #### When a learner or a class leaves
 
 **Take out** removes one learner from the class. If no guardian claimed
-them, everything Blue Eel keeps about them is deleted at once; if one
+them, everything Blue Eel keeps about them is deleted at once, and their
+practice goes from the tablet you are holding; if one
 did, the learner stays with their guardian, and how they did at school is
 deleted. On the 31 August after a
-class ends, Blue Eel does the same for the whole class by itself.
+class ends, Blue Eel does the same for the whole class by itself, but
+their practice stays on each tablet.
+
+**Clear** and the name **from this tablet**, under each learner, removes
+only the practice the tablet you are holding keeps for them. They stay in
+the class. Use it before you take out a learner a guardian claimed, since
+their practice otherwise stays on the tablet, and before a tablet goes to
+another class.
+
+**Another tablet keeps its copy.** Blue Eel can't reach a tablet you
+aren't holding, so clear each learner on every tablet they used before
+you take them out: afterwards they are no longer in the list.
 
 To bring in another teacher at your school, press **Invite another
 teacher** and give them the code. In their own **My class** they open
 **Join a school with another teacher's code**, type it and agree to the
 same terms. Teachers at a school all see and change the same classes and
 learners. A school has up to 10. **Leave**, on the school's card, takes
-only you off it; **End** ends every class there, for every teacher. If the
+only you off it; **End** ends every class there, for every teacher, and
+clears the learners it deletes from the tablet you are holding. If the
 school terms change, Blue Eel asks you to agree again before you add
 another learner or one practices, and you give each family the new list.
 
@@ -642,7 +655,8 @@ Blue Eel keeps about a learner a guardian added, use **Data** (see
 A guardian's learner isn't listed under **Student**. To remove one from
 the tablet you are holding without deleting them, sign in, open **Data**,
 pick them, and press **Clear** and the name **from this tablet**, then
-**Yes, clear** and the name.
+**Yes, clear** and the name. A teacher finds the same button under each
+learner on **My class**.
 
 What Blue Eel keeps on this device, in the browser's storage:
 

@@ -255,3 +255,21 @@ later phases and have no evals until they are built.
   nothing waiting
   ([standards decision 0055](../../standards/docs/decisions/0055-each-product-stands-on-its-own.md)
   item 8).
+
+## PANE-021: Every page reads by project and plane
+
+- Priority: should
+- Why: Jim, 2026-12-26: "I would like everything focused around projects.
+  Every dashboard, every page, every list should be filterable by one or
+  many projects as well as by plane. The main landing view should be a
+  roll-up of everything... Ie every project is selected and thus it
+  represents total health."
+- Accept: a bar above every page chooses planes and one or many projects,
+  and the choice stays from page to page and after a reload. Every list,
+  count and sum then covers only the projects shown; a list that can't be
+  narrowed yet says it shows everything and why. With nothing chosen pane
+  shows the whole repo, and Today has a row per project with its plane, a
+  light and why, worst first. A project, a document or a deck opened by
+  its address is never hidden. The left bar groups the pages by domain. It
+  works on a phone
+  ([pane decision 0007](decisions/0007-projects-first.md)).

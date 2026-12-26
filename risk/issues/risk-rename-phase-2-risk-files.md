@@ -1,6 +1,6 @@
 ---
 kind: todo
-priority: backlog
+priority: polish
 tags: [agent-generated]
 epic: "Risk rename / Phase 2: docs/threat.toml becomes docs/risk.toml"
 order: 20

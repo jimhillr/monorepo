@@ -8,7 +8,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, Result, bail};
 
-use crate::issues::quote;
+use crate::issues::{PRIORITIES, quote};
 
 /// An agent issue for `<folder>/issues/<slug>.md`.
 #[derive(Debug, Default)]
@@ -125,9 +125,9 @@ pub fn write_agent_issue(root: &Path, issue: &AgentIssue) -> Result<String> {
     if !matches!(issue.kind.as_str(), "todo" | "fix") {
         bail!("kind must be todo or fix, not '{}'", issue.kind);
     }
-    if !matches!(issue.priority.as_str(), "priority" | "backlog") {
+    if !PRIORITIES.contains(&issue.priority.as_str()) {
         bail!(
-            "priority must be priority or backlog, not '{}'",
+            "priority must be priority, backlog or polish, not '{}'",
             issue.priority
         );
     }

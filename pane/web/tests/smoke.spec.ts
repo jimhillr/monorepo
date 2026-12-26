@@ -40,23 +40,25 @@ const test = base.extend<{ consoleErrors: string[]; githubApi: void }>({
 });
 
 const NAV: [string, string, string][] = [
-  // [nav label, path, page heading]
+  // [nav label, path, page heading], in the left bar's order: by domain
+  // (pane decision 0007).
   ['Today', '/', 'Today'],
+  ['Human issues', '/human-issues', 'Human issues'],
   ['Backlog', '/backlog', 'Backlog'],
+  ['TODOs and FIXes', '/work', 'TODOs and FIXes'],
+  ['Add', '/add', 'Add'],
   ['Approve', '/approve', 'Approve'],
   ['Acknowledge', '/acknowledge', 'Acknowledge'],
-  ['Health', '/health', 'Health'],
-  ['Projects', '/projects', 'Projects'],
+  ['Reviews', '/reviews', 'Reviews'],
+  ['Health checks', '/health', 'Health checks'],
   ['Money', '/money', 'Money'],
   ['Scale', '/scale', 'Scale'],
   ['Resources', '/resources', 'Resources'],
   // The router writes the ? of a page with optional query fields.
   ['System', '/system?', 'System'],
+  ['Plans and decisions', '/plans', 'Plans and decisions'],
+  ['All projects', '/projects', 'Projects'],
   ['Deliverables', '/deliverables', 'Deliverables'],
-  ['Reviews', '/reviews', 'Reviews'],
-  ['Human issues', '/human-issues', 'Human issues'],
-  ['Work', '/work', 'Work'],
-  ['Add', '/add', 'Add'],
 ];
 
 test('the home page loads the repo snapshot @smoke @req:PANE-002', async ({ page }) => {

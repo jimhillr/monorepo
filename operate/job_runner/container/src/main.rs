@@ -14,6 +14,7 @@
 mod checkout;
 mod eval_results;
 mod http;
+mod infra_drift;
 mod steps;
 mod zizmor;
 
@@ -82,6 +83,7 @@ fn once(source: &str, sha: &str, step: &str) -> ExitCode {
         inputs: BTreeMap::new(),
         source: source.to_string(),
         token: None,
+        tofu: None,
     };
     let answer = steps::answer(&ask, Path::new(steps::WORK));
     print!("{}", answer.log);

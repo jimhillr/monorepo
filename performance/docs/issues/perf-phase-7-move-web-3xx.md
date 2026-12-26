@@ -1,6 +1,6 @@
 ---
 kind: todo
-priority: backlog
+priority: polish
 tags: [agent-generated]
 epic: "performance / Phase 7: WEB-3xx moves in"
 order: 70

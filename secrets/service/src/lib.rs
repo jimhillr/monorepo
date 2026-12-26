@@ -64,6 +64,8 @@ mod glue_github_push;
 #[cfg(target_arch = "wasm32")]
 mod glue_gitlab_copy;
 #[cfg(target_arch = "wasm32")]
+mod glue_infra_read;
+#[cfg(target_arch = "wasm32")]
 mod glue_lfs;
 #[cfg(target_arch = "wasm32")]
 mod glue_probe;

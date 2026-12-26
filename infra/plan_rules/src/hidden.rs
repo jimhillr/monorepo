@@ -15,7 +15,7 @@
 //! reads as left out, and was already set to exactly what the code asks by
 //! the last apply, which reads with the credential that sees them. A
 //! change in our code, or to any setting the plan can read, is a change as
-//! before. A hand edit of a ruleset is caught by `tofu.sh`, which compares
+//! before. A hand edit of a ruleset is caught by `tofu.sh` and the drift job (`rulesets.rs`), which compare
 //! GitHub's edit time with the last apply. A hand edit of a merge setting
 //! or a connection option isn't seen
 //! (infra/issues/see-hand-edits-the-read-credentials-cant.md).
@@ -27,7 +27,7 @@
 //! [`UNREAD`] that now reads as left out, or one the vendor writes itself
 //! ([`VENDOR_WRITES`], [`SETTLES`]).
 
-use crate::guard::{actions, changed_attributes, resource_changes, str_field};
+use crate::plan::{actions, changed_attributes, resource_changes, str_field};
 use serde_json::Value;
 
 /// Attributes a vendor shows only to a stronger credential.
@@ -356,10 +356,7 @@ mod tests {
     /// OpenTofu's own refresh-only plan of a repository and a ruleset whose
     /// state holds every setting, read with a token that isn't shown them.
     fn drift() -> Value {
-        serde_json::from_str(include_str!(
-            "../tests/fixtures/plans/drift-github-real.json"
-        ))
-        .unwrap_or_default()
+        serde_json::from_str(include_str!("../tests/drift-github-real.json")).unwrap_or_default()
     }
 
     #[test]

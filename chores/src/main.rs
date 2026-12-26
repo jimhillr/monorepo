@@ -617,7 +617,8 @@ enum Command {
         slug: String,
         #[arg(long, default_value = "todo", value_parser = ["todo", "fix"])]
         kind: String,
-        #[arg(long, default_value = "backlog", value_parser = ["priority", "backlog"])]
+        /// `polish` is work nobody would miss for a month, picked last.
+        #[arg(long, default_value = "backlog", value_parser = issues::PRIORITIES)]
         priority: String,
         /// `Epic` or `Epic / Phase N: name`.
         #[arg(long)]

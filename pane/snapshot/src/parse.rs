@@ -501,7 +501,7 @@ fn field<'a>(fields: &'a [(String, String)], key: &str) -> Option<&'a str> {
 
 /// One agent issue file (`<project>/issues/<slug>.md`). Its front matter
 /// gives the kind (`todo` or `fix`), the section (`priority` is "Priority
-/// Issues", `backlog` is "Backlog"), the epic and the tags (`[a, b]`); the
+/// Issues", `backlog` is "Backlog", `polish` is "Polish"), the epic and the tags (`[a, b]`); the
 /// body is the text. `None` when the front matter is missing or its kind is
 /// not `todo` or `fix`.
 pub fn issue_file(file: &str, project: Option<&str>, contents: &str) -> Option<WorkItem> {
@@ -518,6 +518,7 @@ pub fn issue_file(file: &str, project: Option<&str>, contents: &str) -> Option<W
     let section = field(&fields, "priority").map(|p| match p {
         "priority" => "Priority Issues".to_owned(),
         "backlog" => "Backlog".to_owned(),
+        "polish" => "Polish".to_owned(),
         other => other.to_owned(),
     });
     let tags = field(&fields, "tags")
@@ -1381,6 +1382,15 @@ mod tests {
         assert!(items.iter().all(|i| i.project.as_deref() == Some("app")
             && i.file == "app/issues/x.md"
             && i.source == WorkSource::IssuesFile));
+        assert_eq!(
+            issue_file(
+                "app/issues/p.md",
+                Some("app"),
+                "---\nkind: todo\npriority: polish\n---\nSpacing.\n"
+            )
+            .and_then(|i| i.section),
+            Some("Polish".to_owned())
+        );
         assert_eq!(issue_file("app/issues/e.md", Some("app"), NO_FRONT), None);
         assert_eq!(
             issue_file("a/issues/k.md", None, "---\nkind: idea\n---\nText\n"),

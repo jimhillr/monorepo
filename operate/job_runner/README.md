@@ -13,10 +13,11 @@ flowchart LR
   accTitle: How a job runner run flows
   accDescr: A bound Worker or a Cron Trigger calls the job runner Worker, whose one Runner Durable Object starts the Container, which fetches the commit read-only from the forge; the Runner keeps the log and result in R2.
   caller["Bound Worker<br/>(job engine, later CI and deploys)"] -- "POST /run<br/>service binding" --> worker["Job runner Worker<br/>jhr-sv-p1-7fmhtn6d"]
-  cron["Cron Triggers<br/>self-test, workflow audit, eval results"] --> worker
+  cron["Cron Triggers<br/>self-test, workflow audit, eval results, infra drift"] --> worker
   worker --> runner["Runner Durable Object<br/>one run at a time"]
   runner -- "start, POST /run, destroy" --> container["job-runner Container<br/>jhr-cp-p1-2ecdx1a4"]
   container -- "shallow fetch, read-only" --> forge["Forge (CHECKOUT_FROM)"]
+  runner -- "infra drift only: state, hour-long GitHub token" --> others["State Worker and secret management<br/>(RPC, read-only)"]
   runner -- "runs/&lt;id&gt;/log.txt, result.json" --> r2[("R2<br/>jhr-os-p1-qkefkb4y")]
 ```
 
@@ -43,12 +44,13 @@ The answer, also kept at `runs/<id>/result.json`:
   names its branch (`main` for most), its checkout depth, its Container
   instance type, its timeout, the inputs it takes and the file it makes, if
   any. Anything else is refused (`400`) before a Container
-  starts, and refused again inside the Container. Today there are three:
+  starts, and refused again inside the Container. Today there are four:
   `git-log`, the dry run, prints the commit the way `git log -1` does;
   `zizmor` audits every GitHub Actions workflow (SEC-005) and exits with
-  [zizmor's code](https://docs.zizmor.sh/usage/#exit-codes); and
+  [zizmor's code](https://docs.zizmor.sh/usage/#exit-codes);
   `eval-results` makes the eval results pane shows, from the
-  `evals-results` branch.
+  `evals-results` branch; and `infra-drift` compares one `infra` stack's live
+  settings with its state, using OpenTofu.
 - **One run at a time.** A second call while a step runs gets `409`.
 - **Exit codes.** `0` passed; `124` the step ran past its timeout; `125` it
   never ran (refused, or the checkout failed); anything else is the step's
@@ -67,12 +69,27 @@ The answer, also kept at `runs/<id>/result.json`:
   same data pane's build puts in its snapshot. Pane shows it when it is
   newer, so new results need no rebuild of pane. Only a run that passed
   replaces the file, so a failed one leaves the last good results.
+- **Infra drift.** Every Monday at 15:43 UTC it runs `infra-drift` for each
+  stack in `infra/out/` and writes `reports/infra-drift.json`
+  ([src/infra_drift.rs](src/infra_drift.rs)): the resources whose live
+  settings differ, by name, and why if a stack couldn't be checked. Pane's
+  Infra drift (our runner) light reads it
+  ([runbook](../docs/runbooks/infra-drift.md)).
 - **Health.** `/livez`, `/readyz`, `/healthz`, `/startupz`, `/infoz` and
   `/version.json`, on the Worker and on the Container.
 
 ## Credentials
 
-None standing. The checkout reads `CHECKOUT_FROM` (in
+Only the `infra-drift` step has any, all read only
+([runbook](../docs/runbooks/infra-drift.md#its-credentials)). The Runner
+gathers them for one run ([src/tofu_glue.rs](src/tofu_glue.rs)) and hands
+them to the Container in the ask. A step that holds credentials runs only the
+newest commit on `main`, never one a caller names, because anyone can push a
+commit to a fork and it can be fetched by its id. The Container gives
+OpenTofu exactly the variables [src/tofu.rs](src/tofu.rs) lists for the stack,
+and every one is cut out of the log.
+
+The checkout itself has none. It reads `CHECKOUT_FROM` (in
 [wrangler.toml](wrangler.toml)) without a token while the repository is
 public. Before it goes private, each run gets a read-only token minted for
 it ([to-do](../issues/job-runner-read-token.md)); the Container hands it to
@@ -83,12 +100,14 @@ the transport as a credential, never in a URL, and cuts it out of the log.
 1. Add a variant to `Step` in [src/step.rs](src/step.rs) with its name,
    branch, depth, instance type, timeout, inputs and output file.
 2. Run it in [container/src/steps.rs](container/src/steps.rs). A step that
-   needs a tool (zizmor, gitleaks, OpenTofu) adds that one static binary to
+   needs a tool (zizmor, OpenTofu, gitleaks) adds that one static binary to
    [container/Dockerfile](container/Dockerfile), from its own build stage or
    a `COPY --from=` of its own image pinned by digest (IMG-001 to IMG-003;
    check that the image's binary is static), and runs it with a
    fixed argv; never through a shell.
-3. Declare its Container minutes in [../docs/cost.toml](../docs/cost.toml).
+3. A step that needs OpenTofu (plan and apply next) reuses the ask in
+   [src/tofu.rs](src/tofu.rs), and says `true` in `Step::holds_credentials`.
+4. Declare its Container minutes in [../docs/cost.toml](../docs/cost.toml).
 
 ## Building and testing
 
@@ -101,7 +120,8 @@ own project in [container/](container/), which uses those rules.
 mise run ci                              # the Worker
 (cd container && mise run ci)            # the Container binary
 cd container && cargo run -- run https://github.com/jimhillr/monorepo.git main
-docker buildx build --platform linux/amd64 -f container/Dockerfile .
+(cd container && TOFU=<path to tofu> cargo test -- --ignored)   # the drift step with the real OpenTofu
+docker buildx build --platform linux/amd64 -f operate/job_runner/container/Dockerfile .   # from the repository's root
 ```
 
 Push Main CI/CD builds the image with no secrets, pushes it to

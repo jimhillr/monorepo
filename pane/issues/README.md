@@ -1,5 +1,15 @@
 # Notes on pane's issues
 
+## Projects first
+
+Pane is read by project: one filter of planes and projects above every
+page, nothing chosen being the roll-up of everything, and the left bar by
+domain (Jim, 2026-12-26,
+[decision 0007](../docs/decisions/0007-projects-first.md)). Phase 1, the
+filter, the left bar and Today's roll-up, is done. Phase 2 narrows the
+lists that still show everything, each with a note saying so; work it by
+`order`.
+
 ## Simple dashboard
 
 Pane becomes one simple dashboard: a list of every action waiting on Jim

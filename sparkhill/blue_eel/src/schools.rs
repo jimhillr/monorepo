@@ -113,6 +113,31 @@ pub fn read(status: i64, body: &str) -> Result<SchoolsPage, Refusal> {
     })
 }
 
+/// The IDs of the learners `action` deletes from the schools on `page`:
+/// those it takes out that no guardian claimed. A claimed one lives on with
+/// their guardian, so this tablet keeps their practice.
+#[must_use]
+pub fn deletes(page: &SchoolsPage, action: &SchoolsAction) -> Vec<String> {
+    page.schools
+        .iter()
+        .flat_map(|s| {
+            s.classes
+                .iter()
+                .flat_map(|c| &c.learners)
+                .map(move |l| (s, l))
+        })
+        .filter(|(school, learner)| {
+            !learner.claimed
+                && match action {
+                    SchoolsAction::RemoveLearner { learner: id } => learner.id == *id,
+                    SchoolsAction::EndSchool { school: id } => school.id == *id,
+                    _ => false,
+                }
+        })
+        .map(|(_, learner)| learner.id.clone())
+        .collect()
+}
+
 /// The list that goes home to each family as plain text, to paste into an
 /// email or a letter.
 #[must_use]

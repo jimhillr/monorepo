@@ -1148,8 +1148,8 @@ id = "clinch-bears-december-25"
 requirement = "BEAR-024"
 stages = ["ci"]
 kind = "cargo"
-filter = "the_bears_need_three_against_the_lions_and_two_against_the_vikings"
-description = "The Bears at 12-3 have a magic number of 3 against the Lions and 2 against the Vikings, and are in the playoffs."
+filter = "the_bears_are_two_wins_away_with_magic_numbers_three_and_two"
+description = "The Bears at 12-3 are two wins from the NFC North, with a magic number of 3 against the Lions and 2 against the Vikings, and are in the playoffs."
 
 [[eval]]
 id = "clinch-comes-first"

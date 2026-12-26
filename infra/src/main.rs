@@ -15,9 +15,7 @@
 mod constructs;
 mod declared;
 mod guard;
-mod hidden;
 mod mint;
-mod plan_summary;
 mod scopes;
 mod stacks;
 mod synth;
@@ -25,6 +23,7 @@ mod tfschema;
 
 use anyhow::Context;
 use clap::{Parser, Subcommand};
+use plan_rules::{hidden, summary};
 use std::path::{Path, PathBuf};
 
 #[derive(Parser)]
@@ -77,7 +76,7 @@ enum Command {
         /// `infra-credentials` when `credential_change` is true (decision 0010)
         /// and labels the PR `iac-delete` when `delete` is (infra decision 0003).
         /// `only_unread` means the plan only sets again what its credential
-        /// can't read (`hidden.rs`).
+        /// can't read (`plan_rules/src/hidden.rs`).
         #[arg(long)]
         report: Option<PathBuf>,
     },
@@ -87,7 +86,7 @@ enum Command {
     Drift {
         /// The refresh-only plan's JSON.
         plan: PathBuf,
-        /// Write `{"only_unread": bool}` here (`hidden.rs`).
+        /// Write `{"only_unread": bool}` here (`plan_rules/src/hidden.rs`).
         #[arg(long)]
         report: PathBuf,
     },
@@ -176,7 +175,7 @@ fn read_plan(plan: &Path) -> anyhow::Result<serde_json::Value> {
 /// `infra drift <plan.json>`.
 fn drift_command(plan: &Path, report: &Path) -> anyhow::Result<()> {
     let json = read_plan(plan)?;
-    for line in plan_summary::drift_lines(&json)? {
+    for line in summary::drift_lines(&json)? {
         println!("{line}");
     }
     let body = serde_json::json!({ "only_unread": hidden::only_unread_drift(&json) });
@@ -188,7 +187,7 @@ fn drift_command(plan: &Path, report: &Path) -> anyhow::Result<()> {
 fn guard_command(plan: &Path, limits: &Path, report: Option<&Path>) -> anyhow::Result<()> {
     let json = read_plan(plan)?;
     // First, so a plan the guards fail is still summarized.
-    for line in plan_summary::lines(&json)? {
+    for line in summary::lines(&json)? {
         println!("{line}");
     }
     let findings = guard::check(&json, &guard::read_budgets(limits)?);

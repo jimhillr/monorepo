@@ -1,7 +1,7 @@
 //! `GET /runs/<id>/plan`: what each infra plan of a run changes, so an
 //! agent can tell Jim what an approval is for. The plan job's log holds the
 //! whole plan, values included, so only the `plan-summary: ` lines that
-//! `infra guard` prints (infra/src/plan_summary.rs) leave the Worker, and
+//! `infra guard` prints (infra/plan_rules/src/summary.rs) leave the Worker, and
 //! only when they read as exactly a resource address, known actions and
 //! attribute names. Anything else on such a line drops the line and is
 //! counted, never quoted.
@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::runs::{Job, strip_timestamp};
 
-/// The start of a summary line, as `infra/src/plan_summary.rs` prints it.
+/// The start of a summary line, as `infra/plan_rules/src/summary.rs` prints it.
 pub const PREFIX: &str = "plan-summary: ";
 /// The most plan jobs whose logs one call reads.
 pub const MAX_PLAN_JOBS: usize = 6;
@@ -28,7 +28,7 @@ pub struct Planned {
     /// One inside a block is `block.attribute`.
     pub attributes: Vec<String>,
     /// An update that only sets again what the plan's credential can't read
-    /// (infra/src/hidden.rs).
+    /// (infra/plan_rules/src/hidden.rs).
     pub unread: bool,
 }
 

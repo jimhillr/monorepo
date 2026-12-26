@@ -22,9 +22,10 @@ each a page of its own in the menu. Back to the [user guide](README.md).
   or points shows **In the hunt** until its games are done.
 - **Magic numbers** from the last four games on, for the division leader,
   the team in the No. 1 seed and the teams in a playoff spot. "Bears: 3
-  vs. Lions and 2 vs. Vikings" means the Bears' wins plus Lions losses
-  have to reach 3, and their wins plus Vikings losses 2. Beating the rival
-  counts twice.
+  vs. Lions and 2 vs. Vikings, or 2 Bears wins" means the Bears' wins plus
+  Lions losses have to reach 3, and their wins plus Vikings losses 2.
+  Beating the rival takes 2 off, or 3 when it also decides a tie, so two
+  Bears wins are enough on their own.
 
 A line under the tables says which day's games it includes, when it was
 built and when the next game kicks off. It is rebuilt with the rest of the

@@ -84,6 +84,13 @@ mitigation = "State is encrypted with TOFU_STATE_PASSPHRASE before it reaches th
 surface = "state API"
 
 [[threat]]
+id = "TOFU-T5"
+stride = "information-disclosure"
+what = "Another Worker reads state through the read_state RPC method, which asks for no password."
+mitigation = "An RPC method isn't a route: only a Worker on our account whose reviewed wrangler.toml binds this one can call it, today the job runner (operate/job_runner) for the weekly drift check. It answers the encrypted state only, and can't write or lock."
+surface = "state API"
+
+[[threat]]
 id = "TOFU-T4"
 stride = "information-disclosure"
 what = "tofu-state.jimhillr.com is a second door to the state API, so a leaked password works there too."

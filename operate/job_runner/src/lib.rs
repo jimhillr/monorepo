@@ -10,7 +10,8 @@
 //! `runs/<id>/` ([`run`]). Cron Triggers run a step: daily
 //! on `main`, the dry-run step as a self-test and zizmor over every workflow,
 //! whose report pane reads ([`workflow_audit`]); and every 6 hours, the eval
-//! results pane shows.
+//! results pane shows; and weekly, `OpenTofu`'s drift check of each `infra`
+//! stack ([`infra_drift`]).
 //!
 //! The rules here are plain Rust, shared with the Container binary in
 //! `container/`, so `cargo test` checks them natively; `glue.rs` only
@@ -18,12 +19,16 @@
 
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
 
+pub mod infra_drift;
 pub mod run;
 pub mod step;
+pub mod tofu;
 pub mod workflow_audit;
 
 #[cfg(target_arch = "wasm32")]
 mod glue;
+#[cfg(target_arch = "wasm32")]
+mod tofu_glue;
 
 /// The port the Container binary listens on.
 pub const PORT: u16 = 8080;
@@ -58,6 +63,9 @@ pub enum Scheduled {
     WorkflowAudit,
     /// The eval results pane shows, kept at [`step::EVAL_RESULTS_KEY`].
     EvalResults,
+    /// `OpenTofu`'s drift check of every `infra` stack, its report at
+    /// [`infra_drift::REPORT_KEY`].
+    InfraDrift,
 }
 
 /// The job a cron in `wrangler.toml` starts.
@@ -67,6 +75,7 @@ pub fn job_for_cron(cron: &str) -> Option<Scheduled> {
         "15 6 * * *" => Some(Scheduled::SelfTest),
         "35 10 * * *" => Some(Scheduled::WorkflowAudit),
         "5 */6 * * *" => Some(Scheduled::EvalResults),
+        "43 15 * * MON" => Some(Scheduled::InfraDrift),
         _ => None,
     }
 }
@@ -148,7 +157,8 @@ mod tests {
             [
                 Some(Scheduled::SelfTest),
                 Some(Scheduled::WorkflowAudit),
-                Some(Scheduled::EvalResults)
+                Some(Scheduled::EvalResults),
+                Some(Scheduled::InfraDrift)
             ]
         );
         assert_eq!(job_for_cron("0 0 * * *"), None);
@@ -168,7 +178,7 @@ mod tests {
         let v: serde_json::Value = serde_json::from_str(&body).unwrap_or_default();
         assert_eq!(
             v["steps"],
-            serde_json::json!(["git-log", "zizmor", "eval-results"])
+            serde_json::json!(["git-log", "zizmor", "eval-results", "infra-drift"])
         );
     }
 }

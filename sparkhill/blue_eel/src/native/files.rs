@@ -34,12 +34,13 @@ macro_rules! asset {
 }
 
 /// Each file's path, type and content.
-const FILES: [File; 14] = [
+const FILES: [File; 15] = [
     ("/run.js", JS, include_bytes!("run.js")),
     ("/device.js", JS, include_bytes!("../device.js")),
     ("/canvas.js", JS, include_bytes!("../canvas.js")),
     asset!("app.css", CSS),
     asset!("runway.css", CSS),
+    asset!("seasonal.css", CSS),
     asset!("look.css", CSS),
     asset!("experts.css", CSS),
     asset!("practice-note.css", CSS),

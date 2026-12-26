@@ -8,7 +8,10 @@
 //! (`progress::session_learner`). Deleting them on Data or with the account
 //! removes the same keys from the tablet in use ([`deleted_js`]), and
 //! **Clear from this tablet** on Data does it without deleting them
-//! ([`clear_js`]). Blue Eel can't reach any other tablet.
+//! ([`clear_js`]). A class's learner is kept the same way: taking one out
+//! or ending the school on My class removes those it deletes
+//! (`schools::deletes`), and **Clear from this tablet** is beside each.
+//! Blue Eel can't reach any other tablet.
 //!
 //! What is kept per learner, and so removed:
 //!

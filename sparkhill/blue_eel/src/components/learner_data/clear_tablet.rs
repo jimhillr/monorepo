@@ -1,6 +1,7 @@
-//! **Clear from this tablet** on a learner's Data page: removes what this
-//! browser keeps for a guardian's learner (`forget.rs`) without deleting
-//! the learner, after the guardian confirms. Nothing is sent.
+//! **Clear from this tablet**, on a learner's Data page and beside a
+//! class's learner on My class (`components/schools/class_card.rs`):
+//! removes what this browser keeps for the learner (`forget.rs`) without
+//! deleting them, after the guardian or teacher confirms. Nothing is sent.
 
 use crate::forget;
 use dioxus::document::eval;

@@ -421,10 +421,11 @@ net is, including when the net is close to zero.
   ([decision 0024](decisions/0024-rules-first-then-ratings-then-odds.md)).
 - Accept: above any odds, the guide says for the division, the
   conference's No. 1 seed and a playoff spot whether the team has clinched
-  it, can't reach it, or what it still needs: from its last four games a
-  magic number against each rival in the way, whether winning out is
-  enough, and from its last three the shortest lists of results that
-  clinch. It comes from results, the games left and the NFL's tiebreakers
+  it, can't reach it, or what it still needs: from its last four games
+  how many wins clinch it or that winning out isn't enough, then a magic
+  number against each rival in the way, with a link to what one is and
+  why one win over a rival can take 3 off, and
+  from its last three the shortest lists of results that clinch. It comes from results, the games left and the NFL's tiebreakers
   alone, and is never wrong: what rests on strength of victory, strength
   of schedule, points or a search cut short counts as open. A game this
   week that counts toward a magic number says so and has a team to root

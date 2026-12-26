@@ -2,15 +2,15 @@
 # The job runner's Container: `job-runner serve` and nothing else
 # (operate/docs/plans/2026-12-off-github-actions.md, Linux steps; image rules in
 # standards/docs/containers.md). No git binary and no shell: the checkout is
-# Rust (gitoxide). A step that needs a tool (zizmor today; gitleaks and
-# OpenTofu next) adds that one static binary here, from its own build stage
+# Rust (gitoxide). A step that needs a tool (zizmor and OpenTofu today;
+# gitleaks next) adds that one static binary here, from its own build stage
 # or a COPY --from of its own pinned image.
-# Build from operate/job_runner, so the Worker crate's step allow-list is
-# in the context:
+# Build from the repository's root, so the Worker crate's step allow-list and
+# infra's plan rules are in the context:
 #
-#   docker buildx build --platform linux/amd64 -f container/Dockerfile .
+#   docker buildx build --platform linux/amd64 -f operate/job_runner/container/Dockerfile .
 #
-# Dockerfile.dockerignore beside this file keeps the context to the two
+# Dockerfile.dockerignore beside this file keeps the context to the three
 # crates' sources (IMG-006).
 
 # Build stage: the toolchain lives here and never ships (IMG-003). Alpine's
@@ -22,9 +22,9 @@ ARG DEPLOY_TIME
 ENV DEPLOY_COMMIT=${DEPLOY_COMMIT} DEPLOY_TIME=${DEPLOY_TIME}
 WORKDIR /src
 COPY . .
-WORKDIR /src/container
+WORKDIR /src/operate/job_runner/container
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
-    --mount=type=cache,target=/src/container/target \
+    --mount=type=cache,target=/src/operate/job_runner/container/target \
     cargo build --release --locked --bin job-runner \
     && cp target/release/job-runner /job-runner
 
@@ -39,11 +39,21 @@ ADD --checksum=sha256:05d49c0ba1ba20531b1abe24d839dac3a6d5600d81944547015195d7cf
     https://files.pythonhosted.org/packages/da/a7/de6527426732bf3bb701fdbddb31e124dec00b861b98a9f5d39d0c735c9a/zizmor-1.33.1-py3-none-musllinux_1_2_x86_64.whl /zizmor.zip
 RUN unzip -p /zizmor.zip 'zizmor-*.data/scripts/zizmor' > /zizmor && chmod 0755 /zizmor
 
+# The infra drift step's tool: OpenTofu's own static binary, pinned by
+# checksum. The version is the one infra/mise.toml pins (a test in
+# src/infra_drift/tests.rs compares them); a bump changes both lines of the ADD, from
+# the release's SHA256SUMS. The stage only unpacks.
+FROM mirror.gcr.io/library/rust:1-alpine@sha256:1906bb6dd3d6de828a5b0707f06fb35c1f1de4e79c3bceb0193df54e7caa6d32 AS tofu
+ADD --checksum=sha256:f606b6117ee03177374806d56d580bde7b512aff69f86d2b9f3148dced4ca375 \
+    https://github.com/opentofu/opentofu/releases/download/v1.13.10/tofu_1.13.10_linux_amd64.tar.gz /tofu.tar.gz
+RUN mkdir /unpacked && tar -xzf /tofu.tar.gz -C /unpacked tofu && install -m 0755 /unpacked/tofu /tofu
+
 # Run stage: the approved base, by digest (IMG-001, IMG-002), as its
 # non-root user (IMG-005). Only the binaries ship; checkouts go to /tmp.
 FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
 COPY --from=build /job-runner /job-runner
 COPY --from=zizmor /zizmor /zizmor
+COPY --from=tofu /tofu /tofu
 USER 65532:65532
 EXPOSE 8080
 ENTRYPOINT ["/job-runner", "serve"]

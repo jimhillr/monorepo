@@ -36,17 +36,16 @@ async fn send<T: serde::de::DeserializeOwned>(
     guardian_mode::read_as(answer.status, &answer.body)
 }
 
-/// Removes what this tablet keeps for the learner with ID `id`, just
+/// Removes what this tablet keeps for the learners with `ids`, just
 /// deleted. A session of theirs that is running here ends with them, and
-/// the guardian stays signed in.
-async fn clear_deleted(id: String, session: Option<SessionState>) {
-    let ids = [id];
+/// the guardian or teacher stays signed in.
+pub(crate) async fn clear_deleted(ids: &[String], session: Option<SessionState>) {
     let phase = session.map_or(Phase::Off, |s| (s.phase)());
-    if let Some(js) = forget::deleted_js(&ids, &phase) {
+    if let Some(js) = forget::deleted_js(ids, &phase) {
         let _ = eval(&js).join::<String>().await;
     }
     if let (true, Some(mut state), Some(token)) = (
-        forget::runs_for(&ids, &phase),
+        forget::runs_for(ids, &phase),
         session,
         phase.guardian_token(),
     ) {
@@ -299,7 +298,7 @@ pub fn LearnerData(token: String) -> Element {
             match send::<GuardianPage>(&token, Some(&action)).await {
                 Ok(next) => {
                     if let GuardianAction::DeleteLearner { learner } = action {
-                        clear_deleted(learner, session).await;
+                        clear_deleted(&[learner], session).await;
                     }
                     let still = picked()
                         .filter(|id| next.learners.iter().any(|l| &l.id == id))
@@ -626,7 +625,7 @@ fn AccountData(busy: bool, on_action: EventHandler<GuardianAction>) -> Element {
     }
 }
 
-mod clear_tablet;
+pub mod clear_tablet;
 #[cfg(test)]
 mod flow_tests;
 #[cfg(test)]

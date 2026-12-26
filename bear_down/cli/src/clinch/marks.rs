@@ -57,7 +57,7 @@ impl Marks {
     }
 
     /// One sentence for each of `team`'s goals that has a magic number:
-    /// "Bears, NFC North: 3 vs. Lions and 2 vs. Vikings."
+    /// "Bears: 3 vs. Lions and 2 vs. Vikings, or 2 Bears wins."
     fn line(&self, team: Team, goal: Goal) -> Option<String> {
         let needs = self.of(team, goal)?;
         if needs.state != State::Open || needs.rivals.is_empty() {
@@ -68,11 +68,16 @@ impl Marks {
             .iter()
             .map(|&(rival, number)| format!("{number} vs. {}", nickname(rival)))
             .collect();
-        Some(format!(
-            "{}: {}.",
-            nickname(team),
-            crate::why::list(&numbers)
-        ))
+        // Beating a rival takes 2 or 3 off its number, so fewer wins than that
+        // can clinch on their own. Said only then.
+        let biggest = needs.rivals.iter().map(|&(_, number)| number).max();
+        let nick = nickname(team);
+        let own = match needs.wins.filter(|&wins| Some(wins) < biggest) {
+            Some(1) => format!(", or 1 {nick} win"),
+            Some(wins) => format!(", or {wins} {nick} wins"),
+            None => String::new(),
+        };
+        Some(format!("{nick}: {}{own}.", crate::why::list(&numbers)))
     }
 
     /// The division leader's magic number line, when the race is close

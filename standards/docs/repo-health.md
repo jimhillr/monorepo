@@ -79,6 +79,7 @@ behind it. Triage can't fix this one: it asks Jim, with the runbook.
 | --- | --- | --- |
 | Infra apply | Push to `main` | a plan guard (IAC-001 to IAC-006) failed, or the plan or apply failed |
 | Infra drift | Weekly | a live setting differs from OpenTofu state, usually a change made by hand |
+| Infra drift (our runner) | Weekly | a live setting differs from OpenTofu state (the light names it), a stack couldn't be checked, or No report: it hasn't run for 2 weeks, so look at the [job runner](../../operate/docs/runbooks/infra-drift.md), not at the settings |
 | Infra mint | Quarterly, after Jim approves | a rotation run failed, so a minted password or token may be past its rotation date |
 | Temporary resources | Weekly | the weekly cleanup failed, so old previews, deployments or branches pile up toward their free-tier limits |
 | Actions storage | Daily | the daily prune failed, so Actions caches and artifacts pile up past their budgets and turn Free tier usage red |

@@ -4,7 +4,7 @@
 //! answered in pane.
 
 use dioxus::prelude::*;
-use pane_model::products::{PRODUCTS_URL, Row};
+use pane_model::products::{PRODUCTS, PRODUCTS_URL, Row};
 
 async fn load() -> Result<Vec<Row>, String> {
     let response = gloo_net::http::Request::get(PRODUCTS_URL)
@@ -23,6 +23,14 @@ async fn load() -> Result<Vec<Row>, String> {
 pub fn Products() -> Element {
     let loaded = use_resource(load);
     let state = loaded.read().clone();
+    let scope = crate::scope::use_scope();
+    // A product not in PRODUCTS has no project to go by, so it always shows.
+    let shown = move |row: &Row| {
+        PRODUCTS
+            .iter()
+            .find(|p| p.name == row.name)
+            .is_none_or(|p| scope.read().has(p.project, "product"))
+    };
     rsx! {
         section { class: "group", "data-testid": "today-products",
             h2 { "Products" }
@@ -31,12 +39,12 @@ pub fn Products() -> Element {
                 Some(Err(e)) => rsx! {
                     p { class: "muted", "Couldn't ask the products: {e}" }
                 },
-                Some(Ok(rows)) if !rows.iter().any(Row::listed) => rsx! {
+                Some(Ok(rows)) if !rows.iter().any(|r| r.listed() && shown(r)) => rsx! {
                     p { "No product needs you." }
                 },
                 Some(Ok(rows)) => rsx! {
                     ul { class: "rows",
-                        for row in rows.into_iter().filter(Row::listed) {
+                        for row in rows.into_iter().filter(|r| r.listed() && shown(r)) {
                             ProductRow { key: "{row.name}", row }
                         }
                     }
