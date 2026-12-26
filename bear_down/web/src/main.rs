@@ -673,16 +673,32 @@ async fn fetch_text(path: &str) -> Result<String, String> {
 /// second one had: over a minute, longer than a fan looks (2026-12-25).
 const SLOW_ASK_MS: u32 = 8_000;
 
-/// Why the last asks for live scores got none, for [`live::unreached`].
+/// An ask with no answer after this long says that the scores are on their
+/// way. Not at once: the app takes over the prerendered page with nothing
+/// moving (WEB-201), and most answers are here by then.
+const ASKING_MS: u32 = 2_000;
+
+/// Whether the page has waited [`ASKING_MS`] for its first answer.
+static LIVE_ASKING: GlobalSignal<bool> = Signal::global(|| false);
+
+/// Why the last asks for live scores got none, for [`live::no_score`].
 static LIVE_MISS: GlobalSignal<Option<String>> = Signal::global(|| None);
 
 /// The line that says why no live score is here, while one of this week's
-/// `games` is on by the clock.
-pub(crate) fn unreached(games: &[Game], now: f64) -> Option<String> {
-    let on = games.iter().any(|g| {
-        kickoff::status(&g.gameday, g.gametime.as_deref(), now) == kickoff::Status::InProgress
-    });
-    live::unreached(LIVE_MISS.read().as_deref(), on)
+/// `games` is on by the clock ([`live::no_score`]).
+pub(crate) fn no_score(games: &[Game], feed: Option<&live::Feed>, now: f64) -> Option<String> {
+    let on: Vec<&str> = games
+        .iter()
+        .filter(|g| {
+            kickoff::status(&g.gameday, g.gametime.as_deref(), now) == kickoff::Status::InProgress
+        })
+        .map(|g| g.id.as_str())
+        .collect();
+    let code = LIVE_MISS.read();
+    if feed.is_none() && code.is_none() && !*LIVE_ASKING.read() {
+        return None;
+    }
+    live::no_score(feed, code.as_deref(), &on, now)
 }
 
 /// Reads the live Worker's file forever: at once when the page opens, or, after
@@ -724,7 +740,11 @@ async fn poll_live(mut feed: Signal<Option<live::Feed>>) {
             continue;
         }
         let slow = spawn(async {
-            sleep_ms(SLOW_ASK_MS).await;
+            sleep_ms(ASKING_MS).await;
+            if !*LIVE_ASKING.peek() {
+                *LIVE_ASKING.write() = true;
+            }
+            sleep_ms(SLOW_ASK_MS - ASKING_MS).await;
             // What failed before says more than what is slow now.
             if LIVE_MISS.peek().is_none() {
                 *LIVE_MISS.write() = Some(sitepass::waiting());
@@ -978,8 +998,8 @@ fn Guide(
     // Live scores only on this week's guide, never on a past week's.
     let feed = live_feed.read().clone().filter(|_| !archived);
     let live_status = feed.as_ref().and_then(|f| f.status(now));
-    let unreached = (!archived && live_status.is_none())
-        .then(|| unreached(&rooting.games, now))
+    let no_score = (!archived && live_status.is_none())
+        .then(|| no_score(&rooting.games, feed.as_ref(), now))
         .flatten();
     // The team's odds moved by the games on now: an estimate beside the
     // published odds, never in their place (the plan's estimate loop).
@@ -1226,7 +1246,7 @@ fn Guide(
                             "{status.text}"
                         }
                     }
-                    if let Some(why) = unreached {
+                    if let Some(why) = no_score {
                         p { class: "live-status", role: "status", "{why}" }
                     }
                     if !picks.is_empty() {

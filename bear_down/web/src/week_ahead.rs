@@ -180,9 +180,9 @@ pub fn WeekAhead(
     let now = now.max(clock());
     let feed = live_feed.read();
     let live_status = feed.as_ref().and_then(|f| f.status(now));
-    let unreached = live_status
+    let no_score = live_status
         .is_none()
-        .then(|| crate::unreached(&rooting.games, now))
+        .then(|| crate::no_score(&rooting.games, feed.as_ref(), now))
         .flatten();
     let rows = kickoff_order(&rooting.games, &rooting.played);
     let days = by_day(&rows);
@@ -206,7 +206,7 @@ pub fn WeekAhead(
                     "{status.text}"
                 }
             }
-            if let Some(why) = unreached {
+            if let Some(why) = no_score {
                 p { class: "live-status", role: "status", "{why}" }
             }
             for (day, list) in days {

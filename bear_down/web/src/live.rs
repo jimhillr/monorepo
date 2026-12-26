@@ -299,13 +299,40 @@ pub struct FeedStatus {
     pub delayed: bool,
 }
 
-/// Why a page with a game on has no live score, when asking for scores
-/// keeps failing: `code` is what failed ([`crate::live_poll::Miss::code`]).
-/// Silence left a fan, and us, with nothing to go on (2026-12-25).
-pub fn unreached(code: Option<&str>, game_on: bool) -> Option<String> {
-    code.filter(|_| game_on).map(|code| {
-        format!("Live scores aren't reaching this page. We keep trying. (Code: {code})")
-    })
+/// The line for a page that has no live score for a game that is on by the
+/// clock: `on` are those games' ids. `None` when every one has its score.
+/// `code` is why the asks fail ([`crate::live_poll::Miss::code`]). After the
+/// page's first seconds it always says something: silence left a fan, and us, unable to tell a page still
+/// loading from one that is broken (2026-12-25).
+pub fn no_score(
+    feed: Option<&Feed>,
+    code: Option<&str>,
+    on: &[&str],
+    now_ms: f64,
+) -> Option<String> {
+    let missing = on
+        .iter()
+        .find(|id| feed.is_none_or(|f| f.score(id, now_ms).is_none()))?;
+    if let Some(code) = code {
+        return Some(format!(
+            "Live scores aren't reaching this page. We keep trying. (Code: {code})"
+        ));
+    }
+    // A deploy with no score source has only the kickoff clock, by design.
+    if feed.is_some_and(|f| f.state == "no_source") {
+        return None;
+    }
+    let Some(feed) = feed else {
+        return Some("Getting live scores…".to_string());
+    };
+    let state = feed
+        .games
+        .iter()
+        .find(|g| g.id == **missing)
+        .map_or("not listed", |g| g.state.as_str());
+    Some(format!(
+        "The live scores don't show this game as started yet. (Code: {state})"
+    ))
 }
 
 /// What a game card shows.
@@ -571,13 +598,28 @@ mod tests {
     }
 
     #[test]
-    fn a_page_no_scores_reach_says_why_while_a_game_is_on() {
+    fn a_page_with_no_score_for_a_game_on_always_says_why() {
+        const ON: &[&str] = &["2026_15_DET_MIN"];
+        let now = now_plus(1.0);
+        let line = |feed: Option<&Feed>, code| no_score(feed, code, ON, now).unwrap_or_default();
+        assert_eq!(line(None, None), "Getting live scores…");
         assert_eq!(
-            unreached(Some("check 300030"), true).as_deref(),
-            Some("Live scores aren't reaching this page. We keep trying. (Code: check 300030)")
+            line(None, Some("check 300030")),
+            "Live scores aren't reaching this page. We keep trying. (Code: check 300030)"
         );
-        assert_eq!(unreached(Some("check 300030"), false), None);
-        assert_eq!(unreached(None, true), None);
+        let mut feed = fixture();
+        assert_eq!(no_score(Some(&feed), None, ON, now), None);
+        for g in &mut feed.games {
+            g.state = "scheduled".to_string();
+        }
+        assert_eq!(
+            line(Some(&feed), None),
+            "The live scores don't show this game as started yet. (Code: scheduled)"
+        );
+        feed.games.clear();
+        assert!(line(Some(&feed), None).ends_with("(Code: not listed)"));
+        // Nothing is on by the clock, so there is nothing to explain.
+        assert_eq!(no_score(None, Some("offline"), &[], now), None);
     }
 
     #[test]

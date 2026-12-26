@@ -158,6 +158,8 @@ test.describe('Live scores with a site pass', { tag: '@req:BEAR-015' }, () => {
     await stubWorker(page);
     await page.goto(`${SITE}/`);
     const line = page.locator('.live-status');
+    // Not silent before that either, after its first 2 seconds.
+    await expect(line).toHaveText('Getting live scores…');
     await expect(line).toHaveText("Live scores aren't reaching this page. We keep trying. (Code: waiting check)", { timeout: 15_000 });
     const check = () => page.evaluate(() => (window as unknown as { check: { shown: boolean; width: number; giveUp(): void } }).check);
     expect(await check()).toMatchObject({ shown: true, width: 1 });
