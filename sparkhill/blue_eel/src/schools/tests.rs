@@ -64,16 +64,14 @@ fn a_teachers_session_is_asked_for_as_the_worker_reads_it() {
     };
     let taps = ["bee", "owl", "cat"].map(str::to_owned);
     let sent = [
-        Some(session::school_start_action(&running.learner, 15, &taps)),
-        None,
-        Some(session::tried_action(&running.learner, "letter", "a", true)),
-        Some(session::end_action(&running)),
+        session::school_start_action(&running.learner, 15, &taps),
+        session::check_action(&running),
+        session::tried_action(&running.learner, "letter", "a", true),
+        session::end_action(&running),
     ];
     for (ours, theirs) in sent.iter().zip(&wire().session_actions) {
-        if let Some(ours) = ours {
-            let ours: serde_json::Value = serde_json::from_str(ours).unwrap();
-            assert_eq!(&ours, theirs);
-        }
+        let ours: serde_json::Value = serde_json::from_str(ours).unwrap();
+        assert_eq!(&ours, theirs);
     }
     let worker = include_str!("../../../blue_eel_manage_worker/src/sessions/wire.rs");
     assert!(worker.contains("LENGTHS: [u16; 4] = [15, 30, 45, 60];"));

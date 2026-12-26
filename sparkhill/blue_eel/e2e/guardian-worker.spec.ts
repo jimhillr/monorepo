@@ -225,6 +225,45 @@ test('a guardian sees, saves, pauses and deletes a learner on Data, and the Work
   expect(events).toEqual(expect.arrayContaining(['exported', 'learner_paused', 'learner_deleted']));
 });
 
+test('a learner paused on a phone stops practicing on the tablet, and the Worker keeps nothing more', async ({ page, browser, baseURL }) => {
+  await addLearner('two-devices', 'Pip');
+  await page.clock.install();
+  await connect(page, 'two-devices');
+  // Ending the session signs out at Auth0, which comes back to this site.
+  await page.route('https://account.jimhillr.com/oidc/logout**', (route) =>
+    route.fulfill({ status: 302, headers: { location: `${ORIGIN}/` } }),
+  );
+  await signIn(page);
+  await expect(page).toHaveURL(/\/learners$/);
+  await goToView(page, /Start a session/);
+  const start = page.getByRole('region', { name: 'Start a session' });
+  await start.getByRole('radio', { name: 'Pip', exact: true }).check();
+  await start.getByRole('radio', { name: '15 minutes' }).check();
+  await start.getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(page.locator('.actor-chip')).toContainText('Pip');
+
+  // The Worker says the session may go on, so it does.
+  const checked = page.waitForResponse((r) => r.request().postData()?.includes('"check"') ?? false);
+  await page.clock.fastForward('03:01');
+  expect((await checked).status()).toBe(200);
+  await expect(page.locator('.actor-chip')).toContainText('Pip');
+
+  const context = await browser.newContext({ baseURL });
+  const phone = await context.newPage();
+  await connect(phone, 'two-devices');
+  await signIn(phone);
+  await expect(phone).toHaveURL(/\/learners$/);
+  await goToView(phone, /^Data/);
+  const data = phone.getByRole('region', { name: "Your learners' data" });
+  await data.getByRole('button', { name: 'Pause Pip' }).click();
+  await expect(data.getByRole('button', { name: 'Resume Pip' })).toBeVisible();
+  await context.close();
+
+  await page.clock.fastForward('03:01');
+  await expect(page.locator('.session-ended')).toBeVisible();
+  await expect(page.locator('body')).not.toContainText('Pip');
+});
+
 /** Makes the account `name` a guardian with one real learner, as My learners does. */
 async function addLearner(name: string, nickname: string) {
   const headers = {

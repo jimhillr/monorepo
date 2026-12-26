@@ -225,7 +225,11 @@ flowchart LR
    - **Every call is the guardian's.** Blue Eel calls the Worker with
      the session's token and the learner's ID, so every read and write
      is checked against a guardian who owns the learner and their
-     consent level, and removing the learner ends the session at once.
+     consent level, and pausing or removing the learner ends the session
+     at once: the Worker refuses its next call. The tablet ends it too when
+     a call is refused, and asks every three minutes. After a reload it has
+     no token to ask with, so it goes on until the time is up, with nothing
+     kept.
  Without a signed-in guardian, Blue Eel works as today, device
    only (level 0). Decision 0005's device key went the same way when its
    Share panel became a request (phase 3, 2026-12-22).

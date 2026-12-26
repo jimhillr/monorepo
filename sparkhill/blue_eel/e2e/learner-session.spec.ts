@@ -32,7 +32,7 @@ interface Seen {
   logouts: number;
 }
 
-async function mock(page: Page, guardianOf = ['l-robin']): Promise<Seen> {
+async function mock(page: Page, guardianOf = ['l-robin'], shares = false): Promise<Seen> {
   const seen: Seen = { authorize: [], worker: [], logouts: 0 };
   await page.clock.install({ time: START });
   await page.addInitScript(() => localStorage.setItem('blueeel.dev.guardian', 'on'));
@@ -78,7 +78,7 @@ async function mock(page: Page, guardianOf = ['l-robin']): Promise<Seen> {
     const action = request.postDataJSON();
     if (action.action === 'start') {
       const now = Math.floor((await page.evaluate(() => Date.now())) / 1000);
-      return json(200, { learner: action.learner, ends_at: now + action.minutes * 60 });
+      return json(200, { learner: action.learner, ends_at: now + action.minutes * 60, shares });
     }
     return json(200, { learner: action.learner, ended: true });
   });
@@ -145,6 +145,72 @@ test('a guardian starts a timed session; it stays locked and signs out on time',
   await expect(page.locator('a[href="/settings"]')).toHaveCount(1);
   await expect(bar(page)).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem('blueeel.learner_session'))).toBeNull();
+});
+
+/** From now on the Worker answers `status` to `action`, as once a guardian paused or deleted the learner on another device. */
+async function refuse(page: Page, action: string, status: number, error: string): Promise<string[]> {
+  const asked: string[] = [];
+  await page.route(WORKER, async (route) => {
+    const body = route.request().method() === 'POST' ? route.request().postDataJSON() : {};
+    if (body.action !== action) return route.fallback();
+    asked.push(route.request().postData() ?? '');
+    await route.fulfill({
+      status,
+      headers: { ...CORS, 'content-type': 'application/json' },
+      body: JSON.stringify({ error }),
+    });
+  });
+  return asked;
+}
+
+for (const [what, status, error] of [
+  ['paused', 403, 'a guardian paused this learner'],
+  ['deleted', 404, "that isn't one of your learners"],
+] as const) {
+  test(`a learner ${what} on another device stops practicing on this tablet`, async ({ page }) => {
+    const seen = await mock(page);
+    await startSession(page, '45');
+    // While the Worker says the session may go on, it does.
+    await page.clock.fastForward('03:01');
+    const checks = () => seen.worker.filter((c) => c.body?.includes('"check"'));
+    await expect.poll(() => checks().length).toBe(1);
+    expect(JSON.parse(checks()[0].body ?? '{}')).toEqual({ action: 'check', learner: 'l-robin' });
+    await expect(chip(page)).toContainText('Robin');
+    expect(seen.logouts).toBe(0);
+
+    const asked = await refuse(page, 'check', status, error);
+    await page.clock.fastForward('03:01');
+    await expect.poll(() => asked.length).toBe(1);
+    await expect.poll(() => seen.logouts).toBe(1);
+    await expect(page.locator('.session-ended')).toBeVisible();
+    await expect(page.locator('body')).not.toContainText('Robin');
+    expect(await page.evaluate(() => localStorage.getItem('blueeel.learner_session'))).toBeNull();
+  });
+}
+
+test('a refused tracing of a paused learner ends the session without waiting for the next check', async ({ page }) => {
+  const seen = await mock(page, ['l-robin'], true);
+  await startSession(page, '15');
+  const refused = await refuse(page, 'practice', 403, 'a guardian paused this learner');
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.locator('main b')).toHaveText('b');
+  await trace(page);
+  await expect.poll(() => refused.length).toBe(1);
+  await expect.poll(() => seen.logouts).toBe(1);
+  await expect(page.locator('.session-ended')).toBeVisible();
+});
+
+test('a tablet that is offline or signed out keeps its session to the end', async ({ page }) => {
+  const seen = await mock(page);
+  await startSession(page, '15');
+  const asked = await refuse(page, 'check', 401, 'sign in again');
+  await page.clock.fastForward('03:01');
+  await expect.poll(() => asked.length).toBe(1);
+  await page.context().setOffline(true);
+  await page.clock.fastForward('03:01');
+  await expect(bar(page)).toContainText('9 minutes left');
+  await expect(chip(page)).toContainText('Robin');
+  expect(seen.logouts).toBe(0);
 });
 
 test('the learner\'s header holds doubled text on a phone', async ({ page }) => {

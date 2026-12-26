@@ -572,7 +572,8 @@ back to the ones saved in Practice settings.
   them again, or **End session now** to stop early.
 - **When the time is up**, Blue Eel ends the session and signs you out by
   itself, and the home page says the learner session is over. Sign in
-  again to start another.
+  again to start another. The same happens when a guardian pauses or
+  deletes the learner on another device.
 
 Blue Eel never keeps your password. It keeps only the session itself
 (which learner, what they practice and when it ends) on the tablet, and
@@ -678,13 +679,18 @@ look after, and do anything with it, without asking anyone:
      `README.txt` that says what each file holds.
    - **Correct the nickname or picture.**
    - **Pause** the learner: no learner session starts for them, on any
-     tablet, until you **Resume**; a session that is running stops at
-     once. What is kept stays.
+     tablet, until you **Resume**. Nothing more is kept from a session
+     that is running, and its tablet ends it within about three minutes.
+     What is kept stays.
    - **Delete** the learner: everything about them goes at once, for both
-     guardians, and any session running for them stops. Only the
-     history keeps that it happened, for three years, as the record of
+     guardians, and a session running for them stops the same way. Only
+     the history keeps that it happened, for three years, as the record of
      your consent, never their nickname. Their practice goes from the
      tablet you are holding too.
+   - **If a session's tablet is offline**, or its page was reloaded during
+     the session, the tablet can't hear that you paused or deleted the
+     learner: it ends the session when its time is up. Nothing more is kept
+     from it either way.
    - **Clear from this tablet** removes only the practice this tablet
      keeps for the learner. They stay on your list.
    - **Another tablet keeps its copy** when you delete a learner, because

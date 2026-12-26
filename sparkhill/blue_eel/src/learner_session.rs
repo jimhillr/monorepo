@@ -26,7 +26,11 @@
 //!    settings or setup links, nothing else of a guardian's. The header's
 //!    **Grown-up** button signs the guardian in again to turn them back on.
 //! 4. When the time is up (or the guardian ends it), Blue Eel forgets the
-//!    session and the token, and signs out at Auth0 ([`sign_out_js`]).
+//!    session and the token, and signs out at Auth0 ([`sign_out_js`]). It
+//!    does the same when the Worker says the learner was paused or deleted,
+//!    which it asks every [`CHECK_SECONDS`] and hears when it refuses a
+//!    finished tracing ([`over`]). After a reload there is no token to ask
+//!    with, so the session goes on to its time.
 //!
 //! While a session runs, the learner's practice (progress, place and
 //! modes) is kept under their ID (`settings::learner`), so two learners
@@ -390,15 +394,20 @@ pub fn time_left(ends_at: u64, now: u64) -> String {
     }
 }
 
-/// The Worker's error sentence, or one of ours for its status.
-#[must_use]
-pub fn problem(status: i64, body: &str) -> String {
+/// The sentence in the Worker's `{"error": "..."}`, if `body` is one.
+fn refusal(body: &str) -> Option<String> {
     #[derive(Deserialize)]
     struct Error {
         error: String,
     }
-    match serde_json::from_str::<Error>(body) {
-        Ok(e) if status > 0 => format!("Blue Eel couldn't do that: {}.", e.error),
+    serde_json::from_str::<Error>(body).ok().map(|e| e.error)
+}
+
+/// The Worker's error sentence, or one of ours for its status.
+#[must_use]
+pub fn problem(status: i64, body: &str) -> String {
+    match refusal(body) {
+        Some(error) if status > 0 => format!("Blue Eel couldn't do that: {error}."),
         _ if status == 503 => "Signing in isn't open yet.".to_owned(),
         _ => "Blue Eel couldn't reach its server. Check the connection and try again.".to_owned(),
     }
@@ -419,6 +428,17 @@ impl Answer {
             body: String::new(),
         })
     }
+}
+
+/// Whether the Worker refused a session's call because the learner can't
+/// practice in it any more: paused, or the session ended (403), or no
+/// longer this adult's learner, as after a delete (404). Only in the
+/// Worker's own words, so a school's or hotel's network that answers in its
+/// place never ends a session. No answer, a busy or broken Worker and an
+/// expired sign-in (401) don't either: the session then ends on time.
+#[must_use]
+pub fn over(answer: &Answer) -> bool {
+    matches!(answer.status, 403 | 404) && refusal(&answer.body).is_some()
 }
 
 /// The Auth0 authorize URL without the per-sign-in values ([`sign_in_js`]
@@ -562,6 +582,21 @@ pub fn end_action(running: &Session) -> String {
     }
     action.to_string()
 }
+
+/// The `POST` body that asks whether `running` may go on
+/// (`components/learner_session.rs` asks every [`CHECK_SECONDS`]).
+#[must_use]
+pub fn check_action(running: &Session) -> String {
+    let mut action = serde_json::json!({ "action": "check", "learner": running.learner });
+    if running.school {
+        action["school"] = true.into();
+    }
+    action.to_string()
+}
+
+/// How often a tablet asks the Worker whether its session may go on, so a
+/// learner paused or deleted on another device stops here too.
+pub const CHECK_SECONDS: u64 = 180;
 
 /// The `POST` body that counts one finished tracing for the class of a
 /// school's learner: the letter or word and whether it passed, and never
@@ -734,6 +769,28 @@ mod tests {
                 .unwrap_or_default()
                 .contains("shares")
         );
+    }
+
+    #[test]
+    fn only_the_workers_own_refusal_ends_a_session() {
+        let says = |status, body: &str| {
+            over(&Answer {
+                status,
+                body: body.into(),
+            })
+        };
+        let error = r#"{"error":"a guardian paused this learner"}"#;
+        assert!(says(403, error));
+        assert!(says(404, error));
+        // Offline, signed out, a changed notice, too many calls, a broken
+        // Worker: the session goes on to its time.
+        for status in [-1, 0, 200, 401, 409, 429, 500, 503] {
+            assert!(!says(status, error), "{status}");
+        }
+        // A network that answers in the Worker's place.
+        for body in ["", "<html>Sign in to the Wi-Fi</html>", "{}"] {
+            assert!(!says(403, body), "{body}");
+        }
     }
 
     #[test]

@@ -135,6 +135,26 @@ pub(crate) async fn finish(
     let _ = eval(&session::sign_out_js()).join::<String>().await;
 }
 
+/// Calls the Worker for the learner's running session (a finished tracing,
+/// or the question whether it may go on), and ends the session here when
+/// the Worker says the learner can't practice any more ([`session::over`]).
+/// While a guardian has their features back on nothing ends under them:
+/// the next question after they hand the tablet back does it.
+pub(crate) async fn call_running(
+    state: SessionState,
+    experts: Option<crate::experts::ExpertState>,
+    token: &str,
+    running: &Session,
+    action: &str,
+) {
+    let answer = call(token, Some(action)).await;
+    // Another session may have started while the Worker answered.
+    let still = matches!(&*state.phase.peek(), Phase::Locked { session, .. } if session == running);
+    if still && session::over(&answer) {
+        finish(state, experts, None).await;
+    }
+}
+
 /// What boot found, acted on.
 async fn start_up(
     mut state: SessionState,
@@ -326,17 +346,33 @@ pub fn SessionBar() -> Element {
     use_future(move || async move { start_up(state, experts, nav).await });
     let mut reloaded = state.reloaded;
 
-    // The clock, while a session runs: the minutes left, then the end.
+    // The clock, while a session runs: the minutes left, then the end, and
+    // in between the Worker is asked whether the session may go on. That
+    // call runs beside the clock, so a slow one never holds up the end.
     use_resource(move || async move {
         let Some(running) = phase().session().cloned() else {
             return;
         };
         let mut at = now().await;
+        let mut asked = at;
         loop {
             clock.set(at);
             if at >= running.ends_at {
                 finish(state, experts, None).await;
                 return;
+            }
+            if at >= asked + session::CHECK_SECONDS {
+                asked = at;
+                if let Phase::Locked {
+                    session,
+                    token: Some(token),
+                } = phase.peek().clone()
+                {
+                    spawn(async move {
+                        let ask = session::check_action(&session);
+                        call_running(state, experts, &token, &session, &ask).await;
+                    });
+                }
             }
             let Ok(later) = eval(&session::wait_js(session::tick(running.ends_at, at)))
                 .join::<String>()

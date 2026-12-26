@@ -410,6 +410,61 @@ fn a_reload_during_a_session_stays_locked() {
     assert!(screen.ran(&session::sign_in_js("/")));
 }
 
+/// Robin's session, as the learner persona's opens it, with `CHECK_SECONDS`
+/// gone by and the Worker answering `status` to whether it may go on.
+fn asked_after_a_while(status: i64) -> (Screen, String) {
+    let ends_at = NOW + session::CHECK_SECONDS + 5;
+    let ask = session::call_js(TOKEN, Some(&session::check_action(&robin(ends_at))));
+    let account_body = r#"{"sub":"auth0|g","roles":["guardian"],"waiting":{},"persona":{"key":"learner","name":"Learner","expires_at":1900000000}}"#;
+    let page = serde_json::json!({
+        "learners": [{ "id": "l-robin", "nickname": "Robin", "avatar": "otter" }],
+        "lengths": [15],
+        "running": [{ "learner": "l-robin", "ends_at": ends_at }],
+    });
+    let screen = open(&[
+        boot(None, Some(TOKEN), false),
+        clock(),
+        (
+            session::call_path_js(account::PATH, TOKEN, None),
+            serde_json::json!({ "status": 200, "body": account_body }).to_string(),
+        ),
+        (
+            session::call_js(TOKEN, None),
+            serde_json::json!({ "status": 200, "body": page.to_string() }).to_string(),
+        ),
+        (
+            session::wait_js(15_000),
+            (NOW + session::CHECK_SECONDS).to_string(),
+        ),
+        (
+            ask.clone(),
+            serde_json::json!({ "status": status, "body": r#"{"error":"paused"}"# }).to_string(),
+        ),
+    ]);
+    (screen, ask)
+}
+
+#[test]
+fn a_learner_paused_or_deleted_elsewhere_stops_on_this_tablet() {
+    for status in [403, 404] {
+        let (screen, ask) = asked_after_a_while(status);
+        assert!(screen.ran(&ask), "{status}");
+        assert!(screen.ran(&session::ended_js()), "{status}");
+        assert!(screen.ran(&session::sign_out_js()), "{status}");
+        assert!(!screen.html().contains(">Robin</span>"), "{status}");
+    }
+}
+
+#[test]
+fn a_worker_that_cant_say_leaves_the_session_to_its_time() {
+    for status in [-1, 200, 401, 503] {
+        let (screen, ask) = asked_after_a_while(status);
+        assert!(screen.ran(&ask), "{status}");
+        assert!(!screen.ran(&session::sign_out_js()), "{status}");
+        assert_has(&screen.html(), &[">Robin</span>"]);
+    }
+}
+
 #[test]
 fn signing_in_again_turns_guardian_features_back_on() {
     let end = session::call_js(TOKEN, Some(&session::end_action(&robin(NOW + 600))));

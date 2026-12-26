@@ -3,6 +3,7 @@ use crate::SettingsSaved;
 use crate::bevy_js;
 use crate::canvas_js;
 use crate::components::icon::Icon;
+use crate::components::learner_session::call_running;
 use crate::device::{call, then};
 use crate::experts::practice_note::PracticeNoteButton;
 use crate::labelled::{self, Label, LabelledTracing};
@@ -297,8 +298,8 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
         let success = judgment.passed;
         let hint = judgment.hint;
         // During a learner session, to the grants or the class that keep
-        // this learner's practice; nothing is waited for. A class gets no
-        // drawing: at school it stays on the tablet.
+        // this learner's practice; practice doesn't wait for the answer. A
+        // class gets no drawing: at school it stays on the tablet.
         if sends()
             && let Some(state) = session
             && let Some((running, token)) = (state.phase)()
@@ -326,7 +327,9 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
                 })
             }
         {
-            eval(&crate::learner_session::call_js(&token, Some(&action)));
+            spawn(async move {
+                call_running(state, experts, &token, &running, &action).await;
+            });
         }
         if check_mode() == CheckMode::Compare {
             last_tracing.set(Some((expr.clone(), technique(), recording)));
