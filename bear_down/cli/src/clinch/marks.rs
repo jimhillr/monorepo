@@ -7,9 +7,12 @@ use super::field::{Field, Goal};
 use super::numbers::{Needs, State, needs};
 use crate::why::nickname;
 
+/// The goals the standings page has a mark or a number for.
+const MARKED: [Goal; 3] = [Goal::Playoffs, Goal::Division, Goal::TopSeed];
+
 /// What is certain for every team of one season.
 pub struct Marks {
-    /// Indexed by [`Team::index`], in [`Goal::ALL`]'s order.
+    /// Indexed by [`Team::index`], in [`MARKED`]'s order.
     needs: Vec<[Needs; 3]>,
 }
 
@@ -24,7 +27,7 @@ impl Marks {
         Some(Marks {
             needs: teams
                 .into_iter()
-                .map(|team| Goal::ALL.map(|goal| needs(&field, team, goal)))
+                .map(|team| MARKED.map(|goal| needs(&field, team, goal)))
                 .collect(),
         })
     }

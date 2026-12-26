@@ -425,11 +425,13 @@ net is, including when the net is close to zero.
   "Everything on the site should first do a deterministic check based on
   guaranteed known rules and tie breakers"
   ([decision 0024](decisions/0024-rules-first-then-ratings-then-odds.md)).
-- Accept: above any odds, the guide says for the division, the
-  conference's No. 1 seed and a playoff spot whether the team has clinched
-  it, can't reach it, or what it still needs: from its last four games
-  how many wins clinch it or that winning out isn't enough, then a magic
-  number against each rival in the way, with a link to what one is and
+- Accept: above any odds, the guide says for a playoff spot, the division
+  and the conference's No. 3, No. 2 and No. 1 seeds, always in that order
+  (Jim, 2026-12-26: "from least favorable to most"), whether the team has
+  clinched it, can't reach it, or what it still needs: from its last four
+  games how many wins clinch it or that winning out isn't enough, then a
+  magic number against each rival in the way (not for the No. 3 and No. 2
+  seeds, where no one number holds), with a link to what one is and
   why one win over a rival can take 3 off, and
   from its last three the shortest lists of results that clinch. It comes from results, the games left and the NFL's tiebreakers
   alone, and is never wrong: what rests on strength of victory, strength

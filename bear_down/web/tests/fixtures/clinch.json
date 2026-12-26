@@ -1,6 +1,16 @@
 {
   "goals": [
     {
+      "goal": "playoffs",
+      "title": "Playoffs",
+      "state": "clinched",
+      "value": "Clinched",
+      "rivals": [],
+      "lines": [],
+      "ways_title": "",
+      "ways": []
+    },
+    {
       "goal": "division",
       "title": "NFC North",
       "state": "open",
@@ -28,6 +38,38 @@
       ]
     },
     {
+      "goal": "third_seed",
+      "title": "No. 3 seed or better",
+      "state": "open",
+      "value": "2 wins away",
+      "rivals": [],
+      "lines": [
+        "The Bears clinch by winning out, whatever anyone else does."
+      ],
+      "ways_title": "Shortest ways to clinch",
+      "ways": [
+        "Bears beat or tie Lions (week 17) and Bears beat Vikings (week 18).",
+        "Vikings lose or tie against Commanders (week 16), Lions lose or tie against Giants (week 16) and Bears beat Lions (week 17).",
+        "Vikings lose or tie against Commanders (week 16), Bears beat Lions (week 17) and Lions lose or tie against Packers (week 18)."
+      ]
+    },
+    {
+      "goal": "second_seed",
+      "title": "No. 2 seed or better",
+      "state": "open",
+      "value": "2 wins away",
+      "rivals": [],
+      "lines": [
+        "The Bears clinch by winning out, whatever anyone else does."
+      ],
+      "ways_title": "Shortest ways to clinch",
+      "ways": [
+        "Bears beat or tie Lions (week 17) and Bears beat Vikings (week 18).",
+        "Vikings lose or tie against Commanders (week 16), Lions lose or tie against Giants (week 16) and Bears beat Lions (week 17).",
+        "Vikings lose or tie against Commanders (week 16), Bears beat Lions (week 17) and Lions lose or tie against Packers (week 18)."
+      ]
+    },
+    {
       "goal": "top_seed",
       "title": "NFC No. 1 seed",
       "state": "open",
@@ -50,16 +92,6 @@
         "Winning out isn't enough on its own.",
         "Magic numbers: 5 against the 49ers, 2 against the Lions and 1 against the Vikings. All have to reach zero."
       ],
-      "ways_title": "",
-      "ways": []
-    },
-    {
-      "goal": "playoffs",
-      "title": "Playoffs",
-      "state": "clinched",
-      "value": "Clinched",
-      "rivals": [],
-      "lines": [],
       "ways_title": "",
       "ways": []
     }

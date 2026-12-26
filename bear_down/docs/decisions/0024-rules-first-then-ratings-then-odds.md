@@ -40,6 +40,12 @@ their Super Bowl odds by 0.2 points.
    with the real tiebreakers. One that rests on strength of victory,
    strength of schedule or points counts as open. They start with four
    games left, and the shortest ways to clinch with three.
+   Jim, 2026-12-26: "order the what's certain section in order from least
+   favorable to most. So playoffs, division, #3 seed, #2 seed, #1 seed."
+   Every list of these goals keeps that order. The No. 3 and No. 2 seeds
+   (that seed or better) show the wins and the results that clinch them,
+   with no number against a rival: one or two division winners may finish
+   ahead, so which rivals have to lose depends on the others.
 3. **The rules can make a pick.** A game that counts toward a magic number
    is never "doesn't matter" or "too close to call": when the odds make no
    pick, the page roots for the side that helps, says why in one line, and
