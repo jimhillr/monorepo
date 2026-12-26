@@ -1,8 +1,10 @@
 # Contributing to av4
 
-AV4 is a Rust workspace of two crates: `av4_core` ([`core/`](core/)), the
-rules and the database with no screen and no network, and `av4_desktop`
-([`desktop/`](desktop/)), the Dioxus desktop app.
+AV4 is a Rust workspace: `av4_core` ([`core/`](core/)), the rules and the
+database with no screen and no network; `av4_import`
+([`import/`](import/)), which reads the original's database;
+`av4_desktop` ([`desktop/`](desktop/)), the Dioxus desktop app; and
+`av4_parity` ([`parity/`](parity/)), the side-by-side test suite.
 
 ## Getting Started
 

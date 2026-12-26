@@ -39,6 +39,7 @@ once Jim approves it.
 | Project | Where | Why |
 | --- | --- | --- |
 | `my_lang` | `JitRunner::call` in `src/jit.rs` | Calling LLVM JIT-compiled machine code through a function pointer has no safe API. |
+| `av4` | the `raw` module of `parity/src/win32.rs` (the `av4_parity` test tool, Windows only; not in the app customers install) | Finding, reading and pressing another program's windows goes through the Windows interfaces, which have no safe API without adding a wrapper crate. |
 
 ### Proper Error Handling
 

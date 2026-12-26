@@ -23,6 +23,10 @@ issue files in [`../issues/`](../issues/).
 - Import a customer's old database: layouts 2 to 13 are
   [done](legacy/import.md); the layout 5.12.8 writes is
   [next](../issues/import-layouts-14-to-18.md).
+- The [side-by-side suite](decisions/0003-side-by-side-test-suite.md)
+  against release 5.12.8: its plan, runner and comparer are built
+  (`av4_parity`); the Windows part is written and
+  [waits for its first run](../issues/parity-windows-hands.md).
 - Customers and Order entry on the desktop window, and the
   [main window's leftovers](../issues/main-window-leftovers.md).
 

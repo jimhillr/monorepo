@@ -1,0 +1,42 @@
+[package]
+name = "av4_parity"
+description = "The side-by-side test suite: plays one seeded plan on AV4 5.12.8 and on version 6 and compares what each saved and showed"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+
+[lints.rust]
+# Pressing and reading another program's windows goes through the Windows interfaces, which Rust reaches only through unsafe calls; they are kept to the one `raw` module of src/win32.rs.
+unsafe_code = "deny"
+
+[lib]
+name = "av4_parity"
+
+[[bin]]
+name = "av4-parity"
+path = "src/main.rs"
+
+[dependencies]
+av4_import.workspace = true
+rusqlite.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+# Only the Windows driver needs these, and both are already in the
+# workspace's lock file through the desktop app.
+[target.'cfg(windows)'.dependencies]
+png = "0.18"
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Gdi",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+[dev-dependencies]
+tempfile.workspace = true

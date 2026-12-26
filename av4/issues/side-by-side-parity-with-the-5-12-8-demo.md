@@ -20,7 +20,9 @@ This is the order of work, and it wins where the rest of this page says otherwis
 5. **Then old into new.** Many tests of exporting a database from the old program and loading it into the new one, and of opening an old database in the new one directly.
 6. **When all of that is done, 6.0 is the official release.**
 
-The suite itself is its own piece of work with its own thread. The sections below are the design notes for it.
+The suite's design is [decision 0003](../docs/decisions/0003-side-by-side-test-suite.md), and its first part is built in [`parity/`](../parity/README.md): the seeded plan, the runner, the results folder and the comparer, tested on a stand-in for the program, and a driver for release 5.12.8 on Windows that builds and has not been run yet. Where this page and the decision differ, the decision wins: a plan is one long run that builds the database up over rounds (not many small cases from an empty database), and its file is JSON, one step a line.
+
+What is left, each its own to-do, in order: [proving the hands for Windows](parity-windows-hands.md), [a map of every window](parity-map-every-window.md), [the keys for each data step](parity-data-step-keys.md), [driving version 6](parity-drive-version-6.md), [reports as text](parity-reports-as-text.md), [the same program twice](parity-run-5-12-8-twice.md), [one download for Jim](parity-package-for-jim.md), [shrinking a difference](parity-shrink-a-difference.md) and [old into new](parity-old-into-new.md). The sections below are the first design notes, kept for the parts not built yet.
 
 ## What is compared
 

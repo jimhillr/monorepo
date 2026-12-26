@@ -186,6 +186,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "av4_parity"
+version = "6.0.0"
+dependencies = [
+ "av4_import",
+ "png 0.18.1",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.24",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "avif-serialize"
 version = "0.8.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"

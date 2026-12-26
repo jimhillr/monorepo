@@ -31,6 +31,12 @@ behind its buttons are not built yet.
   [the original form's numbers](docs/legacy/main-window.md), with New,
   Open, Close, Backup and Restore working on a SQLite file. Run it with
   `mise run dev`.
+- [`parity/`](parity/) is the `av4_parity` crate: the
+  [side-by-side test suite](docs/decisions/0003-side-by-side-test-suite.md)
+  that will play one plan of made-up input on release 5.12.8 and on
+  version 6 and list what differs. The plan, the runner and the comparer
+  are built and tested; the part that presses and reads release 5.12.8
+  on Windows is written and has not been run yet.
 - [Requirements](docs/requirements.md) say what the original did and the
   port must do. Each one with a check names its tests in
   [`evals.toml`](evals.toml).
