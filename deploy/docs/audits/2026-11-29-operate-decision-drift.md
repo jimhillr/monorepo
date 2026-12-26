@@ -143,8 +143,8 @@ Worker, preview deploys).
   stateful guard, reconcile, tofu dispatch, state fencing, credential
   tier): `deploy/docs/issues/deploy-phase-*.md`.
 - Preview deploys and smoke tests on previews:
-  `issues/preview-deploys-preview-task-standards-tasks.md`,
-  `issues/run-smoke-tests-against-pr-preview.md` (finding 6 asks to
+  `deploy/issues/preview-deploys-preview-task-standards-tasks.md`,
+  `deploy/issues/run-smoke-tests-against-pr-preview.md` (finding 6 asks to
   rewrite them, not duplicate them).
 
 ## Not checked

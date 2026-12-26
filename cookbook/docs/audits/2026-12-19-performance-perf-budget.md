@@ -173,7 +173,7 @@ WEB-3xx and [performance rules](../../../performance/docs/rules.md).
 - [remove-public-sign-in.md](../../issues/remove-public-sign-in.md):
   would also close finding 3.
 - Lighthouse CI for every site:
-  [web-standard-phase-2-lighthouse-ci.md](../../../issues/web-standard-phase-2-lighthouse-ci.md).
+  [web-standard-phase-2-lighthouse-ci.md](../../../standards/issues/web-standard-phase-2-lighthouse-ci.md).
 - The `load` eval kind:
   `perf-phase-1-load-eval.md` (landed 2026-12-23, PR 1920).
 

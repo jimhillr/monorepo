@@ -133,13 +133,13 @@ no family data yet, and the sign-in leads nowhere.
 - `WebAuthProvider`'s `todo!()` methods, including `logout`:
   `auth_sdk/issues/web-provider-todo-panics.md`.
 - rsa 0.9 (RUSTSEC-2023-0071) and crypto-bigint 0.5 (RUSTSEC-2026-0387),
-  through openidconnect: `issues/threat-check-advisories-openidconnect.md`.
+  through openidconnect: `auth_sdk/issues/threat-check-advisories-openidconnect.md`.
 - glib 0.18 unsound (RUSTSEC-2024-0429) and rsa 0.9.10:
-  `issues/threat-check-advisories-cahokia.md`. Its rand 0.8.5 part is
+  `cahokia/issues/threat-check-advisories-cahokia.md`. Its rand 0.8.5 part is
   done (the lockfile has 0.8.8).
-- No `noindex` on preview URLs: `issues/web-standard-private-noindex.md`.
+- No `noindex` on preview URLs: `pane/issues/web-standard-private-noindex.md`.
 - An orphan check of Auth0 URLs:
-  `issues/resource-cleanup-phase-4-auth0-check.md`.
+  `infra/issues/resource-cleanup-phase-4-auth0-check.md`.
 
 ## Not checked
 

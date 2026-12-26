@@ -54,8 +54,8 @@ at evidence: a `path:line`, a command and its output, a screenshot, or a
 commit or PR link. Say plainly when something is a guess.
 
 - **Purpose and goals.** The project's `README.md`, its `issues/` folder, any
-  `docs/`, plans and decisions (its own and in `standards/docs/`), and the
-  root `issues/`. Find the long-term goal it was built for. If no goal is
+  `docs/`, plans and decisions (its own and in `standards/docs/`).
+  Find the long-term goal it was built for. If no goal is
   written down anywhere, say so and infer one from the code, marked as a
   guess, and ask Jim to confirm it.
 - **History.** `git log --stat` for the project (run `git fetch --unshallow`

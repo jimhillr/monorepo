@@ -168,7 +168,7 @@ The engine's own health, apart from what it checks.
 
 ### Now
 
-- [Replace or justify chrono, flagged unmaintained](../../issues/threat-check-advisories-evals.md) (S).
+- [Replace or justify chrono, flagged unmaintained](../issues/threat-check-advisories-evals.md) (S).
 - [Write the evals user guide](../issues/write-user-guide.md) (S).
 
 ### Next
@@ -176,7 +176,7 @@ The engine's own health, apart from what it checks.
 - Port `standards/scripts/evals.sh` into `evals` subcommands
   (`evals-check.sh` is already `chores evals-check`, PR 977), under the code quality rule that scripts stay Rust-only
   ([decision 0015](../../standards/docs/decisions/0015-code-quality-process.md)),
-  as the [code quality epic](../../issues/code-quality-phase-2-port-shell-scripts.md)
+  as the [code quality epic](../../standards/issues/code-quality-phase-2-port-shell-scripts.md)
   reaches them (M).
 
 ### Later

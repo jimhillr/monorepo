@@ -253,7 +253,7 @@ read-only Cloudflare token, so no new secret):
 
 - Lists every Pages project and Worker on the account and flags any no
   `threat.toml` claims (an orphan like `pane-dbc.pages.dev`), with a
-  `FIX` issue file in the root `issues/` to either claim it or
+  `FIX` issue file for `infra/issues/` to either claim it or
   delete it (deleting is a human task).
 - Requests each declared URL and one preview URL per Pages project: a
   `cloudflare-access` surface must redirect to Cloudflare Access, an `auth0`

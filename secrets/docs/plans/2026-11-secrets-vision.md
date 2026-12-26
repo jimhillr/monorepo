@@ -39,7 +39,7 @@ Planes come from the glossary: the **dev plane** (how we build, check, deploy an
 | **library** (code others import) | **Never** | It takes credentials from its caller. No default keys, no keys in tests beyond fakes, no secret in its published package. SEC-001 scans it like everything else. |
 | **tooling** (run by hand or by CI) | **Never stored** | It gets credentials when it runs: from secret management through `chores creds` in CI and agent sessions, or from Jim's own shell when he runs it by hand. |
 
-So secret management itself is a dev-plane service. `chores creds` is dev-plane tooling. `auth_sdk` is a shared-plane library and holds nothing. The feedback Worker is a shared-plane service with its own D1 binding. A product's Worker is a product-plane service with its own secrets.
+So secret management itself is a dev-plane service. `chores creds` is dev-plane tooling. `auth_sdk` is a shared-plane library and holds nothing. `feedback` ships shared-plane crates that run inside each product's own Worker and database (decision 0020). A product's Worker is a product-plane service with its own secrets.
 
 ### 2.4 Credential level: how much a credential can do
 

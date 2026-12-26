@@ -78,10 +78,10 @@ orchestration, Antigravity adapter, user guide, `project.toml`,
 ## Already tracked
 
 - The docs `ci` task checks nothing, so genai's CI is green whatever its
-  docs say: [docs-only-ci-checks-nothing](../../../issues/docs-only-ci-checks-nothing.md).
+  docs say: [docs-only-ci-checks-nothing](../../../deploy/issues/docs-only-ci-checks-nothing.md).
 - `docs/project.toml` for every project, which would make the product
   share read what genai says:
-  [product-strategy-phase-1-project-metadata](../../../issues/product-strategy-phase-1-project-metadata.md).
+  [product-strategy-phase-1-project-metadata](../../../standards/issues/product-strategy-phase-1-project-metadata.md).
 
 ## Not checked
 

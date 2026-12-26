@@ -348,7 +348,7 @@ with the [payment method check runbook](runbooks/payment-method-check.md) and
 | Auth0 | The Management API has no plan, subscription or payment endpoint; plans are only on the dashboard. |
 | RapidAPI | No consumer billing API. The Zillow responses' quota headers show the plan, but polling them on a schedule would break homer's free-plan-only rule. |
 | Claude | claude.ai subscription billing has no API. |
-| Squarespace | No public API for account billing. Jim pays for several domains there (2026-11-27), so it isn't $0: the check is that only those domain renewals are billed, with nothing new. Bringing the domains into the cost framework is `issues/cost-tracking-phase-4-domains-as-costs.md`. |
+| Squarespace | No public API for account billing. Jim pays for several domains there (2026-11-27), so it isn't $0: the check is that only those domain renewals are billed, with nothing new. Bringing the domains into the cost framework is `cost/issues/cost-tracking-phase-4-domains-as-costs.md`. |
 | Assess and Hold vendors (Neon, Supabase, Turso, Pulumi and the rest) | We have no account, so nothing can bill. One that moves into Trial or Adopt gets a check first (RAD-007). |
 
 ## Things only Jim can check
@@ -366,6 +366,6 @@ files in the root [issues/human/](../../issues/human/):
   usage check it needs Pages read (it already has Pages edit), Workers
   Scripts read, D1 read (it has D1 edit), Account Analytics read (it has
   it) and, still to add, Workers R2 Storage read
-  (`issues/cost-tracking-phase-1-r2-read.md`). Infra Mint makes it as `jimhillr-deploy` with Workers
+  (`cost/issues/cost-tracking-phase-1-r2-read.md`). Infra Mint makes it as `jimhillr-deploy` with Workers
   Scripts write, which the `telemetry` and `tofu_state` deploys need.
 - The RapidAPI Zillow plan is the free one, and its monthly quota.

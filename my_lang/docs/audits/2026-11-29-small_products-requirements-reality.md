@@ -85,7 +85,7 @@ nothing new.
   production-stage results yet"). my_lang has no release and its `deploy`
   is an `echo`, so its `cd`-stage trycmd evals never run. Tracked by
   `issues/eval-engine-phase-2-trycmd-script.md` and
-  `issues/cli-uat-trycmd-transcript-tests-help.md` (below). The triage rule
+  `deploy/issues/cli-uat-trycmd-transcript-tests-help.md` (below). The triage rule
   in `standards/docs/evals.md` ("Unknown, for a `must`" gets
   `eval-<id>-unproven.md`) has filed no such issue for my_lang, or for any
   project: worth a look by the requirements actor.
@@ -119,7 +119,7 @@ nothing new.
   (confirmed).
 - `cd`-stage trycmd runs and a `--help` transcript:
   `issues/eval-engine-phase-2-trycmd-script.md`,
-  `issues/cli-uat-trycmd-transcript-tests-help.md`.
+  `deploy/issues/cli-uat-trycmd-transcript-tests-help.md`.
 
 ## Not checked
 

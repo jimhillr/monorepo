@@ -128,7 +128,7 @@ build for `dx serve`. So:
   cache in [mise-projects.yml](../../../.github/workflows/mise-projects.yml)
   keeps Chromium-only projects off the slow Ubuntu mirror, but Cookbook
   and Cahokia still install Firefox and WebKit with about 180 system
-  packages ([issue](../../../issues/ci-cache-playwright-browsers.md)).
+  packages ([issue](../../../forge/issues/ci-cache-playwright-browsers.md)).
   That install once took 47 minutes, which is why project jobs carry a
   90-minute limit against CI-103's 30.
 - **Running fewer browser tests, and fewer engines per pull request, is
@@ -681,7 +681,7 @@ reaches a phone today, and where the gaps matter most.
 
 **2. Native Dioxus apps.** [cahokia/mobile](../../../cahokia/mobile) (iOS
 and Android) is never built in CI and never launched by a test; the
-[issue](../../../issues/nightly-job-builds-cahokia-mobile-android.md) for
+[issue](../../../cahokia/issues/nightly-job-builds-cahokia-mobile-android.md) for
 a nightly emulator screenshot has been open since 2026-11-26. Its screens
 are checked only through the shared `ui` crate in the web build.
 
@@ -719,7 +719,7 @@ The proposal, Rust first, no Python, no Appium:
 1. **Android, every native build (E2E-007):** a `chores` command
    installs the APK in the emulator on a Linux runner with `adb`, starts
    it, waits for a frame, keeps a `screencap` and fails on a crash in
-   `logcat` ([issue](../../../issues/android-emulator-smoke.md)).
+   `logcat` ([issue](../../../chores/issues/android-emulator-smoke.md)).
 2. **Cahokia's pages inside the Android app:** its pages run in Android's
    WebView, which exposes the DevTools protocol over `adb forward`. Skyvern's
    rustwright can attach to it with `connect_over_cdp` and run the same
@@ -793,7 +793,7 @@ The decision proposes these; each is an issue file.
 | No fixed sleeps; list tests that passed only on retry | Flakiness we can see | [e2e-no-fixed-waits-and-flaky-list](../../../chores/issues/e2e-no-fixed-waits-and-flaky-list.md) |
 | Trial: run one app's browser tests against its release bundle | Tests what ships and un-skips the first-paint tests, if the build time allows | [e2e-against-release-bundle-trial](../../issues/e2e-against-release-bundle-trial.md) |
 | Trial: port one spec to playwright-rs and report | Done 2026-12-21: [the trial](#the-playwright-rs-and-rustwright-trial). The pilot on Bear Down ran and stopped on 2026-12-24: [the pilot](#the-bear-down-pilot) | [rustwright-review-2027-01](../../issues/rustwright-review-2027-01.md) looks again |
-| Android emulator smoke test for the games' APKs and cahokia mobile | Nothing launches them today | [android-emulator-smoke](../../../issues/android-emulator-smoke.md) |
+| Android emulator smoke test for the games' APKs and cahokia mobile | Nothing launches them today | [android-emulator-smoke](../../../chores/issues/android-emulator-smoke.md) |
 
 Not proposed: replacing Playwright now, a paid device farm (no real
 learners yet; price it when there are), picture-comparison tests (none

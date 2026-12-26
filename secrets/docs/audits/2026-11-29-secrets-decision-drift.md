@@ -185,7 +185,7 @@ Issue: [roadmap-records-service-slice.md](../issues/roadmap-records-service-slic
   `secrets/docs/issues/secrets-phase-2-agent-sessions.md`.
 - `secrets.toml` and `chores secrets check`:
   `secrets/docs/issues/secrets-phase-0-secrets-toml.md`.
-- The state passphrase never rotating: `issues/iac-rotate-state-passphrase.md`.
+- The state passphrase never rotating: `infra/issues/iac-rotate-state-passphrase.md`.
 - Renewing the sandbox token before 2026-12-28:
   `forge/docs/issues/human/dedicated-cloud-environment-and-secret-store.md`.
 - The agent key from a network secret header, and `AGENT_KEY` naming:

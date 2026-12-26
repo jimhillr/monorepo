@@ -81,7 +81,7 @@ repo forbids for a product.
 - The second story is a copy of the first:
   [outline-each-story.md](../../issues/outline-each-story.md).
 - Nothing checks a deck in CI: [add-evals.md](../../issues/add-evals.md)
-  and [docs-only-ci-checks-nothing.md](../../../issues/docs-only-ci-checks-nothing.md).
+  and [docs-only-ci-checks-nothing.md](../../../deploy/issues/docs-only-ci-checks-nothing.md).
 
 ## Not checked
 

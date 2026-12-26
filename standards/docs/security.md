@@ -182,7 +182,7 @@ as it is (a job that has to push with the checkout's token), add an ignore
 for that file and rule to [`.github/zizmor.yml`](../../.github/zizmor.yml)
 with a comment saying why. A PR that adds an ignore gets `needs-human`. The
 findings left are in
-`issues/threat-check-zizmor-infra-findings.md`.
+`infra/issues/threat-check-zizmor-infra-findings.md`.
 
 ## PR security summary
 

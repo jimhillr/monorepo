@@ -357,7 +357,7 @@ input when a kind is onboarded to IaC.
 Status: the deletion workflow shipped (Pages projects; `chores
 retire-approved`). Data store dumps and Access removal wait for the first
 such resource
-(`issues/resource-cleanup-phase-3-data-stores-and-access.md`).
+(`infra/issues/resource-cleanup-phase-3-data-stores-and-access.md`).
 
 - `all-retire-resources.yml` deletes `[[retired]]` entries in the safe
   order, with the guards and a dry run by default.

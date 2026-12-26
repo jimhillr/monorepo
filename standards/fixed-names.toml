@@ -3,7 +3,7 @@
 # names a project or purpose in a name Cloudflare won't change in place,
 # so it moves to a `jhr-<type>-<lifecycle>-<id>` resource ID when its
 # project is renamed or its own issue comes up
-# (issues/name-mutability-existing-resources.md), under the no-data-loss
+# (infra/issues/name-mutability-existing-resources.md), under the no-data-loss
 # rule in infra decision 0003. This list only shrinks: move a resource,
 # then delete its entry in the same PR; never add one. Checked by
 # `chores name-mutability` in `mise run //:audit`.

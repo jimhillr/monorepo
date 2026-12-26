@@ -74,7 +74,7 @@ finding 1 here.
    says to "keep what was fetched as committed files"; decision 0001 and
    Zillow's terms say no Zillow data is kept beyond test fixtures. Manual
    entry is the fallback decision 0001 already has. Issue:
-   [homer-housing-fallback-keeps-no-zillow-data](../../../issues/homer-housing-fallback-keeps-no-zillow-data.md).
+   `homer-housing-fallback-keeps-no-zillow-data` (closed 2026-12-26).
 
 ## Smaller notes
 

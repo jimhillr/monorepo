@@ -552,7 +552,7 @@ Weekly CD have stored their results, and runs
 again from the `evals-results` branch and `main` (`evals triage`) and, in a
 worktree of `main`, writes one issue file in `<project>/issues/` for each
 requirement that needs work and that no open issue file names (any
-`issues/` folder in the project, or the root `issues/`, by its ID):
+`issues/` folder in the project, by its ID):
 
 | Verdict | Issue | File |
 | --- | --- | --- |

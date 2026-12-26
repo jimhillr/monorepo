@@ -163,7 +163,7 @@ adds no new technology.
 - `WebAuthProvider`'s `todo!()` panics (QUAL-208):
   [auth_sdk/issues/web-provider-todo-panics.md](../../../auth_sdk/issues/web-provider-todo-panics.md).
 - Ratchet baselines (`docs/quality.toml`) and pedantic in CI:
-  [issues/code-quality-phase-1-baselines-and-ci.md](../../../issues/code-quality-phase-1-baselines-and-ci.md).
+  [standards/issues/code-quality-phase-1-baselines-and-ci.md](../../issues/code-quality-phase-1-baselines-and-ci.md).
 
 ## Not checked
 

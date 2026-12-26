@@ -147,7 +147,7 @@ small, and Jim preferred the cleaner names of B.
 
 - [infra/issues/nested-manage-hosts.md](../../../infra/issues/nested-manage-hosts.md)
   moves both management apps' hosts.
-- [issues/one-app-per-product-with-authz.md](../../../issues/one-app-per-product-with-authz.md)
+- [standards decision 0044](../../../standards/docs/decisions/0044-one-app-per-product.md)
   keeps Jim's idea of one app per product with strong authorization in
   place of a separate management app, for later.
 - [jimhillr-com-phase-4-move-to-subdomain](../../issues/jimhillr-com-phase-4-move-to-subdomain.md)

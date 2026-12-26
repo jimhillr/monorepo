@@ -87,13 +87,13 @@ that project with the reason.
 ## Cleaning up
 
 When the check landed, 18 projects still had findings. Each one's
-`docs/spelling.toml` sets `pending = "issues/spelling-cleanup.md"`, which
+`docs/spelling.toml` sets `pending = "standards/issues/spelling-cleanup.md"`, which
 turns its findings into warnings. Fix a project's findings, delete its
 `pending` line in the same PR, and from then on new findings fail. A new
 project starts clean, with no `pending`. Renaming a shared identifier (a
 design token named with a British spelling, a CSS class, a stored field) is a code change
 with its own PR, not a find and replace: the
-[cleanup issue](../../issues/spelling-cleanup.md) lists them.
+[cleanup issue](../issues/spelling-cleanup.md) lists them.
 
 ## Cost
 

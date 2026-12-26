@@ -107,13 +107,13 @@ Screenshots and the raw walk (`walk.json`) are in the inbox folder,
 ## Already tracked
 
 - `X-Robots-Tag: noindex` and a disallow-all `robots.txt` for cahokia:
-  [issues/web-standard-private-noindex.md](../../../issues/web-standard-private-noindex.md).
+  [pane/issues/web-standard-private-noindex.md](../../../pane/issues/web-standard-private-noindex.md).
   Neither is in `_headers` or the bundle yet.
 - The site list that says whether cahokia is a public or private site:
-  [issues/web-standard-phase-1-site-list.md](../../../issues/web-standard-phase-1-site-list.md)
+  [standards/issues/web-standard-phase-1-site-list.md](../../../standards/issues/web-standard-phase-1-site-list.md)
   (`standards/web.toml` doesn't exist yet).
 - Lighthouse CI that would catch findings 5 to 7:
-  [issues/web-standard-phase-2-lighthouse-ci.md](../../../issues/web-standard-phase-2-lighthouse-ci.md).
+  [standards/issues/web-standard-phase-2-lighthouse-ci.md](../../../standards/issues/web-standard-phase-2-lighthouse-ci.md).
 - Sign-out and the signed-in state:
   [web-sign-out-and-signed-in-state](../../web/issues/web-sign-out-and-signed-in-state.md).
 - Missing `Permissions-Policy` and COOP headers:

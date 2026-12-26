@@ -19,7 +19,7 @@
   (Blue Eel's guardians, learners and experts),
   [cost decision 0005](../../../cost/docs/decisions/0005-product-api-access-and-endpoint-revenue.md)
   (each product's API Worker)
-- Issue: [issues/one-app-per-product-with-authz.md](../../../issues/one-app-per-product-with-authz.md)
+- Issue: [cookbook/issues/one-app-with-authz.md](../../../cookbook/issues/one-app-with-authz.md) (Blue Eel is done)
 
 ## Context
 

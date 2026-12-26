@@ -38,7 +38,7 @@ page then becomes a snapshot.
 
 ## Planned, not built
 
-- [issues/posthog-session-replay-production-web-app.md](../../../issues/posthog-session-replay-production-web-app.md)
+- [telemetry/issues/posthog-session-replay-production-web-app.md](../../../telemetry/issues/posthog-session-replay-production-web-app.md)
   would add PostHog replay to pane, cahokia and bear_down. Under decision
   0001 each would need consent, so each would show the banner.
 - [cahokia/issues/keep-family-data-out-of-analytics-and-replay.md](../../../cahokia/issues/keep-family-data-out-of-analytics-and-replay.md)

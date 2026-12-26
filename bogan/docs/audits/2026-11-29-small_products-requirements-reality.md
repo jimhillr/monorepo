@@ -114,7 +114,7 @@ rules today.
 - No requirements or evals: `first-version-phase-1-requirements.md`.
 - No user guide: `write-user-guide.md` (baseline in
   `standards/user-docs.toml`).
-- Docs-only `ci` checks nothing: `issues/docs-only-ci-checks-nothing.md`.
+- Docs-only `ci` checks nothing: `deploy/issues/docs-only-ci-checks-nothing.md`.
 - No `docs/project.toml` with plane, kind and stage:
   `issues/planes-rename.md`, `issues/product-promotion-phase-1-stage-field.md`.
 - Reports wait on the support library: decision 0020's phases 1 to 5 are

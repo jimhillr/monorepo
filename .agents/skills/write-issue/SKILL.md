@@ -17,7 +17,7 @@ c() { cargo run --quiet --manifest-path chores/Cargo.toml -- "$@"; }
 ## An agent issue
 
 ```bash
-c new-issue --folder <project or sub-project, or . for repo-wide> \
+c new-issue --folder <the owning project or sub-project> \
   --slug <short-kebab-slug> --kind todo|fix --priority priority|backlog \
   [--epic "<Epic> / Phase <n>: <name>" --order <10, 20, ...>] [--ignore] \
   --text "<what to do and why, with links relative to the issue file>"
@@ -25,8 +25,10 @@ c new-issue --folder <project or sub-project, or . for repo-wide> \
 
 Your judgment:
 
-- **Where:** the project's own folder (`cookbook`, `cahokia/web`), or `.`
-  for work across projects. Never a project with `status = "hold"` in
+- **Where:** the project's own folder (`cookbook`, `cahokia/web`).
+  Work across projects goes to the one whose rule, command or workflow it
+  changes (`standards/docs/issue-management.md`, "Which project owns an
+  issue"); the root folder fails the audit (ISS-006). Never a project with `status = "hold"` in
   `genai/priorities.toml` unless Jim asked.
 - **Priority:** `priority` only for work that should come before the
   project's other issues; most new findings are `backlog`.

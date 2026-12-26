@@ -119,7 +119,7 @@ should check it and the site should mark outbound links.
 ## Quality, operations and cost
 
 `mise run ci` for a docs-only project prints a line and checks nothing
-(root issue `issues/docs-only-ci-checks-nothing.md`). Eval coverage is 0
+(root issue `deploy/issues/docs-only-ci-checks-nothing.md`). Eval coverage is 0
 requirements. No user guide (in the DOC-008 baseline). Nothing deploys.
 Cost is $0 a month now and stays $0 through phase 3; Claude Code effort is
 about six medium PRs, against the $25 a month budget.

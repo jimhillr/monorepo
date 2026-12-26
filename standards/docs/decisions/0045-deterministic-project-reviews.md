@@ -135,12 +135,12 @@ Each phase is an issue file, epic "Deterministic reviews":
 
 1. [chores: the `review-facts` command](../../../chores/issues/review-facts-command.md):
    report format, flags file, Markdown and JSON output, fixture tests.
-2. [The weekly job](../../../issues/weekly-project-review-job.md) on the
+2. [The weekly job](../../../chores/issues/weekly-project-review-job.md) on the
    job engine, once [operate's job engine Worker](../../../operate/issues/job-engine-worker.md)
    runs jobs.
 3. [Pane: facts and the copyable prompt](../../../pane/issues/reviews-facts-and-ai-prompt.md)
    on the Reviews page, with the prompt template.
-4. [Retire the agent task](../../../issues/retire-weekly-review-agent-task.md):
+4. [Retire the agent task](../../../chores/issues/retire-weekly-review-agent-task.md):
    point the deep review skill at the facts report and delete the
    Claude scheduled task and its doc.
 

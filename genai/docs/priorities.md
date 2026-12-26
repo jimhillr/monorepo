@@ -42,7 +42,7 @@ is `active` again, so a short-term priority expires by itself),
 `max_threads` (threads at once, default 2; used from phase 2) and `note`.
 Unknown keys fail the check. Which half a project is in comes from its
 plane (`docs/project.toml`, or decision 0019's product list until every
-project has one); the root `issues/` folder (`repo`) is other work.
+project has one); the root folder (`repo`) is other work, and holds no issues of its own (ISS-006).
 
 ## Statuses
 

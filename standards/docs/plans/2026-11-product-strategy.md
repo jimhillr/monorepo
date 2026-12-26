@@ -208,14 +208,14 @@ moves the user guide exemptions into the same `[pending]` table
 
 Each phase is one issue file, one PR.
 
-1. **Project metadata** ([issue](../../../issues/product-strategy-phase-1-project-metadata.md)).
+1. **Project metadata** ([issue](../../issues/product-strategy-phase-1-project-metadata.md)).
    Add `docs/project.toml` to all 27 top-level projects with `tier` and
    `status` (tiers from decision 0019, on hold from `issues/README.md`), the
    `chores projects` module and command, PRJ-001 and PRJ-002 in the audit,
    "Project metadata" in `standards/docs/documentation.md`, and move the
    on-hold list. Move each project's line in `standards/user-docs.toml`
    into its own `[pending] user_docs` entry and delete that central file. Update review roles phase 1 to read tiers from here.
-2. **Product docs check** ([issue](../../../issues/product-strategy-phase-2-product-docs-check.md)).
+2. **Product docs check** ([issue](../../issues/product-strategy-phase-2-product-docs-check.md)).
    `chores product-docs` (DOC-009 to DOC-012), each product's
    `[pending] product_docs` entry, templates in
    `standards/docs/templates/`, "Product docs" in
@@ -229,7 +229,7 @@ Each phase is one issue file, one PR.
    projects Jim has ranked: sparkhill (Blue Eel), cookbook, bear_down,
    cahokia, homer, controlled_chaos, then blueeel, bogan, my_lang,
    psy_ents. luggage, starcraft and profiles stay `"on hold"` with no issue.
-4. **Readers** ([issue](../../../issues/product-strategy-phase-4-readers.md)).
+4. **Readers** ([issue](../../issues/product-strategy-phase-4-readers.md)).
    pane's project page, the `deep-project-review` and `start-a-new-task`
    skill steps, and the review roles check treating `docs/mission.md` as
    `requirements` (with review roles phase 2 if that lands first).

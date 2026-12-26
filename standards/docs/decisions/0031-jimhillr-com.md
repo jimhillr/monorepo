@@ -78,7 +78,7 @@ change.
 - The deploy token gains DNS edit on this one zone through Infra Mint, a
   credential change.
 - The dangling DNS check
-  (`issues/resource-cleanup-phase-4-dangling-dns.md`) gets a zone to check.
+  (`infra/issues/resource-cleanup-phase-4-dangling-dns.md`) gets a zone to check.
 
 ## Cost at scale
 

@@ -26,6 +26,8 @@
 #            set, says why Jim put the task on hold.
 #            `chores new-human-task` assigns one, `chores human-ids --write`
 #            adds missing ones.
+#   ISS-006  Every issue is in the project that owns it: the root issues/
+#            folder holds only README.md and human/.
 set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
@@ -87,6 +89,9 @@ check() {
     if [ "$kind" = BAD ]; then
       err ISS-002 "$path: must start with front matter between two '---' lines"
       continue
+    fi
+    if [[ "$path" =~ ^issues/[^/]+$ ]]; then
+      err ISS-006 "$path: move it to the issues/ folder of the project that owns it (standards/docs/issue-management.md, 'Which project owns an issue')"
     fi
     [[ "$added" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || err ISS-002 "$path: 'added' must be a YYYY-MM-DD date"
     [ -n "$body" ] || err ISS-002 "$path: says nothing after the front matter"

@@ -108,8 +108,8 @@ off) are in the audit inbox folder, not in this repo.
 - The 404 page's `Attempted to navigate to: [...]` dump and emoji-only
   recipe labels: [not-found-debug-dump.md](../../issues/not-found-debug-dump.md).
 - No `standards/web.toml` entry and no Lighthouse CI:
-  [phase 1](../../../issues/web-standard-phase-1-site-list.md),
-  [phase 2](../../../issues/web-standard-phase-2-lighthouse-ci.md).
+  [phase 1](../../../standards/issues/web-standard-phase-1-site-list.md),
+  [phase 2](../../../standards/issues/web-standard-phase-2-lighthouse-ci.md).
 - The public sign-in button:
   [remove-public-sign-in.md](../../issues/remove-public-sign-in.md).
 

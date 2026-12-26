@@ -84,13 +84,13 @@ on the `evals-results` branch passed every `ci` and `cd` eval.
   and [rules-civilian-cards](../../issues/rules-civilian-cards.md).
 - Metric evals not collected at all: [evals/issues/metric-eval-kind.md](../../../evals/issues/metric-eval-kind.md).
 - Playing full rounds against the live build (CHAOS-001's accept line):
-  [issues/bevy-uat-smoke-in-ci.md](../../../issues/bevy-uat-smoke-in-ci.md).
+  [deploy/issues/bevy-uat-smoke-in-ci.md](../../../deploy/issues/bevy-uat-smoke-in-ci.md).
 - Category colors on screen (CHAOS-004):
   [draw-category-colors-on-cards](../../issues/draw-category-colors-on-cards.md).
 - Moving to `<name>.jimhillr.com`:
   [jimhillr-com-phase-4-move-to-subdomain](../../issues/jimhillr-com-phase-4-move-to-subdomain.md).
 - The Web Analytics beacon:
-  [issues/web-analytics-beacon-snippet.md](../../../issues/web-analytics-beacon-snippet.md).
+  [telemetry/issues/web-analytics-beacon-snippet.md](../../../telemetry/issues/web-analytics-beacon-snippet.md).
 
 ## Not checked
 

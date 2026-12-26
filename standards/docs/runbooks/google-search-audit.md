@@ -10,7 +10,7 @@
 
 Google can drop, skip or flag our pages without anything here failing.
 Until the search jobs run
-([to-dos](../../../issues/search-presence-phase-3-index-drift.md)), someone
+([to-dos](../../../operate/issues/search-presence-phase-3-index-drift.md)), someone
 has to look. Pane's **Google search audit** light, under Quality, says when
 that last happened: green, yellow from 60 days, red from 90 (Jim,
 2026-12-24).

@@ -39,8 +39,8 @@ no check. The [naming rules](naming.md) for those still apply.
 
 | ID | Rule | Enforced by |
 | --- | --- | --- |
-| NAM-101 | A name in scope has a trademark and restricted-name check (below) before the PR that first shows it to users is approved | PR review; audit later ([issue](../../issues/name-check-audit.md)) |
-| NAM-102 | A name in scope has a language check (below) before that PR is approved | PR review; `chores name-check` later ([issue](../../issues/name-check-command.md)) |
+| NAM-101 | A name in scope has a trademark and restricted-name check (below) before the PR that first shows it to users is approved | PR review; audit later ([issue](../../chores/issues/name-check-audit.md)) |
+| NAM-102 | A name in scope has a language check (below) before that PR is approved | PR review; `chores name-check` later ([issue](../../chores/issues/name-check-command.md)) |
 | NAM-103 | The checks are recorded in `<project>/docs/names/<slug>.md`, one file per name, and the PR's `## Details` links the record | PR review; audit later |
 | NAM-104 | A conflict in a class we'd use, a restricted word, or any offensive meaning found means the PR gets `needs-human` and Jim decides; an offensive meaning in a language our users speak means a new name, not a waiver | PR review, [user trust](user-trust.md) rule 4 |
 | NAM-105 | A name is checked again before its product's promotion review (G14), before it is used in a new country or language, and when it is renamed | Promotion review checklist |
@@ -124,7 +124,7 @@ For each, look for:
 Sources: dictionaries and Wiktionary for each language, a slang dictionary
 such as Urban Dictionary, a web and image search for the name, and the
 word lists `chores name-check` will scan
-([issue](../../issues/name-check-command.md)). An agent may rely on its own
+([issue](../../chores/issues/name-check-command.md)). An agent may rely on its own
 knowledge of a language only alongside a search; say which in the record.
 
 ## The record

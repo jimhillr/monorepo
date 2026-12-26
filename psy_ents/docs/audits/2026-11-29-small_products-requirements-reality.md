@@ -96,7 +96,7 @@ its three targets never looked at.
 
 - The docs-only `ci` task checks nothing, so a broken link or bad Marp
   front matter merges silently:
-  [docs-only-ci-checks-nothing.md](../../../issues/docs-only-ci-checks-nothing.md).
+  [docs-only-ci-checks-nothing.md](../../../deploy/issues/docs-only-ci-checks-nothing.md).
   Confirmed for psy_ents.
 
 ## Not checked

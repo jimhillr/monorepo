@@ -16,7 +16,7 @@ This document describes the organization and structure of this monorepo to help 
 ├── standards/           # Standards (standards/docs/), shared mise tasks (standards/tasks/) and repo scripts
 ├── athenaeum/           # Learning resources (algorithms, system design, etc.)
 ├── docs/reviews/        # Weekly deep project review decks (Marp), see docs/reviews/README.md
-├── issues/              # Repo-wide issues, one file each; issues/human/ for tasks only a person can do
+├── issues/              # issues/human/ only: tasks a person must do; other issues live in <project>/issues/
 ├── [other projects]     # Various projects and applications
 ├── mise.toml            # mise monorepo root: lists projects, //:audit and //:affected tasks
 ├── AGENTS.md            # Repo-wide instructions for AI agents (CLAUDE.md imports it)

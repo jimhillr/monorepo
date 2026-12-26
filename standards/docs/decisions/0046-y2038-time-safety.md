@@ -53,7 +53,7 @@ operating systems, file systems and clocks we will choose ourselves.
      ([issue](../../../forge/issues/merger-time-casts-u64.md)).
    - Phase 3: the twelve calendar conversions replaced by one library,
      with boundary tests
-     ([issue](../../../issues/one-date-library-tested-past-2038.md)).
+     ([issue](../../issues/one-date-library-tested-past-2038.md)).
    - Phase 4: the radar blips
      ([issue](../../issues/radar-time-libraries.md)).
 

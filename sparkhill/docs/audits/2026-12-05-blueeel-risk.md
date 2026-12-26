@@ -37,7 +37,7 @@ children's devices. A scan of today's resolution is clean (`cargo audit`:
 no advisories), which is luck rather than control. `blueeel/` ignores its
 lockfile too.
 Issues: `webapp/commit-cargo-lock` (priority; closed 2026-12-19, `blue_eel` tracks its `Cargo.lock`),
-[audit-deployable-crates-have-lockfiles](../../../issues/audit-deployable-crates-have-lockfiles.md).
+[audit-deployable-crates-have-lockfiles](../../../chores/issues/audit-deployable-crates-have-lockfiles.md).
 
 ### 2. The CSP allows eval because the app runs on it
 

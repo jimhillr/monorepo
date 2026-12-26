@@ -105,15 +105,15 @@ where cited decisions went.
 ## Already tracked
 
 - 0001 items 1 and 2, PR previews and smoke on previews:
-  `issues/preview-deploys-preview-task-standards-tasks.md`,
-  `issues/run-smoke-tests-against-pr-preview.md`.
-- 0001 item 3, weekly session review: `issues/review-user-sessions-agent-skill-reads.md`.
+  `deploy/issues/preview-deploys-preview-task-standards-tasks.md`,
+  `deploy/issues/run-smoke-tests-against-pr-preview.md`.
+- 0001 item 3, weekly session review: `telemetry/issues/review-user-sessions-agent-skill-reads.md`.
 - 0005 for cookbook and cahokia:
   `standards/issues/launch-chromium-pixel-5-playwright-projects.md`,
   `standards/issues/e2e-task-standards-tasks-dioxus-web.md`.
 - 0007 phase 4, `claude.json` and the `claude-settings` skill:
-  `issues/iac-phase-4-claude-settings.md`,
-  `issues/resource-cleanup-phase-5-claude-settings.md`.
+  `infra/issues/iac-phase-4-claude-settings.md`,
+  `infra/issues/resource-cleanup-phase-5-claude-settings.md`.
 - 0015, never built (`chores quality`, `docs/quality.toml`, triage):
   `issues/code-quality-phase-1-*.md`, `phase-3-triage.md`,
   `phase-4-graduation.md` (GitHub PR #953 holds the ratchet).
@@ -122,7 +122,7 @@ where cited decisions went.
 - 0020 and 0021 (`tenant_store`, `QuickVote`, the feedback Worker):
   `issues/user-feedback-phase-*.md`, `bear_down/issues/user-feedback-phase-7-quickvote.md`.
 - 0028 Lighthouse CI and `chores site-check`:
-  `issues/web-standard-phase-2-lighthouse-ci.md`, `phase-3-site-check.md`.
+  `standards/issues/web-standard-phase-2-lighthouse-ci.md`, `phase-3-site-check.md`.
 - 0031 and the subdomain moves: `issues/jimhillr-com-phase-*.md` and each
   project's `jimhillr-com-phase-4-move-to-subdomain.md`.
 

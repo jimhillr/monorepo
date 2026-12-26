@@ -29,8 +29,7 @@ levels (curator, domain expert, ...) from its management app, stored in
 the app's D1 tenant and checked by `auth_sdk_authz`:
 [decision 0002](../docs/decisions/0002-one-admin-appoints-access-levels.md).
 Phases 1 and 2 are done ([`authz`](../authz/README.md#appointed-access-levels) and [`access_ui`](../access_ui/README.md)); phase 2b, a verified email on requests, is here. Cookbook's move is in `cookbook/issues/`, Blue
-Eel adopts it in its management app phases in `sparkhill/issues/`, and
-flags app managers become a level in the root `issues/`. Cookbook and
+Eel adopts it in its management app phases in `sparkhill/issues/`. Cookbook and
 Blue Eel need phases 1, 2 and 2b, and Cookbook also `infra`'s authz phase 3 (a
 credential change that waits on Jim).
 
@@ -85,3 +84,12 @@ Step 1 (the messages, in [`access_ui`](../access_ui/README.md#a-sign-in-that-did
 Eel's pages in `sparkhill/issues/`, and the last step (the Auth0 Action
 and the mail's words) and the sign-up code trial in `infra/issues/`.
 The Action changes only after every product holds back.
+
+## jimhillr account
+
+See [standards/docs/plans/2026-11-jimhillr-account.md](../../standards/docs/plans/2026-11-jimhillr-account.md)
+and [decision 0027](../../standards/docs/decisions/0027-one-jimhillr-account.md):
+every sign-in says "jimhillr account" and every product shares one Auth0
+user pool. Jim accepted decision 0027 on 2026-11-28. Phases 2 and 3 are in
+`infra/issues/`; phase 3's apply waits for his approval in
+`infra-credentials`.

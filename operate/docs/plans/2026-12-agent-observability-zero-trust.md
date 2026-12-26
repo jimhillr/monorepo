@@ -154,7 +154,7 @@ sequenceDiagram
    - `chores obs` passes the bearer token to `curl -K -` via stdin (exact pattern in [creds.rs](../../../chores/src/creds.rs#L68-L83)) so no token ever appears in `argv` or `ps`.
    - `jimhillr-obs` hashes the bearer token (`SHA-256`) and calls `jimhillr-secrets` over a private **Service Binding** (`POST /internal/verify-session`, unreachable from the public internet). Revoking a session at `jimhillr-secrets/admin/sessions` cuts off observability access on the very next request (`0s` revocation lag).
    - **Scope extension on `jimhillr-secrets`:** Extend [SessionRecord](../../../secrets/service/src/sessions.rs#L88-L93) with `scopes: Vec<Scope>` (defaulting to `["forge:write", "obs:dev-read"]`, with explicit checkboxes on `/admin/approve` for `forge:write`, `obs:dev-read`, and `obs:product-read`). Existing static `AGENT_KEY` (until retired per [0002-broker-hardening.md](../../../secrets/docs/decisions/0002-broker-hardening.md)) is granted only `obs:dev-read`, never `obs:product-read`.
-   - **Cross-plane authorization follow-up:** Designing a full-fledged authorization strategy across `dev`, `shared`, and `product` planes (how roles and scopes are defined, issued, verified, and kept consistent as the monorepo grows) is tracked in [issues/cross-plane-authorization-strategy.md](../../../issues/cross-plane-authorization-strategy.md).
+   - **Cross-plane authorization follow-up:** Designing a full-fledged authorization strategy across `dev`, `shared`, and `product` planes (how roles and scopes are defined, issued, verified, and kept consistent as the monorepo grows) is tracked in [iam/issues/cross-plane-authorization-strategy.md](../../../iam/issues/cross-plane-authorization-strategy.md).
 2. **Unattended Scheduled Agents & CI Workflows (e.g., weekly telemetry review, watchdog):**
    - Protected by **Cloudflare Access** in front of `jimhillr-obs` (same pattern as [0002-broker-hardening.md](../../../secrets/docs/decisions/0002-broker-hardening.md) Option B, managed in OpenTofu under `infra-credentials`).
    - CI authenticates using either a **Cloudflare Access Service Token** (`CF-Access-Client-Id` / `CF-Access-Client-Secret`, verified via RS256 `Cf-Access-Jwt-Assertion` JWKS using the exact logic in [access.rs](../../../secrets/service/src/access.rs)) or **GitHub Actions OIDC JWT** (verified via JWKS against `repo:jimhillr/monorepo:ref:refs/heads/main` and specific `job_workflow_ref`, matching [forge/merger/src/oidc.rs](../../../forge/merger/src/oidc.rs)).
@@ -580,7 +580,7 @@ chores obs analytics forge-reviewer --template deploys --window 30d
    - Add `chores obs` subcommands, migrate `jimhillr-pane`'s telemetry routes to call `jimhillr-obs` over a Service Binding (closing [api-telemetry-routes-query-analytics-engine.md](../../../pane/issues/api-telemetry-routes-query-analytics-engine.md)), migrate existing Workers off raw `console_log!`, and onboard eligible `product`-plane Workers once they pass `PII-001` + `OBS-001` + `invocation_logs = false`.
 4. **Phase 3 — CI Triage, Watchdog & Cross-Plane AuthZ Evolution:**
    - Wire weekly telemetry review and the planned `operate` watchdog into `jimhillr-obs` with narrow aggregate-only roles.
-   - Revisit Decision 4 after implementation completes if Cloudflare has not fixed `Workers Observability: Read`, and advance [issues/cross-plane-authorization-strategy.md](../../../issues/cross-plane-authorization-strategy.md).
+   - Revisit Decision 4 after implementation completes if Cloudflare has not fixed `Workers Observability: Read`, and advance [iam/issues/cross-plane-authorization-strategy.md](../../../iam/issues/cross-plane-authorization-strategy.md).
 
 ---
 
@@ -648,7 +648,7 @@ All five architectural decisions were reviewed and locked in by Jim on **2026-12
 
 - **Option A (Accepted):** Reuse the single `chores creds login` secrets session with explicit **scope checkboxes** on `jimhillr-secrets/admin/approve` (`forge:write`, `obs:dev-read`, `obs:product-read`), verified live by `jimhillr-obs` over a Service Binding (`0s` revocation lag).
   - *Rationale & Tradeoff:* Zero extra login friction for Jim and single-click revocation across git and observability; minor UI + `SessionRecord` update in `secrets/service` (under `minting` review). **Cost:** `$0/mo`.
-  - *Follow-up backlog issue:* [issues/cross-plane-authorization-strategy.md](../../../issues/cross-plane-authorization-strategy.md) — design a full-fledged cross-plane authorization strategy covering `dev`, `shared`, and `product` planes (how roles and scopes are defined, issued, enforced, and kept consistent across services as the monorepo grows).
+  - *Follow-up backlog issue:* [iam/issues/cross-plane-authorization-strategy.md](../../../iam/issues/cross-plane-authorization-strategy.md) — design a full-fledged cross-plane authorization strategy covering `dev`, `shared`, and `product` planes (how roles and scopes are defined, issued, enforced, and kept consistent across services as the monorepo grows).
 - *Rejected:* Option B (implicit `obs:dev-read` with no checkboxes, `$0/mo`) and Option C (separate `chores obs login` device-code flow, `$0/mo`).
 
 ### Decision 4: Cloudflare Observability Token Scope — **Option B Accepted (Jim, 2026-12-03)**

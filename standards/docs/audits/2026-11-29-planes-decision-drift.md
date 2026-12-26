@@ -55,7 +55,7 @@ backlog), so changing it now costs nothing.
 `flags` a library: each product's own Worker serves `/api/modes`, stores
 modes and settings as its tenant in `jimhillr-products` through
 `tenant_store`, and pane stays the management app for dev-plane tools.
-Issue: [planes-amend-0018-flags-per-product](../../../issues/planes-amend-0018-flags-per-product.md).
+Issue: `planes-amend-0018-flags-per-product` (closed 2026-12-26).
 
 ### 2. The cookbook management app's saves call the forge at runtime
 
@@ -89,7 +89,7 @@ covers it is unclear, but it would add pane's origin to every product's
 **Which should change:** 0020's plan. Staff feedback goes to the
 product's own endpoint like everything else, and pane pulls it (the
 Phase 9 export already reads D1 read-only). Issue:
-[planes-staff-feedback-pulled-by-pane](../../../issues/planes-staff-feedback-pulled-by-pane.md).
+[planes-staff-feedback-pulled-by-pane](../../../feedback/issues/planes-staff-feedback-pulled-by-pane.md).
 
 ### 4. `telemetry` is a shared-plane service with no stated reason
 
@@ -121,7 +121,7 @@ crates and each product runs its own Worker. The example teaches the
 pattern the rules exist to prevent.
 
 **Which should change:** planes.md and the secrets vision. Issue:
-[planes-feedback-example-is-a-library](../../../issues/planes-feedback-example-is-a-library.md).
+`planes-feedback-example-is-a-library` (closed 2026-12-26).
 
 ### 6. Decision 0022 is cited everywhere and doesn't exist
 
@@ -146,7 +146,7 @@ that lists a folder, so a folder listed twice is never caught, and a
 new folder in no plane fails only when its first MR reaches the gate.
 
 **Which should change:** the code. Issue:
-[planes-rev-002-audit-check](../../../issues/planes-rev-002-audit-check.md).
+`planes-rev-002-audit-check` (closed 2026-12-26).
 
 ### 8. Some projects have no kind that fits
 
@@ -157,7 +157,7 @@ documents and records, not code that runs or is imported, so
 written.
 
 **Which should change:** planes.md, with Jim's word. Issue:
-[planes-kind-for-docs-projects](../../../issues/planes-kind-for-docs-projects.md).
+`planes-kind-for-docs-projects` (closed 2026-12-26).
 
 ### 9. One Auth0 tenant serves the dev plane and every product
 
@@ -170,7 +170,7 @@ nothing says the same for identity, and staff (dev plane) and end users
 company would have to migrate its users out by hand.
 
 **Which should change:** a decision is missing. Issue:
-[planes-identity-per-product](../../../issues/planes-identity-per-product.md).
+[planes-identity-per-product](../../../auth_sdk/issues/planes-identity-per-product.md).
 
 ## Smaller notes
 
@@ -193,7 +193,7 @@ company would have to migrate its users out by hand.
 - Rename tiers to planes and add kinds:
   [issues/planes-rename.md](../../../issues/planes-rename.md).
 - A check for rule 4:
-  [issues/planes-dev-plane-call-check.md](../../../issues/planes-dev-plane-call-check.md).
+  [standards/issues/planes-dev-plane-call-check.md](../../issues/planes-dev-plane-call-check.md).
 - bear_down's votes leaving telemetry:
   [bear_down/issues/user-feedback-phase-7-quickvote.md](../../../bear_down/issues/user-feedback-phase-7-quickvote.md).
 - telemetry moving off `workers.dev`:

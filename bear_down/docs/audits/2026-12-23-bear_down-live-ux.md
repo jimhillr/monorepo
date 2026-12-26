@@ -129,8 +129,8 @@ rebuilt; `/stats/ZZZ` is a real 404.
 - Privacy links go to the guide:
   [privacy-note-becomes-link.md](../../issues/privacy-note-becomes-link.md).
 - Lighthouse in CI and the site check, which would catch findings 1 and
-  5: `issues/web-standard-phase-2-lighthouse-ci.md` and
-  `issues/web-standard-phase-3-site-check.md`.
+  5: `standards/issues/web-standard-phase-2-lighthouse-ci.md` and
+  `standards/issues/web-standard-phase-3-site-check.md`.
 
 ## Not checked
 

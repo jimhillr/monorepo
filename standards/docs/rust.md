@@ -120,8 +120,11 @@ a project so it can be built once and reused many times"). So:
   project's own `target/` the first time (10 to 40 seconds in a cloud
   sandbox) and afterwards only checks that nothing changed (about 0.1
   seconds). PR CI keeps the build in `Swatinem/rust-cache`, saved from
-  `main`. Never commit or download a prebuilt binary: the audit must run the
-  branch's own code.
+  `main`. Never commit a binary. CI may download a shared CLI our own
+  workflow built and attested on `main`
+  ([forge decision 0006](../../forge/docs/decisions/0006-prebuilt-ci-tools.md)),
+  but only when the change doesn't edit that CLI's source; then it is built
+  from the branch, so the audit always runs the branch's own code.
 - **Optimized dependencies when it reads the whole repo.** A debug build of
   `regex`, `serde` and `toml` runs 5 to 10 times slower than an optimized
   one. An admin CLI the audit or hooks run, and that takes more than about a

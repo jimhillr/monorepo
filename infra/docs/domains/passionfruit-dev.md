@@ -7,7 +7,7 @@
   possibility for our domain instead of jimhillr.com, so I am holding it
   for now, but we can leave it on squarespace for now."
 - **Cost:** recorded by
-  [cost tracking phase 4](../../../issues/cost-tracking-phase-4-domains-as-costs.md).
+  [cost tracking phase 4](../../../cost/issues/cost-tracking-phase-4-domains-as-costs.md).
 - If it is ever chosen, it moves to Porkbun like the others
   ([infra 0001](../decisions/0001-domain-registrar.md)), and its name goes
   through the name check first

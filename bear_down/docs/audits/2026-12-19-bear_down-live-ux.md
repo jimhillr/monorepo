@@ -142,8 +142,8 @@ shows "Couldn't load this week's rooting guide. The server answered
 - The privacy note becoming a link:
   [privacy-note-becomes-link.md](../../issues/privacy-note-becomes-link.md).
 - Lighthouse CI and the site check (would catch findings 4 and 5):
-  `issues/web-standard-phase-2-lighthouse-ci.md`,
-  `issues/web-standard-phase-3-site-check.md`.
+  `standards/issues/web-standard-phase-2-lighthouse-ci.md`,
+  `standards/issues/web-standard-phase-3-site-check.md`.
 
 ## Not checked
 

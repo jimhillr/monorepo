@@ -107,7 +107,7 @@ runs on.
 
 ## Not covered yet
 
-Tracked in [issues/license-attributions-in-shipped-apps.md](../../issues/license-attributions-in-shipped-apps.md):
+Tracked in [standards/issues/license-attributions-in-shipped-apps.md](../issues/license-attributions-in-shipped-apps.md):
 shipping the generated notices (and Apache NOTICE files) inside each
 deployed app and checking they are there, and the licenses of CI tools
 pinned in `mise.toml` and GitHub Actions.

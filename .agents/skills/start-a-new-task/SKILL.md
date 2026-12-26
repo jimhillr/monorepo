@@ -42,13 +42,12 @@ Be eager: take the first issue that qualifies under these rules.
 3. Never work in a project with `status = "hold"` in `genai/priorities.toml`,
    and in a `status = "low"` one only on a `priority` fix.
 4. Search in this order and stop at the first hit:
-   1. `priority: priority` issues in the root `issues/`. Within an epic, take
-      the earliest phase and lowest `order`.
-   2. `priority: priority` issues of each focus project in
+   1. `priority: priority` issues of each focus project in
       `genai/priorities.toml`, highest `usage` first (a project's sub-projects,
-      such as `cahokia/web/issues/`, count as part of it).
-   3. Any other issue, priority before backlog.
-   4. `TODO`/`FIX` comments anywhere in the code.
+      such as `cahokia/web/issues/`, count as part of it). Within an epic, take the earliest phase and
+      lowest `order`.
+   2. Any other issue, priority before backlog.
+   3. `TODO`/`FIX` comments anywhere in the code.
    Read the folder's `README.md` too: it has the epic's notes and what a
    phase needs first.
 5. **Product share (Jim, 2026-11-28).** "At least 50% of all of my claude
@@ -56,7 +55,7 @@ Be eager: take the first issue that qualifies under these rules.
    (`--working`) and the PRs merged on `main` in the last week put
    products under half, take the first product issue in the order above
    instead of the first issue. The plane is `plane` in the project's
-   `docs/project.toml`; the dev and shared planes and the root `issues/`
+   `docs/project.toml`; the dev and shared planes
    are the other half, and the report names each plane. It is soft: with
    no product issue left, take the dev- or shared-plane one, and a thread scoped with
    `--project` skips it. The rule is under "Product share" in decision

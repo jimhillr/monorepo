@@ -80,7 +80,7 @@ skill:
   record.
 - The pick reads the rotation from folders by hand; a `chores next-actor`
   command should replace that once the catalog settles
-  ([issue](../../../issues/chores-next-actor.md)).
+  ([issue](../../../chores/issues/chores-next-actor.md)).
 - How actor runs are scheduled (by the credit window, or a scheduled
   task per actor) is Jim's call, asked in the thread that wrote this
   record.

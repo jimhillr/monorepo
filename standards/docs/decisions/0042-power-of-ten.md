@@ -67,7 +67,7 @@ enforced only in the three packages that set it in their own `Cargo.toml`
 4. **Phases**, each an issue file in `standards/issues/`:
    - Phase 1 (this record): the standard and the decision.
    - Before phase 2: the ratchet itself must run.
-     [Code quality phase 1](../../../issues/code-quality-phase-1-baselines-and-ci.md)
+     [Code quality phase 1](../../issues/code-quality-phase-1-baselines-and-ci.md)
      wires `chores quality --check` into the hooks and PR CI; this record
      moves it ahead of phase 2.
    - Phase 2: clippy lints and `disallowed-methods` into

@@ -148,7 +148,7 @@ reader who signed in on a site that offers nothing signed in, and findings
 - A free second factor for managers:
   [second-factor-on-auth0-free](../../../auth_sdk/issues/second-factor-on-auth0-free.md).
 - Advisories: rsa 0.9.10 (RUSTSEC-2023-0071, through `openidconnect`),
-  [threat-check-advisories-openidconnect](../../../issues/threat-check-advisories-openidconnect.md);
+  [threat-check-advisories-openidconnect](../../../auth_sdk/issues/threat-check-advisories-openidconnect.md);
   chrono unmaintained (RUSTSEC-2026-0543), in
   [cahokia's advisories issue](../../../cahokia/issues/untracked-dependency-advisories-2026-11-29.md).
 

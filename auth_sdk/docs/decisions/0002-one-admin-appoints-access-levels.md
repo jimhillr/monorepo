@@ -278,8 +278,9 @@ built; sparkhill decision 0002 already has this shape):
    (decision 0001 phase 5), the `auth0-cookbook-managers` settings check
    and the role runbook.
 
-**Then:** [flags managers become a level](../../../issues/flags-managers-are-appointed-levels.md)
-(item 8) when the flags Worker is built.
+Item 8 (flags managers become a level) is replaced by
+[decision 0007](0007-per-user-flags-and-personas.md): flags live in each
+product's own D1, so there is no flags Worker with managers of its own.
 Decision 0001's pane grant page (its phase 6)
 is no longer needed: with one sealed grant per app, `chores authz seal`
 or the one-off workflow covers it, so its issue file is deleted.

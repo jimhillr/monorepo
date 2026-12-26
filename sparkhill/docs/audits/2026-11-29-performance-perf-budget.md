@@ -123,9 +123,9 @@ rules (`performance/docs/rules.md`, on branch
   `blue-eel-web-standard-agent-files.md`, same audit. Finding 1 adds the
   measured budget miss.
 - Lighthouse CI on every PR and deploy (WEB-402):
-  [web-standard-phase-2-lighthouse-ci.md](../../../issues/web-standard-phase-2-lighthouse-ci.md).
+  [web-standard-phase-2-lighthouse-ci.md](../../../standards/issues/web-standard-phase-2-lighthouse-ci.md).
 - Listing the site and its baseline in `standards/web.toml` (WEB-401):
-  [web-standard-phase-1-site-list.md](../../../issues/web-standard-phase-1-site-list.md).
+  [web-standard-phase-1-site-list.md](../../../standards/issues/web-standard-phase-1-site-list.md).
 
 ## Not checked
 

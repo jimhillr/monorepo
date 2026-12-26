@@ -22,8 +22,8 @@ decision is [decision 0046](decisions/0046-y2038-time-safety.md).
 | TIME-103 | Never cast a time to `usize` or `isize` | Clippy `cast_possible_truncation` (QUAL strict profile); `chores` check (2) |
 | TIME-104 | Time columns are 64-bit or RFC 3339 text | Review now; `chores` check (2) |
 | TIME-105 | Wire and file formats carry 64-bit times | Review |
-| TIME-106 | Date math uses one library, not hand-written code | Review; [issue](../../issues/one-date-library-tested-past-2038.md) (3) |
-| TIME-107 | Time code is tested past 2038 and 2106 | Review; [issue](../../issues/one-date-library-tested-past-2038.md) (3) |
+| TIME-106 | Date math uses one library, not hand-written code | Review; [issue](../issues/one-date-library-tested-past-2038.md) (3) |
+| TIME-107 | Time code is tested past 2038 and 2106 | Review; [issue](../issues/one-date-library-tested-past-2038.md) (3) |
 | TIME-108 | No time is clamped or used as a sentinel | Review |
 | TIME-109 | Platforms, file systems, clocks and vendors keep 64-bit time | Review of every vendor and self-hosted choice |
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Tests ISS-004 and ISS-005 in standards/scripts/issues.sh in a throwaway
+# Tests ISS-004, ISS-005 and ISS-006 in standards/scripts/issues.sh in a throwaway
 # repo: a human task needs the Requirement, Why and Runbook sections, a
 # `runbook` field naming a runbook that exists, and an `id` no other task
-# uses; and --human lists blocked and low-priority tasks last.
+# uses; no agent issue sits in the root issues/ folder; and --human lists blocked and low-priority tasks last.
 #   bash standards/tests/issues.test.sh
 set -uo pipefail
 
@@ -78,6 +78,17 @@ expect "an unknown priority fails" 1 "'priority' must be priority or backlog"
 
 FM="blocked:" task empty.md standards/docs/runbooks/do-it.md "${all[@]}"
 expect "an empty blocked fails" 1 "'blocked' must say what it waits on"
+
+agent_issue() { # agent_issue FILE: write a well-formed agent issue.
+  mkdir -p "$(dirname "$repo/$1")"
+  printf -- '---\nkind: todo\npriority: backlog\nadded: 2026-12-26\n---\n\nDo it.\n' >"$repo/$1"
+}
+echo '# Issues' >"$repo/issues/README.md"
+agent_issue pane/issues/owned.md
+expect "an issue in its project and a root README pass" 0 ""
+agent_issue issues/repo-wide.md
+expect "an issue in the root folder fails" 1 "error[ISS-006] issues/repo-wide.md"
+rm -f "$repo/issues/repo-wide.md" "$repo/pane/issues/owned.md"
 
 # --human: open tasks oldest first, then low priority, then blocked.
 ID=HUM-000A FM="blocked: waiting on a lawyer" task a-blocked.md standards/docs/runbooks/do-it.md "${all[@]}"

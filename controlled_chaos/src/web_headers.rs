@@ -10,7 +10,7 @@ pub const HEADERS: &str = include_str!("../web/_headers");
 /// Every source `script-src` may name (CHAOS-009). `'self'` is the game's
 /// own files; Bevy's wasm needs `'wasm-unsafe-eval'` to compile; the
 /// Cloudflare Web Analytics beacon is the one named outside host
-/// (issues/web-analytics-beacon-snippet.md).
+/// (telemetry/issues/web-analytics-beacon-snippet.md).
 pub const SCRIPT_SOURCES: [&str; 3] = [
     "'self'",
     "'wasm-unsafe-eval'",

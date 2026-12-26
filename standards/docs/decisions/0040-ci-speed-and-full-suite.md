@@ -31,7 +31,7 @@ over 100. Three causes stacked up:
   Chromium and adds job timeouts).
 - An 11-PR stack started about 120 jobs at once against GitHub Free's 20
   concurrent jobs, so the PR Jim approves next waited behind the rest
-  ([issue](../../../issues/ci-stacked-pr-fan-out.md)).
+  ([issue](../../../forge/issues/ci-stacked-pr-fan-out.md)).
 - No job had a timeout, so a stuck job could hold a runner for GitHub's
   default 6 hours.
 
@@ -102,7 +102,7 @@ The rules, each with its enforcer and status, are in [ci.md](../ci.md).
   suite there "at this time"; caches and prebuilt tools keep it cheap.
 - **Prebuilt, sha-pinned CI tools** (forge decision 0006, the
   `ci-speed-phase-*` issues) and a cached Playwright browser
-  ([issue](../../../issues/ci-cache-playwright-browsers.md)) are the main
+  ([issue](../../../forge/issues/ci-cache-playwright-browsers.md)) are the main
   ways to get under 10 minutes without trimming tests.
 - **Live deploys only from SHAs on main** is unchanged; this adds "whose
   full suite passed".
@@ -169,5 +169,5 @@ prices them at roughly 1.4 cents a minute.
   [coverage ratchet](../../issues/coverage-ratchet.md) and
   [integration test selection](../../issues/ci-integration-test-selection.md),
   beside the existing
-  [Playwright cache](../../../issues/ci-cache-playwright-browsers.md) and
-  [stacked PR fan-out](../../../issues/ci-stacked-pr-fan-out.md) issues.
+  [Playwright cache](../../../forge/issues/ci-cache-playwright-browsers.md) and
+  [stacked PR fan-out](../../../forge/issues/ci-stacked-pr-fan-out.md) issues.

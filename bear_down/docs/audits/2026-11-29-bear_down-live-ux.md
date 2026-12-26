@@ -98,7 +98,7 @@ First run of this actor; there is no earlier report to compare with.
   `web/README.md` saying so.
 - Standards-level, not bear_down's: `standards/web.toml`, which WEB-401
   and the site list rely on, doesn't exist yet (tracked by
-  `issues/web-standard-phase-1-site-list.md`).
+  `standards/issues/web-standard-phase-1-site-list.md`).
 
 What works well: no console errors besides the two 404s, no horizontal
 scroll at 320 px, dark mode passes axe color contrast, the error state is
@@ -112,10 +112,10 @@ the guide renders within 300 ms of load locally.
 - Canonical link and the move to `bear-down.jimhillr.com`:
   [jimhillr-com-phase-4-move-to-subdomain.md](../../issues/jimhillr-com-phase-4-move-to-subdomain.md).
 - Web Analytics beacon not loaded (the CSP allows it, nothing sends it):
-  `issues/web-analytics-beacon-snippet.md`.
-- PostHog session replay: `issues/posthog-session-replay-production-web-app.md`.
-- Lighthouse CI and the site check: `issues/web-standard-phase-2-lighthouse-ci.md`,
-  `issues/web-standard-phase-3-site-check.md`.
+  `telemetry/issues/web-analytics-beacon-snippet.md`.
+- PostHog session replay: `telemetry/issues/posthog-session-replay-production-web-app.md`.
+- Lighthouse CI and the site check: `standards/issues/web-standard-phase-2-lighthouse-ci.md`,
+  `standards/issues/web-standard-phase-3-site-check.md`.
 - Vote buttons moving to QuickVote:
   [user-feedback-phase-7-quickvote.md](../../issues/user-feedback-phase-7-quickvote.md).
 

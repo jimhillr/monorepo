@@ -92,7 +92,8 @@ pub struct Orphan {
 }
 
 impl Orphan {
-    /// Its file name in the root `issues/`.
+    /// Its file name in the report folder; it is committed to
+    /// `infra/issues/`, which owns what is deployed.
     pub fn issue_path(&self) -> String {
         format!(
             "issues/claim-or-delete-{}-{}.md",

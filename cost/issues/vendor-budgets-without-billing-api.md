@@ -24,7 +24,7 @@ Candidates, each read-only and never printing card or address details:
 - Porkbun: its API shows each domain's expiry, so renewals due this period
   give an expected charge to hold to the budget.
 - Squarespace: move the remaining domains to Porkbun
-  ([`../../issues/cost-tracking-phase-4-domains-as-costs.md`](../../issues/cost-tracking-phase-4-domains-as-costs.md))
+  ([`../../issues/cost-tracking-phase-4-domains-as-costs.md`](cost-tracking-phase-4-domains-as-costs.md))
   and set its file to `free`.
 
 Done when every `billed` file names an `api` the Billing check runs, or

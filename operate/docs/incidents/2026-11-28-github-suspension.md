@@ -132,7 +132,7 @@ Epic `Incident 2026-11-28 github-suspension`. Work already planned elsewhere is 
 
 | Issue | Owner project | Status |
 | --- | --- | --- |
-| [Put the write budgets in AGENTS.md and retire the burst rules](../../../issues/write-budgets-in-agents-md.md) | root | open |
+| Put the write budgets in AGENTS.md and retire the burst rules ([genai/AGENTS.md](../../../genai/AGENTS.md), numbers in [reviewers.toml](../../../standards/reviewers.toml)) | genai | done |
 | [Guard GitLab CI minutes like every other free tier](../../../cost/issues/gitlab-ci-minutes-limit.md) | cost | open |
 | [Book the GitLab CI minutes purchase as owed to Jim](../../../cost/issues/book-gitlab-minutes-purchase.md) | cost | open |
 | [Stop and declare an incident on a suspension or quota answer](../../../forge/docs/issues/forge-incident-on-host-refusal.md) | forge | open |

@@ -129,7 +129,7 @@ Almost all work here is done by Claude Code, on one account, and an account-leve
 
 ### 15. Housing data for homer
 
-Homer may only use RapidAPI's free plan. Every alternative found costs money (tech radar, Hold). What we do instead: keep what was fetched as committed files, so homer keeps working on old data.
+Homer may only use RapidAPI's free plan. Every alternative found costs money (tech radar, Hold). What we do instead: manual entry. The person types the house's facts and homer still scores them. No Zillow data is kept beyond test fixtures, as Zillow's terms and [homer decision 0001](../../homer/docs/decisions/0001-web-ui-data-source.md) require.
 
 ### 16. Payments
 

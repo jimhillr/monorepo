@@ -13,8 +13,8 @@ use crate::issues::quote;
 /// An agent issue for `<folder>/issues/<slug>.md`.
 #[derive(Debug, Default)]
 pub struct AgentIssue {
-    /// The project or sub-project folder (`cookbook`, `cahokia/web`), or
-    /// `.` for the root `issues/` folder.
+    /// The project or sub-project folder that owns the work (`cookbook`,
+    /// `cahokia/web`). The root `issues/` folder is refused (ISS-006).
     pub folder: String,
     pub slug: String,
     pub kind: String,
@@ -134,16 +134,17 @@ pub fn write_agent_issue(root: &Path, issue: &AgentIssue) -> Result<String> {
     check_date(&date)?;
     let folder = issue.folder.trim_end_matches('/');
     let folder = folder.strip_suffix("/issues").unwrap_or(folder);
-    let base: PathBuf = if folder.is_empty() || folder == "." {
-        root.to_path_buf()
-    } else {
-        root.join(folder)
-    };
+    if matches!(folder, "" | "." | "issues") {
+        bail!(
+            "the root issues/ folder takes no agent issues (ISS-006): name the project that owns the work (standards/docs/issue-management.md, \"Which project owns an issue\")"
+        );
+    }
+    let base: PathBuf = root.join(folder);
     if !base.is_dir() {
         bail!("{folder} is not a folder in the repo");
     }
     if folder.starts_with("issues") {
-        bail!("human tasks go through new-human-task; use '.' for the root issues/ folder");
+        bail!("human tasks go through new-human-task");
     }
     let path = base.join("issues").join(format!("{}.md", issue.slug));
     let tags = if issue.ignore {
@@ -301,11 +302,12 @@ mod tests {
     }
 
     #[test]
-    fn root_folder_and_bad_input() -> Result<()> {
+    fn ignore_tag_root_folder_and_bad_input() -> Result<()> {
         let dir = tempfile::tempdir()?;
         let root = dir.path();
+        fs::create_dir_all(root.join("pane"))?;
         let mut issue = AgentIssue {
-            folder: ".".into(),
+            folder: "pane".into(),
             slug: "x".into(),
             kind: "todo".into(),
             priority: "priority".into(),
@@ -313,8 +315,8 @@ mod tests {
             text: "Do x.".into(),
             ..AgentIssue::default()
         };
-        assert_eq!(write_agent_issue(root, &issue)?, "issues/x.md");
-        let text = fs::read_to_string(root.join("issues/x.md"))?;
+        assert_eq!(write_agent_issue(root, &issue)?, "pane/issues/x.md");
+        let text = fs::read_to_string(root.join("pane/issues/x.md"))?;
         assert!(text.contains("tags: [agent-generated, agent-ignore]"));
         issue.slug = "y".into();
         issue.kind = "chore".into();
@@ -322,6 +324,11 @@ mod tests {
         issue.kind = "todo".into();
         issue.folder = "nope".into();
         assert!(write_agent_issue(root, &issue).is_err());
+        for shared in ["", ".", "./", "issues", "issues/"] {
+            issue.folder = shared.into();
+            let err = write_agent_issue(root, &issue).expect_err("root is refused");
+            assert!(err.to_string().contains("ISS-006"), "{shared:?}: {err}");
+        }
         Ok(())
     }
 

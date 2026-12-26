@@ -53,7 +53,7 @@ These are already known. The plan says which phase closes each.
 
 - **One vendor holds every value.** The GitHub suspension shows it: no rotation and no deploys until it's back.
 - **Read secrets are on every forge runner** that runs plans, which is what case 10 strains to check.
-- **The state passphrase never rotates**, because changing it needs state re-encrypted first (`issues/iac-rotate-state-passphrase.md`). Anyone holding it can read all state, which holds config but no secret values.
+- **The state passphrase never rotates**, because changing it needs state re-encrypted first (`infra/issues/iac-rotate-state-passphrase.md`). Anyone holding it can read all state, which holds config but no secret values.
 - **Long-lived tokens are the norm.** Minted Cloudflare tokens live 180 days. A leak is open until the next rotation.
 - **The second approval is a GitHub setting.** Any move off GitHub has to bring an equal approval with it, which is why credential jobs can't move yet.
 - **Agent tokens are long-lived and pasted by hand** into the Claude cloud environment, and one leaked into a session log on 2026-11-28 (plan 4.8).

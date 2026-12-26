@@ -101,7 +101,7 @@ c gate --author jimhillr-agt --head <sha> --body body.md --labels cost,docs \
 # Issue files that pass the audit the first time.
 c new-issue --folder cookbook --slug fix-week-header --kind fix --priority backlog \
   --text "The week header overlaps on phones; see ..."
-c new-issue --folder . --slug cost-phase-4 --epic "Cost check / Phase 4: evals" --order 10 --text "..."
+c new-issue --folder cost --slug cost-phase-4 --epic "Cost check / Phase 4: evals" --order 10 --text "..."
 c new-human-task --slug make-state-passwords --title "Make the OpenTofu state passwords" \
   --requirement "..." --why "..." --unblocks "IaC applies on main"
 c human-ids          # every human task by its HUM-XXXX ID, to find the one Jim names

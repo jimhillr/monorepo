@@ -171,7 +171,7 @@ light each project's Retros health signal, so they follow one shape.
 
 ## Actions
 
-- [ ] Run the smoke tests against PR previews ([issue](../../issues/run-smoke-tests-against-pr-preview.md))
+- [ ] Run the smoke tests against PR previews ([issue](../../deploy/issues/run-smoke-tests-against-pr-preview.md))
 - [x] Add a retro convention
 ```
 

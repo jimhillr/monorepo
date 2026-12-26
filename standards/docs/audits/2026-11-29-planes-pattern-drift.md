@@ -78,7 +78,7 @@ Why this one:
 planes.md states the four rules but not the shape that satisfies them, so
 each design re-derives it (and 0018, the telemetry callers and the
 cookbook saves each landed on a different one). Issue:
-[planes-runtime-pattern-doc](../../../issues/planes-runtime-pattern-doc.md).
+[planes-runtime-pattern-doc](../../issues/planes-runtime-pattern-doc.md).
 
 ### 2. controlled_chaos sends gameplay events to the shared Worker
 
@@ -90,7 +90,7 @@ is tracked (phase 7); controlled_chaos has no issue. Issue:
 
 ### 3. An open issue sends every web app to the shared Worker
 
-[report-uncaught-errors-panics-web-app.md](../../../issues/report-uncaught-errors-panics-web-app.md)
+[report-uncaught-errors-panics-web-app.md](../../../telemetry/issues/report-uncaught-errors-panics-web-app.md)
 (2026-11-26) asked for every web app's errors to go to `telemetry`, which
 would spread pattern C to every product. This patch rewrites it: each web
 app reports to its own origin; the `deploy` event comes from the deploy
@@ -99,11 +99,11 @@ domain (dev plane), which may call any plane.
 ### 4. Nothing would catch a new off-origin call
 
 The planned rule 4 check
-([planes-dev-plane-call-check](../../../issues/planes-dev-plane-call-check.md))
+([planes-dev-plane-call-check](../../issues/planes-dev-plane-call-check.md))
 looks for dev-plane names. Patterns C and D aren't dev plane, so they would
 pass it. A product's `connect-src` is a small, static, complete list of
 what its pages may call, which makes it the cheap place to check. Issue:
-[planes-connect-src-check](../../../issues/planes-connect-src-check.md).
+[planes-connect-src-check](../../issues/planes-connect-src-check.md).
 
 ## Smaller notes
 
@@ -130,10 +130,10 @@ what its pages may call, which makes it the cheap place to check. Issue:
   [decision-drift report](2026-11-29-planes-decision-drift.md):
   `issues/planes-amend-0018-flags-per-product.md`,
   `cookbook/issues/planes-manage-saves-pulled-by-dev-plane.md`,
-  `issues/planes-staff-feedback-pulled-by-pane.md` and
+  `feedback/issues/planes-staff-feedback-pulled-by-pane.md` and
   `telemetry/issues/planes-decide-telemetry-plane.md`.
 - The rule 4 name check:
-  [issues/planes-dev-plane-call-check.md](../../../issues/planes-dev-plane-call-check.md).
+  [standards/issues/planes-dev-plane-call-check.md](../../issues/planes-dev-plane-call-check.md).
 
 ## Not checked
 

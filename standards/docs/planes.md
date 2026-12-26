@@ -21,7 +21,7 @@ Every project is in exactly one plane.
 | Kind | What it is | Example |
 | --- | --- | --- |
 | **App** | A UI a person opens: a web or mobile app | the cookbook web UI (product plane) |
-| **Service** | Something running: a Worker API, a Durable Object, a scheduled job | the feedback Worker (shared plane) |
+| **Service** | Something running: a Worker API, a Durable Object, a scheduled job | pane's Worker (dev plane); each product runs its own, so a shared-plane service is rare |
 | **Library** | Code other projects import | `auth_sdk` (shared plane) |
 | **Tooling** | Run by hand or by CI | `chores` (dev plane) |
 
@@ -93,4 +93,4 @@ which one is `root`) and who holds which role over it.
 field is gone. SYS-003 checks
 rule 4 for each project with a [system file](system-diagrams.md#the-system-file);
 a check over every project is in
-[issues/planes-dev-plane-call-check.md](../../issues/planes-dev-plane-call-check.md).
+[standards/issues/planes-dev-plane-call-check.md](../issues/planes-dev-plane-call-check.md).

@@ -607,8 +607,8 @@ enum Command {
     /// Write an agent issue file, <folder>/issues/<slug>.md, tagged
     /// agent-generated and dated today.
     NewIssue {
-        /// The project or sub-project folder (`cookbook`, `cahokia/web`), or
-        /// `.` for the root issues/ folder.
+        /// The project or sub-project folder that owns the work (`cookbook`,
+        /// `cahokia/web`). The root issues/ folder is refused (ISS-006).
         #[arg(long)]
         folder: String,
         /// Kebab-case file name without .md.

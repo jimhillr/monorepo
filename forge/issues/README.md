@@ -36,3 +36,10 @@ back to standard git, is in
 [2026-12-git-429-cause](../docs/research/2026-12-git-429-cause.md): the
 probe (order 12) proves the cause, and an address of our own (order 14)
 follows only if the probe says so.
+
+## Review roles
+
+See [decision 0019](../../standards/docs/decisions/0019-review-roles.md): who
+may approve what, as a matrix of domains and project planes in
+`standards/reviewers.toml`. Work the phases in order; phase 1 needs PR 904
+(the `Human review` check) merged first.

@@ -88,7 +88,7 @@ named the new address as "sparkhill" instead of `sparkhill.jimhillr.com`.
 - `website/_headers` says Cloudflare Web Analytics is "injected by
   Pages", but infra creates the site with `auto_install = false`, so
   nothing is injected until the beacon lands
-  (`issues/web-analytics-beacon-snippet.md`). When it does, the website's
+  (`telemetry/issues/web-analytics-beacon-snippet.md`). When it does, the website's
   user guide, `docs/threat.toml` (its surface says `data = "public"`) and
   `docs/cost.toml` (no Web Analytics service listed) should say so.
 - The top-level `blueeel/README.md` promises phonological awareness,

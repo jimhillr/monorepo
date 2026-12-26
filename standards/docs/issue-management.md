@@ -7,9 +7,10 @@ monorepo. Work is tracked in the repo, not in GitHub issues.
 
 1. **Issue files** - one Markdown file per issue, in an `issues/` folder
    (decision [0006](decisions/0006-one-file-per-issue.md)):
-   - `issues/` at the repo root for repo-wide work.
-   - `<project>/issues/` for a project's own work (any project or
-     sub-project folder, such as `pane/` or `cahokia/web/`).
+   - `<project>/issues/` in the project that owns the work (any project or
+     sub-project folder, such as `pane/` or `cahokia/web/`). There is no
+     repo-wide list: see
+     [Which project owns an issue](#which-project-owns-an-issue).
    - `issues/human/` for tasks only a person can do (see
      [Human issues](#human-issues)).
 2. **TODO comments** - in-code markers for specific issues
@@ -20,6 +21,28 @@ run in parallel, and when they all edited the same few list files they kept
 conflicting. Adding an issue now adds a file, and closing one deletes it, so
 two PRs only conflict when they change the same issue. `mise run //:audit`
 fails (ISS-001) if an `ISSUES.md` or `HUMAN_ISSUES.md` comes back.
+
+## Which project owns an issue
+
+Every issue has one owner (Jim, 2026-12-26: "we have a lot of issues not
+assigned to a project in a folder called Repo-wide. We shouldn't have
+those"). `mise run //:audit` fails (ISS-006) on an issue file in the root
+`issues/` folder; only `issues/human/` lives there. Work that touches many
+projects goes to the project whose rule, command or workflow it changes:
+
+| The work changes | Owner |
+| --- | --- |
+| A rule every project follows, or a sweep to meet one | `standards` |
+| A `chores` command | `chores` |
+| CI, review, the gate | `forge` |
+| CD, previews, releases | `deploy` |
+| Cloudflare, Auth0 or GitHub settings, DNS, deployed resources | `infra` |
+| Costs, free tiers, revenue | `cost` |
+| The threat model, scans, advisories in several projects | `risk` |
+| One project only, an advisory in its lockfile included | that project |
+
+If nothing fits, the work needs a new owner: ask Jim which, and don't park
+the file.
 
 ## Seeing the list
 
@@ -116,11 +139,10 @@ behind TODO markers.
 
 When looking for work to do, check these in priority order:
 
-1. **Root `issues/`** with `priority: priority`.
-2. **Focus projects' `issues/`** with `priority: priority`: the projects
+1. **Focus projects' `issues/`** with `priority: priority`: the projects
    with a `usage` percentage in `genai/priorities.toml`, highest first.
-3. **Other `issues/` folders**, then backlog issues.
-4. **TODO/FIX comments in code** (skip items marked `(agent-ignore)`).
+2. **Other `issues/` folders**, then backlog issues.
+3. **TODO/FIX comments in code** (skip items marked `(agent-ignore)`).
 
 `chores next-task` picks in that order; `mise run //:issues` lists them in
 it apart from the focus projects, which you pick out by path. Within an epic, work the phases and
@@ -161,7 +183,7 @@ find . -name "Cargo.toml" -exec grep -l "pattern" {} \;
 When creating issues that are too complex to tackle immediately:
 
 1. Break the issue into smaller, manageable tasks.
-2. Write one issue file per task in the right `issues/` folder.
+2. Write one issue file per task in the owning project's `issues/` folder.
 3. Tag new issues `[agent-generated]` if created by an agent.
 4. Give the tasks of a multi-phase epic the same `epic` (with the phase) and
    an `order`, and put the epic's notes in the folder's `README.md`.

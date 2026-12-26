@@ -52,7 +52,7 @@ Measured in a cloud sandbox on 2026-11-29 at `b80444a`: clean
    audit passes, in hooks and PR CI. The cost and wrapped evals and threat
    checks skip the same way, but they are warnings only by design; this
    one guards errors.
-   Issue: [issues/royalty-check-fails-open-on-build.md](../../../issues/royalty-check-fails-open-on-build.md).
+   Issue: [royalty/issues/royalty-check-fails-open-on-build.md](../../../royalty/issues/royalty-check-fails-open-on-build.md).
 2. **`cost check` and `threat check` cost 2 to 3 s of CPU each, every
    commit.** Warm runs: 2.9 s and 2.1 s, nearly all user time
    (`strace` shows only 29 `git ls-files` calls). A full `--release` build
@@ -68,13 +68,13 @@ Measured in a cloud sandbox on 2026-11-29 at `b80444a`: clean
    `--root` in four and `--repo` in pane_snapshot, and chores has it both
    globally and per subcommand. Moving any marker breaks one CLI with no
    test noticing.
-   Issue: [issues/cli-repo-root-one-way.md](../../../issues/cli-repo-root-one-way.md).
+   Issue: [chores/issues/cli-repo-root-one-way.md](../../../chores/issues/cli-repo-root-one-way.md).
 4. **An exit code contract everyone relies on but nobody wrote down.**
    chores, cost, threat, evals and royalty use 0 clean, 1 findings, 2 tool
    error, and `cost-check.sh` and the GitLab evals step branch on it.
    `design_system_cli check` (`design_system/cli/src/main.rs:310`) and
    `infra synth --check` (`infra/src/main.rs:76`, `bail!`) return 1 for both.
-   Issue: [issues/cli-exit-code-contract.md](../../../issues/cli-exit-code-contract.md).
+   Issue: [standards/issues/cli-exit-code-contract.md](../../issues/cli-exit-code-contract.md).
 5. **PR-001 lives in two implementations.** `pr-summary-check.sh` (the one
    `//:pr-summary` runs) and `chores pr-body --check`, with the tag list
    copied from `chores/src/badges.rs`. A differential run on 16 crafted
@@ -91,13 +91,13 @@ Measured in a cloud sandbox on 2026-11-29 at `b80444a`: clean
    `design_system/preview/mise.toml`, and the demo recorder's
    `kokoro_tts.py`. Only `gate.py`'s port is tracked. QUAL-404 has a
    shrinking list for shell; Python has none on `main`.
-   Issue: [issues/port-python-in-tooling.md](../../../issues/port-python-in-tooling.md).
+   Issue: [standards/issues/port-python-in-tooling.md](../../issues/port-python-in-tooling.md).
 7. **"Never download a prebuilt binary" against "prebuilt, sha-pinned
    tools in CI".** rust.md forbids it; the forge plan ships the gate as a
    pinned release asset, and the no-Rust-builds-in-CI direction (deploy
    decision 0003, draft) wants it for all tools. GitLab jobs meanwhile
    install rustup and build threat and cost in every MR pipeline.
-   Issue: [issues/reconcile-prebuilt-cli-binaries.md](../../../issues/reconcile-prebuilt-cli-binaries.md).
+   Issue: `reconcile-prebuilt-cli-binaries` (closed 2026-12-26).
 8. **chores README claims no network.** `chores creds` calls the secrets
    broker through curl and pushes to both forges; the "about a minute"
    first build is 12 s.
@@ -107,12 +107,12 @@ Measured in a cloud sandbox on 2026-11-29 at `b80444a`: clean
    `cargo run --manifest-path ...`, and human-issues-digest uses
    `cd cost && cargo run -q -p cost_cli`, which only works from inside the
    project.
-   Issue: [issues/skills-one-cli-invocation.md](../../../issues/skills-one-cli-invocation.md).
+   Issue: [genai/issues/skills-one-cli-invocation.md](../../../genai/issues/skills-one-cli-invocation.md).
 10. **No binary-level tests for the CLIs the audit runs.** chores, cost,
     threat and evals have unit tests only; argument wiring, root defaults
     and exit codes are untested, so a renamed flag breaks `audit.sh` or a
     workflow at run time.
-    Issue: [issues/admin-cli-transcript-tests.md](../../../issues/admin-cli-transcript-tests.md).
+    Issue: [chores/issues/admin-cli-transcript-tests.md](../../../chores/issues/admin-cli-transcript-tests.md).
 
 ## The pattern
 
@@ -152,7 +152,7 @@ move toward:
 - `chores` takes `--root` globally and also on `new-issue`; one should go
   (part of finding 3).
 - AGENTS.md names `chores site-check`, which doesn't exist yet; already
-  planned in [web-standard-phase-3-site-check](../../../issues/web-standard-phase-3-site-check.md).
+  planned in [web-standard-phase-3-site-check](../../issues/web-standard-phase-3-site-check.md).
 - The audit script still shells out to cargo up to six times
   (`user-docs`, `conflict-markers`, `shell-scripts`, `evals-check`,
   `threat-check`, plus cost and royalty); each warm `cargo run` costs
@@ -160,9 +160,9 @@ move toward:
 
 ## Already tracked
 
-- Porting the 55 shell scripts: [issues/code-quality-phase-2-port-shell-scripts.md](../../../issues/code-quality-phase-2-port-shell-scripts.md).
+- Porting the 55 shell scripts: [standards/issues/code-quality-phase-2-port-shell-scripts.md](../../issues/code-quality-phase-2-port-shell-scripts.md).
 - `gate.py` to a static chores binary: [forge/docs/issues/forge-phase-1-chores-ci-lint.md](../../../forge/docs/issues/forge-phase-1-chores-ci-lint.md).
-- CLI transcript tests for recipe_gen and my_lang: [issues/cli-uat-trycmd-transcript-tests-help.md](../../../issues/cli-uat-trycmd-transcript-tests-help.md).
+- CLI transcript tests for recipe_gen and my_lang: [deploy/issues/cli-uat-trycmd-transcript-tests-help.md](../../../deploy/issues/cli-uat-trycmd-transcript-tests-help.md).
 - `kind` and `plane` fields in `docs/project.toml`: [issues/planes-rename.md](../../../issues/planes-rename.md).
 - Session setup and PR-ready commands: [chores/issues/session-setup-command.md](../../../chores/issues/session-setup-command.md), [chores/issues/pr-ready-verdict-command.md](../../../chores/issues/pr-ready-verdict-command.md).
 

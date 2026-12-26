@@ -123,7 +123,7 @@ copy (QUAL-211, third copy).
 ## Already tracked
 
 - Phase 5 adoption for blueeel, sparkhill and profiles:
-  [issues/design-system-phase-5-link-dist.md](../../../issues/design-system-phase-5-link-dist.md).
+  [design_system/issues/design-system-phase-5-link-dist.md](../../issues/design-system-phase-5-link-dist.md).
 - No user guide: [write-user-guide](../../issues/write-user-guide.md).
 - Preview doesn't show custom themes:
   [fix-preview-custom-themes](../../issues/fix-preview-custom-themes.md).

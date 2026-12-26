@@ -45,12 +45,12 @@ PR #585 (docs/reviews and `review-decks.sh`) is merged, so this phase can start.
 ### Phase 6: observability
 
 Needs the `telemetry` Worker and Web Analytics from the "Feedback on every
-change" issues in the root [`issues/`](../../issues/).
+change" issues in [`deploy/issues/`](../../deploy/issues/).
 
 ### Eval engine: requirements and feedback
 
-Needs Phases 3 to 5 above and the eval engine's `evals-results` files (root
-`issues/`, eval engine phase 1). The plan is
+Needs Phases 3 to 5 above and the eval engine's `evals-results` files
+([`evals/issues/`](../../evals/issues/)). The plan is
 [evals/docs/plans/2026-11-eval-engine.md](../../evals/docs/plans/2026-11-eval-engine.md).
 
 ### Phase 7: revenue and cost

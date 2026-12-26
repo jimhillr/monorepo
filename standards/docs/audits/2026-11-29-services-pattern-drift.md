@@ -122,7 +122,7 @@ and the broker (every agent's token) and pane then fail with error 1027
 until 00:00 UTC, and the merger's cron may too. This is a choice for Jim,
 so the issue lists three options with their costs.
 
-Issue: [workers-request-quota-shared](../../../issues/workers-request-quota-shared.md).
+Issue: [workers-request-quota-shared](../../../cost/issues/workers-request-quota-shared.md).
 
 ### 5. The merger looks healthy when it has stopped
 

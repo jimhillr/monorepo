@@ -54,8 +54,8 @@ procedures live as [Agent Skills](https://agentskills.io) in `.agents/skills/`
   number or plain path (full URLs for forge items and live pages in chat/PRs;
   relative Markdown links inside repo docs). See
   [Links and references](standards/docs/documentation.md#links-and-references).
-- **Work is tracked as one file per issue** in `issues/` folders (the root
-  `issues/` for repo-wide work, `<project>/issues/` for a project's), not in
+- **Work is tracked as one file per issue** in the `issues/` folder
+  of the project that owns it (`<project>/issues/`, never the root, ISS-006), not in
   GitHub issues and not in `ISSUES.md` files, which are retired so parallel
   PRs stop conflicting (decision 0006). Add an issue by adding a file, close
   it by deleting the file, and see the list with `mise run //:issues`; never
@@ -520,7 +520,7 @@ repo, rather than in any one agent tool's settings.
   exposure, weak spot, or the chance that something breaks. Plans and
   decisions use a `## Downsides` section, not `## Risks`. The `at-risk`
   eval verdict stays until a code PR renames it
-  ([issue](issues/risk-term-code-names.md)).
+  ([issue](risk/issues/risk-term-code-names.md)).
 - **Drop "threat" (Jim, 2026-12-12).** "Our domain is formally defined
   as risk, so we can drop threat anywhere in our monorepo." Say risk
   (risk model, risk check, `risk-changed`, `risk-reviewer`) and use no

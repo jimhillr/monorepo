@@ -247,7 +247,7 @@ source holds the full rule. Terms are in alphabetical order.
   (Jim, 2026-11-28), which code still prints until it is renamed; never
   write "at risk" for a verdict.
 - **Source:** [evals.md](evals.md),
-  [issue](../../issues/risk-term-code-names.md).
+  [issue](../../risk/issues/risk-term-code-names.md).
 
 ## Event hub
 
@@ -756,7 +756,7 @@ source holds the full rule. Terms are in alphabetical order.
   renames it. Say risk, never threat, for anything in this domain; see
   **Threat**.
 - **Source:** [AGENTS.md](../../AGENTS.md) ("Risk means risk to end
-  users"), [issue](../../issues/risk-term-code-names.md).
+  users"), [issue](../../risk/issues/risk-term-code-names.md).
 
 ## Risk-critical
 

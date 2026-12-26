@@ -96,14 +96,14 @@ in landscape with a four-card hand.
 
 ## Already tracked
 
-- Feedback button in the game: `issues/user-feedback-phase-8-bevy.md`.
-- Web Analytics beacon not loaded: `issues/web-analytics-beacon-snippet.md`.
+- Feedback button in the game: `feedback/issues/user-feedback-phase-8-bevy.md`.
+- Web Analytics beacon not loaded: `telemetry/issues/web-analytics-beacon-snippet.md`.
 - controlled_chaos missing from `standards/web.toml`:
-  `issues/web-standard-phase-1-site-list.md`; Lighthouse CI:
-  `issues/web-standard-phase-2-lighthouse-ci.md`.
-- Smoke script in CI: `issues/bevy-uat-smoke-in-ci.md`.
+  `standards/issues/web-standard-phase-1-site-list.md`; Lighthouse CI:
+  `standards/issues/web-standard-phase-2-lighthouse-ci.md`.
+- Smoke script in CI: `deploy/issues/bevy-uat-smoke-in-ci.md`.
 - ruzstd advisory through Bevy 0.14:
-  `issues/threat-check-advisories-controlled-chaos.md`.
+  `controlled_chaos/issues/threat-check-advisories-controlled-chaos.md`.
 - Crisis, society, profession and civilian rules: the four `rules-*`
   issues in this project.
 

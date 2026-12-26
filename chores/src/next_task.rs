@@ -1,7 +1,8 @@
 //! `chores next-task`: pick the next issue the way the `start-a-new-task`
 //! skill orders them.
 //!
-//! 1. `priority` issues in the root `issues/` folder.
+//! 1. `priority` issues in the root `issues/` folder. The audit allows none
+//!    there (ISS-006), so this is only a safety net for a stray one.
 //! 2. `priority` issues of each focus project in `genai/priorities.toml`
 //!    (genai decision 0002), highest usage first.
 //! 3. Any other `priority` issue, then backlog issues (root first, then the
