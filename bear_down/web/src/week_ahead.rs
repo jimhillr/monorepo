@@ -1,9 +1,9 @@
 //! The week ahead (decision 0018, "fans need no other site"): every game
-//! of the guide's week in kickoff order, with its time, betting line, our
-//! win chance, where to watch it and how much it matters to the fan's team.
+//! of the guide's week in kickoff order, with its time, the favorite, where
+//! to watch it and who to root for, in words (decision 0024).
 //! It is the menu's Schedule (`/schedule`, decision 0021), drawn by the app
 //! and prerendered into `schedule.html` by `cli/src/places/schedule.rs`, which
-//! keeps its markup; both take their words from
+//! keeps its markup; both take their words from `schedule_words.rs` and
 //! `bear_down_core::words::schedule`. It reads only `rooting.json`: the
 //! schedule and lines from nflverse, the channels from our broadcast file
 //! or the league's Sunday afternoon rule (`docs/rooting-json.md`). Once a
@@ -17,7 +17,7 @@ use serde::Deserialize;
 use crate::data::{Game, Goal, Rooting};
 use crate::kickoff;
 use crate::live::{Feed, Score};
-use crate::teams;
+use crate::schedule_words;
 use crate::week_final::{FinalGame, Played};
 
 /// Its own styles, loaded only when the schedule view shows, so the
@@ -126,27 +126,13 @@ pub fn tv_source(tv: Option<&Tv>) -> Option<(String, Option<String>)> {
     ))
 }
 
-/// How much the game matters to `team` on `goal`, the guide's goal tab,
-/// at the page's "doesn't matter" `line`: the pick and its swing, the side
-/// `by_rules` takes when the odds take none, or why there is none.
+/// The pick on `goal`, the guide's goal tab, at the page's "doesn't matter"
+/// `line`, and whether there is one: the side `by_rules` takes before the
+/// odds' own (decision 0024).
 pub fn matters_label(game: &Game, goal: Goal, line: f64, by_rules: Option<&str>) -> (String, bool) {
     let (root, tier) = goal.verdict(game, line);
-    let swing = goal.swing(game);
-    match root {
-        Some(pick) => (
-            words::matters_label(
-                teams::nickname(&pick),
-                swing.lean().is_some(),
-                swing.swing,
-                goal.odds_label(),
-            ),
-            true,
-        ),
-        None => match by_rules {
-            Some(pick) => (words::pick_label(teams::nickname(pick), false), true),
-            None => (words::no_pick_label(tier).to_string(), false),
-        },
-    }
+    let lean = goal.swing(game).lean().is_some();
+    schedule_words::matters(by_rules, root.as_deref(), lean, tier)
 }
 
 /// Whether a guide built at `built_ms` is older than its expected update
@@ -196,7 +182,7 @@ pub fn WeekAhead(
         document::Stylesheet { href: STYLE }
         section { class: "week-ahead", id: "week-ahead", aria_labelledby: "week-ahead-title",
             h2 { id: "week-ahead-title", "{words::heading(&rooting.when())}" }
-            p { class: "explain", "{words::EXPLAIN}" }
+            p { class: "explain", {schedule_words::explain(&goal.chances(crate::teams::nickname(&rooting.team)))} }
             if days.is_empty() {
                 p { class: "status", "{words::NO_GAMES}" }
             }
@@ -268,7 +254,7 @@ fn WeekGame(
         |score| score.line.clone(),
     );
     let delayed = score.as_ref().is_some_and(|score| score.delayed);
-    let chance = words::odds_line(
+    let favorite = schedule_words::favorite(
         stage,
         game.spread_line,
         game.home_win_probability,
@@ -293,7 +279,7 @@ fn WeekGame(
                     span { class: "ds-pill delayed", "Delayed" }
                 }
             }
-            span { class: "ds-num meta", "{chance}" }
+            span { class: "ds-num meta", "{favorite}" }
             span { class: "week-tv",
                 "{tv}"
                 if let Some((text, url)) = source {
@@ -436,8 +422,11 @@ mod tests {
                 assert_eq!(pick, root.is_some(), "{goal:?} {}", game.id);
                 match root {
                     Some(team) => {
-                        assert!(label.contains(teams::nickname(&team)), "{label}");
-                        assert!(label.ends_with(goal.odds_label()), "{label}");
+                        assert!(
+                            label.contains(bear_down_core::names::nickname(&team)),
+                            "{label}"
+                        );
+                        assert!(!label.contains('%'), "{label}");
                     }
                     None => assert!(!label.contains(" odds"), "{label}"),
                 }

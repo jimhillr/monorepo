@@ -1,7 +1,8 @@
 # bear_down: rust project (the whole Cargo workspace). Standard tasks: ci, fix,
 # build, test, dev, release, deploy. Run with: mise run <task>
-# The CLI compiles in the app's words for Picks:
+# The CLI compiles in the app's words for Picks and Schedule:
 # affected-by: web/src/pick_words.rs
+# affected-by: web/src/schedule_words.rs
 # The web app has its own mise.toml in web/ for dx serve and release bundles.
 
 [tools]

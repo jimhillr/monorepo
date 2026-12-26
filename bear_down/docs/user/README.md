@@ -29,9 +29,9 @@ says when the checks run).
    schedule: on game day it shows the opponent, the kickoff time and your
    team's rallying cry, then "Game on!" once it kicks off. For three days
    after a win it celebrates it with the score and a line or two about
-   where things stand now, such as their place in the NFC North, how much
-   the win moved their Super Bowl odds, a winning streak or the next
-   playoff round. Other days it shows your team's next game.
+   where things stand now, such as a playoff spot they clinched, how
+   many wins away the next goal is, their place in the NFC North, a winning
+   streak or the next playoff round. Other days it shows your team's next game.
 3. Below that is this week's list of games, the most important first.
 4. The menu under the name is the same on every page: **Picks** (this
    week's games to root for), **Schedule**, **Watch**, **Standings**,

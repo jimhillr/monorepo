@@ -8,6 +8,7 @@
 //! - `week`: the shortest lists of results that clinch.
 //! - `entry`: the section in `rooting.json`, in the page's words.
 //! - [`html`]: that section on the prerendered page.
+//! - `news`: what a win settled, for the header after it.
 //! - `marks`: the marks and numbers on the standings page.
 //!
 //! It lives in the CLI and not in `bear_down/core` because every change to
@@ -18,6 +19,7 @@ mod entry;
 mod field;
 pub mod html;
 mod marks;
+mod news;
 mod numbers;
 mod search;
 #[cfg(test)]
@@ -30,6 +32,7 @@ pub use entry::{Clinch, Help};
 use field::Field;
 pub use field::Goal;
 pub use marks::Marks;
+pub use news::{News, news};
 
 impl Clinch {
     /// Whether the team has clinched `goal`.

@@ -22,9 +22,8 @@ Deploys the bear_down site to Cloudflare Pages at
 
 CI deploys on every push to `main` that touches bear_down, and Weekly CD
 rebuilds it every week so the odds stay fresh: each deploy runs `release` and
-`deploy:data`, so it downloads the latest results, reruns the simulation (a second, same
-sized one gives the banner's "odds up from" line) and recomputes the
-banner. See
+`deploy:data`, so it downloads the latest results, reruns the
+simulation and recomputes the banner. See
 [decision 0009](../docs/decisions/0009-cloudflare-pages-nightly-cd.md).
 
 On NFL game days,
