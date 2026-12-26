@@ -17,6 +17,8 @@ issue files in [`../issues/`](../issues/).
 - [Requirements](requirements.md) written from the original, each with
   tests where the rule is ported.
 - The original's files [mapped](legacy/README.md).
+- The ported rules [read against the original](reviews/2026-12-26-white-box-review.md),
+  line by line.
 
 ### Next
 

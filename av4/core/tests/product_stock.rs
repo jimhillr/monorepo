@@ -53,6 +53,20 @@ fn avf_072_the_answer_is_a_number_up_to_what_is_on_hand() {
     assert_eq!(amount_typed("3 boxes", 4), Some(3));
     assert_eq!(amount_typed("2.5", 4), Some(2));
     assert_eq!(amount_typed("3.5", 4), Some(4));
+    // Visual Basic's Val: spaces, tabs and line feeds are dropped
+    // wherever they are, and a power of ten is read.
+    assert_eq!(amount_typed("1 2", 20), Some(12));
+    assert_eq!(amount_typed("\t3\n", 4), Some(3));
+    assert_eq!(amount_typed("1e2", 150), Some(100));
+    assert_eq!(amount_typed("1e2", 4), None);
+    assert_eq!(amount_typed("2.5E1", 30), Some(25));
+    assert_eq!(amount_typed("25e-1", 4), Some(2));
+    assert_eq!(amount_typed("35d-1", 4), Some(4));
+    assert_eq!(amount_typed("5e-3", 4), Some(0));
+    assert_eq!(amount_typed("3e", 4), Some(3));
+    assert_eq!(amount_typed("3e+", 4), Some(3));
+    assert_eq!(amount_typed(".5", 4), Some(0));
+    assert_eq!(amount_typed("1.5", 4), Some(2));
     // More than is on hand: the question is asked again.
     assert_eq!(amount_typed("5", 4), None);
 }

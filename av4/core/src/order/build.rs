@@ -289,9 +289,11 @@ fn detail_row(
     item.unit_price = typed.unit_price.round_cents();
     item.reg_price = typed.reg_price.round_cents();
     item.earnings_flag = left(typed.earnings_flag.trim(), 1);
-    // A typed message is kept only on a line already marked processed.
+    // A typed message is kept only on a line already marked processed,
+    // and kept as typed: the old routine trimmed it and then put the
+    // untrimmed text back.
     item.bo_message = if typed.back_order == BackOrder::Processed {
-        left(typed.bo_message.trim(), labels::MESSAGE_WIDTH)
+        left(&typed.bo_message, labels::MESSAGE_WIDTH)
     } else {
         String::new()
     };

@@ -465,6 +465,23 @@ fn avf_046_the_back_order_message_always_keeps_quantity_and_price() {
 }
 
 #[test]
+fn avf_047_a_processed_items_message_is_kept_as_typed() {
+    // The original trimmed the message, then put the untrimmed text back
+    // on a line already marked P, whether or not this save processes
+    // back orders.
+    let mut already = item("Comb", 1, "3.00");
+    already.back_order = BackOrder::Processed;
+    already.bo_message = "  Coming next campaign ".to_owned();
+    let mut input = order(vec![already]);
+    for process in [false, true] {
+        input.process_back_orders = process;
+        let built = build(&input, &plain());
+        let saved = built.details().next().unwrap().item.as_ref().unwrap();
+        assert_eq!(saved.bo_message, "  Coming next campaign ");
+    }
+}
+
+#[test]
 fn avf_047_unavailable_and_substituted_items_get_their_messages() {
     let mut gone = item("Perfume", 1, "30.00");
     gone.back_order = BackOrder::Unavailable;
@@ -703,7 +720,8 @@ fn avf_097_order_text_is_cut_to_the_original_field_lengths() {
 
     assert_eq!(
         built.first(RowKind::SpecialCharge).unwrap().product,
-        "**  Shipping by overnight cour"
+        "**  Shipping by overnight courier",
+        "the original did not cut this label"
     );
     let flat: Vec<&str> = built
         .rows
@@ -714,16 +732,21 @@ fn avf_097_order_text_is_cut_to_the_original_field_lengths() {
     assert_eq!(
         flat,
         [
-            "**  A Surcharge With A Long Na",
-            "**  Percent Surcharge Du 2.125"
+            "**  A Surcharge With A Long Name",
+            "**  Percent Surcharge Du 2.125%"
         ]
     );
-    assert!(
+    // Those three labels are held only to the field they are saved in.
+    input.special_charge_description = very_long.clone();
+    let built = build(&input, &rules);
+    assert_eq!(
         built
-            .rows
-            .iter()
-            .filter(|row| row.kind != RowKind::Detail)
-            .all(|row| row.product.chars().count() <= 30)
+            .first(RowKind::SpecialCharge)
+            .unwrap()
+            .product
+            .chars()
+            .count(),
+        255
     );
 
     // Options' own messages are cut the same way when they go on a line.

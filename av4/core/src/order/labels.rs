@@ -3,7 +3,8 @@
 use crate::money::Money;
 use crate::text::left;
 
-/// The longest label the product column held.
+/// Where the old routine cut the labels it cut: the discount and tax
+/// rows and a helper discount's earnings type.
 pub(crate) const LABEL_WIDTH: usize = 30;
 
 /// The longest back order, discount, tax or savings message.
@@ -64,16 +65,20 @@ pub(crate) fn tax_message_part(description: &str, amount: Money) -> String {
     format!("{description}  {}", amount.grouped_no_leading_zero())
 }
 
-/// "**  Shipping".
+/// "**  Shipping": the special charge and the flat amount surcharge.
+/// The old routine did not cut this label, so it is held only to the
+/// width of the field it is saved in.
 pub(crate) fn starred(description: &str) -> String {
-    left(&format!("**  {description}"), LABEL_WIDTH)
+    left(&format!("**  {description}"), ITEM_TEXT_WIDTH)
 }
 
-/// "**  Surcharge Percent 2.5%".
+/// "**  Surcharge Percent 2.5%". Not cut by the old routine either: a
+/// twenty-character name and a percent with decimals come to more than
+/// thirty characters, and release 5.12.8 keeps them all.
 pub(crate) fn flat_percent(description: &str, percent: Money) -> String {
     left(
         &format!("**  {description} {}%", percent.shortest_no_leading_zero()),
-        LABEL_WIDTH,
+        ITEM_TEXT_WIDTH,
     )
 }
 

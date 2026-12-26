@@ -28,12 +28,14 @@ tells the rows apart.
 | `TOTAL` | `**  Grand Total` | Always |
 | `SAVINGS` | `**  Total Savings $4.00` | Options shows savings and there are some |
 
-Labels are cut at 30 characters, and an item's own text at what the old
-database's fields held: page 8, catalog number 10, a message 50, and
-product, shade and size 255 (30 until the
-[last releases](newer-release.md) widened them) (AVF-097). Whether those
-releases still cut the labels at 30 could not be told from the program, so
-the port keeps what the v5.8.30 code does.
+The discount and tax labels are cut at 30 characters, as the old routine
+cut them. It did not cut the special charge label or the two surcharge
+labels, so those are held only to the 255 characters the field holds in
+the [last releases](newer-release.md); a percent surcharge with a
+twenty-character name and a percent with decimals passes 30. An item's
+own text is cut at what the old database's fields held: page 8, catalog
+number 10, a message 50, and product, shade and size 255 (30 until the
+last releases widened them) (AVF-097).
 
 ## The steps
 
@@ -248,8 +250,7 @@ discounts), a flat amount of 1.00 and a flat percent of 2%.
   was written any other way.
 - **Text longer than a field is cut.** The old program's boxes stopped at
   the field's length, and its database refused longer text. The port's
-  rules cut it instead, including the one label the old code did not cut
-  (the percent surcharge).
+  rules cut it at the field's length instead.
 - **Card details are stored only encrypted** (AVF-009), where the old
   program stored them as typed. Jim chose this, and the delete above,
   on 2026-12-24. Everything else follows the original.
