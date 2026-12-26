@@ -462,7 +462,7 @@ requirement = "SPRK-006"
 stages = ["ci"]
 kind = "playwright"
 grep = "@eval:delete-clears-the-tablet"
-description = "Deleting a learner on Data, the account that only looks after them, or a class's learner nobody claimed (Take out or End on My class) also removes their progress, place, modes and last session's choices from the browser in use and keeps everyone else's; Clear from this tablet does it without deleting the learner (SPK-T17)."
+description = "Deleting a learner on Data, the account that only looks after them, or a class's learner nobody claimed (Take out or End on My class, or the account of the school's only teacher) also removes their progress, place, modes and last session's choices from the browser in use and keeps everyone else's; Clear from this tablet does it without deleting the learner (SPK-T17)."
 
 [[eval]]
 id = "connects-only-to-itself-live"

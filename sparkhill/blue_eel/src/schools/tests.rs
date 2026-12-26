@@ -52,6 +52,39 @@ fn only_learners_no_guardian_claimed_are_deleted() {
 }
 
 #[test]
+fn an_only_teachers_account_takes_the_learners_nobody_claimed() {
+    let mut page = wire().page;
+    let robin = page.schools[0].classes[0].learners[0].id.clone();
+    let gone = |page: &SchoolsPage| {
+        deleted_with_account(200, &serde_json::to_string(page).unwrap()).unwrap()
+    };
+    // The file's school has another teacher, so it goes on without them.
+    assert_eq!(page.schools[0].educators, 2);
+    assert!(gone(&page).is_empty());
+    page.schools[0].educators = 1;
+    assert_eq!(gone(&page), [robin]);
+}
+
+#[test]
+fn a_teachers_learners_are_unknown_unless_the_worker_says() {
+    let refused = |words: &str| serde_json::json!({ "error": words }).to_string();
+    let off = refused(SCHOOLS_OFF);
+    assert_eq!(deleted_with_account(403, &off), Some(Vec::new()));
+    let worker = include_str!("../../../blue_eel_manage_worker/src/schools.rs");
+    assert!(worker.contains(&format!("SCHOOLS_OFF: &str = \"{SCHOOLS_OFF}\";")));
+    let deleted = refused("this account is deleted");
+    for (status, body) in [
+        (0, ""),
+        (403, deleted.as_str()),
+        (500, "{}"),
+        (200, "{}"),
+        (200, "not JSON"),
+    ] {
+        assert_eq!(deleted_with_account(status, body), None, "{status} {body}");
+    }
+}
+
+#[test]
 fn blue_eels_copy_of_the_types_is_the_workers() {
     // From the first type on, both files hold the same text.
     let worker = include_str!("../../../blue_eel_manage_worker/src/schools/wire.rs");

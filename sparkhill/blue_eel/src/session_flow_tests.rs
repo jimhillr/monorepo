@@ -693,6 +693,74 @@ fn an_educator_or_expert_deletes_their_account_the_same_way() {
     assert!(!html.contains("Save a copy of your data"), "{html}");
 }
 
+/// The Worker's schools page for a teacher: its wire file's school, with
+/// `educators` teachers. Robin is in the class; a guardian claimed Sam.
+fn schools_page(educators: u32) -> (String, String) {
+    let wire = include_str!("../../blue_eel_manage_worker/tests/schools-wire.json");
+    let mut wire: serde_json::Value = serde_json::from_str(wire).unwrap_or_default();
+    wire["page"]["schools"][0]["educators"] = educators.into();
+    (
+        session::call_path_js(crate::schools::wire::SCHOOLS_PATH, TOKEN, None),
+        crate::test_worker::ok(&wire["page"]),
+    )
+}
+
+const ROBIN: &str = "@0a1b2c3d4e5f60718293a4b5c6d7e8f9";
+const SAM: &str = "@f9e8d7c6b5a4938271605f4e3d2c1b0a";
+
+/// Your account for a teacher at a school with `educators` teachers.
+fn teacher(educators: u32) -> Screen {
+    use crate::guardian_mode::wire::{GUARDIAN_PATH, GuardianAction};
+    let delete = serde_json::to_string(&GuardianAction::DeleteAccount).unwrap_or_default();
+    open(&[
+        signed_in_to_delete(),
+        clock(),
+        account(&["educator"]),
+        schools_page(educators),
+        (
+            session::call_path_js(GUARDIAN_PATH, TOKEN, Some(&delete)),
+            crate::test_worker::ok(&crate::test_worker::guardian_page()),
+        ),
+    ])
+}
+
+#[test]
+fn an_only_teachers_data_clears_the_tablet_of_the_class_nobody_claimed() {
+    let mut screen = teacher(1);
+    screen.click("Delete only my Blue Eel data");
+    assert_has(
+        &screen.html(),
+        &[
+            "so is a school only you teach at",
+            "goes from this tablet too",
+            "first open My class on that tablet",
+        ],
+    );
+    screen.click("Yes, delete my Blue Eel data");
+    assert!(screen.ran_containing(ROBIN));
+    assert!(!screen.ran_containing(SAM));
+}
+
+#[test]
+fn a_school_with_another_teacher_keeps_its_practice() {
+    let mut screen = teacher(2);
+    screen.click("Delete only my Blue Eel data");
+    let html = screen.html();
+    assert!(!html.contains("this tablet"), "{html}");
+    screen.click("Yes, delete my Blue Eel data");
+    assert!(screen.ran_containing("delete_account"));
+    assert!(!screen.ran_containing(ROBIN));
+}
+
+#[test]
+fn a_teacher_whose_classes_cant_be_read_is_told_the_tablet_may_keep_them() {
+    let mut screen = open(&[signed_in_to_delete(), clock(), account(&["educator"])]);
+    screen.click("Delete my account");
+    let html = screen.html();
+    assert_has(&html, &["clear each one on My class first"]);
+    assert!(!html.contains("goes from this tablet too"), "{html}");
+}
+
 #[test]
 fn a_deleted_account_opens_nothing() {
     let me = (
