@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-26T18:29:31.072810586Z",
+  "generated_at": "2026-12-26T18:30:05.131577878Z",
   "coverage": {
     "projects": 43,
     "projects_with_requirements": 20,
-    "percent": 10.9,
-    "musts_percent": 19.8,
-    "judged_percent": 11.8,
+    "percent": 10.8,
+    "musts_percent": 18.9,
+    "judged_percent": 11.5,
     "warn_below": 80.0,
     "warning": true
   },
@@ -180,10 +180,10 @@
       "musts_in_production": 8,
       "coverage": {
         "requirements": 24,
-        "met": 9,
-        "percent": 37.5,
-        "musts_met": 3,
-        "musts_percent": 37.5,
+        "met": 8,
+        "percent": 33.3,
+        "musts_met": 2,
+        "musts_percent": 25.0,
         "warning": true
       },
       "requirements": [
@@ -200,7 +200,10 @@
           "requirement": "BEAR-002",
           "title": "A pick says how much it helps",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "picks-in-words-first has no ci results yet"
+          ]
         },
         {
           "requirement": "BEAR-003",
@@ -287,7 +290,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-26 16:09:35.959343559 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-26 18:28:43.971811678 UTC"
           ]
         },
         {
@@ -314,7 +317,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-26 16:09:35.959343559 UTC"
+            "live-archive-index failed in cd at 2026-12-26 18:28:43.971811678 UTC"
           ]
         },
         {
@@ -360,9 +363,9 @@
           "requirement": "BEAR-018",
           "title": "The week ahead in one place",
           "priority": "should",
-          "verdict": "unknown",
+          "verdict": "at-risk",
           "reasons": [
-            "no production-stage results yet"
+            "week-ahead-games-on-or-over has no ci results yet"
           ]
         },
         {
@@ -409,6 +412,7 @@
           "verdict": "at-risk",
           "reasons": [
             "clinch-bears-december-25 has no ci results yet",
+            "clinch-beats-the-odds has no ci results yet",
             "clinch-claims-hold has no ci results yet",
             "clinch-comes-first has no ci results yet",
             "clinch-ends-playoff-odds has no ci results yet",
