@@ -22,7 +22,7 @@ How to read it:
 | 7 | Sign-in | `auth_sdk` | A | OIDC | Auth0: `on` | Zitadel Cloud: `designed`, off and holding no user data ([auth_sdk decision 0004](../../auth_sdk/docs/decisions/0004-backup-sign-in-vendor.md) , Logto Cloud runner-up) | An OIDC server on our own nodes: `named` (selection backlogged: [issue](../../auth_sdk/issues/self-hosted-sign-in-selection.md)) | Accept any |
 | 8 | Product analytics and session replay | each product | C | An event call in our own code | PostHog (US): `on` for Cookbook | Cloudflare Web Analytics and our telemetry Worker: `named` | Self-hosted analytics: `named` | All serve |
 | 9 | Logs, metrics and uptime probes | operate | B | OTLP for telemetry, HTTP probes of `/livez` and `/readyz` | Cloudflare (Workers logs, Analytics Engine, the watchdog Worker): `on` | Probes run from forge CI schedules: `named` | A probe and log service on FluxCloud: `named` | All serve |
-| 10 | Paging | operate | B | A "page Jim" call with a message | See operate (its decision isn't in this repo yet) | none | A self-hosted push server: `named` | All serve |
+| 10 | Paging | operate | B | `send(page)` in the watchdog: a key, a level, words and a link ([operate decision 0005](../../operate/docs/decisions/0005-three-alarm-levels.md)) | Web Push to pane on the phone, carried by the browser maker's free push service: `designed` | PagerDuty Free: `named`, needed before the first high page, Jim to approve | ntfy on FluxCloud: `named` | All serve for high pages, the first that answers for low |
 | 11 | Secret storage and secret management | secrets | B | Names and scopes in `secrets.toml`, values minted by Infra Mint | GitHub secrets and Cloudflare secrets: `on` | GitLab CI variables: `on` | A secrets server on our own hardware only: `named` | All serve (each host holds its own copy) |
 | 12 | OpenTofu state | infra | B | OpenTofu's HTTP backend | `tofu_state` on Cloudflare Workers and D1: `on` | GitLab-managed OpenTofu state: `named` | `tofu_state` as a container: `named` | One decides, all carry |
 | 13 | Backup storage | reliability (backups) | A | The S3 API, with age-encrypted objects | Cloudflare R2 with a bucket lock, key only in Secrets Store: `designed` (decided 2026-11-28, [decision 0004](decisions/0004-backups-in-r2-with-a-key-nobody-holds.md), not yet on) | A second object store with object lock and its own key: `named`, must be on before any product writes user data to D1 ([issue](issues/backups-second-seat.md)) | An S3-compatible store on FluxCloud: `named` | All serve |
@@ -105,7 +105,11 @@ The watcher must not fail with what it watches (REL-203). Today the watchdog is 
 
 ### 10. Paging
 
-Operate owns it, and its paging choice is [operate decision 0002](../../operate/docs/decisions/0002-observability.md). The row is here so the register is complete; operate fills in the seats.
+Three levels, set by each product beside its checks ([operate decision 0005](../../operate/docs/decisions/0005-three-alarm-levels.md)). Low pages need only the first seat. The first high page waits for a second seat and a watcher outside Cloudflare.
+
+- **SaaS A:** Web Push. $0 now, at 5x and at 100x, with no account.
+- **SaaS B:** PagerDuty Free (5 users, about 100 texts and calls a month, unverified on its own site). $0 now and at 5x; about $21 to $25 a person a month at 100x, once several people share the duty. Pushover ($4.99 once, needs a card) is the runner-up. A new vendor either way.
+- **Self-hosted:** an ntfy server in a container on FluxCloud, about $1 a month when on.
 
 ### 11. Secret storage and secret management
 

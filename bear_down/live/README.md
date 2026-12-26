@@ -237,7 +237,7 @@ The widget, the page, closing the old open address and the move to
 `/infoz` has a `problems` list, empty when all is well (`src/watch.rs`).
 Pane's **Bear Down live** light reads it each time pane loads and shows the
 words, with what to do. It names no game, team or score, because `/infoz` is public. Nothing
-pages anyone yet ([the levels](../../operate/docs/issues/operate-three-alarm-levels.md)).
+pages anyone yet ([the levels](../../operate/docs/decisions/0005-three-alarm-levels.md)).
 
 | Key | It means | Look at |
 | --- | --- | --- |

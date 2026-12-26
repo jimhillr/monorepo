@@ -26,6 +26,15 @@ source holds the full rule. Terms are in alphabetical order.
 - **Source:** Jim, 2026-11-29; [actors.md](actors.md),
   [decision 0036](decisions/0036-audits-for-spare-credits.md).
 
+## Alarm level
+
+- **Means:** how much a failing check matters. **High** pages Jim at any
+  hour, **low** pages him Monday to Friday 9:00 to 17:00, and a **warning**
+  is only a light on pane. The product that owns the check sets its level.
+- **Not:** an incident's severity (SEV1 to SEV3), though each severity maps
+  to a level, nor the priority of an issue file.
+- **Source:** Jim, 2026-12-24;
+  [operate decision 0005](../../operate/docs/decisions/0005-three-alarm-levels.md).
 ## App
 
 - **Means:** a UI: something a person opens and uses, such as the Blue Eel
@@ -418,7 +427,7 @@ source holds the full rule. Terms are in alphabetical order.
   a severity (SEV1 to SEV3), one commander, a record file in
   `operate/docs/incidents/`, a postmortem and follow-up issue files.
 - **Not:** an alert (one failing check, which may open an incident), or
-  operate decision 0002's `incident` forge issue, which is only the page.
+  the page that tells Jim about it (see **Alarm level**).
 - **Source:** Jim, 2026-11-29 ("Today was technically our first incident.
   Github was suspended"); operate decision 0001.
 

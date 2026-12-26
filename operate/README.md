@@ -11,6 +11,6 @@ A dev-plane project, the third of build, deploy, operate. It owns everything aft
 - Incidents: [docs/incidents](docs/incidents/README.md), starting with the [2026-11-28 GitHub suspension](docs/incidents/2026-11-28-github-suspension.md)
 - Issues: [docs/issues](docs/issues)
 - User docs: [docs/user/README.md](docs/user/README.md)
-- Works with: [deploy](../deploy/README.md) (freezes and rollbacks), [forge](../forge/README.md) (the hosts we page through and watch), [risk](../risk/README.md) (incidents that touch end users' data), [telemetry](../telemetry/README.md) (events)
+- Works with: [deploy](../deploy/README.md) (freezes and rollbacks), [forge](../forge/README.md) (the hosts we watch), [risk](../risk/README.md) (incidents that touch end users' data), [telemetry](../telemetry/README.md) (events)
 
-The watchdog Worker and paging choice are [operate decision 0002](docs/decisions/0002-observability.md), as amended by [operate decision 0001](docs/decisions/0001-incident-process.md) point 7.
+The watchdog Worker and paging choice are [operate decision 0002](docs/decisions/0002-observability.md), as amended by [operate decision 0005](docs/decisions/0005-three-alarm-levels.md), which sets the three alarm levels and how a page reaches Jim.

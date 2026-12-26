@@ -29,9 +29,15 @@ Rules for agents working on incidents or in `operate/`. The root
 - **Every deploy target is watched (operate decision 0002).** Monitoring,
   alert rules and paging live in `operate/` and follow
   [operate decision 0002](docs/decisions/0002-observability.md) as
-  amended by decision 0001 point 7. A new production site or Worker adds
-  its watchdog check in the same PR. The watchdog's `incident` forge
-  issues are pages, not work; work stays in issue files.
+  amended by decisions 0001 and 0005. A new production site or Worker adds
+  its watchdog check in the same PR.
+- **Three alarm levels, set beside the check (Jim, 2026-12-24).** High
+  pages Jim at any hour, low pages him Monday to Friday 9:00 to 17:00, and
+  a warning is only a light on pane. Every check starts as a warning,
+  nothing is high today, and only Jim approves a change of level. A
+  product's checks, words and levels live in the product, never here or in
+  pane ([operate decision 0005](docs/decisions/0005-three-alarm-levels.md)).
+  Never page through a forge or by email.
 - **Deterministic scheduled work runs on the job engine (Jim,
   2026-12-14).** "I don't want this kind of thing running in agents or in
   forges. We need a job engine somewhere in our design standards." A

@@ -6,6 +6,7 @@
 - Number: project-local, like forge/docs/decisions and deploy/docs/decisions
 - Procedure: [incident response runbook](../runbooks/incident-response.md)
 - First use: [2026-11-28 GitHub suspension](../incidents/2026-11-28-github-suspension.md)
+- Amended by: [operate decision 0005](0005-three-alarm-levels.md) (proposed): SEV1 is a high page, SEV2 a low page, SEV3 a light on pane, and no page goes through a forge or by email (point 7)
 - Builds on: repo-wide decision 0023 (observability: the watchdog Worker and GitHub Mobile paging; it landed later as [operate decision 0002](0002-observability.md)), forge decision 0001 (every git host is a dumb pipe), deploy decision 0001 (CD in one place, `chores deploy freeze`)
 
 ## Context

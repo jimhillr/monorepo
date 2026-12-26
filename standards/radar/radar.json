@@ -1176,10 +1176,11 @@
     "quadrant": "Platforms",
     "isNew": "TRUE",
     "kind": "vendor",
-    "description": "Recommended as the pager in operate decision 0002 (free plan: 5 users, app push, 100 SMS and phone calls a month, Events API v2, Terraform provider), but Jim chose GitHub Mobile to add no vendor. First to revisit if a page is missed.",
+    "description": "The named second path for pages in operate decision 0005: needed before any check may page Jim at night, not before (free plan: 5 users, app push, about 100 texts and calls a month, Events API v2, Terraform provider). A new vendor, so Jim approves it then.",
     "exemplars": [],
     "sources": [
-      "operate/docs/decisions/0002-observability.md"
+      "operate/docs/decisions/0002-observability.md",
+      "operate/docs/decisions/0005-three-alarm-levels.md"
     ],
     "claude": "Official PagerDuty MCP server.",
     "budget": 0,
@@ -1195,10 +1196,25 @@
     "quadrant": "Platforms",
     "isNew": "TRUE",
     "kind": "technology",
-    "description": "Chosen in operate decision 0002, not built yet: one Rust Worker in the operate project, on a Cron Trigger, checks every production URL and error spikes every 5 minutes and opens or closes a GitHub incident issue that pushes to Jim's phone through GitHub Mobile. Rules live in the repo.",
+    "description": "Chosen in operate decision 0002 and amended by 0005, not built yet: one Rust Worker in the operate project, on a Cron Trigger, asks every product and service what is wrong every 5 minutes, remembers it, gives pane its lights and pages Jim's phone by level. Each product keeps its own checks and levels.",
     "exemplars": [],
     "sources": [
-      "operate/docs/decisions/0002-observability.md"
+      "operate/docs/decisions/0002-observability.md",
+      "operate/docs/decisions/0005-three-alarm-levels.md"
+    ],
+    "claude": "",
+    "budget": 0
+  },
+  {
+    "name": "Web Push",
+    "ring": "Assess",
+    "quadrant": "Techniques",
+    "isNew": "TRUE",
+    "kind": "technology",
+    "description": "The browser standard (RFC 8030, 8291, 8292) that sends an encrypted message to an installed web app with no vendor account. Chosen in operate decision 0005 to page Jim's phone through pane, not built yet; Bear Down plans opt-in alerts on it.",
+    "exemplars": [],
+    "sources": [
+      "operate/docs/decisions/0005-three-alarm-levels.md"
     ],
     "claude": "",
     "budget": 0
@@ -1228,10 +1244,11 @@
     "quadrant": "Platforms",
     "isNew": "TRUE",
     "kind": "vendor",
-    "description": "Other pagers considered in operate decision 0002. ntfy.sh is free but best effort, and its terms rule out being the main alert path for critical systems; Pushover is the best one-person pager but costs $4.99 once per platform, which needs Jim to raise a budget.",
+    "description": "Other pagers considered in operate decisions 0002 and 0005. ntfy.sh is free but best effort, and its terms rule out being the main alert path for critical systems; its server on FluxCloud is the named self-hosted seat. Pushover is the runner-up to PagerDuty but costs $4.99 once per platform, which needs Jim to raise a budget.",
     "exemplars": [],
     "sources": [
-      "operate/docs/decisions/0002-observability.md"
+      "operate/docs/decisions/0002-observability.md",
+      "operate/docs/decisions/0005-three-alarm-levels.md"
     ],
     "claude": "",
     "budget": 0,

@@ -19,6 +19,15 @@
   [0019](../../../standards/docs/decisions/0019-review-roles.md) (review roles, which this record extends
   with an `operate` domain (named `observability` when decided))
 
+## Amendments from operate decision 0005 (proposed)
+
+[Operate decision 0005](0005-three-alarm-levels.md) replaces the two
+urgencies of part 3 with three levels (high, low and warning), set by each
+product beside its checks, and replaces GitHub Mobile in part 4 with a push
+to pane on the phone. The watchdog keeps open problems itself instead of in
+GitHub issues, and its own watcher is no job on a forge. It wins over the
+text below and over the amendments that follow.
+
 ## Amendments from operate decision 0001
 
 [Operate decision 0001](0001-incident-process.md) point 7 (multi-forge
@@ -41,8 +50,8 @@ these win.
   heartbeat job runs on GitHub Actions and never moves to GitLab's
   scheduled pipelines.
 
-The work is tracked in
-[operate-multi-forge-pager.md](../issues/operate-multi-forge-pager.md).
+The work was tracked in a multi-forge pager to-do, closed by decision 0005:
+the watchdog still checks each forge, and no page goes through one.
 
 ## Context
 
