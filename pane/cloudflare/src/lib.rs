@@ -8,6 +8,7 @@
 
 pub mod api;
 pub mod deletions;
+pub mod folders;
 pub mod github_app;
 pub mod redirect;
 pub mod reports;
@@ -21,6 +22,7 @@ mod worker_glue {
     use crate::access::{self, AccessError, AccessPolicy};
     use crate::api::{self, ApiResponse};
     use crate::deletions;
+    use crate::folders;
     use crate::github_app;
     use crate::redirect;
     use crate::reports;
@@ -33,6 +35,7 @@ mod worker_glue {
     use pane_model::privacy;
     use pane_model::products::{self, Product};
     use pane_model::repo_health::RepoHealth;
+    use pane_model::touched;
     use product_db::{Delete, Insert, Op, ProductDb, Select, Write};
     use serde_json::Value;
     use std::pin::pin;
@@ -315,6 +318,47 @@ mod worker_glue {
         Ok(Response::ok(body)?
             .with_status(status)
             .with_headers(headers))
+    }
+
+    /// `GET /api/github/folders/<n>,<n>`: what each pull request named in
+    /// `list` changes ([`folders`]).
+    async fn handle_folders(env: &Env, list: &str, now: u64) -> Result<Response> {
+        let Some(numbers) = touched::parse_numbers(list) else {
+            return json_response(ApiResponse::error(404, "no such GitHub route"));
+        };
+        let (api, repo, token) =
+            match installation_token(env, now, github_app::read_only_token_request).await {
+                Ok(t) => t,
+                Err(answer) => return json_response(answer),
+            };
+        let Some(mut reader) = folders::Reader::new(&repo, &numbers) else {
+            return json_response(ApiResponse::error(500, "GITHUB_REPO isn't owner/name"));
+        };
+        for _ in 0..folders::MAX_READS {
+            let Some(query) = reader.next_query() else {
+                break;
+            };
+            let read = match github_call(&api, &token, Method::Post, "/graphql", Some(&query)).await
+            {
+                Ok((200, text)) => serde_json::from_str::<Value>(&text)
+                    .map_err(|_| "GitHub's answer isn't JSON".to_string())
+                    .and_then(|answer| reader.read(&answer)),
+                Ok((status, _)) => {
+                    return json_response(ApiResponse::error(
+                        status,
+                        "GitHub didn't say what the pull requests change",
+                    ));
+                }
+                Err(e) => Err(e),
+            };
+            if let Err(why) = read {
+                return json_response(ApiResponse::error(folders::refused_status(&why), &why));
+            }
+        }
+        json_response(ApiResponse {
+            status: 200,
+            body: serde_json::json!(reader.finish()).to_string(),
+        })
     }
 
     /// The checks the snapshot was built with (`standards/repo-health.toml`
@@ -774,6 +818,12 @@ mod worker_glue {
         if path.starts_with("/api/github/") {
             if method != "GET" {
                 return json_response(ApiResponse::error(405, "use GET"));
+            }
+            let folders = path
+                .strip_prefix("/api/github")
+                .and_then(|p| p.strip_prefix(touched::FOLDERS_PATH));
+            if let Some(list) = folders {
+                return handle_folders(&env, list, now).await;
             }
             return handle_github_read(&env, &req, now).await;
         }

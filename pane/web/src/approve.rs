@@ -2,9 +2,12 @@
 //! public API from the browser, without a token, so it needs no secret and
 //! can only read: approving still happens on GitHub, one tap from each row.
 
-use dioxus::prelude::*;
-use pane_model::queue::{self, Queue, QueueItem, Stack};
+use std::collections::BTreeSet;
 
+use dioxus::prelude::*;
+use pane_model::queue::{self, Pull, Queue, QueueItem, Stack};
+
+use crate::shown::{Shown, ShownNote, use_shown};
 use crate::{now, view};
 
 /// GET a public GitHub API URL. No custom headers, so the browser sends a
@@ -25,15 +28,33 @@ pub(crate) async fn get_text(url: &str) -> Result<String, String> {
     }
 }
 
-async fn load_queue() -> Result<(Queue, i64), String> {
+/// What one load reads from GitHub.
+#[derive(Clone, PartialEq)]
+struct Load {
+    pulls: Vec<Pull>,
+    ready: BTreeSet<u64>,
+    at: i64,
+}
+
+async fn load_queue() -> Result<Load, String> {
     let pulls = queue::parse_pulls(&get_text(queue::PULLS_URL).await?)?;
     let ready = queue::parse_ready(&get_text(queue::READY_SEARCH_URL).await?)?;
-    Ok((queue::build(&pulls, &ready), now()))
+    Ok(Load {
+        pulls,
+        ready,
+        at: now(),
+    })
 }
 
 #[component]
 pub fn Approve() -> Element {
     let mut loaded = use_resource(load_queue);
+    let numbers = use_memo(move || match &*loaded.read() {
+        Some(Ok(l)) => l.pulls.iter().map(|p| p.number).collect(),
+        _ => Vec::new(),
+    });
+    let mut pulls = use_shown(numbers);
+    let shown = pulls.shown.read().clone();
     let state = loaded.read().clone();
     rsx! {
         h1 { "Approve" }
@@ -42,10 +63,6 @@ pub fn Approve() -> Element {
             "Approve opens the pull request's changes on GitHub: Review changes, Approve, Submit. "
             "Stacks get one approval for the whole stack. "
             "A human-review badge means a red attention tag or a cost change: it merges only once a person approves it."
-        }
-        crate::NotNarrowed {
-            what: "Pull requests",
-            why: "a pull request doesn't say which projects it changes.",
         }
         match state {
             None => rsx! { p { class: "muted", "Loading pull requests from GitHub…" } },
@@ -56,9 +73,19 @@ pub fn Approve() -> Element {
                 }
                 button { r#type: "button", onclick: move |_| loaded.restart(), "Try again" }
             },
-            Some(Ok((q, at))) => rsx! {
-                QueueBody { queue: q, at }
-                button { r#type: "button", onclick: move |_| loaded.restart(), "Refresh" }
+            Some(Ok(l)) => rsx! {
+                ShownNote { shown: shown.clone() }
+                if shown != Shown::Reading {
+                    QueueBody { queue: queue::build(&l.pulls, &l.ready, |n| shown.has(n)), at: l.at }
+                    button {
+                        r#type: "button",
+                        onclick: move |_| {
+                            loaded.restart();
+                            pulls.restart();
+                        },
+                        "Refresh"
+                    }
+                }
             },
         }
     }

@@ -573,6 +573,11 @@ fn splits_shared_costs_by_merged_prs_from_git() -> TestResult {
     assert_eq!(nov.project("app").map(|m| m.shared_cost_cents), Some(2250));
     assert_eq!(nov.project("tool").map(|m| m.shared_cost_cents), Some(750));
     assert_eq!(nov.totals().shared_cost_cents, 3000);
+    // Acknowledge is narrowed by the folders each one changed.
+    let folders = |n: u64| s.landed.get(&n).map(|t| t.folders.len());
+    assert!(folders(1) > Some(2));
+    assert_eq!(folders(2), Some(1));
+    assert_eq!(s.landed.len(), 2);
     // October had no PRs.
     let oct = &s.costs.history[10];
     assert_eq!((oct.month.as_str(), oct.merged_prs), ("2026-10", 0));

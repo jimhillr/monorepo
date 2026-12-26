@@ -161,6 +161,10 @@ pub fn build(root: &Path, commit: &str, taken_at: &str) -> Result<Snapshot, Stri
     snapshot.resources.sort();
     snapshot.costs = costs(root, &roots, taken_at)?;
     snapshot.scale = crate::scale::page(root, &roots)?;
+    let month = taken_month(taken_at)?;
+    if let Some(&since) = months_ending(month, HISTORY_MONTHS).first() {
+        snapshot.landed = merged::folders(root, since).unwrap_or_default();
+    }
     snapshot.repo_health = repo_health(root)?;
     Ok(snapshot)
 }
@@ -213,11 +217,7 @@ pub fn repo_health(root: &Path) -> Result<RepoHealth, String> {
 /// checkout without `standards/radar/` (a test fixture) gets no budgets or
 /// limits.
 pub fn costs(root: &Path, roots: &[String], taken_at: &str) -> Result<Costs, String> {
-    let month: Month = taken_at
-        .get(..7)
-        .ok_or_else(|| format!("taken at `{taken_at}` doesn't start with YYYY-MM"))?
-        .parse()
-        .map_err(|e| format!("taken at `{taken_at}`: {e}"))?;
+    let month = taken_month(taken_at)?;
     let radar = match read_if_exists(&root.join(RADAR))? {
         Some(text) => cost_model::parse_radar(&text).map_err(|e| format!("{RADAR}: {e}"))?,
         None => Radar::default(),
@@ -262,6 +262,15 @@ pub fn costs(root: &Path, roots: &[String], taken_at: &str) -> Result<Costs, Str
         &merged.unwrap_or_default(),
     );
     Ok(costs)
+}
+
+/// The month of `taken_at`.
+fn taken_month(taken_at: &str) -> Result<Month, String> {
+    taken_at
+        .get(..7)
+        .ok_or_else(|| format!("taken at `{taken_at}` doesn't start with YYYY-MM"))?
+        .parse()
+        .map_err(|e| format!("taken at `{taken_at}`: {e}"))
 }
 
 /// How many months the Money page charts.

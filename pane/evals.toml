@@ -500,8 +500,16 @@ kind = "cargo"
 filter = "a_scope_leaves_only_its_projects_and_counts_match"
 
 [[eval]]
+id = "scope-pull-requests"
+requirement = "PANE-021"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_scope_keeps_the_pull_requests_that_change_its_projects"
+description = "A scope keeps the pull requests that change its projects, counts a root file as Repo-wide, and never hides one it can't place."
+
+[[eval]]
 id = "scope-filter-bar"
 requirement = "PANE-021"
 stages = ["ci"]
 kind = "playwright"
-description = "A plane or projects chosen in the bar narrow Today's roll-up, Backlog, Projects and the work list, stay across pages and a reload, never hide a page opened by its address, say so where a list isn't narrowed, and fit a phone; the left bar is grouped by domain."
+description = "A plane or projects chosen in the bar narrow Today's roll-up, Backlog, Projects, the work list, Approve and Acknowledge, stay across pages and a reload, never hide a page opened by its address, say so where a list isn't narrowed, and fit a phone; the left bar is grouped by domain."

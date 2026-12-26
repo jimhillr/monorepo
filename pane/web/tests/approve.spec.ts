@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 
 /**
  * The Approve page (decision 0014): GitHub's public API answers are faked,
@@ -183,4 +183,111 @@ test('Today counts the auto-approved PRs left to review @req:PANE-012', async ({
   await expect(tile).toHaveText('1 auto-approved to review');
   await tile.getByRole('link').click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Acknowledge');
+});
+
+/** Pane keeps the filter bar's choice here (`src/scope.rs`). */
+async function showOnly(page: Page, projects: string[]) {
+  await page.addInitScript(
+    (json) => localStorage.setItem('pane.scope.v1', json),
+    JSON.stringify({ planes: [], projects }),
+  );
+}
+
+const folders: Record<string, { folders: string[]; more?: boolean }> = {
+  1: { folders: ['bear_down', 'pane'] },
+  2: { folders: ['bear_down'] },
+  3: { folders: ['', '.github'] },
+  4: { folders: ['pane'] },
+  5: { folders: ['chores'] },
+  6: { folders: ['pane'] },
+};
+
+test('the filter bar narrows Approve to the pull requests that change the projects shown @req:PANE-011 @req:PANE-021', async ({
+  page,
+}) => {
+  const asked: string[] = [];
+  await page.route('**/api/github/**', (route) => {
+    const url = route.request().url();
+    if (url.includes('/folders/')) {
+      asked.push(url.split('/folders/')[1]);
+      return route.fulfill({ json: folders });
+    }
+    return route.fulfill({
+      json: url.includes('/ready') ? { total_count: 3, items: [1, 2, 3].map((number) => ({ number })) } : pulls,
+    });
+  });
+  await page.goto('/approve');
+  const approve = page.getByTestId('queue-approve').locator('li');
+  await expect(approve).toHaveCount(2);
+  // Nothing is narrowed, so GitHub isn't asked what they change.
+  expect(asked).toEqual([]);
+
+  const picker = page.getByTestId('scope-projects');
+  await picker.locator('summary').click();
+  await picker.getByLabel('pane', { exact: true }).check();
+  await expect(approve).toHaveCount(1);
+  await expect(approve).toContainText('PR 1');
+  await expect(page.getByTestId('queue-counts')).toContainText('0 need a decision');
+  await expect(page.getByTestId('queue-decide')).toHaveCount(0);
+  // One of the stack's two changes pane, so the stack shows, whole.
+  await expect(page.getByTestId('queue-stacks')).toContainText('2 pull requests on main');
+  await expect(page.getByText('1 drafts not shown')).toBeVisible();
+  await expect(page.getByTestId('scope-note')).toHaveCount(0);
+
+  // A root file and .github are Repo-wide. Another choice asks nothing again.
+  await picker.getByLabel('pane', { exact: true }).uncheck();
+  await picker.getByLabel('Repo-wide', { exact: true }).check();
+  await expect(page.getByTestId('queue-decide').locator('li')).toContainText('PR 3');
+  await expect(page.getByText('Nothing is waiting for your approval.')).toBeVisible();
+  expect(new Set(asked)).toEqual(new Set(['1,2,3,4,5,6']));
+});
+
+test('Approve shows every pull request, and says so, when it cannot read what they change @req:PANE-021', async ({
+  page,
+}) => {
+  await showOnly(page, ['pane']);
+  await page.route('**/api/github/**', (route) => {
+    const url = route.request().url();
+    if (url.includes('/folders/')) return route.fulfill({ status: 502, json: { error: 'no' } });
+    return route.fulfill({
+      json: url.includes('/ready') ? { total_count: 2, items: [1, 2].map((number) => ({ number })) } : pulls,
+    });
+  });
+  await page.goto('/approve');
+  await expect(page.getByTestId('scope-note')).toContainText("couldn't read what they change");
+  await expect(page.getByTestId('queue-approve').locator('li')).toHaveCount(2);
+});
+
+test('the filter bar narrows Acknowledge and its count on Today @req:PANE-012 @req:PANE-021', async ({ page }) => {
+  await showOnly(page, ['pane']);
+  // The snapshot knows what #21 changed; #22 merged after it was built.
+  await page.route('**/data/snapshot.json', async (route) => {
+    const response = await route.fetch();
+    const snapshot = await response.json();
+    await route.fulfill({ response, json: { ...snapshot, landed: { 21: { folders: ['bear_down'] } } } });
+  });
+  const asked: string[] = [];
+  await page.route('**/api/github/**', (route) => {
+    const url = route.request().url();
+    if (url.includes('/folders/')) {
+      asked.push(url.split('/folders/')[1]);
+      return route.fulfill({ json: { 22: { folders: ['pane'] } } });
+    }
+    return route.fulfill({ json: fakeGithub(url) });
+  });
+  await page.goto('/');
+  await expect(page.getByTestId('today-auto-approved')).toHaveText('0 auto-approved to review');
+
+  await page.goto('/acknowledge');
+  await expect(page.getByText('Every auto-approved pull request is reviewed.')).toBeVisible();
+  await page.getByRole('button', { name: /merged to acknowledge/ }).click();
+  const rows = page.getByTestId('ack-list').locator('li');
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText('#22');
+  // Acknowledging all takes only what is shown.
+  await page.getByRole('button', { name: 'Acknowledge all 1' }).click();
+  await page.getByTestId('scope-clear').click();
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText('#21');
+  expect(new Set(asked)).toEqual(new Set(['22']));
 });

@@ -41,6 +41,7 @@ reaching any route:
 | `GET /api/v1/jobs/<job>` | The job engine's latest `free-tier-usage` or `billing-check` report, as the job wrote it to operate's R2 bucket (binding `JOB_REPORTS`), or `requirements`, the eval results the job runner makes every 6 hours; `404` before its first run and for any other name |
 | `POST /api/jobs/<job>/run` | Runs one of those jobs now on the job engine (`JOB_ENGINE` binding, [pane decision 0006](../docs/decisions/0006-start-checks-from-pane.md)) and answers when its report is written; JSON only, and only for a person, never a service token. `429` when it ran under a minute ago |
 | `GET /api/github/*` | The read-only GitHub allowlist (`src/github_app.rs`) |
+| `GET /api/github/folders/<n>,<n>` | The top-level folders each of up to 50 pull requests changes, `{"2265":{"folders":["pane"]}}` ([`src/folders.rs`](src/folders.rs)); `"more": true` when GitHub lists more files than pane reads (500). One GraphQL read for all of them, up to five when some change over 100 files |
 | `GET /api/privacy/requests` | The open privacy@ requests, from the privacy inbox Worker over Workers RPC (`PRIVACY_INBOX` binding, [design_system decision 0005](../../design_system/docs/decisions/0005-privacy-inbox.md)); only for a person, never a service token; `503` without the binding |
 | `POST /api/privacy/requests/<id>/close` | Closes one with JSON `{"how": "answered"}` (kept two years) or `{"how": "spam"}` (erased now); same rules |
 | Any other `/api/*` | `404` `{"error":"no such API route"}` |

@@ -91,6 +91,11 @@ pub struct Snapshot {
     /// (cost decision 0004), for the Scale page.
     #[serde(default)]
     pub scale: scale::ScalePage,
+    /// What each pull request merged in the last twelve months changes, so
+    /// the filter bar narrows Acknowledge. Empty when the snapshot was built
+    /// without git history.
+    #[serde(default)]
+    pub landed: touched::Touches,
 }
 
 impl Snapshot {
@@ -116,6 +121,7 @@ impl Snapshot {
             repo_health: repo_health::RepoHealth::default(),
             priorities: priorities::PrioritiesPage::default(),
             scale: scale::ScalePage::default(),
+            landed: touched::Touches::new(),
         }
     }
 
@@ -443,6 +449,7 @@ pub mod repo_health;
 pub mod requirements;
 pub mod signoff;
 pub mod system_map;
+pub mod touched;
 
 pub mod audit;
 

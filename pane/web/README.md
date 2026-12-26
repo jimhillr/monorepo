@@ -14,8 +14,13 @@ is `pane_model::scope`: `WithSnapshot` hands each page the snapshot already
 narrowed to the projects shown, so a page's lists, counts and sums need no
 filter code of their own. A page about one thing by its address (a
 project, a document, a deck) uses `WithWholeSnapshot`, so a filter never
-hides it. A list whose data has no project yet shows everything and says
-so with `NotNarrowed`. The choice is kept in `localStorage` as
+hides it. Pull requests aren't in the snapshot's lists, so Approve,
+Acknowledge and Today's count of auto-approved ones ask `use_shown`
+(`src/shown.rs`) which to show: the merged ones' folders are in the
+snapshot (`landed`), and the rest come from
+`GET /api/github/folders/<n>,<n>`, asked only once something is chosen. A
+list whose data has no project yet shows everything and says so with
+`NotNarrowed`. The choice is kept in `localStorage` as
 `pane.scope.v1`; nothing chosen is everything.
 
 | Route | Page |
@@ -192,6 +197,7 @@ pane/
 ├── src/
 │   ├── main.rs      # App, routes and pages
 │   ├── scope.rs     # The filter bar: planes and projects
+│   ├── shown.rs     # Which pull requests the filter shows
 │   ├── rollup.rs    # Today's row per project
 │   ├── view.rs      # Pure helpers for the pages, with unit tests
 │   └── markdown.rs  # Renders plans, decisions and retros

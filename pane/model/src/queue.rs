@@ -307,14 +307,15 @@ pub struct Queue {
 }
 
 /// Build the queue from the open pull requests and the numbers the ready
-/// search returned.
+/// search returned, with only the pull requests `shown` keeps. A stack is
+/// kept whole when it keeps any of it, since it is approved as one.
 #[must_use]
-pub fn build(pulls: &[Pull], ready: &BTreeSet<u64>) -> Queue {
+pub fn build(pulls: &[Pull], ready: &BTreeSet<u64>, shown: impl Fn(u64) -> bool) -> Queue {
     let by_head: BTreeMap<&str, &Pull> = pulls.iter().map(|p| (p.head.name.as_str(), p)).collect();
     let stacked = |p: &Pull| by_head.contains_key(p.base.name.as_str());
 
     let mut q = Queue::default();
-    for p in pulls {
+    for p in pulls.iter().filter(|p| shown(p.number)) {
         if p.draft {
             q.drafts += 1;
             continue;
@@ -336,6 +337,7 @@ pub fn build(pulls: &[Pull], ready: &BTreeSet<u64>) -> Queue {
     }
     let open: Vec<&Pull> = pulls.iter().filter(|p| !p.draft).collect();
     q.stacks = stacks(&open);
+    q.stacks.retain(|s| s.numbers.iter().any(|n| shown(*n)));
     let order = |a: &QueueItem, b: &QueueItem| {
         (a.attention, &a.created_at, a.number).cmp(&(b.attention, &b.created_at, b.number))
     };
@@ -519,7 +521,7 @@ mod tests {
         ];
         // 4 is a draft the search index still lists; 5 isn't green yet.
         let ready: BTreeSet<u64> = [1, 2, 3, 4].into();
-        let q = build(&pulls, &ready);
+        let q = build(&pulls, &ready, |_| true);
         let approve: Vec<u64> = q.approve.iter().map(|i| i.number).collect();
         assert_eq!(approve, vec![1, 2]);
         assert_eq!(q.approve[1].badges, vec!["cost".to_owned()]);
@@ -545,13 +547,37 @@ mod tests {
             pull(13, "solo", "main", &[], false),
         ];
         let ready: BTreeSet<u64> = [10, 11, 12, 13].into();
-        let q = build(&pulls, &ready);
+        let q = build(&pulls, &ready, |_| true);
         assert_eq!(q.stacks.len(), 1);
         assert_eq!(q.stacks[0].numbers, vec![10, 11, 12]);
         assert_eq!(q.stacks[0].base, "main");
         // Only the root of a stack can merge into main, so only it is listed.
         let approve: Vec<u64> = q.approve.iter().map(|i| i.number).collect();
         assert_eq!(approve, vec![10, 13]);
+    }
+
+    #[test]
+    fn a_narrowed_queue_counts_only_what_is_shown() {
+        let pulls = vec![
+            pull(1, "a", "main", &[], false),
+            pull(2, "b", "main", &[], false),
+            pull(3, "c", "main", &["needs-human"], false),
+            pull(4, "d", "main", &[], true),
+            pull(5, "e", "main", &[], false),
+            pull(10, "s1", "main", &[], false),
+            pull(11, "s2", "s1", &[], false),
+            pull(20, "t1", "main", &[], false),
+            pull(21, "t2", "t1", &[], false),
+        ];
+        let ready: BTreeSet<u64> = [1, 2, 3, 11, 21].into();
+        let q = build(&pulls, &ready, |n| [2, 11].contains(&n));
+        let approve: Vec<u64> = q.approve.iter().map(|i| i.number).collect();
+        assert_eq!(approve, vec![2]);
+        assert!(q.decide.is_empty());
+        assert_eq!((q.drafts, q.waiting), (0, 0));
+        // 11 is still a part of its stack, though 10 isn't shown.
+        assert_eq!(q.stacks.len(), 1);
+        assert_eq!(q.stacks[0].numbers, vec![10, 11]);
     }
 
     #[test]
@@ -562,7 +588,7 @@ mod tests {
             pull(11, "s2", "s1", &[], true),
             pull(12, "s3", "main", &[], false),
         ];
-        let q = build(&pulls, &[12].into());
+        let q = build(&pulls, &[12].into(), |_| true);
         assert!(q.stacks.is_empty());
         assert_eq!(
             q.approve.iter().map(|i| i.number).collect::<Vec<_>>(),
@@ -577,7 +603,7 @@ mod tests {
             pull(11, "s2", "s1", &[], false),
             pull(12, "s3", "s2", &[], false),
         ];
-        let q = build(&pulls, &[11, 12].into());
+        let q = build(&pulls, &[11, 12].into(), |_| true);
         assert_eq!(q.stacks[0].numbers, vec![11, 12]);
         assert_eq!(q.stacks[0].base, "s1");
         assert!(q.approve.is_empty());
@@ -587,7 +613,7 @@ mod tests {
     fn a_pr_from_outside_is_orange() {
         let mut p = pull(30, "fork", "main", &[], false);
         p.user.login = "someone".to_owned();
-        let q = build(&[p], &[30].into());
+        let q = build(&[p], &[30].into(), |_| true);
         assert_eq!(q.approve[0].attention, Attention::Look);
         assert_eq!(q.approve[0].badges, vec![OUTSIDE_AUTHOR.to_owned()]);
     }
@@ -606,7 +632,7 @@ mod tests {
             ),
             pull(43, "plain", "main", &[], false),
         ];
-        let q = build(&pulls, &[40, 41, 42, 43].into());
+        let q = build(&pulls, &[40, 41, 42, 43].into(), |_| true);
         let approve: Vec<u64> = q.approve.iter().map(|i| i.number).collect();
         assert_eq!(approve, vec![43, 40, 41]);
         let red = &q.approve[1];
@@ -626,7 +652,7 @@ mod tests {
     fn a_stack_pr_says_how_many_it_covers() {
         let mut p = pull(20, "top", "main", &[], false);
         p.body = Some("**Summary.** The whole stack.\n\nStack: #14, #15, #16, #20".to_owned());
-        let q = build(&[p], &[20].into());
+        let q = build(&[p], &[20].into(), |_| true);
         assert_eq!(q.approve[0].covers, 4);
     }
 

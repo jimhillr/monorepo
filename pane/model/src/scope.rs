@@ -186,7 +186,7 @@ impl Scope {
     /// from it are the scope's. Everything when the scope is all.
     ///
     /// Left whole on purpose: `priorities` (its page writes the whole file
-    /// back), `thresholds`, the scale estimates (priced for the suite), the
+    /// back), `thresholds`, `landed` ([`Scope::pulls`] reads it), the scale estimates (priced for the suite), the
     /// account-wide limits' ceilings and the resource sweep's notes.
     #[must_use]
     pub fn apply(&self, snapshot: &Snapshot) -> Snapshot {

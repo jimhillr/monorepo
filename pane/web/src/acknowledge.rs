@@ -12,6 +12,7 @@ use dioxus::prelude::*;
 use pane_model::acks::{self, AckStore, Merged};
 use pane_model::approvals;
 
+use crate::shown::{Shown, ShownNote, use_shown};
 use crate::{Route, approve::get_text, now, storage, view};
 
 /// Today in UTC, `YYYY-MM-DD`, from the browser's clock.
@@ -130,6 +131,11 @@ pub fn Acknowledge() -> Element {
             }
         }
     });
+    let numbers = use_memo(move || match &*loaded.read() {
+        Some(Ok(l)) => l.merged.iter().map(|m| m.number).collect(),
+        _ => Vec::new(),
+    });
+    let shown = use_shown(numbers).shown.read().clone();
     let snapshot = use_context::<Memo<crate::Loaded>>();
     let projects: Vec<String> = match &*snapshot.read() {
         Some(Ok(s)) => s.projects.iter().map(|p| p.path.clone()).collect(),
@@ -146,10 +152,6 @@ pub fn Acknowledge() -> Element {
             "Acknowledge the ones that look right; flag one to open a follow-up issue file on GitHub. "
             "Nothing here holds up a merge."
         }
-        crate::NotNarrowed {
-            what: "Merged pull requests",
-            why: "a pull request doesn't say which projects it changes.",
-        }
         if !kept {
             p { class: "error", role: "alert", "This browser isn't keeping pane's storage, so acknowledgements won't be remembered." }
         }
@@ -162,12 +164,14 @@ pub fn Acknowledge() -> Element {
                 }
                 button { r#type: "button", onclick: move |_| loaded.restart(), "Try again" }
             },
+            Some(Ok(_)) if shown == Shown::Reading => rsx! { ShownNote { shown } },
             Some(Ok(l)) => {
-                let left = acks::unacknowledged(&l.merged, &store.read());
+                let merged: Vec<Merged> = l.merged.iter().filter(|m| shown.has(m.number)).cloned().collect();
+                let left = acks::unacknowledged(&merged, &store.read());
                 let auto_left: Vec<Merged> = left.iter().filter(|m| l.auto.contains_key(&m.number)).cloned().collect();
                 let auto_count = auto_left.len();
                 let all_count = left.len();
-                let done = l.merged.len() - all_count;
+                let done = merged.len() - all_count;
                 let current = *show.read();
                 let rows = if current == Show::Auto { auto_left } else { left };
                 let count = rows.len();
@@ -175,6 +179,7 @@ pub fn Acknowledge() -> Element {
                 let rules = store.read().rules.clone();
                 let today = today();
                 rsx! {
+                    ShownNote { shown }
                     ul { class: "stats", "data-testid": "ack-counts",
                         li {
                             button {
@@ -280,9 +285,9 @@ fn AckRow(m: Merged, flag: String, approval: Option<String>, on_ack: EventHandle
     }
 }
 
-/// Today's tile for the second pass: how many auto-approved PRs wait on
-/// Jim's review, linking to the Acknowledge page. Hidden when GitHub can't
-/// be read, so Today never shows an error for it.
+/// Today's tile for the second pass: how many auto-approved PRs in the
+/// projects shown wait on Jim's review, linking to the Acknowledge page.
+/// Hidden when GitHub can't be read, so Today never shows an error for it.
 #[component]
 pub fn AutoApprovedStat() -> Element {
     let store = load_store();
@@ -291,12 +296,23 @@ pub fn AutoApprovedStat() -> Element {
         let since = since.clone();
         async move { load_auto(&since).await }
     });
-    let left = match &*auto.read() {
-        Some(Ok(map)) => Some(map.keys().filter(|n| !store.acked.contains(n)).count()),
+    let left = use_memo(move || match &*auto.read() {
+        Some(Ok(map)) => map
+            .keys()
+            .copied()
+            .filter(|n| !store.acked.contains(n))
+            .collect(),
+        _ => Vec::new(),
+    });
+    let shown = use_shown(left).shown.read().clone();
+    let count = match (&*auto.read(), &shown) {
+        (Some(Ok(_)), Shown::All | Shown::Only(_)) => {
+            Some(left.read().iter().filter(|n| shown.has(**n)).count())
+        }
         _ => None,
     };
     rsx! {
-        if let Some(n) = left {
+        if let Some(n) = count {
             li { "data-testid": "today-auto-approved",
                 Link { to: Route::Acknowledge {},
                     strong { "{n}" }

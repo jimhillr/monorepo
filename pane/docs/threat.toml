@@ -21,7 +21,7 @@ notes = "Verifies the Access JWT itself too."
 [[surface.endpoint]]
 path = "/api/github/*"
 methods = ["GET"]
-notes = "Strict 5-route read-only allowlist (pulls, ready, merged, commits, reviews) authenticated via Pane's read-only GitHub App (GITHUB_APP_ID / GITHUB_APP_KEY) after Cloudflare Access verification."
+notes = "Strict 6-route read-only allowlist (pulls, ready, merged, commits, reviews, folders) authenticated via Pane's read-only GitHub App (GITHUB_APP_ID / GITHUB_APP_KEY) after Cloudflare Access verification. folders takes only pull request numbers (at most 50) and sends GitHub one fixed GraphQL query built from them, never text from the request; the token can only read."
 [[surface.endpoint]]
 path = "/api/v1"
 methods = ["GET", "HEAD"]

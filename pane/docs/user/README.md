@@ -39,14 +39,16 @@ plane, a light (the worst of its review, retros, open issues, audit
 findings and requirements), why, and its open TODOs and FIXes, worst
 first. With everything shown, that table is the health of the whole repo.
 
-Three things to know:
+Four things to know:
 
 - **Repo-wide** is in the list too, in the dev plane. Human tasks, repo
   health checks and privacy@ mail belong to no project yet, so they show
   with Repo-wide or the dev plane. Today says so when they are hidden.
-- A few lists can't be narrowed yet (pull requests on Approve and
-  Acknowledge, the System map, the vendors' meters on Money, the estimates
-  on Scale). They show everything and say so.
+- A pull request on **Approve** or **Acknowledge** shows with every project
+  it changes, and with Repo-wide when it changes files outside any project.
+  If pane can't tell what one changes, it shows it.
+- A few lists can't be narrowed yet (the System map, the vendors' meters on
+  Money, the estimates on Scale). They show everything and say so.
 - A project page, a document or a review deck you open from a link always
   shows, whatever is chosen.
 
@@ -214,8 +216,8 @@ sets the sign-in cookie). It keeps four things in this browser's
 what you have acknowledged (`pane.acks.v1`), the planes and projects you
 chose to show (`pane.scope.v1`) and light or dark
 (`ds-theme`). Clearing the site's data in your browser removes all four.
-The Approve and Acknowledge pages ask GitHub's public API for pull requests
-from your browser, without a token, so GitHub sees that request.
+The Approve and Acknowledge pages ask pane's own server for pull requests,
+and it asks GitHub, so GitHub never sees your browser.
 
 ## Getting help
 

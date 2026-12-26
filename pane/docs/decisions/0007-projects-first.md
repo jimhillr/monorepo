@@ -66,11 +66,13 @@ shape that gets there.
    page, a document and a review deck open whatever the filter says, so a
    link from chat or a pull request always works.
 8. **A list the filter can't narrow yet says so.** Where the data has no
-   project (pull requests, the vendors' account-wide meters, the suite
-   estimates on Scale, the System map with its own levels), the page shows
-   everything and, when a filter is chosen, a line saying that this is all
-   of them and why. A full list is never passed off as the scope's. Each
-   has a to-do.
+   project (the vendors' account-wide meters, the suite estimates on
+   Scale, the System map with its own levels), the page shows everything
+   and, when a filter is chosen, a line saying that this is all of them and
+   why. A full list is never passed off as the scope's. Each has a to-do.
+   A pull request belongs to every project whose folder it changes: the
+   snapshot knows that for merged ones, pane's Worker asks GitHub for the
+   rest in one read, and one pane can't place for certain is always shown.
 9. **Today is the roll-up.** It keeps what waits on Jim first, and gains
    **Projects**: one row per project shown with its plane, status, a
    light, why, and open TODOs and FIXes, worst first. The light is the
@@ -122,8 +124,6 @@ flowchart LR
 
 Each is an issue file in [`pane/issues/`](../../issues/):
 
-- [Pull requests by project](../../issues/scope-pull-requests-by-project.md):
-  Approve and Acknowledge.
 - [A project on every human task](../../issues/scope-human-issues-by-project.md).
 - [A project on every repo health check](../../issues/scope-repo-health-by-project.md).
 - [The System map follows the filter](../../issues/scope-system-map.md).
@@ -161,8 +161,9 @@ Projects now: 44 top-level (`ls */docs/project.toml | wc -l`, 2026-12-26).
 | 5x | 220 | $0 | Workers static asset size for `snapshot.json`, as in the roadmap (about 45% of 25 MiB) | The picker needs a search box: one more PR |
 | 100x | 4,400 | $0 | The snapshot is past 25 MiB and is split per project (roadmap); the filter then chooses which files to load | One PR to filter before loading instead of after |
 
-Nothing new is deployed, stored or called: no Worker route, no database,
-no vendor. The filter copies the snapshot in memory when the choice
+Nothing new is deployed or stored: no database, no vendor. One read-only
+Worker route asks GitHub what the open pull requests change, only when
+something is chosen. The filter copies the snapshot in memory when the choice
 changes (2.2 MB today), which a phone does in a few milliseconds.
 
 ## Downsides

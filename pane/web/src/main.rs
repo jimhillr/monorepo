@@ -26,6 +26,7 @@ mod rollup;
 mod run_now;
 mod scale;
 mod scope;
+mod shown;
 mod system;
 mod view;
 mod visits;

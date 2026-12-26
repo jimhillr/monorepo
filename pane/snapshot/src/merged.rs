@@ -1,12 +1,14 @@
 //! The PRs merged on the checkout's first-parent history, by month, with
 //! the top-level projects each touched: what splits the shared costs on the
-//! Money page (`pane_model::money::split_shared_costs`).
+//! Money page (`pane_model::money::split_shared_costs`), and the folders each
+//! one changed: what narrows the Acknowledge page (`pane_model::touched`).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::process::Command;
 
 use cost_model::Month;
+use pane_model::touched::{Touched, Touches, folder};
 
 use crate::{blame, time};
 
@@ -18,6 +20,19 @@ pub fn by_month(
     since: Month,
     projects: &BTreeSet<&str>,
 ) -> Option<BTreeMap<Month, Vec<Vec<String>>>> {
+    Some(parse_log(&log(root, since, &[])?, since, projects))
+}
+
+/// The top-level folders each PR merged since the first day of `since`
+/// changed, or `None` when git can't say, as in [`by_month`]. A file moved
+/// between folders counts for both.
+pub fn folders(root: &Path, since: Month) -> Option<Touches> {
+    Some(parse_folders(&log(root, since, &["--no-renames"])?))
+}
+
+/// The first-parent log since the first day of `since`, in the format
+/// [`parse_log`] reads, or `None` when git can't say.
+fn log(root: &Path, since: Month, options: &[&str]) -> Option<String> {
     if blame::is_shallow(root) {
         return None;
     }
@@ -31,18 +46,33 @@ pub fn by_month(
             "--name-only",
             "--format=%x00%ct %s",
         ])
+        .args(options)
         .arg(format!("--since={since}-01T00:00:00Z"))
         .arg("HEAD")
         .output()
         .ok()?;
-    if !out.status.success() {
-        return None;
-    }
-    Some(parse_log(
-        &String::from_utf8_lossy(&out.stdout),
-        since,
-        projects,
-    ))
+    out.status
+        .success()
+        .then(|| String::from_utf8_lossy(&out.stdout).into_owned())
+}
+
+/// Each merged PR's folders, from the log [`parse_log`] reads.
+pub fn parse_folders(log: &str) -> Touches {
+    log.split('\0')
+        .filter_map(|commit| {
+            let mut lines = commit.lines();
+            let (_, subject) = lines.next()?.split_once(' ')?;
+            let touched = Touched {
+                folders: lines
+                    .map(str::trim)
+                    .filter(|file| !file.is_empty())
+                    .map(|file| folder(file).to_owned())
+                    .collect(),
+                more: false,
+            };
+            Some((pr_number(subject)?, touched))
+        })
+        .collect()
 }
 
 /// Parse `git log --name-only --format=%x00%ct %s`: each NUL starts a commit
@@ -92,14 +122,19 @@ pub fn parse_log(
 
 /// Whether a first-parent commit subject is a merged PR.
 fn is_pr(subject: &str) -> bool {
+    pr_number(subject).is_some()
+}
+
+/// The PR a first-parent commit subject merged.
+fn pr_number(subject: &str) -> Option<u64> {
     let subject = subject.trim();
-    if subject.starts_with("Merge pull request #") {
-        return true;
-    }
-    subject
-        .strip_suffix(')')
-        .and_then(|s| s.rsplit_once("(#"))
-        .is_some_and(|(_, n)| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+    let number = match subject.strip_prefix("Merge pull request #") {
+        Some(rest) => rest.split(' ').next()?,
+        None => subject.strip_suffix(')')?.rsplit_once("(#")?.1,
+    };
+    // `parse` alone would take a leading `+`.
+    let digits = number.bytes().all(|b| b.is_ascii_digit());
+    number.parse().ok().filter(|_| digits)
 }
 
 #[cfg(test)]
@@ -156,6 +191,21 @@ pane/README.md
             ]
         );
         assert!(!got.contains_key(&month(2026, 9)), "before since");
+    }
+
+    #[test]
+    fn lists_the_folders_each_merged_pr_changed() {
+        let got = parse_folders(LOG);
+        let of = |n: u64| {
+            got.get(&n)
+                .map(|t| t.folders.iter().map(String::as_str).collect::<Vec<_>>())
+        };
+        assert_eq!(of(868), Some(vec!["pane"]));
+        assert_eq!(of(900), Some(vec!["cookbook", "issues", "pane"]));
+        assert_eq!(of(12), Some(vec!["homer"]));
+        assert_eq!(of(901), Some(vec![""]), "a root file");
+        // The direct push has no number, so it isn't listed.
+        assert_eq!(got.len(), 5);
     }
 
     #[test]
