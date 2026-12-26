@@ -10,12 +10,18 @@ use bear_down_core::nav::Place;
 use bear_down_core::words::schedule::{matchup, pick_label};
 use bear_down_core::words::settled as words;
 
+use crate::clinch::Goal;
 use crate::prerender::{escape, percent, watch_line};
 use crate::rooting::Guide;
 
 /// Whether the guide's team can no longer make the playoffs or, in them,
-/// has been knocked out.
+/// has been knocked out: by the rules where the guide says so, and only then
+/// by the simulated seasons.
 pub fn is_out(guide: &Guide) -> bool {
+    let certain = guide.clinch.as_ref().and_then(|c| c.out(Goal::Playoffs));
+    if let Some(out) = certain {
+        return out;
+    }
     guide.focus.odds.playoffs <= 0.0 || (guide.round.is_some() && guide.focus.odds.champion <= 0.0)
 }
 

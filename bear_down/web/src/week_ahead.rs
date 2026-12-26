@@ -127,9 +127,9 @@ pub fn tv_source(tv: Option<&Tv>) -> Option<(String, Option<String>)> {
 }
 
 /// How much the game matters to `team` on `goal`, the guide's goal tab,
-/// at the page's "doesn't matter" `line`: the pick and its swing, or why
-/// there is none.
-pub fn matters_label(game: &Game, goal: Goal, line: f64) -> (String, bool) {
+/// at the page's "doesn't matter" `line`: the pick and its swing, the side
+/// `by_rules` takes when the odds take none, or why there is none.
+pub fn matters_label(game: &Game, goal: Goal, line: f64, by_rules: Option<&str>) -> (String, bool) {
     let (root, tier) = goal.verdict(game, line);
     let swing = goal.swing(game);
     match root {
@@ -142,7 +142,10 @@ pub fn matters_label(game: &Game, goal: Goal, line: f64) -> (String, bool) {
             ),
             true,
         ),
-        None => (words::no_pick_label(tier).to_string(), false),
+        None => match by_rules {
+            Some(pick) => (words::pick_label(teams::nickname(pick), false), true),
+            None => (words::no_pick_label(tier).to_string(), false),
+        },
     }
 }
 
@@ -221,6 +224,7 @@ pub fn WeekAhead(
                                     team: rooting.team.clone(),
                                     goal,
                                     line,
+                                    by_rules: rooting.by_rules(&game.id, goal).map(|help| help.root_for.clone()),
                                     now,
                                     score: feed.as_ref().and_then(|f| f.score(&game.id, now)),
                                 }
@@ -248,6 +252,8 @@ fn WeekGame(
     team: String,
     goal: Goal,
     line: f64,
+    /// The team the rules alone say to root for (BEAR-024).
+    by_rules: Option<String>,
     now: f64,
     score: Option<Score>,
 ) -> Element {
@@ -275,7 +281,7 @@ fn WeekGame(
     let (matters, pick) = if stage == kickoff::Status::Played {
         (words::UPDATING.to_string(), false)
     } else {
-        matters_label(&game, goal, line)
+        matters_label(&game, goal, line, by_rules.as_deref())
     };
     rsx! {
         li { class: if own { "week-game own" } else { "week-game" }, "data-game": "{game.id}",
@@ -425,7 +431,7 @@ mod tests {
         let line = bear_down_core::NEGLIGIBLE_SWING;
         for goal in [Goal::SuperBowl, Goal::Playoffs, Goal::NfcNorth] {
             for game in &rooting.games {
-                let (label, pick) = matters_label(game, goal, line);
+                let (label, pick) = matters_label(game, goal, line, None);
                 let (root, _) = goal.verdict(game, line);
                 assert_eq!(pick, root.is_some(), "{goal:?} {}", game.id);
                 match root {

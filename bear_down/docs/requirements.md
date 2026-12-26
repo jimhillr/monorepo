@@ -30,7 +30,8 @@ net is, including when the net is close to zero.
   the games the app finds interesting.
 - Accept: every regular-season game left in the current week appears once,
   with either a team to root for or "doesn't matter", and the Bears' own game
-  is always a pick.
+  is always a pick. A game that counts toward one of the Bears' magic
+  numbers (BEAR-024) always has a team to root for.
 
 ## BEAR-002: A pick says how much it helps
 
@@ -303,9 +304,10 @@ net is, including when the net is close to zero.
   time and linked from the guide, with all eight divisions and both
   conferences' playoff seeding from `bear_down_core::standings`, a
   sentence for each tie naming the tiebreaker that decided it, and a
-  mark beside every team: clinched division, clinched playoff spot, in the
-  hunt or eliminated, each only when it is certain on wins and losses
-  (`bear_down_core::race`). It names its source and when it was built and
+  mark beside every team: clinched No. 1 seed, clinched division, clinched
+  playoff spot, in the hunt or eliminated, each only when it is certain
+  from results and tiebreakers, and the magic numbers of the teams in
+  front (BEAR-024). It names its source and when it was built and
   the next kickoff it should include, never fails the build when the
   games file can't be read (it says so instead), links nothing off the
   site and needs no script, and adds nothing to the guide's first paint
@@ -402,3 +404,23 @@ net is, including when the net is close to zero.
   fan picks. The header shows it for three days after the game unless
   the team plays that day, the prerendered page shows the same header
   the app does, and past weeks show none.
+
+## BEAR-024: What is certain comes before any odds
+
+- Priority: must
+- Why: Jim, 2026-12-25: "we should have a magic number listed (sometimes
+  versus two opponents)" for "anything that can be clinched", and
+  "Everything on the site should first do a deterministic check based on
+  guaranteed known rules and tie breakers"
+  ([decision 0024](decisions/0024-rules-first-then-ratings-then-odds.md)).
+- Accept: above any odds, the guide says for the division, the
+  conference's No. 1 seed and a playoff spot whether the team has clinched
+  it, can't reach it, or what it still needs: from its last four games a
+  magic number against each rival in the way, whether winning out is
+  enough, and from its last three the shortest lists of results that
+  clinch. It comes from results, the games left and the NFL's tiebreakers
+  alone, and is never wrong: what rests on strength of victory, strength
+  of schedule, points or a search cut short counts as open. A game this
+  week that counts toward a magic number says so and has a team to root
+  for. Once a playoff spot is clinched, the playoff odds and the ranking
+  by them are gone.

@@ -1,3 +1,4 @@
+import { pickAnotherRanking } from './guides';
 import { test, expect, consent, stubFans, type Page } from './app';
 import AxeBuilder from '@axe-core/playwright';
 
@@ -31,8 +32,7 @@ test('a first visit asks, and stores and sends nothing that needs consent', { ta
   await expect(ask.getByText('Experiments')).toBeVisible();
   await expect(ask.getByText('Measurement')).toBeVisible();
   // The page works before any answer: switching tabs keeps nothing and reports nothing.
-  await page.getByRole('button', { name: 'Make the playoffs' }).click();
-  await expect(page.locator('.explain')).toContainText('playoff chance');
+  await pickAnotherRanking(page);
   expect(await consentKeys(page)).toEqual([]);
   expect(events.filter((e) => e.kind === 'exposure')).toHaveLength(0);
 });

@@ -1,0 +1,269 @@
+//! Every claim is checked against played-out finishes: what the section
+//! calls certain has to hold in each of them.
+
+use bear_down_core::{Outcome, Schedule, Score, Team};
+
+use super::field::{Field, Goal, points};
+use super::numbers::{Needs, State, needs};
+use super::search::reaches;
+use super::week::{Result, Span, scenarios};
+use super::{Clinch, Marks, section};
+
+/// Every 2002 to 2025 game; see `core/fixtures/README.md`.
+const SEASONS: &str = include_str!("../../../core/fixtures/seasons.csv");
+/// The 2026 season through week 15, with the Bears 11-3.
+const WEEK_15: &str = include_str!("../../../core/fixtures/season-2026-week-15.csv");
+
+fn team(abbr: &str) -> Team {
+    match Team::from_abbr(abbr) {
+        Some(team) => team,
+        None => panic!("{abbr} is no team"),
+    }
+}
+
+fn parse(csv: &str) -> Schedule {
+    match Schedule::parse(csv) {
+        Ok(schedule) => schedule,
+        Err(error) => panic!("the fixture should parse: {error}"),
+    }
+}
+
+/// Late in 2026, with `scores` (id, away, home) filled in.
+fn late_2026(scores: &[(&str, u16, u16)]) -> Schedule {
+    let mut games = parse(WEEK_15).games().to_vec();
+    for &(id, away, home) in scores {
+        match games.iter_mut().find(|game| game.id == id) {
+            Some(game) => {
+                game.score = Some(Score { away, home });
+            }
+            None => panic!("{id} is not in the fixture"),
+        }
+    }
+    Schedule::from_games(games)
+}
+
+fn field(schedule: &Schedule, year: u16) -> Field {
+    let Some(season) = schedule.season(year) else {
+        panic!("no {year} season");
+    };
+    match Field::new(&season) {
+        Ok(field) => field,
+        Err(error) => panic!("{year} should be ranked by wins: {error}"),
+    }
+}
+
+fn clinch(schedule: &Schedule, abbr: &str) -> Clinch {
+    let section = schedule
+        .season(2026)
+        .and_then(|season| section(&season, team(abbr)));
+    match section {
+        Some(clinch) => clinch,
+        None => panic!("the {abbr} should have a section"),
+    }
+}
+
+/// The Bears beat the Packers 21-19 on December 25, 2026.
+const BEARS_WIN: (&str, u16, u16) = ("2026_16_GB_CHI", 19, 21);
+
+#[test]
+fn the_bears_need_three_against_the_lions_and_two_against_the_vikings() {
+    let schedule = late_2026(&[BEARS_WIN]);
+    let field = field(&schedule, 2026);
+    let bears = needs(&field, team("CHI"), Goal::Division);
+    assert_eq!(bears.state, State::Open);
+    assert_eq!(bears.rivals, vec![(team("DET"), 3), (team("MIN"), 2)]);
+    assert_eq!(bears.wins, Some(2), "winning out is enough");
+
+    let clinch = clinch(&schedule, "CHI");
+    assert!(clinch.clinched(Goal::Playoffs));
+    assert!(!clinch.clinched(Goal::Division));
+    let Some(north) = clinch.goals.iter().find(|goal| goal.goal == "division") else {
+        panic!("no NFC North entry");
+    };
+    assert_eq!(north.title, "NFC North");
+    assert_eq!(north.value, "Magic number 3");
+    assert_eq!(
+        north.lines,
+        [
+            "It is 3 against the Lions and 2 against the Vikings; both have to reach zero.",
+            "The Bears clinch by winning out, whatever anyone else does.",
+        ]
+    );
+    assert!(!north.ways.is_empty());
+}
+
+/// The app's tests read both fixtures (`web/src/screens/clinch.rs`), so the
+/// app and the prerendered page show the same words in the same markup.
+#[test]
+fn the_apps_fixtures_are_what_this_writes() {
+    let clinch = clinch(&late_2026(&[BEARS_WIN]), "CHI");
+    let json = include_str!("../../../web/tests/fixtures/clinch.json");
+    match serde_json::from_str::<Clinch>(json) {
+        Ok(fixture) => assert_eq!(fixture, clinch),
+        Err(error) => panic!("clinch.json: {error}"),
+    }
+    let html = include_str!("../../../web/tests/fixtures/clinch.html");
+    assert_eq!(super::html::section(&clinch), html.trim_end());
+}
+
+#[test]
+fn a_game_that_counts_toward_a_goal_says_so() {
+    let clinch = clinch(&late_2026(&[BEARS_WIN]), "CHI");
+    let line = clinch
+        .helps
+        .iter()
+        .find(|help| help.id.contains("DET"))
+        .map(|help| help.line.as_str());
+    assert!(
+        line.is_some_and(|line| line.starts_with("A Lions loss counts toward the NFC North")),
+        "{line:?}"
+    );
+    assert_eq!(clinch.help("2026_17_DET_CHI"), None, "not this week's game");
+}
+
+#[test]
+fn nothing_is_said_before_it_is_certain_or_close() {
+    let full = parse(SEASONS);
+    let Ok(early) = full.as_of(2024, 5) else {
+        panic!("2024 should go back to week 5");
+    };
+    let Some(season) = early.season(2024) else {
+        panic!("no 2024 season");
+    };
+    for team in Team::all() {
+        assert_eq!(section(&season, team), None, "{team}");
+    }
+}
+
+#[test]
+fn nothing_is_left_to_say_once_the_season_is_over() {
+    let full = parse(SEASONS);
+    let Some(season) = full.season(2024) else {
+        panic!("no 2024 season");
+    };
+    assert_eq!(section(&season, team("CHI")), None);
+    assert!(Marks::new(&season).is_none());
+}
+
+#[test]
+fn a_season_with_a_canceled_game_has_no_numbers() {
+    // The 2022 Bills at Bengals game was never played, so seeds went by
+    // win percentage and wins alone can't rank them.
+    let full = parse(SEASONS);
+    let Ok(before) = full.as_of(2022, 18) else {
+        panic!("2022 should go back to week 18");
+    };
+    let Some(season) = before.season(2022) else {
+        panic!("no 2022 season");
+    };
+    assert!(Field::new(&season).is_err());
+}
+
+/// A small xorshift, so every run checks the same finishes.
+struct Dice(u64);
+
+impl Dice {
+    fn roll(&mut self, sides: u64) -> u64 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        self.0 % sides
+    }
+
+    /// One game's result: a tie now and then, else either side.
+    fn result(&mut self) -> Outcome {
+        match self.roll(20) {
+            0 => Outcome::Tie,
+            roll if roll % 2 == 0 => Outcome::HomeWin,
+            _ => Outcome::AwayWin,
+        }
+    }
+}
+
+/// One team's goal and what the code says about it.
+struct Claim {
+    team: Team,
+    needs: Needs,
+    ways: Vec<Vec<Result>>,
+}
+
+fn claims(field: &Field) -> Vec<Claim> {
+    Team::all()
+        .flat_map(|team| Goal::ALL.map(|goal| (team, goal)))
+        .map(|(team, goal)| {
+            let needs = needs(field, team, goal);
+            let ways = if needs.state == State::Open && field.games_left(team) <= 2 {
+                scenarios(field, team, goal, Span::Season)
+            } else {
+                Vec::new()
+            };
+            Claim { team, needs, ways }
+        })
+        .collect()
+}
+
+/// Whether `claim` says the finish in `results` clinches the goal.
+fn promises(claim: &Claim, field: &Field, end: &[u32; 32], results: &[Outcome]) -> bool {
+    let needs = &claim.needs;
+    let gained = end[claim.team.index()] - field.points[claim.team.index()];
+    let reached = |&(rival, number): &(Team, u32)| {
+        let lost = field.most(rival) - end[rival.index()];
+        gained + lost >= 2 * number
+    };
+    let by_number = !needs.rivals.is_empty()
+        && if needs.goal == Goal::Playoffs {
+            needs.rivals.iter().any(reached)
+        } else {
+            needs.rivals.iter().all(reached)
+        };
+    let happened = |result: &Result| {
+        results[result.game] == field.left[result.game].win(result.winner)
+            || (result.or_tie && results[result.game] == Outcome::Tie)
+    };
+    needs.state == State::Clinched
+        || needs.wins.is_some_and(|wins| gained >= 2 * wins)
+        || by_number
+        || claim.ways.iter().any(|way| way.iter().all(happened))
+}
+
+#[test]
+fn every_claim_holds_in_every_finish_played_out() {
+    let full = parse(SEASONS);
+    let mut dice = Dice(88_172_645_463_325_252);
+    let mut kept = 0;
+    // 2017 week 15 and 2020 week 16 are the hardest ties found so far.
+    for (year, week) in [(2017, 15), (2020, 16), (2023, 17), (2024, 18)] {
+        let Ok(before) = full.as_of(year, week) else {
+            panic!("{year} should go back to week {week}");
+        };
+        let field = field(&before, year);
+        let claims = claims(&field);
+        for _ in 0..100 {
+            let mut standings = field.standings.clone();
+            let mut end = field.points;
+            let results: Vec<Outcome> = field.left.iter().map(|_| dice.result()).collect();
+            for (game, &result) in field.left.iter().zip(&results) {
+                standings.add_result(game.home, game.away, result);
+                let (home, away) = points(result);
+                end[game.home.index()] += home;
+                end[game.away.index()] += away;
+            }
+            for claim in &claims {
+                let goal = claim.needs.goal;
+                // A finish the points steps would settle proves nothing.
+                let Some(made) = reaches(&standings, claim.team, goal, field.wild_cards, true)
+                else {
+                    continue;
+                };
+                let context = format!("{year} week {week}, {}: {:?}", claim.team, claim.needs);
+                if claim.needs.state == State::Out {
+                    assert!(!made, "{context}");
+                } else if promises(claim, &field, &end, &results) {
+                    kept += 1;
+                    assert!(made, "{context}");
+                }
+            }
+        }
+    }
+    assert!(kept > 5_000, "only {kept} promises were put to the test");
+}

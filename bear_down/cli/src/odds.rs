@@ -33,11 +33,13 @@ pub enum Args {
         answer: String,
     },
     /// Writes all 32 guides from `wrangler d1 execute --json` for
-    /// `READ_CURRENT_GUIDES_SQL` to `out` (`CHI`) and `teams_dir/<TEAM>.json`.
+    /// `READ_CURRENT_GUIDES_SQL` to `out` (`CHI`) and `teams_dir/<TEAM>.json`,
+    /// each with what its team can clinch worked out again from `games`.
     Export {
         answer: String,
         out: String,
         teams_dir: String,
+        games: String,
     },
     /// Copies unchanged past-week archive files from `from` (a live site URL
     /// or local directory) into `archive`, skipping weeks already written.
@@ -48,7 +50,7 @@ pub enum Args {
     },
 }
 
-const USAGE: &str = "usage: bear_down odds sql --guide <rooting.json> --teams-dir <dir> --rows <out.sql> --current <out.sql>\n       bear_down odds check --guide <rooting.json> --answer <wrangler json>\n       bear_down odds export --answer <wrangler json> --out <rooting.json> --teams-dir <dir>\n       bear_down odds copy-archive --from <url or dir> --archive <dir> [--games <path or URL>]";
+const USAGE: &str = "usage: bear_down odds sql --guide <rooting.json> --teams-dir <dir> --rows <out.sql> --current <out.sql>\n       bear_down odds check --guide <rooting.json> --answer <wrangler json>\n       bear_down odds export --answer <wrangler json> --out <rooting.json> --teams-dir <dir> [--games <path or URL>]\n       bear_down odds copy-archive --from <url or dir> --archive <dir> [--games <path or URL>]";
 
 pub fn parse_args(args: impl IntoIterator<Item = String>) -> anyhow::Result<Args> {
     let mut args = args.into_iter();
@@ -97,6 +99,7 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> anyhow::Result<Args
             answer: need(answer, "--answer")?,
             out: need(out, "--out")?,
             teams_dir: need(teams_dir, "--teams-dir")?,
+            games: games.unwrap_or_else(|| crate::GAMES_URL.to_string()),
         }),
         "copy-archive" => Ok(Args::CopyArchive {
             from: need(from, "--from")?,
@@ -145,7 +148,13 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
             answer,
             out,
             teams_dir,
-        } => export(Path::new(answer), Path::new(out), Path::new(teams_dir)),
+            games,
+        } => export(
+            Path::new(answer),
+            Path::new(out),
+            Path::new(teams_dir),
+            games,
+        ),
         Args::CopyArchive {
             from,
             archive,
@@ -156,7 +165,7 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
 
 /// Writes all 32 guides from `READ_CURRENT_GUIDES_SQL`'s `wrangler` JSON to
 /// `out` (`CHI`) and `teams_dir/<TEAM>.json`.
-fn export(answer: &Path, out: &Path, teams_dir: &Path) -> anyhow::Result<()> {
+fn export(answer: &Path, out: &Path, teams_dir: &Path, games: &str) -> anyhow::Result<()> {
     let text = std::fs::read_to_string(answer)
         .with_context(|| format!("couldn't read {}", answer.display()))?;
     let computation = odds::guides_from_d1(&text).map_err(anyhow::Error::msg)?;
@@ -168,9 +177,20 @@ fn export(answer: &Path, out: &Path, teams_dir: &Path) -> anyhow::Result<()> {
     }
     std::fs::create_dir_all(teams_dir)
         .with_context(|| format!("couldn't create {}", teams_dir.display()))?;
+    // What is certain moves no odd, so it isn't part of the inputs key, and
+    // rows computed by an older build can lack it. Without the games file
+    // each guide keeps what it was stored with.
+    let schedule = crate::read_games(games)
+        .and_then(|csv| crate::schedule::parse(&csv))
+        .inspect_err(|e| eprintln!("bear_down: magic numbers not worked out again: {e:#}"))
+        .ok();
+    let season = schedule.as_ref().and_then(|s| s.latest_season());
     for row in computation.rows() {
-        let value: serde_json::Value = serde_json::from_str(&row.guide)
+        let mut value: serde_json::Value = serde_json::from_str(&row.guide)
             .with_context(|| format!("invalid guide JSON for {}", row.team))?;
+        if let (Some(season), Some(team)) = (&season, Team::from_abbr(&row.team)) {
+            crate::clinch::refresh(&mut value, season, team)?;
+        }
         let pretty = serde_json::to_string_pretty(&value)? + "\n";
         let path = if row.team == Team::BEARS.abbr() {
             out.to_path_buf()
@@ -362,8 +382,15 @@ mod tests {
             answer: answer_path.display().to_string(),
             out: out.display().to_string(),
             teams_dir: teams_dir.display().to_string(),
+            games: concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../core/fixtures/season-2026-week-15.csv"
+            )
+            .to_string(),
         })?;
         let bears = std::fs::read_to_string(&out)?;
+        // D1's row had no magic numbers; the exported guide does.
+        assert!(bears.contains("Magic number"), "{bears}");
         assert!(bears.contains("\"team\": \"CHI\""));
         assert!(bears.contains("\"inputs\": \"abc\""));
         let gb = std::fs::read_to_string(teams_dir.join("GB.json"))?;

@@ -33,6 +33,7 @@ example `CHI`, `DET`, `GB`, `MIN`. Dates are `YYYY-MM-DD`.
 | `nfc_north_divisional` | number | The chance all four NFC North teams reach the divisional round (decision 0007). The page shows it, and the `nfc_north` goal, only for an NFC North team's guide. |
 | `games` | array | The current week's games still to be played, in schedule order: the regular-season slate, or the playoff round's games once nflverse lists their matchups. |
 | `watch` | object | The cheapest way to watch the team's remaining regular-season games at home (BEAR-013), described below. Missing in older files and in archived weeks, and when no broadcast file covers the season. |
+| `clinch` | object | What the team has clinched and still needs, from results and tiebreakers alone (BEAR-024), in the page's words. `goals`: one each for `division`, `top_seed` and `playoffs`, with `title`, `state` (`clinched`, `open`, `out`), `value` ("Magic number 3"), `rivals` (`team`, `number`), `lines`, and `ways` under `ways_title`. `helps`: this week's games that count toward a number (`id`, `root_for`, `line`). `rule`: what a magic number is, when one is shown. Not part of the inputs key; worked out again when a stored guide is exported. Missing in older files, archived weeks and the playoffs, and until something is certain or four games are left. |
 
 Each game has `id`, `gameday`, `gametime`, `away`, `home`,
 `home_win_probability`, `odds_source` and one swing object per goal.

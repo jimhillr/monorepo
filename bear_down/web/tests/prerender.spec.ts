@@ -21,7 +21,7 @@ test.describe('Before the app runs', () => {
     await expect(guide.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(guide.locator('.ds-hero h2')).toContainText(/\d+-\d+/);
     await expect(guide.locator('li.game')).not.toHaveCount(0);
-    await expect(guide.locator('.odds')).toContainText(/Make the playoffs\s*\d/);
+    await expect(guide.locator('.odds')).toContainText(/Win the Super Bowl\s*[<>]?\d/);
     // The app's controls are drawn but wait for it.
     await expect(guide.locator('.team-picker select')).toBeDisabled();
   });

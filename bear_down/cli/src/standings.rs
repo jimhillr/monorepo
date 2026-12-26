@@ -30,6 +30,7 @@ use bear_down_core::{
     Tiebreak,
 };
 
+use crate::clinch::Marks;
 use crate::why::nickname;
 
 /// Where the page is served.
@@ -114,6 +115,7 @@ fn read_schedule(games: &str) -> anyhow::Result<Schedule> {
 pub fn page(season: &Season<'_>, built_at: &str) -> anyhow::Result<String> {
     let standings = Standings::from_season(season)?;
     let race = Race::new(season, &standings);
+    let marks = Marks::new(season);
     let finished = season.regular_season().all(Game::is_played);
     let title = if finished {
         format!("{} final NFL standings", season.year)
@@ -122,7 +124,14 @@ pub fn page(season: &Season<'_>, built_at: &str) -> anyhow::Result<String> {
     };
     let mut body = format!("<h1>{title}</h1>\n");
     for conference in [Conference::Afc, Conference::Nfc] {
-        body += &conference_section(season.year, conference, &standings, &race, finished);
+        body += &conference_section(
+            season.year,
+            conference,
+            &standings,
+            &race,
+            marks.as_ref(),
+            finished,
+        );
     }
     body += &freshness(season, built_at);
     body += LEGEND;
@@ -148,12 +157,14 @@ pub fn unavailable(built_at: &str) -> String {
 /// What the marks mean, and what "for sure" rests on.
 const LEGEND: &str = "<h2 id=\"marks\">What marks mean</h2>
 <ul>
+<li><strong>Clinched No. 1 seed</strong>: first in the conference, whatever happens.</li>
 <li><strong>Clinched division</strong>: no rival can catch them.</li>
 <li><strong>Clinched playoff spot</strong>: in, the division still open.</li>
 <li><strong>In the hunt</strong>: can still make the playoffs.</li>
 <li><strong>Eliminated</strong>: out, whatever happens.</li>
+<li><strong>Magic number</strong>: that many of the team's wins plus the rival's losses, in any mix, clinch it. Beating the rival counts twice. With more than one rival, every number has to reach zero.</li>
 </ul>
-<p class=\"source\">Marks count wins and losses only: a tiebreaker alone leaves a team <strong>In the hunt</strong>. Ties use the NFL's steps up to strength of schedule, not the points steps.</p>
+<p class=\"source\">Marks and magic numbers come from results and tiebreakers, never from odds. A tie that rests on strength of victory, strength of schedule or points stays open until the last game. Ties in the tables use the NFL's steps up to strength of schedule, not the points steps.</p>
 ";
 
 /// Where the standings come from and how fresh they are (rule 1).
@@ -246,6 +257,7 @@ fn conference_section(
     conference: Conference,
     standings: &Standings,
     race: &Race,
+    marks: Option<&Marks>,
     finished: bool,
 ) -> String {
     let seeds = 4 + wild_cards(year);
@@ -254,12 +266,15 @@ fn conference_section(
     let mut ties = Vec::new();
     let order = standings.seeds_traced(conference, 12, &mut |_| 0, &mut |tie| ties.push(tie));
     let seeded = &order[..seeds.min(order.len())];
-    // Once every game is played, a team still level at the cut is in or
-    // out on tiebreakers, which the seeding has settled.
-    let status = |team: Team| match race.status(team) {
-        Status::InTheHunt if finished && seeded.contains(&team) => Status::ClinchedPlayoffs,
-        Status::InTheHunt if finished => Status::Eliminated,
-        status => status,
+    // Once every game is played the seeding has settled every tie.
+    let status = |team: Team| match (marks, race.status(team)) {
+        _ if finished && order.first() == Some(&team) => "Clinched No. 1 seed",
+        (_, Status::InTheHunt) if finished && seeded.contains(&team) => {
+            Status::ClinchedPlayoffs.name()
+        }
+        (_, Status::InTheHunt) if finished => Status::Eliminated.name(),
+        (Some(marks), _) => marks.name(team),
+        (None, status) => status.name(),
     };
     let mut html = format!("<h2>{conference}</h2>\n<h3>{conference} playoff seeding</h3>\n");
     html += "<div class=\"table-wrap\" tabindex=\"0\"><table>\n<thead><tr><th scope=\"col\">Seed</th><th scope=\"col\">Team</th><th scope=\"col\">Record</th><th scope=\"col\">Status</th></tr></thead>\n<tbody>\n";
@@ -274,10 +289,15 @@ fn conference_section(
             "<tr><td>{seed}</td><th scope=\"row\">{}</th><td>{}</td><td>{}</td></tr>",
             team_name(team),
             standings.record(team),
-            status(team).name(),
+            status(team),
         );
     }
     html += "</tbody>\n</table></div>\n";
+    if let Some(marks) = marks {
+        let top = order.first().and_then(|&team| marks.top_seed_line(team));
+        html += &magic_line("No. 1 seed magic number", top);
+        html += &magic_line("Playoff magic numbers", marks.playoff_line(seeded));
+    }
     let seeding_ties: Vec<&Tiebreak> = ties
         .iter()
         .filter(|tie| tie.procedure == Procedure::WildCard)
@@ -290,6 +310,7 @@ fn conference_section(
             html,
             "<h3>{division}</h3>\n<div class=\"table-wrap\" tabindex=\"0\"><table>\n<thead><tr><th scope=\"col\">Team</th><th scope=\"col\">Record</th><th scope=\"col\">Division</th><th scope=\"col\">Conference</th><th scope=\"col\">Status</th></tr></thead>\n<tbody>\n"
         );
+        let leader = ranking.first().copied();
         for team in ranking {
             let _ = writeln!(
                 html,
@@ -298,10 +319,12 @@ fn conference_section(
                 standings.record(team),
                 standings.division_record(team),
                 standings.conference_record(team),
-                status(team).name(),
+                status(team),
             );
         }
         html += "</tbody>\n</table></div>\n";
+        let magic = leader.and_then(|team| marks?.division_line(team));
+        html += &magic_line("Magic number", magic);
         let division_ties: Vec<&Tiebreak> = ties
             .iter()
             .filter(|tie| tie.procedure == Procedure::Division)
@@ -310,6 +333,13 @@ fn conference_section(
         html += &tie_notes(&division_ties, standings);
     }
     html
+}
+
+/// "Magic number, Bears: 3 vs. Lions and 2 vs. Vikings.", or nothing.
+fn magic_line(name: &str, line: Option<String>) -> String {
+    line.map_or_else(String::new, |line| {
+        format!("<p class=\"magic\"><strong>{name}</strong> · {line}</p>\n")
+    })
 }
 
 /// One sentence per tiebreaker decision, in the order they happened.
@@ -415,6 +445,13 @@ mod tests {
         Schedule::from_games(games)
     }
 
+    /// The page for 2024 before week 15, which several tests read: with four
+    /// games left its magic numbers take the longest to work out.
+    fn four_games_left() -> &'static str {
+        static PAGE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+        PAGE.get_or_init(|| html(2024, 15))
+    }
+
     fn html(year: u16, week: u8) -> String {
         let schedule = schedule(year, week);
         let Some(season) = schedule.season(year) else {
@@ -428,7 +465,7 @@ mod tests {
 
     #[test]
     fn shows_every_division_and_both_seedings() {
-        let html = html(2024, 15);
+        let html = four_games_left();
         for heading in [
             "<h3>AFC playoff seeding</h3>",
             "<h3>NFC playoff seeding</h3>",
@@ -462,7 +499,7 @@ mod tests {
 
     #[test]
     fn names_its_source_and_how_fresh_it_is() {
-        let html = html(2024, 15);
+        let html = four_games_left();
         assert!(
             html.contains("Worked out by Bear Down from nflverse results through Dec 9; built Sun, Dec 13 · 7:31 PM ET."),
             "{html}"
@@ -490,7 +527,7 @@ mod tests {
         // Built Dec 14, 2026, long after the fixture's next game (Dec 12,
         // 2024, no time, so it counts from the end of that day ET): the
         // build itself is behind, so the note shows with script off.
-        let late = html(2024, 15);
+        let late = four_games_left();
         assert!(late.contains(
             "<p class=\"behind\" data-stale-after=\"2024-12-13T08:59:00Z\"><strong>Not updated since Sun, Dec 13 · 7:31 PM ET.</strong>"
         ), "{late}");
@@ -559,7 +596,7 @@ mod tests {
         assert!(!html.contains("Next game"));
         // 2024: the Lions won the NFC North at 15-2 and took the top seed.
         assert!(html.contains(
-            "<tr><td>1</td><th scope=\"row\">Detroit Lions</th><td>15-2</td><td>Clinched division</td></tr>"
+            "<tr><td>1</td><th scope=\"row\">Detroit Lions</th><td>15-2</td><td>Clinched No. 1 seed</td></tr>"
         ));
     }
 
@@ -572,6 +609,31 @@ mod tests {
             "<td>Eliminated</td>",
         ] {
             assert!(html.contains(mark), "{mark} missing");
+        }
+    }
+
+    #[test]
+    fn marks_and_magic_numbers_count_tiebreakers() {
+        // Through December 25, 2026, once the Bears beat the Packers.
+        let csv = include_str!("../../core/fixtures/season-2026-week-15.csv").replace(
+            "2026_16_GB_CHI,2026,REG,16,2026-12-25,GB,,CHI,,Home,,",
+            "2026_16_GB_CHI,2026,REG,16,2026-12-25,GB,19,CHI,21,Home,2,",
+        );
+        let schedule = match Schedule::parse(&csv) {
+            Ok(schedule) => schedule,
+            Err(error) => panic!("the week 15 fixture should parse: {error}"),
+        };
+        let html = schedule
+            .season(2026)
+            .and_then(|season| page(&season, "2026-12-26T00:31:07Z").ok())
+            .unwrap_or_default();
+        assert!(html.contains("<td>12-3</td><td>Clinched playoff spot</td>"));
+        for line in [
+            "<strong>Magic number</strong> · Bears: 3 vs. Lions and 2 vs. Vikings.",
+            "<strong>No. 1 seed magic number</strong> · 49ers: ",
+            "<strong>Playoff magic numbers</strong> · ",
+        ] {
+            assert!(html.contains(line), "{line} missing");
         }
     }
 
@@ -627,7 +689,10 @@ mod tests {
 
     #[test]
     fn links_nothing_off_the_site_and_needs_no_script() {
-        for html in [html(2024, 15), unavailable("2026-12-14T00:31:07Z")] {
+        for html in [
+            four_games_left().to_string(),
+            unavailable("2026-12-14T00:31:07Z"),
+        ] {
             let lower = crate::head::without_own_addresses(&html).to_lowercase();
             for banned in [
                 "github", "http://", "https://", "<script>", "style=", "<img",

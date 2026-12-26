@@ -41,6 +41,14 @@ opt-level = "z"
 [profile.release.package."*"]
 opt-level = "z"
 
+# Tests rank whole seasons thousands of times (magic numbers, simulations), so
+# both crates are optimized in them too: 4 minutes without, half a minute with this.
+[profile.dev.package.bear_down_core]
+opt-level = 2
+
+[profile.dev.package.bear_down_cli]
+opt-level = 1
+
 # Line tables only: full debug info made the test page's wasm 78 MB, and the
 # tests that route the live site through Playwright (live-pass, odds-api) hand
 # Chromium the whole file in one message, which it limits to 100 MB (75 MB

@@ -70,6 +70,27 @@ watch it and, while it is on, the score. Once it is played, the next one takes
 its place. **See every game this week** opens the Schedule. The footer says when the page was last updated; tap the time to see
 how many seasons it simulated and the latest game it includes.
 
+## How to read what is certain
+
+Late in the season, **What's certain** sits above the odds. It comes only
+from results, the games left and the NFL's tiebreakers, never from a
+simulation, so it can't change unless a result does:
+
+- **Clinched** or **Out of reach**: settled, whatever happens.
+- **Magic number 3** (from your team's last four games): any mix of your
+  team's wins and that rival's losses that adds up to 3 clinches it.
+  Beating the rival counts twice, once for each. With more than one rival
+  in the way, each has its own number and all of them have to reach zero.
+  For a playoff spot, losses by any one of the teams named are enough.
+- **Shortest ways to clinch**, or **Clinched this week if**: the fewest
+  results that settle it. They can need fewer games than the magic number,
+  because they name which games.
+
+A game this week that counts toward a number says so on its card, such as
+"A Vikings loss counts toward the NFC North", and always has a team to
+root for, even when it hardly moves the odds. Once your team is in the
+playoffs, its playoff odds and the **Make the playoffs** button go away.
+
 ## How to change what the games are ranked by
 
 Above the list are three buttons (two for a team outside the NFC North).

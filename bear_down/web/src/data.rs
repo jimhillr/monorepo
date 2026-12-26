@@ -49,6 +49,11 @@ pub struct Rooting {
     /// Missing in older files and archived weeks.
     #[serde(default)]
     pub watch: Option<crate::watch::Watch>,
+    /// What the team has clinched and what it still needs, from results and
+    /// tiebreakers alone (BEAR-024). Missing in older files, in the
+    /// playoffs and early in a season.
+    #[serde(default)]
+    pub clinch: Option<crate::clinch::Clinch>,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq)]
@@ -276,9 +281,25 @@ impl Rooting {
     }
 
     /// True when the guide's team can no longer make the playoffs, or, in
-    /// the playoffs, has been knocked out.
+    /// the playoffs, has been knocked out: by the rules where the guide
+    /// says so, and only then by the simulated seasons.
     pub fn eliminated(&self) -> bool {
+        if let Some(out) = self.clinch.as_ref().and_then(|c| c.out("playoffs")) {
+            return out;
+        }
         self.focus.odds.playoffs <= 0.0 || (self.round.is_some() && self.focus.odds.champion <= 0.0)
+    }
+
+    /// True when the guide's team is in the playoffs for certain.
+    pub fn playoffs_clinched(&self) -> bool {
+        self.clinch.as_ref().is_some_and(|c| c.clinched("playoffs"))
+    }
+
+    /// The side the rules alone take in game `id`. They speak for the
+    /// guide's team, so not on the NFC North goal, which is about all four.
+    pub fn by_rules(&self, id: &str, goal: Goal) -> Option<&crate::clinch::Help> {
+        let clinch = self.clinch.as_ref().filter(|_| goal != Goal::NfcNorth)?;
+        clinch.help(id)
     }
 
     /// Whether the guide's team plays in the NFC North, so the NFC North
@@ -316,6 +337,10 @@ impl Rooting {
         };
         if !self.nfc_north_team() {
             goals.retain(|goal| *goal != Goal::NfcNorth);
+        }
+        // Once a spot is certain no game can change it.
+        if self.playoffs_clinched() {
+            goals.retain(|goal| *goal != Goal::Playoffs);
         }
         goals
     }

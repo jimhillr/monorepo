@@ -1,0 +1,193 @@
+//! What the season has settled so far and which games are left: the facts
+//! every clinching answer starts from.
+
+use anyhow::Context as _;
+use bear_down_core::standings::wild_cards;
+use bear_down_core::{Outcome, Season, Standings, Team};
+
+/// Something a team can clinch in the regular season.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Goal {
+    /// First place in its division, and with it a home playoff game.
+    Division,
+    /// The conference's No. 1 seed: the bye and home field.
+    TopSeed,
+    /// Any playoff spot.
+    Playoffs,
+}
+
+impl Goal {
+    /// Every goal, in the order the page shows them.
+    pub const ALL: [Goal; 3] = [Goal::Division, Goal::TopSeed, Goal::Playoffs];
+
+    /// The goal's name in `rooting.json`.
+    pub fn key(self) -> &'static str {
+        match self {
+            Goal::Division => "division",
+            Goal::TopSeed => "top_seed",
+            Goal::Playoffs => "playoffs",
+        }
+    }
+}
+
+/// Which results a game may still have.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Allowed {
+    pub home: bool,
+    pub away: bool,
+    pub tie: bool,
+}
+
+impl Allowed {
+    /// Anything can happen.
+    pub const ANY: Allowed = Allowed {
+        home: true,
+        away: true,
+        tie: true,
+    };
+
+    /// Only `outcome`.
+    pub fn only(outcome: Outcome) -> Allowed {
+        Allowed {
+            home: outcome == Outcome::HomeWin,
+            away: outcome == Outcome::AwayWin,
+            tie: outcome == Outcome::Tie,
+        }
+    }
+
+    /// The result, when only one is left.
+    pub fn single(self) -> Option<Outcome> {
+        let mut left = [Outcome::HomeWin, Outcome::AwayWin, Outcome::Tie]
+            .into_iter()
+            .filter(|&outcome| self.allows(outcome));
+        left.next().filter(|_| left.next().is_none())
+    }
+
+    pub fn allows(self, outcome: Outcome) -> bool {
+        match outcome {
+            Outcome::HomeWin => self.home,
+            Outcome::AwayWin => self.away,
+            Outcome::Tie => self.tie,
+        }
+    }
+}
+
+/// A regular-season game without a final.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Left {
+    pub id: String,
+    pub week: u8,
+    pub home: Team,
+    pub away: Team,
+}
+
+impl Left {
+    pub fn has(&self, team: Team) -> bool {
+        self.home == team || self.away == team
+    }
+
+    /// The result that has `team` win.
+    pub fn win(&self, team: Team) -> Outcome {
+        if self.home == team {
+            Outcome::HomeWin
+        } else {
+            Outcome::AwayWin
+        }
+    }
+
+    /// The other team.
+    pub fn opponent(&self, team: Team) -> Team {
+        if self.home == team {
+            self.away
+        } else {
+            self.home
+        }
+    }
+}
+
+/// The half wins (home, away) a result is worth.
+pub fn points(outcome: Outcome) -> (u32, u32) {
+    match outcome {
+        Outcome::HomeWin => (2, 0),
+        Outcome::AwayWin => (0, 2),
+        Outcome::Tie => (1, 1),
+    }
+}
+
+/// The season as it stands.
+pub struct Field {
+    pub standings: Standings,
+    /// Each team's half wins so far.
+    pub points: [u32; 32],
+    /// Every regular-season game left, in schedule order.
+    pub left: Vec<Left>,
+    /// Wild cards per conference.
+    pub wild_cards: usize,
+    /// The week being played, once it is a regular-season week.
+    pub week: Option<u8>,
+}
+
+impl Field {
+    /// Fails for a season with unknown teams, and for one whose teams won't
+    /// all have played as many games (2022, after Bills at Bengals was
+    /// called off), since counting wins no longer ranks them.
+    pub fn new(season: &Season<'_>) -> anyhow::Result<Field> {
+        let standings = Standings::from_season(season)?;
+        let mut now = [0; 32];
+        for team in Team::all() {
+            let record = standings.record(team);
+            now[team.index()] = 2 * record.wins + record.ties;
+        }
+        let team = |id: &str, abbr: &str| {
+            Team::from_abbr(abbr).with_context(|| format!("{id} has an unknown team, {abbr}"))
+        };
+        let left = season
+            .regular_season()
+            .filter(|game| !game.is_played())
+            .map(|game| {
+                Ok(Left {
+                    id: game.id.clone(),
+                    week: game.week,
+                    home: team(&game.id, &game.home_team)?,
+                    away: team(&game.id, &game.away_team)?,
+                })
+            })
+            .collect::<anyhow::Result<Vec<_>>>()?;
+        let mut games = [0_u32; 32];
+        for game in season.regular_season() {
+            for abbr in [&game.home_team, &game.away_team] {
+                games[team(&game.id, abbr)?.index()] += 1;
+            }
+        }
+        anyhow::ensure!(
+            games.iter().all(|&count| count == games[0]),
+            "the teams don't all have the same number of games"
+        );
+        Ok(Field {
+            standings,
+            points: now,
+            week: left.iter().map(|game| game.week).min(),
+            left,
+            wild_cards: wild_cards(season.year),
+        })
+    }
+
+    /// How many games `team` has left.
+    pub fn games_left(&self, team: Team) -> u32 {
+        self.left.iter().map(|game| u32::from(game.has(team))).sum()
+    }
+
+    /// The half wins `team` ends on if it wins every game left.
+    pub fn most(&self, team: Team) -> u32 {
+        self.points[team.index()] + 2 * self.games_left(team)
+    }
+
+    /// The teams `team` has to finish ahead of for `goal`.
+    pub fn pool(&self, team: Team, goal: Goal) -> Vec<Team> {
+        let all: Vec<Team> = match goal {
+            Goal::Division => team.division().teams().to_vec(),
+            Goal::TopSeed | Goal::Playoffs => team.conference().teams().collect(),
+        };
+        all.into_iter().filter(|&other| other != team).collect()
+    }
+}

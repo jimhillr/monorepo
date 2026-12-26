@@ -1,0 +1,84 @@
+{
+  "goals": [
+    {
+      "goal": "division",
+      "title": "NFC North",
+      "state": "open",
+      "value": "Magic number 3",
+      "rivals": [
+        {
+          "team": "DET",
+          "number": 3
+        },
+        {
+          "team": "MIN",
+          "number": 2
+        }
+      ],
+      "lines": [
+        "It is 3 against the Lions and 2 against the Vikings; both have to reach zero.",
+        "The Bears clinch by winning out, whatever anyone else does."
+      ],
+      "ways_title": "Shortest ways to clinch",
+      "ways": [
+        "Vikings lose or tie against Commanders (week 16) and Bears beat Lions (week 17).",
+        "Bears beat Lions (week 17) and Vikings lose or tie against Jets (week 17).",
+        "Bears beat or tie Lions (week 17) and Bears beat Vikings (week 18)."
+      ]
+    },
+    {
+      "goal": "top_seed",
+      "title": "NFC No. 1 seed",
+      "state": "open",
+      "value": "Magic number 5",
+      "rivals": [
+        {
+          "team": "SF",
+          "number": 5
+        },
+        {
+          "team": "DET",
+          "number": 2
+        },
+        {
+          "team": "MIN",
+          "number": 1
+        }
+      ],
+      "lines": [
+        "It is 5 against the 49ers, 2 against the Lions and 1 against the Vikings; all have to reach zero.",
+        "Winning out isn't enough: the Bears need help."
+      ],
+      "ways_title": "",
+      "ways": []
+    },
+    {
+      "goal": "playoffs",
+      "title": "Playoffs",
+      "state": "clinched",
+      "value": "Clinched",
+      "rivals": [],
+      "lines": [],
+      "ways_title": "",
+      "ways": []
+    }
+  ],
+  "helps": [
+    {
+      "id": "2026_16_WAS_MIN",
+      "root_for": "WAS",
+      "line": "A Vikings loss counts toward the NFC North and NFC No. 1 seed."
+    },
+    {
+      "id": "2026_16_SF_KC",
+      "root_for": "KC",
+      "line": "A 49ers loss counts toward the NFC No. 1 seed."
+    },
+    {
+      "id": "2026_16_NYG_DET",
+      "root_for": "NYG",
+      "line": "A Lions loss counts toward the NFC North and NFC No. 1 seed."
+    }
+  ],
+  "rule": "A magic number counts this team's wins plus that rival's losses, in any mix. Beating the rival counts twice."
+}

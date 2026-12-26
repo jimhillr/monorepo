@@ -1,3 +1,4 @@
+import { pickAnotherRanking } from './guides';
 import { test, expect, consent, stubFans, type Page } from './app';
 
 /**
@@ -31,10 +32,10 @@ for (const arm of ['a', 'b']) {
       await info.attach(`arm-${arm}`, { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
 
       // Switching tabs reports that tab once per visit.
-      await page.getByRole('button', { name: 'Make the playoffs' }).click();
+      await pickAnotherRanking(page);
       await page.getByRole('button', { name: 'Bears Super Bowl' }).click();
       await expect.poll(() => events.filter((e) => e.kind === 'exposure').length).toBe(2);
-      expect(events[1]).toMatchObject({ arm, tab: 'playoffs' });
+      expect(events[1]).toMatchObject({ arm, tab: expect.stringMatching(/^(playoffs|nfc_north)$/) });
     },
   );
 }
@@ -56,8 +57,7 @@ test('without consent the page keeps no id and reports no exposure', { tag: '@sm
   const events = await stubFans(page);
   await page.goto('/');
   await expect(page.locator('li.game').first()).toBeVisible();
-  await page.getByRole('button', { name: 'Make the playoffs' }).click();
-  await expect(page.locator('.explain')).toContainText('playoff chance');
+  await pickAnotherRanking(page);
   expect(await page.evaluate(() => localStorage.getItem('bear_down.ab_id'))).toBeNull();
   // Only the ranking the fan just picked (ranking.rs), no mark that it was seen.
   expect(await page.evaluate(() => Object.keys(sessionStorage).filter((k) => k.startsWith('bear_down.')))).toEqual(['bear_down.ranking']);

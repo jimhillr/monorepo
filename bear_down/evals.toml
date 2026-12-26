@@ -751,6 +751,14 @@ kind = "cargo"
 filter = "every_status_agrees_with_the_real_playoffs"
 
 [[eval]]
+id = "standings-count-tiebreakers"
+requirement = "BEAR-019"
+stages = ["ci"]
+kind = "cargo"
+filter = "marks_and_magic_numbers_count_tiebreakers"
+description = "A team that is in or out on tiebreakers is marked so, and the teams in front have their magic numbers."
+
+[[eval]]
 id = "guide-links-the-standings"
 requirement = "BEAR-019"
 stages = ["ci"]
@@ -980,6 +988,55 @@ stages = ["ci"]
 kind = "cargo"
 filter = "the_header_is_the_one_the_app_shows_when_the_guide_was_built"
 description = "The prerendered page carries the same win banner the app shows."
+
+# BEAR-024: What is certain comes before any odds
+
+[[eval]]
+id = "clinch-on-the-page"
+requirement = "BEAR-024"
+stages = ["ci", "cd"]
+kind = "playwright"
+grep = "what is certain is above the odds"
+description = "The page shows its guide's own clinches and magic numbers, above the odds."
+
+[[eval]]
+id = "clinch-claims-hold"
+requirement = "BEAR-024"
+stages = ["ci"]
+kind = "cargo"
+filter = "every_claim_holds_in_every_finish_played_out"
+description = "Every clinch, elimination, magic number and way to clinch holds in random finishes of four past weeks."
+
+[[eval]]
+id = "clinch-bears-december-25"
+requirement = "BEAR-024"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_bears_need_three_against_the_lions_and_two_against_the_vikings"
+description = "The Bears at 12-3 have a magic number of 3 against the Lions and 2 against the Vikings, and are in the playoffs."
+
+[[eval]]
+id = "clinch-comes-first"
+requirement = "BEAR-024"
+stages = ["ci"]
+kind = "cargo"
+filter = "what_is_certain_comes_first_and_as_the_prerendered_page_draws_it"
+description = "The page shows what is certain above the odds, the same before and after the app runs."
+
+[[eval]]
+id = "clinch-ends-playoff-odds"
+requirement = "BEAR-024"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_clinched_playoff_spot_has_no_odds_and_no_ranking"
+
+[[eval]]
+id = "clinch-makes-a-pick"
+requirement = "BEAR-024"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_rules_make_the_pick_where_the_odds_make_none"
+description = "A game that counts toward a magic number has a team to root for and isn't folded away."
 
 # The live Worker under load (PERF-101 to PERF-104; bear_down/live,
 # `worker = "live"`). `mise run perf` in bear_down/live serves it with

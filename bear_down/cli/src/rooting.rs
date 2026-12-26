@@ -74,6 +74,11 @@ pub struct Guide {
     /// files.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub watch: Option<crate::watch::Watch>,
+    /// What the team has clinched and what it still needs, from results and
+    /// tiebreakers alone (BEAR-024). Missing in the playoffs, before
+    /// anything is certain or close, and in older files.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub clinch: Option<crate::clinch::Clinch>,
 }
 
 /// The latest played game.
@@ -269,6 +274,7 @@ impl Guide {
                 .collect(),
             played: Vec::new(),
             watch: None,
+            clinch: None,
         }
     }
 }

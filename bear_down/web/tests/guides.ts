@@ -1,4 +1,4 @@
-import { expect, type APIRequestContext } from '@playwright/test';
+import { expect, type APIRequestContext, type Page } from '@playwright/test';
 
 /**
  * Finding a guide with a pick to check. On stubbed data (no BASE_URL) the
@@ -42,4 +42,14 @@ export async function guideWithAPick(request: APIRequestContext, arm = 'a'): Pro
     if (hasPick(guide)) return { guide, path: `/teams/${team}?arm=${arm}`, picks: true };
   }
   return { guide: bears, path: `/?arm=${arm}`, picks: false };
+}
+
+/**
+ * Ranks the Bears' games by the second goal on the page: Make the playoffs,
+ * or NFC North once they are in for certain (BEAR-024).
+ */
+export async function pickAnotherRanking(page: Page): Promise<void> {
+  const second = page.getByRole('group', { name: 'Rank games by' }).getByRole('button').nth(1);
+  await second.click();
+  await expect(second).toHaveAttribute('aria-pressed', 'true');
 }

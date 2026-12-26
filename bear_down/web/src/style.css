@@ -340,6 +340,30 @@ main {
   color: var(--ds-color-on-hero);
   margin: 0;
 }
+/* What is certain, above the odds (clinch.rs). */
+.clinch { color: var(--ds-color-on-hero); margin-bottom: var(--ds-space-4); }
+.clinch-head, .odds-head { color: var(--ds-color-on-hero); margin: 0 0 var(--ds-space-2); }
+.clinch-goals { display: grid; gap: var(--ds-space-2); list-style: none; margin: 0; padding: 0; }
+.clinch-goal {
+  background: color-mix(in srgb, var(--ds-color-on-hero) 14%, transparent);
+  border-radius: var(--ds-radius-md);
+  padding: var(--ds-space-3) var(--ds-space-4);
+}
+.clinch-line {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--ds-space-3);
+  justify-content: space-between;
+  margin: 0;
+}
+.clinch-title { font-weight: var(--ds-weight-strong); }
+.clinch-value { font-size: var(--ds-text-lg); }
+.clinch-note, .clinch-rule { font-size: var(--ds-text-sm); margin: var(--ds-space-1) 0 0; }
+.clinch-rule { margin-top: var(--ds-space-2); opacity: 0.88; }
+.clinch-ways { font-size: var(--ds-text-sm); margin-top: var(--ds-space-1); }
+.clinch-ways summary { cursor: pointer; padding: var(--ds-space-2) 0; }
+.clinch-ways ul { margin: 0; padding-left: var(--ds-space-4); }
 /* The live estimate under the published odds (live_odds.rs): dashed, so it
    never reads as the published number. */
 .live-odds { color: var(--ds-color-on-hero); margin-top: var(--ds-space-3); }
@@ -489,6 +513,11 @@ main {
   height: 100%;
 }
 /* Why a pick that costs playoff odds stands (words/costs_playoffs.rs). */
+.certain {
+  font-size: var(--ds-text-sm);
+  font-weight: var(--ds-weight-strong);
+  margin: var(--ds-space-2) 0 0;
+}
 .trade-off {
   font-size: var(--ds-text-sm);
   margin: var(--ds-space-2) 0 0;

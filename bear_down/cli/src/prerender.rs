@@ -19,6 +19,7 @@ use bear_down_core::words::costs_playoffs::TradeOff;
 use bear_down_core::{Setting, Tier, cries, kickoff, lean_line};
 use design_system_icons::{IconName, svg};
 
+use crate::clinch::{Goal, Help};
 use crate::rooting::{GameEntry, Guide, SwingEntry};
 use crate::settled;
 
@@ -161,10 +162,17 @@ fn scoreboard(guide: &Guide, now: f64) -> String {
         escape(name(&guide.team)),
         purpose = purpose(guide),
     );
+    // What is certain first; the odds are estimates and come after it.
+    if let Some(clinch) = &guide.clinch {
+        html += &crate::clinch::html::section(clinch);
+        html += "<h3 class=\"ds-eyebrow odds-head\">Our estimates</h3>";
+    }
     let odds = &guide.focus.odds;
     html += "<dl class=\"odds\">";
     html += &stat("Win the Super Bowl", odds.champion);
-    html += &stat("Make the playoffs", odds.playoffs);
+    if !playoffs_clinched(guide) {
+        html += &stat("Make the playoffs", odds.playoffs);
+    }
     html += &stat("Reach the divisional round", odds.divisional_round);
     if bear_down_core::is_nfc_north(&guide.team) {
         html += &stat(
@@ -176,12 +184,19 @@ fn scoreboard(guide: &Guide, now: f64) -> String {
     html
 }
 
+/// Whether the guide's team is in the playoffs for certain, so its playoff
+/// chance is no longer a question.
+fn playoffs_clinched(guide: &Guide) -> bool {
+    guide
+        .clinch
+        .as_ref()
+        .is_some_and(|clinch| clinch.clinched(Goal::Playoffs))
+}
+
 /// What the page is for, unless there is nothing to pick: no games this
 /// week, or a team that is out of the playoffs.
 fn purpose(guide: &Guide) -> String {
-    let odds = &guide.focus.odds;
-    let out = odds.playoffs <= 0.0 || (guide.round.is_some() && odds.champion <= 0.0);
-    if out || guide.games.is_empty() {
+    if crate::settled::is_out(guide) || guide.games.is_empty() {
         return String::new();
     }
     let line = bear_down_core::words::purpose(nickname(&guide.team));
@@ -246,7 +261,7 @@ fn stat(label: &str, value: f64) -> String {
 fn goal_toggle(guide: &Guide) -> String {
     let nfc_north = bear_down_core::is_nfc_north(&guide.team);
     let (playoffs, north) = match guide.round.as_deref() {
-        None => (true, nfc_north),
+        None => (!playoffs_clinched(guide), nfc_north),
         Some("wild_card") => (false, nfc_north),
         Some(_) => (false, false),
     };
@@ -289,7 +304,7 @@ fn games(guide: &Guide, now: f64) -> String {
         for game in ranked {
             let list = if is_played(game, now) {
                 &mut played
-            } else if game.champion.root_for.is_some() {
+            } else if game.champion.root_for.is_some() || by_rules(guide, game).is_some() {
                 &mut picks
             } else {
                 &mut quiet
@@ -347,6 +362,11 @@ fn is_played(game: &GameEntry, now: f64) -> bool {
     kickoff::status(&game.gameday, game.gametime.as_deref(), now) == kickoff::Status::Played
 }
 
+/// The side the rules alone take in `game` (BEAR-024).
+pub(crate) fn by_rules<'a>(guide: &'a Guide, game: &GameEntry) -> Option<&'a Help> {
+    guide.clinch.as_ref()?.help(&game.id)
+}
+
 /// One game's card, as `GameRow` draws it for the Super Bowl goal.
 fn card(guide: &Guide, game: &GameEntry, rank: usize, max_swing: f64, now: f64) -> String {
     let s = &game.champion;
@@ -361,7 +381,8 @@ fn card(guide: &Guide, game: &GameEntry, rank: usize, max_swing: f64, now: f64) 
         _ => format!("{home} {home_p} to win"),
     };
     let pick = s.root_for.as_deref().filter(|_| !played);
-    let class = match (pick.is_some(), rank <= 2) {
+    let certain = by_rules(guide, game).filter(|_| !played);
+    let class = match (pick.is_some() || certain.is_some(), rank <= 2) {
         _ if played => "game played",
         (false, _) => "game neutral",
         (true, true) => "game top-pick",
@@ -391,12 +412,22 @@ fn card(guide: &Guide, game: &GameEntry, rank: usize, max_swing: f64, now: f64) 
         );
     }
     html += "</div><div class=\"pick\">";
-    html += &verdict(game, s, pick, played, max_swing);
+    // Where the odds are too close to pick a side, the rules still can.
+    html += &match certain.filter(|_| pick.is_none()) {
+        Some(help) => format!(
+            "<span class=\"ds-pill root\" data-tone=\"accent\">Root for the {}</span>",
+            escape(name(&help.root_for))
+        ),
+        None => verdict(game, s, pick, played, max_swing),
+    };
     html += "</div></div>";
+    if let Some(help) = certain {
+        let _ = write!(html, "<p class=\"certain\">{}</p>", escape(&help.line));
+    }
     if let Some(line) = trade_off(guide, game, pick) {
         let _ = write!(html, "<p class=\"trade-off\">{}</p>", escape(&line));
     }
-    html += &why_and_feedback(guide, game);
+    html += &why_and_feedback(guide, game, certain.is_some() && pick.is_none());
     html += "</li>\n";
     html
 }
@@ -418,19 +449,23 @@ fn trade_off(guide: &Guide, game: &GameEntry, pick: Option<&str>) -> Option<Stri
 
 /// The card's one row that opens: "Why it matters" and, on this week's
 /// guide, its feedback button. Closed, as the app draws it.
-fn why_and_feedback(guide: &Guide, game: &GameEntry) -> String {
+fn why_and_feedback(guide: &Guide, game: &GameEntry, by_rules: bool) -> String {
     let s = &game.champion;
-    if s.why.is_empty() && guide.week.is_none() {
+    // The first reason of a game with no pick only says there is none, so a
+    // game the rules make a pick starts at the second.
+    let skip = usize::from(by_rules);
+    let why = s.why.get(skip..).unwrap_or_default();
+    if why.is_empty() && guide.week.is_none() {
         return String::new();
     }
-    let summary = match s.why.len() {
+    let summary = match why.len() {
         0 => "Tell us what you think".to_string(),
         n => format!("Why it matters ({n})"),
     };
     let mut html = format!("<details class=\"why-disclosure\"><summary>{summary}</summary>");
-    if !s.why.is_empty() {
+    if !why.is_empty() {
         html += "<ul class=\"why\">";
-        for reason in &s.why {
+        for reason in why {
             let _ = write!(html, "<li>{}</li>", escape(reason));
         }
         html += "</ul>";
@@ -716,6 +751,27 @@ mod tests {
             "<footer><div class=\"footer-line\"><details class=\"footer-more\"><summary>Updated "
         ));
         assert!(html.contains("<p class=\"ds-eyebrow week\">Week 12, 2026 season</p></div>"));
+    }
+
+    #[test]
+    fn the_rules_make_the_pick_where_the_odds_make_none() -> anyhow::Result<()> {
+        let mut guide = sample();
+        let game = guide
+            .games
+            .iter()
+            .find(|game| game.champion.root_for.is_none())
+            .context("the sample has a game with no pick")?;
+        let (id, away) = (game.id.clone(), game.away.clone());
+        guide.clinch = Some(serde_json::from_value(serde_json::json!({
+            "goals": [],
+            "helps": [{"id": id, "root_for": away, "line": "It counts toward the NFC North."}],
+        }))?);
+        let html = games(&guide, 0.0);
+        let (shown, folded) = html.split_once("fold-quiet").context("a fold")?;
+        assert!(shown.contains(&id) && !folded.contains(&id));
+        assert!(shown.contains("<p class=\"certain\">It counts toward the NFC North.</p>"));
+        assert!(shown.contains(&format!("Root for the {}</span></div>", name(&away))));
+        Ok(())
     }
 
     #[test]

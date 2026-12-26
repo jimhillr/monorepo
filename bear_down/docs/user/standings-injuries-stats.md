@@ -15,10 +15,16 @@ each a page of its own in the menu. Back to the [user guide](README.md).
 - **Ties explained.** Under each table, one line per tie says which
   tiebreaker decided it, such as "Tied at 10-6: Steelers ahead of Ravens
   on head-to-head."
-- **Marks** beside every team: **Clinched division**, **Clinched playoff
-  spot**, **In the hunt** or **Eliminated**. A mark only appears once it
-  is certain from wins and losses, so a team that is in or out only on a
-  tiebreaker shows **In the hunt** until its games are done.
+- **Marks** beside every team: **Clinched No. 1 seed**, **Clinched
+  division**, **Clinched playoff spot**, **In the hunt** or
+  **Eliminated**. A mark only appears once results and tiebreakers make it
+  certain. A race that rests on strength of victory, strength of schedule
+  or points shows **In the hunt** until its games are done.
+- **Magic numbers** from the last four games on, for the division leader,
+  the team in the No. 1 seed and the teams in a playoff spot. "Bears: 3
+  vs. Lions and 2 vs. Vikings" means the Bears' wins plus Lions losses
+  have to reach 3, and their wins plus Vikings losses 2. Beating the rival
+  counts twice.
 
 A line under the tables says which day's games it includes, when it was
 built and when the next game kicks off. It is rebuilt with the rest of the

@@ -9,6 +9,7 @@
 //! flow) stays in `web/tests`. The sample guide is `public/rooting.json`,
 //! 2026 week 12 for the Bears.
 
+mod clinch;
 mod past_weeks;
 mod settled;
 mod teams;

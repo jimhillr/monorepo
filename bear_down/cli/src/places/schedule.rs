@@ -14,7 +14,8 @@ use bear_down_core::names::nickname;
 use bear_down_core::words::schedule::{self as words, Outcome};
 use bear_down_core::{Setting, Tier, kickoff, lean_line};
 
-use crate::prerender::{escape, now_ms, when};
+use crate::clinch::Help;
+use crate::prerender::{by_rules, escape, now_ms, when};
 use crate::rooting::{GameEntry, Guide, SwingEntry};
 use crate::week_ahead::{PlayedEntry, Tv};
 
@@ -92,7 +93,7 @@ pub fn body(guide: &Guide) -> String {
             day = Some(label);
         }
         html += &match row {
-            Row::Upcoming(game) => upcoming(game, &guide.team, now),
+            Row::Upcoming(game) => upcoming(game, guide, now),
             Row::Final(game) => finished(game, &guide.team),
         };
     }
@@ -111,7 +112,8 @@ pub fn body(guide: &Guide) -> String {
 
 /// A game without a result (`WeekGame`), as the clock has it at `now`, when
 /// the guide was built; live scores need the app.
-fn upcoming(game: &GameEntry, team: &str, now: f64) -> String {
+fn upcoming(game: &GameEntry, guide: &Guide, now: f64) -> String {
+    let team = guide.team.as_str();
     let status = kickoff::status(&game.gameday, game.gametime.as_deref(), now);
     let own = game.away == team || game.home == team;
     let mut html = format!(
@@ -137,7 +139,7 @@ fn upcoming(game: &GameEntry, team: &str, now: f64) -> String {
     let (matters, pick) = if status == kickoff::Status::Played {
         (words::UPDATING.to_string(), false)
     } else {
-        matters_label(&game.champion)
+        matters_label(&game.champion, by_rules(guide, game))
     };
     let _ = write!(
         html,
@@ -234,8 +236,9 @@ fn source(tv: Option<&Tv>) -> String {
 }
 
 /// How much the game matters on the Super Bowl goal: the pick and its
-/// swing, or why there is none, at the published "doesn't matter" line.
-fn matters_label(swing: &SwingEntry) -> (String, bool) {
+/// swing, the side the rules take when the odds take none, or why there is
+/// none, at the published "doesn't matter" line.
+fn matters_label(swing: &SwingEntry, by_rules: Option<&Help>) -> (String, bool) {
     match &swing.root_for {
         Some(team) => {
             let flips: Vec<Setting> = swing
@@ -253,11 +256,14 @@ fn matters_label(swing: &SwingEntry) -> (String, bool) {
                 true,
             )
         }
-        None => (
-            words::no_pick_label(Tier::from_name(&swing.tier).unwrap_or(Tier::Negligible))
-                .to_string(),
-            false,
-        ),
+        None => match by_rules {
+            Some(help) => (words::pick_label(nickname(&help.root_for), false), true),
+            None => (
+                words::no_pick_label(Tier::from_name(&swing.tier).unwrap_or(Tier::Negligible))
+                    .to_string(),
+                false,
+            ),
+        },
     }
 }
 

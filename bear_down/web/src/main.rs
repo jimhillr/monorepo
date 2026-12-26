@@ -6,6 +6,7 @@
 //! the selected goal (decisions 0002, 0007 and 0011).
 
 mod accuracy;
+mod clinch;
 mod cries;
 mod data;
 mod feedback;
@@ -1040,6 +1041,9 @@ fn Guide(
     for (game, score) in games.into_iter().zip(scores) {
         let list = match fold_of(game, goal_now, arm, !archived, now) {
             Fold::Pick => &mut picks,
+            // A game that counts toward a magic number matters, however
+            // little the simulated odds move.
+            Fold::Quiet if rooting.by_rules(&game.id, goal_now).is_some() => &mut picks,
             Fold::Quiet => &mut quiet,
             Fold::Played => &mut played,
         };
@@ -1107,6 +1111,7 @@ fn Guide(
                 what_if_picture,
                 nfc_north,
                 watch_on,
+                certain: rooting.by_rules(&game.id, goal_now).cloned(),
                 prefs,
             }
         }
@@ -1155,9 +1160,17 @@ fn Guide(
                                 }
                             }
                         }
+                        // What is certain first; the odds are estimates and
+                        // come after it.
+                        if let Some(clinch) = rooting.clinch.clone() {
+                            clinch::Certain { clinch }
+                            h3 { class: "ds-eyebrow odds-head", "Our estimates" }
+                        }
                         dl { class: "odds",
                             Stat { label: "Win the Super Bowl", value: percent(odds.champion) }
-                            Stat { label: "Make the playoffs", value: percent(odds.playoffs) }
+                            if !rooting.playoffs_clinched() {
+                                Stat { label: "Make the playoffs", value: percent(odds.playoffs) }
+                            }
                             Stat { label: "Reach the divisional round", value: percent(odds.divisional_round) }
                             if nfc_north {
                                 Stat { label: "All four NFC North teams in the divisional round", value: percent(rooting.nfc_north_divisional) }
@@ -1168,7 +1181,9 @@ fn Guide(
                                 p { class: "ds-eyebrow live-odds-head", "Live estimate" }
                                 dl { class: "odds live-odds-stats",
                                     Stat { label: "Win the Super Bowl", value: percent(estimate.champion) }
-                                    Stat { label: "Make the playoffs", value: percent(estimate.playoffs) }
+                                    if !rooting.playoffs_clinched() {
+                                        Stat { label: "Make the playoffs", value: percent(estimate.playoffs) }
+                                    }
                                     if nfc_north {
                                         Stat { label: "All four NFC North teams in the divisional round", value: percent(estimate.nfc_north_divisional) }
                                     }
@@ -1383,6 +1398,9 @@ fn GameRow(
     /// For the team's own game: its channel and the service that shows it,
     /// for the fan's market (BEAR-013).
     watch_on: Option<String>,
+    /// How the game counts toward a magic number (BEAR-024).
+    #[props(default)]
+    certain: Option<clinch::Help>,
     prefs: watch_view::Prefs,
 ) -> Element {
     let s = goal.swing(&game);
@@ -1423,9 +1441,19 @@ fn GameRow(
         }
         _ => s.why.clone(),
     };
+    // Where the odds are too close to pick a side, the rules still can.
+    let certain = certain.filter(|_| status != kickoff::Status::Played);
+    let by_rules = certain.as_ref().filter(|_| root.is_none());
+    let why: Vec<String> = match by_rules {
+        // The first reason only says the odds make no pick.
+        Some(_) => why.into_iter().skip(1).collect(),
+        None => why,
+    };
     let pick = root
         .as_deref()
-        .map(|team| pick_label(teams::name(team), lean.is_some()));
+        .map(|team| pick_label(teams::name(team), lean.is_some()))
+        .or_else(|| by_rules.map(|help| pick_label(teams::name(&help.root_for), false)));
+    let has_swing = root.is_some();
     // Offered whatever Do Not Track or Global Privacy Control say: nothing
     // is sent until the fan writes a reason and taps Send.
     let shown = match &pick {
@@ -1519,18 +1547,24 @@ fn GameRow(
                     match pick.filter(|_| !played) {
                         Some(label) => rsx! {
                             span { class: if lean.is_some() { "ds-pill root lean" } else { "ds-pill root" }, "data-tone": "accent", "{label}" }
-                            span { class: "ds-num impact", "{impact}" }
-                            if let Some(p) = playoffs {
-                                span { class: "ds-num impact secondary", "{p}" }
-                            }
-                            div { class: "meter", aria_hidden: "true",
-                                span { class: "meter-fill", width: "{pct:.0}%" }
+                            if has_swing {
+                                span { class: "ds-num impact", "{impact}" }
+                                if let Some(p) = playoffs {
+                                    span { class: "ds-num impact secondary", "{p}" }
+                                }
+                                div { class: "meter", aria_hidden: "true",
+                                    span { class: "meter-fill", width: "{pct:.0}%" }
+                                }
                             }
                         },
                         None if played => rsx! { span { class: "ds-pill root", "Played, updating soon" } },
                         None => rsx! { span { class: "ds-pill root", "{no_pick_label(tier)}" } },
                     }
                 }
+            }
+            // What the rules alone say comes before any estimate.
+            if let Some(help) = certain {
+                p { class: "certain", "{help.line}" }
             }
             if let Some(line) = trade_off {
                 p { class: "trade-off", "{line}" }

@@ -39,6 +39,7 @@ mod archive;
 mod backtest;
 mod banner;
 mod chrome;
+mod clinch;
 mod compute;
 mod freshness;
 mod guides;
@@ -273,8 +274,8 @@ fn to_json(guide: &rooting::Guide) -> anyhow::Result<String> {
     Ok(serde_json::to_string_pretty(guide)? + "\n")
 }
 
-/// Adds `team`'s watch section and week ahead to its `guide`, as every
-/// published guide has them (the release step and `bear_down compute`).
+/// Adds `team`'s watch section, week ahead and what it can clinch to its
+/// `guide`, as every published guide has them (the release step and `bear_down compute`).
 fn finish_guide(
     schedule: &Schedule,
     mut guide: rooting::Guide,
@@ -284,6 +285,7 @@ fn finish_guide(
     if let Some(season) = schedule.latest_season() {
         guide.watch = watch::section(&season, team, freshness::today(), flex)?;
         week_ahead::fill(&mut guide, &season)?;
+        guide.clinch = clinch::section(&season, team);
     }
     Ok(guide)
 }
