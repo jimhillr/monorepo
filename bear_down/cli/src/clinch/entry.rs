@@ -21,7 +21,10 @@ const MOST_WAYS: usize = 3;
 const WAYS_FROM: u32 = 3;
 
 /// What a magic number is, shown once under the goals when one is on.
-const RULE: &str = "A magic number counts this team's wins plus that rival's losses, in any mix. Beating the rival counts twice.";
+const RULE: &str = "A magic number counts this team's wins plus that rival's losses, in any mix. Beating the rival is both.";
+
+/// The standard definition and its formula, linked beside [`RULE`].
+const DEFINITION: &str = "https://en.wikipedia.org/wiki/Magic_number_(sports)";
 
 /// The whole section.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -34,6 +37,9 @@ pub struct Clinch {
     /// What a magic number is, when a goal has one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rule: Option<String>,
+    /// Where the definition of a magic number is, whenever `rule` is on.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rule_url: Option<String>,
 }
 
 /// One goal.
@@ -45,7 +51,8 @@ pub struct GoalEntry {
     pub title: String,
     /// `clinched`, `open` or `out`.
     pub state: String,
-    /// "Clinched", "Out of reach" or "Magic number 3".
+    /// "Clinched", "Out of reach", "2 wins away" (its own wins, which
+    /// clinch whatever else happens) or "Needs help".
     pub value: String,
     /// The magic number against each rival it is measured by, biggest
     /// first.
@@ -94,6 +101,7 @@ pub fn section(field: &Field, team: Team) -> Option<Clinch> {
     Some(Clinch {
         goals,
         helps: helps(field, team, &all),
+        rule_url: rule.as_ref().map(|_| DEFINITION.to_string()),
         rule,
     })
 }
@@ -152,15 +160,11 @@ fn entry(field: &Field, team: Team, needs: &Needs) -> GoalEntry {
         }
         State::Open => {}
     }
-    let number = needs
-        .rivals
-        .first()
-        .map(|&(_, number)| number)
-        .or(needs.wins);
-    entry.value = number.map_or_else(
-        || "Needs help".to_string(),
-        |number| format!("Magic number {number}"),
-    );
+    entry.value = match needs.wins {
+        Some(1) => "1 win away".to_string(),
+        Some(wins) => format!("{wins} wins away"),
+        None => "Needs help".to_string(),
+    };
     entry.rivals = needs
         .rivals
         .iter()
@@ -170,10 +174,11 @@ fn entry(field: &Field, team: Team, needs: &Needs) -> GoalEntry {
             number,
         })
         .collect();
+    entry.lines.push(own_line(field, team, needs.wins));
     if let Some(line) = rivals_line(needs) {
         entry.lines.push(line);
     }
-    entry.lines.push(own_line(field, team, needs.wins));
+    entry.lines.extend(tiebreak_line(field, team, needs));
     if field.games_left(team) <= WAYS_FROM {
         let soon = scenarios(field, team, needs.goal, Span::ThisWeek);
         let (title, ways) = if soon.is_empty() {
@@ -196,7 +201,8 @@ fn entry(field: &Field, team: Team, needs: &Needs) -> GoalEntry {
     entry
 }
 
-/// "3 against the Lions and 2 against the Vikings; both have to reach zero."
+/// "Magic numbers: 3 against the Lions and 2 against the Vikings. Both have
+/// to reach zero."
 fn rivals_line(needs: &Needs) -> Option<String> {
     let named: Vec<String> = needs
         .rivals
@@ -213,22 +219,49 @@ fn rivals_line(needs: &Needs) -> Option<String> {
         return None;
     }
     if needs.goal == Goal::Playoffs {
+        // They are choices, all at the same number.
+        let number = needs.rivals.first().map(|&(_, number)| number)?;
         return Some(match named.as_slice() {
-            [one] => format!("Losses by {one} count toward it."),
-            _ => format!("Losses by any one of {} count toward it.", list(&named)),
+            [one] => format!("Magic number {number}. Losses by {one} count toward it."),
+            _ => format!(
+                "Magic number {number}. Losses by any one of {} count toward it.",
+                list(&named)
+            ),
         });
     }
     let more = needs.rivals.len() - named.len();
     let every = match (named.len(), more) {
-        (1, 0) => String::new(),
-        (2, 0) => "; both have to reach zero".to_string(),
-        (_, 0) => "; all have to reach zero".to_string(),
-        (_, 1) => ", with 1 more team to stay ahead of; all have to reach zero".to_string(),
+        (1, 0) => return Some(format!("Magic number: {}.", list(&named))),
+        (2, 0) => "Both have to reach zero.".to_string(),
+        (_, 0) => "All have to reach zero.".to_string(),
+        (_, 1) => "There is 1 more team to stay ahead of, and all have to reach zero.".to_string(),
         (_, more) => {
-            format!(", with {more} more teams to stay ahead of; all have to reach zero")
+            format!("There are {more} more teams to stay ahead of, and all have to reach zero.")
         }
     };
-    Some(format!("It is {}{every}.", list(&named)))
+    Some(format!("Magic numbers: {}. {every}", list(&named)))
+}
+
+/// Why a number is one higher than the records alone: "Beating the Lions
+/// takes 3 off: it is a Bears win, a Lions loss and the tiebreaker. Losing
+/// to them could cost the Bears a tie." Said for the biggest such number
+/// only.
+fn tiebreak_line(field: &Field, team: Team, needs: &Needs) -> Option<String> {
+    let &rival = needs.tiebreak_games.first()?;
+    let (nick, other) = (nickname(team), nickname(rival));
+    let again = field
+        .left
+        .iter()
+        .filter(|game| game.has(team) && game.has(rival))
+        .count();
+    let losing = if again == 1 {
+        format!(" Losing to them could cost the {nick} a tie.")
+    } else {
+        String::new()
+    };
+    Some(format!(
+        "Beating the {other} takes 3 off: it is a {nick} win, a {other} loss and the tiebreaker.{losing}"
+    ))
 }
 
 /// What the team can do on its own.
@@ -242,7 +275,7 @@ fn own_line(field: &Field, team: Team, wins: Option<u32>) -> String {
         }
         Some(1) => format!("One more {nick} win clinches it."),
         Some(wins) => format!("Any {wins} more {nick} wins clinch it."),
-        None => format!("Winning out isn't enough: the {nick} need help."),
+        None => "Winning out isn't enough on its own.".to_string(),
     }
 }
 

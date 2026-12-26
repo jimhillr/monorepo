@@ -2,7 +2,8 @@
 //!
 //! A magic number against a rival counts two things together, the team's
 //! own wins and that rival's losses, and any mix of that many clinches. A
-//! game between the two counts twice, since it is both. For a division or
+//! game between the two counts twice, since it is both, and once more when
+//! it also decides who wins a tie. For a division or
 //! the No. 1 seed the team has to get past every rival, so there is one
 //! number for each and all of them have to reach zero. For a playoff spot
 //! one is enough.
@@ -42,6 +43,10 @@ pub struct Needs {
     /// The magic number against each rival, biggest first. For a playoff
     /// spot these are choices: any one of them reaching zero clinches.
     pub rivals: Vec<(Team, u32)>,
+    /// The rivals still on the schedule that one win over takes 3 off: the
+    /// team's win, the rival's loss and the tiebreaker, which that game
+    /// decides. Only for the division and the No. 1 seed.
+    pub tiebreak_games: Vec<Team>,
 }
 
 /// What `team` needs for `goal`.
@@ -59,6 +64,7 @@ pub fn needs(field: &Field, team: Team, goal: Goal) -> Needs {
         state,
         wins: None,
         rivals: Vec::new(),
+        tiebreak_games: Vec::new(),
     };
     if state != State::Open || field.games_left(team) > MOST_GAMES_LEFT {
         return needs;
@@ -73,7 +79,33 @@ pub fn needs(field: &Field, team: Team, goal: Goal) -> Needs {
         Goal::Division | Goal::TopSeed => all_of(field, team, goal, &ways),
         Goal::Playoffs => any_of(field, team, needs.wins, &ways),
     };
+    needs.tiebreak_games = tiebreak_games(field, team, goal, &needs.rivals);
     needs
+}
+
+/// The rivals in `rivals` whose number falls by 3 when `team` beats them.
+fn tiebreak_games(field: &Field, team: Team, goal: Goal, rivals: &[(Team, u32)]) -> Vec<Team> {
+    if goal == Goal::Playoffs {
+        return Vec::new();
+    }
+    rivals
+        .iter()
+        .filter(|&&(rival, number)| {
+            let Some(after) = field.after_win(team, rival) else {
+                return false;
+            };
+            let left = all_of(&after, team, goal, &own_results(&after, team));
+            // No numbers at all is either every rival passed or no answer.
+            let answered =
+                !left.is_empty() || miss(&after, team, goal, &Given::nothing(&after)).is_none();
+            let then = left
+                .iter()
+                .find(|&&(other, _)| other == rival)
+                .map_or(0, |&(_, number)| number);
+            answered && number == then + 3
+        })
+        .map(|&(rival, _)| rival)
+        .collect()
 }
 
 /// One way the team's own games can go.

@@ -66,7 +66,7 @@ fn clinch(schedule: &Schedule, abbr: &str) -> Clinch {
 const BEARS_WIN: (&str, u16, u16) = ("2026_16_GB_CHI", 19, 21);
 
 #[test]
-fn the_bears_need_three_against_the_lions_and_two_against_the_vikings() {
+fn the_bears_are_two_wins_away_with_magic_numbers_three_and_two() {
     let schedule = late_2026(&[BEARS_WIN]);
     let field = field(&schedule, 2026);
     let bears = needs(&field, team("CHI"), Goal::Division);
@@ -81,15 +81,107 @@ fn the_bears_need_three_against_the_lions_and_two_against_the_vikings() {
         panic!("no NFC North entry");
     };
     assert_eq!(north.title, "NFC North");
-    assert_eq!(north.value, "Magic number 3");
+    assert_eq!(north.value, "2 wins away");
     assert_eq!(
         north.lines,
         [
-            "It is 3 against the Lions and 2 against the Vikings; both have to reach zero.",
             "The Bears clinch by winning out, whatever anyone else does.",
+            "Magic numbers: 3 against the Lions and 2 against the Vikings. Both have to reach zero.",
+            "Beating the Lions takes 3 off: it is a Bears win, a Lions loss and the tiebreaker. Losing to them could cost the Bears a tie.",
         ]
     );
     assert!(!north.ways.is_empty());
+}
+
+/// Why the Lions' number is 3 and not 2: with one Bears win and one Lions
+/// loss, the Lions can still win the division.
+#[test]
+fn any_two_results_are_not_enough_against_the_lions() {
+    let schedule = late_2026(&[
+        BEARS_WIN,
+        ("2026_16_WAS_MIN", 20, 17),
+        ("2026_16_NYG_DET", 20, 17),
+        ("2026_17_MIN_NYJ", 17, 20),
+        ("2026_17_DET_CHI", 20, 17),
+        ("2026_18_CHI_MIN", 20, 17),
+        ("2026_18_DET_GB", 20, 17),
+    ]);
+    let field = field(&schedule, 2026);
+    let record = |abbr| field.points[team(abbr).index()];
+    assert_eq!((record("CHI"), record("DET")), (26, 26), "both 13-4");
+    let north = |abbr| needs(&field, team(abbr), Goal::Division).state;
+    assert_eq!(north("DET"), State::Clinched);
+    assert_eq!(north("CHI"), State::Out);
+}
+
+/// Jim, 2026-12-26: "if we didn't play them, then the magic number would be 2
+/// due to tie breaker". The Bears won the first game, so without the second
+/// they win any tie with the Lions; with it, the Lions can still even the
+/// series and win the tie on division record.
+#[test]
+fn without_a_second_lions_game_the_number_would_be_two() {
+    let mut games = late_2026(&[BEARS_WIN]).games().to_vec();
+    // The Lions go to Arizona and the Raiders come to Chicago instead.
+    for game in &mut games {
+        match game.id.as_str() {
+            "2026_17_DET_CHI" => game.home_team = "ARI".to_string(),
+            "2026_17_LV_ARI" => game.home_team = "CHI".to_string(),
+            _ => {}
+        }
+    }
+    let field = field(&Schedule::from_games(games), 2026);
+    let bears = needs(&field, team("CHI"), Goal::Division);
+    assert_eq!(bears.rivals, vec![(team("DET"), 2), (team("MIN"), 2)]);
+    assert_eq!(bears.tiebreak_games, []);
+}
+
+/// Beating the Lions finishes them: their number goes from 3 to nothing.
+#[test]
+fn beating_the_lions_takes_all_three_off() {
+    let schedule = late_2026(&[BEARS_WIN]);
+    let before = field(&schedule, 2026);
+    let (bears, lions) = (team("CHI"), team("DET"));
+    assert_eq!(
+        needs(&before, bears, Goal::Division).tiebreak_games,
+        [lions]
+    );
+    let Some(after) = before.after_win(bears, lions) else {
+        panic!("they play in week 17");
+    };
+    let left = needs(&after, bears, Goal::Division);
+    assert_eq!(left.rivals, vec![(team("MIN"), 1)]);
+}
+
+/// The definition the page links to: games + 1 - wins - the rival's losses,
+/// or one less when the team is sure to win a tie.
+#[test]
+fn every_number_is_the_standard_formula_or_one_less() {
+    let full = parse(SEASONS);
+    let mut checked = 0;
+    for (year, week) in [(2023, 16), (2024, 17), (2025, 17)] {
+        let Ok(before) = full.as_of(year, week) else {
+            panic!("{year} should go back to week {week}");
+        };
+        let field = field(&before, year);
+        for team in Team::all() {
+            for goal in [Goal::Division, Goal::TopSeed] {
+                for (rival, number) in needs(&field, team, goal).rivals {
+                    let own = field.standings.record(team);
+                    let other = field.standings.record(rival);
+                    if own.ties + other.ties > 0 {
+                        continue;
+                    }
+                    let formula = 17 + 1 - own.wins - other.losses;
+                    assert!(
+                        number == formula || number + 1 == formula,
+                        "{year} week {week}, {team} against {rival}: {number}, formula {formula}"
+                    );
+                    checked += 1;
+                }
+            }
+        }
+    }
+    assert!(checked > 50, "only {checked} numbers were checked");
 }
 
 /// The app's tests read both fixtures (`web/src/screens/clinch.rs`), so the

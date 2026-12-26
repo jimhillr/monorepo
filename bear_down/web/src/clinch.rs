@@ -15,6 +15,9 @@ pub struct Clinch {
     pub helps: Vec<Help>,
     #[serde(default)]
     pub rule: Option<String>,
+    /// Where a magic number is defined.
+    #[serde(default)]
+    pub rule_url: Option<String>,
 }
 
 /// One goal: the division, the No. 1 seed or the playoffs.
@@ -93,7 +96,13 @@ pub fn Certain(clinch: Clinch) -> Element {
                 }
             }
             if let Some(rule) = clinch.rule {
-                p { class: "clinch-rule", "{rule}" }
+                p { class: "clinch-rule",
+                    "{rule}"
+                    if let Some(url) = clinch.rule_url {
+                        " "
+                        a { href: "{url}", rel: "noopener", "What is a magic number?" }
+                    }
+                }
             }
         }
     }

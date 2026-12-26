@@ -82,6 +82,15 @@ last five weeks of every season from 2004 to 2026 (without 2022, whose
 canceled game breaks ranking by wins), 300 random finishes each, 731,080
 claims were checked and none was wrong. Four of those weeks run in CI.
 
+Jim, 2026-12-26, on "Magic number 3" with two games left: "if they win out
+they clinch". The 3 is the
+[standard number](https://en.wikipedia.org/wiki/Magic_number_(sports))
+(17 + 1 - 12 wins - 3 Lions losses). The Bears won the first Lions game, so
+without a second the number would be 2; the Lions can still even the series
+and win a tie on division record. Beating them takes off all 3: a Bears win,
+a Lions loss and the tiebreaker. The page says so, each goal now leads with the wins that clinch it, "2 wins away", and the
+magic numbers follow, with a link to the definition.
+
 On December 25 the odds and the rules took opposite sides in 1 of 40 games
 (Broncos fans, 49ers at Chiefs, a 0.17-point swing). Point 5's order gives
 that pick to the rules, and the card says what our estimates lean to.

@@ -81,11 +81,17 @@ from results, the games left and the NFL's tiebreakers, never from a
 simulation, so it can't change unless a result does:
 
 - **Clinched** or **Out of reach**: settled, whatever happens.
-- **Magic number 3** (from your team's last four games): any mix of your
-  team's wins and that rival's losses that adds up to 3 clinches it.
-  Beating the rival counts twice, once for each. With more than one rival
-  in the way, each has its own number and all of them have to reach zero.
-  For a playoff spot, losses by any one of the teams named are enough.
+- **2 wins away** (from your team's last four games): that many more wins
+  clinch it, whatever anyone else does. **Needs help** means winning out
+  isn't enough.
+- **Magic numbers** under it, one for each rival in the way: 3 against the
+  Lions means any mix of your team's wins and Lions losses that adds up to
+  3. Beating the Lions is both, so it takes 2 off, or 3 when that game also
+  decides who wins a tie; the page says so when it does. That is how two
+  wins can cover a 3. All the numbers have to reach zero. For a playoff spot, losses
+  by any one of the teams named are enough. **What is a magic number?**
+  opens the
+  [standard definition](https://en.wikipedia.org/wiki/Magic_number_(sports)).
 - **Shortest ways to clinch**, or **Clinched this week if**: the fewest
   results that settle it. They can need fewer games than the magic number,
   because they name which games.

@@ -162,7 +162,7 @@ const LEGEND: &str = "<h2 id=\"marks\">What marks mean</h2>
 <li><strong>Clinched playoff spot</strong>: in, the division still open.</li>
 <li><strong>In the hunt</strong>: can still make the playoffs.</li>
 <li><strong>Eliminated</strong>: out, whatever happens.</li>
-<li><strong>Magic number</strong>: that many of the team's wins plus the rival's losses, in any mix, clinch it. Beating the rival counts twice. With more than one rival, every number has to reach zero.</li>
+<li><strong>Magic number</strong>: that many of the team's wins plus the rival's losses, in any mix, clinch it. Beating the rival is both, and can decide a tie too, so it takes 2 or 3 off. With more than one rival, every number has to reach zero.</li>
 </ul>
 <p class=\"source\">Marks and magic numbers come from results and tiebreakers, never from odds. A tie that rests on strength of victory, strength of schedule or points stays open until the last game. Ties in the tables use the NFL's steps up to strength of schedule, not the points steps.</p>
 ";
@@ -335,7 +335,7 @@ fn conference_section(
     html
 }
 
-/// "Magic number, Bears: 3 vs. Lions and 2 vs. Vikings.", or nothing.
+/// "Magic number, Bears: 3 vs. Lions and 2 vs. Vikings, or 2 Bears wins.", or nothing.
 fn magic_line(name: &str, line: Option<String>) -> String {
     line.map_or_else(String::new, |line| {
         format!("<p class=\"magic\"><strong>{name}</strong> · {line}</p>\n")
@@ -629,7 +629,7 @@ mod tests {
             .unwrap_or_default();
         assert!(html.contains("<td>12-3</td><td>Clinched playoff spot</td>"));
         for line in [
-            "<strong>Magic number</strong> · Bears: 3 vs. Lions and 2 vs. Vikings.",
+            "<strong>Magic number</strong> · Bears: 3 vs. Lions and 2 vs. Vikings, or 2 Bears wins.",
             "<strong>No. 1 seed magic number</strong> · 49ers: ",
             "<strong>Playoff magic numbers</strong> · ",
         ] {

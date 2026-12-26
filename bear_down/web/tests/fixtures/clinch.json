@@ -4,7 +4,7 @@
       "goal": "division",
       "title": "NFC North",
       "state": "open",
-      "value": "Magic number 3",
+      "value": "2 wins away",
       "rivals": [
         {
           "team": "DET",
@@ -16,8 +16,9 @@
         }
       ],
       "lines": [
-        "It is 3 against the Lions and 2 against the Vikings; both have to reach zero.",
-        "The Bears clinch by winning out, whatever anyone else does."
+        "The Bears clinch by winning out, whatever anyone else does.",
+        "Magic numbers: 3 against the Lions and 2 against the Vikings. Both have to reach zero.",
+        "Beating the Lions takes 3 off: it is a Bears win, a Lions loss and the tiebreaker. Losing to them could cost the Bears a tie."
       ],
       "ways_title": "Shortest ways to clinch",
       "ways": [
@@ -30,7 +31,7 @@
       "goal": "top_seed",
       "title": "NFC No. 1 seed",
       "state": "open",
-      "value": "Magic number 5",
+      "value": "Needs help",
       "rivals": [
         {
           "team": "SF",
@@ -46,8 +47,8 @@
         }
       ],
       "lines": [
-        "It is 5 against the 49ers, 2 against the Lions and 1 against the Vikings; all have to reach zero.",
-        "Winning out isn't enough: the Bears need help."
+        "Winning out isn't enough on its own.",
+        "Magic numbers: 5 against the 49ers, 2 against the Lions and 1 against the Vikings. All have to reach zero."
       ],
       "ways_title": "",
       "ways": []
@@ -80,5 +81,6 @@
       "line": "A Lions loss counts toward the NFC North and NFC No. 1 seed."
     }
   ],
-  "rule": "A magic number counts this team's wins plus that rival's losses, in any mix. Beating the rival counts twice."
+  "rule": "A magic number counts this team's wins plus that rival's losses, in any mix. Beating the rival is both.",
+  "rule_url": "https://en.wikipedia.org/wiki/Magic_number_(sports)"
 }
