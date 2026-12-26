@@ -73,7 +73,7 @@ moves out copies the one source file.
 
 `chores isolation` checks it, in `mise run //:audit`:
 
-| Rule | Warns when |
+| Rule | Fails when |
 | --- | --- |
 | ISO-006 | A product people use (`plane = "product"`, phase `preview`, `live` or `promoted`) has no `docs/product.toml`. |
 | ISO-007 | The file doesn't read, or `docs/api.toml` or `docs/public.toml` gives the product another host. |
@@ -95,8 +95,8 @@ cargo run --quiet --manifest-path chores/Cargo.toml -- isolation --update-identi
 The command writes a project's first baseline as it finds it. After that it
 only lowers counts, and deletes the file when nothing is left.
 
-The findings are warnings until every product has its file
-([to-do](../issues/product-identity-file.md)).
+The findings are errors: they fail the audit. The other `chores isolation`
+rules still only warn.
 
 ## Adding a product's file
 

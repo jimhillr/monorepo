@@ -16,9 +16,10 @@
 //!
 //! ISO-006 to ISO-009, a product's identity, are in [`crate::identity`].
 //!
-//! Every finding is a warning until each project's guide is written (one
-//! issue file per project, epic "Project isolation"); `--strict` fails on
-//! any finding, and the audit switches to it once the epic is done. There is
+//! A guide finding (ISO-001 to ISO-005) is a warning until each project's
+//! guide is written (one issue file per project, epic "Project isolation");
+//! `--strict` fails on any finding, and the audit switches to it once the
+//! epic is done. An identity finding is always an error. There is
 //! no central baseline: what a project shares is found in its own files.
 //!
 //! isolation-check: names only (this file lists every resource's patterns).
@@ -146,6 +147,15 @@ pub struct Finding {
     pub rule: &'static str,
     pub project: String,
     pub message: String,
+}
+
+impl Finding {
+    /// Whether it fails the check: a product's identity always does, a guide
+    /// only when `strict`.
+    #[must_use]
+    pub fn is_error(&self, strict: bool) -> bool {
+        strict || identity::RULES.contains(&self.rule)
+    }
 }
 
 /// The result of a check over the repo.
@@ -379,11 +389,15 @@ pub fn check(root: &Path) -> Result<Report> {
     Ok(report)
 }
 
-/// The report as text; `strict` labels findings as errors.
+/// The report as text, each finding labeled as an error or a warning.
 pub fn render(report: &Report, strict: bool) -> String {
-    let label = if strict { "error" } else { "warning" };
     let mut out = String::new();
     for f in &report.findings {
+        let label = if f.is_error(strict) {
+            "error"
+        } else {
+            "warning"
+        };
         let _ = writeln!(out, "{label}: {} {}", f.rule, f.message);
     }
     if report.findings.is_empty() {
@@ -462,6 +476,25 @@ Free plan, one account.
     fn an_unknown_resource() {
         let text = FULL.replace("cloudflare-account", "mystery");
         assert_eq!(rules(&check_guide("p", &text, &[])), ["ISO-005"]);
+    }
+
+    #[test]
+    fn identity_findings_fail_without_strict_and_guides_do_not() {
+        let finding = |rule| Finding {
+            rule,
+            project: "p".into(),
+            message: "m".into(),
+        };
+        assert!(!finding("ISO-001").is_error(false));
+        assert!(finding("ISO-001").is_error(true));
+        assert!(finding("ISO-006").is_error(false));
+        let report = Report {
+            findings: vec![finding("ISO-003"), finding("ISO-008")],
+            uses: Vec::new(),
+        };
+        let text = render(&report, false);
+        assert!(text.contains("warning: ISO-003"), "{text}");
+        assert!(text.contains("error: ISO-008"), "{text}");
     }
 
     #[test]

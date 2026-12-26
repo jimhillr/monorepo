@@ -1,0 +1,20 @@
+# Files that still write out this product's host or a @jimhillr.com address
+# instead of reading docs/product.toml, with how many lines do
+# (standards/docs/product-identity.md). It only shrinks: take lines out of a
+# file, then run `chores isolation --update-identity <project>`.
+
+[files]
+"cli/src/odds.rs" = 1
+"cli/src/page.rs" = 1
+"cli/src/team_pages.rs" = 2
+"cloudflare/mise.toml" = 3
+"evals.toml" = 3
+"live/mise.toml" = 1
+"live/src/fans.rs" = 1
+"live/wrangler.toml" = 4
+"web/index.html" = 5
+"web/playwright.config.ts" = 1
+"web/public/_headers" = 1
+"web/src/live.rs" = 5
+"web/src/odds.rs" = 2
+"web/src/sitepass.rs" = 1

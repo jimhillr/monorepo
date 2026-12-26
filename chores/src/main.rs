@@ -353,9 +353,10 @@ enum Command {
     /// and a migration guide for each shared live resource its files use.
     /// Also that a product's host and addresses are written only in its
     /// docs/product.toml (ISO-006 to ISO-009, standards/docs/product-identity.md).
-    /// Warnings only unless --strict. Run by `mise run //:audit`.
+    /// The guide findings only warn unless --strict; the product ones fail.
+    /// Run by `mise run //:audit`.
     Isolation {
-        /// Exit 1 on any finding.
+        /// Exit 1 on any finding, not only a product identity one.
         #[arg(long)]
         strict: bool,
         /// Print JSON instead of text.
@@ -1225,7 +1226,7 @@ fn run() -> Result<ExitCode> {
             } else {
                 print!("{}", isolation::render(&report, strict));
             }
-            if strict && !report.findings.is_empty() {
+            if report.findings.iter().any(|f| f.is_error(strict)) {
                 return Ok(ExitCode::FAILURE);
             }
         }

@@ -1,0 +1,19 @@
+# Who Cookbook is to the people who use it: the one place its name, address,
+# mail and look are written down (standards/docs/product-identity.md,
+# standards decision 0055 item 2). A move to another address starts here.
+name = "Cookbook"
+site_host = "cookbook.jimhillr.com"
+# The curators' server (manage_worker), Cookbook's only API Worker. It moves
+# to api.cookbook.jimhillr.com with issues/one-app-4-retire-management-app.md.
+api_host = "cookbook-manage.jimhillr.com"
+# Cookbook's mail sits on jimhillr.com until Cookbook has its own domain. Its
+# privacy address gets a `+cookbook` tag once its own inbox answers there
+# (standards decision 0055 item 3).
+mail_domain = "jimhillr.com"
+theme = "earthy"
+operator_line = "Cookbook is made by jimhillr."
+
+# No `help` address and no `[sender]`: it takes no help by mail and sends none.
+[addresses]
+privacy = "privacy@jimhillr.com"
+security = "security@jimhillr.com"

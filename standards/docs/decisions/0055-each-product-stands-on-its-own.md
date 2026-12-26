@@ -452,7 +452,8 @@ are sequenced by the coordinator and have no to-do files.
 
 1. [product-mail-address-spike](../../../infra/issues/product-mail-address-spike.md):
    tried 2026-12-25, result in item 3; the address itself waits for 4
-2. [product-identity-file](../../issues/product-identity-file.md)
+2. product-identity-file: done, every product people use has its
+   [`docs/product.toml`](../product-identity.md)
 3. admin-attention-counts: done, the [`access`](../../../access/README.md)
    library, in Blue Eel first
 4. [privacy-inbox-as-a-library](../../../design_system/issues/privacy-inbox-as-a-library.md)

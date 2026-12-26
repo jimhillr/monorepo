@@ -1,0 +1,17 @@
+# Who Bear Down is to the people who use it: the one place its name, address,
+# mail and look are written down (standards/docs/product-identity.md,
+# standards decision 0055 item 2). A move to another address starts here.
+name = "Bear Down"
+site_host = "bear-down.jimhillr.com"
+api_host = "api.bear-down.jimhillr.com"
+# Bear Down's mail sits on jimhillr.com until Bear Down has its own domain. Its
+# privacy address gets a `+bear-down` tag once its own inbox answers there
+# (standards decision 0055 item 3).
+mail_domain = "jimhillr.com"
+theme = "bears"
+operator_line = "Bear Down is made by jimhillr."
+
+# No `help` address and no `[sender]`: it takes no help by mail and sends none.
+[addresses]
+privacy = "privacy@jimhillr.com"
+security = "security@jimhillr.com"

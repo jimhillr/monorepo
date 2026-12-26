@@ -139,8 +139,9 @@ c favicons
 c favicons --json
 
 # Every project's isolation guide (ISO-001 to ISO-005): how it moves out
-# and a migration guide per shared live resource its files use. Warnings
-# only, so the audit passes; --strict exits 1 on any finding.
+# and a migration guide per shared live resource its files use. These only
+# warn; --strict exits 1 on any finding. A product identity finding
+# (ISO-006 to ISO-009) always exits 1.
 c isolation
 c isolation --strict --json
 # After moving lines of a product's own files to its docs/product.toml

@@ -173,9 +173,11 @@ if command -v cargo >/dev/null 2>&1; then
   "${chores[@]}" system-map check || errors=$((errors + 1))
   # EVL-*: requirements and evals. Warnings only; never fails the audit.
   "${chores[@]}" evals-check || true
-  # ISO-*: each project's isolation guide (standards/docs/project-isolation.md).
-  # Warnings only until the "Project isolation" epic is done, then --strict.
-  "${chores[@]}" isolation || true
+  # ISO-001 to ISO-005: each project's isolation guide
+  # (standards/docs/project-isolation.md). Warnings only until the "Project
+  # isolation" epic is done, then --strict. ISO-006 to ISO-009: each
+  # product's identity file (standards/docs/product-identity.md), errors.
+  "${chores[@]}" isolation || errors=$((errors + 1))
 else
   echo "warning: user docs, conflict marker, shell script, spelling, evals and threat checks skipped: cargo is not installed"
 fi

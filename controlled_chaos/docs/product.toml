@@ -1,0 +1,17 @@
+# Who Controlled Chaos is to the people who use it: the one place its name, address,
+# mail and look are written down (standards/docs/product-identity.md,
+# standards decision 0055 item 2). A move to another address starts here.
+name = "Controlled Chaos"
+site_host = "controlled-chaos.jimhillr.com"
+# No `api_host`: the game has no server of its own.
+# Controlled Chaos's mail sits on jimhillr.com until Controlled Chaos has its own domain. Its
+# privacy address gets a `+controlled-chaos` tag once its own inbox answers there
+# (standards decision 0055 item 3).
+mail_domain = "jimhillr.com"
+theme = "gamey"
+operator_line = "Controlled Chaos is made by jimhillr."
+
+# No `help` address and no `[sender]`: it takes no help by mail and sends none.
+[addresses]
+privacy = "privacy@jimhillr.com"
+security = "security@jimhillr.com"

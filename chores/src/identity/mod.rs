@@ -1,7 +1,7 @@
 //! Product identity: a product's name, hosts and addresses are written once,
 //! in its project's `docs/product.toml`, and read from there
 //! (standards/docs/product-identity.md, standards decision 0055 item 2).
-//! Part of `chores isolation`, as warnings:
+//! Part of `chores isolation`, as errors:
 //!
 //!   ISO-006  a product people use (phase preview, live or promoted) has no
 //!            `docs/product.toml`;
@@ -29,6 +29,9 @@ use serde::Deserialize;
 
 use crate::isolation::Finding;
 use baseline::{BASELINE, Counts};
+
+/// The rules this check reports; each finding fails `chores isolation`.
+pub const RULES: [&str; 4] = ["ISO-006", "ISO-007", "ISO-008", "ISO-009"];
 
 /// The phases in which people use a product, so it needs an identity.
 const USED_PHASES: [&str; 3] = ["preview", "live", "promoted"];

@@ -123,8 +123,8 @@ The scan reads the same file types as the cost check and skips `docs/`,
 resources (a list of settings, the check itself) holds the text
 `isolation-check: names only` and is skipped.
 
-Findings are warnings while the epic "Project isolation" writes each
-project's guide (one issue file per project). When the last guide lands,
+ISO-001 to ISO-005 are warnings while the epic "Project isolation" writes
+each project's guide (one issue file per project). When the last guide lands,
 the audit switches to `chores isolation --strict`, and a missing or stale
 guide fails it.
 
