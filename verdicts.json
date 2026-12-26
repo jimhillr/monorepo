@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-26T20:21:20.960474228Z",
+  "generated_at": "2026-12-26T20:59:16.832973207Z",
   "coverage": {
     "projects": 43,
-    "projects_with_requirements": 21,
+    "projects_with_requirements": 22,
     "percent": 10.8,
-    "musts_percent": 18.1,
+    "musts_percent": 17.1,
     "judged_percent": 11.5,
     "warn_below": 80.0,
     "warning": true
@@ -2090,16 +2090,129 @@
     },
     {
       "project": "secrets",
-      "musts": 0,
+      "musts": 7,
       "musts_in_production": 0,
       "coverage": {
-        "requirements": 0,
+        "requirements": 12,
         "met": 0,
         "percent": 0.0,
         "musts_met": 0,
+        "musts_percent": 0.0,
         "warning": true
       },
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "SECR-001",
+          "title": "Strangers get nothing from secret management",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "SECR-002",
+          "title": "A missing setting locks the door",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "SECR-003",
+          "title": "A session never holds a standing key",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "SECR-005",
+          "title": "Secret management is free to run",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "SECR-006",
+          "title": "No secret's value is written where it can be read later",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "SECR-007",
+          "title": "Every credential handed out expires soon",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "SECR-008",
+          "title": "A session can do only its own work",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "SECR-009",
+          "title": "A new sign-in works only after Jim approves it",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "SECR-010",
+          "title": "Access can be cut off at once",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "SECR-011",
+          "title": "A runaway session can't use up a forge's patience",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "SECR-012",
+          "title": "Jim can see who was given what",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "SECR-013",
+          "title": "Every key that lasts is replaced on schedule",
+          "priority": "should",
+          "verdict": "at-risk",
+          "reasons": [
+            "setting rotate-broker-agent-key has never been checked",
+            "setting rotate-github-agt-app-key has never been checked",
+            "setting rotate-gitlab-agt-token has never been checked",
+            "no production-stage results yet"
+          ]
+        }
+      ]
     },
     {
       "project": "sparkhill",
