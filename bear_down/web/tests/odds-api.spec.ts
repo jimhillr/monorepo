@@ -189,6 +189,25 @@ test.describe('Odds from the API', { tag: '@req:BEAR-008' }, () => {
 });
 
 /**
+ * Moves the page's clock on by `step` until the page has `asked`. The page
+ * sets its next timer only after the last one has run, so on a busy machine
+ * one jump can pass before the timer it was meant for exists. It stops at
+ * the ask, because the page gives an answer 10 seconds of the same clock.
+ */
+async function stepClock(page: Page, step: string, asked: () => boolean): Promise<void> {
+  await expect(async () => {
+    if (!asked()) await page.clock.fastForward(step);
+    expect(asked()).toBe(true);
+  }).toPass({ intervals: [250], timeout: 15_000 });
+}
+
+/** The state of the one live game in the scores the page has taken in and kept (`src/kept.rs`). */
+async function keptState(page: Page): Promise<string | undefined> {
+  const kept = await page.evaluate(() => sessionStorage.getItem('bear_down.scores'));
+  return kept?.match(/"state":"(in_progress|final)"/)?.[1];
+}
+
+/**
  * A tab left open through a Sunday: a game going final on the live feed
  * reads the odds API again a few minutes later and swaps the newer guide in
  * where the fan is (`odds::Refresh`). The page's clock is Playwright's, so
@@ -237,14 +256,17 @@ test.describe('Odds refresh while the page is open', { tag: '@req:BEAR-008' }, (
     await page.goto(`${SITE}/?arm=a`);
     const at = String(original.generated_at);
     await expect(updated(page).locator('summary')).toHaveText(`Updated ${eastern(at)}`);
-    await expect.poll(() => served).toBe('in_progress');
+    await expect.poll(() => reads).toBe(1);
+    // The page must know the game was on: one already final when it opens
+    // starts no read.
+    await expect.poll(() => keptState(page), { timeout: 15_000 }).toBe('in_progress');
     const openingReads = reads;
     expect(openingReads).toBe(1);
     // The game goes final; the computation it starts writes a new key.
     state = 'final';
     odds = { ...original, inputs: NEW_KEY, generated_at: '2099-01-01T12:00:00Z' };
-    await page.clock.fastForward('00:16');
-    await expect.poll(() => served).toBe('final');
+    await stepClock(page, '00:16', () => served === 'final');
+    await expect.poll(() => keptState(page), { timeout: 15_000 }).toBe('final');
     await page.clock.fastForward('00:06');
     // The fan has scrolled down the guide.
     await page.evaluate(() => window.scrollTo(0, 600));
@@ -254,8 +276,8 @@ test.describe('Odds refresh while the page is open', { tag: '@req:BEAR-008' }, (
     expect(reads).toBe(openingReads);
 
     await page.clock.fastForward('02:10');
-    await page.clock.fastForward('00:06');
-    await expect.poll(() => reads).toBe(openingReads + 1);
+    await stepClock(page, '00:06', () => reads > openingReads);
+    expect(reads).toBe(openingReads + 1);
     await expect(updated(page).locator('summary')).toHaveText('Updated Thu, Jan 1 · 7:00 AM ET');
     await expect(page.locator('.odds-stale')).toHaveCount(0);
     expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
