@@ -1,9 +1,10 @@
-//! A level as a list: every box with what it calls and what calls it, the
+//! A level as a list: every box shown, with what it calls and what calls it, the
 //! same as the picture, for screen readers, keyboards and anyone who
 //! prefers it.
 
 use dioxus::prelude::*;
 use pane_model::system_map::page::{Level, MapBox};
+use pane_model::system_map::scoped::Shows;
 
 use super::{View, label};
 
@@ -22,12 +23,12 @@ fn arrows(level: &Level, id: &str, out: bool) -> Vec<(String, String)> {
 }
 
 #[component]
-pub fn LevelList(level: Level, view: View) -> Element {
+pub fn LevelList(level: Level, view: View, shows: Shows) -> Element {
     rsx! {
         section { class: "group", "data-testid": "system-list",
             h2 { "As a list" }
             ul { class: "rows",
-                for b in level.boxes.iter() {
+                for b in level.boxes.iter().filter(|b| shows.has(&b.id)) {
                     Row { key: "{b.id}", b: b.clone(), level: level.clone(), view: view.clone() }
                 }
             }

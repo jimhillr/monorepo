@@ -92,7 +92,8 @@ test('picking projects narrows lists, but never hides a page opened by its addre
 });
 
 test('a page the filter cannot narrow yet says so @req:PANE-021', async ({ page }) => {
-  await page.goto('/system');
+  await page.goto('/money');
+  await expect(page.getByTestId('free-tiers')).toBeVisible();
   await expect(page.getByTestId('scope-note')).toHaveCount(0);
 
   await page.getByTestId('scope-bar').getByRole('button', { name: 'Shared', exact: true }).click();

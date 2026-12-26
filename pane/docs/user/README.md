@@ -39,7 +39,7 @@ plane, a light (the worst of its review, retros, open issues, audit
 findings and requirements), why, and its open TODOs and FIXes, worst
 first. With everything shown, that table is the health of the whole repo.
 
-Four things to know:
+Five things to know:
 
 - **Repo-wide** is in the list too, in the dev plane. Human tasks, repo
   health checks and privacy@ mail belong to no project yet, so they show
@@ -47,8 +47,10 @@ Four things to know:
 - A pull request on **Approve** or **Acknowledge** shows with every project
   it changes, and with Repo-wide when it changes files outside any project.
   If pane can't tell what one changes, it shows it.
-- A few lists can't be narrowed yet (the System map, the vendors' meters on
-  Money, the estimates on Scale). They show everything and say so.
+- **System** opens on what you chose and fades the rest
+  ([how](#how-to-explore-how-our-systems-fit-together)).
+- A few lists can't be narrowed yet (the vendors' meters on Money, the
+  estimates on Scale). They show everything and say so.
 - A project page, a document or a review deck you open from a link always
   shows, whatever is chosen.
 
@@ -136,8 +138,12 @@ belongs to another project.
   list under the map has the same boxes and arrows as links.
 - **Vendor** answers "what does an outage at Cloudflare hit?": it fades
   what isn't concerned and says so in the list.
+- **The bar at the top** picks where the map opens: one project opens that
+  project, one plane that plane. With several projects chosen, the others
+  fade and leave the list. A project that deploys nothing isn't on the map,
+  and the page says so.
 - The address holds what you are looking at, so you can send any view as a
-  link.
+  link. A link to a level opens it whatever is chosen in the bar.
 
 Boxes and their bindings come from the deploy files, so they are always
 there. Calls over HTTP and outside vendors are only there once somebody

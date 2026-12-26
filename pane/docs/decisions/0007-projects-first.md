@@ -67,12 +67,18 @@ shape that gets there.
    link from chat or a pull request always works.
 8. **A list the filter can't narrow yet says so.** Where the data has no
    project (the vendors' account-wide meters, the suite estimates on
-   Scale, the System map with its own levels), the page shows everything
-   and, when a filter is chosen, a line saying that this is all of them and
-   why. A full list is never passed off as the scope's. Each has a to-do.
+   Scale), the page shows everything and, when a filter is chosen, a line
+   saying that this is all of them and why. A full list is never passed off
+   as the scope's. Each has a to-do.
    A pull request belongs to every project whose folder it changes: the
    snapshot knows that for merged ones, pane's Worker asks GitHub for the
    rest in one read, and one pane can't place for certain is always shown.
+   The System map has its own levels, so the filter picks one instead of
+   cutting it down: one project opens the project, one plane or several of
+   its projects open the plane, and anything wider opens the three planes.
+   What is outside the choice fades and leaves the list below the map. An
+   address that names a level (`at=dev/pane`, or `at=all` for the planes)
+   still opens that level, and says so when it shows nothing chosen.
 9. **Today is the roll-up.** It keeps what waits on Jim first, and gains
    **Projects**: one row per project shown with its plane, status, a
    light, why, and open TODOs and FIXes, worst first. The light is the
@@ -126,7 +132,6 @@ Each is an issue file in [`pane/issues/`](../../issues/):
 
 - [A project on every human task](../../issues/scope-human-issues-by-project.md).
 - [A project on every repo health check](../../issues/scope-repo-health-by-project.md).
-- [The System map follows the filter](../../issues/scope-system-map.md).
 - [Scale estimates for the projects shown](../../issues/scope-scale-estimates.md).
 - [The filter in the address](../../issues/scope-in-the-address.md), so a
   link can carry it.
