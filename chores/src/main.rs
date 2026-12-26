@@ -51,6 +51,7 @@ mod repo_health;
 mod repo_root;
 mod retire;
 mod retire_approved;
+mod royalty_check;
 mod runs;
 mod schedules;
 mod screenshots;
@@ -446,6 +447,11 @@ enum Command {
     /// or evals.toml. Warnings only, so it always exits 0. Run by
     /// `mise run //:audit`.
     EvalsCheck,
+    /// The royalty check (ROY-001, RTOML-*, standards/docs/configuration.md):
+    /// every project has a royalty.toml, and the royalty project's `royalty
+    /// check` accepts it. Exits 1 on an error in a file, and 2 when the
+    /// royalty CLI doesn't build or run. Run by `mise run //:audit`.
+    RoyaltyCheck,
     /// Check the day's new-MR budget before opening a GitLab merge request:
     /// counts today's (UTC) agent MRs on GitLab against `[budgets]
     /// gitlab_prs_per_day` in standards/reviewers.toml. Exits 1 at the limit.
@@ -1322,6 +1328,13 @@ fn run() -> Result<ExitCode> {
         Command::EvalsCheck => {
             if let Some(check) = wrapped_checks::evals(&root)? {
                 run_wrapped(&root, &check);
+            }
+        }
+        Command::RoyaltyCheck => {
+            let report = royalty_check::check(&root)?;
+            print!("{}", royalty_check::render(&report));
+            if report.errors > 0 {
+                return Ok(ExitCode::FAILURE);
             }
         }
         Command::ThreatCheck { args } => {

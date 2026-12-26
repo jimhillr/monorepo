@@ -29,7 +29,7 @@ example `CHI`, `DET`, `GB`, `MIN`. Dates are `YYYY-MM-DD`.
 | `focus.division_lead` | number | Games ahead of the best rival in the team's division, by record alone (no tiebreakers; a tie counts half): positive is alone in first place, 0 is tied for it, negative is behind. |
 | `focus.division_rival` | string | That best rival. |
 | `focus.odds` | object | `playoffs`, `divisional_round`, `conference_game`, `super_bowl` (reached it), `champion` (won it). |
-| `banner` | object or null | The celebration banner (BEAR-023), worked out every build from the current results, or null unless the team's most recent game (regular season or playoffs) was a win. `headline` is the score ("Bears win! Chicago 39, Lions 35."); `lines` holds up to two notes, the first that apply in this order: the next playoff round, the NFC North race (clinched, alone in first or tied for it), a clear move in Super Bowl or playoff odds since just before that week (from a second simulation as of then), a winning streak of three or more, and the record. Missing in older files. The rules are in `cli/src/banner.rs`. |
+| `banner` | object or null | The celebration banner (BEAR-023), worked out every build from the current results, or null unless the team's most recent game (regular season or playoffs) was a win. `headline` is the score ("Bears win! Chicago 39, Lions 35."); `lines` holds up to two notes, all from results, the first that apply in this order: the next playoff round, a goal clinched since just before that week ("In the playoffs."), how many of its own wins clinch the next goal ("2 wins away from the NFC North."), the division race (clinched, alone in first or tied for it), a winning streak of three or more, and the record. Missing in older files. The rules are in `cli/src/banner.rs`. |
 | `nfc_north_divisional` | number | The chance all four NFC North teams reach the divisional round (decision 0007). The page shows it, and the `nfc_north` goal, only for an NFC North team's guide. |
 | `games` | array | The current week's games still to be played, in schedule order: the regular-season slate, or the playoff round's games once nflverse lists their matchups. |
 | `watch` | object | The cheapest way to watch the team's remaining regular-season games at home (BEAR-013), described below. Missing in older files and in archived weeks, and when no broadcast file covers the season. |
@@ -259,7 +259,7 @@ so when the guide is more than 26 hours old.
   },
   "banner": {
     "headline": "Bears win! Chicago 39, Lions 35.",
-    "lines": ["Alone in first place in the NFC North, a game ahead of the Lions.", "Super Bowl odds up from 7.8% to 11%."]
+    "lines": ["Alone in first place in the NFC North, a game ahead of the Lions.", "Six straight wins."]
   },
   "nfc_north_divisional": 0.0006,
   "games": [

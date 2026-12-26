@@ -26,6 +26,7 @@ mod pick_words;
 mod picture;
 mod ranking;
 mod said_then;
+mod schedule_words;
 #[cfg(test)]
 mod screens;
 mod settled;

@@ -1,7 +1,7 @@
 //! Schedule (BEAR-018, decision 0021) as the app first draws it, for
 //! `schedule.html`: every game of the week in kickoff order, with its
-//! time, line, win chance, channel and how much it matters, finished games
-//! as their score with what we said before them. The words are
+//! time, favorite, channel and who to root for, finished games as their
+//! score with what we said before them. The words are `schedule_words` and
 //! `bear_down_core::words::schedule`, shared with `WeekAhead` in
 //! `web/src/week_ahead.rs` and `FinalGame` in `web/src/week_final.rs`;
 //! only the markup is here, and it mirrors the app's.
@@ -17,6 +17,7 @@ use bear_down_core::{Setting, Tier, kickoff, lean_line};
 use crate::clinch::Help;
 use crate::prerender::{by_rules, escape, now_ms, when};
 use crate::rooting::{GameEntry, Guide, SwingEntry};
+use crate::schedule_words;
 use crate::week_ahead::{PlayedEntry, Tv};
 
 /// One row of the week: a game still to come, or a finished one.
@@ -73,7 +74,10 @@ pub fn body(guide: &Guide) -> String {
         html,
         "<h2 id=\"week-ahead-title\">{}</h2><p class=\"explain\">{}</p>",
         escape(&words::heading(&when(guide))),
-        escape(words::EXPLAIN),
+        escape(&schedule_words::explain(&format!(
+            "the {}' Super Bowl chances",
+            nickname(&guide.team)
+        ))),
     );
     if rows.is_empty() {
         let _ = write!(html, "<p class=\"status\">{}</p>", escape(words::NO_GAMES));
@@ -126,7 +130,7 @@ fn upcoming(game: &GameEntry, guide: &Guide, now: f64) -> String {
             game.gametime.as_deref()
         )),
         escape(&words::matchup(&game.away, &game.home)),
-        escape(&words::odds_line(
+        escape(&schedule_words::favorite(
             status,
             game.spread_line,
             game.home_win_probability,
@@ -235,36 +239,20 @@ fn source(tv: Option<&Tv>) -> String {
     )
 }
 
-/// How much the game matters on the Super Bowl goal: the pick and its
-/// swing, the side the rules take when the odds take none, or why there is
-/// none, at the published "doesn't matter" line.
+/// The pick on the Super Bowl goal, at the published "doesn't matter" line,
+/// and whether there is one: the side the rules take before the odds' own.
 fn matters_label(swing: &SwingEntry, by_rules: Option<&Help>) -> (String, bool) {
-    match &swing.root_for {
-        Some(team) => {
-            let flips: Vec<Setting> = swing
-                .flips_under
-                .iter()
-                .filter_map(|name| Setting::from_name(name))
-                .collect();
-            (
-                words::matters_label(
-                    nickname(team),
-                    lean_line(&flips).is_some(),
-                    swing.swing,
-                    "Super Bowl odds",
-                ),
-                true,
-            )
-        }
-        None => match by_rules {
-            Some(help) => (words::pick_label(nickname(&help.root_for), false), true),
-            None => (
-                words::no_pick_label(Tier::from_name(&swing.tier).unwrap_or(Tier::Negligible))
-                    .to_string(),
-                false,
-            ),
-        },
-    }
+    let flips: Vec<Setting> = swing
+        .flips_under
+        .iter()
+        .filter_map(|name| Setting::from_name(name))
+        .collect();
+    schedule_words::matters(
+        by_rules.map(|help| help.root_for.as_str()),
+        swing.root_for.as_deref(),
+        lean_line(&flips).is_some(),
+        Tier::from_name(&swing.tier).unwrap_or(Tier::Negligible),
+    )
 }
 
 #[cfg(test)]

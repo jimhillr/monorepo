@@ -2,9 +2,9 @@
 
 - Status: Proposed; accepted by Jim's approval of the pull request that
   adds it. Points 1 to 4 are in that pull request. For point 5 Jim chose
-  "Words first, numbers one tap away" (2026-12-25), the table below. Picks is
-  done; Schedule, the header after a win and live games are in
-  `bear_down/issues/rules-first-*.md`
+  "Words first, numbers one tap away" (2026-12-25), the table below. Picks,
+  Schedule and the header after a win are done; live games are in
+  `bear_down/issues/rules-first-live-games.md`
 - Date: 2026-12-25
 - Changes: [0002](0002-optimize-super-bowl-odds.md) (every game ranked by
   its swing on Super Bowl odds) and
@@ -56,7 +56,7 @@ their Super Bowl odds by 0.2 points.
 | Picks, each card | "+0.54% Super Bowl odds", a playoff swing, a bar and "Chiefs 40% to win" | The pick and its reason in words; the favorite in words ("49ers favored"); numbers under **Why it matters** |
 | Picks, live games | Live odds and "still at stake" percentages | The seeding if today's scores hold, and magic numbers if they do |
 | Schedule | "Root for the Chiefs · +0.54%" and win chances | The pick and the favorite, in words |
-| Header after a win | "Super Bowl odds up from 7.4% to 11%" | "Magic number down to 3" |
+| Header after a win | "Super Bowl odds up from 7.4% to 11%" | "2 wins away from the NFC North" |
 | Standings | No odds | Stays: marks and magic numbers |
 | How it works | The record, in Brier scores and percentages | Stays: it is how a fan checks our estimates |
 | Before week 14 or so, when nothing is close | The same odds | The same words and order; the ranking still comes from the odds |

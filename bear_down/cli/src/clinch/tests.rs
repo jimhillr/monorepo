@@ -359,3 +359,18 @@ fn every_claim_holds_in_every_finish_played_out() {
     }
     assert!(kept > 5_000, "only {kept} promises were put to the test");
 }
+
+/// The header after a win says what it settled, by the rules (BEAR-023).
+#[test]
+fn a_win_says_what_became_certain() {
+    let lines = |scores: &[(&str, u16, u16)], abbr: &str| {
+        crate::banner::of(&late_2026(scores), team(abbr)).map(|banner| banner.lines)
+    };
+    let said = lines(&[BEARS_WIN], "CHI").unwrap_or_default();
+    assert_eq!(
+        said,
+        ["In the playoffs.", "2 wins away from the NFC North."]
+    );
+    // Their latest game before it was a loss, so no header.
+    assert_eq!(lines(&[], "CHI"), None);
+}

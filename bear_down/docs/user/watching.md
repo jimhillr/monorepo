@@ -80,8 +80,10 @@ day, so you don't need another site to follow your week.
   we rooted for, the line, our win chance and where it was on.
 
 - Each game shows its kickoff time (US Eastern), or "Time not set"
-  until the league sets it, the betting line, such
-  as "Line: Chiefs by 3.5", and our chance for the favorite to win.
+  until the league sets it, and who is expected to win, such as "Chiefs
+  favored by 3.5": the points are the betting line. Without a line yet it
+  says "Chiefs favored", from our ratings, or "No favorite" when it is
+  about even.
 - **TV** names who shows it. "In some markets" means a Sunday afternoon
   CBS or FOX game that only some areas get. Beside it, Bear Down says
   where that comes from: the date we checked it and a link, or the
@@ -93,9 +95,10 @@ day, so you don't need another site to follow your week.
   the final, or **Played**, and says **Played, updating soon** until our
   odds have the result.
 - The pill says what the game means for your team on the goal you
-  picked under **Picks** (Super Bowl odds until you pick another): who
-  to root for and by how much, or that it doesn't matter. Your
-  team's own game has a colored edge.
+  picked under **Picks** (the Super Bowl until you pick another): who
+  to root for, or that it doesn't matter. A game that counts toward a
+  magic number takes the side that helps, as on Picks. The numbers are on
+  Picks, under **Why it matters**. Your team's own game has a colored edge.
 - The small print names the sources (nflverse for the schedule and
   lines; the win chances and picks are ours) and when the page was
   built. If it hasn't been rebuilt for more than a day, it says so,

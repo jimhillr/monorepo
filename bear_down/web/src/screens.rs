@@ -24,7 +24,7 @@ use crate::data::{Goal, Rooting};
 use crate::feedback::Arm;
 use crate::live::{self, Feed};
 use crate::view::Place;
-use crate::week_ahead::WeekAhead;
+use crate::week_ahead::{WeekAhead, matters_label};
 use crate::{Guide, watch_view};
 
 const SAMPLE: &str = include_str!("../public/rooting.json");
@@ -279,9 +279,7 @@ fn a_super_bowl_pick_that_costs_playoff_odds_says_so() {
 /// the top of the page none that isn't certain.
 #[test]
 fn picks_says_no_percentage_until_a_tap() {
-    // The header after a win still gives one: rules-first-schedule-and-banner.
-    let mut json = sample();
-    json["banner"] = Value::Null;
+    let json = sample();
     for arm in [Arm::A, Arm::B] {
         for goal in ["Bears Super Bowl", "Make the playoffs", "NFC North"] {
             let mut screen = guide(&json, arm, BEFORE_THE_WEEK, None);
@@ -772,10 +770,9 @@ fn the_week_ahead_lists_every_game_in_kickoff_order() {
         .unwrap_or_else(|| panic!("no row for {first_id}"));
     let words = text(first);
     assert!(
-        words.contains("Line: ") && words.contains(" by 3.5"),
+        words.contains(" favored") && !words.contains('%'),
         "{words}"
     );
-    assert!(words.contains("to win"), "{words}");
     let tv = one(first, "week-tv");
     assert!(
         text(tv).contains("TV: Prime Video (checked Sat, Dec 5, source)"),
@@ -814,8 +811,36 @@ fn an_older_guide_without_lines_or_channels_still_shows_the_week() {
     let html = schedule(&sample(), "2026-11-27T00:00:00Z");
     let rows = by_class(&html, "week-game");
     assert_eq!(rows.len(), sample()["games"].as_array().map_or(0, Vec::len));
-    assert!(!text(rows[0]).contains("Line:"));
+    assert!(!text(rows[0]).contains(" by "), "{}", text(rows[0]));
     assert_eq!(text(by_class(&html, "week-tv")[0]), "TV: not listed");
+}
+
+/// Schedule gives no percentage on any goal until a finished game is opened
+/// (decision 0024, point 5), and the rules make its pick before the odds do.
+#[test]
+fn schedule_says_no_percentage_until_a_tap() {
+    let mut json = partly_played();
+    let id = "2026_12_WAS_ARI";
+    json["clinch"] = json!({"goals": [], "helps": [{
+        "id": id, "root_for": "ARI", "line": "A Commanders loss counts toward the NFC North.",
+    }]});
+    let html = schedule(&json, BEFORE_THE_WEEK);
+    for row in by_class(&html, "week-game") {
+        let shown = row.split("week-before").next().unwrap_or(row);
+        assert!(!text(shown).contains('%'), "{}", text(shown));
+    }
+    assert_eq!(
+        text(one(&html, "explain")),
+        "Each pick is about the Bears' Super Bowl chances; the numbers are on the Picks page. Tap a finished game for what we said before it."
+    );
+    // The odds root for the Commanders here.
+    assert_eq!(week_row(&html, id)[2], "Root for the Cardinals");
+    for goal in [Goal::SuperBowl, Goal::Playoffs, Goal::NfcNorth] {
+        for game in &rooting(&json).games {
+            let (label, _) = matters_label(game, goal, bear_down_core::NEGLIGIBLE_SWING, None);
+            assert!(!label.contains('%') && !label.contains(" odds"), "{label}");
+        }
+    }
 }
 
 /// The sample week with its first two games finished: one we rooted for
@@ -934,7 +959,7 @@ fn the_schedule_knows_a_game_is_on_or_over_by_the_clock() {
     assert_eq!(time, "In progress");
     assert_eq!(teams, "Seahawks at 49ers");
     assert!(pill.starts_with("Root for the Seahawks"), "{pill}");
-    assert!(all.contains("We had the "), "{all}");
+    assert!(all.contains("were favored"), "{all}");
     let [time, teams, pill, all] = week_row(&html, "2026_12_NO_CIN");
     assert_eq!(time, "Played");
     assert_eq!(teams, "Saints at Bengals");
@@ -946,7 +971,7 @@ fn the_schedule_knows_a_game_is_on_or_over_by_the_clock() {
     // Sunday night's game hasn't started.
     let [time, _, _, all] = week_row(&html, "2026_12_LV_CLE");
     assert!(time.ends_with(" PM ET"), "{time}");
-    assert!(!all.contains("We had the "), "{all}");
+    assert!(!all.contains("were favored"), "{all}");
 }
 
 /// With them, the score and the game clock, then the final.

@@ -53,7 +53,7 @@ mod live_snapshots;
 mod money;
 mod odds;
 mod page;
-// Shared with the app, so both say the same words on Picks.
+// Shared with the app, so both say the same words on Picks and Schedule.
 #[path = "../../web/src/pick_words.rs"]
 mod pick_words;
 mod places;
@@ -61,6 +61,8 @@ mod prerender;
 mod record;
 mod rooting;
 mod schedule;
+#[path = "../../web/src/schedule_words.rs"]
+mod schedule_words;
 mod scorecard;
 mod settled;
 mod sitemap;
@@ -814,11 +816,10 @@ mod tests {
             panic!("a win should get a banner");
         };
         assert_eq!(banner.headline, "Bears win! Chicago 22, Packers 16.");
-        assert!(!banner.lines.is_empty() && banner.lines.len() <= banner::MAX_LINES);
-        assert!(
-            banner.lines[0].contains("NFC North"),
-            "the division race leads: {:?}",
-            banner.lines
+        // It put them in the playoffs, which comes before the division race.
+        assert_eq!(
+            banner.lines,
+            ["In the playoffs.", "1 win away from the NFC North."]
         );
         // After the wild-card win over the Packers, 31-27.
         let Some(banner) = banner_as_of(20) else {
