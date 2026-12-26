@@ -9,7 +9,8 @@ shares with other projects
 sponsor is a Rust Worker with a few static files. A copy of this folder
 needs:
 
-1. **Libraries.** It depends on `../pay/core` and `../pay/stripe` by path;
+1. **Libraries.** It depends on `../pay/core`, `../pay/stripe` and
+   `../pay/gate` (who one caller is) by path;
    copy the `pay` workspace alongside, or depend on it by git.
 2. **Tasks.** `mise.toml` includes
    `../standards/tasks/cloudflare-worker-assets.toml`; copy it with

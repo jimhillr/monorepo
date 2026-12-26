@@ -28,6 +28,8 @@ form_urlencoded = "1"
 # The Worker glue only builds for wasm, so `cargo test` checks the pages,
 # the form and the catalog natively without it.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
+# Who a sender is, so /go's limit counts one the same way as every other.
+pay_gate = { path = "../pay/gate" }
 pay_stripe = { path = "../pay/stripe" }
 worker = "0.9"
 

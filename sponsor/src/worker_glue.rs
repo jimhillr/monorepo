@@ -4,6 +4,7 @@ use pay_core::{
     HttpRequest, HttpResponse, Method as PayMethod, Placement, Seat, SecretKey, Transport,
     TransportError,
 };
+use pay_gate::client::Client;
 use pay_stripe::StripeSeat;
 use worker::{
     AnalyticsEngineDataPointBuilder, Context, Env, Fetch, Headers, Method, Request, RequestInit,
@@ -139,13 +140,9 @@ async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
         Route::MethodNotAllowed => text("method not allowed\n".into(), 405),
         Route::NotFound => html(pages::not_found(&origin), 404),
         Route::Go => {
-            let ip = req
-                .headers()
-                .get("cf-connecting-ip")
-                .ok()
-                .flatten()
-                .unwrap_or_default();
-            if !env.rate_limiter("GO_LIMITER")?.limit(ip).await?.success {
+            let client = Client::sent_by(|name| req.headers().get(name).ok().flatten());
+            let limiter = env.rate_limiter("GO_LIMITER")?;
+            if !limiter.limit(client.limiter_key().into()).await?.success {
                 return text("too many tries; please wait a minute\n".into(), 429);
             }
             let body = req.bytes().await?;

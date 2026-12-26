@@ -9,6 +9,8 @@
 //! decision 0002 point 8). The limiter is told a hash of the address,
 //! never the address itself ([`ip_of`]).
 
+use pay_gate::client::Client;
+
 use crate::api::{ApiResponse, Route};
 
 /// A rate limiter: whether one more call under `key` is allowed now.
@@ -19,11 +21,15 @@ pub trait Limiter {
     async fn allow(&self, key: &str) -> Option<bool>;
 }
 
-/// The per-IP limiter's key for the address `ip`: its SHA-256, so the
-/// address itself goes nowhere.
+/// The per-sender limiter key for the address `ip`: the SHA-256 of
+/// `pay_gate`'s key for that sender, so every limit counts a sender the same
+/// way and the address itself goes nowhere.
 #[must_use]
 pub fn ip_of(ip: &str) -> String {
-    format!("ip:{}", crate::guardians::check::hash(ip.trim()))
+    format!(
+        "ip:{}",
+        crate::guardians::check::hash(Client::of(Some(ip)).limiter_key())
+    )
 }
 
 /// Headers on every answer the Worker writes (security rule 3). It answers

@@ -75,7 +75,11 @@ mod worker_glue {
     async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
         let path = req.path();
         let method = req.method().to_string();
-        let ip = req.headers().get("cf-connecting-ip").ok().flatten();
+        let ip = req
+            .headers()
+            .get(pay_gate::client::ADDRESS_HEADER)
+            .ok()
+            .flatten();
         let query = req.url().ok().and_then(|u| u.query().map(str::to_owned));
         if let Some(ask) = status::ask(&method, &path, query.as_deref().unwrap_or_default()) {
             return status_call(&env, &ask, ip.as_deref()).await;

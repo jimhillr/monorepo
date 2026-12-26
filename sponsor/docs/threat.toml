@@ -77,7 +77,7 @@ mitigation = "go::parse accepts only apps in the committed apps.toml, preset amo
 id = "SPON-T3"
 stride = "denial-of-service"
 what = "A flood of POST /go creates many Checkout Sessions or uses up the Workers free plan; or someone tests stolen cards through our checkout."
-mitigation = "GO_LIMITER allows 10 checkouts a minute per IP per location; creating a session costs nothing; the free plan's daily request cap is itself a hard cap (no paid plan). Card testing meets Stripe Checkout's own CAPTCHA and Radar screening and the $5 minimum. Open until the live key (docs/threat.md R4): nothing watches /go or Stripe yet, and the money run's dispute breaker (2 disputes in 30 days turns card seats off) is designed but not built; issues/watch-for-abuse.md."
+mitigation = "GO_LIMITER allows 10 checkouts a minute per client (as pay_gate counts one) per location; creating a session costs nothing; the free plan's daily request cap is itself a hard cap (no paid plan). Card testing meets Stripe Checkout's own CAPTCHA and Radar screening and the $5 minimum. Open until the live key (docs/threat.md R4): nothing watches /go or Stripe yet, and the money run's dispute breaker (2 disputes in 30 days turns card seats off) is designed but not built; issues/watch-for-abuse.md."
 
 [[threat]]
 id = "SPON-T4"

@@ -22,8 +22,8 @@ A copy of this folder needs:
    `blue_eel` uses `design_system_icons` and, for its experts' pages,
    `auth_sdk_access_ui`; its API Worker (`blue_eel_manage_worker`) uses
    `auth_sdk_token_check`, `auth_sdk_authz`, `auth_sdk_access_ui`,
-   `auth_sdk_account`, `product_db` and, with `blue_eel`,
-   `access_admin_area`. Pane's Worker asks this one how many requests wait
+   `auth_sdk_account`, `product_db`, `pay_gate` (who one caller is) and,
+   with `blue_eel`, `access_admin_area`. Pane's Worker asks this one how many requests wait
    (`attention`, over a service binding on pane's side); a new owner simply
    isn't asked. The Worker also calls auth_sdk's
    account service over a service binding, which stays with the jimhillr

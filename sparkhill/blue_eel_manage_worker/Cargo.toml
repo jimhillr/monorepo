@@ -35,6 +35,8 @@ auth_sdk_access_ui = { path = "../../auth_sdk/access_ui", features = ["server"] 
 # The experts' notes, in Blue Eel's own D1 database (decision 0021): typed
 # queries and the daily write budget. `d1` builds nothing extra natively.
 product_db = { path = "../../product_db", features = ["d1"] }
+# Who a sender is, so every limit (src/guard.rs) counts one the same way.
+pay_gate = { path = "../../pay/gate" }
 # What waits for the admin, as counts only: the shape pane reads over
 # Workers RPC and the app's Inbox shows (src/attention.rs).
 access_admin_area = { path = "../../access/admin_area" }

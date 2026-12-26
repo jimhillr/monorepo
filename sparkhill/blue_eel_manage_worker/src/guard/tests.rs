@@ -162,3 +162,16 @@ fn wrangler_declares_the_limiters_and_the_status_paths() {
         );
     }
 }
+
+/// The sign-in, status and join limits all key on [`ip_of`], which names a
+/// sender as `pay_gate` does.
+#[test]
+fn a_sender_is_counted_the_same_way_as_everywhere_else() {
+    let key = |ip: &str| {
+        let client = Client::of(Some(ip));
+        format!("ip:{}", crate::guardians::check::hash(client.limiter_key()))
+    };
+    for ip in ["203.0.113.7", " 203.0.113.7 ", "2001:db8:1:2::7"] {
+        assert_eq!(ip_of(ip), key(ip));
+    }
+}
