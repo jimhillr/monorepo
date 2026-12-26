@@ -69,8 +69,12 @@ the rest of its roadmap are still to be written.
 Jim, 2026-12-24: "let's design and roadmap launching iOS and android apps
 for iPads and Android tablets. Also lets include support for windows,
 Linux and macos". The design is
-[decision 0009](decisions/0009-native-apps.md) (proposed). The steps are
+[decision 0009](decisions/0009-native-apps.md). The steps are
 the to-dos of the epic "Blue Eel native apps" in [`../issues/`](../issues/).
+
+Done: the app opens in its own window on Linux, and every pull request
+practices a letter in it
+([how](../blue_eel/README.md#the-native-app)).
 
 A sentence first: prove the app on Linux for free, prove it on tablets
 before paying a store, release the tablets, then the computers, then bring
@@ -96,7 +100,7 @@ flowchart LR
 
 | Phase | Done when | Costs | Waits on |
 | --- | --- | --- | --- |
-| 1. The app, on Linux | Practice works offline in a window, keeps its progress and makes no network request, checked on every pull request | $0 | Jim approving decision 0009 |
+| 1. The app, on Linux | Practice works offline in a window, keeps its progress and makes no network request, checked on every pull request | $0 | Nothing |
 | 2. iPad and Android tablet | **Exit test:** the app opens, traces and keeps progress on an iPad simulator and an Android tablet emulator. **Release:** both are in their stores | $99 a year, $25 once, only after the exit test | Jim: store accounts, a real iPad and Android tablet, 12 testers for 14 days |
 | 3. Computers | Linux download, Microsoft Store and Mac App Store | $0 more | Jim: a Microsoft account |
 | 4. Accounts | A guardian can sign in, start a learner session and delete their account in the app | $0 more | The lawyer review (HUM-EQXE) for anything that keeps a child's practice |

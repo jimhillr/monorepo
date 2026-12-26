@@ -10,4 +10,4 @@
 | [0006](0006-guardian-learner-expert-rights.md) | Guardians own learners: consent, grants and data rights | Proposed (Jim approved the recommendations) |
 | [0007](0007-views-by-role.md) | Blue Eel shows one view per role, navigated from the left | Accepted |
 | [0008](0008-journeys-by-actor.md) | Blue Eel starts as a visitor's app, and one account grows into each role | Accepted |
-| [0009](0009-native-apps.md) | Blue Eel gets native apps, built from the web app's own code | Proposed |
+| [0009](0009-native-apps.md) | Blue Eel gets native apps, built from the web app's own code | Accepted |

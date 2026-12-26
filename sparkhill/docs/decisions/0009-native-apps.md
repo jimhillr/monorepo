@@ -1,6 +1,6 @@
 # 0009. Blue Eel gets native apps, built from the web app's own code
 
-- Status: Proposed
+- Status: Accepted (Jim, 2026-12-25: "Approve as written")
 - Date: 2026-12-24
 - Deciders: Jim
 - Asked by: Jim, 2026-12-24: "Yes let's design and roadmap launching iOS

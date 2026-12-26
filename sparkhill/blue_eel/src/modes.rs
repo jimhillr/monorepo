@@ -17,7 +17,7 @@
 
 pub use sparkhill_tracing::check_mode::{CheckMode, ModeDeclaration, TRACING_CHECK};
 pub use sparkhill_tracing::letters::{ALIGNED, LETTER_SET, LetterSet, Letters};
-pub use sparkhill_tracing::modes::{LETTERS_FONT, LIVE_FEEDBACK, PRACTICE_SCREEN};
+pub use sparkhill_tracing::modes::{DECLARED, LETTERS_FONT, LIVE_FEEDBACK, PRACTICE_SCREEN};
 
 /// Every letters a font is built for: each set as drawn, then each set
 /// aligned to the guide lines (the `aligned` mode).
@@ -41,6 +41,15 @@ pub fn letters_font_family(letters: Letters) -> &'static str {
         (LetterSet::Rigid, true) => "Blue Eel Letters Rigid Aligned",
         (LetterSet::Ideal, true) => "Blue Eel Letters Ideal Aligned",
     }
+}
+
+/// The modes an expert can choose from: every declared one, but for the
+/// practice screen in the native app, which leaves the Bevy build out
+/// (sparkhill decision 0009).
+pub fn offered() -> impl Iterator<Item = &'static ModeDeclaration> {
+    DECLARED
+        .into_iter()
+        .filter(|mode| !cfg!(feature = "native") || mode.key != PRACTICE_SCREEN.key)
 }
 
 /// The choice in `mode` that `saved` names, or the default for anything

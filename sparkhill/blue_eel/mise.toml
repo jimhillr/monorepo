@@ -36,6 +36,53 @@ PLAYWRIGHT_BROWSERS = "chromium"
 [task_config]
 includes = ["../../standards/tasks/dioxus-web.toml"]
 
+# The native app (sparkhill decision 0009) draws through the system's web
+# view, and its test practices a letter in the real window, on a display of
+# its own (src/native/window_test.rs).
+[tasks."ci:deps"]
+description = "Install the web view, a virtual display and a mouse for it on Linux CI"
+run = """
+mise run //:webview:deps
+if [ -n "${CI:-}" ] && command -v apt-get >/dev/null; then
+  sudo apt-get install -y xvfb xdotool
+fi
+"""
+
+# Not part of `cargo build`: one build is the website or the native app.
+# A sandbox without WebKit skips it and says so.
+[tasks.native]
+description = "Clippy, build and tests for the native app, in its own window"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+if [ -z "${CI:-}" ] && ! pkg-config --exists webkit2gtk-4.1 2>/dev/null; then
+  echo "native: the native app is not checked here (no webkit2gtk-4.1); PR CI checks it" >&2
+  exit 0
+fi
+native=(--no-default-features --features native)
+cargo clippy "${native[@]}" -- -D warnings
+cargo build "${native[@]}"
+bash "$(git rev-parse --show-toplevel)/standards/scripts/evals.sh" report native-test cargo test "${native[@]}"
+'''
+
+[tasks."dev:native"]
+description = "Run the native app"
+run = "cargo run --no-default-features --features native"
+
+# As in standards/tasks/dioxus-web.toml, with the native app before the
+# browser tests.
+[tasks.ci]
+description = "Everything CI checks, for the website and the native app"
+depends = ["ci:deps"]
+run = [
+  "cargo fmt --all --check",
+  "cargo clippy -- -D warnings",
+  "cargo build",
+  "bash \"$(git rev-parse --show-toplevel)/standards/scripts/evals.sh\" report cargo-test cargo test",
+  "mise run native",
+  "mise run e2e",
+]
+
 # The practice-screen mode's Bevy screen (src/bevy_js.rs) for `mise run dev`
 # and the Playwright tests: its web build in public/bevy, which git ignores.
 # The deployed site gets it from ../blue_eel_cloudflare's release.

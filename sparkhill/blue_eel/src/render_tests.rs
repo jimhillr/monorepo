@@ -165,6 +165,7 @@ fn practice_settings_start_empty_on_tracing_with_todays_checks() {
 
 /// The expert's Practice lab (`experts/lab.rs`, sparkhill decision 0007
 /// item 3).
+#[cfg(not(feature = "native"))]
 fn practice_lab() -> String {
     #[component]
     fn Open() -> Element {
@@ -189,6 +190,8 @@ fn practice_settings_no_longer_show_the_experts_modes() {
     }
 }
 
+// The native app offers every mode but the last, the practice screen.
+#[cfg(not(feature = "native"))]
 #[test]
 fn the_experts_settings_show_each_mode_on_todays_choice() {
     let html = practice_lab();

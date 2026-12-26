@@ -66,7 +66,7 @@ pub fn SetupPage() -> Element {
             "Pick how Blue Eel should work for one learner, then open the link or scan the code on their tablet. Blue Eel asks which learner it is for and keeps the choices on that device. Nothing about the learner is sent anywhere."
         }
         form { class: "setup-modes", onsubmit: move |e: FormEvent| e.prevent_default(),
-            for mode in DECLARED {
+            for mode in crate::modes::offered() {
                 label { key: "{mode.key}", class: "setup-mode",
                     span { class: "setup-mode-name", "{mode.name}" }
                     span { class: "setup-mode-what", "{mode.description}" }
@@ -122,7 +122,7 @@ mod tests {
     #[test]
     fn the_page_starts_with_every_declared_mode_on_its_default() {
         let html = render();
-        for mode in DECLARED {
+        for mode in crate::modes::offered() {
             assert!(
                 html.contains(&format!("name=\"{}\"", mode.key)),
                 "{}",

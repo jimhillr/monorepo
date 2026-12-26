@@ -37,15 +37,18 @@ pub fn use_js(choice: &str) -> String {
     crate::device::call("bevy.use", (bevy_on(choice), BEVY_DIR, START_WITHIN_MS))
 }
 
-/// Whether `choice` turns the Bevy screen on.
+/// Whether `choice` turns the Bevy screen on. Never in the native app, which
+/// leaves the Bevy build out (sparkhill decision 0009).
 pub fn bevy_on(choice: &str) -> bool {
-    crate::modes::chosen(&crate::modes::PRACTICE_SCREEN, choice) == "bevy"
+    !cfg!(feature = "native")
+        && crate::modes::chosen(&crate::modes::PRACTICE_SCREEN, choice) == "bevy"
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    #[cfg(not(feature = "native"))]
     #[test]
     fn only_the_bevy_choice_loads_bevy() {
         assert!(bevy_on("bevy") && bevy_on(" Bevy "));

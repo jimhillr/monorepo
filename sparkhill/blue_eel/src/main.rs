@@ -1,3 +1,8 @@
+// One build is the website or the native app, never both (sparkhill
+// decision 0009 item 1).
+#[cfg(all(feature = "web", feature = "native"))]
+compile_error!("build the native app with --no-default-features --features native");
+
 mod account;
 mod actor;
 mod bevy_js;
@@ -19,6 +24,8 @@ mod help_desk;
 mod learner_session;
 mod look;
 mod modes;
+#[cfg(feature = "native")]
+mod native;
 mod pages;
 mod parts;
 mod patterns;
@@ -89,6 +96,9 @@ fn main() {
             std::process::exit(prerender::run(rest));
         }
     }
+    #[cfg(feature = "native")]
+    native::launch(App);
+    #[cfg(not(feature = "native"))]
     dioxus::launch(App);
 }
 
@@ -284,9 +294,15 @@ fn App() -> Element {
         dioxus::core::provide_root_context(
             Rc::new(device::WebDevice) as Rc<dyn dioxus::document::Document>
         );
+        #[cfg(feature = "native")]
+        dioxus::core::provide_root_context(Rc::new(device::NativeDevice(
+            dioxus::document::document(),
+        )) as Rc<dyn dioxus::document::Document>);
         let history = dioxus::history::history();
         dioxus::history::provide_history_context(Rc::new(query_history::QueryKeeping(history)));
     });
+    #[cfg(feature = "native")]
+    native::use_files();
     rsx! {
         Router::<Route> {}
     }

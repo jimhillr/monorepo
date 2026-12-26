@@ -148,7 +148,7 @@ pub fn LabPage() -> Element {
             form { class: "lab-form", onsubmit: try_it,
                 fieldset { class: "lab-modes",
                     legend { "For domain experts" }
-                    for mode in DECLARED {
+                    for mode in modes::offered() {
                         label { key: "{mode.key}", class: "lab-mode",
                             "{mode.name}"
                             select {
@@ -224,7 +224,7 @@ mod tests {
         let html = render();
         assert!(html.contains("Practice lab"));
         assert!(html.contains("<legend>For domain experts</legend>"));
-        for mode in DECLARED {
+        for mode in modes::offered() {
             assert!(
                 html.contains(&format!("name=\"{}\"", mode.key)),
                 "{}",

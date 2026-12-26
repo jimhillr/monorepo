@@ -342,9 +342,40 @@ mise run release  # dx bundle --release into dist/, split into three wasm files
 `public/bevy` for the practice-screen mode; the deployed site gets it
 from `../blue_eel_cloudflare`'s release.
 
+### The native app
+
+`mise run dev:native` opens Blue Eel in a window of its own instead of a
+browser tab ([decision 0009](../docs/decisions/0009-native-apps.md)). It is
+the same crate and screens, built with the `native` feature in place of
+`web`; a build with both is refused. So far it runs on Linux, as the test
+bench for the tablet apps, and nobody is offered it yet.
+
+- **The window** (`src/native.rs`) is the system's own web view, through
+  Dioxus desktop, which on Linux needs `libwebkit2gtk-4.1-dev`,
+  `libgtk-3-dev` and `libxdo-dev` to build.
+- **Its files** (the styles, the fonts, `device.js` and `canvas.js`) are
+  compiled into the program (`src/native/files.rs`), so it loads nothing
+  from the network. The design system look's shared sheets are the
+  exception: `dx` puts those beside the program.
+- **Device calls** go to those same two JavaScript files.
+  `src/device/native.rs` hands each call to `src/native/run.js`, and
+  refuses anything that isn't a call, as on the web. `run.js` also keeps
+  each answered call for ten seconds, because Dioxus 0.7 can otherwise
+  lose an answer when the page's garbage collector runs first.
+- **Its content security policy** (`src/native/page.rs`) is the web app's,
+  tested against it, with what a Dioxus window can't do without: inline
+  scripts and `eval`, which Dioxus uses itself. It names no website at all.
+- **Left out:** the Bevy practice screen.
+
+Accounts and the other pages that need the network are still there and
+don't work in the window; [native-1-practice-only](../issues/native-1-practice-only.md)
+takes them out, and [native-1-progress-in-a-file](../issues/native-1-progress-in-a-file.md)
+moves progress out of the web view's storage.
+
 ## Testing
 
 ```bash
+mise run native # the native app: clippy, build, tests
 mise run test   # cargo test, then the Playwright tests (mise run e2e)
 mise run e2e    # only the Playwright tests
 ```
@@ -372,6 +403,13 @@ or reuses one already running. It saves a JSON report in
 `target/evals-reports/` for the evals. Outside CI, a tool it can't install
 skips the tests with a note, and without Playwright's own browser it uses
 the machine's Chromium and leaves `@network` tests to PR CI.
+
+`mise run native` runs the Rust tests again in the native app's build, and
+`src/native/window_test.rs` opens the real window on a virtual display
+(`xvfb-run`), clicks from the home page to letter practice with a mouse
+(`xdotool`), traces b and waits for "Great job!". It fails if the page's
+policy refused anything. Without WebKit or those two tools it skips itself
+outside CI and says so.
 
 `e2e/guardian-worker.spec.ts` runs a guardian end to end (sparkhill
 decision 0006) against the real API Worker: it builds
@@ -405,7 +443,7 @@ BASE_URL=https://blue-eel.jimhillr.com npx playwright test --grep @smoke --proje
 ```
 
 To run all CI checks (formatting, linting, build, the Rust tests with
-their evals report, and `mise run e2e`):
+their evals report, `mise run native` and `mise run e2e`):
 
 ```bash
 mise run ci

@@ -175,10 +175,10 @@ time: they all touch the management Worker.
 Goal: Blue Eel in the app stores for iPads and Android tablets, then on
 Windows, Linux and macOS, from the web app's own code
 ([decision 0009](../docs/decisions/0009-native-apps.md), phases in the
-[roadmap](../docs/roadmap.md#native-apps)). Nothing starts until Jim
-approves the decision. Work the to-dos by `order`: 10 comes first, 20 and
-30 can then run together, and so can 40 and 50. No agent opens a store
-account, pays a fee or submits to a store without Jim; the accounts are
+[roadmap](../docs/roadmap.md#native-apps)). Jim accepted
+it on 2026-12-25, and the app opens in a window on Linux. Work the to-dos
+by `order`: 20 and 30 can run together, and so can 40 and 50. No agent
+opens a store account, pays a fee or submits to a store without Jim; the accounts are
 the human tasks `open-apple-developer-account`,
 `open-google-play-account` and `open-microsoft-store-account`. The first
 release is practice only, with no account and no network request.

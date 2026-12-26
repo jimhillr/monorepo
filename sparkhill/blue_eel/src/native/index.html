@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <!-- The web app's policy (../blue_eel_cloudflare/_headers), as close as a
+         Dioxus window allows; src/native/page.rs says what differs and why. -->
+    <meta http-equiv="Content-Security-Policy" content="{policy}">
+    <!-- The same as the web app's: no pinch zoom, so tracing on a tablet
+         draws instead of zooming. -->
+    <meta name="viewport" content="user-scalable=no,initial-scale=1,maximum-scale=1,minimum-scale=1,width=device-width">
+    <meta name="description" content="">
+    <title>Blue Eel</title>
+    <link rel="stylesheet" href="{files}assets/runway.css">
+    <link rel="stylesheet" href="{files}assets/app.css">
+    <script type="module" src="{files}run.js"></script>
+</head>
+<body>
+    <div id="main"></div>
+</body>
+</html>

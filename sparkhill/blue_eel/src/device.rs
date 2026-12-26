@@ -10,8 +10,10 @@
 //! The app still calls `eval` (so the pretend device in `test_device.rs`
 //! answers it in tests), but what it passes is a *call*: JSON naming one
 //! or more of those files' functions and their arguments, built here, never
-//! code. In the browser [`WebDevice`] runs each call in order and answers
-//! with what the last returned; anything else is refused, never run.
+//! code. In the browser `WebDevice` runs each call in order and answers
+//! with what the last returned, and in the native app's window
+//! `NativeDevice` (`device/native.rs`) does the same; anything else is
+//! refused, never run.
 
 use serde::Serialize;
 use serde_json::Value;
@@ -104,7 +106,7 @@ fn is_step(step: &Value) -> bool {
 }
 
 /// The file that answers the call `name`.
-#[cfg(any(target_arch = "wasm32", test))]
+#[cfg(any(target_arch = "wasm32", feature = "native", test))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum File {
     Device,
@@ -112,7 +114,7 @@ enum File {
     Bevy,
 }
 
-#[cfg(any(target_arch = "wasm32", test))]
+#[cfg(any(target_arch = "wasm32", feature = "native", test))]
 fn file_for(name: &str) -> File {
     if name.starts_with("canvas.") {
         File::Canvas
@@ -125,6 +127,11 @@ fn file_for(name: &str) -> File {
 
 #[cfg(target_arch = "wasm32")]
 pub use web::WebDevice;
+
+#[cfg(feature = "native")]
+mod native;
+#[cfg(feature = "native")]
+pub use native::NativeDevice;
 
 #[cfg(target_arch = "wasm32")]
 mod web {
