@@ -156,18 +156,31 @@ impl<'a> Hunt<'a> {
 
     /// Whether the goal is missed when exactly `ahead` finish ahead.
     fn missed(&self, ahead: impl Fn(Team) -> bool) -> bool {
+        let count = |division: bear_down_core::Division| {
+            division
+                .teams()
+                .into_iter()
+                .filter(|&team| team != self.team && ahead(team))
+                .count()
+        };
         match self.goal {
-            Goal::Division | Goal::TopSeed => self.pool.iter().any(|&team| ahead(team)),
+            Goal::Division => count(self.team.division()) > 0,
+            Goal::ThirdSeed | Goal::SecondSeed | Goal::TopSeed => {
+                // A division with a team ahead has its winner ahead, so
+                // each one takes a seed before this team gets one.
+                let winners = self
+                    .team
+                    .conference()
+                    .divisions()
+                    .into_iter()
+                    .filter(|&division| count(division) > 0)
+                    .count();
+                count(self.team.division()) > 0
+                    || self.goal.seed().is_some_and(|seed| winners >= seed)
+            }
             Goal::Playoffs => {
                 // Of the teams ahead in each division one is its winner,
                 // and the rest need wild cards before this team gets one.
-                let count = |division: bear_down_core::Division| {
-                    division
-                        .teams()
-                        .into_iter()
-                        .filter(|&team| team != self.team && ahead(team))
-                        .count()
-                };
                 let gone: usize = self
                     .team
                     .conference()
@@ -342,8 +355,8 @@ pub fn reaches(
     {
         return None;
     }
-    Some(match goal {
-        Goal::TopSeed => seeds.first() == Some(&team),
-        Goal::Division | Goal::Playoffs => seeds.contains(&team),
+    Some(match goal.seed() {
+        Some(seed) => seeds.iter().take(seed).any(|&other| other == team),
+        None => seeds.contains(&team),
     })
 }

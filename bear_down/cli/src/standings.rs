@@ -294,9 +294,9 @@ fn conference_section(
     }
     html += "</tbody>\n</table></div>\n";
     if let Some(marks) = marks {
+        html += &magic_line("Playoff magic numbers", marks.playoff_line(seeded));
         let top = order.first().and_then(|&team| marks.top_seed_line(team));
         html += &magic_line("No. 1 seed magic number", top);
-        html += &magic_line("Playoff magic numbers", marks.playoff_line(seeded));
     }
     let seeding_ties: Vec<&Tiebreak> = ties
         .iter()

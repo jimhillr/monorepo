@@ -8,24 +8,48 @@ use bear_down_core::{Outcome, Season, Standings, Team};
 /// Something a team can clinch in the regular season.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Goal {
-    /// First place in its division, and with it a home playoff game.
-    Division,
-    /// The conference's No. 1 seed: the bye and home field.
-    TopSeed,
     /// Any playoff spot.
     Playoffs,
+    /// First place in its division, and with it a home playoff game.
+    Division,
+    /// The conference's No. 3 seed or better.
+    ThirdSeed,
+    /// The conference's No. 2 seed or better.
+    SecondSeed,
+    /// The conference's No. 1 seed: the bye and home field.
+    TopSeed,
 }
 
 impl Goal {
-    /// Every goal, in the order the page shows them.
-    pub const ALL: [Goal; 3] = [Goal::Division, Goal::TopSeed, Goal::Playoffs];
+    /// Every goal, from the least a team can clinch to the most, the order
+    /// every page lists them in (Jim, 2026-12-26).
+    pub const ALL: [Goal; 5] = [
+        Goal::Playoffs,
+        Goal::Division,
+        Goal::ThirdSeed,
+        Goal::SecondSeed,
+        Goal::TopSeed,
+    ];
 
     /// The goal's name in `rooting.json`.
     pub fn key(self) -> &'static str {
         match self {
-            Goal::Division => "division",
-            Goal::TopSeed => "top_seed",
             Goal::Playoffs => "playoffs",
+            Goal::Division => "division",
+            Goal::ThirdSeed => "third_seed",
+            Goal::SecondSeed => "second_seed",
+            Goal::TopSeed => "top_seed",
+        }
+    }
+
+    /// The lowest seed that reaches the goal, when it is a seed. The top
+    /// four seeds are the division winners.
+    pub fn seed(self) -> Option<usize> {
+        match self {
+            Goal::Playoffs | Goal::Division => None,
+            Goal::ThirdSeed => Some(3),
+            Goal::SecondSeed => Some(2),
+            Goal::TopSeed => Some(1),
         }
     }
 }
@@ -208,7 +232,9 @@ impl Field {
     pub fn pool(&self, team: Team, goal: Goal) -> Vec<Team> {
         let all: Vec<Team> = match goal {
             Goal::Division => team.division().teams().to_vec(),
-            Goal::TopSeed | Goal::Playoffs => team.conference().teams().collect(),
+            Goal::Playoffs | Goal::ThirdSeed | Goal::SecondSeed | Goal::TopSeed => {
+                team.conference().teams().collect()
+            }
         };
         all.into_iter().filter(|&other| other != team).collect()
     }

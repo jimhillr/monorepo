@@ -78,7 +78,10 @@ wait behind one line at the top, **Our estimates**. Tap it to see them.
 
 Late in the season, **What's certain** sits above that line. It comes only
 from results, the games left and the NFL's tiebreakers, never from a
-simulation, so it can't change unless a result does:
+simulation, so it can't change unless a result does. It goes from the least
+your team can clinch to the most: the playoffs, the division, then the No. 3,
+No. 2 and No. 1 seeds. The No. 3 and No. 2 seeds mean that seed or better,
+and are left out once the division is out of reach:
 
 - **Clinched** or **Out of reach**: settled, whatever happens.
 - **2 wins away** (from your team's last four games): that many more wins
@@ -89,7 +92,8 @@ simulation, so it can't change unless a result does:
   3. Beating the Lions is both, so it takes 2 off, or 3 when that game also
   decides who wins a tie; the page says so when it does. That is how two
   wins can cover a 3. All the numbers have to reach zero. For a playoff spot, losses
-  by any one of the teams named are enough. **What is a magic number?**
+  by any one of the teams named are enough. The No. 3 and No. 2 seeds have
+  no magic number, since a rival or two may finish ahead. **What is a magic number?**
   opens the
   [standard definition](https://en.wikipedia.org/wiki/Magic_number_(sports)).
 - **Shortest ways to clinch**, or **Clinched this week if**: the fewest

@@ -4,6 +4,7 @@
 
 use bear_down_core::{Season, Team};
 
+use super::entry::title;
 use super::field::{Field, Goal};
 use super::numbers::{State, needs};
 
@@ -25,7 +26,8 @@ pub fn news(now: &Season<'_>, before: &Season<'_>, team: Team) -> News {
     let (Ok(now), Ok(before)) = (Field::new(now), Field::new(before)) else {
         return News::default();
     };
-    let [division, top_seed, playoffs] = Goal::ALL.map(|goal| needs(&now, team, goal));
+    let [playoffs, division, top_seed] =
+        [Goal::Playoffs, Goal::Division, Goal::TopSeed].map(|goal| needs(&now, team, goal));
     let clinched = [&top_seed, &division, &playoffs]
         .into_iter()
         .find(|goal| goal.state == State::Clinched)
@@ -50,9 +52,8 @@ pub fn news(now: &Season<'_>, before: &Season<'_>, team: Team) -> News {
 /// that needs help as well has no line: it is not much to celebrate.
 fn away_line(team: Team, goal: Goal, wins: u32) -> String {
     let goal = match goal {
-        Goal::Division => team.division().to_string(),
-        Goal::TopSeed => format!("{} No. 1 seed", team.conference()),
         Goal::Playoffs => "playoffs".to_string(),
+        goal => title(team, goal),
     };
     let wins = match wins {
         1 => "1 win".to_string(),
@@ -63,8 +64,8 @@ fn away_line(team: Team, goal: Goal, wins: u32) -> String {
 
 fn clinched_line(team: Team, goal: Goal) -> String {
     match goal {
-        Goal::Division => format!("{} champions.", team.division()),
-        Goal::TopSeed => format!("{} No. 1 seed clinched.", team.conference()),
         Goal::Playoffs => "In the playoffs.".to_string(),
+        Goal::Division => format!("{} champions.", team.division()),
+        goal => format!("{} clinched.", title(team, goal)),
     }
 }

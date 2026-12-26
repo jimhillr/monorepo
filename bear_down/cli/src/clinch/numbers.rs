@@ -78,6 +78,10 @@ pub fn needs(field: &Field, team: Team, goal: Goal) -> Needs {
     needs.rivals = match goal {
         Goal::Division | Goal::TopSeed => all_of(field, team, goal, &ways),
         Goal::Playoffs => any_of(field, team, needs.wins, &ways),
+        // One or two division winners may finish ahead, so there is no one
+        // number against a rival: which rivals have to lose depends on the
+        // others. The team's own wins and the ways to clinch say it.
+        Goal::ThirdSeed | Goal::SecondSeed => Vec::new(),
     };
     needs.tiebreak_games = tiebreak_games(field, team, goal, &needs.rivals);
     needs

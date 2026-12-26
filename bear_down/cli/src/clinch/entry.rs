@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use super::field::{Field, Goal};
 use super::numbers::{MOST_GAMES_LEFT, Needs, State, needs};
+use super::search::{Given, can_make};
 use super::week::{Result, Span, scenarios};
 use crate::why::{list, nickname};
 
@@ -29,8 +30,8 @@ const DEFINITION: &str = "https://en.wikipedia.org/wiki/Magic_number_(sports)";
 /// The whole section.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Clinch {
-    /// The division, the No. 1 seed and the playoffs, leaving out a goal
-    /// there is nothing certain to say about yet.
+    /// In [`Goal::ALL`]'s order, leaving out a goal there is nothing certain
+    /// to say about yet.
     pub goals: Vec<GoalEntry>,
     /// This week's games that move a magic number, in schedule order.
     pub helps: Vec<Help>,
@@ -45,9 +46,11 @@ pub struct Clinch {
 /// One goal.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct GoalEntry {
-    /// `division`, `top_seed` or `playoffs`.
+    /// [`Goal::key`]: `playoffs`, `division`, `third_seed`, `second_seed` or
+    /// `top_seed`.
     pub goal: String,
-    /// "NFC North", "NFC No. 1 seed" or "Playoffs".
+    /// "Playoffs", "NFC North", "No. 3 seed or better" or "NFC No. 1
+    /// seed".
     pub title: String,
     /// `clinched`, `open` or `out`.
     pub state: String,
@@ -108,28 +111,30 @@ pub fn section(field: &Field, team: Team) -> Option<Clinch> {
 
 /// A goal is shown once it is settled or its number is known. "Out" of the
 /// No. 1 seed or the division is only news to a team still in the race, so
-/// a team that is out of the playoffs shows that alone.
+/// a team that is out of the playoffs shows that alone. The No. 2 and No. 3
+/// seeds go to division winners, so "out" of the division says it for both.
 fn worth_showing(field: &Field, team: Team, needs: &Needs) -> bool {
     match needs.state {
         State::Clinched => true,
         State::Open => field.games_left(team) <= MOST_GAMES_LEFT,
         State::Out => {
-            needs.goal == Goal::Playoffs
-                || super::search::can_make(
-                    field,
-                    team,
-                    Goal::Playoffs,
-                    &super::search::Given::nothing(field),
-                )
+            let still = |goal| can_make(field, team, goal, &Given::nothing(field));
+            match needs.goal {
+                Goal::Playoffs => true,
+                Goal::Division | Goal::TopSeed => still(Goal::Playoffs),
+                Goal::ThirdSeed | Goal::SecondSeed => still(Goal::Division),
+            }
         }
     }
 }
 
-fn title(team: Team, goal: Goal) -> String {
+pub(super) fn title(team: Team, goal: Goal) -> String {
     match goal {
-        Goal::Division => team.division().to_string(),
-        Goal::TopSeed => format!("{} No. 1 seed", team.conference()),
         Goal::Playoffs => "Playoffs".to_string(),
+        Goal::Division => team.division().to_string(),
+        Goal::ThirdSeed => "No. 3 seed or better".to_string(),
+        Goal::SecondSeed => "No. 2 seed or better".to_string(),
+        Goal::TopSeed => format!("{} No. 1 seed", team.conference()),
     }
 }
 
@@ -210,7 +215,7 @@ fn rivals_line(needs: &Needs) -> Option<String> {
         .take(MOST_RIVALS)
         .map(|&(rival, number)| match needs.goal {
             Goal::Playoffs => format!("the {}", nickname(rival)),
-            Goal::Division | Goal::TopSeed => {
+            _ => {
                 format!("{number} against the {}", nickname(rival))
             }
         })

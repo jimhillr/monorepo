@@ -93,6 +93,77 @@ fn the_bears_are_two_wins_away_with_magic_numbers_three_and_two() {
     assert!(!north.ways.is_empty());
 }
 
+/// Jim, 2026-12-26: "in order from least favorable to most. So playoffs,
+/// division, #3 seed, #2 seed, #1 seed."
+#[test]
+fn goals_go_from_the_least_to_the_most_a_team_can_clinch() {
+    let clinch = clinch(&late_2026(&[BEARS_WIN]), "CHI");
+    let titles: Vec<&str> = clinch
+        .goals
+        .iter()
+        .map(|goal| goal.title.as_str())
+        .collect();
+    assert_eq!(
+        titles,
+        [
+            "Playoffs",
+            "NFC North",
+            "No. 3 seed or better",
+            "No. 2 seed or better",
+            "NFC No. 1 seed",
+        ]
+    );
+}
+
+/// Each goal is part of the next, so none is ever clinched, out or closer
+/// out of order.
+#[test]
+fn a_better_goal_is_never_easier() {
+    let full = parse(SEASONS);
+    let rank = |state| match state {
+        State::Clinched => 0,
+        State::Open => 1,
+        State::Out => 2,
+    };
+    for (year, week) in [(2023, 17), (2024, 17), (2025, 18)] {
+        let Ok(before) = full.as_of(year, week) else {
+            panic!("{year} should go back to week {week}");
+        };
+        let field = field(&before, year);
+        for team in Team::all() {
+            let all = Goal::ALL.map(|goal| needs(&field, team, goal));
+            for pair in all.windows(2) {
+                let [easier, better] = pair else { continue };
+                let context = format!("{year} week {week}, {team}: {easier:?}, {better:?}");
+                assert!(rank(easier.state) <= rank(better.state), "{context}");
+                if let (Some(wins), State::Open) = (better.wins, easier.state) {
+                    assert!(easier.wins.is_some_and(|fewer| fewer <= wins), "{context}");
+                }
+            }
+        }
+    }
+}
+
+/// A wild card can't be a top three seed, so a team out of its division
+/// isn't told so three times.
+#[test]
+fn a_team_out_of_its_division_has_no_second_or_third_seed_to_read() {
+    let schedule = late_2026(&[BEARS_WIN]);
+    let field = field(&schedule, 2026);
+    let mut seen = 0;
+    for team in Team::all() {
+        let Some(clinch) = super::entry::section(&field, team) else {
+            continue;
+        };
+        if clinch.out(Goal::Division) == Some(true) {
+            seen += 1;
+            assert_eq!(clinch.out(Goal::ThirdSeed), None, "{team}");
+            assert_eq!(clinch.out(Goal::SecondSeed), None, "{team}");
+        }
+    }
+    assert!(seen > 0, "some team is out of its division by week 16");
+}
+
 /// Why the Lions' number is 3 and not 2: with one Bears win and one Lions
 /// loss, the Lions can still win the division.
 #[test]
