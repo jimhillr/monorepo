@@ -56,7 +56,8 @@ months without checking that one was sent, and guardian emails are
 switched off. It also counts only visits to pages that call
 `/api/guardian`, while the notice says signing in. From reading, not a
 test. The earliest delete is about December 2028.
-Issue: [blue-eel-inactive-delete-waits-for-its-warning](../../issues/blue-eel-inactive-delete-waits-for-its-warning.md).
+Fixed 2026-12-26: the delete waits for a warning that was sent, and every
+sign-in counts, so it has no to-do.
 
 ### 3. Deleting a learner leaves their practice on the tablet
 

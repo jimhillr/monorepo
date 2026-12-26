@@ -329,6 +329,10 @@ flowchart LR
    and an hourly cron sends the guardian emails through Cloudflare Email
    Service. Drawings are kept only on the device, where Blue Eel keeps
    none yet.
+   Amended 2026-12-26: "signed in" is any sign-in, whatever page it opens
+   (`/api/me`), and the 24-month delete waits until a warning was really
+   sent at least 92 days before. While guardian emails are off, or for a
+   guardian with no email on file, nothing is deleted for inactivity.
 
 9. **Every change and every look is in an append-only history.** One
    table, `blue_eel_learner_history`, with triggers that refuse updates

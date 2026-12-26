@@ -670,10 +670,11 @@ look after, and do anything with it, without asking anyone:
 
 Blue Eel deletes on its own what it no longer needs: a share when it
 ends, a request nobody answered after 14 days, and the history after
-three years. If no guardian of a learner signs in for 24 months, Blue Eel
-deletes the account and the learners only that guardian looks after; it
-will email a warning at 21 months once its emails are on. Signing in once
-keeps everything.
+three years. If a guardian doesn't sign in for 24 months, Blue Eel
+deletes their account and the learners only they look after, but never
+without a warning: it emails them at 21 months, and waits at least three
+months after that email. While its emails are off, it deletes no account
+this way. Signing in once, on any page, keeps everything.
 
 Once its emails are turned on, Blue Eel will email you, from
 `blue-eel@jimhillr.com`, when a share of your

@@ -153,6 +153,11 @@ pub async fn answer<S: AccessStore, D: Db>(
         }
     }
     if let Some(adult) = adult.filter(|a| a.blocked == 0) {
+        // Every sign-in asks this route, so it restarts the 24-month clock
+        // (decision 0006 item 8). A persona's sample account isn't one.
+        if !crate::persona::is_sample_sub(&user.sub) {
+            crate::retention::signed_in(db, &user.sub, user.email.as_deref(), now).await;
+        }
         if adult.guardian != 0 {
             roles.push(Role::Guardian);
             let Ok(n) = crate::grants::waiting_for(db, &user.sub, now).await else {
@@ -272,6 +277,39 @@ mod tests {
             account("auth0|teach", &access, &db).roles,
             vec![Role::Educator]
         );
+    }
+
+    #[test]
+    fn every_sign_in_restarts_the_inactivity_clock_whatever_it_opens() {
+        let access = load(ADMIN, MemoryStore::new()).unwrap();
+        let db = Sqlite::new();
+        let (pat, sample) = ("auth0|pat", crate::persona::sample_sub("auth0|pat"));
+        for sub in [pat, sample.as_str()] {
+            confirm(&db, sub, "guardian", 1980);
+            db.batch(&format!(
+                "INSERT INTO blue_eel_adult_seen (sub, email, seen_at, warned_at)
+                 VALUES ('{sub}', 'old@example.com', 5, 7)"
+            ));
+        }
+        let kept = |sub: &str, column: &str| {
+            db.query_i64(&format!(
+                "SELECT {column} FROM blue_eel_adult_seen WHERE sub = '{sub}'"
+            ))
+        };
+        // Pat never opens My learners: this is the only call.
+        account(pat, &access, &db);
+        assert_eq!(kept(pat, "seen_at"), i64::try_from(NOW).unwrap());
+        assert_eq!(kept(pat, "warned_at"), 0);
+        assert!(db.dump("blue_eel_adult_seen").contains("pat@example.com"));
+        // A tester's persona is nobody's sign-in.
+        account(&sample, &access, &db);
+        assert_eq!(
+            (kept(&sample, "seen_at"), kept(&sample, "warned_at")),
+            (5, 7)
+        );
+        // Someone with no adult role leaves nothing behind.
+        account("auth0|new", &access, &db);
+        assert_eq!(db.count("blue_eel_adult_seen"), 2);
     }
 
     #[test]

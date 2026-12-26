@@ -96,6 +96,8 @@ fn the_history_delete_stays_clear_of_its_trigger() {
     // The trigger refuses rows younger than 94,608,000 seconds.
     const { assert!(HISTORY_FOR > 94_608_000) };
     const { assert!(WARN_AFTER < DELETE_AFTER) };
+    // Three months are at most 92 days.
+    const { assert!(WARNED_FOR >= 92 * DAY) };
 }
 
 #[test]
@@ -200,9 +202,85 @@ fn a_guardian_away_21_months_is_warned_once() {
     let outbox = db.dump("blue_eel_mail_outbox");
     assert!(outbox.contains("inactive") && outbox.contains(PAT));
     assert_eq!(run(sweep(&db, NOW + DAY)).warned, 0);
-    // Coming back clears it, and nothing is deleted.
+    // Coming back while it waits drops it unsent, and nothing is deleted.
     run(seen(&db, PAT, None, NOW + DAY));
+    let sender = Outbox::default();
+    let drained = run(drain(&db, &sender, NOW + DAY)).unwrap();
+    assert_eq!((drained.sent, drained.dropped), (0, 1));
+    assert_eq!(warned_at(&db), 0);
     assert_eq!(db.count("blue_eel_learners"), 1);
+}
+
+/// When Pat's warning was sent, or 0.
+fn warned_at(db: &Sqlite) -> i64 {
+    db.query_i64(&format!(
+        "SELECT warned_at FROM blue_eel_adult_seen WHERE sub = '{PAT}'"
+    ))
+}
+
+#[test]
+fn nobody_is_deleted_without_a_warning_that_was_sent() {
+    // Emails are off: the warning waits, is dropped after 7 days and is
+    // queued again, and the account stays however long that lasts.
+    let db = family(25 * 30 * DAY);
+    let mut queued = 0;
+    for day in 0..120 {
+        let swept = run(sweep(&db, NOW + day * DAY));
+        assert_eq!(swept.accounts, 0, "day {day}");
+        assert!(!swept.stopped);
+        queued += swept.warned;
+        assert!(db.count("blue_eel_mail_outbox") <= 1);
+    }
+    assert!(queued > 10, "queued {queued} times");
+    assert_eq!(warned_at(&db), 0);
+    assert!(db.dump("blue_eel_adults").contains(PAT));
+
+    // A send that is refused is no warning either.
+    let later = NOW + 120 * DAY;
+    run(sweep(&db, later));
+    let refusing = Outbox(RefCell::default(), true);
+    assert_eq!(run(drain(&db, &refusing, later)).unwrap().failed, 1);
+    assert_eq!(warned_at(&db), 0);
+
+    // Emails go on: the one sent names a day three months off, and only
+    // after that day does the account go.
+    let sender = Outbox::default();
+    assert_eq!(run(drain(&db, &sender, later)).unwrap().sent, 1);
+    assert_eq!(warned_at(&db), at(later));
+    let named = date(later + WARNED_FOR);
+    assert!(sender.0.borrow()[0].text.contains(&named), "{named}");
+    let before = run(sweep(&db, later + WARNED_FOR - 1));
+    assert_eq!((before.accounts, before.warned), (0, 0));
+    assert!(db.dump("blue_eel_adults").contains(PAT));
+    assert_eq!(run(sweep(&db, later + WARNED_FOR)).accounts, 1);
+    assert!(!db.dump("blue_eel_adults").contains(PAT));
+}
+
+#[test]
+fn a_guardian_with_no_email_on_file_is_kept() {
+    let db = family(25 * 30 * DAY);
+    db.batch(&format!(
+        "UPDATE blue_eel_adult_seen SET email = '' WHERE sub = '{PAT}'"
+    ));
+    for day in [0, 1, 200] {
+        let swept = run(sweep(&db, NOW + day * DAY));
+        assert_eq!((swept.warned, swept.accounts), (0, 0), "day {day}");
+    }
+    assert!(db.dump("blue_eel_adults").contains(PAT));
+}
+
+#[test]
+fn an_educator_away_24_months_is_not_mailed_and_only_their_row_goes() {
+    let db = family(22 * 30 * DAY);
+    db.batch(&format!(
+        "UPDATE blue_eel_adults SET guardian = 0, educator = 1 WHERE sub = '{PAT}'"
+    ));
+    assert_eq!(run(sweep(&db, NOW)).warned, 0);
+    assert_eq!(db.count("blue_eel_mail_outbox"), 0);
+    let swept = run(sweep(&db, NOW + WARNED_FOR));
+    assert_eq!(swept.accounts, 0);
+    assert!(!db.dump("blue_eel_adult_seen").contains(PAT));
+    assert!(db.dump("blue_eel_adults").contains(PAT));
 }
 
 #[test]
@@ -212,6 +290,11 @@ fn a_guardian_away_24_months_loses_only_the_learners_only_they_look_after() {
     db.batch(&format!(
         "INSERT INTO blue_eel_learners VALUES ('learner-kim', 'Kim', 'fox', 0, '{PAT}', 0, 0);
          INSERT INTO blue_eel_guardians (learner_id, guardian_sub, since) VALUES ('learner-kim', '{PAT}', 0);"
+    ));
+    // Warned just long enough ago.
+    db.batch(&format!(
+        "UPDATE blue_eel_adult_seen SET warned_at = {} WHERE sub = '{PAT}'",
+        NOW - WARNED_FOR
     ));
     let swept = run(sweep(&db, NOW));
     assert_eq!(swept.accounts, 1);

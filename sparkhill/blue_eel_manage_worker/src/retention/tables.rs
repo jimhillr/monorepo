@@ -6,8 +6,8 @@
 
 use product_db::{Column, Kind, Table};
 
-/// When each adult last used Blue Eel's guardian routes, and the email
-/// their sign-in verified, so the daily sweep can warn a guardian at 21
+/// When each adult last signed in to Blue Eel, and the email their
+/// sign-in verified, so the daily sweep can warn a guardian at 21
 /// months and delete their learners at 24 (decision 0006 item 8). One row
 /// an adult, deleted with their account.
 pub static SEEN: Table = Table {
@@ -18,8 +18,8 @@ pub static SEEN: Table = Table {
         // none. Only Blue Eel's guardian emails use it.
         Column::new("email", Kind::Text),
         Column::new("seen_at", Kind::Integer),
-        // When the 21-month warning was queued; 0 until then, and again
-        // once they come back.
+        // When the 21-month warning was sent; 0 until then, and again
+        // once they come back. Nobody is deleted while it is 0.
         Column::new("warned_at", Kind::Integer),
     ],
     key: &["sub"],

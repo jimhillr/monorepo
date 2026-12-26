@@ -9,8 +9,9 @@
 //! - Daily, in the run at [`SWEEP_HOUR`] UTC: [`sweep`] deletes unanswered requests and
 //!   unused links past their 14 days, ended grants with their signed
 //!   forms, expired invite codes, history past three years, and the
-//!   learners of a guardian who hasn't signed in for 24 months; it queues
-//!   the 21-month warning and the reminder 14 days before a share ends,
+//!   learners of a guardian who hasn't signed in for 24 months, once a
+//!   warning really went out [`WARNED_FOR`] before; it queues that
+//!   21-month warning and the reminder 14 days before a share ends,
 //!   and ends each school class whose 31 August has come
 //!   ([`crate::schools::sweep`], rights phase 6).
 //! - Every run: [`mail::drain`] sends the guardian emails
@@ -60,8 +61,12 @@ pub fn sweeps_at(now: u64) -> bool {
 
 /// A guardian who hasn't signed in this long is warned by email.
 pub const WARN_AFTER: u64 = 639 * DAY; // 21 months
-/// ... and the learners only they look after are deleted at this.
+/// ... and the learners only they look after are deleted at this, if the
+/// warning was sent [`WARNED_FOR`] before.
 pub const DELETE_AFTER: u64 = 730 * DAY; // 24 months
+/// The least time between the warning's send and the delete: the longest
+/// three months. A guardian nobody could warn keeps their account.
+pub const WARNED_FOR: u64 = 92 * DAY;
 /// History is the record of consent for three years; the delete trigger
 /// on `blue_eel_learner_history` refuses anything younger. A day's margin
 /// keeps the sweep clear of it.
@@ -127,6 +132,12 @@ struct GrantEnd {
 #[derive(Debug, Deserialize)]
 struct SeenRow {
     sub: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct Unwarned {
+    sub: String,
+    email: String,
     seen_at: i64,
 }
 
@@ -158,17 +169,22 @@ pub fn date(unix: u64) -> String {
     format!("{y:04}-{m:02}-{d:02}")
 }
 
-/// After each guardian call: records that `sub` signed in, with the email
-/// Auth0 verified, at most once a day unless the email changed or they
-/// had been warned. Only for an adult who answered the adult question.
-/// Best effort: a failure here never fails the call.
+/// After each guardian call: [`signed_in`], for an adult who answered the
+/// adult question and wasn't blocked by it.
 pub async fn seen<D: Db>(db: &D, sub: &str, email: Option<&str>, now: u64) {
-    let Ok(Some(adult)) = adult_of(db, sub).await else {
-        return;
-    };
-    if adult.blocked != 0 {
-        return;
+    if let Ok(Some(adult)) = adult_of(db, sub).await
+        && adult.blocked == 0
+    {
+        signed_in(db, sub, email, now).await;
     }
+}
+
+/// Records that the adult `sub` signed in, with the email Auth0 verified,
+/// at most once a day unless the email changed or they had been warned.
+/// `/api/me`, which Blue Eel asks after every sign-in, calls it too, so a
+/// sign-in counts whichever page it opens. Best effort: a failure here
+/// never fails the call.
+pub async fn signed_in<D: Db>(db: &D, sub: &str, email: Option<&str>, now: u64) {
     let Ok(rows) = db
         .all::<SeenFull>(
             &Select::all(&SEEN)
@@ -384,15 +400,18 @@ async fn clock<D: Db>(db: &D, now: u64) -> Result<(), product_db::Error> {
     .await
 }
 
-/// Guardians not seen for 24 months: their account goes as if they
-/// deleted it themselves, so the learners only they look after go, and a
-/// learner with another guardian stays with them.
+/// Guardians not seen for 24 months and warned at least [`WARNED_FOR`]
+/// ago: their account goes as if they deleted it themselves, so the
+/// learners only they look after go, and a learner with another guardian
+/// stays with them. Nobody is deleted without that warning.
 async fn accounts<D: Db>(db: &D, now: u64) -> Result<usize, product_db::Error> {
     let rows: Vec<SeenRow> = db
         .all(
             &Select::all(&SEEN)
-                .columns(&["sub", "seen_at"])
+                .columns(&["sub"])
                 .filter("seen_at", Op::Lt, at(now.saturating_sub(DELETE_AFTER)))
+                .filter("warned_at", Op::Gt, 0_i64)
+                .filter("warned_at", Op::Le, at(now.saturating_sub(WARNED_FOR)))
                 .order_by("seen_at", Order::Asc)
                 .limit(ACCOUNTS_PER_RUN),
         )
@@ -419,13 +438,15 @@ async fn accounts<D: Db>(db: &D, now: u64) -> Result<usize, product_db::Error> {
     Ok(done)
 }
 
-/// Guardians not seen for 21 months, not yet warned: one email each,
-/// naming the day their learners go.
+/// Guardians not seen for 21 months, not yet warned: one email each waits
+/// in the outbox. [`mail::drain`] records the warning when it is sent, so
+/// one that was dropped unsent is queued again here. A guardian with no
+/// email on file can't be warned, so nothing is queued.
 async fn warnings<D: Db>(db: &D, now: u64) -> Result<usize, product_db::Error> {
-    let rows: Vec<SeenRow> = db
+    let rows: Vec<Unwarned> = db
         .all(
             &Select::all(&SEEN)
-                .columns(&["sub", "seen_at"])
+                .columns(&["sub", "email", "seen_at"])
                 .filter("seen_at", Op::Lt, at(now.saturating_sub(WARN_AFTER)))
                 .filter("warned_at", Op::Eq, 0_i64)
                 .order_by("seen_at", Order::Asc)
@@ -433,17 +454,21 @@ async fn warnings<D: Db>(db: &D, now: u64) -> Result<usize, product_db::Error> {
         )
         .await?;
     let mut writes: Vec<Write> = Vec::new();
+    let mut queued = 0;
     for row in &rows {
-        writes.push(
-            Update::rows(&SEEN)
-                .set("warned_at", at(now))
-                .filter("sub", Op::Eq, row.sub.as_str())
-                .into(),
-        );
         let guardian = adult_of(db, &row.sub)
             .await?
             .is_some_and(|a| a.guardian != 0 && a.blocked == 0);
-        if guardian {
+        if !guardian {
+            // Nothing of theirs is deleted but this row, so there is
+            // nothing to warn about: marked, it goes at 24 months.
+            writes.push(
+                Update::rows(&SEEN)
+                    .set("warned_at", at(now))
+                    .filter("sub", Op::Eq, row.sub.as_str())
+                    .into(),
+            );
+        } else if !row.email.is_empty() && !mail::warning_waits(db, &row.sub).await? {
             let about = About {
                 notice: Notice::Inactive,
                 learner: "",
@@ -451,13 +476,13 @@ async fn warnings<D: Db>(db: &D, now: u64) -> Result<usize, product_db::Error> {
                 until: seconds(row.seen_at) + DELETE_AFTER,
             };
             writes.push(mail::queue_to(&row.sub, "", about, now));
+            queued += 1;
         }
     }
-    if writes.is_empty() {
-        return Ok(0);
+    if !writes.is_empty() {
+        db.write(&writes).await?;
     }
-    db.write(&writes).await?;
-    Ok(rows.len())
+    Ok(queued)
 }
 
 /// Shares ending within 14 days: each guardian is reminded once per end

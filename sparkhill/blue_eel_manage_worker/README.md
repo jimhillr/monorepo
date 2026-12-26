@@ -417,11 +417,15 @@ from [`src/guardians/tables.rs`](src/guardians/tables.rs)):
   links past their 14 days, grants past their end with their signed forms,
   expired invite codes and history past three years, each with a history
   row (`grant_request_dropped`, `grant_expired`), and deletes the account
-  of a guardian not seen for 24 months exactly as their own **Delete
+  of a guardian not seen for 24 months, once a warning was sent to them at
+  least 92 days before, exactly as their own **Delete
   only my Blue Eel data** would (`account_deleted`, detail `inactive 24 months`). It
   queues the 21-month warning and a reminder 14 days before each share
-  ends. "Seen" is `blue_eel_adult_seen`, written after a guardian route call
-  at most once a day, with the email the token verified. Grant changes and
+  ends. A warning counts only once it is sent (`warned_at`); one dropped
+  unsent is queued again, so while `GUARDIAN_MAIL` is off no account is
+  deleted. "Seen" is `blue_eel_adult_seen`, written at most once a day, with
+  the email the token verified, after a guardian route call or `/api/me`,
+  which every sign-in asks (never for a persona there). Grant changes and
   a learner's delete queue an email to the learner's other guardians in
   their own batch (a request waiting goes to every guardian). Every run, while
   `GUARDIAN_MAIL` is `on`, the Worker sends what waits through Cloudflare
