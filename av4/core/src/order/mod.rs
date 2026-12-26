@@ -8,14 +8,23 @@
 //! v5.8.30) and of the author's own note on it (`Order Calc Logic.rtf`).
 
 pub(crate) mod build;
+mod change;
 mod helper;
 mod input;
 mod labels;
+mod open;
 mod rows;
 mod store;
 
 pub use build::build;
+pub use change::{
+    BACK_ORDER_CAMPAIGN_MESSAGE, ChangeError, back_orders_present, change, copy_items, delete,
+    first_back_order_campaign, first_copy_campaign,
+};
 pub use helper::{HelperDiscount, helper_discounts};
 pub use input::{BackOrder, ChargePolicy, Item, OrderInput, OrderRules, Switches};
+pub use open::{
+    OpenSettings, OpenedOrder, Warning, open, order_numbers, running_total_line, warning_line,
+};
 pub use rows::{BuiltOrder, MovedItem, Row, RowKind};
 pub use store::{Placement, PrintSequence, next_order_number, save};

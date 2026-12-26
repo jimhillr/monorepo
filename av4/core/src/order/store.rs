@@ -133,7 +133,19 @@ pub fn save(
     rules: &OrderRules,
 ) -> Result<i64> {
     let tx = db.transaction()?;
-    let number = next_order_number(&tx, placement.customer, placement.campaign)?;
+    let number = save_in(&tx, placement, order, rules)?;
+    tx.commit()?;
+    Ok(number)
+}
+
+/// [`save`] inside a transaction the caller commits.
+pub(crate) fn save_in(
+    tx: &Transaction<'_>,
+    placement: &Placement,
+    order: &BuiltOrder,
+    rules: &OrderRules,
+) -> Result<i64> {
+    let number = next_order_number(tx, placement.customer, placement.campaign)?;
     let stamp = Stamp {
         customer: placement.customer,
         campaign: placement.campaign,
@@ -144,11 +156,10 @@ pub fn save(
         summarized: placement.summarized,
         helper_number: placement.helper_number,
     };
-    insert_order(&tx, &stamp, order)?;
+    insert_order(tx, &stamp, order)?;
     if !order.moved_to_next_order.is_empty() {
-        add_back_orders(&tx, placement, &order.moved_to_next_order, rules)?;
+        add_back_orders(tx, placement, &order.moved_to_next_order, rules)?;
     }
-    tx.commit()?;
     Ok(number)
 }
 

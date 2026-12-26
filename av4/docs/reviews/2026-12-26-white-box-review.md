@@ -79,8 +79,9 @@ Each has a test named for its requirement (AVF-047, AVF-097, AVF-072).
 - [Text sorted the way the original's database sorted it](../../issues/text-sorted-the-way-the-original-database-sorted.md):
   the port sorts by lower-cased text; the original's database had its
   own order for punctuation and accents.
-- [Open, change, copy and delete an order](../../issues/open-change-copy-and-delete-an-order.md):
-  AVF-053, AVF-056 and AVF-059 have no code in `av4_core` yet.
+- Open, change, copy and delete an order: AVF-053, AVF-056 and AVF-059
+  had no code in `av4_core`. Done since; see
+  [Opening, changing, copying and deleting an order](../legacy/saved-orders.md).
 - [The stock question after a typed description](../../issues/stock-question-after-a-typed-description.md):
   an oddity of the original that the Order entry screen has to repeat.
 

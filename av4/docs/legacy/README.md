@@ -64,6 +64,7 @@ published for customers and are data, not code.
 - [The windows and menus of 5.12.8](menus-5-12-8.md)
 - [The invoice in other languages](translations.md)
 - [How an order adds up](order-math.md), with a worked example
+- [Opening, changing, copying and deleting an order](saved-orders.md)
 - [Products, stock and the product file](products.md)
 - [What stays out of the repository](what-stays-out.md)
 

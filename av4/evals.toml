@@ -333,6 +333,22 @@ requirement = "AVF-052"
 stages = ["ci"]
 kind = "cargo"
 
+# AVF-053: Changing an order saves it again as a new one
+
+[[eval]]
+id = "changing-an-order-saves-it-again-as-a-new-one"
+requirement = "AVF-053"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-054: Back orders are processed when a line is flagged
+
+[[eval]]
+id = "back-orders-are-processed-when-a-line-is-flagged"
+requirement = "AVF-054"
+stages = ["ci"]
+kind = "cargo"
+
 # AVF-055: Saving an order keeps the product list up to date
 # The product list is checked here. The points boxes come with the order
 # entry screen (issues/order-entry-screen.md).
@@ -340,6 +356,27 @@ kind = "cargo"
 [[eval]]
 id = "saving-an-order-keeps-the-product-list-up-to-date"
 requirement = "AVF-055"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-056: An opened order comes back as it was typed
+# "Shows when it was last changed" is checked as the saved date handed
+# back; its words come with the order entry screen.
+
+[[eval]]
+id = "an-opened-order-comes-back-as-it-was-typed"
+requirement = "AVF-056"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-059: An order can be copied, and shows its running total
+# Copying and the total's words are checked here. The total as lines are
+# typed and "Set Order as Summarized" come with the order entry screen
+# (issues/order-entry-screen.md).
+
+[[eval]]
+id = "an-order-can-be-copied-and-shows-its-running-total"
+requirement = "AVF-059"
 stages = ["ci"]
 kind = "cargo"
 
