@@ -101,6 +101,12 @@ jobs:
           workspaces: infra
           save-if: false
 
+      # Built here, with no secrets set: a dependency's build script or proc
+      # macro runs at compile time (SEC-009). Later steps run the binary.
+      - name: Build infra
+        working-directory: infra
+        run: cargo build --quiet
+
       - name: What is due
         working-directory: infra
         env:
@@ -108,7 +114,7 @@ jobs:
         run: |
           args=(--before "$RUNNER_TEMP/before.toml")
           [ "$EVENT" = schedule ] && args+=(--scheduled)
-          due=$(cargo run --quiet -- mint due "${args[@]}")
+          due=$(target/debug/infra mint due "${args[@]}")
           {
             echo "### Due beyond what is missing"
             echo
@@ -148,7 +154,7 @@ jobs:
         run: |
           args=(--before "$RUNNER_TEMP/before.toml")
           [ "$EVENT" = schedule ] && args+=(--scheduled)
-          cargo run --quiet -- mint run "${args[@]}"
+          target/debug/infra mint run "${args[@]}"
 
       # A workflow_dispatch made with GITHUB_TOKEN does start the workflow. It
       # queues behind any run in the infra concurrency group.

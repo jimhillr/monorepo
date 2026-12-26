@@ -21,6 +21,12 @@
 # environment under their GitHub secret names and are mapped to the names the
 # provider reads; nothing is written to disk.
 #
+# It builds nothing: a dependency's build script or proc macro would run with
+# the secrets in its environment (SEC-009). Run `cargo build` first, in a step
+# with no secrets; INFRA_BIN names the binary when it isn't target/debug/infra.
+# Only `drift` still builds, until its workflow goes
+# (operate/issues/jobs-infra-drift.md).
+#
 # Always needs TOFU_STATE_ORIGIN, TF_HTTP_PASSWORD (the read password for PR
 # plans and drift, the write password otherwise) and TOFU_STATE_PASSPHRASE.
 # A PR plan (TOFU_LOCK=false) reads state without locking.
@@ -37,6 +43,7 @@ die() { echo "tofu.sh: $*" >&2; exit 1; }
 CF_API=${CF_API:-https://api.cloudflare.com/client/v4}
 GH_API=${GH_API:-https://api.github.com}
 AUTH0_SCHEME=${AUTH0_SCHEME:-https}
+infra_bin=${INFRA_BIN:-$here/target/debug/infra}
 AUTH0_CREDENTIALS_SCOPES='["read:clients","update:clients","create:clients","delete:clients","update:client_keys","read:client_grants","create:client_grants","update:client_grants","read:resource_servers","create:resource_servers","update:resource_servers","read:roles","create:roles","update:roles","read:actions","create:actions","update:actions","read:branding","update:branding","read:custom_domains","create:custom_domains","update:custom_domains","read:tenant_settings","update:tenant_settings","read:guardian_factors","update:guardian_factors","read:mfa_policies","update:mfa_policies","read:forms","create:forms","update:forms","read:flows","create:flows","update:flows","read:flows_vault_connections","create:flows_vault_connections","update:flows_vault_connections","read:connections","read:connections_options","update:connections","update:connections_options","read:prompts","update:prompts"]'
 cf_ephemeral_token_id=""
 cf_cleanup() {
@@ -310,7 +317,18 @@ passphrase() {
   export TF_IN_AUTOMATION=1 TF_INPUT=0
 }
 
-infra() { (cd "$here" && cargo run --quiet -- "$@"); }
+infra() {
+  if [ "$mode" = drift ] && [ -z "${INFRA_BIN:-}" ]; then
+    (cd "$here" && cargo run --quiet -- "$@")
+  else
+    "$infra_bin" "$@"
+  fi
+}
+
+# Stop before any credential is used when the binary wasn't built.
+built() {
+  [ -x "$infra_bin" ] || die "$infra_bin isn't built; run \`cargo build\` in infra/ first, in a step with no secrets"
+}
 
 init() {
   local args
@@ -533,9 +551,9 @@ state_ready() {
 
 case "$mode" in
   ready) ready "$stack" "${3:?role}" ;;
-  plan) ready "$stack" "${3:?role}" >&2 || exit 3; credentials "$stack" "$3"; plan "$stack" "$3" "${4:?out dir}" ;;
-  apply) ready "$stack" "${3:?role}" >&2 || exit 3; credentials "$stack" "$3"; apply "$stack" "$3" "${4:?plan dir}" ;;
+  plan) ready "$stack" "${3:?role}" >&2 || exit 3; built; credentials "$stack" "$3"; plan "$stack" "$3" "${4:?out dir}" ;;
+  apply) ready "$stack" "${3:?role}" >&2 || exit 3; built; credentials "$stack" "$3"; apply "$stack" "$3" "${4:?plan dir}" ;;
   drift) ready "$stack" read >&2 || exit 3; credentials "$stack" read; drift "$stack" ;;
-  rekey) state_ready "$stack" || exit 3; passphrase; rekey "$stack" ;;
+  rekey) state_ready "$stack" || exit 3; built; passphrase; rekey "$stack" ;;
   *) die "unknown mode '$mode'" ;;
 esac

@@ -263,6 +263,9 @@ build the game for players, through `standards/scripts/bevy-release.sh`:
   ID signing and notarization need a paid Apple account. The APK is signed
   with the `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD` secrets
   when they exist, otherwise with a throwaway debug key.
+  `release:android` always uses the debug key; the workflow then runs
+  `bevy-release.sh sign-android` in a step of its own, so no build code runs
+  while the release key is set (SEC-009).
 
 ## Decisions
 

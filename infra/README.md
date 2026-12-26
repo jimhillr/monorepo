@@ -125,7 +125,11 @@ and its apply mints one from the infra GitHub App, whose key is only in
 `infra-credentials`.
 
 `scripts/tofu.sh` does the work; the workflows only pass it secrets
-(tested by `tests/tofu_sh.test.sh` and `jimhillr/workflow_tests`).
+(tested by `tests/tofu_sh.test.sh` and `jimhillr/workflow_tests`). It runs
+the `infra` binary and builds nothing: each job runs `cargo build` first, in
+a step with no secrets, so a dependency's build script can't read them
+(SEC-009). Only the drift job still builds with them, until
+[the job engine replaces it](../operate/issues/jobs-infra-drift.md).
 
 | Workflow | When | State password | Vendor credentials | Environment |
 | --- | --- | --- | --- | --- |

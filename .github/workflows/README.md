@@ -201,7 +201,8 @@ mirrors the files to the game's GitHub prerelease, best effort, moving the
 tag to the commit built. Pull requests that change the game or its build run the same builds
 without publishing; `workflow_dispatch` publishes on demand. Only the publish
 job gets `contents: write`. The optional `ANDROID_KEYSTORE_BASE64` and
-`ANDROID_KEYSTORE_PASSWORD` secrets sign the APK. See "Game builds" in
+`ANDROID_KEYSTORE_PASSWORD` secrets sign the APK in their own step, after the
+build, so no build code runs while they are set (SEC-009). See "Game builds" in
 `standards/docs/mise.md`.
 
 Tests: `jimhillr/workflow_tests/tests/downloads_workflow_tests.rs`.

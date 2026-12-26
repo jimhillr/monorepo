@@ -118,15 +118,21 @@ jobs:
           key: ${{ matrix.game.project }}-${{ matrix.platform }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
+      # Builds with no secrets set: a dependency's build script or proc macro
+      # runs at compile time (SEC-009). The APK gets a debug signature here.
       - name: mise run release:${{ matrix.platform }}
+        run: mise run release:${{ matrix.platform }}
+
+      - name: Sign the APK with the release key
+        if: matrix.platform == 'android'
         env:
-          # Optional; without them the APK has a debug signature. Never
+          # Optional; without them the APK keeps its debug signature. Never
           # passed to pull request builds.
           ANDROID_KEYSTORE_BASE64: >-
             ${{ github.event_name != 'pull_request' && secrets.ANDROID_KEYSTORE_BASE64 || '' }}
           ANDROID_KEYSTORE_PASSWORD: >-
             ${{ github.event_name != 'pull_request' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
-        run: mise run release:${{ matrix.platform }}
+        run: bash "$GITHUB_WORKSPACE/standards/scripts/bevy-release.sh" sign-android
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

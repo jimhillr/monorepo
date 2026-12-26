@@ -50,14 +50,14 @@ setting = "github-secret-cloudflare-account-id"
 [[secret]]
 name = "ANDROID_KEYSTORE_BASE64"
 where = "github"
-used_by = ["nightly-downloads.yml Android build, never on pull requests"]
+used_by = ["nightly-downloads.yml Android signing step, never on pull requests"]
 scope = "Signs the Android APK only"
 setting = "github-secret-android-keystore"
 
 [[secret]]
 name = "ANDROID_KEYSTORE_PASSWORD"
 where = "github"
-used_by = ["nightly-downloads.yml Android build, never on pull requests"]
+used_by = ["nightly-downloads.yml Android signing step, never on pull requests"]
 scope = "Unlocks the keystore above only"
 setting = "github-secret-android-keystore"
 

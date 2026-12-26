@@ -17,15 +17,71 @@ fn job_yaml(wf: &Value, job: &str) -> String {
     serde_yaml::to_string(&wf["jobs"][job]).expect("job yaml")
 }
 
+/// The names a job sets in its own `env` and in its steps' `env`.
 fn env_keys(wf: &Value, job: &str) -> Vec<String> {
-    wf["jobs"][job]["env"]
-        .as_mapping()
-        .map(|m| {
-            m.keys()
-                .filter_map(|k| k.as_str().map(String::from))
-                .collect()
-        })
-        .unwrap_or_default()
+    let job = &wf["jobs"][job];
+    let steps = job["steps"].as_sequence().into_iter().flatten();
+    std::iter::once(job)
+        .chain(steps)
+        .filter_map(|v| v["env"].as_mapping())
+        .flat_map(|m| m.keys())
+        .filter_map(|k| k.as_str().map(String::from))
+        .collect()
+}
+
+/// SEC-009: a dependency's build script or proc macro runs at compile time,
+/// so `infra` is built once in a step that holds no secret, before any step
+/// is given an App token to act with, and the steps that hold secrets run
+/// the binary. The drift job still builds with them until the job engine
+/// replaces it (operate/issues/jobs-infra-drift.md).
+#[test]
+fn infra_is_built_before_any_step_holds_a_secret_to_act_with() {
+    for (name, job, runs) in [
+        ("infra-plan.yml", "plan", "scripts/tofu.sh plan"),
+        ("infra-apply.yml", "plan", "scripts/tofu.sh plan"),
+        ("infra-apply.yml", "apply", "scripts/tofu.sh apply"),
+        (
+            "infra-apply.yml",
+            "apply-credentials",
+            "scripts/tofu.sh apply",
+        ),
+        ("infra-mint.yml", "mint", "target/debug/infra mint run"),
+    ] {
+        let (_, wf) = load(name);
+        for (place, env) in [("workflow", &wf["env"]), ("job", &wf["jobs"][job]["env"])] {
+            let env = serde_yaml::to_string(env).expect("env yaml");
+            assert!(
+                !env.contains("secrets."),
+                "{name} {job}: the {place} env gives every step a secret, the build too"
+            );
+        }
+        let steps = wf["jobs"][job]["steps"].as_sequence().expect("steps");
+        let run = |s: &Value| s["run"].as_str().unwrap_or_default().to_string();
+        let builds: Vec<usize> = (0..steps.len())
+            .filter(|&i| run(&steps[i]).contains("cargo"))
+            .collect();
+        assert_eq!(builds.len(), 1, "{name} {job}: one step runs cargo");
+        let build = &steps[builds[0]];
+        assert_eq!(run(build), "cargo build --quiet", "{name} {job}");
+        assert!(
+            build.get("env").is_none(),
+            "{name} {job}: the build has no env"
+        );
+        let user = steps
+            .iter()
+            .position(|s| run(s).contains(runs))
+            .unwrap_or_else(|| panic!("{name} {job}: no step runs {runs}"));
+        assert!(builds[0] < user, "{name} {job}: build before {runs}");
+        let writer = steps.iter().position(|s| {
+            s["with"]["private-key"]
+                .as_str()
+                .is_some_and(|k| k.contains("GH_INFRA_CREDENTIALS_APP_KEY"))
+        });
+        assert!(
+            writer.is_none_or(|w| builds[0] < w),
+            "{name} {job}: build before the infra App's token exists"
+        );
+    }
 }
 
 #[test]
@@ -223,7 +279,7 @@ fn mint_runs_from_main_in_infra_credentials_with_no_typed_input() {
     let text = job_yaml(&wf, "mint");
     assert!(text.contains("actions/create-github-app-token"));
     assert!(text.contains("secrets.GH_INFRA_CREDENTIALS_APP_KEY"));
-    assert!(text.contains("cargo run --quiet -- mint run"));
+    assert!(text.contains("target/debug/infra mint run"));
     assert!(
         text.contains("--scheduled"),
         "the schedule remakes the quarterly set"
