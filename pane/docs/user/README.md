@@ -152,7 +152,7 @@ wrote says "Not written down".
   status, live site, latest plan, decision, retro and review, its open work
   and its money.
 - **TODOs and FIXes** lists every TODO and FIX, filterable by project, kind, priority
-  and tag, each linking to its line on GitHub.
+  (priority, backlog, then polish) and tag, each linking to its line on GitHub.
 - **Money** shows this month's revenue, cost and net for each project, the
   last 12 months as a chart, and each vendor's budget. Every number links to
   the line it comes from. Below that, **Free tiers** lists how much of each
