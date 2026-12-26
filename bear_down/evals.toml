@@ -515,17 +515,6 @@ status = 403
 body_contains = "\"error\":\"site_only\""
 description = "A script without a site pass gets 403 site_only from the live Worker's gated address (cost decision 0005): the feed is never open."
 
-[[eval]]
-id = "live-samples-site-only"
-requirement = "BEAR-015"
-stages = ["cd"]
-kind = "http"
-path = "/v1/live/samples.json"
-deploy = "live"
-status = 403
-body_contains = "\"error\":\"site_only\""
-description = "The one-game-day real-reply route needs a site pass like the scores, on or off: BALLDONTLIE's replies are never an open feed (live/src/sample.rs, BEAR-T14)."
-
 # BEAR-013: The cheapest way to watch every game (freshness, phase 4 of
 # docs/plans/2026-12-cheapest-way-to-watch.md). `bear_down freshness`
 # writes /watch-freshness.json in each build (docs/watch-freshness-json.md);
@@ -1279,21 +1268,6 @@ warn_until = "2026-12-30"
 description = "A script asking for pushed scores with a made-up pass is refused by the Worker itself, before any socket or Durable Object request."
 
 [[eval]]
-id = "live-samples-forged-pass-under-load"
-requirement = "BEAR-015"
-stages = ["ci"]
-kind = "load"
-worker = "live"
-path = "/v1/live/samples.json"
-header = "Authorization: Bearer v1.eyJwZXJmIjp0cnVlfQ.cGVyZg"
-status = 403
-duration = "10s"
-p95_ms = 75
-p99_ms = 150
-warn_until = "2026-12-30"
-description = "The kept real replies refuse a made-up pass as quickly as the scores."
-
-[[eval]]
 id = "live-old-address-closed-under-load"
 requirement = "BEAR-015"
 stages = ["ci"]
@@ -1389,22 +1363,6 @@ p99_ms = 250
 status = [200, 429]
 warn_until = "2026-12-31"
 description = "The scores the page reads, from the Scoreboard Durable Object: 6 reads, then 429 slow_down for the rest of the minute."
-
-[[eval]]
-id = "live-samples-with-a-pass-under-load"
-requirement = "BEAR-015"
-stages = ["ci"]
-kind = "load"
-worker = "live"
-path = "/v1/live/samples.json"
-before = { method = "POST", path = "/v1/pass", header = "Origin: ${PERF_URL}", body = '{"token":"perf"}', take = "pass" }
-header = "Authorization: Bearer ${BEFORE}"
-duration = "10s"
-p95_ms = 150
-p99_ms = 250
-status = [404, 429]
-warn_until = "2026-12-31"
-description = "The kept real replies with no day set to keep them, as on every day but one: a real pass gets 404, then 429."
 
 [[eval]]
 id = "live-odds-current-with-a-pass-under-load"

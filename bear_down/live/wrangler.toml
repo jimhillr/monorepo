@@ -55,14 +55,6 @@ ODDS_SEAT = "container"
 # "on" (every page, polling as the fallback). "try" until push is proven on
 # a real game day (bear_down/issues/live-push-turn-on.md).
 LIVE_PUSH = "try"
-# The one game day the Durable Object keeps BALLDONTLIE's real replies for,
-# `YYYY-MM-DD`, or "" for off (issue live-recorded-reply-fixture, Jim's
-# choice of 2026-12-22). On only from 10:00 UTC that day to 16:00 UTC the
-# next, so a day left here turns itself off; then every kept reply is
-# dropped. The site's pass reads them at GET /v1/live/samples.json
-# (src/sample.rs, threat model BEAR-T14). Set to the Friday
-# of week 16, which has three games.
-RECORD_REPLY_DAY = "2026-12-25"
 # Who signs in Bear Down's admins and testers (src/staff.rs); fans never
 # sign in. Public values, not secrets: the Auth0 tenant as it writes `iss`,
 # and the API their tokens must be for. No token can be for that API until

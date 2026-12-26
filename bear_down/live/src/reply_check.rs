@@ -1,6 +1,6 @@
 //! What the score adapter understood of the seat's real replies, kept as
 //! counts for `/infoz`, so real game days prove the adapter with nobody
-//! watching (issue `live-recorded-reply-fixture`). Each poll the
+//! watching (Friday 2026-12-25 was the first). Each poll the
 //! `Scoreboard` compares the reply ([`Reading`]) with the [`Game`] made of
 //! it, and each final with nflverse's score once our guide has it.
 //!
@@ -96,7 +96,7 @@ pub struct ReplyCheck {
 /// A final score, away then home.
 type Score = (u16, u16);
 
-/// `text` with each run of digits as one `#`, so `Q3 4:12` is `Q# #:#`:
+/// `text` with each run of digits as one `#`, so `4:12 - 3rd` is `#:# - #rd`:
 /// the words a seat uses, with no score or clock time in them.
 #[must_use]
 pub fn shape(text: &str) -> String {
@@ -293,9 +293,27 @@ mod tests {
         let three = [Some(3), None, None, None, None];
         let whole = [Some(3), Some(7), Some(0), Some(7), Some(3)];
         for (when, word, text, quarters, home) in [
-            ("2026-12-25T17:59:00Z", "scheduled", "1:00 PM EST", NONE, 0),
-            ("2026-12-25T18:03:10Z", "in_progress", "1st 14:12", three, 3),
-            ("2026-12-25T18:03:25Z", "in_progress", "1st 13:58", three, 3),
+            (
+                "2026-12-25T17:59:00Z",
+                "scheduled",
+                "12/25 - 1:00 PM EST",
+                NONE,
+                0,
+            ),
+            (
+                "2026-12-25T18:03:10Z",
+                "in_progress",
+                "14:12 - 1st",
+                three,
+                3,
+            ),
+            (
+                "2026-12-25T18:03:25Z",
+                "in_progress",
+                "13:58 - 1st",
+                three,
+                3,
+            ),
             ("2026-12-25T19:30:00Z", "in_progress", "Halftime", three, 3),
             ("2026-12-25T21:20:00Z", "final", "Final/OT", whole, 20),
             ("2026-12-25T21:20:15Z", "final", "Final/OT", whole, 20),
@@ -320,14 +338,14 @@ mod tests {
         assert_eq!(tally.contradictions, 0);
         assert_eq!(
             tally.shapes,
-            ["#:# PM EST", "#st #:#", "Halftime", "Final/OT"]
+            ["#/# - #:# PM EST", "#:# - #st", "Halftime", "Final/OT"]
         );
     }
 
     #[test]
     fn a_game_first_seen_under_way_has_no_start() {
         let mut check = ReplyCheck::default();
-        let on = readings("in_progress", "2nd 4:12", NONE, 0);
+        let on = readings("in_progress", "4:12 - 2nd", NONE, 0);
         check.read(&on, at("2026-12-25T19:00:00Z"));
         assert_eq!(check.tally.starts, Vec::<i64>::new());
     }
@@ -344,7 +362,7 @@ mod tests {
         // A game that started but is still called scheduled.
         let mut check = ReplyCheck::default();
         let started = [Some(3), None, None, None, None];
-        check.read(&readings("scheduled", "1:00 PM", started, 3), 0);
+        check.read(&readings("scheduled", "12/25 - 1:00 PM EST", started, 3), 0);
         assert_eq!(check.tally.contradictions, 1);
     }
 
@@ -352,7 +370,7 @@ mod tests {
     fn a_final_is_compared_once_nflverse_has_it() {
         let whole = [Some(3), Some(7), Some(0), Some(7), None];
         let mut check = ReplyCheck::default();
-        let on = readings("in_progress", "4th 0:12", whole, 17);
+        let on = readings("in_progress", "0:12 - 4th", whole, 17);
         check.read(&on, 1_000);
         assert!(!check.due(&on, 1_000));
         let done = readings("final", "Final", whole, 17);
@@ -393,13 +411,13 @@ mod tests {
     fn the_tally_names_no_game_team_score_or_time() {
         let mut check = ReplyCheck::default();
         let whole = [Some(3), Some(7), Some(0), Some(7), None];
-        check.read(&readings("in_progress", "Q4 4:12", whole, 17), 0);
+        check.read(&readings("in_progress", "4:12 - 4th", whole, 17), 0);
         check.read(&readings("final", "Final 17-0 ★", whole, 17), 15);
         let text = serde_json::to_string(&check.tally).unwrap_or_default();
         for secret in ["GB", "CHI", "2026_16", "17", "4:12"] {
             assert!(!text.contains(secret), "{secret} in {text}");
         }
-        assert_eq!(check.tally.shapes, ["Q# #:#", "Final #-# ?"]);
+        assert_eq!(check.tally.shapes, ["#:# - #th", "Final #-# ?"]);
         assert!(shape(&"x".repeat(500)).len() <= MAX_WORD);
     }
 

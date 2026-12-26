@@ -52,12 +52,6 @@ sources = ["nflverse"]
 notes = "Past computation's rooting guide for one team by inputs key, append-only and immutable (bear_down decision 0019 point 4); site-only until x402 is ready, never serves provisional rows."
 
 [[endpoint]]
-path = "/v1/live/samples.json"
-access = "site-only"
-sources = ["balldontlie"]
-notes = "BALLDONTLIE's real replies, kept only for the one game day RECORD_REPLY_DAY names, to check our adapter against (live/src/sample.rs); a 404 when off."
-
-[[endpoint]]
 path = "/v1/site/odds/{team}.json"
 access = "site-only"
 sources = ["nflverse", "balldontlie"]

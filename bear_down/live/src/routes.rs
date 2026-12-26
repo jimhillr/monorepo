@@ -36,10 +36,6 @@ pub enum Route<'a> {
     /// `GET /v1/live/socket`: the same file pushed after every poll, over a
     /// WebSocket, for a valid site pass only (`src/push.rs`).
     Socket,
-    /// `GET /v1/live/samples.json`: the score seat's real replies, kept while
-    /// the one-game-day switch `RECORD_REPLY_DAY` is on, for a valid site
-    /// pass only (`src/sample.rs`).
-    Samples,
     /// `POST /v1/pass`: a Turnstile token in, a 12-hour site pass out.
     Pass,
     /// `/api/feedback` on the site's own host: the shared feedback form
@@ -132,7 +128,6 @@ pub fn route<'a>(method: &str, path: &'a str) -> Route<'a> {
             | crate::visits::TRAFFIC_PATH
             | "/live/scoreboard.json"
             | "/v1/live/scoreboard.json"
-            | "/v1/live/samples.json"
             | "/v1/live/socket"
             | "/v1/pass"
             | staff::CALLER_FLAGS_PATH
@@ -148,12 +143,10 @@ pub fn route<'a>(method: &str, path: &'a str) -> Route<'a> {
             "OPTIONS",
             "/live/scoreboard.json"
             | "/v1/live/scoreboard.json"
-            | "/v1/live/samples.json"
             | "/v1/pass"
             | staff::CALLER_FLAGS_PATH,
         ) => Route::Preflight,
         ("GET" | "HEAD", "/v1/live/scoreboard.json") => Route::PassedScoreboard,
-        ("GET" | "HEAD", "/v1/live/samples.json") => Route::Samples,
         ("GET", "/v1/live/socket") => Route::Socket,
         ("POST", "/v1/pass") => Route::Pass,
         ("GET", staff::CALLER_FLAGS_PATH) => Route::CallerFlags,
@@ -210,12 +203,8 @@ mod tests {
             route("GET", "/v1/live/scoreboard.json"),
             Route::PassedScoreboard
         );
-        assert_eq!(route("GET", "/v1/live/samples.json"), Route::Samples);
-        assert_eq!(route("OPTIONS", "/v1/live/samples.json"), Route::Preflight);
-        assert_eq!(
-            route("POST", "/v1/live/samples.json"),
-            Route::MethodNotAllowed
-        );
+        // The one-day recording of real replies is gone (2026-12-26).
+        assert_eq!(route("GET", "/v1/live/samples.json"), Route::NotFound);
         assert_eq!(route("GET", "/v1/live/socket"), Route::Socket);
         assert_eq!(route("POST", "/v1/live/socket"), Route::MethodNotAllowed);
         assert_eq!(route("POST", "/v1/pass"), Route::Pass);

@@ -39,13 +39,13 @@ DEPLOY_URL = "https://api.bear-down.jimhillr.com"
 CONTAINER_OFF_VARS = "ODDS_SEAT:off"
 # `mise run perf` (the load evals in ../evals.toml, `worker = "live"`) hands
 # these to `wrangler dev --local`: the made-up Sunday in fixtures/ instead
-# of BALLDONTLIE, no odds Container, no kept replies, and the run's own
+# of BALLDONTLIE, no odds Container, and the run's own
 # address as the site, so the routes fans send to answer and the Recorder
 # that /version.json wakes reads only this Worker, which has no guide for
 # it (PERF-107). SITEVERIFY_STUB is the stand-in for Turnstile the perf task
 # below starts (src/verifier.rs), and the secret it is sent is the run's own.
 PERF_PORT = "8790"
-PERF_VARS = "SOURCE:fixture ODDS_SEAT:off RECORD_REPLY_DAY: ALLOWED_ORIGIN:http://127.0.0.1:8790 SITEVERIFY_STUB:http://127.0.0.1:8791 TURNSTILE_SECRET_KEY:$PERF_PASSWORD"
+PERF_VARS = "SOURCE:fixture ODDS_SEAT:off ALLOWED_ORIGIN:http://127.0.0.1:8790 SITEVERIFY_STUB:http://127.0.0.1:8791 TURNSTILE_SECRET_KEY:$PERF_PASSWORD"
 
 # The shared perf task (standards/scripts/evals.sh perf), with a stand-in
 # for Turnstile's siteverify on loopback, so the evals get real site passes

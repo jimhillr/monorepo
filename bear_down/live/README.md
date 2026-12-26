@@ -46,12 +46,6 @@ without it the file says `no_source`. What's left is in
 - **`GET /live/scoreboard.json`**, the old open address, is closed: it
   answers `403 site_only` like any call without a pass (`LEGACY_OPEN` is
   `false`, and stays so: BALLDONTLIE's terms forbid an open feed).
-- **Real replies for one game day.** While `RECORD_REPLY_DAY` names a day
-  (10:00 UTC that day to 16:00 UTC the next), the Durable Object keeps
-  BALLDONTLIE's replies (games only) and `GET /v1/live/samples.json`
-  answers them to a site pass, so the adapter can be checked against a
-  real game day; off, it is a 404 and they are deleted (`src/sample.rs`,
-  [issue](../issues/live-recorded-reply-fixture.md)).
 - **Finals are cross-checked.** With a `SECOND_SOURCE` set, a final is
   asked of the second source (at most once a minute) and marked
   `confirmed` or `disputed` (`src/crosscheck.rs`).
@@ -197,6 +191,10 @@ reply (`src/reply_check.rs`) and `/infoz` says the counts under
 
 It names no game, team, score or clock time, because `/infoz` is open and
 the source's terms allow no open feed (BEAR-T14).
+
+Its first game day, Friday 2026-12-25, had all of these at 0 or empty. The
+status texts it saw are the ones in [the fixture](fixtures/README.md), and the
+delays from kickoff are in the [format](../docs/live-format.md#when-a-game-starts).
 
 ## Who may read it
 

@@ -7,7 +7,9 @@
 //! One call asks for every game from yesterday to six days ahead, so the
 //! week's kickoffs come with the scores and the Durable Object knows when
 //! to wake. The free plan's Games endpoint has the score by quarter and a
-//! status, but no game clock or possession.
+//! status, but no field for the game clock or possession: the clock is only in
+//! the status text ("6:21 - 3rd"), which we don't read yet
+//! (issue `live-clock-from-the-status-text`).
 
 use serde::Deserialize;
 
@@ -269,6 +271,7 @@ impl Source for BallDontLie {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::reply_check::ReplyCheck;
 
     fn seat() -> BallDontLie {
         BallDontLie { key: "k".into() }
@@ -297,13 +300,85 @@ mod tests {
         assert_eq!(g.changed_at, "2026-12-13T17:41:20Z");
     }
 
+    /// Every shape the status text had in BALLDONTLIE's real replies on
+    /// Friday 2026-12-25 (four games, one read only once final), as
+    /// `/infoz` listed them at 05:10 UTC the next day.
+    const RECORDED: [&str; 10] = [
+        "Final",
+        "#/# - #:# PM EST",
+        "#:# - #st",
+        "#:# - #nd",
+        "End of #nd",
+        "Halftime",
+        "#:# - #rd",
+        "#:# - #th",
+        "End of #st",
+        "End of #rd",
+    ];
+
     #[test]
-    fn a_game_on_and_one_at_halftime() {
-        let g = find("2026_15_DET_MIN");
-        assert_eq!(g.state, GameState::InProgress);
-        assert_eq!((g.away_score, g.home_score, g.period), (17, 14, 3));
-        assert_eq!(g.clock, "");
-        assert_eq!(find("2026_15_TB_ATL").state, GameState::Halftime);
+    fn the_fixture_has_every_recorded_status_and_each_is_understood() {
+        let readings = seat()
+            .readings(include_str!("../fixtures/balldontlie-games.json"))
+            .unwrap_or_else(|e| panic!("{e}"));
+        let mut check = ReplyCheck::default();
+        check.read(&readings, 0);
+        assert_eq!(check.tally.contradictions, 0);
+        assert_eq!(check.tally.unknown, Vec::<String>::new());
+        assert!(readings.iter().all(|r| r.adds_up));
+        // The one text no real reply has shown yet is a postponed game's.
+        let mut shapes = check.tally.shapes;
+        shapes.retain(|s| s != "Postponed");
+        shapes.sort();
+        let mut recorded = RECORDED.map(str::to_owned);
+        recorded.sort();
+        assert_eq!(shapes, recorded);
+    }
+
+    #[test]
+    fn a_scheduled_game_has_no_score() {
+        let g = find("2026_15_LA_WAS");
+        assert_eq!(g.state, GameState::Scheduled);
+        assert_eq!((g.away_score, g.home_score, g.period), (0, 0, 0));
+        assert_eq!(g.kickoff, "2026-12-13T21:25:00Z");
+    }
+
+    #[test]
+    fn a_game_on_has_its_score_and_quarter() {
+        for (id, away, home, period) in [
+            ("2026_15_CLE_PIT", 0, 3, 1),
+            ("2026_15_MIA_NYJ", 10, 7, 2),
+            ("2026_15_DET_MIN", 17, 14, 3),
+            ("2026_15_NYG_PHI", 13, 24, 4),
+        ] {
+            let g = find(id);
+            assert_eq!(g.state, GameState::InProgress, "{id}");
+            assert_eq!(
+                (g.away_score, g.home_score, g.period),
+                (away, home, period),
+                "{id}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_game_between_quarters_is_still_on() {
+        // "End of 2nd" comes before "Halftime", and is not halftime yet.
+        for (id, period) in [
+            ("2026_15_IND_TEN", 1),
+            ("2026_15_CAR_NO", 2),
+            ("2026_15_SEA_SF", 3),
+        ] {
+            let g = find(id);
+            assert_eq!((g.state, g.period), (GameState::InProgress, period), "{id}");
+        }
+    }
+
+    #[test]
+    fn halftime_is_its_own_state() {
+        let g = find("2026_15_TB_ATL");
+        assert_eq!(g.state, GameState::Halftime);
+        assert_eq!((g.away_score, g.home_score, g.period), (10, 3, 2));
     }
 
     #[test]
@@ -311,8 +386,6 @@ mod tests {
         // The feed's LAR and WSH are nflverse's LA and WAS.
         let g = find("2026_15_LA_WAS");
         assert_eq!((g.away.as_str(), g.home.as_str()), ("LA", "WAS"));
-        assert_eq!(g.state, GameState::Scheduled);
-        assert_eq!((g.away_score, g.home_score, g.period), (0, 0, 0));
     }
 
     #[test]

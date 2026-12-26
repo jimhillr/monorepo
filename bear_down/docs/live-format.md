@@ -38,6 +38,14 @@ All times are RFC 3339 in UTC (`2026-12-13T19:42:10Z`).
 | `changed_at` | When the source last changed this game. |
 | `final_check` | For a final: `confirmed` (the second source agrees; the odds may then use the score before nflverse has it, as provisional odds for our own page only, live/README.md), `disputed` (it doesn't: the page says "Final, being checked" and the simulation waits) or `unchecked`. |
 
+## When a game starts
+
+`in_progress` follows the source, not the kickoff time. On Friday 2026-12-25
+BALLDONTLIE first showed its three games as on 111, 248 and 729 seconds after
+the scheduled kickoff (about 2, 4 and 12 minutes; `starts` in the Worker's
+`/infoz`), read every 15 seconds. That includes however late the real kickoff
+was. Until then the game is still `scheduled`.
+
 ## What the page does with it
 
 Freshness rules from the plan's

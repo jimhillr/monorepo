@@ -26,7 +26,6 @@ use crate::format::{FORMAT, FeedState, Scoreboard as File};
 use crate::gate::{self, KeyCache, Keys, Limiter};
 use crate::reply_check::{ReplyCheck, Tally};
 use crate::routes::{self, Route, SECURITY_HEADERS};
-use crate::sample::{self, Kept, Samples};
 use crate::schedule;
 use crate::source::{self, Source, SourceError};
 use crate::verifier::Verifier;
@@ -45,15 +44,11 @@ mod watch;
 const BOARD: &str = "board";
 const BUDGET: &str = "budget";
 const SECOND_AT: &str = "second_at";
-/// The kept replies' index, the latest reply, and each status-change reply
-/// at `sample/<slot>` (`src/sample.rs`).
-const SAMPLES: &str = "samples";
-const SAMPLE_LATEST: &str = "sample/latest";
-const SAMPLE_SLOT: &str = "sample/";
+/// Where the real replies of Friday 2026-12-25 were kept, for `forget_replies`:
+/// their index, the latest, and up to 24 more at `sample/<slot>`.
+const REPLIES: &str = "samples";
 /// What the adapter understood of the replies so far (`src/reply_check.rs`).
 const REPLY_CHECK: &str = "reply_check";
-/// The var naming the one game day the replies are kept for; empty is off.
-const SAMPLE_DAY: &str = "RECORD_REPLY_DAY";
 /// The least time between two asks of the second source, in seconds, so a
 /// keyed free plan's limit holds whatever its seat is.
 const SECOND_EVERY: u64 = 60;
@@ -319,13 +314,6 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
             from_board(&req, &env, "/serve", Some(&pass), "private, max-age=5").await
         }
         Route::Socket => push::connect(&req, &env).await,
-        Route::Samples => {
-            let pass = match checked_pass(&req, &env).await? {
-                Ok(pass) => pass,
-                Err(refusal) => return Ok(refusal),
-            };
-            from_board(&req, &env, "/samples", Some(&pass), "no-store").await
-        }
         Route::OddsCurrent { team } => odds::serve_current(&req, &env, team).await,
         Route::OddsAt { team, inputs } => odds::serve_at(&req, &env, team, inputs).await,
         Route::SiteOdds { team } => odds::serve_site(&req, &env, team).await,
@@ -566,51 +554,24 @@ impl Scoreboard {
         self.state.storage().put(key, text).await
     }
 
-    /// Keeps a real reply while the one-game-day switch is on
-    /// (`src/sample.rs`), and drops every kept reply once it is off. A
-    /// failure is only logged: keeping replies never stops the scores.
-    async fn sample(&self, seat: &dyn Source, body: Option<&str>, now: u64) {
-        let day = var(&self.env, SAMPLE_DAY);
-        let kept = if sample::on(&day, now) && seat.url(now).is_some() {
-            match body {
-                Some(body) => self.keep_sample(&day, body, now).await,
-                None => Ok(()),
-            }
-        } else {
-            self.drop_samples().await
-        };
-        if let Err(e) = kept {
-            console_log!("keeping the seat's reply failed: {e}");
-        }
-    }
-
-    async fn keep_sample(&self, day: &str, body: &str, now: u64) -> Result<()> {
-        let mut samples: Samples = self.load(SAMPLES).await?.unwrap_or_default();
-        if samples.day != day {
-            self.drop_samples().await?;
-        }
-        let Some(keep) = samples.keep(day, body, now) else {
-            return Ok(());
-        };
-        if let Some(slot) = keep.slot {
-            self.save(&format!("{SAMPLE_SLOT}{slot}"), &keep.latest)
-                .await?;
-        }
-        self.save(SAMPLE_LATEST, &keep.latest).await?;
-        self.save(SAMPLES, &samples).await
-    }
-
-    async fn drop_samples(&self) -> Result<()> {
-        let Some(samples) = self.load::<Samples>(SAMPLES).await? else {
-            return Ok(());
-        };
+    /// Deletes the real replies kept on Friday 2026-12-25 to check the adapter,
+    /// which nothing reads any more. A failure is only logged and tried again
+    /// at the next poll (issue `live-forget-replies-cleanup`).
+    async fn forget_replies(&self) {
         let storage = self.state.storage();
-        for slot in 0..samples.kept {
-            storage.delete(&format!("{SAMPLE_SLOT}{slot}")).await?;
+        let forgotten = match storage.get::<String>(REPLIES).await {
+            Ok(None) => return,
+            Ok(Some(_)) => {
+                let mut keys: Vec<String> = (0..24).map(|n| format!("sample/{n}")).collect();
+                keys.push("sample/latest".to_owned());
+                keys.push(REPLIES.to_owned());
+                storage.delete_multiple(keys).await.map(|_| ())
+            }
+            Err(e) => Err(e),
+        };
+        if let Err(e) = forgotten {
+            console_log!("deleting the kept replies failed: {e}");
         }
-        storage.delete(SAMPLE_LATEST).await?;
-        storage.delete(SAMPLES).await?;
-        Ok(())
     }
 
     /// Counts what the adapter understood of a real reply, for `/infoz`
@@ -642,28 +603,6 @@ impl Scoreboard {
             return Ok(());
         }
         self.save(REPLY_CHECK, &check).await
-    }
-
-    /// `/samples`: the kept replies while the switch is on, else 404.
-    async fn serve_samples(&self, now: u64) -> Result<Response> {
-        let day = var(&self.env, SAMPLE_DAY);
-        if !sample::on(&day, now) {
-            self.drop_samples().await?;
-            return Ok(Response::ok("not found")?.with_status(404));
-        }
-        let samples: Samples = self
-            .load::<Samples>(SAMPLES)
-            .await?
-            .filter(|s| s.day == day)
-            .unwrap_or_default();
-        let latest: Option<Kept> = self.load(SAMPLE_LATEST).await?;
-        let mut kept = Vec::with_capacity(samples.kept);
-        for slot in 0..samples.kept {
-            if let Some(k) = self.load::<Kept>(&format!("{SAMPLE_SLOT}{slot}")).await? {
-                kept.push(k);
-            }
-        }
-        Response::from_json(&sample::answer(&samples, latest.as_ref(), &kept))
     }
 }
 
@@ -720,9 +659,6 @@ impl DurableObject for Scoreboard {
         if path == "/check" {
             return Response::ok("ok");
         }
-        if path == "/samples" {
-            return self.serve_samples(now).await;
-        }
         let share = self.clients(now)?.serve(&client, now);
         let allowance = match share {
             Share::Serve => self.count(now).await?,
@@ -758,7 +694,7 @@ impl DurableObject for Scoreboard {
         };
         let previous: Option<File> = self.load(BOARD).await?;
         let reply = fetch_reply(seat.as_ref(), now).await;
-        self.sample(seat.as_ref(), reply.as_deref().ok(), now).await;
+        self.forget_replies().await;
         self.check_reply(seat.as_ref(), reply.as_deref().ok(), now)
             .await;
         let fetched = reply.and_then(|body| seat.parse(&body));

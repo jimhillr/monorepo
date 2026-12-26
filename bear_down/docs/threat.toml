@@ -74,10 +74,6 @@ path = "/v1/pass"
 methods = ["POST", "OPTIONS"]
 notes = "A Turnstile token from the site in, a 12-hour site pass out, good only from the client that got it (HMAC-SHA-256, keys made and kept by the Durable Object). Origin must be the site; Turnstile's siteverify must say the site's hostname and the api-pass action. Without the TURNSTILE_SECRET_KEY Worker secret it answers 503 pass_unavailable. A load run on our own machine uses a stand-in for siteverify, only when JIMHILLR_PERF is set and both ALLOWED_ORIGIN and the stand-in are http on 127.0.0.1 (live/src/verifier.rs, tested); production's https site always asks Turnstile."
 [[surface.endpoint]]
-path = "/v1/live/samples.json"
-methods = ["GET", "HEAD", "OPTIONS"]
-notes = "BALLDONTLIE's real replies (games only, never meta or headers), kept for the one game day RECORD_REPLY_DAY names (10:00 UTC that day to 16:00 UTC the next), for a valid site pass only (403 site_only otherwise, 6 calls/min per pass); 404 and nothing kept while off (live/src/sample.rs, BEAR-T14)."
-[[surface.endpoint]]
 path = "/v1/odds/{team}.json"
 methods = ["GET", "HEAD", "OPTIONS"]
 notes = "Current computation's rooting guide for one team from D1 (bear_down_odds / bear_down_odds_current, decision 0019 point 4), for a valid site pass only (403 site_only otherwise, 6 calls/min per pass). Never serves provisional rows."
@@ -264,8 +260,8 @@ surface = "live"
 [[threat]]
 id = "BEAR-T14"
 stride = "information-disclosure"
-what = "The real-reply route (GET /v1/live/samples.json) hands out BALLDONTLIE's data as an open feed, which its terms forbid (section 6), or leaks the key or account details with it."
-mitigation = "It answers only while RECORD_REPLY_DAY names a day, from 10:00 UTC that day to 16:00 UTC the next, so a day left in wrangler.toml turns itself off; once off it is a 404 and the Durable Object deletes every kept reply on its next poll. It needs a site pass like the scores (cost decision 0005, site-only in docs/api.toml). It keeps only the reply's data array, the same games the scoreboard serves: never the reply's meta, never a header, and the key travels only in the request's Authorization header, never in a reply (live/src/sample.rs, tests keeps_only_the_games_never_the_meta and the_switch_is_on_for_one_game_day_only). At most 24 status-change replies plus the latest and a 600-line timeline are kept. /infoz is open to anyone, so its reply_check says only counts, seconds from kickoff and the source's status words with every digit replaced, never a game, team, score or clock time (live/src/reply_check.rs, test the_tally_names_no_game_team_score_or_time)."
+what = "The open /infoz hands out BALLDONTLIE's data through reply_check, the counts that check our adapter on real games, as an open feed, which its terms forbid (section 6)."
+mitigation = "/infoz is open to anyone, so its reply_check says only counts, seconds from kickoff and the source's status words with every digit replaced, never a game, team, score or clock time (live/src/reply_check.rs, test the_tally_names_no_game_team_score_or_time). No real reply is kept: the ones recorded on 2026-12-25 to check the adapter are deleted at the Worker's next poll (live/src/glue.rs, forget_replies), and the route that read them is gone."
 surface = "live"
 
 [[threat]]

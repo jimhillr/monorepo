@@ -28,8 +28,9 @@ the design, costs and trust rules are in
 rebuilds) shipped with the plan. Jim chose the live score source on
 2026-12-06; ESPN's terms turned out to forbid our use, so BALLDONTLIE's
 free plan carries them (Jim, 2026-12-12). Phase 2, the live scores
-service, shipped on 2026-12-13; its last piece is
-[proving the adapter on real replies](live-recorded-reply-fixture.md).
+service, shipped on 2026-12-13, and its adapter was proven on the real games of
+2026-12-25. What is left is
+[the game clock](live-clock-from-the-status-text.md).
 
 ## Odds on events
 
