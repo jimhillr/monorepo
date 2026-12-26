@@ -9,7 +9,7 @@ import { mockAccount } from './account';
  * Eel keeps on Your account, also removes the practice kept under the
  * learner's ID in this browser, and **Clear from this tablet** removes it
  * without deleting them. A class's learner leaves it the same way from My
- * class. Auth0 and the API Worker are mocked; guardian-worker.spec.ts and
+ * class, or with the account of the school's only teacher. Auth0 and the API Worker are mocked; guardian-worker.spec.ts and
  * journey-school.spec.ts delete learners with the real one.
  */
 
@@ -97,10 +97,11 @@ async function mock(page: Page): Promise<string[]> {
 
 /**
  * Mocks Auth0 and the Worker for a teacher whose class has every one of
- * [`LEARNERS`], Kit claimed by a guardian. `claim` has a guardian claim
- * another at Blue Eel, which an open page doesn't know yet.
+ * [`LEARNERS`], Kit claimed by a guardian, at a school with `educators`
+ * teachers. `claim` has a guardian claim another at Blue Eel, which an open
+ * page doesn't know yet.
  */
-async function mockClass(page: Page): Promise<{ actions: string[]; claim: (id: string) => void }> {
+async function mockClass(page: Page, educators = 2): Promise<{ actions: string[]; claim: (id: string) => void }> {
   const actions: string[] = [];
   let learners = LEARNERS.map(({ id, nickname, avatar }) => ({ id, nickname, avatar, claimed: id === 'l-kit' }));
   let ended = false;
@@ -112,7 +113,17 @@ async function mockClass(page: Page): Promise<{ actions: string[]; claim: (id: s
       await route.fulfill(json(reply(request.method() === 'POST' ? request.postDataJSON() : null)));
     });
   const adult = { guardian: false, educator: true, confirmed_at: 1_797_033_600 };
-  await answer('/api/guardian', () => ({ ...wire('guardians').page, adult, learners: [], code: null }));
+  await answer('/api/guardian', (action) => {
+    if (action) actions.push(action.action);
+    if (action?.action === 'delete_account') ended = true;
+    return { ...wire('guardians').page, adult, learners: [], code: null };
+  });
+  await answer('/api/account/deletion', (action) => {
+    if (!action) return { state: 'open' };
+    actions.push(`account ${action.action}`);
+    ended = true;
+    return { state: 'deleted', erase_at: Date.UTC(2027, 2, 23) };
+  });
   await answer('/api/programs', () => ({ programs: [], learners: [] }));
   await answer('/v1/flags', () => ({ flags: { school_accounts: 'on' }, persona: null }));
   await answer('/api/schools', (action) => {
@@ -122,7 +133,7 @@ async function mockClass(page: Page): Promise<{ actions: string[]; claim: (id: s
     const { page: whole } = wire('schools');
     const [school] = whole.schools;
     const classes = [{ ...school.classes[0], learners }];
-    return { ...whole, code: null, invite: null, progress: null, schools: ended ? [] : [{ ...school, classes }] };
+    return { ...whole, code: null, invite: null, progress: null, schools: ended ? [] : [{ ...school, educators, classes }] };
   });
   return { actions, claim: (id) => (learners = learners.map((l) => (l.id === id ? { ...l, claimed: true } : l))) };
 }
@@ -227,6 +238,41 @@ for (const [button, confirm, sent] of [
     // Retried, because one of them signs out, which leaves the page.
     await expect(async () => {
       expect(await left(page)).toEqual([...kept('l-kit'), ...OTHERS].sort());
+    }).toPass({ timeout: 15_000 });
+  });
+
+  test(`${button} clears the class of the school's only teacher, but not a learner claimed since the page opened @eval:delete-clears-the-tablet`, async ({ page }) => {
+    const { actions, claim } = await mockClass(page, 1);
+    await open(page, '/account');
+    await expect(page.getByRole('button', { name: button })).toBeVisible();
+    claim('l-sam');
+    const reread = page.waitForResponse(
+      async (r) => r.url().endsWith('/api/schools') && r.request().method() === 'GET' && (await r.text()).includes('"nickname":"Sam","avatar":"fox","claimed":true'),
+    );
+    await page.getByRole('button', { name: button }).click();
+    await reread;
+    // Lets the app take in the answer.
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    await expect(page.getByText('first open My class on that tablet')).toBeVisible();
+    await page.getByRole('button', { name: confirm }).click();
+    await expect.poll(() => actions).toEqual([sent]);
+    await expect(async () => {
+      expect(await left(page)).toEqual([...kept('l-sam'), ...kept('l-kit'), ...OTHERS].sort());
+    }).toPass({ timeout: 15_000 });
+  });
+
+  test(`${button} keeps the class of a school with another teacher @eval:delete-clears-the-tablet`, async ({ page }) => {
+    const { actions } = await mockClass(page);
+    await open(page, '/account');
+    await page.getByRole('button', { name: button }).click();
+    await expect(page.getByRole('button', { name: confirm })).toBeVisible();
+    await expect(page.getByText('on that tablet')).toHaveCount(0);
+    await page.getByRole('button', { name: confirm }).click();
+    await expect.poll(() => actions).toEqual([sent]);
+    // Gone once the clearing is over, which for one of them leaves the page.
+    await expect(page.getByRole('button', { name: confirm })).toHaveCount(0);
+    await expect(async () => {
+      expect(await left(page)).toEqual([...LEARNERS.flatMap((l) => kept(l.id)), ...OTHERS].sort());
     }).toPass({ timeout: 15_000 });
   });
 }

@@ -10,7 +10,9 @@
 //! **Clear from this tablet** on Data does it without deleting them
 //! ([`clear_js`]). A class's learner is kept the same way: taking one out
 //! or ending the school on My class removes those it deletes
-//! (`schools::deletes`), and **Clear from this tablet** is beside each.
+//! (`schools::deletes`), and **Clear from this tablet** is beside each. So
+//! does deleting the account of a school's only teacher
+//! (`schools::deleted_with_account`).
 //! Blue Eel can't reach any other tablet.
 //!
 //! What is kept per learner, and so removed:

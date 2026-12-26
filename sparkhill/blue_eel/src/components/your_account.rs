@@ -10,6 +10,7 @@ use crate::components::learner_session::{SessionState, read_account, sign_in as 
 use crate::forget;
 use crate::guardian_mode::wire::{GUARDIAN_PATH, GuardianAction, GuardianPage};
 use crate::learner_session::{Answer, Phase, call_path_js, sign_out_js};
+use crate::schools;
 use auth_sdk_access_ui::ui::{AccountGate, DeleteAccount, SignIn};
 use dioxus::document::eval;
 use dioxus::prelude::*;
@@ -22,18 +23,92 @@ pub const AT_ONCE: &str = "On Blue Eel some things are erased straight away, and
     you approved or were given, and a school only you teach at, with its learners no guardian \
     has claimed. A learner with another guardian stays with them.";
 
-/// What a guardian reads on both confirm screens about the practice their
-/// learners left in browsers, which the Worker can't reach.
+/// The IDs of the learners that go with the account, whose practice this
+/// tablet clears. Each half is `None` until the Worker says, and empty for
+/// a role the account doesn't hold.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Clearing {
+    /// A guardian's own learners.
+    family: Option<Vec<String>>,
+    /// The learners of the schools only this teacher teaches at.
+    class: Option<Vec<String>>,
+}
+
+impl Clearing {
+    /// Before anything is read.
+    fn unread(guardian: bool, educator: bool) -> Self {
+        Self {
+            family: (!guardian).then(Vec::new),
+            class: (!educator).then(Vec::new),
+        }
+    }
+
+    fn ids(&self) -> Vec<String> {
+        [&self.family, &self.class]
+            .into_iter()
+            .flatten()
+            .flatten()
+            .cloned()
+            .collect()
+    }
+}
+
+/// Reads into `clearing` which learners go with the account of the adult
+/// with `token`. It keeps what an earlier read said when this one fails.
+async fn read_clearing(
+    mut clearing: Signal<Clearing>,
+    token: &str,
+    guardian: bool,
+    educator: bool,
+) {
+    if guardian && let Some(ids) = learners_to_clear(token).await {
+        clearing.write().family = Some(ids);
+    }
+    if educator && let Some(ids) = schools::learners_to_clear(token).await {
+        clearing.write().class = Some(ids);
+    }
+}
+
+/// What a guardian or teacher reads on both confirm screens about the
+/// practice their learners left in browsers, which the Worker can't reach.
+/// A teacher whose account takes no learner with it reads nothing.
+///
+/// Opening it reads the learners again, because a guardian may have claimed
+/// one, or another teacher joined the school, since the page opened.
 #[component]
-fn TabletWords(known: bool) -> Element {
+fn TabletWords(
+    token: String,
+    guardian: bool,
+    educator: bool,
+    clearing: Signal<Clearing>,
+) -> Element {
+    use_future(move || {
+        let token = token.clone();
+        async move { read_clearing(clearing, &token, guardian, educator).await }
+    });
+    let Clearing { family, class } = clearing();
+    let class_unread = class.is_none();
+    let class_goes = class.as_ref().is_none_or(|ids| !ids.is_empty());
+    if !guardian && !class_goes {
+        return rsx! {};
+    }
+    let page = match (guardian, class_goes) {
+        (true, true) => "Data or My class",
+        (true, false) => "Data",
+        (false, _) => "My class",
+    };
     rsx! {
         p {
-            if known {
+            if (guardian && family.is_some()) || class.is_some_and(|ids| !ids.is_empty()) {
                 "The practice of each learner this deletes goes from this tablet too. "
-            } else {
+            }
+            if family.is_none() {
                 "Blue Eel couldn't read your learners, so their practice may stay on this tablet: clear each one on Data first. "
             }
-            "Another tablet keeps its copy. To remove it there, first open Data on that tablet and press Clear from this tablet for each learner."
+            if class_unread {
+                "Blue Eel couldn't read your classes, so their learners' practice may stay on this tablet: clear each one on My class first. "
+            }
+            "Another tablet keeps its copy. To remove it there, first open {page} on that tablet and press Clear from this tablet for each learner."
         }
     }
 }
@@ -58,17 +133,19 @@ pub fn AccountCards(account: Account) -> Element {
     let state = use_context::<SessionState>();
     let sign_in = account.sign_in();
     let guardian = account.holds(Role::Guardian);
+    let educator = account.holds(Role::Educator);
+    let token = account.token.0.clone();
     let email = account.email.clone();
     let closed = sign_in.clone();
     let experts = try_use_context::<crate::experts::ExpertState>();
     // Read before anything is deleted: afterwards the Worker can't say.
-    let mut clearing = use_signal(|| None::<Vec<String>>);
-    let reading = (guardian && account.persona.is_none()).then(|| account.token.0.clone());
+    let clearing = use_signal(|| Clearing::unread(guardian, educator));
+    let reading = account.persona.is_none().then(|| token.clone());
     use_future(move || {
         let token = reading.clone();
         async move {
             if let Some(token) = token {
-                clearing.set(learners_to_clear(&token).await);
+                read_clearing(clearing, &token, guardian, educator).await;
             }
         }
     });
@@ -76,10 +153,7 @@ pub fn AccountCards(account: Account) -> Element {
     let on_done = move |_| {
         let mut state = state;
         // Before the phase changes, which takes this page away.
-        if let Some(js) = forget::deleted_js(
-            &clearing.peek().clone().unwrap_or_default(),
-            &(state.phase)(),
-        ) {
+        if let Some(js) = forget::deleted_js(&clearing.peek().ids(), &(state.phase)()) {
             eval(&js);
         }
         if let Some(mut experts) = experts {
@@ -107,8 +181,8 @@ pub fn AccountCards(account: Account) -> Element {
                 on_sign_in_again: move |()| start_sign_in(state.problem, &Route::YourAccount {}.to_string()),
                 on_done,
                 p { {AT_ONCE} }
+                TabletWords { token: token.clone(), guardian, educator, clearing }
                 if guardian {
-                    TabletWords { known: clearing().is_some() }
                     p {
                         Link { to: Route::Data {}, class: "text-link", "Save a copy of your data" }
                         " first if you want one."
@@ -119,7 +193,7 @@ pub fn AccountCards(account: Account) -> Element {
         section { class: "account-card", "aria-labelledby": "delete-blue-eel-data",
             h2 { id: "delete-blue-eel-data", "Delete only what Blue Eel keeps" }
             p { "Your learners, programs, shares, notes and roles on Blue Eel go. Your jimhillr account stays for our other apps, and you can start on Blue Eel again." }
-            OnlyBlueEel { token: account.token.0.clone(), guardian, clearing }
+            OnlyBlueEel { token, guardian, educator, clearing }
         }
     }
 }
@@ -129,13 +203,17 @@ pub fn AccountCards(account: Account) -> Element {
 fn OnlyBlueEel(
     token: String,
     guardian: bool,
-    clearing: ReadSignal<Option<Vec<String>>>,
+    educator: bool,
+    clearing: Signal<Clearing>,
 ) -> Element {
     let mut asking = use_signal(|| false);
     let mut busy = use_signal(|| false);
     let mut failed = use_signal(|| None::<String>);
+    let deleting = token.clone();
     let on_delete = move |_| {
-        let token = token.clone();
+        let token = deleting.clone();
+        // Now, because a read that ends after the delete finds nobody.
+        let ids = clearing.peek().ids();
         spawn(async move {
             busy.set(true);
             let body = serde_json::to_string(&GuardianAction::DeleteAccount).unwrap_or_default();
@@ -148,7 +226,6 @@ fn OnlyBlueEel(
             match crate::guardian_mode::read_as::<GuardianPage>(answer.status, &answer.body) {
                 // Every role and learner this page load knew is gone.
                 Ok(_) => {
-                    let ids = clearing.peek().clone().unwrap_or_default();
                     // Signing out forgets any running session.
                     if let Some(js) = forget::deleted_js(&ids, &Phase::Off) {
                         let _ = eval(&js).join::<String>().await;
@@ -167,11 +244,13 @@ fn OnlyBlueEel(
             }
             if asking() {
                 p { role: "alert",
-                    "Delete everything Blue Eel keeps about you now? You can't undo this. Each learner only you look after is deleted; a learner with another guardian stays with them. You are signed out."
+                    "Delete everything Blue Eel keeps about you now? You can't undo this. Each learner only you look after is deleted"
+                    if educator {
+                        ", and so is a school only you teach at, with its learners no guardian has claimed"
+                    }
+                    ". A learner with another guardian stays with them. You are signed out."
                 }
-                if guardian {
-                    TabletWords { known: clearing().is_some() }
-                }
+                TabletWords { token: token.clone(), guardian, educator, clearing }
                 div { class: "access-choices",
                     button { r#type: "button", class: "access-remove", disabled: busy(), onclick: on_delete, "Yes, delete my Blue Eel data" }
                     button { r#type: "button", disabled: busy(), onclick: move |_| asking.set(false), "Cancel" }
