@@ -77,3 +77,17 @@ disagrees
 Work `scenarios-1` to `scenarios-4` in order; each waits for the one
 before. [rules-first-live-games](rules-first-live-games.md) waits for
 `scenarios-1`, whose entries it reads.
+
+## Exact clinching
+
+Goal (Jim, 2026-12-26): a provable method for which games affect a magic
+number, tiebreakers included, "with verifiable proofs around it to
+guarantee it's output is accurate"
+([decision 0026](../docs/decisions/0026-clinching-answers-carry-proofs.md)).
+Work `exact-1` to `exact-4` in order; each waits for the one before.
+`exact-5` to `exact-8` are separate and wait only for `exact-4`; `exact-8`
+fuzzes the finished proofs.
+`scenarios-1` waits for `exact-1`, which moves the search it builds on
+into a crate of its own, so its work is done once and not moved. Nothing
+else in the scenarios work waits: later `exact` to-dos make the same
+answers more exact without changing their shape.

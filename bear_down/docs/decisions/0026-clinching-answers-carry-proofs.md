@@ -1,0 +1,609 @@
+# 0026. Every clinching answer carries a proof that a small checker verifies
+
+- Status: Proposed; accepted by Jim's approval of the pull request that
+  adds it. Nothing is built yet. The work is in
+  `bear_down/issues/exact-*.md`
+- Date: 2026-12-26
+- Builds on: [0024](0024-rules-first-then-ratings-then-odds.md) (rules
+  first, and magic numbers) and
+  [0025](0025-a-scenario-for-every-magic-number.md) (a scenario for every
+  magic number), which decides how a pick is made. This one decides how the facts behind
+  a pick are worked out and proven. Changes
+  [0005](0005-tiebreakers.md) (the steps after strength of schedule) and
+  narrows [0003](0003-own-monte-carlo-simulator.md) (what the simulator is
+  still for)
+
+## Context
+
+Jim, 2026-12-26: "We may need to design a divide and conquer algorithm on
+this basis to help understand tie breakers, because a game not involving
+our team or the direct competition in the magic number might affect a tie
+breaker. For example, strength of schedule eventually comes into play so
+some game that improves the lion SoS but reduces the bears may affect the
+magic number indirectly. Have fable think through a full fledged provable
+algorithm for this and then implement it with verifiable proofs around it
+to guarantee it's output is accurate. I think if we do this right, we may
+not need a monte Carlo at all? Some of the tie breakers go really deep
+like points scores i think... So in some super obscure way I think every
+game matters however unlikely the scenario comes to pass."
+
+Today's search ([`cli/src/clinch/`](../../cli/src/clinch/mod.rs)) is
+careful and has never been caught wrong (0024: 731,080 claims checked),
+but it stops short of that:
+
+- Strength of victory and strength of schedule count as "unsettled" while
+  any game is left, so a game between two other teams can never move a
+  number, and the league can announce a clinch before the page does.
+- It gives up after 20,000 positions, runs only with four or fewer games
+  left, and sees a three-team tie only as "one more on the number".
+- Nothing uses points, the steps after strength of schedule.
+- Its answers are trusted because random finishes never contradicted
+  them. A sample can miss the one finish that matters.
+
+## Decision
+
+### 1. What is being answered
+
+A **finish** is one result (home win, away win or tie) for every game
+left. For a team and a goal (a playoff spot, the division, the No. 1
+seed), the NFL's procedure gives every finish one of three **values**:
+
+- **In**: the team reaches the goal.
+- **Out**: it doesn't.
+- **Open**: it comes down to points or a coin toss, which no list of
+  results settles.
+
+Every fact the site states about clinching is a claim about all finishes
+or about some finish:
+
+| Claim | Means |
+| --- | --- |
+| Clinched | Every finish is In |
+| Out of reach | Every finish is Out |
+| This game decides it | Two finishes that differ only in this game, one In and one Out |
+| This game can't matter | No two finishes that differ only in this game have different values |
+| This side never hurts | No finish does worse with this side winning than with the other (In beats Open beats Out) |
+| Wins needed, magic numbers | "Every finish in which the team wins this many, or this rival loses this many, is In", and one fewer isn't enough |
+
+"Root for this side" is certain when the side never hurts and the game
+decides it in some finish. When each side is the one needed in some
+finish the game is **mixed**; the rules say so, and decision 0025's order
+makes the pick.
+
+Every question therefore ends in one of three answers, and the page and
+the guide file never blur them:
+
+- **Yes, proven**: a tree that covers every finish.
+- **It depends, proven**: finishes that go opposite ways. A mixed game
+  carries four, a pair where the home side is the one needed and a pair
+  where the away side is. This is an exact answer, not a gap.
+- **Ran out of time**: the search stopped before it found either. It
+  carries no certificate and says so. It is the only answer that could
+  change with more time, and how often it happens is measured week by
+  week (point 11).
+
+A ledger that moves when a result is fixed (0025, point 2) proves the game
+decides something, since the two sets of finishes then differ. The reverse
+doesn't hold: a game can decide a finish without moving this week's
+numbers. So the claims above are the complete answer to "does this game
+matter", and the ledger is how it is put into words.
+
+### 2. Divide: a goal is decided at one of five depths
+
+Each tiebreaker step reads only some of the season. Sorting the steps by
+what they read splits the question into five parts, and each part has its
+own exact method.
+
+| Depth | Steps | What they read | Games that can matter | How it is answered |
+| --- | --- | --- | --- | --- |
+| 1. Records | Won, lost, tied | Each team's own results | The team's, and those of teams that can still end on its record | Bounds on each record; for first place, a flow (point 4) |
+| 2. Rows | Head-to-head, division, common games, conference | The tied teams' own games | The same games as depth 1 | A search over those games only |
+| 3. Strength | Strength of victory, then of schedule | The records of the tied teams' opponents | Depth 1's, and games of the few teams the tied teams didn't both play | No search: a sum with one independent term for each game (Lemma 3) |
+| 4. Points | Points rankings in the conference and the league, net points, net touchdowns | Every score | Every game | Open until the games are final (Lemma 4) |
+| 5. Coin toss | | Nothing | None | Always Open |
+
+Half wins make the counting exact: a win is 2, a tie 1, and every game
+hands out exactly 2. In what follows, a team is **apart** from ours when
+its best possible record is below our worst or its worst is above our
+best, over the finishes being considered. Every other team in the pool is
+**near**.
+
+### 3. The facts the method rests on
+
+Each lemma is proven here in words, and each becomes a test (point 6).
+
+**Lemma 1, records come first.** A team apart from ours finishes on the
+same side of it in every finish, whatever the tiebreakers say.
+
+*Proof.* Seeding sorts by record first and breaks ties only among teams on
+the same record. An apart team is never on our record. ∎
+
+**Lemma 2, depth 2 is local.** Fix every game that our team and the near
+teams play. Then through conference record the value is the same in every
+finish of the other games.
+
+*Proof.* By Lemma 1 the apart teams above us are the same in every
+finish. A division with a team above us has its winner above us, so the
+number of those teams that need a wild card is the count above us less the
+number of such divisions, which is fixed. Everything else is decided
+among teams on our record, which are near teams. Head-to-head, division,
+common-games and conference records count only games that a tied team
+played, and all of those are fixed. ∎
+
+**Lemma 3, strength margins are sums.** Let A and B be level on record
+with all their own games fixed, and say every team plays the same number
+of games. For each other team T let `c(T)` be the times A plays T less the
+times B plays T. Then A's strength of schedule beats B's exactly when
+`M`, the sum of `c(T)` times T's half wins, is above zero. A game left
+between P and Q adds `2c(P)`, `c(P) + c(Q)` or `2c(Q)` to `M`, and
+touches no other term. Strength of victory is the same with "beat"
+in place of "plays"; when the two teams have a different number of wins
+(one has ties), each side is first multiplied by the other's wins, and
+it is still such a sum.
+
+*Proof.* Strength of schedule is the opponents' half wins over the
+opponents' games, counted once for each game. Both teams have the same
+number of opponents and games, so the larger numerator wins, and the
+difference of the numerators is `M` plus (times A plays B) times (B's
+half wins less A's), which is zero because they are level. Each team's
+half wins is a sum over its games. ∎
+
+Three things follow:
+
+- **The exact range of a margin needs no search.** Its highest value takes
+  the larger of `2c(P)` and `2c(Q)` in each game, its lowest the smaller.
+  If the range stays on one side of zero, the tie is settled in every
+  finish.
+- **What one gains the other loses.** A game between two teams with the
+  same `c` moves nothing. That covers every game between two teams that A
+  and B both played, and every game between two teams neither played.
+- **Only a few teams count.** Two division rivals share 14 of 17 games.
+  The Bears' and Lions' 2026 schedules differ in six teams: the Jaguars,
+  Eagles and Seahawks for the Bears, the Cardinals, Giants and Titans for
+  the Lions.
+
+That is Jim's example, made exact. A Giants win over the Cowboys raises
+the Lions' strength of schedule and leaves the Bears' alone. Eagles at
+Giants in week 18 moves both at once, so it counts double. Chiefs at
+Chargers can't move it at all. In the week 15 snapshot kept in the tests,
+17 of the 48 games left could move the Bears and Lions strength of
+schedule margin and 31 could not. A trial run on 200,000 random finishes
+of that snapshot matched the formula every time.
+
+**Lemma 4, at the points steps every game matters.** The next steps rank
+the tied teams by points scored and allowed, first among conference
+teams and then among all 32. Every score in the league enters that last
+ranking. So no game can be proven irrelevant at depth 4, and Jim is right
+that in some obscure way every game matters.
+
+Scores have no upper limit, so their finishes can't be listed. What can be
+proven is which finishes get that far. The answer for those is Open, and
+the page can say "would come down to points" in place of a guess. Once
+every game that feeds a tie is final, the points steps are ordinary
+arithmetic.
+
+**Lemma 5, a team's own better result never hurts.** Take any finish
+and change one of our team's games to a better result for it (a loss to
+a tie or a win, a tie to a win). Its value for every goal stays the
+same or goes up. This holds for any schedule and any number of games
+left, so a team's own games never need a branch: for "clinched" they
+are set to losses, for "out of reach" to wins.
+
+*Proof.* Say our team ended on `m` half wins and now ends on `m + k`.
+Its opponent drops by `k` and no other record changes. A team ahead of
+ours after the change is on `m + k` or more, so it was on more than `m`
+before, ahead of ours on record alone.
+
+- *Division.* If ours won it before, no division rival was on more than
+  `m`, so none is on `m + k` now, and ours wins it outright.
+- *No. 1 seed.* A division winner ahead of ours now was on more than `m`
+  before. Its division's winner then was on at least as much, so a
+  winner was ahead of ours before, and ours was not the No. 1 seed.
+- *Playoff spot.* Let `A` be the teams that are not division winners now
+  and are on `m + k` or more. Each was ahead of ours before. One that
+  was a division winner before has lost its division to a team that was
+  on more than `m` before, was not a winner then, and is not in `A`.
+  Pairing each such team with that new winner shows `A` is no bigger
+  than the count of non-winners ahead of ours before. If ours was in
+  before, that count was under the number of wild cards, so it is in
+  now.
+
+A finish that was Open before is In after by the same counting, since
+the tie it hung on is now behind our team. ∎
+
+A trial against the standings code agrees: on 300 random whole seasons
+of the 2026 schedule, every game was changed each way for both of its
+teams and all three goals, 489,600 checks, and none went against the
+lemma.
+
+**Lemma 6, what a game can touch.** For a tie among a group of teams, a
+game with no tied team in it can only move strength of victory and
+strength of schedule, which Lemma 3 handles without a branch. A game
+with exactly one tied team in it can't move head-to-head. A game against
+a team outside the division can't move division record, and one against
+the other conference can't move conference record.
+
+*Proof.* Each step counts only the games its name says. ∎
+
+**Not a lemma: "a rival's loss never hurts".** It is the natural next
+guess, and it is false. The same trial found it failing in 68 of 316,800
+checks for a division title, and for a playoff spot a conference team's
+loss hurt in about 1 check in 130. One of them: the Rams, Seahawks and
+49ers all finish 8-6-3. The Rams win the three-way tie on head-to-head.
+Change one 49ers win, over the Falcons, to a loss: the 49ers drop out of
+the tie, the Rams and Seahawks are compared alone, and the Seahawks win
+on division record, 4-2 against 2-2-2. The Rams lose the division
+because a rival lost. So which teams are in a tie can turn a result
+around, and no lemma of that kind can exist. This is the one place the
+method has to branch.
+
+**Theorem A, which games can matter.** For a team and a goal, sort each
+game left into the first class that fits:
+
+1. **Record game**: our team or a near team plays in it.
+2. **Strength game**: one of its teams is an opponent of our team or of
+   a near team.
+3. **Points-only game**: neither.
+
+A points-only game's result can't change the value of any finish. A
+strength game's result can change it only through strength of victory or
+strength of schedule.
+
+*Proof.* By Lemma 2, through depth 2 the value reads only record games.
+By Lemma 3, depth 3 reads the records of the tied teams' opponents, and a
+game changes a record only if that team plays in it. ∎
+
+The classes come straight from the schedule and the standings, so the
+page can say for every game why it does or doesn't count, before any
+search runs.
+
+### 4. Conquer: a lemma first, a branch only where none applies
+
+The method is a proof, not a simulation. It never lists finishes. At
+each step it takes the first rule that applies, and it branches on a
+game only when no rule settles it:
+
+1. **Our team's own games** take one step each (Lemma 5).
+2. **Teams apart from ours** are counted and set aside (Lemma 1).
+3. **Games that can't matter** are skipped whatever their result
+   (Theorem A).
+4. **Games with no near team in them** are never branched on. They enter
+   as one term each in a sum (Lemma 3).
+5. **First place on records** is settled by bounds and by a flow: whether
+   a team can still finish level with or ahead of every rival is a
+   maximum-flow problem (Schwartz, 1966), answered in milliseconds in
+   September as in December. When it can't, the flow hands back a group
+   of rivals whose own games guarantee that one of them finishes ahead,
+   which is a proof anyone can add up.
+6. **"It depends" is shown by building finishes**, not by looking for
+   them: put the team level with a rival at the last playoff place and
+   set the other games so the tie turns on the game in question. The more
+   games are left, the more room there is to build, so this is easiest
+   in week 1.
+7. **Only then a branch**, on a game that a near team other than ours
+   plays, most dangerous rival first. Positions that agree on every
+   record and row are worked out once, and a division's own title
+   branches over its four teams' games alone (Lemma 6).
+
+What that settles, and what is left:
+
+| Question | Settled by a rule, in any week | Still needs branches |
+| --- | --- | --- |
+| The side to want in the team's own game | Lemma 5 | Never |
+| Whether a game's result can matter at all | Theorem A | Never |
+| What games between other teams do to a strength tiebreak | Lemma 3, a sum | Never |
+| Out of first place on records | The flow | Never |
+| Clinched first place on records | Each rival's best is below our worst | Never |
+| Not clinched, not out, a game decides it, a game is mixed | Built finishes | Never |
+| Clinched or out when a tiebreaker is in play | Our own games, apart teams and strength, by rules 1 to 4 | The near teams' other games |
+| A side never hurts in a game between other teams | No rule can exist (the Rams example) | The near teams' games |
+| A wild card on records | Bounds, when they are enough | The near teams' games |
+| Magic numbers that are valid | As for "clinched" | As for "clinched" |
+
+Two facts say the branches that are left can't be argued away. The Rams
+example shows a rival's result has no fixed direction. And whether a
+team can still finish in the top few places, which is what a wild card
+asks, is NP-complete in general (McCormick, 1999, as reported by Wayne,
+2001), while first place is not. So in the worst case some branching is
+part of the mathematics. It is only ever over near teams' games: a
+handful in the last weeks, and before that the questions that would
+need many branches are mostly ones whose true answer is "it depends",
+which rule 6 answers without any.
+
+If time still runs out, the answer is "ran out of time", kept apart
+from "it depends". The method is free to be clever about order and
+speed, because nothing trusts it.
+
+### 5. Every answer carries a certificate
+
+The diagram shows the path of one answer: the search makes it, the
+checker verifies it, and only then is it published.
+
+```mermaid
+flowchart LR
+    accTitle: How a clinching answer is trusted
+    accDescr: The search, which is not trusted, produces an answer and a certificate. A small checker verifies the certificate with the standings code. Only a verified answer is published. An answer that fails is dropped and the build reports it.
+    S[Search: clever, not trusted] --> C[Answer and certificate]
+    C --> K[Checker: small, proven]
+    K -->|verified| P[Published]
+    K -->|fails| D[Dropped, build reports it]
+```
+
+A claim about **some finish** carries that finish: a result for every
+game left. The checker plays it through the standings code and looks at
+the value. A game that decides a goal carries two finishes that differ
+only in that game.
+
+A claim about **every finish** carries a tree. Every step in it names
+the lemma that allows it, and the checker tests that lemma's condition.
+It accepts three kinds of step, three kinds of leaf and one kind of
+branch:
+
+| Node | Says | The checker verifies |
+| --- | --- | --- |
+| Own-game step (Lemma 5) | Our team's game is set to its worst result for a "clinched" claim, its best for "out of reach" | The game is our team's and the result is the right one |
+| Skip step (Theorem A) | This game can't matter | Neither of its teams is ours, a near team, or an opponent of one |
+| Apart step (Lemma 1) | This team finishes on the same side of ours whatever happens | Its bounds, added up again |
+| Split on a game | Each result is covered below | There is a branch for every result the claim allows |
+| Records leaf | Every rival that matters is apart | The bounds, added up again from the fixed results (Lemma 1) |
+| Settled leaf | The near teams' games are all fixed and no tie involving our team's record goes past conference record | It plays one finish through the standings code and reads the steps used (Lemma 2) |
+| Margin leaf | Ties that reach strength of victory or schedule come out the same way in every finish | The range of each margin, added up again (Lemma 3) |
+
+A claim about pairs of finishes (can't matter, never hurts) is a tree
+over the other games whose leaves hold one such proof for each result of
+the game in question, and the values are compared.
+
+So what has to be right is short: the standings code (checked against
+the real playoff seeds of every season since 2002), the checker, which
+has no search in it, and the lemmas of point 3. The search, its ordering, its
+budget and anything added later to make it faster can be wrong without a
+wrong fact reaching the page: a bad certificate fails, the fact is
+dropped and the build reports it.
+
+**Theorem B, what a verified answer guarantees.** If the checker accepts
+a certificate, the claim holds for every finish and every score, given
+that the standings code follows the NFL's procedure through strength of
+schedule.
+
+*Proof.* A tree the checker accepts has a leaf for every finish, since
+each split covers every allowed result and each lemma step loses none
+that matters (Lemma 5 keeps the worst case, Theorem A and Lemma 1 change
+no value). Each leaf's value is constant over its finishes by the lemma
+named in the table. Points and the coin
+toss only ever turn a value into Open, which no leaf may call In or Out. ∎
+
+**How complete it is.** When the search finishes inside its budget the
+answer is exact: either the claim is proven, or a finish that breaks it
+is shown. The one gap is depth 4: a finish that "comes down to points"
+counts against a clinch even if no real score could turn it. Such answers
+are marked "open only on points", so the gap is counted, not hidden.
+
+### 6. How the proof is checked
+
+A proof in words can have a hole, so each layer below is run by a
+machine.
+
+| Layer | What it shows | When it runs |
+| --- | --- | --- |
+| Checker in the build | Every published fact has a certificate that verifies | Every site build and every odds computation |
+| Kani proofs of the checker | The range a margin leaf adds up really bounds every finish, the bounds in a records leaf really hold, a tree with a missing branch is refused, and nothing overflows. Each within a stated bound (a few games and teams) | Every pull request that touches it, and weekly ([FV-006](../../../standards/docs/formal-verification.md)) |
+| Every finish of the last week | For each season since 2002 (without 2022, as in 0024), all 43 million finishes of its last week (3 to the power 16) are played through the standings code. Every claim about every team is compared with the truth: clinched, out, each number, each game's class and side, and Theorem A itself | Weekly; a short version (no ties, 65,536 finishes) on pull requests |
+| Every finish of made-up short seasons | Seasons of one, and for one conference two, games a team, where "week 1" is also the last week: all 32 teams start 0-0 and every finish is played. This is the early-season case, everyone level, with nothing left to chance | Weekly; a short version on pull requests |
+| Random finishes of every week | In weeks 1 to 18 of each season since 2002, no random finish contradicts a claim, as in 0024, now with each game fixed each way | Pull requests (four weeks spread over a season); every week, weekly |
+| Real seasons played forward | A fact proven in one week still holds after the real results of every later week: a clinch never comes undone, a team that is out stays out, a game that "can't matter" never did, and at the end every claim agrees with the real seeds | Pull requests |
+| Fuzzing, once the proofs stand (Jim, 2026-12-26) | Random schedules, weeks, results, ties and scores, steered toward rare tiebreakers (three-way ties, ties that reach strength of schedule or points), each run through the whole method and compared with the standings code. Any mismatch is saved as a permanent test with its season inline | Weekly, and for longer by hand ([fuzzing standard](../../../standards/docs/fuzzing.md)) |
+| The judge itself | The standings code is what every check above trusts, so it is checked three ways that don't use the method: the real seeds of every season since 2002, the clinches and eliminations the NFL announced, and a second, plain copy of the tiebreakers written from the NFL's text and kept only in the tests. The fuzzer feeds both copies the same seasons; where they differ, one is wrong | Pull requests; weekly |
+| Break it on purpose | Each proof and check is shown to fail when the code is made wrong, as the standard asks | When a proof is written |
+| The league's own announcements | Each clinch and elimination the NFL announced in past seasons is found the same week | Once, then as a test |
+
+The standings code seeds both conferences for one finish in about 4
+microseconds (measured on the week 15 snapshot), so every finish of a
+final week takes about 3 minutes for a season on one core.
+
+The checker and the search move out of the CLI into a small crate of
+their own, `bear_down/clinch`, which depends only on `bear_down/core`.
+Kani needs a crate that small, and the page can load it later. It is
+listed in `docs/verification.toml` (FV-001). It is not risk-critical in
+the standard's sense; it is listed because Jim asked for proof.
+
+### 7. Magic numbers, exactly
+
+Today a rival's number is the gap in records, plus one when the team
+could lose the tie. From now on a set of numbers is published only when
+it is:
+
+- **valid**: every finish in which the team's wins and each rival's
+  losses reach the numbers is In, shown by a tree; and
+- **tight**: for each number, a finish that reaches one fewer and is not
+  In, shown by that finish.
+
+"Wins needed" is the same pair of proofs with no rival's losses counted.
+Three-team ties, strength of victory and strength of schedule are then
+inside the numbers and not an extra one on top. Where two sets of
+numbers are both valid and tight, the one with the lowest biggest number
+is shown, as 0025 reads them.
+
+### 8. What decision 0025 gets from this
+
+For a team, a goal, a game and a result: the ledger after that result
+(state, wins needed, a number for each rival), each part with its
+certificate. And for the game itself: whether it decides the goal, can't
+matter, or matters only at a named depth ("only through strength of
+schedule"), and whether a side never hurts or the game is mixed.
+
+The order of the work follows Jim's rule of 2026-12-26, never to build
+on what a planned change replaces. 0025's first to-do
+([scenarios-1](../../issues/scenarios-1-what-each-result-does.md)) waits
+for [exact-1](../../issues/exact-1-certificates-and-a-checker.md) and no
+longer: exact-1 moves the search into its own crate and changes no
+answer, so scenarios-1 is then written once, in the place it stays, and
+its ledgers carry certificates from the start. The later to-dos make the
+same ledgers more exact without changing their shape, so nothing in the
+scenarios work is done twice.
+
+### 9. What the simulator is still for
+
+Not every output can come from proofs. The rules say what is certain, and
+they say nothing about how likely an uncertain thing is.
+
+| Output | Needs win chances? | After this decision |
+| --- | --- | --- |
+| Clinched, out of reach | No | Proven, strength steps included; first-place answers any week |
+| Wins needed, magic numbers | No | Proven valid and tight |
+| Which games count, and through which step | No | Proven, for every game |
+| The side to root for when one side never hurts | No | Proven |
+| The ways to clinch this week | No | The same search, each way with its proof |
+| The seeding if today's scores hold | No | The standings code, as today |
+| The side to root for in a mixed game | Yes | 0025's order, then the estimates |
+| How much a game matters | Yes | Estimates |
+| A team's chance of a playoff spot, the division, a seed | Yes | Estimates. Late in a season they could be added up exactly, see below |
+| Super Bowl chances | Yes | The simulator: playoff games are not settled by rules, and a team's strength is uncertain ([0013](0013-uncertain-team-strength.md)) |
+| Anything before the search finishes in budget | Yes | The simulator, beside the record facts that are certain |
+
+So the simulator goes from every answer that is a matter of rules, and
+stays for every answer that is a matter of chance.
+
+One part of it may still go. The tree that proves a claim also splits
+the finishes into groups with one value each, and with a fixed win chance
+for each game a group's chance is a product. Adding them up gives a
+regular-season chance with no sampling and no noise. It only works while
+the tree is small, and it treats games as independent, which 0013 does
+not. The last to-do measures both before anything changes.
+
+### 10. Points, and decision 0005
+
+0005 ends every tie that is level on strength of schedule with a coin
+flip. That stays right for simulated seasons, which have no scores. For
+real standings, the standings code gains the points steps it has data
+for: the two points rankings and net points. Net touchdowns are not in
+the data, so that step and the coin toss stay Open.
+
+Until every game that feeds a tie is final, a finish that reaches these
+steps is Open. This changes `bear_down/core`, so it lands once, outside
+game hours, and starts one new odds computation
+([0019](0019-odds-computed-on-events-served-by-the-api.md)).
+
+### 11. Early, mid and late season
+
+What is proven doesn't depend on the week. Theorem B covers any
+certificate the checker accepts, the Kani proofs are about the checker,
+and a claim about some finish is checked by playing that finish, in
+September as in January. What changes with the week is how much the
+search can find, and which tests can know the whole truth.
+
+| | Week 1, everyone 0-0 | Mid season | Last four weeks |
+| --- | --- | --- | --- |
+| Clinched, out of reach | Proven: nobody is either (a finish each way for every team) | First place by the flow; a wild card when the search finishes | Proven, strength steps included |
+| Magic numbers | None: no rival is close to passed | Against rivals on record only, where the search finishes | Valid and tight |
+| Which games can matter (Theorem A) | Proven: all 16. No game is points-only, because every team is an opponent of a team in either conference | Proven: still nearly all | Proven: the list shrinks week by week |
+| A game decides the goal | Shown by two built finishes; expected for nearly every game, measured in the to-do | The same | Found or ruled out |
+| A side never hurts | The team's own game, by Lemma 5. No other game: the Rams example | The same | Other games by branching |
+| Every other game | "It depends", proven by four built finishes; the pick comes from the estimates | Mostly the same | Mostly settled by the rules |
+| Ran out of time | Expected to be rare: there is the most room to build. Measured | Expected most often here, for wild cards. Measured | Rare today (a few hundred positions a question) |
+
+So in week 1 the page would say, with proof: nothing is clinched,
+nobody is out, and every game this week can still decide your team's
+season, your own game directly, your rivals' games through the
+standings, and the rest only through strength of victory or schedule.
+It would not say which side to want in those games, and not because
+the search gave up. The algorithm runs for the whole season in week 1,
+and its answer for nearly every game is "it depends", shown by finishes
+in which either side is the one the team needs. That is a proven fact
+about the rules, so the picks stay with the estimates until a side
+stops being able to hurt. That is Jim's point about week 1: everything
+matters, and the rules can prove exactly that.
+
+Tests that know the whole truth need few games left, so by themselves
+they would only cover late season. Three things in point 6 close that
+gap: made-up short seasons put the everyone-level start under the same
+every-finish check; random finishes run in every week; and real seasons
+are played forward, so anything said early is held against what happened.
+
+## Alternatives
+
+- **Hand the question to a SAT or SMT solver** and keep its proof. The
+  solvers are stronger than our search and their proofs can be checked.
+  But the proof would be about our translation of the tiebreakers into
+  formulas, a second copy of the rules that nothing ties to the standings
+  code, and it brings a new dependency. A tree checked by the standings
+  code itself keeps one copy of the rules.
+- **Prove the whole thing in a proof assistant** (Lean, Coq). The
+  strongest guarantee, and far more work than everything else here
+  together, in a language the repo doesn't use. Kani on the checker plus
+  every finish of a real week covers the same ground at our size.
+- **Only run every finish.** It needs no cleverness and is the ground
+  truth in point 6, but with two weeks left there are over a thousand
+  trillion finishes. It can check the method; it can't be the method.
+- **Keep sampling random finishes.** That is today's evidence. It has
+  held, and it can't see a finish it never draws.
+- **Count only records** (the flow alone). Fast in any week and already
+  exact for "can't finish first", but blind to every tiebreaker, which is
+  where Jim's question starts.
+- **Call every tie past conference record uncertain**, as today. Sound,
+  but it is why a game between two other teams never counts.
+
+## How we will know it is right
+
+Only trials have been run, none of them committed: the timing and the
+margin formula on the week 15 snapshot, and Lemma 5 and the false
+"rival's loss" guess on 300 random whole seasons (point 3). Everything
+else is a to-do, and each to-do's pull request reports its own counts:
+
+- how many facts were published and verified, and how many certificates
+  failed (the aim is none, and a failure is a bug in the search, never a
+  wrong fact on the page);
+- the comparison with every finish of each final week since 2002;
+- how many answers are "open only on points", and how many "ran out of time"
+  from the budget, by week;
+- how many clinches and eliminations are found earlier than today's
+  search finds them.
+
+## Cost at scale
+
+It runs where the numbers run today: in the site build and after each
+final, under 3 seconds for all 32 teams on most days. Proving every
+game's class and side for every team is more work, and how much isn't
+known. The first to-dos measure it and set a limit; past the limit the
+answer is "ran out of time" and the page falls back as it does today. The
+weekly run of every finish is about 3 minutes a season on one core, a
+little over an hour for all of them, on the job runner.
+
+| Scale | Extra money a month | Tightest limit | Claude Code effort |
+| --- | --- | --- | --- |
+| Now (1,000 MAU) | $0 | Build and odds computation time; about an hour a week of the job runner's free time | About eight pull requests, one for each to-do |
+| 5x (5,000 MAU) | $0 | The same: the work doesn't grow with fans | None |
+| 100x (100,000 MAU) | $0 | The same; static files are free to serve | None |
+
+## Downsides
+
+- **More code, and harder code.** A search, a certificate format and a
+  checker, where today there is a search.
+- **Something is still trusted.** The standings code, the checker and
+  three lemmas. That is far less than a whole search, and each is
+  tested against every finish of real weeks, but it is not nothing.
+- **It can still say "ran out of time".** The problem is hard in general, so
+  for some wild-card questions, most likely in mid season, time will run
+  out. How often is measured, not assumed.
+- **Points stay Open until the games are final.** The site will say
+  "would come down to points" where the league's own scenarios sometimes
+  go further.
+- **A second crate in Bear Down**, and one change to `bear_down/core`
+  that restarts the odds once.
+- **"This game matters only through strength of schedule" is true and
+  usually unlikely.** How likely is not a question the rules can answer,
+  so the page has to say "can", never "will".
+
+## Sources
+
+- B. L. Schwartz, "Possible winners in partially completed tournaments",
+  SIAM Review 8 (1966): first-place elimination as a maximum flow.
+- S. T. McCormick, "Fast algorithms for parametric scheduling come from
+  extensions to parametric maximum flow", Operations Research 47 (1999):
+  finishing in the top few places is NP-complete.
+- D. Gusfield and C. Martel, "The structure and complexity of sports
+  elimination numbers", Algorithmica 32 (2002).
+- K. Wayne, ["A new property and a faster algorithm for baseball
+  elimination"](https://www.cs.princeton.edu/~wayne/papers/baseball.pdf),
+  SIAM Journal on Discrete Mathematics 14 (2001).
+- The NFL's tie-breaking procedures, as listed in
+  [0005](0005-tiebreakers.md).
