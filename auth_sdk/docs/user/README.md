@@ -131,8 +131,10 @@ email, or press **Remove**. Any admin can do it to any other, and to
 themselves. The last admin can't be changed or removed: make someone else
 an admin first.
 
-**A new app** has no admin until its first one signs in. That is whoever
-signs in with the email the people who run the app saved for it.
+**A new app** has no admin until its first one signs in. That is the
+account whose ID the people who run the app saved for it. Anyone can copy
+their own account ID from the "You don't have access to these pages"
+page. It stays the same when their email changes.
 
 ## How to make someone a tester
 

@@ -74,8 +74,9 @@ if path == PATH {
 - Loading the page deletes requests older than 30 days.
 - Route `/api/access/request` (`wire::REQUEST_PATH`) to
   `server::handle_request(&access, &user.sub, email, method, now)` for
-  anyone signed in: `GET` answers their own request (`wire::MyRequest`),
-  `POST` asks for access. Nothing is stored until they press the button,
+  anyone signed in: `GET` answers their own request and account ID
+  (`wire::MyRequest`), `POST` asks for access. The page shows them the
+  ID, so whoever is to be an app's first admin can copy it. Nothing is stored until they press the button,
   so the app keeps no email of people who only looked. Someone who has
   access already gets a 409, and a sign-in with no verified email a 400
   that records nothing.

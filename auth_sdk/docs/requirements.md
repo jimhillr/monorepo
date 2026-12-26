@@ -127,6 +127,7 @@ the sign-in flows still need theirs
   access; the page confirms by email first; the last admin can't be
   removed or moved, by the page or by a query on the database; every
   admin sees each change for 14 days; one admin alone is told to add
-  another; the first admin is only whoever signs in with the one saved,
-  verified email while the app has none; a database outage makes nobody
+  another; the first admin is only the account whose ID was saved, with a
+  verified email, while the app has none; the "no access" page shows
+  people their own account ID; a database outage makes nobody
   an admin.

@@ -43,7 +43,7 @@ run book in the task."
 | [Assign the cookbook-manager Auth0 role to Jim and his wife](assign-cookbook-manager-role.md) | closed 2026-12-19 without steps 5 and 6 (HUM-624Z) | none |
 | [Save the account recovery codes offline](account-recovery-codes.md) | one-time, checked every 365 days | `save-account-recovery-codes.md` |
 | [Turn on R2 for backups](turn-on-r2.md) | one-time | `turn-on-r2.md` |
-| [Save the email of every app's first admin](bootstrap-first-admin.md) | one-time | `bootstrap-first-admin.md` |
+| [Save the account ID of every app's first admin](bootstrap-first-admin.md) | one-time | `bootstrap-first-admin.md` |
 | [Open the Apple Developer account for Blue Eel](open-apple-developer-account.md) | one-time | `open-apple-developer-account.md` |
 | [Open the Google Play developer account for Blue Eel](open-google-play-account.md) | one-time | `open-google-play-account.md` |
 | [Open the Microsoft Store developer account for Blue Eel](open-microsoft-store-account.md) | one-time | `open-microsoft-store-account.md` |

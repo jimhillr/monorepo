@@ -102,20 +102,21 @@ fn no_access() -> Element {
 
 #[test]
 fn asking_for_access_is_sent_once_they_press_the_button() {
-    will_answer(200, &MyRequest { requested_at: None });
+    let mine = |requested_at| MyRequest {
+        requested_at,
+        account_id: "auth0|bob".to_owned(),
+    };
+    will_answer(200, &mine(None));
     let mut screen = open(no_access);
     assert_eq!(calls()[0].body, None);
+    assert!(screen.html().contains("auth0|bob"));
 
     will_be_down("The app's server can't be reached.");
     screen.click("Request access");
     screen.assert_role("alert", "The app's server can't be reached.");
+    assert!(screen.html().contains("auth0|bob"), "still there to copy");
 
-    will_answer(
-        200,
-        &MyRequest {
-            requested_at: Some(DEC_12_2026),
-        },
-    );
+    will_answer(200, &mine(Some(DEC_12_2026)));
     screen.click("Request access");
     assert_eq!(
         calls().last().and_then(|c| c.body.clone()).as_deref(),

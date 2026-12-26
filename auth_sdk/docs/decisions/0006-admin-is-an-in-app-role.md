@@ -244,3 +244,15 @@ now bootstraps Jim as in item 4 instead of sealing a grant.
   `infra/src/stacks/auth0_mfa.rs`). Until it is back, an admin account is
   as safe as its password or passkey, so admins should sign in with a
   passkey.
+
+- 2026-12-26, item 4 and its 2026-12-19 amendment
+  ([standards decision 0056](../../../standards/docs/decisions/0056-account-ids-not-emails.md)
+  item 8). **The bootstrap secret holds Jim's account ID, not an email.**
+  An address can pass to someone else, who would then own the next new
+  app; an account ID can't, and it stays the same when the email
+  changes. The sign-in still needs a verified email, through the management
+  audience, and the app must still have no admin. A secret with an `@` in
+  it matches nobody, and the Worker's log says so without the value. The
+  "no access" page shows people their own account ID, to copy. This
+  settles the "Email as the bootstrap key" downside above. Cost at scale:
+  $0 Now, at 5x and at 100x, as before.

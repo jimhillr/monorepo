@@ -184,12 +184,17 @@ impl Action {
 }
 
 /// What the "no access" page knows about the caller's own request.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MyRequest {
     /// When they last asked (seconds since the Unix epoch), while their
     /// request is waiting; `None` when they haven't, or it went (declined
     /// or more than 30 days old).
     pub requested_at: Option<u64>,
+    /// The caller's own account ID, so the page can show it to them: it is
+    /// what names an app's first admin (standards decision 0056 item 8).
+    /// Empty from a Worker older than this field.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub account_id: String,
 }
 
 /// The name of the admin's People and access tab, with how many people
@@ -357,14 +362,19 @@ mod tests {
     fn my_request_is_plain_json() {
         let asked = MyRequest {
             requested_at: Some(5),
+            account_id: "auth0|bob".into(),
         };
         assert_eq!(
             serde_json::to_string(&asked).unwrap(),
-            r#"{"requested_at":5}"#
+            r#"{"requested_at":5,"account_id":"auth0|bob"}"#
         );
         assert_eq!(
             serde_json::from_str::<MyRequest>(r#"{"requested_at":null}"#).unwrap(),
-            MyRequest { requested_at: None }
+            MyRequest {
+                requested_at: None,
+                account_id: String::new(),
+            },
+            "an older Worker sends no account ID"
         );
     }
 

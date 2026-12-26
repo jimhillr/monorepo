@@ -1,5 +1,5 @@
-# Save the email of every app's first admin as one secret (auth_sdk
-# decision 0006 item 4 and its 2026-12-19 amendment), until secret
+# Save the account ID of every app's first admin as one secret (auth_sdk
+# decision 0006 item 4 and its amendments), until secret
 # management writes it through an approval in pane (secrets decision 0004).
 #
 # Jim runs it once, by hand, and approves it in `infra-credentials`
@@ -7,7 +7,7 @@
 # app with management access puts it into that app's Worker, which uses it
 # only while the app has no admin.
 #
-# The email is typed in, so it is never in git or OpenTofu state. It is
+# The account ID is typed in, so it is never in git or OpenTofu state. It is
 # read from the event file on the runner, never through an expression,
 # because GitHub prints a step's `env` and `run` in the log, and it is
 # masked before anything else happens.
@@ -16,12 +16,12 @@ name: Infra Bootstrap Admin
 'on':
   workflow_dispatch:
     inputs:
-      email:
-        description: The verified email the first admin signs in with
+      account_id:
+        description: The first admin's account ID, such as auth0|abc123, not an email
         required: true
         type: string
-      email_again:
-        description: The same email again, to catch a typo
+      account_id_again:
+        description: The same account ID again, to catch a typo
         required: true
         type: string
 
@@ -40,8 +40,8 @@ env:
 
 jobs:
   save:
-    # Only the owner's own run: the approval can't show whose email was
-    # typed, so nobody else's run may ask for one.
+    # Only the owner's own run: the approval can't show whose account ID
+    # was typed, so nobody else's run may ask for one.
     if: >-
       github.ref == 'refs/heads/main' && github.actor == github.repository_owner
       && github.triggering_actor == github.repository_owner
@@ -63,20 +63,21 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash infra/scripts/env-gate.sh infra-credentials
 
-      - name: Hide the email from the log and check it
+      - name: Hide the account ID from the log and check it
         run: |
           set -euo pipefail
-          email=$(jq -r '.inputs.email // "" | gsub("^\\s+|\\s+$"; "")' "$GITHUB_EVENT_PATH")
-          again=$(jq -r '.inputs.email_again // "" | gsub("^\\s+|\\s+$"; "")' "$GITHUB_EVENT_PATH")
-          for value in "$email" "$again"; do
+          account=$(jq -r '.inputs.account_id // "" | gsub("^\\s+|\\s+$"; "")' "$GITHUB_EVENT_PATH")
+          again=$(jq -r '.inputs.account_id_again // "" | gsub("^\\s+|\\s+$"; "")' "$GITHUB_EVENT_PATH")
+          for value in "$account" "$again"; do
             [ -z "$value" ] || echo "::add-mask::${value//$'\n'/ }"
           done
-          if ! [[ "$email" =~ ^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$ ]]; then
-            echo "::error::that isn't one email address; nothing was saved"
+          # An email names nobody (standards decision 0056 item 8).
+          if ! [[ "$account" =~ ^[A-Za-z0-9_-]+\|[A-Za-z0-9._|-]+$ ]]; then
+            echo "::error::that isn't an account ID, such as auth0|abc123 (an email isn't one); nothing was saved"
             exit 1
           fi
-          if [ "$email" != "$again" ]; then
-            echo "::error::the two emails differ; nothing was saved"
+          if [ "$account" != "$again" ]; then
+            echo "::error::the two account IDs differ; nothing was saved"
             exit 1
           fi
 
@@ -94,6 +95,6 @@ jobs:
           GH_TOKEN: ${{ steps.app.outputs.token }}
         run: |
           set -euo pipefail
-          jq -j '.inputs.email | gsub("^\\s+|\\s+$"; "")' "$GITHUB_EVENT_PATH" |
+          jq -j '.inputs.account_id | gsub("^\\s+|\\s+$"; "")' "$GITHUB_EVENT_PATH" |
             gh secret set AUTHZ_BOOTSTRAP_ADMIN --env production --repo "$GITHUB_REPOSITORY"
-          echo "Saved the first admin's email. Each app gets it at its next deploy and uses it only while it has no admin." >>"$GITHUB_STEP_SUMMARY"
+          echo "Saved the first admin's account ID. Each app gets it at its next deploy and uses it only while it has no admin." >>"$GITHUB_STEP_SUMMARY"

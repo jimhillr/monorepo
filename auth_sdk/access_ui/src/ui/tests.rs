@@ -215,15 +215,24 @@ fn auth_001_notices_name_the_person_and_the_level() {
 }
 
 #[component]
-fn NoAccessHarness(email: Option<String>, state: RequestState) -> Element {
-    rsx! { NoAccessView { app: "Blue Eel", email, state, on_ask: |()| {} } }
+fn NoAccessHarness(
+    email: Option<String>,
+    account_id: Option<String>,
+    state: RequestState,
+) -> Element {
+    rsx! { NoAccessView { app: "Blue Eel", email, account_id, state, on_ask: |()| {} } }
 }
 
 fn no_access(email: Option<&str>, state: RequestState) -> String {
+    no_access_for(email, None, state)
+}
+
+fn no_access_for(email: Option<&str>, account_id: Option<&str>, state: RequestState) -> String {
     let mut dom = VirtualDom::new_with_props(
         NoAccessHarness,
         NoAccessHarnessProps {
             email: email.map(str::to_owned),
+            account_id: account_id.map(str::to_owned),
             state,
         },
     );
@@ -245,12 +254,24 @@ fn auth_004_no_access_says_so_generically_and_offers_a_button() {
     );
     assert!(words.contains("bob@example.com"), "{words}");
     assert!(html.contains(">Request access</button>"), "{html}");
-    assert!(!words.contains("auth0|"), "never an account ID: {words}");
+    assert!(
+        !words.contains("account ID"),
+        "not until the Worker says it"
+    );
     let without = text(&no_access(None, RequestState::NotAsked));
     assert!(
         without.contains("with the email you signed in with."),
         "{without}"
     );
+}
+
+#[test]
+fn auth_010_no_access_shows_them_their_own_account_id() {
+    for state in [RequestState::NotAsked, RequestState::Asked(DEC_12_2026)] {
+        let html = no_access_for(None, Some("auth0|<b>"), state);
+        assert!(html.contains("auth0|&#60;b&#62;</code>"), "{html}");
+        assert!(text(&html).contains("Your account ID is"), "{html}");
+    }
 }
 
 #[test]
@@ -283,7 +304,8 @@ fn auth_004_the_request_routes_answers_become_plain_sentences() {
     assert_eq!(
         read_request(200, r#"{"requested_at":5}"#),
         Ok(MyRequest {
-            requested_at: Some(5)
+            requested_at: Some(5),
+            account_id: String::new(),
         })
     );
     assert_eq!(

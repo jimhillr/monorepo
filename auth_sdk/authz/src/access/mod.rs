@@ -33,7 +33,7 @@ mod sql_admins;
 #[cfg(test)]
 mod tests;
 
-pub use admins::{ADMIN_NOTICE_SECS, BOOTSTRAP_REASON};
+pub use admins::{ADMIN_NOTICE_SECS, BOOTSTRAP_REASON, Bootstrap};
 pub use chain::ChainBreak;
 #[cfg(all(feature = "d1", target_arch = "wasm32"))]
 pub use d1::D1Store;

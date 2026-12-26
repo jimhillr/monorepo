@@ -556,10 +556,10 @@ fn the_deploy_token_is_read_only_in_main_only_environments() {
     );
 }
 
-/// The step of `infra-bootstrap-admin.yml` that checks the typed email, run
-/// on an event file holding `email` and `again`: whether it passed, and its
-/// log.
-fn check_typed_email(email: &str, again: &str) -> (bool, String) {
+/// The step of `infra-bootstrap-admin.yml` that checks the typed account
+/// ID, run on an event file holding `account` and `again`: whether it
+/// passed, and its log.
+fn check_typed_account(account: &str, again: &str) -> (bool, String) {
     let (_, wf) = load("infra-bootstrap-admin.yml");
     let steps = wf["jobs"]["save"]["steps"].as_sequence().expect("steps");
     let script = steps
@@ -567,9 +567,10 @@ fn check_typed_email(email: &str, again: &str) -> (bool, String) {
         .filter_map(|s| s["run"].as_str())
         .find(|run| run.contains("::add-mask::"))
         .expect("the masking step");
-    let name = format!("bootstrap-admin-{}-{}", std::process::id(), email.len());
+    let name = format!("bootstrap-admin-{}-{}", std::process::id(), account.len());
     let path = std::env::temp_dir().join(name);
-    let event = format!(r#"{{"inputs":{{"email":{email:?},"email_again":{again:?}}}}}"#);
+    let event =
+        format!(r#"{{"inputs":{{"account_id":{account:?},"account_id_again":{again:?}}}}}"#);
     fs::write(&path, event).expect("write the event");
     let out = std::process::Command::new("bash")
         .args(["-c", script])
@@ -582,34 +583,36 @@ fn check_typed_email(email: &str, again: &str) -> (bool, String) {
 }
 
 #[test]
-fn the_first_admins_email_is_checked_and_never_logged() {
-    let (ok, log) = check_typed_email(" first@example.com ", "first@example.com");
+fn the_first_admins_account_id_is_checked_and_never_logged() {
+    let (ok, log) = check_typed_account(" auth0|abc123 ", "auth0|abc123");
     assert!(ok, "{log}");
-    assert_eq!(
-        log,
-        "::add-mask::first@example.com\n::add-mask::first@example.com\n"
-    );
-    for (email, again) in [
-        ("first@example.com", "frist@example.com"),
-        (
-            "first@example.com, b@example.com",
-            "first@example.com, b@example.com",
-        ),
-        ("not an email", "not an email"),
+    assert_eq!(log, "::add-mask::auth0|abc123\n::add-mask::auth0|abc123\n");
+    for id in ["google-oauth2|1234", "oidc|my-idp|a.b_c"] {
+        let (ok, log) = check_typed_account(id, id);
+        assert!(ok, "{log}");
+    }
+    for (account, again) in [
+        ("auth0|abc123", "auth0|abc132"),
+        ("auth0|abc123, auth0|b", "auth0|abc123, auth0|b"),
+        // An email names nobody, and nor does one inside an ID.
+        ("first@example.com", "first@example.com"),
+        ("auth0|first@example.com", "auth0|first@example.com"),
+        ("abc123", "abc123"),
+        ("auth0|", "auth0|"),
         ("", ""),
-        ("a@example.com\n::warning::b@example.com", "x"),
+        ("auth0|a\n::warning::auth0|b", "x"),
     ] {
-        let (ok, log) = check_typed_email(email, again);
-        assert!(!ok, "{email:?}");
+        let (ok, log) = check_typed_account(account, again);
+        assert!(!ok, "{account:?}");
         for line in log.lines() {
             let hidden = line.starts_with("::add-mask::") || line.starts_with("::error::");
-            assert!(hidden, "{email:?} logs {line:?}");
+            assert!(hidden, "{account:?} logs {line:?}");
         }
     }
 }
 
 #[test]
-fn only_the_owner_saves_the_first_admins_email_and_no_step_prints_it() {
+fn only_the_owner_saves_the_first_admins_account_id_and_no_step_prints_it() {
     let (text, wf) = load("infra-bootstrap-admin.yml");
     let on = wf["on"].as_mapping().expect("on");
     assert_eq!(on.len(), 1, "started by hand only");

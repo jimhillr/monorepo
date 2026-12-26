@@ -18,7 +18,7 @@
 //! Plain Rust, so `cargo test` checks it; `glue/staff.rs` connects it.
 
 use auth_sdk_access_ui::server::{self, Reply};
-use auth_sdk_authz::access::{Access, AccessStore, Sql};
+use auth_sdk_authz::access::{Access, AccessStore, Bootstrap, Sql};
 use auth_sdk_authz::flags::{FlagService, FlagStore, Flags, Personas, Resolved, api};
 use auth_sdk_authz::levels::{APPOINT, Levels};
 use auth_sdk_authz::{Error, Schema, flags};
@@ -41,8 +41,8 @@ pub const FLAGS: &str = include_str!("../../authz/flags.toml");
 /// The prefix of Bear Down's access and flag tables.
 pub const TENANT: &str = "bear_down";
 
-/// The Worker secret with the first admin's email. Unset, nobody becomes
-/// the first admin.
+/// The Worker secret with the first admin's account ID. Unset, nobody
+/// becomes the first admin.
 pub const FIRST_ADMIN: &str = "AUTHZ_BOOTSTRAP_ADMIN";
 
 /// The rate-limit binding in front of every route here, before a token is
@@ -125,9 +125,10 @@ pub fn refused(rejection: Rejection) -> Reply {
     error(rejection.status(), rejection.reason())
 }
 
-/// Makes `user` the first admin when Bear Down has none and their verified
-/// email is `expected`, the [`FIRST_ADMIN`] secret; does nothing for anyone
-/// else. Call it before [`answer`].
+/// Makes `user` the first admin when Bear Down has none, their account ID is
+/// `expected`, the [`FIRST_ADMIN`] secret, and their email is verified; does
+/// nothing for anyone else. Call it before [`answer`], and log
+/// [`Bootstrap::problem`].
 ///
 /// # Errors
 ///
@@ -138,11 +139,10 @@ pub async fn welcome<A: AccessStore>(
     expected: &str,
     user: &User,
     now: u64,
-) -> Result<(), Reply> {
+) -> Result<Bootstrap, Reply> {
     access
         .bootstrap(expected, &user.sub, user.email.as_deref(), now)
         .await
-        .map(|_| ())
         .map_err(|_| error(503, UNREADABLE))
 }
 

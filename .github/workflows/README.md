@@ -219,8 +219,8 @@ decision 0009) in `infra`. `infra-mint.yml`, run by hand in
 `infra-credentials`, mints every other infra secret straight into GitHub
 secrets from the bootstrap credentials (decision 0011).
 `infra-bootstrap-admin.yml`, which only Jim can start by hand and which
-waits for his approval in `infra-credentials`, saves the email of every
-app's first admin as a secret
+waits for his approval in `infra-credentials`, saves the account ID of
+every app's first admin as a secret
 ([runbook](../../standards/docs/runbooks/bootstrap-first-admin.md)). Every
 job that touches state on `main` shares the `infra` concurrency group. Details are in `infra/README.md` and
 `tofu_state/README.md`. Tests: `jimhillr/workflow_tests/tests/infra_workflows_tests.rs`

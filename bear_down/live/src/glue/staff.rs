@@ -85,7 +85,12 @@ async fn admit(req: &Request, env: &Env) -> Result<std::result::Result<Caller, R
         .secret(staff::FIRST_ADMIN)
         .map_or_default(|s| s.to_string());
     match staff::welcome(&access, &expected, &user, now()).await {
-        Ok(()) => Ok(Ok(Caller { user, access })),
+        Ok(done) => {
+            if let Some(problem) = done.problem() {
+                console_log!("staff: {problem}");
+            }
+            Ok(Ok(Caller { user, access }))
+        }
         Err(refusal) => refuse(refusal),
     }
 }

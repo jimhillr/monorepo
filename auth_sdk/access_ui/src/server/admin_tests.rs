@@ -2,7 +2,7 @@
 //! who can make an admin, that there is always one, and what admins read.
 
 use auth_sdk_authz::Schema;
-use auth_sdk_authz::access::{Access, MemoryStore};
+use auth_sdk_authz::access::{Access, Bootstrap, MemoryStore};
 use auth_sdk_authz::levels::Levels;
 
 use super::tests::{
@@ -14,8 +14,8 @@ use crate::wire::{ADMIN_RELATION, AccessPage, NO_EMAIL_YET};
 /// An app Jim has bootstrapped, with admins in the app.
 fn access() -> Access<MemoryStore> {
     let access = empty();
-    let email = "jim@example.com";
-    assert!(run(access.bootstrap(email, JIM, Some(email), NOW)).unwrap());
+    let made = run(access.bootstrap(JIM, JIM, Some("jim@example.com"), NOW));
+    assert_eq!(made, Ok(Bootstrap::Made));
     access
 }
 

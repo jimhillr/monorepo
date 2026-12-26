@@ -264,13 +264,16 @@ pub enum RequestState {
 }
 
 impl RequestState {
-    fn from_answer(answer: Result<MyRequest, String>) -> Self {
+    fn from_answer(answer: &Result<MyRequest, String>) -> Self {
         match answer {
             Ok(MyRequest {
                 requested_at: Some(at),
-            }) => Self::Asked(at),
-            Ok(MyRequest { requested_at: None }) => Self::NotAsked,
-            Err(error) => Self::Failed(error),
+                ..
+            }) => Self::Asked(*at),
+            Ok(MyRequest {
+                requested_at: None, ..
+            }) => Self::NotAsked,
+            Err(error) => Self::Failed(error.clone()),
         }
     }
 }
@@ -280,18 +283,26 @@ impl RequestState {
 /// [`REQUEST_PATH`](crate::wire::REQUEST_PATH) on the app's own origin
 /// and `token` their access token for the app's API. Nothing is recorded
 /// until they press **Request access**; then the admin sees the request
-/// on People and access, with the email they signed in with.
+/// on People and access, with the email they signed in with. It also
+/// shows them their own account ID, which names an app's first admin.
 #[component]
 pub fn NoAccess(app: String, email: Option<String>, url: String, token: String) -> Element {
     let mut state = use_signal(|| RequestState::Checking);
+    let mut account_id = use_signal(|| None::<String>);
+    let mut heard = move |answer: Result<MyRequest, String>| {
+        state.set(RequestState::from_answer(&answer));
+        if let Ok(mine) = answer
+            && !mine.account_id.is_empty()
+        {
+            account_id.set(Some(mine.account_id));
+        }
+    };
 
     let (load_url, load_token) = (url.clone(), token.clone());
     use_future(move || {
         let (url, token) = (load_url.clone(), load_token.clone());
         async move {
-            state.set(RequestState::from_answer(
-                client::call_request(&url, &token, false).await,
-            ));
+            heard(client::call_request(&url, &token, false).await);
         }
     });
 
@@ -299,21 +310,21 @@ pub fn NoAccess(app: String, email: Option<String>, url: String, token: String) 
         let (url, token) = (url.clone(), token.clone());
         spawn(async move {
             state.set(RequestState::Sending);
-            state.set(RequestState::from_answer(
-                client::call_request(&url, &token, true).await,
-            ));
+            heard(client::call_request(&url, &token, true).await);
         });
     };
 
-    rsx! { NoAccessView { app, email, state: state(), on_ask } }
+    rsx! { NoAccessView { app, email, account_id: account_id(), state: state(), on_ask } }
 }
 
-/// The "no access" page for `state`, with no I/O. `on_ask` is called when
+/// The "no access" page for `state` and the person's own `account_id` (once
+/// the Worker has said it), with no I/O. `on_ask` is called when
 /// they press **Request access**.
 #[component]
 pub fn NoAccessView(
     app: String,
     email: Option<String>,
+    account_id: Option<String>,
     state: RequestState,
     on_ask: EventHandler<()>,
 ) -> Element {
@@ -339,6 +350,13 @@ pub fn NoAccessView(
                 },
             }
             p { class: "access-note", "If you signed in with the wrong account, sign out and sign in with the right one." }
+            if let Some(id) = account_id {
+                p { class: "access-note",
+                    "Your account ID is "
+                    code { class: "access-account-id", "{id}" }
+                    ". It stays the same if you change your email. The people who run {app} may ask you for it."
+                }
+            }
         }
     }
 }

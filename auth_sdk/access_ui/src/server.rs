@@ -151,7 +151,13 @@ pub async fn handle_request<S: AccessStore>(
         _ => return Reply::error(405, "use GET or POST"),
     }
     match access.my_request(sub, now).await {
-        Ok(requested_at) => Reply::json(200, &MyRequest { requested_at }),
+        Ok(requested_at) => Reply::json(
+            200,
+            &MyRequest {
+                requested_at,
+                account_id: sub.to_owned(),
+            },
+        ),
         Err(error) => Reply::refused(&error),
     }
 }

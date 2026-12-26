@@ -94,9 +94,9 @@ needed them is over, and two of those copies do a reference's job:
    ID or nothing, then checks that ID in its own table. The person typing
    sees one answer for "no such account" and "not one of our experts".
 
-8. **A product's first admin is named by account ID.** Today the secret
-   `AUTHZ_BOOTSTRAP_ADMIN` holds Jim's email, and an app with no admin
-   makes whoever signs in with it the first one
+8. **A product's first admin is named by account ID.** Until 2026-12-26 the
+   secret `AUTHZ_BOOTSTRAP_ADMIN` was to hold Jim's email, and an app with
+   no admin made whoever signed in with it the first one
    ([auth_sdk 0006](../../../auth_sdk/docs/decisions/0006-admin-is-an-in-app-role.md)
    item 4). A secret isn't a database, but this email does a reference's
    job. If it ever passed to someone else, they would become admin of the
@@ -104,8 +104,10 @@ needed them is over, and two of those copies do a reference's job:
 
    The secret holds Jim's account ID instead: the same one for every
    product, no address, and nothing to update when the email changes. The
-   sign-in must still have a confirmed email and a second factor
-   ([to-do](../../../auth_sdk/issues/first-admin-by-account-id.md)).
+   sign-in must still have a confirmed email and a second factor (off for
+   now: Auth0 Free includes none). Done in
+   [auth_sdk 0006](../../../auth_sdk/docs/decisions/0006-admin-is-an-in-app-role.md#amendments),
+   amendment 2026-12-26.
 
 9. **Two checks keep it so.** `product_db` allows an email column only on
    a table declared as requests or invitations, with an end date and an

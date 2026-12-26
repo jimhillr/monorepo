@@ -213,7 +213,7 @@ until the last app has moved
 | --- | --- |
 | Making an admin | `appoint` or `change_level` with `admin`, by an admin, for someone with a level or a waiting request with that email (`NoRequest` otherwise) |
 | Never none | `remove` and `change_level` refuse the last admin (`LastAdmin`). `Sql::admin_migration()`, a second migration the app commits, adds triggers that abort any delete, update or `INSERT OR REPLACE` that would leave no admin |
-| The first admin | `bootstrap(expected, sub, verified_email, now)`: only with no admin row, and only when the token's verified email is the `AUTHZ_BOOTSTRAP_ADMIN` Worker secret. Call it for each signed-in person before checking them. The shared deploy sets the secret for an app with `AUTHZ_IN_APP_ADMINS = "1"` in its `mise.toml` ([runbook](../../standards/docs/runbooks/bootstrap-first-admin.md)) |
+| The first admin | `bootstrap(expected, sub, verified_email, now)`: only with no admin row, only when `sub`, their account ID, is the `AUTHZ_BOOTSTRAP_ADMIN` Worker secret, and only with a verified email in the token. Call it for each signed-in person before checking them, and log its `problem()`: a secret that still holds an email names nobody. The shared deploy sets the secret for an app with `AUTHZ_IN_APP_ADMINS = "1"` in its `mise.toml` ([runbook](../../standards/docs/runbooks/bootstrap-first-admin.md)) |
 | Moving from a sealed admin | `seed_from_sealed(&relationships, now)`: the same, from the opened `AUTHZ_RELATIONSHIPS` |
 | Telling every admin | `admin_changes`: changes to who is an admin in the last 14 days |
 | An outage | Everyone gets "no", admins too. `may_appoint` answers `Store` rather than `Forbidden`, so the page can say why |

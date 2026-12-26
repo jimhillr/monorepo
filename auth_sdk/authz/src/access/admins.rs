@@ -18,6 +18,30 @@ pub const BOOTSTRAP_REASON: &str = "bootstrap";
 /// 14 days, in seconds.
 pub const ADMIN_NOTICE_SECS: u64 = 14 * 24 * 60 * 60;
 
+/// What [`Access::bootstrap`] did.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[must_use = "log Bootstrap::problem, or a wrong secret stays unnoticed"]
+pub enum Bootstrap {
+    /// This person is now the app's first admin.
+    Made,
+    /// Nothing changed: they aren't the one named, or there is an admin.
+    Nobody,
+    /// The secret holds an email, which names nobody (standards decision
+    /// 0056 item 8).
+    NotAnAccountId,
+}
+
+impl Bootstrap {
+    /// What to write in the log when the secret can never name anyone. It
+    /// never holds the secret's value.
+    #[must_use]
+    pub fn problem(self) -> Option<&'static str> {
+        matches!(self, Self::NotAnAccountId).then_some(
+            "AUTHZ_BOOTSTRAP_ADMIN holds an email, not an account ID, so it names nobody (standards/docs/runbooks/bootstrap-first-admin.md)",
+        )
+    }
+}
+
 /// Where an app's admins are kept.
 #[derive(Debug, Clone)]
 pub(super) enum Admins {
@@ -86,15 +110,15 @@ impl<S: AccessStore> Access<S> {
     /// item 4), and says whether it did. Only when all of these hold:
     ///
     /// - the app's admins are in the app, and it has none;
-    /// - `expected`, the `AUTHZ_BOOTSTRAP_ADMIN` Worker secret, holds an
-    ///   email (an unset or empty one matches nobody);
-    /// - `verified_email` is that email. It must come from a token the
+    /// - `expected`, the `AUTHZ_BOOTSTRAP_ADMIN` Worker secret, is `sub`,
+    ///   their account ID (an unset or empty one matches nobody);
+    /// - they have a `verified_email`. Both must come from a token the
     ///   Worker verified for the management API's audience, which carries
     ///   an email only when it is verified (`auth_sdk_token_check`'s
-    ///   `User::email`); never from a request.
+    ///   `User`); never from a request.
     ///
     /// Call it for a signed-in person before checking what they may do. It
-    /// reads the store only for the one person whose email matches.
+    /// reads the store only for the one person whose account ID matches.
     ///
     /// # Errors
     ///
@@ -106,15 +130,20 @@ impl<S: AccessStore> Access<S> {
         sub: &str,
         verified_email: Option<&str>,
         now: u64,
-    ) -> Result<bool, AccessError> {
+    ) -> Result<Bootstrap, AccessError> {
         let expected = expected.trim();
-        let Some(email) = verified_email.map(str::trim) else {
-            return Ok(false);
-        };
-        if !expected.contains('@') || !email.eq_ignore_ascii_case(expected) {
-            return Ok(false);
+        if expected.contains('@') {
+            return Ok(Bootstrap::NotAnAccountId);
         }
-        self.first_admin(sub, email, now).await
+        let email = verified_email.map_or_default(str::trim);
+        if expected.is_empty() || expected != sub || email.is_empty() {
+            return Ok(Bootstrap::Nobody);
+        }
+        Ok(if self.first_admin(sub, email, now).await? {
+            Bootstrap::Made
+        } else {
+            Bootstrap::Nobody
+        })
     }
 
     /// Makes the admin named by an opened sealed grant the app's first

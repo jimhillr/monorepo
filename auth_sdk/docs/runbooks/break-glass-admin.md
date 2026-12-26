@@ -37,9 +37,9 @@ plan). An agent may write the migration and open the PR.
 ## Before you start
 
 - Jim has said yes, in an incident record.
-- `AUTHZ_BOOTSTRAP_ADMIN` holds the email of whoever should be the first
-  admin, and that account can sign in with that verified email
-  ([Save the email of every app's first admin](../../../standards/docs/runbooks/bootstrap-first-admin.md)).
+- `AUTHZ_BOOTSTRAP_ADMIN` holds the account ID of whoever should be the
+  first admin, and that account can sign in and has a verified email
+  ([Save the account ID of every app's first admin](../../../standards/docs/runbooks/bootstrap-first-admin.md)).
   Run that first if it names the lost account.
 - The app's admins are in the app: its `mise.toml` sets
   `AUTHZ_IN_APP_ADMINS`.

@@ -27,6 +27,11 @@
   overflow-wrap: anywhere;
 }
 
+.access-account-id {
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
 .access-list,
 .access-history {
   display: grid;

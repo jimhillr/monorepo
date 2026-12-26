@@ -277,7 +277,14 @@ fn auth_004_nothing_is_recorded_until_they_press_request_access() {
         "GET",
         NOW,
     ));
-    assert_eq!(mine(&before), MyRequest { requested_at: None });
+    assert_eq!(
+        mine(&before),
+        MyRequest {
+            requested_at: None,
+            account_id: ANN.to_owned(),
+        },
+        "their own account ID, to copy"
+    );
     assert!(
         page(&get(&access, JIM)).requests.is_empty(),
         "looking records nothing"
@@ -293,7 +300,8 @@ fn auth_004_nothing_is_recorded_until_they_press_request_access() {
     assert_eq!(
         mine(&asked),
         MyRequest {
-            requested_at: Some(NOW)
+            requested_at: Some(NOW),
+            account_id: ANN.to_owned(),
         }
     );
     let later = run(handle_request(&access, ANN, None, "GET", NOW + DAY));

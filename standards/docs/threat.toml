@@ -34,7 +34,7 @@ setting = "authz-open-keys"
 name = "AUTHZ_BOOTSTRAP_ADMIN"
 where = "github"
 used_by = ["mise-projects.yml deploy step, apps with management access only", "push-main.yml", "weekly-cd.yml", "infra-bootstrap-admin.yml, which writes it"]
-scope = "One verified email, not a credential: whoever signs in with it becomes the first admin of an app that has none; production environment only"
+scope = "One account ID, not a credential: that account becomes the first admin of an app that has none; production environment only"
 setting = "authz-bootstrap-admin"
 
 [[secret]]

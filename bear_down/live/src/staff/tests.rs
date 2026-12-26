@@ -33,8 +33,8 @@ fn user(name: &str) -> User {
     }
 }
 
-/// The first admin's email, as the Worker secret holds it.
-const FIRST: &str = "boss@example.com";
+/// The first admin's account ID, as the Worker secret holds it.
+const FIRST: &str = "auth0|boss";
 
 /// Bear Down's access and flags, over memory stores.
 struct App {
@@ -112,24 +112,31 @@ fn the_first_admin_gets_in_and_nobody_after_them() {
     assert_eq!(me["waiting"], 0);
     assert_eq!(app.call(Page::Access, "boss", "GET", "").status, 200);
 
-    // The same email on another account, once there is an admin.
-    let twin = User {
-        sub: "google-oauth2|boss".to_owned(),
-        email: Some(FIRST.to_owned()),
-    };
-    assert!(run(welcome(&app.access, FIRST, &twin, NOW)).is_ok());
-    assert!(run(app.access.may_appoint(&twin.sub)).is_err());
+    // Once there is an admin, the secret makes nobody else one.
+    let late = run(welcome(&app.access, "auth0|tess", &user("tess"), NOW));
+    assert_eq!(late.unwrap(), Bootstrap::Nobody);
+    assert!(run(app.access.may_appoint("auth0|tess")).is_err());
 }
 
 #[test]
-fn an_unset_secret_or_an_unverified_email_makes_no_admin() {
+fn only_the_named_account_with_a_verified_email_becomes_the_first_admin() {
     let app = App::new();
+    let boss = user("boss");
     let unverified = User {
         email: None,
         ..user("boss")
     };
-    for (expected, who) in [("", &user("boss")), (FIRST, &unverified)] {
-        assert!(run(welcome(&app.access, expected, who, NOW)).is_ok());
+    let same_email = User {
+        sub: "google-oauth2|boss".to_owned(),
+        ..user("boss")
+    };
+    for (expected, who, done) in [
+        ("", &boss, Bootstrap::Nobody),
+        (FIRST, &unverified, Bootstrap::Nobody),
+        (FIRST, &same_email, Bootstrap::Nobody),
+        ("boss@example.com", &boss, Bootstrap::NotAnAccountId),
+    ] {
+        assert_eq!(run(welcome(&app.access, expected, who, NOW)).unwrap(), done);
         assert!(run(app.access.may_appoint(&who.sub)).is_err());
     }
 }
