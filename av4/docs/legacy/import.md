@@ -35,13 +35,16 @@ the same order, in memory, then writes the result.
 3. **Give each table the columns of layout 13.** A column the old table
    did not have starts empty. Rows are copied in the order they are in the
    file. For layouts before 13, a second order row with the same key as an
-   earlier one is left out, and order rows are numbered from 1.
+   earlier one is left out, and order rows are numbered from 1. A second
+   product with the same campaign and catalog number as an earlier one is
+   left out the same way. A customers table that still has the early
+   "Delivery Date Time" column keeps its dates as the delivery date.
 4. **Apply each layout's changes** the database has not had:
 
    | Layout | Change |
    | --- | --- |
    | 3 | Last campaign of the year is 30 where empty, with a reminder to set it in Options |
-   | 4 | Order print choices move into Options; email subject and body get their starting text; orders get entered and changed dates of January 1 of their campaign year; products are not marked for a baseline update |
+   | 4 | Order print choices move into Options; email subject and body get their starting text; orders get entered and changed dates of January 1 of their campaign year (a year of one or two digits is read as Windows reads it, 0 to 29 as 2000 to 2029 and 30 to 99 as 1930 to 1999); products are not marked for a baseline update |
    | 5 | "Use baseline price" is off where empty |
    | 6 | Customers get the second label flag on and empty countries; an order line's regular price is its unit price; baseline products get a regular price (see the question below) |
    | 7 | Delivery messages and "show delivery info" start empty and off |

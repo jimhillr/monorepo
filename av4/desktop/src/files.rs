@@ -12,7 +12,7 @@
 
 use std::path::{Path, PathBuf};
 
-use chrono::{DateTime, Local, Months, NaiveDateTime};
+use chrono::{DateTime, Datelike, Days, Local, NaiveDate, NaiveDateTime};
 use rusqlite::{Connection, OpenFlags};
 
 use crate::{clock, disk};
@@ -38,6 +38,9 @@ pub enum Error {
         "Product Database File {0} can not be opened as a database, please use Main Menu/Utilities/Import."
     )]
     ProductFileName(String),
+    /// The name is a zip file's.
+    #[error("Zip files can not be opened as a database.")]
+    Zip,
     /// There is no such file.
     #[error("{0} Not Found.\r\nPlease use File/Open to open an existing database.")]
     NotFound(String),
@@ -58,6 +61,11 @@ pub enum Error {
         "This database appears to be a product import database.  This database should be imported by Utilities/Product Import and not opened directly as a customer order database."
     )]
     ProductImport,
+    /// Restore was given the name of a file that is already there.
+    #[error(
+        "Restore To Database Already Exists.\r\nYou must restore to a NEW Database name.\r\nThis is to protect any existing data from accidental destruction."
+    )]
+    RestoreTargetThere,
     /// Backup was pointed at the database itself.
     #[error("Cannot backup to same name as currently open database.")]
     BackupOntoItself,
@@ -108,6 +116,9 @@ pub fn check_name(path: &Path) -> Result<()> {
     }
     if upper.contains(".AV4PD") {
         return Err(Error::ProductFileName(upper));
+    }
+    if upper.contains(".ZIP") {
+        return Err(Error::Zip);
     }
     Ok(())
 }
@@ -378,7 +389,7 @@ pub fn restore(from: &Path, to: &Path) -> Result<()> {
         return Err(Error::NotFound(from.display().to_string()));
     }
     if disk::exists(to) {
-        return Err(Error::AlreadyThere(to.display().to_string()));
+        return Err(Error::RestoreTargetThere);
     }
     match kind(from)? {
         FileKind::Current => {}
@@ -390,15 +401,35 @@ pub fn restore(from: &Path, to: &Path) -> Result<()> {
     copy_into(&backup, to)
 }
 
-/// Deletes the set-aside backups (`.AV4WK`) in a folder that are more
-/// than a month old, as the original did each time it closed. Returns the
-/// files it deleted. A file that cannot be deleted is left for next time.
+/// The day before which a set-aside backup is old enough to delete: the
+/// start of the same day of the month before, as the original's
+/// `DateSerial(Year(Now), Month(Now) - 1, Day(Now))` worked it out. A day
+/// the month before does not have runs on into the next month, so on
+/// March 31 the day is March 3 (or March 2 in a leap year), not the end
+/// of February.
+#[must_use]
+pub fn archive_cutoff(now: NaiveDateTime) -> Option<NaiveDateTime> {
+    let today = now.date();
+    let (year, month) = if today.month() == 1 {
+        (today.year() - 1, 12)
+    } else {
+        (today.year(), today.month() - 1)
+    };
+    let first = NaiveDate::from_ymd_opt(year, month, 1)?;
+    let day = first.checked_add_days(Days::new(u64::from(today.day() - 1)))?;
+    day.and_hms_opt(0, 0, 0)
+}
+
+/// Deletes the set-aside backups (`.AV4WK`) in a folder that were last
+/// written before [`archive_cutoff`], as the original did each time it
+/// closed. Returns the files it deleted. A file that cannot be deleted
+/// is left for next time.
 ///
 /// # Errors
 ///
 /// Fails when the folder cannot be read.
 pub fn delete_old_archives(folder: &Path, now: NaiveDateTime) -> Result<Vec<PathBuf>> {
-    let Some(cutoff) = now.checked_sub_months(Months::new(1)) else {
+    let Some(cutoff) = archive_cutoff(now) else {
         return Ok(Vec::new());
     };
     let mut deleted = Vec::new();

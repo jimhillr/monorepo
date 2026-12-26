@@ -100,6 +100,18 @@ and hidden in both; the port leaves them out with FTP.
   ([import](../../issues/import-a-legacy-database.md)).
 - **Backup and Restore copy the whole database into a fresh file**, as
   the original's did by compacting into the backup.
+  Restore onto a name that is already there is refused in the original's
+  words ("Restore To Database Already Exists. ..."), and afterwards only
+  the restored database is remembered as the last one used, not the one
+  that was open. A set-aside backup (`.AV4WK`) is deleted at closing once
+  it was last written before the start of the same day one month back;
+  where that month has no such day the day runs on into the next, as the
+  original's date sum did (on March 31 the day is March 3).
+- **A name with ".ZIP" in it is refused** by New and Open with "Zip files
+  can not be opened as a database."
+- **The sample database warning.** After a File menu command, a
+  registered copy whose open database has SAMPLE in its name warns that
+  it may be the Sample DB and shows the name in capitals.
 - **Settings are one `AV4.INI` file** with the original's section and key
   names, in the user's own settings folder under `SierraSoftLtd/AV4`
   rather than the Windows folder.

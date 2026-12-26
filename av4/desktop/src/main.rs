@@ -216,6 +216,20 @@ async fn run(command: Command, mut app: Signal<App>) {
         // Left out of the port; never on the menu.
         Command::Upload | Command::Download => {}
     }
+    // After any File menu command the original warned about the sample
+    // database.
+    let file_menu = matches!(
+        command,
+        Command::NewDatabase
+            | Command::OpenDatabase
+            | Command::OpenRecent(_)
+            | Command::BackupDatabase
+            | Command::ImportProductDatabase
+    );
+    let warning = app.read().sample_database_warning();
+    if let (true, Some(warning)) = (file_menu, warning) {
+        tell(warning).await;
+    }
 }
 
 async fn new_database(mut app: Signal<App>) {

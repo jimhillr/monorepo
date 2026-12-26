@@ -12,6 +12,7 @@ use rusqlite::Connection;
 fn pay(amount: &str) -> Payment {
     Payment {
         amount: m(amount),
+        auto_negative: true,
         date: "2007-03-20T12:00:00".to_owned(),
         kind: "Check".to_owned(),
         check_number: "1041".to_owned(),
@@ -199,4 +200,66 @@ fn avf_063_payments_are_numbered_within_a_customers_campaign() {
         1
     );
     assert_eq!(payments::next_sequence(&db, 1, campaign(5)).unwrap(), 4);
+}
+
+#[test]
+fn avf_064_a_payment_is_kept_as_a_negative_amount() {
+    let mut db = new_database();
+    let key = order_of(&mut db, 5, "30.00");
+    // Ticked: negative whatever sign was typed.
+    payments::record(&db, key, &pay("20.00")).unwrap();
+    payments::record(&db, key, &pay("-5.00")).unwrap();
+    let stored: Vec<i64> = db
+        .prepare("SELECT amount FROM payments ORDER BY sequence")
+        .unwrap()
+        .query_map([], |row| row.get(0))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
+    assert_eq!(stored, [m("-20.00").raw(), m("-5.00").raw()]);
+    assert_eq!(payments::sums(&db, key).unwrap().balance(), m("5.75"));
+    assert_eq!(payments::stored_amount(m("0"), true), m("0"));
+}
+
+#[test]
+fn avf_064_a_refund_is_typed_with_the_negative_sign_box_unticked() {
+    let mut db = new_database();
+    let key = order_of(&mut db, 5, "30.00");
+    let refund = Payment {
+        auto_negative: false,
+        ..pay("4.00")
+    };
+    payments::record(&db, key, &refund).unwrap();
+    assert_eq!(payments::sums(&db, key).unwrap().order_payments, m("4.00"));
+    assert_eq!(payments::stored_amount(m("-4.00"), false), m("-4.00"));
+}
+
+#[test]
+fn avf_060_the_customers_screen_adds_a_campaigns_orders_together() {
+    let mut db = new_database();
+    let none = payments::campaign_sums(&db, 1, campaign(5)).unwrap();
+    assert_eq!(none.total_caption(), "Order Total");
+    assert_eq!(none.net_due(), m("0"));
+
+    let earlier = order_of(&mut db, 4, "50.00");
+    payments::record(&db, earlier, &pay("10.00")).unwrap();
+    let first = order_of(&mut db, 5, "30.00");
+    assert_eq!(
+        payments::campaign_sums(&db, 1, campaign(5))
+            .unwrap()
+            .total_caption(),
+        "Order Total"
+    );
+    let second = order_of(&mut db, 5, "10.00");
+    payments::record(&db, first, &pay("30.75")).unwrap();
+    payments::record(&db, second, &pay("5.00")).unwrap();
+    order_of(&mut db, 6, "99.00");
+
+    let sums = payments::campaign_sums(&db, 1, campaign(5)).unwrap();
+    assert_eq!(sums.order_count, 2);
+    assert_eq!(sums.total_caption(), "2 Orders Total");
+    assert_eq!(sums.orders_total, m("41.50"));
+    assert_eq!(sums.payments_total, m("-35.75"));
+    assert_eq!(sums.previous_balance(), m("40.75"));
+    assert_eq!(sums.net_due(), m("46.50"));
 }

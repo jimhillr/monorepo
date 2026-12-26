@@ -274,6 +274,54 @@ fn avf_007_a_second_order_row_with_the_same_key_is_left_out() {
 }
 
 #[test]
+fn avf_007_a_second_product_with_the_same_number_is_left_out() {
+    let mut database = MadeUp::at(5);
+    let rows = database.table("Products").rows.len();
+    let first = database.table("Products").rows[0].clone();
+    database.table("Products").rows.push(first);
+    let (_, plain) = import(&MadeUp::at(5));
+    let (db, report) = import(&database);
+    assert_eq!(report.duplicate_product_rows, 1);
+    assert_eq!(plain.duplicate_product_rows, 0);
+    let written = |report: &av4_import::Report| {
+        report
+            .tables
+            .iter()
+            .find(|table| table.table == "Products")
+            .map(|table| (table.read, table.written))
+            .unwrap()
+    };
+    assert_eq!(written(&report).0, rows + 1);
+    assert_eq!(written(&report).1, written(&plain).1);
+    assert_eq!(
+        count(&db, "SELECT COUNT(*) FROM products"),
+        i64::try_from(written(&plain).1).unwrap()
+    );
+}
+
+#[test]
+fn avf_007_a_delivery_date_in_the_old_column_is_kept() {
+    use common::jet_file::DATE;
+    let mut database = MadeUp::at(2);
+    let customers = database.table("Customers");
+    customers
+        .columns
+        .push(("Customers Delivery Date Time".to_owned(), DATE));
+    // 2006-03-04 12:00, as days since 1899-12-30.
+    for row in &mut customers.rows {
+        row.cells.push(Cell::Date(38_780.5));
+    }
+    let (db, _) = import(&database);
+    assert_eq!(
+        count(
+            &db,
+            "SELECT COUNT(*) FROM customers WHERE delivery_date = '2006-03-04T12:00:00'"
+        ),
+        4
+    );
+}
+
+#[test]
 fn avf_007_older_customers_get_what_the_upgrade_gave_them() {
     let (db, _) = import(&MadeUp::at(2));
     let customers = |condition: &str| {

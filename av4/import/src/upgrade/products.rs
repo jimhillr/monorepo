@@ -1,10 +1,37 @@
 //! What the original did to products as layouts went by
 //! (`Gs_Set_Defaults_Products` in `Av4_Load.bas`).
 
+use std::collections::BTreeSet;
+
 use crate::Answers;
 use crate::report::Note;
 use crate::table::Table;
 use crate::value::Value;
+
+/// Leaves out a product whose campaign and catalog number an earlier
+/// row already has, as the original's copy of the Products table did:
+/// the second row failed to save and the copy went on
+/// (`Gfi_Upgrade_Products_Table`). Letter case does not tell two
+/// catalog numbers apart. Returns how many rows were left out.
+pub fn copy(products: &mut Table) -> usize {
+    let (Some(year), Some(campaign), Some(catalog)) = (
+        products.column("Products Campaign Year"),
+        products.column("Products Campaign Number"),
+        products.column("Products Catalog Number"),
+    ) else {
+        return 0;
+    };
+    let before = products.rows.len();
+    let mut seen = BTreeSet::new();
+    products.rows.retain(|row| {
+        seen.insert((
+            row[year].as_int().unwrap_or(0),
+            row[campaign].as_int().unwrap_or(0),
+            row[catalog].text().to_uppercase(),
+        ))
+    });
+    before - products.rows.len()
+}
 
 /// Applies each step the database's old layout had not had yet, and
 /// adds what the original told the person.

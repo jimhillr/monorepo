@@ -17,6 +17,13 @@ fn avf_070_six_digits_get_a_dash_when_the_option_is_on() {
     assert_eq!(as_typed("1234567", true), "1234567");
     assert_eq!(as_typed("12A456", true), "12A456");
     assert_eq!(as_typed("123-45", true), "123-45");
+    // The original asked Visual Basic whether the six characters were a
+    // number, and it says yes to more than digits.
+    assert_eq!(as_typed("12.345", true), "12.-345");
+    assert_eq!(as_typed("$12345", true), "$12-345");
+    assert_eq!(as_typed("-12345", true), "-12345");
+    assert_eq!(as_typed("12 345", true), "12 345");
+    assert_eq!(as_typed("12.345", false), "12.345");
 }
 
 #[test]

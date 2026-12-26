@@ -23,7 +23,9 @@ same way.
 `catalog_number.rs`, `lookup.rs`.
 
 1. With the "order entry dash" option on, six digits typed without a
-   dash get one: 123456 becomes 123-456.
+   dash get one: 123456 becomes 123-456. The original asked Visual
+   Basic whether the six characters were a number, which says yes to
+   more than digits, so 12.345 becomes 12.-345 too.
 2. The number is looked for three ways at once: as typed, with every
    dash taken out, and with a dash put back in the middle of six
    characters.

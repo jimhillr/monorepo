@@ -8,6 +8,8 @@
 //! `Grd_Orders_BeforeColUpdate` in `Av4_Order.frm`, and `mInsertDash` and
 //! `mRemoveDash` in `Av4_Utilities.frm`.
 
+use crate::text;
+
 /// Puts a dash in the middle of a six-character number that has none:
 /// "123456" becomes "123-456". Anything else comes back as it was.
 #[must_use]
@@ -20,11 +22,14 @@ pub fn add_dash(number: &str) -> String {
 }
 
 /// What the catalog cell of an order line holds once it is typed. With
-/// the "order entry dash" option on, six digits get their dash.
+/// the "order entry dash" option on, six characters that Visual Basic
+/// took for a number and that hold no dash get one in the middle. The
+/// original asked `IsNumeric`, which says yes to more than digits, so
+/// "12.345" becomes "12.-345" and "$12345" becomes "$12-345".
 #[must_use]
 pub fn as_typed(typed: &str, order_entry_dash: bool) -> String {
-    let six_digits = typed.chars().count() == 6 && typed.chars().all(|c| c.is_ascii_digit());
-    if order_entry_dash && six_digits {
+    let six = typed.chars().count() == 6;
+    if order_entry_dash && six && text::is_numeric(typed) && !typed.contains('-') {
         split_in_half(typed)
     } else {
         typed.to_owned()

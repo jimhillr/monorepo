@@ -30,9 +30,12 @@ pub fn run(
     report: &mut Report,
 ) -> Result<(), Error> {
     report.values_rounded += repair::run(legacy);
+    let delivery_dates = customers::old_delivery_dates(legacy.table_mut("Customers"));
     conform::all(legacy)?;
+    customers::keep_old_delivery_dates(legacy.table_mut("Customers"), delivery_dates);
     if before < 13 {
         report.duplicate_order_rows = orders::copy(legacy.table_mut("Orders"));
+        report.duplicate_product_rows = products::copy(legacy.table_mut("Products"));
     }
     customers::defaults(legacy.table_mut("Customers"), before);
     options::defaults(

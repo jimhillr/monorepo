@@ -412,6 +412,14 @@ requirement = "AVF-063"
 stages = ["ci"]
 kind = "cargo"
 
+# AVF-064: A payment is kept as a negative amount
+
+[[eval]]
+id = "a-payment-is-kept-as-a-negative-amount"
+requirement = "AVF-064"
+stages = ["ci"]
+kind = "cargo"
+
 # AVF-070: A product is found from this campaign or the baseline catalog
 
 [[eval]]

@@ -226,6 +226,15 @@ impl App {
             .is_some_and(|db| files::looks_like_product_file(db).unwrap_or(false))
     }
 
+    /// The warning the original gave after a File menu command while a
+    /// database with SAMPLE in its name was open in a registered copy.
+    #[must_use]
+    pub fn sample_database_warning(&self) -> Option<String> {
+        let database = self.window.database.as_ref()?;
+        (self.window.registered && self.db.is_some())
+            .then(|| window::sample_database_warning(&database.path))
+            .flatten()
+    }
     /// File, Close Database: closes it, remembers it as the last one
     /// used, and puts the last ten back on the File menu.
     pub fn close_database(&mut self) {
@@ -265,7 +274,10 @@ impl App {
         "Restoring Database...".clone_into(&mut self.window.status);
         files::restore(from, to)?;
         "Restore Complete".clone_into(&mut self.window.status);
-        self.close_database();
+        // The original closed the open database here without adding it
+        // to the last ten: only the restored one is remembered.
+        self.window.database = None;
+        self.db = None;
         let restored = to.display().to_string();
         recent::remember(&mut self.settings, &restored);
         self.last_database = Some(restored);

@@ -175,6 +175,18 @@ pub fn not_closed_properly_question(database: &str) -> String {
     )
 }
 
+/// The warning about a database with SAMPLE anywhere in its name, in
+/// any mix of upper and lower case. `None` for any other name.
+#[must_use]
+pub fn sample_database_warning(path: &str) -> Option<String> {
+    let upper = path.to_uppercase();
+    upper.contains("SAMPLE").then(|| {
+        format!(
+            "Warning: The current database may be the Sample DB.\r\nUse File/Close, File/New Database to create a new database for your customers/orders.\r\n\r\n{upper}"
+        )
+    })
+}
+
 /// The question before a database is created on the desktop.
 pub const DESKTOP_QUESTION: &str = "Warning:  Your DATABASE should not be created on the desktop.  Use My Documents or a User Created folder.\r\n\r\nDo you wish to continue and create your database on the desktop?";
 

@@ -103,6 +103,7 @@ fn avf_022_deleting_a_customer_removes_everything_about_them() {
         };
         let payment = Payment {
             amount: m("5"),
+            auto_negative: true,
             date: NOW.to_owned(),
             kind: "Cash".to_owned(),
             check_number: String::new(),

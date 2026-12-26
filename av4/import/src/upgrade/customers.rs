@@ -4,6 +4,38 @@
 use crate::table::Table;
 use crate::value::Value;
 
+/// The column some early databases kept the delivery date in.
+const OLD_DELIVERY_DATE: &str = "Customers Delivery Date Time";
+
+/// The delivery dates of a table that still has the old "Delivery Date
+/// Time" column, row by row, before the table is given today's
+/// columns. `None` when it has no such column.
+pub fn old_delivery_dates(customers: &Table) -> Option<Vec<Value>> {
+    let index = customers.column(OLD_DELIVERY_DATE)?;
+    Some(
+        customers
+            .rows
+            .iter()
+            .map(|row| match row.get(index) {
+                Some(date @ Value::Date(_)) => date.clone(),
+                _ => Value::Null,
+            })
+            .collect(),
+    )
+}
+
+/// Puts the old column's dates into "Delivery Date", as the original's
+/// copy of the Customers table did for every row, whatever the layout
+/// (`Gfi_Upgrade_Customers_Table`).
+pub fn keep_old_delivery_dates(customers: &mut Table, dates: Option<Vec<Value>>) {
+    let (Some(dates), Some(index)) = (dates, customers.column("Customers Delivery Date")) else {
+        return;
+    };
+    for (row, date) in customers.rows.iter_mut().zip(dates) {
+        row[index] = date;
+    }
+}
+
 /// Applies each step the database's old layout had not had yet.
 pub fn defaults(customers: &mut Table, before: i64) {
     let text = |text: &str| Value::Text(text.to_owned());

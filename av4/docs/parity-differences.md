@@ -31,6 +31,14 @@ its rule above.
 
 ## Not decided
 
+- **A backup's set-aside name when a folder has a dot in it.** Before a
+  backup replaces an older one, the original renames the older one, and
+  works the new name out by swapping every dot in the whole path. In a
+  folder such as `C:\Data.2012` the rename fails without a word, and
+  the backup can then fail while the program still says it succeeded.
+  Version 6 changes only the file's ending, so the backup works. Jim
+  decides whether that counts as a fix to keep or a difference to copy.
+
 - **Nothing stored, or an empty value.** The original leaves some
   columns with nothing in them where the port may store empty text or a
   zero. If the first run shows this, Jim decides whether the two count

@@ -79,11 +79,17 @@ fn dates_from_campaign_year(orders: &mut Table) {
 }
 
 /// The first of January of a year, as Visual Basic counts dates: days
-/// since 1899-12-30. `None` outside the years Visual Basic allowed.
+/// since 1899-12-30. The original wrote `CDate('01/01/' & year)`, which
+/// reads a year of one or two digits the way Windows does by default:
+/// 0 to 29 are 2000 to 2029 and 30 to 99 are 1930 to 1999. `None`
+/// outside the years Visual Basic allowed.
 fn first_of_january(year: i64) -> Option<f64> {
-    if !(100..=9999).contains(&year) {
-        return None;
-    }
+    let year = match year {
+        0..=29 => year + 2000,
+        30..=99 => year + 1900,
+        100..=9999 => year,
+        _ => return None,
+    };
     let previous = year - 1;
     let days_before_year = previous * 365 + previous / 4 - previous / 100 + previous / 400;
     // 693,594 days lie between 0001-01-01 and 1899-12-30.
@@ -116,10 +122,15 @@ mod tests {
             (2000, "2000-01-01T00:00:00"),
             (2004, "2004-01-01T00:00:00"),
             (2007, "2007-01-01T00:00:00"),
+            (0, "2000-01-01T00:00:00"),
+            (29, "2029-01-01T00:00:00"),
+            (30, "1930-01-01T00:00:00"),
+            (99, "1999-01-01T00:00:00"),
         ] {
             let days = first_of_january(year).and_then(iso_date);
             assert_eq!(days.as_deref(), Some(text));
         }
-        assert_eq!(first_of_january(99), None);
+        assert_eq!(first_of_january(-1), None);
+        assert_eq!(first_of_january(10_000), None);
     }
 }

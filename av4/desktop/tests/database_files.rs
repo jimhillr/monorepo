@@ -11,6 +11,9 @@ use std::path::Path;
 use av4_desktop::app::App;
 use av4_desktop::files::{self, Error};
 use av4_desktop::layout::BackupChoice;
+use av4_desktop::recent;
+use av4_desktop::settings::Settings;
+use av4_desktop::window;
 use common::{add_customer, at, customers, file, folder, morning, new_database};
 
 #[test]
@@ -136,13 +139,7 @@ fn avf_008_restore_builds_a_new_database_and_leaves_the_others_alone() {
     );
     assert_eq!(customers(&backup), ["Before"], "the backup is not changed");
     assert!(!app.is_open(), "the program closes after a restore");
-    assert_eq!(
-        app.window.status,
-        format!(
-            "{} has been closed.",
-            database.display().to_string().to_uppercase()
-        )
-    );
+    assert_eq!(app.window.status, "Restore Complete");
 }
 
 #[test]
@@ -177,10 +174,10 @@ fn avf_008_restore_refuses_the_backups_own_name_and_an_existing_database() {
         files::restore(&backup, &backup).unwrap_err().to_string(),
         "New database name must be different from the backup name."
     );
-    assert!(matches!(
-        files::restore(&backup, &database),
-        Err(Error::AlreadyThere(_))
-    ));
+    assert_eq!(
+        files::restore(&backup, &database).unwrap_err().to_string(),
+        "Restore To Database Already Exists.\r\nYou must restore to a NEW Database name.\r\nThis is to protect any existing data from accidental destruction."
+    );
     assert_eq!(customers(&database), Vec::<String>::new());
 }
 
@@ -225,6 +222,35 @@ fn avf_008_a_backup_cannot_be_opened_as_a_working_database() {
         );
     }
     assert!(files::check_name(Path::new("Smith.AV4DB")).is_ok());
+    assert_eq!(
+        files::check_name(Path::new("Smith.zip"))
+            .unwrap_err()
+            .to_string(),
+        "Zip files can not be opened as a database."
+    );
+}
+
+#[test]
+fn avf_008_a_set_aside_backup_is_old_from_the_same_day_a_month_before() {
+    // The start of the day, whatever the time now.
+    assert_eq!(
+        files::archive_cutoff(at(2007, 3, 6, 9, 5, 7)),
+        Some(at(2007, 2, 6, 0, 0, 0))
+    );
+    // January looks back to December of the year before.
+    assert_eq!(
+        files::archive_cutoff(at(2007, 1, 15, 23, 0, 0)),
+        Some(at(2006, 12, 15, 0, 0, 0))
+    );
+    // February 2007 has no 31st: the day runs on into March.
+    assert_eq!(
+        files::archive_cutoff(at(2007, 3, 31, 12, 0, 0)),
+        Some(at(2007, 3, 3, 0, 0, 0))
+    );
+    assert_eq!(
+        files::archive_cutoff(at(2008, 3, 31, 12, 0, 0)),
+        Some(at(2008, 3, 2, 0, 0, 0))
+    );
 }
 
 #[test]
@@ -384,4 +410,58 @@ fn avf_109_a_database_from_a_newer_version_is_refused() {
         Err(Error::Database(_))
     ));
     assert!(!app.is_open());
+}
+
+#[test]
+fn avf_008_restore_does_not_put_the_open_database_on_the_file_menu() {
+    let folder = folder();
+    let settings = file(&folder, "AV4.INI");
+    let database = new_database(&folder);
+    let backup = file(&folder, "MapleStreet_Backup.AV4DB");
+    let restored = file(&folder, "Restored.AV4DB");
+
+    let mut app = App::load(Some(settings.clone()));
+    app.open_database(&database).unwrap();
+    let before = recent::list(&Settings::parse(
+        &std::fs::read_to_string(&settings).unwrap_or_default(),
+    ));
+    app.backup(&backup, morning()).unwrap();
+    app.restore(&backup, &restored).unwrap();
+
+    let after = recent::list(&Settings::parse(
+        &std::fs::read_to_string(&settings).unwrap(),
+    ));
+    let restored_name = restored.display().to_string();
+    let others: Vec<&String> = after
+        .iter()
+        .filter(|name| !name.eq_ignore_ascii_case(&restored_name))
+        .collect();
+    assert_eq!(others, before.iter().collect::<Vec<_>>());
+    assert!(
+        after
+            .iter()
+            .any(|name| name.eq_ignore_ascii_case(&restored_name))
+    );
+}
+
+#[test]
+fn avf_109_a_registered_copy_warns_about_the_sample_database() {
+    assert_eq!(
+        window::sample_database_warning(r"C:\Data\My Sample.av4db").unwrap(),
+        "Warning: The current database may be the Sample DB.\r\nUse File/Close, File/New Database to create a new database for your customers/orders.\r\n\r\nC:\\DATA\\MY SAMPLE.AV4DB"
+    );
+    assert_eq!(
+        window::sample_database_warning(r"C:\Data\Smith.AV4DB"),
+        None
+    );
+
+    let folder = folder();
+    let database = file(&folder, "Sample.AV4DB");
+    let mut app = App::load(None);
+    app.new_database(&database, morning()).unwrap();
+    assert_eq!(app.sample_database_warning(), None, "not registered");
+    app.window.registered = true;
+    assert!(app.sample_database_warning().is_some());
+    app.close_database();
+    assert_eq!(app.sample_database_warning(), None, "nothing open");
 }

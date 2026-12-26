@@ -18,7 +18,8 @@ issue files in [`../issues/`](../issues/).
   tests where the rule is ported.
 - The original's files [mapped](legacy/README.md).
 - The ported rules [read against the original](reviews/2026-12-26-white-box-review.md),
-  line by line.
+  line by line, and the rest of the code
+  [in a second pass](reviews/2026-12-26-white-box-review-second-pass.md).
 
 ### Next
 

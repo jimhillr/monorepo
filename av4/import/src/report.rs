@@ -61,6 +61,10 @@ pub struct Report {
     /// Order rows left out because an earlier row had the same key, as
     /// the original's upgrade left them out.
     pub duplicate_order_rows: usize,
+    /// Product rows left out because an earlier row had the same
+    /// campaign and catalog number, as the original's upgrade left them
+    /// out.
+    pub duplicate_product_rows: usize,
     /// Payments given the next free number because the original's
     /// numbering would have used one twice.
     pub payments_renumbered: usize,
