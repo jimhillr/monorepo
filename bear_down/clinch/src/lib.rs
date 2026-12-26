@@ -1,0 +1,43 @@
+//! What is guaranteed in a season: who has clinched, who is out and what a
+//! team still needs, from the results, the games left and the NFL's
+//! tiebreakers, with no ratings, odds or simulation (BEAR-024, decisions
+//! 0024 and 0026).
+//!
+//! Every answer carries a certificate, and only a verified answer is
+//! published:
+//!
+//! - [`field`]: the results so far and the games left.
+//! - [`rules`]: the few rules every proof rests on.
+//! - [`claim`]: what each published fact means, as claims about every
+//!   finish.
+//! - [`certificate`]: the proof of such a claim, a tree whose steps name
+//!   their lemmas.
+//! - [`check`]: the checker. No search, and the only part that has to be
+//!   right.
+//! - [`search`], [`numbers`], [`week`]: the search for answers and their
+//!   proofs. Clever, and not trusted.
+//! - [`verify`]: runs the search, checks it and keeps what verified.
+//! - [`tally`]: how much was verified and what was dropped.
+//!
+//! It depends only on `bear_down/core`, and it isn't in `core` because
+//! every change there makes a new inputs key and so a new odds computation
+//! (decision 0019), and nothing here moves an odd.
+
+pub mod certificate;
+pub mod check;
+pub mod claim;
+pub mod field;
+pub mod numbers;
+pub mod rules;
+pub mod search;
+pub mod tally;
+#[cfg(test)]
+mod tests;
+#[cfg(kani)]
+mod verification;
+pub mod verify;
+pub mod week;
+
+pub use field::{Field, FieldError, Goal};
+pub use numbers::{Needs, State};
+pub use verify::needs;

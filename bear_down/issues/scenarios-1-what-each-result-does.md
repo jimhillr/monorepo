@@ -4,7 +4,6 @@ priority: priority
 tags: [agent-generated]
 epic: Rooting by scenarios
 order: 10
-blocked_by: [bear_down/issues/exact-1-certificates-and-a-checker.md]
 added: 2026-12-26
 ---
 

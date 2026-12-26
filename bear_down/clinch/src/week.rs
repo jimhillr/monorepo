@@ -4,8 +4,12 @@
 
 use bear_down_core::Team;
 
-use super::field::{Allowed, Field, Goal, Left};
-use super::search::{Given, miss};
+use crate::check;
+use crate::claim::{Claim, Fact, Given, Kind};
+use crate::field::{Allowed, Field, Goal, Left};
+use crate::rules::Value;
+use crate::search::{miss, prove};
+use crate::tally;
 
 /// The most results one scenario may need; longer ones aren't shown.
 const MOST_RESULTS: usize = 3;
@@ -39,8 +43,53 @@ pub struct Result {
 }
 
 /// The shortest scenarios that clinch `goal` for `team` within `span`, or
-/// none when it can't be clinched in it.
+/// none when it can't be clinched in it. Each one is proven again and the
+/// proof checked; one that fails is left out and counted.
 pub fn scenarios(field: &Field, team: Team, goal: Goal, span: Span) -> Vec<Vec<Result>> {
+    let mut found = find(field, team, goal, span);
+    found.retain(|results| {
+        let checked = certificate(field, team, goal, results)
+            .ok_or(check::Refusal::NotAClaim)
+            .and_then(|fact| check::fact(field, team, goal, &fact));
+        tally::count(team, goal, &Kind::Results(results.clone()), &checked);
+        checked.is_ok()
+    });
+    found
+}
+
+/// The proof that `results` clinch `goal` for `team`, when the search finds
+/// one.
+pub fn certificate(field: &Field, team: Team, goal: Goal, results: &[Result]) -> Option<Fact> {
+    let claim = Claim {
+        team,
+        goal,
+        value: Value::In,
+        given: given(field, results)?,
+    };
+    let proof = prove(field, &claim).ok()?;
+    Some(Fact {
+        kind: Kind::Results(results.to_vec()),
+        trees: vec![proof.tree],
+    })
+}
+
+/// What `results` leave of the games: each named game won by its winner,
+/// or tied where a tie does too. `None` when a result names a game that
+/// isn't left or a team that isn't in it.
+pub fn given(field: &Field, results: &[Result]) -> Option<Given> {
+    let mut given = Given::nothing(field);
+    for result in results {
+        let game = field.left.get(result.game)?;
+        if !game.has(result.winner) {
+            return None;
+        }
+        given.allowed[result.game] = allowed(game, result);
+    }
+    Some(given)
+}
+
+/// The search behind [`scenarios`].
+fn find(field: &Field, team: Team, goal: Goal, span: Span) -> Vec<Vec<Result>> {
     let Some(week) = field.week else {
         return Vec::new();
     };

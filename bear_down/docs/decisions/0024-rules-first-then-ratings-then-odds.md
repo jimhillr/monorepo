@@ -71,7 +71,9 @@ their Super Bowl odds by 0.2 points.
 - **Put this in `bear_down/core`**, beside the standings. Every change to
   core makes a new computation of all the odds
   ([0019](0019-odds-computed-on-events-served-by-the-api.md)), and nothing
-  here moves an odd, so it lives in `cli/src/clinch/`.
+  here moves an odd, so it lives in `cli/src/clinch/` (since decision 0026
+  the search is in the `bear_down/clinch` crate and the CLI keeps the
+  words).
 
 ## How we know it is right
 

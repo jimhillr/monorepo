@@ -63,6 +63,7 @@ the remaining work to build v1 is listed in [issues/](issues/).
 | Crate | Package | Does |
 | --- | --- | --- |
 | `core/` | `bear_down_core` | Data parsing, Elo, standings, simulation and rooting analysis. No I/O. |
+| `clinch/` | `bear_down_clinch` | What is guaranteed: clinching answers and magic numbers, each with a certificate a small checker verifies ([README](clinch/README.md)). Depends only on `core/`. |
 | `cli/` | `bear_down_cli` (binary `bear_down`) | Downloads the data, runs the simulation, writes `rooting.json`. |
 | `web/` | `bear_down_web` | The Dioxus page that renders `rooting.json`. Its `design/` folder holds the "Chicago Bears" theme for the [design system](../design_system/README.md): `theme.toml` is the source, `theme.css` is generated from it and linked as a file. |
 

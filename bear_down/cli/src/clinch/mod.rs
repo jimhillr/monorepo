@@ -1,38 +1,44 @@
-//! What is guaranteed: who has clinched, who is out and what a team still
-//! needs, from the results, the games left and the NFL's tiebreakers, with
-//! no ratings, odds or simulation (BEAR-024, decision 0024).
+//! What is guaranteed, in the page's words: who has clinched, who is out
+//! and what a team still needs (BEAR-024, decision 0024).
 //!
-//! - [`field`]: the results so far and the games left.
-//! - `search`: whether any finish has a team miss or reach a goal.
-//! - `numbers`: magic numbers.
-//! - `week`: the shortest lists of results that clinch.
+//! The answers come from the `bear_down_clinch` crate, which works them out
+//! from the results, the games left and the NFL's tiebreakers, with no
+//! ratings, odds or simulation, and publishes only what its checker
+//! verified (decision 0026). This module puts them into words:
+//!
 //! - `entry`: the section in `rooting.json`, in the page's words.
 //! - [`html`]: that section on the prerendered page.
 //! - `news`: what a win settled, for the header after it.
 //! - `marks`: the marks and numbers on the standings page.
-//!
-//! It lives in the CLI and not in `bear_down/core` because every change to
-//! `core` makes a new inputs key and so a new odds computation (decision
-//! 0019), and nothing here moves an odd.
 
 mod entry;
-mod field;
 pub mod html;
 mod marks;
 mod news;
-mod numbers;
-mod search;
 #[cfg(test)]
 mod tests;
-mod week;
 
+use bear_down_clinch::Field;
+pub use bear_down_clinch::Goal;
 use bear_down_core::{Season, Team};
 
 pub use entry::{Clinch, Help};
-use field::Field;
-pub use field::Goal;
 pub use marks::Marks;
 pub use news::{News, news};
+
+/// Says on stderr what the checker verified since the last report, and
+/// every fact it refused, which was left off the page (decision 0026,
+/// point 5). Nothing when no clinching answer was worked out.
+pub fn report() {
+    let tally = bear_down_clinch::tally::take();
+    if tally == bear_down_clinch::tally::Tally::default() {
+        return;
+    }
+    eprintln!("bear_down: {}", tally.line());
+    for dropped in &tally.dropped {
+        eprintln!("bear_down: clinch: {dropped}");
+    }
+}
 
 impl Clinch {
     /// Whether the team has clinched `goal`.
