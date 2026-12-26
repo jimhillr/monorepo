@@ -31,7 +31,6 @@ scripts = [
   "standards/scripts/radar.sh",
   "standards/scripts/resources.sh",
   "standards/scripts/review-decks.sh",
-  "standards/scripts/royalty-check.sh",
   "standards/scripts/secrets-check.sh",
   "standards/scripts/security-check.sh",
   "standards/scripts/setup-hooks.sh",

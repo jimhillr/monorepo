@@ -290,6 +290,10 @@ c feedback read --product blue-eel --since 2026-12-01 --reason "Weekly triage"
 # THR-015; COST_PROJECTS or THREAT_PROJECTS picks the projects).
 c evals-check
 c threat-check --projects cookbook,pane
+
+# Every project's royalty.toml (ROY-001, RTOML-*), with the royalty CLI.
+# Exit 1 on a bad or missing file, 2 when the CLI doesn't build or run.
+c royalty-check
 ```
 
 ```bash
@@ -372,6 +376,7 @@ project with no baseline yet, saying how to write one.
 | `big-files` | `mise run //:audit` (any skill's hooks) | Nothing: a big blob reached main for good, and a 276 MB change (PR 1881) could not fit through the relay or the gate |
 | `conflict-markers` | `mise run //:audit` (any skill's hooks) | Nothing: conflict markers merged into `main` (PRs 881 and 890) broke TOML parsing and docs until someone noticed |
 | `shell-scripts`, `evals-check`, `threat-check` | `mise run //:audit` (any skill's hooks) | `standards/scripts/evals-check.sh` and `threat-check.sh`, and a reviewer spotting a new `.sh` file |
+| `royalty-check` | `mise run //:audit` (any skill's hooks) | `standards/scripts/royalty-check.sh`, which passed when the royalty CLI didn't build |
 | `pqc-deps` | `mise run //:audit` (any skill's hooks) | The Rust Foundation's `cargo tree \| grep` one-liners, which need every crate downloaded and a person to run them |
 | `secret-builds` | `mise run //:audit` (any skill's hooks) | Nothing: every Worker deploy compiled its dependencies with the Cloudflare token set until 2026-12-19 |
 | `tools` | none yet (the tool store's publish job and read-only jobs, forge/docs/issues/ci-speed-phase-1-chores-tools.md) | Compiling every shared CLI on every run, or trusting a GitHub release and its classical attestation |
