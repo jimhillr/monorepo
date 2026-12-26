@@ -1,7 +1,8 @@
 //! The playoff picture if the scores hold ("As it stands, the Bears would
 //! be the 3 seed"), phase 4 of `docs/plans/2026-12-real-time.md`
 //! (the estimate loop). While a game is on, the page reads
-//! the build's `results.json` once and counts each game on as won by the
+//! the season's finals once (the build's `results.json`, or the live
+//! Worker's when newer) and counts each game on as won by the
 //! team ahead (`bear_down_core::picture`). It is always labeled an estimate
 //! with the live scores' age, and shows nothing when no fresh score is on,
 //! in the playoffs or on a past week. Nothing is prerendered: no game is on
@@ -17,6 +18,9 @@ use crate::teams;
 /// Where the build writes the season's finals (`bear_down standings
 /// --results`).
 pub const RESULTS_PATH: &str = "/results.json";
+/// The same, as the live Worker read it after the last final
+/// (`live/src/standings.rs`); no content when it has none.
+const NEWER_RESULTS_PATH: &str = "/api/results";
 
 /// What the section shows.
 #[derive(Clone, Debug, PartialEq)]
@@ -163,17 +167,31 @@ fn record(r: Record) -> String {
     }
 }
 
+async fn fetch_results(path: &str) -> Option<Results> {
+    Results::parse(&crate::fetch_text(path).await.ok()?).ok()
+}
+
+/// The later of the build's finals and the live Worker's.
+fn newest(built: Option<Results>, newer: Option<Results>) -> Option<Results> {
+    // Both times are RFC 3339 UTC to the second, so they sort as text.
+    [built, newer]
+        .into_iter()
+        .flatten()
+        .max_by(|a, b| a.generated_at.cmp(&b.generated_at))
+}
+
 /// The season's finals for the guide (the section and each game's "What
-/// if"): read from `results.json` once a game is on, and again only if
-/// games stop and start again; `None` until then or if it can't be read.
+/// if"): read once a game is on, and again only if
+/// games stop and start again, from the build's `results.json` or the live
+/// Worker, whichever is newer; `None` until then or if neither can be read.
 pub fn use_results(live_feed: Signal<Option<Feed>>) -> Memo<Option<Results>> {
     let on = use_memo(move || live_feed.read().as_ref().is_some_and(Feed::any_on));
     let results = use_resource(move || async move {
         if on() {
-            crate::fetch_text(RESULTS_PATH)
-                .await
-                .and_then(|t| Results::parse(&t))
-                .ok()
+            newest(
+                fetch_results(RESULTS_PATH).await,
+                fetch_results(NEWER_RESULTS_PATH).await,
+            )
         } else {
             None
         }
@@ -261,6 +279,22 @@ mod tests {
                 })
                 .collect(),
         }
+    }
+
+    #[test]
+    fn takes_the_newer_finals() {
+        let at = |generated_at: &str| {
+            Some(Results {
+                generated_at: generated_at.to_string(),
+                ..results(&[])
+            })
+        };
+        let (early, late) = (at("2026-12-20T12:00:00Z"), at("2026-12-20T21:20:00Z"));
+        assert_eq!(newest(early.clone(), late.clone()), late);
+        assert_eq!(newest(late.clone(), early.clone()), late);
+        assert_eq!(newest(early.clone(), None), early);
+        assert_eq!(newest(None, late.clone()), late);
+        assert_eq!(newest(None, None), None);
     }
 
     #[test]

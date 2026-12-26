@@ -15,6 +15,7 @@ use serde::{Deserialize, Serialize};
 use crate::format::{FeedState, Game, GameState, Scoreboard};
 use crate::injuries::Tally;
 use crate::schedule::{self, LONGEST_GAME, LONGEST_SLEEP};
+use crate::standings;
 use crate::time;
 
 /// Scores this old during a game are a problem: 20 missed polls. The page
@@ -192,6 +193,22 @@ pub fn odds(
             "final-not-in-odds",
             "A game ended and the playoff odds were not computed again.",
             RUN_THE_ODDS,
+        )
+    })
+}
+
+/// Whether the standings the pages take between deploys follow the finals.
+/// `odds_after` as for [`odds`]. Nothing kept yet, as right after the first
+/// deploy, is fine: the pages show the standings they were built with.
+#[must_use]
+pub fn standings(tally: &standings::Tally, odds_after: Option<u64>) -> Option<Problem> {
+    let read = tally.built_at.as_deref().and_then(time::parse);
+    let behind = matches!((read, odds_after), (Some(read), Some(after)) if read < after);
+    (behind || tally.failed_in_a_row > 1).then(|| {
+        Problem::new(
+            "standings-late",
+            "The standings between deploys are missing a final.",
+            "Check /infoz's odds_tally, then the odds Container. Any deploy of the site brings them up to date.",
         )
     })
 }

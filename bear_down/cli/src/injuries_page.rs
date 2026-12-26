@@ -11,6 +11,7 @@ use bear_down_core::kickoff::{self, moment_label};
 use bear_down_core::nav::Place;
 use bear_down_core::{Date, Team};
 
+use crate::chrome::Content;
 use crate::injuries::{Player, Report, ReportGame, final_report_day};
 use crate::prerender::escape;
 use crate::standings::kickoff_name;
@@ -30,14 +31,6 @@ fn shell(title: &str, description: &str, body: &str) -> String {
     )
 }
 
-/// What the page says: its title, and what goes in `<main>`.
-pub struct Content {
-    /// Plain words with nothing to escape.
-    pub title: String,
-    /// HTML with no script and no link off the site.
-    pub body: String,
-}
-
 /// The whole page.
 pub fn page(report: &Report) -> String {
     let content = content(report);
@@ -46,11 +39,9 @@ pub fn page(report: &Report) -> String {
 }
 
 /// Swaps in a newer report than the one built at `built_at` when the live
-/// Worker has one (`web/public/injuries.js`, a file for the CSP's
-/// `script-src 'self'`). With script off, or no answer, the page stays as
-/// it was built.
+/// Worker has one (`chrome.rs`).
 fn fresh_script(built_at: &str) -> String {
-    format!("<script src=\"/injuries.js\" data-built-at=\"{built_at}\" defer></script>\n")
+    crate::chrome::newer_script("/api/injuries", built_at)
 }
 
 /// The report as the page shows it.
@@ -360,9 +351,9 @@ mod tests {
 
     #[test]
     fn asks_for_a_newer_report_than_its_own() {
-        // /injuries.js compares with when this page was built.
+        // /newer.js compares with when this page was built.
         assert!(html(15).contains(
-            "<script src=\"/injuries.js\" data-built-at=\"2024-12-14T09:00:00Z\" defer></script>\n</main>"
+            "<script src=\"/newer.js\" data-from=\"/api/injuries\" data-built-at=\"2024-12-14T09:00:00Z\" defer></script>\n</main>"
         ));
         // A page with no report takes any.
         assert!(unavailable("2026-12-14T00:31:07Z").contains("data-built-at=\"\""));

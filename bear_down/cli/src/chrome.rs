@@ -213,6 +213,24 @@ fn html_attributes(team: Option<&str>) -> String {
     )
 }
 
+/// What a page says: its title, and what goes in `<main>`.
+pub struct Content {
+    /// Plain words with nothing to escape.
+    pub title: String,
+    /// HTML with no script and no link off the site.
+    pub body: String,
+}
+
+/// Swaps in newer content than the page built at `built_at` when the live
+/// Worker has some at `from` (`web/public/newer.js`, a file for the CSP's
+/// `script-src 'self'`). With script off, or no answer, the page stays as
+/// it was built. An empty `built_at` takes any.
+pub fn newer_script(from: &str, built_at: &str) -> String {
+    format!(
+        "<script src=\"/newer.js\" data-from=\"{from}\" data-built-at=\"{built_at}\" defer></script>\n"
+    )
+}
+
 /// A whole static page around `body`, served at `path` (`/standings`,
 /// without a team). `title` and `description` are HTML, already escaped.
 pub fn page(

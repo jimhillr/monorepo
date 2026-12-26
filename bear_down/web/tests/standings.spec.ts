@@ -67,6 +67,58 @@ test.describe('standings', () => {
     });
   }
 
+  // The page takes standings newer than its own from the live Worker
+  // (live/src/standings.rs), so a final shows without a deploy.
+  const newerJs = readFileSync(join(__dirname, '..', 'public', 'newer.js'), 'utf8');
+  const built = standings.replace('</main>', '<script src="/newer.js" data-from="/api/standings" data-built-at="2026-12-16T09:00:00Z" defer></script>\n</main>');
+  const fresh = (built_at: string) => ({
+    built_at,
+    title: '2026 NFL standings',
+    body: `<h1>2026 NFL standings</h1>
+<table><tr><th scope="row">Chicago Bears</th><td>12-3</td></tr></table>
+<p class="behind" data-stale-after="2026-12-21T05:20:00Z" hidden><strong>Not updated since Sun, Dec 20 · 4:20 PM ET.</strong></p>
+`,
+  });
+
+  for (const [label, answer, record, behind] of [
+    ['newer ones show, with their own note', { json: fresh('2026-12-20T21:20:00Z') }, 1, 'Dec 20 · 4:20 PM ET'],
+    ['ones from before the build do not', { json: fresh('2026-12-15T21:20:00Z') }, 0, 'Dec 16 · 4:00 AM ET'],
+    ['with none kept, the built page stays', { status: 204 }, 0, 'Dec 16 · 4:00 AM ET'],
+    ['with the Worker down, the built page stays', { status: 500, body: 'no' }, 0, 'Dec 16 · 4:00 AM ET'],
+  ] as const) {
+    test(`a final shows without a deploy: ${label}`, async ({ page }) => {
+      await page.route('**/standings', (route) => route.fulfill({ contentType: 'text/html', body: built }));
+      await page.route('**/stale.js', (route) => route.fulfill({ contentType: 'text/javascript', body: staleJs }));
+      await page.route('**/newer.js', (route) => route.fulfill({ contentType: 'text/javascript', body: newerJs }));
+      await page.route('**/api/standings', (route) => route.fulfill(answer));
+      // Past both notes' times, so the one on the page shows.
+      await page.clock.setFixedTime(new Date('2026-12-21T12:00:00Z'));
+      const asked = page.waitForResponse('**/api/standings');
+      await page.goto('/standings');
+      await asked;
+      await expect(page.locator('p.behind')).toContainText(behind);
+      await expect(page.locator('p.behind')).toBeVisible();
+      await expect(page.getByRole('cell', { name: '12-3' })).toHaveCount(record);
+    });
+  }
+
+  test('no final over a day old is missing from the live standings and results', { tag: '@smoke' }, async ({ request }) => {
+    test.skip(!process.env.BASE_URL, 'the files are written at build time; the dev server has none');
+    // As built, before the page takes anything newer from the live Worker.
+    const html = await (await request.get('/standings')).text();
+    // The earliest game with no result, four hours after its kickoff.
+    const due = html.match(/data-stale-after="([^"]+)"/)?.[1];
+    if (due) {
+      expect(Date.now(), `a game due by ${due} has no result`).toBeLessThan(Date.parse(due) + 24 * 3_600_000);
+    }
+    // results.json has the same finals: each is on two teams' records.
+    const records = [...html.matchAll(/<tr><td>[^<]*<\/td><th scope="row">[^<]*<\/th><td>(\d+)-(\d+)(?:-(\d+))?<\/td>/g)];
+    expect(records).toHaveLength(32);
+    const played = records.reduce((sum, [, ...counts]) => sum + counts.reduce((n, count) => n + Number(count ?? 0), 0), 0);
+    const results = await (await request.get('/results.json')).json();
+    expect(results.games).toHaveLength(played / 2);
+  });
+
   test('flags itself on the live site once its next final is due', { tag: '@smoke' }, async ({ page }) => {
     test.skip(!process.env.BASE_URL, 'the page is written at build time; the dev server has none');
     // A day after the site's own data-stale-after time, the live page says it is behind.

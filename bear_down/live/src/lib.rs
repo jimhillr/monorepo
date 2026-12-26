@@ -30,6 +30,7 @@ pub mod routes;
 pub mod schedule;
 pub mod source;
 pub mod staff;
+pub mod standings;
 pub mod time;
 pub mod verifier;
 pub mod visits;

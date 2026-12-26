@@ -16,6 +16,10 @@
 # affected-by: ../cli/src/injuries.rs
 # affected-by: ../cli/src/injuries_page.rs
 # affected-by: ../cli/src/compute/injuries.rs
+# And the standings page, with its marks and magic numbers:
+# affected-by: ../cli/src/standings.rs
+# affected-by: ../cli/src/clinch
+# affected-by: ../cli/src/compute/standings.rs
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }
