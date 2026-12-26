@@ -30,7 +30,8 @@ need are built (2026-12-23).
       and Blue Eel pages and the signed consent form are built, and
       decision 0005's device sharing is retired (2026-12-22), and grant
       holders see the practice their grant keeps (2026-12-22).
-      `LEARNER_SHARING` can turn on.
+      `LEARNER_SHARING` can turn on; the same pull request changes the
+      `sharing-stays-shut-live` eval in [evals.toml](../evals.toml) to expect 401.
    5. Expert: the [expert feedback](#expert-feedback) build-out, phases
       1 to 4 in order (Jim, 2026-12-22: the Bevy experiment and the other
       experts' to-dos wait for real feedback from the experts).

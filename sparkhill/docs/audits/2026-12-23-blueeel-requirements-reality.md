@@ -84,7 +84,8 @@ what was new and replaces the first.
 8. **SPRK-017's own production eval checks a retired route** (todo).
    Nothing after a deploy checks that `/api/grants` stays shut while
    sharing is off (live: 503).
-   [blue-eel-sharing-production-eval.md](../../issues/blue-eel-sharing-production-eval.md)
+   Closed 2026-12-26 by the `sharing-stays-shut-live` eval in
+   [evals.toml](../../evals.toml).
 
 ## Smaller notes
 

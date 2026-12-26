@@ -990,6 +990,20 @@ filter = "an_ask_names_the_learner_by_id_and_asks_for_progress_and_drawings"
 description = "The Share panel's request names the learner by ID, never by name, with no device key."
 
 [[eval]]
+id = "sharing-stays-shut-live"
+requirement = "SPRK-017"
+stages = ["cd"]
+kind = "http"
+deploy = "blue_eel_manage_worker"
+path = "/api/grants"
+# The answer while LEARNER_SHARING is off. The pull request that turns it on
+# changes this to `status = 401` (a call with no sign-in is refused) and drops
+# body_contains.
+status = 503
+body_contains = "sharing a learner isn't open yet"
+description = "While sharing is off, the live Worker's sharing route answers that it isn't open. The request carries no sign-in and changes nothing."
+
+[[eval]]
 id = "sharing-no-device-routes-live"
 requirement = "SPRK-017"
 stages = ["cd"]
