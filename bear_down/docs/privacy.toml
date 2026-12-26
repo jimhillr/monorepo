@@ -65,11 +65,11 @@ why = "Only if you agree to measurement: a mark that you opened a ranking this v
 
 [[stored]]
 key = "bear_down.pass"
-kind = "session_storage"
+kind = "local_storage"
 purpose = "necessary"
-lifetime = "Until the next page opens in the same tab or you close the tab; the pass works for 15 minutes at most"
+lifetime = "The pass works for 12 hours at most; it stays until a newer one replaces it or you clear this site's data"
 leaves_device = true
-why = "The pass for live scores and odds, left for the next page you open here so a reload shows scores right away and Turnstile needn't run again. It holds a random number for rate limits and a scrambled code of your IP address, and is sent only to our scoreboard service."
+why = "The pass for live scores and odds, kept so your next visits show scores sooner and Turnstile needn't run each time. It holds a random number for rate limits and a scrambled code of your IP address, and is sent only to our scoreboard service."
 
 [[stored]]
 key = "bear_down.scores"
@@ -100,7 +100,7 @@ key = "challenges.cloudflare.com"
 kind = "script"
 set_by = "Cloudflare"
 purpose = "necessary"
-lifetime = "The pass it earns lasts 15 minutes (bear_down.pass)"
+lifetime = "The pass it earns lasts 12 hours (bear_down.pass)"
 leaves_device = true
 why = "Cloudflare Turnstile runs when the page needs a new pass for live scores and odds, to keep them to this site. It looks at signals from your browser to tell it from a script."
 
@@ -132,7 +132,7 @@ exempt = "aggregate"
 [[sent]]
 what = "Your IP address, which every request carries."
 to = "Bear Down's own services: feedback, the visit count and the scoreboard"
-why = "To stop one device from sending too many requests, and to count visitors as the entry above says. The scoreboard service counts each address's requests for one day as a scrambled code it can't turn back into the address, in memory only, and starts afresh each day. The 15-minute pass your page holds for live scores carries another scrambled code of the address, so the pass works only from where it was given; without our key it can't be matched to an address. If scores are sent to your page over one open connection, that code stays with the connection while it is open, about an hour at most. The address is never stored, and the scoreboard service doesn't pass it on when it checks Turnstile's answer."
+why = "To stop one device from sending too many requests, and to count visitors as the entry above says. The scoreboard service counts each address's requests for one day as a scrambled code it can't turn back into the address, in memory only, and starts afresh each day. The 12-hour pass your browser keeps for live scores carries another scrambled code of the address, so the pass works only from where it was given; without our key it can't be matched to an address. If scores are sent to your page over one open connection, that code stays with the connection while it is open, about an hour at most. The address is never stored, and the scoreboard service doesn't pass it on when it checks Turnstile's answer."
 kept = "Never stored"
 purpose = "necessary"
 

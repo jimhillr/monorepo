@@ -228,7 +228,7 @@ If the odds service can't be reached, the page keeps the odds it was built
 with and says at the bottom of the guide, under "Updated ...", how old
 they are, for example "Couldn't check for newer odds. These are from
 Mon, Dec 14 · 8:05 AM ET, 3 hours ago."
-Asking for the odds uses the same invisible check and 15-minute pass as
+Asking for the odds uses the same invisible check and 12-hour pass as
 live scores (below), with no cookie and no id.
 
 ## How to follow a game live
@@ -281,9 +281,9 @@ change the picks: those still come from the simulated seasons and update
 after games finish. Getting the scores sends no cookie and no id. On
 bear-down.jimhillr.com the page first runs Cloudflare
 Turnstile, an invisible check that the request comes from a real browser on
-our site, and gets a 15-minute pass. If you
-reload or open another page here, the pass waits in that tab for the next
-page, and closing the tab clears it. If the check can't run, the cards
+our site, and gets a pass that works for 12 hours. Your
+browser keeps it, so scores show sooner the next time you visit from the
+same network. Moving to another network needs a new check. If the check can't run, the cards
 show kickoff times without live scores.
 
 ## How to look back at a past week

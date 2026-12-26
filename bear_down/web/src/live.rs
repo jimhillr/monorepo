@@ -38,12 +38,12 @@ pub fn uses_pass(host: &str) -> bool {
     host == SITE_HOST && !TURNSTILE_SITEKEY.is_empty()
 }
 
-/// The `sessionStorage` key the pass crosses a page load under
+/// The `localStorage` key this browser keeps its pass under
 /// (`sitepass.rs`).
 pub const PASS_KEY: &str = "bear_down.pass";
 
-/// A site pass from `POST /v1/pass`. The page keeps it in memory, and in the
-/// tab's `sessionStorage` only from one page load to the next.
+/// A site pass from `POST /v1/pass`. The page keeps it in memory, and in
+/// `localStorage` for its next visits.
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 pub struct Pass {
     pub pass: String,
@@ -63,13 +63,7 @@ impl Pass {
         }
     }
 
-    /// The pass an earlier page load left, as [`Pass::to_text`] wrote it, if
-    /// it is still fresh at `now_ms`.
-    pub fn left(text: &str, now_ms: f64) -> Option<Pass> {
-        Self::parse(text).ok().filter(|p| p.fresh(now_ms))
-    }
-
-    /// The pass as the next page load reads it.
+    /// The pass as [`Pass::parse`] reads it on a later visit.
     pub fn to_text(&self) -> String {
         serde_json::to_string(self).unwrap_or_default()
     }
@@ -565,13 +559,14 @@ mod tests {
     }
 
     #[test]
-    fn a_pass_left_for_the_next_page_load_is_used_only_while_fresh() -> Result<(), String> {
+    fn a_kept_pass_reads_back_the_same_and_is_used_only_while_fresh() -> Result<(), String> {
         let p = Pass::parse(r#"{"pass":"v1.a.b","expires_at":1000}"#)?;
         let left = p.to_text();
-        assert_eq!(Pass::left(&left, 939_000.0), Some(p));
-        assert_eq!(Pass::left(&left, 940_000.0), None);
-        assert_eq!(Pass::left("", 0.0), None);
-        assert_eq!(Pass::left(r#"{"pass":"x","expires_at":1000}"#, 0.0), None);
+        assert_eq!(Pass::parse(&left), Ok(p.clone()));
+        assert!(p.fresh(939_000.0));
+        assert!(!p.fresh(940_000.0));
+        assert!(Pass::parse("").is_err());
+        assert!(Pass::parse(r#"{"pass":"x","expires_at":1000}"#).is_err());
         Ok(())
     }
 

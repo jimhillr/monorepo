@@ -334,3 +334,33 @@ before the first score (`bear_down/web/src/sitepass.rs`).
   address that got it, for 15 minutes, inside the same limits, which don't
   change.
 - **Cost.** $0 now, at 5x and at 100x: fewer passes are asked for.
+
+## Amendment 2026-12-26: a passed check lasts 12 hours
+
+A pass now lives 12 hours instead of 15 minutes, and the browser keeps it in
+`localStorage` instead of handing it from one page load to the next. Jim
+chose this on a decision card, 2026-12-26 01:25 UTC.
+
+**Why.** On December 25 a score took 12 seconds to show on Jim's phone, on a
+weak signal. On the live page, throttled to 1.6 Mbps, 150 ms and a quarter of
+the processor, the app took about 4 seconds to start and Turnstile about 5
+more. A fan who looks at the score a few times a game paid for the check on
+each visit. Now the first visit of the day on a network pays for it.
+
+- **What it gives a script.** Fewer checks, not more data: one solve buys 12
+  hours instead of 15 minutes, from the address that solved it only, inside
+  the same limits (6 calls a minute a pass, 30 a minute and 6,000 a day a
+  client). Those limits, not the check, bound what a caller can take
+  (point 1).
+- **What we can't do.** Take back one pass before it expires. Rotating the
+  pass key twice ends all of them.
+- **Tabs share the pass.** Only a tab on screen asks, so two seldom ask at
+  once. A page whose stored pass is out of calls gets a new one, once.
+- **Keys.** A key signs for a day and is kept another day, so it outlives
+  every pass it signed (tested in `bear_down/live/src/gate.rs`).
+- **Privacy.** The browser keeps a random number and a scrambled code of the
+  address for up to 12 hours of use. Neither is stored or logged by us.
+- **Tried and left out.** Starting Turnstile while the app downloads: the
+  check ended about 2 seconds sooner, but the app started about 2 seconds
+  later.
+- **Cost.** $0 now, at 5x and at 100x: fewer passes are asked for.

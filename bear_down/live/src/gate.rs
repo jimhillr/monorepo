@@ -1,7 +1,7 @@
 //! Who may read the scoreboard ([cost decision 0005](../../../cost/docs/decisions/0005-product-api-access-and-endpoint-revenue.md)).
 //! BALLDONTLIE's terms forbid a substitute data feed, paid or free, so the
 //! scores are for Bear Down's own page only (`site-only`, never 402): the page
-//! proves it is a browser on the site with Turnstile, gets a 15-minute site
+//! proves it is a browser on the site with Turnstile, gets a 12-hour site
 //! pass from `POST /v1/pass`, and sends it as `Authorization: Bearer` on
 //! `GET /v1/live/scoreboard.json`. Plain Rust, so the rules are tested.
 //!
@@ -126,7 +126,8 @@ impl KeyCache {
 }
 
 /// A per-pass call counter, kept in the Durable Object's memory only (never
-/// stored, never logged). A pass id is random and lives 15 minutes, so the
+/// stored, never logged). A pass id is random and lives 12 hours, and the
+/// map drops it with its window, so the
 /// map holds nothing about anyone.
 #[derive(Debug, Default)]
 pub struct Limiter {
@@ -201,6 +202,19 @@ mod tests {
         assert!(
             pay_gate::pass::check(&token, &keys.usable(), "a", &client, KEY_EVERY + 60).is_ok()
         );
+    }
+
+    /// The old key is dropped at the next switch, a day after it stopped
+    /// signing, so it outlives every pass it signed.
+    #[test]
+    fn a_pass_signed_at_the_last_moment_lives_its_whole_life() {
+        let first = Keys::default().rotate(&key(1), 0);
+        let second = first.rotate(&key(2), KEY_EVERY);
+        let last_signed = KEY_EVERY + KEYS_STALE - 1;
+        assert_eq!(second.signing(last_signed), Some(key(1)));
+        let dies = last_signed + pay_gate::pass::LIFETIME_SECONDS;
+        assert!(!second.due(dies));
+        assert!(second.usable().contains(&key(1)));
     }
 
     #[test]

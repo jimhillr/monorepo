@@ -9,7 +9,7 @@ floor = 5
 
 [[crate]]
 path = "gate"
-why = "Decides who may call a product API: the signed 15-minute site pass and the Turnstile checks."
+why = "Decides who may call a product API: the signed 12-hour site pass and the Turnstile checks."
 floor = 5
 
 [[crate]]

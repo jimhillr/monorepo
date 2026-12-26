@@ -31,7 +31,7 @@ the [sponsorship portal plan](2026-12-sponsorship-portal.md#http-402-the-technic
   Advanced Certificate Manager).
 - **Access.** Each endpoint is `site-only` (only the product's own pages) or
   `monetized` (the product's pages, or anyone who pays for the call).
-  The product's pages prove themselves with a **site pass**: a 15-minute
+  The product's pages prove themselves with a **site pass**: a 12-hour
   token the API Worker signs after a Cloudflare Turnstile check.
 - **Vendor terms first.** A source whose terms forbid serving its data as
   an API makes every endpoint that carries it `site-only`, checked in the
@@ -114,7 +114,7 @@ sequenceDiagram
   A->>T: siteverify(secret, token)
   T-->>A: success, hostname, action
   A->>A: hostname = site, action = api-pass
-  A-->>P: pass v1.<payload>.<HMAC tag>, expires in 15 minutes
+  A-->>P: pass v1.<payload>.<HMAC tag>, expires in 12 hours
   loop every call
     P->>A: GET /v1/live/scoreboard.json, Authorization: Bearer pass
     A->>A: tag, aud, exp; rate limit per pass id

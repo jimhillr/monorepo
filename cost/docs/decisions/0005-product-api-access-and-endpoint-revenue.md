@@ -384,3 +384,6 @@ can be overruled on the PR:
 For the [amendment](#amendment-2026-12-14-every-call-carries-a-pass):
 Jim chose **option B** (one pass model, edge rule kept) on a decision
 card, 2026-12-14 00:08 UTC.
+
+Since 2026-12-26 a site pass lasts 12 hours, not 15 minutes
+([cost decision 0006](0006-site-only-apis-bounded-per-client.md#amendment-2026-12-26-a-passed-check-lasts-12-hours)).

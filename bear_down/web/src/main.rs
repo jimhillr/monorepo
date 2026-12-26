@@ -724,7 +724,6 @@ async fn poll_live(mut feed: Signal<Option<live::Feed>>) {
         let wait = last.wait_seconds(js_sys::Date::now());
         feed.set(Some(last.feed));
         pace = live_poll::Pace::resumed();
-        sitepass::take();
         live_poll::rest(wait).await;
     }
     loop {
@@ -833,7 +832,7 @@ async fn refresh_odds(
 /// their kickoff times. A pass works only from the address that got it (cost
 /// decision 0006), so when a fan's network changes the Worker answers 403:
 /// the page then gets a new pass and reads again at once, so the scores keep
-/// their pace. The same goes for a pass from the page load before that has
+/// their pace. The same goes for a pass from the browser's storage that has
 /// no calls left this minute ([`sitepass::replaces`]). Once only, so a pass that never works isn't asked for in a
 /// loop. No cookies or credentials: nothing about the fan goes to
 /// the live Worker.

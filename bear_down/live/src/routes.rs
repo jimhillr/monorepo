@@ -40,7 +40,7 @@ pub enum Route<'a> {
     /// the one-game-day switch `RECORD_REPLY_DAY` is on, for a valid site
     /// pass only (`src/sample.rs`).
     Samples,
-    /// `POST /v1/pass`: a Turnstile token in, a 15-minute site pass out.
+    /// `POST /v1/pass`: a Turnstile token in, a 12-hour site pass out.
     Pass,
     /// `/api/feedback` on the site's own host: the shared feedback form
     /// (`src/fans.rs`), which checks the method itself.

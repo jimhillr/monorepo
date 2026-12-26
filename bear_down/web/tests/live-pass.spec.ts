@@ -218,29 +218,36 @@ test.describe('Live scores with a site pass', { tag: '@req:BEAR-015' }, () => {
     expect(minted).toEqual(['wifi', 'mobile']);
   });
 
-  test('a reload keeps the pass, held in the tab only between page loads', async ({ page, baseURL }) => {
+  test('a later visit uses the kept pass and runs no check, until the pass is old', async ({ page, baseURL, context }) => {
     await page.clock.setFixedTime(NOW);
     await routeSite(page, baseURL ?? 'http://localhost:8080');
     await stubTurnstile(page);
     const seen = await stubWorker(page);
-    const stored = () => page.evaluate(() => sessionStorage.getItem('bear_down.pass'));
     await page.goto(`${SITE}/`);
     await expect(score(page)).toHaveText('Seahawks 17, 49ers 14 · Q3 4:12');
-    // Nothing for a duplicated tab to copy.
-    expect(await stored()).toBeNull();
+    expect(seen.tokens).toHaveLength(1);
+
+    // A new visit in another tab, which shares no sessionStorage.
+    const later = await context.newPage();
+    await later.clock.setFixedTime(NOW);
+    await routeSite(later, baseURL ?? 'http://localhost:8080');
+    await stubTurnstile(later);
+    const again = await stubWorker(later);
     let turnstile = 0;
-    page.on('request', (r) => {
+    later.on('request', (r) => {
       if (r.url().startsWith('https://challenges.cloudflare.com/')) turnstile += 1;
     });
-    await page.reload();
-    await expect(score(page)).toHaveText('Seahawks 17, 49ers 14 · Q3 4:12');
-    expect(seen.tokens).toHaveLength(1);
+    await later.goto(`${SITE}/`);
+    await expect(score(later)).toHaveText('Seahawks 17, 49ers 14 · Q3 4:12');
+    expect(again.passed[0]).toBe(`Bearer ${PASS}`);
+    expect(again.tokens).toHaveLength(0);
     expect(turnstile).toBe(0);
-    expect(await stored()).toBeNull();
-    // Fourteen and a half minutes on, it is too old to use again.
-    await page.clock.setFixedTime(new Date(NOW.getTime() + 870_000));
-    await page.reload();
-    await expect.poll(() => seen.tokens.length).toBe(2);
+
+    // Within a minute of its end, it is too old to use again.
+    await later.clock.setFixedTime(new Date(NOW.getTime() + 870_000));
+    await later.reload();
+    await expect.poll(() => again.tokens.length).toBe(1);
+    await later.unrouteAll({ behavior: 'ignoreErrors' });
   });
 
   test('reloading over and over asks once and keeps the score', async ({ page, baseURL }) => {

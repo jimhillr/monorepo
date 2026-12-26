@@ -229,7 +229,7 @@ pub async fn open(team: String) -> Result<Option<Rooting>, String> {
 /// on the Bear Down site itself, where the pass works (`live::uses_pass`);
 /// elsewhere, and when the API has no current odds (404), `Ok(None)`. After
 /// a 403, which a pass gets once the fan's address changes, or a 429 on a
-/// pass from the page load before ([`sitepass::replaces`]), it reads again at
+/// pass from the browser's storage ([`sitepass::replaces`]), it reads again at
 /// once with a new pass, once.
 pub async fn fetch(team: String) -> Result<Option<Rooting>, String> {
     let host = web_sys::window()

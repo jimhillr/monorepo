@@ -134,11 +134,10 @@ pass for live scores, which goes only to our scoreboard service:
   visit (`bear_down.seen.…` in
   `sessionStorage`, which your browser clears when you close the tab). It
   is never made when Do Not Track or Global Privacy Control is on.
-- **A pass for live scores and the latest odds**, left for the next page
-  you open in the same tab so a reload shows scores right away
-  (`bear_down.pass` in `sessionStorage`). That page takes it out again, and
-  your browser clears it when you close the tab. It works for 15 minutes at
-  most.
+- **A pass for live scores and the latest odds**, kept so your next visits
+  show scores sooner (`bear_down.pass` in `localStorage`). It works for 12
+  hours at most, and stays until a newer one replaces it or you clear this
+  site's data.
 - **The last live scores and odds the page read**, so a reload shows them
   right away without asking again each time (`bear_down.scores` and
   `bear_down.odds` in `sessionStorage`, which your browser clears when you
@@ -170,7 +169,7 @@ the latest odds come from our own scoreboard service: no cookie, no id,
 and it keeps no log of who asked. To keep them to this site, the page runs
 Cloudflare Turnstile whenever it needs a new pass for them. Turnstile looks at signals from
 your browser to tell it from a script. Our service doesn't pass your IP
-address on when it checks the answer. The pass lasts 15 minutes and holds a random number for rate limits and a scrambled
+address on when it checks the answer. The pass lasts 12 hours and holds a random number for rate limits and a scrambled
 code of your IP address, so it works only from where it was given; if you
 move from Wi-Fi to mobile data, the page gets a new one at once. Our service counts
 each address's requests for one day, also as a scrambled code and in memory

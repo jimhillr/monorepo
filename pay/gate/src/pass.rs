@@ -11,7 +11,7 @@
 //! the caller's [`Client`], so a pass earned at one address can't be spent
 //! from another. Without the key it can't be turned back into the address.
 //! `id` is 128 random bits, used only as a rate-limit key while the pass
-//! lives (15 minutes).
+//! lives (12 hours).
 
 use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD as B64;
@@ -23,8 +23,11 @@ use crate::client::Client;
 
 type HmacSha256 = Hmac<Sha256>;
 
-/// How long a pass lives, in seconds.
-pub const LIFETIME_SECONDS: u64 = 15 * 60;
+/// How long a pass lives, in seconds. A browser keeps its pass, so a person
+/// passes Turnstile once a day on a network, not on every visit (cost
+/// decision 0006, amendment 2026-12-26). An API that rotates its keys must
+/// keep the old one at least this long.
+pub const LIFETIME_SECONDS: u64 = 12 * 3_600;
 /// The only scope a site pass has.
 pub const SCOPE_SITE: &str = "site";
 /// The token's version prefix.
@@ -237,7 +240,7 @@ mod tests {
     }
 
     #[test]
-    fn it_expires_after_15_minutes() {
+    fn it_expires_after_12_hours() {
         let t = token(NOW);
         assert!(check(&t, &[key(1)], AUD, &home(), NOW + LIFETIME_SECONDS - 1).is_ok());
         assert_eq!(

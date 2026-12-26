@@ -31,11 +31,11 @@ pub const READS_PER_MINUTE: u32 = SCREENS * (4 + 1);
 /// 6 hours and six about 4, one whole game. A household, bar or office
 /// behind one address shares it.
 pub const CLIENT_DAILY_SHARE: u32 = 6_000;
-/// New site passes one client may get in a clock hour. An open page needs a
-/// new one every 14 minutes, so up to five. A page load in a new tab takes
-/// another, and so does a reload once the pass its tab kept
-/// (`web/src/sitepass.rs`) is out of calls for the minute. This is
-/// [`SCREENS`] open screens (30) and 30 page loads. At 12, until 2026-12-24,
+/// New site passes one client may get in a clock hour. A browser needs one
+/// every 12 hours, and another when its pass is out of calls for the minute
+/// or it can't keep one (`web/src/sitepass.rs`). The number is from when a
+/// pass lasted 15 minutes: [`SCREENS`] open screens at five an hour (30) and
+/// 30 page loads. It stays, for browsers that keep nothing. At 12, until 2026-12-24,
 /// a third screen could lose its scores until the next clock hour.
 pub const PASSES_PER_HOUR: u32 = SCREENS * 5 + 30;
 /// The most clients counted at once, about 5 MB of memory. Past it a new
@@ -85,7 +85,7 @@ mod tests {
 
     /// Screens behind one address through one game, each as the page really
     /// asks: a read every 15 seconds, a pass on load and every 14 minutes
-    /// after, and a full reload (a pass and a read) every `reload` seconds.
+    /// after (as until 2026-12-26, more than a page needs now), and a full reload (a pass and a read) every `reload` seconds.
     /// Answers how many asks were refused.
     fn refused(limits: Limits, screens: u64, hours: u64, reload: u64) -> usize {
         let mut c = Clients::new(limits);

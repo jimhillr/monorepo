@@ -12,7 +12,7 @@ data sources forbid.
 
 | Category | Who may call it | Without access | Money |
 | --- | --- | --- | --- |
-| `site-only` | Only the product's own site, with a valid site pass (Turnstile, then a signed 15-minute pass) | `403 site_only`. Never 402: it can't be bought | None. No price, `pay_to` or shares |
+| `site-only` | Only the product's own site, with a valid site pass (Turnstile, then a signed 12-hour pass) | `403 site_only`. Never 402: it can't be bought | None. No price, `pay_to` or shares |
 | `monetized` | The product's own site with a site pass (free to us, shadow-billed), or anyone who pays for the call by HTTP 402 | The shared 402 body; third parties pay from the first call | A price of at least $0.001, its own `pay_to` address, every payment booked to this endpoint, upstream shares declared |
 | `flags` | Only the product's own site: its edge Worker over a service binding, or its pages with a site pass or the product's own sign-in token. Answers the caller's flag states and nothing else; `preview` states only for a verified previewer (Cloudflare Access) or a user the management app put in preview | `403`. Never 402 | None. No sources, price, `pay_to` or shares |
 
