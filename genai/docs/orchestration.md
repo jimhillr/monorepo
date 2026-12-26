@@ -72,7 +72,7 @@ cargo run --quiet --manifest-path chores/Cargo.toml -- next-task \
 
 `chores next-task` enforces:
 
-- **Priority order:** root `priority: priority` issues -> focus projects (a `usage` percentage in [priorities.toml](../priorities.toml), highest first) -> remaining priority/backlog issues -> `TODO`/`FIX` comments.
+- **Priority order:** root `priority: priority` issues -> focus projects (a `usage` percentage in [priorities.toml](../priorities.toml), highest first) -> remaining priority/backlog issues -> `polish` issues -> `TODO`/`FIX` comments.
 - **Held and low projects:** skips projects with `status = "hold"` and takes only priority fixes from `status = "low"` ones in [priorities.toml](../priorities.toml) ([format](priorities.md)).
 - **Product share `>= 50%`:** prefers product-plane issues whenever working threads plus the last 7 days of `main` merges put products below half ([decision 0013](../../standards/docs/decisions/0013-credit-window-scheduler.md#product-share-2026-11-28)).
 - **Conflict avoidance:** picks at most one issue per project/epic so parallel PRs stay independent.

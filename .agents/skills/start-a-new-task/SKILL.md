@@ -51,7 +51,8 @@ Be eager: take the first issue that qualifies under these rules.
       `genai/priorities.toml`, highest `usage` first (a project's sub-projects,
       such as `cahokia/web/issues/`, count as part of it). Within an epic, take the earliest phase and
       lowest `order`.
-   2. Any other issue, priority before backlog.
+   2. Any other issue, priority before backlog, and `polish`
+      only when neither is left in any project.
    3. `TODO`/`FIX` comments anywhere in the code.
    Read the folder's `README.md` too: it has the epic's notes and what a
    phase needs first.

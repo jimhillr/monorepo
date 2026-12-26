@@ -7,6 +7,10 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result};
 use serde::Serialize;
 
+/// What an agent issue's `priority` may be, most valuable first. `polish` is
+/// picked only when nothing more valuable is left (Jim, 2026-12-26).
+pub const PRIORITIES: [&str; 3] = ["priority", "backlog", "polish"];
+
 /// One issue file, as read from disk.
 #[derive(Debug, Clone, Serialize)]
 pub struct Issue {
@@ -27,6 +31,15 @@ pub struct Issue {
 }
 
 impl Issue {
+    /// Where the issue's `priority` stands in [`PRIORITIES`]; a value that
+    /// isn't there (the audit reports it) counts as `backlog`.
+    pub fn level(&self) -> usize {
+        PRIORITIES
+            .iter()
+            .position(|p| *p == self.priority)
+            .unwrap_or(1)
+    }
+
     /// True for tasks in the root `issues/human/`.
     pub fn is_human(&self) -> bool {
         self.path.starts_with("issues/human/")

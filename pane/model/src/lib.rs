@@ -228,7 +228,7 @@ pub struct WorkItem {
     /// 1-based line number (where an issue file's text starts).
     pub line: u32,
     pub source: WorkSource,
-    /// `Priority Issues` or `Backlog`, from an issue file's `priority`.
+    /// `Priority Issues`, `Backlog` or `Polish`, from an issue file's `priority`.
     #[serde(default)]
     pub section: Option<String>,
     /// An issue file's `epic`, such as `Epic / Phase 1: start`.

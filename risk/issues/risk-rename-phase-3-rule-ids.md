@@ -1,6 +1,6 @@
 ---
 kind: todo
-priority: backlog
+priority: polish
 tags: [agent-generated]
 epic: "Risk rename / Phase 3: THR rule IDs become RSK"
 order: 30

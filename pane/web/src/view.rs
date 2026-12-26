@@ -135,6 +135,8 @@ pub enum Bucket {
     Priority,
     /// An issue file with `priority: backlog`.
     Backlog,
+    /// An issue file with `priority: polish`, which agents work last.
+    Polish,
     /// An issue file with any other `priority`.
     Other,
     /// A `TODO`/`FIX` comment in code.
@@ -142,7 +144,13 @@ pub enum Bucket {
 }
 
 impl Bucket {
-    pub const ALL: [Bucket; 4] = [Self::Priority, Self::Backlog, Self::Other, Self::Code];
+    pub const ALL: [Bucket; 5] = [
+        Self::Priority,
+        Self::Backlog,
+        Self::Polish,
+        Self::Other,
+        Self::Code,
+    ];
 
     pub fn of(item: &WorkItem) -> Self {
         if item.source == WorkSource::CodeComment {
@@ -151,6 +159,7 @@ impl Bucket {
         match item.section.as_deref() {
             Some(s) if s.starts_with("Priority") => Self::Priority,
             Some(s) if s.starts_with("Backlog") => Self::Backlog,
+            Some("Polish") => Self::Polish,
             _ => Self::Other,
         }
     }
@@ -159,6 +168,7 @@ impl Bucket {
         match self {
             Self::Priority => "Priority",
             Self::Backlog => "Backlog",
+            Self::Polish => "Polish",
             Self::Other => "Other sections",
             Self::Code => "Code comments",
         }
@@ -169,6 +179,7 @@ impl Bucket {
         match self {
             Self::Priority => "priority",
             Self::Backlog => "backlog",
+            Self::Polish => "polish",
             Self::Other => "other",
             Self::Code => "code",
         }
@@ -476,7 +487,7 @@ pub fn sub_projects<'a>(snapshot: &'a Snapshot, path: &str) -> Vec<&'a Project> 
 }
 
 /// The open `TODO`s and `FIX`es of a project and its sub-projects, in the
-/// Work page's order (FIXes first, then priority, backlog, other, code).
+/// Work page's order (FIXes first, then priority, backlog, polish, other, code).
 pub fn project_work<'a>(snapshot: &'a Snapshot, path: &str) -> Vec<&'a WorkItem> {
     filter_work(&snapshot.work_items, &WorkFilter::default())
         .into_iter()
@@ -715,6 +726,10 @@ mod tests {
             Bucket::Backlog
         );
         assert_eq!(
+            Bucket::of(&work(None, WorkKind::Todo, Some("Polish"), &[])),
+            Bucket::Polish
+        );
+        assert_eq!(
             Bucket::of(&work(None, WorkKind::Todo, Some("Done"), &[])),
             Bucket::Other
         );
@@ -798,6 +813,7 @@ mod tests {
     fn sorts_fixes_first_then_priority_then_projects_then_repo_wide() {
         let items = vec![
             work(None, WorkKind::Todo, Some("Priority Issues"), &[]),
+            work(Some("a"), WorkKind::Todo, Some("Polish"), &[]),
             work(Some("b"), WorkKind::Todo, Some("Backlog"), &[]),
             work(Some("b"), WorkKind::Todo, Some("Priority Issues"), &[]),
             work(Some("a"), WorkKind::Todo, Some("Priority Issues"), &[]),
@@ -821,6 +837,7 @@ mod tests {
                 ("TODO", "b", Bucket::Priority),
                 ("TODO", REPO_WIDE, Bucket::Priority),
                 ("TODO", "b", Bucket::Backlog),
+                ("TODO", "a", Bucket::Polish),
             ]
         );
     }

@@ -1,6 +1,6 @@
 ---
 kind: todo
-priority: backlog
+priority: polish
 tags: [agent-generated]
 epic: "Risk rename / Phase 4: prose sweep and a guard"
 order: 40

@@ -1,6 +1,6 @@
 ---
 kind: todo
-priority: backlog
+priority: polish
 tags: [agent-generated]
 epic: "Dev-plane data model / Phase 5: issues and decisions"
 order: 50

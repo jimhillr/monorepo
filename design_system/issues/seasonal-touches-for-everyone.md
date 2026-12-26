@@ -1,6 +1,6 @@
 ---
 kind: todo
-priority: backlog
+priority: polish
 tags: [agent-generated]
 epic: "Seasonal touches / Phase 2: everyone sees them"
 order: 20

@@ -54,7 +54,8 @@ project has one); the root folder (`repo`) is other work, and holds no issues of
 | `hold` | `status = "hold"` | no | no | no | 0 |
 
 `chores next-task` (phase 1) works focus projects first, highest `usage`
-first, skips `hold` projects, and takes only `kind: fix` issues with
+first, leaves `polish` to-dos until every project's other work is done,
+skips `hold` projects, and takes only `kind: fix` issues with
 `priority: priority` from `low` ones. It holds back a to-do that waits for
 another one or that a planned migration replaces, and lifts what it waits for
 ([Which to-do comes first](../../standards/docs/issue-management.md#which-to-do-comes-first)). Picking by the gap between target

@@ -2,7 +2,7 @@
 # Tests ISS-004, ISS-005 and ISS-006 in standards/scripts/issues.sh in a throwaway
 # repo: a human task needs the Requirement, Why and Runbook sections, a
 # `runbook` field naming a runbook that exists, and an `id` no other task
-# uses; no agent issue sits in the root issues/ folder; and --human lists blocked and low-priority tasks last.
+# uses; no agent issue sits in the root issues/ folder; `polish` is a level, listed last; and --human lists blocked and low-priority tasks last.
 #   bash standards/tests/issues.test.sh
 set -uo pipefail
 
@@ -88,7 +88,21 @@ agent_issue pane/issues/owned.md
 expect "an issue in its project and a root README pass" 0 ""
 agent_issue issues/repo-wide.md
 expect "an issue in the root folder fails" 1 "error[ISS-006] issues/repo-wide.md"
-rm -f "$repo/issues/repo-wide.md" "$repo/pane/issues/owned.md"
+rm -f "$repo/issues/repo-wide.md"
+
+sed -i 's/^priority: .*/priority: polish/' "$repo/pane/issues/owned.md"
+expect "a polish issue passes" 0 ""
+agent_issue zoo/issues/later.md
+first=$(cd "$repo" && bash standards/scripts/issues.sh | cut -d' ' -f2,4 | head -1)
+if [ "$first" = "[backlog] zoo/issues/later.md:" ]; then
+  echo "ok   polish is listed last"
+else
+  echo "FAIL polish order: $first"
+  failures=$((failures + 1))
+fi
+sed -i 's/^priority: .*/priority: someday/' "$repo/pane/issues/owned.md"
+expect "an unknown agent priority fails" 1 "'priority' must be priority, backlog or polish"
+rm -f "$repo/pane/issues/owned.md" "$repo/zoo/issues/later.md"
 
 # --human: open tasks oldest first, then low priority, then blocked.
 ID=HUM-000A FM="blocked: waiting on a lawyer" task a-blocked.md standards/docs/runbooks/do-it.md "${all[@]}"
