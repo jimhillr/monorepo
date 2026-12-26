@@ -77,6 +77,7 @@ row here before a project's first `docs/requirements.md`.
 | feedback | `FDBK` |
 | forge | `FORG` |
 | homer | `HOME` |
+| infra | `INFR` |
 | jimhillr | `JIMH` |
 | luggage | `LUGG` |
 | my_lang | `LANG` |

@@ -1,0 +1,427 @@
+# How each requirement in docs/requirements.md is checked.
+# Format: standards/docs/evals.md.
+#
+# The `cargo` evals name tests in src. The `http` evals send no credentials
+# to the live sites. Nothing here deploys, so they are in stage `observe`,
+# which nothing runs yet: they count once the daily production check does
+# (evals/issues/production-evidence-without-a-deploy.md). INFR-001, 002, 003
+# and 006 have no production eval, because no answer a stranger can get
+# would prove them: issues/requirements-production-proof.md.
+
+prefix = "INFR"
+
+# INFR-001: Changing a setting never deletes anyone's data
+
+[[eval]]
+id = "data-is-never-deleted"
+requirement = "INFR-001"
+stages = ["ci"]
+kind = "cargo"
+filter = "deleting_or_replacing_a_resource_with_data_fails"
+
+[[eval]]
+id = "unchecked-kinds-count-as-data"
+requirement = "INFR-001"
+stages = ["ci"]
+kind = "cargo"
+filter = "deletable_types_are_allowlisted_and_keep_data_types_out"
+
+[[eval]]
+id = "mail-host-is-never-deleted"
+requirement = "INFR-001"
+stages = ["ci"]
+kind = "cargo"
+filter = "no_plan_may_delete_a_mail_host"
+
+[[eval]]
+id = "allowed-deletes-are-listed"
+requirement = "INFR-001"
+stages = ["ci"]
+kind = "cargo"
+filter = "deleting_a_resource_without_data_passes_and_is_reported"
+
+# INFR-002: No secret is kept in the saved state
+
+[[eval]]
+id = "secret-in-state-refused"
+requirement = "INFR-002"
+stages = ["ci"]
+kind = "cargo"
+filter = "any_sensitive_value_in_state_fails"
+description = "One we set and one the vendor made."
+
+[[eval]]
+id = "new-token-refused-before-it-exists"
+requirement = "INFR-002"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_generated_token_fails_before_it_exists"
+
+[[eval]]
+id = "secret-inside-a-block-refused"
+requirement = "INFR-002"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_block_whose_sensitive_field_holds_a_value_fails"
+
+[[eval]]
+id = "plan-lines-name-only"
+requirement = "INFR-002"
+stages = ["ci"]
+kind = "cargo"
+filter = "names_what_changes_and_never_a_value"
+
+[[eval]]
+id = "mint-never-logs-a-value"
+requirement = "INFR-002"
+stages = ["ci"]
+kind = "cargo"
+filter = "values_are_masked_and_never_logged"
+
+# INFR-003: A change to who can get in waits for Jim
+
+[[eval]]
+id = "keys-and-walls-need-approval"
+requirement = "INFR-003"
+stages = ["ci"]
+kind = "cargo"
+filter = "tokens_and_access_are_credential_changes"
+
+[[eval]]
+id = "new-sign-in-app-needs-approval"
+requirement = "INFR-003"
+stages = ["ci"]
+kind = "cargo"
+filter = "creating_an_auth0_client_is_a_credential_change"
+
+[[eval]]
+id = "rules-on-main-need-approval"
+requirement = "INFR-003"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_github_stack_passes_and_always_needs_the_second_approval"
+
+[[eval]]
+id = "loosening-the-approval-refused"
+requirement = "INFR-003"
+stages = ["ci"]
+kind = "cargo"
+filter = "touching_the_gate_fails"
+
+[[eval]]
+id = "another-door-onto-main-refused"
+requirement = "INFR-003"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_door_outside_doors_fails"
+
+# INFR-004: Every private page's sign-in wall is written in code
+
+[[eval]]
+id = "every-address-has-its-wall"
+requirement = "INFR-004"
+stages = ["ci"]
+kind = "cargo"
+filter = "access_guards_every_host_of_its_worker"
+description = "Each address of a guarded Worker is behind its wall and waits for it."
+
+[[eval]]
+id = "wall-opens-for-our-account-only"
+requirement = "INFR-004"
+stages = ["ci"]
+kind = "cargo"
+filter = "access_app_synthesizes_allow_policy"
+
+[[eval]]
+id = "pane-wall-covers-its-address"
+requirement = "INFR-004"
+stages = ["ci"]
+kind = "cargo"
+filter = "pane_access_app_matches_pane_deploy_url"
+
+[[eval]]
+id = "hand-made-wall-is-adopted"
+requirement = "INFR-004"
+stages = ["ci"]
+kind = "cargo"
+filter = "hand_made_access_app_is_imported"
+
+[[eval]]
+id = "pane-needs-sign-in-live"
+requirement = "INFR-004"
+stages = ["observe"]
+kind = "http"
+url = "https://pane.jimhillr.com/"
+status = 302
+header = "location: https://jimhillr.cloudflareaccess.com/"
+
+[[eval]]
+id = "secrets-admin-needs-sign-in-live"
+requirement = "INFR-004"
+stages = ["observe"]
+kind = "http"
+url = "https://secrets.jimhillr.com/admin/sessions"
+status = 302
+header = "location: https://jimhillr.cloudflareaccess.com/"
+
+[[eval]]
+id = "gate-queue-needs-sign-in-live"
+requirement = "INFR-004"
+stages = ["observe"]
+kind = "http"
+url = "https://forge-merger.jimhillr.com/v1/coordinator"
+status = 302
+header = "location: https://jimhillr.cloudflareaccess.com/"
+
+[[eval]]
+id = "gate-parity-needs-sign-in-live"
+requirement = "INFR-004"
+stages = ["observe"]
+kind = "http"
+url = "https://forge-merger.jimhillr.com/v1/parity"
+status = 302
+header = "location: https://jimhillr.cloudflareaccess.com/"
+
+[[eval]]
+id = "file-store-needs-sign-in-live"
+requirement = "INFR-004"
+stages = ["observe"]
+kind = "http"
+url = "https://forge-lfs.jimhillr.com/jim"
+status = 302
+header = "location: https://jimhillr.cloudflareaccess.com/"
+
+[[eval]]
+id = "www-preview-needs-sign-in-live"
+requirement = "INFR-004"
+stages = ["observe"]
+kind = "http"
+url = "https://www.jimhillr.com/preview"
+status = 302
+header = "location: https://jimhillr.cloudflareaccess.com/"
+
+# INFR-005: Our sites are reached only over an encrypted connection
+
+[[eval]]
+id = "www-sends-http-to-https"
+requirement = "INFR-005"
+stages = ["observe"]
+kind = "http"
+url = "http://www.jimhillr.com/"
+status = 301
+header = "location: https://www.jimhillr.com/"
+
+[[eval]]
+id = "me-sends-http-to-https"
+requirement = "INFR-005"
+stages = ["observe"]
+kind = "http"
+url = "http://me.jimhillr.com/"
+status = 301
+header = "location: https://me.jimhillr.com/"
+
+[[eval]]
+id = "bear-down-sends-http-to-https"
+requirement = "INFR-005"
+stages = ["observe"]
+kind = "http"
+url = "http://bear-down.jimhillr.com/"
+status = 301
+header = "location: https://bear-down.jimhillr.com/"
+
+[[eval]]
+id = "blue-eel-sends-http-to-https"
+requirement = "INFR-005"
+stages = ["observe"]
+kind = "http"
+url = "http://blue-eel.jimhillr.com/"
+status = 301
+header = "location: https://blue-eel.jimhillr.com/"
+
+[[eval]]
+id = "cahokia-sends-http-to-https"
+requirement = "INFR-005"
+stages = ["observe"]
+kind = "http"
+url = "http://cahokia.jimhillr.com/"
+status = 301
+header = "location: https://cahokia.jimhillr.com/"
+
+[[eval]]
+id = "controlled-chaos-sends-http-to-https"
+requirement = "INFR-005"
+stages = ["observe"]
+kind = "http"
+url = "http://controlled-chaos.jimhillr.com/"
+status = 301
+header = "location: https://controlled-chaos.jimhillr.com/"
+
+[[eval]]
+id = "cookbook-sends-http-to-https"
+requirement = "INFR-005"
+stages = ["observe"]
+kind = "http"
+url = "http://cookbook.jimhillr.com/"
+status = 301
+header = "location: https://cookbook.jimhillr.com/"
+
+[[eval]]
+id = "sparkhill-sends-http-to-https"
+requirement = "INFR-005"
+stages = ["observe"]
+kind = "http"
+url = "http://sparkhill.jimhillr.com/"
+status = 301
+header = "location: https://sparkhill.jimhillr.com/"
+
+[[eval]]
+id = "sign-in-refuses-http"
+requirement = "INFR-005"
+stages = ["observe"]
+kind = "http"
+url = "http://account.jimhillr.com/"
+status = 426
+
+# INFR-006: Signing in returns people only to our own sites
+
+[[eval]]
+id = "new-app-returns-to-its-live-site"
+requirement = "INFR-006"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_product_app_gets_its_own_production_only_client"
+
+[[eval]]
+id = "edge-site-returns-to-its-own-page"
+requirement = "INFR-006"
+stages = ["ci"]
+kind = "cargo"
+filter = "an_edge_site_gets_a_public_client_for_its_own_callback_only"
+
+[[eval]]
+id = "older-app-addresses-are-listed"
+requirement = "INFR-006"
+stages = ["ci"]
+kind = "cargo"
+filter = "origins_cover_production_previews_and_localhost"
+
+[[eval]]
+id = "preview-addresses-stay-narrow"
+requirement = "INFR-006"
+stages = ["ci"]
+kind = "cargo"
+filter = "preview_wildcard_is_one_left_most_level"
+
+# INFR-007: A setting changed by hand is noticed within a week
+
+[[eval]]
+id = "hand-edit-is-drift"
+requirement = "INFR-007"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_hand_edit_the_refresh_can_read_is_drift"
+
+[[eval]]
+id = "missing-setting-is-drift"
+requirement = "INFR-007"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_resource_that_is_gone_or_of_another_type_is_drift"
+
+[[eval]]
+id = "drift-names-only"
+requirement = "INFR-007"
+stages = ["ci"]
+kind = "cargo"
+filter = "names_what_drifted_and_never_a_value"
+
+# INFR-008: Changing a setting can't start a bill
+
+[[eval]]
+id = "billable-kinds-refused"
+requirement = "INFR-008"
+stages = ["ci"]
+kind = "cargo"
+filter = "billable_types_fail_and_are_not_allowlisted"
+
+[[eval]]
+id = "unlisted-kinds-refused"
+requirement = "INFR-008"
+stages = ["ci"]
+kind = "cargo"
+filter = "other_providers_and_types_fail"
+
+[[eval]]
+id = "budgets-are-the-ones-jim-set"
+requirement = "INFR-008"
+stages = ["ci"]
+kind = "cargo"
+filter = "budgets_come_from_limits_toml"
+
+[[eval]]
+id = "paid-sign-in-refused"
+requirement = "INFR-008"
+stages = ["ci"]
+kind = "cargo"
+filter = "passkeys_pass_but_paid_sign_in_fails"
+
+[[eval]]
+id = "five-dollar-alert"
+requirement = "INFR-008"
+stages = ["ci"]
+kind = "cargo"
+filter = "alert_line_matches_the_budget_file"
+
+# INFR-009: Each key can do only its own job
+
+[[eval]]
+id = "keys-get-the-listed-permissions"
+requirement = "INFR-009"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_first_run_gives_each_cloudflare_token_its_declared_groups"
+
+[[eval]]
+id = "deploy-key-reaches-its-own-workers"
+requirement = "INFR-009"
+stages = ["ci"]
+kind = "cargo"
+filter = "each_project_deploy_token_reaches_only_its_own_workers"
+
+[[eval]]
+id = "wide-key-is-deleted"
+requirement = "INFR-009"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_token_that_reaches_other_workers_is_deleted_not_stored"
+
+[[eval]]
+id = "job-key-stays-in-its-worker"
+requirement = "INFR-009"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_job_token_lives_only_in_its_worker"
+
+# INFR-010: An approved change goes live with nothing more to do
+
+[[eval]]
+id = "no-approval-for-nothing"
+requirement = "INFR-010"
+stages = ["ci"]
+kind = "cargo"
+filter = "settings_the_last_apply_set_are_unread"
+description = "A plan that only sets again what the last apply set isn't a change."
+
+[[eval]]
+id = "a-real-change-still-counts"
+requirement = "INFR-010"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_change_in_our_code_still_counts"
+
+[[eval]]
+id = "permissions-a-change-needs-are-listed"
+requirement = "INFR-010"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_committed_stacks_have_no_scope_gaps"
