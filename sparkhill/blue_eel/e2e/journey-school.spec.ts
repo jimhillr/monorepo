@@ -14,8 +14,8 @@ import { AUDIENCE, connect, signIn } from './worker-sign-in';
  * learners, prints the list that goes home, and hands out a code; the
  * learner's guardian claims them with it on /join; a second teacher joins
  * the school with a code and leaves it; and the first ends it, which
- * deletes the learner nobody claimed and leaves the claimed one with their
- * guardian.
+ * deletes the learner nobody claimed, from the tablet too, and leaves the
+ * claimed one with their guardian.
  */
 
 /** Blue Eel's own origin, the only one the tenant's token endpoint answers here. */
@@ -179,12 +179,19 @@ test('a teacher adds a school, a family claims their child, and a second teacher
   await expect(shared).toHaveCount(0);
 
   // The first ends it: Sam, whom nobody claimed, goes; Robin stays home.
+  // Both practiced on this tablet.
+  const places = worker!
+    .query('SELECT learner_id FROM blue_eel_learners ORDER BY nickname')
+    .map((row) => `blueeel.place.@${row.learner_id}`);
+  expect(places).toHaveLength(2);
+  await page.evaluate((keys) => keys.forEach((key) => localStorage.setItem(key, 'kept')), places);
   await school.getByRole('button', { name: 'End Hill School' }).click();
   await expect(school).toContainText('1 learner a guardian claimed: kept by their guardian.');
   await school.getByRole('button', { name: 'Yes, end Hill School' }).click();
   await expect(schools).toContainText('Hill School has ended.');
   expect(worker!.query('SELECT nickname FROM blue_eel_learners')).toEqual([{ nickname: 'Robin' }]);
   expect(worker!.query('SELECT school_id FROM blue_eel_schools')).toEqual([]);
+  expect(await page.evaluate((keys) => keys.map((key) => localStorage.getItem(key)), places)).toEqual(['kept', null]);
 
   await family.close();
   await staff.close();

@@ -5,7 +5,8 @@
 //! classes, each with the day it ends, and their learners; give a family
 //! the list of what is kept and the code that claims their child; hand the
 //! tablet to a class and see how it is doing (`class_practice.rs`); invite
-//! another teacher; and leave or end the school.
+//! another teacher; clear a learner from the tablet; and leave or end the
+//! school. A learner this deletes leaves the tablet too (`forget.rs`).
 //!
 //! [`SchoolsPanel`] only renders what it is given, so the tests check it
 //! natively; [`MySchools`] asks whether schools are open, loads them and
@@ -20,6 +21,7 @@ mod school_card;
 #[cfg(test)]
 mod tests;
 
+use crate::components::learner_data::clear_deleted;
 use crate::components::learner_session::{SessionState, now};
 use crate::components::my_class::copy_js;
 use crate::guardian_mode::invitation;
@@ -65,6 +67,22 @@ pub fn print_js() -> String {
     crate::device::call("page.print", ("home-list",))
 }
 
+/// The IDs of the learners `action` is about to delete, from the schools as
+/// they are now: since `page` was read a guardian may have claimed one,
+/// whose practice stays, or another teacher added one.
+async fn to_delete(token: &str, page: &SchoolsPage, action: &SchoolsAction) -> Vec<String> {
+    if !matches!(
+        action,
+        SchoolsAction::RemoveLearner { .. } | SchoolsAction::EndSchool { .. }
+    ) {
+        return Vec::new();
+    }
+    match schools::send(token, None).await {
+        Ok(fresh) => schools::deletes(&fresh, action),
+        Err(_) => schools::deletes(page, action),
+    }
+}
+
 /// The schools of the educator with `token`; nothing at all while schools
 /// aren't open for them. `on_changed` hears each change made.
 #[component]
@@ -93,9 +111,11 @@ pub fn MySchools(token: String, on_changed: EventHandler<()>) -> Element {
             };
             busy.set(true);
             said.set(None);
+            let deleted = to_delete(&token, &before, &action).await;
             let at = schools::place(&before, &action);
             match schools::send(&token, Some(&action)).await {
                 Ok(after) => {
+                    clear_deleted(&deleted, state).await;
                     let words = schools::done(&before, &action, &after);
                     page.set(Some(Ok(after)));
                     said.set(Some(Said {
