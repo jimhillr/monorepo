@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-26T15:45:29.069002186Z",
+  "generated_at": "2026-12-26T15:46:08.047392685Z",
   "coverage": {
     "projects": 43,
     "projects_with_requirements": 20,
@@ -905,9 +905,9 @@
       "musts": 2,
       "musts_in_production": 1,
       "coverage": {
-        "requirements": 7,
+        "requirements": 8,
         "met": 1,
-        "percent": 14.3,
+        "percent": 12.5,
         "musts_met": 1,
         "musts_percent": 50.0,
         "warning": true
@@ -934,7 +934,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-theme-script-saves-choice failed 4 of its last 7 cd runs"
+            "live-theme-script-saves-choice failed in cd at 2026-12-26 15:27:15.614834815 UTC"
           ]
         },
         {
@@ -952,8 +952,8 @@
           "priority": "could",
           "verdict": "at-risk",
           "reasons": [
-            "live-preview-loads-only-its-own-files failed 4 of its last 7 cd runs",
-            "live-preview-shows-gamey failed 4 of its last 7 cd runs"
+            "live-preview-loads-only-its-own-files failed in cd at 2026-12-26 15:27:15.614834815 UTC",
+            "live-preview-shows-gamey failed in cd at 2026-12-26 15:27:15.614834815 UTC"
           ]
         },
         {
@@ -972,6 +972,17 @@
           "verdict": "unknown",
           "reasons": [
             "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "DSGN-008",
+          "title": "An app can mark the season without getting in the way",
+          "priority": "could",
+          "verdict": "at-risk",
+          "reasons": [
+            "every-date-has-its-occasion has no ci results yet",
+            "prerendered-pages-show-no-season has no ci results yet",
+            "seasonal-motion-under-five-seconds has no ci results yet"
           ]
         }
       ]
