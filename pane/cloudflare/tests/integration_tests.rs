@@ -217,3 +217,19 @@ fn every_product_on_the_strip_is_bound() -> Result {
     }
     Ok(())
 }
+
+/// `/api/github/*` answered 503 from Dec 18 to 26, 2026 because its App ID and key had
+/// names nothing set. The ID is here; the key is named here for Jim's runbook.
+#[test]
+fn the_github_app_pane_reads_with_is_the_one_it_has() -> Result {
+    use pane_cloudflare::github_app::{APP_ID_VAR, APP_KEY_SECRET};
+    let id = wrangler()?
+        .get("vars")
+        .and_then(|v| v.get(APP_ID_VAR))
+        .and_then(toml::Value::as_str)
+        .map(str::to_owned);
+    assert!(id.is_some_and(|id| id.parse::<u64>().is_ok()));
+    let runbook = fs::read_to_string("../../standards/docs/runbooks/make-pane-github-app.md")?;
+    assert!(runbook.contains(&format!("add `{APP_KEY_SECRET}`, type **Secret**")));
+    Ok(())
+}

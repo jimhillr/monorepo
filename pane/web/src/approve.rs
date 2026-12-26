@@ -1,42 +1,66 @@
-//! The Approve page: the review queue from decision 0014. It reads GitHub's
-//! public API from the browser, without a token, so it needs no secret and
-//! can only read: approving still happens on GitHub, one tap from each row.
-
-use std::collections::BTreeSet;
+//! The Approve page: the review queue from decision 0014. It asks pane's
+//! Worker, which reads GitHub with a read-only token: approving still happens
+//! on GitHub, one tap from each row. The last list that loaded is kept in
+//! this browser and shown, with its age, when a read fails.
 
 use dioxus::prelude::*;
-use pane_model::queue::{self, Pull, Queue, QueueItem, Stack};
+use pane_model::queue::{self, Load, Queue, QueueItem, Stack};
 
 use crate::shown::{Shown, ShownNote, use_shown};
-use crate::{now, view};
+use crate::{now, storage, view};
 
-/// GET a public GitHub API URL. No custom headers, so the browser sends a
-/// simple CORS request with no preflight.
+/// GET one of pane's own GitHub routes.
 pub(crate) async fn get_text(url: &str) -> Result<String, String> {
     let response = gloo_net::http::Request::get(url)
         .send()
         .await
         .map_err(|e| e.to_string())?;
-    match response.status() {
-        200 => response.text().await.map_err(|e| e.to_string()),
-        403 | 429 => Err(
-            "GitHub's limit for reading without signing in (60 calls an hour per network) \
-             is used up. Try again in a few minutes."
-                .to_owned(),
-        ),
-        status => Err(format!("GitHub returned {status}")),
+    let status = response.status();
+    let body = response.text().await.map_err(|e| e.to_string())?;
+    if status == 200 {
+        Ok(body)
+    } else {
+        Err(queue::refusal(status, &body))
     }
 }
 
-/// What one load reads from GitHub.
-#[derive(Clone, PartialEq)]
-struct Load {
-    pulls: Vec<Pull>,
-    ready: BTreeSet<u64>,
-    at: i64,
+/// The last list that loaded in this browser, if it kept one.
+fn kept() -> Option<Load> {
+    let json = storage()?.get_item(queue::LOAD_KEY).ok()??;
+    serde_json::from_str(&json).ok()
 }
 
-async fn load_queue() -> Result<Load, String> {
+/// Keep `load` for the next failed read. No storage only loses that.
+fn keep(load: &Load) {
+    if let (Some(storage), Ok(json)) = (storage(), serde_json::to_string(load)) {
+        let _ = storage.set_item(queue::LOAD_KEY, &json);
+    }
+}
+
+/// The list to show, if there is one, and why it isn't a new one.
+#[derive(Clone, PartialEq)]
+struct Listed {
+    load: Option<Load>,
+    failed: Option<String>,
+}
+
+async fn load_queue() -> Listed {
+    match read_queue().await {
+        Ok(load) => {
+            keep(&load);
+            Listed {
+                load: Some(load),
+                failed: None,
+            }
+        }
+        Err(why) => Listed {
+            load: kept(),
+            failed: Some(why),
+        },
+    }
+}
+
+async fn read_queue() -> Result<Load, String> {
     let pulls = queue::parse_pulls(&get_text(queue::PULLS_URL).await?)?;
     let ready = queue::parse_ready(&get_text(queue::READY_SEARCH_URL).await?)?;
     Ok(Load {
@@ -50,7 +74,7 @@ async fn load_queue() -> Result<Load, String> {
 pub fn Approve() -> Element {
     let mut loaded = use_resource(load_queue);
     let numbers = use_memo(move || match &*loaded.read() {
-        Some(Ok(l)) => l.pulls.iter().map(|p| p.number).collect(),
+        Some(Listed { load: Some(l), .. }) => l.pulls.iter().map(|p| p.number).collect(),
         _ => Vec::new(),
     });
     let mut pulls = use_shown(numbers);
@@ -66,24 +90,40 @@ pub fn Approve() -> Element {
         }
         match state {
             None => rsx! { p { class: "muted", "Loading pull requests from GitHub…" } },
-            Some(Err(e)) => rsx! {
-                div { class: "error", role: "alert",
-                    p { "Couldn't load the pull requests." }
-                    p { class: "muted", "{e}" }
-                }
-                button { r#type: "button", onclick: move |_| loaded.restart(), "Try again" }
-            },
-            Some(Ok(l)) => rsx! {
-                ShownNote { shown: shown.clone() }
-                if shown != Shown::Reading {
-                    QueueBody { queue: queue::build(&l.pulls, &l.ready, |n| shown.has(n)), at: l.at }
+            Some(Listed { load, failed }) => rsx! {
+                if let Some(why) = failed.clone() {
+                    div { class: "error", role: "alert",
+                        p { "Couldn't load the pull requests." }
+                        p { class: "muted", "{why}" }
+                        if let Some(l) = &load {
+                            p { "This is the last list that loaded, {view::age(l.at, now())}." }
+                        }
+                    }
                     button {
                         r#type: "button",
+                        class: "action",
                         onclick: move |_| {
                             loaded.restart();
                             pulls.restart();
                         },
-                        "Refresh"
+                        "Try again"
+                    }
+                }
+                if let Some(l) = load {
+                    ShownNote { shown: shown.clone() }
+                    if shown != Shown::Reading {
+                        QueueBody { queue: queue::build(&l.pulls, &l.ready, |n| shown.has(n)), at: l.at }
+                        if failed.is_none() {
+                            button {
+                                r#type: "button",
+                                class: "action",
+                                onclick: move |_| {
+                                    loaded.restart();
+                                    pulls.restart();
+                                },
+                                "Refresh"
+                            }
+                        }
                     }
                 }
             },

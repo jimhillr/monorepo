@@ -162,7 +162,7 @@ pub fn Acknowledge() -> Element {
                     p { "Couldn't load the merged pull requests." }
                     p { class: "muted", "{e}" }
                 }
-                button { r#type: "button", onclick: move |_| loaded.restart(), "Try again" }
+                button { r#type: "button", class: "action", onclick: move |_| loaded.restart(), "Try again" }
             },
             Some(Ok(_)) if shown == Shown::Reading => rsx! { ShownNote { shown } },
             Some(Ok(l)) => {
@@ -214,6 +214,7 @@ pub fn Acknowledge() -> Element {
                     } else {
                         button {
                             r#type: "button",
+                            class: "action",
                             onclick: move |_| {
                                 let mut next = store.read().clone();
                                 next.acked.extend(numbers.iter().copied());
@@ -240,7 +241,7 @@ pub fn Acknowledge() -> Element {
                         }
                     }
                     p { class: "muted", "Loaded from GitHub {view::age(l.at, now())}." }
-                    button { r#type: "button", onclick: move |_| loaded.restart(), "Refresh" }
+                    button { r#type: "button", class: "action", onclick: move |_| loaded.restart(), "Refresh" }
                 }
             }
         }

@@ -90,6 +90,33 @@ test('the approve page says when GitHub refuses @req:PANE-011', async ({ page })
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
 });
 
+test('one failed read keeps the last list and says why @req:PANE-011', async ({ page }) => {
+  let down = false;
+  await page.route('**/api/github/**', (route) =>
+    down
+      ? route.fulfill({ status: 503, json: { error: "pane can't ask GitHub: PANE_APP_KEY isn't set" } })
+      : route.fulfill({
+          json: route.request().url().includes('/ready') ? { total_count: 1, items: [{ number: 1 }] } : pulls,
+        }),
+  );
+  await page.goto('/approve');
+  const approve = page.getByTestId('queue-approve').locator('li');
+  await expect(approve).toHaveCount(1);
+
+  down = true;
+  await page.reload();
+  await expect(page.getByRole('alert')).toContainText("PANE_APP_KEY isn't set (503)");
+  await expect(page.getByRole('alert')).toContainText('This is the last list that loaded');
+  await expect(approve).toHaveCount(1);
+
+  down = false;
+  const again = page.getByRole('button', { name: 'Try again' });
+  expect((await again.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await again.click();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(approve).toHaveCount(1);
+});
+
 const merged = {
   total_count: 2,
   items: [

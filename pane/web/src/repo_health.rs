@@ -92,7 +92,7 @@ fn Overall(lights: Lights, mut reload: Resource<Result<Report, String>>) -> Elem
             div { class: "lights-error", role: "status", "data-testid": "lights-error",
                 p { "Couldn't read the lights, so every check shows Unknown." }
                 p { class: "muted", "{e}" }
-                button { r#type: "button", onclick: move |_| reload.restart(), "Try again" }
+                button { r#type: "button", class: "action", onclick: move |_| reload.restart(), "Try again" }
             }
         },
         Some(Ok(report)) => {

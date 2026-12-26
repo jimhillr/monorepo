@@ -12,10 +12,10 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 /// The open pull requests, newest first, at most 100 (one page), served
-/// through pane's Cloudflare Worker using its read-only GitHub App.
+/// through pane's Cloudflare Worker using its GitHub App with a read-only token.
 pub const PULLS_URL: &str = "/api/github/pulls";
 
 /// Open pull requests whose checks all passed and that still need an
@@ -52,7 +52,7 @@ pub const OUTSIDE_AUTHOR: &str = "outside author";
 
 /// One open pull request, as `GET /repos/{owner}/{repo}/pulls` returns it
 /// (only the fields pane uses).
-#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Pull {
     pub number: u64,
     pub title: String,
@@ -70,20 +70,61 @@ pub struct Pull {
     pub created_at: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Label {
     pub name: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct User {
     pub login: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Branch {
     #[serde(rename = "ref")]
     pub name: String,
+}
+
+/// The last list that loaded, kept in the browser so one failed read
+/// doesn't leave the Approve page empty.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Load {
+    pub pulls: Vec<Pull>,
+    pub ready: BTreeSet<u64>,
+    /// When it loaded, in Unix seconds.
+    pub at: i64,
+}
+
+/// Where the browser keeps the last [`Load`].
+pub const LOAD_KEY: &str = "pane.pulls.v1";
+
+/// Why a read through pane's Worker failed, in words, from the answer's
+/// status and body: pane's own errors are `{"error"}`, GitHub's `{"message"}`.
+#[must_use]
+pub fn refusal(status: u16, body: &str) -> String {
+    #[derive(Default, Deserialize)]
+    #[serde(default)]
+    struct Said {
+        error: String,
+        message: String,
+    }
+    let said: Said = serde_json::from_str(body).unwrap_or_default();
+    let words = format!("{} {}", said.error, said.message).to_ascii_lowercase();
+    if status == 429 || (status == 403 && words.contains("rate limit")) {
+        return "pane's hourly limit for asking GitHub is used up. Try again in a few minutes."
+            .to_owned();
+    }
+    if !said.error.is_empty() {
+        return format!("{} ({status})", said.error.trim_end_matches('.'));
+    }
+    if !said.message.is_empty() {
+        return format!(
+            "GitHub answered {status}: {}",
+            said.message.trim_end_matches('.')
+        );
+    }
+    format!("pane's server answered {status}")
 }
 
 /// Parse the body of [`PULLS_URL`].
@@ -465,6 +506,25 @@ mod tests {
             },
             created_at: format!("2026-11-{:02}T00:00:00Z", 10 + number % 10),
         }
+    }
+
+    #[test]
+    fn a_refusal_says_who_refused_and_why() {
+        let ours = refusal(
+            503,
+            r#"{"error":"pane can't ask GitHub: PANE_APP_KEY isn't set"}"#,
+        );
+        assert_eq!(ours, "pane can't ask GitHub: PANE_APP_KEY isn't set (503)");
+        assert_eq!(
+            refusal(
+                403,
+                r#"{"message":"Resource not accessible by integration"}"#
+            ),
+            "GitHub answered 403: Resource not accessible by integration"
+        );
+        assert!(refusal(403, r#"{"message":"API rate limit exceeded"}"#).contains("used up"));
+        assert!(refusal(429, "").contains("used up"));
+        assert_eq!(refusal(503, "<html>"), "pane's server answered 503");
     }
 
     #[test]

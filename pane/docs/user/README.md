@@ -211,11 +211,12 @@ setting.
 ## Privacy
 
 Pane has no analytics and sets no cookies of its own (Cloudflare Access
-sets the sign-in cookie). It keeps four things in this browser's
+sets the sign-in cookie). It keeps five things in this browser's
 `localStorage`, and nothing leaves it: what you have seen (`pane.visits.v1`),
 what you have acknowledged (`pane.acks.v1`), the planes and projects you
-chose to show (`pane.scope.v1`) and light or dark
-(`ds-theme`). Clearing the site's data in your browser removes all four.
+chose to show (`pane.scope.v1`), the last list of open pull requests
+(`pane.pulls.v1`) and light or dark
+(`ds-theme`). Clearing the site's data in your browser removes all five.
 The Approve and Acknowledge pages ask pane's own server for pull requests,
 and it asks GitHub, so GitHub never sees your browser.
 
@@ -224,9 +225,11 @@ and it asks GitHub, so GitHub never sees your browser.
 - **"Couldn't load the repo snapshot."** The deploy didn't include
   `/data/snapshot.json`, or the sign-in expired. Reload; if it stays, check
   the latest deploy run of `main`.
-- **"Couldn't load the pull requests."** on Approve or Acknowledge: GitHub's
-  public API allows about 60 requests an hour from one address without a
-  token. Wait, then press **Try again** or reload.
+- **"Couldn't load the pull requests."** on Approve or Acknowledge: the line
+  under it says whether GitHub or pane refused, and why. pane has already
+  tried twice. Approve shows the last list that loaded in this browser, with
+  its age. Press **Try again**; if it says something isn't set, pane needs a
+  fix, not a wait.
 - **New since your last visit or acknowledgements are gone.** They live in
   one browser; another browser or a cleared site starts fresh.
 - Anything else: ask in the Monorepo project in Claude, or add a fix issue

@@ -7,6 +7,20 @@
 
 use serde_json::{Value, json};
 
+/// The Worker var with pane's GitHub App ID (`wrangler.toml`) and the Worker
+/// secret with its private key, set by Jim
+/// (`standards/docs/runbooks/make-pane-github-app.md`).
+pub const APP_ID_VAR: &str = "PANE_APP_ID";
+/// See [`APP_ID_VAR`].
+pub const APP_KEY_SECRET: &str = "PANE_APP_KEY";
+
+/// Whether GitHub's `status` says it was busy for a moment, so the same call
+/// is worth one more try. Never a refusal or a used-up limit.
+#[must_use]
+pub fn is_momentary(status: u16) -> bool {
+    matches!(status, 502..=504)
+}
+
 const B64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
 /// Encodes `bytes` as unpadded base64url (RFC 4648).
@@ -120,7 +134,9 @@ pub fn pkcs8_der(pem: &str) -> Result<Vec<u8>, String> {
 }
 
 /// Builds the strictly read-only `POST /app/installations/{id}/access_tokens`
-/// request body for Pane, scoped to a single repository.
+/// request body for Pane, scoped to a single repository. The App itself can
+/// write; GitHub refuses the whole request if it asks for a permission the
+/// App lacks, so this names only what the App has.
 #[must_use]
 pub fn read_only_token_request(repo_name: &str) -> Value {
     json!({
@@ -128,7 +144,6 @@ pub fn read_only_token_request(repo_name: &str) -> Value {
         "permissions": {
             "contents": "read",
             "pull_requests": "read",
-            "checks": "read",
             "metadata": "read",
         }
     })
@@ -210,10 +225,24 @@ mod tests {
         let body = read_only_token_request("monorepo");
         assert_eq!(body["repositories"], json!(["monorepo"]));
         let perms = body["permissions"].as_object().cloned().unwrap_or_default();
-        assert_eq!(perms.len(), 4);
+        // The App has these three and no others: asking for one more fails.
+        assert_eq!(
+            perms.keys().collect::<Vec<_>>(),
+            ["contents", "metadata", "pull_requests"]
+        );
         for (k, v) in perms {
             assert_eq!(v, "read", "permission {k} must be read-only");
         }
+    }
+
+    #[test]
+    fn only_a_busy_github_is_asked_again() {
+        assert!([502, 503, 504].into_iter().all(is_momentary));
+        assert!(
+            ![200, 401, 403, 404, 422, 429, 500]
+                .into_iter()
+                .any(is_momentary)
+        );
     }
 
     #[test]

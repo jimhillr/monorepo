@@ -89,14 +89,11 @@ service = "jhr-sv-p1-22g4tq5b"
 binding = "PRODUCT_BLUE_EEL"
 service = "jimhillr-blue-eel-api"
 
-# Read-only GitHub App credentials for `/api/github/*` (private GitHub Phase 6):
-# - GITHUB_APP_ID: read-only GitHub App ID (var or secret)
-# - GITHUB_APP_KEY: GitHub App private key (.pem text, Worker secret)
-# - GITHUB_REPO (optional): defaults to "jimhillr/monorepo"
-
 # The jimhillr-pane-app GitHub App (HUM-058Y, standards/docs/runbooks/make-pane-github-app.md):
 # it opens the PRs for changes made in pane (Priorities page), with Contents
 # and Pull requests write on jimhillr/monorepo only. Its private key is the
 # Worker secret PANE_APP_KEY, set by Jim; the App ID below isn't secret.
+# `/api/github/*` reads with the same App, through tokens cut down to reading
+# (src/github_app.rs). GITHUB_REPO (optional) defaults to jimhillr/monorepo.
 [vars]
 PANE_APP_ID = "6303902"

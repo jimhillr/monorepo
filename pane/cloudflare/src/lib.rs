@@ -195,7 +195,26 @@ mod worker_glue {
         Ok(Uint8Array::new(&sig).to_vec())
     }
 
+    /// Calls GitHub, and once more when it was busy for a moment or didn't
+    /// answer. Every call pane makes here only reads or mints a token, so
+    /// repeating one is safe.
     async fn github_call(
+        api: &str,
+        bearer: &str,
+        method: Method,
+        path: &str,
+        body: Option<&Value>,
+    ) -> std::result::Result<(u16, String), String> {
+        let first = github_call_once(api, bearer, method.clone(), path, body).await;
+        match &first {
+            Ok((status, _)) if !github_app::is_momentary(*status) => return first,
+            _ => {}
+        }
+        Delay::from(Duration::from_millis(500)).await;
+        github_call_once(api, bearer, method, path, body).await
+    }
+
+    async fn github_call_once(
         api: &str,
         bearer: &str,
         method: Method,
@@ -225,8 +244,12 @@ mod worker_glue {
         Ok((status, text))
     }
 
+    fn not_set(name: &str) -> ApiResponse {
+        ApiResponse::error(503, &format!("pane can't ask GitHub: {name} isn't set"))
+    }
+
     /// The forge API base, the repository, and a fresh installation token of
-    /// pane's read-only GitHub App with the permissions in `request` (one
+    /// pane's GitHub App with only the permissions in `request` (one
     /// hour at most, minted per call: no standing token).
     async fn installation_token(
         env: &Env,
@@ -235,16 +258,13 @@ mod worker_glue {
     ) -> std::result::Result<(String, String, String), ApiResponse> {
         let repo = read_var(env, "GITHUB_REPO").unwrap_or_else(|| "jimhillr/monorepo".to_string());
         let app_id = env
-            .secret("GITHUB_APP_ID")
+            .var(github_app::APP_ID_VAR)
             .map(|v| v.to_string())
-            .or_else(|_| env.var("GITHUB_APP_ID").map(|v| v.to_string()));
-        let pem = env.secret("GITHUB_APP_KEY").map(|s| s.to_string());
-        let (Ok(app_id), Ok(pem)) = (app_id, pem) else {
-            return Err(ApiResponse::error(
-                503,
-                "pane GitHub App credentials (GITHUB_APP_ID / GITHUB_APP_KEY) not configured",
-            ));
-        };
+            .map_err(|_| not_set(github_app::APP_ID_VAR))?;
+        let pem = env
+            .secret(github_app::APP_KEY_SECRET)
+            .map(|s| s.to_string())
+            .map_err(|_| not_set(github_app::APP_KEY_SECRET))?;
         let der = github_app::pkcs8_der(&pem).map_err(|e| ApiResponse::error(500, &e))?;
         let input = github_app::jwt_signing_input(app_id.trim(), now);
         let sig = sign_rs256(&der, input.as_bytes())
