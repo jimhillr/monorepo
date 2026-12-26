@@ -336,8 +336,7 @@ Nothing here is booked in the financial ledger: these are estimates.
   from abuse. A free rate limiting rule can stop that only once Bear
   Down's live Worker is on `bear-down-live.jimhillr.com`
   and off `workers.dev` (the host landed with the deploy on 2026-12-13;
-  the rule and the `workers.dev` switch-off are steps 4 and 5 of
-  [live-scores-service](../../issues/live-scores-service.md)).
+  the rule followed that day and the `workers.dev` switch-off the next).
 - **Estimates can be wrong in public.** A live odds number that the next
   simulation contradicts costs trust. It is labeled, scored against
   past seasons before it ships, and never changes a pick.

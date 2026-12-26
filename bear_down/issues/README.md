@@ -26,8 +26,10 @@ own speed ([decision 0015](../docs/decisions/0015-live-data-apart-from-the-simul
 the design, costs and trust rules are in
 [the plan](../docs/plans/2026-12-real-time.md). Phase 1 (hourly game-day
 rebuilds) shipped with the plan. Jim chose the live score source on
-2026-12-06 (ESPN shown, a keyed API checking finals); phase 2 starts by
-verifying both vendors' terms.
+2026-12-06; ESPN's terms turned out to forbid our use, so BALLDONTLIE's
+free plan carries them (Jim, 2026-12-12). Phase 2, the live scores
+service, shipped on 2026-12-13; its last piece is
+[proving the adapter on real replies](live-recorded-reply-fixture.md).
 
 ## Odds on events
 
@@ -50,3 +52,16 @@ Step 1 (one menu on every page, and a place of its own for Schedule,
 Watch and How it works) shipped with the decision; steps 2 to 5 are the `redesign-*`
 issues, in order (step 5, a page of its own for Schedule, Watch and How
 it works, is done). The three places' words are written once, in `bear_down_core::words`, for the app and the prerendered pages alike.
+
+## Flags and personas
+
+Goal: Bear Down's admin and testers sign in on `bear-down.jimhillr.com`
+itself, with per-person flags and personas
+([auth_sdk decision 0007](../../auth_sdk/docs/decisions/0007-per-user-flags-and-personas.md),
+[standards decision 0044](../../standards/docs/decisions/0044-one-app-per-product.md)):
+no `manage.bear-down.jimhillr.com`. Its Worker decides what they may do,
+and fans still need no sign-in, see no sign-in prompt and make no extra
+calls. The Worker's half is done (2026-12-24, `live/src/staff.rs`,
+`authz/`). What is left, in order: [sign-in](flags-personas-7b-auth0-api.md),
+[the admin's page](flags-personas-7c-admin-page.md), then
+[personas](flags-personas-7d-personas.md).

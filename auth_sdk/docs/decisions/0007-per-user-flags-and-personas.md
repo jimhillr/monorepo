@@ -249,7 +249,7 @@ Issue files, one per phase (epic "Flags and personas"):
 7. bear_down: the Worker's half (admins, testers and flags) is done, in
    [`live/src/staff.rs`](../../../bear_down/live/src/staff.rs); sign-in, the
    admin's page in the app and personas are
-   [Bear Down personas](../../../bear_down/issues/flags-personas-7-bear-down.md)
+   [Bear Down personas](../../../bear_down/issues/README.md#flags-and-personas)
 
 The edge flags epic in `standards/issues/` changes with it: phase 3 (KV
 and pane switches) is replaced by phases 1 and 2 here, phase 4 (the

@@ -577,7 +577,7 @@ Where each app with unreleased parts stands:
 | --- | --- | --- |
 | Blue Eel | Per-user flags | None |
 | www.jimhillr.com | `/preview`, for Cloudflare account members only | [Phase 6](../../../jimhillr/issues/flags-personas-6-www-off-preview.md) |
-| Bear Down | No sign-in, so no per-user flags | [Phase 7](../../../bear_down/issues/flags-personas-7-bear-down.md) |
+| Bear Down | No sign-in, so no per-user flags | [Phase 7](../../../bear_down/issues/README.md#flags-and-personas) |
 | The personal site (`me`) | Build-time switch only | [Per-user flags](../../../me/issues/flags-for-chosen-people.md) |
 
 Any other app adds per-user flags with its first flag. Cost: $0 at every

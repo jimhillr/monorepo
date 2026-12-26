@@ -9,9 +9,9 @@ A Rust Worker (workers-rs) with one SQLite-backed Durable Object.
 [wrangler.toml](wrangler.toml) is a resource ID); the page reads it on
 Bear Down's API host <https://api.bear-down.jimhillr.com> (a Workers
 custom domain from infra's `zones.rs`, cost decision 0005 point 9). Live
-scores start once Jim adds the BALLDONTLIE key ([runbook](../../standards/docs/runbooks/add-balldontlie-key.md));
-until then the file says `no_source`. What's left is in
-[issues/live-scores-service.md](../issues/live-scores-service.md).
+scores need the BALLDONTLIE key ([runbook](../../standards/docs/runbooks/add-balldontlie-key.md));
+without it the file says `no_source`. What's left is in
+[the real-time to-dos](../issues/README.md#real-time).
 
 ## What it does
 
@@ -165,7 +165,7 @@ until then the file says `no_source`. What's left is in
   The first admin is the account whose ID is in the `AUTHZ_BOOTSTRAP_ADMIN`
   secret, which the deploy doesn't set yet.
   Fans never sign in and no page calls these yet: sign-in and the admin's
-  page are [the next steps](../issues/flags-personas-7-bear-down.md). On the
+  page are [the next steps](../issues/README.md#flags-and-personas). On the
   API host, `GET /v1/flags` says which flags are on for the caller, or for
   everyone when they aren't signed in.
 - `/livez`, `/readyz`, `/healthz`, `/startupz`, `/infoz` (which includes

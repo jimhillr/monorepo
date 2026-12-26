@@ -48,7 +48,7 @@ and every guide has the week's 16 games once.
 2. **Christmas finals have one path to the site.** It is the odds
    Container, which hasn't carried a final yet. The fallback has no window
    until 00:05 UTC on Sunday.
-   [christmas-finals-have-one-path](../../issues/christmas-finals-have-one-path.md)
+   `christmas-finals-have-one-path`
 3. **The Cowboys are "In the hunt" on Standings and eliminated on Picks
    (BEAR-019).** They are out on wins and losses alone; the elimination
    check is too cautious.
