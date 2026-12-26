@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-26T15:43:39.156692363Z",
+  "generated_at": "2026-12-26T15:45:29.069002186Z",
   "coverage": {
     "projects": 43,
     "projects_with_requirements": 20,
-    "percent": 10.9,
+    "percent": 11.0,
     "musts_percent": 19.8,
     "judged_percent": 11.8,
     "warn_below": 80.0,
@@ -177,11 +177,11 @@
     {
       "project": "bear_down",
       "musts": 8,
-      "musts_in_production": 7,
+      "musts_in_production": 8,
       "coverage": {
         "requirements": 24,
-        "met": 9,
-        "percent": 37.5,
+        "met": 10,
+        "percent": 41.7,
         "musts_met": 3,
         "musts_percent": 37.5,
         "warning": true
@@ -287,7 +287,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-26 01:35:04.935702974 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-26 15:44:26.007312645 UTC"
           ]
         },
         {
@@ -296,16 +296,9 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "watch-flex-settled-slot-only has no ci results yet",
             "watch-flex-settled-slots has no ci results yet",
-            "watch-kickoff-fits-channel-rule has no ci results yet",
-            "watch-moved-game-correction-ends has no ci results yet",
             "watch-moved-game-slots has no ci results yet",
-            "watch-plan-deals has no ci results yet",
-            "watch-plan-fewer-games has no ci results yet",
-            "watch-plan-next-cheapest has no ci results yet",
-            "watch-plan-words has no ci results yet",
-            "watch-week-18-time-not-set has no ci results yet"
+            "watch-plan-words has no ci results yet"
           ]
         },
         {
@@ -314,7 +307,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-26 01:35:04.935702974 UTC"
+            "live-archive-index failed in cd at 2026-12-26 15:44:26.007312645 UTC"
           ]
         },
         {
@@ -323,20 +316,14 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-estimate-never-changes-a-pick has no ci results yet",
-            "live-games-move-by-stake has no ci results yet",
             "live-health-under-load has no ci results yet",
             "live-old-address-closed-under-load has no ci results yet",
             "live-pass-refused-under-load has no ci results yet",
             "live-samples-forged-pass-under-load has no ci results yet",
             "live-samples-with-a-pass-under-load has no ci results yet",
-            "live-score-delayed-on-the-cards has no ci results yet",
-            "live-score-disputed-final has no ci results yet",
             "live-score-states-on-the-cards has no ci results yet",
             "live-scoreboard-forged-pass-under-load has no ci results yet",
             "live-scoreboard-with-a-pass-under-load has no ci results yet",
-            "live-scores-paused has no ci results yet",
-            "live-scores-without-a-source has no ci results yet",
             "live-socket-forged-pass-under-load has no ci results yet",
             "live-version-under-load has no ci results yet"
           ]
@@ -345,10 +332,7 @@
           "requirement": "BEAR-016",
           "title": "The odds are calibrated and the record is shown",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "archive-before-the-record has no ci results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "BEAR-017",
@@ -360,9 +344,9 @@
           "requirement": "BEAR-018",
           "title": "The week ahead in one place",
           "priority": "should",
-          "verdict": "unknown",
+          "verdict": "at-risk",
           "reasons": [
-            "no production-stage results yet"
+            "week-ahead-games-on-or-over has no ci results yet"
           ]
         },
         {
@@ -406,9 +390,14 @@
           "requirement": "BEAR-024",
           "title": "What is certain comes before any odds",
           "priority": "must",
-          "verdict": "unknown",
+          "verdict": "at-risk",
           "reasons": [
-            "no production-stage results yet"
+            "clinch-bears-december-25 has no ci results yet",
+            "clinch-claims-hold has no ci results yet",
+            "clinch-comes-first has no ci results yet",
+            "clinch-ends-playoff-odds has no ci results yet",
+            "clinch-makes-a-pick has no ci results yet",
+            "clinch-on-the-page has no ci results yet"
           ]
         }
       ]
@@ -916,9 +905,9 @@
       "musts": 2,
       "musts_in_production": 1,
       "coverage": {
-        "requirements": 8,
+        "requirements": 7,
         "met": 1,
-        "percent": 12.5,
+        "percent": 14.3,
         "musts_met": 1,
         "musts_percent": 50.0,
         "warning": true
@@ -980,15 +969,6 @@
           "requirement": "DSGN-007",
           "title": "People can see whether an app will keep running, untracked",
           "priority": "should",
-          "verdict": "unknown",
-          "reasons": [
-            "no production-stage results yet"
-          ]
-        },
-        {
-          "requirement": "DSGN-008",
-          "title": "An app can mark the season without getting in the way",
-          "priority": "could",
           "verdict": "unknown",
           "reasons": [
             "no production-stage results yet"
@@ -2163,8 +2143,7 @@
             "api-learner-session-under-load has no ci results yet",
             "api-own-flags-under-load has no ci results yet",
             "api-runway-bar-health-under-load has no ci results yet",
-            "guardian-newest-notice has no ci results yet",
-            "sharing-stays-shut-live has no cd results yet"
+            "guardian-newest-notice has no ci results yet"
           ]
         },
         {
