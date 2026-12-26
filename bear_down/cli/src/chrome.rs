@@ -90,9 +90,14 @@ const PAGES_JS: &str = r#"
 /// links, after [`PAGES_JS`]. A file, so the browser test runs the same one.
 const FAN_TEAM_JS: &str = include_str!("fan_team.js");
 
-/// `/pages.js`: [`THEME_JS`], [`PAGES_JS`], then [`FAN_TEAM_JS`].
+/// Says the page opened, so the live Worker counts it as it counts the app's
+/// pages (decision 0023). Bear Down's own, not the design system's.
+const VISITS_JS: &str = include_str!("visits.js");
+
+/// `/pages.js`: [`THEME_JS`], [`PAGES_JS`], [`FAN_TEAM_JS`], then
+/// [`VISITS_JS`].
 pub fn script() -> String {
-    format!("{THEME_JS}{PAGES_JS}{FAN_TEAM_JS}")
+    format!("{THEME_JS}{PAGES_JS}{FAN_TEAM_JS}{VISITS_JS}")
 }
 
 /// The static pages' own rules, after the app's stylesheets in
@@ -308,10 +313,64 @@ mod tests {
         assert!(js.contains("window.dsTheme"));
         assert!(js.contains("\"ds-theme\""));
         assert!(js.contains("details.open = true"));
-        // Never fetches or sends anything.
-        for banned in ["fetch(", "XMLHttpRequest", "sendBeacon", "http"] {
+        // Sends only that the page opened, and only to the site itself.
+        assert_eq!(js.matches("fetch(").count(), 1);
+        assert!(VISITS_JS.contains("fetch(\"/api/visit\", {"));
+        for banned in ["XMLHttpRequest", "sendBeacon", "http"] {
             assert!(!js.contains(banned), "{banned}");
         }
+    }
+
+    /// `/pages.js` counts a visit by the app's rules: the same answer to
+    /// the privacy question, for as long, and the same half hour away. What
+    /// it sends is tests/visits.spec.ts.
+    #[test]
+    fn the_script_counts_visits_as_the_app_does() {
+        let feedback = include_str!("../../web/src/feedback.rs");
+        let consent = include_str!("../../../design_system/dioxus/src/consent.rs");
+        let visits = include_str!("../../web/src/visits.rs");
+        for (name, source, theirs, ours) in [
+            (
+                "CONSENT_HASH",
+                feedback,
+                "pub const CONSENT_HASH: &str = \"",
+                "var CONSENT_HASH = \"",
+            ),
+            (
+                "CONSENT_KEY",
+                consent,
+                "pub const CONSENT_KEY: &str = \"",
+                "var key = \"",
+            ),
+            (
+                "a yes, in days",
+                consent,
+                "pub const CONSENT_LIFETIME_MS: f64 = ",
+                "var YES_DAYS = ",
+            ),
+            (
+                "a no, in days",
+                consent,
+                "pub const REFUSAL_LIFETIME_MS: f64 = ",
+                "var REFUSAL_DAYS = ",
+            ),
+            (
+                "minutes away",
+                visits,
+                "const AWAY_MS: f64 = ",
+                "var AWAY_MS = ",
+            ),
+        ] {
+            let value = |text: &'static str, before: &str| {
+                text.split_once(before)
+                    .and_then(|(_, rest)| rest.split(['"', '.', ' ', ';']).next())
+            };
+            assert!(value(source, theirs).is_some(), "{name}");
+            assert_eq!(value(source, theirs), value(VISITS_JS, ours), "{name}");
+        }
+        assert!(visits.contains("pub const VISIT_PATH: &str = \"/api/visit\";"));
+        assert!(!VISITS_JS.contains("setItem"));
+        assert!(!VISITS_JS.contains("cookie"));
     }
 
     /// `/pages.js` puts the address's team back into the links by the
@@ -328,6 +387,6 @@ mod tests {
         assert_eq!(Place::Injuries.path(), "/injuries");
         assert_eq!(nav::team_path("DET"), "/teams/DET");
         assert_eq!(nav::team_path(BEARS), "/");
-        assert!(script().ends_with(FAN_TEAM_JS));
+        assert!(script().contains(FAN_TEAM_JS));
     }
 }

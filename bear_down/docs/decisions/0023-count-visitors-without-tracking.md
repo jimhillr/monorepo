@@ -65,10 +65,16 @@ tracking cookies and no new vendor. Bear Down is first.
 - A home behind one IPv4 address with the same browser on two phones is
   one visitor; one fan on a phone and a laptop, or moving from Wi-Fi to
   mobile data, is two.
-- The rooting guide's own pages count (picks, schedule, watch, how it
-  works). Standings, injuries, stats and help are plain pages without the
-  app and don't yet
-  ([to-do](../../issues/visits-static-pages.md)).
+- Every page counts since the end of December 2026: the rooting guide's own
+  (picks, schedule, watch, how it works) from the app, and standings,
+  injuries, stats, help and money, plain pages without it, from
+  `/pages.js` (`cli/src/visits.js`). Before that, a fan who opened only
+  plain pages wasn't counted.
+- Visits before that are also too high: the site sent
+  `Referrer-Policy: no-referrer`, which hid from our own pages that a fan
+  came from one of them, so going from Standings back to Picks started a
+  visit. It is `same-origin` now, which still tells other sites nothing.
+  Visitors were not affected.
 - Nobody can sign in as Bear Down's admin
   [yet](../../issues/flags-personas-7b-auth0-api.md). Counting starts now,
   so the history is there when they can.

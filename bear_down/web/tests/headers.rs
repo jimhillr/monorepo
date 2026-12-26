@@ -30,7 +30,9 @@ fn rule_headers(rule_path: &str, name: &str) -> Vec<&'static str> {
 
 #[test]
 fn pages_headers_send_security_headers_and_no_wildcard_cache_control() {
-    assert_eq!(rule_headers("/*", "Referrer-Policy"), vec!["no-referrer"]);
+    // Nothing to other sites, and the page before to our own: visits are told
+    // apart by it (src/visits.rs), and `no-referrer` would hide it from us too.
+    assert_eq!(rule_headers("/*", "Referrer-Policy"), vec!["same-origin"]);
     assert_eq!(
         rule_headers("/*", "X-Content-Type-Options"),
         vec!["nosniff"]
