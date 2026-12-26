@@ -28,7 +28,7 @@
 //! other option means the live connection differs from these; read the
 //! plan before applying.
 //!
-//! Plans can't read these options (`hidden.rs`), so a line removed here
+//! Plans can't read these options (`plan_rules`), so a line removed here
 //! would never be applied. To stop using an option, set it to Auth0's
 //! default; the test `no_option_is_dropped` holds the list.
 //!

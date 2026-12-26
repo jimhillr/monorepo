@@ -12,6 +12,7 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 
 use crate::step::Step;
+use crate::tofu::{STACK, Stack, TofuAsk};
 
 /// The newest commit on `main`, the one revision a caller may name instead
 /// of a commit id (for scheduled jobs, such as the daily self-test).
@@ -26,6 +27,10 @@ pub const MAX_OUTPUT: usize = 8 * 1024 * 1024;
 
 /// The most bytes of a request body read.
 pub const MAX_REQUEST: usize = 16 * 1024;
+
+/// The most bytes of the ask the Worker hands the Container: a request, and
+/// for an `OpenTofu` step its state, whose quotes are escaped once more.
+pub const MAX_ASK: usize = 2 * crate::tofu::MAX_STATE + 256 * 1024;
 
 /// The most inputs a request may carry, and the longest one.
 const MAX_INPUTS: usize = 16;
@@ -62,6 +67,13 @@ impl RunRequest {
                 self.sha
             ));
         }
+        if step.holds_credentials() && self.sha != step.branch() {
+            return Err(format!(
+                "{} holds credentials, so it runs only on {:?}",
+                step.name(),
+                step.branch()
+            ));
+        }
         if self.inputs.len() > MAX_INPUTS {
             return Err(format!("at most {MAX_INPUTS} inputs"));
         }
@@ -73,7 +85,20 @@ impl RunRequest {
                 return Err(format!("input {name:?} is over {MAX_INPUT_BYTES} bytes"));
             }
         }
+        if step.inputs().contains(&STACK) {
+            self.stack()?;
+        }
         Ok(step)
+    }
+
+    /// The stack an `OpenTofu` step works on.
+    ///
+    /// # Errors
+    ///
+    /// When the request names none, or one that `infra` doesn't have.
+    pub fn stack(&self) -> Result<Stack, String> {
+        let name = self.inputs.get(STACK).map_or("", String::as_str);
+        Stack::named(name).ok_or_else(|| format!("{name:?} is not a stack"))
     }
 }
 
@@ -102,6 +127,9 @@ pub struct ContainerAsk {
     /// one. Never logged, never stored, and cut out of the step's log.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub token: Option<String>,
+    /// What an `OpenTofu` step needs besides the checkout, only for one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tofu: Option<TofuAsk>,
 }
 
 // Hand-written so a token never reaches a log through `{:?}`.
@@ -114,6 +142,7 @@ impl fmt::Debug for ContainerAsk {
             .field("inputs", &self.inputs)
             .field("source", &self.source)
             .field("token", &self.token.as_ref().map(|_| "<redacted>"))
+            .field("tofu", &self.tofu)
             .finish()
     }
 }
@@ -126,17 +155,30 @@ impl ContainerAsk {
     ///
     /// As [`RunRequest::check`], or when the id or source is malformed.
     pub fn check(&self) -> Result<Step, String> {
-        let step = RunRequest {
+        let request = RunRequest {
             step: self.step.clone(),
             sha: self.sha.clone(),
             inputs: self.inputs.clone(),
+        };
+        let step = request.check()?;
+        match (&self.tofu, step) {
+            (Some(tofu), Step::InfraDrift) => tofu.check(request.stack()?)?,
+            (None, Step::InfraDrift) => return Err("no state or credentials".to_string()),
+            (Some(_), _) => return Err(format!("{} takes no credentials", step.name())),
+            (None, _) => {}
         }
-        .check()?;
         if !is_run_id(&self.id) {
             return Err(format!("{:?} is not a run id", self.id));
         }
         check_source(&self.source)?;
         Ok(step)
+    }
+
+    /// Every value that must never reach a log.
+    #[must_use]
+    pub fn secrets(&self) -> Vec<&str> {
+        let tofu = self.tofu.iter().flat_map(|tofu| tofu.env.values());
+        self.token.iter().chain(tofu).map(String::as_str).collect()
     }
 }
 
@@ -172,8 +214,12 @@ pub struct ContainerAnswer {
     /// The commit actually checked out (the resolved id when asked for
     /// [`MAIN`]), or empty when the checkout failed.
     pub commit: String,
-    /// What the step printed, at most [`MAX_LOG`] bytes, token cut out.
+    /// What the step printed, at most [`MAX_LOG`] bytes, secrets cut out.
     pub log: String,
+    /// What the step found, in names only: for the drift check, the
+    /// resources that differ.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub found: Vec<String>,
     /// The file the step made, for the Worker to keep at
     /// [`Step::output_key`], at most [`MAX_OUTPUT`] bytes.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -198,6 +244,9 @@ pub struct RunResult {
     pub commit: String,
     pub exit_code: i32,
     pub timed_out: bool,
+    /// [`ContainerAnswer::found`].
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub found: Vec<String>,
     /// Where the log is in R2.
     pub log_key: String,
     pub log_bytes: usize,
@@ -293,14 +342,14 @@ fn civil(epoch_ms: u64) -> (u64, u64, u64, u64, u64, u64, u64) {
     )
 }
 
-/// `log` with every copy of `token` replaced, cut to [`MAX_LOG`] bytes on
+/// `log` with every copy of each of `secrets` replaced, cut to [`MAX_LOG`] bytes on
 /// a character boundary with a note when it was longer.
 #[must_use]
-pub fn clean_log(log: &str, token: Option<&str>) -> String {
-    let mut log = match token.filter(|t| !t.is_empty()) {
-        Some(token) => log.replace(token, "<redacted>"),
-        None => log.to_string(),
-    };
+pub fn clean_log(log: &str, secrets: &[&str]) -> String {
+    let mut log = log.to_string();
+    for secret in secrets.iter().filter(|s| !s.is_empty()) {
+        log = log.replace(secret, "<redacted>");
+    }
     if log.len() > MAX_LOG {
         const NOTE: &str = "\n[log cut at 1 MiB]\n";
         let mut end = MAX_LOG - NOTE.len();
@@ -422,19 +471,74 @@ mod tests {
             inputs: BTreeMap::new(),
             source: "https://github.com/jimhillr/monorepo.git".into(),
             token: Some("ghs_secret123".into()),
+            tofu: None,
         };
         assert!(!format!("{ask:?}").contains("ghs_secret123"));
         assert_eq!(ask.check(), Ok(Step::GitLog));
         assert_eq!(
-            clean_log("auth ghs_secret123 ok", ask.token.as_deref()),
+            clean_log("auth ghs_secret123 ok", &ask.secrets()),
             "auth <redacted> ok"
         );
+    }
+
+    fn drift(stack: Stack) -> ContainerAsk {
+        ContainerAsk {
+            id: run_id(0, Step::InfraDrift, MAIN),
+            step: "infra-drift".into(),
+            sha: MAIN.into(),
+            inputs: [(STACK.to_string(), stack.name().to_string())].into(),
+            source: "https://github.com/jimhillr/monorepo.git".into(),
+            token: None,
+            tofu: Some(crate::tofu::tests::ask(stack)),
+        }
+    }
+
+    /// Anyone can push a commit to a fork and it can be fetched by its id,
+    /// so credentials only ever meet what landed on `main`.
+    #[test]
+    fn a_step_with_credentials_runs_only_main() {
+        let mut ask = drift(Stack::Auth0);
+        assert_eq!(ask.check(), Ok(Step::InfraDrift));
+        ask.sha = SHA.into();
+        assert!(ask.check().unwrap_err().contains("runs only on"));
+    }
+
+    #[test]
+    fn an_opentofu_step_needs_its_stack_and_no_other_step_gets_credentials() {
+        for inputs in [vec![], vec![(STACK, "nope")], vec![(STACK, "../auth0")]] {
+            let mut r = request("infra-drift", MAIN);
+            r.inputs = inputs
+                .into_iter()
+                .map(|(k, v)| (k.to_string(), v.to_string()))
+                .collect();
+            assert!(r.check().unwrap_err().ends_with("is not a stack"));
+        }
+        let mut bare = drift(Stack::Github);
+        bare.tofu = None;
+        assert!(bare.check().is_err());
+        let mut other = drift(Stack::Auth0);
+        other.inputs = drift(Stack::Cloudflare).inputs;
+        assert!(other.check().is_err(), "another stack's credentials");
+        let mut log = drift(Stack::Auth0);
+        log.step = "git-log".into();
+        log.inputs.clear();
+        assert!(log.check().unwrap_err().contains("takes no credentials"));
+    }
+
+    #[test]
+    fn every_credential_is_cut_from_the_log_and_debug() {
+        let ask = drift(Stack::Auth0);
+        assert_eq!(ask.secrets().len(), 4);
+        let said = ask.secrets().join(" and ");
+        let clean = clean_log(&said, &ask.secrets());
+        assert!(!clean.contains("-value"), "{clean}");
+        assert!(!format!("{ask:?}").contains("-value"));
     }
 
     #[test]
     fn long_logs_are_cut_on_a_character_boundary() {
         let log = "é".repeat(MAX_LOG);
-        let cut = clean_log(&log, None);
+        let cut = clean_log(&log, &[]);
         assert!(cut.len() <= MAX_LOG);
         assert!(cut.ends_with("[log cut at 1 MiB]\n"));
     }
@@ -448,6 +552,7 @@ mod tests {
             commit: SHA.into(),
             exit_code: 0,
             timed_out: false,
+            found: Vec::new(),
             log_key: log_key("x"),
             log_bytes: 0,
             started_at: rfc3339(0),

@@ -280,6 +280,16 @@ alt = "Infra drift"
 image = "https://github.com/jimhillr/monorepo/actions/workflows/infra-drift.yml/badge.svg"
 link = "https://github.com/jimhillr/monorepo/actions/workflows/infra-drift.yml"
 
+# The same check on our own runner. Both run until one live Monday agrees;
+# then this row takes the one above's name and place
+# (operate/issues/jobs-infra-drift.md).
+[[domain.row]]
+area = "Infra drift (our runner)"
+runs = "Weekly"
+checks = "The same refresh-only plan of every stack, on our [job runner](operate/job_runner/README.md), with read-only credentials"
+red = "a live setting differs from OpenTofu state (the light names it), a stack couldn't be checked, or No report: it hasn't run for 2 weeks, so look at the [job runner](operate/docs/runbooks/infra-drift.md), not at the settings"
+job = "infra-drift"
+
 [[domain.row]]
 area = "Infra mint"
 runs = "Quarterly, after Jim approves"

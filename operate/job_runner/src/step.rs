@@ -7,6 +7,7 @@
 //! instance type it runs on and how long it may take.
 
 use crate::run::MAIN;
+use crate::tofu::STACK;
 
 /// The branch CI stores eval results on (standards/docs/evals.md).
 pub const EVAL_RESULTS_BRANCH: &str = "evals-results";
@@ -30,11 +31,19 @@ pub enum Step {
     /// [`EVAL_RESULTS_KEY`]. It replaces a rebuild of pane
     /// (`pane-redeploy.yml`).
     EvalResults,
+    /// The weekly drift check of one `infra` stack: `OpenTofu`'s refresh-only
+    /// plan, read by `infra/plan_rules` ([`crate::infra_drift`]).
+    InfraDrift,
 }
 
 impl Step {
     /// Every step, for the tests and `/infoz`.
-    pub const ALL: [Step; 3] = [Step::GitLog, Step::Zizmor, Step::EvalResults];
+    pub const ALL: [Step; 4] = [
+        Step::GitLog,
+        Step::Zizmor,
+        Step::EvalResults,
+        Step::InfraDrift,
+    ];
 
     /// The step a caller named, or `None` when it isn't on the allow-list.
     #[must_use]
@@ -49,6 +58,7 @@ impl Step {
             Step::GitLog => "git-log",
             Step::Zizmor => "zizmor",
             Step::EvalResults => "eval-results",
+            Step::InfraDrift => "infra-drift",
         }
     }
 
@@ -57,8 +67,20 @@ impl Step {
     #[must_use]
     pub fn branch(self) -> &'static str {
         match self {
-            Step::GitLog | Step::Zizmor => MAIN,
+            Step::GitLog | Step::Zizmor | Step::InfraDrift => MAIN,
             Step::EvalResults => EVAL_RESULTS_BRANCH,
+        }
+    }
+
+    /// Whether the step gets credentials ([`crate::tofu`]). Such a step runs
+    /// only its own branch's newest commit, never one a caller names: any
+    /// commit anyone pushed to the forge can be fetched by its id, and
+    /// `OpenTofu` runs whatever providers a commit's code names.
+    #[must_use]
+    pub fn holds_credentials(self) -> bool {
+        match self {
+            Step::GitLog | Step::Zizmor | Step::EvalResults => false,
+            Step::InfraDrift => true,
         }
     }
 
@@ -67,7 +89,7 @@ impl Step {
     #[must_use]
     pub fn output_key(self) -> Option<&'static str> {
         match self {
-            Step::GitLog | Step::Zizmor => None,
+            Step::GitLog | Step::Zizmor | Step::InfraDrift => None,
             Step::EvalResults => Some(EVAL_RESULTS_KEY),
         }
     }
@@ -77,18 +99,21 @@ impl Step {
     #[must_use]
     pub fn depth(self) -> Option<u32> {
         match self {
-            Step::GitLog | Step::Zizmor | Step::EvalResults => Some(1),
+            Step::GitLog | Step::Zizmor | Step::EvalResults | Step::InfraDrift => Some(1),
         }
     }
 
     /// The Cloudflare Containers instance type the step runs on. With
     /// Durable Object scheduling it goes in the start call, not in
     /// `wrangler.toml`, so each step picks its own: `basic` is 1/4 vCPU,
-    /// 1 GiB and 4 GB of disk, enough for a shallow checkout.
+    /// 1 GiB and 4 GB of disk, enough for a shallow checkout. `OpenTofu` gets
+    /// `standard-1` (1/2 vCPU, 4 GiB, 8 GB): Cloudflare's provider is a
+    /// 210 MB program that loads its whole schema.
     #[must_use]
     pub fn instance(self) -> &'static str {
         match self {
             Step::GitLog | Step::Zizmor | Step::EvalResults => "basic",
+            Step::InfraDrift => "standard-1",
         }
     }
 
@@ -98,14 +123,18 @@ impl Step {
     pub fn timeout_secs(self) -> u64 {
         match self {
             Step::GitLog | Step::Zizmor | Step::EvalResults => 120,
+            // Three stacks, one after another, inside a Cron Trigger's 15
+            // minutes.
+            Step::InfraDrift => 240,
         }
     }
 
-    /// The inputs the step accepts, by name. None takes any.
+    /// The inputs the step accepts, by name.
     #[must_use]
     pub fn inputs(self) -> &'static [&'static str] {
         match self {
             Step::GitLog | Step::Zizmor | Step::EvalResults => &[],
+            Step::InfraDrift => &[STACK],
         }
     }
 }

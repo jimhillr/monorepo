@@ -63,7 +63,7 @@ kind = "worker"
 worker = "jhr-sv-p1-7fmhtn6d"
 access = "none"
 data = "private"
-notes = "Private Worker `jhr-sv-p1-7fmhtn6d` (operate/job_runner: `workers_dev = false`, `preview_urls = false`, no route), reached only through a service binding or its own three Cron Triggers. Its Runner Durable Object starts the job runner Container (`jhr-cp-p1-2ecdx1a4`, `job-runner serve` on distroless static, uid 65532), which fetches one commit read-only and runs one step from the allow-list in src/step.rs; logs and results go to `jhr-os-p1-qkefkb4y` R2 under runs/."
+notes = "Private Worker `jhr-sv-p1-7fmhtn6d` (operate/job_runner: `workers_dev = false`, `preview_urls = false`, no route), reached only through a service binding or its own four Cron Triggers. Its Runner Durable Object starts the job runner Container (`jhr-cp-p1-2ecdx1a4`, `job-runner serve` on distroless static, uid 65532), which fetches one commit read-only and runs one step from the allow-list in src/step.rs; logs and results go to `jhr-os-p1-qkefkb4y` R2 under runs/."
 
 [[threat]]
 id = "OP-002"
@@ -71,7 +71,7 @@ stride = "elevation-of-privilege"
 surface = "job-runner"
 covers = ["cloudflare-worker"]
 what = "A caller of the job runner (or anything that reaches its Container) gets it to run a command of its choosing, turning the Linux step into a general shell on our account."
-mitigation = "Nothing reaches the runner from the internet: no route, no workers.dev, no preview URLs, so only a Worker bound to it by PR can call POST /run. A request names a step, never a command: the step must be on the allow-list in code (src/step.rs), the commit a full 40-character id or the step's own branch (`main` or `evals-results`), and inputs only those the step names, with unknown fields refused (src/run.rs, deny_unknown_fields). The Worker checks before it starts a Container and the Container checks again. The image has no shell, no package manager and no git binary (IMG-003): the checkout is Rust (gitoxide) and git-log is Rust too. The one other program is zizmor, its makers' static binary pinned by checksum in the Dockerfile, run with fixed arguments, offline and with an empty environment, over the commit's workflow files, which it only reads. The Container listens only for its own Runner, runs one step at a time and is destroyed after every run."
+mitigation = "Nothing reaches the runner from the internet: no route, no workers.dev, no preview URLs, so only a Worker bound to it by PR can call POST /run. A request names a step, never a command: the step must be on the allow-list in code (src/step.rs), the commit a full 40-character id or the step's own branch (`main` or `evals-results`), and inputs only those the step names, with unknown fields refused (src/run.rs, deny_unknown_fields). The Worker checks before it starts a Container and the Container checks again. The image has no shell, no package manager and no git binary (IMG-003): the checkout is Rust (gitoxide) and git-log is Rust too. The two other programs are their makers' static binaries, pinned by checksum in the Dockerfile and run with fixed arguments: zizmor, offline and with an empty environment, over the commit's workflow files, which it only reads; and OpenTofu (OP-012), with exactly the variables src/tofu.rs lists for the stack. The Container listens only for its own Runner, runs one step at a time and is destroyed after every run."
 
 [[threat]]
 id = "OP-003"
@@ -79,7 +79,7 @@ stride = "information-disclosure"
 surface = "job-runner"
 covers = ["cloudflare-r2"]
 what = "A forge token used for a checkout, or private repository content, leaks through a run's log, the Worker's logs or the Container image."
-mitigation = "The runner holds no standing credential, and today checks out the public repository with none; a read-only token minted per run comes before the repository goes private (operate/issues/job-runner-read-token.md). A token travels only in the Container ask's own field, never in the URL (a source with a user name or password is refused without being echoed), is handed to the transport as a credential, is cut out of the step's log before the log leaves the Container and again before R2, and never prints through Debug. Step logs go only to the private R2 bucket (no public domain, no r2.dev), never to Worker logs, which carry run ids, steps and exit codes; Container logs are off. Nothing secret is in the image (IMG-006), and each run's checkout under /tmp is deleted after the run."
+mitigation = "The checkout has no credential today, because the repository is public; a read-only token minted per run comes before the repository goes private (operate/issues/job-runner-read-token.md). A token travels only in the Container ask's own field, never in the URL (a source with a user name or password is refused without being echoed), is handed to the transport as a credential, is cut out of the step's log before the log leaves the Container and again before R2, and never prints through Debug. Step logs go only to the private R2 bucket (no public domain, no r2.dev), never to Worker logs, which carry run ids, steps and exit codes; Container logs are off. Nothing secret is in the image (IMG-006), and each run's checkout under /tmp is deleted after the run."
 
 [[threat]]
 id = "OP-004"
@@ -123,6 +123,35 @@ where = "worker"
 used_by = ["job_engine/src/glue.rs database-backup job"]
 scope = "jimhillr-operate-jobs-database-backup: Account Settings Read and D1 Read (every row of every database, no writes), this account only. Not made yet: Infra Mint will write it straight into the Worker when the job is turned on (reliability/docs/issues/backups-turn-on.md)."
 setting = "job-engine-tokens"
+
+[[secret]]
+name = "CLOUDFLARE_INFRA_DRIFT_READ_TOKEN"
+where = "worker"
+used_by = ["job_runner/src/tofu_glue.rs infra-drift step"]
+scope = "jhr-sv-p1-7fmhtn6d: the Read permissions infra plans have on this account and its zones, and nothing that writes. Written by Infra Mint straight into the job runner Worker."
+setting = "job-runner-infra-drift"
+
+[[secret]]
+name = "AUTH0_INFRA_READ_CLIENT_SECRET"
+where = "worker"
+used_by = ["job_runner/src/tofu_glue.rs infra-drift step"]
+scope = "The infra-read Auth0 app the plans use: read:* scopes for settings only, no users. Shared because Auth0's free plan stops at 10 applications. Written by Infra Mint straight into the job runner Worker."
+setting = "job-runner-infra-drift"
+
+[[secret]]
+name = "TOFU_STATE_PASSPHRASE"
+where = "worker"
+used_by = ["job_runner/src/tofu_glue.rs infra-drift step"]
+scope = "A copy of the repository secret: opens the encrypted OpenTofu state, which holds no secret values (IAC-002). Written by Infra Mint straight into the job runner Worker."
+setting = "job-runner-infra-drift"
+
+[[threat]]
+id = "OP-012"
+stride = "elevation-of-privilege"
+surface = "job-runner"
+covers = ["cloudflare-worker"]
+what = "Someone gets the infra drift check's credentials: a commit of their own runs with them, a changed provider sends them away, or they show in a log."
+mitigation = "Every one only reads settings, and the state they open holds no secret value (IAC-002). A step with credentials runs only the newest commit on main, never one a caller names (src/run.rs), so its code passed review. OpenTofu is pinned by checksum in the image and each provider by the hashes in the committed lock file (-lockfile=readonly). The Container gives OpenTofu exactly the variables listed for the one stack (src/tofu.rs) and is destroyed after the run. The state on disk and the saved plan stay encrypted; the readable plan stays in memory, and the log and report name resources and attributes, never values. Every credential is cut from the log in the Container and again before R2, and none prints through Debug. The GitHub token lasts an hour and the App key it comes from never reaches the runner."
 
 [[surface]]
 name = "event-hub"

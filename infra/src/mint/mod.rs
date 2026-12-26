@@ -16,6 +16,9 @@
 //! - a copy left in a place the credential no longer lists is deleted once
 //!   every listed place has it.
 //!
+//! - a `copy` credential is a value the workflow already holds, written into
+//!   its job's Worker on every run (`copy.rs`).
+//!
 //! `OpenTofu` never does this: a vendor-made secret would land in its state.
 //! Each value goes from the vendor's answer (or the runner's random source)
 //! into `gh secret set` on stdin, masked in the log, and is never written to
@@ -26,6 +29,7 @@ mod auth0_email;
 mod authz;
 pub mod cli;
 mod cloudflare;
+mod copy;
 mod data_key;
 pub mod io;
 pub mod local;
@@ -75,6 +79,8 @@ pub struct Settings {
     /// The current deploy token, to find the state origin when this run
     /// doesn't make a new one.
     pub deploy_token: Option<String>,
+    /// The values `copy` credentials write, by name (`copy.rs`).
+    pub copies: BTreeMap<String, String>,
 }
 
 impl Settings {
@@ -89,6 +95,7 @@ impl Settings {
             auth0_client_id: get("AUTH0_INFRA_CREDENTIALS_CLIENT_ID"),
             auth0_client_secret: get("AUTH0_INFRA_CREDENTIALS_CLIENT_SECRET"),
             deploy_token: env("CLOUDFLARE_API_TOKEN").filter(|v| !v.is_empty()),
+            copies: BTreeMap::new(),
         }
     }
 }
@@ -291,6 +298,7 @@ impl<'a> Minter<'a> {
             Mint::DataKey,
             Mint::TurnstileWidget,
             Mint::SshSigningKey,
+            Mint::Copy,
         ];
         let due = order
             .iter()
@@ -361,6 +369,7 @@ impl<'a> Minter<'a> {
             Mint::DataKey => self.data_key(c),
             Mint::TurnstileWidget => turnstile::widget(self, c),
             Mint::SshSigningKey => self.signing_key(c),
+            Mint::Copy => copy::copy(self, c),
             Mint::GithubApp => Ok(()),
         }
     }

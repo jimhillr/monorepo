@@ -5,8 +5,8 @@
 //! (`chores creds runs --run <id> --plan`), so Jim can be told what an
 //! approval is for (secrets/service/src/plan_lines.rs reads them).
 
-use crate::guard::{actions, is_unknown, resource_changes, str_field};
 use crate::hidden;
+use crate::plan::{actions, is_unknown, resource_changes, str_field};
 use serde_json::Value;
 use std::collections::BTreeSet;
 
@@ -149,7 +149,7 @@ mod tests {
             }
         ]});
         // secret management's test reads the same file.
-        let printed = include_str!("../../secrets/service/tests/fixtures/plan-summary.txt");
+        let printed = include_str!("../../../secrets/service/tests/fixtures/plan-summary.txt");
         assert_eq!(lines(&plan)?, printed.lines().collect::<Vec<_>>());
         Ok(())
     }

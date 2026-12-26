@@ -11,7 +11,7 @@
 #                                      checking DIR/plan.sha256
 #   tofu.sh drift   STACK              refresh-only plan; exit 2 on drift,
 #                                      not on settings the read credential
-#                                      can't see (src/hidden.rs)
+#                                      can't see (plan_rules/src/hidden.rs)
 #   tofu.sh rekey   STACK              re-encrypt STACK's state with the
 #                                      current passphrase, after a rotation
 #
@@ -385,7 +385,7 @@ plan() {
   jq -e '.credential_change == true' "$out/report.json" >/dev/null 2>&1 && credential=yes
   jq -e '.delete == true' "$out/report.json" >/dev/null 2>&1 && delete=yes
   # A plan that only sets again what its credential can't read, exactly as the
-  # last apply set it, changes nothing (src/hidden.rs), unless someone edited
+  # last apply set it, changes nothing (plan_rules/src/hidden.rs), unless someone edited
   # a ruleset since.
   local unread="" edited=1 why=""
   if jq -e '.only_unread == true' "$out/report.json" >/dev/null 2>&1; then

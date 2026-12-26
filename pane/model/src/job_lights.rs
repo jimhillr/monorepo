@@ -6,8 +6,9 @@
 //!
 //! Red is for a check that didn't happen: no report, an old one
 //! ([`crate::lights::run_light`]), or one that says it couldn't finish.
-//! Something found is amber, because both checks only warn for now
-//! (SEC-003 to SEC-005, standards/docs/security.md).
+//! Something found is amber when the check only warns for now (SEC-003 to
+//! SEC-005, standards/docs/security.md), and red for infra drift: a setting
+//! someone changed outside the code.
 
 use std::collections::BTreeSet;
 
@@ -22,11 +23,14 @@ pub const DEPENDENCY_AUDIT: &str = "dependency-audit";
 /// zizmor over every GitHub Actions workflow
 /// (`operate/job_runner/src/workflow_audit.rs`).
 pub const WORKFLOW_AUDIT: &str = "workflow-audit";
+/// OpenTofu's refresh-only plan of every `infra` stack
+/// (`operate/job_runner/src/infra_drift.rs`).
+pub const INFRA_DRIFT: &str = "infra-drift";
 
 /// The jobs a row may name.
-pub const JOBS: [&str; 2] = [DEPENDENCY_AUDIT, WORKFLOW_AUDIT];
+pub const JOBS: [&str; 3] = [DEPENDENCY_AUDIT, WORKFLOW_AUDIT, INFRA_DRIFT];
 
-/// How many packages a reason names before it says how many more there are.
+/// How many packages or resources a reason names before it says how many more there are.
 const NAMED: usize = 3;
 
 /// `dependency-audit.json`, version 1.
@@ -52,6 +56,20 @@ struct WorkflowAudit {
     errors: Vec<String>,
 }
 
+/// `infra-drift.json`, version 1.
+#[derive(Deserialize)]
+struct InfraDrift {
+    taken_at: String,
+    stacks: Vec<StackDrift>,
+}
+
+#[derive(Deserialize)]
+struct StackDrift {
+    stack: String,
+    drifted: Vec<String>,
+    error: Option<String>,
+}
+
 /// What `job`'s report says, from what the bucket answered: the report,
 /// `None` before the job's first one, or why it couldn't be read.
 #[must_use]
@@ -64,6 +82,7 @@ pub fn lookup(job: &str, answer: Result<Option<String>, String>) -> Lookup {
     let read = match job {
         DEPENDENCY_AUDIT => serde_json::from_str(&text).map(|r| dependencies(&r)),
         WORKFLOW_AUDIT => serde_json::from_str(&text).map(|r| workflows(&r)),
+        INFRA_DRIFT => serde_json::from_str(&text).map(|r| drift(&r)),
         _ => return Lookup::NoAnswer(format!("pane doesn't know the job {job}")),
     };
     read.unwrap_or_else(|e| Lookup::NoAnswer(format!("{job}'s report can't be read: {e}")))
@@ -89,18 +108,61 @@ fn dependencies(report: &DependencyAudit) -> Lookup {
         )
     } else {
         let have = if hit.len() == 1 { "has" } else { "have" };
-        let mut names: Vec<String> = hit.iter().take(NAMED).cloned().collect();
-        if hit.len() > NAMED {
-            names.push(format!("{} more", hit.len() - NAMED));
-        }
         (
             Health::Amber,
             format!(
                 "{} of {checked} packages {have} an advisory: {}",
                 hit.len(),
-                names.join(", ")
+                named(hit.iter())
             ),
         )
+    };
+    Lookup::Reported {
+        light,
+        reason,
+        at: report.taken_at.clone(),
+    }
+}
+
+/// The first few names, then how many more there are.
+fn named<'a>(names: impl ExactSizeIterator<Item = &'a String>) -> String {
+    let more = names.len().saturating_sub(NAMED);
+    let mut said: Vec<String> = names.take(NAMED).cloned().collect();
+    if more > 0 {
+        said.push(format!("{more} more"));
+    }
+    said.join(", ")
+}
+
+/// Drift comes first: it is a finding whatever another stack's check did.
+fn drift(report: &InfraDrift) -> Lookup {
+    let drifted: Vec<String> = report
+        .stacks
+        .iter()
+        .flat_map(|s| s.drifted.iter().map(|at| format!("{at} ({})", s.stack)))
+        .collect();
+    let broken: Vec<String> = report
+        .stacks
+        .iter()
+        .filter_map(|s| Some(format!("{}: {}", s.stack, s.error.as_ref()?)))
+        .collect();
+    let mut said = Vec::new();
+    if !drifted.is_empty() {
+        said.push(format!(
+            "live settings differ from the code's last apply: {}",
+            named(drifted.iter())
+        ));
+    }
+    if !broken.is_empty() {
+        said.push(format!("couldn't check {}", broken.join("; ")));
+    }
+    let (light, reason) = if report.stacks.is_empty() {
+        (Health::Red, "found no stacks to check".to_owned())
+    } else if said.is_empty() {
+        let stacks = report.stacks.len();
+        (Health::Green, format!("no drift in {stacks} stacks"))
+    } else {
+        (Health::Red, said.join("; "))
     };
     Lookup::Reported {
         light,
@@ -222,6 +284,48 @@ mod tests {
         assert_eq!(
             audit("null", r#""it was killed""#),
             reported(Health::Red, "couldn't check the workflows: it was killed")
+        );
+    }
+
+    #[test]
+    fn drift_or_a_stack_not_checked_is_red() {
+        let report = |stacks: &str| {
+            said(
+                INFRA_DRIFT,
+                &format!(r#"{{"version":1,"taken_at":"AT","stacks":[{stacks}]}}"#),
+            )
+        };
+        let stack = |name: &str, drifted: &str, error: &str| {
+            format!(
+                r#"{{"stack":"{name}","commit":"c","drifted":[{drifted}],"error":{error},"log_key":"l"}}"#
+            )
+        };
+        let quiet = stack("auth0", "", "null");
+        assert_eq!(
+            report(&[quiet.clone(), stack("github", "", "null")].join(",")),
+            reported(Health::Green, "no drift in 2 stacks")
+        );
+        assert_eq!(
+            report(&[quiet, stack("github", r#""a.b""#, "null")].join(",")),
+            reported(
+                Health::Red,
+                "live settings differ from the code's last apply: a.b (github)"
+            )
+        );
+        let both = [
+            stack("auth0", r#""a","b","c","d""#, "null"),
+            stack("github", "", r#""exit 1""#),
+        ];
+        assert_eq!(
+            report(&both.join(",")),
+            reported(
+                Health::Red,
+                "live settings differ from the code's last apply: a (auth0), b (auth0), c (auth0), 1 more; couldn't check github: exit 1"
+            )
+        );
+        assert_eq!(
+            report(""),
+            reported(Health::Red, "found no stacks to check")
         );
     }
 

@@ -42,7 +42,7 @@ setting = "github-secrets-tofu-state"
 [[secret]]
 name = "TOFU_STATE_PASSPHRASE"
 where = "github"
-used_by = ["infra-plan.yml", "infra-drift.yml", "infra-apply.yml"]
+used_by = ["infra-plan.yml", "infra-drift.yml", "infra-apply.yml", "infra-mint.yml (copies it to one Worker)"]
 scope = "Encrypts and decrypts state"
 setting = "github-secrets-tofu-state"
 
@@ -154,7 +154,7 @@ setting = "github-app-infra"
 [[secret]]
 name = "GH_INFRA_READ_APP_KEY"
 where = "github"
-used_by = ["infra-plan.yml", "infra-drift.yml", "infra-apply.yml"]
+used_by = ["infra-plan.yml", "infra-drift.yml", "infra-apply.yml", "infra-mint.yml (copies it to one Worker)"]
 scope = "Private key of the read-only infra GitHub App: Administration and Metadata read on this repo"
 setting = "github-app-infra-read"
 

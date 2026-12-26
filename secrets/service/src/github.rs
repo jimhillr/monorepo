@@ -144,6 +144,20 @@ pub fn probe_token_request() -> serde_json::Value {
     })
 }
 
+/// The same for the weekly drift check on the job runner
+/// (`operate/job_runner`), from the read-only `jimhillr-infra-read` App: it
+/// compares the repository's settings and rulesets with the code, so it reads
+/// them and nothing else, not even the code.
+pub fn infra_read_token_request() -> serde_json::Value {
+    serde_json::json!({
+        "repositories": [REPO],
+        "permissions": {
+            "administration": "read",
+            "metadata": "read",
+        }
+    })
+}
+
 /// What secret management returns: the token and when it expires. The token goes
 /// to the caller only, never to a log.
 #[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
@@ -291,6 +305,16 @@ mod tests {
         let p = r["permissions"].as_object().cloned().unwrap_or_default();
         assert_eq!(p.len(), 2);
         assert!(p.values().all(|v| v == "read"), "{p:?}");
+    }
+
+    #[test]
+    fn the_drift_token_only_reads_settings() {
+        let r = infra_read_token_request();
+        assert_eq!(r["repositories"], serde_json::json!(["monorepo"]));
+        assert_eq!(
+            r["permissions"],
+            serde_json::json!({ "administration": "read", "metadata": "read" })
+        );
     }
 
     #[test]

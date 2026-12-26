@@ -10,7 +10,7 @@ use std::path::Path;
 use std::sync::Mutex;
 use std::time::Duration;
 
-use operate_job_runner::run::{ContainerAsk, MAX_REQUEST};
+use operate_job_runner::run::{ContainerAsk, MAX_ASK};
 use operate_job_runner::step::Step;
 
 use crate::steps;
@@ -125,8 +125,8 @@ fn read_request(stream: &mut impl Read) -> Result<(String, String, Vec<u8>), Str
             return Err("send the body with Content-Length".to_string());
         }
     }
-    if length > MAX_REQUEST {
-        return Err(format!("the body is over {MAX_REQUEST} bytes"));
+    if length > MAX_ASK {
+        return Err(format!("the body is over {MAX_ASK} bytes"));
     }
     let mut parts = first.split(' ');
     let (Some(method), Some(path), Some(version), None) =
@@ -253,7 +253,7 @@ mod tests {
     fn infoz_lists_the_steps() {
         let answer = exchange(b"GET /infoz HTTP/1.1\r\nHost: c\r\n\r\n");
         assert!(
-            answer.contains(r#""steps":["git-log","zizmor","eval-results"]"#),
+            answer.contains(r#""steps":["git-log","zizmor","eval-results","infra-drift"]"#),
             "{answer}"
         );
     }
@@ -278,7 +278,7 @@ mod tests {
         assert!(exchange(chunked).starts_with("HTTP/1.1 400 "));
         let huge = format!(
             "POST /run HTTP/1.1\r\nContent-Length: {}\r\n\r\n",
-            MAX_REQUEST + 1
+            MAX_ASK + 1
         );
         assert!(exchange(huge.as_bytes()).starts_with("HTTP/1.1 400 "));
         assert!(exchange(b"GET /run HTTP/1.1\r\n\r\n").starts_with("HTTP/1.1 405 "));

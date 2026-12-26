@@ -19,7 +19,7 @@ preview_urls = false
 [build]
 command = "cargo install -q worker-build --version 0.9.0 --locked && worker-build --release"
 
-# Three jobs (src/lib.rs, job_for_cron), about 4 vCPU-minutes a month for
+# Four jobs (src/lib.rs, job_for_cron), about 4 vCPU-minutes a month for
 # each daily run on `basic` (docs/cost.toml):
 # - "15 6 * * *": the self-test, the dry-run step (git-log), its result kept
 #   at runs/self-test.json
@@ -27,8 +27,10 @@ command = "cargo install -q worker-build --version 0.9.0 --locked && worker-buil
 #   Actions workflow, its report at reports/workflow-audit.json for pane
 # - "5 */6 * * *": the eval results from the evals-results branch, at
 #   reports/requirements.json for pane
+# - "43 15 * * MON": the infra drift check, OpenTofu's refresh-only plan of
+#   each stack in infra/out, its report at reports/infra-drift.json for pane
 [triggers]
-crons = ["15 6 * * *", "35 10 * * *", "5 */6 * * *"]
+crons = ["15 6 * * *", "35 10 * * *", "5 */6 * * *", "43 15 * * MON"]
 
 # Worker logs carry only run ids, steps and exit codes; a step's log goes
 # to R2, never here.
@@ -52,7 +54,8 @@ tag = "v1"
 new_sqlite_classes = ["Runner"]
 
 # The runner Container: the job-runner binary from container/Dockerfile,
-# built from this folder (the binary uses this crate's step allow-list),
+# built from the repository's root (the binary uses this crate's step
+# allow-list and infra/plan_rules; Dockerfile.dockerignore keeps the rest out),
 # on Durable Object scheduling. The Runner picks the image by its name
 # here, `runner`, and starts it on the step's instance type (src/step.rs,
 # Step::instance): with this policy the instance type is in the start
@@ -68,7 +71,7 @@ class_name = "Runner"
 scheduling_policy = "durable_object"
 # One image, on one line, so the release and deploy steps can read and
 # rewrite it.
-images = { runner = { dockerfile = "container/Dockerfile", build_context = "." } }
+images = { runner = { dockerfile = "container/Dockerfile", build_context = "../.." } }
 observability = { logs = { enabled = false } }
 
 # Runs' logs and results, in operate's private job bucket beside the job
@@ -76,3 +79,23 @@ observability = { logs = { enabled = false } }
 [[r2_buckets]]
 binding = "ARTIFACTS"
 bucket_name = "jhr-os-p1-qkefkb4y"
+
+# The infra drift check reads each stack's state (ciphertext, read only) from
+# the state Worker's `read_state` RPC method (tofu_state/src/lib.rs), so it
+# holds no state password.
+[[services]]
+binding = "TOFU_STATE"
+service = "jimhillr-tofu-state"
+
+# And its hour-long, read-only GitHub token from secret management's
+# `infra_read_token` RPC method (secrets/service/src/glue_infra_read.rs).
+[[services]]
+binding = "SECRETS"
+service = "jimhillr-secrets"
+
+# Secrets, written by Infra Mint and never by a person
+# (infra/docs/secrets.toml, ../docs/runbooks/infra-drift.md), all read only:
+# TOFU_STATE_PASSPHRASE, CLOUDFLARE_INFRA_DRIFT_READ_TOKEN,
+# AUTH0_INFRA_READ_DOMAIN, AUTH0_INFRA_READ_CLIENT_ID and
+# AUTH0_INFRA_READ_CLIENT_SECRET. Until they are there the check says so in
+# its report.

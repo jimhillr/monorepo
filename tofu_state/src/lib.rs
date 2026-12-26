@@ -25,9 +25,31 @@ pub fn version_json(var: impl Fn(&str) -> Option<String>) -> String {
 #[cfg(target_arch = "wasm32")]
 mod worker_entry {
     use crate::backend::{self, KEEP_VERSIONS, Passwords, StoreError, Stored, WRITTEN_AT_HEADER};
-    use worker::{
-        Context, D1Database, Env, Request, Response, Result, event, wasm_bindgen::JsValue,
-    };
+    use wasm_bindgen::prelude::*;
+    use worker::{Context, D1Database, Env, Request, Response, Result, event};
+
+    #[wasm_bindgen(module = "cloudflare:workers")]
+    extern "C" {
+        #[wasm_bindgen(thread_local_v2, js_name = env)]
+        static WORKER_ENV: JsValue;
+    }
+
+    /// The latest state of `stack` for a Worker bound to this one: a Workers
+    /// RPC method, not a route, so nothing on the internet can call it. Only
+    /// the job runner is bound (operate/job_runner), for the weekly drift
+    /// check. [`backend::for_bound_worker`] has the answer's shape.
+    ///
+    /// # Errors
+    ///
+    /// When the Worker has no D1 binding, as a string.
+    #[wasm_bindgen]
+    pub async fn read_state(stack: String) -> std::result::Result<String, JsValue> {
+        let env: Env = WORKER_ENV.with(|e| e.clone().unchecked_into());
+        let db = env
+            .d1("DB")
+            .map_err(|e| JsValue::from_str(&e.to_string()))?;
+        Ok(backend::for_bound_worker(&D1Store(db), &stack).await)
+    }
 
     struct D1Store(D1Database);
 

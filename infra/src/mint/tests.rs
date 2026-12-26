@@ -406,7 +406,26 @@ fn settings() -> Settings {
         auth0_client_id: "boot-id".into(),
         auth0_client_secret: "boot-secret".into(),
         deploy_token: None,
+        copies: COPIES
+            .iter()
+            .map(|(name, value)| (name.to_string(), value.to_string()))
+            .collect(),
     }
+}
+
+/// What the workflow hands the `copy` credentials.
+const COPIES: [(&str, &str); 3] = [
+    ("TOFU_STATE_PASSPHRASE", "the-passphrase-in-github"),
+    ("GH_INFRA_READ_APP_KEY", "pem-line-1\npem-line-2"),
+    ("GH_INFRA_READ_APP_ID", "app-id-7"),
+];
+
+/// The names in an outcome's rows, without the copies every run writes.
+fn made(outcome: &Outcome) -> Vec<&str> {
+    let names = outcome.rows.iter().map(|(name, _)| name.as_str());
+    names
+        .filter(|name| !COPIES.iter().any(|(copy, _)| copy == name))
+        .collect()
 }
 
 fn declared() -> Declarations {
@@ -694,7 +713,10 @@ fn a_repeat_run_writes_nothing() -> anyhow::Result<()> {
     assert_eq!(gh.secrets, before);
     assert_eq!(gh.sets(), 0);
     assert!(!outcome.redeploy_state);
-    assert!(outcome.rows.is_empty(), "{:?}", outcome.rows);
+    // A copy follows its source, so it is written on every run.
+    assert_eq!(outcome.rows.len(), COPIES.len());
+    let made = made(&outcome);
+    assert!(made.is_empty(), "{made:?}");
     assert!(!outcome.rerun_infra);
     let writes: Vec<&str> = v
         .calls
@@ -704,6 +726,7 @@ fn a_repeat_run_writes_nothing() -> anyhow::Result<()> {
         // The short-lived token for reading the job Worker's secret names
         // is made and deleted on every run; nothing else is written.
         .filter(|c| !c.contains(MINT_TOKEN))
+        .filter(|c| !COPIES.iter().any(|(name, _)| c.contains(name)))
         .collect();
     assert!(writes.is_empty(), "{writes:?}");
     Ok(())
@@ -746,13 +769,13 @@ fn a_declared_scope_change_updates_the_live_token_in_place() -> anyhow::Result<(
     assert!(!calls.contains("/value"), "the token isn't rolled");
     assert!(calls.contains("PATCH https://a0.example/api/v2/client-grants/g-read"));
     assert!(!calls.contains("rotate-secret"));
-    let rows: Vec<&str> = outcome.rows.iter().map(|(n, _)| n.as_str()).collect();
     assert_eq!(
-        rows,
+        made(&outcome),
         vec![
             "CLOUDFLARE_INFRA_READ_TOKEN",
             "CLOUDFLARE_USAGE_READ_TOKEN",
             "CLOUDFLARE_SURFACES_READ_TOKEN",
+            "CLOUDFLARE_INFRA_DRIFT_READ_TOKEN",
             "AUTH0_INFRA_READ_CLIENT_SECRET"
         ]
     );
@@ -1339,7 +1362,7 @@ fn a_remade_verify_email_app_rotates_its_secret_into_the_vault() -> anyhow::Resu
     assert_eq!(fills.len(), 1, "{fills:?}");
     assert!(fills[0].contains(r#""client_secret":"rotated-other""#));
     assert_eq!(gh.sets(), 0, "{:?}", gh.calls);
-    assert_eq!(outcome.rows.len(), 1, "{:?}", outcome.rows);
+    assert_eq!(made(&outcome), ["auth0-verify-email"]);
     Ok(())
 }
 
@@ -1611,6 +1634,7 @@ fn a_repeat_run_leaves_the_job_worker_alone() -> anyhow::Result<()> {
         .calls
         .iter()
         .filter(|c| c.starts_with("PUT") && c.contains("/secrets"))
+        .filter(|c| !COPIES.iter().any(|(name, _)| c.contains(name)))
         .collect();
     assert!(puts.is_empty(), "{puts:?}");
     assert!(!vendors.tokens.iter().any(|t| t["name"] == MINT_TOKEN));
@@ -1672,4 +1696,107 @@ fn a_raised_generation_rolls_a_job_token_in_the_worker() -> anyhow::Result<()> {
         .count();
     assert_eq!(puts, 1, "only the rolled token is written");
     Ok(())
+}
+
+/// The job runner Worker, which runs the weekly drift check.
+const RUNNER: &str = "jhr-sv-p1-7fmhtn6d";
+const SECRETS: &str = "jimhillr-secrets";
+
+#[test]
+fn the_drift_job_gets_its_own_token_and_the_plans_auth0_app() -> anyhow::Result<()> {
+    let (mut vendors, mut gh) = (Vendors::new(), GitHub::default());
+    mint(&mut vendors, &mut gh, &declared(), &[])?;
+    assert_eq!(
+        vendors.worker_secret(RUNNER, "CLOUDFLARE_INFRA_DRIFT_READ_TOKEN"),
+        Some(format!("cf-value-{RUNNER}").as_str())
+    );
+    for name in [
+        "AUTH0_INFRA_READ_DOMAIN",
+        "AUTH0_INFRA_READ_CLIENT_ID",
+        "AUTH0_INFRA_READ_CLIENT_SECRET",
+    ] {
+        assert!(gh.get("repo", name).is_some(), "{name}");
+        assert_eq!(vendors.worker_secret(RUNNER, name), gh.get("repo", name));
+    }
+    // Only what the check reads with, and no way to write.
+    let held: Vec<&str> = vendors
+        .worker_secrets
+        .keys()
+        .filter(|(w, _)| w == RUNNER)
+        .map(|(_, n)| n.as_str())
+        .collect();
+    assert_eq!(
+        held,
+        [
+            "AUTH0_INFRA_READ_CLIENT_ID",
+            "AUTH0_INFRA_READ_CLIENT_SECRET",
+            "AUTH0_INFRA_READ_DOMAIN",
+            "CLOUDFLARE_INFRA_DRIFT_READ_TOKEN",
+            "TOFU_STATE_PASSPHRASE",
+        ]
+    );
+    Ok(())
+}
+
+#[test]
+fn a_copy_is_the_value_given_and_its_source_stays() -> anyhow::Result<()> {
+    let (mut vendors, mut gh) = (Vendors::new(), GitHub::default());
+    for name in ["TOFU_STATE_PASSPHRASE", "GH_INFRA_READ_APP_KEY"] {
+        gh.secrets
+            .insert(("repo".into(), name.into()), "in-github".into());
+    }
+    let (_, log) = mint(&mut vendors, &mut gh, &declared(), &[])?;
+    for (worker, (name, value)) in [RUNNER, SECRETS, SECRETS].into_iter().zip(COPIES) {
+        assert_eq!(vendors.worker_secret(worker, name), Some(value), "{name}");
+        for line in value.lines() {
+            assert!(log.contains(&format!("::add-mask::{line}")));
+        }
+    }
+    // The state opens with one passphrase: a new Worker never makes another.
+    assert_eq!(gh.get("repo", "TOFU_STATE_PASSPHRASE"), Some("in-github"));
+    assert_eq!(gh.get("repo", "GH_INFRA_READ_APP_KEY"), Some("in-github"));
+    assert_eq!(
+        vendors.worker_secret(RUNNER, "GH_INFRA_READ_APP_KEY"),
+        None,
+        "the runner never holds the App key"
+    );
+    Ok(())
+}
+
+#[test]
+fn a_copy_the_workflow_was_not_given_is_left_alone() -> anyhow::Result<()> {
+    let (mut vendors, mut gh) = (Vendors::new(), GitHub::default());
+    mint(&mut vendors, &mut gh, &declared(), &[])?;
+    let before = vendors.worker_secrets.clone();
+    let mut given = settings();
+    given.copies.remove("TOFU_STATE_PASSPHRASE");
+    given.copies.remove("GH_INFRA_READ_APP_ID");
+    let mut log = Vec::new();
+    let mut keytool = FakeKeytool;
+    let mut minter = Minter::new(&mut vendors, &mut gh, &mut keytool, &mut log, given);
+    minter.backoff = std::time::Duration::ZERO;
+    let outcome = minter.run(&declared(), BTreeSet::new())?;
+    assert_eq!(vendors.worker_secrets, before);
+    for (id, name) in [
+        ("job-runner-state-passphrase", "TOFU_STATE_PASSPHRASE"),
+        ("secrets-github-infra-read", "GH_INFRA_READ_APP_ID"),
+    ] {
+        let row = format!("skipped: the workflow wasn't given {name}");
+        assert!(outcome.rows.contains(&(id.to_string(), row)), "{id}");
+    }
+    Ok(())
+}
+
+#[test]
+fn copies_come_from_the_environment_and_an_empty_one_is_not_a_value() {
+    let given = copy::values(&declared(), &|name| match name {
+        "TOFU_STATE_PASSPHRASE" => Some("p".into()),
+        "GH_INFRA_READ_APP_KEY" => Some(String::new()),
+        _ => None,
+    });
+    assert_eq!(given.len(), 1);
+    assert_eq!(
+        given.get("TOFU_STATE_PASSPHRASE").map(String::as_str),
+        Some("p")
+    );
 }

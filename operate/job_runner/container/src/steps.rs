@@ -9,7 +9,7 @@ use std::time::Duration;
 use operate_job_runner::run::{self, ContainerAnswer, ContainerAsk, NOT_RUN, TIMED_OUT};
 use operate_job_runner::step::Step;
 
-use crate::{checkout, eval_results, zizmor};
+use crate::{checkout, eval_results, infra_drift, zizmor};
 
 /// Where runs' folders go: the one writable place on a read-only root
 /// (IMG-005).
@@ -43,12 +43,13 @@ pub fn answer(ask: &ContainerAsk, work: &Path) -> ContainerAnswer {
                 step.name(),
                 step.timeout_secs()
             ),
+            found: Vec::new(),
             output: None,
         },
     };
     remove(&dir);
     ContainerAnswer {
-        log: run::clean_log(&answer.log, ask.token.as_deref()),
+        log: run::clean_log(&answer.log, &ask.secrets()),
         ..answer
     }
 }
@@ -59,6 +60,7 @@ fn not_run(log: &str) -> ContainerAnswer {
         timed_out: false,
         commit: String::new(),
         log: log.to_string(),
+        found: Vec::new(),
         output: None,
     }
 }
@@ -85,6 +87,7 @@ fn run_step(step: Step, ask: &ContainerAsk, dir: &Path) -> ContainerAnswer {
     };
     let _ = writeln!(log, "job-runner: checked out {id}");
     let mut output = None;
+    let mut found = Vec::new();
     let (exit_code, out) = match step {
         Step::GitLog => match checkout::log_one(&repo, id) {
             Ok(text) => (0, text),
@@ -99,6 +102,21 @@ fn run_step(step: Step, ask: &ContainerAsk, dir: &Path) -> ContainerAnswer {
             }
             Err(e) => (1, format!("job-runner: eval-results failed: {e}\n")),
         },
+        Step::InfraDrift => {
+            match infra_drift::run(
+                &repo,
+                id,
+                ask,
+                &dir.join("tofu"),
+                Path::new(infra_drift::PROGRAM),
+            ) {
+                Ok(said) => {
+                    found = said.found;
+                    (said.exit_code, said.log)
+                }
+                Err(e) => (1, format!("job-runner: infra-drift failed: {e}\n")),
+            }
+        }
     };
     log.push_str(&out);
     let _ = writeln!(log, "job-runner: exit {exit_code}");
@@ -107,6 +125,7 @@ fn run_step(step: Step, ask: &ContainerAsk, dir: &Path) -> ContainerAnswer {
         timed_out: false,
         commit: id.to_string(),
         log,
+        found,
         output,
     }
 }
@@ -137,6 +156,7 @@ mod tests {
             inputs: BTreeMap::new(),
             source: source.to_string(),
             token: Some("tok_secret".to_string()),
+            tofu: None,
         }
     }
 

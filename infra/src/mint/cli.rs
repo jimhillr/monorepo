@@ -1,6 +1,6 @@
 //! The `infra mint` subcommands, for the Infra Mint workflow.
 
-use super::{Minter, Settings, io, missing_bootstrap, summary, to_remake};
+use super::{Minter, Settings, copy, io, missing_bootstrap, summary, to_remake};
 use crate::declared::{DEFAULT_PATH, Declarations};
 use anyhow::Context;
 use clap::Subcommand;
@@ -129,14 +129,10 @@ fn mint(secrets: &Path, old: Option<&Path>, scheduled: bool) -> anyhow::Result<i
         repository: env("GITHUB_REPOSITORY").unwrap_or_default(),
     };
     let mut log = std::io::stdout();
-    let outcome = Minter::new(
-        &mut http,
-        &mut store,
-        &mut io::Keytool,
-        &mut log,
-        Settings::from_env(&env),
-    )
-    .run(&declared, remake)?;
+    let mut settings = Settings::from_env(&env);
+    settings.copies = copy::values(&declared, &env);
+    let outcome = Minter::new(&mut http, &mut store, &mut io::Keytool, &mut log, settings)
+        .run(&declared, remake)?;
     append("GITHUB_STEP_SUMMARY", &summary(&outcome))?;
     append(
         "GITHUB_OUTPUT",

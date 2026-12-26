@@ -335,8 +335,21 @@ pub(crate) async fn mint_github_with(
         .secret("GITHUB_APP_KEY")
         .map(|s| s.to_string())
         .map_err(|_| "GITHUB_APP_KEY not set".to_string())?;
-    let der = github::pkcs8_der(&pem)?;
-    let input = github::jwt_signing_input(&app_id, now_secs());
+    app_token(env, &app_id, &pem, &INSTALLATION, body).await
+}
+
+/// A token of the App `app_id` with key `pem`, limited to `body`.
+/// `installation` keeps that App's installation id, so two Apps never use
+/// each other's.
+pub(crate) async fn app_token(
+    env: &Env,
+    app_id: &str,
+    pem: &str,
+    installation: &'static std::thread::LocalKey<std::cell::Cell<Option<u64>>>,
+    body: &serde_json::Value,
+) -> std::result::Result<Minted, String> {
+    let der = github::pkcs8_der(pem)?;
+    let input = github::jwt_signing_input(app_id, now_secs());
     let sig = sign_rs256(&der, input.as_bytes())
         .await
         .map_err(|_| "signing the App JWT failed".to_string())?;
@@ -346,12 +359,12 @@ pub(crate) async fn mint_github_with(
         .var("GITHUB_API")
         .map(|v| v.to_string())
         .unwrap_or_else(|_| API.to_string());
-    let id = match INSTALLATION.get() {
+    let id = match installation.get() {
         Some(id) => id,
         None => {
             let inst: serde_json::Value = call(&api, Method::Get, &path, &jwt, None).await?;
             let id = inst["id"].as_u64().ok_or("no installation on the repo")?;
-            INSTALLATION.set(Some(id));
+            installation.set(Some(id));
             id
         }
     };

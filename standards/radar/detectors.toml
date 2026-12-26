@@ -395,6 +395,11 @@ detector = "auth0"
 why = "Tests that assert which Auth0 secret names the infra workflows use; infra's docs/cost.toml counts the Auth0 use."
 
 [[exempt]]
+path = "operate/job_runner/"
+detector = "auth0"
+why = "The infra drift step hands OpenTofu the read-only Auth0 credential that Infra Mint makes; infra's docs/cost.toml counts the Auth0 use."
+
+[[exempt]]
 path = "bear_down/data/"
 detector = "unknown-host"
 why = "Bear Down's broadcast, price and market files cite their sources by URL; nothing fetches them (bear_down plan 2026-12-cheapest-way-to-watch)."

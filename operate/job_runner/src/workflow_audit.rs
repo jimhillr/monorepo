@@ -97,6 +97,7 @@ mod tests {
             commit: "abc".into(),
             exit_code,
             timed_out: exit_code == TIMED_OUT,
+            found: Vec::new(),
             log_key: log_key("x"),
             log_bytes: 0,
             started_at: "2026-12-24T10:35:00.000Z".into(),

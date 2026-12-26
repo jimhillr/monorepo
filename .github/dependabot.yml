@@ -626,6 +626,22 @@ updates:
       - "docker"
 
   - package-ecosystem: "cargo"
+    directory: "/infra/plan_rules"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+    groups:
+      rust-dependencies:
+        patterns:
+          - "*"
+    labels:
+      - "dependencies"
+      - "rust"
+
+  - package-ecosystem: "cargo"
     directory: "/forge/commit"
     schedule:
       interval: "weekly"
