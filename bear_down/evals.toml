@@ -358,6 +358,17 @@ grep = "Generated files on the deployed site"
 description = "The deployed site serves a guide for every team and an archive with every team's past weeks; the Chiefs' guide and the newest past week open on the page, unstubbed."
 
 [[eval]]
+id = "live-older-team-link-redirects"
+requirement = "BEAR-012"
+stages = ["cd"]
+kind = "http"
+path = "/?team=kc"
+deploy = "cloudflare"
+status = 301
+header = "location: /teams/KC?team=kc"
+description = "A team link from before each team had a page answers a 301 to the team's page (infra's old_links.rs), so its first paint and preview are the team's."
+
+[[eval]]
 id = "picked-team-on-the-page"
 requirement = "BEAR-012"
 stages = ["ci"]

@@ -671,7 +671,7 @@ fn add_web_analytics_off(
 }
 
 /// The zone's single redirect rules, one 301 per redirecting host, keeping
-/// the path and query string.
+/// the path and query string, then its old links' redirects (`old_links.rs`).
 fn add_redirects(stack: &mut terrars::Stack, zone: &Zone) {
     let rules: Vec<_> = zone
         .hosts
@@ -712,6 +712,7 @@ fn add_redirects(stack: &mut terrars::Stack, zone: &Zone) {
                     ),
             )
         })
+        .chain(super::old_links::rules(zone))
         .collect();
     if rules.is_empty() {
         return;

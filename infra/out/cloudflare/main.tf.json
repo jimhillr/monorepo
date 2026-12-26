@@ -542,6 +542,22 @@
             "enabled": true,
             "expression": "(http.host eq \"app.jimhillr.com\")",
             "ref": "redirect_app"
+          },
+          {
+            "action": "redirect",
+            "action_parameters": {
+              "from_value": {
+                "preserve_query_string": true,
+                "status_code": 301.0,
+                "target_url": {
+                  "expression": "concat(\"https://bear-down.jimhillr.com/teams/\", upper(http.request.uri.args[\"team\"][0]))"
+                }
+              }
+            },
+            "description": "301 bear-down.jimhillr.com/?team=<team> to /teams/<team>",
+            "enabled": true,
+            "expression": "(http.host eq \"bear-down.jimhillr.com\" and http.request.uri.path eq \"/\" and upper(http.request.uri.args[\"team\"][0]) in {\"ARI\" \"ATL\" \"BAL\" \"BUF\" \"CAR\" \"CIN\" \"CLE\" \"DAL\" \"DEN\" \"DET\" \"GB\" \"HOU\" \"IND\" \"JAX\" \"KC\" \"LV\" \"LAC\" \"LA\" \"MIA\" \"MIN\" \"NE\" \"NO\" \"NYG\" \"NYJ\" \"PHI\" \"PIT\" \"SF\" \"SEA\" \"TB\" \"TEN\" \"WAS\"} and not http.request.uri.query contains \"view=\")",
+            "ref": "old_link_bear_down_team"
           }
         ],
         "zone_id": "45326438cef725f2b5eb0e816b5504a8"

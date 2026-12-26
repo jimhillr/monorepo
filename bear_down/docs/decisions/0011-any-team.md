@@ -64,6 +64,15 @@ pick.
   `/?team=` links move to the new address when the app starts, and the
   site's other places still carry `?team=`. That is 31 more files a
   deploy and no more simulating.
+- **Update, 2026-12-26: older links redirect at the edge.** A redirect
+  rule on the `jimhillr.com` zone
+  ([old_links.rs](../../../infra/src/stacks/old_links.rs)) answers
+  `/?team=DET` with a 301 to `/teams/DET`, so an older link also shows its
+  team at first paint and in its preview. It keeps the whole query, and the
+  app drops `team` from it. A link that also has `view=` is still moved by
+  the app. The schedule and the watch plan stay one page each, which shows
+  the Bears until the app starts for another team: 62 more pages a deploy
+  isn't worth it while the team picker's own links go to the guide.
 
 The other options Jim was offered were per-team colors (32 themes through
 the design system) and a team-neutral site name and address. Either can
