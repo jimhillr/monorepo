@@ -17,7 +17,7 @@ const PLANES: [(&str, &str); 3] = [
 ];
 
 /// Where a part no project declares goes, such as one kept by hand.
-const NO_PROJECT: &str = "no-project";
+pub(super) const NO_PROJECT: &str = "no-project";
 
 /// Starts the ID of something we don't deploy.
 const OUTSIDE: &str = "outside:";

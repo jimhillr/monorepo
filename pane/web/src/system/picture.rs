@@ -3,6 +3,7 @@
 
 use dioxus::prelude::*;
 use pane_model::system_map::page::{Level, MapBox, Placed, Point, Sheet};
+use pane_model::system_map::scoped::Shows;
 
 use super::{View, label};
 
@@ -30,7 +31,7 @@ fn head(points: &[Point]) -> String {
 }
 
 /// What a screen reader says for a box.
-fn spoken(b: &MapBox, hit: Option<&str>) -> String {
+fn spoken(b: &MapBox, hit: Option<&str>, shown: bool) -> String {
     let mut words = vec![b.label.clone(), b.what.clone()];
     if let Some(home) = &b.elsewhere {
         words.push(format!("in {}", home.title));
@@ -39,15 +40,27 @@ fn spoken(b: &MapBox, hit: Option<&str>) -> String {
         words.push("arrows not written yet".to_owned());
     }
     words.extend(hit.map(str::to_owned));
+    if !shown {
+        words.push("not in the projects shown".to_owned());
+    }
     words.join(", ")
 }
 
 #[component]
-pub fn Picture(sheet: Sheet, level: Level, view: View) -> Element {
-    // Faded: the filter is on and this isn't concerned by it.
-    let hit = |id: &str| match &view.vendor {
-        Some(vendor) => level.find(id).is_some_and(|b| b.hit_by(vendor).is_some()),
-        None => true,
+pub fn Picture(sheet: Sheet, level: Level, view: View, shows: Shows) -> Element {
+    // Faded: outside the projects shown, or the vendor filter is on and this
+    // isn't concerned by it.
+    let hit = |id: &str| {
+        shows.has(id)
+            && view
+                .vendor
+                .as_deref()
+                .is_none_or(|vendor| level.find(id).is_some_and(|b| b.hit_by(vendor).is_some()))
+    };
+    let same = if shows.boxes.len() < level.boxes.len() {
+        "The list below says the same of the projects shown."
+    } else {
+        "The list below says the same."
     };
     let open = view.open.clone().unwrap_or_default();
     // The open box's or arrow's own arrows are drawn last, on top.
@@ -75,7 +88,7 @@ pub fn Picture(sheet: Sheet, level: Level, view: View) -> Element {
             "data-testid": "system-map",
             view_box: "0 0 {sheet.width} {sheet.height}",
             role: "group",
-            "aria-label": "Map of {level.title}. The list below says the same.",
+            "aria-label": "Map of {level.title}. {same}",
             // The list has a link for every arrow, so keyboards and screen
             // readers use that one.
             g { "aria-hidden": "true",
@@ -94,7 +107,13 @@ pub fn Picture(sheet: Sheet, level: Level, view: View) -> Element {
             }
             for placed in sheet.boxes.iter() {
                 if let Some(b) = level.find(&placed.id) {
-                    PlacedBox { key: "{placed.id}", placed: placed.clone(), b: b.clone(), view: view.clone() }
+                    PlacedBox {
+                        key: "{placed.id}",
+                        placed: placed.clone(),
+                        b: b.clone(),
+                        view: view.clone(),
+                        shown: shows.has(&placed.id),
+                    }
                 }
             }
         }
@@ -102,7 +121,7 @@ pub fn Picture(sheet: Sheet, level: Level, view: View) -> Element {
 }
 
 #[component]
-fn PlacedBox(placed: Placed, b: MapBox, view: View) -> Element {
+fn PlacedBox(placed: Placed, b: MapBox, view: View, shown: bool) -> Element {
     let hit = view.vendor.as_deref().map(|v| b.hit_by(v));
     let on = view.open.as_ref() == Some(&b.id);
     let mut class = String::from(if b.opens { "map-box opens" } else { "map-box" });
@@ -112,7 +131,7 @@ fn PlacedBox(placed: Placed, b: MapBox, view: View) -> Element {
     if on {
         class.push_str(" on");
     }
-    if hit == Some(None) {
+    if !shown || hit == Some(None) {
         class.push_str(" off");
     }
     let hit = hit.flatten();
@@ -144,7 +163,7 @@ fn PlacedBox(placed: Placed, b: MapBox, view: View) -> Element {
             class,
             role: if b.opens { "link" } else { "button" },
             tabindex: "0",
-            "aria-label": spoken(&b, hit.as_deref()),
+            "aria-label": spoken(&b, hit.as_deref(), shown),
             onclick: move |_| { navigator().push(to.clone().route()); },
             onkeydown: move |e| {
                 if e.key() == Key::Enter || e.key() == Key::Character(" ".into()) {
@@ -192,8 +211,20 @@ mod tests {
             ..MapBox::default()
         };
         assert_eq!(
-            spoken(&b, Some("Runs on Cloudflare")),
+            spoken(&b, Some("Runs on Cloudflare"), true),
             "forge, 9 parts, in Dev plane, arrows not written yet, Runs on Cloudflare"
+        );
+        assert_eq!(
+            spoken(
+                &MapBox {
+                    label: "a".into(),
+                    what: "Worker".into(),
+                    ..MapBox::default()
+                },
+                None,
+                false
+            ),
+            "a, Worker, not in the projects shown"
         );
     }
 }
