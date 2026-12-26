@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-26T21:59:59.197457135Z",
+  "generated_at": "2026-12-26T23:18:43.009902493Z",
   "coverage": {
     "projects": 43,
     "projects_with_requirements": 23,
-    "percent": 11.2,
-    "musts_percent": 17.8,
-    "judged_percent": 12.2,
+    "percent": 11.8,
+    "musts_percent": 20.0,
+    "judged_percent": 13.3,
     "warn_below": 80.0,
     "warning": true
   },
@@ -363,7 +363,8 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "week-ahead-games-on-or-over has no ci results yet"
+            "week-ahead-games-on-or-over has no ci results yet",
+            "week-ahead-in-words has no ci results yet"
           ]
         },
         {
@@ -1021,13 +1022,13 @@
     {
       "project": "feedback",
       "musts": 6,
-      "musts_in_production": 0,
+      "musts_in_production": 4,
       "coverage": {
         "requirements": 12,
-        "met": 0,
-        "percent": 0.0,
-        "musts_met": 0,
-        "musts_percent": 0.0,
+        "met": 3,
+        "percent": 25.0,
+        "musts_met": 3,
+        "musts_percent": 50.0,
         "warning": true
       },
       "requirements": [
@@ -1035,37 +1036,29 @@
           "requirement": "FDBK-001",
           "title": "Nothing is sent until the user presses Send",
           "priority": "must",
-          "verdict": "unknown",
-          "reasons": [
-            "no production-stage results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "FDBK-002",
           "title": "The user sees exactly what is sent",
           "priority": "must",
-          "verdict": "unknown",
-          "reasons": [
-            "no production-stage results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "FDBK-003",
           "title": "Only what the user typed or picked is sent",
           "priority": "must",
-          "verdict": "unknown",
+          "verdict": "at-risk",
           "reasons": [
-            "no production-stage results yet"
+            "dates-kept has no ci results yet",
+            "phone-numbers-beside-punctuation has no ci results yet"
           ]
         },
         {
           "requirement": "FDBK-004",
           "title": "It works under a same-origin-only CSP",
           "priority": "must",
-          "verdict": "unknown",
-          "reasons": [
-            "no production-stage results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "FDBK-005",
@@ -2302,14 +2295,14 @@
     },
     {
       "project": "sparkhill",
-      "musts": 14,
-      "musts_in_production": 13,
+      "musts": 15,
+      "musts_in_production": 14,
       "coverage": {
-        "requirements": 30,
+        "requirements": 31,
         "met": 11,
-        "percent": 36.7,
+        "percent": 35.5,
         "musts_met": 4,
-        "musts_percent": 28.6,
+        "musts_percent": 26.7,
         "warning": true
       },
       "requirements": [
@@ -2462,8 +2455,7 @@
             "api-join-refused-under-load has no ci results yet",
             "api-learner-session-under-load has no ci results yet",
             "api-own-flags-under-load has no ci results yet",
-            "api-runway-bar-health-under-load has no ci results yet",
-            "guardian-newest-notice has no ci results yet"
+            "api-runway-bar-health-under-load has no ci results yet"
           ]
         },
         {
@@ -2567,6 +2559,20 @@
           "reasons": [
             "agent-access-end-to-end has no ci results yet",
             "api-agent-feedback-under-load has no ci results yet"
+          ]
+        },
+        {
+          "requirement": "SPRK-033",
+          "title": "A guardian controls what Blue Eel keeps about their learners",
+          "priority": "must",
+          "verdict": "at-risk",
+          "reasons": [
+            "guardian-child-stays-out has no ci results yet",
+            "guardian-data-page has no ci results yet",
+            "guardian-journey has no ci results yet",
+            "guardian-newest-notice has no ci results yet",
+            "guardian-pause-reaches-the-tablet has no ci results yet",
+            "guardian-privacy-page-says-the-notice has no ci results yet"
           ]
         }
       ]
