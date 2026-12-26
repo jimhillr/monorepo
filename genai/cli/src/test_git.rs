@@ -47,6 +47,23 @@ pub fn write(dir: &Path, rel: &str, contents: &str) {
     fs::write(&path, contents).unwrap_or_else(|e| panic!("write {}: {e}", path.display()));
 }
 
+/// Write an executable script to `rel` under `dir`. A shell writes it: a file
+/// this process has open for writing can't be run while a test on another
+/// thread is starting a command ("Text file busy").
+pub fn write_script(dir: &Path, rel: &str, contents: &str) {
+    let path = dir.join(rel);
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).unwrap_or_else(|e| panic!("mkdir {}: {e}", parent.display()));
+    }
+    let status = Command::new("sh")
+        .args(["-c", r#"printf '%s' "$2" >"$1" && chmod +x "$1""#, "script"])
+        .arg(&path)
+        .arg(contents)
+        .status()
+        .unwrap_or_else(|e| panic!("spawning sh: {e}"));
+    assert!(status.success(), "writing {} failed", path.display());
+}
+
 /// Stage everything and commit with `message`.
 pub fn commit_all(dir: &Path, message: &str) {
     git(dir, &["add", "-A"]);

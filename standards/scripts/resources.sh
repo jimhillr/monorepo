@@ -542,7 +542,10 @@ sweep() {
   cat "$out/report.md" >>"$summary"
   case $status in
     0) ;;
-    1) echo "::error::resource sweep: orphans, overdue keeps or failed deletions; see the run summary (standards/docs/resources.md)" ;;
+    1)
+      # Each finding again, last: agents read only the end of a long log.
+      sed -nE 's/^- \*\*([a-z-]+)\*\* (.*)$/::error::resource sweep: \1 \2/p' "$out/report.md"
+      echo "::error::resource sweep: orphans, overdue keeps or failed deletions; see the run summary (standards/docs/resources.md)" ;;
     *) echo "::error::resource sweep failed (exit $status)" ;;
   esac
   return "$status"

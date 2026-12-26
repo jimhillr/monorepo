@@ -36,7 +36,6 @@ projects = [
   "homer",
   "infra",
   "jimhillr",
-  "jimhillr/workflow_tests",
   "jimhillr/www",
   "jimhillr/www_worker",
   "luggage",

@@ -263,15 +263,12 @@ mod tests {
 
     #[test]
     fn run_chores_prefers_the_built_binary_in_the_repo() -> Result<()> {
-        use std::os::unix::fs::PermissionsExt;
         let dir = tempfile::tempdir()?;
-        let bin = dir.path().join("chores/target/debug/chores");
-        crate::test_git::write(
+        crate::test_git::write_script(
             dir.path(),
             "chores/target/debug/chores",
             "#!/bin/sh\necho \"$@\"\n",
         );
-        std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755))?;
         let out = run_chores(dir.path(), &["next-task", "--json"])?;
         assert!(out.status.success());
         let echoed = String::from_utf8_lossy(&out.stdout);
@@ -284,16 +281,13 @@ mod tests {
 
     #[test]
     fn github_token_is_none_when_chores_fails_or_prints_nothing() -> Result<()> {
-        use std::os::unix::fs::PermissionsExt;
         let dir = tempfile::tempdir()?;
-        let bin = dir.path().join("chores/target/debug/chores");
         for (script, want) in [
             ("#!/bin/sh\nexit 1\n", None),
             ("#!/bin/sh\necho\n", None),
             ("#!/bin/sh\necho ghs_fixture\n", Some("ghs_fixture")),
         ] {
-            crate::test_git::write(dir.path(), "chores/target/debug/chores", script);
-            std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755))?;
+            crate::test_git::write_script(dir.path(), "chores/target/debug/chores", script);
             let token = github_token(dir.path())?;
             assert_eq!(token.as_ref().map(SecretToken::as_str), want);
         }

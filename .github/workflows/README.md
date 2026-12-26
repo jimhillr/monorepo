@@ -431,7 +431,7 @@ The workflow never deletes the default branch or `evals-results`, and skips any 
 
 ## all-retire-resources.yml
 
-Deletes temporary resources every Monday at 4:17 PM UTC, about an hour after the
+Deletes temporary resources every Monday at 6:17 AM UTC, hours before the
 resource sweep, following "Temporary resources" in
 [standards/docs/resources.md](../../standards/docs/resources.md#temporary-resources):
 
@@ -480,7 +480,8 @@ of a project, deletes any cache not
 restored for 3 days, and deletes `smoke-*` artifacts older than 2 days.
 Without it main's superseded caches filled the 10 GB pool, GitHub evicted
 current caches, and builds ran cold. A manual run is a dry run unless
-`dry_run` is false; the summary lists what was (or would be) deleted.
+`dry_run` is false; the summary lists what was (or would be) deleted and the
+ten biggest groups of caches left.
 
 ### Permissions
 

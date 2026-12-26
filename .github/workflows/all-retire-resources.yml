@@ -25,13 +25,15 @@ name: All Retire Resources
 # run, or is still named by an open human task, and never deletes
 # anything only because it is unclaimed.
 #
-# Weekly an hour after the sweep in all-free-tier-usage.yml, for real. A
+# Weekly, hours before the sweep in all-security-scans.yml, for real. A
 # manual run is a dry run unless dry_run is set to false, and approved
 # resources are deleted only from the default branch.
 on:
   schedule:
-    # Mondays at 4:17 PM UTC (8:17 AM Pacific), after the 3 PM sweep.
-    - cron: '17 16 * * 1'
+    # Mondays at 6:17 AM UTC (Sunday 10:17 PM Pacific), hours before the 3 PM
+    # sweep: it calls anything still live past delete_after a failed deletion,
+    # and GitHub has started scheduled runs up to 7 hours late.
+    - cron: '17 6 * * 1'
   workflow_dispatch:
     inputs:
       dry_run:

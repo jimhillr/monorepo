@@ -169,3 +169,27 @@ fn test_keeps_only_the_newest_release_cache_of_a_project() {
     assert_eq!(listed.len(), 1, "{text}");
     assert!(listed[0].starts_with("cache 1 (superseded"), "{text}");
 }
+
+#[test]
+fn test_names_the_biggest_caches_left() {
+    let cache = |id: u32, key: &str, last: &str| {
+        format!(
+            r#"{{"id":{id},"key":"{key}","ref":"refs/heads/main","createdAt":"2098-01-01T00:00:00Z","lastAccessedAt":"{last}","sizeInBytes":2097152}}"#
+        )
+    };
+    let fresh = "2099-01-01T00:00:00Z";
+    let caches = format!(
+        "[{},{},{}]",
+        cache(1, "mise-linux-1a2b3c4d5e6f", fresh),
+        cache(2, "mise-linux-99887766aabb", fresh),
+        cache(3, "idle-1a2b3c4d5e6f", "2020-01-01T00:00:00Z"),
+    );
+    let out = dry_run(&caches, "");
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(out.status.success(), "{text}");
+    assert!(
+        text.contains("| `mise-linux` | `refs/heads/main` | 2 | 4 |"),
+        "{text}"
+    );
+    assert!(!text.contains("| `idle` |"), "deleted, so not left: {text}");
+}

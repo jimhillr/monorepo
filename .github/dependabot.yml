@@ -790,22 +790,6 @@ updates:
       - "rust"
 
   - package-ecosystem: "cargo"
-    directory: "/jimhillr/workflow_tests"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-    open-pull-requests-limit: 5
-    cooldown:
-      default-days: 7
-    groups:
-      rust-dependencies:
-        patterns:
-          - "*"
-    labels:
-      - "dependencies"
-      - "rust"
-
-  - package-ecosystem: "cargo"
     directory: "/my_lang"
     schedule:
       interval: "weekly"

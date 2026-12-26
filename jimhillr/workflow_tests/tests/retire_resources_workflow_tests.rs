@@ -21,6 +21,27 @@ fn runs_weekly_and_by_hand_as_a_dry_run() {
     assert_eq!(dry_run["default"], serde_yaml::Value::Bool(true));
 }
 
+/// The sweep calls anything still live past `delete_after` a failed
+/// deletion, so the weekly deletion runs first, with hours to spare for
+/// GitHub starting it late.
+#[test]
+fn deletes_hours_before_the_weekly_sweep() {
+    let minutes = |cron: &str| -> u32 {
+        let parts: Vec<&str> = cron.split_whitespace().collect();
+        assert_eq!(parts[2..], ["*", "*", "1"], "weekly on Mondays: {cron}");
+        let number = |s: &str| s.parse::<u32>().expect("a number");
+        number(parts[1]) * 60 + number(parts[0])
+    };
+    let cron = |yaml: &serde_yaml::Value| {
+        let cron = yaml["on"]["schedule"][0]["cron"].as_str();
+        minutes(cron.expect("a cron line"))
+    };
+    let sweep = fs::read_to_string(get_workflow_path("all-security-scans.yml"))
+        .expect("Failed to read all-security-scans.yml");
+    let sweep: serde_yaml::Value = serde_yaml::from_str(&sweep).expect("Failed to parse YAML");
+    assert!(cron(&workflow().1) + 8 * 60 <= cron(&sweep));
+}
+
 #[test]
 fn only_a_manual_run_can_be_a_dry_run() {
     let (content, _) = workflow();

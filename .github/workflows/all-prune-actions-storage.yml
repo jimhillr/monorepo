@@ -131,12 +131,31 @@ jobs:
             fi
           done < drop-artifacts.tsv
 
+          # What fills the cache after the prune, in the log and the summary,
+          # so an over-budget cache names what to cut.
+          jq -r --rawfile dropped drop-caches.tsv '
+            ($dropped | split("\n") | map(split("\t")[0])) as $gone
+            | map(select((.id | tostring) as $id | $gone | index($id) | not)
+                | .family = (.key | sub("(-[0-9a-f]{8,})+$"; "")))
+            | group_by([.family, .ref])
+            | map({family: .[0].family, ref: .[0].ref, n: length,
+                   mb: ((map(.sizeInBytes) | add) / 1048576 | round)})
+            | sort_by(-.mb) | .[:10][]
+            | "| `\(.family)` | `\(.ref)` | \(.n) | \(.mb) |"' caches.json > biggest.md
+          cat biggest.md
+
           {
             echo "### Prune Actions storage"
             echo "- Dry run: $DRY_RUN"
             echo "- Caches listed: $(wc -l < drop-caches.tsv), artifacts listed: $(wc -l < drop-artifacts.tsv)"
             echo "- Deleted: $deleted ($((bytes / 1048576)) MB$([ "$DRY_RUN" = "true" ] && echo ' would be freed'))"
             echo "- Failed: $failed"
+            echo
+            echo "Biggest caches left, keys without their hashes:"
+            echo
+            echo "| Cache | Ref | Count | MB |"
+            echo "| --- | --- | --- | --- |"
+            cat biggest.md
           } >> "$GITHUB_STEP_SUMMARY"
 
           [ "$failed" -eq 0 ]
