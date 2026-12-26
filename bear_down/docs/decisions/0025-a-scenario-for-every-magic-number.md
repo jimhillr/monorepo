@@ -3,9 +3,12 @@
 - Status: Proposed; accepted by Jim's approval of the pull request that
   adds it. Point 4's order for a split game is Jim's, and he chose its two
   lines, "safe" and "in reach" ("Own hands, and 2 results of help"),
-  both on 2026-12-26. Nothing is built yet. The work is in
+  both on 2026-12-26. Point 3 was changed the same day, after his
+  approval, to one list of games. Nothing is built yet. The work is in
   `bear_down/issues/scenarios-*.md`
 - Date: 2026-12-26
+- Retires: [0007](0007-nfc-north-divisional-mode.md) (NFC North mode),
+  when point 3 is built
 - Builds on: [0024](0024-rules-first-then-ratings-then-odds.md) (rules
   first, and magic numbers). Changes its point 3 (how the rules make a
   pick) and [0002](0002-optimize-super-bowl-odds.md) (the Super Bowl pick
@@ -116,17 +119,47 @@ against the Vikings. On records alone (the build would confirm each line):
 | Bears and Lions | Bears win | 1 win away; Lions 3 to 1, Vikings 2 to 1 | Bears |
 | Any AFC game | Either | No change | Doesn't count |
 
-### 3. Each scenario has its own list of who to root for
+### 3. One list of games, and a note where a scenario disagrees
 
-The goal a fan picks at the top of Picks becomes the scenario list: Super
-Bowl (the default), then one for each scenario still open. Under
-"NFC North" the list holds the games that count toward the NFC North, each
-with its side and what it does to the ledger in words, and then one line
-for the rest: "The other 11 games don't count toward the NFC North."
+Jim, 2026-12-26, after approving this record: "Rather than a tab for each
+scenario we should just have a single list of games and a small note if
+some scenario disagrees with our aggregate result." This point first gave
+each scenario a list of its own, picked with the buttons over the games.
+That is withdrawn before any of it was built.
 
-A scenario's list uses no ratings and no odds. A scenario that is clinched
-or out of reach has no list, as the playoff tab already goes once a team
-is in (BEAR-024).
+Picks has one list. Each game shows the Super Bowl pick from point 4 and,
+in words, what it counts toward. Only on a split game does a card get one
+more small line, naming the scenario on the other side and why the pick
+went against it:
+
+```text
+#3  Lions at 49ers
+    ROOT FOR THE SAN FRANCISCO 49ERS
+    A Lions loss counts toward the NFC North.
+    The No. 1 seed says Lions. It needs 3 results of help, so the
+    NFC North comes first.
+    > Why it matters
+```
+
+(A made-up game. The reason is one of point 4's three: more scenarios on
+the other side, the higher goal out of reach, or the nearer goal not
+safe.)
+
+The **Rank games by** buttons go, all of them:
+
+| Button today | What it becomes |
+| --- | --- |
+| Bears Super Bowl | The one list |
+| Make the playoffs | Nothing to pick: a playoff spot is a scenario in the one list, and its note shows when it disagrees. Before a team's last four games, when there are no scenarios yet, the line a card shows today when a pick costs playoff chances stays |
+| NFC North (decision 0007, BEAR-009) | Removed entirely, with no note in its place (Jim, 2026-12-26). Decision 0007 and BEAR-009 are retired when this is built, and the guide file stops carrying the `nfc_north` swing and `nfc_north_divisional` |
+
+Nothing links to a ranking: the choice was never in the address, only in
+the tab's `sessionStorage` (`bear_down.ranking`), which the page stops
+writing and removes when it finds it. The page also stops telling Bear
+Down which ranking a fan opened, so those lines leave
+[privacy.toml](../privacy.toml), and the A/B measurement counts a visit
+to Picks in place of a ranking opened. Schedule, which follows the same
+choice today, shows the same one pick.
 
 ### 4. The Super Bowl is the sum of the scenarios
 
@@ -357,8 +390,10 @@ more.
   still get there by its own wins. It is not a promise that it will.
 - **"Safe" and "in reach" are our lines, not the league's.** They are
   rules a fan can check, but where to draw them is a judgment.
-- **More lists.** A fan can now look at up to four (Super Bowl and three
-  scenarios), and they won't always agree with each other. Each list has
-  to say which scenario it is for.
+- **No way to see one scenario on its own.** A fan who only cares about
+  the division reads it off the words on each card. The clinch section
+  at the top still lists each scenario's numbers.
+- **NFC North mode is gone.** A fan who used that button has nothing in
+  its place. Jim chose this over keeping it as a note.
 - **Nothing new before the last four games.** Most of a season still runs
   on ratings and odds.
