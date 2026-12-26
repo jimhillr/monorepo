@@ -87,6 +87,7 @@ row here before a project's first `docs/requirements.md`.
 | psy_ents | `PSYE` |
 | reliability | `RELY` |
 | royalty | `ROYL` |
+| secrets | `SECR` |
 | sparkhill | `SPRK` |
 | sponsor | `SPON` |
 | standards | `STND` |

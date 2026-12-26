@@ -129,7 +129,7 @@ Requirement PRs need Jim's approval, so these land at his pace.
 | Order | Issue | Effort |
 | --- | --- | --- |
 | 10 | Requirements for [evals](../issues/write-requirements.md), [auth_sdk](../../auth_sdk/issues/write-requirements.md), [cost](../../cost/issues/write-requirements.md), [risk](../../risk/issues/write-requirements.md), [chores](../../chores/issues/write-requirements.md), [infra](../../infra/issues/write-requirements.md), [psy_ents](../../psy_ents/issues/write-requirements.md), [athenaeum](../../athenaeum/issues/write-requirements.md) and [bogan](../../bogan/issues/write-requirements.md) | S each |
-| 10 to 90 | Requirements for the other projects with none, one `issues/write-requirements.md` in each: [secrets](../../secrets/issues/write-requirements.md) and infra first, on-hold starcraft last | S each |
+| 10 to 90 | Requirements for the other projects with none, one `issues/write-requirements.md` in each: infra first, on-hold starcraft last | S each |
 | 20 | [Production evidence without a deploy](../issues/production-evidence-without-a-deploy.md): 31 of 43 projects have no way to get any today | M |
 | 60 | [Make EVL-004 an error](../issues/evl-004-an-error.md) | S |
 | 70 | [`trycmd` against release binaries, and the `script` kind](../issues/trycmd-cd-and-script-kind.md) | M |

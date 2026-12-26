@@ -53,6 +53,8 @@ Every dev-plane HTTP endpoint MUST satisfy these concrete, testable rules:
 
 ### Proposed formal requirements (for follow-up standalone PR)
 
+_Written on 2026-12-26 in [requirements.md](../requirements.md), which now decides. SECR-001 and SECR-002 cover secret management only (each other service promises its own), SECR-003 follows Jim's choice of one service token for Claude, SECR-004 is left for infra's requirements, and SECR-005 is a `should`._
+
 Per [standards/docs/evals.md](../../../standards/docs/evals.md), `docs/requirements.md` changes ship in their own standalone `needs-human` PR so Jim can approve product intent separately from plans. Once Jim approves this plan, a follow-up PR will register prefix `SECR` in [standards/docs/naming.md](../../../standards/docs/naming.md) and create `secrets/docs/requirements.md` with these proposed requirements:
 
 - **SECR-001 (`must`):** Every deployed dev-plane HTTP origin is protected by Cloudflare Access with only allow-listed bypass paths (`cd` + weekly `threat live` check).
