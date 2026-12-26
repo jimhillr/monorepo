@@ -21,7 +21,9 @@
 #            exists.
 #   ISS-005  Every human task has an `id: HUM-XXXX` front matter field (four
 #            Crockford base32 characters) that no other human task uses, so
-#            Jim can name it; `priority`, if set, is priority or backlog, and
+#            Jim can name it; `project`, if set, is a top-level project (a
+#            folder with docs/project.toml), so pane can show the task with
+#            it; `priority`, if set, is priority or backlog, and
 #            `blocked`, if set, says what the task waits on, and `hold`, if
 #            set, says why Jim put the task on hold.
 #            `chores new-human-task` assigns one, `chores human-ids --write`
@@ -47,7 +49,8 @@ issue_files() {
 # path, kind, priority, tags, epic, order, added, unblocks, first body line
 # (headings skipped), runbook, which of the three human task sections are
 # present (r, w and b for Requirement, Why and Runbook), id, blocked, whether
-# blocked is set, hold, and whether hold is set.
+# blocked is set, hold, whether hold is set, project, and whether project is
+# set.
 records() {
   issue_files | while IFS= read -r f; do
     awk -v file="$f" '
@@ -73,7 +76,8 @@ records() {
         gsub(/\t/, " ", body)
         has_blocked = ("blocked" in f) ? "y" : ""
         has_hold = ("hold" in f) ? "y" : ""
-        printf "%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\n", file, f["kind"], f["priority"], f["tags"], f["epic"], f["order"], f["added"], f["unblocks"], body, f["runbook"], sections, f["id"], f["blocked"], has_blocked, f["hold"], has_hold
+        has_project = ("project" in f) ? "y" : ""
+        printf "%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\037%s\n", file, f["kind"], f["priority"], f["tags"], f["epic"], f["order"], f["added"], f["unblocks"], body, f["runbook"], sections, f["id"], f["blocked"], has_blocked, f["hold"], has_hold, f["project"], has_project
       }' "$f"
   done
 }
@@ -85,7 +89,7 @@ check() {
     err ISS-001 "$f: ISSUES.md files are retired; make one file per issue in an issues/ folder"
   done < <(git ls-files -- 'ISSUES.md' '*/ISSUES.md' 'HUMAN_ISSUES.md')
   local -A ids=()
-  while IFS=$'\037' read -r path kind priority tags _epic order added _unblocks body runbook sections id blocked has_blocked hold has_hold; do
+  while IFS=$'\037' read -r path kind priority tags _epic order added _unblocks body runbook sections id blocked has_blocked hold has_hold project has_project; do
     if [ "$kind" = BAD ]; then
       err ISS-002 "$path: must start with front matter between two '---' lines"
       continue
@@ -114,6 +118,7 @@ check() {
         ids[$id]=$path
       fi
       [[ -z "$priority" || "$priority" =~ ^(priority|backlog)$ ]] || err ISS-005 "$path: 'priority' must be priority or backlog (low), or left out"
+      [[ -z "$has_project" || ("$project" =~ ^[a-z0-9_]+$ && -f "$project/docs/project.toml") ]] || err ISS-005 "$path: 'project' must be a top-level project (a folder with docs/project.toml), or be left out for a task about the whole repo"
       [[ -z "$has_blocked" || -n "$blocked" ]] || err ISS-005 "$path: 'blocked' must say what it waits on, or be left out"
       [[ -z "$has_hold" || -n "$hold" ]] || err ISS-005 "$path: 'hold' must say why the task is on hold, or be left out"
       continue
@@ -140,12 +145,12 @@ case "$mode" in
   --check) check ;;
   --human)
     records | awk -F'\037' '$1 ~ /^issues\/human\// { print ($15 != "" ? 3 : $13 != "" ? 2 : ($3 == "backlog" ? 1 : 0)) "\037" $7 "\037" $0 }' | sort |
-      while IFS=$'\037' read -r _ _ path _ priority _ _ _ added unblocks body runbook _ id blocked _ hold _; do
+      while IFS=$'\037' read -r _ _ path _ priority _ _ _ added unblocks body runbook _ id blocked _ hold _ project _; do
         low=""
         [ "$priority" = backlog ] && low=" (low priority)"
         [ -n "$blocked" ] && low=" (blocked: $blocked)"
         [ -n "$hold" ] && low=" (on hold: $hold)"
-        echo "- ${id:-HUM-????} $added$low $path: $body${unblocks:+ (Unblocks $unblocks.)}${runbook:+ Runbook: $runbook}"
+        echo "- ${id:-HUM-????} $added$low ${project:+[$project] }$path: $body${unblocks:+ (Unblocks $unblocks.)}${runbook:+ Runbook: $runbook}"
       done
     ;;
   list | --list)

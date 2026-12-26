@@ -36,6 +36,9 @@ pub struct AgentIssue {
 #[derive(Debug, Default)]
 pub struct HumanTask {
     pub slug: String,
+    /// The top-level project the task is for. `None` for one about the whole
+    /// repo.
+    pub project: Option<String>,
     /// The runbook's title, in plain words ("Make the OpenTofu state
     /// passwords"); also the link text.
     pub title: String,
@@ -207,6 +210,13 @@ pub fn write_human_task(root: &Path, task: &HumanTask) -> Result<(String, String
     }
     let date = task.date.clone().unwrap_or_else(today);
     check_date(&date)?;
+    if let Some(project) = &task.project
+        && (project.contains('/') || !root.join(project).join("docs/project.toml").is_file())
+    {
+        bail!(
+            "--project {project}: not a top-level project (a folder with docs/project.toml); leave it out for a task about the whole repo"
+        );
+    }
 
     let runbook_rel = format!("standards/docs/runbooks/{runbook}.md");
     let runbook_path = root.join(&runbook_rel);
@@ -224,7 +234,11 @@ pub fn write_human_task(root: &Path, task: &HumanTask) -> Result<(String, String
     }
 
     let id = crate::human_id::free_id(&task.slug, &crate::human_id::existing_ids(root)?);
-    let mut text = format!("---\nid: {id}\nadded: {date}\n");
+    let mut text = format!("---\nid: {id}\n");
+    if let Some(project) = &task.project {
+        text.push_str(&format!("project: {project}\n"));
+    }
+    text.push_str(&format!("added: {date}\n"));
     if let Some(u) = task.unblocks.as_deref().filter(|u| !u.trim().is_empty()) {
         text.push_str(&format!("unblocks: {}\n", quote(u.trim())));
     }
@@ -415,11 +429,18 @@ mod tests {
         // A second task can link the same, now existing, runbook.
         let again = HumanTask {
             slug: "rotate-state-passwords".into(),
+            project: Some("infra".into()),
             runbook: Some("make-state-passwords".into()),
             ..task
         };
-        let (_, _, new) = write_human_task(root, &again)?;
+        let error = write_human_task(root, &again).unwrap_err().to_string();
+        assert!(error.contains("--project infra: not a top-level project"));
+        fs::create_dir_all(root.join("infra/docs"))?;
+        fs::write(root.join("infra/docs/project.toml"), "")?;
+        let (task_rel, _, new) = write_human_task(root, &again)?;
         assert!(!new);
+        let text = fs::read_to_string(root.join(task_rel))?;
+        assert!(text.contains("\nproject: infra\nadded: 2026-11-27\n"));
         Ok(())
     }
 }

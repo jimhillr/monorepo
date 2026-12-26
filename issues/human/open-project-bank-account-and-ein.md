@@ -1,5 +1,6 @@
 ---
 id: HUM-PV35
+project: cost
 blocked: "waiting on Jim talking to a lawyer first (Jim, 2026-12-08)"
 added: 2026-11-27
 unblocks: moving sponsorship portal payouts off your personal account (cost decision 0001) and public reconciliation of the financial ledger

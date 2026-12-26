@@ -1,5 +1,6 @@
 ---
 id: HUM-RSPA
+project: infra
 added: 2026-12-07
 unblocks: infra/issues/registrar-stack.md
 runbook: standards/docs/runbooks/transfer-jimhillr-com-to-porkbun.md

@@ -1,5 +1,6 @@
 ---
 id: HUM-8HB7
+project: sparkhill
 added: 2026-12-21
 unblocks: "Blue Eel touch tracing counted as done on Apple devices (SPRK-007)"
 runbook: standards/docs/runbooks/check-blue-eel-touch-on-iphone.md

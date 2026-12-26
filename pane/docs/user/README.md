@@ -41,9 +41,11 @@ first. With everything shown, that table is the health of the whole repo.
 
 Four things to know:
 
-- **Repo-wide** is in the list too, in the dev plane. Human tasks, repo
-  health checks and privacy@ mail belong to no project yet, so they show
-  with Repo-wide or the dev plane. Today says so when they are hidden.
+- **Repo-wide** is in the list too, in the dev plane. Repo health checks,
+  privacy@ mail and human tasks about the whole repo belong to no project,
+  so they show with Repo-wide or the dev plane. Today says so when they are
+  hidden. Every other human task shows with its project: Blue Eel's store
+  accounts with `sparkhill`, the Stripe keys with `sponsor`.
 - A pull request on **Approve** or **Acknowledge** shows with every project
   it changes, and with Repo-wide when it changes files outside any project.
   If pane can't tell what one changes, it shows it.
@@ -68,8 +70,8 @@ Four things to know:
   request's review form: Review changes, Approve, Submit. A
   `human-review` badge means a red attention tag or a cost change, which
   lands only once a person approves it.
-- **Human issues** lists every task only a person can do, with its age,
-  what it unblocks and its runbook on GitHub.
+- **Human issues** lists every task only a person can do, with its
+  project, its age, what it unblocks and its runbook on GitHub.
   **privacy@ requests**, here and on Today, are the open mails to
   privacy@jimhillr.com, each due 30 days after it came. Answer from your
   own mail to the address shown, then press **Mark answered** (kept two

@@ -1,5 +1,6 @@
 ---
 id: HUM-62JY
+project: auth_sdk
 added: 2026-12-14
 unblocks: production evals that run an app as a persona; every test under wrangler dev already can (auth_sdk_token_check feature test-identities)
 runbook: standards/docs/runbooks/persona-eval-account.md

@@ -1,5 +1,6 @@
 ---
 id: HUM-FCXW
+project: infra
 added: 2026-12-08
 unblocks: issues/human/transfer-eel-education-to-porkbun.md
 runbook: standards/docs/runbooks/move-eel-education-dns-to-cloudflare.md
