@@ -85,7 +85,7 @@ is working.
 
 | Measure | Today | Target |
 | --- | --- | --- |
-| Active projects with requirements | 12 of 22 (on-hold and tooling left out) | all |
+| Projects with requirements | 12 of 27 | all, on-hold and tooling included (Jim, 2026-12-26) |
 | Musts met | 37.5% | 100% |
 | Requirements green | 29 of 92 (32%) | over 80% (the coverage warning line) |
 | Non-green requirements with an open issue | none filed yet | 100%, filed by triage within a day |
@@ -121,13 +121,16 @@ work. These are `priority` issues.
 
 #### Phase 2: Cover every project
 
-Every active project states its promises and checks each must in
-production. Requirement PRs need Jim's approval, so these land at his pace.
+Every project states its promises and checks each must in
+production. Every project counts, on hold and tooling too: Jim chose "All
+projects, and write requirements" (2026-12-26) over leaving some out.
+Requirement PRs need Jim's approval, so these land at his pace.
 
 | Order | Issue | Effort |
 | --- | --- | --- |
-| 5 | [Leave on-hold projects out of the coverage figure](../issues/leave-on-hold-out-of-coverage.md) | S |
 | 10 | Requirements for [evals](../issues/write-requirements.md), [auth_sdk](../../auth_sdk/issues/write-requirements.md), [cost](../../cost/issues/write-requirements.md), [risk](../../risk/issues/write-requirements.md), [chores](../../chores/issues/write-requirements.md), [infra](../../infra/issues/write-requirements.md), [psy_ents](../../psy_ents/issues/write-requirements.md), [athenaeum](../../athenaeum/issues/write-requirements.md) and [bogan](../../bogan/issues/write-requirements.md) | S each |
+| 10 to 90 | Requirements for the other projects with none, one `issues/write-requirements.md` in each: [forge](../../forge/issues/write-requirements.md), [secrets](../../secrets/issues/write-requirements.md) and infra first, on-hold starcraft last | S each |
+| 20 | [Production evidence without a deploy](../issues/production-evidence-without-a-deploy.md): 31 of 43 projects have no way to get any today | M |
 | 60 | [Make EVL-004 an error](../issues/evl-004-an-error.md) | S |
 | 70 | [`trycmd` against release binaries, and the `script` kind](../issues/trycmd-cd-and-script-kind.md) | M |
 | 80 | [design_system DSGN-002 production eval](../../design_system/issues/dsgn-002-production-eval.md) | S |

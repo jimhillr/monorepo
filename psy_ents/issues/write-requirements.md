@@ -18,3 +18,5 @@ Base them on what Jim has already chosen in [decision 0001](../docs/decisions/00
 - PSYE-005 (should): every book is built as a print, a review and a booklet PDF with the right pages in the right order.
 
 Open the PR on its own, labeled `needs-human`: Jim approves requirements. The evals are [add-evals](add-evals.md).
+
+Writing them doesn't move the figure by itself: nothing here deploys to a `DEPLOY_URL`, so they can't turn green until [production evidence without a deploy](../../evals/issues/production-evidence-without-a-deploy.md) lands.

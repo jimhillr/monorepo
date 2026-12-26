@@ -510,7 +510,9 @@ for tests.
   and one with no `docs/requirements.md` shows `0%, no requirements`.
 - **The repo's coverage** is the mean of the projects' coverage, so a
   project with no requirements pulls it down instead of being left out,
-  with the musts met over all musts beside it.
+  with the musts met over all musts beside it. On-hold projects and
+  tooling count too (Jim, 2026-12-26: "All projects, and write
+  requirements").
 - **The warning** goes by the musts: a project with under `coverage_warn`
   percent (80, in `evals/verdicts.toml`) of its musts met, or of every
   requirement when it has no musts, is a warning, and so is the repo when

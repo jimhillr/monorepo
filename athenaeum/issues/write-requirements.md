@@ -8,3 +8,5 @@ added: 2026-11-28
 ---
 
 Write athenaeum's `docs/requirements.md` and `evals.toml` in the format of [standards/docs/evals.md](../../standards/docs/evals.md), for the knowledge base: every third-party copy names its owner and links the original, and nothing in it ships in a product (AGENTS.md). Draft must, should and could requirements from the README, plans and decisions, give every must at least one production-stage eval (a `cd` check of real content, or a `trycmd` case against the release binary for a CLI), and open the PR for Jim, who approves requirements. Today athenaeum has none, so it adds nothing to the eval coverage figure. Part of the [evals roadmap](../../evals/docs/roadmap.md).
+
+Writing them doesn't move the figure by itself: nothing here deploys to a `DEPLOY_URL`, so they can't turn green until [production evidence without a deploy](../../evals/issues/production-evidence-without-a-deploy.md) lands.
