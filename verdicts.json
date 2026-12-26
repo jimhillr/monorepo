@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-26T20:59:16.832973207Z",
+  "generated_at": "2026-12-26T21:34:52.302124082Z",
   "coverage": {
     "projects": 43,
-    "projects_with_requirements": 22,
-    "percent": 10.8,
-    "musts_percent": 17.1,
-    "judged_percent": 11.5,
+    "projects_with_requirements": 23,
+    "percent": 11.2,
+    "musts_percent": 17.8,
+    "judged_percent": 12.2,
     "warn_below": 80.0,
     "warning": true
   },
@@ -1370,16 +1370,108 @@
     },
     {
       "project": "infra",
-      "musts": 0,
+      "musts": 6,
       "musts_in_production": 0,
       "coverage": {
-        "requirements": 0,
+        "requirements": 10,
         "met": 0,
         "percent": 0.0,
         "musts_met": 0,
+        "musts_percent": 0.0,
         "warning": true
       },
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "INFR-001",
+          "title": "Changing a setting never deletes anyone's data",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "INFR-002",
+          "title": "No secret is kept in the saved state",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "INFR-003",
+          "title": "A change to who can get in waits for Jim",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "INFR-004",
+          "title": "Every private page's sign-in wall is written in code",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "INFR-005",
+          "title": "Our sites are reached only over an encrypted connection",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "INFR-006",
+          "title": "Signing in returns people only to our own sites",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "INFR-007",
+          "title": "A setting changed by hand is noticed within a week",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "INFR-008",
+          "title": "Changing a setting can't start a bill",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "INFR-009",
+          "title": "Each key can do only its own job",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "INFR-010",
+          "title": "An approved change goes live with nothing more to do",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        }
+      ]
     },
     {
       "project": "jimhillr",
@@ -2091,13 +2183,13 @@
     {
       "project": "secrets",
       "musts": 7,
-      "musts_in_production": 0,
+      "musts_in_production": 2,
       "coverage": {
         "requirements": 12,
-        "met": 0,
-        "percent": 0.0,
-        "musts_met": 0,
-        "musts_percent": 0.0,
+        "met": 2,
+        "percent": 16.7,
+        "musts_met": 2,
+        "musts_percent": 28.6,
         "warning": true
       },
       "requirements": [
@@ -2105,10 +2197,7 @@
           "requirement": "SECR-001",
           "title": "Strangers get nothing from secret management",
           "priority": "must",
-          "verdict": "unknown",
-          "reasons": [
-            "no production-stage results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "SECR-002",
@@ -2168,10 +2257,7 @@
           "requirement": "SECR-009",
           "title": "A new sign-in works only after Jim approves it",
           "priority": "must",
-          "verdict": "unknown",
-          "reasons": [
-            "no production-stage results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "SECR-010",
