@@ -13,11 +13,11 @@ cover the **Spark Hill website** (`website`, deployed by `cloudflare` to
 <https://sparkhill.jimhillr.com>), the public page for Spark Hill's reading
 tutoring. An agent drafted those on 2026-12-22 from the site, its README
 and its e2e tests. SPRK-024 to SPRK-026 and
-SPRK-030 to SPRK-032 are Blue Eel again: its questions for the experts,
-their notes on the practice, the page a new expert starts on, what is new
-since each expert last looked, how often each tracing check agrees with
-them, and agents reading what the experts wrote.
-
+SPRK-029 to SPRK-033 are Blue Eel again: its questions for the experts,
+their notes on the practice, the page a new expert starts on, deleting an
+account, what is new since each expert last looked, how often each tracing
+check agrees with them, agents reading what the experts wrote, and what a
+guardian controls about their learners.
 
 Drafted by an agent on 2026-11-27 from the web app's README, the "Blue Eel
 parity" epic in [issues/README.md](../issues/README.md), the parity PRs
@@ -307,6 +307,37 @@ load it since 2026-11-27; the gaps that turned up are in
   approved or held and a school only they taught at are erased at once,
   and the confirm screen says so first. A database restore brings none of
   it back.
+
+## SPRK-033: A guardian controls what Blue Eel keeps about their learners
+
+- Priority: must
+- Why: learners are children without accounts, so the adult who looks
+  after them holds every right over their data (Jim, 2026-12-13:
+  "learners do belong to guardians"). These are the most serious promises
+  Blue Eel makes to a family
+  ([decision 0006](decisions/0006-guardian-learner-expert-rights.md)).
+- Accept: only an adult becomes a guardian: with a verified email, in a
+  country [consent.toml](../authz/consent.toml) lists, after reading the
+  notice and answering the year of birth, which is never kept. A first
+  answer under 18 blocks the account for good, with no hint which year
+  passes. A guardian adds at most ten learners, each a nickname and a
+  picture, and sees only their own. A learner has at most two guardians;
+  the second joins only by the first one's invite, and after five wrong
+  codes in an hour even the right one waits. On **Data** a guardian sees
+  everything kept about a learner, saves a copy, corrects the nickname and
+  picture, pauses the learner, which ends a running session, and deletes
+  the learner at once (SPRK-029 is deleting the account). A guardian who
+  hasn't signed in for 21 months is warned by email; at 24 months their
+  Blue Eel account and the learners only they look after are deleted, but
+  never until that warning was sent at least 92 days before, so nobody is
+  deleted while guardian emails are off (`GUARDIAN_MAIL`), and any
+  sign-in restarts the clock. Every change is in a history nobody can
+  edit, which holds no nickname and is kept three years. The notice, on
+  My learners and the privacy page, says in plain words everything Blue Eel keeps, and a guardian who
+  agreed to an older one agrees again before anything new is kept, but
+  never to use the rights above. Practice a family did as guests comes
+  over to a learner on the device only. The lawyer review (HUM-EQXE) of
+  consent and the notice's wording is pending, not blocking.
 
 ## SPRK-018: Search engines and agents can read every page
 

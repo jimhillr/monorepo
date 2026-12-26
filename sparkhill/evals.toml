@@ -40,7 +40,7 @@ description = "On a phone and a tablet, in both looks, the first letter says to 
 
 [[eval]]
 id = "guardian-journey"
-requirement = "SPRK-005"
+requirement = "SPRK-033"
 stages = ["ci"]
 kind = "playwright"
 grep = "@eval:guardian-journey"
@@ -903,7 +903,7 @@ description = "Nothing is shared until a guardian approves under the current lea
 
 [[eval]]
 id = "sharing-waits-for-the-newest-notice"
-requirement = "SPRK-017"
+requirement = "SPRK-033"
 stages = ["ci"]
 kind = "cargo"
 filter = "an_older_notice_keeps_nothing_new_and_never_stops_a_right"
@@ -911,7 +911,7 @@ description = "A guardian who agreed to an older learner notice adds, invites an
 
 [[eval]]
 id = "guardian-newest-notice"
-requirement = "SPRK-017"
+requirement = "SPRK-033"
 stages = ["ci"]
 kind = "playwright"
 grep = "@eval:guardian-newest-notice"
@@ -1685,6 +1685,211 @@ stages = ["ci"]
 kind = "playwright"
 grep = "@eval:delete-account-screens"
 description = "With the Worker mocked: a grown-up deletes their account from Your account, sees only Keep my account and Erase now instead, also after signing in again, and gets back in by keeping it."
+
+# SPRK-033: A guardian controls what Blue Eel keeps about their learners
+# (blue_eel_manage_worker/src/guardians and src/retention.rs, and
+# blue_eel/src/components/learner_data.rs).
+
+[[eval]]
+id = "guardian-year-never-kept"
+requirement = "SPRK-033"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_adult_question_never_keeps_the_year"
+description = "The year of birth is in no answer, no row and no history."
+
+[[eval]]
+id = "guardian-child-blocked-for-good"
+requirement = "SPRK-033"
+stages = ["ci"]
+kind = "cargo"
+filter = "an_unsure_answer_keeps_nothing_and_a_child_is_blocked_for_good"
+description = "A first answer under 18 blocks the account from every adult role, in the same words as an unsure answer."
+
+[[eval]]
+id = "guardian-sign-up-gates"
+requirement = "SPRK-033"
+stages = ["ci"]
+kind = "cargo"
+filter = "sign_up_needs_a_verified_email_the_review_and_an_open_country"
+description = "Sign-up needs a verified email, the notice as it is now, a listed country, and the lawyer review done or marked pending in consent.toml; otherwise nothing is kept."
+
+[[eval]]
+id = "guardian-sees-only-their-own"
+requirement = "SPRK-033"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_guardian_adds_learners_and_sees_only_their_own"
+description = "A learner is a nickname and a picture, and another guardian is answered as if the learner didn't exist."
+
+[[eval]]
+id = "guardian-at-most-ten-learners"
+requirement = "SPRK-033"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_guardian_has_at_most_ten_learners"
+
+[[eval]]
+id = "guardian-second-joins-by-invite"
+requirement = "SPRK-033"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_second_guardian_joins_by_invite_and_a_third_cant"
+description = "A second confirmed guardian joins with an invite code, which works once, and there is never a third."
+
+[[eval]]
+id = "guardian-only-a-guardian-invites"
+requirement = "SPRK-033"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_learner_with_a_guardian_gets_another_only_by_that_guardians_invite"
+description = "Once a guardian looks after a learner, a teacher's code adds nobody; only that guardian's invite does."
+
+[[eval]]
+id = "guardian-invite-code-limit"
+requirement = "SPRK-033"
+stages = ["ci"]
+kind = "cargo"
+filter = "five_wrong_invite_codes_an_hour_then_a_429_even_for_the_right_one"
+description = "After five wrong codes in an hour an account gets a 429 even with the right one, and the history never keeps what was typed."
+
+[[eval]]
+id = "guardian-sees-everything-kept"
+requirement = "SPRK-033"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_data_page_shows_everything_kept_naming_other_adults_by_their_part"
+description = "Data shows the learner, their guardians and the history, with no account ID, and only to their guardians."
+
+[[eval]]
+id = "guardian-export"
+requirement = "SPRK-033"
+stages = ["ci"]
+kind = "cargo"
+filter = "an_export_is_a_zip_of_json_and_is_in_the_history"
+description = "A guardian saves a zip of one learner's data or the whole account's, with no year of birth."
+
+[[eval]]
+id = "guardian-correct"
+requirement = "SPRK-033"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_guardian_corrects_a_nickname_and_picture_with_the_same_checks"
+
+[[eval]]
+id = "guardian-pause"
+requirement = "SPRK-033"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_paused_learner_has_no_session_until_resumed"
+description = "Pausing a learner stops their running session, and no new one starts until a guardian resumes them."
+
+[[eval]]
+id = "guardian-delete-learner"
+requirement = "SPRK-033"
+stages = ["ci"]
+kind = "cargo"
+filter = "deleting_a_learner_deletes_every_row_and_ends_their_session_at_once"
+
+[[eval]]
+id = "guardian-warned-at-21-months"
+requirement = "SPRK-033"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_guardian_away_21_months_is_warned_once"
+
+[[eval]]
+id = "guardian-never-deleted-unwarned"
+requirement = "SPRK-033"
+stages = ["ci"]
+kind = "cargo"
+filter = "nobody_is_deleted_without_a_warning_that_was_sent"
+description = "While guardian emails are off, or a send is refused, no account goes; once a warning is sent, it goes only 92 days later."
+
+[[eval]]
+id = "guardian-inactive-delete"
+requirement = "SPRK-033"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_guardian_away_24_months_loses_only_the_learners_only_they_look_after"
+
+[[eval]]
+id = "guardian-sign-in-restarts-the-clock"
+requirement = "SPRK-033"
+stages = ["ci"]
+kind = "cargo"
+filter = "every_sign_in_restarts_the_inactivity_clock_whatever_it_opens"
+
+[[eval]]
+id = "guardian-history-append-only"
+requirement = "SPRK-033"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_history_is_append_only_for_three_years"
+description = "The database refuses to change a history row, or to delete one under three years old, and none holds a nickname or a picture."
+
+[[eval]]
+id = "guardian-notice-names-everything"
+requirement = "SPRK-033"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_notice_names_every_column_the_worker_keeps_about_learners"
+description = "learner-notice.toml names every column the Worker keeps about a learner and the adults around them, and no table it doesn't keep."
+
+[[eval]]
+id = "guardian-privacy-page-says-the-notice"
+requirement = "SPRK-033"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_page_says_every_notice_item_and_how_sharing_works"
+description = "The privacy page says every item of the notice."
+
+[[eval]]
+id = "guardian-data-page"
+requirement = "SPRK-033"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:guardian-data-page"
+description = "Against the real API Worker: a guardian sees a learner on Data, saves a copy, pauses and deletes them; the learner's row is gone, their practice leaves the tablet and the history says each step."
+
+[[eval]]
+id = "guardian-child-stays-out"
+requirement = "SPRK-033"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:guardian-child-stays-out"
+description = "Against the real API Worker: someone who answers as a child adds no learner, and their account is blocked."
+
+[[eval]]
+id = "guardian-pause-reaches-the-tablet"
+requirement = "SPRK-033"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:guardian-pause-reaches-the-tablet"
+description = "Against the real API Worker: a learner paused on a phone stops practicing on the tablet, and nothing more is kept."
+
+[[eval]]
+id = "guardian-api-live-refuses-strangers"
+requirement = "SPRK-033"
+stages = ["cd"]
+kind = "http"
+deploy = "blue_eel_manage_worker"
+path = "/api/guardian"
+# A 503 here means GUARDIAN_SIGN_UP is off, which shuts guardians out of
+# their learners' data too.
+status = 401
+body_contains = "sign in first"
+description = "The live Worker's guardian route is on and answers nobody without a sign-in. The request changes nothing."
+
+[[eval]]
+id = "guardian-notice-live"
+requirement = "SPRK-033"
+stages = ["cd"]
+kind = "http"
+deploy = "blue_eel_manage_worker"
+path = "/privacy"
+body_contains = "We ask your year of birth to check you are an adult but never keep it."
+description = "The live privacy page says the learner notice, before any script runs."
 
 # SPRK-024: Blue Eel's experts can answer what Blue Eel asks them
 # (blue_eel/src/experts/questions.rs and blue_eel_manage_worker/src/questions.rs).

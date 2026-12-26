@@ -162,7 +162,7 @@ test('a guardian on an older notice agrees to the newest before anything new @ev
   expect(kept()).toBe(newest);
 });
 
-test('someone who answers as a child adds no learner and stays out', async ({ page }) => {
+test('someone who answers as a child adds no learner and stays out @eval:guardian-child-stays-out', async ({ page }) => {
   await connect(page, 'young');
   await signIn(page);
   await pickGuardian(page);
@@ -176,7 +176,7 @@ test('someone who answers as a child adds no learner and stays out', async ({ pa
   expect(worker!.query("SELECT learner_id FROM blue_eel_guardians WHERE guardian_sub = 'test|young'")).toEqual([]);
 });
 
-test('a guardian sees, saves, pauses and deletes a learner on Data, and the Worker keeps just that', async ({ page }) => {
+test('a guardian sees, saves, pauses and deletes a learner on Data, and the Worker keeps just that @eval:guardian-data-page', async ({ page }) => {
   await connect(page, 'keeper');
   await signIn(page);
   await pickGuardian(page);
@@ -225,7 +225,7 @@ test('a guardian sees, saves, pauses and deletes a learner on Data, and the Work
   expect(events).toEqual(expect.arrayContaining(['exported', 'learner_paused', 'learner_deleted']));
 });
 
-test('a learner paused on a phone stops practicing on the tablet, and the Worker keeps nothing more', async ({ page, browser, baseURL }) => {
+test('a learner paused on a phone stops practicing on the tablet, and the Worker keeps nothing more @eval:guardian-pause-reaches-the-tablet', async ({ page, browser, baseURL }) => {
   await addLearner('two-devices', 'Pip');
   await page.clock.install();
   await connect(page, 'two-devices');
