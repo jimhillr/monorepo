@@ -1,0 +1,11 @@
+---
+kind: todo
+priority: priority
+tags: [agent-generated]
+epic: Rooting by scenarios
+order: 30
+added: 2026-12-26
+blocked_by: [bear_down/issues/scenarios-2-check-sides-on-past-seasons.md]
+---
+
+Point 4 of [decision 0025](../docs/decisions/0025-a-scenario-for-every-magic-number.md). Make the Super Bowl pick from the scenarios a game counts toward: one side when they agree, and on a split game Jim's order (2026-12-26): the side that helps more scenarios, then the higher goal when it is in reach and the nearer goal stays safe, else the nearer goal. No estimates in the pick. Set `decided_by`, order Picks as the decision says, and write the card's words (both sides named on a split; "Doesn't count toward anything the Bears can clinch" for the rest). Update BEAR-001, BEAR-004, BEAR-005 and BEAR-024 in [requirements.md](../docs/requirements.md) with their evals, and the [user guide](../docs/user/rooting-guide.md).

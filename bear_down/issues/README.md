@@ -66,3 +66,13 @@ calls. The Worker's half is done (2026-12-24, `live/src/staff.rs`,
 `authz/`). What is left, in order: [sign-in](flags-personas-7b-auth0-api.md),
 [the admin's page](flags-personas-7c-admin-page.md), then
 [personas](flags-personas-7d-personas.md).
+
+## Rooting by scenarios
+
+Goal (Jim, 2026-12-26): each magic number is a scenario with its own list
+of who to root for, a game matters when a result moves a scenario's
+numbers, and the Super Bowl pick is the sum of the scenarios
+([decision 0025](../docs/decisions/0025-a-scenario-for-every-magic-number.md)).
+Work `scenarios-1` to `scenarios-4` in order; each waits for the one
+before. [rules-first-live-games](rules-first-live-games.md) waits for
+`scenarios-1`, whose entries it reads.
