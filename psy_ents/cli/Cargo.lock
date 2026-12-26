@@ -416,6 +416,7 @@ checksum = "2660c5e9157bf76d2db1294e4a9feba604ef610819a3b591088d0d8392a3290f"
 dependencies = [
  "fontconfig-parser",
  "log",
+ "memmap2",
  "slotmap",
  "tinyvec",
 ]
@@ -735,7 +736,7 @@ name = "psy_ents_cli"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "base64 0.22.1",
+ "base64 0.23.1",
  "clap",
  "image",
  "krilla",
@@ -745,10 +746,10 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
- "skrifa 0.42.1",
+ "skrifa 0.50.0",
  "tempfile",
  "toml",
- "usvg 0.47.0",
+ "usvg 0.51.0",
 ]
 
 [[package]]
@@ -1260,6 +1261,7 @@ dependencies = [
  "base64 0.23.1",
  "data-url",
  "filtra_types",
+ "flate2",
  "fontdb 0.24.0",
  "harfrust",
  "imagesize 0.15.0",
