@@ -54,7 +54,8 @@ what was new and replaces the first.
    SPRK-005 and three for SPRK-015 (EVL-003). The tests were renamed or
    left with the management app, and EVL-003 only warns. Two more evals'
    descriptions name the wrong first page for an expert.
-   [blue-eel-evals-match-renamed-tests.md](../../issues/blue-eel-evals-match-renamed-tests.md)
+   Fixed on 2026-12-25: every Blue Eel eval matches a test again
+   ([evals.toml](../../evals.toml)).
 3. **SPRK-006, a must, doesn't say what the app does** (fix, priority). It
    says there is no sign-in and that nothing leaves the device unless a
    guardian shares. Grown-ups sign in, their accounts keep nicknames, and
