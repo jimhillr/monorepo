@@ -37,6 +37,10 @@
   mistyped digit locked a guardian out of seeing, saving, pausing and
   deleting their own learners' data. A first answer under 18 still blocks
   the account for good, a mistyped one included
+- Amended: 2026-12-26, item 2: accounts blocked before that rule while
+  adding a second role get back the roles their history confirms
+  (`blue_eel_manage_worker/migrations/0029_blue_eel_confirmed_roles_kept.sql`),
+  one line in the history each. A first answer under 18 stays blocked
 - Amended: 2026-12-23, item 7: an adult's **Delete my account** has 90
   days to undo it
   ([risk decision 0004](../../../risk/docs/decisions/0004-self-serve-data-deletion.md)),

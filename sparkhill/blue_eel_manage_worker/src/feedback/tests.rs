@@ -109,6 +109,10 @@ impl Sqlite {
             "../../migrations/0028_blue_eel_expert_agreement_version.sql"
         ))
         .unwrap();
+        db.execute_batch(include_str!(
+            "../../migrations/0029_blue_eel_confirmed_roles_kept.sql"
+        ))
+        .unwrap();
         Self { db, budget }
     }
 

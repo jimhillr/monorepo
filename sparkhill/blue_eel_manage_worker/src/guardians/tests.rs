@@ -7,6 +7,7 @@ use super::*;
 use crate::access::tests::{NOW, run};
 use crate::feedback::tests::Sqlite;
 
+mod kept_roles;
 mod rights;
 
 const PAT: &str = "auth0|pat";
