@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-26T01:36:17.467731406Z",
+  "generated_at": "2026-12-26T06:14:20.263855987Z",
   "coverage": {
     "projects": 43,
     "projects_with_requirements": 20,
@@ -2102,8 +2102,7 @@
             "api-me-refused-under-load has no ci results yet",
             "api-me-under-load has no ci results yet",
             "api-ready-under-load has no ci results yet",
-            "manage-api-refuses-without-a-token is failing in ci",
-            "manage-schema-decides-access is failing in ci",
+            "experts-pages-only-for-experts-and-the-admin has no ci results yet",
             "manage-server-answer-lets-only-experts-in is failing in ci"
           ]
         },
