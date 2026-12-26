@@ -11,3 +11,14 @@ rules:
       - evals-triage.yml
       - nightly-coverage.yml
       - telemetry-feedback-export.yml
+  dangerous-triggers:
+    ignore:
+      # Both start on workflow_run, and neither can run pull request code.
+      # pane-redeploy.yml follows only Nightly CI and Weekly CD, which have
+      # no pull request trigger, and deploys main. It stays a workflow of
+      # its own because pane has a light for its runs.
+      - pane-redeploy.yml
+      # pane-report.yml checks nothing out, skips runs a pull request
+      # started, and gets the run's fields through env. It has to hear about
+      # every workflow it reports, however that run ended.
+      - pane-report.yml

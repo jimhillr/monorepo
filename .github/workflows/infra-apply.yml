@@ -95,6 +95,7 @@ jobs:
       run:
         working-directory: infra
     env:
+      STACK: ${{ matrix.stack }}
       TOFU_STATE_ORIGIN: ${{ vars.TOFU_STATE_ORIGIN }}
       TF_HTTP_PASSWORD: ${{ secrets.TOFU_STATE_WRITE_PASSWORD }}
       TOFU_STATE_PASSPHRASE: ${{ secrets.TOFU_STATE_PASSPHRASE }}
@@ -125,11 +126,11 @@ jobs:
         env:
           GH_INFRA_READ_TOKEN: ${{ steps.gh-read.outputs.token }}
         run: |
-          if bash scripts/tofu.sh ready "${{ matrix.stack }}" read; then
+          if bash scripts/tofu.sh ready "$STACK" read; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
           else
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::${{ matrix.stack }} is not set up yet, so nothing was planned or applied (see issues/human/)"
+            echo "::warning::$STACK is not set up yet, so nothing was planned or applied (see issues/human/)"
           fi
 
       - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
@@ -146,7 +147,7 @@ jobs:
         if: steps.ready.outputs.ready == 'true'
         env:
           GH_INFRA_READ_TOKEN: ${{ steps.gh-read.outputs.token }}
-        run: bash scripts/tofu.sh plan "${{ matrix.stack }}" read "$RUNNER_TEMP/plan/${{ matrix.stack }}"
+        run: bash scripts/tofu.sh plan "$STACK" read "$RUNNER_TEMP/plan/$STACK"
 
       # Only the encrypted plan, its hash and the results: never the JSON plan.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -204,6 +205,7 @@ jobs:
       run:
         working-directory: infra
     env:
+      STACK: ${{ matrix.stack }}
       TOFU_STATE_ORIGIN: ${{ vars.TOFU_STATE_ORIGIN }}
       TF_HTTP_PASSWORD: ${{ secrets.TOFU_STATE_WRITE_PASSWORD }}
       TOFU_STATE_PASSPHRASE: ${{ secrets.TOFU_STATE_PASSPHRASE }}
@@ -228,7 +230,7 @@ jobs:
           workspaces: infra
           save-if: false
       - name: tofu apply the saved plan
-        run: bash scripts/tofu.sh apply "${{ matrix.stack }}" apply "$RUNNER_TEMP/plan"
+        run: bash scripts/tofu.sh apply "$STACK" apply "$RUNNER_TEMP/plan"
 
   apply-credentials:
     needs: route
@@ -248,6 +250,7 @@ jobs:
       run:
         working-directory: infra
     env:
+      STACK: ${{ matrix.stack }}
       TOFU_STATE_ORIGIN: ${{ vars.TOFU_STATE_ORIGIN }}
       TF_HTTP_PASSWORD: ${{ secrets.TOFU_STATE_WRITE_PASSWORD }}
       TOFU_STATE_PASSPHRASE: ${{ secrets.TOFU_STATE_PASSPHRASE }}
@@ -291,4 +294,4 @@ jobs:
       - name: tofu apply the saved plan
         env:
           GH_INFRA_CREDENTIALS_TOKEN: ${{ steps.gh-credentials.outputs.token }}
-        run: bash scripts/tofu.sh apply "${{ matrix.stack }}" credentials "$RUNNER_TEMP/plan"
+        run: bash scripts/tofu.sh apply "$STACK" credentials "$RUNNER_TEMP/plan"

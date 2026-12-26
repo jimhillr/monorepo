@@ -42,6 +42,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # The admin CLIs' build that main saves (the audit cache in
       # mise-projects.yml); the workspaces must match it to restore.
@@ -55,15 +57,22 @@ jobs:
           shared-key: audit
           save-if: false
 
+      # A read-only copy of the results; the drill writes nothing. Only this
+      # step has the token, which gh hands to git, so the read keeps working
+      # when the repository is private.
+      - name: Copy the stored results
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/evals-results"
+          if git -c credential.helper='!gh auth git-credential' fetch --quiet --depth=1 origin evals-results; then
+            git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/evals-results"
+          fi
+
       - name: Fire drill
         env:
           PROJECT: ${{ inputs.project || 'cookbook' }}
           EVAL_ID: ${{ inputs.eval || 'recipe-page-live' }}
-        # A read-only copy of the results; the drill writes nothing.
         run: |
-          mkdir -p "$RUNNER_TEMP/evals-results"
-          if git fetch --quiet --depth=1 origin evals-results; then
-            git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/evals-results"
-          fi
           cargo run --quiet --manifest-path evals/Cargo.toml -p evals_cli -- \
             drill --dir "$RUNNER_TEMP/evals-results" --project "$PROJECT" --eval "$EVAL_ID"

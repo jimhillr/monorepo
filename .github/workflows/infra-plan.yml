@@ -80,6 +80,7 @@ jobs:
       run:
         working-directory: infra
     env:
+      STACK: ${{ matrix.stack }}
       TOFU_STATE_ORIGIN: ${{ vars.TOFU_STATE_ORIGIN }}
       TF_HTTP_PASSWORD: ${{ secrets.TOFU_STATE_READ_PASSWORD }}
       TOFU_STATE_PASSPHRASE: ${{ secrets.TOFU_STATE_PASSPHRASE }}
@@ -111,11 +112,11 @@ jobs:
         env:
           GH_INFRA_READ_TOKEN: ${{ steps.gh-read.outputs.token }}
         run: |
-          if bash scripts/tofu.sh ready "${{ matrix.stack }}" read; then
+          if bash scripts/tofu.sh ready "$STACK" read; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
           else
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::${{ matrix.stack }} is not set up yet, so no plan ran (see issues/human/)"
+            echo "::notice::$STACK is not set up yet, so no plan ran (see issues/human/)"
           fi
 
       - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
@@ -134,7 +135,7 @@ jobs:
         if: steps.ready.outputs.ready == 'true'
         env:
           GH_INFRA_READ_TOKEN: ${{ steps.gh-read.outputs.token }}
-        run: bash scripts/tofu.sh plan "${{ matrix.stack }}" read "$RUNNER_TEMP/plan"
+        run: bash scripts/tofu.sh plan "$STACK" read "$RUNNER_TEMP/plan"
 
       - name: Keep the result for labelling
         if: steps.ready.outputs.ready == 'true'
