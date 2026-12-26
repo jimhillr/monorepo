@@ -36,8 +36,8 @@ fn what_is_certain_comes_first_and_as_the_prerendered_page_draws_it() {
     };
     assert_eq!(classes(section), classes(CLINCH_HTML));
     let at = |what: &str| html.find(what).unwrap_or_else(|| panic!("no {what}"));
-    assert!(at("clinch-head") < at("odds-head"));
-    assert!(at("odds-head") < at("Win the Super Bowl"));
+    assert!(at("clinch-head") < at("Our estimates"));
+    assert!(at("Our estimates") < at("Win the Super Bowl"));
 }
 
 #[test]
@@ -99,4 +99,38 @@ fn the_rules_make_the_pick_where_the_odds_make_none() {
     assert!(by_class(own, "impact").is_empty(), "no odds to show");
     assert!(one(&html, "picks").contains(id), "not folded away");
     assert!(!one(&html, "fold-quiet").contains(id));
+}
+
+#[test]
+fn the_rules_win_where_the_odds_take_the_other_side() {
+    let mut json = with(bears());
+    // The odds root for the Commanders, on a small swing.
+    let id = "2026_12_WAS_ARI";
+    json["clinch"]["helps"] = json!([{
+        "id": id, "root_for": "ARI", "line": "A Commanders loss counts toward the NFC North.",
+    }]);
+    let html = page(&json);
+    let own = card(&html, id);
+    assert_eq!(text(one(own, "pick")), "Root for the Arizona Cardinals");
+    assert!(by_class(own, "reason").is_empty() && by_class(own, "trade-off").is_empty());
+    let why = one(own, "why-disclosure");
+    assert_eq!(
+        text(one(why, "overruled")),
+        "Our estimates lean to the Commanders, but what counts toward clinching comes first."
+    );
+    assert!(
+        text(by_class(why, "impact")[0]).starts_with('\u{2212}'),
+        "it costs odds"
+    );
+    // It is certain, so it comes before every bigger swing.
+    let first = by_class(&html, "game")[0];
+    assert_eq!(attr(first, "data-game").as_deref(), Some(id));
+    assert!(
+        text(one(&html, "explain"))
+            .starts_with("Games that count toward a magic number come first")
+    );
+    // And not on the NFC North goal, which is about all four teams.
+    let mut screen = guide(&json, Arm::A, BEFORE_THE_WEEK, None);
+    screen.click("NFC North");
+    assert!(text(one(&screen.html(), "explain")).starts_with("The games that matter most"));
 }

@@ -255,6 +255,23 @@ impl Goal {
         }
     }
 
+    /// What the games are ranked for, as in "the Bears' Super Bowl chances".
+    pub fn chances(self, nick: &str) -> String {
+        match self {
+            Goal::SuperBowl => format!("the {nick}' Super Bowl chances"),
+            Goal::Playoffs => format!("the {nick}' playoff chances"),
+            Goal::NfcNorth => "all four NFC North teams reaching the divisional round".to_string(),
+        }
+    }
+
+    /// Who a pick for this goal helps.
+    pub fn whom(self, nick: &str) -> String {
+        match self {
+            Goal::SuperBowl | Goal::Playoffs => format!("the {nick}"),
+            Goal::NfcNorth => "the NFC North teams".to_string(),
+        }
+    }
+
     pub fn odds_label(self) -> &'static str {
         match self {
             Goal::SuperBowl => "Super Bowl odds",
@@ -278,6 +295,13 @@ impl Rooting {
             b.total_cmp(&a)
         });
         games
+    }
+
+    /// Puts the games that count toward a magic number first, each part in
+    /// the order it had: what is certain goes before any estimate (decision
+    /// 0024).
+    pub fn rules_first(&self, games: &mut [&Game], goal: Goal) {
+        games.sort_by_key(|game| self.by_rules(&game.id, goal).is_none());
     }
 
     /// True when the guide's team can no longer make the playoffs, or, in
@@ -371,10 +395,6 @@ impl Record {
 /// tiny NFC North odds still show (decision 0007); shared with the app and
 /// the prerendered pages.
 pub use bear_down_core::words::percent;
-
-/// A swing in favor of the team to root for: always shown as a gain, as in
-/// "+1.8%".
-pub use bear_down_core::words::gain as swing_percent;
 
 /// What `team` winning does to the odds, from a swing measured as home win
 /// minus away win.
@@ -668,7 +688,6 @@ mod tests {
         assert_eq!(percent(0.0042), "0.42%");
         assert_eq!(percent(0.00042), "0.042%");
         assert_eq!(percent(0.000_000_1), "<0.001%");
-        assert_eq!(swing_percent(-0.018), "+1.8%");
         assert_eq!(signed_percent(0.014), "+1.4%");
         assert_eq!(signed_percent(-0.014), "\u{2212}1.4%");
         // Seahawks at home, playoff swing -0.014: a Seahawks win costs 1.4 points.

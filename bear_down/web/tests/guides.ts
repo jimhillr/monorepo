@@ -17,7 +17,7 @@ export const TEAMS = [
 
 export type SwingObject = { swing: number; root_for: string | null };
 export type GuideGame = { id: string; home: string; champion: SwingObject; playoffs: SwingObject };
-export type Guide = { generated_at: string; team: string; week?: number | null; games: GuideGame[] };
+export type Guide = { generated_at: string; team: string; week?: number | null; games: GuideGame[]; clinch?: { helps?: { id: string; root_for: string }[] } | null };
 
 /** A guide, the page that shows it, and whether it has a pick. */
 export type Picked = { guide: Guide; path: string; picks: boolean };

@@ -37,15 +37,19 @@ test('every pick shows the guide\'s own numbers, with the playoff swing signed f
   for (const game of guide.games) {
     const card = page.locator(`li.game[data-game="${game.id}"]`);
     await expect(card).toHaveCount(1);
-    const root = game.champion.root_for;
-    if (root === null) {
+    // The rules make the pick where they can (BEAR-024); the numbers are
+    // there when the odds have one too, signed for the pick.
+    const pick = guide.clinch?.helps?.find((help) => help.id === game.id)?.root_for ?? game.champion.root_for;
+    if (game.champion.root_for === null) {
       await expect(card.locator('.impact')).toHaveCount(0);
       continue;
     }
-    expectClose(shown(await card.locator('.impact').first().innerText()), Math.abs(game.champion.swing), `${game.id} Super Bowl`);
+    const gain = (swing: number) => (pick === game.home ? swing : -swing);
+    // Behind "Why it matters", never on the card itself.
+    await expect(card.locator('.game-main')).not.toContainText('%');
+    expectClose(shown((await card.locator('.why-disclosure .impact').first().textContent()) ?? ''), gain(game.champion.swing), `${game.id} Super Bowl`);
     if (game.playoffs.root_for !== null) {
-      const gain = root === game.home ? game.playoffs.swing : -game.playoffs.swing;
-      expectClose(shown(await card.locator('.impact.secondary').innerText()), gain, `${game.id} playoffs for ${root}`);
+      expectClose(shown((await card.locator('.why-disclosure .impact.secondary').textContent()) ?? ''), gain(game.playoffs.swing), `${game.id} playoffs for ${pick}`);
     }
     checked += 1;
   }
@@ -75,7 +79,7 @@ test.describe('Generated files on the deployed site', () => {
     await page.goto('/teams/KC?arm=a');
     await expect(page.locator('.bears h2')).toContainText('Kansas City Chiefs');
     await expect(page.locator('li.game')).toHaveCount(chiefs.games.length);
-    await expect(page.locator('.explain')).toContainText("moves the Chiefs' Super Bowl chance");
+    await expect(page.locator('.explain')).toContainText("the Chiefs' Super Bowl chances");
   });
 
   test('the real archive opens its newest past week', { tag: ['@req:BEAR-012', '@req:BEAR-014', '@smoke'] }, async ({ page, request }) => {

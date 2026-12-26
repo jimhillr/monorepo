@@ -6,33 +6,23 @@ are, and how to tell us a verdict is wrong. Back to the
 
 ## How to read this week's rooting list
 
-![This week's rooting list on a phone: the Seahawks at 49ers game first, with Root for the Seattle Seahawks, +1.5% Super Bowl odds and −1.4% playoff odds, then the Falcons at Vikings and Chiefs at Bills games](phone-rooting-list.png)
+![This week's rooting list on a phone: the Seahawks at 49ers game first, with 49ers favored, Root for the Seattle Seahawks and the reason in words, then the Falcons at Vikings game](phone-rooting-list.png)
 
 Each game in the list shows:
 
 - **The matchup**, written "away team at home team", with the day and
-  kickoff time in US Eastern time ("Sun, Nov 29 · 4:25 PM ET") and the home
-  team's chance of winning. That chance comes from the betting line when the
-  game has one ("(betting line)") and from team ratings built from
-  past results otherwise ("(Elo, no line yet)"). A game that
+  kickoff time in US Eastern time ("Sun, Nov 29 · 4:25 PM ET") and who is
+  expected to win ("49ers favored", or "No favorite" when it is about
+  even). A game that
   has kicked off says **In progress**; about four hours after kickoff it
   says **Played, updating soon** instead of a pick and moves
   into the **games played** line under the list, because
   rooting for a finished game no longer helps. The next rebuild (usually
   within an hour on a game day) then drops it.
-- **The verdict:** "Root for the Packers", for example, with how much that
-  result helps, such as "+0.19% Super Bowl odds". That number is the
-  difference in the Bears' chance between the two results of the game, so
-  "+1.8%" means the Bears' Super Bowl chance is 1.8 points higher if your
-  team wins than if it loses. On the Super Bowl list, a pick also shows how
-  much it moves the Bears' playoff odds, which are bigger numbers and easier
-  to feel. Now and then the two goals disagree: a pick that helps the Super
-  Bowl chance can cost playoff odds, and then that number has a minus sign,
-  such as "−1.4% playoff odds". A line on the card then says why the pick
-  stands: "A trade-off: a Seahawks win lowers the Bears' playoff odds to
-  96.5%, from 97.9% with a 49ers win. But when the Bears do get in, it
-  leaves them a better shot at the Super Bowl." When the Super Bowl gain is
-  tiny, the line says that too. If getting in is what you care about, use
+- **The verdict:** "Root for the Packers", for example, and under it the
+  reason in words. Now and then the two goals disagree: a pick that helps
+  the Super Bowl chances can hurt the playoff chances, and then the card
+  says it is a trade-off. If getting in is what you care about, use
   **Make the playoffs** below.
 - **Probably the Packers** instead of "Root for the Packers" marks a lean:
   the pick holds with the model as it is, but turns the other way under a
@@ -40,19 +30,29 @@ Each game in the list shows:
   teams being further from their ratings than we think, or the game's
   result also saying how good the two teams really are (a big upset can
   mean a team is better than its rating, not just luckier). The first
-  reason under it says which. Treat a lean as a gentle nudge, not a sure
+  reason under **Why it matters** says which. Treat a lean as a gentle nudge, not a sure
   thing. Every pick is checked this way, so one that still says "Root for"
   held up under all of them.
 
-  ![A lean on a phone: Broncos at Steelers says Probably the Pittsburgh Steelers in a dashed outline, and its first reason says the answer changes if teams are further from their ratings than we assume](phone-lean-pick.png)
+  ![A lean on a phone: Broncos at Steelers says Probably the Pittsburgh Steelers in a dashed outline, and under Why it matters its first reason says the answer changes if teams are further from their ratings than we assume](phone-lean-pick.png)
 
-- **Why it matters**, with its number of reasons, one tap away on every game: how the game reaches the Bears (a division
-  rival, the wild-card race, a tiebreaker such as strength of victory, or
-  who the Bears might meet in the Super Bowl), which way each effect pulls
-  and how big it is, and the net when they pull opposite ways.
+- **Why it matters**, one tap away on every game, has the numbers and the
+  other reasons:
+  - The home team's chance of winning. It comes from the betting line when
+    the game has one ("(betting line)") and from team ratings built from
+    past results otherwise ("(Elo, no line yet)").
+  - How much the pick helps, such as "+0.19% Super Bowl odds": the
+    difference in the Bears' chance between the two results of the game.
+    On the Super Bowl list it also gives the change in playoff odds. A
+    minus sign, such as "−1.4% playoff odds", means the pick costs some,
+    and a line then says why it stands.
+  - How the game reaches the Bears (a division
+    rival, the wild-card race, a tiebreaker such as strength of victory, or
+    who the Bears might meet in the Super Bowl), which way each effect pulls
+    and how big it is, and the net when they pull opposite ways.
 
-Games are sorted by the size of the swing, so the ones at the top are the
-ones to really care about. The games with no pick fold into one line
+Games that count toward a magic number (see below) come first, then the
+rest, the ones that matter most at the top. The games with no pick fold into one line
 under them ("9 games that don't matter to the Bears"); tap it to see them.
 A game with no pick says one of:
 
@@ -72,7 +72,11 @@ how many seasons it simulated and the latest game it includes.
 
 ## How to read what is certain
 
-Late in the season, **What's certain** sits above the odds. It comes only
+The odds of your team winning the Super Bowl, making the playoffs and
+reaching the divisional round are estimates from simulated seasons, so they
+wait behind one line at the top, **Our estimates**. Tap it to see them.
+
+Late in the season, **What's certain** sits above that line. It comes only
 from results, the games left and the NFL's tiebreakers, never from a
 simulation, so it can't change unless a result does:
 
@@ -88,7 +92,9 @@ simulation, so it can't change unless a result does:
 
 A game this week that counts toward a number says so on its card, such as
 "A Vikings loss counts toward the NFC North", and always has a team to
-root for, even when it hardly moves the odds. Once your team is in the
+root for, even when it hardly moves the odds. Where our estimates lean to
+the other team, what is certain still makes the pick, and **Why it matters**
+says so. Once your team is in the
 playoffs, its playoff odds and the **Make the playoffs** button go away.
 
 ## How to change what the games are ranked by

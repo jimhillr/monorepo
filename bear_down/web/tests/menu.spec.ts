@@ -143,7 +143,7 @@ test.describe('one menu on every page', { tag: '@req:BEAR-022' }, () => {
     await ranking('Make the playoffs').click();
     await there();
     await expect(ranking('Make the playoffs')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('.explain')).toContainText("moves the Bears' playoff chance");
+    await expect(page.locator('.explain')).toContainText("the Bears' playoff chances");
     await page.reload();
     await expect(ranking('Make the playoffs')).toHaveAttribute('aria-pressed', 'true');
 

@@ -89,7 +89,15 @@ requirement = "BEAR-002"
 stages = ["ci", "cd"]
 kind = "playwright"
 grep = "own numbers, with the playoff swing signed for the team picked"
-description = "Each pick on the page shows the swing its guide measured, and the playoff swing is signed for the team picked."
+description = "Each pick on the page shows the swing its guide measured, behind Why it matters, and the playoff swing is signed for the team picked."
+
+[[eval]]
+id = "picks-in-words-first"
+requirement = "BEAR-002"
+stages = ["ci"]
+kind = "cargo"
+filter = "picks_says_no_percentage_until_a_tap"
+description = "On every ranking and in both A/B arms, Picks shows no percentage until a fan opens a row."
 
 # BEAR-003: Every game explains how it reaches the Bears
 
@@ -227,7 +235,7 @@ id = "guide-page-odds-source"
 requirement = "BEAR-007"
 stages = ["ci", "cd"]
 kind = "playwright"
-description = "Each game on the page says whether its win chance is from the betting line or an Elo estimate."
+description = "Each card names the favorite, and its win chance, one tap away, says whether it is from the betting line or an Elo estimate."
 
 # BEAR-008: The page says how fresh it is
 
@@ -1165,6 +1173,14 @@ stages = ["ci"]
 kind = "cargo"
 filter = "the_rules_make_the_pick_where_the_odds_make_none"
 description = "A game that counts toward a magic number has a team to root for and isn't folded away."
+
+[[eval]]
+id = "clinch-beats-the-odds"
+requirement = "BEAR-024"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_rules_win_where_the_odds_take_the_other_side"
+description = "A game that counts toward a magic number comes first, and its pick is the side that helps even where the odds take the other one."
 
 # The live Worker under load (PERF-101 to PERF-104; bear_down/live,
 # `worker = "live"`). `mise run perf` in bear_down/live serves it with

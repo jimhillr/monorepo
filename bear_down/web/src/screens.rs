@@ -249,9 +249,10 @@ fn a_super_bowl_pick_that_costs_playoff_odds_says_so() {
     let html = guide(&sample(), Arm::A, BEFORE_THE_WEEK, None).html();
     let sea = card(&html, "2026_12_SEA_SF");
     assert_eq!(text(one(sea, "root")), "Root for the Seattle Seahawks");
-    assert_eq!(text(by_class(sea, "impact")[0]), "+1.5% Super Bowl odds");
+    let why = one(sea, "why-disclosure");
+    assert_eq!(text(by_class(why, "impact")[0]), "+1.5% Super Bowl odds");
     assert_eq!(
-        text(one(sea, "impact secondary")),
+        text(one(why, "impact secondary")),
         "\u{2212}1.4% playoff odds"
     );
     // Every other pick helps both goals, so it keeps its plus sign.
@@ -260,14 +261,60 @@ fn a_super_bowl_pick_that_costs_playoff_odds_says_so() {
         .filter(|i| text(i).contains('\u{2212}'))
         .count();
     assert_eq!(costs, 1);
-    // That card says why the pick stands, without a tap; no other does.
+    // That card says so in words, and why the pick stands under them.
     assert_eq!(by_class(&html, "trade-off").len(), 1);
-    let line = text(one(sea, "trade-off"));
+    assert_eq!(
+        text(one(sea, "trade-off")),
+        "A trade-off: it helps the Bears' Super Bowl chances but hurts their playoff chances."
+    );
+    let line = text(one(why, "trade-off-odds"));
     assert!(
         line.starts_with("A trade-off: a Seahawks win lowers the Bears' playoff odds to 96.5%, from 97.9% with a 49ers win."),
         "{line}"
     );
     assert!(line.contains("a better shot at the Super Bowl"), "{line}");
+}
+
+/// A card gives no number until it is opened (decision 0024, point 5), and
+/// the top of the page none that isn't certain.
+#[test]
+fn picks_says_no_percentage_until_a_tap() {
+    // The header after a win still gives one: rules-first-schedule-and-banner.
+    let mut json = sample();
+    json["banner"] = Value::Null;
+    for arm in [Arm::A, Arm::B] {
+        for goal in ["Bears Super Bowl", "Make the playoffs", "NFC North"] {
+            let mut screen = guide(&json, arm, BEFORE_THE_WEEK, None);
+            screen.click(goal);
+            let html = screen.html();
+            let mut shown = String::new();
+            let mut rest = html.as_str();
+            while let Some((before, details)) = rest.split_once("<details") {
+                shown += before;
+                // What is closed isn't shown. The cards in a fold are read
+                // too, from the end of the first one's own row.
+                rest = details.split_once("</details>").map_or("", |(_, r)| r);
+            }
+            shown += rest;
+            assert!(!text(&shown).contains('%'), "{}", text(&shown));
+            assert!(!text(&shown).contains(" points"), "{}", text(&shown));
+        }
+    }
+    let html = guide(&sample(), Arm::A, BEFORE_THE_WEEK, None).html();
+    assert!(text(one(&html, "estimates")).starts_with("Our estimates"));
+    let sea = card(&html, "2026_12_SEA_SF");
+    assert_eq!(
+        text(one(sea, "meta")),
+        "Sun, Nov 29 \u{b7} 4:25 PM ET \u{b7} 49ers favored"
+    );
+    // The reason is on the card, so it isn't said again under it.
+    let reason = "The 49ers (9-1) compete with the Bears (9-2) for NFC playoff spots and seeding.";
+    assert_eq!(text(one(sea, "reason")), reason);
+    assert!(!text(one(sea, "why-disclosure")).contains(reason));
+    assert_eq!(
+        text(by_class(sea, "numbers")[0]),
+        "49ers 59% to win (betting line)"
+    );
 }
 
 /// A game that is over has no pick, so it has no trade-off either.
@@ -354,7 +401,7 @@ fn an_older_guide_without_a_source_still_shows_the_win_chance() {
         }
     }
     let html = guide(&old, Arm::A, BEFORE_THE_WEEK, None).html();
-    let first = text(by_class(&html, "meta")[0]);
+    let first = text(by_class(&html, "numbers")[0]);
     assert!(first.ends_with("% to win"), "{first}");
 }
 

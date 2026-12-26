@@ -72,7 +72,7 @@ test.describe('Any team', { tag: '@req:BEAR-012' }, () => {
     await expect(menu.getByRole('link', { name: 'Injuries' })).toHaveAttribute('href', '/injuries?team=KC#kc');
     await expect(menu.getByRole('link', { name: 'Schedule' })).toHaveAttribute('href', '/schedule?arm=a&team=KC');
     await expect(page.getByRole('button', { name: 'Chiefs Super Bowl' })).toBeVisible();
-    await expect(page.locator('.explain')).toContainText("moves the Chiefs' Super Bowl chance");
+    await expect(page.locator('.explain')).toContainText("the Chiefs' Super Bowl chances");
     // The NFC North goal is for NFC North teams only.
     await expect(page.getByRole('button', { name: 'NFC North' })).toHaveCount(0);
     await expect(page.locator('dt', { hasText: 'All four NFC North teams' })).toHaveCount(0);
@@ -90,7 +90,7 @@ test.describe('Any team', { tag: '@req:BEAR-012' }, () => {
     await expect.poll(() => events.length).toBe(3);
     expect(events[2]).toMatchObject({ kind: 'feedback', note: 'Too low', about: { item: expect.stringMatching(/^KC\.super_bowl\./), variant: 'a' } });
     await page.getByRole('button', { name: 'Make the playoffs' }).click();
-    await expect(page.locator('.explain')).toContainText("moves the Chiefs' playoff chance");
+    await expect(page.locator('.explain')).toContainText("the Chiefs' playoff chances");
     await info.attach('chiefs', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
     await expect.poll(() => events.length).toBe(4);
     expect(events[3]).toMatchObject({ kind: 'exposure', tab: 'playoffs', team: 'KC' });

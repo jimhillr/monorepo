@@ -75,7 +75,7 @@ test(
     await expect(tab).toHaveAttribute('aria-pressed', 'true');
     // The explanation names the four-team goal.
     await expect(page.locator('p.explain')).toHaveText(
-      'Ranked by how much each game moves the chance all four NFC North teams reach the divisional round.',
+      'The games that matter most to all four NFC North teams reaching the divisional round come first.',
     );
     // Every pick is one of the guide's NFC North picks, in its order.
     const expected = ranked(games).filter((g) => g.nfc_north.root_for !== null);
@@ -97,7 +97,12 @@ test(
       const card = page.locator(`ol.picks > li.game[data-game="${id}"]`);
       await expect(card.locator('.impact').first()).toHaveText(/ NFC North odds$/);
       await expect(card.locator('.impact.secondary')).toHaveCount(0);
-      await expect(card.locator('ul.why > li')).toHaveText(game.nfc_north.why ?? []);
+      // The card gives one reason and the rest are under it.
+      const reasons = [
+        ...(await card.locator('.reason').allTextContents()),
+        ...(await card.locator('ul.why > li').allTextContents()),
+      ];
+      expect(reasons.sort()).toEqual([...(game.nfc_north.why ?? [])].sort());
     }
   },
 );

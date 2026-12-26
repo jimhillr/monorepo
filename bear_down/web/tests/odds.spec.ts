@@ -24,8 +24,16 @@ test('each game says whether its win chance is from the betting line or Elo', { 
   );
   await serve(page, { ...sample, games });
   await page.goto('/');
+  // The card names the favorite; the chance and its source are one tap away.
   const meta = page.locator('li.game .meta');
   await expect(meta).toHaveCount(games.length);
-  await expect(meta.filter({ hasText: /to win \(betting line\)$/ })).toHaveCount(games.length - 1);
-  await expect(meta.filter({ hasText: /to win \(Elo, no line yet\)$/ })).toHaveCount(1);
+  await expect(meta.filter({ hasText: /( favored|No favorite)$/ })).toHaveCount(games.length);
+  await expect(meta.filter({ hasText: '%' })).toHaveCount(0);
+  const chance = page.locator('li.game .why-disclosure .numbers');
+  await expect(chance.filter({ hasText: /to win \(betting line\)$/ })).toHaveCount(games.length - 1);
+  await expect(chance.filter({ hasText: /to win \(Elo, no line yet\)$/ })).toHaveCount(1);
+  const card = page.locator('li.game').first();
+  await expect(card.locator('.numbers').first()).toBeHidden();
+  await card.locator('.why-disclosure > summary').click();
+  await expect(card.locator('.numbers').first()).toBeVisible();
 });

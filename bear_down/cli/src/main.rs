@@ -53,6 +53,9 @@ mod live_snapshots;
 mod money;
 mod odds;
 mod page;
+// Shared with the app, so both say the same words on Picks.
+#[path = "../../web/src/pick_words.rs"]
+mod pick_words;
 mod places;
 mod prerender;
 mod record;

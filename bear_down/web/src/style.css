@@ -342,7 +342,7 @@ main {
 }
 /* What is certain, above the odds (clinch.rs). */
 .clinch { color: var(--ds-color-on-hero); margin-bottom: var(--ds-space-4); }
-.clinch-head, .odds-head { color: var(--ds-color-on-hero); margin: 0 0 var(--ds-space-2); }
+.clinch-head { color: var(--ds-color-on-hero); margin: 0 0 var(--ds-space-2); }
 .clinch-goals { display: grid; gap: var(--ds-space-2); list-style: none; margin: 0; padding: 0; }
 .clinch-goal {
   background: color-mix(in srgb, var(--ds-color-on-hero) 14%, transparent);
@@ -364,6 +364,14 @@ main {
 .clinch-ways { font-size: var(--ds-text-sm); margin-top: var(--ds-space-1); }
 .clinch-ways summary { cursor: pointer; padding: var(--ds-space-2) 0; }
 .clinch-ways ul { margin: 0; padding-left: var(--ds-space-4); }
+/* The odds, behind one closed line (decision 0024). */
+.estimates { color: var(--ds-color-on-hero); }
+.estimates summary {
+  cursor: pointer;
+  font-size: var(--ds-text-sm);
+  font-weight: var(--ds-weight-strong);
+  padding: var(--ds-space-3) 0;
+}
 /* The live estimate under the published odds (live_odds.rs): dashed, so it
    never reads as the published number. */
 .live-odds { color: var(--ds-color-on-hero); margin-top: var(--ds-space-3); }
@@ -494,56 +502,22 @@ main {
   text-transform: none;
   letter-spacing: 0;
 }
-.impact {
-  color: var(--ds-color-link);
-  font-size: var(--ds-text-lg);
-  font-weight: var(--ds-weight-strong);
-}
-.meter {
-  background: var(--ds-color-accent-soft);
-  border-radius: var(--ds-radius-pill);
-  height: 6px;
-  overflow: hidden;
-  width: 9rem;
-}
-.meter-fill {
-  background: var(--ds-color-accent);
-  border-radius: var(--ds-radius-pill);
-  display: block;
-  height: 100%;
-}
-/* Why a pick that costs playoff odds stands (words/costs_playoffs.rs). */
+/* Why the pick stands, in words: what the rules say, or the guide's reason
+   (pick_words.rs). */
 .certain {
   font-size: var(--ds-text-sm);
   font-weight: var(--ds-weight-strong);
   margin: var(--ds-space-2) 0 0;
 }
+.reason,
 .trade-off {
   font-size: var(--ds-text-sm);
   margin: var(--ds-space-2) 0 0;
 }
-/* The prerendered guide's meters (bear_down page), in steps of 5: the app
- * sets each width exactly from script, which the CSP allows. */
-.meter-fill.pct-5 { width: 5%; }
-.meter-fill.pct-10 { width: 10%; }
-.meter-fill.pct-15 { width: 15%; }
-.meter-fill.pct-20 { width: 20%; }
-.meter-fill.pct-25 { width: 25%; }
-.meter-fill.pct-30 { width: 30%; }
-.meter-fill.pct-35 { width: 35%; }
-.meter-fill.pct-40 { width: 40%; }
-.meter-fill.pct-45 { width: 45%; }
-.meter-fill.pct-50 { width: 50%; }
-.meter-fill.pct-55 { width: 55%; }
-.meter-fill.pct-60 { width: 60%; }
-.meter-fill.pct-65 { width: 65%; }
-.meter-fill.pct-70 { width: 70%; }
-.meter-fill.pct-75 { width: 75%; }
-.meter-fill.pct-80 { width: 80%; }
-.meter-fill.pct-85 { width: 85%; }
-.meter-fill.pct-90 { width: 90%; }
-.meter-fill.pct-95 { width: 95%; }
-.meter-fill.pct-100 { width: 100%; }
+/* A card's numbers, inside "Why it matters". */
+.numbers, .overruled, .trade-off-odds { font-size: var(--ds-text-sm); margin: 0 0 var(--ds-space-2); }
+.impact { font-weight: var(--ds-weight-strong); }
+.impact.secondary { font-weight: var(--ds-weight-body); }
 
 /* The games that don't matter, and the played ones, each fold into one
  * line under the picks (decision 0021, part 3). */
@@ -761,8 +735,7 @@ footer p { margin: var(--ds-space-1) 0; }
   .hero-body { padding: var(--ds-space-4); }
   .hero-head { margin-bottom: var(--ds-space-3); }
   /* A phone shows the two games that matter most without scrolling: a
-   * tighter scoreboard, and each card's pick, its size and the meter in
-   * two short rows. */
+   * tighter scoreboard, and each card's pick on a row of its own. */
   .bears { margin-bottom: var(--ds-space-3); }
   .odds { gap: var(--ds-space-2); }
   .stat { padding: var(--ds-space-2) var(--ds-space-3); }
@@ -772,22 +745,7 @@ footer p { margin: var(--ds-space-1) 0; }
   .game { padding: var(--ds-space-3) var(--ds-space-4); }
   .game-main { row-gap: var(--ds-space-2); }
   .game { padding-bottom: var(--ds-space-1); }
-  /* The pill on a line of its own, then the swing and the playoff swing
-   * side by side when they fit, then the meter. The ::after is the line
-   * break. */
-  .pick {
-    align-items: baseline;
-    column-gap: var(--ds-space-3);
-    flex-direction: row;
-    flex-wrap: wrap;
-    text-align: left;
-  }
-  .pick .root { order: 1; }
-  .pick::after { content: ""; flex-basis: 100%; height: 0; order: 2; }
-  .pick .impact { order: 3; }
-  .pick .meter { flex-basis: 100%; order: 4; }
-  .impact { font-size: var(--ds-text-md); }
-  .impact.secondary { font-size: var(--ds-text-sm); }
+  .pick { align-items: flex-start; text-align: left; }
   .why-disclosure, .what-if { margin-top: var(--ds-space-2); padding-top: 0; }
 }
 @media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {

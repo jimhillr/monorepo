@@ -15,12 +15,14 @@ use bear_down_core::Tier;
 use bear_down_core::kickoff;
 use bear_down_core::nav::keep_team;
 use bear_down_core::words::costs_playoffs::TradeOff;
+use bear_down_core::words::settled::chance_line;
 mod kept;
 mod live;
 mod live_odds;
 mod live_poll;
 mod live_socket;
 mod odds;
+mod pick_words;
 mod picture;
 mod ranking;
 mod said_then;
@@ -38,7 +40,7 @@ mod week_final;
 
 use data::{
     ArchiveIndex, ArchiveWeek, Game, Goal, Rooting, no_pick_label, percent, pick_label,
-    signed_percent, swing_for, swing_percent,
+    signed_percent, swing_for,
 };
 use design_system_dioxus::{
     Choice, ConsentProvider, ConsentPurpose, FooterLink, Icon, IconName, PrivacyChoices,
@@ -1015,6 +1017,11 @@ fn Guide(
         .map(|f| live_odds::chances(&rooting, f, now))
         .unwrap_or_default();
     let by_stake = live_odds::by_stake(&mut games, &chances, goal_now);
+    // What the rules make certain goes before any estimate.
+    rooting.rules_first(&mut games, goal_now);
+    let counting = games
+        .iter()
+        .any(|g| rooting.by_rules(&g.id, goal_now).is_some());
     let scores: Vec<Option<live::Score>> = games
         .iter()
         .map(|g| feed.as_ref().and_then(|f| f.score(&g.id, now)))
@@ -1026,14 +1033,10 @@ fn Guide(
         .find(|g| g.away == rooting.team || g.home == rooting.team)
         .and_then(|g| feed.as_ref().and_then(|f| f.score(&g.id, now)))
         .filter(|_| header.is_some());
-    let max_swing = games
-        .iter()
-        .map(|g| goal_now.swing(g).swing.abs())
-        .fold(0.0_f64, f64::max);
     let no_games = games.is_empty();
     // The games that matter, then the rest folded into one closed line
     // each: those with no pick and those already played (decision 0021,
-    // part 3). Each list ranks its own games, biggest swing first.
+    // part 3). Each list ranks its own games.
     let mut picks = Vec::new();
     let mut quiet = Vec::new();
     let mut played = Vec::new();
@@ -1097,7 +1100,6 @@ fn Guide(
                 rank,
                 game: game.clone(),
                 goal: goal_now,
-                max_swing,
                 season: rooting.season,
                 week: week_now,
                 arm,
@@ -1159,20 +1161,22 @@ fn Guide(
                                 }
                             }
                         }
-                        // What is certain first; the odds are estimates and
-                        // come after it.
+                        // What is certain first; the odds are estimates, so
+                        // they wait behind one closed line (decision 0024).
                         if let Some(clinch) = rooting.clinch.clone() {
                             clinch::Certain { clinch }
-                            h3 { class: "ds-eyebrow odds-head", "Our estimates" }
                         }
-                        dl { class: "odds",
-                            Stat { label: "Win the Super Bowl", value: percent(odds.champion) }
-                            if !rooting.playoffs_clinched() {
-                                Stat { label: "Make the playoffs", value: percent(odds.playoffs) }
-                            }
-                            Stat { label: "Reach the divisional round", value: percent(odds.divisional_round) }
-                            if nfc_north {
-                                Stat { label: "All four NFC North teams in the divisional round", value: percent(rooting.nfc_north_divisional) }
+                        details { class: "estimates",
+                            summary { "{pick_words::ESTIMATES}" }
+                            dl { class: "odds",
+                                Stat { label: "Win the Super Bowl", value: percent(odds.champion) }
+                                if !rooting.playoffs_clinched() {
+                                    Stat { label: "Make the playoffs", value: percent(odds.playoffs) }
+                                }
+                                Stat { label: "Reach the divisional round", value: percent(odds.divisional_round) }
+                                if nfc_north {
+                                    Stat { label: "All four NFC North teams in the divisional round", value: percent(rooting.nfc_north_divisional) }
+                                }
                             }
                         }
                         if let Some(estimate) = &estimate {
@@ -1232,11 +1236,7 @@ fn Guide(
                         }
                     }
                     p { class: "explain",
-                        match goal_now {
-                            Goal::SuperBowl => format!("Ranked by how much each game moves the {nick}' Super Bowl chance."),
-                            Goal::Playoffs => format!("Ranked by how much each game moves the {nick}' playoff chance."),
-                            Goal::NfcNorth => "Ranked by how much each game moves the chance all four NFC North teams reach the divisional round.".to_string(),
-                        }
+                        {pick_words::order(&goal_now.chances(&nick), counting)}
                         if by_stake {
                             " A game on now moves up or down by how much it can still change."
                         }
@@ -1366,7 +1366,6 @@ fn GameRow(
     rank: usize,
     game: Game,
     goal: Goal,
-    max_swing: f64,
     season: u16,
     week: Option<u8>,
     arm: Arm,
@@ -1411,19 +1410,27 @@ fn GameRow(
     };
     let away = teams::nickname(&game.away);
     let home = teams::nickname(&game.home);
+    let nick = teams::nickname(&team).to_string();
     let matchup_label = format!("{away} at {home}");
-    let home_p = percent(game.home_win_probability);
-    let chance = match game.odds_source_label() {
-        Some(source) => format!("{home} {home_p} to win ({source})"),
-        None => format!("{home} {home_p} to win"),
-    };
+    let favorite = pick_words::favorite(status, game.home_win_probability, &game.home, &game.away);
+    let chance = chance_line(
+        home,
+        &percent(game.home_win_probability),
+        game.odds_source_label(),
+    );
     let (root, tier) = goal.verdict(&game, arm.line());
     // The published explanation was written for the 0.05-point line; when
     // this arm's line turns the game into a pick, say why instead.
     // A pick whose direction didn't hold under every second opinion is a
     // lean (`docs/rooting-json.md`); the CLI already put the reason first in
     // a published pick's `why`.
-    let lean = root.as_ref().and_then(|_| s.lean());
+    // What counts toward a magic number is certain, so it makes the pick,
+    // and a firm one, whatever the odds say (decision 0024).
+    let certain = certain.filter(|_| status != kickoff::Status::Played);
+    let lean = root
+        .as_ref()
+        .filter(|_| certain.is_none())
+        .and_then(|_| s.lean());
     let why = match root.as_deref() {
         Some(team) if s.root_for.as_deref() != Some(team) => lean
             .clone()
@@ -1440,19 +1447,35 @@ fn GameRow(
         }
         _ => s.why.clone(),
     };
-    // Where the odds are too close to pick a side, the rules still can.
-    let certain = certain.filter(|_| status != kickoff::Status::Played);
-    let by_rules = certain.as_ref().filter(|_| root.is_none());
-    let why: Vec<String> = match by_rules {
-        // The first reason only says the odds make no pick.
-        Some(_) => why.into_iter().skip(1).collect(),
-        None => why,
+    let picked = match &certain {
+        Some(help) => Some(help.root_for.clone()),
+        None => root.clone(),
     };
-    let pick = root
+    let mut why = why;
+    if certain.is_some() {
+        why.retain(|line| !pick_words::is_lean(line));
+        if root.is_none() && !why.is_empty() {
+            // The first reason only says the odds make no pick.
+            why.remove(0);
+        }
+    }
+    // The side the odds take when the rules take the other one.
+    let overruled = root.clone().filter(|_| picked != root);
+    // Why, in words: what the rules say, or the guide's first reason
+    // without its numbers. The numbers are under "Why it matters".
+    let reason = picked
         .as_deref()
-        .map(|team| pick_label(teams::name(team), lean.is_some()))
-        .or_else(|| by_rules.map(|help| pick_label(teams::name(&help.root_for), false)));
-    let has_swing = root.is_some();
+        .filter(|_| certain.is_none() && status != kickoff::Status::Played)
+        .map(|team| {
+            let (reason, used) = pick_words::reason(&why, team, &goal.whom(&nick));
+            if let Some(at) = used {
+                why.remove(at);
+            }
+            reason
+        });
+    let pick = picked
+        .as_deref()
+        .map(|team| pick_label(teams::name(team), lean.is_some()));
     // Offered whatever Do Not Track or Global Privacy Control say: nothing
     // is sent until the fan writes a reason and taps Send.
     let shown = match &pick {
@@ -1464,41 +1487,43 @@ fn GameRow(
         arm: arm.name().to_string(),
         goal,
         game: game.id.clone(),
-        verdict: verdict(root.as_deref(), tier),
+        verdict: verdict(picked.as_deref(), tier),
     });
-    let impact = format!("{} {}", swing_percent(s.swing), goal.odds_label());
-    // Playoff odds are larger and easier to feel, so the Super Bowl view
-    // shows their swing too (decision 0002).
-    // It is signed for the team picked above: on a game where the goals
-    // disagree, the Super Bowl pick costs playoff odds.
-    let playoffs = root
+    // The swings are signed for the team picked: where the goals disagree the
+    // Super Bowl pick costs playoff odds, and where the rules overrule the
+    // odds it costs both. Playoff odds are larger and easier to feel, so the
+    // Super Bowl view gives their swing too (decision 0002).
+    let swung = picked
         .as_deref()
+        .filter(|_| root.is_some() && status != kickoff::Status::Played);
+    let impact = swung.map(|team| {
+        let gain = swing_for(team, &game.home, s.swing);
+        format!("{} {}", signed_percent(gain), goal.odds_label())
+    });
+    let playoffs = swung
         .filter(|_| goal == Goal::SuperBowl && game.playoffs.root_for.is_some())
         .map(|team| {
             let gain = swing_for(team, &game.home, game.playoffs.swing);
             format!("{} playoff odds", signed_percent(gain))
         });
-    // Where the goals disagree, the card says why the pick stands.
-    let trade_off = (goal == Goal::SuperBowl && status != kickoff::Status::Played)
-        .then(|| {
-            TradeOff {
-                team: &team,
-                home: &game.home,
-                away: &game.away,
-                champion_pick: root.as_deref(),
-                small: tier == Tier::Small,
-                playoff_pick: game.playoffs.root_for.as_deref(),
-                playoffs_if_home_wins: game.playoffs.if_home_wins,
-                playoffs_if_away_wins: game.playoffs.if_away_wins,
-            }
-            .line()
-        })
-        .flatten();
-    let pct = if max_swing > 0.0 {
-        ((s.swing.abs() / max_swing) * 100.0).clamp(4.0, 100.0)
-    } else {
-        0.0
-    };
+    // Where the goals disagree, the card says so and the numbers say why the
+    // pick stands. A pick of the rules stands on them.
+    let trade_off =
+        (goal == Goal::SuperBowl && overruled.is_none() && status != kickoff::Status::Played)
+            .then(|| {
+                TradeOff {
+                    team: &team,
+                    home: &game.home,
+                    away: &game.away,
+                    champion_pick: root.as_deref(),
+                    small: tier == Tier::Small,
+                    playoff_pick: game.playoffs.root_for.as_deref(),
+                    playoffs_if_home_wins: game.playoffs.if_home_wins,
+                    playoffs_if_away_wins: game.playoffs.if_away_wins,
+                }
+                .line()
+            })
+            .flatten();
     let played = status == kickoff::Status::Played;
     let card_class = match (pick.is_some() && !played, rank <= 2) {
         _ if played => "game played",
@@ -1506,11 +1531,6 @@ fn GameRow(
         (true, true) => "game top-pick",
         (true, false) => "game",
     };
-    let why_summary = match why.len() {
-        0 => "Tell us what you think".to_string(),
-        n => format!("Why it matters ({n})"),
-    };
-
     rsx! {
         li { class: "{card_class}", "data-game": "{game.id}",
             div { class: "game-main",
@@ -1531,7 +1551,7 @@ fn GameRow(
                             }
                         }
                     }
-                    span { class: "ds-num meta", "{when} · {chance}" }
+                    span { class: "ds-num meta", "{when} · {favorite}" }
                     if let Some(stake) = stake {
                         span { class: "ds-num meta at-stake", "{percent(stake)} {goal.odds_label()} still at stake" }
                     }
@@ -1546,27 +1566,20 @@ fn GameRow(
                     match pick.filter(|_| !played) {
                         Some(label) => rsx! {
                             span { class: if lean.is_some() { "ds-pill root lean" } else { "ds-pill root" }, "data-tone": "accent", "{label}" }
-                            if has_swing {
-                                span { class: "ds-num impact", "{impact}" }
-                                if let Some(p) = playoffs {
-                                    span { class: "ds-num impact secondary", "{p}" }
-                                }
-                                div { class: "meter", aria_hidden: "true",
-                                    span { class: "meter-fill", width: "{pct:.0}%" }
-                                }
-                            }
                         },
                         None if played => rsx! { span { class: "ds-pill root", "Played, updating soon" } },
                         None => rsx! { span { class: "ds-pill root", "{no_pick_label(tier)}" } },
                     }
                 }
             }
-            // What the rules alone say comes before any estimate.
             if let Some(help) = certain {
                 p { class: "certain", "{help.line}" }
             }
-            if let Some(line) = trade_off {
-                p { class: "trade-off", "{line}" }
+            if let Some(line) = reason {
+                p { class: "reason", "{line}" }
+            }
+            if trade_off.is_some() {
+                p { class: "trade-off", {pick_words::trade_off(&team)} }
             }
             // The team's odds with this game going the other way, behind one
             // tap (live-games-by-stakes). An estimate, like the live odds.
@@ -1586,22 +1599,36 @@ fn GameRow(
                     p { class: "what-if-note", "{flip.estimate.note} An estimate; it never changes a pick." }
                 }
             }
-            // Why, and "Disagree? Tell us why", open from one row, closed
-            // at first so a card is the matchup, when and the pick
-            // (decision 0021, part 3).
-            if !why.is_empty() || assessment.is_some() {
-                details { class: "why-disclosure",
-                    summary { "{why_summary}" }
-                    if !why.is_empty() {
-                        ul { class: "why",
-                            for reason in why.iter() {
-                                li { "{reason}" }
-                            }
+            // The numbers, why, and "Disagree? Tell us why", open from one
+            // row, closed at first so a card is the matchup, when, the pick
+            // and its reason (decisions 0021, part 3, and 0024, point 5).
+            details { class: "why-disclosure",
+                summary { {pick_words::why_summary(why.len())} }
+                if let Some(theirs) = overruled {
+                    p { class: "overruled", {pick_words::rules_first(&theirs)} }
+                }
+                p { class: "ds-num numbers", "{chance}" }
+                if let Some(impact) = impact {
+                    p { class: "ds-num numbers",
+                        span { class: "impact", "{impact}" }
+                        if let Some(p) = playoffs {
+                            " · "
+                            span { class: "impact secondary", "{p}" }
                         }
                     }
-                    if let Some(assessment) = assessment {
-                        DisagreeBox { assessment, matchup: matchup_label, shown }
+                }
+                if let Some(line) = trade_off {
+                    p { class: "trade-off-odds", "{line}" }
+                }
+                if !why.is_empty() {
+                    ul { class: "why",
+                        for reason in why.iter() {
+                            li { "{reason}" }
+                        }
                     }
+                }
+                if let Some(assessment) = assessment {
+                    DisagreeBox { assessment, matchup: matchup_label, shown }
                 }
             }
         }

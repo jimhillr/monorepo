@@ -2,8 +2,9 @@
 
 - Status: Proposed; accepted by Jim's approval of the pull request that
   adds it. Points 1 to 4 are in that pull request. For point 5 Jim chose
-  "Words first, numbers one tap away" (2026-12-25), the table below; the
-  work is in `bear_down/issues/rules-first-*.md`
+  "Words first, numbers one tap away" (2026-12-25), the table below. Picks is
+  done; Schedule, the header after a win and live games are in
+  `bear_down/issues/rules-first-*.md`
 - Date: 2026-12-25
 - Changes: [0002](0002-optimize-super-bowl-odds.md) (every game ranked by
   its swing on Super Bowl odds) and
@@ -82,8 +83,8 @@ canceled game breaks ranking by wins), 300 random finishes each, 731,080
 claims were checked and none was wrong. Four of those weeks run in CI.
 
 On December 25 the odds and the rules took opposite sides in 1 of 40 games
-(Broncos fans, 49ers at Chiefs, a 0.17-point swing). The odds keep that
-pick for now; point 5's order gives it to the rules.
+(Broncos fans, 49ers at Chiefs, a 0.17-point swing). Point 5's order gives
+that pick to the rules, and the card says what our estimates lean to.
 
 ## Cost at scale
 
@@ -100,7 +101,7 @@ week checked. A fan's page reads about 1 KB more.
 ## Downsides
 
 - **More words on Picks.** The odds move further down the page.
-- **Two sources can disagree**, as above, and until point 5 the odds win.
+- **Two sources can disagree**, as above. The rules win.
 - **It is careful, not clever.** The league can announce a clinch on
   strength of victory a day or more before the page does.
 - **Numbers start late.** Before the last four games there is no number to

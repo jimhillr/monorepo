@@ -16,10 +16,12 @@ use bear_down_core::gameday::{self, Fixture, Header, Schedule};
 use bear_down_core::names::{name, nickname};
 use bear_down_core::nav::{self, Place};
 use bear_down_core::words::costs_playoffs::TradeOff;
+use bear_down_core::words::settled::chance_line;
 use bear_down_core::{Setting, Tier, cries, kickoff, lean_line};
 use design_system_icons::{IconName, svg};
 
 use crate::clinch::{Goal, Help};
+use crate::pick_words;
 use crate::rooting::{GameEntry, Guide, SwingEntry};
 use crate::settled;
 
@@ -31,10 +33,12 @@ pub fn render(guide: &Guide) -> String {
     // Nothing to rank for a team that is out (settled.rs).
     if !settled::is_out(guide) {
         body += &goal_toggle(guide);
+        let goal = format!("the {}' Super Bowl chances", nickname(&guide.team));
+        let counting = guide.games.iter().any(|g| by_rules(guide, g).is_some());
         let _ = writeln!(
             body,
-            "<p class=\"explain\">Ranked by how much each game moves the {}' Super Bowl chance.</p>",
-            escape(nickname(&guide.team))
+            "<p class=\"explain\">{}</p>",
+            escape(&pick_words::order(&goal, counting))
         );
     }
     body += "</div>\n";
@@ -162,13 +166,17 @@ fn scoreboard(guide: &Guide, now: f64) -> String {
         escape(name(&guide.team)),
         purpose = purpose(guide),
     );
-    // What is certain first; the odds are estimates and come after it.
+    // What is certain first; the odds are estimates, so they wait behind one
+    // closed line (decision 0024).
     if let Some(clinch) = &guide.clinch {
         html += &crate::clinch::html::section(clinch);
-        html += "<h3 class=\"ds-eyebrow odds-head\">Our estimates</h3>";
     }
     let odds = &guide.focus.odds;
-    html += "<dl class=\"odds\">";
+    let _ = write!(
+        html,
+        "<details class=\"estimates\"><summary>{}</summary><dl class=\"odds\">",
+        pick_words::ESTIMATES
+    );
     html += &stat("Win the Super Bowl", odds.champion);
     if !playoffs_clinched(guide) {
         html += &stat("Make the playoffs", odds.playoffs);
@@ -180,7 +188,7 @@ fn scoreboard(guide: &Guide, now: f64) -> String {
             guide.nfc_north_divisional,
         );
     }
-    html += "</dl></div>\n</section>\n";
+    html += "</dl></details></div>\n</section>\n";
     html
 }
 
@@ -283,7 +291,7 @@ fn goal_toggle(guide: &Guide) -> String {
     html
 }
 
-/// The week's games, ranked by their swing on the Super Bowl chance.
+/// The week's games, in the order [`ranked`] gives them.
 fn games(guide: &Guide, now: f64) -> String {
     let nick = nickname(&guide.team);
     let mut html = String::from("<section class=\"games\">\n");
@@ -292,14 +300,10 @@ fn games(guide: &Guide, now: f64) -> String {
     } else if guide.games.is_empty() {
         html += "<p class=\"status\">No games this week.</p>\n";
     } else {
-        let ranked = ranked(&guide.games);
-        let max_swing = ranked
-            .iter()
-            .map(|g| g.champion.swing.abs())
-            .fold(0.0_f64, f64::max);
+        let ranked = ranked(guide);
         // The picks, then the rest folded into one closed line each, as
         // the app's `Guide` does (decision 0021, part 3).
-        // Each list ranks its own games, biggest swing first.
+        // Each list ranks its own games.
         let (mut picks, mut quiet, mut played) = (Vec::new(), Vec::new(), Vec::new());
         for game in ranked {
             let list = if is_played(game, now) {
@@ -314,7 +318,7 @@ fn games(guide: &Guide, now: f64) -> String {
         let cards = |list: &[&GameEntry]| {
             list.iter()
                 .enumerate()
-                .map(|(i, game)| card(guide, game, i + 1, max_swing, now))
+                .map(|(i, game)| card(guide, game, i + 1, now))
                 .collect::<String>()
         };
         let (quiet, quiet_cards) = (quiet.len(), cards(&quiet));
@@ -350,10 +354,12 @@ fn games(guide: &Guide, now: f64) -> String {
     html
 }
 
-/// The games, biggest Super Bowl swing first; ties keep schedule order.
-pub fn ranked(games: &[GameEntry]) -> Vec<&GameEntry> {
-    let mut ranked: Vec<&GameEntry> = games.iter().collect();
+/// The games that count toward a magic number, then the rest, each part
+/// biggest Super Bowl swing first; ties keep schedule order.
+pub fn ranked(guide: &Guide) -> Vec<&GameEntry> {
+    let mut ranked: Vec<&GameEntry> = guide.games.iter().collect();
     ranked.sort_by(|a, b| b.champion.swing.abs().total_cmp(&a.champion.swing.abs()));
+    ranked.sort_by_key(|game| by_rules(guide, game).is_none());
     ranked
 }
 
@@ -368,21 +374,21 @@ pub(crate) fn by_rules<'a>(guide: &'a Guide, game: &GameEntry) -> Option<&'a Hel
 }
 
 /// One game's card, as `GameRow` draws it for the Super Bowl goal.
-fn card(guide: &Guide, game: &GameEntry, rank: usize, max_swing: f64, now: f64) -> String {
+fn card(guide: &Guide, game: &GameEntry, rank: usize, now: f64) -> String {
     let s = &game.champion;
     let (away, home) = (nickname(&game.away), nickname(&game.home));
     let when = kickoff::game_label(&game.id, &game.gameday, game.gametime.as_deref());
     let status = kickoff::status(&game.gameday, game.gametime.as_deref(), now);
     let played = status == kickoff::Status::Played;
-    let home_p = percent(game.home_win_probability);
-    let chance = match game.odds_source.as_str() {
-        "line" => format!("{home} {home_p} to win (betting line)"),
-        "elo" => format!("{home} {home_p} to win (Elo, no line yet)"),
-        _ => format!("{home} {home_p} to win"),
-    };
-    let pick = s.root_for.as_deref().filter(|_| !played);
+    let favorite = pick_words::favorite(status, game.home_win_probability, &game.home, &game.away);
+    // What counts toward a magic number is certain, so it makes the pick,
+    // and a firm one, whatever the odds say (decision 0024).
     let certain = by_rules(guide, game).filter(|_| !played);
-    let class = match (pick.is_some() || certain.is_some(), rank <= 2) {
+    let pick = match certain {
+        Some(help) => Some(help.root_for.as_str()),
+        None => s.root_for.as_deref().filter(|_| !played),
+    };
+    let class = match (pick.is_some(), rank <= 2) {
         _ if played => "game played",
         (false, _) => "game neutral",
         (true, true) => "game top-pick",
@@ -401,7 +407,7 @@ fn card(guide: &Guide, game: &GameEntry, rank: usize, max_swing: f64, now: f64) 
         html,
         "</div><span class=\"ds-num meta\">{} \u{b7} {}</span>",
         escape(&when),
-        escape(&chance)
+        escape(&favorite)
     );
     if let Some(line) = watch_line(guide, &game.id) {
         let _ = write!(
@@ -412,24 +418,93 @@ fn card(guide: &Guide, game: &GameEntry, rank: usize, max_swing: f64, now: f64) 
         );
     }
     html += "</div><div class=\"pick\">";
-    // Where the odds are too close to pick a side, the rules still can.
-    html += &match certain.filter(|_| pick.is_none()) {
-        Some(help) => format!(
-            "<span class=\"ds-pill root\" data-tone=\"accent\">Root for the {}</span>",
-            escape(name(&help.root_for))
-        ),
-        None => verdict(game, s, pick, played, max_swing),
-    };
+    html += &verdict(s, pick, played, certain.is_some());
     html += "</div></div>";
+    // Why, in words: what the rules say, or the guide's first reason without
+    // its numbers.
+    let mut why = reasons(s, certain.is_some());
     if let Some(help) = certain {
         let _ = write!(html, "<p class=\"certain\">{}</p>", escape(&help.line));
+    } else if let Some(team) = pick {
+        let whom = format!("the {}", nickname(&guide.team));
+        let (reason, used) = pick_words::reason(&why, team, &whom);
+        if let Some(at) = used {
+            why.remove(at);
+        }
+        let _ = write!(html, "<p class=\"reason\">{}</p>", escape(&reason));
     }
-    if let Some(line) = trade_off(guide, game, pick) {
-        let _ = write!(html, "<p class=\"trade-off\">{}</p>", escape(&line));
+    let numbers = numbers(guide, game, pick);
+    if numbers.trade_off.is_some() {
+        let _ = write!(
+            html,
+            "<p class=\"trade-off\">{}</p>",
+            escape(&pick_words::trade_off(&guide.team))
+        );
     }
-    html += &why_and_feedback(guide, game, certain.is_some() && pick.is_none());
+    html += &why_and_feedback(guide, game, &numbers, &why);
     html += "</li>\n";
     html
+}
+
+/// The reasons "Why it matters" lists. On a game the rules make a pick, not
+/// that the odds make none or that they only lean.
+fn reasons(s: &SwingEntry, certain: bool) -> Vec<String> {
+    let mut why = s.why.clone();
+    if certain {
+        why.retain(|line| !pick_words::is_lean(line));
+        if s.root_for.is_none() && !why.is_empty() {
+            why.remove(0);
+        }
+    }
+    why
+}
+
+/// A card's numbers, which "Why it matters" opens.
+struct Numbers {
+    /// "49ers 59% to win (betting line)".
+    chance: String,
+    /// The side the odds take when the rules take the other one.
+    overruled: Option<String>,
+    /// The Super Bowl swing, signed for the team picked.
+    impact: Option<String>,
+    /// The playoff swing, signed for the same team.
+    playoffs: Option<String>,
+    trade_off: Option<String>,
+}
+
+fn numbers(guide: &Guide, game: &GameEntry, pick: Option<&str>) -> Numbers {
+    let s = &game.champion;
+    let root = s.root_for.as_deref();
+    let swung = pick.filter(|_| root.is_some());
+    let signed = |team: &str, swing: f64| {
+        let gain = if team == game.home { swing } else { -swing };
+        let sign = if gain < 0.0 { '\u{2212}' } else { '+' };
+        format!("{sign}{}", percent(gain.abs()))
+    };
+    Numbers {
+        chance: chance_line(
+            nickname(&game.home),
+            &percent(game.home_win_probability),
+            source_label(&game.odds_source),
+        ),
+        overruled: root
+            .filter(|_| swung.is_some() && pick != root)
+            .map(ToString::to_string),
+        impact: swung.map(|team| format!("{} Super Bowl odds", signed(team, s.swing))),
+        playoffs: swung
+            .filter(|_| game.playoffs.root_for.is_some())
+            .map(|team| format!("{} playoff odds", signed(team, game.playoffs.swing))),
+        trade_off: trade_off(guide, game, pick.filter(|_| pick == root)),
+    }
+}
+
+/// Where a win chance comes from (BEAR-007).
+pub(crate) fn source_label(source: &str) -> Option<&'static str> {
+    match source {
+        "line" => Some("betting line"),
+        "elo" => Some("Elo, no line yet"),
+        _ => None,
+    }
 }
 
 /// Why a `pick` that costs playoff odds stands, as the app's card says it.
@@ -447,22 +522,41 @@ fn trade_off(guide: &Guide, game: &GameEntry, pick: Option<&str>) -> Option<Stri
     .line()
 }
 
-/// The card's one row that opens: "Why it matters" and, on this week's
-/// guide, its feedback button. Closed, as the app draws it.
-fn why_and_feedback(guide: &Guide, game: &GameEntry, by_rules: bool) -> String {
-    let s = &game.champion;
-    // The first reason of a game with no pick only says there is none, so a
-    // game the rules make a pick starts at the second.
-    let skip = usize::from(by_rules);
-    let why = s.why.get(skip..).unwrap_or_default();
-    if why.is_empty() && guide.week.is_none() {
-        return String::new();
+/// The card's one row that opens: its numbers, "Why it matters" and, on
+/// this week's guide, its feedback button. Closed, as the app draws it.
+fn why_and_feedback(guide: &Guide, game: &GameEntry, numbers: &Numbers, why: &[String]) -> String {
+    let mut html = format!(
+        "<details class=\"why-disclosure\"><summary>{}</summary>",
+        pick_words::why_summary(why.len())
+    );
+    if let Some(theirs) = &numbers.overruled {
+        let _ = write!(
+            html,
+            "<p class=\"overruled\">{}</p>",
+            escape(&pick_words::rules_first(theirs))
+        );
     }
-    let summary = match why.len() {
-        0 => "Tell us what you think".to_string(),
-        n => format!("Why it matters ({n})"),
-    };
-    let mut html = format!("<details class=\"why-disclosure\"><summary>{summary}</summary>");
+    let _ = write!(
+        html,
+        "<p class=\"ds-num numbers\">{}</p>",
+        escape(&numbers.chance)
+    );
+    if let Some(impact) = &numbers.impact {
+        let _ = write!(
+            html,
+            "<p class=\"ds-num numbers\"><span class=\"impact\">{impact}</span>"
+        );
+        if let Some(playoffs) = &numbers.playoffs {
+            let _ = write!(
+                html,
+                " \u{b7} <span class=\"impact secondary\">{playoffs}</span>"
+            );
+        }
+        html += "</p>";
+    }
+    if let Some(line) = &numbers.trade_off {
+        let _ = write!(html, "<p class=\"trade-off-odds\">{}</p>", escape(line));
+    }
     if !why.is_empty() {
         html += "<ul class=\"why\">";
         for reason in why {
@@ -482,14 +576,8 @@ fn why_and_feedback(guide: &Guide, game: &GameEntry, by_rules: bool) -> String {
     html
 }
 
-/// The pick, its swing and the meter, or why there is none.
-fn verdict(
-    game: &GameEntry,
-    s: &SwingEntry,
-    pick: Option<&str>,
-    played: bool,
-    max_swing: f64,
-) -> String {
+/// The pick, or why there is none.
+fn verdict(s: &SwingEntry, pick: Option<&str>, played: bool, certain: bool) -> String {
     let Some(team) = pick else {
         let label = if played {
             "Played, updating soon"
@@ -509,49 +597,15 @@ fn verdict(
         .iter()
         .filter_map(|n| Setting::from_name(n))
         .collect();
-    let (class, label) = if lean_line(&flips).is_some() {
+    let (class, label) = if !certain && lean_line(&flips).is_some() {
         ("ds-pill root lean", "Probably the")
     } else {
         ("ds-pill root", "Root for the")
     };
-    let mut html = format!(
-        "<span class=\"{class}\" data-tone=\"accent\">{label} {}</span><span class=\"ds-num impact\">+{} Super Bowl odds</span>",
-        escape(name(team)),
-        percent(s.swing.abs())
-    );
-    if game.playoffs.root_for.is_some() {
-        let gain = if team == game.home {
-            game.playoffs.swing
-        } else {
-            -game.playoffs.swing
-        };
-        let sign = if gain < 0.0 { '\u{2212}' } else { '+' };
-        let _ = write!(
-            html,
-            "<span class=\"ds-num impact secondary\">{sign}{} playoff odds</span>",
-            percent(gain.abs())
-        );
-    }
-    let _ = write!(
-        html,
-        "<div class=\"meter\" aria-hidden=\"true\"><span class=\"meter-fill pct-{}\"></span></div>",
-        meter_step(s.swing.abs(), max_swing)
-    );
-    html
-}
-
-/// The meter's fill as a `pct-<n>` class in steps of 5 (style.css): the
-/// app sets the exact width as a style, which the CSP allows from script
-/// but not in the HTML.
-fn meter_step(swing: f64, max_swing: f64) -> u32 {
-    if max_swing <= 0.0 {
-        return 0;
-    }
-    let pct = (swing / max_swing * 100.0).clamp(4.0, 100.0);
-    // 0 to 100 after the clamp, so the cast keeps every value.
-    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-    let step = ((pct / 5.0).round() as u32 * 5).max(5);
-    step
+    format!(
+        "<span class=\"{class}\" data-tone=\"accent\">{label} {}</span>",
+        escape(name(team))
+    )
 }
 
 /// The channel and service for the team's own game this week, in market.
@@ -683,7 +737,7 @@ mod tests {
     fn ranks_by_the_super_bowl_swing_with_every_card_closed() {
         let guide = sample();
         let html = render(&guide);
-        let biggest = ranked(&guide.games)[0];
+        let biggest = ranked(&guide)[0];
         let first = html.split("<li class=\"game").nth(1).unwrap_or_default();
         assert!(
             first.contains(&format!("data-game=\"{}\"", biggest.id)),
@@ -693,22 +747,27 @@ mod tests {
             first.contains("#1</span><h3 class=\"game-name\">Seahawks at 49ers</h3>"),
             "{first}"
         );
-        assert!(first.contains("Root for the Seattle Seahawks</span><span class=\"ds-num impact\">+1.5% Super Bowl odds</span>"), "{first}");
-        assert!(
-            first.contains(
-                "<span class=\"ds-num impact secondary\">\u{2212}1.4% playoff odds</span>"
-            ),
-            "{first}"
-        );
-        assert!(
-            first.contains("</div></div><p class=\"trade-off\">A trade-off: a Seahawks win lowers the Bears' playoff odds to "),
-            "{first}"
-        );
+        // Words first: the numbers wait behind the row that opens.
+        let (face, opened) = first
+            .split_once("<details class=\"why-disclosure\">")
+            .unwrap_or_default();
+        assert!(!face.contains('%'), "{face}");
+        for words in [
+            "Sun, Nov 29 \u{b7} 4:25 PM ET \u{b7} 49ers favored</span>",
+            "Root for the Seattle Seahawks</span></div></div><p class=\"reason\">The 49ers (9-1) compete",
+            "<p class=\"trade-off\">A trade-off: it helps the Bears' Super Bowl chances but hurts",
+        ] {
+            assert!(face.contains(words), "{face}");
+        }
+        for number in [
+            "49ers 59% to win (betting line)</p>",
+            "<span class=\"impact\">+1.5% Super Bowl odds</span>",
+            "<span class=\"impact secondary\">\u{2212}1.4% playoff odds</span>",
+            "A trade-off: a Seahawks win lowers the Bears' playoff odds to ",
+        ] {
+            assert!(opened.contains(number), "{opened}");
+        }
         assert_eq!(html.matches("class=\"trade-off\"").count(), 1);
-        assert!(
-            first.contains("Sun, Nov 29 \u{b7} 4:25 PM ET \u{b7} 49ers 59% to win (betting line)"),
-            "{first}"
-        );
         assert_eq!(
             html.matches("<details class=\"why-disclosure\" open")
                 .count(),
@@ -771,6 +830,24 @@ mod tests {
         assert!(shown.contains(&id) && !folded.contains(&id));
         assert!(shown.contains("<p class=\"certain\">It counts toward the NFC North.</p>"));
         assert!(shown.contains(&format!("Root for the {}</span></div>", name(&away))));
+        Ok(())
+    }
+
+    #[test]
+    fn the_rules_win_where_the_odds_take_the_other_side() -> anyhow::Result<()> {
+        let mut guide = sample();
+        guide.clinch = Some(serde_json::from_value(serde_json::json!({
+            "goals": [],
+            "helps": [{"id": "2026_12_WAS_ARI", "root_for": "ARI", "line": "It counts toward the NFC North."}],
+        }))?);
+        let html = render(&guide);
+        let first = html.split("<li class=\"game").nth(1).context("a card")?;
+        assert!(first.contains("2026_12_WAS_ARI"), "it comes first: {first}");
+        assert!(first.contains("Root for the Arizona Cardinals"), "{first}");
+        assert!(first.contains("Our estimates lean to the Commanders, but"));
+        assert!(first.contains("<span class=\"impact\">\u{2212}"), "{first}");
+        assert!(!first.contains("trade-off"), "{first}");
+        assert!(html.contains("<p class=\"explain\">Games that count toward a magic number"));
         Ok(())
     }
 
@@ -853,7 +930,8 @@ mod tests {
         );
         assert_eq!(html.matches("<li class=\"game").count(), 1);
         assert!(html.contains("<li class=\"game top-pick\" data-game=\"2026_12_PHI_DAL\">"));
-        assert!(html.contains("Eagles at Cowboys</h3></div><span class=\"ds-num meta\">Thu, Nov 26 \u{b7} 4:30 PM ET \u{b7} Cowboys 74% to win (betting line)</span>"), "{html}");
+        assert!(html.contains("Eagles at Cowboys</h3></div><span class=\"ds-num meta\">Thu, Nov 26 \u{b7} 4:30 PM ET \u{b7} Cowboys favored</span>"), "{html}");
+        assert!(html.contains("<summary>Win chance</summary><p class=\"ds-num numbers\">Cowboys 74% to win (betting line)</p>"), "{html}");
         assert!(html.contains("data-tone=\"accent\">Root for the Philadelphia Eagles</span>"));
         assert!(html.contains("<a href=\"/schedule?team=PHI\">See every game this week</a>"));
         // Nothing to rank, so no goal tabs and no ranking line.
@@ -895,9 +973,5 @@ mod tests {
         assert_eq!(percent(0.0), "0%");
 
         assert!(now_ms(&sample()).is_finite());
-        assert_eq!(meter_step(1.0, 1.0), 100);
-        assert_eq!(meter_step(0.37, 1.0), 35);
-        assert_eq!(meter_step(0.001, 1.0), 5);
-        assert_eq!(meter_step(0.5, 0.0), 0);
     }
 }

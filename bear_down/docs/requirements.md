@@ -38,8 +38,13 @@ net is, including when the net is close to zero.
 - Priority: must
 - Why: a 3-point swing and a 0.03-point swing are different kinds of
   important, and fans want to know which games to really care about.
-- Accept: each pick shows the change in the Bears' Super Bowl odds (and
-  playoff odds) between the two results, and games are sorted by that size.
+- Accept: each pick says why in words, with no percentage until a tap. Its
+  **Why it matters** then shows the change in the Bears' Super Bowl odds
+  (and playoff odds) between the two results, signed for the team picked.
+  Games that count toward a magic number (BEAR-024) come first, then the
+  rest by the size of that change. The Bears' own odds are behind one
+  closed line, "Our estimates"
+  ([decision 0024](decisions/0024-rules-first-then-ratings-then-odds.md)).
 
 ## BEAR-003: Every game explains how it reaches the Bears
 
@@ -86,8 +91,9 @@ net is, including when the net is close to zero.
 
 - Priority: should
 - Why: Jim, 2026-11-26: the model leaned too heavily on Elo.
-- Accept: games with a betting line use it; only games without one use Elo,
-  and the page says which.
+- Accept: games with a betting line use it; only games without one use Elo.
+  Each card names the favorite in words, and the chance behind its tap says
+  which it came from.
 
 ## BEAR-008: The page says how fresh it is
 
@@ -422,5 +428,5 @@ net is, including when the net is close to zero.
   alone, and is never wrong: what rests on strength of victory, strength
   of schedule, points or a search cut short counts as open. A game this
   week that counts toward a magic number says so and has a team to root
-  for. Once a playoff spot is clinched, the playoff odds and the ranking
+  for, the one that helps even where the odds take the other side. Once a playoff spot is clinched, the playoff odds and the ranking
   by them are gone.

@@ -28,7 +28,11 @@ fn a_team_that_is_out_still_sees_its_own_game() {
     assert!(one(own, "game-name").starts_with("<h3"));
     assert_eq!(
         text(one(own, "meta")),
-        "Sun, Nov 29 \u{b7} 4:25 PM ET \u{b7} 49ers 59% to win (betting line)"
+        "Sun, Nov 29 \u{b7} 4:25 PM ET \u{b7} 49ers favored"
+    );
+    assert_eq!(
+        text(one(own, "why-disclosure")),
+        "Win chance49ers 59% to win (betting line)"
     );
     assert_eq!(text(one(own, "pick")), "Root for the San Francisco 49ers");
     assert!(text(&html).contains("so no result can change their chances."));

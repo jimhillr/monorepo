@@ -7,7 +7,10 @@ import { test, expect } from './app';
 test('what is certain is above the odds', { tag: ['@smoke', '@req:BEAR-024'] }, async ({ page, request }) => {
   const guide = await (await request.get('/rooting.json')).json();
   await page.goto('/?arm=a');
-  await expect(page.locator('.bears .odds').first()).toBeVisible();
+  // The odds are one closed line until a fan opens it.
+  const estimates = page.locator('.bears .estimates');
+  await expect(estimates.locator('summary')).toHaveText('Our estimates');
+  await expect(estimates.locator('.odds')).toBeHidden();
   const goals: { title: string; value: string }[] = guide.clinch?.goals ?? [];
   const shown = page.locator('.bears .clinch-goal');
   await expect(shown).toHaveCount(goals.length);
@@ -17,7 +20,9 @@ test('what is certain is above the odds', { tag: ['@smoke', '@req:BEAR-024'] }, 
   }
   if (goals.length > 0) {
     const certain = await page.locator('.bears .clinch').boundingBox();
-    const odds = await page.locator('.bears .odds').first().boundingBox();
+    const odds = await estimates.boundingBox();
     expect(certain?.y ?? Infinity).toBeLessThan(odds?.y ?? 0);
   }
+  await estimates.locator('summary').click();
+  await expect(estimates.locator('.odds')).toContainText(/Win the Super Bowl\s*[<>]?\d/);
 });

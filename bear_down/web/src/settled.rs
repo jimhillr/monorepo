@@ -11,7 +11,7 @@ use dioxus::prelude::*;
 use crate::data::{Rooting, percent};
 use crate::live::Score;
 use crate::view::{self, Place};
-use crate::{teams, watch, watch_view};
+use crate::{pick_words, teams, watch, watch_view};
 
 /// The team's own game, from the week's games or, once this week's is in
 /// the guide, from the rest of its schedule in the watch plan.
@@ -21,8 +21,18 @@ pub struct OwnGame {
     pub matchup: String,
     gameday: String,
     gametime: Option<String>,
-    /// The win chance; only the week's games have one.
-    chance: Option<String>,
+    /// Who is favored, and the win chance behind a tap; only the week's
+    /// games have them.
+    odds: Option<Odds>,
+}
+
+/// The own game's chance: the home team's, and its line for the card.
+#[derive(Clone, Debug, PartialEq)]
+struct Odds {
+    home: String,
+    away: String,
+    home_win_probability: f64,
+    line: String,
 }
 
 /// The game to show at `now_ms`: this week's while the guide lists it, then
@@ -42,11 +52,16 @@ pub fn own_game(rooting: &Rooting, now_ms: f64) -> Option<OwnGame> {
             matchup: matchup(&g.away, &g.home),
             gameday: g.gameday.clone(),
             gametime: g.gametime.clone(),
-            chance: Some(words::chance_line(
-                teams::nickname(&g.home),
-                &percent(g.home_win_probability),
-                g.odds_source_label(),
-            )),
+            odds: Some(Odds {
+                home: g.home.clone(),
+                away: g.away.clone(),
+                home_win_probability: g.home_win_probability,
+                line: words::chance_line(
+                    teams::nickname(&g.home),
+                    &percent(g.home_win_probability),
+                    g.odds_source_label(),
+                ),
+            }),
         });
     this_week.or_else(|| {
         let games = &rooting.watch.as_ref()?.in_market.games;
@@ -58,7 +73,7 @@ pub fn own_game(rooting: &Rooting, now_ms: f64) -> Option<OwnGame> {
                 matchup: matchup(&g.away, &g.home),
                 gameday: g.gameday.clone(),
                 gametime: g.gametime.clone(),
-                chance: None,
+                odds: None,
             })
     })
 }
@@ -118,8 +133,10 @@ fn OwnCard(
     };
     let played = status == Status::Played;
     let mut meta = kickoff::game_label(&game.id, &game.gameday, game.gametime.as_deref());
-    if let Some(chance) = &game.chance {
-        meta = format!("{meta} \u{b7} {chance}");
+    if let Some(odds) = &game.odds {
+        let favorite =
+            pick_words::favorite(status, odds.home_win_probability, &odds.home, &odds.away);
+        meta = format!("{meta} \u{b7} {favorite}");
     }
     let watch_on = rooting
         .watch
@@ -162,6 +179,12 @@ fn OwnCard(
                     } else {
                         span { class: "ds-pill root", "data-tone": "accent", "{pick}" }
                     }
+                }
+            }
+            if let Some(odds) = &game.odds {
+                details { class: "why-disclosure",
+                    summary { "{pick_words::CHANCE}" }
+                    p { class: "ds-num numbers", "{odds.line}" }
                 }
             }
         }
