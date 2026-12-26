@@ -102,9 +102,16 @@ pub fn build(root: &Path, commit: &str, taken_at: &str) -> Result<Snapshot, Stri
                 .work_items
                 .extend(parse::issue_file(&rel, project, &read(&file)?));
         } else if issue_kind == Some(parse::IssueFile::Human) {
-            snapshot
-                .human_issues
-                .extend(parse::human_issue_file(&rel, &read(&file)?));
+            let mut issue = parse::human_issue_file(&rel, &read(&file)?);
+            if let Some(issue) = &mut issue {
+                // The filter offers only the snapshot's projects, so a task
+                // naming any other is Repo-wide rather than never shown.
+                issue.project = issue
+                    .project
+                    .take()
+                    .filter(|p| roots.iter().any(|r| pane_model::scope::top_level(r) == p));
+            }
+            snapshot.human_issues.extend(issue);
         } else if let Some(kind) = parse::doc_kind(&rel) {
             let contents = read(&file)?;
             if kind == DeliverableKind::Retro {

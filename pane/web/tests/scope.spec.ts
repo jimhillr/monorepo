@@ -91,6 +91,25 @@ test('picking projects narrows lists, but never hides a page opened by its addre
   await expect(page.getByText('No project at this path')).toHaveCount(0);
 });
 
+test('human issues narrow to the projects chosen @req:PANE-021', async ({ page }) => {
+  await page.goto('/human-issues');
+  // Each row's first detail is its project.
+  const projects = page.getByTestId('human-issues').locator('.meta > span:first-child');
+  await expect(projects.first()).toBeAttached();
+  const all = await projects.allTextContents();
+  const chosen = all.find((project) => project !== 'Repo-wide');
+  test.skip(chosen === undefined, 'no open human task names a project');
+
+  await pick(page, chosen!);
+  await expect(projects).toHaveText(all.filter((project) => project === chosen));
+  await expect(page.getByTestId('human-repo-wide-hidden')).toBeVisible();
+  await expect(page.getByTestId('privacy-requests')).toHaveCount(0);
+
+  await page.getByTestId('scope-clear').click();
+  await expect(projects).toHaveCount(all.length);
+  await expect(page.getByTestId('privacy-requests')).toBeVisible();
+});
+
 test('a page the filter cannot narrow yet says so @req:PANE-021', async ({ page }) => {
   await page.goto('/system');
   await expect(page.getByTestId('scope-note')).toHaveCount(0);

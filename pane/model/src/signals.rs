@@ -328,6 +328,7 @@ mod tests {
     fn human(unblocks: &str) -> HumanIssue {
         HumanIssue {
             id: None,
+            project: None,
             low_priority: false,
             blocked: None,
             on_hold: None,

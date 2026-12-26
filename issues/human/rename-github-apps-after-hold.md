@@ -1,5 +1,6 @@
 ---
 id: HUM-VW5V
+project: forge
 blocked: "GitHub holds a deleted username for 90 days; jimhillr-agt and jimhillr-reviewer were deleted on 2026-12-19, so both names are free from about 2027-03-20"
 added: 2026-12-19
 unblocks: the agent and reviewer Apps showing as jimhillr-agt[bot] and jimhillr-reviewer[bot], as forge decision 0005 planned

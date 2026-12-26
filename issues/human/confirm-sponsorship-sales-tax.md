@@ -1,5 +1,6 @@
 ---
 id: HUM-RN07
+project: sponsor
 added: 2026-12-12
 unblocks: the live Stripe key for the sponsor portal (sponsor/issues/top-tier-gates-before-live-key.md)
 runbook: standards/docs/runbooks/confirm-sponsorship-sales-tax.md

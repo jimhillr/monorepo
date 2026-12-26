@@ -1,5 +1,6 @@
 ---
 id: HUM-EB0X
+project: sparkhill
 added: 2026-12-24
 blocked: "waiting on decision 0009 and the iPad exit test (sparkhill native-2-ipad)"
 unblocks: sparkhill native-2-release-lane, native-3-mac-app-store

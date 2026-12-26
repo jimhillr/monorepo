@@ -873,6 +873,7 @@ mod tests {
     fn titles_human_issues() {
         let mut issue = HumanIssue {
             id: None,
+            project: None,
             low_priority: false,
             blocked: None,
             on_hold: None,
@@ -900,6 +901,7 @@ mod tests {
     fn sorts_human_issues_oldest_first_undated_last() {
         let issue = |line: u32, added: Option<&str>| HumanIssue {
             id: None,
+            project: None,
             low_priority: false,
             blocked: None,
             on_hold: None,

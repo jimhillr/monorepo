@@ -9,8 +9,8 @@
 //!
 //! Projects here are top-level folders (`bear_down`, not `bear_down/web`):
 //! a sub-project is in its top-level project's scope. What belongs to no
-//! project (a human task, a repo health check, a root file) belongs to
-//! [`REPO_WIDE`], which is in the dev plane as the root plane is
+//! project (a repo health check, a root file, a human task that names none)
+//! belongs to [`REPO_WIDE`], which is in the dev plane as the root plane is
 //! (`standards/docs/planes.md`).
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -204,9 +204,9 @@ impl Scope {
         s.deliverables.retain(|d| keep(d.project.as_deref()));
         s.reviews.retain(|r| keep(Some(&r.project)));
         s.retros.retain(|r| keep(r.project.as_deref()));
+        s.human_issues.retain(|h| keep(h.project.as_deref()));
+        s.backlog.human = u32::try_from(s.human_issues.len()).unwrap_or(u32::MAX);
         if !repo_wide {
-            s.human_issues.clear();
-            s.backlog.human = 0;
             s.repo_health.domain.clear();
         }
 
@@ -293,6 +293,24 @@ mod tests {
         }
     }
 
+    fn human(project: Option<&str>) -> HumanIssue {
+        HumanIssue {
+            id: None,
+            project: project.map(str::to_owned),
+            low_priority: false,
+            blocked: None,
+            on_hold: None,
+            title: None,
+            text: "Sign up.".into(),
+            file: "issues/human/x.md".into(),
+            line: 1,
+            added: None,
+            unblocks: None,
+            why: None,
+            runbook: None,
+        }
+    }
+
     fn snapshot() -> Snapshot {
         let mut s = Snapshot::new("abc", "2026-12-26T12:00:00Z");
         s.projects = vec![
@@ -308,21 +326,8 @@ mod tests {
             todo(Some("auth_sdk")),
             todo(None),
         ];
-        s.human_issues.push(HumanIssue {
-            id: None,
-            low_priority: false,
-            blocked: None,
-            on_hold: None,
-            title: None,
-            text: "Sign up.".into(),
-            file: "issues/human/x.md".into(),
-            line: 1,
-            added: None,
-            unblocks: None,
-            why: None,
-            runbook: None,
-        });
-        s.backlog.human = 1;
+        s.human_issues = vec![human(None), human(Some("bear_down")), human(Some("pane"))];
+        s.backlog.human = 3;
         s.backlog.rows = ["bear_down", "pane", REPO_WIDE]
             .into_iter()
             .map(|p| BacklogRow {
@@ -389,8 +394,8 @@ mod tests {
         let paths: Vec<&str> = s.projects.iter().map(|p| p.path.as_str()).collect();
         assert_eq!(paths, ["bear_down", "bear_down/web"]);
         assert_eq!(s.work_items.len(), 1);
-        assert!(s.human_issues.is_empty());
-        assert_eq!(s.backlog.human, 0);
+        assert_eq!(s.human_issues, [human(Some("bear_down"))]);
+        assert_eq!(s.backlog.human, 1);
         assert_eq!(s.backlog.totals(None).open, 2);
         assert_eq!(s.costs.budgets[0].spend_cents, 500);
     }
@@ -401,12 +406,26 @@ mod tests {
         let paths: Vec<&str> = dev.projects.iter().map(|p| p.path.as_str()).collect();
         assert_eq!(paths, ["pane", "old"]);
         assert_eq!(dev.work_items.len(), 2);
-        assert_eq!(dev.human_issues.len(), 1);
+        assert_eq!(dev.human_issues, [human(None), human(Some("pane"))]);
+        assert_eq!(dev.backlog.human, 2);
         assert_eq!(dev.backlog.totals(None).open, 4);
 
         let product = scope(&["product"], &[]).apply(&snapshot());
         assert_eq!(product.work_items.len(), 1);
-        assert!(product.human_issues.is_empty());
+        assert_eq!(product.human_issues, [human(Some("bear_down"))]);
+    }
+
+    #[test]
+    fn a_scope_keeps_the_human_tasks_of_its_projects() {
+        let kept = |projects: &[&str]| {
+            let s = scope(&[], projects).apply(&snapshot());
+            assert_eq!(s.backlog.human as usize, s.human_issues.len());
+            s.human_issues
+        };
+        assert_eq!(kept(&["pane"]), [human(Some("pane"))]);
+        assert_eq!(kept(&["auth_sdk"]), []);
+        // One that names no project is Repo-wide.
+        assert_eq!(kept(&[REPO_WIDE]), [human(None)]);
     }
 
     #[test]

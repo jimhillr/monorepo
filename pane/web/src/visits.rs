@@ -173,6 +173,7 @@ mod tests {
     fn human(text: &str) -> HumanIssue {
         HumanIssue {
             id: None,
+            project: None,
             low_priority: false,
             blocked: None,
             on_hold: None,

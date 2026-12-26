@@ -508,8 +508,16 @@ filter = "a_scope_keeps_the_pull_requests_that_change_its_projects"
 description = "A scope keeps the pull requests that change its projects, counts a root file as Repo-wide, and never hides one it can't place."
 
 [[eval]]
+id = "scope-human-tasks"
+requirement = "PANE-021"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_scope_keeps_the_human_tasks_of_its_projects"
+description = "A scope keeps the human tasks of its projects and counts only those; one that names no project is Repo-wide."
+
+[[eval]]
 id = "scope-filter-bar"
 requirement = "PANE-021"
 stages = ["ci"]
 kind = "playwright"
-description = "A plane or projects chosen in the bar narrow Today's roll-up, Backlog, Projects, the work list, Approve and Acknowledge, stay across pages and a reload, never hide a page opened by its address, say so where a list isn't narrowed, and fit a phone; the left bar is grouped by domain."
+description = "A plane or projects chosen in the bar narrow Today's roll-up, Backlog, Projects, Human issues, the work list, Approve and Acknowledge, stay across pages and a reload, never hide a page opened by its address, say so where a list isn't narrowed, and fit a phone; the left bar is grouped by domain."

@@ -1,5 +1,6 @@
 ---
 id: HUM-G728
+project: cost
 priority: backlog
 added: 2026-11-27
 unblocks: "the weekly Billing check for GitHub charges"

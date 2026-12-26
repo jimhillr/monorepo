@@ -284,6 +284,7 @@ they must reach Jim rather than sit in a project's issues or a chat thread
   ```markdown
   ---
   id: HUM-4JJG
+  project: infra
   added: 2026-11-27
   unblocks: "IaC applies on main (decision 0007)"
   runbook: standards/docs/runbooks/tofu-state-passwords.md
@@ -318,17 +319,26 @@ they must reach Jim rather than sit in a project's issues or a chat thread
     the runbook in the same PR, or link an existing one. Runbooks stay
     after the task is done, so a rebuild can follow them.
 
-  Front matter: `id` (required) is the task's short ID, `added` (required)
-  says when, `runbook` (required) is the runbook's path from the repo root,
-  `unblocks` what it unblocks, `priority: backlog` (optional) marks a
-  low-priority task, listed after the rest, `blocked: "<what it waits
-  on>"` (optional) marks a task Jim can't do yet, listed after those, and
-  `hold: "<why>"` (optional) marks a task Jim has chosen to put off, such as
-  one that costs money he isn't spending yet, listed last. A task on hold
-  stays in `issues/human/` and in pane, but the digest doesn't ask Jim to
-  do it; remove the `hold` line when he picks it back up (Jim, 2026-12-19:
+  Front matter: `id` (required) is the task's short ID, `project`
+  (optional) is the top-level project the task is for (`sparkhill`,
+  never `sparkhill/blue_eel`), so pane shows the task when Jim picks
+  that project or its plane, `added` (required) says when, `runbook`
+  (required) is the runbook's path from the repo root, `unblocks` what
+  it unblocks, `priority: backlog` (optional) marks a low-priority task,
+  listed after the rest, `blocked: "<what it waits on>"` (optional)
+  marks a task Jim can't do yet, listed after those, and `hold: "<why>"`
+  (optional) marks a task Jim has chosen to put off, such as one that
+  costs money he isn't spending yet, listed last. A task on hold stays
+  in `issues/human/` and in pane, but the digest doesn't ask Jim to do
+  it; remove the `hold` line when he picks it back up (Jim, 2026-12-19:
   "I don't want to spend the money to transfer just yet, but I also want
   to keep the human task out there"). `kind` isn't used here.
+
+  Pick the `project` that needs the task done: the product for its store
+  account, review or test, and the project that owns the account, secret or
+  setting for the rest (`forge` for GitHub, `infra` for DNS). Leave it out
+  only when the task is about the whole repo; pane then shows it as
+  Repo-wide, in the dev plane.
 
   **IDs** (Jim, 2026-12-08: "we need to put IDs on each human task so I
   can reference them when reporting back"): `HUM-` and four Crockford
@@ -341,11 +351,12 @@ they must reach Jim rather than sit in a project's issues or a chat thread
   Jim (the digest, pane, a thread), and when he names one, find its file
   with `chores human-ids`.
 
-  `mise run //:audit` fails (ISS-003) if an issue elsewhere is tagged `human`, (ISS-004) if a
-  human task lacks one of the three sections or its `runbook` field, or
-  the runbook file doesn't exist, and (ISS-005) if its `id` is missing,
-  malformed or used by another task, its `priority` isn't `priority` or
-  `backlog`, or its `blocked` or `hold` is empty.
+  `mise run //:audit` fails (ISS-003) if an issue elsewhere is tagged
+  `human`, (ISS-004) if a human task lacks one of the three sections or
+  its `runbook` field, or the runbook file doesn't exist, and (ISS-005)
+  if its `id` is missing, malformed or used by another task, its
+  `project` isn't a top-level project, its `priority` isn't `priority`
+  or `backlog`, or its `blocked` or `hold` is empty.
 - **PRs that need a person** get the `needs-human` label instead (see
   [pull-requests.md](pull-requests.md)). They are not copied into a file;
   the digest reads the label.

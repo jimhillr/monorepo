@@ -1,5 +1,6 @@
 ---
 id: HUM-EQXE
+project: sparkhill
 added: 2026-12-13
 unblocks: "sparkhill decision 0006: confirms consent levels 1 and 2, learner sync and grants (pending, not blocking since Jim 2026-12-14: guardian sign-up is live at level 0 in the US)"
 runbook: standards/docs/runbooks/review-blue-eel-guardian-consent-with-a-lawyer.md

@@ -37,6 +37,12 @@ pub fn use_scope() -> Signal<Scope> {
     use_context::<Signal<Scope>>()
 }
 
+/// Whether the scope leaves out what belongs to no project (privacy@ mail,
+/// repo health checks, a human task that names none), so a page says so.
+pub fn repo_wide_hidden(scope: &Scope) -> bool {
+    !scope.has(scope::REPO_WIDE, scope::ROOT_PLANE)
+}
+
 /// The bar: what is shown in words, a button per plane, the project picker
 /// and, when anything is narrowed, a way back to everything.
 #[component]

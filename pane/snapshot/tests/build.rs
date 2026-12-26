@@ -134,6 +134,9 @@ fn collects_human_issues_docs_and_retros() -> TestResult {
         s.human_issues[0].file,
         "issues/human/do-the-dashboard-thing.md"
     );
+    assert_eq!(s.human_issues[0].project.as_deref(), Some("app"));
+    // It names a project the repo doesn't have, so it is Repo-wide.
+    assert_eq!(s.human_issues[1].project, None);
 
     let docs: Vec<_> = s
         .deliverables

@@ -1,5 +1,6 @@
 ---
 id: HUM-Q64Z
+project: secrets
 added: 2026-12-16
 unblocks: "Switching SECRETS in chores/src/creds.rs to https://secrets.jimhillr.com and setting workers_dev = false on secrets/service (secrets/issues/workers-dev-off-secrets-host.md)"
 runbook: standards/docs/runbooks/secrets-custom-domain-allowlist.md

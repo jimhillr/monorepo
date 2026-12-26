@@ -105,7 +105,7 @@ c new-issue --folder cost --slug cost-phase-4 --epic "Cost check / Phase 4: eval
 c new-issue --folder infra --slug narrow-token --kind fix --replaced-by operate/issues/jobs-infra-drift.md \
   --text "..."        # held back while that migration is open (--blocked-by works the same)
 c new-issue --folder pane --slug tidy-spacing --priority polish --text "..."   # picked last
-c new-human-task --slug make-state-passwords --title "Make the OpenTofu state passwords" \
+c new-human-task --slug make-state-passwords --project infra --title "Make the OpenTofu state passwords" \
   --requirement "..." --why "..." --unblocks "IaC applies on main"
 c human-ids          # every human task by its HUM-XXXX ID, to find the one Jim names
 c human-ids --write  # give tasks written by hand their ID (ISS-005)

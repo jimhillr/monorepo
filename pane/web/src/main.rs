@@ -437,9 +437,7 @@ fn TodayBody(snapshot: Snapshot) -> Element {
         move || record_visit(&whole)
     });
     let scope = scope::use_scope();
-    let repo_wide_hidden = !scope
-        .read()
-        .has(pane_model::scope::REPO_WIDE, pane_model::scope::ROOT_PLANE);
+    let repo_wide_hidden = scope::repo_wide_hidden(&scope.read());
     let s = snapshot;
     let projects = s.projects.len();
     let items = s.work_items.len();
@@ -520,10 +518,9 @@ fn TodayBody(snapshot: Snapshot) -> Element {
                 }
             }
             if repo_wide_hidden {
-                // Human issues, privacy@ mail and repo health belong to no
-                // project yet.
+                // privacy@ mail and repo health belong to no project yet.
                 p { class: "muted", "data-testid": "today-repo-wide-hidden",
-                    "Human issues, privacy requests and repo health checks are repo-wide: they show with Repo-wide or the dev plane."
+                    "Privacy requests, repo health checks and human issues about the whole repo show with Repo-wide or the dev plane."
                 }
             } else {
                 privacy::PrivacyRequests {}
@@ -638,6 +635,7 @@ fn HumanIssueRow(issue: HumanIssue, commit: String, now: i64) -> Element {
                 }
                 p { class: "row-text", "{issue.text}" }
                 div { class: "meta",
+                    span { "{view::project_label(issue.project.as_deref())}" }
                     if let Some(added) = &issue.added {
                         span { "Added {added}" }
                     }
@@ -1322,6 +1320,7 @@ const PLAN: &str = "pane/docs/plans/2026-11-deck-sign-off.md";
 
 #[component]
 fn HumanIssues() -> Element {
+    let scope = scope::use_scope();
     rsx! {
         h1 { "Human issues" }
         p { class: "muted", "Tasks only you can do, oldest first. Mark done and add a note come in Phase 5." }
@@ -1338,7 +1337,13 @@ fn HumanIssues() -> Element {
                             HumanIssueRow { key: "{issue.file}:{issue.line}", issue, commit: s.commit.clone(), now }
                         }
                     }
-                    privacy::PrivacyRequests {}
+                    if scope::repo_wide_hidden(&scope.read()) {
+                        p { class: "muted", "data-testid": "human-repo-wide-hidden",
+                            "Privacy requests and human issues about the whole repo show with Repo-wide or the dev plane."
+                        }
+                    } else {
+                        privacy::PrivacyRequests {}
+                    }
                 }
             },
         }
