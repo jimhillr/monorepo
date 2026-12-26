@@ -118,7 +118,7 @@ pub fn UploadForm(busy: bool, on_pick: EventHandler<FormEvent>) -> Element {
             p {
                 "Upload tracings you saved in Blue Eel with "
                 strong { "Save this tracing" }
-                " (Settings, Check: compare). Each is labeled right or wrong, and the scorecard below shows how often each check agrees with you."
+                " (Practice lab, Check: compare). Each is labeled right or wrong, and the scorecard below shows how often each check agrees with you."
             }
             p { class: "tracings-rule",
                 strong { "Adults' tracings only, with no names." }

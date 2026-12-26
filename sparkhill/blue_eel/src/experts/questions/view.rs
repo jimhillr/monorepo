@@ -140,7 +140,7 @@ fn QuestionItem(question: Question) -> Element {
                         let mut seed = state.lab_seed;
                         seed.set(Some(LabSeed {
                             setup: lab_setup(&question),
-                            words: "Set up for the question. Save and try it to practise with it.",
+                            words: "Set up for the question. Save and try it to practice with it.",
                         }));
                         navigator().push(Route::PracticeLab {});
                     }

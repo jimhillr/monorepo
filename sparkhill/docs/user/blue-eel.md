@@ -1,8 +1,9 @@
 # Using Blue Eel
 
 Blue Eel helps a learner write letters and words by watching each one being
-written and then tracing it themselves. It is free, needs no account, and
-keeps everything on the device it runs on.
+written and then tracing it themselves. It is free, and practice needs no
+account and stays on the device it runs on. Grown-ups who want more can
+[make an account](#what-an-account-adds).
 
 ## Who it's for
 
@@ -80,17 +81,24 @@ different letter doesn't pass.
 
 The round button at the top right always says who is using Blue Eel and
 as what: **This device, Guest** when nobody is signed in, a grown-up's
-role (**Guardian**, **Expert** or **Admin**), **Signed in** for a new
+role (**Guardian**, **Educator**, **Expert** or **Admin**), **Signed in** for a new
 account that hasn't picked one yet, or the learner's name under
 **Learner** while a learner session runs. The left bar (a rail beside the
-page on a tablet or computer, the menu at the top left on a phone) lists
-only that role's pages: a guest sees the practice levels, **Practice
-settings**, and under **Grown-ups**, **What an account adds** and **Sign
-in**; a guardian sees **My learners**, **Start a
-session**, **Sharing** and **Data**. A grown-up's roles come from their account,
-not from a button: one account can be a guardian and an expert, and
-picks one from that button's menu, which also has **Add a role** and
-**Sign out**. Blue Eel opens as the role picked last on the same device.
+page on a wide screen, the menu at the top left on a phone or a narrow
+tablet) lists only that role's pages:
+
+- **A guest** sees the practice levels, **Practice settings**, and under
+  **Grown-ups**, **What an account adds** and **Sign in**.
+- **A guardian** sees **My learners**, **Start a session**, **Sharing** and
+  **Data**.
+- **An educator** (a teacher) sees **My class**, and under **Practice**,
+  the practice levels and **Practice settings**, to try a program on.
+- **An expert** sees the experts' pages, which have
+  [their own guide](experts.md#getting-started).
+
+A grown-up's roles come from their account, not from a button: one account
+can be a guardian and a teacher, and picks one from that button's menu,
+which also has **Add a role**, **Your account** and **Sign out**. Blue Eel opens as the role picked last on the same device.
 Press **Esc** or anywhere else on the page to close the menu. If your
 browser is set to larger text, a phone shows only the button's circle, to
 leave room for the rest.
@@ -266,9 +274,15 @@ never stops a guest from practicing.
 
 ## How to set up a learner
 
-Open **Practice settings** in the left bar (on a phone, open it with the menu button at the top left). **Save** takes you back to practice with the new settings.
+These steps are for a tablet where nobody is signed in, or for a teacher
+trying something out. A guardian's left bar has no **Practice settings**: a
+guardian picks the learner, the letters and the technique on **Start a
+session** instead (see
+[How a guardian starts a learner session](#how-a-guardian-starts-a-learner-session)).
 
-![Practice settings on a phone, with Student, Sequence and Technique](blue-eel-settings-phone.png)
+Open **Practice settings** in the left bar (on a phone, open it with the menu button at the top left).
+
+![Practice settings on a phone: Student, Sequence, Technique and Save, then Share with an expert and Forget this learner](blue-eel-settings-phone.png)
 
 - **Student:** the learner's name. Each name has its own progress on this
   device; with no name the progress is kept under "Standard". A new name
@@ -294,9 +308,14 @@ Open **Practice settings** in the left bar (on a phone, open it with the menu bu
   Tracing round, and after Freeform **Go** opens the next level at once.
   Every later level starts with Tracing again.
 
-Press **Save**. Blue Eel remembers these on this device and starts the open
-level again with them. Press outside the panel or Escape to close it
-without saving.
+Press **Save**. Blue Eel remembers these on this device, takes you back to
+practice and starts the level again with them. To leave without saving, go
+Back or pick another page in the left bar.
+
+Under **Save**, **Share with an expert** says where a guardian shares a
+learner ([how](#how-to-share-a-learners-practice-with-an-expert)), and
+**Forget this learner** removes one from this device
+([how](#how-to-forget-a-learner-on-this-device)).
 
 A teacher can also share a link that practices only a few letters, such as
 `https://blue-eel.jimhillr.com/letter?practice=b,d`, or
@@ -311,8 +330,10 @@ settings, so that level's progress is saved and the home page's
 ## How to move through the levels
 
 Blue Eel has three levels: **letters**, then **words**, then **capitals**.
-Press the **Menu** button (three lines) at the top left to jump straight to **Letter Practice**,
-**Word Practice** or **Capital Practice**.
+To jump straight to one, press **Letter Practice**, **Word Practice** or
+**Capital Practice** in the left bar (on a phone, open it with the menu
+button at the top left). A guardian picks the level on **Start a
+session**.
 
 - Letters come a few at a time, starting with b, c, d and f. A new group
   opens once the learner has written each open letter right first time
@@ -426,11 +447,18 @@ sets and asks **Which learner?**: pick the learner's name, or
 learner on that tablet only; the link sends nothing anywhere. To change
 them, ask the expert for a new link.
 
+A setup link is for a name typed on the tablet. It can't be saved for a
+learner a guardian or a teacher added, so **Which learner?** doesn't list
+them. If the learner already practiced on this tablet under a typed name,
+**Bring over the practice already on this device** copies that name's
+choices too, when a guardian adds them.
+
 ## How to share a learner's practice with an expert
 
-Blue Eel keeps everything on your device. A guardian can share one
-learner with one of Blue Eel's experts or with a teacher, and nothing is
-shared until a guardian approves and signs Blue Eel's consent form:
+A guardian can share one learner with one of Blue Eel's experts or with a
+teacher, and nothing is shared until a guardian approves and signs Blue
+Eel's consent form. A learner can be shared with up to 5 people at once;
+stop one share to make room for another.
 
 1. Sign in as a guardian and open **Sharing** in the left bar.
 2. Under **Share with an expert**, pick the learner, type the email the
@@ -457,12 +485,14 @@ approve, and send them the link, the QR code or the short code. They
 open it on **/join**, sign in and accept. It works once, for 14 days.
 Then they ask you to sign the consent form, as above.
 
-An expert or teacher can also hand you their **follow link**. Open it,
-sign in, pick the learner, read what sharing keeps and press
-**Approve**, or **Decline**. A request made from a learner session waits
-at the top of **My learners** and **Sharing** until you approve or
-decline it, and ends by itself after 14 days. Every approval still waits
-for the signed consent form.
+For a teacher to choose what your learner practices, tick **programs** as
+well. With only **progress** ticked they see how your learner is doing but
+can't set [a program](#for-teachers-my-class).
+
+An expert can also hand you their **follow link**, and a teacher their
+**invitation**. Open it, sign in, pick the learner, read what sharing
+keeps and press **Approve**, or **Decline**. Every approval still waits for
+the signed consent form.
 
 **Shared now** lists each learner's shares and when each ends: 90 days
 for an expert, the next 31 July for a teacher, counted from when the
@@ -473,12 +503,9 @@ once. Each share, open and
 stop is in the learner's history on **Data**. Sharing is not open yet:
 until it is, **Sharing** says so and nothing is sent.
 
-During a learner session, once you sign in again to turn guardian
-features back on, **Share with an expert** in **Practice settings** asks
-for that learner: type the expert's email and press **Ask**. It shares
-nothing: the request waits for you under **Sharing**, where you approve
-or decline it. Without a session, that panel says sharing is under
-**Sharing**; nothing is ever shared from the device itself.
+To share during a learner session, press **Grown-up**, sign in again and
+open **Sharing** in the left bar. The steps are the same. Press **Lock and
+hand back** when you're done.
 
 Once a share is live, what it shares comes from your learner sessions:
 each letter or word the learner finishes in a session you started on
@@ -487,9 +514,10 @@ by the learner's ID, never their nickname. Blue Eel keeps only what the
 share includes (progress, and the newest 3 drawings of each letter or
 word if you chose drawings), only from when the share went live, and
 deletes it when the share ends. Practice outside a session, or after
-the tablet reloads, stays on the tablet. The expert or teacher sees it
-when they press **Open** on **Learners shared with me**; you see it on
-the learner's **Data** page and in their export.
+the tablet reloads, stays on the tablet. They see it when they press
+**Open** beside the learner: an expert on **Learners shared with me**, a
+teacher on **My class**, under **Families who share with you**. You see it
+on the learner's **Data** page and in their export.
 
 ## How a guardian starts a learner session
 
@@ -589,6 +617,7 @@ a code that makes you their guardian.
 Once your child is yours on Blue Eel, no code from the class works for
 them anymore. Only you can add their other guardian: see
 [How to invite a second guardian](#how-to-invite-a-second-guardian).
+
 ## How to forget a learner on this device
 
 On a shared family or classroom tablet, a learner's name and practice
@@ -599,14 +628,14 @@ stay on it until someone removes them. To remove one learner:
 2. Under **Forget this learner**, press **Forget** and the name, then
    **Yes, forget** and the name. **Keep** leaves everything as it was.
 
-Blue Eel removes that learner's name and everything it keeps for them on
-this device (the list below). If the learner shares with an expert,
-sharing stops first and everything shared is deleted; if Blue Eel can't
-reach its server for that, nothing is forgotten, so try again online.
-Other learners on the device keep their practice. A learner a guardian
-added under **My learners** is kept on Blue Eel's server too: forgetting
-on the device doesn't remove them there; their guardian deletes
-them there under **Data** (see
+Blue Eel removes that learner's name and everything it keeps under it in
+this browser (the list below). It works with no connection, and other
+learners on the device keep their practice.
+
+**Forgetting a learner doesn't stop a share**, and it deletes nothing that
+Blue Eel keeps on its server. If a guardian shares the learner, sign in as
+the guardian and press **Stop sharing** under **Sharing**. To delete what
+Blue Eel keeps about a learner a guardian added, use **Data** (see
 [How to see, save or delete a learner's data](#how-to-see-save-or-delete-a-learners-data)).
 
 A guardian's learner isn't listed under **Student**. To remove one from
@@ -617,17 +646,19 @@ pick them, and press **Clear** and the name **from this tablet**, then
 What Blue Eel keeps on this device, in the browser's storage:
 
 - **For each learner, by name:** their progress in each level (and in
-  each Sequence), their place in the course, any expert's setup from a
-  setup link, and their sharing key once a grown-up shares. A guardian's
-  or a teacher's learner is kept under an ID instead of a name, with the
-  choices for their last session.
+  each Sequence), their place in the course, and any expert's setup from a
+  setup link or the Practice lab. A guardian's or a teacher's learner is
+  kept under an ID instead of a name, with the choices for their last
+  session.
 - **The Student name** saved last, the **Sequence** and the
   **Technique**.
 - **For the device:** the role last picked from the header's chip, and
   while a guardian's or a teacher's learner session runs, which learner,
   when it ends, and its Sequence and Technique. For each learner who has
   had a session here, what their last one practiced and how long it was,
-  so the next one starts from it.
+  so the next one starts from it. The private links to questions you asked
+  with **Ask for help**, listed under **Your questions**, until you remove
+  them there. And, once an expert hides **Start here**, that it is hidden.
 
 Clearing the browser's site data for Blue Eel removes all of it.
 
@@ -640,9 +671,8 @@ look after, and do anything with it, without asking anyone:
    picture and nickname.
 2. The page lists what is kept: the nickname and picture, who added
    them and when, their guardians, any invitation waiting, who they are
-   shared with (nobody until sharing asks guardians first), and the
-   **History** of every change, which names other adults only as
-   "another guardian".
+   shared with, and the **History** of every change, which names other
+   adults only as "another guardian".
 3. What you can do there:
    - **Save a copy** of the learner's data: a zip file of JSON, with a
      `README.txt` that says what each file holds.
@@ -727,8 +757,8 @@ deleting it doesn't delete them.
 
 ## How to see what Blue Eel keeps
 
-Open the **Menu** (three lines) and press **Privacy**, or go to
-<https://blue-eel.jimhillr.com/privacy>. The page says what stays on the
+Press **Privacy** in the left bar (on a phone, open it with the menu
+button at the top left), or go to <https://blue-eel.jimhillr.com/privacy>. The page says what stays on the
 device, what Blue Eel keeps once a guardian signs in (the same notice
 guardians read under **My learners**, item by item), and what sharing a
 learner's practice with an expert sends, and how long what you send us is
@@ -777,8 +807,9 @@ Learners and guardians never need those pages; the
 
 This guide is also in Blue Eel: press **Help** in the left bar (on a
 phone, open it with the menu button at the top left), or the **?** beside
-**Practice settings**. It works with no signal, and its search finds a
-heading by its words.
+**Practice settings**. Its search finds a heading by its words. It works
+with no signal while Blue Eel is already open; reloading the page, or
+opening Blue Eel afresh, needs a connection.
 
 To ask a question, press **Ask for help** in the left bar (on a phone,
 open it with the menu button at the top left). Pick what you need help

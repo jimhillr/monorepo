@@ -5,8 +5,7 @@
 Blue Eel's domain experts, the adults who judge how Blue Eel's letters
 are shaped and written, and Blue Eel's admin, Jim, who chooses the
 experts. The pages are part of Blue Eel itself, as views in its left
-bar once you sign in; learners, parents and teachers never need them,
-and Blue Eel stays free, with no account.
+bar once you sign in; learners, parents and teachers never need them.
 
 ## Getting started
 
@@ -15,15 +14,16 @@ and Blue Eel stays free, with no account.
 2. Select **Sign in** and sign in with your jimhillr account. It is the
    same sign-in every grown-up uses: Blue Eel asks its server which roles
    your account holds, so there is no separate expert button. Blue Eel
-   asks for your password every time, so a shared computer never signs
-   you in by itself.
+   asks for your passkey or password every time, so a shared computer
+   never signs you in by itself.
 3. You come back to the page you signed in from; from **Sign in** in the
    left bar you land on **Start here** (or **Questions**, once you hide
    Start here; the admin lands on **Inbox**). The header's chip names you under **Expert** (or
    **Admin**), with the email you signed in with, and the left bar lists your views: **Start here**, **Questions**, **Learners shared with
    me**, **Tracings**, **Feedback**, **Letters**, **Contact sheets**,
-   **Setup links** and **Practice lab**; the admin gets **Inbox**, **Experts**,
-   **Flags**, **Agent access** and the two inboxes above them in place of **Start here**. On a phone the left bar is behind the menu button at the
+   **Setup links** and **Practice lab**. The admin has no **Start here**, and
+   gets **Inbox**, **Experts**, **Flags**, **Agent access**, **Support** and
+   **People's feedback** above the rest. On a phone the left bar is behind the menu button at the
    top left. Each view has its own address, so Back works and you can
    bookmark one. Your sign-in lasts until you reload the page or sign
    out; after a reload Blue Eel says you were signed out, with a **Sign
@@ -176,7 +176,7 @@ are still on the practice page.
    try it**. From then on, until you reload the page or sign out, the
    practice pages have a **Note on this practice** button beside their
    own (**Note** on a phone).
-2. Practise, then select it. The box opens over the page and your drawing
+2. Practice, then select it. The box opens over the page and your drawing
    stays. Close it to look again: what you wrote is still there.
 3. Under **Sent with it** the box shows all that goes with your
    words: the lab's choices, the lettering version, the letter or word on
@@ -208,7 +208,7 @@ left bar.
    the question name them, such as **While drawing: on**), and **Open the
    letters at** a version opens **Letters** at that version. The lab
    shows the choices without saving them: select **Save and try it** to
-   practise with them on this device.
+   practice with them on this device.
 2. Back on **Questions**, pick an answer if the question offers some,
    write what you found in your own words (at most 1,000 characters;
    optional when you picked an answer), and select **Send answer**.
@@ -340,8 +340,12 @@ once you open **Questions** and **Feedback**.
   new question is added in the repo (`sparkhill/docs/expert-questions.toml`),
   never in the app.
 
-Today there is one level, **Domain expert**: reviews the letters and
-leaves feedback, and later sets Blue Eel's defaults.
+There are two levels, and the page says what each can do:
+
+- **Domain expert** reviews the letters and leaves feedback, and later
+  sets Blue Eel's defaults.
+- **Tester** only sees Blue Eel as someone else, on sample data: see
+  [Personas](#how-to-see-blue-eel-as-someone-else-personas-the-admin-and-testers).
 
 ## How to turn a feature on for a few people (Flags, the admin)
 
@@ -374,7 +378,7 @@ learner approves it, and you upload the consent form they signed.
 
 Only the admin has **Support** and **People's feedback**, under **Admin**
 in the left bar. They hold what grown-ups send with **Ask for help** and
-**Send feedback** in the practice menu.
+**Send feedback** in the left bar.
 
 1. **Support** lists questions waiting for an answer first; **Answered**,
    **Closed** and **All** show the rest. **Open** shows the question, the
@@ -392,8 +396,8 @@ in the left bar. They hold what grown-ups send with **Ask for help** and
 
 ## How to see Blue Eel as someone else (Personas, the admin and testers)
 
-The admin, and anyone the admin gave the **Tester** level on **People
-and access**, has **Personas**, under **Testing** in the left bar, and
+The admin, and anyone the admin gave the **Tester** level on **Experts**,
+has **Personas**, under **Testing** in the left bar, and
 the same list in the round button's menu at the top right. A persona
 shows Blue Eel the way a **Guardian**, a **Learner**, a **Domain
 expert** or an **Educator** sees it, on a sample family only: a sample
@@ -475,6 +479,10 @@ server or anywhere else. Anyone with the link can set the same choices on
 their own device, which only changes how Blue Eel checks and shows
 letters.
 
+A setup link is for a name typed on the tablet, under **Student** or in
+the link's own **Someone new**. It can't be saved for a learner a guardian
+or a teacher added, so they aren't in its list.
+
 ## How to see learners who shared with you
 
 Open **Learners shared with me**. Once sharing is open, **Shared by
@@ -501,22 +509,12 @@ day. Blue Eel keeps the form with the share. If you don't
 upload it within 14 days the request ends by itself; **Decline** ends it
 now.
 
-Below, the older list shows learners whose grown-up shared from a
-device, each as a code such as `9f86-d081`, never a name, until that
-sharing moves to the guardian's approval.
-
-Each learner shows the letters and words they finished since sharing,
-with tries, passes and the day last practiced. **Show drawings** shows
-the newest 3 drawings of each, with the guide lines. A learner disappears
-as soon as the grown-up removes you, and everything they shared is
-deleted when they remove their last expert. If the admin removes you as
-an expert, the page closes for you at once.
-
-To drop a learner you don't want, or one whose grown-up can no longer
-remove you (say they cleared the browser), tap **Hide this learner**
-and then **Yes, hide**. They leave your list and stop sharing with you.
-If you were the only expert they shared with, what they shared is
-deleted. Their grown-up can share with you again later.
+**Open** shows what the learner practiced in their guardian's learner
+sessions since the share started, and nothing from before: each letter or
+word with its tries, passes and the day last practiced, and, if the
+guardian shared drawings, the newest 3 of each, with the guide lines. When
+the share ends, the learner leaves your list and what the share kept is
+deleted.
 
 ## How to sign out
 

@@ -16,9 +16,15 @@ with both; each has its own page with the details.
 - **Blue Eel** is for learners, often children, including children with
   dyslexia, who are learning to write, and for the parents and teachers
   who sit with them. It shows how each letter is written, then checks the
-  learner's own tracing. There is no account and nothing a learner types
-  or draws leaves the device, unless a grown-up chooses to share a
-  learner's practice with one of Blue Eel's experts.
+  learner's own tracing. Learners need no account and never sign in, and
+  what a learner types and draws stays on the device, unless their
+  guardian shares their practice with an expert or a teacher. In a class
+  session at school, Blue Eel keeps which letters and words were tried and
+  how many passed, never a drawing.
+- **Blue Eel's grown-ups**, parents and guardians, teachers and Blue Eel's
+  experts, can have a free account. A guardian's or a teacher's learner is
+  then kept by Blue Eel under a nickname and a picture:
+  [what Blue Eel keeps](blue-eel.md#how-to-see-what-blue-eel-keeps).
 - **The website** is for families and adults who want to know what Spark
   Hill does, who runs it and how to get in touch.
 

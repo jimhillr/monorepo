@@ -50,8 +50,7 @@ Practice lab.
    live app, "Forget Sam" worked with the connection cut and made no call
    to the server. A parent relying on it to end a share would be wrong.
    Sharing is off for most people today, so nobody is known to be at risk.
-   Issue:
-   [blue-eel-guide-forget-a-learner](../../issues/blue-eel-guide-forget-a-learner.md).
+   Fixed on 2026-12-26, so it has no to-do.
 3. **Pause and Delete don't stop a session on another tablet.** The guide
    and decision 0006 say they stop it at once. The Worker refuses the
    session's next call, but the tablet's clock only looks at the end time,
@@ -71,21 +70,17 @@ Practice lab.
 6. **Practice settings is described as the old panel.** Escape and a press
    outside do nothing on the live page, the picture shows a box that moved
    to the Practice lab, there is no Menu button on a desktop, and a
-   guardian's left bar has no Practice settings. Issue:
-   [blue-eel-guide-practice-settings-page](../../issues/blue-eel-guide-practice-settings-page.md).
+   guardian's left bar has no Practice settings. Fixed on 2026-12-26, so it has no to-do.
 7. **The sharing steps miss the teacher.** Their shares are on My class,
    programs must be ticked before they can set one, a learner has at most 5
-   shares, and a setup link can't be saved for a guardian's learner. Issue:
-   [blue-eel-guide-sharing-for-teachers](../../issues/blue-eel-guide-sharing-for-teachers.md).
+   shares, and a setup link can't be saved for a guardian's learner. Fixed on 2026-12-26, so it has no to-do.
 8. **The experts' guide describes a list that is gone.** Codes such as
    `9f86-d081`, **Show drawings** and **Hide this learner** aren't in the
    app. It also says there is one level and then names a second, Tester.
-   Issue:
-   [blue-eel-experts-guide-after-device-sharing](../../issues/blue-eel-experts-guide-after-device-sharing.md).
+   Fixed on 2026-12-26, so it has no to-do.
 9. **The first pages forget that grown-ups have accounts.** The README says
    there is no account and nothing leaves the device, and the roles section
-   leaves out Educator. Issue:
-   [blue-eel-guide-names-every-role](../../issues/blue-eel-guide-names-every-role.md).
+   leaves out Educator. Fixed on 2026-12-26, so it has no to-do.
 
 ## Smaller notes
 
