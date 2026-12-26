@@ -20,7 +20,7 @@ av4_core = { path = "core" }
 chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
 dioxus = { version = "0.7.2", default-features = false, features = ["macro", "html", "signals", "hooks"] }
 dioxus-ssr = "0.7"
-rfd = { version = "0.17", default-features = false, features = ["xdg-portal"] }
+rfd = { version = "0.18", default-features = false, features = ["xdg-portal"] }
 tokio = { version = "1", features = ["time"] }
 tempfile = "3"
 av4_import = { path = "import" }
