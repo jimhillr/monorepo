@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-26T19:33:25.609122364Z",
+  "generated_at": "2026-12-26T20:21:20.960474228Z",
   "coverage": {
     "projects": 43,
-    "projects_with_requirements": 20,
+    "projects_with_requirements": 21,
     "percent": 10.8,
-    "musts_percent": 18.9,
+    "musts_percent": 18.1,
     "judged_percent": 11.5,
     "warn_below": 80.0,
     "warning": true
@@ -290,7 +290,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-26 18:28:43.971811678 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-26 20:19:58.344332606 UTC"
           ]
         },
         {
@@ -317,7 +317,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-26 18:28:43.971811678 UTC"
+            "live-archive-index failed in cd at 2026-12-26 20:19:58.344332606 UTC"
           ]
         },
         {
@@ -1143,16 +1143,108 @@
     },
     {
       "project": "forge",
-      "musts": 0,
+      "musts": 5,
       "musts_in_production": 0,
       "coverage": {
-        "requirements": 0,
+        "requirements": 10,
         "met": 0,
         "percent": 0.0,
         "musts_met": 0,
+        "musts_percent": 0.0,
         "warning": true
       },
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "FORG-001",
+          "title": "Only an approved change with green checks lands",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "FORG-002",
+          "title": "A landed change is the same commit on both forges",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "FORG-003",
+          "title": "The gate is the only way onto main",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "FORG-004",
+          "title": "Strangers can't use the gate, the reviewer or the file store",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "FORG-005",
+          "title": "A big file is stored once and comes back unchanged",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "FORG-006",
+          "title": "An approved change lands within a minute",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "FORG-007",
+          "title": "One stuck change doesn't hold up the rest",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "FORG-008",
+          "title": "Work goes on when one forge is down",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "FORG-009",
+          "title": "Every commit on main says who approved it",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "FORG-010",
+          "title": "forge stays inside each forge's limits",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        }
+      ]
     },
     {
       "project": "genai",
