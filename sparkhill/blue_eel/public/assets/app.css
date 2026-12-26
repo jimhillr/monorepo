@@ -25,6 +25,9 @@ body { margin: 0; }
   background: var(--ds-color-bg);
   height: var(--runway-height);
 }
+/* The seasonal touch (src/seasonal.rs) on the teal: white, as the header's
+   words are. */
+.app-header .ds-seasonal { --ds-seasonal-ink: white; --ds-seasonal-accent: white; }
 /* A 44 px tall pill needs the wider ends to not read as a circle. */
 .app-header .ds-runway-close { padding-inline: 20px; }
 /* The strip's tokens in the classic look, which links none of the design

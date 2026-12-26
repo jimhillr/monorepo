@@ -360,6 +360,10 @@ first. The flags are:
 - **runway_bar**: a preview of the thin strip that shows how Blue Eel is
   doing. Turn it on for yourself or an expert to see it, from the next time
   they sign in. It can't be on for everyone until sponsorship is live.
+- **seasonal_touches**: a few snowflakes, petals, suns or leaves that fall
+  into the header when Blue Eel opens, then rest there, to match the season
+  or a special day such as Halloween. They never show on a practice page or
+  while a learner is in a session. Seen from the next time someone signs in.
 
 1. Under the flag, pick **Only the people listed**, **On for everyone** or
    **Off for everyone**, and say why. **Only the people listed** changes

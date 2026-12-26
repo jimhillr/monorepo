@@ -213,6 +213,9 @@
 /assets/runway.css
   Cache-Control: public, max-age=0, must-revalidate
 
+/assets/seasonal.css
+  Cache-Control: public, max-age=0, must-revalidate
+
 # Same names, new contents when a lettering version changes the font, so a
 # day, not a year.
 /assets/fonts/*

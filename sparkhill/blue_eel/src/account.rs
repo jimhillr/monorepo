@@ -139,6 +139,9 @@ pub struct Account {
     /// Whether the admin turned the `runway_bar` flag on for this account
     /// (`health.rs`).
     pub runway_bar: bool,
+    /// Whether the `seasonal_touches` flag is on for this account
+    /// (`seasonal.rs`).
+    pub seasonal_touches: bool,
 }
 
 /// A persona the account has on, as `/api/me` says.
@@ -170,6 +173,8 @@ struct Wire {
     personas: bool,
     #[serde(default)]
     runway_bar: bool,
+    #[serde(default)]
+    seasonal_touches: bool,
 }
 
 /// The status of every signed-in call of an account its owner deleted: the
@@ -220,6 +225,7 @@ impl Account {
                     persona: wire.persona,
                     personas: wire.personas,
                     runway_bar: wire.runway_bar,
+                    seasonal_touches: wire.seasonal_touches,
                 })
             }
             401 => Err(REFUSED.to_owned()),
@@ -292,6 +298,7 @@ pub(crate) mod tests {
             persona: None,
             personas: false,
             runway_bar: false,
+            seasonal_touches: false,
         }
     }
 

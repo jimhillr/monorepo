@@ -12,3 +12,4 @@ workspace = true
 design_system_model = { workspace = true }
 design_system_health = { workspace = true }
 design_system_icons = { workspace = true }
+design_system_seasons = { workspace = true }

@@ -875,7 +875,7 @@ fn flags(
             ));
         }
     }
-    let off = r#"{"flags":{"learner_sharing":"off","runway_bar":"off","school_accounts":"off"},"persona":null}"#;
+    let off = r#"{"flags":{"learner_sharing":"off","runway_bar":"off","school_accounts":"off","seasonal_touches":"off"},"persona":null}"#;
     let raw = raw_answer(port, "/v1/flags")?;
     if !raw.contains(off)
         || !raw

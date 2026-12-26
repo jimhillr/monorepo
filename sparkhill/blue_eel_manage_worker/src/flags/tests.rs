@@ -144,9 +144,9 @@ fn v1_flags_gives_the_caller_theirs_and_strangers_the_defaults() {
     assert_eq!(expert.status, 200);
     assert_eq!(
         expert.body,
-        r#"{"flags":{"learner_sharing":"on","runway_bar":"off","school_accounts":"off"},"persona":null}"#
+        r#"{"flags":{"learner_sharing":"on","runway_bar":"off","school_accounts":"off","seasonal_touches":"off"},"persona":null}"#
     );
-    let defaults = r#"{"flags":{"learner_sharing":"off","runway_bar":"off","school_accounts":"off"},"persona":null}"#;
+    let defaults = r#"{"flags":{"learner_sharing":"off","runway_bar":"off","school_accounts":"off","seasonal_touches":"off"},"persona":null}"#;
     assert_eq!(run(for_caller(Some(&flags), None, NOW)).body, defaults);
     assert_eq!(
         run(for_caller(
@@ -195,4 +195,36 @@ fn the_runway_bar_is_previewed_by_chosen_people_and_never_on_for_everyone() {
     };
     assert!(sees("auth0|owner"));
     assert!(!sees("auth0|expert"));
+}
+
+#[test]
+fn the_seasonal_touch_can_be_on_for_one_person_or_for_everyone() {
+    let flags = flags();
+    let sees = |sub: &str| {
+        let user = auth_sdk_token_check::User {
+            sub: sub.to_owned(),
+            email: None,
+        };
+        let acting = run(crate::persona::acting(Some(&flags), user, NOW));
+        let answer = ApiResponse {
+            status: 200,
+            body: "{}".to_owned(),
+        };
+        crate::persona::route::me(answer, &acting, false)
+            .body
+            .contains(r#""seasonal_touches":true"#)
+    };
+    assert!(!sees("auth0|owner"));
+    let me = post(
+        &flags,
+        r#"{"action":"set_for","sub":"auth0|owner","flag":"seasonal_touches","choice":"on","why":"preview","ends_at":null}"#,
+    );
+    assert_eq!(me.status, 200, "{}", me.body);
+    assert!(sees("auth0|owner") && !sees("auth0|expert"));
+    let all = post(
+        &flags,
+        r#"{"action":"set_state","flag":"seasonal_touches","state":"on","why":"all"}"#,
+    );
+    assert_eq!(all.status, 200, "{}", all.body);
+    assert!(sees("auth0|expert"));
 }

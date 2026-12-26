@@ -11,6 +11,7 @@ use std::process::ExitCode;
 mod consent;
 mod icons;
 mod runway;
+mod seasons;
 
 const PAGE_CSS: &str = include_str!("preview.css");
 
@@ -109,7 +110,7 @@ fn page(ds: &DesignSystem, themes: &[(String, String, Vec<Resolved>)], app_css: 
         .map(|(n, l, _)| format!("<a href=\"#{}\">{}</a>", esc(n), esc(l)))
         .collect();
     format!(
-        "<!doctype html>\n<html lang=\"en\" data-ds-default=\"jimhillr\" data-ds-themes=\"{}\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Design system</title>\n<script src=\"theme.js\"></script>\n<link rel=\"stylesheet\" href=\"fonts.css\">\n<link rel=\"stylesheet\" href=\"tokens.css\">\n<style>{app_css}</style>\n<link rel=\"stylesheet\" href=\"base.css\">\n<style>{PAGE_CSS}</style>\n</head>\n<body id=\"top\">\n<header>\n<h1>Design system</h1>\n<p>Every theme in light, dark and accessible mode. Each panel is pinned to its combination; the page itself follows your system settings. Contrast results: <code>design_system/docs/contrast.md</code> in the repository. Every icon, named: <a href=\"icons.html\">icons</a>. Every state of the runway bar: <a href=\"runway.html\">runway bar</a>.</p>\n<nav>{}</nav>\n</header>\n<main>\n{body}</main>\n</body>\n</html>\n",
+        "<!doctype html>\n<html lang=\"en\" data-ds-default=\"jimhillr\" data-ds-themes=\"{}\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Design system</title>\n<script src=\"theme.js\"></script>\n<link rel=\"stylesheet\" href=\"fonts.css\">\n<link rel=\"stylesheet\" href=\"tokens.css\">\n<style>{app_css}</style>\n<link rel=\"stylesheet\" href=\"base.css\">\n<style>{PAGE_CSS}</style>\n</head>\n<body id=\"top\">\n<header>\n<h1>Design system</h1>\n<p>Every theme in light, dark and accessible mode. Each panel is pinned to its combination; the page itself follows your system settings. Contrast results: <code>design_system/docs/contrast.md</code> in the repository. Every icon, named: <a href=\"icons.html\">icons</a>. Every state of the runway bar: <a href=\"runway.html\">runway bar</a>. What each season does to a header: <a href=\"seasons.html\">seasons</a>.</p>\n<nav>{}</nav>\n</header>\n<main>\n{body}</main>\n</body>\n</html>\n",
         names.join(" "),
         nav.join(" · ")
     )
@@ -182,6 +183,7 @@ fn build(dir: &Path, out: &Path) -> Result<usize, String> {
     );
     write("icons.html", &icons::sheet(&head))?;
     write("runway.html", &runway::sheet(&head))?;
+    write("seasons.html", &seasons::sheet(&head))?;
     write("fonts.css", &fonts_css(&fonts)?)?;
     for (from, to) in [
         ("dist/tokens.css", "tokens.css"),

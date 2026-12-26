@@ -296,6 +296,7 @@ fn pages_and_bundle_are_cached_by_web_305() {
         "/assets/first-paint.js",
         "/assets/app.css",
         "/assets/runway.css",
+        "/assets/seasonal.css",
     ]
     .map(String::from)
     .to_vec();

@@ -303,6 +303,30 @@ broken or 3-day-old report is `unknown`), the `x-jimhillr-health` header and the
 shared 503, 429 and 403 answers. Workers and every Dioxus app can use it;
 CI builds it for `wasm32-unknown-unknown`.
 
+## Seasonal touches
+
+`SeasonalTouch` marks the season or a special day: a few snowflakes, petals,
+suns or leaves (sparks, hearts, bursts or bats on New Year, Valentine's Day,
+Independence Day and Halloween) fall inside the app's header as it opens and
+rest on its lower edge
+([decision 0006](docs/decisions/0006-seasonal-touches.md)). All eight are on
+the preview site's [`seasons.html`](https://jimhillr-design-system.pages.dev/seasons.html).
+
+```rust
+header { class: "ds-masthead",
+    SeasonalTouch { on: seasonal_touches }
+    // the app's own header
+}
+```
+
+Put it first in the header and pass the app's per-user flag as `on`; leave it
+off pages where people concentrate, as Blue Eel does while a learner writes.
+It is still within 5 seconds, at rest from the start with reduced motion, and
+gone in accessible mode. It reads only the device's date. On a colored header
+set `--ds-seasonal-ink` and `--ds-seasonal-accent`. An app that doesn't link
+`base.css` copies `css/seasons.css`. Another fixed day is a variant in
+`seasons/src/lib.rs` and a shape in `seasons/src/shape.rs`.
+
 ## Favicons
 
 Every project's icon comes from the jimhillr favicon system: the same
@@ -382,17 +406,19 @@ tokens/
   pairs.toml         which foreground sits on which background, and the minimum ratio
   themes/*.toml      the seven themes: primitives, then [light.color] and [dark.color]
 css/elements.css     element defaults, after the reset, in dist/base.css
-css/health.css       the runway bar, last in dist/base.css
+css/health.css       the runway bar, in dist/base.css
+css/seasons.css      the seasonal touch, last in dist/base.css
 js/theme.js          applies the saved theme choice; inline it in <head>
 model/               design_system_model: parse, resolve, contrast maths
 cli/                 design_system_cli: render and check
 palette/             design_system_palette: the values as Rust constants (generated)
-dioxus/              design_system_dioxus: Stylesheets, ThemePicker, SchemeToggle, SiteFooter, AccountButton, PersonaBanner, ConsentProvider, RunwayBar, use_theme for Dioxus 0.7
+dioxus/              design_system_dioxus: Stylesheets, ThemePicker, SchemeToggle, SiteFooter, AccountButton, PersonaBanner, ConsentProvider, RunwayBar, SeasonalTouch, use_theme for Dioxus 0.7
 i18n/                design_system_i18n: translated text, falling back to en-US, with message ids and arguments checked at compile time; the shared components' words are in locales/en-US/ (docs/i18n.md)
 i18n_build/          design_system_i18n_build: the build script half, one Rust constant per message
 privacy/             design_system_privacy: the standard privacy page as static HTML, from docs/privacy/policy.md and an app's docs/privacy.toml
 privacy_inbox/       the Email Worker behind privacy@jimhillr.com: keeps each request, answers at once, lists open ones to pane (its own project, decision 0005)
 health/              design_system_health: runway bar levels, words, no-JavaScript HTML, thresholds, modes, the health API's answer and its reader, and the 503/429 answers (no dependencies)
+seasons/             design_system_seasons: which season or special day a date is in, and its shape (no dependencies)
 dioxus/assets/       tokens.css and base.css (generated copies of dist/), linked in the browser
 dioxus/assets/design-system-fonts/
                      Atkinson Hyperlegible and Press Start 2P (SIL OFL), latin subsets, and fonts.css

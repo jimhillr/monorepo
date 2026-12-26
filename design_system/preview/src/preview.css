@@ -212,4 +212,7 @@ body:has(.ds-consent) { padding-bottom: 0; }
 .runway-app { background: var(--ds-color-bg); border: var(--ds-border-width) solid var(--ds-color-border); min-height: 15.5rem; }
 .runway-sheet[data-a11y="on"] .runway-app { min-height: 21rem; }
 .runway-header { background: var(--ds-color-surface); border-bottom: var(--ds-border-width) solid var(--ds-color-border); }
+/* The seasonal touches: one app header per season or special day. */
+.season-sheet > ul { display: grid; gap: var(--ds-space-4); list-style: none; padding: 0; }
+.season-sheet > ul > li { max-width: none; }
 .runway-title { font-weight: var(--ds-weight-strong); padding: var(--ds-space-3) var(--ds-space-4); }

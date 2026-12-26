@@ -31,6 +31,7 @@ mod query_history;
 #[cfg(test)]
 mod render_tests;
 mod schools;
+mod seasonal;
 #[cfg(test)]
 mod session_flow_tests;
 mod settings;
@@ -387,6 +388,7 @@ fn Shell() -> Element {
     // a learner in a session: the explainer and its link are for grown-ups,
     // and a session has no way out of practice (decision 0007 item 5).
     let runway_bar = health::shows((session.account)().as_ref()) && !locked;
+    let seasonal = seasonal::shows((session.account)().as_ref(), &use_route::<Route>(), locked);
     // The font, letters and aligned modes (src/modes.rs): the letters font
     // of the learner's letter set, aligned to the guide lines when they
     // chose that too, if they chose the font, read again after every save
@@ -489,6 +491,10 @@ fn Shell() -> Element {
             header {
                 class: "app-header",
                 style: "background-color: #178CA4;",
+                // A few snowflakes, petals or leaves, behind the rest.
+                if seasonal {
+                    GrownUpsPart { part: Part::Seasonal, quiet: true }
+                }
                 // How Blue Eel is doing, across the top of the screen.
                 if runway_bar {
                     HealthBar {}

@@ -671,6 +671,7 @@ dependencies = [
  "design_system_i18n",
  "design_system_icons",
  "design_system_privacy",
+ "design_system_seasons",
  "dioxus",
  "js-sys",
  "serde",
@@ -723,6 +724,10 @@ dependencies = [
  "serde",
  "toml",
 ]
+
+[[package]]
+name = "design_system_seasons"
+version = "0.1.0"
 
 [[package]]
 name = "digest"

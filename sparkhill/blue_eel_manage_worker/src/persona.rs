@@ -213,6 +213,9 @@ pub struct Acting {
     /// Whether the real account previews the runway bar
     /// ([`crate::flags::RUNWAY_BAR`]).
     pub runway_bar: bool,
+    /// Whether the real account sees the seasonal touch
+    /// ([`crate::flags::SEASONAL_TOUCHES`]).
+    pub seasonal_touches: bool,
 }
 
 impl Acting {
@@ -223,6 +226,7 @@ impl Acting {
             real: user,
             persona: None,
             runway_bar: false,
+            seasonal_touches: false,
         }
     }
 
@@ -272,6 +276,7 @@ pub async fn acting<F: FlagStore>(flags: Option<&FlagService<F>>, user: User, no
         real: user,
         persona: resolved.persona().cloned(),
         runway_bar: resolved.is_on(crate::flags::RUNWAY_BAR),
+        seasonal_touches: resolved.is_on(crate::flags::SEASONAL_TOUCHES),
     }
 }
 

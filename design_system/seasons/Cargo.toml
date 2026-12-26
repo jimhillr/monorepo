@@ -1,0 +1,9 @@
+[package]
+name = "design_system_seasons"
+description = "Which season or special day a date is in, and the small shape that marks it in an app's header (design_system decision 0006). No dependencies."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true

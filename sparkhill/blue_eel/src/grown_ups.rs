@@ -1,6 +1,6 @@
 //! What only a grown-up opens, as its own download (SPRK-013): My
 //! learners, Data, Sharing, My class, Your account, the session form,
-//! invitations, personas, the runway bar's preview and the help desk's
+//! invitations, personas, the runway bar's preview, the seasonal touch and the help desk's
 //! forms, with everything they need. A learner practicing with no account
 //! never opens any of it, so the release keeps it out of the first visit's
 //! wasm (`crate::parts`). Each page's title, heading and sign-in
@@ -70,6 +70,8 @@ pub enum Part {
     PersonaBanner,
     /// The runway bar, for someone the admin turned it on for.
     HealthBar,
+    /// The seasonal touch, for someone it is on for.
+    Seasonal,
     /// Deleting the account, or only what Blue Eel keeps about it.
     YourAccount {
         account: Box<Account>,
@@ -110,6 +112,7 @@ fn draw(part: Part) -> Element {
         Part::Switcher { token } => rsx! { Switcher { token } },
         Part::PersonaBanner => rsx! { Banner {} },
         Part::HealthBar => rsx! { crate::health::Bar {} },
+        Part::Seasonal => rsx! { design_system_dioxus::SeasonalTouch { on: true } },
         Part::YourAccount { account } => rsx! { AccountCards { account: *account } },
         Part::ClosedAccount { sign_in } => rsx! { ClosedAccount { sign_in } },
         Part::SendFeedback { page } => rsx! { FeedbackForm { product: product(), page } },

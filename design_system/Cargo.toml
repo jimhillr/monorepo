@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["model", "cli", "palette", "dioxus", "preview", "privacy", "favicon", "favicons", "icons", "health", "pretend_device", "i18n", "i18n_build"]
+members = ["model", "cli", "palette", "dioxus", "preview", "privacy", "favicon", "favicons", "icons", "health", "pretend_device", "i18n", "i18n_build", "seasons"]
 
 [workspace.package]
 version = "0.1.0"
@@ -23,6 +23,7 @@ design_system_i18n_build = { path = "i18n_build" }
 design_system_icons = { path = "icons" }
 design_system_pretend_device = { path = "pretend_device" }
 design_system_privacy = { path = "privacy" }
+design_system_seasons = { path = "seasons" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 toml = "1.2"

@@ -114,7 +114,8 @@ async fn in_a_session<D: Db>(db: &D, sub: &str, now: u64) -> Result<bool, ApiRes
 /// `GET /api/me`'s answer with the persona (`persona`: its key, name and
 /// end, while one is on) and whether the account may use personas
 /// (`personas`), for the banner and the account menu's switcher, and
-/// whether they preview the runway bar (`runway_bar`). Any other answer is passed on as it is.
+/// whether they preview the runway bar (`runway_bar`) and see the seasonal
+/// touch (`seasonal_touches`). Any other answer is passed on as it is.
 #[must_use]
 pub fn me(answer: ApiResponse, acting: &Acting, may_use_personas: bool) -> ApiResponse {
     if answer.status != 200 {
@@ -136,8 +137,13 @@ pub fn me(answer: ApiResponse, acting: &Acting, may_use_personas: bool) -> ApiRe
             }),
         );
     }
-    if acting.runway_bar {
-        object.insert("runway_bar".to_owned(), serde_json::Value::Bool(true));
+    for (key, on) in [
+        (crate::flags::RUNWAY_BAR, acting.runway_bar),
+        (crate::flags::SEASONAL_TOUCHES, acting.seasonal_touches),
+    ] {
+        if on {
+            object.insert(key.to_owned(), serde_json::Value::Bool(true));
+        }
     }
     if may_use_personas {
         object.insert("personas".to_owned(), serde_json::Value::Bool(true));

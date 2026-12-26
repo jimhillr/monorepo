@@ -91,3 +91,14 @@ use the tokens check their own pages.
   turns it red at once; it asks only the
   product's own API (`GET /v1/health`), once, and stores nothing; its colours meet 3:1 (4.5:1 in accessible
   mode) in every theme.
+
+## DSGN-008: An app can mark the season without getting in the way
+
+- Priority: could
+- Why: Jim, 2026-12-24: "our apps know on specific days or seasons to have
+  subtle indications of that."
+- Accept: every date has a season or special day; `SeasonalTouch` marks it
+  with small shapes inside the header that are still within 5 seconds, and
+  at rest from the start with reduced motion; it is hidden from screen
+  readers and gone in accessible mode; it reads only the device's date and
+  asks for, stores and sends nothing; a page built ahead shows no season.

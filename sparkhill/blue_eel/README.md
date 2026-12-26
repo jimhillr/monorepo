@@ -80,6 +80,17 @@ original. `/money` (`src/pages/money.rs`) says
 where the money goes. What each feature does when the free hosting runs
 short is in [`../docs/degradation.toml`](../docs/degradation.toml).
 
+### Seasonal touch
+
+A few snowflakes, petals, suns or leaves in the header, from the shared
+`SeasonalTouch`
+([design_system 0006](../../design_system/docs/decisions/0006-seasonal-touches.md)),
+set up in `src/seasonal.rs`. It is behind the `seasonal_touches` flag, off
+unless the admin turns it on, and shows only to someone signed in. It stays off
+the practice pages and out of a learner's session, so nothing moves while a
+learner writes. `public/assets/seasonal.css` is a copy of
+`design_system/css/seasons.css`; a test fails when the two differ.
+
 ### Canvas
 
 The canvas component faithfully replicates blue.eel.education's `EelCanvas`:

@@ -29,3 +29,11 @@ description = "School accounts: educators add learners for a class with the scho
 key = "runway_bar"
 description = "Runway bar: the thin strip that shows how Blue Eel is doing."
 people_only = "sponsorship is live"
+
+# seasonal_touches: on for someone shows them the seasonal touch in the
+# header, such as a few snowflakes in winter (design_system decision 0006;
+# ../blue_eel/src/seasonal.rs), never on a practice page or in a learner's
+# session.
+[[flag]]
+key = "seasonal_touches"
+description = "Seasonal touches: a few snowflakes, petals or leaves in the header."

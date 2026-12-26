@@ -231,10 +231,11 @@ fn base_css(dir: &Path, repo: &Path) -> Result<(PathBuf, String), String> {
     let elements = read(dir.join("css/elements.css"))?;
     let icons = read(dir.join("css/icons.css"))?;
     let health = read(dir.join("css/health.css"))?;
+    let seasons = read(dir.join("css/seasons.css"))?;
     Ok((
         dir.join("dist/base.css"),
         format!(
-            "/* {}\n * Sources: standards/docs/reset.css, then design_system/css/elements.css, css/icons.css and css/health.css.\n * Load after dist/tokens.css. */\n\n{reset}\n{elements}\n{icons}\n{health}",
+            "/* {}\n * Sources: standards/docs/reset.css, then design_system/css/elements.css, css/icons.css, css/health.css and css/seasons.css.\n * Load after dist/tokens.css. */\n\n{reset}\n{elements}\n{icons}\n{health}\n{seasons}",
             css::HEADER
         ),
     ))

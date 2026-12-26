@@ -205,3 +205,35 @@ requirement = "DSGN-007"
 stages = ["ci"]
 kind = "cargo"
 filter = "red_for_money_never_says_it_may_stop"
+
+# DSGN-008: An app can mark the season without getting in the way
+
+[[eval]]
+id = "every-date-has-its-occasion"
+requirement = "DSGN-008"
+stages = ["ci"]
+kind = "cargo"
+filter = "special_days_win_over_their_season"
+
+[[eval]]
+id = "seasonal-motion-under-five-seconds"
+requirement = "DSGN-008"
+stages = ["ci"]
+kind = "cargo"
+filter = "everything_is_still_within_five_seconds"
+
+[[eval]]
+id = "prerendered-pages-show-no-season"
+requirement = "DSGN-008"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_page_built_ahead_shows_no_season"
+
+[[eval]]
+id = "live-preview-shows-every-season"
+requirement = "DSGN-008"
+stages = ["cd"]
+kind = "http"
+path = "/seasons"
+deploy = "preview"
+body_contains = "ds-seasonal-halloween"
