@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-26T18:30:05.131577878Z",
+  "generated_at": "2026-12-26T19:33:25.609122364Z",
   "coverage": {
     "projects": 43,
     "projects_with_requirements": 20,
@@ -331,8 +331,6 @@
             "live-health-under-load has no ci results yet",
             "live-old-address-closed-under-load has no ci results yet",
             "live-pass-refused-under-load has no ci results yet",
-            "live-samples-forged-pass-under-load has no ci results yet",
-            "live-samples-with-a-pass-under-load has no ci results yet",
             "live-score-delayed-on-the-cards has no ci results yet",
             "live-score-disputed-final has no ci results yet",
             "live-score-states-on-the-cards has no ci results yet",
