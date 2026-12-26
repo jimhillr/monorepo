@@ -10,7 +10,8 @@
 //! accepts the guardian's code; a guardian picks one learner and approves
 //! an expert's or educator's follow link, seeing what sharing keeps
 //! first; an expert or educator accepts a guardian's share link
-//! (`pages/join/grants.rs`, rights phase 3).
+//! (`pages/join/grants.rs`, rights phase 3). Each then opens the page
+//! their share is on, in the role they accepted it as.
 //!
 //! The words are the learner notice's `[[invitation]]` entries
 //! (`../docs/privacy/learner-notice.toml`, compiled in by `build.rs`), so
@@ -19,7 +20,7 @@
 //! schools add the claim.
 
 use crate::Route;
-use crate::actor::save_role_js;
+use crate::account::Role;
 use crate::components::learner_session::{SessionState, now};
 use crate::components::my_learners::GuardianPanel;
 use crate::components::page_head::{self, PageHead};
@@ -215,7 +216,7 @@ async fn send(token: &str, action: Option<&GuardianAction>) -> Result<GuardianPa
 /// guardian (they may be new), then **Accept** or **Decline**.
 #[component]
 fn Respond(token: String, code: String) -> Element {
-    let mut role = use_context::<SessionState>().role;
+    let state = use_context::<SessionState>();
     let mut page = use_signal(|| None::<Result<GuardianPage, String>>);
     let mut error = use_signal(|| None::<String>);
     let mut busy = use_signal(|| false);
@@ -247,8 +248,7 @@ fn Respond(token: String, code: String) -> Element {
             match send(&token, Some(&action)).await {
                 Ok(_) => {
                     let _ = eval(&invitation::forget_js());
-                    role.set(Some("guardian".to_owned()));
-                    let _ = eval(&save_role_js("guardian"));
+                    state.open_as(Role::Guardian);
                     navigator().push(Route::MyLearners {});
                 }
                 Err(words) => error.set(Some(words)),

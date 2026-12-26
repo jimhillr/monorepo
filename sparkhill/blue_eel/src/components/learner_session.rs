@@ -11,7 +11,8 @@
 //! account's home. After a reload it says the adult was signed out (item
 //! 10).
 
-use crate::account::{self, Account};
+use crate::account::{self, Account, Role};
+use crate::actor::save_role_js;
 use crate::experts::{start, whats_new};
 use crate::learner_session::{self as session, Answer, Boot, Next, Phase, Session, Stopped};
 use auth_sdk_access_ui::ui::SignIn;
@@ -66,6 +67,21 @@ impl SessionState {
             reloaded: Signal::new(false),
             closed: Signal::new(None),
         }
+    }
+
+    /// Opens Blue Eel as `role`, as if picked from the chip, and keeps it
+    /// on the device. The account was read when they signed in, so a role
+    /// they have only just taken on is offered for this page load too.
+    pub fn open_as(mut self, role: Role) {
+        self.account.with_mut(|account| {
+            if let Some(account) = account.as_mut()
+                && !account.offers(role)
+            {
+                account.starting.push(role);
+            }
+        });
+        self.role.set(Some(role.name().to_owned()));
+        let _ = eval(&save_role_js(role.name()));
     }
 }
 

@@ -65,8 +65,8 @@ Practice lab.
 5. **Accepting on /join can open the wrong page.** A teacher who accepts a
    share lands on the experts' page, which asks them to join. An expert who
    accepts a guardian invitation keeps the Expert left bar, because the
-   role is saved as `guardian` and compared with `Guardian`. Issue:
-   [blue-eel-accepting-lands-on-the-right-role](../../issues/blue-eel-accepting-lands-on-the-right-role.md).
+   role is saved as `guardian` and compared with `Guardian`.
+   Fixed on 2026-12-26, so it has no to-do.
 6. **Practice settings is described as the old panel.** Escape and a press
    outside do nothing on the live page, the picture shows a box that moved
    to the Practice lab, there is no Menu button on a desktop, and a

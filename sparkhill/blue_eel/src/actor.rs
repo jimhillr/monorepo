@@ -139,12 +139,12 @@ impl Actor {
     pub fn role(&self) -> &'static str {
         match self {
             Actor::Guest => "This device",
-            Actor::Guardian => "Guardian",
+            Actor::Guardian => Role::Guardian.name(),
             Actor::Account { .. } => "Signed in",
             Actor::Learner { .. } => "Learner",
-            Actor::Expert { .. } => "Expert",
-            Actor::Educator { .. } => "Educator",
-            Actor::Admin { .. } => "Admin",
+            Actor::Expert { .. } => Role::Expert.name(),
+            Actor::Educator { .. } => Role::Educator.name(),
+            Actor::Admin { .. } => Role::Admin.name(),
         }
     }
 

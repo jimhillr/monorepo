@@ -4,7 +4,8 @@
 
 use super::*;
 use crate::account;
-use crate::grants::wire::{GRANTS_PATH, GrantsAction, GrantsPage};
+use crate::actor::save_role_js;
+use crate::grants::wire::{GRANTS_PATH, GrantsAction, GrantsPage, Held, Kind};
 use crate::guardian_mode::wire::{LearnerProfile, Role};
 use crate::learner_session::{self as session, NOW_JS};
 use crate::test_device::{Screen, app_at, assert_has};
@@ -39,7 +40,12 @@ fn boot(token: Option<&str>) -> (String, String) {
 /// `/join` opened by a link with `CODE`, signed in, with `then` answering
 /// the rest.
 fn signed_in(kind: InvitationKind, then: &[(String, String)]) -> Screen {
-    let me = json!({ "sub": "auth0|g", "roles": ["guardian"], "waiting": {} });
+    signed_in_as(&["guardian"], kind, then)
+}
+
+/// The same, for an account that holds `roles`.
+fn signed_in_as(roles: &[&str], kind: InvitationKind, then: &[(String, String)]) -> Screen {
+    let me = json!({ "sub": "auth0|g", "roles": roles, "waiting": {} });
     let mut answers = vec![
         boot(Some(TOKEN)),
         (NOW_JS.to_owned(), NOW.to_string()),
@@ -143,8 +149,36 @@ fn a_second_guardian_accepts_and_lands_on_my_learners() {
     screen.click("Accept");
     assert!(screen.ran(&call(GUARDIAN_PATH, Some(&accept_invite()))));
     assert!(screen.ran(&invitation::forget_js()));
-    assert!(screen.ran(&save_role_js("guardian")));
-    screen.assert_role("heading", "My learners");
+    assert_opened_as(&screen, "Guardian", "My learners");
+}
+
+/// Blue Eel is open as `role` on the page headed `heading`: the chip
+/// names the role and the device keeps it.
+fn assert_opened_as(screen: &Screen, role: &str, heading: &str) {
+    screen.assert_role("heading", heading);
+    assert!(screen.ran(&save_role_js(role)), "{role} is kept");
+    assert_has(
+        &words(screen),
+        &[&format!("class=\"actor-role\">{role}</span>")],
+    );
+}
+
+#[test]
+fn an_expert_or_the_admin_who_accepts_as_a_guardian_gets_a_guardians_views() {
+    for role in ["expert", "admin"] {
+        let mut screen = signed_in_as(
+            &[role],
+            InvitationKind::SecondGuardian,
+            &[
+                guardian_reads(&guardian_page()),
+                posts(GUARDIAN_PATH, &accept_invite(), &guardian_page()),
+            ],
+        );
+        assert!(!screen.has_role("link", "My learners"), "{role}");
+        screen.click("Accept");
+        assert_opened_as(&screen, "Guardian", "My learners");
+        screen.assert_role("link", "My learners");
+    }
 }
 
 #[test]
@@ -161,7 +195,7 @@ fn an_acceptance_the_worker_refuses_keeps_the_code_to_try_again() {
     screen.assert_role("alert", "You already look after this learner.");
     screen.assert_role("button", "Accept");
     assert!(!screen.ran(&invitation::forget_js()));
-    assert!(!screen.ran(&save_role_js("guardian")));
+    assert!(!screen.ran(&save_role_js("Guardian")));
 }
 
 #[test]
@@ -226,7 +260,8 @@ fn a_follow_link_is_approved_for_the_learner_picked_after_reading_what_it_keeps(
         notice: 3,
     };
     let page: GrantsPage = part(GRANTS, "page");
-    let mut screen = signed_in(
+    let mut screen = signed_in_as(
+        &["expert", "guardian"],
         InvitationKind::FollowLearner,
         &[
             guardian_reads(&family),
@@ -249,7 +284,7 @@ fn a_follow_link_is_approved_for_the_learner_picked_after_reading_what_it_keeps(
     screen.click("Approve");
     assert!(screen.ran(&call(GRANTS_PATH, Some(&approve))));
     assert!(screen.ran(&invitation::forget_js()));
-    screen.assert_role("heading", "Sharing");
+    assert_opened_as(&screen, "Guardian", "Sharing");
 }
 
 #[test]
@@ -306,17 +341,49 @@ fn a_guardian_with_no_learner_adds_one_then_approves_for_them() {
 }
 
 #[test]
-fn a_share_link_is_accepted_by_its_expert_or_the_reason_is_said() {
+fn a_share_opens_where_it_is_for_the_role_it_was_accepted_as() {
     let accept = GrantsAction::AcceptShare { code: CODE.into() };
-    let page: GrantsPage = part(GRANTS, "page");
-    let mut works = signed_in(
-        InvitationKind::ShareLearner,
-        &[posts(GRANTS_PATH, &accept, &page)],
-    );
-    works.click("Accept");
-    assert!(works.ran(&call(GRANTS_PATH, Some(&accept))));
-    assert!(works.ran(&invitation::forget_js()));
-    assert!(!works.has_role("heading", "Invitation"));
+    let wait = |kind, expires_at| Held {
+        id: format!("w{expires_at}"),
+        nickname: "Robin".into(),
+        avatar: "otter".into(),
+        kind,
+        scopes: Vec::new(),
+        expires_at,
+        waiting_for_form: true,
+    };
+    // Someone who is both an expert and a teacher, with an older share of
+    // the other kind still waiting and a live one that ends much later.
+    for (kind, other, role, heading) in [
+        (Kind::Educator, Kind::Expert, "Educator", "My class"),
+        (
+            Kind::Expert,
+            Kind::Educator,
+            "Expert",
+            "Learners shared with me",
+        ),
+    ] {
+        let mut page: GrantsPage = part(GRANTS, "page");
+        let live = Held {
+            waiting_for_form: false,
+            ..wait(other, NOW + 180 * DAY)
+        };
+        page.held = vec![wait(other, NOW + DAY), wait(kind, NOW + 14 * DAY), live];
+        let mut screen = signed_in_as(
+            &["expert", "educator"],
+            InvitationKind::ShareLearner,
+            &[posts(GRANTS_PATH, &accept, &page)],
+        );
+        screen.click("Accept");
+        assert!(screen.ran(&call(GRANTS_PATH, Some(&accept))));
+        assert!(screen.ran(&invitation::forget_js()));
+        assert_opened_as(&screen, role, heading);
+    }
+}
+
+#[test]
+fn a_share_link_the_worker_refuses_says_why_and_keeps_the_code() {
+    let accept = GrantsAction::AcceptShare { code: CODE.into() };
     let mut refused = signed_in(
         InvitationKind::ShareLearner,
         &[refuses(GRANTS_PATH, &accept, "only experts can accept")],

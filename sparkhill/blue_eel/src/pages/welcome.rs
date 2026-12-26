@@ -9,11 +9,9 @@
 
 use crate::Route;
 use crate::account::Role;
-use crate::actor::save_role_js;
 use crate::components::learner_session::SessionState;
 use crate::components::page_head::{self, PageHead};
 use crate::components::sign_in_here::SignInHere;
-use dioxus::document::eval;
 use dioxus::prelude::*;
 
 /// One answer to "what brings you here?".
@@ -66,10 +64,10 @@ impl Choice {
     /// The role it starts, kept for this page load so its views open
     /// before its first run is done. An expert's waits for the admin.
     #[must_use]
-    pub fn role(self) -> Option<(Role, &'static str)> {
+    pub fn role(self) -> Option<Role> {
         match self {
-            Choice::Guardian => Some((Role::Guardian, "Guardian")),
-            Choice::Educator => Some((Role::Educator, "Educator")),
+            Choice::Guardian => Some(Role::Guardian),
+            Choice::Educator => Some(Role::Educator),
             Choice::Expert => None,
         }
     }
@@ -78,21 +76,11 @@ impl Choice {
 #[component]
 pub fn Welcome() -> Element {
     let state = use_context::<SessionState>();
-    let mut account = state.account;
-    let mut role = state.role;
-    let signed_in = account().is_some();
+    let signed_in = (state.account)().is_some();
     let nav = navigator();
-    let mut pick = move |choice: Choice| {
-        if let Some((started, word)) = choice.role() {
-            account.with_mut(|a| {
-                if let Some(a) = a.as_mut()
-                    && !a.starting.contains(&started)
-                {
-                    a.starting.push(started);
-                }
-            });
-            role.set(Some(word.to_owned()));
-            eval(&save_role_js(word));
+    let pick = move |choice: Choice| {
+        if let Some(started) = choice.role() {
+            state.open_as(started);
         }
         nav.push(choice.route());
     };
@@ -141,9 +129,9 @@ mod tests {
         }
         assert_eq!(Choice::Guardian.route(), Route::MyLearners {});
         assert_eq!(Choice::Expert.route(), Route::Experts {});
-        assert_eq!(Choice::Guardian.role().map(|r| r.1), Some("Guardian"));
+        assert_eq!(Choice::Guardian.role(), Some(Role::Guardian));
         assert_eq!(Choice::Educator.route(), Route::MyClass {});
-        assert_eq!(Choice::Educator.role().map(|r| r.1), Some("Educator"));
+        assert_eq!(Choice::Educator.role(), Some(Role::Educator));
         assert_eq!(Choice::Expert.role(), None);
     }
 }

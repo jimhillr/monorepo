@@ -6,16 +6,19 @@
 //!   reads what sharing keeps, and approves (`accept_follow`). Nothing is
 //!   shared before.
 //! - **A share link** from a guardian: the expert or educator accepts it
-//!   (`accept_share`), and Learners shared with me opens. The Worker
-//!   refuses anyone who isn't an appointed expert past the agreement or
-//!   an adult who confirmed they teach.
+//!   (`accept_share`), and the page it is on opens: an expert's Learners
+//!   shared with me, or an educator's My class. The Worker refuses anyone
+//!   who isn't an appointed expert past the agreement or an adult who
+//!   confirmed they teach.
 
 use super::send;
 use crate::Route;
+use crate::account::Role;
 use crate::components::grants::SharingKeeps;
+use crate::components::learner_session::SessionState;
 use crate::components::my_learners::GuardianPanel;
 use crate::grants;
-use crate::grants::wire::GrantsAction;
+use crate::grants::wire::{GrantsAction, GrantsPage, Kind};
 use crate::guardian_mode::invitation;
 use crate::guardian_mode::wire::{GuardianAction, GuardianPage};
 use dioxus::document::eval;
@@ -36,6 +39,7 @@ fn Declined() -> Element {
 /// learner.
 #[component]
 pub fn ApproveFollow(token: String, code: String) -> Element {
+    let state = use_context::<SessionState>();
     let mut page = use_signal(|| None::<Result<GuardianPage, String>>);
     let mut error = use_signal(|| None::<String>);
     let mut busy = use_signal(|| false);
@@ -129,6 +133,7 @@ pub fn ApproveFollow(token: String, code: String) -> Element {
                                 match grants::send(&token, Some(&action)).await {
                                     Ok(_) => {
                                         let _ = eval(&invitation::forget_js());
+                                        state.open_as(Role::Guardian);
                                         navigator().push(Route::Sharing {});
                                     }
                                     Err(words) => error.set(Some(words)),
@@ -154,9 +159,29 @@ pub fn ApproveFollow(token: String, code: String) -> Element {
     }
 }
 
+/// Who the share just accepted is for. The link doesn't say before it is
+/// accepted; the Worker's answer lists it among the shares waiting for
+/// their signed form, which all wait equally long, so it ends last.
+fn accepted_as(page: &GrantsPage) -> Option<Kind> {
+    page.held
+        .iter()
+        .filter(|h| h.waiting_for_form)
+        .max_by_key(|h| h.expires_at)
+        .map(|h| h.kind)
+}
+
+/// The role a share of `kind` opens Blue Eel as, and the page it is on.
+const fn place(kind: Kind) -> (Role, Route) {
+    match kind {
+        Kind::Expert => (Role::Expert, Route::SharedLearners {}),
+        Kind::Educator => (Role::Educator, Route::MyClass {}),
+    }
+}
+
 /// An expert or educator accepts a guardian's share link.
 #[component]
 pub fn AcceptShare(token: String, code: String) -> Element {
+    let state = use_context::<SessionState>();
     let mut error = use_signal(|| None::<String>);
     let mut busy = use_signal(|| false);
     let mut declined = use_signal(|| false);
@@ -170,9 +195,11 @@ pub fn AcceptShare(token: String, code: String) -> Element {
             busy.set(true);
             error.set(None);
             match grants::send(&token, Some(&action)).await {
-                Ok(_) => {
+                Ok(page) => {
                     let _ = eval(&invitation::forget_js());
-                    navigator().push(Route::SharedLearners {});
+                    let (role, route) = place(accepted_as(&page).unwrap_or(Kind::Expert));
+                    state.open_as(role);
+                    navigator().push(route);
                 }
                 Err(words) => error.set(Some(words)),
             }

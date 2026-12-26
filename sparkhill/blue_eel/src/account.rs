@@ -49,6 +49,19 @@ impl Role {
             _ => None,
         }
     }
+
+    /// Its name as the header's chip shows it, which is also the word kept
+    /// on the device for the role picked (`actor::ROLE_KEY`). Not the
+    /// Worker's word, which [`Role::parse`] reads.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Role::Admin => "Admin",
+            Role::Expert => "Expert",
+            Role::Guardian => "Guardian",
+            Role::Educator => "Educator",
+        }
+    }
 }
 
 /// What is waiting for the account, as the Worker said.
