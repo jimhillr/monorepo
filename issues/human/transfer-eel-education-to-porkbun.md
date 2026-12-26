@@ -1,5 +1,6 @@
 ---
 id: HUM-G21A
+project: infra
 added: 2026-12-08
 unblocks: infra/issues/registrar-stack.md
 runbook: standards/docs/runbooks/transfer-jimhillr-com-to-porkbun.md

@@ -49,13 +49,14 @@ shape that gets there.
 4. **Projects are top-level folders.** `bear_down` is a project;
    `bear_down/web` is part of it and follows it. That is the level
    `docs/project.toml`, the plane, priorities and the backlog already use.
-5. **What belongs to no project is "Repo-wide", in the dev plane.** Human
-   tasks, repo health checks, root files and privacy@ mail have no project
-   today. They are one more entry in the picker, and they are in the dev
-   plane as the root plane is
-   ([planes](../../../standards/docs/planes.md), "Where the labels live").
-   So the dev plane shows them and a product does not, and Today says so
-   when they are hidden. Giving each one a project is a to-do, below.
+5. **What belongs to no project is "Repo-wide", in the dev plane.** Repo
+   health checks, root files and privacy@ mail have no project today,
+   nor does a human task whose file names none in `project:`. They are
+   one more entry in the picker, and they are in the dev plane as the
+   root plane is ([planes](../../../standards/docs/planes.md), "Where
+   the labels live"). So the dev plane shows them and a product does
+   not, and Today says so when they are hidden. Giving each health check
+   a project is a to-do, below.
 6. **The filter narrows the snapshot, not each page.** The rule is one
    function, `Scope::apply` in `pane_model::scope`: it takes the snapshot
    and returns it with only the projects shown, so every count, sum and
@@ -124,7 +125,6 @@ flowchart LR
 
 Each is an issue file in [`pane/issues/`](../../issues/):
 
-- [A project on every human task](../../issues/scope-human-issues-by-project.md).
 - [A project on every repo health check](../../issues/scope-repo-health-by-project.md).
 - [The System map follows the filter](../../issues/scope-system-map.md).
 - [Scale estimates for the projects shown](../../issues/scope-scale-estimates.md).
@@ -168,10 +168,9 @@ changes (2.2 MB today), which a phone does in a few milliseconds.
 
 ## Downsides
 
-- **Repo-wide is a catch-all for now.** Human tasks and health checks
-  about one product (Bear Down's live light, a product's sign-up task)
-  show under Repo-wide, not under the product, until the two to-dos land.
-  Today says where they went.
+- **Repo-wide is a catch-all for now.** Health checks about one product
+  (Bear Down's live light) show under Repo-wide, not under the product,
+  until their to-do lands. Today says where they went.
 - **Some lists aren't narrowed yet** (item 8). They say so, but it is one
   more line to read.
 - **The roll-up's light is only what the snapshot knows.** It has no

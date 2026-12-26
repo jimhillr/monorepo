@@ -1,5 +1,6 @@
 ---
 id: HUM-W21W
+project: auth_sdk
 added: 2026-12-24
 unblocks: Cookbook's first admin in the app (cookbook/issues/authz-phase-4-cookbook-grants.md), and every later app's
 runbook: standards/docs/runbooks/bootstrap-first-admin.md

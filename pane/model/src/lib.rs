@@ -273,6 +273,10 @@ pub struct HumanIssue {
     /// when he reports back.
     #[serde(default)]
     pub id: Option<String>,
+    /// The top-level project it is for, from the file's `project`, or `None`
+    /// for one about the whole repo.
+    #[serde(default)]
+    pub project: Option<String>,
     /// True when the file says `priority: backlog`: listed after the rest.
     #[serde(default)]
     pub low_priority: bool,
@@ -481,6 +485,7 @@ mod tests {
         });
         s.human_issues.push(HumanIssue {
             id: None,
+            project: None,
             low_priority: false,
             blocked: None,
             on_hold: None,

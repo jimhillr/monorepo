@@ -1,5 +1,6 @@
 ---
 id: HUM-3NTP
+project: sparkhill
 added: 2026-12-24
 blocked: "waiting on decision 0009 and the Android exit test (sparkhill native-2-android-tablet)"
 unblocks: sparkhill native-2-release-lane

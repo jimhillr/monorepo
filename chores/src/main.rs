@@ -667,6 +667,10 @@ enum Command {
         /// Kebab-case file name without .md.
         #[arg(long)]
         slug: String,
+        /// The top-level project it is for, so pane shows it with that
+        /// project. Leave it out for a task about the whole repo.
+        #[arg(long)]
+        project: Option<String>,
         /// The runbook's title and link text, in plain words.
         #[arg(long)]
         title: String,
@@ -1483,6 +1487,7 @@ fn run() -> Result<ExitCode> {
         }
         Command::NewHumanTask {
             slug,
+            project,
             title,
             requirement,
             why,
@@ -1494,6 +1499,7 @@ fn run() -> Result<ExitCode> {
                 &root,
                 &new_issue::HumanTask {
                     slug,
+                    project,
                     title,
                     requirement,
                     why,

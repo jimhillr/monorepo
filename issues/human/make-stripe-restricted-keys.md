@@ -1,5 +1,6 @@
 ---
 id: HUM-4042
+project: sponsor
 added: 2026-12-07
 unblocks: the sponsorship portal taking its first payment (phase 2), then booking attributed revenue
 runbook: standards/docs/runbooks/make-stripe-restricted-keys.md

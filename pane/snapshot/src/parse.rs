@@ -558,7 +558,8 @@ pub fn owning_project<'a>(path: &str, roots: &'a [String]) -> Option<&'a str> {
 }
 
 /// One human task file (`issues/human/<slug>.md`): the front matter's
-/// `id` (its `HUM-XXXX` ID), `priority` (`backlog` is low priority),
+/// `id` (its `HUM-XXXX` ID), `project` (the top-level project it is for,
+/// none for the whole repo), `priority` (`backlog` is low priority),
 /// `blocked` (what it waits on), `hold` (why Jim put it on hold),
 /// `added` (a `YYYY-MM-DD` date), `unblocks` and `runbook` give its age,
 /// what it unblocks and its runbook. The text is the body's
@@ -571,6 +572,7 @@ pub fn human_issue_file(file: &str, contents: &str) -> Option<HumanIssue> {
     Some(HumanIssue {
         title,
         id: field(&fields, "id").map(str::to_owned),
+        project: field(&fields, "project").map(str::to_owned),
         low_priority: field(&fields, "priority") == Some("backlog"),
         blocked: field(&fields, "blocked").map(str::to_owned),
         on_hold: field(&fields, "hold").map(str::to_owned),
@@ -972,7 +974,7 @@ mod tests {
         assert_eq!(issue.text, "Do the dashboard thing.");
         assert_eq!(issue.added.as_deref(), Some("2026-11-20"));
         assert_eq!(issue.unblocks.as_deref(), Some("the app deploy: step 2"));
-        assert_eq!(issue.line, 6);
+        assert_eq!(issue.line, 7);
         assert_eq!(issue.file, "issues/human/d.md");
 
         let bare = human_issue_file("issues/human/n.md", HUMAN_NO_NOTE).ok_or("no issue")?;
@@ -980,6 +982,7 @@ mod tests {
         assert_eq!(bare.added, None);
         assert_eq!(bare.unblocks, None);
 
+        assert_eq!(bare.project.as_deref(), Some("gone"));
         assert_eq!(bare.why, None);
         assert_eq!(bare.runbook, None);
 
@@ -992,9 +995,10 @@ mod tests {
 
     #[test]
     fn reads_a_human_issue_with_its_runbook() -> Result<(), String> {
-        let contents = "---\nid: HUM-7K3Q\npriority: backlog\nblocked: a lawyer\nhold: not yet\nadded: 2026-11-27\nrunbook: standards/docs/runbooks/x.md\n---\n\n## Requirement\n\nMake the\ntoken.\n\n## Why it can't be automated\n\nNo API.\n\n## Runbook\n\n[Make the token](../../standards/docs/runbooks/x.md)\n";
+        let contents = "---\nid: HUM-7K3Q\nproject: pane\npriority: backlog\nblocked: a lawyer\nhold: not yet\nadded: 2026-11-27\nrunbook: standards/docs/runbooks/x.md\n---\n\n## Requirement\n\nMake the\ntoken.\n\n## Why it can't be automated\n\nNo API.\n\n## Runbook\n\n[Make the token](../../standards/docs/runbooks/x.md)\n";
         let issue = human_issue_file("issues/human/x.md", contents).ok_or("no issue")?;
         assert_eq!(issue.id.as_deref(), Some("HUM-7K3Q"));
+        assert_eq!(issue.project.as_deref(), Some("pane"));
         assert!(issue.low_priority);
         assert_eq!(issue.blocked.as_deref(), Some("a lawyer"));
         assert_eq!(issue.on_hold.as_deref(), Some("not yet"));

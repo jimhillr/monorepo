@@ -1,5 +1,6 @@
 ---
 id: HUM-Y5EJ
+project: sparkhill
 added: 2026-12-22
 unblocks: sparkhill bevy-practice-screen-experiment (step 5, the decision record)
 runbook: standards/docs/runbooks/try-blue-eel-bevy-on-expert-devices.md
