@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-26T16:11:09.557767250Z",
+  "generated_at": "2026-12-26T18:29:31.072810586Z",
   "coverage": {
     "projects": 43,
     "projects_with_requirements": 20,
-    "percent": 11.0,
+    "percent": 10.9,
     "musts_percent": 19.8,
     "judged_percent": 11.8,
     "warn_below": 80.0,
@@ -180,8 +180,8 @@
       "musts_in_production": 8,
       "coverage": {
         "requirements": 24,
-        "met": 10,
-        "percent": 41.7,
+        "met": 9,
+        "percent": 37.5,
         "musts_met": 3,
         "musts_percent": 37.5,
         "warning": true
@@ -296,9 +296,16 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
+            "watch-flex-settled-slot-only has no ci results yet",
             "watch-flex-settled-slots has no ci results yet",
+            "watch-kickoff-fits-channel-rule has no ci results yet",
+            "watch-moved-game-correction-ends has no ci results yet",
             "watch-moved-game-slots has no ci results yet",
-            "watch-plan-words has no ci results yet"
+            "watch-plan-deals has no ci results yet",
+            "watch-plan-fewer-games has no ci results yet",
+            "watch-plan-next-cheapest has no ci results yet",
+            "watch-plan-words has no ci results yet",
+            "watch-week-18-time-not-set has no ci results yet"
           ]
         },
         {
@@ -316,14 +323,20 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
+            "live-estimate-never-changes-a-pick has no ci results yet",
+            "live-games-move-by-stake has no ci results yet",
             "live-health-under-load has no ci results yet",
             "live-old-address-closed-under-load has no ci results yet",
             "live-pass-refused-under-load has no ci results yet",
             "live-samples-forged-pass-under-load has no ci results yet",
             "live-samples-with-a-pass-under-load has no ci results yet",
+            "live-score-delayed-on-the-cards has no ci results yet",
+            "live-score-disputed-final has no ci results yet",
             "live-score-states-on-the-cards has no ci results yet",
             "live-scoreboard-forged-pass-under-load has no ci results yet",
             "live-scoreboard-with-a-pass-under-load has no ci results yet",
+            "live-scores-paused has no ci results yet",
+            "live-scores-without-a-source has no ci results yet",
             "live-socket-forged-pass-under-load has no ci results yet",
             "live-version-under-load has no ci results yet"
           ]
@@ -332,7 +345,10 @@
           "requirement": "BEAR-016",
           "title": "The odds are calibrated and the record is shown",
           "priority": "should",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "archive-before-the-record has no ci results yet"
+          ]
         },
         {
           "requirement": "BEAR-017",
@@ -344,9 +360,9 @@
           "requirement": "BEAR-018",
           "title": "The week ahead in one place",
           "priority": "should",
-          "verdict": "at-risk",
+          "verdict": "unknown",
           "reasons": [
-            "week-ahead-games-on-or-over has no ci results yet"
+            "no production-stage results yet"
           ]
         },
         {
@@ -731,9 +747,9 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "nightly-android-download failed in cd at 2026-12-25 03:41:45.348215450 UTC",
-            "nightly-downloads-are-fresh failed in cd at 2026-12-25 03:41:45.348215450 UTC",
-            "nightly-macos-download failed in cd at 2026-12-25 03:41:45.348215450 UTC"
+            "nightly-android-download failed in cd at 2026-12-26 18:27:51.872978059 UTC",
+            "nightly-downloads-are-fresh failed in cd at 2026-12-26 18:27:51.872978059 UTC",
+            "nightly-macos-download failed in cd at 2026-12-26 18:27:51.872978059 UTC"
           ]
         },
         {
