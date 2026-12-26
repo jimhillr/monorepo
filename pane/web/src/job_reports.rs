@@ -56,6 +56,10 @@ pub fn JobReports() -> Element {
     rsx! {
         section { class: "group", "data-testid": "free-tiers",
             h2 { "Free tiers" }
+            crate::NotNarrowed {
+                what: "Free tiers and vendor billing",
+                why: "vendors meter the whole account, not a project.",
+            }
             p { class: "muted",
                 "What the account uses of each vendor allowance, read once a day. Red means our budget is used up, or 80% of the limit where we set no budget."
             }

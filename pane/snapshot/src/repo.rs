@@ -26,6 +26,18 @@ pub const LIMITS: &str = "standards/radar/limits.toml";
 /// Directories never walked: build output, dependencies and git's own.
 const SKIP_DIRS: &[&str] = &["target", "node_modules", "dist"];
 
+/// The plane of the top-level project `path` is in, from that project's
+/// `docs/project.toml`; `None` when it has no such file or names no plane.
+fn plane_of(root: &Path, path: &str) -> Option<String> {
+    #[derive(serde::Deserialize)]
+    struct ProjectToml {
+        plane: Option<String>,
+    }
+    let top = path.split('/').next().unwrap_or(path);
+    let text = fs::read_to_string(root.join(top).join("docs/project.toml")).ok()?;
+    toml::from_str::<ProjectToml>(&text).ok()?.plane
+}
+
 /// Build a snapshot of the checkout at `root`.
 pub fn build(root: &Path, commit: &str, taken_at: &str) -> Result<Snapshot, String> {
     let root_mise = read(&root.join("mise.toml"))?;
@@ -69,6 +81,7 @@ pub fn build(root: &Path, commit: &str, taken_at: &str) -> Result<Snapshot, Stri
             deploy_url,
             summary: parse::readme_summary(&read_optional(&dir.join("README.md"))),
             status: lists.status_of(path),
+            plane: plane_of(root, path),
         });
     }
 
@@ -343,4 +356,27 @@ pub fn audit(file: &Path, snapshot: &Snapshot) -> Result<Option<pane_model::audi
         );
     }
     Ok(audit)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_sub_project_has_its_top_level_projects_plane() -> Result<(), Box<dyn std::error::Error>> {
+        let root = std::env::temp_dir().join(format!("pane-plane-of-{}", std::process::id()));
+        fs::create_dir_all(root.join("bear_down/docs"))?;
+        fs::create_dir_all(root.join("old/docs"))?;
+        fs::write(
+            root.join("bear_down/docs/project.toml"),
+            "name = \"bear_down\"\nplane = \"product\"\nkind = \"app\"\n",
+        )?;
+        fs::write(root.join("old/docs/project.toml"), "name = \"old\"\n")?;
+        assert_eq!(plane_of(&root, "bear_down").as_deref(), Some("product"));
+        assert_eq!(plane_of(&root, "bear_down/web").as_deref(), Some("product"));
+        assert_eq!(plane_of(&root, "old"), None);
+        assert_eq!(plane_of(&root, "missing"), None);
+        fs::remove_dir_all(&root)?;
+        Ok(())
+    }
 }

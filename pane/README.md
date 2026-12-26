@@ -9,6 +9,9 @@ glass". Pane only reads the repo and proposes changes as pull requests, so
 the repo stays the source of truth. The plan is
 [docs/plans/2026-11-review-dashboard.md](docs/plans/2026-11-review-dashboard.md)
 and the requirements are in [docs/requirements.md](docs/requirements.md).
+Every page is read through one filter of planes and projects, with nothing
+chosen being the roll-up of the whole repo, and the left bar is grouped by
+domain ([decision 0007](docs/decisions/0007-projects-first.md)).
 Where it goes next, toward one simple dashboard of actions and domain
 scorecards with drill-down, is in [docs/roadmap.md](docs/roadmap.md), with
 the mission and vision in [docs/mission.md](docs/mission.md). Pane is about the dev plane; what is

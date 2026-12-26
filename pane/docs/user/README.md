@@ -13,10 +13,42 @@ changes the repo.
 1. Open <https://jimhillr-pane.jim-hill-r.workers.dev> and sign in through
    Cloudflare Access with your own account. No one else is let in.
 2. You land on **Today**: the counts across the top, the human tasks waiting
-   on you (oldest first) and what is new since your last visit.
-3. The left nav (along the top on a phone) opens every other page. The
+   on you (oldest first), a row for every project with its light, and what
+   is new since your last visit.
+3. The left nav (along the top on a phone) opens every other page, grouped
+   by domain: Work, Review, Health, Cost, Infrastructure, Design and
+   Projects. The
    footer says which commit the data comes from and how old it is: pane is
    rebuilt each time `main` deploys.
+
+## How to look at one project, a few, or a plane
+
+The bar at the top of every page says what pane is showing. It starts on
+**All projects**: the whole repo.
+
+- Press **Dev**, **Shared** or **Product** to show only that plane. Press
+  more than one to show both; press one again to take it off.
+- Open **Projects** and tick one or many. The list holds the planes you
+  chose, or all three.
+- **Show everything** goes back to the whole repo.
+
+Every page then lists, counts and adds up only what you chose, and the
+choice stays as you move between pages and when you come back. On
+**Today**, the **Projects** table has a row for each project shown: its
+plane, a light (the worst of its review, retros, open issues, audit
+findings and requirements), why, and its open TODOs and FIXes, worst
+first. With everything shown, that table is the health of the whole repo.
+
+Three things to know:
+
+- **Repo-wide** is in the list too, in the dev plane. Human tasks, repo
+  health checks and privacy@ mail belong to no project yet, so they show
+  with Repo-wide or the dev plane. Today says so when they are hidden.
+- A few lists can't be narrowed yet (pull requests on Approve and
+  Acknowledge, the System map, the vendors' meters on Money, the estimates
+  on Scale). They show everything and say so.
+- A project page, a document or a review deck you open from a link always
+  shows, whatever is chosen.
 
 ## How to see what needs you
 
@@ -117,7 +149,7 @@ wrote says "Not written down".
 - **Projects** lists every project, priority ones first; open one for its
   status, live site, latest plan, decision, retro and review, its open work
   and its money.
-- **Work** lists every TODO and FIX, filterable by project, kind, priority
+- **TODOs and FIXes** lists every TODO and FIX, filterable by project, kind, priority
   and tag, each linking to its line on GitHub.
 - **Money** shows this month's revenue, cost and net for each project, the
   last 12 months as a chart, and each vendor's budget. Every number links to
@@ -136,7 +168,7 @@ wrote says "Not written down".
 - **Deliverables** and **Reviews** list the live sites, downloads, review
   decks, plans, decisions and retros. A deck opens as slides in the page.
 
-- **Health** lists every check that guards the whole repo, the same ones
+- **Health checks** lists every check that guards the whole repo, the same ones
   as the README's Repo health tables, each with a traffic light and a word:
   Healthy (green), Look soon (amber: it passed, but longer ago than its
   schedule allows), Failing (red) or Unknown (grey: no run yet, or pane
@@ -177,10 +209,11 @@ setting.
 ## Privacy
 
 Pane has no analytics and sets no cookies of its own (Cloudflare Access
-sets the sign-in cookie). It keeps three things in this browser's
+sets the sign-in cookie). It keeps four things in this browser's
 `localStorage`, and nothing leaves it: what you have seen (`pane.visits.v1`),
-what you have acknowledged (`pane.acks.v1`) and light or dark
-(`ds-theme`). Clearing the site's data in your browser removes all three.
+what you have acknowledged (`pane.acks.v1`), the planes and projects you
+chose to show (`pane.scope.v1`) and light or dark
+(`ds-theme`). Clearing the site's data in your browser removes all four.
 The Approve and Acknowledge pages ask GitHub's public API for pull requests
 from your browser, without a token, so GitHub sees that request.
 

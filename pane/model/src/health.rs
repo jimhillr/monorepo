@@ -820,25 +820,40 @@ pub struct MustVerdicts {
     pub requirements_met: u32,
 }
 
-/// **Requirements**: the worst verdict of the project's `must`
-/// requirements, with the requirement coverage. `None` when the snapshot
-/// has no eval results. Grey with no musts, or when no must has a verdict
-/// yet (all unknown); amber when some musts are met and the rest unknown.
+/// **Requirements**: red until the project has one requirement met, then
+/// the worst verdict of its `must` requirements, with the requirement
+/// coverage (Jim, 2026-12-26: "every project should stay red until at
+/// least one requirement is shipped. The bare minimum for any project is
+/// one requirement"). Met is the eval engine's verdict, which needs a
+/// passing production run, and any priority counts. Grey only when the
+/// snapshot has no eval results (`None`), or when every requirement met is
+/// a `should` or `could` and there are no musts to judge; amber when some
+/// musts are met and the rest unknown.
 pub fn requirements(verdicts: Option<MustVerdicts>) -> Signal {
     const NAME: &str = "Requirements";
     let Some(v) = verdicts else {
         return signal(NAME, Health::Grey, "No eval results");
     };
-    if v.musts == 0 {
+    if v.requirements_met == 0 {
         let reason = if v.requirements == 0 {
-            "No requirements".to_owned()
+            "No requirements: a project needs at least one, met".to_owned()
         } else {
+            format!(
+                "No requirement met yet; 0 of {} requirements met",
+                v.requirements
+            )
+        };
+        return signal(NAME, Health::Red, reason);
+    }
+    if v.musts == 0 {
+        return signal(
+            NAME,
+            Health::Grey,
             format!(
                 "No must requirements; {} of {} requirements met",
                 v.requirements_met, v.requirements
-            )
-        };
-        return signal(NAME, Health::Grey, reason);
+            ),
+        );
     }
     let unknown = v.musts.saturating_sub(v.met + v.at_risk + v.not_met);
     let (health, worst) = if v.not_met > 0 {
@@ -1234,10 +1249,27 @@ mod tests {
             })
         };
         assert_eq!(requirements(None).health, Health::Grey);
+        let none = requirements(Some(MustVerdicts::default()));
+        assert_eq!(none.health, Health::Red);
         assert_eq!(
-            requirements(Some(MustVerdicts::default())).reason,
-            "No requirements"
+            none.reason,
+            "No requirements: a project needs at least one, met"
         );
+        let unmet = requirements(Some(MustVerdicts {
+            requirements: 3,
+            ..MustVerdicts::default()
+        }));
+        assert_eq!(unmet.health, Health::Red);
+        assert_eq!(
+            unmet.reason,
+            "No requirement met yet; 0 of 3 requirements met"
+        );
+        let musts_unjudged = requirements(Some(MustVerdicts {
+            musts: 2,
+            requirements: 3,
+            ..MustVerdicts::default()
+        }));
+        assert_eq!(musts_unjudged.health, Health::Red);
         assert_eq!(requirements(v(0, 0, 0, 0)).health, Health::Grey);
         let red = requirements(v(4, 2, 1, 1));
         assert_eq!(red.health, Health::Red);

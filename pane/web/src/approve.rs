@@ -43,6 +43,10 @@ pub fn Approve() -> Element {
             "Stacks get one approval for the whole stack. "
             "A human-review badge means a red attention tag or a cost change: it merges only once a person approves it."
         }
+        crate::NotNarrowed {
+            what: "Pull requests",
+            why: "a pull request doesn't say which projects it changes.",
+        }
         match state {
             None => rsx! { p { class: "muted", "Loading pull requests from GitHub…" } },
             Some(Err(e)) => rsx! {

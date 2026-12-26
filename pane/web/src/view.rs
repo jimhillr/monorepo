@@ -573,6 +573,7 @@ mod tests {
             deploy_url: None,
             summary: None,
             status,
+            plane: None,
         }
     }
 

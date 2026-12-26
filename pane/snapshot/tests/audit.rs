@@ -35,6 +35,7 @@ fn snapshot() -> Snapshot {
             deploy_url: None,
             summary: None,
             status: ProjectStatus::Active,
+            plane: None,
         });
     }
     s

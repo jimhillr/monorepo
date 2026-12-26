@@ -146,6 +146,10 @@ pub fn Acknowledge() -> Element {
             "Acknowledge the ones that look right; flag one to open a follow-up issue file on GitHub. "
             "Nothing here holds up a merge."
         }
+        crate::NotNarrowed {
+            what: "Merged pull requests",
+            why: "a pull request doesn't say which projects it changes.",
+        }
         if !kept {
             p { class: "error", role: "alert", "This browser isn't keeping pane's storage, so acknowledgements won't be remembered." }
         }

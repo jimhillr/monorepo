@@ -24,6 +24,11 @@ new page, table or rule about one product goes in the product.
 
 ## Vision
 
+Everything in pane is read by project. One filter above every page chooses
+planes and projects; with nothing chosen pane shows the whole repo, so the
+first page is its total health
+([decision 0007](decisions/0007-projects-first.md)).
+
 Jim opens pane and, within a minute, sees two things on one screen: a
 short list of every action waiting on him, and one scorecard per domain
 (build and deploy, quality, threats, review, infrastructure, requirements,

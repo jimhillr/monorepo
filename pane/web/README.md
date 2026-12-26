@@ -6,9 +6,21 @@ Pane's web app: one place to review the monorepo (see the
 [`pane_snapshot`](../snapshot), and shows it with a left nav that folds into
 one column under 720 px.
 
+The left nav is grouped by domain (Work, Review, Health, Cost,
+Infrastructure, Design, Projects), and a filter bar above every page
+(`src/scope.rs`) chooses planes and one or many projects
+([pane decision 0007](../docs/decisions/0007-projects-first.md)). The rule
+is `pane_model::scope`: `WithSnapshot` hands each page the snapshot already
+narrowed to the projects shown, so a page's lists, counts and sums need no
+filter code of their own. A page about one thing by its address (a
+project, a document, a deck) uses `WithWholeSnapshot`, so a filter never
+hides it. A list whose data has no project yet shows everything and says
+so with `NotNarrowed`. The choice is kept in `localStorage` as
+`pane.scope.v1`; nothing chosen is everything.
+
 | Route | Page |
 | --- | --- |
-| `/` | Today: counts, human issues waiting on Jim oldest first, and what is new since the last visit (human issues, deliverables, TODOs and FIXes; see below) |
+| `/` | Today: counts, human issues waiting on Jim oldest first, **Projects** (`src/rollup.rs`: a row per project shown with its plane, status, the worst of its snapshot signals and why, and open TODOs and FIXes, worst first), and what is new since the last visit (human issues, deliverables, TODOs and FIXes; see below) |
 | `/approve` | Approve: green PRs waiting on Jim's review, clear ones first, each with its summary, attention badges and an "Approve on GitHub" link to its review form, then red-labelled PRs and stacks. It reads GitHub's public API from the browser with no token; the rules are `pane_model::queue` ([decision 0014](../../standards/docs/decisions/0014-faster-pr-approvals.md)) |
 | `/acknowledge` | Acknowledge: opens on the second pass, the merged PRs no person approved (from the gate's `Approved-by:` trailers on `main`), each with its approver and the rule its review names (`pane_model::approvals`, rules cached in the same store); a switch shows every PR merged since the first visit, newest first, with its summary and attention badges, until Jim acknowledges it (one or all, kept in `localStorage` as `pane.acks.v1`); "Flag for follow-up" opens GitHub's editor with a `fix` issue file for it. Rules in `pane_model::acks` ([decision 0014](../../standards/docs/decisions/0014-faster-pr-approvals.md)) |
 | `/projects` | Every project, priority first, with type, status, README summary and open items |
@@ -18,10 +30,11 @@ one column under 720 px.
 | `/work` | Every `TODO` and `FIX` from issue files and code comments, FIXes first, filterable by project, kind, where it sits (priority, backlog, other, code comments) and tag, each linking to its line on GitHub |
 | `/human-issues` | Each open human task (a file in `issues/human/`), oldest first, with its age, what it unblocks and a link to the file on GitHub |
 | `/deliverables` | Live sites (`DEPLOY_URL`), game downloads (`RELEASE_TAG`), review decks, and plans, decisions and retros |
+| `/plans` | Plans and decisions: every decision, plan and retro of the projects shown, the Design domain's documents |
 | `/docs/<path>` | One plan, decision or retro rendered from its Markdown (`src/markdown.rs`), with a link to the file on GitHub |
 | `/reviews` | The review rotation from `docs/reviews/README.md`, newest first: date, project, the deck's slides and PDF, its scorecard's ratings counted (such as 2 Good · 4 Fair · 1 Poor), and its pull request |
 | `/review/<folder>` | One review deck, such as `/review/2026-11-25-cookbook`: its slides in the page (arrow keys, `f` or the Full screen button), its PDF, its pull request for comments, `deck.md` on GitHub, and its scorecard as a table (area, rating, why) |
-| `/health` | Health: every repo health check by domain with its traffic light, why it has it and a link to the run, from `GET /api/v1/checks` ([pane decision 0003](../docs/decisions/0003-traffic-lights-and-read-only-api.md)) |
+| `/health` | Health checks: every repo health check by domain with its traffic light, why it has it and a link to the run, from `GET /api/v1/checks` ([pane decision 0003](../docs/decisions/0003-traffic-lights-and-read-only-api.md)) |
 | `/add` | Placeholder naming the phase that fills it in |
 
 It uses the [design system](../../design_system/README.md)'s professional
@@ -46,7 +59,8 @@ visit into its place. Without `localStorage` the page still works and says
 nothing is marked new. A changed line of text counts as new.
 
 Each Project page has a Requirements section (`src/requirements.rs`): the
-Requirements light (the worst `must` verdict, with coverage, from
+Requirements light (red until one requirement is met, then the worst
+`must` verdict, with coverage, from
 `pane_model::signals::requirements`), then every requirement of its
 top-level project with its verdict and reasons, and each eval's latest
 result with its evidence link and its last ten runs as dots, newest first.
@@ -177,6 +191,8 @@ cargo check
 pane/
 ├── src/
 │   ├── main.rs      # App, routes and pages
+│   ├── scope.rs     # The filter bar: planes and projects
+│   ├── rollup.rs    # Today's row per project
 │   ├── view.rs      # Pure helpers for the pages, with unit tests
 │   └── markdown.rs  # Renders plans, decisions and retros
 ├── tests/           # Playwright tests (smoke.spec.ts)

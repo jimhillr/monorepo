@@ -15,6 +15,8 @@ pub const PRODUCTS_URL: &str = "/api/v1/products";
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Product {
     pub name: &'static str,
+    /// Its top-level project folder, which pane's filter bar goes by.
+    pub project: &'static str,
     /// The service binding to its API Worker in
     /// `pane/cloudflare/wrangler.toml`.
     pub binding: &'static str,
@@ -25,6 +27,7 @@ pub struct Product {
 /// Every product with an Admin inbox.
 pub const PRODUCTS: [Product; 1] = [Product {
     name: "Blue Eel",
+    project: "sparkhill",
     binding: "PRODUCT_BLUE_EEL",
     admin_url: "https://blue-eel.jimhillr.com/admin",
 }];

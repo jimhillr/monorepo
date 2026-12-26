@@ -22,8 +22,10 @@ mod products;
 mod repo_health;
 mod requirements;
 mod resources;
+mod rollup;
 mod run_now;
 mod scale;
+mod scope;
 mod system;
 mod view;
 mod visits;
@@ -35,6 +37,7 @@ use money::Money;
 use priorities::PrioritiesView;
 use resources::{Resources, ResourcesStat};
 use scale::Scale;
+use scope::{NotNarrowed, ScopeBar};
 use system::System;
 use view::{Bucket, WorkFilter};
 use visits::Visits;
@@ -116,6 +119,9 @@ fn App() -> Element {
         }))
     });
     use_context_provider(|| loaded);
+    // What pane is showing: every page reads the snapshot through it.
+    let scope = use_signal(scope::load);
+    use_context_provider(|| scope);
     rsx! {
         document::Title { "Pane" }
         // The jimhillr favicon system (pane/docs/favicon.toml); public/ also
@@ -168,6 +174,8 @@ mod route {
         ProjectPage { path: Vec<String> },
         #[route("/deliverables")]
         Deliverables {},
+        #[route("/plans")]
+        Plans {},
         #[route("/docs/:..path")]
         DocPage { path: Vec<String> },
         #[route("/reviews")]
@@ -187,33 +195,74 @@ mod route {
 }
 use route::Route;
 
-/// The nav entries, in order.
-fn nav() -> [(Route, &'static str); 16] {
-    [
-        (Route::Today {}, "Today"),
-        (Route::Backlog {}, "Backlog"),
-        (Route::PrioritiesView {}, "Priorities"),
-        (Route::Approve {}, "Approve"),
-        (Route::Acknowledge {}, "Acknowledge"),
-        (Route::Health {}, "Health"),
-        (Route::Projects {}, "Projects"),
-        (Route::Money {}, "Money"),
-        (Route::Scale {}, "Scale"),
-        (Route::Resources {}, "Resources"),
-        (
-            Route::System {
-                at: None,
-                vendor: None,
-                open: None,
-            },
-            "System",
+/// One group of the left bar: a domain and its pages.
+pub struct NavGroup {
+    /// The domain, or `None` for the landing page above the groups.
+    pub domain: Option<&'static str>,
+    pub pages: Vec<(Route, &'static str)>,
+}
+
+/// The left bar, by domain (pane decision 0007): what Jim does (work,
+/// review), what he watches (health, cost, infrastructure), what the system
+/// is (design) and the projects themselves.
+fn nav_groups() -> Vec<NavGroup> {
+    let group = |domain, pages| NavGroup { domain, pages };
+    vec![
+        group(None, vec![(Route::Today {}, "Today")]),
+        group(
+            Some("Work"),
+            vec![
+                (Route::HumanIssues {}, "Human issues"),
+                (Route::Backlog {}, "Backlog"),
+                (Route::Work {}, "TODOs and FIXes"),
+                (Route::PrioritiesView {}, "Priorities"),
+                (Route::Add {}, "Add"),
+            ],
         ),
-        (Route::Deliverables {}, "Deliverables"),
-        (Route::Reviews {}, "Reviews"),
-        (Route::HumanIssues {}, "Human issues"),
-        (Route::Work {}, "Work"),
-        (Route::Add {}, "Add"),
+        group(
+            Some("Review"),
+            vec![
+                (Route::Approve {}, "Approve"),
+                (Route::Acknowledge {}, "Acknowledge"),
+                (Route::Reviews {}, "Reviews"),
+            ],
+        ),
+        group(Some("Health"), vec![(Route::Health {}, "Health checks")]),
+        group(
+            Some("Cost"),
+            vec![(Route::Money {}, "Money"), (Route::Scale {}, "Scale")],
+        ),
+        group(
+            Some("Infrastructure"),
+            vec![(Route::Resources {}, "Resources")],
+        ),
+        group(
+            Some("Design"),
+            vec![
+                (
+                    Route::System {
+                        at: None,
+                        vendor: None,
+                        open: None,
+                    },
+                    "System",
+                ),
+                (Route::Plans {}, "Plans and decisions"),
+            ],
+        ),
+        group(
+            Some("Projects"),
+            vec![
+                (Route::Projects {}, "All projects"),
+                (Route::Deliverables {}, "Deliverables"),
+            ],
+        ),
     ]
+}
+
+/// Every nav entry, in the left bar's order.
+fn nav() -> Vec<(Route, &'static str)> {
+    nav_groups().into_iter().flat_map(|g| g.pages).collect()
 }
 
 /// Pane's user guide, which the footer's Privacy and Help link into.
@@ -249,11 +298,13 @@ fn reset_retired_choices(choice: Signal<Option<Choice>>) {
     }
 }
 
-/// Left nav with the light/dark toggle, the page, and the standard footer
+/// Left nav by domain with the light/dark toggle, the filter bar above the
+/// page, and the standard footer
 /// with the snapshot's commit and age.
 #[component]
 fn Shell() -> Element {
     let loaded = use_context::<Memo<Loaded>>();
+    let mut menu = use_signal(|| false);
     let footer = match &*loaded.read() {
         Some(Ok(s)) => view::footer_text(s, now()),
         Some(Err(_)) => "No snapshot".to_owned(),
@@ -266,15 +317,42 @@ fn Shell() -> Element {
                     Link { class: "brand", to: Route::Today {}, "Pane" }
                     SchemeToggle { default_theme: THEME }
                 }
-                ul {
-                    for (to, label) in nav() {
-                        li {
-                            Link { to, active_class: "active", "{label}" }
+                // On a phone the domains fold behind Menu, so the page
+                // starts near the top; the button is hidden on a wide screen.
+                button {
+                    r#type: "button",
+                    class: "nav-toggle",
+                    "aria-expanded": "{menu}",
+                    "aria-controls": "nav-groups",
+                    onclick: move |_| menu.toggle(),
+                    "Menu"
+                }
+                div { id: "nav-groups", class: "nav-groups", "data-open": "{menu}",
+                    for group in nav_groups() {
+                        div { class: "nav-group", key: "{group.domain:?}",
+                            if let Some(domain) = group.domain {
+                                h2 { class: "nav-domain", "{domain}" }
+                            }
+                            ul {
+                                for (to , label) in group.pages {
+                                    li {
+                                        Link {
+                                            to,
+                                            active_class: "active",
+                                            onclick: move |_| menu.set(false),
+                                            "{label}"
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
             }
-            main { class: "page", Outlet::<Route> {} }
+            main { class: "page",
+                ScopeBar {}
+                Outlet::<Route> {}
+            }
             div { class: "footer",
                 SiteFooter { app: "Pane", links: footer_links(),
                     p { "data-testid": "snapshot-footer", "{footer}" }
@@ -284,10 +362,30 @@ fn Shell() -> Element {
     }
 }
 
-/// Renders `body` with the snapshot once it has loaded, or a loading or
-/// error message.
+/// Renders `body` with the snapshot, narrowed to the planes and projects
+/// the filter bar shows, once it has loaded, or a loading or error message.
+/// Every page that lists, counts or sums uses this one.
 #[component]
 fn WithSnapshot(body: Callback<Snapshot, Element>) -> Element {
+    let loaded = use_context::<Memo<Loaded>>();
+    let scope = scope::use_scope();
+    match &*loaded.read() {
+        None => rsx! { p { class: "muted", "Loading the snapshot…" } },
+        Some(Err(e)) => rsx! {
+            div { class: "error", role: "alert",
+                p { "Couldn't load the repo snapshot." }
+                p { class: "muted", "{e}" }
+            }
+        },
+        Some(Ok(s)) => body.call(scope.read().apply(s)),
+    }
+}
+
+/// Renders `body` with the whole snapshot, whatever the filter bar shows:
+/// for a page about one thing by its address (a project, a document, a
+/// deck), which a filter must never hide.
+#[component]
+fn WithWholeSnapshot(body: Callback<Snapshot, Element>) -> Element {
     let loaded = use_context::<Memo<Loaded>>();
     match &*loaded.read() {
         None => rsx! { p { class: "muted", "Loading the snapshot…" } },
@@ -324,11 +422,23 @@ const TODAY_WORK_LIMIT: usize = 20;
 
 #[component]
 fn TodayBody(snapshot: Snapshot) -> Element {
+    // The whole repo, whatever the filter bar shows: the visit records all
+    // of it, so narrowing and widening never marks old items new, and the
+    // roll-up's signals compare each project with every other.
+    let loaded = use_context::<Memo<Loaded>>();
+    let whole = match &*loaded.read() {
+        Some(Ok(whole)) => whole.clone(),
+        _ => snapshot.clone(),
+    };
     // Record the visit once per mount, not on every render.
     let stored = use_hook({
-        let s = snapshot.clone();
-        move || record_visit(&s)
+        let whole = whole.clone();
+        move || record_visit(&whole)
     });
+    let scope = scope::use_scope();
+    let repo_wide_hidden = !scope
+        .read()
+        .has(pane_model::scope::REPO_WIDE, pane_model::scope::ROOT_PLANE);
     let s = snapshot;
     let projects = s.projects.len();
     let items = s.work_items.len();
@@ -408,9 +518,18 @@ fn TodayBody(snapshot: Snapshot) -> Element {
                     HumanIssueRow { key: "{issue.file}:{issue.line}", issue, commit: commit.clone(), now }
                 }
             }
-            privacy::PrivacyRequests {}
+            if repo_wide_hidden {
+                // Human issues, privacy@ mail and repo health belong to no
+                // project yet.
+                p { class: "muted", "data-testid": "today-repo-wide-hidden",
+                    "Human issues, privacy requests and repo health checks are repo-wide: they show with Repo-wide or the dev plane."
+                }
+            } else {
+                privacy::PrivacyRequests {}
+            }
         }
         products::Products {}
+        rollup::ProjectRollUp { whole, shown: s.clone() }
         section { class: "group", id: "new", "data-testid": "today-new",
             h2 {
                 "New since your last visit "
@@ -657,7 +776,7 @@ fn Projects() -> Element {
 fn ProjectPage(path: Vec<String>) -> Element {
     let path = path.join("/");
     rsx! {
-        WithSnapshot {
+        WithWholeSnapshot {
             body: move |s: Snapshot| {
                 let Some(p) = view::find_project(&s, &path).cloned() else {
                     return rsx! {
@@ -778,7 +897,7 @@ fn ProjectPage(path: Vec<String>) -> Element {
 #[component]
 fn Health() -> Element {
     rsx! {
-        h1 { "Health" }
+        h1 { "Health checks" }
         WithSnapshot { body: move |s: Snapshot| rsx! { repo_health::Detail { snapshot: s } } }
     }
 }
@@ -826,12 +945,60 @@ fn Deliverables() -> Element {
     }
 }
 
+/// The Design domain's documents: every plan, decision and retro of the
+/// projects shown, newest first in each group.
+#[component]
+fn Plans() -> Element {
+    const KINDS: [DeliverableKind; 3] = [
+        DeliverableKind::Decision,
+        DeliverableKind::Plan,
+        DeliverableKind::Retro,
+    ];
+    rsx! {
+        h1 { "Plans and decisions" }
+        p {
+            "How the system is designed and why: each project's decisions, plans and retros, from its own "
+            code { "docs/" }
+            " folder. The map of what runs is on "
+            Link { to: Route::System { at: None, vendor: None, open: None }, "System" }
+            "."
+        }
+        WithSnapshot {
+            body: move |s: Snapshot| {
+                let groups: Vec<_> = view::DELIVERABLE_GROUPS
+                    .iter()
+                    .filter(|(kind, _)| KINDS.contains(kind))
+                    .map(|(kind, heading)| {
+                        let items: Vec<_> = view::deliverables_of(&s, *kind).into_iter().cloned().collect();
+                        (*kind, *heading, items)
+                    })
+                    .collect();
+                rsx! {
+                    for (kind , heading , items) in groups {
+                        section { class: "group", "data-testid": "plans-{view::deliverable_key(kind)}",
+                            h2 { "{heading} " span { class: "muted count", "{items.len()}" } }
+                            if items.is_empty() {
+                                p { class: "muted", "None for the projects shown." }
+                            }
+                            ul { class: "rows",
+                                for d in items {
+                                    DeliverableRow { key: "{d.title}{d.path:?}{d.url:?}", d, commit: s.commit.clone() }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+        }
+    }
+}
+
 /// A plan, decision or retro, rendered from its Markdown.
 #[component]
 fn DocPage(path: Vec<String>) -> Element {
     let path = path.join("/");
     rsx! {
-        WithSnapshot {
+        WithWholeSnapshot {
             body: move |s: Snapshot| {
                 let Some(doc) = view::find_doc(&s, &path).cloned() else {
                     return rsx! {
@@ -1032,7 +1199,7 @@ const DECK_FRAME: &str = "deck-frame";
 #[component]
 fn ReviewPage(folder: String) -> Element {
     rsx! {
-        WithSnapshot {
+        WithWholeSnapshot {
             body: move |s: Snapshot| {
                 let Some(review) = view::find_review(&s, &folder).cloned() else {
                     return rsx! {
@@ -1181,7 +1348,7 @@ fn HumanIssues() -> Element {
 fn Work() -> Element {
     let mut filter = use_signal(WorkFilter::default);
     rsx! {
-        h1 { "Work" }
+        h1 { "TODOs and FIXes" }
         WithSnapshot {
             body: move |s: Snapshot| {
                 let (projects, tags) = view::work_facets(&s.work_items);
