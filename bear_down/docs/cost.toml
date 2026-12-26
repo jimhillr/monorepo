@@ -24,6 +24,8 @@ workers_requests_per_day = 35000
 # The injury reports (live/src/injuries.rs): one look a morning in season, at
 # most 6 while nflverse is late, each about 10 seconds with the start and
 # 1 vCPU-second: up to 3 vCPU-minutes, 6 GiB-hours and 10 GB-hours more.
+# The standings (live/src/standings.rs) are asked for in the same starts, under
+# a second each: nothing that shows here.
 container_instances = 1
 container_vcpu_minutes_per_month = 59
 container_memory_gib_hours_per_month = 17

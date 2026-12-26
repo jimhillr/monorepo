@@ -40,6 +40,10 @@ pub async fn problems(
     let set_at = current.map(|row| row.set_at.as_str());
     let mut problems = board.problems;
     problems.extend(watch::odds(waited, set_at, board.odds_after));
+    let standings = odds_tally
+        .and_then(|t| serde_json::from_value(t["standings"].clone()).ok())
+        .unwrap_or_default();
+    problems.extend(watch::standings(&standings, board.odds_after));
     problems.extend(watch::injuries(injuries, board.game_near, now));
     problems
 }

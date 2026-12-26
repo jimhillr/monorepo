@@ -293,7 +293,7 @@ standings --results <path>` writes it from the same nflverse games as the
 standings page; the types and the counting are in `core/src/picture.rs`.
 The page reads it only while a live game is on, so it adds nothing to the
 first load. Without games, the build writes none and the page shows no
-picture.
+picture, unless the live Worker has newer finals (below).
 
 | Field | Type | Meaning |
 | --- | --- | --- |
@@ -308,6 +308,34 @@ ahead (a tie as a tie), and seeds the team's conference with the
 standings and tiebreakers of decision 0005, a tie left after strength of
 schedule going to the team listed first. A game in both counts once, as
 `games` has it.
+
+### Between deploys
+
+The site writes `/standings` and `results.json` only when it deploys, but
+the odds follow each final, so without this the site could call a team 12-3
+on one page and 11-3 on another. So both take newer finals from Bear Down's
+own live Worker ([live/src/standings.rs](../live/src/standings.rs)):
+
+1. When a try of the `Oddsmaker` finds a final in nflverse's games, it asks
+   the odds Container for the standings as well (`POST /standings` on
+   `bear_down compute serve`,
+   [cli/src/compute/standings.rs](../cli/src/compute/standings.rs)):
+   `built_at`, `title` and `body`, the HTML of `<main>` from the same code as
+   the built page, and `results`, this file. It asks again each morning in
+   season, with [the injury reports](injuries-json.md#every-morning), so a
+   corrected score or a missed final shows by then.
+2. The Worker refuses an answer with anything in it but the standings, and
+   keeps the last good one. Only nflverse's finals are in it, never the live
+   source's.
+3. `/standings` asks for it (`GET /api/standings` on the site's own host,
+   [web/public/newer.js](../web/public/newer.js)) and shows it when its
+   `built_at` is later than the page's own. The playoff picture reads `GET
+   /api/results` beside `results.json` and uses the later one. With no
+   answer, both stay as they were built.
+
+`GET /infoz` on the API host says under `odds_tally.standings` when the kept
+ones were read, how many finals they count and how many asks have failed in
+a row. `ODDS_SEAT = "off"` turns it off with the Container.
 
 ## The archive
 

@@ -5,7 +5,7 @@
 //! season the `Injuries` Durable Object asks the odds Container for the page
 //! as it is now ([`Page`], through the `Oddsmaker`, the Container's only
 //! caller), keeps the last good one, and `GET /api/injuries` hands it to the
-//! page (`web/public/injuries.js`). No odds are computed and nothing is
+//! page (`web/public/newer.js`). No odds are computed and nothing is
 //! deployed.
 //!
 //! This is the product's own schedule on its own origin, not the job
@@ -143,13 +143,24 @@ pub fn check(answer: &str) -> Result<Page, &'static str> {
     if time::parse(&page.built_at).is_none() || !updated_is_a_time {
         return Err("a time isn't RFC 3339");
     }
-    if page.body.len() > MAX_BODY {
+    only_words(&page.body)?;
+    Ok(page)
+}
+
+/// Refuses a page body that is too long, isn't headed as a page is, or has
+/// more in it than words and tables. The standings use it too.
+///
+/// # Errors
+///
+/// Why it was refused.
+pub fn only_words(body: &str) -> Result<(), &'static str> {
+    if body.len() > MAX_BODY {
         return Err("too long");
     }
-    if !page.body.starts_with("<h1>") {
+    if !body.starts_with("<h1>") {
         return Err("no heading");
     }
-    let lower = page.body.to_ascii_lowercase();
+    let lower = body.to_ascii_lowercase();
     let banned = [
         "<script",
         "<iframe",
@@ -166,7 +177,7 @@ pub fn check(answer: &str) -> Result<Page, &'static str> {
     if banned.iter().any(|word| lower.contains(word)) {
         return Err("it has more than a report in it");
     }
-    Ok(page)
+    Ok(())
 }
 
 #[cfg(test)]

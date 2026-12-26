@@ -77,7 +77,7 @@ fn html_and_nightly_json_revalidate() {
         "/results.json",
         "/injuries",
         "/injuries.json",
-        "/injuries.js",
+        "/newer.js",
         "/stats",
         "/stats/*",
         "/stats.json",

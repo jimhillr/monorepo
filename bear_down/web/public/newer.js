@@ -1,10 +1,14 @@
-// Shows a newer injury report than the one this page was built with, when
-// the live Worker has one (GET /api/injuries, live/src/injuries.rs): it
-// reads nflverse every morning in season, and the site is only built when it
-// deploys (docs/injuries-json.md, "Every morning"). A file of the site's
-// own, so the CSP's script-src 'self' allows it. The page reads without it.
+// Shows newer content than this page was built with, when the live Worker
+// has some: the injuries page's reports (GET /api/injuries,
+// live/src/injuries.rs) and the standings (GET /api/standings,
+// live/src/standings.rs). The site is only built when it deploys; the Worker
+// reads nflverse every morning in season and after each final. The script's
+// data-from names the address and data-built-at the page's own time. A file
+// of the site's own, so the CSP's script-src 'self' allows it. The page
+// reads without it.
 (function () {
   var script = document.currentScript;
+  var from = script && script.getAttribute("data-from");
   var built = (script && script.getAttribute("data-built-at")) || "";
   function show(fresh) {
     // Both times are RFC 3339 UTC to the second, so they sort as text.
@@ -26,10 +30,12 @@
     });
     // A game the built page didn't have: /pages.js opens it.
     if (asked && !had) window.dispatchEvent(new Event("hashchange"));
+    // The new content's own "not updated since" note: /stale.js.
+    window.dispatchEvent(new Event("newer"));
   }
-  if (!window.fetch) return;
+  if (!window.fetch || !from) return;
   window
-    .fetch("/api/injuries")
+    .fetch(from)
     .then(function (answer) {
       return answer.status === 200 ? answer.json() : null;
     })

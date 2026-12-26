@@ -928,6 +928,30 @@ deploy = "cloudflare"
 body_contains = "playoff seeding</h3>"
 description = "The deployed site serves the standings page with the conferences' seeding."
 
+[[eval]]
+id = "standings-follow-a-final"
+requirement = "BEAR-019"
+stages = ["ci"]
+kind = "cargo"
+filter = "standings_are_answered_while_a_computation_runs"
+description = "The odds Container answers the standings page and the season's finals from nflverse's games now, so a final needs no deploy to show on them."
+
+[[eval]]
+id = "standings-refresh-keeps-only-standings"
+requirement = "BEAR-019"
+stages = ["ci"]
+kind = "cargo"
+filter = "keeps_only_the_standings"
+description = "The live Worker refuses an answer with a script, form, frame or outside address in it, and keeps the last good standings."
+
+[[eval]]
+id = "live-finals-within-a-day"
+requirement = "BEAR-019"
+stages = ["cd"]
+kind = "playwright"
+grep = "no final over a day old is missing"
+description = "The deployed standings and results.json hold every final over a day old. On a miss, nflverse is behind or the build couldn't read its games (see the release log)."
+
 # BEAR-020: This week's injury reports in one place
 
 [[eval]]
