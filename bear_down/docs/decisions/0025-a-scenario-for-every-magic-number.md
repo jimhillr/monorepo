@@ -51,7 +51,7 @@ below.
 ### 1. A scenario is one thing a team can clinch
 
 There are three today: a playoff spot, the division and the conference's
-No. 1 seed (`Goal` in `cli/src/clinch/field.rs`). Each has a **ledger**,
+No. 1 seed (`Goal` in `clinch/src/field.rs`). Each has a **ledger**,
 which is what the page already shows for it:
 
 - its state: clinched, open or out of reach;
@@ -281,7 +281,8 @@ settled in the first to-do; the shape is:
 the nearer one). `helps` stays for
 one release so a page loaded before the change still reads its guide.
 
-It stays in `cli/src/clinch/`, not `bear_down/core`, for 0024's reason: a
+It stays out of `bear_down/core` (in the `bear_down/clinch` crate that
+decision 0026 makes) for 0024's reason: a
 change to core makes a new computation of all the odds, and nothing here
 moves an odd.
 

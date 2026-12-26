@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["core", "cli", "web"]
+members = ["core", "clinch", "cli", "web"]
 
 [workspace.package]
 version = "0.1.0"
@@ -12,9 +12,12 @@ expect_used = "warn"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
+# Kani proofs (standards/docs/formal-verification.md) build only under `cargo kani`.
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(kani)"] }
 
 [workspace.dependencies]
 bear_down_core = { path = "core" }
+bear_down_clinch = { path = "clinch" }
 csv = "1.4.0"
 dioxus = { version = "0.7.2" }
 serde = { version = "1.0.229", features = ["derive"] }
@@ -44,6 +47,9 @@ opt-level = "z"
 # Tests rank whole seasons thousands of times (magic numbers, simulations), so
 # both crates are optimized in them too: 4 minutes without, half a minute with this.
 [profile.dev.package.bear_down_core]
+opt-level = 2
+
+[profile.dev.package.bear_down_clinch]
 opt-level = 2
 
 [profile.dev.package.bear_down_cli]

@@ -1,7 +1,6 @@
 //! What the season has settled so far and which games are left: the facts
 //! every clinching answer starts from.
 
-use anyhow::Context as _;
 use bear_down_core::standings::wild_cards;
 use bear_down_core::{Outcome, Season, Standings, Team};
 
@@ -57,10 +56,17 @@ impl Allowed {
 
     /// The result, when only one is left.
     pub fn single(self) -> Option<Outcome> {
-        let mut left = [Outcome::HomeWin, Outcome::AwayWin, Outcome::Tie]
-            .into_iter()
-            .filter(|&outcome| self.allows(outcome));
-        left.next().filter(|_| left.next().is_none())
+        match (self.home, self.away, self.tie) {
+            (true, false, false) => Some(Outcome::HomeWin),
+            (false, true, false) => Some(Outcome::AwayWin),
+            (false, false, true) => Some(Outcome::Tie),
+            _ => None,
+        }
+    }
+
+    /// Whether no result is left, which no real game has.
+    pub fn is_empty(self) -> bool {
+        !(self.home || self.away || self.tie)
     }
 
     pub fn allows(self, outcome: Outcome) -> bool {
@@ -114,6 +120,33 @@ pub fn points(outcome: Outcome) -> (u32, u32) {
     }
 }
 
+/// Why a season has no clinching answers.
+#[derive(Debug)]
+pub enum FieldError {
+    /// The standings can't be made from it.
+    Season(bear_down_core::Error),
+    /// A game names a team that isn't one.
+    UnknownTeam { game: String, team: String },
+    /// The teams won't all have played as many games.
+    UnevenGames,
+}
+
+impl std::fmt::Display for FieldError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            FieldError::Season(error) => write!(f, "{error}"),
+            FieldError::UnknownTeam { game, team } => {
+                write!(f, "{game} has an unknown team, {team}")
+            }
+            FieldError::UnevenGames => {
+                write!(f, "the teams don't all have the same number of games")
+            }
+        }
+    }
+}
+
+impl std::error::Error for FieldError {}
+
 /// The season as it stands.
 pub struct Field {
     pub standings: Standings,
@@ -131,15 +164,18 @@ impl Field {
     /// Fails for a season with unknown teams, and for one whose teams won't
     /// all have played as many games (2022, after Bills at Bengals was
     /// called off), since counting wins no longer ranks them.
-    pub fn new(season: &Season<'_>) -> anyhow::Result<Field> {
-        let standings = Standings::from_season(season)?;
+    pub fn new(season: &Season<'_>) -> Result<Field, FieldError> {
+        let standings = Standings::from_season(season).map_err(FieldError::Season)?;
         let mut now = [0; 32];
         for team in Team::all() {
             let record = standings.record(team);
             now[team.index()] = 2 * record.wins + record.ties;
         }
         let team = |id: &str, abbr: &str| {
-            Team::from_abbr(abbr).with_context(|| format!("{id} has an unknown team, {abbr}"))
+            Team::from_abbr(abbr).ok_or_else(|| FieldError::UnknownTeam {
+                game: id.to_string(),
+                team: abbr.to_string(),
+            })
         };
         let left = season
             .regular_season()
@@ -152,17 +188,16 @@ impl Field {
                     away: team(&game.id, &game.away_team)?,
                 })
             })
-            .collect::<anyhow::Result<Vec<_>>>()?;
+            .collect::<Result<Vec<_>, FieldError>>()?;
         let mut games = [0_u32; 32];
         for game in season.regular_season() {
             for abbr in [&game.home_team, &game.away_team] {
                 games[team(&game.id, abbr)?.index()] += 1;
             }
         }
-        anyhow::ensure!(
-            games.iter().all(|&count| count == games[0]),
-            "the teams don't all have the same number of games"
-        );
+        if games.iter().any(|&count| count != games[0]) {
+            return Err(FieldError::UnevenGames);
+        }
         Ok(Field {
             standings,
             points: now,

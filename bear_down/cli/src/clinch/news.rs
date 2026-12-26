@@ -4,8 +4,7 @@
 
 use bear_down_core::{Season, Team};
 
-use super::field::{Field, Goal};
-use super::numbers::{State, needs};
+use bear_down_clinch::{Field, Goal, State, needs};
 
 /// What is certain now that wasn't before the week of the win.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

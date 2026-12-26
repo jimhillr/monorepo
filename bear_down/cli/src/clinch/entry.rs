@@ -6,10 +6,11 @@
 use bear_down_core::Team;
 use serde::{Deserialize, Serialize};
 
-use super::field::{Field, Goal};
-use super::numbers::{MOST_GAMES_LEFT, Needs, State, needs};
-use super::week::{Result, Span, scenarios};
 use crate::why::{list, nickname};
+use bear_down_clinch::claim::{Given, MOST_GAMES_LEFT};
+use bear_down_clinch::search::can_make;
+use bear_down_clinch::week::{Result, Span, scenarios};
+use bear_down_clinch::{Field, Goal, Needs, State, needs};
 
 /// The most rivals named for one goal.
 const MOST_RIVALS: usize = 3;
@@ -115,12 +116,7 @@ fn worth_showing(field: &Field, team: Team, needs: &Needs) -> bool {
         State::Open => field.games_left(team) <= MOST_GAMES_LEFT,
         State::Out => {
             needs.goal == Goal::Playoffs
-                || super::search::can_make(
-                    field,
-                    team,
-                    Goal::Playoffs,
-                    &super::search::Given::nothing(field),
-                )
+                || can_make(field, team, Goal::Playoffs, &Given::nothing(field))
         }
     }
 }

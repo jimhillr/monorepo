@@ -1,8 +1,8 @@
 # 0026. Every clinching answer carries a proof that a small checker verifies
 
-- Status: Proposed; accepted by Jim's approval of the pull request that
-  adds it. Nothing is built yet. The work is in
-  `bear_down/issues/exact-*.md`
+- Status: Accepted (Jim approved the pull request that added it). The
+  first build step is done, see [What is built](#what-is-built). The rest
+  of the work is in `bear_down/issues/exact-*.md`
 - Date: 2026-12-26
 - Builds on: [0024](0024-rules-first-then-ratings-then-odds.md) (rules
   first, and magic numbers) and
@@ -27,7 +27,8 @@ not need a monte Carlo at all? Some of the tie breakers go really deep
 like points scores i think... So in some super obscure way I think every
 game matters however unlikely the scenario comes to pass."
 
-Today's search ([`cli/src/clinch/`](../../cli/src/clinch/mod.rs)) is
+The search as it stood when this was written (then in `cli/src/clinch/`,
+now [`clinch/src/`](../../clinch/src/lib.rs)) is
 careful and has never been caught wrong (0024: 731,080 claims checked),
 but it stops short of that:
 
@@ -434,7 +435,7 @@ schedule"), and whether a side never hurts or the game is mixed.
 The order of the work follows Jim's rule of 2026-12-26, never to build
 on what a planned change replaces. 0025's first to-do
 ([scenarios-1](../../issues/scenarios-1-what-each-result-does.md)) waits
-for [exact-1](../../issues/exact-1-certificates-and-a-checker.md) and no
+for exact-1 (done, see [What is built](#what-is-built)) and no
 longer: exact-1 moves the search into its own crate and changes no
 answer, so scenarios-1 is then written once, in the place it stays, and
 its ledgers carry certificates from the start. The later to-dos make the
@@ -518,6 +519,90 @@ they would only cover late season. Three things in point 6 close that
 gap: made-up short seasons put the everyone-level start under the same
 every-finish check; random finishes run in every week; and real seasons
 are played forward, so anything said early is held against what happened.
+
+## What is built
+
+### Certificates and a checker (exact-1, 2026-12-26)
+
+The search moved out of the CLI into the
+[`bear_down/clinch`](../../clinch/README.md) crate, which depends only on
+`bear_down/core`, and no answer changed: the CLI's tests, the app's
+fixtures and the check against random finishes pass as they were. What
+is new is that nothing the search says is published on its word.
+
+- **Every fact carries a certificate**: clinched, out of reach, wins
+  needed, each magic number and each list of results that clinches. What
+  a fact means as claims about every finish is written once
+  (`clinch/src/claim.rs`), and the checker works the claims out again
+  from the fact.
+- **The checker has no search in it** (`clinch/src/check.rs`). It walks
+  the tree, tests the condition of the lemma each step names and plays
+  leaves through the standings code. The CLI asks only through
+  `verify::needs`, which builds its answer from the facts that verified.
+  A fact that fails is left off the page, and the site build and the
+  odds computation print it with a count of what verified.
+- **The tree is point 5's, a little smaller.** Own-game steps, splits,
+  records leaves and settled leaves are as in the table. A team apart
+  from ours and a game that can't matter get no step of their own: the
+  leaf is where they are set aside, and its check is the test of Lemma 1
+  and Theorem A (every team with a game still open has to be apart, on
+  bounds the checker adds up). A fifth node, the capped leaf, covers a
+  magic number's own condition: a rival already past what the number
+  lets it finish on. Margin leaves come with exact-3.
+- **One condition the search never had to meet is now tested**: an
+  own-game step moves a finish to one where the opponent has more half
+  wins, so it is allowed only when the claim sets no limit on that
+  opponent. Every published claim meets it.
+- **"Not clinched" and "not out" carry a finish** where the search finds
+  one, and the checker plays it.
+- **Kani proves three things about the checker**
+  (`clinch/src/verification.rs`): a game's range holds every result it
+  allows; one step of the bounds a records leaf adds up keeps every
+  record inside them, for any records and any game, so by induction any
+  number of games, with no overflow; and a split is accepted only with a
+  branch for each result still allowed. Each proof was run against code
+  broken on purpose (a range that forgets ties, a bound added to the
+  wrong side, a sum that wraps, a split that lets a missing tie branch
+  through) and failed each time.
+
+Measured on the 2025 season before each week, all 32 teams and three
+goals (96 questions), and on the 2026 snapshot in the tests:
+
+| Before week | Facts verified | Steps in their certificates | Splits | Biggest certificate | Finishes verified | Open with no finish | Refused |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 to 10 | 0 | 0 | 0 | 0 | 192 each week | 0 | 0 |
+| 11 | 0 | 0 | 0 | 0 | 189 | 3 | 0 |
+| 12 | 2 | 1,837 | 607 | 1,829 | 182 | 6 | 0 |
+| 13 | 13 | 784 | 232 | 703 | 162 | 4 | 0 |
+| 14 | 33 | 40,301 | 13,293 | 39,462 | 140 | 2 | 0 |
+| 15 | 94 | 310,330 | 102,587 | 114,952 | 119 | 5 | 0 |
+| 16 | 121 | 143,116 | 47,203 | 78,867 | 97 | 1 | 0 |
+| 17 | 112 | 2,716 | 740 | 975 | 66 | 0 | 0 |
+| 18 | 107 | 413 | 65 | 123 | 34 | 0 | 0 |
+| 2026, after Bears 21, Packers 19 | 117 | 15,055 | 4,619 | 5,788 | 58 | 0 | 0 |
+
+So through week 10 every one of the 96 questions is answered "not
+clinched and not out", each proven by a finish each way, with no
+certificate needed and nothing left to the search's word. "Open with no
+finish" is the decision's "ran out of time": at most 6 of 96, in the
+weeks when wild cards are first settled.
+
+The splits a question needs are the same before and after, because the
+order of the search did not change: it already set the team's own games
+first, never split on a team apart from ours, and split only where
+records did not decide. What changed is that each of those steps is now
+written down and tested. Working out all 32 teams' sections and the
+standings marks on the 2026 snapshot took 0.95 seconds before and 1.14
+after, in a release build. Checking is about a twentieth of the search's
+time; most of the rest is writing the trees and proving each listed way
+to clinch a second time.
+
+Not done here, and where it is: numbers are proven valid, not yet tight,
+and ties that reach strength of victory or schedule still count as
+unsettled while games are left
+([exact-3](../../issues/exact-3-strength-of-victory-and-schedule.md));
+the comparison with every finish of a last week is
+[exact-2](../../issues/exact-2-every-finish-of-a-last-week.md).
 
 ## Alternatives
 

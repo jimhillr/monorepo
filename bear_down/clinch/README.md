@@ -1,0 +1,108 @@
+# bear_down_clinch
+
+What is guaranteed in a season: who has clinched, who is out, how many wins
+a team still needs and its magic numbers, from the results, the games left
+and the NFL's tiebreakers. No ratings, odds or simulation. It depends only
+on [`bear_down/core`](../core/), and the [CLI](../cli/src/clinch/mod.rs)
+puts its answers into the page's words.
+
+Every answer carries a proof, and only a proven answer is published
+([decision 0026](../docs/decisions/0026-clinching-answers-carry-proofs.md)).
+The picture shows the path of one answer.
+
+```mermaid
+flowchart LR
+    accTitle: How a clinching answer is trusted
+    accDescr: The search, which is not trusted, produces an answer and a certificate. The checker, which has no search in it, verifies the certificate with the standings code. A verified answer is published. One that fails is dropped and the build reports it.
+    S[search, numbers, week: clever, not trusted] --> C[Fact and certificate]
+    C --> K[check: small, proven]
+    K -->|verified| P[Published]
+    K -->|refused| D[Dropped, counted in tally]
+```
+
+## What a certificate is
+
+A claim about **every finish** ("clinched", "out of reach", "2 wins
+clinch", a magic number, a list of results that clinches) carries a tree
+([`certificate.rs`](src/certificate.rs)). Each step names the lemma of
+decision 0026 that allows it, and the checker
+([`check.rs`](src/check.rs)) tests that lemma's condition:
+
+| Step | Lemma | The checker verifies |
+| --- | --- | --- |
+| Own game | 5, a team's own better result never hurts | The game is the team's, the result is its worst still allowed (best for "out of reach"), and the move stays inside the claim's caps |
+| Split on a game | Every result is covered | A branch for each result still allowed, and no other |
+| Records leaf | 1, records come first | The bounds on every record, added up again: no team that can still finish level or ahead is enough to keep the team out (or the teams already past it are enough) |
+| Settled leaf | 2, depth 2 is local | The team and every team that can finish level with it have all their games fixed. One such finish is played through the standings code, and no tie the team is in goes past conference record |
+| Capped leaf | The claim's own condition | A team is already past what the claim lets it finish on, so no finish here is covered |
+
+Teams apart from ours and games that can't matter get no step of their
+own. A leaf is where they are set aside, and the leaf's check is the test
+of Lemma 1 and Theorem A: every team with a game still open has to be
+apart, on bounds the checker adds up itself.
+
+A claim about **some finish** ("not clinched", "not out of reach") carries
+that finish, a result for every game left. The checker plays it through
+the standings code and reads its value.
+
+What each published fact means as claims is written once, in
+[`claim.rs`](src/claim.rs). The search proves those claims and the checker
+works them out again from the fact, so a certificate can't prove something
+other than what the page says.
+
+## What is trusted
+
+The standings code in `core`, [`rules.rs`](src/rules.rs),
+[`claim.rs`](src/claim.rs), [`check.rs`](src/check.rs) and the lemmas. Not
+the search: [`search.rs`](src/search.rs), [`numbers.rs`](src/numbers.rs)
+and [`week.rs`](src/week.rs) can be wrong, and the answer is then dropped,
+not published. [`verify::needs`](src/verify.rs) is the only way the CLI
+asks, and it builds its answer from the facts that verified.
+
+What is not proven yet, and which to-do does it:
+
+- That a number is **tight** (one fewer isn't enough): numbers are proven
+  valid only. [exact-3](../issues/exact-3-strength-of-victory-and-schedule.md).
+- Ties that reach strength of victory or schedule still count as
+  unsettled while games are left, as before.
+  [exact-3](../issues/exact-3-strength-of-victory-and-schedule.md).
+- "Beating the Lions takes 3 off" is checked where it is worked out but is
+  not one of the counted facts.
+- An open goal the search gave up on has no finish to show and is counted
+  as such ("ran out of time" in the decision).
+
+## Getting Started
+
+```sh
+cd bear_down
+cargo test -p bear_down_clinch
+```
+
+The tests play real seasons early, mid and late (week 1, with everyone
+0-0, through week 18), check that every certificate verifies and that
+every proven fact holds in random finishes, and break real certificates on
+purpose: a branch removed, a split replaced by "records decide it", the
+opposite claim, another team's proof.
+
+## Proofs of the checker
+
+[`src/verification.rs`](src/verification.rs) holds Kani proofs
+([formal verification standard](../../standards/docs/formal-verification.md))
+that the bounds a records leaf adds up really bound every finish, that
+nothing overflows, and that a tree with a missing branch is refused:
+
+```sh
+cd bear_down
+cargo kani -p bear_down_clinch --harness bounds_hold_in_every_finish
+```
+
+Run one harness at a time on a small machine.
+
+## What a build reports
+
+The site build and the odds computation print one line when they work out
+clinching answers, and one more for each fact that was dropped:
+
+```text
+bear_down: clinch: 117 facts verified (15055 steps, 4619 splits, biggest 5788), 58 finishes verified, 0 open without a finish, 0 dropped
+```

@@ -186,6 +186,7 @@ name = "bear_down_cli"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "bear_down_clinch",
  "bear_down_core",
  "csv",
  "design_system_icons",
@@ -196,6 +197,13 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.11.3",
+]
+
+[[package]]
+name = "bear_down_clinch"
+version = "0.1.0"
+dependencies = [
+ "bear_down_core",
 ]
 
 [[package]]

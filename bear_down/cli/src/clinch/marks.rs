@@ -3,9 +3,8 @@
 
 use bear_down_core::{Season, Team};
 
-use super::field::{Field, Goal};
-use super::numbers::{Needs, State, needs};
 use crate::why::nickname;
+use bear_down_clinch::{Field, Goal, Needs, State, needs};
 
 /// What is certain for every team of one season.
 pub struct Marks {

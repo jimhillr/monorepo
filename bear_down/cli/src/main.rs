@@ -211,6 +211,7 @@ fn main() -> ExitCode {
         Some("stats") => stats::parse_args(args.skip(1)).and_then(|args| stats::run(&args)),
         _ => parse_args(args).and_then(|args| run(&args)),
     };
+    clinch::report();
     match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {

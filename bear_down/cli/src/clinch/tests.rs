@@ -3,10 +3,11 @@
 
 use bear_down_core::{Outcome, Schedule, Score, Team};
 
-use super::field::{Field, Goal, points};
-use super::numbers::{Needs, State, needs};
-use super::search::reaches;
-use super::week::{Result, Span, scenarios};
+use bear_down_clinch::field::points;
+use bear_down_clinch::rules::reaches;
+use bear_down_clinch::week::{Result, Span, scenarios};
+use bear_down_clinch::{Field, Goal, Needs, State, needs};
+
 use super::{Clinch, Marks, section};
 
 /// Every 2002 to 2025 game; see `core/fixtures/README.md`.

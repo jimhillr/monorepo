@@ -238,6 +238,7 @@ fn guides(
         rows.push(Row::from_guide(&value.to_string()).with_context(|| format!("{team}"))?);
         values.push(value);
     }
+    crate::clinch::report();
     let computation = Computation::new(rows)?;
     bear_down_core::odds::insert_rows(&computation)?;
     if computation.key() != key {
