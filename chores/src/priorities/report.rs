@@ -10,6 +10,7 @@ use std::process::Command;
 use serde::Serialize;
 
 use super::model::{Priorities, Status, half_name};
+use crate::issue_links::Links;
 use crate::issues::Issue;
 use crate::planes;
 
@@ -107,10 +108,13 @@ pub fn build(
     side: &dyn Fn(&str) -> planes::Half,
 ) -> Report {
     let mut outstanding: BTreeMap<String, usize> = BTreeMap::new();
+    let links = Links::new(issues);
     for i in issues
         .iter()
         .filter(|i| !i.is_human() && !i.has_tag("agent-ignore"))
         .filter(|i| matches!(i.kind.as_str(), "todo" | "fix"))
+        // The migration is the work, not the fix it makes unnecessary.
+        .filter(|i| links.replacements(i).is_empty())
     {
         *outstanding.entry(top(&i.path)).or_default() += 1;
     }

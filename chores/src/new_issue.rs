@@ -21,6 +21,10 @@ pub struct AgentIssue {
     pub priority: String,
     pub epic: Option<String>,
     pub order: Option<u64>,
+    /// Open issue files this one waits for, by path from the repo root.
+    pub blocked_by: Vec<String>,
+    /// Open issue files of the migration that will make it unnecessary.
+    pub replaced_by: Vec<String>,
     /// Add `agent-ignore` so agents leave it alone.
     pub ignore: bool,
     pub text: String,
@@ -162,6 +166,23 @@ pub fn write_agent_issue(root: &Path, issue: &AgentIssue) -> Result<String> {
     if let Some(order) = issue.order {
         text.push_str(&format!("order: {order}\n"));
     }
+    for (field, paths) in [
+        ("blocked_by", &issue.blocked_by),
+        ("replaced_by", &issue.replaced_by),
+    ] {
+        if let Some(bad) = paths
+            .iter()
+            .find(|p| !crate::issue_links::is_issue_path(p) || !root.join(p).is_file())
+        {
+            bail!(
+                "--{} {bad}: not an open issue file (give its path from the repo root, such as pane/issues/x.md)",
+                field.replace('_', "-")
+            );
+        }
+        if !paths.is_empty() {
+            text.push_str(&format!("{field}: [{}]\n", paths.join(", ")));
+        }
+    }
     text.push_str(&format!("added: {date}\n---\n\n{}\n", issue.text.trim()));
     write_new(&path, &text)?;
     Ok(crate::issues::relative(root, &path))
@@ -270,6 +291,33 @@ mod tests {
         for bad in ["", "Caps", "a_b", "-a", "a-", "a--b", "a.md", "readme"] {
             assert!(check_slug(bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn links_name_open_issues() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let root = dir.path();
+        fs::create_dir_all(root.join("cookbook/issues"))?;
+        fs::write(root.join("cookbook/issues/first.md"), "x")?;
+        let mut issue = AgentIssue {
+            folder: "cookbook".into(),
+            slug: "second".into(),
+            kind: "todo".into(),
+            priority: "backlog".into(),
+            blocked_by: vec!["cookbook/issues/frist.md".into()],
+            text: "Do it.".into(),
+            ..AgentIssue::default()
+        };
+        let error = write_agent_issue(root, &issue).unwrap_err().to_string();
+        assert!(error.contains("--blocked-by cookbook/issues/frist.md"));
+        issue.blocked_by = vec!["cookbook/issues/first.md".into()];
+        issue.replaced_by = issue.blocked_by.clone();
+        let rel = write_agent_issue(root, &issue)?;
+        let text = fs::read_to_string(root.join(&rel))?;
+        let parsed = crate::issues::parse(&rel, &text).expect("parses");
+        assert_eq!(parsed.blocked_by, issue.blocked_by);
+        assert_eq!(parsed.replaced_by, issue.replaced_by);
+        Ok(())
     }
 
     #[test]

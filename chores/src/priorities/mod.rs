@@ -2,7 +2,8 @@
 //! (genai decision 0002, format in `genai/docs/priorities.md`). Prints a
 //! table per half (product and other work) with each project's usage
 //! target, actual share, outstanding work and weeks to finish; `--json`
-//! for pane; `--check` for the audit (the per-half caps).
+//! for pane; `--check` for the audit (the per-half caps, and ISS-007: the
+//! links between to-dos).
 //!
 //! It also gives `chores next-task` its project lists: focus projects by
 //! usage, low ones and held ones.
@@ -15,13 +16,15 @@ use std::path::Path;
 use anyhow::{Result, bail};
 use model::{Priorities, Status};
 
+use crate::issue_links::Links;
 use crate::issues::{self, ProjectLists};
 use crate::new_issue::today;
 use crate::planes::{self, Half};
 
 #[derive(Debug, clap::Args)]
 pub struct Args {
-    /// Check the file (values, statuses, the per-half caps) and exit 1 on
+    /// Check the file (values, statuses, the per-half caps) and the links
+    /// between to-dos (`blocked_by`, `replaced_by`), and exit 1 on
     /// an error, printing nothing else. The audit runs this.
     #[arg(long)]
     pub check: bool,
@@ -56,6 +59,7 @@ pub fn run(root: &Path, args: &Args) -> Result<()> {
     };
     let side = side_in(root);
     let day = today();
+    let all = issues::load(root)?;
     if args.check {
         for w in p.warnings(root, &day) {
             println!("warning[PRI-002] {}: {w}", model::PATH);
@@ -64,12 +68,15 @@ pub fn run(root: &Path, args: &Args) -> Result<()> {
         for e in &errors {
             println!("error[PRI-001] {}: {e}", model::PATH);
         }
-        if !errors.is_empty() {
-            bail!("{} has {} error(s)", model::PATH, errors.len());
+        let links = Links::new(&all).errors();
+        for e in &links {
+            println!("error[ISS-007] {e}");
+        }
+        if !errors.is_empty() || !links.is_empty() {
+            bail!("work priorities: {} error(s)", errors.len() + links.len());
         }
         return Ok(());
     }
-    let all = issues::load(root)?;
     let merged = report::merged_by_project(root, args.days);
     let r = report::build(
         &p,

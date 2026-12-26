@@ -5,6 +5,7 @@ priority: priority
 tags: [agent-generated]
 epic: "secrets / Zero-trust dev plane"
 order: 34
+blocked_by: [secrets/docs/issues/zero-trust-2c-access-in-front-of-secrets.md]
 ---
 
 # Zero-trust 2d: remove the static agent key

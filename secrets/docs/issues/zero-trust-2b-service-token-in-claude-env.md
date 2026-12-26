@@ -5,6 +5,7 @@ priority: priority
 tags: [agent-generated]
 epic: "secrets / Zero-trust dev plane"
 order: 32
+blocked_by: [secrets/docs/issues/zero-trust-2a-accept-access-service-token.md]
 ---
 
 # Zero-trust 2b: put the service token in the Claude environment

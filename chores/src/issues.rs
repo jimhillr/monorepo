@@ -17,6 +17,10 @@ pub struct Issue {
     pub tags: Vec<String>,
     pub epic: Option<String>,
     pub order: Option<u64>,
+    /// Issue files this one waits for, and planned migrations that will
+    /// make it unnecessary ([`crate::issue_links`]).
+    pub blocked_by: Vec<String>,
+    pub replaced_by: Vec<String>,
     pub added: String,
     /// The text after the front matter, trimmed.
     pub body: String,
@@ -143,6 +147,8 @@ pub fn parse(path: &str, text: &str) -> Option<Issue> {
         tags: Vec::new(),
         epic: None,
         order: None,
+        blocked_by: Vec::new(),
+        replaced_by: Vec::new(),
         added: String::new(),
         body: String::new(),
     };
@@ -162,14 +168,9 @@ pub fn parse(path: &str, text: &str) -> Option<Issue> {
             "added" => issue.added = value,
             "epic" => issue.epic = Some(value).filter(|v| !v.is_empty()),
             "order" => issue.order = value.parse().ok(),
-            "tags" => {
-                issue.tags = value
-                    .trim_matches(|c| c == '[' || c == ']')
-                    .split(',')
-                    .map(|t| t.trim().to_string())
-                    .filter(|t| !t.is_empty())
-                    .collect();
-            }
+            "tags" => issue.tags = list(&value),
+            "blocked_by" => issue.blocked_by = list(&value),
+            "replaced_by" => issue.replaced_by = list(&value),
             _ => {}
         }
     }
@@ -178,6 +179,16 @@ pub fn parse(path: &str, text: &str) -> Option<Issue> {
     }
     issue.body = lines.collect::<Vec<_>>().join("\n").trim().to_string();
     Some(issue)
+}
+
+/// A `[a, b]` value; the brackets may be left off.
+fn list(value: &str) -> Vec<String> {
+    value
+        .trim_matches(|c| c == '[' || c == ']')
+        .split(',')
+        .map(|t| t.trim().to_string())
+        .filter(|t| !t.is_empty())
+        .collect()
 }
 
 fn unquote(value: &str) -> String {

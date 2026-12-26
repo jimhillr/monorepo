@@ -41,7 +41,12 @@ Be eager: take the first issue that qualifies under these rules.
    is under "Human issues" in `standards/docs/issue-management.md`).
 3. Never work in a project with `status = "hold"` in `genai/priorities.toml`,
    and in a `status = "low"` one only on a `priority` fix.
-4. Search in this order and stop at the first hit:
+4. Skip a to-do that waits for an open one (`blocked_by`) or that a planned
+   migration replaces (`replaced_by`); the pick does this. Before you start
+   any fix, also look for a plan or to-do that retires what is broken. If
+   there is one, work the migration and add the missing field to the fix
+   (`standards/docs/issue-management.md`, "Which to-do comes first").
+5. Search in this order and stop at the first hit:
    1. `priority: priority` issues of each focus project in
       `genai/priorities.toml`, highest `usage` first (a project's sub-projects,
       such as `cahokia/web/issues/`, count as part of it). Within an epic, take the earliest phase and
@@ -50,7 +55,7 @@ Be eager: take the first issue that qualifies under these rules.
    3. `TODO`/`FIX` comments anywhere in the code.
    Read the folder's `README.md` too: it has the epic's notes and what a
    phase needs first.
-5. **Product share (Jim, 2026-11-28).** "At least 50% of all of my claude
+6. **Product share (Jim, 2026-11-28).** "At least 50% of all of my claude
    credits are being used on product work." When the threads working now
    (`--working`) and the PRs merged on `main` in the last week put
    products under half, take the first product issue in the order above
@@ -60,7 +65,7 @@ Be eager: take the first issue that qualifies under these rules.
    no product issue left, take the dev- or shared-plane one, and a thread scoped with
    `--project` skips it. The rule is under "Product share" in decision
    0013.
-6. If nothing qualifies, investigate the codebase, record a few real issues as
+7. If nothing qualifies, investigate the codebase, record a few real issues as
    issue files in the right `issues/` folder, and open a PR with just those.
 
 ## 2. Set up
@@ -85,7 +90,7 @@ of `AGENTS.md`, from the repo root and again inside the project you will change.
      everything it reports.
   4. Update documentation affected by the change (`standards/docs/documentation.md`).
   5. Delete the issue's file (or remove the `TODO`/`FIX` comment) in the same
-     PR.
+     PR, and any to-do the pick says it replaces.
 - Out-of-scope improvements you spot: add an issue file tagged
   `[agent-generated]` (the `write-issue` skill), or leave a `TODO (agent-generated): ...` comment next
   to the code, instead of fixing them.

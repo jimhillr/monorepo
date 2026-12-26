@@ -5,6 +5,7 @@ priority: backlog
 tags: [agent-generated]
 epic: "secrets / Zero-trust dev plane"
 order: 20
+blocked_by: [secrets/docs/issues/zero-trust-phase-0-shared-verifier-and-iac.md]
 ---
 
 # Zero-trust Phase 1: protect all dev-plane endpoints behind Cloudflare Access

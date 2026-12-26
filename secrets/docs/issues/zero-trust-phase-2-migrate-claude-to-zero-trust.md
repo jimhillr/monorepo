@@ -5,6 +5,7 @@ priority: priority
 tags: [agent-generated]
 epic: "secrets / Zero-trust dev plane"
 order: 30
+blocked_by: [secrets/docs/issues/zero-trust-2a-accept-access-service-token.md, secrets/docs/issues/zero-trust-2b-service-token-in-claude-env.md, secrets/docs/issues/zero-trust-2c-access-in-front-of-secrets.md, secrets/docs/issues/zero-trust-2d-remove-agent-key.md]
 ---
 
 # Zero-trust Phase 2: migrate Claude off the static agent key

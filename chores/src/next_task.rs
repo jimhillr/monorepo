@@ -14,6 +14,11 @@
 //! `agent-ignore` issues and held projects are never picked; a `low` project
 //! gives only its `priority` fixes.
 //!
+//! To-dos order each other too (Jim, 2026-12-26, [`crate::issue_links`]):
+//! one that waits for an open to-do (`blocked_by`) or that a planned
+//! migration will make unnecessary (`replaced_by`) is held back, and what
+//! it waits for takes its place in the order when that is earlier.
+//!
 //! Product share (Jim, 2026-11-28): when the product plane's share of
 //! recent work (threads working now and PRs merged in the last week, against
 //! the dev and shared planes, see [`crate::planes`]) is under half, each pick takes the first qualifying
@@ -27,6 +32,7 @@ use std::path::Path;
 use anyhow::Result;
 use serde::Serialize;
 
+use crate::issue_links::Links;
 use crate::issues::{self, Issue, ProjectLists};
 use crate::planes::{self, Balance, Plane};
 use crate::priorities;
@@ -64,6 +70,8 @@ pub struct Pick {
     pub plane: Plane,
     /// Why it was chosen, in words.
     pub reason: String,
+    /// What this to-do unblocks or replaces, in words.
+    pub links: Vec<String>,
     /// The folder's README.md, when it has one.
     pub readme: Option<String>,
     /// The README section named after the issue's epic.
@@ -78,9 +86,19 @@ pub struct Todo {
     pub text: String,
 }
 
+/// A to-do that would qualify, held back by an open one it names.
+#[derive(Debug, Serialize)]
+pub struct Held {
+    pub path: String,
+    pub blocked_by: Vec<String>,
+    pub replaced_by: Vec<String>,
+}
+
 #[derive(Debug, Serialize)]
 pub struct Outcome {
     pub picks: Vec<Pick>,
+    /// To-dos left out because they wait for others.
+    pub held: Vec<Held>,
     /// The split by plane before these picks, when balancing.
     pub balance: Option<Balance>,
     /// Only filled when no issue file qualified.
@@ -110,6 +128,7 @@ pub fn run(root: &Path, options: &Options) -> Result<Outcome> {
             p.readme = Some(readme);
         }
     }
+    let held = held(&all, &lists, options);
     let todos = if picks.is_empty() {
         find_todos(root, &lists, options)?
     } else {
@@ -117,6 +136,7 @@ pub fn run(root: &Path, options: &Options) -> Result<Outcome> {
     };
     Ok(Outcome {
         picks,
+        held,
         balance,
         todos,
     })
@@ -148,6 +168,69 @@ fn reason(issue: &Issue, lists: &ProjectLists) -> String {
         4 => format!("backlog issue of focus project #{} ({name})", i + 1),
         _ => format!("backlog issue of {name}"),
     }
+}
+
+/// An agent issue in a project Jim lets agents work, whatever it waits for.
+fn workable(issue: &Issue, lists: &ProjectLists) -> bool {
+    let listed = |names: &[String]| {
+        issue
+            .project()
+            .is_some_and(|p| names.iter().any(|n| n == p))
+    };
+    !issue.is_human()
+        && !issue.has_tag("agent-ignore")
+        && matches!(issue.kind.as_str(), "todo" | "fix")
+        && !listed(&lists.on_hold)
+        // A low project gives only its priority fixes (genai decision 0002).
+        && (!listed(&lists.low) || (issue.kind == "fix" && issue.priority == "priority"))
+}
+
+/// Whether the caller's filters let this issue through.
+fn wanted(issue: &Issue, options: &Options) -> bool {
+    (options.projects.is_empty() || options.projects.iter().any(|p| matches_project(issue, p)))
+        && !excluded(issue, &options.exclude)
+        && !options
+            .skip
+            .iter()
+            .any(|s| s.trim_start_matches("./") == issue.path)
+}
+
+/// The issues that qualify but for a to-do or migration they wait for.
+fn held(all: &[Issue], lists: &ProjectLists, options: &Options) -> Vec<Held> {
+    let links = Links::new(all);
+    let owned = |paths: Vec<&str>| paths.into_iter().map(str::to_string).collect();
+    all.iter()
+        .filter(|i| workable(i, lists) && wanted(i, options))
+        .map(|i| Held {
+            path: i.path.clone(),
+            blocked_by: owned(links.blockers(i)),
+            replaced_by: owned(links.replacements(i)),
+        })
+        .filter(|h| !h.blocked_by.is_empty() || !h.replaced_by.is_empty())
+        .collect()
+}
+
+/// What a pick means for the to-dos linked with it.
+fn link_notes(issue: &Issue, links: &Links) -> Vec<String> {
+    let mut notes = Vec::new();
+    let unblocks = links.unblocks(&issue.path);
+    if !unblocks.is_empty() {
+        notes.push(format!("unblocks {}", unblocks.join(", ")));
+    }
+    let replaces = links.replaces(&issue.path);
+    if !replaces.is_empty() {
+        notes.push(format!(
+            "replaces {}: delete each one this finishes in the same PR",
+            replaces.join(", ")
+        ));
+    }
+    if links.replacement_finished(issue) {
+        notes.push(format!(
+            "its replacement is finished ({}): check whether anything is left to fix, and if not, just delete this file",
+            issue.replaced_by.join(", ")
+        ));
+    }
+    notes
 }
 
 /// The project or epic a pick takes up.
@@ -187,35 +270,22 @@ pub fn pick(all: &[Issue], lists: &ProjectLists, options: &Options) -> Vec<Pick>
     pick_balanced(all, lists, options, None, &|_| Plane::Dev)
 }
 
-fn candidates<'a>(all: &'a [Issue], lists: &ProjectLists, options: &Options) -> Vec<&'a Issue> {
+fn candidates<'a>(
+    all: &'a [Issue],
+    lists: &ProjectLists,
+    options: &Options,
+    links: &Links,
+    ranks: &Ranks,
+) -> Vec<&'a Issue> {
     let mut candidates: Vec<&Issue> = all
         .iter()
-        .filter(|i| !i.is_human() && !i.has_tag("agent-ignore"))
-        .filter(|i| matches!(i.kind.as_str(), "todo" | "fix"))
-        .filter(|i| {
-            i.project()
-                .is_none_or(|p| !lists.on_hold.iter().any(|h| h == p))
-        })
-        .filter(|i| {
-            // A low project gives only its priority fixes (genai decision 0002).
-            i.project()
-                .is_none_or(|p| !lists.low.iter().any(|l| l == p))
-                || (i.kind == "fix" && i.priority == "priority")
-        })
-        .filter(|i| {
-            options.projects.is_empty() || options.projects.iter().any(|p| matches_project(i, p))
-        })
-        .filter(|i| !excluded(i, &options.exclude))
-        .filter(|i| {
-            !options
-                .skip
-                .iter()
-                .any(|s| s.trim_start_matches("./") == i.path)
-        })
+        .filter(|i| workable(i, lists) && wanted(i, options))
+        .filter(|i| links.blockers(i).is_empty() && links.replacements(i).is_empty())
         .collect();
     candidates.sort_by_key(|i| {
         (
-            group(i, lists),
+            ranks.get(i.path.as_str()).map(|(rank, _)| *rank),
+            i.project().unwrap_or("").to_string(),
             i.epic_name().unwrap_or("").to_string(),
             // A named phase without a number ("Eval engine: ...") follows
             // the numbered ones, which usually come first in its plan.
@@ -227,6 +297,10 @@ fn candidates<'a>(all: &'a [Issue], lists: &ProjectLists, options: &Options) -> 
     candidates
 }
 
+/// Each to-do's (group, place in the focus list), after what waits for it
+/// has lifted it, and the to-do that rank came from.
+type Ranks<'a> = std::collections::BTreeMap<&'a str, ((u8, usize), &'a str)>;
+
 /// Picks in the plain order, except that while `balance` says products
 /// are under half, each pick is the first product issue left (if any).
 /// Each pick then counts as a working thread in its plane.
@@ -237,7 +311,14 @@ pub fn pick_balanced(
     mut balance: Option<Balance>,
     plane: &dyn Fn(&Issue) -> Plane,
 ) -> Vec<Pick> {
-    let candidates = candidates(all, lists, options);
+    let links = Links::new(all);
+    let ranks: Ranks = links.ranks(|i| {
+        workable(i, lists).then(|| {
+            let (group, place, _) = group(i, lists);
+            (group, place)
+        })
+    });
+    let candidates = candidates(all, lists, options, &links, &ranks);
     let count = options.count.max(1);
     let mut picks: Vec<Pick> = Vec::new();
     while picks.len() < count {
@@ -257,6 +338,11 @@ pub fn pick_balanced(
         };
         let s = plane(issue);
         let mut why = reason(issue, lists);
+        if let Some((_, from)) = ranks.get(issue.path.as_str())
+            && *from != issue.path
+        {
+            let _ = write!(why, ", first because {from} waits for it");
+        }
         if let (Some(b), Some(f)) = (&balance, first)
             && wants_product
         {
@@ -284,6 +370,7 @@ pub fn pick_balanced(
             key: key(issue),
             plane: s,
             issue: (*issue).clone(),
+            links: link_notes(issue, &links),
             readme: None,
             epic_notes: None,
         });
@@ -373,6 +460,11 @@ fn scan(
 /// The plain-text report agents read.
 pub fn render(outcome: &Outcome) -> String {
     let mut s = String::new();
+    if outcome.picks.is_empty() {
+        for h in &outcome.held {
+            let _ = writeln!(s, "Held back: {}", describe_held(h));
+        }
+    }
     if outcome.picks.is_empty() && outcome.todos.is_empty() {
         s.push_str(
             "No issue qualifies. Investigate the codebase and record a few real issues \
@@ -409,6 +501,9 @@ pub fn render(outcome: &Outcome) -> String {
         if !i.tags.is_empty() {
             let _ = writeln!(s, "   tags: {}", i.tags.join(", "));
         }
+        for note in &p.links {
+            let _ = writeln!(s, "   {note}");
+        }
         if let Some(readme) = &p.readme {
             let _ = writeln!(s, "   folder notes: {readme}");
         }
@@ -424,7 +519,31 @@ pub fn render(outcome: &Outcome) -> String {
         }
         s.push('\n');
     }
+    if !outcome.held.is_empty() {
+        let replaced = outcome
+            .held
+            .iter()
+            .filter(|h| !h.replaced_by.is_empty())
+            .count();
+        let _ = writeln!(
+            s,
+            "Held back: {} waiting for another to-do, {replaced} that a planned migration replaces (--json lists them).",
+            outcome.held.len() - replaced
+        );
+    }
     s
+}
+
+fn describe_held(held: &Held) -> String {
+    if held.replaced_by.is_empty() {
+        format!("{} waits for {}", held.path, held.blocked_by.join(", "))
+    } else {
+        format!(
+            "{} is replaced by {}",
+            held.path,
+            held.replaced_by.join(", ")
+        )
+    }
 }
 
 #[cfg(test)]
@@ -584,6 +703,87 @@ mod tests {
             ..Options::default()
         };
         assert_eq!(paths(&pick(&all(), &lists(), &opts)), vec!["issues/r.md"]);
+    }
+
+    #[test]
+    fn holds_back_what_waits_and_lifts_what_it_waits_for() {
+        let mut all = all();
+        all.push(issue(
+            "sparkhill/issues/fix.md",
+            "priority",
+            "replaced_by: [zeta/issues/move-2.md]\n",
+        ));
+        all.push(issue(
+            "zeta/issues/move-2.md",
+            "backlog",
+            "blocked_by: [zeta/issues/move-1.md]\n",
+        ));
+        all.push(issue("zeta/issues/move-1.md", "backlog", ""));
+        // A held project lifts nothing.
+        all.push(issue(
+            "luggage/issues/l2.md",
+            "priority",
+            "blocked_by: [homer/issues/h.md]\n",
+        ));
+        let opts = Options {
+            count: 10,
+            ..Options::default()
+        };
+        let picks = pick(&all, &lists(), &opts);
+        assert_eq!(
+            paths(&picks),
+            vec![
+                "issues/r.md",
+                "sparkhill/webapp/issues/s.md",
+                "zeta/issues/move-1.md",
+                "cookbook/issues/c.md",
+                "pane/issues/p.md",
+                "issues/b.md",
+                "homer/issues/h.md",
+            ]
+        );
+        assert!(
+            picks[2]
+                .reason
+                .contains("first because sparkhill/issues/fix.md waits for it")
+        );
+        assert_eq!(picks[2].links, vec!["unblocks zeta/issues/move-2.md"]);
+        let held = held(&all, &lists(), &opts);
+        assert_eq!(
+            held.iter().map(describe_held).collect::<Vec<_>>(),
+            vec![
+                "sparkhill/issues/fix.md is replaced by zeta/issues/move-2.md",
+                "zeta/issues/move-2.md waits for zeta/issues/move-1.md",
+            ]
+        );
+
+        // Once the first step closes, the migration is next, and once that
+        // closes, the fix comes back to be checked and deleted.
+        all.retain(|i| i.path != "zeta/issues/move-1.md");
+        let picks = pick(&all, &lists(), &opts);
+        assert_eq!(picks[2].issue.path, "zeta/issues/move-2.md");
+        assert!(picks[2].links[0].starts_with("replaces sparkhill/issues/fix.md"));
+        all.retain(|i| i.path != "zeta/issues/move-2.md");
+        let picks = pick(&all, &lists(), &opts);
+        assert_eq!(picks[1].issue.path, "sparkhill/issues/fix.md");
+        assert!(picks[1].links[0].starts_with("its replacement is finished"));
+    }
+
+    #[test]
+    fn says_what_is_held_when_nothing_is_left() {
+        let outcome = Outcome {
+            picks: Vec::new(),
+            held: vec![Held {
+                path: "a/issues/x.md".into(),
+                blocked_by: vec!["issues/human/h.md".into()],
+                replaced_by: Vec::new(),
+            }],
+            balance: None,
+            todos: Vec::new(),
+        };
+        let text = render(&outcome);
+        assert!(text.starts_with("Held back: a/issues/x.md waits for issues/human/h.md\n"));
+        assert!(text.contains("No issue qualifies."));
     }
 
     fn product_side(i: &Issue) -> Plane {
