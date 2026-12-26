@@ -88,7 +88,7 @@ id = "page-shows-the-guides-numbers"
 requirement = "BEAR-002"
 stages = ["ci", "cd"]
 kind = "playwright"
-grep = "every pick shows the guide's own numbers"
+grep = "own numbers, with the playoff swing signed for the team picked"
 description = "Each pick on the page shows the swing its guide measured, and the playoff swing is signed for the team picked."
 
 # BEAR-003: Every game explains how it reaches the Bears
@@ -354,8 +354,24 @@ id = "picked-team-on-the-page"
 requirement = "BEAR-012"
 stages = ["ci"]
 kind = "cargo"
-filter = "screens::teams::"
-description = "Picking a team changes the heading to its cry, goes back to this week, keeps the NFC North goal only for an NFC North team, and every team has past weeks."
+filter = "the_heading_is_the_picked_teams_cry"
+description = "Picking a team changes the heading to its cry."
+
+[[eval]]
+id = "picked-team-goes-back-to-this-week"
+requirement = "BEAR-012"
+stages = ["ci"]
+kind = "cargo"
+filter = "every_team_has_past_weeks_and_picking_a_team_goes_back_to_this_week"
+description = "A team other than the Bears has past weeks too, and picking a team while one shows goes back to this week."
+
+[[eval]]
+id = "picked-team-keeps-its-division-goal"
+requirement = "BEAR-012"
+stages = ["ci"]
+kind = "cargo"
+filter = "an_nfc_north_team_keeps_that_goal_and_another_falls_back"
+description = "Picking a team keeps the NFC North goal only for an NFC North team; any other falls back to the Super Bowl."
 
 # BEAR-014: A fan can look back at past weeks
 
@@ -404,12 +420,60 @@ kind = "playwright"
 description = "Against a stubbed live Worker, the game cards show score, quarter and clock, with their age and source."
 
 [[eval]]
+id = "live-score-delayed-on-the-cards"
+requirement = "BEAR-015"
+stages = ["ci"]
+kind = "cargo"
+filter = "scores_over_30_seconds_old_say_delayed"
+description = "A live score over 30 seconds old says Delayed, on its card and in the live status."
+
+[[eval]]
 id = "live-score-states-on-the-cards"
 requirement = "BEAR-015"
 stages = ["ci"]
 kind = "cargo"
-filter = "screens::"
-description = "On the pretend device, the guide's cards show the Delayed, taken-down, disputed, paused and no-source states, the live estimate never changes a pick, and games on now move by what they can still change."
+filter = "scores_over_2_minutes_old_"
+description = "Past 2 minutes, live scores and the live estimate come off the page, which says so, and finals stay."
+
+[[eval]]
+id = "live-score-disputed-final"
+requirement = "BEAR-015"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_disputed_final_says_it_is_being_checked"
+description = "A final the sources disagree on says it is being checked."
+
+[[eval]]
+id = "live-scores-paused"
+requirement = "BEAR-015"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_paused_worker_shows_no_scores_and_says_so"
+description = "While live scores are paused, the page shows none and says until when."
+
+[[eval]]
+id = "live-scores-without-a-source"
+requirement = "BEAR-015"
+stages = ["ci"]
+kind = "cargo"
+filter = "no_live_source_means_the_kickoff_clock_alone"
+description = "With no live source, a game that has kicked off says In progress and shows no score."
+
+[[eval]]
+id = "live-estimate-never-changes-a-pick"
+requirement = "BEAR-015"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_live_estimate_never_changes_the_picks"
+description = "The live estimate shows beside the picks and never changes one."
+
+[[eval]]
+id = "live-games-move-by-stake"
+requirement = "BEAR-015"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_blowout_sinks_and_a_close_game_rises"
+description = "Games on now move up or down by what they can still change, and say how much that is."
 
 [[eval]]
 id = "live-scoreboard-answers"
@@ -489,8 +553,32 @@ id = "watch-moved-game-slots"
 requirement = "BEAR-013"
 stages = ["ci"]
 kind = "cargo"
-filter = "watch::slots::"
-description = "A game the league moved has its new day and time while nflverse lists the old ones, week 18 has no time while nflverse lists a placeholder, and a kickoff its channel can't show is flagged."
+filter = "week_17_moved_games_get_the_leagues_slots"
+description = "A game the league moved has its new day and time while nflverse lists the old ones."
+
+[[eval]]
+id = "watch-moved-game-correction-ends"
+requirement = "BEAR-013"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_correction_stops_once_nflverse_shows_anything_else"
+description = "Once nflverse lists anything but the old slot of a moved game, its schedule is used as it is."
+
+[[eval]]
+id = "watch-week-18-time-not-set"
+requirement = "BEAR-013"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_last_weeks_placeholder_time_is_dropped_until_the_week_is_set"
+description = "Week 18 has no time while nflverse lists a placeholder, and is flagged if still unset once week 17 is played."
+
+[[eval]]
+id = "watch-kickoff-fits-channel-rule"
+requirement = "BEAR-013"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_channel_that_cant_show_the_slot_is_flagged"
+description = "A kickoff its channel can't show is flagged."
 
 [[eval]]
 id = "live-watch-kickoffs-fit-channels"
@@ -525,8 +613,32 @@ id = "watch-plan-words"
 requirement = "BEAR-013"
 stages = ["ci"]
 kind = "cargo"
-filter = "screens::watch::"
-description = "The watch plan names where each game's channel comes from, the next plan within $10, the plans for fewer games with what they miss, and the deals for services it buys, out of its total, in and out of market."
+filter = "each_game_names_where_its_channel_comes_from"
+description = "The watch plan names where each game's channel comes from: a dated source, or the CBS and FOX rule."
+
+[[eval]]
+id = "watch-plan-next-cheapest"
+requirement = "BEAR-013"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_cheaper_plan_names_the_next_one_within_10_dollars_with_its_steps"
+description = "The watch plan names the next plan within $10, with its steps and prices."
+
+[[eval]]
+id = "watch-plan-fewer-games"
+requirement = "BEAR-013"
+stages = ["ci"]
+kind = "cargo"
+filter = "plans_for_fewer_games_say_what_they_miss_and_what_a_flex_could_take"
+description = "The plans for fewer games say what they miss and what a flex could take, in and out of market."
+
+[[eval]]
+id = "watch-plan-deals"
+requirement = "BEAR-013"
+stages = ["ci"]
+kind = "cargo"
+filter = "deals_sit_beside_the_plan_out_of_its_total_only_for_services_it_buys"
+description = "The watch plan shows deals only for services it buys, out of its total, in and out of market."
 
 # BEAR-013 flex risk (phase 5): the flex model, fitted on the seasons before
 # each held-out season, scores better than the base rate alone (Brier).
@@ -544,8 +656,16 @@ id = "watch-flex-settled-slots"
 requirement = "BEAR-013"
 stages = ["ci"]
 kind = "cargo"
-filter = "slot_a_flex_has_filled"
-description = "Once data/flex/history.csv lists a flex into a night window, no game that week has a chance of moving into or out of that window, in any season."
+filter = "no_game_moves_into_or_out_of_a_slot_a_flex_has_filled"
+description = "Once data/flex/history.csv lists a flex into a night window, no game that week has a chance of moving into or out of that window."
+
+[[eval]]
+id = "watch-flex-settled-slot-only"
+requirement = "BEAR-013"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_filled_slot_closes_only_its_own_window_and_week"
+description = "A filled night window closes only itself, that week only, in any season."
 
 # BEAR-016: The odds are calibrated and the record is shown
 
@@ -602,8 +722,16 @@ id = "archive-said-then"
 requirement = "BEAR-016"
 stages = ["ci"]
 kind = "cargo"
-filter = "screens::past_weeks::"
-description = "A past week the record holds shows what the page published then (the team's season odds and each game's win chance, with the model version) beside the rebuilt guide; a week from before the record keeps the note alone."
+filter = "a_recorded_week_shows_the_odds_published_then_with_their_model"
+description = "A past week the record holds shows what the page published then (the team's season odds and each game's win chance, with the model version) beside the rebuilt guide."
+
+[[eval]]
+id = "archive-before-the-record"
+requirement = "BEAR-016"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_week_from_before_the_record_or_without_one_keeps_the_note_alone"
+description = "A past week from before the record, or with no record, keeps the note that it was rebuilt and nothing more."
 
 [[eval]]
 id = "archive-published-weeks"
@@ -693,7 +821,7 @@ filter = "the_week_ahead_lists_every_game_in_kickoff_order"
 description = "The menu's Schedule shows the week's games in kickoff order, each with its time, line, win chance, channel and source, and what it means for the fan's team."
 
 [[eval]]
-id = "live-guide-has-channels"
+id = "live-guide-has-tv"
 requirement = "BEAR-018"
 stages = ["cd"]
 kind = "http"
