@@ -75,6 +75,7 @@ row here before a project's first `docs/requirements.md`.
 | design_system | `DSGN` |
 | evals | `EVAL` |
 | feedback | `FDBK` |
+| forge | `FORG` |
 | homer | `HOME` |
 | jimhillr | `JIMH` |
 | luggage | `LUGG` |

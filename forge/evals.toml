@@ -1,0 +1,422 @@
+# How each requirement in docs/requirements.md is checked.
+# Format: standards/docs/evals.md.
+#
+# The `cargo` evals name tests in merger, ci/gate, reviewer, lfs,
+# lfs_worker and src (the conformance tool); each part's CI job reports its
+# own share. The `http` evals run after a deploy of the Worker in `deploy`,
+# send no credentials and must be refused. FORG-001, 002, 003 and 005 have
+# no production eval, because no answer a stranger can get would prove them:
+# issues/requirements-production-proof.md.
+
+prefix = "FORG"
+
+# FORG-001: Only an approved change with green checks lands
+
+[[eval]]
+id = "old-commit-approval-never-counts"
+requirement = "FORG-001"
+stages = ["ci"]
+kind = "cargo"
+filter = "an_approval_of_an_earlier_commit_never_counts"
+
+[[eval]]
+id = "new-commit-needs-a-new-approval-gitlab"
+requirement = "FORG-001"
+stages = ["ci"]
+kind = "cargo"
+filter = "approval_before_head_or_unapproved_fails"
+
+[[eval]]
+id = "only-human-approvals-of-the-head-count"
+requirement = "FORG-001"
+stages = ["ci"]
+kind = "cargo"
+filter = "only_human_approvals_of_the_head_count"
+
+[[eval]]
+id = "other-bots-never-count"
+requirement = "FORG-001"
+stages = ["ci"]
+kind = "cargo"
+filter = "other_bots_never_count_even_on_eligible_prs"
+
+[[eval]]
+id = "checks-must-all-pass"
+requirement = "FORG-001"
+stages = ["ci"]
+kind = "cargo"
+filter = "checks_must_all_have_passed"
+
+[[eval]]
+id = "waits-for-checks-and-approval"
+requirement = "FORG-001"
+stages = ["ci"]
+kind = "cargo"
+filter = "waits_for_checks_and_approval"
+
+[[eval]]
+id = "unknown-planes-wait"
+requirement = "FORG-001"
+stages = ["ci"]
+kind = "cargo"
+filter = "unread_and_unknown_planes_fail_closed"
+
+[[eval]]
+id = "reviewer-skips-drafts-and-blocked"
+requirement = "FORG-001"
+stages = ["ci"]
+kind = "cargo"
+filter = "skips_blocking_labels_drafts_conflicts_and_non_main_base"
+
+[[eval]]
+id = "reviewer-skips-protected-domains"
+requirement = "FORG-001"
+stages = ["ci"]
+kind = "cargo"
+filter = "skips_every_protected_domain_and_docs_only"
+
+# FORG-002: A landed change is the same commit on both forges
+
+[[eval]]
+id = "one-commit-for-both-forges"
+requirement = "FORG-002"
+stages = ["ci"]
+kind = "cargo"
+filter = "lands_the_oldest_ready_change_with_fixed_metadata"
+
+[[eval]]
+id = "behind-forge-catches-up-first"
+requirement = "FORG-002"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_forge_behind_gets_caught_up_first"
+
+[[eval]]
+id = "half-landed-stays-open"
+requirement = "FORG-002"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_landing_on_one_forge_alone_is_not_closed_until_the_catch_up"
+
+[[eval]]
+id = "split-stops-landings"
+requirement = "FORG-002"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_diverged_forge_stops_merges_and_extra_report_fields_are_ignored"
+
+[[eval]]
+id = "parity-names-the-forge-behind"
+requirement = "FORG-002"
+stages = ["ci"]
+kind = "cargo"
+filter = "parity_flags_a_forge_left_behind_or_unread"
+
+# FORG-003: The gate is the only way onto main
+
+[[eval]]
+id = "hand-written-main-stops-landings"
+requirement = "FORG-003"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_stop_for_a_hand_written_main_stays_for_a_person"
+
+[[eval]]
+id = "unknown-main-stops-landings"
+requirement = "FORG-003"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_main_the_gate_never_wrote_down_still_stops_it"
+
+[[eval]]
+id = "held-changes-are-told"
+requirement = "FORG-003"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_stop_is_told_once_on_each_held_up_change"
+
+[[eval]]
+id = "break-glass-names-one-commit"
+requirement = "FORG-003"
+stages = ["ci"]
+kind = "cargo"
+filter = "break_glass_adopts_only_the_named_hand_written_main"
+
+[[eval]]
+id = "conformance-needs-a-real-refusal"
+requirement = "FORG-003"
+stages = ["ci"]
+kind = "cargo"
+filter = "case1_passes_only_when_the_push_was_really_refused"
+
+[[eval]]
+id = "conformance-force-push"
+requirement = "FORG-003"
+stages = ["ci"]
+kind = "cargo"
+filter = "case2_needs_both_the_setting_and_the_refusal"
+
+# FORG-004: Strangers can't use the gate, the reviewer or the file store
+
+[[eval]]
+id = "gate-pins-its-callers"
+requirement = "FORG-004"
+stages = ["ci"]
+kind = "cargo"
+filter = "refuses_other_workflows_branches_audiences_and_times"
+
+[[eval]]
+id = "gate-checks-webhook-signatures"
+requirement = "FORG-004"
+stages = ["ci"]
+kind = "cargo"
+filter = "only_a_matching_signature_is_verified"
+
+[[eval]]
+id = "reviewer-checks-webhook-signatures"
+requirement = "FORG-004"
+stages = ["ci"]
+kind = "cargo"
+filter = "rejects_missing_malformed_or_wrong_signatures"
+
+[[eval]]
+id = "store-refuses-other-tokens"
+requirement = "FORG-004"
+stages = ["ci"]
+kind = "cargo"
+filter = "forks_other_audiences_issuers_and_old_tokens_are_refused"
+
+[[eval]]
+id = "ci-reads-and-never-writes"
+requirement = "FORG-004"
+stages = ["ci"]
+kind = "cargo"
+filter = "ci_reads_and_never_writes"
+
+[[eval]]
+id = "gate-lease-refused-live"
+requirement = "FORG-004"
+stages = ["cd"]
+kind = "http"
+deploy = "merger"
+path = "/v1/lease"
+method = "POST"
+status = 401
+body_contains = "no Authorization header"
+
+[[eval]]
+id = "gate-report-refused-live"
+requirement = "FORG-004"
+stages = ["cd"]
+kind = "http"
+deploy = "merger"
+path = "/v1/report"
+method = "POST"
+status = 401
+body_contains = "no Authorization header"
+
+[[eval]]
+id = "gate-webhook-refused-live"
+requirement = "FORG-004"
+stages = ["cd"]
+kind = "http"
+deploy = "merger"
+path = "/v1/webhooks/github"
+method = "POST"
+status = 401
+body_contains = "bad signature"
+
+[[eval]]
+id = "gate-queue-needs-sign-in-live"
+requirement = "FORG-004"
+stages = ["cd"]
+kind = "http"
+deploy = "merger"
+path = "/v1/coordinator"
+status = 302
+header = "location: https://jimhillr.cloudflareaccess.com/"
+
+[[eval]]
+id = "reviewer-webhook-refused-live"
+requirement = "FORG-004"
+stages = ["cd"]
+kind = "http"
+deploy = "reviewer"
+path = "/v1/webhooks/github"
+method = "POST"
+status = 401
+body_contains = "invalid webhook signature"
+
+[[eval]]
+id = "store-ci-door-refused-live"
+requirement = "FORG-004"
+stages = ["cd"]
+kind = "http"
+deploy = "lfs_worker"
+path = "/ci/objects/batch"
+method = "POST"
+status = 401
+body_contains = "CI token refused"
+
+[[eval]]
+id = "store-jim-door-needs-sign-in-live"
+requirement = "FORG-004"
+stages = ["cd"]
+kind = "http"
+deploy = "lfs_worker"
+path = "/jim/objects/batch"
+method = "POST"
+status = 302
+header = "location: https://jimhillr.cloudflareaccess.com/"
+
+# FORG-005: A big file is stored once and comes back unchanged
+
+[[eval]]
+id = "round-trip-with-git-lfs"
+requirement = "FORG-005"
+stages = ["ci"]
+kind = "cargo"
+filter = "memory_store_round_trip"
+
+[[eval]]
+id = "download-returns-the-bytes"
+requirement = "FORG-005"
+stages = ["ci"]
+kind = "cargo"
+filter = "downloads_return_the_bytes_and_their_length"
+
+[[eval]]
+id = "stored-once"
+requirement = "FORG-005"
+stages = ["ci"]
+kind = "cargo"
+filter = "upload_batch_skips_objects_already_stored"
+
+[[eval]]
+id = "bad-hash-refused"
+requirement = "FORG-005"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_bad_hash_is_refused_and_nothing_is_kept"
+
+[[eval]]
+id = "wrong-size-refused"
+requirement = "FORG-005"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_wrong_size_is_refused_and_nothing_is_kept"
+
+[[eval]]
+id = "missing-file-holds-the-change"
+requirement = "FORG-005"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_change_with_a_missing_lfs_object_waits_for_it_and_then_lands"
+
+# FORG-006: An approved change lands within a minute
+
+[[eval]]
+id = "approval-wakes-the-gate"
+requirement = "FORG-006"
+stages = ["ci"]
+kind = "cargo"
+filter = "approvals_green_ci_and_ready_prs_are_worth_a_read"
+
+[[eval]]
+id = "thirty-minutes-pages-once"
+requirement = "FORG-006"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_change_ready_for_30_minutes_pages_once_per_outage"
+
+# FORG-007: One stuck change doesn't hold up the rest
+
+[[eval]]
+id = "failed-landing-steps-aside"
+requirement = "FORG-007"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_landing_that_cant_finish_lets_the_next_change_land"
+
+[[eval]]
+id = "conflict-waits-for-a-new-commit"
+requirement = "FORG-007"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_conflict_blocks_the_change_until_its_head_moves"
+
+[[eval]]
+id = "held-file-note-says-what-to-do"
+requirement = "FORG-007"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_note_names_the_files_and_what_to_do"
+
+# FORG-008: Work goes on when one forge is down
+
+[[eval]]
+id = "lands-on-the-forge-that-is-up"
+requirement = "FORG-008"
+stages = ["ci"]
+kind = "cargo"
+filter = "health_and_lease_timeouts"
+
+# FORG-009: Every commit on main says who approved it
+
+[[eval]]
+id = "landing-carries-the-audit-record"
+requirement = "FORG-009"
+stages = ["ci"]
+kind = "cargo"
+filter = "squash_message_carries_the_audit_record"
+
+[[eval]]
+id = "bot-approval-named"
+requirement = "FORG-009"
+stages = ["ci"]
+kind = "cargo"
+filter = "counted_approvals_records_auto_reviewer_only_when_eligible_and_formats_trailer"
+
+[[eval]]
+id = "author-comes-from-the-commit"
+requirement = "FORG-009"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_author_comes_from_the_forge_that_read_the_commit"
+
+[[eval]]
+id = "landing-is-signed"
+requirement = "FORG-009"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_signed_landing_is_the_same_commit_with_a_signature"
+
+# FORG-010: forge stays inside each forge's limits
+
+[[eval]]
+id = "limit-answer-stops-landings"
+requirement = "FORG-010"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_git_rate_limit_holds_leases_until_it_ends"
+
+[[eval]]
+id = "knows-a-limit-answer"
+requirement = "FORG-010"
+stages = ["ci"]
+kind = "cargo"
+filter = "knows_a_limit_answer"
+
+[[eval]]
+id = "limit-answer-stops-writes"
+requirement = "FORG-010"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_rate_limit_stops_every_later_write"
+
+[[eval]]
+id = "write-budget-caps-a-run"
+requirement = "FORG-010"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_write_budget_caps_the_run"
