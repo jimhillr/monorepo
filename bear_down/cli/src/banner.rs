@@ -5,24 +5,19 @@
 //!
 //! The headline is the score of that win. The lines under it are the most
 //! notable facts of the moment, picked from a fixed list in priority order
-//! (the playoff round they reached, the division race, how much their odds
-//! moved, a winning streak and their record), at most [`MAX_LINES`] of them.
+//! (the playoff round they reached, what the win clinched, how many wins
+//! away the next goal is, the division race, a winning streak and their record), at most
+//! [`MAX_LINES`] of them. All come from results, none from odds (decision
+//! 0024).
 
-use bear_down_core::words::percent;
-use bear_down_core::{Conference, Game, GameType, Season, Standings, Team, TeamOdds};
+use bear_down_core::{Conference, Game, GameType, Schedule, Season, Standings, Team};
 use serde::{Deserialize, Serialize};
 
+use crate::clinch::{News, news};
 use crate::why::nickname;
 
 /// How many context lines the banner shows under its headline.
 pub const MAX_LINES: usize = 2;
-
-/// The smallest move in Super Bowl odds worth a line, in probability (one
-/// point). Smaller moves are within a few standard errors of the noise.
-const SUPER_BOWL_MOVE: f64 = 0.01;
-
-/// The smallest move in playoff odds worth a line, in probability.
-const PLAYOFF_MOVE: f64 = 0.02;
 
 /// A winning streak shorter than this isn't worth a line.
 const STREAK: usize = 3;
@@ -42,11 +37,8 @@ pub struct Context<'a> {
     pub standings: &'a Standings,
     /// The team the page is for (the Bears, or the team a fan picked).
     pub focus: Team,
-    /// Its odds now.
-    pub odds: TeamOdds,
-    /// Its odds just before the week of its latest game, if they could be
-    /// simulated (regular season only).
-    pub odds_before: Option<TeamOdds>,
+    /// What the win settled ([`settled`]).
+    pub news: News,
 }
 
 /// The focus team's most recent game with a final score, if any.
@@ -55,6 +47,29 @@ pub fn latest_game<'a>(season: &Season<'a>, focus: Team) -> Option<&'a Game> {
         .played()
         .filter(|game| game.involves(focus.abbr()))
         .max_by_key(|game| (game.gameday, game.week))
+}
+
+/// `team`'s banner on `schedule`'s latest season, or `None` without one.
+pub fn of(schedule: &Schedule, team: Team) -> Option<Banner> {
+    let season = schedule.latest_season()?;
+    let standings = Standings::from_season(&season).ok()?;
+    banner(&Context {
+        season: &season,
+        standings: &standings,
+        focus: team,
+        news: settled(schedule, &season, team).unwrap_or_default(),
+    })
+}
+
+/// What `team` has settled since just before the week of its latest game,
+/// when that was a regular-season win.
+fn settled(schedule: &Schedule, season: &Season<'_>, team: Team) -> Option<News> {
+    let game = latest_game(season, team)?;
+    if game.winner() != Some(team.abbr()) || game.game_type.is_playoff() {
+        return None;
+    }
+    let before = schedule.as_of(season.year, game.week).ok()?;
+    Some(news(season, &before.latest_season()?, team))
 }
 
 /// The banner, or `None` unless the focus team's most recent game was a win.
@@ -85,8 +100,9 @@ pub fn banner(context: &Context<'_>) -> Option<Banner> {
     };
     let lines = [
         playoff_line(game.game_type, context.focus.conference()),
-        division_line(context, game),
-        odds_line(context, game),
+        context.news.clinched.clone(),
+        context.news.away.clone(),
+        division_line(context, game).filter(|line| context.news.clinched.as_ref() != Some(line)),
         streak_line(context),
         record_line(context, game),
     ]
@@ -128,11 +144,12 @@ fn division_line(context: &Context<'_>, game: &Game) -> Option<String> {
             .count() as f64
     };
     let rivals: Vec<Team> = division.into_iter().filter(|&t| t != focus).collect();
-    // Clinched when even losing out leaves them ahead of every rival that
-    // wins out, by record alone (no tiebreakers needed).
-    if rivals
-        .iter()
-        .all(|&rival| margin(focus) - 2.0 * left(focus) > margin(rival) + 2.0 * left(rival))
+    // Clinched by the tiebreakers, or when even losing out leaves them ahead
+    // of every rival that wins out, by record alone.
+    if context.news.division
+        || rivals
+            .iter()
+            .all(|&rival| margin(focus) - 2.0 * left(focus) > margin(rival) + 2.0 * left(rival))
     {
         return Some(format!("{name} champions."));
     }
@@ -155,28 +172,6 @@ fn division_line(context: &Context<'_>, game: &Game) -> Option<String> {
             nickname(rival)
         ))
     }
-}
-
-/// How far the week moved their odds, when it moved them clearly.
-fn odds_line(context: &Context<'_>, game: &Game) -> Option<String> {
-    if game.game_type.is_playoff() {
-        return None;
-    }
-    let before = context.odds_before?;
-    let now = context.odds;
-    let moved = |label: &str, before: f64, now: f64, line: f64| {
-        let change = now - before;
-        (change.abs() >= line).then(|| {
-            let way = if change > 0.0 { "up" } else { "down" };
-            format!(
-                "{label} odds {way} from {} to {}.",
-                percent(before),
-                percent(now)
-            )
-        })
-    };
-    moved("Super Bowl", before.champion, now.champion, SUPER_BOWL_MOVE)
-        .or_else(|| moved("Playoff", before.playoffs, now.playoffs, PLAYOFF_MOVE))
 }
 
 /// Their winning streak, once it is long enough to mention.
@@ -280,63 +275,26 @@ mod tests {
         }
     }
 
-    fn odds(champion: f64, playoffs: f64) -> TeamOdds {
-        TeamOdds {
-            champion,
-            playoffs,
-            ..TeamOdds::default()
-        }
+    fn banner_for(rows: &[(u8, &str, &str, &str, &str, &str)]) -> Option<Banner> {
+        banner_for_team(rows, Team::BEARS)
     }
 
-    fn banner_for(
-        rows: &[(u8, &str, &str, &str, &str, &str)],
-        before: Option<TeamOdds>,
-    ) -> Option<Banner> {
-        banner_for_team(rows, before, Team::BEARS)
-    }
-
-    fn banner_for_team(
-        rows: &[(u8, &str, &str, &str, &str, &str)],
-        before: Option<TeamOdds>,
-        focus: Team,
-    ) -> Option<Banner> {
+    fn banner_for_team(rows: &[(u8, &str, &str, &str, &str, &str)], focus: Team) -> Option<Banner> {
         let schedule = schedule(rows);
-        let Some(season) = schedule.latest_season() else {
-            panic!("test schedule has a season");
-        };
-        let standings = match Standings::from_season(&season) {
-            Ok(standings) => standings,
-            Err(error) => panic!("standings: {error}"),
-        };
-        banner(&Context {
-            season: &season,
-            standings: &standings,
-            focus,
-            odds: odds(0.11, 0.97),
-            odds_before: before,
-        })
+        of(&schedule, focus)
     }
 
     #[test]
     fn no_banner_after_a_loss_a_tie_or_before_any_game() {
-        assert_eq!(banner_for(&[(1, "REG", "CHI", "DET", "", "")], None), None);
-        assert_eq!(
-            banner_for(&[(1, "REG", "CHI", "DET", "20", "27")], None),
-            None
-        );
-        assert_eq!(
-            banner_for(&[(1, "REG", "CHI", "DET", "20", "20")], None),
-            None
-        );
+        assert_eq!(banner_for(&[(1, "REG", "CHI", "DET", "", "")]), None);
+        assert_eq!(banner_for(&[(1, "REG", "CHI", "DET", "20", "27")]), None);
+        assert_eq!(banner_for(&[(1, "REG", "CHI", "DET", "20", "20")]), None);
         // A win, then a loss: the latest game decides.
         assert_eq!(
-            banner_for(
-                &[
-                    (1, "REG", "CHI", "DET", "27", "20"),
-                    (2, "REG", "GB", "CHI", "30", "10")
-                ],
-                None
-            ),
+            banner_for(&[
+                (1, "REG", "CHI", "DET", "27", "20"),
+                (2, "REG", "GB", "CHI", "30", "10")
+            ]),
             None
         );
     }
@@ -349,19 +307,14 @@ mod tests {
             (3, "REG", "DET", "CHI", "", ""),
         ];
         assert_eq!(
-            banner_for(&rows, Some(odds(0.08, 0.95))),
+            banner_for(&rows),
             Some(Banner {
                 headline: "Bears win! Chicago 39, Lions 35.".to_string(),
                 lines: vec![
                     "Tied for first place in the NFC North.".to_string(),
-                    "Super Bowl odds up from 8.0% to 11%.".to_string(),
+                    "Now 1-0.".to_string(),
                 ],
             })
-        );
-        // A small move gives way to the record.
-        assert_eq!(
-            banner_for(&rows, Some(odds(0.105, 0.96))).map(|b| b.lines[1].clone()),
-            Some("Now 1-0.".to_string())
         );
     }
 
@@ -373,7 +326,7 @@ mod tests {
             (3, "REG", "CHI", "MIN", "28", "7"),
         ];
         assert_eq!(
-            banner_for(&rows, None).map(|b| b.lines),
+            banner_for(&rows).map(|b| b.lines),
             Some(vec![
                 "NFC North champions.".to_string(),
                 "Three straight wins.".to_string(),
@@ -388,7 +341,7 @@ mod tests {
             (19, "WC", "GB", "CHI", "17", "24"),
         ];
         assert_eq!(
-            banner_for(&rows, None),
+            banner_for(&rows),
             Some(Banner {
                 headline: "Bears win! Chicago 24, Packers 17.".to_string(),
                 lines: vec!["On to the divisional round.".to_string()],
@@ -396,7 +349,7 @@ mod tests {
         );
         let rows = [(22, "SB", "CHI", "BUF", "31", "20")];
         assert_eq!(
-            banner_for(&rows, None).map(|b| b.headline),
+            banner_for(&rows).map(|b| b.headline),
             Some("Super Bowl champions! Chicago 31, Bills 20.".to_string())
         );
     }
@@ -412,7 +365,7 @@ mod tests {
             (3, "REG", "LV", "KC", "", ""),
         ];
         assert_eq!(
-            banner_for_team(&rows, None, chiefs),
+            banner_for_team(&rows, chiefs),
             Some(Banner {
                 headline: "Chiefs win! Kansas City 27, Raiders 20.".to_string(),
                 lines: vec![
@@ -421,10 +374,10 @@ mod tests {
                 ],
             })
         );
-        assert_eq!(banner_for_team(&rows, None, Team::BEARS), None);
+        assert_eq!(banner_for_team(&rows, Team::BEARS), None);
         let rows = [(20, "DIV", "BUF", "KC", "20", "23")];
         assert_eq!(
-            banner_for_team(&rows, None, chiefs).map(|b| b.lines),
+            banner_for_team(&rows, chiefs).map(|b| b.lines),
             Some(vec!["On to the AFC Championship.".to_string()])
         );
     }

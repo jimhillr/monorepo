@@ -26,7 +26,7 @@
 #   COST-*   Each project's docs/cost.toml (cost-check.sh); warnings only for now.
 #   API-*    Each product API's docs/api.toml: one access category per
 #            endpoint (`cost api-check`, cost/docs/api.md).
-#   ROY-001, RTOML-*  Each project's royalty.toml (royalty-check.sh).
+#   ROY-001, RTOML-*  Each project's royalty.toml (`chores royalty-check`).
 #   THR-*    Each project's docs/threat.toml and docs/risks/ (`chores
 #            threat-check`); warnings only for now, except THR-002 and THR-015.
 #   AUZ-*    Sealed grants in each product's authz/ folder (`chores authz
@@ -171,6 +171,9 @@ if command -v cargo >/dev/null 2>&1; then
   "${chores[@]}" subscriptions --check || errors=$((errors + 1))
   # SYS-001 to SYS-005: each project's docs/system.toml (standards/docs/system-diagrams.md).
   "${chores[@]}" system-map check || errors=$((errors + 1))
+  # ROY-001, RTOML-*: every project's royalty.toml. A royalty CLI that
+  # doesn't build or run fails too.
+  "${chores[@]}" royalty-check || errors=$((errors + 1))
   # EVL-*: requirements and evals. Warnings only; never fails the audit.
   "${chores[@]}" evals-check || true
   # ISO-001 to ISO-005: each project's isolation guide
@@ -179,7 +182,7 @@ if command -v cargo >/dev/null 2>&1; then
   # product's identity file (standards/docs/product-identity.md), errors.
   "${chores[@]}" isolation || errors=$((errors + 1))
 else
-  echo "warning: user docs, conflict marker, shell script, spelling, evals and threat checks skipped: cargo is not installed"
+  echo "warning: user docs, conflict marker, shell script, spelling, royalty, evals and threat checks skipped: cargo is not installed"
 fi
 
 # COST-*: per-project cost analyses against the budgets. Warnings only.
@@ -191,9 +194,6 @@ bash standards/scripts/cost-check.sh
 if command -v cargo >/dev/null 2>&1; then
   cargo run --quiet --manifest-path cost/Cargo.toml -p cost_cli -- api-check --root . || errors=$((errors + 1))
 fi
-
-# ROY-001, RTOML-*: every project's royalty.toml.
-bash standards/scripts/royalty-check.sh || errors=$((errors + 1))
 
 # THR-*: per-project risk models against the security rules. Warnings
 # only, except a file that can't be read (THR-002) and an ID listed twice

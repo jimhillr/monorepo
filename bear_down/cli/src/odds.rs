@@ -34,7 +34,8 @@ pub enum Args {
     },
     /// Writes all 32 guides from `wrangler d1 execute --json` for
     /// `READ_CURRENT_GUIDES_SQL` to `out` (`CHI`) and `teams_dir/<TEAM>.json`,
-    /// each with what its team can clinch worked out again from `games`.
+    /// each with its header after a win and what its team can clinch worked
+    /// out again from `games`.
     Export {
         answer: String,
         out: String,
@@ -177,7 +178,7 @@ fn export(answer: &Path, out: &Path, teams_dir: &Path, games: &str) -> anyhow::R
     }
     std::fs::create_dir_all(teams_dir)
         .with_context(|| format!("couldn't create {}", teams_dir.display()))?;
-    // What is certain moves no odd, so it isn't part of the inputs key, and
+    // What is certain, and the header after a win, move no odd, so they aren't part of the inputs key, and
     // rows computed by an older build can lack it. Without the games file
     // each guide keeps what it was stored with.
     let schedule = crate::read_games(games)
@@ -188,8 +189,11 @@ fn export(answer: &Path, out: &Path, teams_dir: &Path, games: &str) -> anyhow::R
     for row in computation.rows() {
         let mut value: serde_json::Value = serde_json::from_str(&row.guide)
             .with_context(|| format!("invalid guide JSON for {}", row.team))?;
-        if let (Some(season), Some(team)) = (&season, Team::from_abbr(&row.team)) {
+        if let (Some(schedule), Some(season), Some(team)) =
+            (&schedule, &season, Team::from_abbr(&row.team))
+        {
             crate::clinch::refresh(&mut value, season, team)?;
+            value["banner"] = serde_json::to_value(crate::banner::of(schedule, team))?;
         }
         let pretty = serde_json::to_string_pretty(&value)? + "\n";
         let path = if row.team == Team::BEARS.abbr() {
@@ -395,6 +399,9 @@ mod tests {
         assert!(bears.contains("\"inputs\": \"abc\""));
         let gb = std::fs::read_to_string(teams_dir.join("GB.json"))?;
         assert!(gb.contains("\"team\": \"GB\""));
+        // The header after a win is worked out again too, from results alone.
+        let lions = std::fs::read_to_string(teams_dir.join("DET.json"))?;
+        assert!(lions.contains("\"headline\": \"Lions win!"), "{lions}");
         assert!(!teams_dir.join("CHI.json").exists());
         std::fs::remove_dir_all(dir)?;
         Ok(())

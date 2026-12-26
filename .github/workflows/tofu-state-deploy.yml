@@ -85,11 +85,18 @@ jobs:
         run: |
           origin=$(bash scripts/origin.sh)
           bash scripts/smoke.sh "$origin"
-          # The live Worker names this commit (deploy/AGENTS.md). Retries back
-          # off over at most 30 seconds, not a billed minute of sleeping.
-          curl -fsS --retry 6 --retry-max-time 30 --retry-all-errors "$origin/version.json" \
-            | jq -e --arg c "$(git rev-parse HEAD)" '.commit == $c' >/dev/null \
-            || { echo "::error::$origin/version.json doesn't name $(git rev-parse HEAD)"; exit 1; }
+          # The live Worker names this commit (deploy/AGENTS.md). For a few
+          # seconds after a deploy Cloudflare can still answer with the
+          # version before it, so an old commit is asked again too. The waits
+          # add up to 31 seconds.
+          want=$(git rev-parse HEAD) live=""
+          for wait in 1 2 4 8 16 0; do
+            live=$(curl -fsS --max-time 10 "$origin/version.json" | jq -r '.commit // ""') || live=""
+            [ "$live" = "$want" ] && break
+            echo "live: ${live:-no answer}, want $want"
+            sleep "$wait"
+          done
+          [ "$live" = "$want" ] || { echo "::error::$origin/version.json names '$live', not $want"; exit 1; }
           {
             echo "### Deployed tofu_state"
             echo

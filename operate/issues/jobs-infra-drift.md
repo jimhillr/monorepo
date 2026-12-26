@@ -11,7 +11,7 @@ Finish moving `infra-drift.yml` (weekly OpenTofu drift check) to the job engine 
 
 Once pane's **Infra drift (our runner)** light and the workflow agree on one Monday, in one PR:
 
-1. Delete `.github/workflows/infra-drift.yml`, `drift` and `github_rulesets_edited` in `infra/scripts/tofu.sh` with their tests, and `infra drift` in `infra/src/main.rs`.
+1. Delete `.github/workflows/infra-drift.yml`, `drift` and `github_rulesets_edited` in `infra/scripts/tofu.sh` with their tests, and `infra drift` in `infra/src/main.rs`. If `tofu.sh` still builds with cargo for drift only ([#2270](https://github.com/jimhillr/monorepo/pull/2270)), delete that branch of its `infra()` function, the comment about it, the stub cargo in `infra/tests/tofu_sh.test.sh` and the sentence in `infra/README.md` too.
 2. In `standards/repo-health.toml`, drop the row with the badge and give its name and place to the job's row, then run `chores repo-health --write`.
 3. Read drift for the resource inventory (`standards/scripts/resources.sh`, `chores/src/sweep.rs`) from `reports/infra-drift.json` instead of the workflow's runs.
 4. Take the workflow out of the lists that name it (`git grep infra-drift.yml`).

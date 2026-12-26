@@ -287,11 +287,15 @@ net is, including when the net is close to zero.
   shows its final score and whether the result was good or bad for the
   fan's team by our verdict before the week began, collapsed, opening
   onto that verdict in the past tense (Jim, 2026-12-14). A game still to
-  come shows its kickoff time, the betting line when nflverse has one,
-  our win chance, who shows it (with where that comes from: the date we
-  checked it and a link, or the Sunday afternoon rule), and how much it
-  matters to the fan's team on the goal tab picked in the guide (the
-  Super Bowl until the fan picks another), the team's own game marked. A
+  come shows its kickoff time, the favorite in words, with the betting
+  line when nflverse has one ("Bears favored by 7"), who shows it (with
+  where that comes from: the date we checked it and a link, or the Sunday
+  afternoon rule), and who to root for or why nobody, on the goal tab
+  picked in the guide (the Super Bowl until the fan picks another), the
+  team's own game marked. A game that counts toward a magic number
+  (BEAR-024) takes the side that helps. No percentage shows until a
+  finished game is opened, and the section says the numbers are on Picks
+  ([decision 0024](decisions/0024-rules-first-then-ratings-then-odds.md)). A
   game on now shows its live score, quarter and clock, or "In progress"
   without a fresh score; one that is over but not yet in the guide shows
   the live final, or "Played", and "Played, updating soon" in place of a
@@ -402,10 +406,12 @@ net is, including when the net is close to zero.
   ([rooting-json.md](rooting-json.md)) has a headline with the score in
   the team's words ("Bears win! Chicago 39, Lions 35.", or "Super Bowl
   champions!" for that game) and at most two notes, the first that apply
-  in this order: the next playoff round, the division race (champions,
-  alone in first or tied for it), a move of at least a point in Super
-  Bowl odds or two in playoff odds since just before that week, a
-  winning streak of three or more, and the record. After a loss, a tie or
+  in this order: the next playoff round, a goal clinched since just before
+  that week ("In the playoffs."), how many of its own wins clinch
+  the next goal ("2 wins away from the NFC North."), the division race (champions, alone in first
+  or tied for it), a winning streak of three or more, and the record. All
+  come from results, never from odds
+  ([decision 0024](decisions/0024-rules-first-then-ratings-then-odds.md)). After a loss, a tie or
   before any game there is no banner. It works the same for any team a
   fan picks. The header shows it for three days after the game unless
   the team plays that day, the prerendered page shows the same header

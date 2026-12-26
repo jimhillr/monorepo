@@ -826,7 +826,7 @@ requirement = "BEAR-018"
 stages = ["ci"]
 kind = "cargo"
 filter = "the_week_ahead_lists_every_game_in_kickoff_order"
-description = "The menu's Schedule shows the week's games in kickoff order, each with its time, line, win chance, channel and source, and what it means for the fan's team."
+description = "The menu's Schedule shows the week's games in kickoff order, each with its time, favorite, channel and source, and who the fan's team should root for."
 
 [[eval]]
 id = "live-guide-has-tv"
@@ -861,6 +861,14 @@ stages = ["ci"]
 kind = "cargo"
 filter = "the_schedule_"
 description = "A game that has kicked off shows its live score or In progress, and one that is over its final or Played, never a kickoff still to come."
+
+[[eval]]
+id = "week-ahead-in-words"
+requirement = "BEAR-018"
+stages = ["ci"]
+kind = "cargo"
+filter = "schedule_says_no_percentage_until_a_tap"
+description = "Schedule names the favorite and the pick in words on every goal, with no percentage until a finished game is opened, and a magic number's side comes before the odds'."
 
 # BEAR-019: The full standings in one place
 
@@ -1075,7 +1083,7 @@ requirement = "BEAR-023"
 stages = ["ci"]
 kind = "cargo"
 filter = "a_win_leads_with_the_score_and_the_most_notable_context"
-description = "A win leads with the score, then the division race and an odds move, and a small move gives way to the record."
+description = "A win leads with the score, then the division race and the record."
 
 [[eval]]
 id = "banner-streak-and-clinched-division"
@@ -1100,6 +1108,14 @@ stages = ["ci"]
 kind = "cargo"
 filter = "any_team_gets_its_own_banner"
 description = "The Chiefs get their own banner in their words, and the Bears get none for a Chiefs win."
+
+[[eval]]
+id = "banner-says-what-became-certain"
+requirement = "BEAR-023"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_win_says_what_became_certain"
+description = "After the Bears' win on Christmas 2026 the notes are the playoff spot it clinched and how many wins away the NFC North is."
 
 [[eval]]
 id = "banner-real-season"
