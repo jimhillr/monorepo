@@ -762,9 +762,12 @@ it back.
 every share you approved or were given, and a school only you teach at
 (with its learners no guardian has claimed) are erased straight away, and
 keeping your account doesn't bring them back. Guardians: save a copy on
-**Data** first if you want one. The practice of each learner deleted goes
-from the tablet you are holding too; clear any other tablet first, as
-[above](#how-to-see-save-or-delete-a-learners-data).
+**Data** first if you want one. The practice of each learner deleted, yours
+or your class's, goes from the tablet you are holding too. Clear any other
+tablet first: a guardian on **Data**, as
+[above](#how-to-see-save-or-delete-a-learners-data), and a teacher on
+**My class**. A learner a guardian claimed, or at a school with another
+teacher, keeps their practice.
 
 Four things stay: the history of each learner, with your account's ID,
 for three years, as the record of your consent; for an expert, the log

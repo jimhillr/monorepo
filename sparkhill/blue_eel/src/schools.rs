@@ -23,6 +23,10 @@ pub const FLAGS_PATH: &str = "/v1/flags";
 /// The flag that opens schools for someone (`../authz/flags.toml`).
 pub const SCHOOL_ACCOUNTS: &str = "school_accounts";
 
+/// What the Worker's 403 says to a teacher the flag doesn't open schools
+/// for (`SCHOOLS_OFF` in `../blue_eel_manage_worker/src/schools.rs`).
+const SCHOOLS_OFF: &str = "school accounts aren't open yet";
+
 /// Why the Worker refused, for the page.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Refusal {
@@ -46,14 +50,57 @@ pub async fn teaches(token: &str, learner: &str) -> bool {
 /// the school pages' code in every learner's download (SPRK-013).
 #[must_use]
 pub fn has_learner(body: &str, learner: &str) -> bool {
-    let list = |v: &serde_json::Value, key: &str| v[key].as_array().cloned().unwrap_or_default();
     serde_json::from_str::<serde_json::Value>(body).is_ok_and(|page| {
         list(&page, "schools")
             .iter()
-            .flat_map(|school| list(school, "classes"))
-            .flat_map(|class| list(&class, "learners"))
+            .flat_map(learners_at)
             .any(|l| l["id"] == learner)
     })
+}
+
+/// The items of `value`'s array `key`; none when it has no such array.
+fn list(value: &serde_json::Value, key: &str) -> Vec<serde_json::Value> {
+    value[key].as_array().cloned().unwrap_or_default()
+}
+
+/// The learners in every class of `school`, a school on the schools page.
+fn learners_at(school: &serde_json::Value) -> Vec<serde_json::Value> {
+    list(school, "classes")
+        .iter()
+        .flat_map(|class| list(class, "learners"))
+        .collect()
+}
+
+/// The IDs of the class learners that go with the account of the teacher
+/// with `token`, or `None` when the Worker didn't say.
+pub async fn learners_to_clear(token: &str) -> Option<Vec<String>> {
+    let answer = call(SCHOOLS_PATH, token, None).await;
+    deleted_with_account(answer.status, &answer.body)
+}
+
+/// The IDs of the learners that deleting their teacher's account deletes,
+/// from the Worker's answer for the schools page: those no guardian
+/// claimed, at each school nobody else teaches at. `None` when the answer
+/// can't be read. A teacher schools aren't open for has no class to clear.
+/// It reads only the IDs, as [`has_learner`] does.
+#[must_use]
+pub fn deleted_with_account(status: i64, body: &str) -> Option<Vec<String>> {
+    let page = serde_json::from_str::<serde_json::Value>(body).ok()?;
+    // The words tell it from the 403 an account just deleted gets.
+    if status == 403 && page["error"] == SCHOOLS_OFF {
+        return Some(Vec::new());
+    }
+    if status != 200 || !page["schools"].is_array() {
+        return None;
+    }
+    let ids = list(&page, "schools")
+        .iter()
+        .filter(|school| school["educators"] == 1)
+        .flat_map(learners_at)
+        .filter(|learner| learner["claimed"] == false)
+        .filter_map(|learner| learner["id"].as_str().map(str::to_owned))
+        .collect();
+    Some(ids)
 }
 
 /// Whether schools are open for the adult with `token`. Anything but a
