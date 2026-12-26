@@ -9,8 +9,11 @@ use av4_parity::rehearsal::{Fault, Rehearsal};
 use av4_parity::{compare, disk, run};
 
 const USAGE: &str = "\
-av4-parity plan <seed> <plan.jsonl> [--full]
-    Make the plan for a seed. Without --full it is a short smoke plan.
+av4-parity plan <seed> <plan.jsonl> [--full | --hours H [--seconds-a-step S] | --steps N]
+    Make the plan for a seed. With nothing more it is a short smoke plan.
+    --full is about ten hours on one program at two seconds a step.
+    --hours sizes it for a run of that length; give --seconds-a-step
+    from an earlier run's run.json once one has been measured.
 av4-parity shrink <plan.jsonl> <step> <shorter plan.jsonl>
     Cut a plan down to what the difference reported at a step depends on.
 av4-parity rehearse <plan.jsonl> <results folder>
@@ -42,6 +45,36 @@ fn main() -> ExitCode {
     }
 }
 
+/// The seconds a step is taken to last until a run has measured it.
+const GUESSED_SECONDS_A_STEP: f64 = 2.0;
+
+/// The size the words after `plan <seed> <file>` ask for.
+fn plan_size(words: &[&str]) -> Result<Size, String> {
+    let number = |name: &str| -> Result<Option<f64>, String> {
+        let Some(at) = words.iter().position(|word| *word == name) else {
+            return Ok(None);
+        };
+        words
+            .get(at + 1)
+            .and_then(|value| value.parse::<f64>().ok())
+            .filter(|value| value.is_finite() && *value > 0.0)
+            .map(Some)
+            .ok_or_else(|| format!("{name} needs a number above zero"))
+    };
+    let seconds = number("--seconds-a-step")?.unwrap_or(GUESSED_SECONDS_A_STEP);
+    if let Some(hours) = number("--hours")? {
+        return Ok(Size::for_hours(hours, seconds));
+    }
+    if let Some(steps) = number("--steps")? {
+        return Ok(Size::for_hours(steps / 3600.0, 1.0));
+    }
+    Ok(if words.contains(&"--full") {
+        Size::FULL
+    } else {
+        Size::SMOKE
+    })
+}
+
 /// Runs one command. `Ok(false)` means it ran and found differences.
 fn command(words: &[&str]) -> Result<bool, String> {
     let fail = |error: &dyn std::fmt::Display| error.to_string();
@@ -50,11 +83,7 @@ fn command(words: &[&str]) -> Result<bool, String> {
             let seed: u64 = seed
                 .parse()
                 .map_err(|_| format!("{seed} is not a seed number"))?;
-            let size = if rest.contains(&"--full") {
-                Size::FULL
-            } else {
-                Size::SMOKE
-            };
+            let size = plan_size(rest)?;
             let steps = plan::generate(seed, size);
             let text = plan::to_text(&steps).map_err(|error| fail(&error))?;
             disk::write(Path::new(file), text.as_bytes()).map_err(|error| fail(&error))?;
@@ -63,8 +92,9 @@ fn command(words: &[&str]) -> Result<bool, String> {
                 .filter(|&&count| count == 0)
                 .count();
             println!(
-                "{} steps, plan {}, {unpressed} pressable targets never pressed",
+                "{} steps and {} database copies, plan {}, {unpressed} pressable targets never pressed",
                 steps.len(),
+                size.rounds + 1,
                 run::fingerprint(&text)
             );
             Ok(true)
@@ -161,8 +191,8 @@ mod on_windows {
         let mut driver = Classic::start(program, database).map_err(|error| error.to_string())?;
         let done = run::play(steps, &mut driver, folder).map_err(|error| error.to_string())?;
         println!(
-            "{} of {} steps played, {} could not be done",
-            done.played, done.steps, done.could_not
+            "{} of {} steps played, {} could not be done, {} seconds a step",
+            done.played, done.steps, done.could_not, done.seconds_a_step
         );
         if let Some(why) = &done.stopped {
             println!("stopped {why}");

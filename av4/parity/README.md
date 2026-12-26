@@ -11,13 +11,21 @@ It is a test tool. It is not part of the app customers install.
 
 ```bash
 cargo run -p av4_parity -- plan 2026 plan.jsonl          # a short plan for seed 2026
-cargo run -p av4_parity -- plan 2026 plan.jsonl --full   # the real one, about 11,600 steps
+cargo run -p av4_parity -- plan 2026 plan.jsonl --full   # about ten hours a program: 17,700 steps, 94 database copies
+cargo run -p av4_parity -- plan 2026 plan.jsonl --hours 10 --seconds-a-step 1.2   # sized from a measured run
 cargo run -p av4_parity -- rehearse plan.jsonl results   # play it with no program
 cargo run -p av4_parity -- compare old-results new-results report.md pictures.html
 cargo run -p av4_parity -- shrink plan.jsonl 9000 short.jsonl   # what step 9000's difference depends on
 ```
 
 `compare` ends with status 1 when anything differs.
+
+A plan is sized by how long it may run (Jim, 2026-12-25: a run can take
+as long as ten hours). `--full` assumes two seconds a step. Every run
+writes what a step really took into its `run.json` (`seconds_a_step`),
+so a short first run gives the number for `--seconds-a-step`, and the
+real plan then fills the hours it is given. More hours are more rounds:
+more data, more presses of everything, and a database copy each round.
 
 On Windows there are two more, which start the real program. **Neither
 has been run yet**: they were written where the demo cannot run.

@@ -198,13 +198,53 @@ impl Size {
         data_steps: 12,
         presses: 1,
     };
-    /// The real run. It is made to be far more than a nightly check
-    /// would hold: it runs once or twice.
-    pub const FULL: Self = Self {
-        rounds: 60,
-        data_steps: 60,
-        presses: 3,
-    };
+    /// The real run: about ten hours on one program, if a step takes
+    /// two seconds. It is made to be far more than a nightly check
+    /// would hold: it runs once or twice. [`Size::for_hours`] makes one
+    /// for another length or another speed.
+    pub const FULL: Self = Self::for_steps(18_000);
+
+    /// Steps in one full-shaped round, near enough: its data steps,
+    /// its two window visits and its database copy.
+    const STEPS_A_ROUND: u32 = 190;
+    /// Steps outside the rounds: the start, and the last visit to
+    /// every window.
+    const STEPS_OUTSIDE_ROUNDS: u32 = 260;
+    /// The longest plan made: a week at two seconds a step.
+    pub const MOST_STEPS: u32 = 300_000;
+
+    /// A plan of about `steps` steps, in rounds shaped like the real
+    /// run's. More steps are more rounds, so the database keeps
+    /// growing and gets a copy every round.
+    #[must_use]
+    pub const fn for_steps(steps: u32) -> Self {
+        let steps = if steps > Self::MOST_STEPS {
+            Self::MOST_STEPS
+        } else {
+            steps
+        };
+        let rounds = steps.saturating_sub(Self::STEPS_OUTSIDE_ROUNDS) / Self::STEPS_A_ROUND;
+        Self {
+            rounds: if rounds == 0 { 1 } else { rounds },
+            data_steps: 60,
+            presses: 3,
+        }
+    }
+
+    /// A plan that takes about `hours` on one program when a step takes
+    /// `seconds_a_step`. A run writes down what a step really took
+    /// (`seconds_a_step` in `run.json`), so a short first run says what
+    /// number to give here.
+    #[must_use]
+    pub fn for_hours(hours: f64, seconds_a_step: f64) -> Self {
+        let steps = hours * 3600.0 / seconds_a_step.max(0.1);
+        #[expect(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "clamped to a whole number of steps between 0 and the most a plan holds"
+        )]
+        Self::for_steps(steps.clamp(0.0, f64::from(Self::MOST_STEPS)) as u32)
+    }
 }
 
 /// What exists in the database as the plan goes, so a later step only

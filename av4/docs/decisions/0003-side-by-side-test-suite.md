@@ -106,7 +106,10 @@ Built and tested here, on Linux, with no program to drive:
 
 - The plan: generator, file format, and the checks that every pressable
   thing is pressed and that no step names something that is not there. A
-  full plan is about 11,600 steps and 61 database stages.
+  plan is sized by the hours it may run (Jim, 2026-12-25: as long as ten
+  hours): a full plan is about 17,700 steps and 94 database stages at
+  two seconds a step, and a run writes down what a step really took so
+  the next plan can be sized from it.
 - The runner and the results folder.
 - The comparer, shown to catch a row one program keeps and the other
   deletes, and a message box worded differently, on a stand-in driver
@@ -157,7 +160,7 @@ Windows computer, once or twice.
 | --- | --- | --- | --- |
 | Hosting | $0 | $0 | $0 |
 | CI | The crate's tests add a few seconds to AV4's CI | The same | The same |
-| A full run | About 11,600 steps; at 2 seconds a step, about 6.5 hours a program on one computer | More seeds, run side by side on more computers | The same |
+| A full run | About 17,700 steps; at 2 seconds a step, about 10 hours a program on one computer | More seeds, run side by side on more computers | The same |
 | Results | A few hundred megabytes of pictures a run, kept privately, not in the repo | The same per run | The same per run |
 
 The time per step is a guess until the first run on Windows.

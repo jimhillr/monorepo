@@ -63,7 +63,7 @@ pub struct Record {
 }
 
 /// The record of a whole run.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Run {
     /// The plan format the run was made with.
     pub format: u32,
@@ -79,6 +79,13 @@ pub struct Run {
     pub could_not: usize,
     /// Why the run stopped early, if it did.
     pub stopped: Option<String>,
+    /// How long the run took, in seconds.
+    #[serde(default)]
+    pub seconds: u64,
+    /// What one step took on average, in seconds: the number to size
+    /// the next plan with.
+    #[serde(default)]
+    pub seconds_a_step: f64,
 }
 
 /// Why a run failed to be recorded.
@@ -128,7 +135,10 @@ pub fn play(steps: &[Step], driver: &mut dyn Driver, out: &Path) -> Result<Run, 
         played: 0,
         could_not: 0,
         stopped: None,
+        seconds: 0,
+        seconds_a_step: 0.0,
     };
+    let started = std::time::Instant::now();
     for step in steps {
         let mut record = Record {
             n: step.n,
@@ -171,6 +181,16 @@ pub fn play(steps: &[Step], driver: &mut dyn Driver, out: &Path) -> Result<Run, 
     }
     // Asked again: a real program only knows its own title once it is up.
     run.program = driver.program();
+    let took = started.elapsed();
+    run.seconds = took.as_secs();
+    if run.played > 0 {
+        #[expect(
+            clippy::cast_precision_loss,
+            reason = "a count of steps, far below where a float loses whole numbers"
+        )]
+        let played = run.played as f64;
+        run.seconds_a_step = (took.as_secs_f64() / played * 100.0).round() / 100.0;
+    }
     disk::write(
         &out.join(RUN),
         serde_json::to_string_pretty(&run)?.as_bytes(),

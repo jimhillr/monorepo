@@ -348,3 +348,32 @@ fn what_came_up_in_place_of_a_step_is_kept_with_it() {
     );
     assert_eq!(first.boxes[0].text, "Not in the evaluation copy.");
 }
+
+#[test]
+fn a_plan_sized_for_ten_hours_is_about_ten_hours_of_steps() {
+    // At two seconds a step, ten hours is 18,000 steps.
+    let steps = plan::generate(1, Size::for_hours(10.0, 2.0)).len();
+    assert!((16_500..=19_500).contains(&steps), "{steps} steps");
+    assert_eq!(Size::for_hours(10.0, 2.0), Size::FULL);
+    // A faster program gets more steps for the same hours.
+    let faster = plan::generate(1, Size::for_hours(10.0, 1.0)).len();
+    assert!((33_000..=39_000).contains(&faster), "{faster} steps");
+}
+
+#[test]
+fn a_longer_plan_is_more_rounds_each_with_its_database_copy() {
+    let (short, long) = (Size::for_steps(5_000), Size::for_steps(50_000));
+    assert!(long.rounds > short.rounds * 9);
+    assert_eq!(Size::for_steps(0).rounds, 1);
+    assert_eq!(Size::for_steps(u32::MAX), Size::for_steps(Size::MOST_STEPS));
+}
+
+#[test]
+fn a_run_says_how_long_a_step_took() {
+    let steps = plan::generate(1, Size::SMOKE);
+    let folder = tempfile::tempdir().unwrap();
+    let done = play(&steps, folder.path(), "6.0.0", Fault::None);
+    assert!(done.seconds_a_step >= 0.0);
+    let (read, _) = run::read(&folder.path().join("results")).unwrap();
+    assert_eq!(read, done);
+}
