@@ -68,12 +68,12 @@ what was new and replaces the first.
    about deletion, drawings and claiming, and the two evals sit under
    SPRK-008, a could about practice links. `school_accounts` is off by
    default, so there is time to write it first.
-   [blue-eel-requirements-for-school-accounts.md](../../issues/blue-eel-requirements-for-school-accounts.md)
+   Closed 2026-12-26 by SPRK-034 in [requirements.md](../requirements.md).
 5. **Guardian accounts and learners' data rights are live with no
    requirement** (todo, priority). `GUARDIAN_SIGN_UP` is on. Their tests
    exist with no `@req`. PR 2015 covers deleting an account (SPRK-029);
    the rest is open.
-   [blue-eel-requirements-for-guardian-data-rights.md](../../issues/blue-eel-requirements-for-guardian-data-rights.md)
+   Closed 2026-12-26 by SPRK-033 in [requirements.md](../requirements.md).
 6. **Sign-in, programs, learner sessions, flags and personas ride on
    other requirements** (todo). Sign-in's evals are filed under sharing
    (SPRK-017), though sign-in was broken from 2026-12-22 until PR 2000.

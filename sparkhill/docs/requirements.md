@@ -13,11 +13,12 @@ cover the **Spark Hill website** (`website`, deployed by `cloudflare` to
 <https://sparkhill.jimhillr.com>), the public page for Spark Hill's reading
 tutoring. An agent drafted those on 2026-12-22 from the site, its README
 and its e2e tests. SPRK-024 to SPRK-026 and
-SPRK-029 to SPRK-033 are Blue Eel again: its questions for the experts,
+SPRK-029 to SPRK-034 are Blue Eel again: its questions for the experts,
 their notes on the practice, the page a new expert starts on, deleting an
 account, what is new since each expert last looked, how often each tracing
-check agrees with them, agents reading what the experts wrote, and what a
-guardian controls about their learners.
+check agrees with them, agents reading what the experts wrote, what a
+guardian controls about their learners, and what happens to a child a
+teacher adds at school.
 
 Drafted by an agent on 2026-11-27 from the web app's README, the "Blue Eel
 parity" epic in [issues/README.md](../issues/README.md), the parity PRs
@@ -338,6 +339,43 @@ load it since 2026-11-27; the gaps that turned up are in
   never to use the rights above. Practice a family did as guests comes
   over to a learner on the device only. The lawyer review (HUM-EQXE) of
   consent and the notice's wording is pending, not blocking.
+
+## SPRK-034: A child added at school is kept only for their class, unless a guardian claims them
+
+- Priority: must
+- Why: a teacher adds children on the school's consent, before any
+  guardian has agreed to anything, so what Blue Eel keeps about them has
+  to be little, seen by few, gone on a day the family was told, and handed
+  to the guardian who asks for it
+  ([decision 0006](decisions/0006-guardian-learner-expert-rights.md)
+  item 10).
+- Accept: only an adult who teaches, with a verified email and the
+  `school_accounts` flag on for them, adds a school, and only after
+  agreeing to [the school notice](privacy/school-notice.toml)'s terms for
+  it. Its list for families, which says what is kept, who sees it and until
+  when, is there to print or copy before the first learner and is on the
+  privacy page. When the notice changes, a teacher agrees again before
+  adding another learner or starting practice. A learner is a nickname and
+  a picture in one class; only the school's teachers see them, and another
+  teacher joins only with a code from one of them. A learner practices at
+  school in a timed session a teacher starts. Only the letter or word,
+  whether the try passed and when are kept, for the class's teachers:
+  never a drawing, and nothing from a session at home. With picture codes
+  on, only a learner's own three pictures start their session. The
+  teacher's code lets one guardian claim their child; that guardian then
+  has every right in SPRK-033, sees the class's progress and each time a
+  teacher opened it, and keeps the child when the class is over. A learner
+  nobody claimed is deleted at once when a teacher takes them out, when the
+  school ends, or when its only teacher deletes their account or only
+  their Blue Eel data, and otherwise on the 31 August after the class
+  ends; keeping the account after all (SPRK-029) doesn't bring them back. A
+  school with another teacher carries on. A learner deleted by a teacher's
+  tap leaves the tablet in use too; the words before deleting say other
+  tablets keep their copy. The class's progress goes with the school's
+  link, a claimed learner's too, and a database restore brings none of it
+  back. The history names nobody. The lawyer review (HUM-EQXE) of school
+  consent and the notice's wording is pending; until it is done the flag
+  goes on only for teachers the admin picks.
 
 ## SPRK-018: Search engines and agents can read every page
 
