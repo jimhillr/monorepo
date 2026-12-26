@@ -175,6 +175,77 @@ test('a phone keeps the open part in sight above its details @req:PANE-018', asy
     .toBe(true);
 });
 
+const showing = (page: Page) => page.getByRole('navigation', { name: 'Map level' }).locator('[aria-current]');
+const faded = (page: Page) => page.locator('.map-box.off');
+
+async function toggle(page: Page, project: string) {
+  const picker = page.getByTestId('scope-projects');
+  await picker.locator('summary').click();
+  await picker.getByLabel(project, { exact: true }).click();
+  await picker.locator('summary').click();
+}
+
+test('the filter bar opens the level it is on and fades the rest @req:PANE-018 @req:PANE-021', async ({ page }) => {
+  await page.goto('/system');
+  await expect(showing(page)).toHaveText('All planes');
+  await expect(faded(page)).toHaveCount(0);
+
+  // One plane opens it, whole.
+  const plane = page.getByTestId('scope-bar').getByRole('button', { name: 'Dev', exact: true });
+  await plane.click();
+  await expect(showing(page)).toHaveText('Dev plane');
+  await expect(faded(page)).toHaveCount(0);
+  await expect(page.getByTestId('scope-note')).toHaveCount(0);
+  await plane.click();
+  await expect(showing(page)).toHaveText('All planes');
+
+  // One project opens it, with what it calls next door.
+  await toggle(page, 'pane');
+  await expect(showing(page)).toHaveText('pane');
+  await expect(faded(page)).toHaveCount(0);
+
+  // Two in one plane open the plane and fade the others, in the list too.
+  await toggle(page, 'forge');
+  await expect(showing(page)).toHaveText('Dev plane');
+  const rows = page.getByTestId('system-list').locator('a.row-title');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.filter({ hasText: /^(forge|pane)$/ })).toHaveCount(2);
+  await expect(page.locator('.map-box:not(.off)')).toHaveCount(2);
+  await expect(page.getByTestId('system-scope')).toHaveText(/^2 of the \d+ boxes here are in the projects shown/);
+  await expect(page.getByRole('link', { name: /^operate, .*not in the projects shown$/ })).toBeVisible();
+
+  // Two planes: the top, with the third plane faded.
+  await toggle(page, 'bear_down');
+  await expect(showing(page)).toHaveText('All planes');
+  await expect(faded(page)).toHaveCount(1);
+  await expect(faded(page)).toContainText('Shared plane');
+});
+
+test('a link to a level opens it whatever is chosen @req:PANE-018 @req:PANE-021', async ({ page }) => {
+  await page.goto('/system?at=product/bear_down');
+  await toggle(page, 'pane');
+  await expect(showing(page)).toHaveText('bear_down');
+  const note = page.getByTestId('system-scope');
+  await expect(note).toContainText('Nothing here is in the projects shown.');
+  await note.getByRole('link', { name: 'Open pane' }).click();
+  await expect(showing(page)).toHaveText('pane');
+  // Up to the top stays at the top, and so does a reload.
+  await page.getByRole('navigation', { name: 'Map level' }).getByRole('link', { name: 'All planes' }).click();
+  await expect(showing(page)).toHaveText('All planes');
+  await expect(faded(page)).toHaveCount(2);
+  await page.reload();
+  await expect(showing(page)).toHaveText('All planes');
+});
+
+test('a project that deploys nothing opens its plane and says so @req:PANE-021', async ({ page }) => {
+  await page.goto('/system');
+  await toggle(page, 'standards');
+  await expect(showing(page)).toHaveText('Dev plane');
+  await expect(page.getByTestId('system-scope')).toHaveText(
+    'Nothing here is in the projects shown. Deploys nothing, so not on the map: standards.',
+  );
+});
+
 test('System says when the map is missing or a level is gone @req:PANE-018', async ({ page }) => {
   await serve(page);
   await page.goto('/system?at=product/gone');

@@ -17,6 +17,7 @@ use crate::resources::{Declared, Resources};
 mod layout;
 mod levels;
 pub mod page;
+pub mod scoped;
 
 /// Where a project keeps its file, from the project's folder.
 pub const SYSTEM_FILE: &str = "docs/system.toml";
