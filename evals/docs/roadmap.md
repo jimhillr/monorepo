@@ -109,6 +109,8 @@ work. These are `priority` issues.
 | Order | Issue | Effort |
 | --- | --- | --- |
 | 10 | [Count musts with production results, not evals](../issues/count-musts-with-production-results.md) | S |
+| 12 | [A malformed file drops a project from the light](../issues/malformed-file-drops-a-project.md) | S |
+| 14 | [Store the `ci` results of landed PRs](../issues/ci-results-of-landed-prs-are-stored.md) | M |
 | 30 | [EVL-006 should accept header checks](../issues/evl-006-counts-header-checks.md) | S |
 | 40 | [Make EVL-006 an error](../issues/evl-006-an-error.md) | S |
 | 50 | [Review the first triage runs](../issues/review-the-first-triage-runs.md) | S |
@@ -130,7 +132,7 @@ Requirement PRs need Jim's approval, so these land at his pace.
 | --- | --- | --- |
 | 10 | Requirements for [evals](../issues/write-requirements.md), [auth_sdk](../../auth_sdk/issues/write-requirements.md), [cost](../../cost/issues/write-requirements.md), [risk](../../risk/issues/write-requirements.md), [chores](../../chores/issues/write-requirements.md), [psy_ents](../../psy_ents/issues/write-requirements.md), [athenaeum](../../athenaeum/issues/write-requirements.md) and [bogan](../../bogan/issues/write-requirements.md) | S each |
 | 10 to 90 | Requirements for the other projects with none, one `issues/write-requirements.md` in each, on-hold starcraft last | S each |
-| 20 | [Production evidence without a deploy](../issues/production-evidence-without-a-deploy.md): 31 of 43 projects have no way to get any today | M |
+| 20 | [A daily production check on our job runner](../issues/production-evidence-without-a-deploy.md) for rules, tooling and private Workers, as [decision 0001](decisions/0001-what-counts-as-production.md) says; libraries have the `used-by` kind | M |
 | 60 | [Make EVL-004 an error](../issues/evl-004-an-error.md) | S |
 | 70 | [`trycmd` against release binaries, and the `script` kind](../issues/trycmd-cd-and-script-kind.md) | M |
 | 80 | [design_system DSGN-002 production eval](../../design_system/issues/dsgn-002-production-eval.md) | S |

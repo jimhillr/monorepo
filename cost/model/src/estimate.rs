@@ -162,7 +162,7 @@ pub fn estimate(
         // Millionths of a dollar attributed to each service by this vendor.
         let mut weights = vec![0_u64; services.len()];
         let fee_micro = plan.cents_a_month.saturating_mul(MICRO_PER_CENT);
-        let fee_shares = plan.fee_metric().map_or_else(Vec::new, &shares);
+        let fee_shares = plan.fee_metric().map_or_else(Vec::new, shares);
         add_split(&mut weights, fee_micro, &fee_shares);
         let mut metered_micro = 0_u64;
         let mut past = Vec::new();

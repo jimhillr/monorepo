@@ -134,6 +134,15 @@ pub enum Kind {
     /// Jim checks a setting made by hand; `setting` is an `id` in
     /// `standards/settings.toml`.
     HumanCheck { setting: String },
+    /// A live product's own production eval proves this library too: its
+    /// results count here as they are (evals decision 0001). Nothing runs
+    /// for it.
+    UsedBy {
+        /// The product, a top-level project that depends on this one.
+        project: String,
+        /// The `id` of its eval.
+        eval: String,
+    },
     /// The project's cost analysis holds: `cost check` finds nothing that
     /// can fail in its `docs/cost.toml` (stage `ci`), and its actual usage
     /// stays within what that file expects (stage `observe`).
@@ -153,6 +162,7 @@ impl Kind {
             Kind::Fault { .. } => "fault",
             Kind::Judge { .. } => "judge",
             Kind::HumanCheck { .. } => "human-check",
+            Kind::UsedBy { .. } => "used-by",
             Kind::Cost {} => "cost",
         }
     }
@@ -182,6 +192,7 @@ impl Kind {
             "fault" => &["fault", "grep"],
             "judge" => &["rubric"],
             "human-check" => &["setting"],
+            "used-by" => &["project", "eval"],
             "cost" => &[],
             _ => return None,
         })
@@ -309,7 +320,7 @@ fn check_keys(table: &toml::Table) -> Vec<ParseError> {
             .unwrap_or_default();
         let Some(kind_fields) = Kind::fields(kind) else {
             errors.push(ParseError::whole_file(format!(
-                "eval `{name}`: unknown kind `{kind}`; expected cargo, playwright, trycmd, script, http, load, metric, fault, judge, human-check or cost"
+                "eval `{name}`: unknown kind `{kind}`; expected cargo, playwright, trycmd, script, http, load, metric, fault, judge, human-check, used-by or cost"
             )));
             continue;
         };
@@ -361,6 +372,12 @@ fn check_eval(eval: &Eval, prefix: &str) -> Vec<String> {
     }
     if eval.stages.contains(&Stage::Judge) != matches!(eval.kind, Kind::Judge { .. }) {
         problems.push("a judge eval runs in the judge stage only, and only judge evals do".into());
+    }
+    if matches!(eval.kind, Kind::UsedBy { .. }) && !eval.stages.iter().all(|s| s.is_production()) {
+        problems.push(
+            "a used-by eval runs in the product's cd, chaos or observe stages only: a ci pass is not production evidence"
+                .into(),
+        );
     }
     if matches!(eval.kind, Kind::Cost {})
         && eval
@@ -482,6 +499,12 @@ fn check_eval(eval: &Eval, prefix: &str) -> Vec<String> {
                 problems.push(format!(
                     "setting `{setting}` is not a kebab-case id from standards/settings.toml"
                 ));
+            }
+        }
+        Kind::UsedBy { project, eval } => {
+            require_text(&mut problems, "project", project);
+            if !is_kebab_case(eval) {
+                problems.push(format!("eval `{eval}` is not a kebab-case eval id"));
             }
         }
         Kind::Cargo { .. } | Kind::Playwright { .. } | Kind::Trycmd { .. } | Kind::Cost {} => {}
@@ -708,6 +731,44 @@ body_contains = "Cookbook"
         assert!(
             errors(&one_eval("stages = [\"nightly\"]\nkind = \"cargo\""))[0].contains("nightly")
         );
+    }
+
+    #[test]
+    fn a_used_by_eval_names_a_production_eval_only() {
+        let eval = |stages: &str, rest: &str| {
+            parse_evals(&format!(
+                "prefix = \"FDBK\"\n[[eval]]\nid = \"live\"\nrequirement = \"FDBK-001\"\nstages = [{stages}]\nkind = \"used-by\"\n{rest}"
+            ))
+        };
+        let named = "project = \"bear_down\"\neval = \"form\"\n";
+        assert!(eval("\"cd\"", named).is_ok());
+        assert!(eval("\"cd\", \"observe\"", named).is_ok());
+        for (stages, rest, want) in [
+            (
+                "\"ci\", \"cd\"",
+                named,
+                "a ci pass is not production evidence",
+            ),
+            (
+                "\"cd\"",
+                "project = \"bear_down\"\n",
+                "missing field `eval`",
+            ),
+            (
+                "\"cd\"",
+                "project = \"\"\neval = \"form\"\n",
+                "project is empty",
+            ),
+            (
+                "\"cd\"",
+                "project = \"bear_down\"\neval = \"A b\"\n",
+                "not a kebab-case",
+            ),
+        ] {
+            let errors = eval(stages, rest).err().unwrap_or_default();
+            let text: String = errors.iter().map(ToString::to_string).collect();
+            assert!(text.contains(want), "{want}: {text}");
+        }
     }
 
     #[test]

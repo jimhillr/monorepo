@@ -40,7 +40,8 @@ pub struct Coverage {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub musts_percent: Option<f64>,
     /// Below the warning level (`coverage_warn` in evals/verdicts.toml),
-    /// judged on the musts, or on every requirement when there are no musts.
+    /// judged on the musts, or on every requirement when there are no musts,
+    /// or no requirement is met yet.
     pub warning: bool,
 }
 
@@ -64,13 +65,23 @@ impl Coverage {
             percent,
             musts_met,
             musts_percent,
-            warning: musts_percent.unwrap_or(percent) < warn,
+            warning: met == 0 || musts_percent.unwrap_or(percent) < warn,
         }
     }
 
     /// The percentage the badge colour and the warning go by.
     fn judged(&self) -> f64 {
         self.musts_percent.unwrap_or(self.percent)
+    }
+
+    /// The project's badge colour. Red until at least one requirement is
+    /// met, whatever the warning level says (Jim, 2026-12-26).
+    fn color(&self, warn: f64) -> &'static str {
+        if self.met == 0 {
+            RED
+        } else {
+            color(self.judged(), warn)
+        }
     }
 }
 
@@ -138,6 +149,9 @@ pub fn summary(percent: f64, musts_percent: Option<f64>) -> String {
     }
 }
 
+/// The badge colour for "red".
+const RED: &str = "#e05d44";
+
 /// Green from the warning level, yellow from three quarters of it, red
 /// below.
 fn color(judged: f64, warn: f64) -> &'static str {
@@ -146,7 +160,7 @@ fn color(judged: f64, warn: f64) -> &'static str {
     } else if judged >= warn * 0.75 {
         "#dfb317"
     } else {
-        "#e05d44"
+        RED
     }
 }
 
@@ -199,7 +213,7 @@ pub fn write_badges(dir: &Path, file: &VerdictsFile) -> Result<Vec<String>> {
         } else {
             summary(c.percent, c.musts_percent)
         };
-        let svg = badge(LABEL, &value, color(c.judged(), warn));
+        let svg = badge(LABEL, &value, c.color(warn));
         let rel = format!("{BADGES_DIR}/{}.svg", project.project);
         fs::write(dir.join(&rel), svg).with_context(|| format!("writing {rel}"))?;
         written.push(rel);
@@ -254,6 +268,16 @@ mod tests {
         assert_eq!(c.musts_percent, None);
         assert!(!c.warning);
         assert_eq!(color(c.judged(), 80.0), "#4c1");
+    }
+
+    #[test]
+    fn a_project_is_red_until_one_requirement_is_met() {
+        let unmet = Coverage::of(&[req("A-001", Priority::Should, Verdict::AtRisk)], 0.0);
+        assert!(unmet.warning, "even with the warning level at 0");
+        assert_eq!(unmet.color(0.0), RED);
+        assert_eq!(Coverage::of(&[], 0.0).color(0.0), RED);
+        let met = Coverage::of(&[req("A-001", Priority::Should, Verdict::Met)], 80.0);
+        assert_eq!(met.color(80.0), "#4c1");
     }
 
     #[test]

@@ -164,6 +164,7 @@ Each kind adds its own fields. The engine doesn't run `cargo`, `playwright`,
 | `fault` | A Playwright test run with a fault injected | `fault` (a name from the plan's fault catalogue), `grep` | `@req:<ID>` in the test title |
 | `judge` | An agent grades the live product | `rubric`: what passes and what fails, in plain words | Declared inline |
 | `human-check` | Jim checks a setting made by hand | `setting`: an `id` in `standards/settings.toml` (see [Human checks](#human-checks)) | Declared inline, `stages = ["human"]` |
+| `used-by` | A library's promise, by a live product built with it (see [Projects with no deploy](#projects-with-no-deploy)) | `project` and `eval`: the product, and the `id` of its eval | Declared inline, with production stages the named eval runs in; nothing runs for it |
 | `cost` | The project's cost analysis holds (see [Cost evals](#cost-evals)) | None | Declared inline, stages `ci` and/or `observe` only |
 
 A `human` eval (Jim's rating in pane) exists implicitly for every
@@ -183,6 +184,41 @@ stage.
 
 `cd`, `chaos` and `observe` are the **production stages**. Every `must`
 requirement needs at least one eval in a production stage.
+
+### Projects with no deploy
+
+Production is the copy people or our systems really use, so a project needs
+no website to have one
+([evals decision 0001](../../evals/docs/decisions/0001-what-counts-as-production.md)).
+A check counts when it looks at that copy, doing real work, and could fail:
+
+| Kind of project | Production | How it is checked |
+| --- | --- | --- |
+| Command | The released binary, or the install its user guide gives | Daily, on real input ([to-do](../../evals/issues/trycmd-cd-and-script-kind.md)) |
+| Private Worker | The deployed Worker's real work, not its health page | Daily, from its own report ([to-do](../../evals/issues/production-evidence-without-a-deploy.md)) |
+| Library | A live product built with it | `used-by`: that product's own live check |
+| Rules and tooling | `main` as it is, or the live systems the rules are about | Daily, on the real thing (the same to-do) |
+
+A `ci` pass is never production evidence, whatever the project. One that
+nothing uses yet has nothing to prove: it stays at 0% until it ships. Never
+write a requirement about a placeholder to raise the figure.
+
+A `used-by` eval names a check that exercises the promise, and says in its
+`description` which part it proves:
+
+```toml
+[[eval]]
+id = "live-form-sends-only-on-send"
+requirement = "FDBK-001"
+stages = ["cd"]
+kind = "used-by"
+project = "bear_down"
+eval = "every-game-offers-disagree"
+description = "On the live site, typing and Cancel send nothing; Send makes one request."
+```
+
+The product's stored results count as they are, failures and age included,
+so a product that breaks turns the library's requirement red too.
 
 ### Cost evals
 
@@ -227,6 +263,8 @@ error, and the rest follow once every shipping project has its files.
 | EVL-004 | A `must` requirement has no eval in a production stage. |
 | EVL-005 | A `playwright.config.ts` (or `.js`) anywhere in the repo doesn't add `jimhillr-evals` to its browsers' user agent. |
 | EVL-006 | An `http` eval `GET`s a `path`, expects a 2xx and checks no content (no `body_contains` or `asset_contains`). |
+| EVL-007 | A `used-by` eval names a project or eval that doesn't exist, one that doesn't run in the stages it lists, another `used-by` eval, or a product whose `Cargo.toml` files don't depend on the library. |
+| EVL-008 | A project (a top-level folder with a `mise.toml`) has no active requirement. One is the bare minimum for any project (Jim, 2026-12-26). |
 
 For EVL-003 a test matches when a Rust `fn` name in the project starts with
 the eval's `filter`, a `.ts` or `.js` file contains its `grep`, or a file
@@ -506,8 +544,16 @@ for tests.
   verdict is met, with its `must` requirements shown separately: `44%,
   musts 100%`. A met verdict already needs a fresh production-stage
   result, so a requirement checked only in `ci`, or with no eval, doesn't
-  count. Every top-level project (a folder with a `mise.toml`) is listed,
-  and one with no `docs/requirements.md` shows `0%, no requirements`.
+  count ([what production is without a
+  deploy](#projects-with-no-deploy)). Every top-level project (a folder
+  with a `mise.toml`) is listed, and one with no `docs/requirements.md`
+  shows `0%, no requirements`.
+- **A project is red until at least one of its requirements is met**, of
+  any priority (Jim, 2026-12-26: "every project should stay red until at
+  least one requirement is shipped. The bare minimum for any project is
+  one requirement"). Shipped means met on production evidence, so having
+  requirements written down isn't enough. Its badge and its light in pane
+  both follow this. After the first one, the warning level below decides.
 - **The repo's coverage** is the mean of the projects' coverage, so a
   project with no requirements pulls it down instead of being left out,
   with the musts met over all musts beside it. On-hold projects and

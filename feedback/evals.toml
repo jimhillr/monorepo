@@ -380,3 +380,45 @@ stages = ["ci"]
 kind = "cargo"
 filter = "a_read_needs_get_a_token_and_known_filters"
 description = "Anything but a GET is refused, so the API never writes."
+
+# In a live product (evals decision 0001). Bear Down's site is built with
+# `feedback_dioxus`, and after each deploy a browser opens a form on the live
+# site, cancels, types a note with an email address and presses Send. That
+# check answers the POST itself, so no made-up note is stored, which is why
+# nothing here says what the live route keeps.
+
+[[eval]]
+id = "live-form-sends-only-on-send"
+requirement = "FDBK-001"
+stages = ["cd"]
+kind = "used-by"
+project = "bear_down"
+eval = "every-game-offers-disagree"
+description = "On the live site, looking, opening the form, typing and Cancel send nothing; Send makes one request."
+
+[[eval]]
+id = "live-form-sends-its-preview"
+requirement = "FDBK-002"
+stages = ["cd"]
+kind = "used-by"
+project = "bear_down"
+eval = "every-game-offers-disagree"
+description = "On the live site, the request body is the preview, character for character."
+
+[[eval]]
+id = "live-form-sends-only-what-was-typed"
+requirement = "FDBK-003"
+stages = ["cd"]
+kind = "used-by"
+project = "bear_down"
+eval = "every-game-offers-disagree"
+description = "On the live site, the body has only the product, build, page, topic, note and what the page showed, and the typed email address is replaced."
+
+[[eval]]
+id = "live-form-keeps-to-its-own-origin"
+requirement = "FDBK-004"
+stages = ["cd"]
+kind = "used-by"
+project = "bear_down"
+eval = "every-game-offers-disagree"
+description = "The form works under the live site's own CSP and sends to the page's own origin."

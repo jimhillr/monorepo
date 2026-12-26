@@ -22,7 +22,7 @@ pub const SETTING_CHECKS: &str = "standards/settings-checks.jsonl";
 /// One problem, printed as `warning[EVL-001] cookbook/evals.toml: ...`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Finding {
-    /// `EVL-001` to `EVL-006`, or `None` for a malformed file.
+    /// `EVL-001` to `EVL-008`, or `None` for a malformed file.
     pub code: Option<&'static str>,
     pub path: String,
     pub line: Option<usize>,
@@ -338,6 +338,9 @@ pub fn check_repo(root: &Path) -> Result<Vec<Finding>> {
         let dir = root.join(&project);
         let requirements = read_optional(&dir.join(REQUIREMENTS))?;
         let evals = read_optional(&dir.join(EVALS))?;
+        if is_project(root, &project) {
+            findings.extend(check_has_requirement(&project, requirements.as_deref()));
+        }
         if requirements.is_none() && evals.is_none() {
             continue;
         }
@@ -350,8 +353,31 @@ pub fn check_repo(root: &Path) -> Result<Vec<Finding>> {
             &tests,
             &settings,
         ));
+        findings.extend(crate::used_by::check(root, &project)?);
     }
     Ok(findings)
+}
+
+/// True for a top-level folder with a `mise.toml`, which makes it a project.
+fn is_project(root: &Path, folder: &str) -> bool {
+    root.join(folder).join("mise.toml").is_file()
+}
+
+/// EVL-008: a project with no active requirement. The bare minimum for any
+/// project is one (Jim, 2026-12-26). A file that doesn't parse is reported
+/// as malformed instead.
+pub fn check_has_requirement(project: &str, requirements_text: Option<&str>) -> Option<Finding> {
+    let (requirements, errors) = parse_requirements(requirements_text.unwrap_or_default());
+    let missing = requirements_text.is_none()
+        || (errors.is_empty() && !requirements.iter().any(Requirement::is_active));
+    missing.then(|| Finding {
+        code: Some("EVL-008"),
+        path: format!("{project}/{REQUIREMENTS}"),
+        line: None,
+        message: format!(
+            "{project} has no active requirement; every project needs at least one, and its eval coverage stays red until one is met"
+        ),
+    })
 }
 
 /// The text every Playwright config adds to its browsers' user agent, so
@@ -977,6 +1003,31 @@ kind = "trycmd"
         assert_eq!(finding.as_ref().and_then(|f| f.code), Some("EVL-005"));
         assert!(is_playwright_config("playwright.config.ts"));
         assert!(!is_playwright_config("playwright.config.ts.bak"));
+    }
+
+    #[test]
+    fn evl_008_a_project_with_no_active_requirement() -> Result<()> {
+        let code = |text| check_has_requirement("homer", text).and_then(|f| f.code);
+        assert_eq!(code(None), Some("EVL-008"));
+        assert_eq!(code(Some("# Homer requirements\n")), Some("EVL-008"));
+        assert_eq!(code(Some(REQS)), None);
+        assert_eq!(
+            code(Some("## HOMR-1 Not a heading we can read\n")),
+            None,
+            "a malformed file is its own finding"
+        );
+
+        let root = tempfile::tempdir()?;
+        let root = root.path();
+        fs::create_dir_all(root.join("standards/docs"))?;
+        fs::write(root.join(NAMING), "## Requirement prefixes\n")?;
+        fs::create_dir_all(root.join("homer"))?;
+        fs::write(root.join("homer/mise.toml"), "")?;
+        fs::create_dir_all(root.join("notes"))?;
+        let findings = check_repo(root)?;
+        assert_eq!(codes(&findings), vec![Some("EVL-008")], "{findings:?}");
+        assert_eq!(findings[0].path, "homer/docs/requirements.md");
+        Ok(())
     }
 
     #[test]

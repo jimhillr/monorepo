@@ -13,6 +13,7 @@ mod run;
 mod store;
 mod stub;
 mod triage;
+mod used_by;
 
 use std::fs::{self, OpenOptions};
 use std::io::Write;
@@ -36,7 +37,7 @@ struct Cli {
 #[derive(Subcommand)]
 enum Command {
     /// Validate every project's docs/requirements.md and evals.toml
-    /// (EVL-001 to EVL-006, and malformed files).
+    /// (EVL-001 to EVL-008, and malformed files).
     Check {
         /// Repo root. Defaults to the nearest directory above the current
         /// one that holds standards/docs/naming.md.

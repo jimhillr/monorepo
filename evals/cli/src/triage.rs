@@ -16,6 +16,7 @@ use chrono::{DateTime, Utc};
 use evals_model::{EvalResult, Priority, ResultStatus, Stage, Verdict};
 
 use crate::store::{RequirementVerdict, VerdictsFile};
+use crate::used_by::with_used_by;
 
 /// The epic triage issues are filed under.
 pub const EPIC: &str = "Eval triage";
@@ -103,6 +104,8 @@ pub fn triage(
     let added = now.format("%Y-%m-%d").to_string();
     let mut left = write.unwrap_or(0);
     let mut findings = Vec::new();
+    // So a library's issue shows the product result that failed.
+    let results = with_used_by(root, results)?;
     for project in &verdicts.projects {
         let open = open_issues(root, &project.project)?;
         for r in &project.requirements {

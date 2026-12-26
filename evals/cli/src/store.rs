@@ -21,6 +21,7 @@ use crate::check::{EVALS, REQUIREMENTS, read_optional, top_level_dirs};
 use crate::coverage::{Coverage, RepoCoverage, summary};
 use crate::human_checks::{read_checks, read_settings};
 use crate::publish::{parse_results, to_jsonl};
+use crate::used_by::with_used_by;
 
 /// The results folder inside a checkout of the branch.
 pub const RESULTS_DIR: &str = "results";
@@ -164,6 +165,9 @@ pub fn compute(
         settings: &settings,
         answers: &answers,
     };
+
+    // A library's `used-by` evals count a product's results as its own.
+    let results = with_used_by(root, results)?;
 
     let mut projects = Vec::new();
     for project in top_level_dirs(root)? {

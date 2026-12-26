@@ -131,6 +131,8 @@ pub fn collect(
             // `cost check --evals-results` writes these results itself, so
             // the cost rules run once (standards/docs/evals.md).
             Kind::Cost {} if ctx.stage == Stage::Ci => continue,
+            // The product it names runs the check; `store` reads its results.
+            Kind::UsedBy { .. } => continue,
             other => {
                 notes.push(format!(
                     "eval `{}`: {} evals aren't collected yet",
