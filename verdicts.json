@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-27T03:24:57.249948403Z",
+  "generated_at": "2026-12-27T03:27:24.607179070Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 25,
-    "percent": 11.6,
-    "musts_percent": 15.6,
-    "judged_percent": 14.5,
+    "percent": 12.5,
+    "musts_percent": 18.8,
+    "judged_percent": 15.8,
     "warn_below": 80.0,
     "warning": true
   },
@@ -1140,10 +1140,10 @@
       "musts_in_production": 8,
       "coverage": {
         "requirements": 24,
-        "met": 8,
-        "percent": 33.3,
-        "musts_met": 2,
-        "musts_percent": 25.0,
+        "met": 16,
+        "percent": 66.7,
+        "musts_met": 6,
+        "musts_percent": 75.0,
         "warning": true
       },
       "requirements": [
@@ -1151,37 +1151,25 @@
           "requirement": "BEAR-001",
           "title": "Every game this week gets a verdict",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "own-game-when-out has no ci results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "BEAR-002",
           "title": "A pick says how much it helps",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "picks-in-words-first has no ci results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "BEAR-003",
           "title": "Every game explains how it reaches the Bears",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "division-rivals-are-named has no ci results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "BEAR-004",
           "title": "Conflicting effects are named and netted",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "trade-off-says-why-the-pick-stands has no ci results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "BEAR-005",
@@ -1257,19 +1245,7 @@
           "requirement": "BEAR-013",
           "title": "The cheapest way to watch every game",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "watch-flex-settled-slot-only has no ci results yet",
-            "watch-flex-settled-slots has no ci results yet",
-            "watch-kickoff-fits-channel-rule has no ci results yet",
-            "watch-moved-game-correction-ends has no ci results yet",
-            "watch-moved-game-slots has no ci results yet",
-            "watch-plan-deals has no ci results yet",
-            "watch-plan-fewer-games has no ci results yet",
-            "watch-plan-next-cheapest has no ci results yet",
-            "watch-plan-words has no ci results yet",
-            "watch-week-18-time-not-set has no ci results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "BEAR-014",
@@ -1286,18 +1262,11 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-estimate-never-changes-a-pick has no ci results yet",
-            "live-games-move-by-stake has no ci results yet",
             "live-health-under-load has no ci results yet",
             "live-old-address-closed-under-load has no ci results yet",
             "live-pass-refused-under-load has no ci results yet",
-            "live-score-delayed-on-the-cards has no ci results yet",
-            "live-score-disputed-final has no ci results yet",
-            "live-score-states-on-the-cards has no ci results yet",
             "live-scoreboard-forged-pass-under-load has no ci results yet",
             "live-scoreboard-with-a-pass-under-load has no ci results yet",
-            "live-scores-paused has no ci results yet",
-            "live-scores-without-a-source has no ci results yet",
             "live-socket-forged-pass-under-load has no ci results yet",
             "live-version-under-load has no ci results yet"
           ]
@@ -1306,10 +1275,7 @@
           "requirement": "BEAR-016",
           "title": "The odds are calibrated and the record is shown",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "archive-before-the-record has no ci results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "BEAR-017",
@@ -1321,21 +1287,13 @@
           "requirement": "BEAR-018",
           "title": "The week ahead in one place",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "week-ahead-games-on-or-over has no ci results yet",
-            "week-ahead-in-words has no ci results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "BEAR-019",
           "title": "The full standings in one place",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "standings-count-tiebreakers has no ci results yet",
-            "standings-out-by-record has no ci results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "BEAR-020",
@@ -1370,12 +1328,6 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "clinch-bears-december-25 has no ci results yet",
-            "clinch-beats-the-odds has no ci results yet",
-            "clinch-claims-hold has no ci results yet",
-            "clinch-comes-first has no ci results yet",
-            "clinch-ends-playoff-odds has no ci results yet",
-            "clinch-makes-a-pick has no ci results yet",
             "clinch-on-the-page has no ci results yet"
           ]
         }
@@ -3458,10 +3410,10 @@
       "musts_in_production": 15,
       "coverage": {
         "requirements": 32,
-        "met": 11,
-        "percent": 34.4,
-        "musts_met": 4,
-        "musts_percent": 25.0,
+        "met": 13,
+        "percent": 40.6,
+        "musts_met": 6,
+        "musts_percent": 37.5,
         "warning": true
       },
       "requirements": [
@@ -3471,8 +3423,7 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "first-session-judged has no judge results yet",
-            "first-try-shows-what-to-do has no ci results yet"
+            "first-session-judged has no judge results yet"
           ]
         },
         {
@@ -3505,7 +3456,6 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "place-kept-per-learner is failing in ci",
             "progress-judged has no judge results yet"
           ]
         },
@@ -3513,10 +3463,7 @@
           "requirement": "SPRK-006",
           "title": "Nothing a learner types or draws leaves their device unless a grown-up shares it",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "delete-clears-the-tablet has no ci results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "SPRK-007",
@@ -3587,9 +3534,7 @@
             "api-health-under-load has no ci results yet",
             "api-me-refused-under-load has no ci results yet",
             "api-me-under-load has no ci results yet",
-            "api-ready-under-load has no ci results yet",
-            "experts-pages-only-for-experts-and-the-admin has no ci results yet",
-            "manage-server-answer-lets-only-experts-in is failing in ci"
+            "api-ready-under-load has no ci results yet"
           ]
         },
         {
@@ -3715,7 +3660,6 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "agent-access-end-to-end has no ci results yet",
             "api-agent-feedback-under-load has no ci results yet"
           ]
         },
@@ -3723,15 +3667,7 @@
           "requirement": "SPRK-033",
           "title": "A guardian controls what Blue Eel keeps about their learners",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "guardian-child-stays-out has no ci results yet",
-            "guardian-data-page has no ci results yet",
-            "guardian-journey has no ci results yet",
-            "guardian-newest-notice has no ci results yet",
-            "guardian-pause-reaches-the-tablet has no ci results yet",
-            "guardian-privacy-page-says-the-notice has no ci results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "SPRK-034",
@@ -3739,14 +3675,7 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "api-schools-under-load has no ci results yet",
-            "class-practice has no ci results yet",
-            "school-flag-off-shows-nothing has no ci results yet",
-            "school-journey has no ci results yet",
-            "school-list-copies-whole has no ci results yet",
-            "school-list-on-the-privacy-page has no ci results yet",
-            "school-tablet-clears-only-the-deleted has no ci results yet",
-            "school-terms-before-the-school has no ci results yet"
+            "api-schools-under-load has no ci results yet"
           ]
         }
       ]
