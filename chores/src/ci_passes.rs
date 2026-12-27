@@ -103,6 +103,15 @@ pub struct Pass {
     pub compared: Compared,
 }
 
+/// A project whose `ci` passed in `run`, though main changed something it
+/// depends on before the landing. No reason to skip `ci`, but still what the
+/// approved change scored (`evals landed`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Tested {
+    pub project: String,
+    pub run: u64,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Compared {
@@ -265,6 +274,22 @@ pub fn find(
     }
     passes.sort_by(|a, b| a.project.cmp(&b.project));
     Ok(passes)
+}
+
+/// The projects outside `passes` whose newest finished run among
+/// `candidates` (newest first, as for [`find`]) passed.
+pub fn tested(history: &History, candidates: &[&Run], as_of: &str, passes: &[Pass]) -> Vec<Tested> {
+    let mut newest: BTreeMap<String, (u64, bool)> = BTreeMap::new();
+    for run in candidates.iter().filter(|r| recent(&r.created_at, as_of)) {
+        for (project, passed) in history.projects(run) {
+            newest.entry(project).or_insert((run.id, passed));
+        }
+    }
+    newest
+        .into_iter()
+        .filter(|(project, (_, passed))| *passed && !passes.iter().any(|p| p.project == *project))
+        .map(|(project, (run, _))| Tested { project, run })
+        .collect()
 }
 
 /// `None` when the run's head isn't in this clone or shares no history.

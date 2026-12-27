@@ -308,7 +308,9 @@ to `main` and nightly CI), through the shared tasks and
    `ci` eval has a result soon after it lands. `evals landed` picks them
    from the plan `chores main-deploy` made: only the covered project's own
    `ci` results, recorded against the landed commit, with the time and link
-   of the run that made them.
+   of the run that made them. Where main changed something the project
+   depends on after that run, its results are stored too, under the commit
+   the run tested; `main` still checks such a project again before a deploy.
 
 The eval step runs even when `ci` failed, so failing evals show, and it
 never fails the job itself: failing tests already fail `ci`, and a bug in

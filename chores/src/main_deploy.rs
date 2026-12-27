@@ -35,7 +35,9 @@ use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 
 use crate::ci_inputs;
-use crate::ci_passes::{self, History, PLAN_JOB, Pass, Run, Target, git, is_sha, read_json};
+use crate::ci_passes::{
+    self, History, PLAN_JOB, Pass, Run, Target, Tested, git, is_sha, read_json,
+};
 
 #[derive(Debug, clap::Args)]
 pub struct Args {
@@ -97,6 +99,9 @@ pub struct Plan {
     pub verified: Vec<String>,
     /// The runs that show it.
     pub passes: Vec<Pass>,
+    /// Projects that passed too, but on inputs main has changed since. Their
+    /// eval results are kept; their ci isn't skipped.
+    pub tested: Vec<Tested>,
     /// Why, one line each.
     pub reasons: Vec<String>,
 }
@@ -162,12 +167,13 @@ pub fn landed_head(input: &Input<'_>) -> Result<String, String> {
 
 /// The plan for one PR's landing.
 fn plan_landing(target: &Target<'_>, pr: &Pull, head: &str, history: &History) -> Result<Plan> {
-    let plan = |mode, passes: Vec<Pass>, reason: String| Plan {
+    let plan = |mode, passes: Vec<Pass>, tested: Vec<Tested>, reason: String| Plan {
         mode,
         pr: pr.html_url.clone(),
         head: head.to_string(),
         verified: passes.iter().map(|p| p.project.clone()).collect(),
         passes,
+        tested,
         reasons: vec![reason],
     };
     let number = pr.number;
@@ -176,7 +182,7 @@ fn plan_landing(target: &Target<'_>, pr: &Pull, head: &str, history: &History) -
             "`{PLAN_JOB}` did not pass on PR #{number}'s head {}",
             short(head)
         );
-        return Ok(plan(Mode::Full, Vec::new(), why));
+        return Ok(plan(Mode::Full, Vec::new(), Vec::new(), why));
     };
     // The head's own run first, then the pushes it could have reused.
     let mut candidates: Vec<&Run> = vec![run];
@@ -184,11 +190,12 @@ fn plan_landing(target: &Target<'_>, pr: &Pull, head: &str, history: &History) -
         candidates.extend(history.before(run));
     }
     let passes = ci_passes::find(history, &candidates, target, &run.created_at, None)?;
+    let tested = ci_passes::tested(history, &candidates, &run.created_at, &passes);
     let why = format!(
         "the push landed PR #{number} alone on {}: deploy-only, and ci is skipped where the PR's checks cover what landed",
         short(target.main)
     );
-    Ok(plan(Mode::DeployOnly, passes, why))
+    Ok(plan(Mode::DeployOnly, passes, tested, why))
 }
 
 fn short(sha: &str) -> &str {
@@ -256,6 +263,7 @@ pub fn decide(root: &Path, args: &Args) -> Result<Plan> {
         head: String::new(),
         verified: Vec::new(),
         passes: Vec::new(),
+        tested: Vec::new(),
         reasons: vec![reason],
     };
     let head = match landed_head(&input) {

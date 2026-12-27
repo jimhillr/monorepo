@@ -200,8 +200,8 @@ jobs:
           fi
           echo "has_deploys=$has_deploys" >> "$GITHUB_OUTPUT"
 
-      # The `ci` eval results of the PR runs the plan trusts, for
-      # store-evals: main doesn't run those checks again, so without them a
+      # The `ci` eval results of the PR's runs, also where main has changed
+      # since (the plan's `tested`), for store-evals: main doesn't run those checks again, so without them a
       # new eval had no result until the weekly Nightly CI. Load evals are
       # in them too. `evals landed` picks the results; this step only
       # fetches files, so it goes when the checks leave this forge. It
@@ -215,7 +215,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          for run in $(jq -r '[.passes[].run] | unique[]' "$RUNNER_TEMP/plan.json"); do
+          for run in $(jq -r '[(.passes + .tested)[].run] | unique[]' "$RUNNER_TEMP/plan.json"); do
             gh run download "$run" --pattern 'evals-results-*' --dir "$RUNNER_TEMP/pr-evals/$run" \
               || echo "::warning::no eval results fetched from run $run"
           done

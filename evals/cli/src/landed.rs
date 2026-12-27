@@ -25,9 +25,13 @@ const RESULTS_FILE: &str = "evals-results.jsonl";
 #[derive(Debug, Deserialize)]
 pub struct Plan {
     pub passes: Vec<Pass>,
+    /// Projects that passed too, before main changed something they depend
+    /// on.
+    #[serde(default)]
+    pub tested: Vec<Pass>,
 }
 
-/// A project whose `ci` passed in `run` on the inputs that landed.
+/// A project whose `ci` passed in `run`.
 #[derive(Debug, Deserialize)]
 pub struct Pass {
     pub project: String,
@@ -36,14 +40,17 @@ pub struct Pass {
 
 /// The results under `dir` (`<run>/evals-results-<project>/`) of the plan's
 /// passes, recorded against `commit`, the landing, since the commit a pull
-/// request's run tested is never on main. Their time and evidence stay the
-/// run's own. A pass speaks only for its own project's `ci`, so any other
+/// request's run tested is never on main. A `tested` project's inputs aren't
+/// the landing's, so its results keep the commit they ran on. Time and
+/// evidence stay the run's own. A pass speaks only for its own project's `ci`, so any other
 /// line is dropped. Also returns a note for each file left out: one that
 /// can't be read must not cost the others.
 pub fn collect(plan: &Plan, dir: &Path, commit: &str) -> (Vec<EvalResult>, Vec<String>) {
     let mut results = Vec::new();
     let mut notes = Vec::new();
-    for pass in &plan.passes {
+    let covered = plan.passes.iter().map(|p| (p, Some(commit)));
+    let tested = plan.tested.iter().map(|p| (p, None));
+    for (pass, landed) in covered.chain(tested) {
         match read(pass, dir) {
             Ok(None) => notes.push(format!(
                 "{} has no results in run {}",
@@ -56,7 +63,7 @@ pub fn collect(plan: &Plan, dir: &Path, commit: &str) -> (Vec<EvalResult>, Vec<S
                     .into_iter()
                     .filter(|r| r.project == top && r.stage == Stage::Ci)
                     .map(|r| EvalResult {
-                        commit: commit.to_string(),
+                        commit: landed.map_or_else(|| r.commit.clone(), str::to_string),
                         ..r
                     })
                     .collect();
@@ -131,6 +138,7 @@ mod tests {
                     run: *run,
                 })
                 .collect(),
+            tested: Vec::new(),
         }
     }
 
@@ -152,6 +160,24 @@ mod tests {
         assert_eq!(got[0].evidence.as_deref(), Some("https://e/runs/7"));
         assert_eq!(got[0].at.to_rfc3339(), "2026-12-26T20:00:00+00:00");
         assert_eq!(counts(&got), "cookbook 1");
+        Ok(())
+    }
+
+    #[test]
+    fn a_result_from_before_main_moved_keeps_its_own_commit() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let rows = [
+            line("cookbook", "new", "ci"),
+            line("cookbook", "live", "cd"),
+        ];
+        save(dir.path(), 7, "evals-results-cookbook", &rows)?;
+        let plan = Plan {
+            passes: Vec::new(),
+            tested: plan(&[("cookbook", 7)]).passes,
+        };
+        let (got, _) = collect(&plan, dir.path(), "landed");
+        assert_eq!(got.len(), 1);
+        assert_eq!(got[0].commit, "merge");
         Ok(())
     }
 
@@ -188,7 +214,7 @@ mod tests {
 
     #[test]
     fn reads_the_plan_chores_writes() -> Result<()> {
-        let json = r#"{"mode":"deploy-only","pr":"u","head":"h","verified":["evals"],"passes":[{"project":"evals","run":9,"head":"h","url":"u","compared":"tested-merge"}],"reasons":[]}"#;
+        let json = r#"{"mode":"deploy-only","pr":"u","head":"h","verified":["evals"],"passes":[{"project":"evals","run":9,"head":"h","url":"u","compared":"tested-merge"}],"tested":[{"project":"cost","run":8}],"reasons":[]}"#;
         let plan: Plan = serde_json::from_str(json)?;
         assert_eq!(
             (plan.passes[0].project.as_str(), plan.passes[0].run),

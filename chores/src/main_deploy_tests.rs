@@ -156,6 +156,13 @@ fn a_project_main_changed_since_the_head_runs_ci_again() {
     f.change("main", "solo/src/lib.rs", "// main\n");
     let plan = land(&f, &[(1, &head, 9)], &[jobs(1, GREEN)]);
     assert_eq!(plan.verified, ["lib"]);
+    // What it scored is still kept, from the run that checked it.
+    let tested: Vec<_> = plan
+        .tested
+        .iter()
+        .map(|t| (t.project.as_str(), t.run))
+        .collect();
+    assert_eq!(tested, [("solo", 1)]);
 }
 
 #[test]
@@ -171,6 +178,7 @@ fn a_pass_the_head_reused_counts_and_one_it_could_not_does_not() {
     );
     // `lib` changed after run 1, and run 2 has no pass for it.
     assert_eq!(plan.verified, ["solo"]);
+    assert_eq!(plan.tested.len(), 1);
 }
 
 #[test]
