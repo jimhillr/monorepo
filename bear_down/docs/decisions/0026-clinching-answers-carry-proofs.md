@@ -619,6 +619,44 @@ unsettled while games are left
 the comparison with every finish of a last week is
 [exact-2](../../issues/exact-2-every-finish-of-a-last-week.md).
 
+### A tie that can't change the goal (exact-9, 2026-12-27)
+
+A finish used to count as unsettled whenever a tie our team is in came
+down to strength of victory or later. Now it has a range: the best and
+the worst seed the team can get over the ways the tie can go
+(`seed_range` in `clinch/src/rules.rs`). A goal is reached when the worst
+seed reaches it and missed when the best doesn't, and the checker's
+settled leaf uses the same range. So the Bears, level with the 49ers at
+13-4, are the No. 2 seed or better either way, and their No. 2 seed takes
+exactly what the North takes: beat the Lions and any Vikings loss.
+
+With fewer finishes to stop at, the search's old way of picking a set of
+numbers (raise one rival for each finish found) sometimes raised the
+wrong rival or gave up. It now starts with every rival one above its
+number on records and lowers each in turn while the proof still holds.
+
+Held against 2,000 finishes: the other conference's games, which move
+nothing here but strength, are replayed eight times each with the coin
+tossed at random, and the real seed was always inside the range.
+
+Before each of the last five weeks of 2004 to 2025 (without 2022), and
+weeks 14 to 16 of the 2026 snapshot, for all 32 teams and seven seeds:
+
+| Of 10,861 open rows | Rows |
+| --- | --- |
+| Now proven clinched, or out of reach | 17, and 108 |
+| Smaller magic number | 607 |
+| Numbers where there were none | 340 |
+| Fewer of its own wins are enough | 39 |
+| Shorter way to clinch | 25 |
+| Magic number one higher (another choice of divisions or rivals) | 5 |
+
+The work for one week took 1.5 to 2.5 times as long in most weeks: 2.2
+seconds instead of 1.4 on week 16 of 2026, 17 instead of 12 for the
+slowest week measured (week 15 of 2025). The comparison with every finish
+of a last week is still
+[exact-2](../../issues/exact-2-every-finish-of-a-last-week.md).
+
 ## Alternatives
 
 - **Hand the question to a SAT or SMT solver** and keep its proof. The

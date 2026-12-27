@@ -23,6 +23,8 @@
 //! trusted. They hand back each fact with its proof, and [`crate::verify`]
 //! publishes only what the checker accepts.
 
+use std::cmp::Reverse;
+
 use bear_down_core::{Division, Outcome, Team};
 
 use crate::certificate::Node;
@@ -376,7 +378,7 @@ pub fn every_rivals_help(field: &Field, team: Team, numbers: &[(Team, u32)]) -> 
         .map(|&rival| more_losses(field, team, rival))
         .filter(|&(_, losses)| losses > 0)
         .collect();
-    help.sort_by_key(|&(_, losses)| std::cmp::Reverse(losses));
+    help.sort_by_key(|&(_, losses)| Reverse(losses));
     help
 }
 
@@ -404,6 +406,10 @@ type Numbers = Vec<(Team, u32)>;
 /// The numbers against the rivals in `pool`, biggest first, that clinch
 /// `goal` once all of them reach zero, with a proof for each of `ways`.
 /// `None` when no numbers do.
+///
+/// Every rival starts one above its number on records, which puts it behind
+/// for good. Then each gives that one back if the rest still clinch without
+/// it, biggest number first.
 fn all_of(
     field: &Field,
     team: Team,
@@ -411,54 +417,40 @@ fn all_of(
     pool: &[Team],
     ways: &[Way],
 ) -> Option<(Numbers, Vec<Node>)> {
+    let clinches = |numbers: &Numbers| -> Result<Vec<Node>, Finish> {
+        ways.iter()
+            .map(|way| {
+                let mut given = way.given.clone();
+                for &(rival, number) in numbers {
+                    given.caps[rival.index()] = cap(field, way, rival, number);
+                }
+                let claim = Claim {
+                    team,
+                    goal,
+                    says: Says::In,
+                    given,
+                };
+                prove(field, &claim).map(|proof| proof.tree)
+            })
+            .collect()
+    };
     let mut numbers: Numbers = pool
         .iter()
-        .filter_map(|&rival| Some((rival, on_records(field, team, rival)?)))
+        .filter_map(|&rival| Some((rival, on_records(field, team, rival)? + 1)))
         .collect();
-    // Each round raises one rival that can win a tie, at most once each.
-    let trees = loop {
-        let mut trees = Vec::with_capacity(ways.len());
-        let mut found = None;
-        for way in ways {
-            let mut given = way.given.clone();
-            for &(rival, number) in &numbers {
-                given.caps[rival.index()] = cap(field, way, rival, number);
-            }
-            let claim = Claim {
-                team,
-                goal,
-                says: Says::In,
-                given,
-            };
-            match prove(field, &claim) {
-                Ok(proof) => trees.push(proof.tree),
-                Err(finish) => {
-                    found = Some(finish);
-                    break;
-                }
-            }
+    // Of two level numbers, the rival that beats this team to a tie on its
+    // own is the likelier one to need its one more.
+    numbers.sort_by_key(|&(rival, n)| (Reverse(n), beats_alone(field, team, rival)));
+    let mut trees = clinches(&numbers).ok()?;
+    for place in 0..numbers.len() {
+        numbers[place].1 -= 1;
+        match clinches(&numbers) {
+            Ok(fewer) => trees = fewer,
+            Err(_) => numbers[place].1 += 1,
         }
-        let Some(finish) = found else {
-            break trees;
-        };
-        if finish.unsure {
-            return None;
-        }
-        let raised = numbers
-            .iter_mut()
-            .filter(|(rival, _)| finish.level.contains(rival) || finish.ahead.contains(rival))
-            .filter(|(rival, number)| Some(*number) == on_records(field, team, *rival))
-            // The rival that beats this team to a tie on its own, when
-            // there is one, is the one that has to fall further behind.
-            .max_by_key(|(rival, _)| beats_alone(field, team, *rival));
-        match raised {
-            Some((_, number)) => *number += 1,
-            // Not a finish these numbers can rule out, so there are none.
-            None => return None,
-        }
-    };
+    }
     numbers.retain(|&(_, number)| number > 0);
-    numbers.sort_by_key(|&(_, number)| std::cmp::Reverse(number));
+    numbers.sort_by_key(|&(_, number)| Reverse(number));
     Some((numbers, trees))
 }
 

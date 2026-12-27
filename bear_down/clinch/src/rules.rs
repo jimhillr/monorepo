@@ -3,6 +3,8 @@
 //! missed on records alone, and the value of one finish. The search and the
 //! checker both read them, and only the checker has to be right.
 
+use std::cmp::Ordering;
+
 use bear_down_core::{Outcome, Procedure, Standings, Step, Team, Tiebreak};
 
 use crate::field::{Allowed, DIVISION_SEEDS, Field, Goal, points};
@@ -180,10 +182,142 @@ pub fn may_end_on(
     (!wild_card || loses) && taken(&sure) <= before && taken(&may) >= before
 }
 
+/// Whether a tiebreak is one we can't settle: strength of victory or
+/// schedule unless `decided` (every game has its real result), and the steps
+/// after them.
+pub fn unsettled(tie: &Tiebreak, decided: bool) -> bool {
+    match tie.step {
+        None => true,
+        Some(Step::StrengthOfVictory | Step::StrengthOfSchedule) => !decided,
+        Some(_) => false,
+    }
+}
+
+/// The best and the worst seed `team` can end on in these final
+/// `standings`, over every way the ties `unsettled` names may go (see
+/// [`unsettled`]). A place past the last wild card counts as one past the
+/// last seed.
+///
+/// Records alone give the first range: the team is behind every team ahead
+/// of it, and anywhere among those level with it. The tiebreaks narrow it.
+/// Up to the first one we can't settle every pick is certain, and that one
+/// may go to any team still in it.
+///
+/// Asked about winning the division alone, only the division's teams need
+/// their final records: whether the range is inside the division winners'
+/// seeds, outside them or both reads no other team.
+pub fn seed_range(
+    standings: &Standings,
+    team: Team,
+    wild_cards: usize,
+    unsettled: &dyn Fn(&Tiebreak) -> bool,
+) -> (usize, usize) {
+    let mut ties: Vec<Tiebreak> = Vec::new();
+    let seeds = standings.seeds_traced(team.conference(), wild_cards, &mut |_| 0, &mut |tie| {
+        ties.push(tie);
+    });
+    let order = |other: Team| standings.record(other).cmp_pct(standings.record(team));
+    // Only a tie at the team's own record can move it.
+    ties.retain(|tie| {
+        tie.group
+            .iter()
+            .any(|&other| order(other) == Ordering::Equal)
+    });
+    let winner = |other: Team| seeds.iter().take(DIVISION_SEEDS).any(|&seed| seed == other);
+    let wins = winner(team);
+    let title = title(&ties, team, wins, unsettled);
+    let (best, worst) = room(team, title, order);
+    let past = DIVISION_SEEDS + wild_cards + 1;
+    let place = |other: Team| {
+        let at = seeds.iter().position(|&seed| seed == other);
+        at.map_or(past, |index| index + 1)
+    };
+    let open_title = |tie: &Tiebreak| tie.procedure == Procedure::Division && unsettled(tie);
+    if ties.iter().any(open_title) {
+        return (best.min(past), worst.min(past));
+    }
+    // The division winners are seeded first and then everyone else, and only
+    // the team's own list counts.
+    let own_list = |tie: &Tiebreak| {
+        let listed = |&other: &Team| winner(other) == wins;
+        tie.procedure == Procedure::WildCard && tie.group.first().is_some_and(listed)
+    };
+    let ended = place(team);
+    let open = ties.iter().position(|tie| own_list(tie) && unsettled(tie));
+    let Some(open) = open else {
+        return (ended, ended);
+    };
+    // The steps of one pick follow each other until one team is left.
+    let picked = ties[open..].iter().find(|tie| tie.kept.len() == 1);
+    let next = picked
+        .and_then(|tie| tie.kept.first())
+        .map_or(best, |&t| place(t));
+    if ended < next {
+        // Picked before any tie we can't settle.
+        (ended, ended)
+    } else if ties[open].group.contains(&team) {
+        (next, worst.min(past))
+    } else {
+        (next + 1, worst.min(past))
+    }
+}
+
+/// Whether `team` wins its division, or `None` when that comes down to a
+/// tie we can't settle. `wins` is what the standings code said.
+fn title(
+    ties: &[Tiebreak],
+    team: Team,
+    wins: bool,
+    unsettled: &dyn Fn(&Tiebreak) -> bool,
+) -> Option<bool> {
+    let own = ties
+        .iter()
+        .filter(|tie| tie.procedure == Procedure::Division && tie.group.contains(&team));
+    for tie in own {
+        if unsettled(tie) {
+            return None;
+        }
+        if tie.dropped(team) || tie.kept == [team] {
+            break;
+        }
+    }
+    Some(wins)
+}
+
+/// The best and worst place records alone leave `team` once its `title` is
+/// known (either way when it isn't), where `order` compares another team's
+/// record with its own.
+fn room(team: Team, title: Option<bool>, order: impl Fn(Team) -> Ordering) -> (usize, usize) {
+    // Division winners and others ahead of the team, and level with it.
+    let (mut winners, mut others) = ((0, 0), (0, 0));
+    for division in team.conference().divisions() {
+        let count = |wanted: Ordering| {
+            let teams = division.teams().into_iter();
+            teams.filter(|&t| t != team && order(t) == wanted).count()
+        };
+        let (ahead, level) = (count(Ordering::Greater), count(Ordering::Equal));
+        // The winner is ahead if any team is, else level if any team is.
+        if ahead > 0 {
+            winners.0 += 1;
+            others.0 += ahead - 1;
+            others.1 += level;
+        } else if level > 0 {
+            winners.1 += usize::from(division != team.division());
+            others.1 += level - 1;
+        }
+    }
+    let as_winner = (winners.0 + 1, winners.0 + winners.1 + 1);
+    let first = DIVISION_SEEDS + others.0 + 1;
+    let as_other = (first, first + others.1);
+    match title {
+        Some(true) => as_winner,
+        Some(false) => as_other,
+        None => (as_winner.0, as_other.1),
+    }
+}
+
 /// Whether `team` reaches `goal` in these final `standings`, or `None` when
-/// a tie it is in comes down to a step we can't settle: strength of victory
-/// or schedule unless `decided` (every game has its real result), or the
-/// steps after them.
+/// that depends on how a tie we can't settle goes (see [`seed_range`]).
 pub fn reaches(
     standings: &Standings,
     team: Team,
@@ -191,41 +325,15 @@ pub fn reaches(
     wild_cards: usize,
     decided: bool,
 ) -> Option<bool> {
-    let mut ties: Vec<Tiebreak> = Vec::new();
-    let seeds = standings.seeds_traced(team.conference(), wild_cards, &mut |_| 0, &mut |tie| {
-        ties.push(tie);
-    });
-    let unsettled = |tie: &Tiebreak| match tie.step {
-        None => true,
-        Some(Step::StrengthOfVictory | Step::StrengthOfSchedule) => !decided,
-        Some(_) => false,
-    };
-    // Its own division first: who wins it is settled before any seeding.
-    let mut winner_known = true;
-    for tie in &ties {
-        let own = tie.procedure == Procedure::Division && tie.group.contains(&team);
-        if own && unsettled(tie) {
-            winner_known = false;
-        }
-        if own && (tie.dropped(team) || tie.kept == [team]) {
-            break;
-        }
-    }
-    let wins_division = seeds.iter().take(4).any(|&seed| seed == team);
+    let (best, worst) = seed_range(standings, team, wild_cards, &|tie| unsettled(tie, decided));
     let seed = goal.seed(wild_cards);
-    if seed == DIVISION_SEEDS || (seed > DIVISION_SEEDS && wins_division) {
-        return winner_known.then_some(wins_division);
+    if worst <= seed {
+        Some(true)
+    } else if best > seed {
+        Some(false)
+    } else {
+        None
     }
-    let level = |other: Team| {
-        standings.record(other).cmp_pct(standings.record(team)) == std::cmp::Ordering::Equal
-    };
-    if ties
-        .iter()
-        .any(|tie| unsettled(tie) && tie.group.first().is_some_and(|&other| level(other)))
-    {
-        return None;
-    }
-    Some(seeds.iter().take(seed).any(|&other| other == team))
 }
 
 /// The standings once every game left has the result `result` gives it.

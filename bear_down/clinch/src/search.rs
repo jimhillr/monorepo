@@ -5,9 +5,9 @@
 //! reaches it; when there is none the team is out. Both play the NFL's
 //! tiebreakers on every finish that comes down to one, and both lean the
 //! safe way on what our rules can't settle (strength of victory while games
-//! are left, and the steps after strength of schedule): it counts against
-//! a clinch and against an elimination. So a team is only ever called in or
-//! out when it is certain.
+//! are left, and the steps after strength of schedule): where it can change
+//! the goal it counts against a clinch and against an elimination. So a team
+//! is only ever called in or out when it is certain.
 //!
 //! The team's own games are fixed first, at the worst (or best) results
 //! allowed: another win never costs it a place, since every team level with

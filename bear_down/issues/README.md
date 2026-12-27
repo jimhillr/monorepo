@@ -95,7 +95,6 @@ fuzzes the finished proofs.
 moved, and can start now beside `exact-2`. Nothing else in the scenarios
 work waits: later `exact` to-dos make the same
 answers more exact without changing their shape.
-`exact-9` (a tie that can't change the goal) waits for `exact-2` too and is
-separate from `exact-3`.
+`exact-9` is done: a tie that can't change the goal no longer holds it back.
 `exact-3` may be built beside `exact-2`, in other files, and lands after
 it: `exact-2` is the check its new leaf is held against.

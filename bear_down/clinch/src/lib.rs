@@ -30,6 +30,8 @@ pub mod field;
 pub mod numbers;
 pub mod rules;
 pub mod search;
+#[cfg(test)]
+mod seed_range_tests;
 pub mod tally;
 #[cfg(test)]
 mod tests;

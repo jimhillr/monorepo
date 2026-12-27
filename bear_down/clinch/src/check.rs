@@ -244,8 +244,9 @@ impl Rules<'_> {
     /// Lemma 2. Our team and every team that can finish level with it
     /// have all their games fixed, so through conference record the value
     /// is the same however the games still open go. One such finish is
-    /// played through the standings code, which also says whether a tie
-    /// our team is in went further than that.
+    /// played through the standings code. Where a tie goes further than
+    /// that, the claim has to hold at the best and at the worst seed it can
+    /// leave our team ([`crate::rules::seed_range`]).
     fn settled(&self, bounds: &Bounds, allowed: &[Allowed]) -> Result<(), Refusal> {
         let fixed = |team: Team| bounds.low[team.index()] == bounds.high[team.index()];
         if !fixed(self.team()) {

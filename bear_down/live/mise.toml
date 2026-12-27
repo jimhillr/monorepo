@@ -19,6 +19,7 @@
 # And the standings page, with its marks and magic numbers:
 # affected-by: ../cli/src/standings.rs
 # affected-by: ../cli/src/clinch
+# affected-by: ../clinch
 # affected-by: ../cli/src/compute/standings.rs
 
 [tools]
