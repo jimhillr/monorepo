@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-27T04:29:00.197791922Z",
+  "generated_at": "2026-12-27T04:53:34.377159436Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 25,
-    "percent": 10.4,
-    "musts_percent": 15.6,
-    "judged_percent": 13.8,
+    "percent": 10.5,
+    "musts_percent": 16.1,
+    "judged_percent": 14.0,
     "warn_below": 80.0,
     "warning": true
   },
@@ -1140,11 +1140,11 @@
       "musts_in_production": 8,
       "coverage": {
         "requirements": 24,
-        "met": 15,
-        "percent": 62.5,
-        "musts_met": 6,
-        "musts_percent": 75.0,
-        "warning": true
+        "met": 16,
+        "percent": 66.7,
+        "musts_met": 7,
+        "musts_percent": 87.5,
+        "warning": false
       },
       "requirements": [
         {
@@ -1238,7 +1238,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-27 04:27:52.829772977 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-27 04:52:16.550439086 UTC"
           ]
         },
         {
@@ -1253,7 +1253,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-27 04:27:52.829772977 UTC"
+            "live-archive-index failed in cd at 2026-12-27 04:52:16.550439086 UTC"
           ]
         },
         {
@@ -1329,10 +1329,7 @@
           "requirement": "BEAR-024",
           "title": "What is certain comes before any odds",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "clinch-on-the-page has no ci results yet"
-          ]
+          "verdict": "met"
         }
       ]
     },
