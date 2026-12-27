@@ -61,7 +61,10 @@ As a formula, with one curve for the whole season:
 
 It is fitted to 6,391 games, 2001 to 2025, without ties and neutral sites. The
 standard errors are 0.027 and 0.180. The 10 and the 0.4 were the best of a
-coarse grid, on the same games, so they still need a test out of sample.
+coarse grid, on the same games. Tested on 2011 to 2025, each season on a curve
+fitted only to the seasons before it, they score -2,458.7 in log-likelihood.
+The best pair in a finer grid (10 and 0.5) scores -2,458.2, no real
+difference, and all teams equal scores -2,498.2.
 
 | Fit, in log-likelihood (higher is better) | All teams equal at the start | Last season's record |
 | --- | --- | --- |
@@ -75,8 +78,9 @@ games (218 of 359).
 
 In week 1 of 2026 the choice changes 43 of the 288 conference sides, 2 of them
 where both versions put the game at 0.02 points of title chance or more.
-**Recommended: last season's record.** Jim has yet to choose, so the code
-keeps it as a setting.
+**Jim chose last season's record, toned down, on 2026-12-27.** It is in
+[the yearly file](../../data/yearly-curve/curve.toml) and in
+[decision 0027](../decisions/0027-a-pick-is-proven-from-stated-axioms.md), point 3.
 
 ## What the trial gives in week 1 of 2026
 
@@ -135,7 +139,7 @@ sides are left in place of 141 and 209.
 ## Steps
 
 1. [Exact swings](../../issues/early-weeks-exact-swings.md): the trial's
-   method in `bear_down/clinch`, with the starting record as a setting. Its
+   method in `bear_down/clinch`, starting from last season's record. Its
    output says it rests on the coin toss.
 2. [The real tiebreakers](../../issues/early-weeks-real-tiebreakers.md): carry
    both results of the game together, with the real rules for ties of three or

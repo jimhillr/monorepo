@@ -9,3 +9,5 @@ workspace = true
 
 [dependencies]
 bear_down_core.workspace = true
+serde.workspace = true
+toml.workspace = true

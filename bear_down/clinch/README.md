@@ -123,6 +123,21 @@ card needs one of them. A test holds every number to the formula or one less.
 The page's words for it are in the
 [user guide](../docs/user/rooting-guide.md#how-a-magic-number-is-worked-out).
 
+## How likely a game is to go either way
+
+[`curve.rs`](src/curve.rs) gives the home team's chance from the two records
+and who is at home, with no betting lines and no ratings. Its numbers are
+[a yearly file](../data/yearly-curve/curve.toml) fitted to the last 25
+finished seasons ([decision 0027](../docs/decisions/0027-a-pick-is-proven-from-stated-axioms.md),
+point 3) and fixed until the next one
+([runbook](../docs/runbooks/yearly-curve.md)). No published answer reads it
+yet: it is for the proofs of [provable-2](../issues/provable-2-prove-the-swing.md).
+
+| Curve | Fitted to | Reads |
+| --- | --- | --- |
+| `late_chance` | Week 10 on | The gap between the two win percentages |
+| `season_chance` | Every week | The same gap, with last season's record, pulled toward even, counted as 10 games |
+
 ## Every way to clinch
 
 [`ways.rs`](src/ways.rs) lists every smallest set of results that clinches

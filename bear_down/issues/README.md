@@ -88,7 +88,10 @@ Goal (Jim, 2026-12-27): "formalize our leans somehow. So that we can prove
 them assuming some reasonable axioms". One goal, the Super Bowl, and a side
 only when it holds however the other games are likely to go
 ([decision 0027](../docs/decisions/0027-a-pick-is-proven-from-stated-axioms.md)).
-Work `provable-1` to `provable-4` in order; `provable-1` waits for nothing.
+`provable-1` is done: the win chances are
+[a yearly file](../data/yearly-curve/curve.toml) that `bear_down_clinch::curve`
+reads. Work `provable-2` to `provable-4` in order; `provable-2` waits for
+nothing.
 The fans' page is on the site as a
 proposal ([How we pick a side](../docs/user/how-we-pick.md)); `provable-5`
 finishes it when the picks work this way.

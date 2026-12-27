@@ -31,6 +31,8 @@
 //!   strength of schedule then says.
 //! - [`ways`]: every smallest list of results that clinches, each proven
 //!   the same way.
+//! - [`curve`]: how likely each game left is to go either way, from the
+//!   records alone. No published answer reads it yet.
 //! - [`verify`]: runs the search, checks it and keeps what verified.
 //! - [`tally`]: how much was verified and what was dropped.
 //!
@@ -41,6 +43,9 @@
 pub mod certificate;
 pub mod check;
 pub mod claim;
+pub mod curve;
+#[cfg(test)]
+mod curve_tests;
 pub mod field;
 pub mod ledger;
 pub mod moves;

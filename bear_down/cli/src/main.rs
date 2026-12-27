@@ -13,7 +13,8 @@
 //! `injuries.json`; see `injuries.rs`. `bear_down odds` writes the SQL that
 //! keeps a computation's odds in D1 and checks the current key; see
 //! `odds.rs`. `bear_down compute serve` answers the odds Container's
-//! `POST /compute`; see `compute/mod.rs`. Every HTTPS call is post-quantum;
+//! `POST /compute`; see `compute/mod.rs`. `bear_down curve` fits the yearly
+//! win chances; see `curve/mod.rs`. Every HTTPS call is post-quantum;
 //! see `tls.rs`.
 //!
 //! Usage: `bear_down [--games <path or URL>] [--out <path>] [--simulations <n>]
@@ -41,6 +42,7 @@ mod banner;
 mod chrome;
 mod clinch;
 mod compute;
+mod curve;
 mod download;
 mod freshness;
 mod guides;
@@ -205,6 +207,7 @@ fn main() -> ExitCode {
         }
         Some("odds") => odds::parse_args(args.skip(1)).and_then(|args| odds::run(&args)),
         Some("compute") => compute::parse_args(args.skip(1)).and_then(|args| compute::run(&args)),
+        Some("curve") => curve::parse_args(args.skip(1)).and_then(|args| curve::run(&args)),
         Some("record") => record::parse_args(args.skip(1)).and_then(|args| record::run(&args)),
         Some("live-snapshots") => {
             live_snapshots::parse_args(args.skip(1)).and_then(|args| live_snapshots::run(&args))

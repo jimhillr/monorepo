@@ -129,8 +129,22 @@ games since 2021), and this covers both what was true for long and what may
 be true now. The rule looks at no pick. [How it was
 chosen](#how-the-home-range-was-chosen) is a story worth reading.
 
-The curve is a file in the repo. It is fixed before week 1 with the last 25
-finished seasons, and refitted once a year.
+The curve is [a file in the repo](../../data/yearly-curve/curve.toml), with
+[the games it was fitted to](../../data/yearly-curve/games.csv) next to it. It
+is fixed before week 1 with the last 25 finished seasons, and refitted once a
+year ([runbook](../runbooks/yearly-curve.md)).
+
+**Before week 10** the gap alone says too little, and at 0-0 nothing. Jim chose
+on 2026-12-27, over starting all teams equal, that **week 1 starts from last
+season's record, toned down**, and this season's games take over as they are
+played. The same file has a second curve for that, fitted to every week:
+
+- `rating = (wins + 10 x (0.5 + 0.4 x (last season - 0.5))) / (games + 10)`
+- `chance = 1 / (1 + e^-(0.285 + 4.126 x (home rating - away rating)))`
+
+It is for the early weeks in
+[the plan for picks from week 1](../plans/2026-12-picks-from-week-one.md). No
+pick uses it yet, and the axioms below still read the first curve.
 
 ### 4. History is right on average
 

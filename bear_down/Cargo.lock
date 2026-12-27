@@ -204,6 +204,8 @@ name = "bear_down_clinch"
 version = "0.1.0"
 dependencies = [
  "bear_down_core",
+ "serde",
+ "toml",
 ]
 
 [[package]]
