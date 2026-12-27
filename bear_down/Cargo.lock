@@ -209,6 +209,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "bear_down_clinch_truth"
+version = "0.1.0"
+dependencies = [
+ "bear_down_clinch",
+ "bear_down_core",
+]
+
+[[package]]
 name = "bear_down_core"
 version = "0.1.0"
 dependencies = [

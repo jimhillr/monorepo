@@ -1184,6 +1184,22 @@ filter = "every_claim_holds_in_every_finish_played_out"
 description = "Every clinch, elimination, magic number and way to clinch holds in random finishes of four past weeks."
 
 [[eval]]
+id = "clinch-every-last-week"
+requirement = "BEAR-024"
+stages = ["ci"]
+kind = "cargo"
+filter = "every_finish_of_every_last_week_keeps_what_is_published"
+description = "Nothing published before the last week of any season since 2002 is wrong in any of the 65,536 ways it can go without a tie."
+
+[[eval]]
+id = "clinch-seasons-played-forward"
+requirement = "BEAR-024"
+stages = ["ci"]
+kind = "cargo"
+filter = "real_seasons_played_forward_keep_what_was_published"
+description = "What was certain in one of the last four weeks of two past seasons is certain in each later week and true of how the season really ended."
+
+[[eval]]
 id = "clinch-every-way-is-listed"
 requirement = "BEAR-024"
 stages = ["ci"]

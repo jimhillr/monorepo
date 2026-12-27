@@ -4,7 +4,6 @@ priority: priority
 tags: [agent-generated]
 epic: Exact clinching
 order: 40
-blocked_by: [bear_down/issues/exact-3-strength-of-victory-and-schedule.md]
 added: 2026-12-26
 ---
 

@@ -1,7 +1,7 @@
 # 0026. Every clinching answer carries a proof that a small checker verifies
 
 - Status: Accepted (Jim approved the pull request that added it). The
-  first build step is done, see [What is built](#what-is-built). The rest
+  first two build steps are done, see [What is built](#what-is-built). The rest
   of the work is in `bear_down/issues/exact-*.md`
 - Date: 2026-12-26
 - Changed by: [0027](0027-a-pick-is-proven-from-stated-axioms.md)
@@ -670,9 +670,8 @@ goal is open (about a fifth of it when measured), writing the trees,
 checking them, and proving each listed way to clinch a second time.
 
 Not done here, and where it is: numbers are proven valid, not yet tight
-([exact-4](../../issues/exact-4-which-games-matter-and-how.md));
-the comparison with every finish of a last week is
-[exact-2](../../issues/exact-2-every-finish-of-a-last-week.md).
+([exact-4](../../issues/exact-4-which-games-matter-and-how.md)).
+The comparison with every finish of a last week is below (exact-2).
 
 ### A tie that can't change the goal (exact-9, 2026-12-27)
 
@@ -708,9 +707,8 @@ weeks 14 to 16 of the 2026 snapshot, for all 32 teams and seven seeds:
 
 The work for one week took 1.5 to 2.5 times as long in most weeks: 2.2
 seconds instead of 1.4 on week 16 of 2026, 17 instead of 12 for the
-slowest week measured (week 15 of 2025). The comparison with every finish
-of a last week is still
-[exact-2](../../issues/exact-2-every-finish-of-a-last-week.md).
+slowest week measured (week 15 of 2025). "Every finish of a last week"
+below holds it against every finish.
 
 ### Strength of victory and schedule, exactly (exact-3, 2026-12-27)
 
@@ -801,6 +799,45 @@ games are left (section 10), a few races are certain in every finish that
 the search can't prove yet (the 2003 Cowboys before the last week, by
 `exact-2`'s check), and numbers are proven valid, not yet tight
 ([exact-4](../../issues/exact-4-which-games-matter-and-how.md)).
+
+### Every finish of a last week (exact-2, 2026-12-27)
+
+A crate of its own, [`bear_down/clinch_truth`](../../clinch_truth/README.md),
+holds what the calculator publishes against what the finishes show. Where
+teams end comes from the standings code alone, with every coin toss played
+both ways, and what an answer means is written again from the page's words,
+so neither the search, the checker nor the list of claims judges itself.
+
+- **No published answer was wrong.** For the last week of all 23 seasons,
+  every one of the 43,046,721 finishes was played, ties included, against
+  10,208 published answers: clinches, eliminations, wins needed, magic
+  numbers, losses that help, seeds that are gone, and lists of results that
+  clinch (every way to clinch, too). None was broken.
+- **5,663 of 5,799 are shown to say no less than they could**: made one
+  step stronger, a finish breaks them. Another 96 say the same thing one
+  step stronger. The other 40 are right and too cautious. In 39 of them, in
+  four seasons (2002, 2003, 2005 and 2025), some finish rests on strength of
+  victory or schedule and the search ran out before it had a proof. In one
+  the search kept a number higher than it needed
+  ([exact-11](../../issues/exact-11-numbers-no-lower-than-needed.md)).
+  It was 229 before exact-9 and 113 before exact-3.
+- **Not held against every finish**: the side given to each game
+  (scenarios-1), which has tests of its own.
+- **Everyone at 0-0**: five made-up seasons of one and two games a team,
+  each of the 65,536 finishes without ties, with nothing broken.
+- **Lemmas 1 to 6 and Theorem A held** in every finish without ties of the
+  last weeks of all 23 seasons, with one game changed at a time. A named
+  test keeps the Rams, Seahawks and 49ers season of point 3.
+- **Seasons played forward**: for all 23 seasons, what was published before
+  each week stayed true in every later week and at the real end.
+- **Broken on purpose**, the check failed each time and named the finish: a
+  division rival left out of the records test, a magic number one lower than
+  the claim proves, and strength of victory called settled too early.
+
+Pull requests run the versions without ties, in about a minute. The full
+run takes about 3 CPU-minutes a season and is a command; putting it on the
+job runner every week is
+[exact-10](../../issues/exact-10-every-finish-weekly.md).
 
 ## Alternatives
 

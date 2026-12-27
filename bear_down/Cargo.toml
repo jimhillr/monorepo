@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["core", "clinch", "cli", "web"]
+members = ["core", "clinch", "clinch_truth", "cli", "web"]
 
 [workspace.package]
 version = "0.1.0"
@@ -47,6 +47,9 @@ opt-level = "z"
 # Tests rank whole seasons thousands of times (magic numbers, simulations), so
 # both crates are optimized in them too: 4 minutes without, half a minute with this.
 [profile.dev.package.bear_down_core]
+opt-level = 2
+
+[profile.dev.package.bear_down_clinch_truth]
 opt-level = 2
 
 [profile.dev.package.bear_down_clinch]

@@ -105,8 +105,11 @@ guarantee it's output is accurate"
 `exact-1` is done: the search is in the `bear_down/clinch` crate and every
 fact it states is checked against a certificate
 ([clinch/README.md](../clinch/README.md)). `exact-3` is done: strength of
-victory and of schedule are worked out exactly while games are left. Work
-`exact-2`, then `exact-4`.
+victory and of schedule are worked out exactly while games are left.
+`exact-2` is done too: every finish of every last week since 2002 is held
+against what is published ([clinch_truth/README.md](../clinch_truth/README.md)). Work
+`exact-4` next. `exact-10` runs the long checks every week. `exact-11`
+(numbers no higher than needed) is separate.
 `exact-5` to `exact-8` are separate and wait only for `exact-4`; `exact-8`
 fuzzes the finished proofs.
 The sides (`scenarios-1`) are worked out in that crate too, and nothing else
