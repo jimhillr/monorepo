@@ -2149,7 +2149,7 @@ stages = ["cd"]
 kind = "http"
 deploy = "blue_eel_manage_worker"
 path = "/privacy"
-body_contains = "Until 31 August after the class ends, then deleted, unless you claim your child"
+body_contains = "Until a teacher at the school deletes the school year, takes your child out of the class or ends the school"
 description = "The live privacy page tells a family when a school learner is deleted, before any script runs."
 
 # SPRK-024: Blue Eel's experts can answer what Blue Eel asks them
