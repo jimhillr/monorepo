@@ -216,6 +216,18 @@ fn a_row_is_one_line_with_every_way_behind_one_tap() {
         [&bears.now, &bears.low, &bears.high],
         [".456", ".450", ".525"]
     );
+    // Each can end level, and strength of schedule is then the Bears'.
+    let maybe = maybe.map(|maybe| (&maybe.level[..], maybe.schedule.as_deref()));
+    assert_eq!(
+        maybe,
+        Some((
+            &[
+                "Level if, in the other games, teams the 49ers beat win exactly 5 more than teams the Bears beat.".to_string(),
+                "Level if, in the other games, teams the Bears beat win exactly 1 more than teams the 49ers beat.".to_string(),
+            ][..],
+            Some("If it ends level, strength of schedule decides, and the Bears win it. Now: Bears .502, 49ers .465.")
+        ))
+    );
     assert!(first.note.is_some());
     let rule = clinch.rule.unwrap_or_default();
     assert!(rule.ends_with("Ways that need a tie game aren't listed."));

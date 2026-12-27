@@ -43,7 +43,7 @@ const MORE: &str = "Other ways exist, tap to see";
 const MAYBE_MORE: &str = "Other ways may exist";
 
 /// What the strength of victory numbers are, under a row's ways.
-const STRENGTH: &str = "Strength of victory is the combined record of the teams a team has beaten. Lowest and highest are how far each can still go with that way's results in and the two teams tied.";
+const STRENGTH: &str = "Strength of victory is the combined record of the teams a team has beaten, twice for one beaten twice. Lowest and highest are how far each can still go with that way's results in and the two teams tied.";
 
 /// The standard definition and its formula, linked beside [`RULE`].
 const DEFINITION: &str = "https://en.wikipedia.org/wiki/Magic_number_(sports)";

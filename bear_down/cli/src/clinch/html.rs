@@ -80,7 +80,7 @@ fn details(entry: &GoalEntry) -> String {
             if let Some(why) = &way.why {
                 let _ = write!(html, " <span>{}</span>", escape(why));
             }
-            html += &strength(&way.strength);
+            html += &strength(&way.strength, VICTORY);
             html += "</li>";
         }
         html += "</ul>";
@@ -93,13 +93,25 @@ fn details(entry: &GoalEntry) -> String {
         );
         for (index, way) in maybe.ways.iter().enumerate() {
             let _ = write!(html, "<li><strong>{}</strong>", escape(way));
-            html += &maybe
-                .strength
-                .get(index)
-                .map_or_else(String::new, |s| strength(s));
+            let table = |tables: &[Vec<StrengthEntry>], of| {
+                let teams = tables.get(index);
+                teams.map_or_else(String::new, |teams| strength(teams, of))
+            };
+            html += &table(&maybe.strength, VICTORY);
+            if let Some(level) = maybe.level.get(index).filter(|level| !level.is_empty()) {
+                let _ = write!(
+                    html,
+                    "<span class=\"clinch-level\">{}</span>",
+                    escape(level)
+                );
+            }
+            html += &table(&maybe.strength_of_schedule, SCHEDULE);
             html += "</li>";
         }
         html += "</ul>";
+        if let Some(schedule) = &maybe.schedule {
+            let _ = write!(html, "<p>{}</p>", escape(schedule));
+        }
     }
     if !entry.ways.is_empty() {
         let _ = write!(
@@ -118,13 +130,18 @@ fn details(entry: &GoalEntry) -> String {
     html
 }
 
-/// Where two teams' strength of victory is and can still end.
-fn strength(teams: &[StrengthEntry]) -> String {
+/// What a table's numbers are.
+const VICTORY: &str = "Strength of victory";
+const SCHEDULE: &str = "Strength of schedule";
+
+/// Where two teams' strength of victory (or of schedule) is and can still
+/// end.
+fn strength(teams: &[StrengthEntry], of: &str) -> String {
     if teams.is_empty() {
         return String::new();
     }
-    let mut html = String::from(
-        "<table class=\"clinch-strength\"><thead><tr><th>Strength of victory</th><th>Now</th><th>Lowest</th><th>Highest</th></tr></thead><tbody>",
+    let mut html = format!(
+        "<table class=\"clinch-strength\"><thead><tr><th>{of}</th><th>Now</th><th>Lowest</th><th>Highest</th></tr></thead><tbody>",
     );
     for entry in teams {
         let _ = write!(

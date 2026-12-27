@@ -139,6 +139,17 @@ gives the lowest and highest each team can end on with the list's results in
 and the two level: exact, by adding up each game's best and worst. The two
 ranges don't say who wins the tie, since one game can move both.
 
+[`level.rs`](src/level.rs) says whether the two can end exactly level, so
+that strength of schedule decides. Overlapping ranges or a likelihood are
+never enough: it adds up which sums the last games can still reach, builds a
+finish that ends on zero, and the standings code has to go past strength of
+victory in it. With as many wins each, the two are level just when the teams
+one beat win a fixed number more of the other games than the teams the
+other beat, which is the whole set of such finishes in one line. Who then
+wins on strength of schedule is named only with a proof: a multiple of the
+strength of victory margin, zero in those finishes, is added to the
+schedule margin, and the exact range of that sum stays on one side of zero.
+
 The row's one line (`cli/src/clinch/brief.rs`) says "Lions lose 2" only when
 any two of their losses will do: every combination it stands for has to hold
 one of the proven lists.

@@ -115,6 +115,13 @@ Behind the arrow:
   each you see both teams' strength of victory now, and the lowest and
   highest it can still be with those results in. No odds are involved. One
   game can move both teams, so the ranges alone don't say who wins the tie.
+- **Level if** appears under those when the two can end exactly level on
+  strength of victory, which we show only when a real finish does it, never
+  because it seems likely. It counts wins by the teams each has beaten, in
+  the games neither of the two plays in: a team beaten twice counts twice,
+  and one beaten by both cancels out. Strength of schedule, the combined
+  record of all the teams a team has played, then decides. You see it as it
+  is now, and who wins it when that is already sure.
 - **Clinched this week if** has the fewest results that settle it this week,
   when there are too many ways over the rest of the season to list.
 

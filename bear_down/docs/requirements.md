@@ -445,7 +445,12 @@ net is, including when the net is close to zero.
   express the full possibility set") and with why it is enough. Ways after
   which strength of victory can still go either way are listed apart, as
   ways that could, with both teams' strength of victory now and the lowest
-  and highest it can end on with that way's results in. The page says that
+  and highest it can end on with that way's results in. When a real finish
+  has the two exactly level on it, and never because that is likely, the way
+  says which finishes do, with both teams' strength of schedule now and who
+  wins that when every such finish agrees (Jim, 2026-12-27: "Maybe include
+  the scenarios where it could go level and current SoS values when it's
+  possible"). The page says that
   ways needing a tie game aren't listed. A row whose number one game takes 3
   off says why there ("Beat Lions" with "Counts for all 3: a win, a Lions
   loss and the tiebreaker"). With more than 12 ways a row keeps the short

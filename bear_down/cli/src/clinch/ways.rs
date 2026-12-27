@@ -6,8 +6,11 @@ use serde::{Deserialize, Serialize};
 
 use super::brief::brief;
 use super::entry::GoalEntry;
+use super::level::{Tied, schedule, when};
 use super::tie::records;
 use crate::why::{list, nickname};
+use bear_down_clinch::level::level;
+use bear_down_clinch::margin::Strength;
 use bear_down_clinch::strength_range::{Ends, ends, rival};
 use bear_down_clinch::ways::{Reason, Way, Ways, clinches, every_way, one_win_takes_off};
 use bear_down_clinch::week::{Result, given};
@@ -49,6 +52,18 @@ pub struct Maybe {
     /// than two teams can be in the tie.
     #[serde(default)]
     pub strength: Vec<Vec<StrengthEntry>>,
+    /// When each of `ways` ends exactly level on strength of victory, empty
+    /// where no finish shows that it can. Left out when none can.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub level: Vec<String>,
+    /// Both teams' strength of schedule in each of `ways`, where strength of
+    /// victory is sure to end level. Left out when none is.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub strength_of_schedule: Vec<Vec<StrengthEntry>>,
+    /// Who strength of schedule goes to and where it is now, when some of
+    /// `ways` can end level.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub schedule: Option<String>,
 }
 
 /// What a row says about its ways.
@@ -85,7 +100,9 @@ pub(super) fn said(field: &Field, team: Team, needs: &Needs) -> Option<Said> {
             title: words.title(&way.results),
             why: words.why(needs, way),
             strength: match way.reason {
-                Reason::Tie(rival, Step::StrengthOfVictory) => words.strength(rival, &way.results),
+                Reason::Tie(rival, Step::StrengthOfVictory) => {
+                    words.strength(rival, &way.results, Strength::Victory)
+                }
                 _ => Vec::new(),
             },
         };
@@ -317,28 +334,55 @@ impl Words<'_> {
             (_, true) => format!("{count} ways could come down to strength of victory"),
             (_, false) => format!("{count} more could come down to strength of victory"),
         };
+        let foes: Vec<Team> = needs.rivals.iter().map(|&(rival, _)| rival).collect();
+        let rivals: Vec<Option<Team>> = (ways.maybe.iter())
+            .map(|results| rival(self.field, self.team, needs.goal, &foes, results))
+            .collect();
+        let tied: Vec<Option<Tied>> = (ways.maybe.iter().zip(&rivals))
+            .map(|(results, &rival)| {
+                let rival = rival?;
+                let level = level(self.field, self.team, needs.goal, rival, results)?;
+                Some(Tied { rival, level })
+            })
+            .collect();
+        let always = |tied: &Option<Tied>| tied.as_ref().is_some_and(|tied| tied.level.always);
+        // Both teams' numbers for the ways that are sure to end level, or
+        // for the others.
+        let tables = |kind: Strength, sure: bool| -> Vec<Vec<StrengthEntry>> {
+            (ways.maybe.iter().zip(&rivals).zip(&tied))
+                .map(|((results, &rival), tied)| match rival {
+                    Some(rival) if always(tied) == sure => self.strength(rival, results, kind),
+                    _ => Vec::new(),
+                })
+                .collect()
+        };
+        let level = tied.iter().map(|tied| {
+            let tied = tied.as_ref();
+            tied.map_or_else(String::new, |tied| when(self.team, tied))
+        });
         Some(Maybe {
             title,
-            ways: ways
-                .maybe
-                .iter()
+            ways: (ways.maybe.iter())
                 .map(|results| self.title(results))
                 .collect(),
-            strength: ways
-                .maybe
-                .iter()
-                .map(|results| {
-                    let rivals: Vec<Team> = needs.rivals.iter().map(|&(rival, _)| rival).collect();
-                    let rival = rival(self.field, self.team, needs.goal, &rivals, results);
-                    rival.map_or_else(Vec::new, |rival| self.strength(rival, results))
-                })
-                .collect(),
+            strength: tables(Strength::Victory, false),
+            level: if tied.iter().any(Option::is_some) {
+                level.collect()
+            } else {
+                Vec::new()
+            },
+            strength_of_schedule: if tied.iter().any(always) {
+                tables(Strength::Schedule, true)
+            } else {
+                Vec::new()
+            },
+            schedule: schedule(self.field, self.team, &tied),
         })
     }
 
-    /// Both teams' strength of victory with `results` in.
-    fn strength(&self, rival: Team, results: &[Result]) -> Vec<StrengthEntry> {
-        let ends = ends(self.field, self.team, rival, results);
+    /// Both teams' strength of victory (or of schedule) with `results` in.
+    fn strength(&self, rival: Team, results: &[Result], kind: Strength) -> Vec<StrengthEntry> {
+        let ends = ends(self.field, self.team, rival, results, kind);
         let entry = |ends: Ends| StrengthEntry {
             team: nickname(ends.team).to_string(),
             now: thousandths(ends.now),
@@ -350,7 +394,7 @@ impl Words<'_> {
 }
 
 /// ".512".
-fn thousandths(share: f64) -> String {
+pub(super) fn thousandths(share: f64) -> String {
     let text = format!("{share:.3}");
     text.strip_prefix('0').unwrap_or(&text).to_string()
 }

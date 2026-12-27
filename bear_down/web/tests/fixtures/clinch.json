@@ -125,9 +125,14 @@
               "high": ".525"
             }
           ]
-        ]
+        ],
+        "level": [
+          "Level if, in the other games, teams the 49ers beat win exactly 5 more than teams the Bears beat.",
+          "Level if, in the other games, teams the Bears beat win exactly 1 more than teams the 49ers beat."
+        ],
+        "schedule": "If it ends level, strength of schedule decides, and the Bears win it. Now: Bears .502, 49ers .465."
       },
-      "note": "Strength of victory is the combined record of the teams a team has beaten. Lowest and highest are how far each can still go with that way's results in and the two teams tied."
+      "note": "Strength of victory is the combined record of the teams a team has beaten, twice for one beaten twice. Lowest and highest are how far each can still go with that way's results in and the two teams tied."
     }
   ],
   "moves": [

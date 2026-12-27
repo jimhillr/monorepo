@@ -27,6 +27,8 @@
 //! - [`stake`]: what a game can do to a goal: nothing, help on one side, or
 //!   depend on other games.
 //! - [`strength`]: what a game does to strength of victory against a rival.
+//! - [`level`]: whether strength of victory can end exactly level, and what
+//!   strength of schedule then says.
 //! - [`ways`]: every smallest list of results that clinches, each proven
 //!   the same way.
 //! - [`verify`]: runs the search, checks it and keeps what verified.
@@ -69,6 +71,9 @@ pub mod verify;
 pub mod ways;
 pub mod week;
 
+pub mod level;
+#[cfg(test)]
+mod level_tests;
 pub mod margin;
 #[cfg(test)]
 mod margin_tests;

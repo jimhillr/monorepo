@@ -394,6 +394,7 @@ main {
   padding-left: var(--ds-space-4);
 }
 .clinch-ways span { display: block; opacity: 0.92; }
+.clinch-ways .clinch-level { margin-top: var(--ds-space-1); }
 .clinch-strength { border-collapse: collapse; margin-top: var(--ds-space-1); width: 100%; }
 .clinch-strength th, .clinch-strength td { font-weight: inherit; padding: 2px 0; text-align: right; }
 .clinch-strength th:first-child { text-align: left; }

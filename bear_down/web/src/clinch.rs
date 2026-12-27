@@ -93,6 +93,16 @@ pub struct Maybe {
     /// Both teams' strength of victory in each of `ways`.
     #[serde(default)]
     pub strength: Vec<Vec<StrengthEntry>>,
+    /// When each of `ways` ends exactly level on it, empty where it can't.
+    #[serde(default)]
+    pub level: Vec<String>,
+    /// Both teams' strength of schedule, where strength of victory is sure
+    /// to end level.
+    #[serde(default)]
+    pub strength_of_schedule: Vec<Vec<StrengthEntry>>,
+    /// What strength of schedule says when it does.
+    #[serde(default)]
+    pub schedule: Option<String>,
 }
 
 /// A game this week with a side by the rules alone.
@@ -233,7 +243,7 @@ fn Row(goal: GoalEntry) -> Element {
                                 " "
                                 span { "{why}" }
                             }
-                            Strength { teams: way.strength }
+                            Strength { teams: way.strength, of: "Strength of victory" }
                         }
                     }
                 }
@@ -244,9 +254,22 @@ fn Row(goal: GoalEntry) -> Element {
                     for (index , way) in maybe.ways.iter().enumerate() {
                         li {
                             strong { "{way}" }
-                            Strength { teams: maybe.strength.get(index).cloned().unwrap_or_default() }
+                            Strength {
+                                teams: maybe.strength.get(index).cloned().unwrap_or_default(),
+                                of: "Strength of victory",
+                            }
+                            if let Some(level) = maybe.level.get(index).filter(|level| !level.is_empty()) {
+                                span { class: "clinch-level", "{level}" }
+                            }
+                            Strength {
+                                teams: maybe.strength_of_schedule.get(index).cloned().unwrap_or_default(),
+                                of: "Strength of schedule",
+                            }
                         }
                     }
+                }
+                if let Some(schedule) = maybe.schedule {
+                    p { "{schedule}" }
                 }
             }
             if !goal.ways.is_empty() {
@@ -265,7 +288,7 @@ fn Row(goal: GoalEntry) -> Element {
 }
 
 #[component]
-fn Strength(teams: Vec<StrengthEntry>) -> Element {
+fn Strength(teams: Vec<StrengthEntry>, of: &'static str) -> Element {
     if teams.is_empty() {
         return rsx! {};
     }
@@ -273,7 +296,7 @@ fn Strength(teams: Vec<StrengthEntry>) -> Element {
         table { class: "clinch-strength",
             thead {
                 tr {
-                    th { "Strength of victory" }
+                    th { "{of}" }
                     th { "Now" }
                     th { "Lowest" }
                     th { "Highest" }

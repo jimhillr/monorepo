@@ -1,4 +1,4 @@
-//! How low and how high two teams' strength of victory can still end once a
+//! How low and how high two teams' strength of victory (or of schedule) can still end once a
 //! list of results is in (Jim, 2026-12-27: "just show the maximum possible
 //! SoV and the minimum possible SoV based on remaining games"). Exact, with
 //! no estimate.
@@ -9,7 +9,7 @@
 use bear_down_core::{Outcome, Team};
 
 use crate::field::{Allowed, Field, Goal, points};
-use crate::margin::{Margin, Range};
+use crate::margin::{Margin, Range, Strength};
 use crate::rules::OUTCOMES;
 use crate::strength::comes_down_to_it;
 use crate::week::Result;
@@ -17,7 +17,7 @@ use crate::week::Result;
 /// The most games the two may have open between them.
 const MOST_OPEN: usize = 6;
 
-/// One team's strength of victory, from 0 to 1.
+/// One team's strength of victory or of schedule, from 0 to 1.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Ends {
     pub team: Team,
@@ -56,7 +56,13 @@ pub fn rival(
 /// Where `team` and `rival` are now and can still end, with `results` in and
 /// the two level on record. `None` when they can't end level, or have too
 /// many games open.
-pub fn ends(field: &Field, team: Team, rival: Team, results: &[Result]) -> Option<[Ends; 2]> {
+pub fn ends(
+    field: &Field,
+    team: Team,
+    rival: Team,
+    results: &[Result],
+    kind: Strength,
+) -> Option<[Ends; 2]> {
     let season = after(field, results)?;
     let open: Vec<usize> = (0..season.left.len())
         .filter(|&index| season.left[index].has(team) || season.left[index].has(rival))
@@ -76,7 +82,7 @@ pub fn ends(field: &Field, team: Team, rival: Team, results: &[Result]) -> Optio
             continue;
         }
         for (found, of) in found.iter_mut().zip([team, rival]) {
-            let (low, high) = range(&season, of, &allowed)?;
+            let (low, high) = range(&season, of, &allowed, kind)?;
             *found = Some(found.map_or((low, high), |(l, h)| (l.min(low), h.max(high))));
         }
     }
@@ -85,7 +91,10 @@ pub fn ends(field: &Field, team: Team, rival: Team, results: &[Result]) -> Optio
     };
     let ends = |of: Team, (low, high): (f64, f64)| Ends {
         team: of,
-        now: field.standings.strength_of_victory(of).pct(),
+        now: match kind {
+            Strength::Victory => field.standings.strength_of_victory(of).pct(),
+            Strength::Schedule => field.standings.strength_of_schedule(of).pct(),
+        },
         low,
         high,
     };
@@ -93,7 +102,7 @@ pub fn ends(field: &Field, team: Team, rival: Team, results: &[Result]) -> Optio
 }
 
 /// The half wins `who` ends on, with all its own games fixed.
-fn end(field: &Field, who: Team, allowed: &[Allowed]) -> u32 {
+pub(crate) fn end(field: &Field, who: Team, allowed: &[Allowed]) -> u32 {
     let own = field.left.iter().zip(allowed).filter(|(g, _)| g.has(who));
     let gained = own.filter_map(|(game, allowed)| {
         let (home, away) = points(allowed.single()?);
@@ -102,17 +111,21 @@ fn end(field: &Field, who: Team, allowed: &[Allowed]) -> u32 {
     field.points[who.index()] + gained.sum::<u32>()
 }
 
-/// The least and the most `who`'s strength of victory can be, with its own
+/// The least and the most `who`'s strength of `kind` can be, with its own
 /// games fixed. It adds up one term for each game left, so each game can
 /// take its best and its worst result on its own ([`Margin`]).
-fn range(field: &Field, who: Team, allowed: &[Allowed]) -> Option<(f64, f64)> {
+fn range(field: &Field, who: Team, allowed: &[Allowed], kind: Strength) -> Option<(f64, f64)> {
     let mut beaten = Margin { weights: [0; 32] };
     for other in Team::all() {
-        let wins = field.standings.record_against(who, other).wins;
-        beaten.weights[other.index()] = i64::from(wins);
+        let record = field.standings.record_against(who, other);
+        beaten.weights[other.index()] = i64::from(match kind {
+            Strength::Victory => record.wins,
+            Strength::Schedule => record.games(),
+        });
     }
     for (game, allowed) in field.left.iter().zip(allowed) {
         let loser = match allowed.single() {
+            _ if kind == Strength::Schedule && game.has(who) => game.opponent(who),
             Some(Outcome::HomeWin) if game.home == who => game.away,
             Some(Outcome::AwayWin) if game.away == who => game.home,
             _ => continue,

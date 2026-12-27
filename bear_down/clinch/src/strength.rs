@@ -69,6 +69,42 @@ pub fn settled_by_it(
     rival: Team,
     results: &[Outcome],
 ) -> bool {
+    let by_it = |step| step == Some(Step::StrengthOfVictory);
+    decided_at(field, team, goal, rival, results, by_it)
+}
+
+/// Whether `team` and `rival` end level in the finish `results`, one of them
+/// reaches `goal` and the other doesn't, and what separates them is a step
+/// `wanted` takes (`None` is a coin toss).
+pub fn decided_at(
+    field: &Field,
+    team: Team,
+    goal: Goal,
+    rival: Team,
+    results: &[Outcome],
+    wanted: impl Fn(Option<Step>) -> bool,
+) -> bool {
+    if !tie_step(field, team, rival, results).is_some_and(wanted) {
+        return false;
+    }
+    let standings = played(field, |index| results[index]);
+    let seeds = standings.seeds(team.conference(), field.wild_cards, &mut |_| 0);
+    let reached = |who: Team| {
+        let seed = goal.seed(field.wild_cards);
+        seeds.iter().take(seed).any(|&other| other == who)
+    };
+    reached(team) != reached(rival)
+}
+
+/// The step that separates `team` and `rival` in the finish `results`, or
+/// `Some(None)` for a coin toss. `None` when the two don't end level, or not
+/// alone.
+pub(crate) fn tie_step(
+    field: &Field,
+    team: Team,
+    rival: Team,
+    results: &[Outcome],
+) -> Option<Option<Step>> {
     let end = |who: Team| {
         let games = field.left.iter().zip(results);
         let gained = games.map(|(game, &result)| {
@@ -82,27 +118,22 @@ pub fn settled_by_it(
         field.points[who.index()] + gained.sum::<u32>()
     };
     if results.len() != field.left.len() || end(team) != end(rival) {
-        return false;
+        return None;
     }
     let standings = played(field, |index| results[index]);
-    let mut decided = false;
-    let seeds = standings.seeds_traced(
+    let mut step = None;
+    standings.seeds_traced(
         team.conference(),
         field.wild_cards,
         &mut |_| 0,
         &mut |tie| {
             let both = tie.group.len() == 2 && tie.group.contains(&team);
-            decided |= both
-                && tie.group.contains(&rival)
-                && tie.step == Some(Step::StrengthOfVictory)
-                && tie.kept.len() == 1;
+            if both && tie.group.contains(&rival) && tie.kept.len() == 1 {
+                step = Some(tie.step);
+            }
         },
     );
-    let reached = |who: Team| {
-        let seed = goal.seed(field.wild_cards);
-        seeds.iter().take(seed).any(|&other| other == who)
-    };
-    decided && reached(team) != reached(rival)
+    step
 }
 
 /// The team whose win in `game` raises `team`'s strength of victory against

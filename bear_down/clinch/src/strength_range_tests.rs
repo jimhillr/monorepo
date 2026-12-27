@@ -1,8 +1,9 @@
-//! The lowest and highest strength of victory, against finishes played out.
+//! The lowest and highest strength of victory and of schedule, against finishes played out.
 
 use bear_down_core::{Outcome, Schedule, Score, Team};
 
 use crate::field::{Field, Goal};
+use crate::margin::Strength;
 use crate::rules::{OUTCOMES, played};
 use crate::strength_range::{ends, rival};
 use crate::tests::Dice;
@@ -74,20 +75,22 @@ fn the_ends_are_the_lowest_and_highest_of_the_finishes_played_out() {
     ]
     .concat();
     let mut dice = Dice(88_172_645_463_325_252);
-    for results in [win_out, one_win] {
+    let ways = [win_out, one_win];
+    let kinds = [Strength::Victory, Strength::Schedule];
+    for (results, kind) in ways.iter().flat_map(|way| kinds.map(|kind| (way, kind))) {
         let rivals = [team("DET"), niners];
         assert_eq!(
-            rival(&field, bears, Goal::TOP_SEED, &rivals, &results),
+            rival(&field, bears, Goal::TOP_SEED, &rivals, results),
             Some(niners)
         );
-        let Some(ends) = ends(&field, bears, niners, &results) else {
+        let Some(ends) = ends(&field, bears, niners, results, kind) else {
             panic!("the two can end level");
         };
         let mut seen = [(1.0_f64, 0.0_f64); 2];
         let mut level = 0;
         while level < 40 {
             let mut finish: Vec<Outcome> = field.left.iter().map(|_| dice.result()).collect();
-            for result in &results {
+            for result in results {
                 finish[result.game] = field.left[result.game].win(result.winner);
             }
             let standings = played(&field, |index| finish[index]);
@@ -98,7 +101,7 @@ fn the_ends_are_the_lowest_and_highest_of_the_finishes_played_out() {
             level += 1;
             for (seen, ends) in seen.iter_mut().zip(&ends) {
                 for most in [false, true] {
-                    let end = push(&field, &mut finish, [bears, niners], ends.team, most);
+                    let end = push(&field, &mut finish, [bears, niners], ends.team, most, kind);
                     *seen = (seen.0.min(end), seen.1.max(end));
                 }
             }
@@ -115,16 +118,23 @@ fn the_ends_are_the_lowest_and_highest_of_the_finishes_played_out() {
 }
 
 /// Moves every game the two don't play to the result that takes `of`'s
-/// strength of victory furthest, as the standings code counts it.
-fn push(field: &Field, finish: &mut [Outcome], tied: [Team; 2], of: Team, most: bool) -> f64 {
-    let mut best = share(field, finish, of);
+/// strength of `kind` furthest, as the standings code counts it.
+fn push(
+    field: &Field,
+    finish: &mut [Outcome],
+    tied: [Team; 2],
+    of: Team,
+    most: bool,
+    kind: Strength,
+) -> f64 {
+    let mut best = share(field, finish, of, kind);
     for index in 0..finish.len() {
         if tied.iter().any(|&team| field.left[index].has(team)) {
             continue;
         }
         for outcome in OUTCOMES {
             let before = std::mem::replace(&mut finish[index], outcome);
-            let now = share(field, finish, of);
+            let now = share(field, finish, of, kind);
             if (now > best) == most && (now - best).abs() > 1e-12 {
                 best = now;
             } else {
@@ -135,7 +145,10 @@ fn push(field: &Field, finish: &mut [Outcome], tied: [Team; 2], of: Team, most: 
     best
 }
 
-fn share(field: &Field, finish: &[Outcome], of: Team) -> f64 {
+fn share(field: &Field, finish: &[Outcome], of: Team, kind: Strength) -> f64 {
     let standings = played(field, |index| finish[index]);
-    standings.strength_of_victory(of).pct()
+    match kind {
+        Strength::Victory => standings.strength_of_victory(of).pct(),
+        Strength::Schedule => standings.strength_of_schedule(of).pct(),
+    }
 }

@@ -9,6 +9,8 @@
 //! - `entry`: the section in `rooting.json`, in the page's words.
 //! - `moves`: the side each of this week's games has, in the page's words.
 //! - `brief`: the one line of a row.
+//! - `level`: when strength of victory can end level, and what strength of
+//!   schedule then says.
 //! - `tie`: the records behind a tiebreaker, for a way.
 //! - `ways`: every way to a goal, for its details.
 //! - [`html`]: that section on the prerendered page.
@@ -18,6 +20,7 @@
 mod brief;
 mod entry;
 pub mod html;
+mod level;
 mod marks;
 mod moves;
 mod news;
