@@ -93,119 +93,135 @@ fn the_bears_see_what_is_clinched_and_every_seed_they_can_end_on() {
         .goals
         .iter()
         .map(|goal| {
-            let line = goal.lines.first().map_or("", String::as_str);
-            [goal.title.as_str(), goal.value.as_str(), line]
+            [
+                goal.title.as_str(),
+                goal.value.as_str(),
+                goal.short.as_str(),
+            ]
         })
         .collect();
     assert_eq!(
         rows,
         [
-            ["Playoffs", "Clinched", "At least the 7 seed."],
+            ["Playoffs", "Clinched", "At least the 7 seed"],
             [
                 "Wild card (6 seed)",
                 "Magic number 1",
-                "Win 1 more, or any one of 7 other results. 9 ways:"
+                "Win 1, or any of 7 other results"
             ],
             [
                 "Wild card (5 seed)",
                 "Magic number 2",
-                "Any one of 6 ways clinches:"
+                "Beat Vikings, or win 1 + Vikings lose 1"
             ],
             [
                 "Win division (2 seed)",
                 "Magic number 3",
-                "Beating the Lions counts for all 3: a win, a Lions loss and the tiebreaker."
+                "Win out, or beat Lions + Vikings lose 1"
             ],
             [
                 "Win conference (1 seed)",
                 "Magic number 5",
-                "Every way needs a win over the Vikings and a 49ers loss to the Eagles, plus more. 3 ways:"
+                "Win out + 49ers lose to Eagles and 1 more"
             ],
         ]
     );
 }
 
-/// Jim, 2026-12-27: "we really should express the full possibility set", and
-/// "If there are more than two options, summarize the options and put each
-/// one behind a tap".
+/// Jim, 2026-12-27: "I meant one line then an accordion for ALL the details,
+/// not an accordion for each scenario".
 #[test]
-fn a_row_has_every_way_two_written_out_and_more_behind_taps() {
+fn a_row_is_one_line_with_every_way_behind_one_tap() {
     let clinch = clinch(&late_2026(&VIKINGS_LOST), "CHI");
-    let row = |title: &str| {
-        let mut rows = clinch.goals.iter();
-        match rows.find(|goal| goal.title == title) {
-            Some(row) => row,
-            None => panic!("no {title}"),
-        }
+    let rows: Vec<[&str; 3]> = clinch
+        .goals
+        .iter()
+        .map(|goal| {
+            [
+                goal.title.as_str(),
+                goal.short.as_str(),
+                goal.value.as_str(),
+            ]
+        })
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            ["Playoffs", "At least the 6 seed", "Clinched"],
+            [
+                "Wild card (5 seed)",
+                "Win 1 or Vikings lose 1",
+                "Magic number 1"
+            ],
+            [
+                "Win division (2 seed)",
+                "Beat Lions, or win 1 + Lions lose 2",
+                "Magic number 3"
+            ],
+            [
+                "Win conference (1 seed)",
+                "Win out + 49ers lose to Eagles and 1 more",
+                "Magic number 5"
+            ],
+        ]
+    );
+    // Only the 1 seed's line leaves ways out, and it says so.
+    let more: Vec<Option<&str>> = clinch.goals.iter().map(|g| g.more.as_deref()).collect();
+    assert_eq!(
+        more,
+        [None, None, None, Some("Other ways exist, tap to see")]
+    );
+    let [playoffs, fifth, north, first] = clinch.goals.as_slice() else {
+        panic!("four rows");
     };
-    let titles = |title: &str| -> Vec<&str> {
-        let paths = row(title).paths.iter();
-        paths.map(|path| path.title.as_str()).collect()
+    // Their lines say it all, so they have nothing to open.
+    for row in [playoffs, fifth] {
+        assert!(row.every.is_empty() && row.lines.is_empty() && row.maybe.is_none());
+    }
+    let titles = |row: &super::entry::GoalEntry| -> Vec<String> {
+        row.every.iter().map(|way| way.title.clone()).collect()
     };
-
-    let fifth = "Wild card (5 seed)";
+    // Why one game is enough is said once, on that way.
+    assert!(north.lines.is_empty());
+    let why = "Counts for all 3: a win, a Lions loss and the tiebreaker.";
+    assert_eq!(north.every[0].why.as_deref(), Some(why));
     assert_eq!(
-        row(fifth).lines,
-        ["Win 1 more, or the Vikings lose 1 more. 3 ways:"]
+        titles(north),
+        ["Beat Lions", "Beat Vikings + Lions lose to Giants, Packers"]
     );
-    assert_eq!(
-        titles(fifth),
-        [
-            "Beat the Lions",
-            "Beat the Vikings",
-            "Vikings lose to the Jets"
-        ]
-    );
-
-    let north = row("Win division (2 seed)");
-    assert_eq!(
-        north.lines,
-        [
-            "Beating the Lions counts for all 3: a win, a Lions loss and the tiebreaker.",
-            "Either way clinches:"
-        ]
-    );
-    assert_eq!(
-        north.choices,
-        [
-            "Beat the Lions.",
-            "Beat the Vikings, and the Lions lose to the Giants and the Packers."
-        ]
-    );
-    assert!(north.paths.is_empty(), "two ways need no tap");
-
-    let first = "Win conference (1 seed)";
     assert_eq!(
         titles(first),
         [
             "Win out + 49ers lose to Eagles, Chiefs",
             "Win out + 49ers lose to Eagles, Cardinals",
-            "Beat Vikings + 49ers lose out + Lions lose 2"
+            "Beat Vikings + 49ers lose to Eagles, Chiefs, Cardinals + Lions lose to Giants, Packers"
         ]
     );
-    let path = &row(first).paths[0];
-    let results: Vec<&str> = path.results.iter().map(|r| r.text.as_str()).collect();
-    assert_eq!(
-        results,
-        [
-            "Chiefs beat the 49ers",
-            "Bears beat the Lions",
-            "Eagles beat the 49ers",
-            "Bears beat the Vikings"
-        ]
-    );
-    let why = "At worst the Bears and the 49ers both finish 14-3, and the Bears win the tie on common games.";
-    assert_eq!(path.why.as_deref(), Some(why));
-    let maybe = row(first).maybe.as_ref();
+    let why = "At worst the Bears and the 49ers both finish 14-3, and the Bears win the tie, 5-1 to 4-2 against teams both played (Dolphins, Eagles, Vikings, Falcons and Seahawks).";
+    assert_eq!(first.every[0].why.as_deref(), Some(why));
+    let maybe = first.maybe.as_ref();
     assert_eq!(
         maybe.map(|maybe| maybe.title.as_str()),
         Some("2 more could come down to strength of victory")
     );
+    // Both teams, now and at the lowest and highest, for each of the two.
+    let strength = maybe.map_or(&[][..], |maybe| &maybe.strength);
+    let teams: Vec<Vec<&str>> = strength
+        .iter()
+        .map(|teams| teams.iter().map(|entry| entry.team.as_str()).collect())
+        .collect();
+    assert_eq!(teams, [["Bears", "49ers"], ["Bears", "49ers"]]);
+    let bears = &strength[0][0];
+    assert_eq!(
+        [&bears.now, &bears.low, &bears.high],
+        [".456", ".450", ".525"]
+    );
+    assert!(first.note.is_some());
     let rule = clinch.rule.unwrap_or_default();
     assert!(rule.ends_with("Ways that need a tie game aren't listed."));
 }
 
-/// Two ways never open with the same words, whoever the team is.
+/// Two ways never have the same words, whoever the team is.
 #[test]
 fn no_two_ways_of_a_row_read_the_same() {
     let schedule = late_2026(&VIKINGS_LOST);
@@ -215,7 +231,7 @@ fn no_two_ways_of_a_row_read_the_same() {
     let mut rows = 0;
     for team in Team::all() {
         for goal in section(&season, team).into_iter().flat_map(|c| c.goals) {
-            let mut titles: Vec<&str> = goal.paths.iter().map(|p| p.title.as_str()).collect();
+            let mut titles: Vec<&str> = goal.every.iter().map(|way| way.title.as_str()).collect();
             let count = titles.len();
             titles.sort_unstable();
             titles.dedup();
@@ -223,7 +239,7 @@ fn no_two_ways_of_a_row_read_the_same() {
             rows += usize::from(count > 0);
         }
     }
-    assert!(rows > 10, "only {rows} rows have ways behind taps");
+    assert!(rows > 10, "only {rows} rows list their ways");
 }
 
 /// Each goal is part of the next, so none is ever clinched, out or closer

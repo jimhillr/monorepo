@@ -112,7 +112,15 @@ then gets a certificate like any other fact, and one refusal drops the whole
 list, since it would no longer be complete. That none is missing is tested,
 not proven: in random finishes without ties a team reaches its goal just when
 one of its ways happened. Sets that only a tie game makes are left out, and
-those after which strength of victory can still go either way are listed apart, unproven.
+those after which strength of victory can still go either way are listed
+apart, unproven. For those, [`strength_range.rs`](src/strength_range.rs)
+gives the lowest and highest each team can end on with the list's results in
+and the two level: exact, by adding up each game's best and worst. The two
+ranges don't say who wins the tie, since one game can move both.
+
+The row's one line (`cli/src/clinch/brief.rs`) says "Lions lose 2" only when
+any two of their losses will do: every combination it stands for has to hold
+one of the proven lists.
 
 ## Getting Started
 

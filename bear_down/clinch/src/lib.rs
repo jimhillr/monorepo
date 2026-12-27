@@ -44,6 +44,9 @@ pub mod search;
 #[cfg(test)]
 mod seed_range_tests;
 pub mod strength;
+pub mod strength_range;
+#[cfg(test)]
+mod strength_range_tests;
 pub mod tally;
 #[cfg(test)]
 mod tests;

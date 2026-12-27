@@ -87,27 +87,36 @@ simulation, so it can't change unless a result does.
   seed)** and the rows like them (from your team's last four games) are the
   better places it can still finish, from the least to the most. The magic
   number is for that seed or better. A seed it can't finish on is left out.
-- **Magic number 3** counts your team's wins plus losses by the toughest
-  rival in the way, in any mix that adds up to 3. Beating that rival is
+- **Each row is one line**: the place, the shortest way there and, beside a
+  🪄, the magic number. "Win 1 or Vikings lose 1" means any one win, or any
+  one Vikings loss. **Other ways exist** under it means the line leaves
+  longer ones out. Where a row has an arrow, tap it for all the details.
+  **Other ways may exist** means there are too many to work out yet.
+- **The magic number** counts your team's wins plus losses by the toughest
+  rival in the way, in any mix that adds up to it. Beating that rival is
   both, so it takes 2 off, or 3 when that game also decides who wins a tie.
   That is how two wins can cover a 3. Other rivals have numbers too, no
   bigger, and they have to reach zero as well. For a wild card, getting past
   any one of the rivals named is enough. See
   [how a magic number is worked out](#how-a-magic-number-is-worked-out).
-- **Beating the Lions counts for all 3** means that one game is a win, a
-  Lions loss and the tiebreaker, so it covers the whole number.
-- **The ways to clinch** are all there. One or two are written out. With
-  more, a line sums them up and each way opens with a tap: the results it
-  takes, when those games are, and why they are enough.
-- **2 more could come down to strength of victory** opens results after
+- **Needs help** in place of a number means winning out isn't enough and
+  no one rival's losses cover the rest.
+
+Behind the arrow:
+
+- **Every way to clinch**, by the results it takes, and why they are enough:
+  the records they leave, or the tiebreaker, with both teams' records in it.
+  Ways that need a tie game aren't listed.
+- **Counts for all 3**, under **Beat Lions**, means that one game is a win,
+  a Lions loss and the tiebreaker, so it covers the whole number.
+- **2 more could come down to strength of victory** lists results after
   which your team and a rival finish level, and the tie goes to whoever beat
-  the better teams. Other games decide that, so these are not certain.
-- **Ways that need a tie game** aren't listed.
-- **When there are too many ways to list**, the line is the short one:
-  **Win out to clinch**, or **Need 3 SF losses + win out to clinch**.
-  **Needs help** means winning out isn't enough and no short list of losses
-  covers the rest. **Clinched this week if** (from the last three games) then
-  has the fewest results that settle it this week.
+  the better teams. Other games decide that, so these are not certain. For
+  each you see both teams' strength of victory now, and the lowest and
+  highest it can still be with those results in. No odds are involved. One
+  game can move both teams, so the ranges alone don't say who wins the tie.
+- **Clinched this week if** has the fewest results that settle it this week,
+  when there are too many ways over the rest of the season to list.
 
 A game this week that counts toward a number says so on its card, such as
 "A Vikings loss counts toward the NFC North", and always has a team to

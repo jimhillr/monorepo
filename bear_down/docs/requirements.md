@@ -432,22 +432,24 @@ net is, including when the net is close to zero.
   can't reach the playoffs, or what it still needs. From its last four
   games a row follows for each better seed it can still finish on, from the
   least to the most, named for how it gets there ("Wild card (5 seed)", "Win
-  division (2 seed)", "Win conference (1 seed)"), with one magic number and
-  the short way to clinch it ("Need 2 SF losses + win out to clinch"), and a
-  link to what a magic number is. Every seed some finish has is listed, even
-  when two take the same (Jim, 2026-12-26: "If a scenario exists for those
-  they should be listed"), and a seed no finish has is not. A row lists
-  every way to clinch, not only the short one, each proven (Jim,
-  2026-12-27: "we really should express the full possibility set"): two
-  are written out, and more than two get a summary and a tap each, which
-  opens the results, their days and why they are enough. Ways after which
-  strength of victory can still go either way are listed apart, as ways
-  that could. The page says
-  that ways needing a tie game aren't listed. A row whose number one game
-  takes 3 off says why ("Beating the Lions counts for all 3: a win, a
-  Lions loss and the tiebreaker"). With more than 12 ways a row keeps the
-  short way and, from the last three games, the results that clinch it
-  this week. It comes from results, the games left and the NFL's tiebreakers
+  division (2 seed)", "Win conference (1 seed)"). Each row is one short line
+  (Jim, 2026-12-27: "one line then an accordion for ALL the details"): its
+  name, the shortest way there ("Win 1 or Vikings lose 1") and its magic
+  number, with a link to what that is. A second line says when the first
+  leaves other ways out (Jim, the same day: "The summary shouldn't exclude
+  stuff"). Every seed some
+  finish has is listed, even when two take the same (Jim, 2026-12-26: "If a
+  scenario exists for those they should be listed"), and a seed no finish
+  has is not. When the line doesn't say it all, one tap opens the rest:
+  every way to clinch, each proven (Jim, 2026-12-27: "we really should
+  express the full possibility set") and with why it is enough. Ways after
+  which strength of victory can still go either way are listed apart, as
+  ways that could, with both teams' strength of victory now and the lowest
+  and highest it can end on with that way's results in. The page says that
+  ways needing a tie game aren't listed. A row whose number one game takes 3
+  off says why there ("Beat Lions" with "Counts for all 3: a win, a Lions
+  loss and the tiebreaker"). With more than 12 ways a row keeps the short
+  way and, from the last three games, the results that clinch it this week. It comes from results, the games left and the NFL's tiebreakers
   alone, and is never wrong: strength of victory and of schedule are
   worked out exactly while games are left, and what rests on points or a
   search cut short counts as open. A game this

@@ -106,12 +106,17 @@ they clinch". The 3 is the
 (17 + 1 - 12 wins - 3 Lions losses). The Bears won the first Lions game, so
 without a second the number would be 2; the Lions can still even the series
 and win a tie on division record. Beating them takes off all 3: a Bears win,
-a Lions loss and the tiebreaker. Each row says the short way
-("Win out to clinch") under its magic number, with a link to the definition
-below. Jim, 2026-12-27: "it just says win out to clinch, but two losses from
-certain teams can also do it, so we really should express the full
-possibility set", so with 12 ways or fewer a row lists them all in place of
-the short one ([clinch/README.md](../../clinch/README.md#every-way-to-clinch)).
+a Lions loss and the tiebreaker. Jim, 2026-12-27: "it just says win out to clinch,
+but two losses from certain teams can also do it, so we really should
+express the full possibility set", so with 12 ways or fewer a row has them
+all ([clinch/README.md](../../clinch/README.md#every-way-to-clinch)). The
+first version, a tap for each way, was too long: "I meant one line then an
+accordion for ALL the details". So a row is one line, the shortest way in a
+few words beside a 🪄 and the number, and one tap opens the rest. A way that
+can come down to strength of victory shows how low and how high both teams
+can still end, never an estimate: "since this is the what's certain section,
+I think it would be ideal to just show the maximum possible SoV and the
+minimum possible SoV".
 
 On December 25 the odds and the rules took opposite sides in 1 of 40 games
 (Broncos fans, 49ers at Chiefs, a 0.17-point swing). Point 5's order gives

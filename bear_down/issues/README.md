@@ -76,7 +76,7 @@ disagrees
 ([decision 0025](../docs/decisions/0025-a-scenario-for-every-magic-number.md)).
 `scenarios-1` is done: `clinch.moves` in the guide holds each game's side and
 what every result does. Work `scenarios-2` to `scenarios-4` in order; each
-waits for the one before. `scenarios-6` is done: each row lists every way to
+waits for the one before. `scenarios-6` is done: each row has every way to
 clinch ([clinch/README.md](../clinch/README.md#every-way-to-clinch)).
 [rules-first-live-games](rules-first-live-games.md), which reads
 `clinch.moves`, waits for nothing.

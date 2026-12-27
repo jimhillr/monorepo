@@ -32,37 +32,49 @@ pub struct GoalEntry {
     /// `clinched`, `open` or `out`.
     pub state: String,
     pub value: String,
+    /// The magic number, when the row has one.
+    #[serde(default)]
+    pub number: Option<u32>,
+    /// The row's one line. Missing in an older guide, where `lines` has it.
+    #[serde(default)]
+    pub short: Option<String>,
+    /// A second line, when `short` leaves ways out.
+    #[serde(default)]
+    pub more: Option<String>,
+    /// What the details say first.
     #[serde(default)]
     pub lines: Vec<String>,
     #[serde(default)]
     pub ways_title: String,
     #[serde(default)]
     pub ways: Vec<String>,
-    /// Every way to clinch it, when there are two.
+    /// Every way to clinch it, when the line doesn't say it all.
     #[serde(default)]
-    pub choices: Vec<String>,
-    /// Every way to clinch it, when there are more.
-    #[serde(default)]
-    pub paths: Vec<Path>,
+    pub every: Vec<WayEntry>,
     /// The ways that could come down to strength of victory.
     #[serde(default)]
     pub maybe: Option<Maybe>,
+    #[serde(default)]
+    pub note: Option<String>,
 }
 
-/// One way to clinch, behind its own tap.
+/// One way to clinch, among the details.
 #[derive(Clone, Debug, Deserialize, PartialEq)]
-pub struct Path {
+pub struct WayEntry {
     pub title: String,
-    pub results: Vec<PathResult>,
     #[serde(default)]
     pub why: Option<String>,
+    #[serde(default)]
+    pub strength: Vec<StrengthEntry>,
 }
 
-/// One result a way takes, and when it is played.
+/// Where a team's strength of victory is and can still end.
 #[derive(Clone, Debug, Deserialize, PartialEq)]
-pub struct PathResult {
-    pub text: String,
-    pub when: String,
+pub struct StrengthEntry {
+    pub team: String,
+    pub now: String,
+    pub low: String,
+    pub high: String,
 }
 
 /// Results after which strength of victory could go either way.
@@ -70,6 +82,9 @@ pub struct PathResult {
 pub struct Maybe {
     pub title: String,
     pub ways: Vec<String>,
+    /// Both teams' strength of victory in each of `ways`.
+    #[serde(default)]
+    pub strength: Vec<Vec<StrengthEntry>>,
 }
 
 /// A game this week with a side by the rules alone.
@@ -127,34 +142,19 @@ pub fn Certain(clinch: Clinch) -> Element {
             ul { class: "clinch-goals",
                 for goal in clinch.goals {
                     li { key: "{goal.goal}", class: "clinch-goal", "data-state": "{goal.state}",
-                        p { class: "clinch-line",
-                            span { class: "clinch-title", "{goal.title}" }
-                            " "
-                            strong { class: "clinch-value", "{goal.value}" }
-                        }
-                        for line in goal.lines {
-                            p { class: "clinch-note", "{line}" }
-                        }
-                        if !goal.ways.is_empty() {
-                            details { class: "clinch-ways",
-                                summary { "{goal.ways_title}" }
-                                ul {
-                                    for way in goal.ways {
-                                        li { "{way}" }
-                                    }
-                                }
-                            }
-                        }
-                        EveryWay { choices: goal.choices, paths: goal.paths, maybe: goal.maybe }
+                        Row { goal: goal.clone() }
                     }
                 }
             }
             if let Some(rule) = clinch.rule {
-                p { class: "clinch-rule",
-                    "{rule}"
-                    if let Some(url) = clinch.rule_url {
-                        " "
-                        a { href: "{url}", rel: "noopener", "What is a magic number?" }
+                details { class: "clinch-rule",
+                    summary { "What the numbers mean" }
+                    p {
+                        "{rule}"
+                        if let Some(url) = clinch.rule_url {
+                            " "
+                            a { href: "{url}", rel: "noopener", "What is a magic number?" }
+                        }
                     }
                 }
             }
@@ -162,40 +162,110 @@ pub fn Certain(clinch: Clinch) -> Element {
     }
 }
 
-/// Every way to clinch one goal: two are written out, more have a tap each.
+/// One row: a line, with all its details behind one tap when it has any
+/// (Jim, 2026-12-27: "one line then an accordion for ALL the details").
 #[component]
-fn EveryWay(choices: Vec<String>, paths: Vec<Path>, maybe: Option<Maybe>) -> Element {
-    rsx! {
-        if !choices.is_empty() {
-            ul { class: "clinch-choices",
-                for choice in choices {
-                    li { "{choice}" }
-                }
+fn Row(goal: GoalEntry) -> Element {
+    let mut goal = goal;
+    let short = goal
+        .short
+        .take()
+        .unwrap_or_else(|| std::mem::take(&mut goal.lines).join(" "));
+    let line = rsx! {
+        span { class: "clinch-title", "{goal.title}" }
+        " "
+        span { class: "clinch-short", "{short}" }
+        " "
+        strong { class: "clinch-value",
+            if let Some(number) = goal.number {
+                span { aria_hidden: "true", "\u{1fa84} {number}" }
+                span { class: "sr-only", "{goal.value}" }
+            } else {
+                "{goal.value}"
             }
         }
-        for path in paths {
-            details { key: "{path.title}", class: "clinch-path",
-                summary { "{path.title}" }
-                ul {
-                    for result in path.results {
+        if let Some(more) = &goal.more {
+            " "
+            span { class: "clinch-other", "{more}" }
+        }
+    };
+    let opens = !goal.lines.is_empty()
+        || !goal.every.is_empty()
+        || goal.maybe.is_some()
+        || !goal.ways.is_empty();
+    if !opens {
+        return rsx! {
+            p { class: "clinch-line", {line} }
+        };
+    }
+    rsx! {
+        details { class: "clinch-more",
+            summary { class: "clinch-line", {line} }
+            for text in goal.lines {
+                p { "{text}" }
+            }
+            if !goal.every.is_empty() {
+                ul { class: "clinch-ways",
+                    for way in goal.every {
                         li {
-                            span { "{result.text}" }
-                            " "
-                            span { class: "clinch-when", "{result.when}" }
+                            strong { "{way.title}" }
+                            if let Some(why) = way.why {
+                                " "
+                                span { "{why}" }
+                            }
+                            Strength { teams: way.strength }
                         }
                     }
                 }
-                if let Some(why) = path.why {
-                    p { class: "clinch-why", "{why}" }
+            }
+            if let Some(maybe) = goal.maybe {
+                p { "{maybe.title}:" }
+                ul { class: "clinch-ways",
+                    for (index , way) in maybe.ways.iter().enumerate() {
+                        li {
+                            strong { "{way}" }
+                            Strength { teams: maybe.strength.get(index).cloned().unwrap_or_default() }
+                        }
+                    }
                 }
             }
-        }
-        if let Some(maybe) = maybe {
-            details { class: "clinch-path clinch-maybe",
-                summary { "{maybe.title}" }
-                ul {
-                    for way in maybe.ways {
+            if !goal.ways.is_empty() {
+                p { "{goal.ways_title}:" }
+                ul { class: "clinch-ways",
+                    for way in goal.ways {
                         li { "{way}" }
+                    }
+                }
+            }
+            if let Some(note) = goal.note {
+                p { "{note}" }
+            }
+        }
+    }
+}
+
+#[component]
+fn Strength(teams: Vec<StrengthEntry>) -> Element {
+    if teams.is_empty() {
+        return rsx! {};
+    }
+    rsx! {
+        table { class: "clinch-strength",
+            thead {
+                tr {
+                    th { "Strength of victory" }
+                    th { "Now" }
+                    th { "Lowest" }
+                    th { "Highest" }
+                }
+            }
+            tbody {
+                for entry in teams {
+                    tr {
+                        th { scope: "row", "{entry.team}" }
+                        td { "{entry.now}" }
+                        td { "{entry.low}" }
+                        td { "{entry.high}" }
                     }
                 }
             }

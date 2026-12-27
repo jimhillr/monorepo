@@ -1196,8 +1196,16 @@ id = "clinch-ways-behind-taps"
 requirement = "BEAR-024"
 stages = ["ci"]
 kind = "cargo"
-filter = "a_row_has_every_way_two_written_out_and_more_behind_taps"
-description = "Two ways to clinch are written out on the row, and with more each has its own tap."
+filter = "a_row_is_one_line_with_every_way_behind_one_tap"
+description = "Each goal is one line, and one tap opens every way to clinch it."
+
+[[eval]]
+id = "clinch-strength-of-victory-ends"
+requirement = "BEAR-024"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_ends_are_the_lowest_and_highest_of_the_finishes_played_out"
+description = "The lowest and highest strength of victory a way shows are the ones finishes played out can reach."
 
 [[eval]]
 id = "clinch-bears-december-25"

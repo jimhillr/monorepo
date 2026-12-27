@@ -3,11 +3,11 @@
 //! shows. The app and the prerendered page draw it as it is, so the words
 //! are written only here.
 
-use bear_down_core::{Season, Team};
+use bear_down_core::Team;
 use serde::{Deserialize, Serialize};
 
 use super::moves::{Help, Move, moves};
-use super::ways::{Maybe, Path, one_game_counts, said};
+use super::ways::{Maybe, WayEntry, said};
 use crate::why::{list, nickname};
 use bear_down_clinch::claim::MOST_GAMES_LEFT;
 use bear_down_clinch::field::DIVISION_SEEDS;
@@ -35,6 +35,15 @@ const RULE_OTHERS: &str = " Other rivals' numbers are no bigger, and have to rea
 /// Added when a row lists every way to clinch: the lists leave out the ones
 /// only a tie game makes.
 const RULE_NO_TIES: &str = "Ways that need a tie game aren't listed.";
+
+/// Under a line that leaves out ways the details have.
+const MORE: &str = "Other ways exist, tap to see";
+
+/// Under a line whose other ways are too many to work out.
+const MAYBE_MORE: &str = "Other ways may exist";
+
+/// What the strength of victory numbers are, under a row's ways.
+const STRENGTH: &str = "Strength of victory is the combined record of the teams a team has beaten. Lowest and highest are how far each can still go with that way's results in and the two teams tied.";
 
 /// The standard definition and its formula, linked beside [`RULE`].
 const DEFINITION: &str = "https://en.wikipedia.org/wiki/Magic_number_(sports)";
@@ -75,23 +84,35 @@ pub struct GoalEntry {
     /// The magic number against each rival it is measured by, biggest
     /// first.
     pub rivals: Vec<RivalEntry>,
-    /// The worst seed left once it is clinched, or the short way there: "Win
-    /// out to clinch."
+    /// The number in `value`, when there is one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub number: Option<u32>,
+    /// The row's one line: the worst seed left once it is clinched ("At
+    /// least the 6 seed"), or the short way there ("Win 1 or Vikings lose
+    /// 1").
+    #[serde(default)]
+    pub short: String,
+    /// A second line, when there are ways `short` leaves out (Jim,
+    /// 2026-12-27: "The summary shouldn't exclude stuff").
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub more: Option<String>,
+    /// What the details say first: why one game takes 3 off, when no way is
+    /// that game alone.
     pub lines: Vec<String>,
     /// The heading over `ways`.
     pub ways_title: String,
     /// The shortest lists of results that clinch it this week, when there
     /// are too many ways over the rest of the season to list them all.
     pub ways: Vec<String>,
-    /// Every way to clinch it, when there are two.
+    /// Every way to clinch it, when `short` doesn't say it all.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub choices: Vec<String>,
-    /// Every way to clinch it, when there are more than two.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub paths: Vec<Path>,
+    pub every: Vec<WayEntry>,
     /// The ways that could come down to strength of victory.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub maybe: Option<Maybe>,
+    /// What the strength of victory numbers in the details are.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
 }
 
 /// A magic number against one rival.
@@ -102,13 +123,13 @@ pub struct RivalEntry {
 }
 
 /// `team`'s section, or `None` while nothing is certain or close.
-pub fn section(field: &Field, season: &Season<'_>, team: Team) -> Option<Clinch> {
+pub fn section(field: &Field, team: Team) -> Option<Clinch> {
     let playoffs = needs(field, team, Goal::Playoffs);
     let close = field.games_left(team) <= MOST_GAMES_LEFT;
     let (goals, open) = match playoffs.state {
         State::Out => (vec![bare(&playoffs, "Out of reach", None)], Vec::new()),
         State::Open if !close => return None,
-        State::Clinched | State::Open => rows(field, season, team, playoffs, close),
+        State::Clinched | State::Open => rows(field, team, playoffs, close),
     };
     let numbered = |entry: &&GoalEntry| !entry.rivals.is_empty();
     let rule = goals.iter().any(|entry| numbered(&entry)).then(|| {
@@ -124,7 +145,7 @@ pub fn section(field: &Field, season: &Season<'_>, team: Team) -> Option<Clinch>
         format!("{RULE}{others}")
     });
     let definition = rule.is_some();
-    let listed = |entry: &GoalEntry| !entry.choices.is_empty() || !entry.paths.is_empty();
+    let listed = |entry: &GoalEntry| !entry.every.is_empty();
     let rule = if goals.iter().any(listed) {
         let before = rule.map(|rule| rule + " ").unwrap_or_default();
         Some(format!("{before}{RULE_NO_TIES}"))
@@ -143,13 +164,7 @@ pub fn section(field: &Field, season: &Season<'_>, team: Team) -> Option<Clinch>
 
 /// The rows of a team that is in or can still get in, and the open goals a
 /// game this week may count toward.
-fn rows(
-    field: &Field,
-    season: &Season<'_>,
-    team: Team,
-    playoffs: Needs,
-    close: bool,
-) -> (Vec<GoalEntry>, Vec<Needs>) {
+fn rows(field: &Field, team: Team, playoffs: Needs, close: bool) -> (Vec<GoalEntry>, Vec<Needs>) {
     let in_already = playoffs.state == State::Clinched;
     // The best goal it has clinched is the worst it can finish.
     let floor = field
@@ -178,7 +193,7 @@ fn rows(
     let mut first = if in_already {
         bare(&playoffs, "Clinched", floor)
     } else {
-        entry(field, season, team, &playoffs, "Playoffs".to_string())
+        entry(field, team, &playoffs, "Playoffs".to_string())
     };
     if won {
         first.title = "Division".to_string();
@@ -194,7 +209,7 @@ fn rows(
         // listed").
         let better = floor.is_none_or(|floor| seed < floor);
         if better && needs.state == State::Open && possible.contains(&seed) {
-            rows.push(entry(field, season, team, needs, seed_title(seed, won)));
+            rows.push(entry(field, team, needs, seed_title(seed, won)));
         }
     }
     // A game's card names at most the playoffs, the division and the best
@@ -253,8 +268,8 @@ pub(super) fn title(team: Team, goal: Goal) -> String {
 /// the team can finish on.
 fn bare(needs: &Needs, value: &str, floor: Option<usize>) -> GoalEntry {
     let line = floor.map(|seed| match seed {
-        1 => "The 1 seed.".to_string(),
-        _ => format!("At least the {seed} seed."),
+        1 => "The 1 seed".to_string(),
+        _ => format!("At least the {seed} seed"),
     });
     GoalEntry {
         goal: needs.goal.key(),
@@ -267,23 +282,20 @@ fn bare(needs: &Needs, value: &str, floor: Option<usize>) -> GoalEntry {
         .to_string(),
         value: value.to_string(),
         rivals: Vec::new(),
-        lines: line.into_iter().collect(),
+        number: None,
+        short: line.unwrap_or_default(),
+        more: None,
+        lines: Vec::new(),
         ways_title: String::new(),
         ways: Vec::new(),
-        choices: Vec::new(),
-        paths: Vec::new(),
+        every: Vec::new(),
         maybe: None,
+        note: None,
     }
 }
 
 /// The row of a goal still open.
-fn entry(
-    field: &Field,
-    season: &Season<'_>,
-    team: Team,
-    needs: &Needs,
-    title: String,
-) -> GoalEntry {
+fn entry(field: &Field, team: Team, needs: &Needs, title: String) -> GoalEntry {
     let value = match needs.number() {
         Some(number) => format!("Magic number {number}"),
         None => "Needs help".to_string(),
@@ -299,20 +311,26 @@ fn entry(
                 number,
             })
             .collect(),
-        lines: vec![route(field, team, needs)],
+        number: needs.number(),
+        short: route(field, team, needs),
         ..bare(needs, &value, None)
     };
-    if let Some(line) = one_game_counts(field, team, needs) {
-        entry.lines.insert(0, line);
-    }
-    if let Some(said) = said(field, season, team, needs) {
-        if let (Some(line), Some(short)) = (said.line, entry.lines.last_mut()) {
-            *short = line;
+    if let Some(said) = said(field, team, needs) {
+        if let Some(short) = said.short {
+            entry.short = short;
         }
-        entry.choices = said.choices;
-        entry.paths = said.paths;
+        entry.more = said.more.then(|| MORE.to_string());
+        entry.every = said.every;
         entry.maybe = said.maybe;
-    } else if field.games_left(team) <= WAYS_FROM {
+        let maybe = entry.maybe.iter().flat_map(|maybe| &maybe.strength);
+        let mut shown = maybe.chain(entry.every.iter().map(|way| &way.strength));
+        entry.note = shown
+            .any(|teams| !teams.is_empty())
+            .then(|| STRENGTH.to_string());
+    } else {
+        entry.more = needs.number().map(|_| MAYBE_MORE.to_string());
+    }
+    if entry.more.as_deref() == Some(MAYBE_MORE) && field.games_left(team) <= WAYS_FROM {
         entry.ways = scenarios(field, team, needs.goal, Span::ThisWeek)
             .iter()
             .take(MOST_WAYS)
@@ -322,36 +340,36 @@ fn entry(
             entry.ways_title = "Clinched this week if".to_string();
         }
     }
+    entry.explain_one_game(field, team, needs);
     entry
 }
 
-/// The short way to a goal: "Win out to clinch." or, in the words Jim gave
-/// (2026-12-26), "Need 2 SF losses + win out to clinch."
+/// The short way to a goal when its ways aren't listed: "Win out", or "Win out
+/// + 49ers lose 3".
 fn route(field: &Field, team: Team, needs: &Needs) -> String {
     let left = field.games_left(team);
     match needs.wins {
-        Some(wins) if wins == left => return "Win out to clinch.".to_string(),
-        Some(1) => return "Win 1 more to clinch.".to_string(),
-        Some(wins) => return format!("Win {wins} of the last {left} to clinch."),
+        Some(wins) if wins == left && left > 1 => return "Win out".to_string(),
+        Some(wins) => return format!("Win {wins}"),
         None => {}
     }
     if needs.help.is_empty() {
-        return "Winning out isn't enough.".to_string();
+        return "Winning out isn't enough".to_string();
     }
-    let own = if left == 0 { "" } else { " + win out" };
-    if needs.help.len() > MOST_LOSERS {
-        let teams = needs.help.len();
-        return format!("Need losses by {teams} teams{own} to clinch.");
+    let losses = if needs.help.len() > MOST_LOSERS {
+        format!("losses by {} teams", needs.help.len())
+    } else {
+        let losses = needs.help.iter();
+        let losses: Vec<String> = losses
+            .map(|&(rival, count)| format!("{} lose {count}", nickname(rival)))
+            .collect();
+        losses.join(" + ")
+    };
+    if left == 0 {
+        super::ways::upper_first(&losses)
+    } else {
+        format!("Win out + {losses}")
     }
-    let losses: Vec<String> = needs
-        .help
-        .iter()
-        .map(|&(rival, losses)| {
-            let games = if losses == 1 { "loss" } else { "losses" };
-            format!("{losses} {} {games}", rival.abbr())
-        })
-        .collect();
-    format!("Need {}{own} to clinch.", losses.join(" + "))
 }
 
 /// "Bears beat Lions (week 17) and Vikings lose or tie against Commanders

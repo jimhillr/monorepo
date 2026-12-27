@@ -8,11 +8,14 @@
 //!
 //! - `entry`: the section in `rooting.json`, in the page's words.
 //! - `moves`: the side each of this week's games has, in the page's words.
-//! - `ways`: every way to a goal, for its row.
+//! - `brief`: the one line of a row.
+//! - `tie`: the records behind a tiebreaker, for a way.
+//! - `ways`: every way to a goal, for its details.
 //! - [`html`]: that section on the prerendered page.
 //! - `news`: what a win settled, for the header after it.
 //! - `marks`: the marks and numbers on the standings page.
 
+mod brief;
 mod entry;
 pub mod html;
 mod marks;
@@ -20,6 +23,7 @@ mod moves;
 mod news;
 #[cfg(test)]
 mod tests;
+mod tie;
 mod ways;
 
 use bear_down_clinch::Field;
@@ -72,7 +76,7 @@ impl Clinch {
 pub fn section(season: &Season<'_>, team: Team) -> Option<Clinch> {
     let field = Field::new(season).ok()?;
     field.week?;
-    entry::section(&field, season, team)
+    entry::section(&field, team)
 }
 
 /// Puts `team`'s section into a stored guide, worked out again from
