@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-27T03:38:04.320876391Z",
+  "generated_at": "2026-12-27T04:10:10.855373580Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 25,
-    "percent": 12.5,
-    "musts_percent": 18.8,
-    "judged_percent": 15.8,
+    "percent": 10.5,
+    "musts_percent": 15.6,
+    "judged_percent": 13.8,
     "warn_below": 80.0,
     "warning": true
   },
@@ -3410,10 +3410,10 @@
       "musts_in_production": 15,
       "coverage": {
         "requirements": 32,
-        "met": 13,
-        "percent": 40.6,
-        "musts_met": 6,
-        "musts_percent": 37.5,
+        "met": 9,
+        "percent": 28.1,
+        "musts_met": 3,
+        "musts_percent": 18.8,
         "warning": true
       },
       "requirements": [
@@ -3571,13 +3571,19 @@
           "requirement": "SPRK-019",
           "title": "A family can see what Spark Hill offers and who teaches",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "no production result in the last 2 days"
+          ]
         },
         {
           "requirement": "SPRK-020",
           "title": "A family can get in touch from any page",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "no production result in the last 2 days"
+          ]
         },
         {
           "requirement": "SPRK-021",
@@ -3592,13 +3598,19 @@
           "requirement": "SPRK-022",
           "title": "A wrong address says so and leads home",
           "priority": "should",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "no production result in the last 2 days"
+          ]
         },
         {
           "requirement": "SPRK-023",
           "title": "The website keeps its visitors' browsers safe",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "no production result in the last 2 days"
+          ]
         },
         {
           "requirement": "SPRK-024",
@@ -3732,10 +3744,10 @@
       "musts_in_production": 3,
       "coverage": {
         "requirements": 5,
-        "met": 4,
-        "percent": 80.0,
-        "musts_met": 3,
-        "musts_percent": 75.0,
+        "met": 0,
+        "percent": 0.0,
+        "musts_met": 0,
+        "musts_percent": 0.0,
         "warning": true
       },
       "requirements": [
@@ -3743,19 +3755,28 @@
           "requirement": "TELE-001",
           "title": "Apps can send events from any page",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "no production result in the last 2 days"
+          ]
         },
         {
           "requirement": "TELE-002",
           "title": "Bad events are refused and nothing unexpected is stored",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "no production result in the last 2 days"
+          ]
         },
         {
           "requirement": "TELE-003",
           "title": "Opted-out page traffic and test traffic are never stored",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "no production result in the last 2 days"
+          ]
         },
         {
           "requirement": "TELE-004",
@@ -3770,7 +3791,10 @@
           "requirement": "TELE-005",
           "title": "Every response carries the security headers",
           "priority": "should",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "no production result in the last 2 days"
+          ]
         }
       ]
     },
