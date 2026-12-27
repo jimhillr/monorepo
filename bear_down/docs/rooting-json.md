@@ -415,6 +415,10 @@ local path or another URL, and runs 100,000 simulations unless
 four times as many. A weekly build takes under a minute in a release build
 for one team, and about four minutes for all 32 on four cores.
 
+A download that fails for a moment (a 5xx or 429 answer, or a broken
+connection) is tried three more times, after 1, 2 and 4 seconds
+(`cli/src/download.rs`). A 404 or a timeout fails at once.
+
 ### The odds Container
 
 `bear_down compute serve` is the odds Container's program (decision 0019

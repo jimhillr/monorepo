@@ -30,7 +30,7 @@ use bear_down_core::stats::{
 use bear_down_core::{Date, Schedule, names};
 use serde::Serialize;
 
-use crate::stats_page;
+use crate::{download, stats_page};
 
 /// The port's format name.
 pub const FORMAT: &str = "bear-down-stats/1";
@@ -198,19 +198,10 @@ fn write(site: &Path, stats: &Stats) -> anyhow::Result<()> {
 
 /// The text at `source` and, for a URL, when it last changed.
 fn fetch(source: &str) -> anyhow::Result<(String, Option<String>)> {
-    if source.starts_with("http://") || source.starts_with("https://") {
-        let response = reqwest::blocking::get(source)
-            .and_then(|response| response.error_for_status())
-            .with_context(|| format!("couldn't download {source}"))?;
-        let updated = response
-            .headers()
-            .get(reqwest::header::LAST_MODIFIED)
-            .and_then(|value| value.to_str().ok())
-            .and_then(http_date);
-        let text = response
-            .text()
-            .with_context(|| format!("couldn't read {source}"))?;
-        Ok((text, updated))
+    if download::is_url(source) {
+        let answer = download::get(source)?;
+        let updated = answer.last_modified.as_deref().and_then(http_date);
+        Ok((answer.text, updated))
     } else {
         let text =
             std::fs::read_to_string(source).with_context(|| format!("couldn't read {source}"))?;

@@ -41,6 +41,7 @@ mod banner;
 mod chrome;
 mod clinch;
 mod compute;
+mod download;
 mod freshness;
 mod guides;
 mod head;
@@ -319,13 +320,8 @@ fn write_guide(
 }
 
 fn read_games(source: &str) -> anyhow::Result<String> {
-    if source.starts_with("http://") || source.starts_with("https://") {
-        let response = reqwest::blocking::get(source)
-            .and_then(|response| response.error_for_status())
-            .with_context(|| format!("couldn't download {source}"))?;
-        response
-            .text()
-            .with_context(|| format!("couldn't read {source}"))
+    if download::is_url(source) {
+        Ok(download::get(source)?.text)
     } else {
         std::fs::read_to_string(source).with_context(|| format!("couldn't read {source}"))
     }

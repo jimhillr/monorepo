@@ -31,6 +31,8 @@ use bear_down_core::watch::{Weekday, add_days, weekday};
 use bear_down_core::{Date, Game, Season};
 use serde::Serialize;
 
+use crate::download;
+
 /// Where the page is served.
 pub const PATH: &str = "/injuries";
 
@@ -203,19 +205,10 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
 /// The file's text and when nflverse last changed it (from the response's
 /// `Last-Modified`, or the local file's modified time).
 fn read_injuries(source: &str) -> anyhow::Result<(String, Option<String>)> {
-    if source.starts_with("http://") || source.starts_with("https://") {
-        let response = reqwest::blocking::get(source)
-            .and_then(reqwest::blocking::Response::error_for_status)
-            .with_context(|| format!("couldn't download {source}"))?;
-        let updated = response
-            .headers()
-            .get(reqwest::header::LAST_MODIFIED)
-            .and_then(|value| value.to_str().ok())
-            .and_then(http_date);
-        let text = response
-            .text()
-            .with_context(|| format!("couldn't read {source}"))?;
-        Ok((text, updated))
+    if download::is_url(source) {
+        let answer = download::get(source)?;
+        let updated = answer.last_modified.as_deref().and_then(http_date);
+        Ok((answer.text, updated))
     } else {
         let text =
             std::fs::read_to_string(source).with_context(|| format!("couldn't read {source}"))?;
