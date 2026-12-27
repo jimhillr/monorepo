@@ -20,7 +20,7 @@ fn in_app<S: AccessStore>(store: S) -> Access<S> {
 fn started<S: AccessStore>(store: S) -> Access<S> {
     let a = in_app(store);
     assert_eq!(
-        run(a.bootstrap(JIM, JIM, Some(JIM_EMAIL), NOW)),
+        run(a.bootstrap(JIM_EMAIL, JIM, Some(JIM_EMAIL), NOW)),
         Ok(Bootstrap::Made)
     );
     a
@@ -216,34 +216,33 @@ fn only_an_admin_makes_an_admin_and_only_of_someone_already_there() {
 }
 
 #[test]
-fn the_bootstrap_takes_only_the_expected_account_with_a_verified_email() {
+fn the_bootstrap_takes_only_the_owners_verified_email() {
     run(async {
-        for (expected, sub, email) in [
-            (JIM, JIM, None),
-            (JIM, JIM, Some("")),
-            (JIM, JIM, Some(" ")),
-            // Another account, even with the same email.
-            (JIM, ANN, Some(ANN_EMAIL)),
-            (JIM, "google-oauth2|jim", Some(JIM_EMAIL)),
-            ("auth0|JIM", JIM, Some(JIM_EMAIL)),
-            ("jim", JIM, Some(JIM_EMAIL)),
-            ("", JIM, Some(JIM_EMAIL)),
-            ("", "", Some(JIM_EMAIL)),
-            (" ", " ", Some(JIM_EMAIL)),
+        for (expected, email) in [
+            (JIM_EMAIL, None),
+            (JIM_EMAIL, Some("")),
+            (JIM_EMAIL, Some(" ")),
+            (JIM_EMAIL, Some(ANN_EMAIL)),
+            (JIM_EMAIL, Some("xjim@example.com")),
+            (JIM_EMAIL, Some("jim@example.com.evil.example")),
+            (JIM_EMAIL, Some("jim@example.com,ann@example.com")),
+            ("", Some(JIM_EMAIL)),
+            ("", Some("")),
+            (" ", Some(" ")),
         ] {
             let a = in_app(MemoryStore::new());
             assert_eq!(
-                a.bootstrap(expected, sub, email, NOW).await,
+                a.bootstrap(expected, JIM, email, NOW).await,
                 Ok(Bootstrap::Nobody),
-                "{expected:?} {sub:?}"
+                "{expected:?} {email:?}"
             );
-            assert!(!a.is_admin(sub).await, "{expected:?} {sub:?}");
+            assert!(!a.is_admin(JIM).await, "{expected:?} {email:?}");
             assert_eq!(a.store().history().await.unwrap().len(), 0);
         }
         let a = in_app(MemoryStore::new());
-        let typed = format!(" {JIM}\n");
         assert_eq!(
-            a.bootstrap(&typed, JIM, Some(JIM_EMAIL), NOW).await,
+            a.bootstrap(" Jim@Example.com\n", JIM, Some(JIM_EMAIL), NOW)
+                .await,
             Ok(Bootstrap::Made)
         );
         let entry = a.store().last_entry().await.unwrap().unwrap();
@@ -254,20 +253,101 @@ fn the_bootstrap_takes_only_the_expected_account_with_a_verified_email() {
 }
 
 #[test]
-fn an_old_secret_with_an_email_names_nobody_and_says_so() {
+fn a_secret_without_an_email_names_nobody_and_says_so() {
     run(async {
         let a = in_app(MemoryStore::new());
-        // Its own owner, someone else, and an ID that is the same text.
-        for sub in [JIM, ANN, JIM_EMAIL] {
-            let done = a.bootstrap(JIM_EMAIL, sub, Some(JIM_EMAIL), NOW).await;
-            assert_eq!(done, Ok(Bootstrap::NotAnAccountId));
+        for email in [Some(JIM_EMAIL), Some(JIM), None] {
+            let done = a.bootstrap(JIM, JIM, email, NOW).await;
+            assert_eq!(done, Ok(Bootstrap::NotAnEmail));
+            assert!(!a.may_recover(JIM, JIM, email).await.unwrap());
             let problem = done.unwrap().problem().unwrap();
-            assert!(problem.contains("not an account ID"), "{problem}");
-            assert!(!problem.contains('@'), "never the value: {problem}");
+            assert!(!problem.contains(JIM), "never the value: {problem}");
         }
         assert_eq!(a.store().history().await.unwrap().len(), 0);
         assert_eq!(Bootstrap::Made.problem(), None);
         assert_eq!(Bootstrap::Nobody.problem(), None);
+    });
+}
+
+/// The owner's new account, after losing the one that was the admin.
+const JIM_AGAIN: &str = "google-oauth2|jim";
+
+/// The only admin lost their account: the row is there, nobody can use it.
+fn the_owner_gets_back_in<S: AccessStore>(store: S) {
+    let a = started(store);
+    run(async {
+        // A visit alone changes nothing; the press does.
+        assert_eq!(
+            a.bootstrap(JIM_EMAIL, JIM_AGAIN, Some(JIM_EMAIL), NOW + 1)
+                .await,
+            Ok(Bootstrap::Nobody)
+        );
+        assert!(!a.is_admin(JIM_AGAIN).await);
+        assert!(
+            a.may_recover(JIM_EMAIL, JIM_AGAIN, Some(JIM_EMAIL))
+                .await
+                .unwrap()
+        );
+        let entry = a
+            .recover(JIM_EMAIL, JIM_AGAIN, Some(JIM_EMAIL), NOW + 2)
+            .await
+            .unwrap();
+        assert_eq!(entry.reason, RECOVER_REASON);
+        assert!(a.check(JIM_AGAIN, "appoint").await.unwrap());
+        assert_eq!(a.verify_history().await.unwrap(), Ok(()));
+        let told = a.admin_changes(JIM, NOW + 3).await.unwrap();
+        assert_eq!(told[0], entry, "every admin sees it");
+
+        // It took nothing from the old account, which can now be removed.
+        assert!(a.is_admin(JIM).await);
+        a.remove(JIM_AGAIN, JIM, "lost", NOW + 4).await.unwrap();
+        // Pressing it again does nothing.
+        assert_eq!(
+            a.recover(JIM_EMAIL, JIM_AGAIN, Some(JIM_EMAIL), NOW + 5)
+                .await,
+            Err(AccessError::Forbidden)
+        );
+    });
+}
+
+#[test]
+fn the_owner_gets_back_in_when_no_admin_can_sign_in() {
+    the_owner_gets_back_in(MemoryStore::new());
+    the_owner_gets_back_in(sqlite());
+}
+
+#[test]
+fn nobody_but_the_owner_can_recover_an_app() {
+    let a = started(MemoryStore::new());
+    run(async {
+        // Bob has a level, and still can't.
+        a.ask(BOB, "bob@example.com", NOW).await.unwrap();
+        a.appoint(JIM, BOB, "reviewer", "bob@example.com", "", NOW + 1)
+            .await
+            .unwrap();
+        let before = a.store().history().await.unwrap().len();
+        for (expected, sub, email) in [
+            (JIM_EMAIL, BOB, Some("bob@example.com")),
+            (JIM_EMAIL, ANN, Some(ANN_EMAIL)),
+            (JIM_EMAIL, ANN, None),
+            ("", ANN, Some("")),
+            ("", ANN, Some(JIM_EMAIL)),
+        ] {
+            assert!(!a.may_recover(expected, sub, email).await.unwrap());
+            assert_eq!(
+                a.recover(expected, sub, email, NOW + 2).await,
+                Err(AccessError::Forbidden),
+                "{expected:?} {sub:?} {email:?}"
+            );
+            assert!(!a.is_admin(sub).await);
+        }
+        assert_eq!(a.store().history().await.unwrap().len(), before);
+
+        a.store().fail(true);
+        assert!(matches!(
+            a.recover(JIM_EMAIL, JIM_AGAIN, Some(JIM_EMAIL), NOW).await,
+            Err(AccessError::Store(_))
+        ));
     });
 }
 
@@ -277,7 +357,7 @@ fn the_bootstrap_is_ignored_once_there_is_an_admin() {
     run(async {
         // Ann took over; the secret still names Jim.
         assert_eq!(
-            a.bootstrap(JIM, JIM, Some(JIM_EMAIL), NOW).await,
+            a.bootstrap(JIM_EMAIL, JIM, Some(JIM_EMAIL), NOW).await,
             Ok(Bootstrap::Nobody)
         );
         assert!(!a.check(JIM, "appoint").await.unwrap());
@@ -296,7 +376,7 @@ fn the_bootstrap_raises_someone_who_has_a_level() {
             )
             .unwrap();
         assert_eq!(
-            a.bootstrap(JIM, JIM, Some(JIM_EMAIL), NOW).await,
+            a.bootstrap(JIM_EMAIL, JIM, Some(JIM_EMAIL), NOW).await,
             Ok(Bootstrap::Made)
         );
         let entry = a.store().last_entry().await.unwrap().unwrap();
@@ -340,7 +420,7 @@ fn a_store_error_means_no_for_admins_in_the_app() {
             Err(AccessError::Store(_))
         ));
         assert!(matches!(
-            a.bootstrap(JIM, JIM, Some(JIM_EMAIL), NOW).await,
+            a.bootstrap(JIM_EMAIL, JIM, Some(JIM_EMAIL), NOW).await,
             Err(AccessError::Store(_))
         ));
         a.store().fail(false);
@@ -376,11 +456,15 @@ fn a_sealed_admin_app_has_no_admins_in_the_app() {
             Err(AccessError::UnknownLevel("admin".to_owned()))
         );
         assert_eq!(
-            a.bootstrap(ANN, ANN, Some(ANN_EMAIL), NOW).await,
+            a.bootstrap(ANN_EMAIL, ANN, Some(ANN_EMAIL), NOW).await,
             Ok(Bootstrap::Nobody)
         );
         assert_eq!(a.seed_from_sealed(&sealed(ANN), NOW).await, Ok(false));
         assert!(!a.is_admin(ANN).await);
+        assert_eq!(
+            a.recover(ANN_EMAIL, ANN, Some(ANN_EMAIL), NOW).await,
+            Err(AccessError::Forbidden)
+        );
     });
 }
 
@@ -437,7 +521,7 @@ fn the_break_glass_removes_every_admin_and_keeps_the_chain() {
 
     // Someone else is now the first admin, and the guard is back.
     assert_eq!(
-        run(a.bootstrap(ANN, ANN, Some(ANN_EMAIL), NOW + 10)),
+        run(a.bootstrap(ANN_EMAIL, ANN, Some(ANN_EMAIL), NOW + 10)),
         Ok(Bootstrap::Made)
     );
     let drop = a

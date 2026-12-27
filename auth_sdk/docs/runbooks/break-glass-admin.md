@@ -5,15 +5,27 @@ procedure 6, and [decision 0006](../decisions/0006-admin-is-an-in-app-role.md) i
 
 - **Kind:** on demand (every admin of an app has lost their account)
 - **Status:** ready, not yet rehearsed on a live app
-- **Time:** about 30 minutes, most of it the checks and the deploy
+- **Time:** a minute with the owner's button; about 30 minutes without it
 - **Cost:** $0
 
 ## What it's for
 
 An app always has at least one admin, and its database refuses to drop the
 last one. So when no admin can sign in any more, nobody can make a new
-one. This removes every admin in one reviewed migration, and the app's
-first admin is then made again as if the app were new.
+one, except the apps' owner: whoever signs in with the owner's verified
+email.
+
+**Try this first.** The owner signs in to the app, opens its admin pages, sees
+"You don't have access to these pages" and presses **Become an admin**. It
+takes nobody's access away, and every admin sees it for 14 days. Then remove
+the lost admin on **People and access**, and make a second admin. A lost
+jimhillr account isn't in the way: a new account with the same email works.
+To use another email, first
+[change who becomes every app's first admin](../../../standards/docs/runbooks/bootstrap-first-admin.md).
+
+The rest of this page is for when that doesn't work. It removes every admin
+in one reviewed migration, and the app's first admin is then made again as if
+the app were new.
 
 Users notice nothing, and everyone else keeps their level. While the app
 has no admin, nobody can manage it.
@@ -37,10 +49,9 @@ plan). An agent may write the migration and open the PR.
 ## Before you start
 
 - Jim has said yes, in an incident record.
-- `AUTHZ_BOOTSTRAP_ADMIN` holds the account ID of whoever should be the
-  first admin, and that account can sign in and has a verified email
-  ([Save the account ID of every app's first admin](../../../standards/docs/runbooks/bootstrap-first-admin.md)).
-  Run that first if it names the lost account.
+- `AUTHZ_BOOTSTRAP_ADMIN` holds the email of whoever should be the first
+  admin, and they can sign in with it, verified
+  ([Change who becomes every app's first admin](../../../standards/docs/runbooks/bootstrap-first-admin.md)).
 - The app's admins are in the app: its `mise.toml` sets
   `AUTHZ_IN_APP_ADMINS`.
 

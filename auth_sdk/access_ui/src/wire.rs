@@ -17,6 +17,12 @@ pub const PATH: &str = "/api/access";
 /// anyone else.
 pub const REQUEST_PATH: &str = "/api/access/request";
 
+/// The route behind the owner's **Become an admin** button on the "no
+/// access" page, on the app's own origin: `GET` answers the caller's
+/// [`OwnerPage`], `POST` (no body) makes the owner an admin. Anyone signed
+/// in may call it; only the owner's verified email gets a yes.
+pub const OWNER_PATH: &str = "/api/access/owner";
+
 /// The page's heading.
 pub const TITLE: &str = "People and access";
 
@@ -190,11 +196,19 @@ pub struct MyRequest {
     /// request is waiting; `None` when they haven't, or it went (declined
     /// or more than 30 days old).
     pub requested_at: Option<u64>,
-    /// The caller's own account ID, so the page can show it to them: it is
-    /// what names an app's first admin (standards decision 0056 item 8).
+    /// The caller's own account ID, so the page can show it to them: it
+    /// stays the same when their email changes.
     /// Empty from a Worker older than this field.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub account_id: String,
+}
+
+/// What the "no access" page knows about the caller being the app's owner
+/// (decision 0006 item 7).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct OwnerPage {
+    /// They signed in with the owner's verified email and aren't an admin.
+    pub may_become_admin: bool,
 }
 
 /// The name of the admin's People and access tab, with how many people
@@ -245,11 +259,18 @@ pub fn history_text(
     }
 }
 
-/// The history row of an app's first admin, who made themselves one with
-/// the bootstrap secret.
+/// The history row of an app's first admin, who signed in with the
+/// owner's email.
 #[must_use]
 pub fn first_admin_text(person: &str) -> String {
     format!("{person} became the first admin.")
+}
+
+/// The history row of an owner who made themselves an admin while the app
+/// had others.
+#[must_use]
+pub fn owner_admin_text(person: &str) -> String {
+    format!("{person} became an admin as the app's owner.")
 }
 
 /// The history row the break-glass steps write.

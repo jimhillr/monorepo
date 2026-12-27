@@ -8,13 +8,16 @@ use auth_sdk_authz::levels::Levels;
 use super::tests::{
     ANN, BOB, DAY, JIM, LEVELS, NOW, SCHEMA, access_store, ask, error, get, page, post, run,
 };
-use super::{NO_REQUEST, USE_MAKE_ADMIN, admin_changes, handle, signed_in};
-use crate::wire::{ADMIN_RELATION, AccessPage, NO_EMAIL_YET};
+use super::{NO_REQUEST, Reply, USE_MAKE_ADMIN, admin_changes, handle, handle_owner, signed_in};
+use crate::wire::{ADMIN_RELATION, AccessPage, NO_EMAIL_YET, OwnerPage};
+
+/// What the bootstrap secret holds.
+const OWNER: &str = "jim@example.com";
 
 /// An app Jim has bootstrapped, with admins in the app.
 fn access() -> Access<MemoryStore> {
     let access = empty();
-    let made = run(access.bootstrap(JIM, JIM, Some("jim@example.com"), NOW));
+    let made = run(access.bootstrap(OWNER, JIM, Some(OWNER), NOW));
     assert_eq!(made, Ok(Bootstrap::Made));
     access
 }
@@ -165,4 +168,47 @@ fn auth_010_an_admin_moved_from_the_repo_gets_their_email_on_their_next_visit() 
     assert_eq!(page(&get(&access, JIM)).people[0].email, NO_EMAIL_YET);
     run(signed_in(&access, JIM, "jim@example.com")).unwrap();
     assert_eq!(page(&get(&access, JIM)).people[0].email, "jim@example.com");
+}
+
+/// The owner's new account, after losing the one that was the only admin.
+const JIM_AGAIN: &str = "google-oauth2|jim";
+
+fn own(access: &Access<MemoryStore>, sub: &str, email: Option<&str>, method: &str) -> Reply {
+    run(handle_owner(access, OWNER, sub, email, method, NOW))
+}
+
+fn may(reply: &Reply) -> bool {
+    assert_eq!(reply.status, 200, "{}", reply.body);
+    let page: OwnerPage = serde_json::from_str(&reply.body).unwrap();
+    page.may_become_admin
+}
+
+#[test]
+fn auth_010_the_owner_gets_back_in_when_the_admins_cant() {
+    let access = access();
+    assert_eq!(get(&access, JIM_AGAIN).status, 403);
+    assert!(may(&own(&access, JIM_AGAIN, Some(OWNER), "GET")));
+    assert_eq!(get(&access, JIM_AGAIN).status, 403, "looking isn't asking");
+
+    assert!(!may(&own(&access, JIM_AGAIN, Some(OWNER), "POST")));
+    let after = page(&get(&access, JIM_AGAIN));
+    assert_eq!(after.admin_count(), 2, "nobody lost anything");
+    let told = "jim@example.com became an admin as the app's owner.";
+    assert_eq!(after.admin_changes[0].text, told);
+    assert!(!may(&own(&access, JIM_AGAIN, Some(OWNER), "GET")));
+    assert_eq!(own(&access, JIM_AGAIN, Some(OWNER), "PUT").status, 405);
+}
+
+#[test]
+fn auth_010_nobody_else_can_use_the_owners_button() {
+    let access = access();
+    for email in [Some("ann@example.com"), Some(""), None] {
+        assert!(!may(&own(&access, ANN, email, "GET")), "{email:?}");
+        let refused = own(&access, ANN, email, "POST");
+        assert_eq!(refused.status, 403, "{email:?}");
+        assert!(!refused.body.contains('@'), "{}", refused.body);
+        assert!(!run(access.check(ANN, "appoint")).unwrap());
+    }
+    access_store(&access).fail(true);
+    assert_eq!(own(&access, JIM_AGAIN, Some(OWNER), "POST").status, 503);
 }

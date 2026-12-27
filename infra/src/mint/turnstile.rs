@@ -9,7 +9,7 @@
 
 use super::{Minter, cloudflare};
 use crate::declared::Credential;
-use anyhow::{Context, bail};
+use anyhow::bail;
 use serde_json::{Value, json};
 
 /// The widget as declared: invisible, so fans see nothing unless
@@ -49,29 +49,7 @@ pub fn widget(m: &mut Minter, c: &Credential) -> anyhow::Result<()> {
     if !m.wanted(c) {
         return Ok(());
     }
-    let policies = cloudflare::policies(m, c)?;
-    let name = format!("{}-mint", c.vendor_name());
-    let body =
-        json!({"name": name, "policies": policies, "expires_on": super::local::days_from_now(1)});
-    let made = cloudflare::call(m, "POST", "/tokens", Some(&body))?;
-    let id = made["result"]["id"]
-        .as_str()
-        .context("the short-lived token has no id")?
-        .to_string();
-    let token = made["result"]["value"]
-        .as_str()
-        .unwrap_or_default()
-        .to_string();
-    m.mask(&token)?;
-    let result = if token.is_empty() {
-        Err(anyhow::anyhow!("the short-lived token has no value"))
-    } else {
-        make(m, c, &token)
-    };
-    // Always delete the short-lived token, then report the widget's result.
-    cloudflare::call(m, "DELETE", &format!("/tokens/{id}"), None)?;
-    m.say(&format!("deleted the short-lived token {name}"))?;
-    result
+    cloudflare::with_short_lived_token(m, c, make)
 }
 
 fn make(m: &mut Minter, c: &Credential, token: &str) -> anyhow::Result<()> {

@@ -265,8 +265,11 @@ person. It takes one pull request:
 - **"They're the only admin."** Make someone else an admin first, then
   change or remove this one.
 - **Lost an admin's account?** Another admin can remove it and make a new
-  one. If there is no other admin, ask the people who run the app: they
-  can [start again with a new first admin](../runbooks/break-glass-admin.md).
+  one. If there is no other admin, the app's owner can sign in with their
+  own email, open the admin pages and press **Become an admin**. Only the
+  owner sees that button, and every admin sees that they used it. If that
+  doesn't work either, the people who run the app can
+  [start again with a new first admin](../runbooks/break-glass-admin.md).
 
 To report a problem, use the feedback button in the app where there is
 one, or tell the person who runs the app.

@@ -4,7 +4,8 @@
 //!
 //! - **On the site's own origin**, each for a signed-in jimhillr account
 //!   and nobody else: [`ME_PATH`] (what this account may do),
-//!   [`REQUEST_PATH`] (ask the admin for access), and for the admin only
+//!   [`REQUEST_PATH`] (ask the admin for access), [`OWNER_PATH`] (the owner's
+//!   way back in when no admin can sign in), and for the admin only
 //!   [`ACCESS_PATH`] and [`FLAGS_PATH`] (the shared People and access and
 //!   Flags pages).
 //! - **On the API host**, [`CALLER_FLAGS_PATH`]: the caller's own choices.
@@ -14,7 +15,8 @@
 //! Who someone is comes from their Auth0 token (`auth_sdk_token_check`);
 //! what they may do comes from `../authz/` and Bear Down's own database
 //! ([`TENANT`]). With no admin there, every admin route refuses everyone; the first one
-//! comes from the [`FIRST_ADMIN`] secret ([`welcome`]).
+//! is whoever signs in with the owner's email, the [`OWNER`] secret
+//! ([`welcome`]).
 //! Plain Rust, so `cargo test` checks it; `glue/staff.rs` connects it.
 
 use auth_sdk_access_ui::server::{self, Reply};
@@ -25,7 +27,7 @@ use auth_sdk_authz::{Error, Schema, flags};
 use auth_sdk_token_check::{Rejection, User};
 
 pub use auth_sdk_access_ui::wire::flags::FLAGS_PATH;
-pub use auth_sdk_access_ui::wire::{PATH as ACCESS_PATH, REQUEST_PATH};
+pub use auth_sdk_access_ui::wire::{OWNER_PATH, PATH as ACCESS_PATH, REQUEST_PATH};
 pub use auth_sdk_authz::flags::api::PATH as CALLER_FLAGS_PATH;
 
 /// What the signed-in account may do, for the page to show its links by.
@@ -41,9 +43,9 @@ pub const FLAGS: &str = include_str!("../../authz/flags.toml");
 /// The prefix of Bear Down's access and flag tables.
 pub const TENANT: &str = "bear_down";
 
-/// The Worker secret with the first admin's account ID. Unset, nobody
-/// becomes the first admin.
-pub const FIRST_ADMIN: &str = "AUTHZ_BOOTSTRAP_ADMIN";
+/// The Worker secret with the owner's email. Unset, nobody becomes the first
+/// admin.
+pub const OWNER: &str = "AUTHZ_BOOTSTRAP_ADMIN";
 
 /// The rate-limit binding in front of every route here, before a token is
 /// read.
@@ -60,6 +62,7 @@ pub const UNREADABLE: &str = "access couldn't be read; try again in a minute";
 pub enum Page {
     Me,
     Request,
+    Owner,
     Access,
     Flags,
 }
@@ -71,6 +74,7 @@ impl Page {
         match path {
             ME_PATH => Some(Self::Me),
             REQUEST_PATH => Some(Self::Request),
+            OWNER_PATH => Some(Self::Owner),
             ACCESS_PATH => Some(Self::Access),
             FLAGS_PATH => Some(Self::Flags),
             _ => None,
@@ -125,9 +129,16 @@ pub fn refused(rejection: Rejection) -> Reply {
     error(rejection.status(), rejection.reason())
 }
 
-/// Makes `user` the first admin when Bear Down has none, their account ID is
-/// `expected`, the [`FIRST_ADMIN`] secret, and their email is verified; does
-/// nothing for anyone else. Call it before [`answer`], and log
+/// A signed-in account, whose token the Worker has checked, and what the
+/// [`OWNER`] secret holds.
+#[derive(Debug, Clone, Copy)]
+pub struct Caller<'a> {
+    pub user: &'a User,
+    pub owner: &'a str,
+}
+
+/// Makes the caller the first admin when Bear Down has none and their
+/// verified email is the owner's; does nothing for anyone else. Call it before [`answer`], and log
 /// [`Bootstrap::problem`].
 ///
 /// # Errors
@@ -136,20 +147,19 @@ pub fn refused(rejection: Rejection) -> Reply {
 /// an admin because of the call then.
 pub async fn welcome<A: AccessStore>(
     access: &Access<A>,
-    expected: &str,
-    user: &User,
+    Caller { user, owner }: Caller<'_>,
     now: u64,
 ) -> Result<Bootstrap, Reply> {
     access
-        .bootstrap(expected, &user.sub, user.email.as_deref(), now)
+        .bootstrap(owner, &user.sub, user.email.as_deref(), now)
         .await
         .map_err(|_| error(503, UNREADABLE))
 }
 
-/// Answers `page` for `user`, whose token the Worker has checked.
+/// Answers `page` for the caller.
 pub async fn answer<A: AccessStore, F: FlagStore>(
     page: Page,
-    user: &User,
+    Caller { user, owner }: Caller<'_>,
     access: &Access<A>,
     flags: &FlagService<F>,
     method: &str,
@@ -162,6 +172,9 @@ pub async fn answer<A: AccessStore, F: FlagStore>(
         Page::Me => error(405, "use GET"),
         Page::Request => {
             server::handle_request(access, sub, user.email.as_deref(), method, now).await
+        }
+        Page::Owner => {
+            server::handle_owner(access, owner, sub, user.email.as_deref(), method, now).await
         }
         Page::Access => server::handle(access, sub, method, body, now).await,
         Page::Flags => server::handle_flags(access, flags, sub, method, body, now).await,

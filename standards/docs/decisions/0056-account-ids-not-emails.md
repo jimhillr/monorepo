@@ -109,6 +109,14 @@ needed them is over, and two of those copies do a reference's job:
    [auth_sdk 0006](../../../auth_sdk/docs/decisions/0006-admin-is-an-in-app-role.md#amendments),
    amendment 2026-12-26.
 
+   **Replaced 2026-12-27.** Jim chose "Only my verified email" for who may
+   claim an app with no usable admin, so the secret holds the owner's email
+   again: a lost account comes back with the same email, never with the same
+   ID. It stays a secret and is in no database, and the admin's row is still
+   keyed by account ID
+   ([auth_sdk 0006](../../../auth_sdk/docs/decisions/0006-admin-is-an-in-app-role.md#amendments),
+   amendment 2026-12-27, with what it costs).
+
 9. **Two checks keep it so.** `product_db` allows an email column only on
    a table declared as requests or invitations, with an end date and an
    erase when it closes. `chores email-columns`, in the audit, reads every

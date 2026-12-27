@@ -156,8 +156,9 @@ without it the file says `no_source`. What's left is in
   admin only `/api/access` and `/api/flags`. They need a jimhillr sign-in
   token for Bear Down's API; who may do what is `../authz/` and the
   `bear_down_*` access and flag tables (`migrations/0006_bear_down_staff.sql`).
-  The first admin is the account whose ID is in the `AUTHZ_BOOTSTRAP_ADMIN`
-  secret, which the deploy doesn't set yet.
+  The first admin is whoever signs in with the owner's verified email, the
+  `AUTHZ_BOOTSTRAP_ADMIN` secret, which the deploy doesn't set yet; with
+  `/api/access/owner` the owner gets back in when no admin can sign in.
   Fans never sign in and no page calls these yet: sign-in and the admin's
   page are [the next steps](../issues/README.md#flags-and-personas). On the
   API host, `GET /v1/flags` says which flags are on for the caller, or for

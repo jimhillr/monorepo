@@ -40,6 +40,8 @@ struct Vendors {
     refuse_sender_name: bool,
     /// Worker secrets as `(worker, name) -> value`.
     worker_secrets: BTreeMap<(String, String), String>,
+    /// The Cloudflare account's members.
+    members: Vec<Value>,
     /// Workers no deploy has made yet: their secrets answer 404.
     missing_workers: Vec<String>,
 }
@@ -91,6 +93,10 @@ fn groups() -> Vec<(&'static str, &'static str, Vec<&'static str>)> {
     ]
 }
 
+fn member(email: &str, status: &str) -> Value {
+    json!({"id": "m1", "email": email, "status": status, "user": {"email": email}})
+}
+
 impl Vendors {
     fn new() -> Self {
         let mut grants = BTreeMap::new();
@@ -106,6 +112,7 @@ impl Vendors {
                 json!({"id": "tok-deploy", "name": "jimhillr-deploy", "expires_on": "2027-06-01T00:00:00Z", "policies": []}),
             ],
             grants,
+            members: vec![member("owner@example.com", "accepted")],
             clients: vec![json!({"client_id": "id-read", "name": "infra-read"})],
             // As Infra Apply leaves it: made, but empty.
             vaults: vec![
@@ -158,6 +165,7 @@ impl Vendors {
                 self.tokens.retain(|t| t["id"] != id);
                 cf(&json!({}))
             }
+            ("GET", "/members") => cf(&Value::Array(self.members.clone())),
             ("GET", "/workers/subdomain") => cf(&json!({"subdomain": "jim"})),
             (method, p) if p.starts_with("/workers/scripts/") && p.contains("/secrets") => {
                 return Some(self.worker_secret_call(method, p, body));
@@ -1799,4 +1807,66 @@ fn copies_come_from_the_environment_and_an_empty_one_is_not_a_value() {
         given.get("TOFU_STATE_PASSPHRASE").map(String::as_str),
         Some("p")
     );
+}
+
+const FIRST_ADMIN: &str = "AUTHZ_BOOTSTRAP_ADMIN";
+
+#[test]
+fn a_first_run_saves_the_owners_email_once_and_shows_it_nowhere() -> anyhow::Result<()> {
+    let (mut vendors, mut gh) = (Vendors::new(), GitHub::default());
+    // Someone invited who hasn't accepted isn't a member yet.
+    vendors
+        .members
+        .insert(0, member("invited@example.com", "pending"));
+    let (outcome, log) = mint(&mut vendors, &mut gh, &declared(), &[])?;
+    let owner = Some("owner@example.com");
+    assert_eq!(gh.get("production", FIRST_ADMIN), owner);
+    assert_eq!(gh.get("repo", FIRST_ADMIN), None);
+
+    // The token that read it holds only Account Settings Read, and is gone.
+    let line = ids(&vendors.log(), "jimhillr-first-admin-mint");
+    assert_eq!(policy_ids(&line), vec![vec!["r1".to_string()]]);
+    assert!(
+        !vendors
+            .tokens
+            .iter()
+            .any(|t| t["name"] == "jimhillr-first-admin-mint")
+    );
+    let shown: Vec<&str> = log
+        .lines()
+        .filter(|l| l.contains("example.com") && !l.starts_with("::add-mask::"))
+        .collect();
+    assert!(shown.is_empty(), "{shown:?}");
+    assert!(!summary(&outcome).contains("example.com"));
+
+    // One saved by hand stays, whoever the account's member is.
+    let place = ("production".to_string(), FIRST_ADMIN.to_string());
+    gh.secrets.insert(place, "other@example.com".to_string());
+    vendors.calls.clear();
+    mint(&mut vendors, &mut gh, &declared(), &[])?;
+    assert_eq!(gh.get("production", FIRST_ADMIN), Some("other@example.com"));
+    assert!(!vendors.log().contains("/members"));
+    Ok(())
+}
+
+#[test]
+fn with_no_one_clear_owner_no_email_is_saved() -> anyhow::Result<()> {
+    let two = vec![
+        member("owner@example.com", "accepted"),
+        member("second@example.com", "accepted"),
+    ];
+    for members in [two, vec![], vec![member("owner@example.com", "pending")]] {
+        let (mut vendors, mut gh) = (Vendors::new(), GitHub::default());
+        vendors.members = members;
+        let (outcome, _) = mint(&mut vendors, &mut gh, &declared(), &[])?;
+        assert_eq!(gh.get("production", FIRST_ADMIN), None);
+        let row = outcome.rows.iter().find(|(id, _)| id == "apps-first-admin");
+        assert!(row.is_some_and(|(_, why)| why.contains("exactly one member")));
+        assert!(
+            gh.get("production", "BEAR_DOWN_TURNSTILE_SECRET_KEY")
+                .is_some(),
+            "every other credential is still made"
+        );
+    }
+    Ok(())
 }

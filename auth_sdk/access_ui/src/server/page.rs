@@ -6,13 +6,13 @@ use std::collections::HashMap;
 
 use auth_sdk_authz::access::{
     Access, AccessError, AccessRequest, AccessStore, Appointment, BOOTSTRAP_REASON, EVERY_ADMIN,
-    HistoryEntry,
+    HistoryEntry, RECOVER_REASON,
 };
 use auth_sdk_authz::levels::{self, Level};
 
 use crate::wire::{
     ADMIN, AccessPage, BREAK_GLASS_TEXT, GONE, HistoryLine, LevelView, NO_EMAIL_YET, PersonView,
-    RequestView, first_admin_text, history_text,
+    RequestView, first_admin_text, history_text, owner_admin_text,
 };
 
 /// A row's email, or words for a row that has none yet.
@@ -70,6 +70,8 @@ impl<'a, S: AccessStore> Words<'a, S> {
             BREAK_GLASS_TEXT.to_owned()
         } else if entry.reason == BOOTSTRAP_REASON && entry.changes_an_admin() {
             first_admin_text(person)
+        } else if entry.reason == RECOVER_REASON && entry.changes_an_admin() {
+            owner_admin_text(person)
         } else {
             history_text(
                 self.person(&entry.actor_sub),

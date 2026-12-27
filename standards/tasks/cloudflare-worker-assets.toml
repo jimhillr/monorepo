@@ -159,9 +159,10 @@ if [ -n "${AUTHZ_PROJECT:-}" ]; then
   fi
 fi
 # A Worker whose admins are people in the app (auth_sdk decision 0006) sets
-# AUTHZ_IN_APP_ADMINS = "1" in its mise.toml [env]: give it the email of
-# every app's first admin, on stdin, never a log. The Worker ignores it once
-# it has an admin, so writing it on every deploy is safe.
+# AUTHZ_IN_APP_ADMINS = "1" in its mise.toml [env]: give it the owner's
+# email, on stdin, never a log. It makes the first admin, and lets the owner
+# back in when no admin can sign in; it never takes anyone's access away, so
+# writing it on every deploy is safe.
 if [ -n "${AUTHZ_IN_APP_ADMINS:-}" ]; then
   if [ -z "${AUTHZ_BOOTSTRAP_ADMIN:-}" ]; then
     echo "::warning::deploy: AUTHZ_BOOTSTRAP_ADMIN isn't set, so an app with no admin yet stays without one (standards/docs/runbooks/bootstrap-first-admin.md)"

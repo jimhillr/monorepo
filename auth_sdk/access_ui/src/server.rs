@@ -14,7 +14,9 @@
 
 use auth_sdk_authz::access::{Access, AccessError, AccessStore};
 
-use crate::wire::{ADMIN_RELATION, AccessPage, Action, ErrorBody, HistoryLine, MyRequest};
+use crate::wire::{
+    ADMIN_RELATION, AccessPage, Action, ErrorBody, HistoryLine, MyRequest, OwnerPage,
+};
 
 /// An answer, before the Worker turns it into a response. The body is
 /// always JSON.
@@ -158,6 +160,33 @@ pub async fn handle_request<S: AccessStore>(
                 account_id: sub.to_owned(),
             },
         ),
+        Err(error) => Reply::refused(&error),
+    }
+}
+
+/// Answers one call to [`OWNER_PATH`](crate::wire::OWNER_PATH) for `sub`,
+/// the signed-in person on the "no access" page: how the owner gets back in
+/// when the app's admins can't (decision 0006 item 7). `GET` answers
+/// whether they may; `POST` makes them an admin.
+///
+/// `owner` is the `AUTHZ_BOOTSTRAP_ADMIN` Worker secret and `email` the
+/// verified email from their token, never from the request. Anyone else
+/// hears only that they may not.
+pub async fn handle_owner<S: AccessStore>(
+    access: &Access<S>,
+    owner: &str,
+    sub: &str,
+    email: Option<&str>,
+    method: &str,
+    now: u64,
+) -> Reply {
+    let may_become_admin = match method {
+        "GET" => access.may_recover(owner, sub, email).await,
+        "POST" => access.recover(owner, sub, email, now).await.map(|_| false),
+        _ => return Reply::error(405, "use GET or POST"),
+    };
+    match may_become_admin {
+        Ok(may_become_admin) => Reply::json(200, &OwnerPage { may_become_admin }),
         Err(error) => Reply::refused(&error),
     }
 }

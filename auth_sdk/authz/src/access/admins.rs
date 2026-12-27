@@ -1,6 +1,6 @@
 //! Admins as rows in the app ([decision 0006](../../../docs/decisions/0006-admin-is-an-in-app-role.md)
-//! items 1 to 4 and 6): who is one, how the first one is made, and why
-//! there is never none.
+//! items 1 to 4, 6 and 7): who is one, how the first one is made, how the
+//! owner gets back in, and why there is never none.
 
 use crate::grants::SUBJECT_TYPE;
 use crate::levels::ADMIN;
@@ -14,6 +14,10 @@ use super::{
 /// The history reason of the row that makes an app's first admin.
 pub const BOOTSTRAP_REASON: &str = "bootstrap";
 
+/// The history reason of the row that makes the owner an admin while others
+/// are admins ([`Access::recover`]).
+pub const RECOVER_REASON: &str = "owner-recovery";
+
 /// How long every admin sees a notice about a change to who is an admin:
 /// 14 days, in seconds.
 pub const ADMIN_NOTICE_SECS: u64 = 14 * 24 * 60 * 60;
@@ -24,11 +28,10 @@ pub const ADMIN_NOTICE_SECS: u64 = 14 * 24 * 60 * 60;
 pub enum Bootstrap {
     /// This person is now the app's first admin.
     Made,
-    /// Nothing changed: they aren't the one named, or there is an admin.
+    /// Nothing changed: they aren't the owner, or there is an admin.
     Nobody,
-    /// The secret holds an email, which names nobody (standards decision
-    /// 0056 item 8).
-    NotAnAccountId,
+    /// The secret holds something that isn't an email, so it names nobody.
+    NotAnEmail,
 }
 
 impl Bootstrap {
@@ -36,10 +39,19 @@ impl Bootstrap {
     /// never holds the secret's value.
     #[must_use]
     pub fn problem(self) -> Option<&'static str> {
-        matches!(self, Self::NotAnAccountId).then_some(
-            "AUTHZ_BOOTSTRAP_ADMIN holds an email, not an account ID, so it names nobody (standards/docs/runbooks/bootstrap-first-admin.md)",
+        matches!(self, Self::NotAnEmail).then_some(
+            "AUTHZ_BOOTSTRAP_ADMIN doesn't hold an email, so it names nobody (standards/docs/runbooks/bootstrap-first-admin.md)",
         )
     }
+}
+
+/// Whether `verified_email` is the owner's, `expected` (the
+/// `AUTHZ_BOOTSTRAP_ADMIN` Worker secret). Case doesn't count, as in Auth0;
+/// an unset secret or a sign-in without a verified email never matches.
+fn is_owner(expected: &str, verified_email: Option<&str>) -> bool {
+    let expected = expected.trim();
+    expected.contains('@')
+        && verified_email.is_some_and(|email| email.trim().eq_ignore_ascii_case(expected))
 }
 
 /// Where an app's admins are kept.
@@ -110,15 +122,15 @@ impl<S: AccessStore> Access<S> {
     /// item 4), and says whether it did. Only when all of these hold:
     ///
     /// - the app's admins are in the app, and it has none;
-    /// - `expected`, the `AUTHZ_BOOTSTRAP_ADMIN` Worker secret, is `sub`,
-    ///   their account ID (an unset or empty one matches nobody);
-    /// - they have a `verified_email`. Both must come from a token the
-    ///   Worker verified for the management API's audience, which carries
-    ///   an email only when it is verified (`auth_sdk_token_check`'s
-    ///   `User`); never from a request.
+    /// - their `verified_email` is `expected`, the owner's email in the
+    ///   `AUTHZ_BOOTSTRAP_ADMIN` Worker secret (an unset or empty one
+    ///   matches nobody). It must come from a token the Worker verified for
+    ///   the management API's audience, which carries an email only when it
+    ///   is verified (`auth_sdk_token_check`'s `User`); never from a
+    ///   request.
     ///
     /// Call it for a signed-in person before checking what they may do. It
-    /// reads the store only for the one person whose account ID matches.
+    /// reads the store only for the owner.
     ///
     /// # Errors
     ///
@@ -131,19 +143,67 @@ impl<S: AccessStore> Access<S> {
         verified_email: Option<&str>,
         now: u64,
     ) -> Result<Bootstrap, AccessError> {
-        let expected = expected.trim();
-        if expected.contains('@') {
-            return Ok(Bootstrap::NotAnAccountId);
+        let named = expected.trim();
+        if !named.is_empty() && !named.contains('@') {
+            return Ok(Bootstrap::NotAnEmail);
         }
-        let email = verified_email.map_or_default(str::trim);
-        if expected.is_empty() || expected != sub || email.is_empty() {
+        if !is_owner(expected, verified_email) {
             return Ok(Bootstrap::Nobody);
         }
+        let email = verified_email.map_or_default(str::trim);
         Ok(if self.first_admin(sub, email, now).await? {
             Bootstrap::Made
         } else {
             Bootstrap::Nobody
         })
+    }
+
+    /// Whether [`Access::recover`] would make `sub` an admin: the app's
+    /// admins are in the app, `verified_email` is the owner's, and `sub`
+    /// isn't an admin already. Reads the store only for the owner.
+    ///
+    /// # Errors
+    ///
+    /// [`AccessError::Store`].
+    pub async fn may_recover(
+        &self,
+        expected: &str,
+        sub: &str,
+        verified_email: Option<&str>,
+    ) -> Result<bool, AccessError> {
+        if !self.admins_in_app() || !is_owner(expected, verified_email) {
+            return Ok(false);
+        }
+        let row = self.store.appointment(sub).await?;
+        Ok(row.is_none_or(|row| row.relation != ADMIN))
+    }
+
+    /// Makes the owner an admin while the app has others, for when none of
+    /// them can sign in (decision 0006 item 7): the app can't tell that
+    /// from its rows, so the owner says so, by pressing a button. Everyone
+    /// else keeps what they have, and every admin sees the change for
+    /// [`ADMIN_NOTICE_SECS`]. `expected` and `verified_email` are as in
+    /// [`Access::bootstrap`].
+    ///
+    /// Call it only for a deliberate press, never on a visit: an owner
+    /// another admin removed would come back without anyone meaning it.
+    ///
+    /// # Errors
+    ///
+    /// [`AccessError::Forbidden`] when [`Access::may_recover`] says no,
+    /// [`AccessError::BadSubject`] or [`AccessError::Store`].
+    pub async fn recover(
+        &self,
+        expected: &str,
+        sub: &str,
+        verified_email: Option<&str>,
+        now: u64,
+    ) -> Result<HistoryEntry, AccessError> {
+        if !self.may_recover(expected, sub, verified_email).await? {
+            return Err(AccessError::Forbidden);
+        }
+        let email = verified_email.map_or_default(str::trim);
+        self.own_admin_row(sub, email, RECOVER_REASON, now).await
     }
 
     /// Makes the admin named by an opened sealed grant the app's first
@@ -190,6 +250,23 @@ impl<S: AccessStore> Access<S> {
         if !self.admins_in_app() || self.has_admin().await? {
             return Ok(false);
         }
+        match self.own_admin_row(sub, email, BOOTSTRAP_REASON, now).await {
+            Ok(_) => Ok(true),
+            // An app's first page makes several calls at once: another one
+            // may have made the row first.
+            Err(_) if self.has_admin().await? => Ok(false),
+            Err(error) => Err(error),
+        }
+    }
+
+    /// Gives `sub` the admin level by their own act, whatever they had.
+    async fn own_admin_row(
+        &self,
+        sub: &str,
+        email: &str,
+        reason: &str,
+        now: u64,
+    ) -> Result<HistoryEntry, AccessError> {
         subject(sub)?;
         let before = self.store.appointment(sub).await?;
         let change = match before {
@@ -206,24 +283,8 @@ impl<S: AccessStore> Access<S> {
             }),
         };
         let level_before = before.as_ref().map(|row| row.relation.as_str());
-        let made = self
-            .record(
-                change,
-                sub,
-                sub,
-                level_before,
-                Some(ADMIN),
-                BOOTSTRAP_REASON,
-                now,
-            )
-            .await;
-        match made {
-            Ok(_) => Ok(true),
-            // An app's first page makes several calls at once: another one
-            // may have made the row first.
-            Err(_) if self.has_admin().await? => Ok(false),
-            Err(error) => Err(error),
-        }
+        self.record(change, sub, sub, level_before, Some(ADMIN), reason, now)
+            .await
     }
 
     async fn has_admin(&self) -> Result<bool, AccessError> {

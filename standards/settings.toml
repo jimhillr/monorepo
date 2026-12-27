@@ -394,8 +394,8 @@ every = "180d"
 id = "authz-bootstrap-admin"
 vendor = "GitHub"
 where = "jimhillr/monorepo > Settings > Environments > production > Environment secrets, and Actions > Infra Bootstrap Admin"
-expect = "AUTHZ_BOOTSTRAP_ADMIN, once made, is a secret of the production environment only, never a repository secret, and every green Infra Bootstrap Admin run was started and approved by Jim. It holds an account ID, never an email."
-why = "Whoever it names becomes the first admin of every app that has none (standards/docs/runbooks/bootstrap-first-admin.md)."
+expect = "AUTHZ_BOOTSTRAP_ADMIN, once made, is a secret of the production environment only, never a repository secret, and every green Infra Bootstrap Admin run was started and approved by Jim."
+why = "Whoever signs in with the email it holds can become an admin of every app with in-app admins (standards/docs/runbooks/bootstrap-first-admin.md)."
 every = "180d"
 
 [[setting]]

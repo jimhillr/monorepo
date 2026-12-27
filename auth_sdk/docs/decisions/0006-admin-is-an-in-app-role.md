@@ -256,3 +256,41 @@ now bootstraps Jim as in item 4 instead of sealing a grant.
   "no access" page shows people their own account ID, to copy. This
   settles the "Email as the bootstrap key" downside above. Cost at scale:
   $0 Now, at 5x and at 100x, as before.
+
+- 2026-12-27, items 4 and 7 and the 2026-12-26 amendment. Jim: "Maybe we
+  make it so that the first person who tries to access admin becomes the
+  first admin. So we don't need a separate processes. This would also be a
+  break glass solution as the app italef knows how to bootstrap itself if
+  all the admins got locked out somehow." Asked who may claim it, he chose
+  **"Only my verified email"** over the first person to try (option 2, still
+  rejected: our apps are public) and over today's workflow.
+  - **The bootstrap secret holds the owner's email again**, not an account
+    ID. The owner signs in to an app with no admin and is its first admin,
+    as before. A secret without an `@` matches nobody, and the Worker's log
+    says so without the value.
+  - **Nobody types it.** Infra Mint reads the email of the Cloudflare
+    account's one member, where the billing alert already gets it, and saves
+    it once for every app (`apps-first-admin` in `infra/docs/secrets.toml`),
+    after Jim's approval of that run. With no member or several it saves
+    nothing. The Infra Bootstrap Admin workflow stays as the backup.
+  - **The owner gets back in by pressing a button.** An app can't tell from
+    its rows that no admin can sign in: the rows look the same. So the "no
+    access" page shows **Become an admin** to the owner alone
+    (`Access::recover`, `POST /api/access/owner`), also while the app has
+    admins. It is a press, not automatic, so an owner whom another admin
+    removed doesn't come back by only visiting. It takes nobody's access
+    away, writes a history row with reason `owner-recovery`, and every admin
+    sees it for 14 days. Item 7's migration stays for when the button can't
+    work.
+  - **Why an email, one day after choosing an account ID:** a lost account
+    can't come back with the same ID, but a new account can have the same
+    email. That is the lockout Jim asked about.
+  - **What it costs in safety.** The secret used to matter only until an app
+    had an admin; now the owner's email is a standing way in to every app.
+    Whoever controls that mailbox can make an account with it and become an
+    admin, and no second factor is asked for (Auth0 Free). A removed owner
+    can return. What is left is the notice to every admin, the history, and
+    guarding the mailbox and the account with a passkey. The "Email as the
+    bootstrap key" downside is back, and larger.
+  - Cost at scale: $0 Now, at 5x and at 100x; one approval for all apps, and
+    none for a new app.

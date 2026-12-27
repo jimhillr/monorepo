@@ -77,17 +77,14 @@ fn first_admin_block(env: &[(&str, &str)]) -> (String, String) {
 }
 
 #[test]
-fn only_an_app_with_in_app_admins_gets_the_first_admins_account_id() {
-    let account = ("AUTHZ_BOOTSTRAP_ADMIN", "auth0|first");
+fn only_an_app_with_in_app_admins_gets_the_owners_email() {
+    let owner = ("AUTHZ_BOOTSTRAP_ADMIN", "first@example.com");
     let opted_in = ("AUTHZ_IN_APP_ADMINS", "1");
-    assert_eq!(
-        first_admin_block(&[account]),
-        (String::new(), String::new())
-    );
+    assert_eq!(first_admin_block(&[owner]), (String::new(), String::new()));
 
-    let (log, kept) = first_admin_block(&[account, opted_in]);
-    assert_eq!(kept, "secret put AUTHZ_BOOTSTRAP_ADMIN=auth0|first");
-    assert!(!log.contains("auth0|first"), "{log}");
+    let (log, kept) = first_admin_block(&[owner, opted_in]);
+    assert_eq!(kept, "secret put AUTHZ_BOOTSTRAP_ADMIN=first@example.com");
+    assert!(!log.contains("first@example.com"), "{log}");
 
     let (log, kept) = first_admin_block(&[opted_in]);
     assert!(log.contains("::warning::"), "{log}");

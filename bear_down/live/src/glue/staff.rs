@@ -50,14 +50,15 @@ fn flags(env: &Env) -> Option<FlagService<D1FlagStore>> {
 }
 
 /// A signed-in caller and what decides what they may do.
-struct Caller {
+struct Admitted {
     user: User,
+    owner: String,
     access: Access<D1Store>,
 }
 
 /// Who calls a route here, on the site's own host only, or the answer that
 /// refuses them. It makes the first admin one ([`staff::welcome`]).
-async fn admit(req: &Request, env: &Env) -> Result<std::result::Result<Caller, Response>> {
+async fn admit(req: &Request, env: &Env) -> Result<std::result::Result<Admitted, Response>> {
     if !on_the_site(req, env)? {
         return Ok(Err(text("not found\n", 404, "no-store")?));
     }
@@ -81,15 +82,21 @@ async fn admit(req: &Request, env: &Env) -> Result<std::result::Result<Caller, R
         console_log!("staff: the access rules or the database didn't load");
         return refuse(staff::error(503, staff::UNREADABLE));
     };
-    let expected = env
-        .secret(staff::FIRST_ADMIN)
-        .map_or_default(|s| s.to_string());
-    match staff::welcome(&access, &expected, &user, now()).await {
+    let owner = env.secret(staff::OWNER).map_or_default(|s| s.to_string());
+    let caller = staff::Caller {
+        user: &user,
+        owner: &owner,
+    };
+    match staff::welcome(&access, caller, now()).await {
         Ok(done) => {
             if let Some(problem) = done.problem() {
                 console_log!("staff: {problem}");
             }
-            Ok(Ok(Caller { user, access }))
+            Ok(Ok(Admitted {
+                user,
+                owner,
+                access,
+            }))
         }
         Err(refusal) => refuse(refusal),
     }
@@ -97,7 +104,11 @@ async fn admit(req: &Request, env: &Env) -> Result<std::result::Result<Caller, R
 
 /// One call to a page's route.
 pub(super) async fn page(mut req: Request, env: &Env, page: Page) -> Result<Response> {
-    let Caller { user, access } = match admit(&req, env).await? {
+    let Admitted {
+        user,
+        owner,
+        access,
+    } = match admit(&req, env).await? {
         Ok(caller) => caller,
         Err(refusal) => return Ok(refusal),
     };
@@ -114,12 +125,16 @@ pub(super) async fn page(mut req: Request, env: &Env, page: Page) -> Result<Resp
         console_log!("staff: the flags or the database didn't load");
         return reply(staff::error(503, staff::UNREADABLE));
     };
-    reply(staff::answer(page, &user, &access, &flags, &method, &body, now()).await)
+    let caller = staff::Caller {
+        user: &user,
+        owner: &owner,
+    };
+    reply(staff::answer(page, caller, &access, &flags, &method, &body, now()).await)
 }
 
 /// `GET /api/traffic`: how many people visit, for the admin.
 pub(super) async fn traffic(req: &Request, env: &Env) -> Result<Response> {
-    let Caller { user, access } = match admit(req, env).await? {
+    let Admitted { user, access, .. } = match admit(req, env).await? {
         Ok(caller) => caller,
         Err(refusal) => return Ok(refusal),
     };

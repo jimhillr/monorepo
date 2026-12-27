@@ -198,6 +198,39 @@ pub(super) fn account_policies(m: &mut Minter, names: &[String]) -> anyhow::Resu
     }]))
 }
 
+/// Runs `work` with a token holding exactly the credential's `scopes`: the
+/// bootstrap token can only make tokens. It expires in a day and is deleted
+/// after `work`, which may have failed.
+pub(super) fn with_short_lived_token(
+    m: &mut Minter,
+    c: &Credential,
+    work: impl FnOnce(&mut Minter, &Credential, &str) -> anyhow::Result<()>,
+) -> anyhow::Result<()> {
+    let policies = policies(m, c)?;
+    let name = format!("{}-mint", c.vendor_name());
+    let body =
+        json!({"name": name, "policies": policies, "expires_on": super::local::days_from_now(1)});
+    let made = call(m, "POST", "/tokens", Some(&body))?;
+    let id = made["result"]["id"]
+        .as_str()
+        .context("the short-lived token has no id")?
+        .to_string();
+    let token = made["result"]["value"]
+        .as_str()
+        .unwrap_or_default()
+        .to_string();
+    m.mask(&token)?;
+    let result = if token.is_empty() {
+        Err(anyhow::anyhow!("the short-lived token has no value"))
+    } else {
+        work(m, c, &token)
+    };
+    // Always delete the short-lived token, then report the result.
+    call(m, "DELETE", &format!("/tokens/{id}"), None)?;
+    m.say(&format!("deleted the short-lived token {name}"))?;
+    result
+}
+
 /// Permission group ids per resource (the account, every zone, or one
 /// Worker), for comparing a live token with its declaration.
 fn shape(policies: &Value) -> BTreeSet<(String, String)> {

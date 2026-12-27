@@ -213,11 +213,12 @@ until the last app has moved
 | --- | --- |
 | Making an admin | `appoint` or `change_level` with `admin`, by an admin, for someone with a level or a waiting request with that email (`NoRequest` otherwise) |
 | Never none | `remove` and `change_level` refuse the last admin (`LastAdmin`). `Sql::admin_migration()`, a second migration the app commits, adds triggers that abort any delete, update or `INSERT OR REPLACE` that would leave no admin |
-| The first admin | `bootstrap(expected, sub, verified_email, now)`: only with no admin row, only when `sub`, their account ID, is the `AUTHZ_BOOTSTRAP_ADMIN` Worker secret, and only with a verified email in the token. Call it for each signed-in person before checking them, and log its `problem()`: a secret that still holds an email names nobody. The shared deploy sets the secret for an app with `AUTHZ_IN_APP_ADMINS = "1"` in its `mise.toml` ([runbook](../../standards/docs/runbooks/bootstrap-first-admin.md)) |
+| The first admin | `bootstrap(expected, sub, verified_email, now)`: only with no admin row, only when the verified email in the token is the owner's, the `AUTHZ_BOOTSTRAP_ADMIN` Worker secret. Call it for each signed-in person before checking them, and log its `problem()`: a secret without an email names nobody. The shared deploy sets the secret for an app with `AUTHZ_IN_APP_ADMINS = "1"` in its `mise.toml` ([runbook](../../standards/docs/runbooks/bootstrap-first-admin.md)) |
 | Moving from a sealed admin | `seed_from_sealed(&relationships, now)`: the same, from the opened `AUTHZ_RELATIONSHIPS` |
 | Telling every admin | `admin_changes`: changes to who is an admin in the last 14 days |
 | An outage | Everyone gets "no", admins too. `may_appoint` answers `Store` rather than `Forbidden`, so the page can say why |
-| Every admin locked out | `Sql::remove_every_admin` makes a one-off migration (`examples/break_glass_admin.rs`, [runbook](../docs/runbooks/break-glass-admin.md)) |
+| No admin can sign in | `recover(expected, sub, verified_email, now)`: makes the same owner, and nobody else, an admin while others are, when they press a button (`may_recover` says whether to show it). Never call it on a visit |
+| That doesn't work either | `Sql::remove_every_admin` makes a one-off migration (`examples/break_glass_admin.rs`, [runbook](../docs/runbooks/break-glass-admin.md)) |
 
 ### The crates (checked 2026-12-08)
 

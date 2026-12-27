@@ -106,8 +106,8 @@ name: mise projects
         required: false
       AUTH0_ACCOUNT_CLIENT_SECRET:
         required: false
-      # The email of every app's first admin (auth_sdk decision 0006), a
-      # secret of `production` that Infra Bootstrap Admin writes; only the
+      # The email of every app's owner, its first admin (auth_sdk decision
+      # 0006), a secret of `production` that Infra Mint writes; only the
       # apps with management access get it.
       AUTHZ_BOOTSTRAP_ADMIN:
         required: false

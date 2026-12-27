@@ -33,6 +33,7 @@ mod copy;
 mod data_key;
 pub mod io;
 pub mod local;
+mod owner_email;
 mod signing_key;
 #[cfg(test)]
 mod tests;
@@ -298,6 +299,7 @@ impl<'a> Minter<'a> {
             Mint::DataKey,
             Mint::TurnstileWidget,
             Mint::SshSigningKey,
+            Mint::OwnerEmail,
             Mint::Copy,
         ];
         let due = order
@@ -369,6 +371,7 @@ impl<'a> Minter<'a> {
             Mint::DataKey => self.data_key(c),
             Mint::TurnstileWidget => turnstile::widget(self, c),
             Mint::SshSigningKey => self.signing_key(c),
+            Mint::OwnerEmail => owner_email::save(self, c),
             Mint::Copy => copy::copy(self, c),
             Mint::GithubApp => Ok(()),
         }

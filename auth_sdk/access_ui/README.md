@@ -44,8 +44,8 @@ own origin, and never to a forge. The admin's guide is
 | Feature | What it adds | Who turns it on |
 | --- | --- | --- |
 | (none) | `wire`: the JSON both halves exchange on `/api/access`, and every sentence a person reads | Both |
-| `ui` | `ui::PeopleAndAccess` (loads and sends), `ui::PeopleAndAccessView` (draws, no I/O), `ui::NoAccess` and `ui::NoAccessView` (the "no access" page and its button), `ui::WaitingNotice`, `ui::AdminChangesNotice`, `ui::FlagsAdmin`, `ui::PersonasAdmin` and `ui::PersonaSwitcher` (each with a view that does no I/O), and `ui::ACCESS_CSS` | The management app's browser build |
-| `server` | `server::handle`, `server::handle_request`, `server::waiting`, `server::admin_changes`, `server::signed_in`, `server::handle_flags`, `server::handle_personas` and `server::active_persona`, on `auth_sdk_authz`'s `access` and `flags` | The management Worker |
+| `ui` | `ui::PeopleAndAccess` (loads and sends), `ui::PeopleAndAccessView` (draws, no I/O), `ui::NoAccess` and `ui::NoAccessView` (the "no access" page and its button), `ui::BecomeAdmin` and `ui::BecomeAdminView` (the owner's way back in, on that page), `ui::WaitingNotice`, `ui::AdminChangesNotice`, `ui::FlagsAdmin`, `ui::PersonasAdmin` and `ui::PersonaSwitcher` (each with a view that does no I/O), and `ui::ACCESS_CSS` | The management app's browser build |
+| `server` | `server::handle`, `server::handle_request`, `server::handle_owner`, `server::waiting`, `server::admin_changes`, `server::signed_in`, `server::handle_flags`, `server::handle_personas` and `server::active_persona`, on `auth_sdk_authz`'s `access` and `flags` | The management Worker |
 
 ### In the Worker
 
@@ -76,10 +76,16 @@ if path == PATH {
   `server::handle_request(&access, &user.sub, email, method, now)` for
   anyone signed in: `GET` answers their own request and account ID
   (`wire::MyRequest`), `POST` asks for access. The page shows them the
-  ID, so whoever is to be an app's first admin can copy it. Nothing is stored until they press the button,
+  ID. Nothing is stored until they press the button,
   so the app keeps no email of people who only looked. Someone who has
   access already gets a 409, and a sign-in with no verified email a 400
   that records nothing.
+- Route `/api/access/owner` (`wire::OWNER_PATH`) to
+  `server::handle_owner(&access, &owner, &user.sub, email, method, now)`
+  for anyone signed in, with the `AUTHZ_BOOTSTRAP_ADMIN` secret as `owner`:
+  `GET` answers whether they are the owner and may become an admin
+  (`wire::OwnerPage`), `POST` does it. Everyone else gets a no, then a 403.
+  It is how the owner gets back in when no admin can sign in.
 - **The email must come from a token the Worker verified,** never from
   a request body: the admin approves by it. Pass `user.email` from
   `auth_sdk_token_check`, which reads it from the `EMAIL_CLAIM` that
@@ -105,7 +111,11 @@ rsx! {
         PeopleAndAccess { url: format!("{origin}/api/access"), token }
     }
     // For someone the Worker answered 403:
-    NoAccess { app: "Blue Eel", email: Some(email), url: format!("{origin}/api/access/request"), token }
+    NoAccess {
+        app: "Blue Eel", email: Some(email), url: format!("{origin}/api/access/request"), token,
+        // The owner's **Become an admin** button, for when no admin can sign in:
+        owner_url: format!("{origin}/api/access/owner"),
+    }
     // For the admin, on the app's main page:
     WaitingNotice { waiting: me.waiting.unwrap_or(0) }
     AdminChangesNotice { changes: me.admin_changes }

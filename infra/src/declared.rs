@@ -97,6 +97,11 @@ pub enum Mint {
     /// decision 0022): the private key straight into the one Worker that
     /// signs, the public key in the job summary for each forge.
     SshSigningKey,
+    /// The email of the one person who is a member of the Cloudflare account
+    /// (`mint/owner_email.rs`): who becomes the first admin of every app
+    /// (`auth_sdk` decision 0006). Read, never made, with a short-lived token
+    /// holding only `scopes.account`, deleted after use.
+    OwnerEmail,
     /// A GitHub App key made by hand; infra mint never makes it.
     GithubApp,
     /// A value another place already holds, written into a job's Worker as
@@ -361,7 +366,10 @@ impl Credential {
                 "no targets",
             ),
             (
-                self.secrets.is_empty() && self.variables.is_empty() && !self.lives_at_vendor(),
+                self.secrets.is_empty()
+                    && self.variables.is_empty()
+                    && self.mint != Mint::OwnerEmail
+                    && !self.lives_at_vendor(),
                 "writes nothing: list its secrets or variables",
             ),
             (
@@ -601,6 +609,7 @@ impl Credential {
             Mint::DataKey => self.data_key_rules(one_secret),
             Mint::TurnstileWidget => self.turnstile_rules(one_secret),
             Mint::SshSigningKey => self.signing_key_rules(one_secret),
+            Mint::OwnerEmail => self.owner_email_rules(),
             Mint::Auth0FlowConnection => self.flow_connection_rules(),
             Mint::Auth0EmailProvider => self.email_provider_rules(),
         };
@@ -612,6 +621,7 @@ impl Credential {
                 | Mint::Auth0EmailProvider
                 | Mint::GithubApp
                 | Mint::TurnstileWidget
+                | Mint::OwnerEmail
         );
         let scoped = self.scopes != Scopes::default();
         let domained = self.mint != Mint::TurnstileWidget && !self.domains.is_empty();
@@ -701,6 +711,35 @@ impl Credential {
             (
                 self.rotation != Rotation::OnDemand,
                 "a commit signing key is rotation on-demand: a person adds each new public key to the forges",
+            ),
+        ]
+    }
+
+    fn owner_email_rules(&self) -> Vec<(bool, &'static str)> {
+        let only = Scopes {
+            account: vec!["Account Settings Read".to_string()],
+            ..Scopes::default()
+        };
+        vec![
+            (
+                self.vendor_name.is_none(),
+                "an owner's email needs a vendor_name, for the short-lived token that reads it",
+            ),
+            (
+                self.plain.len() != 1 || !self.secrets.is_empty(),
+                "an owner's email is exactly one plain name: it opens nothing by itself",
+            ),
+            (
+                self.scopes != only,
+                "an owner's email's scopes are exactly account = [\"Account Settings Read\"], for the short-lived token that reads it",
+            ),
+            (
+                self.rotation != Rotation::Never,
+                "an owner's email is rotation never: a run would undo one Jim saved by hand",
+            ),
+            (
+                self.targets.iter().any(|t| t == "repo"),
+                "an owner's email never goes in a repository secret, which every branch can read",
             ),
         ]
     }
@@ -1236,5 +1275,38 @@ account = ["Pages Read"]
     fn never_rotated_needs_a_reason() {
         let text = PASSWORD.replace("quarterly", "never");
         assert!(Declarations::parse(&text).is_err());
+    }
+
+    #[test]
+    fn an_owners_email_is_read_once_with_the_one_scope_it_needs() {
+        let good = r#"
+[[credential]]
+id = "apps-first-admin"
+mint = "owner-email"
+vendor_name = "jimhillr-first-admin"
+level = "deploy"
+targets = ["production"]
+plain = ["AUTHZ_BOOTSTRAP_ADMIN"]
+rotation = "never"
+why = "it names a person"
+generation = 1
+scopes.account = ["Account Settings Read"]
+runbook = "r.md"
+"#;
+        assert_eq!(err_of(good), "");
+        for (from, to, why) in [
+            ("Settings Read", "Settings Write", "scopes are exactly"),
+            ("\"never\"", "\"quarterly\"", "rotation never"),
+            ("\"production\"", "\"repo\"", "repository secret"),
+            ("plain = ", "variables = ", "one plain name"),
+            (
+                "vendor_name = \"jimhillr-first-admin\"\n",
+                "",
+                "vendor_name",
+            ),
+        ] {
+            let got = err_of(&good.replace(from, to));
+            assert!(got.contains(why), "{from} -> {to}: {got:?}");
+        }
     }
 }

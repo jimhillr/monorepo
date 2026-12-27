@@ -7,6 +7,8 @@
 //!   tested with server-side rendering.
 //! - [`NoAccess`] is what someone signed in without access sees, with a
 //!   **Request access** button; [`NoAccessView`] draws it with no I/O.
+//! - [`BecomeAdmin`] is the app's owner's way back in on that page, when no
+//!   admin can sign in (decision 0006).
 //! - [`WaitingNotice`] tells the admin, anywhere in the app, that people
 //!   are asking for access.
 //! - [`AdminChangesNotice`] tells every admin, anywhere in the app, that
@@ -31,6 +33,7 @@ mod account;
 mod admin_tests;
 mod client;
 mod flags;
+mod owner;
 mod people;
 mod stopped;
 #[cfg(test)]
@@ -43,6 +46,7 @@ pub use flags::{
     FlagsAdmin, FlagsView, PersonaSwitcher, PersonaSwitcherView, PersonasAdmin, PersonasView,
     stop_persona,
 };
+pub use owner::{BecomeAdmin, BecomeAdminView, OwnerState};
 pub use stopped::SignInStopped;
 
 use people::{PersonRow, RequestRow};
@@ -284,9 +288,19 @@ impl RequestState {
 /// and `token` their access token for the app's API. Nothing is recorded
 /// until they press **Request access**; then the admin sees the request
 /// on People and access, with the email they signed in with. It also
-/// shows them their own account ID, which names an app's first admin.
+/// shows them their own account ID.
+///
+/// With `owner_url`, the full address of
+/// [`OWNER_PATH`](crate::wire::OWNER_PATH), the app's owner also gets
+/// [`BecomeAdmin`] here, for when no admin can sign in.
 #[component]
-pub fn NoAccess(app: String, email: Option<String>, url: String, token: String) -> Element {
+pub fn NoAccess(
+    app: String,
+    email: Option<String>,
+    url: String,
+    token: String,
+    owner_url: Option<String>,
+) -> Element {
     let mut state = use_signal(|| RequestState::Checking);
     let mut account_id = use_signal(|| None::<String>);
     let mut heard = move |answer: Result<MyRequest, String>| {
@@ -306,6 +320,7 @@ pub fn NoAccess(app: String, email: Option<String>, url: String, token: String) 
         }
     });
 
+    let owner = owner_url.map(|url| (app.clone(), url, token.clone()));
     let on_ask = move |()| {
         let (url, token) = (url.clone(), token.clone());
         spawn(async move {
@@ -314,7 +329,12 @@ pub fn NoAccess(app: String, email: Option<String>, url: String, token: String) 
         });
     };
 
-    rsx! { NoAccessView { app, email, account_id: account_id(), state: state(), on_ask } }
+    rsx! {
+        NoAccessView { app, email, account_id: account_id(), state: state(), on_ask }
+        if let Some((app, url, token)) = owner {
+            BecomeAdmin { app, url, token }
+        }
+    }
 }
 
 /// The "no access" page for `state` and the person's own `account_id` (once

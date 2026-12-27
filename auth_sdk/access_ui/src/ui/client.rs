@@ -5,7 +5,7 @@ use serde::de::DeserializeOwned;
 
 use super::account::SignIn;
 use crate::wire::account::{self, AccountState, Refused};
-use crate::wire::{AccessPage, Action, ErrorBody, MyRequest, NO_LONGER_ADMIN};
+use crate::wire::{AccessPage, Action, ErrorBody, MyRequest, NO_LONGER_ADMIN, OwnerPage};
 
 /// `GET` the page, or `POST` `action` and get the page after it. The error
 /// is a sentence for the admin.
@@ -23,6 +23,17 @@ pub async fn call(url: &str, token: &str, action: Option<&Action>) -> Result<Acc
 pub async fn call_request(url: &str, token: &str, ask: bool) -> Result<MyRequest, String> {
     let (status, body) = send(url, token, ask.then(String::new)).await?;
     read_request(status, &body)
+}
+
+/// `GET` whether the caller may become an admin as the app's owner, or
+/// `POST` to do it (`press`). The error is a sentence for them.
+pub async fn call_owner(url: &str, token: &str, press: bool) -> Result<OwnerPage, String> {
+    let (status, body) = send(url, token, press.then(String::new)).await?;
+    read_page(
+        status,
+        &body,
+        "This account can't become an admin, or is one already. Reload the page.",
+    )
 }
 
 /// What the Worker's answer to the access route means.

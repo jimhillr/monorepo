@@ -33,8 +33,12 @@ fn user(name: &str) -> User {
     }
 }
 
-/// The first admin's account ID, as the Worker secret holds it.
-const FIRST: &str = "auth0|boss";
+/// The owner's email, as the Worker secret holds it.
+const BOSS: &str = "boss@example.com";
+
+fn caller(user: &User) -> Caller<'_> {
+    Caller { user, owner: BOSS }
+}
 
 /// Bear Down's access and flags, over memory stores.
 struct App {
@@ -53,12 +57,12 @@ impl App {
 
     fn call(&self, page: Page, who: &str, method: &str, body: &str) -> Reply {
         let user = user(who);
-        if let Err(refusal) = run(welcome(&self.access, FIRST, &user, NOW)) {
+        if let Err(refusal) = run(welcome(&self.access, caller(&user), NOW)) {
             return refusal;
         }
         run(answer(
             page,
-            &user,
+            caller(&user),
             &self.access,
             &self.flags,
             method,
@@ -84,6 +88,7 @@ fn only_these_paths_are_pages() {
     assert_eq!(Page::at("/api/me"), Some(Page::Me));
     assert_eq!(Page::at("/api/access"), Some(Page::Access));
     assert_eq!(Page::at("/api/access/request"), Some(Page::Request));
+    assert_eq!(Page::at("/api/access/owner"), Some(Page::Owner));
     assert_eq!(Page::at("/api/flags"), Some(Page::Flags));
     assert_eq!(Page::at("/api/personas"), None);
 }
@@ -113,32 +118,68 @@ fn the_first_admin_gets_in_and_nobody_after_them() {
     assert_eq!(app.call(Page::Access, "boss", "GET", "").status, 200);
 
     // Once there is an admin, the secret makes nobody else one.
-    let late = run(welcome(&app.access, "auth0|tess", &user("tess"), NOW));
+    let tess = user("tess");
+    let late = Caller {
+        user: &tess,
+        owner: "tess@example.com",
+    };
+    let late = run(welcome(&app.access, late, NOW));
     assert_eq!(late.unwrap(), Bootstrap::Nobody);
     assert!(run(app.access.may_appoint("auth0|tess")).is_err());
 }
 
 #[test]
-fn only_the_named_account_with_a_verified_email_becomes_the_first_admin() {
+fn only_the_owners_verified_email_becomes_the_first_admin() {
     let app = App::new();
-    let boss = user("boss");
+    let (boss, tess) = (user("boss"), user("tess"));
     let unverified = User {
         email: None,
         ..user("boss")
     };
-    let same_email = User {
+    for (owner, user, done) in [
+        ("", &boss, Bootstrap::Nobody),
+        (BOSS, &unverified, Bootstrap::Nobody),
+        (BOSS, &tess, Bootstrap::Nobody),
+        ("auth0|boss", &boss, Bootstrap::NotAnEmail),
+    ] {
+        let caller = Caller { user, owner };
+        assert_eq!(run(welcome(&app.access, caller, NOW)).unwrap(), done);
+        assert!(run(app.access.may_appoint(&user.sub)).is_err());
+    }
+}
+
+#[test]
+fn the_owner_gets_back_in_with_a_new_account_and_nobody_else_does() {
+    let app = App::new();
+    app.call(Page::Me, "boss", "GET", "");
+    // The boss's first account is lost; the new one has the same email.
+    let again = User {
         sub: "google-oauth2|boss".to_owned(),
         ..user("boss")
     };
-    for (expected, who, done) in [
-        ("", &boss, Bootstrap::Nobody),
-        (FIRST, &unverified, Bootstrap::Nobody),
-        (FIRST, &same_email, Bootstrap::Nobody),
-        ("boss@example.com", &boss, Bootstrap::NotAnAccountId),
-    ] {
-        assert_eq!(run(welcome(&app.access, expected, who, NOW)).unwrap(), done);
-        assert!(run(app.access.may_appoint(&who.sub)).is_err());
-    }
+    let press = |user: &User, method: &str| {
+        let (access, flags) = (&app.access, &app.flags);
+        let visit = run(welcome(access, caller(user), NOW));
+        assert_eq!(visit.unwrap(), Bootstrap::Nobody);
+        run(answer(
+            Page::Owner,
+            caller(user),
+            access,
+            flags,
+            method,
+            "",
+            NOW,
+        ))
+    };
+    let tess = user("tess");
+    assert_eq!(parsed(&press(&tess, "GET").body)["may_become_admin"], false);
+    assert_eq!(press(&tess, "POST").status, 403);
+    assert!(run(app.access.may_appoint(&tess.sub)).is_err());
+
+    assert_eq!(parsed(&press(&again, "GET").body)["may_become_admin"], true);
+    assert!(run(app.access.may_appoint(&again.sub)).is_err());
+    assert_eq!(press(&again, "POST").status, 200);
+    assert!(run(app.access.may_appoint(&again.sub)).is_ok());
 }
 
 /// `body` as the admin, who must be let.
