@@ -14,3 +14,14 @@ is still to be written
 - Accept: every page's canonical link and every link in `llms.txt` starts
   with `https://sponsor.jimhillr.com`, and Stripe returns people there
   after checkout.
+
+## SPON-002: People can read what is kept about them
+
+- Priority: must
+- Why: Someone about to pay should know, on our own site and in plain
+  words, what we keep, what Stripe keeps, for how long, and how to have it
+  deleted (PH-304).
+- Accept: `/privacy` answers with every entry of
+  [privacy.toml](privacy.toml), a link to Stripe's privacy policy and
+  privacy@jimhillr.com; every page's footer and `llms.txt` link to it; and
+  it carries the same security headers as every other page.

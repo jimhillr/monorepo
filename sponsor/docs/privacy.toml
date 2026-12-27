@@ -1,0 +1,57 @@
+# What the sponsorship portal is sent, where it goes and how long it stays
+# (design_system decision 0001, point 3). The portal's /privacy page is built
+# from this file (src/pages/privacy.rs), so the two can't disagree. The
+# portal keeps nothing in the browser, so there is no [[stored]] entry.
+#
+# What keeps each promise (PRIV-101):
+# - counts: `count` in src/worker_glue.rs writes app, event and placement
+#   only; Analytics Engine deletes data after three months.
+# - the choice: `Go::checkout` in src/go.rs sends it to Stripe; nothing here
+#   stores it.
+# - the IP address: read for GO_LIMITER only; wrangler.toml keeps invocation
+#   logs off (docs/threat.toml SPON-T5).
+# - a failed checkout: one log line with the app and Stripe's error; Workers
+#   Logs deletes it after seven days.
+
+app = "Sponsor our apps"
+last_changed = "2026-12-27"
+
+[[sent]]
+what = "A count of visits and checkouts"
+to = "Our own counts, on Cloudflare"
+why = "To see which app and which link bring people here. Each count holds the app, whether the page was opened or a checkout started, and which link you followed. It holds nothing about you: no name, no IP address, no id."
+kept = "About three months"
+purpose = "measurement"
+counts_only = true
+exempt = "aggregate"
+
+[[sent]]
+what = "What you pick in the form"
+to = "Stripe, when you press the Sponsor button"
+why = "To open the right payment page: the app, the amount, one time or every month, and which link you followed."
+kept = "We don't keep it here. Stripe keeps it with your payment"
+purpose = "necessary"
+
+[[sent]]
+what = "Your IP address, which every request carries"
+to = "This site, on Cloudflare"
+why = "When you press the Sponsor button, we use it to stop anyone from starting too many checkouts in a row."
+kept = "We never store it"
+purpose = "necessary"
+
+[[sent]]
+what = "A note when a payment page won't open"
+to = "Our error log, on Cloudflare"
+why = "So we can fix it. The note says which app it was for and what went wrong, and nothing about you."
+kept = "About a week"
+purpose = "necessary"
+
+[[vendor]]
+name = "Cloudflare"
+role = "Hosts this site, its counts and its error log"
+location = "Cloudflare's global network (United States company)"
+
+[[vendor]]
+name = "Stripe"
+role = "Takes the payment on its own page, emails the receipt and keeps the payment record"
+location = "Stripe's own systems (United States company)"

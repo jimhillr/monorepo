@@ -26,6 +26,9 @@ we never see your card.
   and development, paying back what their maker fronted, and 1% to 1% for
   the Planet and 1% to the maker as salary. Sponsorships aren't
   tax-deductible: we're a person, not a charity.
+- **See what is kept about you.** Follow "Privacy" at the bottom of any
+  sponsor page, or open `sponsor.jimhillr.com/privacy`. To see, correct or
+  delete what we hold, write to privacy@jimhillr.com.
 
 ## Getting help
 

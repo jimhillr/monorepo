@@ -11,6 +11,8 @@ pub enum Route {
     /// `/livez`, `/readyz`, `/healthz`, `/startupz`.
     Health,
     LlmsTxt,
+    /// `/privacy`: what we keep, what Stripe keeps and how to ask.
+    Privacy,
     /// A known path with the wrong method.
     MethodNotAllowed,
     NotFound,
@@ -27,6 +29,7 @@ pub fn route(method: &str, path: &str) -> Route {
         (true, _, [""]) => Route::Index,
         (true, _, ["livez" | "readyz" | "healthz" | "startupz"]) => Route::Health,
         (true, _, ["llms.txt"]) => Route::LlmsTxt,
+        (true, _, ["privacy"]) => Route::Privacy,
         (true, _, [app]) if is_slug(app) => Route::App((*app).to_owned()),
         (true, _, [app, "thanks"]) if is_slug(app) => Route::Thanks((*app).to_owned()),
         _ => Route::NotFound,
@@ -72,6 +75,9 @@ mod tests {
         assert_eq!(route("POST", "/bear-down"), Route::MethodNotAllowed);
         assert_eq!(route("GET", "/livez"), Route::Health);
         assert_eq!(route("GET", "/llms.txt"), Route::LlmsTxt);
+        assert_eq!(route("GET", "/privacy"), Route::Privacy);
+        assert_eq!(route("HEAD", "/privacy/"), Route::Privacy);
+        assert_eq!(route("POST", "/privacy"), Route::MethodNotAllowed);
         assert_eq!(route("GET", "/Bear"), Route::NotFound);
         assert_eq!(route("GET", "/a/b/c"), Route::NotFound);
     }

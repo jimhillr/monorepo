@@ -12,6 +12,7 @@ pub mod go;
 pub mod html;
 pub mod key;
 pub mod pages;
+pub mod privacy;
 pub mod routes;
 
 #[cfg(target_arch = "wasm32")]

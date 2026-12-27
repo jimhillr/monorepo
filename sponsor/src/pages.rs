@@ -9,6 +9,8 @@
 //! so someone who follows "Sponsor" out of an app lands somewhere that
 //! looks like the app.
 
+mod privacy;
+
 use std::fmt::Write as _;
 
 use pay_core::{Money, Placement};
@@ -16,6 +18,8 @@ use pay_core::{Money, Placement};
 use crate::catalog::{App, Catalog};
 use crate::go::{DEFAULT_CENTS, PRESETS};
 use crate::html::escape;
+
+pub use privacy::{CONTACT, privacy};
 
 /// Whether the form can take a payment now, and the amounts it allows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -108,7 +112,7 @@ fn page(origin: &str, path: &str, meta: &Meta<'_>, look: Look, main: &str) -> St
 </main>
 <footer class="site-footer">
 <p class="thanks-line">Every one of our apps is free. Sponsors are why.</p>
-<p class="fine">No cookies, no trackers and no JavaScript on this page. <a href="/">Every app you can sponsor</a></p>
+<p class="fine">No cookies, no trackers and no JavaScript on this page. <a href="/">Every app you can sponsor</a> <span aria-hidden="true">·</span> <a href="/privacy">Privacy</a></p>
 </footer>
 </body>
 </html>
@@ -377,6 +381,10 @@ pub fn llms_txt(origin: &str, catalog: &Catalog) -> String {
     for app in &catalog.apps {
         let _ = writeln!(out, "- [{}]({origin}/{}): {}", app.name, app.id, app.blurb);
     }
+    let _ = writeln!(
+        out,
+        "\n## Privacy\n\n- [Privacy]({origin}/privacy): what this site keeps, what Stripe keeps, for how long, and how to have it deleted"
+    );
     out
 }
 
@@ -418,6 +426,7 @@ mod tests {
         let mut pages = vec![
             index(ORIGIN, &catalog, Placement::Banner),
             not_found(ORIGIN),
+            privacy(ORIGIN, &crate::privacy::Manifest::committed()?),
             llms_txt(ORIGIN, &catalog),
         ];
         for a in &catalog.apps {

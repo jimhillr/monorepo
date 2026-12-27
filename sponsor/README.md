@@ -12,6 +12,7 @@ Cloudflare Worker, `jimhillr-sponsor`, at
 | `/<app>?from=<placement>` | The app's page: the promise, the facts and the form, carrying the link's `from` tag. "Opens soon" until a seat is on. |
 | `POST /go` | Checks the form ([src/go.rs](src/go.rs)) and redirects to Stripe's hosted checkout with the app and placement written on the payment ([pay](../pay/README.md)). |
 | `/<app>/thanks` | After checkout. |
+| `/privacy` | What we keep, what Stripe keeps, for how long and how to ask, built from [docs/privacy.toml](docs/privacy.toml). |
 | `/llms.txt`, `/livez`, `/readyz`, `/healthz`, `/startupz`, `/version.json` | For agents and probes. |
 
 [seats.toml](seats.toml) is the only switch: Stripe takes payments only

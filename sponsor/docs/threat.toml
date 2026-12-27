@@ -1,5 +1,5 @@
 # sponsor: threat model. Format and rules: standards/docs/security.md
-reviewed = "2026-12-12"
+reviewed = "2026-12-27"
 summary = "The sponsorship portal: a public Cloudflare Worker with one page per app and POST /go, which creates a Stripe Checkout Session with a restricted key and redirects to Stripe's hosted page. Card data never reaches us (hosted checkout, PCI SAQ A). We keep no personal data: funnel counts hold app, event and placement only, and Workers Logs keep only what the code logs (invocation logs are off, so no IP address or header is kept)."
 notes = "The long form, with the risk assessment for sponsors and every gate before the live Stripe key, is docs/threat.md and docs/live-readiness.md (2026-12-12)."
 
@@ -10,7 +10,7 @@ url = "https://jimhillr-sponsor.jim-hill-r.workers.dev/"
 access = "public"
 data = "public"
 headers = "sponsor/src/routes.rs"
-notes = "GET /, /<app>, /<app>/thanks, /llms.txt and the health endpoints. Plain HTML, no JavaScript, no cookies; a strict CSP that allows only our style sheet and form posts to us and to checkout.stripe.com."
+notes = "GET /, /<app>, /<app>/thanks, /privacy, /llms.txt and the health endpoints. Plain HTML, no JavaScript, no cookies; a strict CSP that allows only our style sheet and form posts to us and to checkout.stripe.com."
 [[surface.endpoint]]
 path = "/"
 methods = ["GET", "HEAD"]
@@ -18,6 +18,10 @@ methods = ["GET", "HEAD"]
 path = "/*"
 methods = ["GET", "HEAD"]
 notes = "/<app> and /<app>/thanks, for a lowercase app slug."
+[[surface.endpoint]]
+path = "/privacy"
+methods = ["GET", "HEAD"]
+notes = "What we keep, what Stripe keeps and how to ask, built from docs/privacy.toml. Reads nothing from the request."
 [[surface.endpoint]]
 path = "/llms.txt"
 methods = ["GET", "HEAD"]

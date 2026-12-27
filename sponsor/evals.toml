@@ -44,3 +44,36 @@ kind = "http"
 url = "https://jimhillr-sponsor.jim-hill-r.workers.dev/"
 body_contains = "<link rel=\"canonical\" href=\"https://sponsor.jimhillr.com/\">"
 description = "Until workers.dev is off (infra/issues/workers-dev-off-everywhere.md), the old address names sponsor.jimhillr.com as canonical, so it isn't indexed as a second site."
+
+# SPON-002: People can read what is kept about them
+
+[[eval]]
+id = "every-page-links-privacy"
+requirement = "SPON-002"
+stages = ["ci"]
+kind = "cargo"
+description = "Every page and llms.txt link to /privacy, which shows every entry of docs/privacy.toml, Stripe's policy and who to write to."
+
+[[eval]]
+id = "live-privacy-page"
+requirement = "SPON-002"
+stages = ["cd"]
+kind = "http"
+path = "/privacy"
+body_contains = "<a href=\"mailto:privacy@jimhillr.com\">"
+
+[[eval]]
+id = "live-privacy-headers"
+requirement = "SPON-002"
+stages = ["cd"]
+kind = "http"
+path = "/privacy"
+header = "content-security-policy: default-src 'none'; style-src 'self'; img-src 'self'; form-action 'self' https://checkout.stripe.com; base-uri 'none'; frame-ancestors 'none'"
+
+[[eval]]
+id = "live-home-links-privacy"
+requirement = "SPON-002"
+stages = ["cd"]
+kind = "http"
+path = "/"
+body_contains = "<a href=\"/privacy\">Privacy</a>"

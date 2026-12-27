@@ -61,6 +61,16 @@ legend { font-weight: var(--ds-weight-strong); margin-bottom: var(--ds-space-2);
 .ds-tile h3 { margin: var(--ds-space-3) 0 var(--ds-space-2); font-size: var(--ds-text-lg); }
 .ds-tile p { margin: 0; }
 
+/* The privacy page: cards two by two, then running text */
+.pairs { grid-template-columns: repeat(auto-fill, minmax(min(24rem, 100%), 1fr)); }
+section.page.prose { padding-top: 0; }
+.prose .wrap > * { max-width: 44rem; }
+.prose p, .prose li { margin: 0 0 var(--ds-space-4); }
+.prose ul { margin: 0; padding-left: var(--ds-space-5); }
+.prose h2 { margin: var(--ds-space-7) 0 var(--ds-space-3); font-size: var(--ds-text-2xl); }
+.prose h2:first-child { margin-top: 0; }
+.prose .changed { color: var(--ds-color-text-muted); font-size: var(--ds-text-sm); }
+
 /* Footer */
 .site-footer { background: var(--ds-color-hero); color: var(--ds-color-on-hero); padding: var(--ds-space-7) var(--ds-space-5); text-align: center; }
 .thanks-line { margin: 0 auto var(--ds-space-3); font-size: var(--ds-text-lg); font-weight: var(--ds-weight-strong); }

@@ -29,14 +29,14 @@ gates are in [threat.md](threat.md).
 | PH-301 deployed at `sponsor.jimhillr.com` with `/version.json` and health paths | Met | Health paths and `/version.json` answer on `sponsor.jimhillr.com` (checked 2026-12-24) |
 | PH-302 a `must` per journey with a green production eval | Not met | [requirements-and-evals.md](../issues/requirements-and-evals.md) |
 | PH-303 user guide passes DOC-005 to DOC-008 | Met | `chores user-docs`: no findings for sponsor |
-| PH-304 user trust: data named, privacy page, live check, no Critical or High | Not met | Data named in [threat.toml](threat.toml); no privacy page ([privacy-page.md](../issues/privacy-page.md)); High risks R3, R4 and R7 in [threat.md](threat.md) |
+| PH-304 user trust: data named, privacy page, live check, no Critical or High | Not met | Data named in [threat.toml](threat.toml); privacy page at `/privacy` since 2026-12-27, from [privacy.toml](privacy.toml) (SPON-002); High risks R3, R4 and R7 in [threat.md](threat.md) |
 | PH-305 name has no open conflict | Met | Same record as PH-103 |
 | PH-306 Getting help says how to reach us | Not met | The guide points at the support email on the Stripe receipt, which nobody has confirmed: [HUM task](../../issues/human/set-up-stripe-sponsor-self-service.md) |
 | PH-307 free plans, `cost check` passes | Met | Workers Free, Stripe has no monthly fee ([cost.toml](cost.toml)) |
 | PH-401 musts green in production for 14 days | Not met | Needs PH-302 first |
 | PH-402 watched by operate with paging | Not met | [watch-for-abuse.md](../issues/watch-for-abuse.md), after operate's watchdog |
 | PH-403 backups inventory and export | Met | No store holds anything about a person; the funnel counts are Analytics Engine, tier 4 "accept the loss" in the [backups inventory](../../reliability/docs/backups/inventory.md) |
-| PH-404 no open FIX, quality at the ratchet | Not met | Open FIX issue: [privacy-page.md](../issues/privacy-page.md) |
+| PH-404 no open FIX, quality at the ratchet | Not met | Open FIX issue: [readyz-names-portal-key.md](../issues/readyz-names-portal-key.md) |
 | PH-405 WEB rules pass on production | Not met | [page-review.md](../issues/page-review.md) |
 | PH-406 a rollback done or rehearsed | Not met | [rehearse-rollback.md](../issues/rehearse-rollback.md) |
 | PH-407 in-app feedback and support inbox on our endpoint | Not met | [feedback-and-support.md](../issues/feedback-and-support.md) |

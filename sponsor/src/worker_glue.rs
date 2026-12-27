@@ -14,6 +14,7 @@ use worker::{
 use crate::catalog::{Catalog, Seats};
 use crate::go::{self, GoError, MAX_BODY};
 use crate::pages::{self, Open};
+use crate::privacy::Manifest;
 use crate::routes::{self, Route, SECURITY_HEADERS};
 
 /// Sends the Stripe seat's requests with the Worker's `fetch`.
@@ -137,6 +138,10 @@ async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
         },
         Route::Health => text("ok\n".into(), 200),
         Route::LlmsTxt => text(pages::llms_txt(&origin, &catalog), 200),
+        Route::Privacy => match Manifest::committed() {
+            Ok(manifest) => html(pages::privacy(&origin, &manifest), 200),
+            Err(_) => text("the privacy manifest is invalid\n".into(), 500),
+        },
         Route::MethodNotAllowed => text("method not allowed\n".into(), 405),
         Route::NotFound => html(pages::not_found(&origin), 404),
         Route::Go => {
