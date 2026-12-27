@@ -516,8 +516,16 @@ filter = "a_scope_keeps_the_human_tasks_of_its_projects"
 description = "A scope keeps the human tasks of its projects and counts only those; one that names no project is Repo-wide."
 
 [[eval]]
+id = "scope-scale-estimates"
+requirement = "PANE-021"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_scope_prices_the_part_of_each_level_its_projects_make_up"
+description = "A scope's estimate at each user level is its projects' part of the suite's, and the parts add up to the suite."
+
+[[eval]]
 id = "scope-filter-bar"
 requirement = "PANE-021"
 stages = ["ci"]
 kind = "playwright"
-description = "A plane or projects chosen in the bar narrow Today's roll-up, Backlog, Projects, Human issues, the work list, Approve and Acknowledge, stay across pages and a reload, never hide a page opened by its address, say so where a list isn't narrowed, and fit a phone; the left bar is grouped by domain."
+description = "A plane or projects chosen in the bar narrow Today's roll-up, Backlog, Projects, Human issues, the work list, Approve, Acknowledge and Scale, stay across pages and a reload, never hide a page opened by its address, say so where a list isn't narrowed, and fit a phone; the left bar is grouped by domain."

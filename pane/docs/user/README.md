@@ -39,7 +39,7 @@ plane, a light (the worst of its review, retros, open issues, audit
 findings and requirements), why, and its open TODOs and FIXes, worst
 first. With everything shown, that table is the health of the whole repo.
 
-Five things to know:
+Six things to know:
 
 - **Repo-wide** is in the list too, in the dev plane. Repo health checks,
   privacy@ mail and human tasks about the whole repo belong to no project,
@@ -51,8 +51,10 @@ Five things to know:
   If pane can't tell what one changes, it shows it.
 - **System** opens on what you chose and fades the rest
   ([how](#how-to-explore-how-our-systems-fit-together)).
-- A few lists can't be narrowed yet (the vendors' meters on Money, the
-  estimates on Scale). They show everything and say so.
+- **Scale** shows the chosen projects' part of the whole suite's estimate,
+  because every product shares each vendor's free allowance.
+- The vendors' meters on Money can't be narrowed yet. They show everything
+  and say so.
 - A project page, a document or a review deck you open from a link always
   shows, whatever is chosen.
 
@@ -175,7 +177,8 @@ wrote says "Not written down".
   month at 1,000, 5,000, 25,000 and 100,000 users, then what gives first at
   each level and the traffic one user is assumed to make. A product marked
   "default profile" hasn't declared its own traffic yet, so its estimate is
-  a typical app's.
+  a typical app's. With projects chosen, each level shows their part beside
+  the whole suite's cost.
 - **Deliverables** and **Reviews** list the live sites, downloads, review
   decks, plans, decisions and retros. A deck opens as slides in the page.
 

@@ -110,6 +110,35 @@ test('human issues narrow to the projects chosen @req:PANE-021', async ({ page }
   await expect(page.getByTestId('privacy-requests')).toBeVisible();
 });
 
+test('Scale prices the part of each level the projects chosen make up @req:PANE-021 @req:PANE-016', async ({ page }) => {
+  await page.goto('/scale');
+  const products = page.getByTestId('scale-products');
+  const levels = page.getByTestId('scale-levels');
+  // The row's estimates and the total's, one per level.
+  const row = products.locator('tbody tr').filter({ has: page.getByRole('link', { name: 'sparkhill', exact: true }) });
+  await expect(row).toBeVisible();
+  const estimates = (await row.locator('td').allTextContents()).slice(2);
+  const suite = await levels.locator('tbody td:nth-of-type(1)').allTextContents();
+  expect((await products.locator('tfoot td').allTextContents()).slice(2)).toEqual(suite);
+  await expect(page.getByTestId('scale-part-note')).toHaveCount(0);
+
+  await pick(page, 'sparkhill');
+  await expect(products.locator('tbody tr')).toHaveCount(1);
+  await expect(page.getByTestId('scale-part-note')).toContainText('shared with the rest');
+  await expect(page.getByTestId('scope-note')).toHaveCount(0);
+  // Its estimates don't change; the total is now its own, beside the suite's.
+  expect((await row.locator('td').allTextContents()).slice(2)).toEqual(estimates);
+  expect((await products.locator('tfoot td').allTextContents()).slice(2)).toEqual(estimates);
+  await expect(levels.locator('tbody td:nth-of-type(1)')).toHaveText(estimates);
+  await expect(levels.locator('tbody td:nth-of-type(2)')).toHaveText(suite);
+
+  // A project that isn't in the estimates says so instead of showing $0.
+  await page.getByTestId('scope-clear').click();
+  await pick(page, 'pane');
+  await expect(page.getByTestId('scale-none-shown')).toBeVisible();
+  await expect(products).toHaveCount(0);
+});
+
 test('a page the filter cannot narrow yet says so @req:PANE-021', async ({ page }) => {
   await page.goto('/money');
   await expect(page.getByTestId('free-tiers')).toBeVisible();

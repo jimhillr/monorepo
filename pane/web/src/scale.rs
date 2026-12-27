@@ -118,16 +118,16 @@ fn ScaleBody(snapshot: Snapshot) -> Element {
     }
     let month = this_month(&snapshot.costs).map_or_else(String::new, |m| m.month.clone());
     let levels = page.levels.clone();
+    // Whether the filter bar leaves some of the suite's estimate out.
+    let part = page.is_part();
+    let none = page.products.is_empty() && page.services.is_empty();
     let actual_total: u64 = page
         .products
         .iter()
+        .chain(&page.services)
         .filter_map(|p| actual_cents(&snapshot, &p.project))
         .sum();
     rsx! {
-        crate::NotNarrowed {
-            what: "The estimates at each level",
-            why: "they price the whole suite together, sharing each vendor's free allowance. The products listed are the ones shown.",
-        }
         p {
             "Each product's users, what it costs this month, and what it would cost a month at more users. "
             "An estimate is each product's traffic for one user times the users at that level, priced with "
@@ -138,8 +138,18 @@ fn ScaleBody(snapshot: Snapshot) -> Element {
             a { href: "{view::github_file_url(&commit, SCALES)}", "scales.toml" }
             "."
         }
+        if none {
+            p { role: "note", "data-testid": "scale-none-shown",
+                "None of the projects shown is in the estimates. They price products in preview or live, and services that declare their traffic."
+            }
+        } else {
         section { class: "group", "data-testid": "scale-products",
             h2 { "Products" }
+            if part {
+                p { class: "muted", role: "note", "data-testid": "scale-part-note",
+                    "These are the shown projects' part of the whole suite's estimate. Each vendor's free allowance is shared with the rest, so on their own they would cost a different amount."
+                }
+            }
             div { class: "table-scroll", tabindex: "0", role: "region", "aria-label": "Products by user level",
             table { class: "rotation money",
                 thead {
@@ -166,7 +176,7 @@ fn ScaleBody(snapshot: Snapshot) -> Element {
                         td { class: "num" }
                         td { class: "num", "{dollars_u(actual_total)}" }
                         for e in levels.iter() {
-                            td { key: "{e.scale}", class: "num", strong { "{dollars_u(e.total_cents)}" } }
+                            td { key: "{e.scale}", class: "num", strong { "{dollars_u(page.shown_cents(e))}" } }
                         }
                     }
                 }
@@ -182,11 +192,20 @@ fn ScaleBody(snapshot: Snapshot) -> Element {
         }
         section { class: "group", "data-testid": "scale-levels",
             h2 { "What gives first" }
+            if part {
+                p { class: "muted", "Vendors, plans and limits are the whole suite's: one account serves every product." }
+            }
+            div { class: "table-scroll", tabindex: "0", role: "region", "aria-label": "What gives first by user level",
             table { class: "rotation money",
                 thead {
                     tr {
                         th { scope: "col", "Level" }
-                        th { scope: "col", class: "num", "A month" }
+                        if part {
+                            th { scope: "col", class: "num", "Shown, a month" }
+                            th { scope: "col", class: "num", "Whole suite" }
+                        } else {
+                            th { scope: "col", class: "num", "A month" }
+                        }
                         th { scope: "col", "By vendor" }
                         th { scope: "col", "First limit" }
                     }
@@ -195,6 +214,9 @@ fn ScaleBody(snapshot: Snapshot) -> Element {
                     for e in levels.iter() {
                         tr { key: "{e.scale}",
                             th { scope: "row", "{level_heading(e)}" }
+                            if part {
+                                td { class: "num", strong { "{dollars_u(page.shown_cents(e))}" } }
+                            }
                             td { class: "num", "{dollars_u(e.total_cents)}" }
                             td {
                                 for v in e.vendors.iter() {
@@ -208,6 +230,7 @@ fn ScaleBody(snapshot: Snapshot) -> Element {
                     }
                 }
             }
+            }
         }
         section { class: "group", "data-testid": "scale-traffic",
             h2 { "What one user does a month" }
@@ -215,6 +238,7 @@ fn ScaleBody(snapshot: Snapshot) -> Element {
             for p in page.products.iter().chain(page.services.iter()) {
                 TrafficProfile { key: "{p.project}", p: p.clone(), commit: commit.clone() }
             }
+        }
         }
         if !page.not_yet.is_empty() {
             section { class: "group", "data-testid": "scale-not-yet",

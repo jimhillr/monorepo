@@ -7,6 +7,11 @@
 //! `cost/pricing/scales.toml` with [`cost_model::estimate`], the same sums
 //! `cost` does, so pane and plans never disagree. This month's actual cost
 //! comes from [`crate::costs::Costs::history`].
+//!
+//! The filter bar narrows the products and services listed, never the
+//! levels: products share each vendor's free allowance, so a level is only
+//! right for the whole suite, and the projects shown get their part of it
+//! ([`ScalePage::shown_cents`], pane decision 0007 item 8).
 
 use cost_model::{Driver, PriceFile, ScalesFile, ServiceTraffic, Traffic, estimate};
 pub use cost_model::{Estimate, MetricUse, VendorCost};
@@ -184,6 +189,34 @@ impl ScalePage {
             })
             .collect()
     }
+
+    /// Whether `project` is listed: in the estimates, and shown.
+    fn lists(&self, project: &str) -> bool {
+        let mut listed = self.products.iter().chain(&self.services);
+        listed.any(|p| p.project == project)
+    }
+
+    /// The part of `level` the listed products and services make up, in
+    /// cents. The level's total when nothing is narrowed.
+    #[must_use]
+    pub fn shown_cents(&self, level: &Estimate) -> u64 {
+        level
+            .services
+            .iter()
+            .filter(|s| self.lists(&s.name))
+            .map(|s| s.cents)
+            .sum()
+    }
+
+    /// Whether the levels price something that isn't listed, so what is
+    /// listed is only a part of them.
+    #[must_use]
+    pub fn is_part(&self) -> bool {
+        self.levels
+            .iter()
+            .flat_map(|level| &level.services)
+            .any(|s| !self.lists(&s.name))
+    }
 }
 
 #[cfg(test)]
@@ -263,6 +296,60 @@ mod tests {
         assert!(bear.iter().zip(&cook).all(|(b, c)| b >= c));
         assert!(bear.last() > bear.first(), "more users, more cost");
         assert_eq!(page.cents_by_level("nobody"), vec![0; page.levels.len()]);
+    }
+
+    #[test]
+    fn a_scope_prices_the_part_of_each_level_its_projects_make_up() {
+        let mut heavy = default();
+        heavy.per_user.insert("workers_requests".into(), 400);
+        let mut shared = default();
+        shared.driver = Driver::Suite;
+        let mut snapshot = crate::Snapshot::new("abc", "2026-12-26T12:00:00Z");
+        snapshot.scale = build_scale(
+            &[
+                input("bear_down", "product", "live", Some(heavy)),
+                input("cookbook", "product", "live", None),
+                input("telemetry", "shared", "", Some(shared)),
+            ],
+            &default(),
+            &scales(),
+            &prices(),
+        );
+        snapshot.projects = ["bear_down", "cookbook", "telemetry", "pane"]
+            .map(|path| crate::Project {
+                path: path.into(),
+                kind: "rust".into(),
+                deploy_url: None,
+                summary: None,
+                status: crate::ProjectStatus::Active,
+                plane: None,
+            })
+            .into();
+        let whole = snapshot.scale.clone();
+        assert!(!whole.is_part(), "nothing chosen is the whole suite");
+
+        let chosen = |projects: &[&str]| {
+            let scope = crate::scope::Scope {
+                projects: projects.iter().map(|p| (*p).to_owned()).collect(),
+                ..Default::default()
+            };
+            scope.apply(&snapshot).scale
+        };
+        let one = chosen(&["bear_down"]);
+        let two = chosen(&["cookbook", "telemetry"]);
+        let none = chosen(&["pane"]);
+        assert!(one.is_part() && two.is_part() && none.is_part());
+        assert_eq!(one.levels, whole.levels, "a level is the whole suite's");
+        for (i, level) in whole.levels.iter().enumerate() {
+            assert_eq!(whole.shown_cents(level), level.total_cents);
+            assert_eq!(one.shown_cents(level), whole.cents_by_level("bear_down")[i]);
+            // The parts add up to the suite.
+            assert_eq!(
+                one.shown_cents(level) + two.shown_cents(level),
+                level.total_cents
+            );
+            assert_eq!(none.shown_cents(level), 0);
+        }
     }
 
     #[test]
