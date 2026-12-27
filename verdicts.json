@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-27T17:28:55.747734382Z",
+  "generated_at": "2026-12-27T17:40:55.790181277Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 25,
-    "percent": 11.0,
-    "musts_percent": 16.7,
-    "judged_percent": 14.4,
+    "percent": 13.3,
+    "musts_percent": 20.3,
+    "judged_percent": 16.9,
     "warn_below": 80.0,
     "warning": true
   },
@@ -1238,7 +1238,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-27 07:53:26.407090132 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-27 17:39:38.429835800 UTC"
           ]
         },
         {
@@ -1253,7 +1253,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-27 07:53:26.407090132 UTC"
+            "live-archive-index failed in cd at 2026-12-27 17:39:38.429835800 UTC"
           ]
         },
         {
@@ -1659,9 +1659,9 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "nightly-android-download failed in cd at 2026-12-26 23:42:50.926651594 UTC",
-            "nightly-downloads-are-fresh failed in cd at 2026-12-26 23:42:50.926651594 UTC",
-            "nightly-macos-download failed in cd at 2026-12-26 23:42:50.926651594 UTC"
+            "nightly-android-download failed in cd at 2026-12-27 17:16:29.112885939 UTC",
+            "nightly-downloads-are-fresh failed in cd at 2026-12-27 17:16:29.112885939 UTC",
+            "nightly-macos-download failed in cd at 2026-12-27 17:16:29.112885939 UTC"
           ]
         },
         {
@@ -1862,7 +1862,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-theme-script-saves-choice failed in cd at 2026-12-26 15:27:15.614834815 UTC"
+            "live-theme-script-saves-choice failed in cd at 2026-12-27 17:15:43.554493258 UTC"
           ]
         },
         {
@@ -1880,8 +1880,8 @@
           "priority": "could",
           "verdict": "at-risk",
           "reasons": [
-            "live-preview-loads-only-its-own-files failed in cd at 2026-12-26 15:27:15.614834815 UTC",
-            "live-preview-shows-gamey failed in cd at 2026-12-26 15:27:15.614834815 UTC"
+            "live-preview-loads-only-its-own-files failed in cd at 2026-12-27 17:15:43.554493258 UTC",
+            "live-preview-shows-gamey failed in cd at 2026-12-27 17:15:43.554493258 UTC"
           ]
         },
         {
@@ -2040,10 +2040,10 @@
       "musts_in_production": 1,
       "coverage": {
         "requirements": 10,
-        "met": 0,
-        "percent": 0.0,
-        "musts_met": 0,
-        "musts_percent": 0.0,
+        "met": 1,
+        "percent": 10.0,
+        "musts_met": 1,
+        "musts_percent": 20.0,
         "warning": true
       },
       "requirements": [
@@ -2078,14 +2078,7 @@
           "requirement": "FORG-004",
           "title": "Strangers can't use the gate, the reviewer or the file store",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "gate-lease-refused-live has no cd results yet",
-            "gate-queue-needs-sign-in-live has no cd results yet",
-            "gate-report-refused-live has no cd results yet",
-            "gate-webhook-refused-live has no cd results yet",
-            "reviewer-webhook-refused-live has no cd results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "FORG-005",
@@ -3395,10 +3388,10 @@
       "musts_in_production": 15,
       "coverage": {
         "requirements": 32,
-        "met": 9,
-        "percent": 28.1,
-        "musts_met": 3,
-        "musts_percent": 18.8,
+        "met": 13,
+        "percent": 40.6,
+        "musts_met": 6,
+        "musts_percent": 37.5,
         "warning": true
       },
       "requirements": [
@@ -3556,19 +3549,13 @@
           "requirement": "SPRK-019",
           "title": "A family can see what Spark Hill offers and who teaches",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "no production result in the last 2 days"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "SPRK-020",
           "title": "A family can get in touch from any page",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "no production result in the last 2 days"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "SPRK-021",
@@ -3583,19 +3570,13 @@
           "requirement": "SPRK-022",
           "title": "A wrong address says so and leads home",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "no production result in the last 2 days"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "SPRK-023",
           "title": "The website keeps its visitors' browsers safe",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "no production result in the last 2 days"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "SPRK-024",
@@ -3729,10 +3710,10 @@
       "musts_in_production": 3,
       "coverage": {
         "requirements": 5,
-        "met": 0,
-        "percent": 0.0,
-        "musts_met": 0,
-        "musts_percent": 0.0,
+        "met": 4,
+        "percent": 80.0,
+        "musts_met": 3,
+        "musts_percent": 75.0,
         "warning": true
       },
       "requirements": [
@@ -3740,28 +3721,19 @@
           "requirement": "TELE-001",
           "title": "Apps can send events from any page",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "no production result in the last 2 days"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "TELE-002",
           "title": "Bad events are refused and nothing unexpected is stored",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "no production result in the last 2 days"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "TELE-003",
           "title": "Opted-out page traffic and test traffic are never stored",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "no production result in the last 2 days"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "TELE-004",
@@ -3776,10 +3748,7 @@
           "requirement": "TELE-005",
           "title": "Every response carries the security headers",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "no production result in the last 2 days"
-          ]
+          "verdict": "met"
         }
       ]
     },
