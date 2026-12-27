@@ -109,6 +109,17 @@ it in one SQLite-backed Durable Object, `Coordinator`, and feeds it.
   the change is told so in one comment. It never skips approval, checks
   or the gate's rules and never interrupts a lease that is out. The
   landing commit records it as `Gate-priority: front, <login>, <when>`.
+- **Pulled back** ([`src/withdrawn.rs`](src/withdrawn.rs)): moving a pull
+  request or MR to draft wins over an approval the gate already read, as do
+  closing it, pushing to it and, on GitLab, taking the approval back. Each
+  forge read drops such a change from the line, and right before a landing
+  moves the first main, every forge whose approval it rests on
+  (`approved_on` in the lease) is asked once more. If the change was pulled
+  back, no main moves, its turn ends and the next change lands. If the forge
+  can't say, the landing is tried again after a wait, as any landing that
+  couldn't finish. Ready again with the same commit, it lands on its
+  standing approval. The time left between that look and main moving is
+  the few seconds GitHub needs to take in the moved branch.
 - **Stacks** ([`src/stack.rs`](src/stack.rs),
   [decision 0011](../docs/decisions/0011-stacked-pull-requests.md)): every
   forge read records each open change's head and reference. A change whose
@@ -198,7 +209,8 @@ the approver hears about it in minutes (2026-12-05: a GitHub auto-merge of
  "committer_name": "jimhillr-gate", "committer_email": "jimhillr-gate@jimhillr.com",
  "committer_date": "2026-11-29T19:14:38Z",
  "message": "Title (!7, #12)\n\nMerge-request: ...\nApproved-by: ...\nGate: ...\nGate-priority: ... (front changes only)\nGate-run: ...\n",
- "forges": ["github", "gitlab"], "taken_at": 0, "expires_at": 0}
+ "forges": ["github", "gitlab"], "approved_on": {"github": "#12"},
+ "taken_at": 0, "expires_at": 0}
 ```
 
 `kind` is `Land` (squash `head_sha` onto `main_sha`, push to `forges`) or

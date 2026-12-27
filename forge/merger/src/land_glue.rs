@@ -15,9 +15,10 @@
 //! the backstop. Each run has [`crate::land::SUBREQUESTS`] subrequests: up
 //! to [`crate::land::LEASES_PER_RUN`] leases one after another, while a
 //! worst-case lease ([`crate::land::LEASE_WORST`]) still fits. A plain
-//! landing is about 16 (lease, history, GitHub's main read, commit, ref and
-//! branch calls, the note before the push, GitLab's main read and push,
-//! report, the event hub), plus the GitHub token once a run.
+//! landing is about 17 (lease, history, GitHub's main read, commit, the last
+//! look at the pull request, ref and branch calls, the note before the
+//! push, GitLab's main read and push, report, the event hub), plus the
+//! GitHub token once a run.
 //!
 //! Reads before writes (2026-12-21, #1831): everything a forge lacks is
 //! read before any main moves, so a run that can't finish its reads moves
@@ -31,14 +32,14 @@ use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use worker::{Env, Fetch, Headers, Method, Request, RequestInit, Result, console_log};
 
 use crate::coord::{Lease, LeaseKind, RUNNERS, Report, SELF_RUNNER};
-use crate::coord_glue::{Coordinator, call_do};
+use crate::coord_glue::{Coordinator, GitLab, call_do};
 use crate::fetch::{Ask, fetch_request, parse_fetch, unpack};
 use crate::github_api::{self, Made, Step};
 use crate::github_glue::Hub;
 use crate::land::{
     AGENT, API_PAGE, Base, HEAD_WAIT_READS, MAIN, Node, Outcome, SUBREQUESTS, WALK_DEPTH, another,
     api_pages, base, basic_auth, before_push, branch_update, header, landing_commit, merge_base,
-    nodes, objects, outcome, summary, tree_of, unfinished, update,
+    nodes, objects, outcome, stopped_short, summary, tree_of, unfinished, update,
 };
 use crate::signing_glue::for_landing;
 use crate::stack::{stack_base, stacked_on};
@@ -46,6 +47,7 @@ use crate::trees::{Entry, Merged, merge, parse_tree};
 use crate::wire::{
     Id, Kind, Object, Update, hex, parse_advertisement, parse_id, parse_report, push_request,
 };
+use crate::withdrawn::{self, Withdrawn};
 
 /// Fetch rounds a tree swap may take: one per directory level of the
 /// deepest changed path.
@@ -183,15 +185,22 @@ impl Git {
     /// (landed) or somewhere else (diverged). With `branch` (`SHOW_MERGED`),
     /// first tries main and the change's branch in one atomic push, so the
     /// forge shows the change merged; if the forge answers that main wasn't
-    /// taken, main is pushed alone, exactly as without it.
+    /// taken, main is pushed alone, exactly as without it. With `last_look`,
+    /// nothing is pushed for a change that was pulled back.
     async fn land_one(
         &self,
         u: &Update,
         objects: &[Object],
         branch: Option<&Update>,
+        last_look: Option<&LastLook<'_>>,
     ) -> Result<Outcome> {
         let now = self.main_now().await;
         if let Some(o) = before_push(now.as_deref(), &hex(&u.old), &hex(&u.new)) {
+            return Ok(o);
+        }
+        if let Some(l) = last_look
+            && let Some(o) = l.stops().await
+        {
             return Ok(o);
         }
         if let Some(b) = branch {
@@ -418,12 +427,15 @@ impl Api {
     /// merged only when a push to its base makes its head reachable, never
     /// when its head moves onto a commit main already has (2026-12-22: #1916
     /// landed as 8295c84, its branch moved after main, and it stayed
-    /// Closed). If main doesn't take the commit, the branch goes back.
+    /// Closed). If main doesn't take the commit, the branch goes back. With
+    /// `last_look`, no ref moves for a change that was pulled back: it comes
+    /// after the objects are made, which takes a second each.
     async fn land_one(
         &self,
         u: &Update,
         objects: &[Object],
         branch: Option<&Update>,
+        last_look: Option<&LastLook<'_>>,
     ) -> Result<Outcome> {
         let new = hex(&u.new);
         let now = self.ref_sha("heads/main").await.ok().flatten();
@@ -446,6 +458,11 @@ impl Api {
             }
             Made::Refused(why) => return Ok(Outcome::Refused(why)),
             Made::Failed(why) => return Ok(Outcome::Failed(why)),
+        }
+        if let Some(l) = last_look
+            && let Some(o) = l.stops().await
+        {
+            return Ok(o);
         }
         let moved = match branch {
             Some(b) if self.move_branch(b).await => {
@@ -754,10 +771,16 @@ impl Remote {
     }
 
     /// Moves main with `objects`, without the branch.
-    async fn push(&self, u: &Update, objects: &[Object]) -> Result<Outcome> {
+    async fn push(
+        &self,
+        u: &Update,
+        objects: &[Object],
+        last_look: Option<&LastLook<'_>>,
+    ) -> Result<Outcome> {
         match &self.door {
+            // Its first push, moments ago, took the last look.
             Door::Git(g) => g.push(u, objects).await,
-            Door::Api(a) => a.land_one(u, objects, None).await,
+            Door::Api(a) => a.land_one(u, objects, None, last_look).await,
         }
     }
 
@@ -766,10 +789,63 @@ impl Remote {
         u: &Update,
         objects: &[Object],
         branch: Option<&Update>,
+        last_look: Option<&LastLook<'_>>,
     ) -> Result<Outcome> {
         match &self.door {
-            Door::Git(g) => g.land_one(u, objects, branch).await,
-            Door::Api(a) => a.land_one(u, objects, branch).await,
+            Door::Git(g) => g.land_one(u, objects, branch, last_look).await,
+            Door::Api(a) => a.land_one(u, objects, branch, last_look).await,
+        }
+    }
+}
+
+/// The last look before a landing's first main moves: every forge whose
+/// approval it rests on ([`Lease::approved_on`]) says whether the change
+/// is still up ([`crate::withdrawn`]). One read for each. A forge that is
+/// down isn't in the lease and isn't asked, so its last answer stands.
+struct LastLook<'a> {
+    env: &'a Env,
+    lease: &'a Lease,
+    remotes: &'a [&'a Remote],
+}
+
+impl LastLook<'_> {
+    /// Why nothing may be written, if so.
+    async fn stops(&self) -> Option<Outcome> {
+        let mut gone = vec![];
+        for r in self.remotes {
+            let Some(reference) = self.lease.approved_on.get(&r.forge) else {
+                continue;
+            };
+            match self.ask(r, reference).await {
+                Ok(None) => {}
+                Ok(Some(why)) => gone.push(Withdrawn {
+                    forge: r.forge.clone(),
+                    why,
+                }),
+                Err(e) => return Some(Outcome::Unasked(e.to_string())),
+            }
+        }
+        (!gone.is_empty()).then_some(Outcome::Withdrawn(gone))
+    }
+
+    async fn ask(&self, r: &Remote, reference: &str) -> Result<Option<String>> {
+        let number = reference.trim_start_matches(['#', '!']);
+        let head = &self.lease.head_sha;
+        match &r.door {
+            Door::Api(a) => {
+                let pr = a
+                    .get(&format!("pulls/{number}"))
+                    .await?
+                    .ok_or_else(|| err(format!("GitHub has no pull request {reference}")))?;
+                withdrawn::github(reference, &pr, head).map_err(err)
+            }
+            Door::Git(_) => {
+                count();
+                let mr = GitLab::new(self.env)?
+                    .get(&format!("merge_requests/{number}"))
+                    .await?;
+                withdrawn::gitlab(reference, &mr, head).map_err(err)
+            }
         }
     }
 }
@@ -782,7 +858,8 @@ fn show_merged(env: &Env) -> bool {
         .is_ok_and(|v| v.to_string().trim() == "1")
 }
 
-/// The gate App's token for GitHub: contents and workflows write.
+/// The gate App's token for GitHub: contents and workflows write, and pull
+/// requests read for the last look before main moves ([`LastLook`]).
 /// GitHub declines any App write that changes `.github/workflows/` without
 /// the workflows permission (2026-12-08: GH013 "refusing to allow a GitHub
 /// App to create or update workflow ... without `workflows` permission",
@@ -792,14 +869,19 @@ fn show_merged(env: &Env) -> bool {
 async fn push_token(env: &Env) -> Result<Hub> {
     match Hub::sign_in_with(
         env,
-        json!({"contents": "write", "workflows": "write", "metadata": "read"}),
+        json!({"contents": "write", "workflows": "write", "pull_requests": "read",
+            "metadata": "read"}),
     )
     .await
     {
         Ok(hub) => Ok(hub),
         Err(e) => {
             console_log!("land: no workflows-write token ({e}); pushing with contents only");
-            Hub::sign_in_with(env, json!({"contents": "write", "metadata": "read"})).await
+            Hub::sign_in_with(
+                env,
+                json!({"contents": "write", "pull_requests": "read", "metadata": "read"}),
+            )
+            .await
         }
     }
 }
@@ -1145,7 +1227,14 @@ async fn land(
     }
     let mut landed = vec![];
     let mut diverged = vec![];
-    for r in &in_lease {
+    let look = LastLook {
+        env: coord.env(),
+        lease,
+        remotes: &in_lease,
+    };
+    for (i, r) in in_lease.iter().enumerate() {
+        // Once one main has moved, the others must follow.
+        let last_look = landed.is_empty().then_some(&look);
         // The change's branch moves on a git forge (GitLab) only when it is
         // the last to take main, in its atomic push. On GitHub it moves just
         // before GitHub's main, which goes first: GitHub shows a pull request
@@ -1156,10 +1245,21 @@ async fn land(
             .then(|| branch_update(lease, &r.forge, &new))
             .flatten();
         let send = sends.get(&r.forge).unwrap_or(&ours);
-        let mut out = r.land_one(&u, send, branch.as_ref()).await;
+        let mut out = r.land_one(&u, send, branch.as_ref(), last_look).await;
         if let Ok(Outcome::Missing(why)) = &out {
             console_log!("land: {} is missing objects ({why}); sending them", r.forge);
-            out = send_missing(r, &in_lease, &u, &ours, head, main).await;
+            out = send_missing(r, &in_lease, &u, &ours, head, main, last_look).await;
+        }
+        if let Ok(o) = &out
+            && let Some(short) = stopped_short(lease, o)
+        {
+            // An earlier forge's push went unconfirmed: its main may have
+            // moved, so the lease is held until it runs out ([`summary`]).
+            console_log!("land: lease {} stopped short: {o:?}", lease.lease_id);
+            if i == 0 {
+                return Ok(Some(short));
+            }
+            break;
         }
         match out {
             Ok(Outcome::Landed) => landed.push(r.forge.clone()),
@@ -1174,9 +1274,7 @@ async fn land(
                     format!("{} refused main: {why}", r.forge),
                 )));
             }
-            Ok(Outcome::Refused(why) | Outcome::Missing(why) | Outcome::Failed(why)) => {
-                console_log!("land: push to {} failed: {why}", r.forge);
-            }
+            Ok(o) => console_log!("land: push to {} failed: {o:?}", r.forge),
             Err(e) => console_log!("land: push to {} failed: {e}", r.forge),
         }
     }
@@ -1377,6 +1475,7 @@ async fn send_missing(
     ours: &[Object],
     head: [u8; 20],
     main: [u8; 20],
+    last_look: Option<&LastLook<'_>>,
 ) -> Result<Outcome> {
     let root = ours
         .first()
@@ -1408,7 +1507,7 @@ async fn send_missing(
                 let mut all = ours.to_vec();
                 all.extend(extra);
                 let first = all.remove(0);
-                return to.push(u, &objects(first, all)).await;
+                return to.push(u, &objects(first, all), last_look).await;
             }
             Err(e) => console_log!("land: reading from {} failed: {e}", from.forge),
         }
@@ -1439,12 +1538,10 @@ async fn catch_up(lease: &Lease, remotes: &[Remote]) -> Result<Option<Report>> {
                     continue;
                 }
             };
-            match to.land_one(&u, &objs, None).await {
+            match to.land_one(&u, &objs, None, None).await {
                 Ok(Outcome::Landed) => landed.push(to.forge.clone()),
                 Ok(Outcome::Diverged(why)) => diverged.push(format!("{} ({why})", to.forge)),
-                Ok(Outcome::Refused(why) | Outcome::Missing(why) | Outcome::Failed(why)) => {
-                    console_log!("land: catch-up push to {} failed: {why}", to.forge);
-                }
+                Ok(o) => console_log!("land: catch-up push to {} failed: {o:?}", to.forge),
                 Err(e) => console_log!("land: catch-up push to {} failed: {e}", to.forge),
             }
             break;

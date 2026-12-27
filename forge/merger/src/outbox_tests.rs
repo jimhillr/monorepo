@@ -39,6 +39,7 @@ fn read(s: &mut State, forge: &str, main: &str, changes: Vec<Seen>, now: i64) ->
             .map(|c| (c.head_sha.clone(), c.reference.clone()))
             .collect(),
         changes,
+        withdrawn: vec![],
     };
     s.observe(snap, now)
 }

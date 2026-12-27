@@ -45,6 +45,7 @@ pub mod stack;
 pub mod sweep;
 pub mod trees;
 pub mod wire;
+pub mod withdrawn;
 
 #[cfg(target_arch = "wasm32")]
 mod bridge_glue;

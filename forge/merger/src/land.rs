@@ -21,6 +21,9 @@
 //!    new object, checked to be git's own ID, then moves main without force
 //!    (forge decision 0019: no git to GitHub from Cloudflare). A forge
 //!    missing objects gets them read from the other forge and sent along.
+//!    Right before the first main moves, every forge that approved the
+//!    change is asked whether it is still open, out of draft and at the
+//!    approved head (`crate::withdrawn`); if not, nothing is written.
 //! 4. Read each answer with [`outcome`]: landed, missing objects, diverged
 //!    (stop everything) or failed (try again on the next run).
 //! 5. With `SHOW_MERGED` on, the change's own forge also moves its source
@@ -36,6 +39,7 @@ use forge_commit::sign::Signer;
 
 use crate::coord::{Lease, Report as LeaseReport};
 use crate::wire::{Id, Kind, Object, Report, Update, WireError, hex, parse_id};
+use crate::withdrawn::Withdrawn;
 use std::collections::{HashMap, HashSet};
 
 /// The ref every landing moves.
@@ -345,6 +349,12 @@ pub enum Outcome {
     /// Anything else (an outage, an answer we can't read): try again on
     /// the next run.
     Failed(String),
+    /// Nothing was written: the change was pulled back since the gate read
+    /// its approval (`crate::withdrawn`).
+    Withdrawn(Vec<Withdrawn>),
+    /// Nothing was written: whether the change still stands couldn't be
+    /// read. Never land it unasked.
+    Unasked(String),
 }
 
 /// Reads a forge's answer to a push of `u`.
@@ -453,6 +463,27 @@ pub fn unfinished(lease: &Lease, why: &str) -> LeaseReport {
         lease_id: lease.lease_id,
         error: Some(format!("{}{why}", crate::coord::UNFINISHED)),
         ..Default::default()
+    }
+}
+
+/// The report for a landing that ended at the last look before the first
+/// main, with nothing written: the change was pulled back, or its forge
+/// couldn't say. `None` for any other outcome.
+#[must_use]
+pub fn stopped_short(lease: &Lease, out: &Outcome) -> Option<LeaseReport> {
+    match out {
+        Outcome::Withdrawn(w) => Some(LeaseReport {
+            lease_id: lease.lease_id,
+            withdrawn: w.clone(),
+            ..Default::default()
+        }),
+        Outcome::Unasked(why) => Some(unfinished(
+            lease,
+            &format!(
+                "it couldn't be checked to still be up for landing ({why}); no forge's main moved"
+            ),
+        )),
+        _ => None,
     }
 }
 
@@ -568,11 +599,29 @@ mod tests {
             forges: vec!["github".into(), "gitlab".into()],
             forge_main: std::collections::BTreeMap::new(),
             branches: std::collections::BTreeMap::new(),
+            approved_on: std::collections::BTreeMap::new(),
             open_heads: vec![],
             landed: vec![],
             fold: false,
             taken_at: 0,
             expires_at: 0,
+        }
+    }
+
+    #[test]
+    fn only_a_last_look_that_says_no_stops_a_landing_short() {
+        let gone = vec![Withdrawn {
+            forge: "github".into(),
+            why: "#12 is a draft".into(),
+        }];
+        let r = stopped_short(&lease(), &Outcome::Withdrawn(gone.clone())).unwrap();
+        assert_eq!((r.lease_id, r.new_sha, r.error), (7, None, None));
+        assert_eq!(r.withdrawn, gone);
+        // A forge that can't say: tried again after a wait, never landed.
+        let r = stopped_short(&lease(), &Outcome::Unasked("HTTP 502".into())).unwrap();
+        assert!(crate::coord::unfinished(&r.error.unwrap()));
+        for o in [Outcome::Landed, Outcome::Failed("x".into())] {
+            assert!(stopped_short(&lease(), &o).is_none());
         }
     }
 
@@ -855,6 +904,7 @@ mod tests {
                 Outcome::Diverged(_) => "diverged",
                 Outcome::Refused(_) => "refused",
                 Outcome::Failed(_) => "failed",
+                Outcome::Withdrawn(_) | Outcome::Unasked(_) => "never an answer to a push",
             };
             assert_eq!(got, want, "{lines:?}");
         }

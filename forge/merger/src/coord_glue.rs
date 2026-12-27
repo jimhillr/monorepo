@@ -592,6 +592,7 @@ async fn gitlab_snapshot(env: &Env, minute: usize) -> Result<Snapshot> {
     let approved = gl
         .list("merge_requests?state=opened&target_branch=main&wip=no&approved_by_ids=Any&per_page=100&order_by=created_at&sort=asc")
         .await?;
+    let withdrawn = crate::withdrawn::gitlab_not_up(&open, &approved);
     let mut changes = vec![];
     if !approved.is_empty() {
         let mut policy = Policy::parse(
@@ -624,6 +625,7 @@ async fn gitlab_snapshot(env: &Env, minute: usize) -> Result<Snapshot> {
             .iter()
             .map(|m| (s(m, "sha").to_string(), format!("!{}", m["iid"])))
             .collect(),
+        withdrawn,
     })
 }
 
@@ -808,6 +810,7 @@ async fn github_snapshot(env: &Env, minute: usize, must: Option<String>) -> Resu
         changes,
         open,
         refs,
+        withdrawn: crate::withdrawn::github_drafts(&pulls),
     })
 }
 

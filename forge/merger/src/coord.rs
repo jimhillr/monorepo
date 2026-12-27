@@ -24,6 +24,7 @@ use serde::{Deserialize, Serialize};
 pub use crate::front::Front;
 use crate::lfs::{self, Hold};
 use crate::outbox::Landing;
+use crate::withdrawn::Withdrawn;
 
 /// Runner order for gate jobs: GitHub Actions first (free), GitLab CI when
 /// GitHub is down. A setting in spirit; one place to change it.
@@ -226,6 +227,10 @@ pub struct Snapshot {
     /// landed one can be closed.
     #[serde(default)]
     pub refs: BTreeMap<String, String>,
+    /// Heads of open changes this read says can't land: drafts, and on
+    /// GitLab the unapproved ones (`crate::withdrawn`).
+    #[serde(default)]
+    pub withdrawn: Vec<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -337,6 +342,11 @@ pub struct Lease {
     /// the forge marks the change merged. Empty for a catch-up.
     #[serde(default)]
     pub branches: BTreeMap<String, String>,
+    /// The pull request or MR (`#12`, `!7`) on each forge whose approval
+    /// this landing rests on, asked again right before the first main moves
+    /// (`crate::withdrawn`). Empty for a catch-up.
+    #[serde(default)]
+    pub approved_on: BTreeMap<String, String>,
     /// Heads of the other open changes into main on any forge, not yet
     /// landed: one in the head's history is a lower change of its stack
     /// (forge decision 0011).
@@ -377,6 +387,10 @@ pub struct Report {
     /// be asked.
     #[serde(default)]
     pub lfs: Option<Hold>,
+    /// Not landed: these pull requests or MRs were pulled back after their
+    /// approval was read.
+    #[serde(default)]
+    pub withdrawn: Vec<Withdrawn>,
 }
 
 /// A stray commit written directly to a forge's `main` without passing through
@@ -606,9 +620,11 @@ impl State {
         } else {
             self.differs_since.entry(f.clone()).or_insert(now);
         }
-        // This forge's view of each change replaces its last one.
+        // This forge's view of each change replaces its last one, and one
+        // pulled back loses it: a draft keeps no earlier approval.
         for c in &mut self.queue {
             if !snap.open.contains(&c.head_sha)
+                || snap.withdrawn.contains(&c.head_sha)
                 || snap.changes.iter().any(|s| s.head_sha == c.head_sha)
             {
                 c.seen.remove(&f);
@@ -1117,6 +1133,7 @@ impl State {
                 .filter_map(|f| Some((f.clone(), self.forge_main.get(f)?.clone())))
                 .collect(),
             branches: c.map(branches_of).unwrap_or_default(),
+            approved_on: c.map(approved_on).unwrap_or_default(),
             open_heads: c.map(|c| self.open_heads(&c.head_sha)).unwrap_or_default(),
             landed: if c.is_some() {
                 let skip = self.landed.len().saturating_sub(STACK_LANDED);
@@ -1369,6 +1386,29 @@ impl State {
         }
     }
 
+    /// A change was pulled back while its landing ran: the approvals on
+    /// those forges no longer count, and it leaves the line unless another
+    /// forge's still does. Not a failure, so it isn't blocked: once it is
+    /// out of draft again, the next read queues it afresh.
+    fn forget_withdrawn(&mut self, lease: &Lease, withdrawn: &[Withdrawn]) -> String {
+        if let Some(c) = self.queue.iter_mut().find(|c| c.head_sha == lease.head_sha) {
+            for w in withdrawn {
+                c.seen.remove(&w.forge);
+            }
+            if !c.waiting() {
+                c.ready_since = None;
+            }
+        }
+        self.queue.retain(|c| !c.seen.is_empty());
+        let why: Vec<&str> = withdrawn.iter().map(|w| w.why.as_str()).collect();
+        format!(
+            "lease {}: {} was pulled back, nothing landed: {}",
+            lease.lease_id,
+            lease.head_sha,
+            why.join(", ")
+        )
+    }
+
     /// A landing went through, so the forges take main again: retry every
     /// change they refused.
     fn forges_take_main_again(&mut self) {
@@ -1448,6 +1488,9 @@ impl State {
             self.hold_for_lfs(&lease.head_sha, hold);
             return Ok(vec![note]);
         }
+        if lease.kind == LeaseKind::Land && r.new_sha.is_none() && !r.withdrawn.is_empty() {
+            return Ok(vec![self.forget_withdrawn(&lease, &r.withdrawn)]);
+        }
         let Some(sha) = r.new_sha else {
             let why = r.error.unwrap_or_else(|| "failed".into());
             if lease.kind == LeaseKind::Land {
@@ -1481,6 +1524,17 @@ pub fn branches_of(c: &Change) -> BTreeMap<String, String> {
         .values()
         .filter(|s| !s.branch.is_empty())
         .map(|s| (s.forge.clone(), s.branch.clone()))
+        .collect()
+}
+
+/// The pull request or MR on each forge whose approval passed the gate's
+/// rules, for [`Lease::approved_on`].
+#[must_use]
+pub fn approved_on(c: &Change) -> BTreeMap<String, String> {
+    c.seen
+        .values()
+        .filter(|s| s.verdict.is_ok())
+        .map(|s| (s.forge.clone(), s.reference.clone()))
         .collect()
 }
 
@@ -1683,6 +1737,7 @@ mod tests {
             changes,
             open,
             refs,
+            withdrawn: vec![],
         }
     }
 
@@ -2660,6 +2715,92 @@ mod tests {
         };
         s.observe(snap("github", "m0", vec![lo, up]), T0);
         s
+    }
+
+    /// GitHub's read once #12 is back in draft: still open, not looked at.
+    fn back_to_draft(head: &str) -> Snapshot {
+        Snapshot {
+            changes: vec![],
+            withdrawn: vec![head.into()],
+            ..snap("github", "m0", vec![seen("github", head, true, true)])
+        }
+    }
+
+    #[test]
+    fn an_approved_change_moved_back_to_draft_leaves_the_line() {
+        // #1576, 2026-12-13: approved, then back to draft while it waited.
+        let mut s = State::default();
+        let ready = || snap("github", "m0", vec![seen("github", "h1", true, true)]);
+        s.observe(ready(), T0);
+        s.observe(back_to_draft("h1"), T0 + 1);
+        assert!(matches!(s.next(T0 + 1), Next::Wait(_)));
+        assert!(s.queue.is_empty());
+        // Still open, so a change stacked on it keeps waiting for it.
+        assert_eq!(s.open_heads("up"), ["h1"]);
+        // Out of draft again: its approval is read afresh.
+        s.observe(ready(), T0 + 2);
+        assert_eq!(s.queue[0].ready_since, Some(T0 + 2));
+        assert!(matches!(s.next(T0 + 2), Next::Dispatch(_)));
+    }
+
+    #[test]
+    fn a_draft_on_one_forge_leaves_the_other_forges_approval() {
+        let mut s = State::default();
+        s.observe(
+            snap("gitlab", "m0", vec![seen("gitlab", "h1", true, true)]),
+            T0,
+        );
+        s.observe(back_to_draft("h1"), T0);
+        assert!(s.queue[0].ready());
+    }
+
+    #[test]
+    fn a_change_pulled_back_while_it_lands_ends_its_turn_and_is_not_blocked() {
+        let mut s = State::default();
+        let two = || {
+            snap(
+                "github",
+                "m0",
+                vec![
+                    seen("github", "h1", true, true),
+                    seen("github", "h2", true, true),
+                ],
+            )
+        };
+        s.observe(two(), T0);
+        let l = lease_out(&mut s, T0);
+        assert_eq!(l.head_sha, "h1");
+        assert_eq!(l.approved_on, [("github".into(), "#12".into())].into());
+        let notes = s
+            .report(Report {
+                lease_id: l.lease_id,
+                withdrawn: vec![Withdrawn {
+                    forge: "github".into(),
+                    why: "#12 is a draft".into(),
+                }],
+                ..Default::default()
+            })
+            .expect("reported");
+        assert!(notes[0].contains("nothing landed: #12 is a draft"));
+        assert_eq!(s.main.as_deref(), Some("m0"));
+        // The next change gets the turn at once, and nobody is paged.
+        assert_eq!(lease_out(&mut s, T0 + 1).head_sha, "h2");
+        assert!(s.queue.iter().all(|c| c.head_sha != "h1"));
+    }
+
+    #[test]
+    fn a_lease_rests_only_on_the_approvals_that_passed() {
+        let mut s = State::default();
+        s.observe(
+            snap("github", "m0", vec![seen("github", "h1", true, true)]),
+            T0,
+        );
+        s.observe(
+            snap("gitlab", "m0", vec![seen("gitlab", "h1", false, true)]),
+            T0,
+        );
+        let l = lease_out(&mut s, T0);
+        assert_eq!(l.approved_on, [("github".into(), "#12".into())].into());
     }
 
     fn lease_out(s: &mut State, now: i64) -> Lease {
