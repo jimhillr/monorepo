@@ -30,10 +30,10 @@ failures make an eval flaky, how fresh a production result must be) are in
 ## Commands
 
 ```bash
-# Check every project's requirements.md and evals.toml (EVL-001 to EVL-008;
+# Check every project's requirements.md and evals.toml (EVL-001 to EVL-009;
 # EVL-005 checks that every Playwright config tags its user agent).
-cargo run -p evals_cli -- check            # warnings, exit 0
-cargo run -p evals_cli -- check --strict   # exit 1 on any finding
+cargo run -p evals_cli -- check            # exit 1 only on a file that can't be read (EVL-009)
+cargo run -p evals_cli -- check --strict   # exit 1 on any finding, warnings too
 
 # Turn saved test reports into one result per eval (cargo, trycmd and
 # playwright kinds; trycmd's case lines are in the cargo output), appended

@@ -114,14 +114,14 @@ later phases and have no evals until they are built.
   pr". Low-impact PRs merge without his approval, so he still reads each one
   after it lands
   ([decision 0014](../../standards/docs/decisions/0014-faster-pr-approvals.md)).
+  Second pass, 2026-12-05: "We should update pane to show all of the
+  PRs that are auto-approved so that I can review them as a second pass. I
+  don't want to stop merges but still need a process to review them."
 - Accept: the Acknowledge page lists every pull request merged since he
   started, newest first, with its summary and attention badges, until he
   acknowledges it (one at a time or all shown), and remembers that across
   reloads; "Flag for follow-up" opens GitHub's editor with a `fix` issue
-  file for that PR in its project's `issues/`.
-- Second pass (Jim, 2026-12-05): "We should update pane to show all of the
-  PRs that are auto-approved so that I can review them as a second pass. I
-  don't want to stop merges but still need a process to review them." The
+  file for that PR in its project's `issues/`. The
   page opens on the merged PRs no person approved (every `Approved-by:`
   trailer the gate wrote on `main` is a machine: the reviewer, an agent or
   a bot), each with who approved it and the rule its review names, and

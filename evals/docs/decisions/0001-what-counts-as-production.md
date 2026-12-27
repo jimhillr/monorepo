@@ -49,9 +49,9 @@ For every kind:
   starcraft and unwalled. If the other 36 were all perfect the repo would
   reach exactly 80%, the line for green. So until one of the nine ships,
   one missed `must` anywhere keeps the light yellow. That is the honest
-  answer, not a bug. (The light says 43 projects today because it drops
-  pane and av4, whose files don't parse:
-  [to-do](../../issues/malformed-file-drops-a-project.md).)
+  answer, not a bug. (The light said 43 projects when this was
+  written because it dropped pane and av4, whose files didn't parse. Such a
+  project now counts at 0%, and the audit refuses the file, EVL-009.)
 - **Promises that need a key or money**, such as homer looking up a real
   address, stay unproven until a check may use one.
 - **Promises about recovery** need a drill. "A backup restores" is proven by

@@ -22,7 +22,8 @@
 #            system (`chores favicons`, design_system/docs/favicons.md).
 #   ISS-*    Issue files (issues.sh --check): one file per issue, valid
 #            front matter, human tasks only in issues/human/.
-#   EVL-*    Requirements and evals (`chores evals-check`); warnings only for now.
+#   EVL-*    Requirements and evals (`chores evals-check`); warnings only
+#            for now, except a file that can't be read (EVL-009).
 #   COST-*   Each project's docs/cost.toml (cost-check.sh); warnings only for now.
 #   API-*    Each product API's docs/api.toml: one access category per
 #            endpoint (`cost api-check`, cost/docs/api.md).
@@ -174,8 +175,9 @@ if command -v cargo >/dev/null 2>&1; then
   # ROY-001, RTOML-*: every project's royalty.toml. A royalty CLI that
   # doesn't build or run fails too.
   "${chores[@]}" royalty-check || errors=$((errors + 1))
-  # EVL-*: requirements and evals. Warnings only; never fails the audit.
-  "${chores[@]}" evals-check || true
+  # EVL-*: requirements and evals. Warnings only, except a file that can't
+  # be read (EVL-009).
+  "${chores[@]}" evals-check || errors=$((errors + 1))
   # ISO-001 to ISO-005: each project's isolation guide
   # (standards/docs/project-isolation.md). Warnings only until the "Project
   # isolation" epic is done, then --strict. ISO-006 to ISO-009: each

@@ -19,21 +19,35 @@ pub const NAMING: &str = "standards/docs/naming.md";
 pub const SETTINGS: &str = "standards/settings.toml";
 pub const SETTING_CHECKS: &str = "standards/settings-checks.jsonl";
 
-/// One problem, printed as `warning[EVL-001] cookbook/evals.toml: ...`.
+/// A file that can't be read at all. Its project scores 0% until it is
+/// fixed (`store.rs`), so this one is an error.
+pub const UNREADABLE: &str = "EVL-009";
+
+/// One problem, printed as `warning[EVL-001] cookbook/evals.toml: ...`, or
+/// `error[EVL-009] ...` when it is an error.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Finding {
-    /// `EVL-001` to `EVL-008`, or `None` for a malformed file.
+    /// `EVL-001` to `EVL-009`, or `None` for a prefix that doesn't match
+    /// and an answer to an unknown setting.
     pub code: Option<&'static str>,
     pub path: String,
     pub line: Option<usize>,
     pub message: String,
 }
 
+impl Finding {
+    /// Errors fail `evals check`, and so the audit; the rest only warn.
+    pub fn is_error(&self) -> bool {
+        self.code == Some(UNREADABLE)
+    }
+}
+
 impl fmt::Display for Finding {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let level = if self.is_error() { "error" } else { "warning" };
         match self.code {
-            Some(code) => write!(f, "warning[{code}] ")?,
-            None => write!(f, "warning ")?,
+            Some(code) => write!(f, "{level}[{code}] ")?,
+            None => write!(f, "{level} ")?,
         }
         write!(f, "{}", self.path)?;
         if let Some(line) = self.line {
@@ -112,7 +126,12 @@ pub fn check_project(
     if let Some(text) = requirements_text {
         let (parsed, errors) = parse_requirements(text);
         for error in errors {
-            finding(None, &requirements_path, error.line, error.message);
+            finding(
+                Some(UNREADABLE),
+                &requirements_path,
+                error.line,
+                error.message,
+            );
         }
         for requirement in &parsed {
             if requirement.prefix() != prefix {
@@ -145,7 +164,7 @@ pub fn check_project(
             Ok(file) => evals = file.evals,
             Err(errors) => {
                 for error in errors {
-                    finding(None, &evals_path, error.line, error.message);
+                    finding(Some(UNREADABLE), &evals_path, error.line, error.message);
                 }
             }
         }
@@ -451,7 +470,7 @@ fn check_settings(root: &Path) -> Result<(Vec<Finding>, Vec<String>)> {
         match parse_settings(&text) {
             Ok(settings) => ids = settings.into_iter().map(|s| s.id).collect(),
             Err(errors) => findings.extend(errors.into_iter().map(|e| Finding {
-                code: None,
+                code: Some(UNREADABLE),
                 path: SETTINGS.to_string(),
                 line: e.line,
                 message: e.message,
@@ -463,15 +482,16 @@ fn check_settings(root: &Path) -> Result<(Vec<Finding>, Vec<String>)> {
             if line.trim().is_empty() {
                 continue;
             }
-            let message = match serde_json::from_str::<SettingCheck>(line) {
-                Err(e) => format!("not an answer line: {e}"),
-                Ok(check) if !ids.contains(&check.setting) => {
-                    format!("setting `{}` is not in {SETTINGS}", check.setting)
-                }
+            let (code, message) = match serde_json::from_str::<SettingCheck>(line) {
+                Err(e) => (Some(UNREADABLE), format!("not an answer line: {e}")),
+                Ok(check) if !ids.contains(&check.setting) => (
+                    None,
+                    format!("setting `{}` is not in {SETTINGS}", check.setting),
+                ),
                 Ok(_) => continue,
             };
             findings.push(Finding {
-                code: None,
+                code,
                 path: SETTING_CHECKS.to_string(),
                 line: Some(index + 1),
                 message,
@@ -788,14 +808,15 @@ kind = "trycmd"
     }
 
     #[test]
-    fn malformed_files_are_reported_without_a_code() {
+    fn evl_009_a_malformed_file_is_an_error() {
         let findings = check(Some("## COOK-1: Bad\n"), Some("prefix = 1\n"));
-        assert_eq!(codes(&findings), vec![None, None]);
+        assert_eq!(codes(&findings), vec![Some("EVL-009"), Some("EVL-009")]);
+        assert!(findings.iter().all(Finding::is_error));
         assert_eq!(findings[0].line, Some(1));
         assert_eq!(
             findings[0].to_string(),
             format!(
-                "warning cookbook/docs/requirements.md:1: {}",
+                "error[EVL-009] cookbook/docs/requirements.md:1: {}",
                 findings[0].message
             )
         );
@@ -834,6 +855,7 @@ kind = "trycmd"
             finding.to_string(),
             "warning[EVL-004] cookbook/docs/requirements.md:3: m"
         );
+        assert!(!finding.is_error());
     }
 
     #[test]
@@ -965,7 +987,9 @@ kind = "trycmd"
             )
         );
         assert!(
-            lines[1].starts_with("warning standards/settings-checks.jsonl:4: not an answer line")
+            lines[1].starts_with(
+                "error[EVL-009] standards/settings-checks.jsonl:4: not an answer line"
+            )
         );
 
         fs::write(
@@ -989,6 +1013,23 @@ kind = "trycmd"
         let (findings, ids) = check_settings(&root)?;
         assert_eq!(findings, vec![]);
         assert!(!ids.is_empty());
+        Ok(())
+    }
+
+    /// The files on `main` parse, so no project scores 0% for a typo.
+    #[test]
+    fn every_real_file_parses() -> Result<()> {
+        let root = find_root(Path::new(env!("CARGO_MANIFEST_DIR")))
+            .ok_or_else(|| anyhow::anyhow!("no repo root"))?;
+        for project in top_level_dirs(&root)? {
+            let dir = root.join(&project);
+            if let Some(text) = read_optional(&dir.join(REQUIREMENTS))? {
+                assert_eq!(parse_requirements(&text).1, vec![], "{project}");
+            }
+            if let Some(text) = read_optional(&dir.join(EVALS))? {
+                assert_eq!(parse_evals(&text).err(), None, "{project}");
+            }
+        }
         Ok(())
     }
 

@@ -12,8 +12,8 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, bail};
 use chrono::{DateTime, Utc};
 use evals_model::{
-    EvalResult, HumanChecks, Priority, Thresholds, Verdict, parse_evals, parse_requirements,
-    requirement_order, verdict,
+    Eval, EvalResult, HumanChecks, ParseError, Priority, Requirement, Thresholds, Verdict,
+    VerdictReport, parse_evals, parse_requirements, requirement_order, verdict,
 };
 use serde::{Deserialize, Serialize};
 
@@ -122,6 +122,11 @@ pub struct VerdictsFile {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ProjectVerdicts {
     pub project: String,
+    /// Why the project's files can't be read, empty when they can. Nothing
+    /// in an unreadable project is met, whatever its stored results say, so
+    /// a broken file never makes it look better (EVL-009).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unreadable: Vec<String>,
     /// Active `must` requirements.
     pub musts: usize,
     /// Active `must` requirements with at least one stored result from a
@@ -146,8 +151,9 @@ pub struct RequirementVerdict {
 /// human-check answers on `main` (the repo at `root`) and the stored
 /// `results`. Every top-level project (a folder with a `mise.toml` or a
 /// `docs/requirements.md`) is listed, so one with no requirements shows
-/// 0% eval coverage. Projects whose files don't parse are left out with a
-/// warning on standard error (`evals check` reports them).
+/// 0% eval coverage. A project whose files don't parse is listed at 0% too,
+/// with every requirement that can still be read unknown and the reason
+/// beside it (`evals check` refuses such a file, EVL-009).
 pub fn compute(
     root: &Path,
     results: &[EvalResult],
@@ -174,27 +180,17 @@ pub fn compute(
         if only.is_some_and(|p| p != project) {
             continue;
         }
-        let dir = root.join(&project);
-        let text = match read_optional(&dir.join(REQUIREMENTS))? {
-            Some(text) => text,
-            None if dir.join("mise.toml").is_file() => String::new(),
-            None => continue,
-        };
-        let (requirements, errors) = parse_requirements(&text);
-        if !errors.is_empty() {
-            eprintln!("evals: skipping {project}: {project}/{REQUIREMENTS} does not parse");
+        let Some(ProjectFiles {
+            requirements,
+            evals,
+            unreadable,
+        }) = read_project(root, &project)?
+        else {
             continue;
-        }
-        let evals = match read_optional(&dir.join(EVALS))? {
-            None => Vec::new(),
-            Some(text) => match parse_evals(&text) {
-                Ok(file) => file.evals,
-                Err(_) => {
-                    eprintln!("evals: skipping {project}: {project}/{EVALS} does not parse");
-                    continue;
-                }
-            },
         };
+        for problem in &unreadable {
+            eprintln!("evals: {project} counts as 0%: {problem}");
+        }
         let project_results: Vec<EvalResult> = results
             .iter()
             .filter(|r| r.project == project)
@@ -205,14 +201,22 @@ pub fn compute(
             .iter()
             .filter(|r| r.is_active())
             .map(|requirement| {
-                let report = verdict(
-                    requirement,
-                    &evals,
-                    &project_results,
-                    checks,
-                    &thresholds,
-                    now,
-                );
+                let report = if unreadable.is_empty() {
+                    verdict(
+                        requirement,
+                        &evals,
+                        &project_results,
+                        checks,
+                        &thresholds,
+                        now,
+                    )
+                } else {
+                    VerdictReport {
+                        requirement: requirement.id.clone(),
+                        verdict: Verdict::Unknown,
+                        reasons: unreadable.clone(),
+                    }
+                };
                 RequirementVerdict {
                     requirement: requirement.id.clone(),
                     title: requirement.title.clone(),
@@ -242,6 +246,7 @@ pub fn compute(
             .count();
         projects.push(ProjectVerdicts {
             project,
+            unreadable,
             musts: musts.len(),
             musts_in_production,
             coverage: Coverage::of(&verdicts, thresholds.coverage_warn),
@@ -263,6 +268,46 @@ pub fn compute(
     })
 }
 
+/// What a project's two files hold.
+struct ProjectFiles {
+    /// Every requirement that parsed, even when another one didn't.
+    requirements: Vec<Requirement>,
+    evals: Vec<Eval>,
+    /// What didn't parse, one line per problem.
+    unreadable: Vec<String>,
+}
+
+/// Reads a top-level folder's files, or `None` when it isn't a project: it
+/// has neither a `docs/requirements.md` nor a `mise.toml`.
+fn read_project(root: &Path, project: &str) -> Result<Option<ProjectFiles>> {
+    let dir = root.join(project);
+    let text = match read_optional(&dir.join(REQUIREMENTS))? {
+        Some(text) => text,
+        None if dir.join("mise.toml").is_file() => String::new(),
+        None => return Ok(None),
+    };
+    let problem =
+        |file: &str, error: ParseError| format!("{project}/{file} can't be read: {error}");
+    let (requirements, errors) = parse_requirements(&text);
+    let mut unreadable: Vec<String> = errors
+        .into_iter()
+        .map(|e| problem(REQUIREMENTS, e))
+        .collect();
+    let evals = match read_optional(&dir.join(EVALS))?.map(|text| parse_evals(&text)) {
+        None => Vec::new(),
+        Some(Ok(file)) => file.evals,
+        Some(Err(errors)) => {
+            unreadable.extend(errors.into_iter().map(|e| problem(EVALS, e)));
+            Vec::new()
+        }
+    };
+    Ok(Some(ProjectFiles {
+        requirements,
+        evals,
+        unreadable,
+    }))
+}
+
 /// Writes `verdicts.json` under `dir`, pretty-printed so its diffs read well.
 pub fn write_verdicts(dir: &Path, file: &VerdictsFile) -> Result<()> {
     let path = dir.join(VERDICTS_FILE);
@@ -280,6 +325,16 @@ pub fn render(file: &VerdictsFile) -> String {
     for project in &file.projects {
         let coverage = &project.coverage;
         let warning = if coverage.warning { ", warning" } else { "" };
+        if !project.unreadable.is_empty() {
+            out.push_str(&format!(
+                "{}: files can't be read (eval coverage 0%{warning})\n",
+                project.project
+            ));
+            for problem in &project.unreadable {
+                out.push_str(&format!("  {problem}\n"));
+            }
+            continue;
+        }
         if project.requirements.is_empty() {
             out.push_str(&format!(
                 "{}: no requirements yet (eval coverage 0%{warning})\n",
@@ -598,6 +653,64 @@ every = "30d"
             homer_badge.contains("eval coverage: 0%, no requirements"),
             "{homer_badge}"
         );
+        Ok(())
+    }
+
+    /// A broken file in either place leaves the project in the count at 0%,
+    /// red, with its musts still counted (Jim, 2026-12-26: every project
+    /// stays red until a requirement is met).
+    #[test]
+    fn a_project_that_does_not_parse_counts_as_zero() -> Result<()> {
+        let results = parse_results(
+            &[
+                line("layout", "ci", "pass", "2026-12-10T08:00:00Z"),
+                line("layout", "cd", "pass", "2026-12-10T09:00:00Z"),
+            ]
+            .join("\n"),
+        )?;
+        let unknown_field = REQUIREMENTS_MD.replace(
+            "- Status: retired",
+            "- Second pass: not a field\n- Status: retired",
+        );
+        let no_kind = format!("{EVALS_TOML}\n[[eval]]\nid = \"x\"\nrequirement = \"COOK-001\"\n");
+        for (path, text) in [
+            ("cookbook/docs/requirements.md", unknown_field.as_str()),
+            ("cookbook/evals.toml", no_kind.as_str()),
+        ] {
+            let root = repo()?;
+            let before = compute(root.path(), &results, None, now())?;
+            assert_eq!(before.projects[0].requirements[0].verdict, Verdict::Met);
+
+            fs::write(root.path().join(path), text)?;
+            let file = compute(root.path(), &results, None, now())?;
+            assert_eq!(file.coverage.projects, 1, "{path}");
+            assert_eq!(file.coverage.percent, 0.0, "{path}");
+            assert_eq!(file.coverage.musts_percent, Some(0.0), "{path}");
+            let cookbook = &file.projects[0];
+            assert!(cookbook.coverage.warning, "{path}");
+            assert_eq!((cookbook.musts, cookbook.coverage.requirements), (1, 2));
+            assert!(cookbook.unreadable[0].starts_with(path), "{cookbook:?}");
+            for r in &cookbook.requirements {
+                assert_eq!(r.verdict, Verdict::Unknown, "{path}");
+                assert_eq!(r.reasons, cookbook.unreadable, "{path}");
+            }
+            let text = render(&file);
+            assert!(
+                text.starts_with(&format!(
+                    "cookbook: files can't be read (eval coverage 0%, warning)\n  {path} can't be read: "
+                )),
+                "{text}"
+            );
+
+            let dir = tempfile::tempdir()?;
+            crate::coverage::write_badges(dir.path(), &file)?;
+            let badge = fs::read_to_string(dir.path().join("badges/cookbook.svg"))?;
+            assert!(
+                badge.contains("eval coverage: 0%, unreadable file"),
+                "{badge}"
+            );
+            assert!(badge.contains("#e05d44"), "red: {badge}");
+        }
         Ok(())
     }
 

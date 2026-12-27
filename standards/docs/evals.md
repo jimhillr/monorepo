@@ -251,9 +251,10 @@ kind = "cost"
 `docs/requirements.md`. `mise run //:audit` runs it through
 `chores evals-check` once any project has one of those files
 (so it builds nothing before then), and so do the git hooks and PR CI.
-Until Phase 4 of the plan the findings are warnings and never fail the
-audit (`--strict` makes the command itself fail); then EVL-004 becomes an
-error, and the rest follow once every shipping project has its files.
+A file that can't be read (EVL-009) is an error and fails the audit.
+Until Phase 4 of the plan the other findings are warnings and never fail it
+(`--strict` makes the command itself fail); then EVL-004 becomes an error,
+and the rest follow once every shipping project has its files.
 
 | Code | Finding |
 | --- | --- |
@@ -265,16 +266,15 @@ error, and the rest follow once every shipping project has its files.
 | EVL-006 | An `http` eval `GET`s a `path`, expects a 2xx and checks no content (no `body_contains` or `asset_contains`). |
 | EVL-007 | A `used-by` eval names a project or eval that doesn't exist, one that doesn't run in the stages it lists, another `used-by` eval, or a product whose `Cargo.toml` files don't depend on the library. |
 | EVL-008 | A project (a top-level folder with a `mise.toml`) has no active requirement. One is the bare minimum for any project (Jim, 2026-12-26). |
+| EVL-009 | **Error.** A file that can't be read: a `requirements.md` with a heading that isn't `<PREFIX>-<nnn>: <title>`, a missing or unknown field or an unknown priority; an `evals.toml` with a missing field or an unknown stage or kind; or a bad `standards/settings.toml` entry or answer line. |
 
 For EVL-003 a test matches when a Rust `fn` name in the project starts with
 the eval's `filter`, a `.ts` or `.js` file contains its `grep`, or a file
 path ends with its `glob`. `target/`, `node_modules/` and hidden folders
 are not searched.
 
-Malformed files (a heading that isn't `<PREFIX>-<nnn>: <title>`, a missing
-field, an unknown priority, stage or kind, an `evals.toml` whose `prefix`
-doesn't match the project's prefix, a bad `standards/settings.toml` entry,
-or an answer line naming an unknown setting) are reported too.
+A prefix that doesn't match the project's, and an answer line naming an
+unknown setting, are reported as warnings with no code.
 
 ## In CI
 
@@ -566,6 +566,11 @@ for tests.
   with the musts met over all musts beside it. On-hold projects and
   tooling count too (Jim, 2026-12-26: "All projects, and write
   requirements").
+- **A project whose files can't be read** (EVL-009) counts at 0% and red,
+  with every requirement unknown and the reason beside it in
+  `verdicts.json` (`unreadable`). It is never left out, so a broken file
+  can't make the figure look better. Triage files nothing for it, since the
+  audit already refuses the file.
 - **The warning** goes by the musts: a project with under `coverage_warn`
   percent (80, in `evals/verdicts.toml`) of its musts met, or of every
   requirement when it has no musts, is a warning, and so is the repo when

@@ -523,6 +523,8 @@ kind = "cargo"
 [[eval]]
 id = "options-has-a-title-for-each-points-box-and-the-representatives-state-zip-and-country"
 requirement = "AVF-125"
+stages = ["ci"]
+kind = "cargo"
 
 # The main window (the av4_desktop crate). AVF-012 above is also checked
 # there, on the window's own title.

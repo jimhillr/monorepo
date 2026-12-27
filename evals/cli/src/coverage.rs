@@ -208,7 +208,9 @@ pub fn write_badges(dir: &Path, file: &VerdictsFile) -> Result<Vec<String>> {
     written.push(REPO_BADGE.to_string());
     for project in &file.projects {
         let c = &project.coverage;
-        let value = if c.requirements == 0 {
+        let value = if !project.unreadable.is_empty() {
+            "0%, unreadable file".to_string()
+        } else if c.requirements == 0 {
             "0%, no requirements".to_string()
         } else {
             summary(c.percent, c.musts_percent)

@@ -38,14 +38,14 @@ struct Cli {
 #[derive(Subcommand)]
 enum Command {
     /// Validate every project's docs/requirements.md and evals.toml
-    /// (EVL-001 to EVL-008, and malformed files).
+    /// (EVL-001 to EVL-009). Exits with status 1 when a file doesn't
+    /// parse (EVL-009); other findings are warnings.
     Check {
         /// Repo root. Defaults to the nearest directory above the current
         /// one that holds standards/docs/naming.md.
         #[arg(long)]
         root: Option<PathBuf>,
-        /// Exit with status 1 when there are findings. Without it findings
-        /// are warnings and the exit status is 0.
+        /// Exit with status 1 when there are any findings, warnings too.
         #[arg(long)]
         strict: bool,
     },
@@ -326,7 +326,8 @@ fn dispatch(cli: Cli) -> Result<ExitCode> {
                 println!("{finding}");
             }
             println!("evals check: {} finding(s)", findings.len());
-            Ok(if strict && !findings.is_empty() {
+            let failed = findings.iter().any(check::Finding::is_error);
+            Ok(if failed || (strict && !findings.is_empty()) {
                 ExitCode::FAILURE
             } else {
                 ExitCode::SUCCESS

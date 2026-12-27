@@ -107,6 +107,11 @@ pub fn triage(
     // So a library's issue shows the product result that failed.
     let results = with_used_by(root, results)?;
     for project in &verdicts.projects {
+        // One broken file, which the audit refuses (EVL-009), not an issue
+        // for each of its requirements.
+        if !project.unreadable.is_empty() {
+            continue;
+        }
         let open = open_issues(root, &project.project)?;
         for r in &project.requirements {
             let Some(work) = needs_work(r) else {
@@ -702,6 +707,16 @@ every = "30d"
             .filter(|f| f.outcome == Outcome::Later)
             .count();
         assert_eq!((wrote, later), (1, 2));
+        Ok(())
+    }
+
+    #[test]
+    fn files_nothing_for_a_project_whose_files_do_not_parse() -> Result<()> {
+        let root = repo()?;
+        let mut verdicts = compute(root.path(), &[], None, now())?;
+        assert!(!triage(root.path(), &verdicts, &[], now(), None)?.is_empty());
+        verdicts.projects[0].unreadable = vec!["cookbook/evals.toml can't be read".into()];
+        assert_eq!(triage(root.path(), &verdicts, &[], now(), None)?, vec![]);
         Ok(())
     }
 
