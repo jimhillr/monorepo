@@ -3,6 +3,7 @@
 
 use bear_down_core::{Outcome, Schedule, Score, Team};
 
+use super::entry::{no_harder_than_the_next, seed_title};
 use super::field::{DIVISION_SEEDS, Field, Goal, points};
 use super::numbers::{Needs, State, needs, possible_seeds};
 use super::search::reaches;
@@ -82,7 +83,7 @@ fn the_bears_are_two_wins_away_with_magic_numbers_three_and_two() {
 /// Then only list scenarios that differ", each a "clear combination of win
 /// division" and the seed it brings.
 #[test]
-fn the_bears_see_what_is_clinched_and_only_the_seeds_that_differ() {
+fn the_bears_see_what_is_clinched_and_every_seed_they_can_end_on() {
     let schedule = late_2026(&[BEARS_WIN]);
     let clinch = clinch(&schedule, "CHI");
     let rows: Vec<[&str; 3]> = clinch
@@ -98,12 +99,18 @@ fn the_bears_see_what_is_clinched_and_only_the_seeds_that_differ() {
         [
             ["Playoffs", "Clinched", "At least the 7 seed."],
             [
+                "Wild card (6 seed)",
+                "Magic number 1",
+                "Win 1 more to clinch."
+            ],
+            ["Wild card (5 seed)", "Magic number 2", "Win out to clinch."],
+            [
                 "Win division (2 seed)",
                 "Magic number 3",
                 "Win out to clinch."
             ],
             [
-                "Win division (1 seed)",
+                "Win conference (1 seed)",
                 "Magic number 5",
                 "Need 3 SF losses + win out to clinch."
             ],
@@ -127,13 +134,12 @@ fn a_better_goal_is_never_easier() {
         };
         let field = field(&before, year);
         for team in Team::all() {
-            // A wild card's seed has no row, and no needs worked out.
-            let all: Vec<Needs> = field
+            let mut all: Vec<Needs> = field
                 .goals()
                 .into_iter()
-                .filter(|&goal| !matches!(goal, Goal::Seed(5..)))
                 .map(|goal| needs(&field, team, goal))
                 .collect();
+            no_harder_than_the_next(&mut all);
             for pair in all.windows(2) {
                 let [easier, better] = pair else { continue };
                 let context = format!("{year} week {week}, {team}: {easier:?}, {better:?}");
@@ -407,7 +413,8 @@ fn every_claim_holds_in_every_finish_played_out() {
                     reaches(&standings, *team, goal, field.wild_cards, true)
                 };
                 // The first seed or better it reaches is where it ended.
-                let ended = (1..=DIVISION_SEEDS).find(|&seed| reached(seed) != Some(false));
+                let ended = (1..=DIVISION_SEEDS + field.wild_cards)
+                    .find(|&seed| reached(seed) != Some(false));
                 if let Some(seed) = ended.filter(|&seed| reached(seed) == Some(true)) {
                     assert!(
                         seeds.contains(&seed),
@@ -452,18 +459,77 @@ fn a_win_says_what_became_certain() {
     assert_eq!(lines(&[], "CHI"), None);
 }
 
-/// The Bengals at 9-5 need to win out to get in at all, and that wins the
-/// division too, so there is one row for both. The app still finds it as the
-/// playoffs.
+/// Jim, 2026-12-26: "If a scenario exists for those they should be listed",
+/// so two seeds that take the same have a row each.
 #[test]
-fn two_goals_that_need_the_same_have_one_row() {
-    let clinch = clinch(&late_2026(&[BEARS_WIN]), "CIN");
-    let Some(first) = clinch.goals.first() else {
-        panic!("the Bengals should have a row");
+fn every_seed_a_team_can_end_on_has_a_row() {
+    let schedule = late_2026(&[BEARS_WIN]);
+    let field = field(&schedule, 2026);
+    // Winning the North takes 12 wins, and nobody in the East or the South
+    // can get there, so a Bears division title is never a 3 or a 4 seed.
+    assert_eq!(possible_seeds(&field, team("CHI")), [1, 2, 5, 6, 7]);
+    // Three teams with 10 wins or more are ahead of the Giants, so they win
+    // their division or miss.
+    assert_eq!(possible_seeds(&field, team("NYG")), [3, 4]);
+
+    let bengals = clinch(&schedule, "CIN");
+    let rows: Vec<&str> = bengals.goals.iter().map(|g| g.title.as_str()).collect();
+    assert_eq!(
+        rows,
+        [
+            "Playoffs",
+            "Wild card (6 seed)",
+            "Wild card (5 seed)",
+            "Win division (4 seed)",
+            "Win division (3 seed)",
+            "Win division (2 seed)",
+            "Win conference (1 seed)",
+        ]
+    );
+    let same = |index: usize| bengals.goals.get(index).map(|goal| &goal.lines);
+    assert_eq!(same(0), same(3), "winning out does both");
+}
+
+/// Winning the division is a playoff spot, so the spot never has the bigger
+/// number, even where no one rival's losses would do it sooner.
+#[test]
+fn a_better_seed_never_has_a_smaller_number() {
+    let number = |entry: &super::entry::GoalEntry| {
+        let digits = entry.value.strip_prefix("Magic number ");
+        digits.and_then(|digits| digits.parse::<u32>().ok())
     };
-    assert_eq!(first.title, "Win division (4 seed)");
-    assert_eq!(first.lines, ["Win out to clinch."]);
-    assert_eq!(clinch.out(Goal::Playoffs), Some(false));
-    let ways: Vec<_> = clinch.goals.iter().map(|g| (&g.lines, &g.ways)).collect();
-    assert!(ways.windows(2).all(|pair| pair[0] != pair[1]));
+    let schedule = late_2026(&[BEARS_WIN]);
+    let Some(season) = schedule.season(2026) else {
+        panic!("no 2026 season");
+    };
+    let mut checked = 0;
+    for team in Team::all() {
+        let Some(clinch) = section(&season, team) else {
+            continue;
+        };
+        let open = clinch.goals.iter().filter(|goal| goal.state == "open");
+        let numbers: Vec<u32> = open.map(|goal| number(goal).unwrap_or(u32::MAX)).collect();
+        assert!(numbers.is_sorted(), "{team}: {numbers:?}");
+        checked += numbers.len();
+    }
+    assert!(checked > 30, "only {checked} rows were checked");
+}
+
+/// Jim, 2026-12-26: "First seed should read win conference", with the
+/// division won or not.
+#[test]
+fn only_the_first_seed_is_named_for_the_conference() {
+    let titles = |won| [1, 2, 3, 4].map(|seed| seed_title(seed, won));
+    let first = "Win conference (1 seed)";
+    assert_eq!(
+        titles(false),
+        [
+            first,
+            "Win division (2 seed)",
+            "Win division (3 seed)",
+            "Win division (4 seed)"
+        ]
+    );
+    assert_eq!(titles(true), [first, "2 seed", "3 seed", "4 seed"]);
+    assert_eq!(seed_title(5, false), "Wild card (5 seed)");
 }

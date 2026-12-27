@@ -35,9 +35,8 @@ const DEFINITION: &str = "https://en.wikipedia.org/wiki/Magic_number_(sports)";
 /// The whole section.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Clinch {
-    /// The playoffs, then each seed the team can still finish on by winning
-    /// its division, from the least to the most. A seed that needs exactly
-    /// what a better one needs is left out.
+    /// The playoffs, then each better seed the team can still finish on, from
+    /// the least to the most.
     pub goals: Vec<GoalEntry>,
     /// This week's games that move a magic number, in schedule order.
     pub helps: Vec<Help>,
@@ -52,11 +51,10 @@ pub struct Clinch {
 /// One goal.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct GoalEntry {
-    /// [`Goal::key`]: `playoffs`, `division` or `seed_1` and so on. A row
-    /// that also stands for the playoffs is `playoffs`.
+    /// [`Goal::key`]: `playoffs`, `division` or `seed_1` and so on.
     pub goal: String,
-    /// "Playoffs", "Win division (2 seed)", or "1 seed" once the division is
-    /// won.
+    /// "Playoffs", "Wild card (6 seed)", "Win division (2 seed)" ("2 seed"
+    /// once the division is won) or "Win conference (1 seed)".
     pub title: String,
     /// `clinched`, `open` or `out`.
     pub state: String,
@@ -103,10 +101,14 @@ pub fn section(field: &Field, team: Team) -> Option<Clinch> {
     };
     let numbered = |entry: &&GoalEntry| !entry.rivals.is_empty();
     let rule = goals.iter().any(|entry| numbered(&entry)).then(|| {
-        // Playoff rivals are choices, so only one of them has to be passed.
+        // A playoff spot's and a wild card's rivals are choices, so only one
+        // of them has to be passed.
+        let all_count: Vec<String> = (1..=DIVISION_SEEDS)
+            .map(|seed| Goal::seeded(seed, field.wild_cards).key())
+            .collect();
         let several = goals
             .iter()
-            .any(|entry| entry.goal != Goal::Playoffs.key() && entry.rivals.len() > 1);
+            .any(|entry| all_count.contains(&entry.goal) && entry.rivals.len() > 1);
         let others = if several { RULE_OTHERS } else { "" };
         format!("{RULE}{others}")
     });
@@ -129,6 +131,21 @@ fn rows(field: &Field, team: Team, playoffs: Needs, close: bool) -> (Vec<GoalEnt
         .rfind(|&goal| in_already && state(field, team, goal) == State::Clinched)
         .map(|goal| goal.seed(field.wild_cards));
     let won = floor.is_some_and(|seed| seed <= DIVISION_SEEDS);
+    let possible = if close {
+        possible_seeds(field, team)
+    } else {
+        Vec::new()
+    };
+    let mut ladder = vec![playoffs];
+    if close {
+        // Wild card seeds are the slow ones, so only those it can end on.
+        let better = (1..DIVISION_SEEDS + field.wild_cards)
+            .rev()
+            .filter(|seed| *seed <= DIVISION_SEEDS || possible.contains(seed));
+        ladder.extend(better.map(|seed| needs(field, team, Goal::seeded(seed, field.wild_cards))));
+        no_harder_than_the_next(&mut ladder);
+    }
+    let playoffs = ladder.remove(0);
     let mut first = if in_already {
         bare(&playoffs, "Clinched", floor)
     } else {
@@ -140,46 +157,58 @@ fn rows(field: &Field, team: Team, playoffs: Needs, close: bool) -> (Vec<GoalEnt
     if !close {
         return (vec![first], Vec::new());
     }
-    let possible = possible_seeds(field, team);
-    // A wild card's seed changes little but the opponent, so only the seeds
-    // that come with the division have a row.
-    let better: Vec<Needs> = (1..=DIVISION_SEEDS)
-        .rev()
-        .map(|seed| needs(field, team, Goal::seeded(seed, field.wild_cards)))
-        .collect();
     let mut rows = vec![first];
-    for needs in &better {
+    for needs in &ladder {
         let seed = needs.goal.seed(field.wild_cards);
-        if needs.state != State::Open || !possible.contains(&seed) {
-            continue;
+        // Every seed it can end on, even where two take the same (Jim,
+        // 2026-12-26: "If a scenario exists for those they should be
+        // listed").
+        let better = floor.is_none_or(|floor| seed < floor);
+        if better && needs.state == State::Open && possible.contains(&seed) {
+            rows.push(entry(field, team, needs, seed_title(seed, won)));
         }
-        let title = if won {
-            format!("{seed} seed")
-        } else {
-            format!("Win division ({seed} seed)")
-        };
-        let mut row = entry(field, team, needs, title);
-        let same = |last: &GoalEntry| (&last.lines, &last.ways) == (&row.lines, &row.ways);
-        // The better seed says it all when it takes exactly the same.
-        if let Some(last) = rows.pop_if(|last| same(last))
-            && last.goal == Goal::Playoffs.key()
-        {
-            // The app looks the playoffs up by name.
-            row.goal = last.goal;
-        }
-        rows.push(row);
     }
     // A game's card names at most the playoffs, the division and the best
     // seed left.
-    let best = better.iter().rposition(|needs| needs.state == State::Open);
+    let best = ladder.iter().rposition(|needs| needs.state == State::Open);
     let mut open: Vec<Needs> = vec![playoffs];
-    for (index, needs) in better.into_iter().enumerate() {
+    for (index, needs) in ladder.into_iter().enumerate() {
         if needs.goal == Goal::Division || Some(index) == best {
             open.push(needs);
         }
     }
     open.retain(|needs| needs.state == State::Open);
     (rows, open)
+}
+
+/// Reaching a goal reaches every easier one, so where a better goal in
+/// `ladder` (least to most) has the smaller number, the easier one takes it.
+/// That happens where no one rival's losses are enough for a playoff spot as
+/// soon as the division is, and where the search gave up on the easier one.
+pub(super) fn no_harder_than_the_next(ladder: &mut [Needs]) {
+    let number = |needs: &Needs| needs.number().unwrap_or(u32::MAX);
+    for index in (1..ladder.len()).rev() {
+        let better = ladder[index].clone();
+        let easier = &mut ladder[index - 1];
+        let open = better.state == State::Open && easier.state == State::Open;
+        if open && number(&better) < number(easier) {
+            *easier = Needs {
+                goal: easier.goal,
+                ..better
+            };
+        }
+    }
+}
+
+/// What a seed's row is called: what winning it means, then the seed (Jim,
+/// 2026-12-26: "First seed should read win conference").
+pub(super) fn seed_title(seed: usize, division_won: bool) -> String {
+    match seed {
+        1 => "Win conference (1 seed)".to_string(),
+        _ if division_won => format!("{seed} seed"),
+        _ if seed > DIVISION_SEEDS => format!("Wild card ({seed} seed)"),
+        _ => format!("Win division ({seed} seed)"),
+    }
 }
 
 /// The goal's name in a sentence.

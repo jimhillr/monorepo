@@ -13,6 +13,47 @@
       "ways": []
     },
     {
+      "goal": "seed_6",
+      "title": "Wild card (6 seed)",
+      "state": "open",
+      "value": "Magic number 1",
+      "rivals": [
+        {
+          "team": "MIN",
+          "number": 1
+        },
+        {
+          "team": "SEA",
+          "number": 1
+        }
+      ],
+      "lines": [
+        "Win 1 more to clinch."
+      ],
+      "ways_title": "Clinched this week if",
+      "ways": [
+        "Seahawks lose or tie against Rams.",
+        "Vikings lose to Commanders."
+      ]
+    },
+    {
+      "goal": "seed_5",
+      "title": "Wild card (5 seed)",
+      "state": "open",
+      "value": "Magic number 2",
+      "rivals": [
+        {
+          "team": "MIN",
+          "number": 2
+        }
+      ],
+      "lines": [
+        "Win out to clinch."
+      ],
+      "ways_title": "",
+      "ways": []
+    },
+    {
       "goal": "seed_2",
       "title": "Win division (2 seed)",
       "state": "open",
@@ -35,7 +76,7 @@
     },
     {
       "goal": "seed_1",
-      "title": "Win division (1 seed)",
+      "title": "Win conference (1 seed)",
       "state": "open",
       "value": "Magic number 5",
       "rivals": [

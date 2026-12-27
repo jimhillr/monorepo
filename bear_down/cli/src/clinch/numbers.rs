@@ -63,12 +63,12 @@ impl Needs {
     }
 }
 
-/// The division winners' seeds `team` may still end on, best first. A seed
+/// The seeds `team` may still end on, best first. A seed
 /// is left out only when no finish has it: one that rests on something we
 /// can't settle stays.
 pub fn possible_seeds(field: &Field, team: Team) -> Vec<usize> {
     let ways = own_results(field, team);
-    (1..=DIVISION_SEEDS)
+    (1..=DIVISION_SEEDS + field.wild_cards)
         .filter(|&seed| {
             ways.iter()
                 .any(|way| can_end_on(field, team, seed, &way.given))

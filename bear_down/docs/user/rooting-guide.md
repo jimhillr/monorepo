@@ -83,10 +83,10 @@ simulation, so it can't change unless a result does.
 - **The first row** is what is settled: **Clinched**, with the worst seed
   your team can still finish on ("At least the 7 seed"), or **Out of reach**.
   Until then it says what your team needs to get in.
-- **Win division (2 seed)** and the rows like it (from your team's last four
-  games) are the better places it can still finish, from the least to the
-  most. Each means that seed or better. A seed it can't finish on is left
-  out, and so is one that takes exactly what a better one takes.
+- **Wild card (5 seed)**, **Win division (2 seed)**, **Win conference (1
+  seed)** and the rows like them (from your team's last four games) are the
+  better places it can still finish, from the least to the most. The magic
+  number is for that seed or better. A seed it can't finish on is left out.
 - **Magic number 3** counts your team's wins plus losses by the toughest
   rival in the way, in any mix that adds up to 3. Beating that rival is
   both, so it takes 2 off, or 3 when that game also decides who wins a tie.

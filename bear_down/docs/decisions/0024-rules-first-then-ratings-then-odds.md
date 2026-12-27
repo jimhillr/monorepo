@@ -45,11 +45,13 @@ their Super Bowl odds by 0.2 points.
    verbose ... we should just list the seed they have clinched ... Then only
    list scenarios that differ", each a "clear combination of win division"
    and its seed. So the section has one row for what is settled, with the
-   worst seed left, then a row for each division winner's seed the team can
-   still finish on ("Win division (2 seed)"), each with one magic number and
-   the shortest way there in one line. A seed is left out when no finish has
-   it, and when a better one takes exactly the same. A wild card's seed has
-   no row: it changes little but the opponent.
+   worst seed left, then a row for each better seed the team can still
+   finish on ("Wild card (5 seed)", "Win division (2 seed)", and for the best
+   one "Win conference (1 seed)", Jim's words the same day), each with one
+   magic number and the shortest way there in one line. A seed is left out
+   only when no finish has it: Jim, the same day, on a version that also left
+   out the wild cards' seeds and a seed that takes what a better one takes:
+   "If a scenario exists for those they should be listed."
    A seed's magic number: the No. 1 seed takes getting past every team in the
    conference, the No. 2 seed past the team's own division and any two
    others, the No. 3 seed any one other. Of those choices the one with the

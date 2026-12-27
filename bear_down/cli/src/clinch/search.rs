@@ -195,6 +195,46 @@ impl<'a> Hunt<'a> {
         }
     }
 
+    /// Whether the records alone still let the team end on exactly its seed.
+    /// The goal and the better one are each looked at on their own, so a tie
+    /// we can't settle could pass both in a way no one finish can. This
+    /// counts the seeds ahead of the team in one go: at least those of the
+    /// teams sure to be ahead, at most those that can still be level.
+    fn may_end_there(&self) -> bool {
+        let seed = self.goal.seed(self.field.wild_cards);
+        let mark = self.mark();
+        let own = self.team.division();
+        let wild_card = seed > DIVISION_SEEDS;
+        let taken = |ahead: &dyn Fn(Team) -> bool| -> usize {
+            let divisions = self.team.conference().divisions().into_iter();
+            divisions
+                .map(|division| {
+                    let teams = division.teams().into_iter();
+                    let count = teams.filter(|&t| t != self.team && ahead(t)).count();
+                    match (wild_card, division == own) {
+                        // Each division's winner is ahead of every wild card.
+                        (true, _) => count.saturating_sub(1),
+                        // Winning the division puts the rest of it behind.
+                        (false, true) => 0,
+                        (false, false) => count.min(1),
+                    }
+                })
+                .sum()
+        };
+        let before = if wild_card {
+            seed - DIVISION_SEEDS - 1
+        } else {
+            seed - 1
+        };
+        let loses = own
+            .teams()
+            .into_iter()
+            .any(|t| t != self.team && self.top(t) >= mark);
+        (!wild_card || loses)
+            && taken(&|t| self.low[t.index()] > mark) <= before
+            && taken(&|t| self.top(t) >= mark) >= before
+    }
+
     fn finish(&self) -> Finish {
         let mark = self.mark();
         let pool = || self.pool.iter().copied();
@@ -217,6 +257,9 @@ impl<'a> Hunt<'a> {
             return None;
         }
         let mark = self.mark();
+        if matches!(self.want, Want::Exactly(_)) && !self.may_end_there() {
+            return None;
+        }
         let miss = self.missed(self.goal, |t| self.low[t.index()] > mark);
         let make = !self.missed(self.goal, |t| self.top(t) >= mark);
         // A cap still to be kept is played out, so the finish is a real one.
