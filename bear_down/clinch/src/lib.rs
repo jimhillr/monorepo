@@ -8,6 +8,8 @@
 //!
 //! - [`field`]: the results so far and the games left.
 //! - [`rules`]: the few rules every proof rests on.
+//! - [`margin`]: strength of victory and of schedule while games are left,
+//!   as exact ranges.
 //! - [`claim`]: what each published fact means, as claims about every
 //!   finish.
 //! - [`certificate`]: the proof of such a claim, a tree whose steps name
@@ -42,6 +44,10 @@ mod verification;
 pub mod verify;
 pub mod ways;
 pub mod week;
+
+pub mod margin;
+#[cfg(test)]
+mod margin_tests;
 
 pub use field::{Field, FieldError, Goal};
 pub use numbers::{Needs, State};

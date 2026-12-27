@@ -87,8 +87,9 @@ guarantee it's output is accurate"
 ([decision 0026](../docs/decisions/0026-clinching-answers-carry-proofs.md)).
 `exact-1` is done: the search is in the `bear_down/clinch` crate and every
 fact it states is checked against a certificate
-([clinch/README.md](../clinch/README.md)). Work `exact-2` to `exact-4` in
-order; each waits for the one before.
+([clinch/README.md](../clinch/README.md)). `exact-3` is done: strength of
+victory and of schedule are worked out exactly while games are left. Work
+`exact-2`, then `exact-4`.
 `exact-5` to `exact-8` are separate and wait only for `exact-4`; `exact-8`
 fuzzes the finished proofs.
 `scenarios-1` is written in that crate, so its work is done once and not
@@ -96,5 +97,3 @@ moved, and can start now beside `exact-2`. Nothing else in the scenarios
 work waits: later `exact` to-dos make the same
 answers more exact without changing their shape.
 `exact-9` is done: a tie that can't change the goal no longer holds it back.
-`exact-3` may be built beside `exact-2`, in other files, and lands after
-it: `exact-2` is the check its new leaf is held against.

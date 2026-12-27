@@ -7,12 +7,15 @@
 
 use std::fmt;
 
-use bear_down_core::{Outcome, Team};
+use bear_down_core::{Outcome, Team, Tiebreak};
 
 use crate::certificate::{Leaf, Node, Size};
 use crate::claim::{Claim, Fact, Says, claims};
 use crate::field::{Allowed, Field, Goal, Left};
-use crate::rules::{Bounds, OUTCOMES, Value, may_end_on, missed, played, reaches, value};
+use crate::margin::Open;
+use crate::rules::{
+    Bounds, OUTCOMES, Value, may_end_on, missed, played, reaches_unless, unsettled, value,
+};
 
 /// Why a certificate proves nothing.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -40,10 +43,11 @@ pub enum Refusal {
     Bounds,
     /// A records leaf where records alone don't decide it.
     RecordsDontDecide,
-    /// A settled leaf where this team can still finish level and has a
+    /// A settled or margin leaf where this team can still finish level and has a
     /// game open.
     StillOpen(Team),
-    /// A settled leaf whose finish doesn't have the claimed value.
+    /// A settled or margin leaf whose finish doesn't have the claimed value, or
+    /// rests on a tie that can come out more than one way.
     WrongValue,
     /// A capped leaf whose team is still inside its cap.
     InsideCap(Team),
@@ -246,8 +250,10 @@ impl Rules<'_> {
     /// is the same however the games still open go. One such finish is
     /// played through the standings code. Where a tie goes further than
     /// that, the claim has to hold at the best and at the worst seed it can
-    /// leave our team ([`crate::rules::seed_range`]).
-    fn settled(&self, bounds: &Bounds, allowed: &[Allowed]) -> Result<(), Refusal> {
+    /// leave our team ([`crate::rules::seed_range`]). With `strength`, a tie
+    /// may go on to strength of victory or of schedule when the range of its
+    /// margin, added up here again, gives it one outcome (Lemma 3).
+    fn settled(&self, bounds: &Bounds, allowed: &[Allowed], strength: bool) -> Result<(), Refusal> {
         let fixed = |team: Team| bounds.low[team.index()] == bounds.high[team.index()];
         if !fixed(self.team()) {
             return Err(Refusal::StillOpen(self.team()));
@@ -263,7 +269,6 @@ impl Rules<'_> {
         if let Some(open) = pool.into_iter().find(|&team| near(team) && !fixed(team)) {
             return Err(Refusal::StillOpen(open));
         }
-        let decided = allowed.iter().all(|game| game.single().is_some());
         let first = |index: usize| {
             OUTCOMES
                 .into_iter()
@@ -272,7 +277,19 @@ impl Rules<'_> {
         };
         let standings = played(self.field, first);
         let wild_cards = self.field.wild_cards;
-        let reached = |goal: Goal| reaches(&standings, self.team(), goal, wild_cards, decided);
+        let open = Open {
+            field: self.field,
+            allowed,
+        };
+        let open_tie = |tie: &Tiebreak| {
+            if strength {
+                !open.settled(&standings, tie)
+            } else {
+                unsettled(tie, false)
+            }
+        };
+        let reached =
+            |goal: Goal| reaches_unless(&standings, self.team(), goal, wild_cards, &open_tie);
         let holds = match self.claim.says {
             Says::In => reached(self.goal()) == Some(true),
             Says::Out => reached(self.goal()) == Some(false),
@@ -332,7 +349,8 @@ impl Judge for Rules<'_> {
         match leaf {
             Leaf::Records if self.records(&bounds) => Ok(()),
             Leaf::Records => Err(Refusal::RecordsDontDecide),
-            Leaf::Settled => self.settled(&bounds, allowed),
+            Leaf::Settled => self.settled(&bounds, allowed, false),
+            Leaf::Margin => self.settled(&bounds, allowed, true),
             Leaf::Capped(team) if bounds.low[team.index()] > self.cap(team) => Ok(()),
             Leaf::Capped(team) => Err(Refusal::InsideCap(team)),
         }

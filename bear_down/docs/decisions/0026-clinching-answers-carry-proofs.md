@@ -555,7 +555,7 @@ is new is that nothing the search says is published on its word.
   and Theorem A (every team with a game still open has to be apart, on
   bounds the checker adds up). A fifth node, the capped leaf, covers a
   magic number's own condition: a rival already past what the number
-  lets it finish on. Margin leaves come with exact-3.
+  lets it finish on. Margin leaves came with exact-3, below.
 - **One condition the search never had to meet is now tested**: an
   own-game step moves a finish to one where the opponent has more half
   wins, so it is allowed only when the claim sets no limit on that
@@ -612,10 +612,8 @@ after, in a release build. The difference is finding and playing the finishes th
 goal is open (about a fifth of it when measured), writing the trees,
 checking them, and proving each listed way to clinch a second time.
 
-Not done here, and where it is: numbers are proven valid, not yet tight,
-and ties that reach strength of victory or schedule still count as
-unsettled while games are left
-([exact-3](../../issues/exact-3-strength-of-victory-and-schedule.md));
+Not done here, and where it is: numbers are proven valid, not yet tight
+([exact-4](../../issues/exact-4-which-games-matter-and-how.md));
 the comparison with every finish of a last week is
 [exact-2](../../issues/exact-2-every-finish-of-a-last-week.md).
 
@@ -656,6 +654,96 @@ seconds instead of 1.4 on week 16 of 2026, 17 instead of 12 for the
 slowest week measured (week 15 of 2025). The comparison with every finish
 of a last week is still
 [exact-2](../../issues/exact-2-every-finish-of-a-last-week.md).
+
+### Strength of victory and schedule, exactly (exact-3, 2026-12-27)
+
+A tie that reached strength of victory or of schedule used to count as
+unsettled while any game was left. Now its margin is added up
+(`clinch/src/margin.rs`, Lemma 3): the records so far, and one term for
+each game left. When the range stays on one side of zero the tie comes
+out the same way in every finish, and the **margin leaf** says so. The
+checker plays one finish, reads the steps the standings code took, and
+adds up the range of each margin again: at strength of victory the teams
+kept are level with each other and ahead of the rest in every finish, and
+a tie that goes on to strength of schedule was level on strength of
+victory in every finish too.
+
+- **When a range crosses zero** the search plays the finish at its far
+  end, which is nearly always the one it was looking for, so an open goal
+  is shown open by a real finish. Only when that finish goes the other way
+  does it fix one more game, the one that moves the margin most, and at
+  most 300 of them for one question. When a question then gets too big,
+  the answer is the one it had before, so knowing more never says less.
+- **Teams with a different number of wins** (10-6-1 against 9-5-3) are
+  compared as Lemma 3 says, each sum multiplied by the other's wins. A
+  team with no wins counts as 0, as in the standings code.
+- **Kani proves the range is exact** (`a_margins_range_is_exact`): one step
+  of the sum, for any weights and results, holds every finish and reaches
+  both ends, so by induction any number of games does. It failed, as it
+  should, against a range that takes the wrong end, one that counts the
+  home team twice and one that lets a sum wrap.
+- **Jim's case of 2026-12-27 is a named test.** The Bears win out, the
+  49ers lose to the Chiefs and the Cardinals and beat the Eagles, and both
+  finish 14-3. On the week 15 snapshot the margin runs from 308 below zero
+  to 588 above it, so it is open, and proven open. A win by a team the
+  Bears beat and the 49ers didn't adds to it (the Lions count twice), and
+  a win by a team only the 49ers beat takes away. Once enough of those
+  games go one way the No. 1 seed is certain, with games still left.
+
+What it finds earlier, for all 32 teams before each of the last five
+weeks of 2004 to 2025 (2022 is left out: its cancelled game left
+two teams a game short) and on the 2026 snapshot. Held against
+`exact-9` alone, no certain answer and no witness was lost, no team needs
+more wins and no row's biggest number grew. These are new:
+
+| Goal | Newly clinched | Newly out |
+| --- | --- | --- |
+| Playoffs | 5 | 7 |
+| Division | 1 | 1 |
+| No. 1 seed | 0 | 2 |
+| No. 2 seed or better | 0 | 4 |
+| No. 3 seed or better | 2 | 4 |
+
+Each is one team before one week. Besides those, 28 more single seeds are
+ruled out, 24 magic numbers are smaller and one is new, 25 rows need
+fewer wins, and 109 more open goals have a finish each way.
+
+Against the week the news reported:
+
+- **Same week, one week earlier than we had it:** the Rams' division and
+  the Seahawks' elimination on strength of victory (week 17, 2024), the
+  Broncos' elimination (week 17, 2023), the Packers' (week 15, 2017), and
+  the playoff berths of the Patriots (week 14) and Bengals (week 15) in
+  2015.
+- **Still a week late:** the 2020 Steelers clinched a playoff berth in
+  week 14. The search finds no finish that keeps them out and runs out of
+  positions before it proves there is none, so we say "not yet".
+- The other new answers were not looked up. The checker verified them
+  all.
+
+The 2026 snapshot, all 32 teams, takes 3.0 seconds of search and
+checking where it took 1.9, and its slowest single question 1.0. Across
+the seasons the slowest is 3.6, and was 3.5. (Release build, four weeks
+running at once.) Most of the difference is finishes played at the far
+end of a range.
+
+On the standings of the night it was built (through December 26, 2026) no
+mark changed. The Jaguars' No. 3 seed needs two wins instead of three, and
+the Bengals' is counted against another division, with a total one higher.
+
+The list of every way to clinch gains from it too. A list that could only
+"come down to strength of victory" moves to the certain ones once no game
+left can turn that tiebreaker around, and longer lists that hold it go.
+Before the last week of 2019, "the Titans beat the Texans" is enough for
+the playoffs where it was a maybe. Over the last two weeks of 2010 to 2025
+50 lists changed that way, and one (the 2016 Falcons) grew past 12 ways, so
+its row keeps the short way.
+
+Not done here: a tie that reaches points still counts as unsettled while
+games are left (section 10), a few races are certain in every finish that
+the search can't prove yet (the 2003 Cowboys before the last week, by
+`exact-2`'s check), and numbers are proven valid, not yet tight
+([exact-4](../../issues/exact-4-which-games-matter-and-how.md)).
 
 ## Alternatives
 

@@ -7,8 +7,8 @@
 //! of the finish's games: each of those is tried in turn, until no such
 //! finish is left. Nothing is guessed at, so the lists are complete, but for
 //! two kinds: lists that only a tie game makes, and lists that pin down the
-//! games strength of victory rests on. [`Ways::maybe`] has the lists that
-//! come down to that tiebreaker.
+//! games strength of victory rests on. [`Ways::maybe`] has the lists after
+//! which that tiebreaker can still go either way.
 
 use std::collections::{BTreeMap, HashSet};
 
@@ -18,9 +18,10 @@ use crate::certificate::{Leaf, Node};
 use crate::check;
 use crate::claim::Given;
 use crate::field::{Allowed, Field, Goal};
+use crate::margin::Open;
 use crate::numbers::State;
 use crate::rules::{OUTCOMES, Value, played, value};
-use crate::search::{Finish, miss, miss_but_for_strength};
+use crate::search::{Finish, miss_but_for_strength, miss_with_strength_open};
 use crate::tally;
 use crate::verify::needs;
 use crate::week::{Result, certificate, given};
@@ -71,7 +72,28 @@ pub enum Reason {
 /// Every way `team` can clinch `goal`, or `None` when there are too many to
 /// list, or one of them wasn't verified: then the lists wouldn't be all.
 pub fn every_way(field: &Field, team: Team, goal: Goal) -> Option<Ways> {
-    let sure = lists(field, |given| miss(field, team, goal, given))?;
+    let mut sure = lists(field, |given| {
+        miss_with_strength_open(field, team, goal, given)
+    })?;
+    let hoped = lists(field, |given| {
+        miss_but_for_strength(field, team, goal, given)
+    })
+    .unwrap_or_default();
+    // Where strength of victory can no longer go the other way, the list is
+    // enough, and any longer list that holds it isn't needed.
+    let (settled, hoped): (Vec<_>, Vec<_>) = hoped
+        .into_iter()
+        .filter(|results| !sure.contains(results))
+        .partition(|results| certificate(field, team, goal, results).is_some());
+    sure.retain(|results| {
+        !settled
+            .iter()
+            .any(|short| short.iter().all(|r| results.contains(r)))
+    });
+    sure.extend(settled);
+    if sure.len() > MOST_WAYS {
+        return None;
+    }
     let mut ways = Ways::default();
     for results in &sure {
         let fact = certificate(field, team, goal, results)?;
@@ -84,13 +106,9 @@ pub fn every_way(field: &Field, team: Team, goal: Goal) -> Option<Ways> {
             reason,
         });
     }
-    let hoped = lists(field, |given| {
-        miss_but_for_strength(field, team, goal, given)
-    })
-    .unwrap_or_default();
     ways.maybe = hoped
         .into_iter()
-        .filter(|results| !sure.contains(results) && reaches_it(field, team, goal, results))
+        .filter(|results| reaches_it(field, team, goal, results))
         .collect();
     let own = |results: &[Result]| results.iter().filter(|r| r.winner == team).count();
     let order = |results: &[Result]| {
@@ -195,8 +213,9 @@ fn reason(field: &Field, team: Team, results: &[Result], tree: &Node) -> Option<
     })
 }
 
-/// Collects every tie `team` is in at the settled leaves under `node`: the
-/// one rival and the step that beat it, or `None` for any other kind.
+/// Collects every tie `team` is in at the settled and margin leaves under `node`: the
+/// one rival and the step that beats it in every finish, or `None` for any
+/// other kind.
 fn ties_won(
     field: &Field,
     team: Team,
@@ -219,7 +238,7 @@ fn ties_won(
                 }
             }
         }
-        Node::Leaf(Leaf::Settled) => {
+        Node::Leaf(Leaf::Settled | Leaf::Margin) => {
             let standings = played(field, |index| {
                 let mut left = OUTCOMES.into_iter().filter(|&o| allowed[index].allows(o));
                 left.next().unwrap_or(Outcome::Tie)
@@ -231,8 +250,11 @@ fn ties_won(
                 }
                 let rival = tie.group.iter().copied().find(|&other| other != team);
                 let alone = tie.group.len() == 2 && tie.kept == [team];
+                let open = Open { field, allowed };
                 ties.push(match (rival, tie.step) {
-                    (Some(rival), Some(step)) if alone => Some((rival, step)),
+                    (Some(rival), Some(step)) if alone && open.settled(&standings, &tie) => {
+                        Some((rival, step))
+                    }
                     _ => None,
                 });
             });

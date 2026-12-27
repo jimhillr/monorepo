@@ -4,10 +4,16 @@
 //! is none the goal is clinched. [`can_make`] looks for a finish in which it
 //! reaches it; when there is none the team is out. Both play the NFL's
 //! tiebreakers on every finish that comes down to one, and both lean the
-//! safe way on what our rules can't settle (strength of victory while games
-//! are left, and the steps after strength of schedule): where it can change
-//! the goal it counts against a clinch and against an elimination. So a team
-//! is only ever called in or out when it is certain.
+//! safe way on what our rules can't settle (the steps after strength of
+//! schedule): where it can change the goal it counts against a clinch and
+//! against an elimination. So a team is only ever called in or out when it
+//! is certain.
+//!
+//! A tie that reaches strength of victory or of schedule while games are
+//! left is settled by the exact range of its margin ([`crate::margin`]).
+//! When the range crosses zero, the finish at its far end is played out: it
+//! is usually the finish looked for. Only when it isn't does the search fix
+//! one more game, the one that moves the margin most.
 //!
 //! The team's own games are fixed first, at the worst (or best) results
 //! allowed: another win never costs it a place, since every team level with
@@ -22,17 +28,22 @@
 //! with a step for each thing it did. [`crate::check`] verifies that tree
 //! and trusts nothing in this file.
 
-use bear_down_core::{Outcome, Team};
+use bear_down_core::{Outcome, Standings, Team, Tiebreak};
 
 use crate::certificate::{Leaf, Node};
 use crate::claim::{Claim, Given, Says};
 use crate::field::{Allowed, Field, Goal, points};
-use crate::rules::{OUTCOMES, may_end_on, missed, played, range, reaches};
+use crate::margin::{Margin, Open, Strength};
+use crate::rules::{OUTCOMES, may_end_on, missed, played, range, reaches_unless, unsettled};
 
 /// How many positions one question may look at before giving up, which
 /// counts as "not certain". Real questions from week 15 on use a few
 /// hundred.
 const MOST_NODES: u32 = 20_000;
+
+/// How many games one question may fix only for a strength margin. Past it
+/// the tie counts as unsettled, as if nothing were known about it.
+const MOST_MARGIN_SPLITS: u32 = 300;
 
 /// A finish in which the team misses its goal: the teams that finish level
 /// with it or ahead of it.
@@ -59,12 +70,25 @@ pub struct Proof {
 /// may not have it. The proof is not to be trusted until
 /// [`crate::check::claim`] has verified it.
 pub fn prove(field: &Field, claim: &Claim) -> Result<Proof, Finish> {
+    hunt(field, claim).run()
+}
+
+/// [`prove`] with every tie that reaches strength of victory or schedule
+/// left unsettled, for the tests to hold [`prove`] against.
+#[cfg(test)]
+pub fn prove_without_margins(field: &Field, claim: &Claim) -> Result<Proof, Finish> {
+    let mut hunt = hunt(field, claim);
+    hunt.margins = false;
+    hunt.run()
+}
+
+fn hunt<'a>(field: &'a Field, claim: &Claim) -> Hunt<'a> {
     let want = match claim.says {
         Says::In => Want::Miss,
         Says::Out => Want::Make,
         Says::NotThisSeed => Want::Exactly(Says::better(claim.goal, field.wild_cards)),
     };
-    Hunt::new(field, claim.team, claim.goal, &claim.given, want).run()
+    Hunt::new(field, claim.team, claim.goal, &claim.given, want)
 }
 
 /// Whether there may be a finish in which `team` ends on exactly `seed`.
@@ -82,9 +106,23 @@ pub fn miss(field: &Field, team: Team, goal: Goal, given: &Given) -> Option<Fini
     Hunt::new(field, team, goal, given, Want::Miss).run().err()
 }
 
-/// [`miss`], with every tie our rules can't settle yet (strength of victory
-/// and the steps after it) given to `team`. No finish means that only such a
-/// tie can still cost it the goal. A guide for [`crate::ways`], not a proof.
+/// [`miss`] with every tie that reaches strength of victory still open while
+/// games are left. The finish it hands back names only the results that
+/// decide records, so a list built from it never pins down the games that
+/// move strength of victory. A guide for [`crate::ways`].
+pub fn miss_with_strength_open(
+    field: &Field,
+    team: Team,
+    goal: Goal,
+    given: &Given,
+) -> Option<Finish> {
+    let mut hunt = Hunt::new(field, team, goal, given, Want::Miss);
+    hunt.margins = false;
+    hunt.run().err()
+}
+
+/// [`miss_with_strength_open`] with those ties given to `team`. No finish
+/// means that only such a tie can still cost it the goal.
 pub fn miss_but_for_strength(
     field: &Field,
     team: Team,
@@ -92,6 +130,7 @@ pub fn miss_but_for_strength(
     given: &Given,
 ) -> Option<Finish> {
     let mut hunt = Hunt::new(field, team, goal, given, Want::Miss);
+    hunt.margins = false;
     hunt.lenient = true;
     hunt.run().err()
 }
@@ -128,8 +167,24 @@ struct Hunt<'a> {
     low: [u32; 32],
     high: [u32; 32],
     nodes: u32,
+    /// Whether strength margins are added up, or count as unsettled.
+    margins: bool,
+    /// The first finish that rests on a strength margin.
+    doubt: Option<Finish>,
+    /// The splits still allowed only for a strength margin.
+    margin_splits: u32,
     /// A tie that can't be settled counts as won.
     lenient: bool,
+}
+
+/// What the standings say once only the tiebreakers are left.
+enum Verdict {
+    /// Proven, by this leaf.
+    Holds(Leaf),
+    /// This finish is the one looked for.
+    Found(Finish),
+    /// A strength margin can still go either way, and this game moves it.
+    Split(usize),
 }
 
 impl<'a> Hunt<'a> {
@@ -151,6 +206,9 @@ impl<'a> Hunt<'a> {
             low: field.points,
             high: field.points,
             nodes: 0,
+            margins: true,
+            doubt: None,
+            margin_splits: MOST_MARGIN_SPLITS,
             lenient: false,
         };
         for (index, (game, allowed)) in field.left.iter().zip(&mut hunt.allowed).enumerate() {
@@ -181,8 +239,18 @@ impl<'a> Hunt<'a> {
     }
 
     /// The proof starts with the own-game steps, the first game outermost.
+    ///
+    /// Settling strength margins opens parts of the tree that would
+    /// otherwise end at the first such tie, and a big question can then run
+    /// out of positions. The finish at that first tie is the answer then,
+    /// as if strength were never settled, so knowing more never answers
+    /// less.
     fn run(mut self) -> Result<Proof, Finish> {
-        let mut tree = self.step()?;
+        let mut tree = match self.step() {
+            Ok(tree) => tree,
+            Err(finish) if finish.unsure => return Err(self.doubt.take().unwrap_or(finish)),
+            Err(finish) => return Err(finish),
+        };
         for &(game, result) in self.own.iter().rev() {
             tree = Node::Own {
                 game,
@@ -281,17 +349,26 @@ impl<'a> Hunt<'a> {
             .filter(|&t| open(t) && self.low[t.index()] <= mark && self.top(t) >= mark)
             .max_by_key(|&t| self.top(t))
             .or(capped);
-        let Some(team) = next else {
-            return self.judge();
-        };
-        let Some(index) = (0..self.results.len())
-            .find(|&i| self.results[i].is_none() && self.field.left[i].has(team))
-        else {
-            // An open team always has a game without a result, so this
-            // isn't reached. With nothing to split on nothing is proven.
-            let mut finish = self.finish();
-            finish.unsure = true;
-            return Err(finish);
+        let (team, index) = if let Some(team) = next {
+            let Some(index) = (0..self.results.len())
+                .find(|&i| self.results[i].is_none() && self.field.left[i].has(team))
+            else {
+                // An open team always has a game without a result, so this
+                // isn't reached. With nothing to split on nothing is proven.
+                let mut finish = self.finish();
+                finish.unsure = true;
+                return Err(finish);
+            };
+            (team, index)
+        } else {
+            match self.judge() {
+                Verdict::Holds(leaf) => return Ok(Node::Leaf(leaf)),
+                Verdict::Found(finish) => return Err(finish),
+                Verdict::Split(index) => {
+                    self.margin_splits -= 1;
+                    (self.field.left[index].home, index)
+                }
+            }
         };
         let game = &self.field.left[index];
         let win = game.win(team);
@@ -340,36 +417,153 @@ impl<'a> Hunt<'a> {
 
     /// Every team that can finish level with this one has played all its
     /// games, so only the tiebreakers are left. The other games don't
-    /// matter except to strength of victory and of schedule, which count as
-    /// unsettled unless the whole season is decided.
-    fn judge(&self) -> Result<Node, Finish> {
-        let decided = self.results.iter().all(Option::is_some);
-        let standings = played(self.field, |index| {
-            self.results[index]
-                .or_else(|| {
-                    OUTCOMES
-                        .into_iter()
-                        .find(|&o| self.allowed[index].allows(o))
-                })
-                .unwrap_or(Outcome::Tie)
-        });
-        let reached = |goal| {
-            let wild_cards = self.field.wild_cards;
-            reaches(&standings, self.team, goal, wild_cards, decided)
+    /// matter except to strength of victory and of schedule.
+    fn judge(&mut self) -> Verdict {
+        let allowed: Vec<Allowed> = self
+            .results
+            .iter()
+            .zip(&self.allowed)
+            .map(|(result, &allowed)| result.map_or(allowed, Allowed::only))
+            .collect();
+        let first: Vec<Outcome> = allowed
+            .iter()
+            .map(|allowed| {
+                OUTCOMES
+                    .into_iter()
+                    .find(|&outcome| allowed.allows(outcome))
+                    .unwrap_or(Outcome::Tie)
+            })
+            .collect();
+        let standings = played(self.field, |index| first[index]);
+        let open = Open {
+            field: self.field,
+            allowed: &allowed,
         };
-        // What isn't settled may go either way, so it is never ruled out.
-        let wanted = match self.want {
+        if !self.wanted(&standings, &|tie| unsettled(tie, false)) {
+            return Verdict::Holds(Leaf::Settled);
+        }
+        if !self.margins {
+            return Verdict::Found(self.finish());
+        }
+        if self.doubt.is_none() {
+            self.doubt = Some(self.finish());
+        }
+        if !self.wanted(&standings, &|tie| !open.settled(&standings, tie)) {
+            return Verdict::Holds(Leaf::Margin);
+        }
+        let shows = |results: &[Outcome]| {
+            let standings = played(self.field, |index| results[index]);
+            self.wanted(&standings, &|tie| tie.step.is_none())
+        };
+        let found = |results: Vec<Outcome>| {
+            let mut finish = self.finish();
+            finish.fixed = results.into_iter().map(Some).collect();
+            Verdict::Found(finish)
+        };
+        if self.wanted(&standings, &|tie| tie.step.is_none()) {
+            return found(first);
+        }
+        // The game that moves an unsettled margin the most.
+        let mut widest: Option<(i64, usize)> = None;
+        for (ahead, behind) in self.crossing(&standings, open) {
+            let margins = [Strength::Victory, Strength::Schedule]
+                .map(|kind| Margin::new(&standings, ahead, behind, kind));
+            for sign in [-1, 1] {
+                let results = far_end(open, &margins, sign);
+                if shows(&results) {
+                    return found(results);
+                }
+            }
+            for index in (0..allowed.len()).filter(|&index| allowed[index].single().is_none()) {
+                let moves = margins
+                    .iter()
+                    .map(|margin| spread(open, margin, index))
+                    .find(|&moves| moves > 0);
+                if let Some(moves) = moves
+                    && widest.is_none_or(|(most, _)| moves > most)
+                {
+                    widest = Some((moves, index));
+                }
+            }
+        }
+        match widest {
+            Some((_, index)) if self.margin_splits > 0 => Verdict::Split(index),
+            // Not known, which both questions are safe with.
+            _ => Verdict::Found(self.finish()),
+        }
+    }
+
+    /// Whether `standings` may be the finish looked for. A tie that is
+    /// `unsettled` may go either way, so it is never ruled out.
+    fn wanted(&self, standings: &Standings, open_tie: &dyn Fn(&Tiebreak) -> bool) -> bool {
+        let wild_cards = self.field.wild_cards;
+        let reached = |goal| reaches_unless(standings, self.team, goal, wild_cards, open_tie);
+        match self.want {
             Want::Miss => !reached(self.goal).unwrap_or(self.lenient),
             Want::Make => reached(self.goal) != Some(false),
             Want::Exactly(better) => {
                 reached(self.goal) != Some(false)
                     && better.is_none_or(|goal| reached(goal) != Some(true))
             }
-        };
-        if wanted {
-            Err(self.finish())
-        } else {
-            Ok(Node::Leaf(Leaf::Settled))
         }
     }
+
+    /// The pairs of teams on this team's record whose tie still depends on
+    /// other teams' games.
+    fn crossing(&self, standings: &Standings, open: Open<'_>) -> Vec<(Team, Team)> {
+        let mark = self.mark();
+        let mut pairs = Vec::new();
+        standings.seeds_traced(
+            self.team.conference(),
+            self.field.wild_cards,
+            &mut |_| 0,
+            &mut |tie| {
+                let level = tie
+                    .group
+                    .iter()
+                    .all(|&team| self.low[team.index()] == mark && self.high[team.index()] == mark);
+                if level && unsettled(&tie, false) && !open.settled(standings, &tie) {
+                    let first = tie.kept.first().copied();
+                    let others = tie.group.iter().copied();
+                    pairs.extend(first.into_iter().flat_map(|first| {
+                        others
+                            .clone()
+                            .filter(move |&other| other != first)
+                            .map(move |other| (first, other))
+                    }));
+                }
+            },
+        );
+        pairs
+    }
+}
+
+/// How far apart the results still allowed in the game at `index` move
+/// `margin`.
+fn spread(open: Open<'_>, margin: &Margin, index: usize) -> i64 {
+    let terms = || {
+        OUTCOMES
+            .into_iter()
+            .filter(|&outcome| open.allowed[index].allows(outcome))
+            .map(|outcome| margin.term(open.field, index, outcome))
+    };
+    terms().max().unwrap_or(0) - terms().min().unwrap_or(0)
+}
+
+/// The finish at the high end of a tie's margins (the low end when `sign` is
+/// -1): each game left goes the way that moves strength of victory most, or
+/// strength of schedule when it can't move that.
+fn far_end(open: Open<'_>, margins: &[Margin; 2], sign: i64) -> Vec<Outcome> {
+    (0..open.allowed.len())
+        .map(|index| {
+            OUTCOMES
+                .into_iter()
+                .filter(|&outcome| open.allowed[index].allows(outcome))
+                .max_by_key(|&outcome| {
+                    let term = |margin: &Margin| sign * margin.term(open.field, index, outcome);
+                    (term(&margins[0]), term(&margins[1]))
+                })
+                .unwrap_or(Outcome::Tie)
+        })
+        .collect()
 }

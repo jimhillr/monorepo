@@ -18,8 +18,9 @@ each a page of its own in the menu. Back to the [user guide](README.md).
 - **Marks** beside every team: **Clinched No. 1 seed**, **Clinched
   division**, **Clinched playoff spot**, **In the hunt** or
   **Eliminated**. A mark only appears once results and tiebreakers make it
-  certain. A race that rests on strength of victory, strength of schedule
-  or points shows **In the hunt** until its games are done.
+  certain. That includes strength of victory and strength of schedule,
+  as soon as the games left can't turn them around. A race that rests on
+  points shows **In the hunt** until its games are done.
 - **Magic numbers** from the last four games on, for the division leader,
   the team in the No. 1 seed and the teams in a playoff spot. "Bears: 3
   vs. Lions and 2 vs. Vikings, or 2 Bears wins" means the Bears' wins plus

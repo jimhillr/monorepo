@@ -17,14 +17,14 @@ use crate::week;
 /// Every 2002 to 2025 game; see `core/fixtures/README.md`.
 const SEASONS: &str = include_str!("../../core/fixtures/seasons.csv");
 
-fn team(abbr: &str) -> Team {
+pub(crate) fn team(abbr: &str) -> Team {
     match Team::from_abbr(abbr) {
         Some(team) => team,
         None => panic!("{abbr} is no team"),
     }
 }
 
-fn seasons() -> Schedule {
+pub(crate) fn seasons() -> Schedule {
     match Schedule::parse(SEASONS) {
         Ok(schedule) => schedule,
         Err(error) => panic!("the fixture should parse: {error}"),
@@ -32,7 +32,7 @@ fn seasons() -> Schedule {
 }
 
 /// `year` as it stood before `week` was played.
-fn before(full: &Schedule, year: u16, week: u8) -> Field {
+pub(crate) fn before(full: &Schedule, year: u16, week: u8) -> Field {
     let Ok(schedule) = full.as_of(year, week) else {
         panic!("{year} should go back to week {week}");
     };
@@ -47,24 +47,24 @@ fn before(full: &Schedule, year: u16, week: u8) -> Field {
 
 /// The goals the pages ask about: the playoffs and each division winner's
 /// seed.
-fn goals(field: &Field) -> [Goal; 5] {
+pub(crate) fn goals(field: &Field) -> [Goal; 5] {
     [5, 4, 3, 2, 1].map(|seed| match seed {
         5 => Goal::Playoffs,
         seed => Goal::seeded(seed, field.wild_cards),
     })
 }
 
-fn answers(field: &Field) -> Vec<(Team, Answer)> {
+pub(crate) fn answers(field: &Field) -> Vec<(Team, Answer)> {
     Team::all()
         .flat_map(|team| goals(field).map(|goal| (team, search(field, team, goal))))
         .collect()
 }
 
 /// A small xorshift, so every run checks the same finishes.
-struct Dice(u64);
+pub(crate) struct Dice(pub(crate) u64);
 
 impl Dice {
-    fn roll(&mut self, sides: u64) -> u64 {
+    pub(crate) fn roll(&mut self, sides: u64) -> u64 {
         self.0 ^= self.0 << 13;
         self.0 ^= self.0 >> 7;
         self.0 ^= self.0 << 17;
@@ -72,7 +72,7 @@ impl Dice {
     }
 
     /// One game's result: a tie now and then, else either side.
-    fn result(&mut self) -> Outcome {
+    pub(crate) fn result(&mut self) -> Outcome {
         match self.roll(20) {
             0 => Outcome::Tie,
             roll if roll % 2 == 0 => Outcome::HomeWin,
@@ -204,7 +204,7 @@ fn splits(node: &Node, path: &mut Vec<usize>, all: &mut Vec<Vec<usize>>) {
 }
 
 /// The node at the end of `path`.
-fn at<'a>(node: &'a mut Node, path: &[usize]) -> &'a mut Node {
+pub(crate) fn at<'a>(node: &'a mut Node, path: &[usize]) -> &'a mut Node {
     let Some((&place, rest)) = path.split_first() else {
         return node;
     };
@@ -219,7 +219,7 @@ fn at<'a>(node: &'a mut Node, path: &[usize]) -> &'a mut Node {
 }
 
 /// Up to 25 of `tree`'s splits, spread over it.
-fn some_splits(tree: &Node) -> Vec<Vec<usize>> {
+pub(crate) fn some_splits(tree: &Node) -> Vec<Vec<usize>> {
     let mut all = Vec::new();
     splits(tree, &mut Vec::new(), &mut all);
     let step = all.len().div_ceil(25).max(1);

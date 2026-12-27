@@ -325,7 +325,21 @@ pub fn reaches(
     wild_cards: usize,
     decided: bool,
 ) -> Option<bool> {
-    let (best, worst) = seed_range(standings, team, wild_cards, &|tie| unsettled(tie, decided));
+    reaches_unless(standings, team, goal, wild_cards, &|tie| {
+        unsettled(tie, decided)
+    })
+}
+
+/// [`reaches`] with `unsettled` to say which ties may come out another way
+/// in another finish still open.
+pub fn reaches_unless(
+    standings: &Standings,
+    team: Team,
+    goal: Goal,
+    wild_cards: usize,
+    unsettled: &dyn Fn(&Tiebreak) -> bool,
+) -> Option<bool> {
+    let (best, worst) = seed_range(standings, team, wild_cards, unsettled);
     let seed = goal.seed(wild_cards);
     if worst <= seed {
         Some(true)

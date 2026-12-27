@@ -184,7 +184,7 @@ const LEGEND: &str = "<h2 id=\"marks\">What marks mean</h2>
 <li><strong>Eliminated</strong>: out, whatever happens.</li>
 <li><strong>Magic number</strong>: that many of the team's wins plus the rival's losses, in any mix, clinch it. It includes 1 for finishing level, counted for the rival until the team is sure to win that tie. Beating the rival is a win and a loss, and can settle the tie too, so it takes 2 or 3 off. With more than one rival, every number has to reach zero.</li>
 </ul>
-<p class=\"source\">Marks and magic numbers come from results and tiebreakers, never from odds. A tie that rests on strength of victory, strength of schedule or points stays open until the last game. Ties in the tables use the NFL's steps up to strength of schedule, not the points steps.</p>
+<p class=\"source\">Marks and magic numbers come from results and tiebreakers, never from odds. A tie that rests on strength of victory or strength of schedule is settled once no games left can change it. One that rests on points stays open until the last game. Ties in the tables use the NFL's steps up to strength of schedule, not the points steps.</p>
 ";
 
 /// Where the standings come from and how fresh they are (rule 1).

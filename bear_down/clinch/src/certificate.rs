@@ -35,6 +35,10 @@ pub enum Leaf {
     /// Every team that can finish level with ours has all its games
     /// fixed, and no tie ours is in goes past conference record.
     Settled,
+    /// As [`Leaf::Settled`], but ties go on to strength of victory or of
+    /// schedule, and each comes out the same way in every finish: the exact
+    /// range of its margin stays on one side of zero.
+    Margin,
     /// No finish here keeps the claim's own condition: this team already
     /// has more than the claim lets it finish on.
     Capped(Team),
@@ -47,6 +51,8 @@ pub enum Lemma {
     One,
     /// Depth 2 is local, and with it Theorem A for the games left open.
     Two,
+    /// Strength margins are sums, one term for each game left.
+    Three,
     /// A team's own better result never hurts.
     Five,
     /// Every result the claim allows has a branch.
@@ -61,6 +67,7 @@ impl Lemma {
         match self {
             Lemma::One => "Lemma 1, records come first",
             Lemma::Two => "Lemma 2, depth 2 is local",
+            Lemma::Three => "Lemma 3, strength margins are sums",
             Lemma::Five => "Lemma 5, a team's own better result never hurts",
             Lemma::Cover => "every result has a branch",
             Lemma::Condition => "outside the claim's condition",
@@ -76,6 +83,7 @@ impl Node {
             Node::Split { .. } => Lemma::Cover,
             Node::Leaf(Leaf::Records) => Lemma::One,
             Node::Leaf(Leaf::Settled) => Lemma::Two,
+            Node::Leaf(Leaf::Margin) => Lemma::Three,
             Node::Leaf(Leaf::Capped(_)) => Lemma::Condition,
         }
     }

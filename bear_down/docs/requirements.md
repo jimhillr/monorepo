@@ -440,15 +440,17 @@ net is, including when the net is close to zero.
   every way to clinch, not only the short one, each proven (Jim,
   2026-12-27: "we really should express the full possibility set"): two
   are written out, and more than two get a summary and a tap each, which
-  opens the results, their days and why they are enough. Ways that rest on
-  strength of victory are listed apart, as ways that could. The page says
+  opens the results, their days and why they are enough. Ways after which
+  strength of victory can still go either way are listed apart, as ways
+  that could. The page says
   that ways needing a tie game aren't listed. A row whose number one game
   takes 3 off says why ("Beating the Lions counts for all 3: a win, a
   Lions loss and the tiebreaker"). With more than 12 ways a row keeps the
   short way and, from the last three games, the results that clinch it
   this week. It comes from results, the games left and the NFL's tiebreakers
-  alone, and is never wrong: what rests on strength of victory, strength
-  of schedule, points or a search cut short counts as open. A game this
+  alone, and is never wrong: strength of victory and of schedule are
+  worked out exactly while games are left, and what rests on points or a
+  search cut short counts as open. A game this
   week that counts toward a magic number says so and has a team to root
   for, the one that helps even where the odds take the other side. Once a playoff spot is clinched, the playoff odds and the ranking
   by them are gone.
