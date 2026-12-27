@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-26T23:44:31.274221911Z",
+  "generated_at": "2026-12-27T00:09:09.529909765Z",
   "coverage": {
     "projects": 43,
     "projects_with_requirements": 23,
-    "percent": 11.8,
-    "musts_percent": 20.0,
+    "percent": 11.7,
+    "musts_percent": 19.8,
     "judged_percent": 13.3,
     "warn_below": 80.0,
     "warning": true
@@ -2295,14 +2295,14 @@
     },
     {
       "project": "sparkhill",
-      "musts": 15,
-      "musts_in_production": 14,
+      "musts": 16,
+      "musts_in_production": 15,
       "coverage": {
-        "requirements": 31,
+        "requirements": 32,
         "met": 11,
-        "percent": 35.5,
+        "percent": 34.4,
         "musts_met": 4,
-        "musts_percent": 26.7,
+        "musts_percent": 25.0,
         "warning": true
       },
       "requirements": [
@@ -2371,8 +2371,7 @@
           "priority": "could",
           "verdict": "at-risk",
           "reasons": [
-            "api-programs-under-load has no ci results yet",
-            "api-schools-under-load has no ci results yet"
+            "api-programs-under-load has no ci results yet"
           ]
         },
         {
@@ -2573,6 +2572,22 @@
             "guardian-newest-notice has no ci results yet",
             "guardian-pause-reaches-the-tablet has no ci results yet",
             "guardian-privacy-page-says-the-notice has no ci results yet"
+          ]
+        },
+        {
+          "requirement": "SPRK-034",
+          "title": "A child added at school is kept only for their class, unless a guardian claims them",
+          "priority": "must",
+          "verdict": "at-risk",
+          "reasons": [
+            "api-schools-under-load has no ci results yet",
+            "class-practice has no ci results yet",
+            "school-flag-off-shows-nothing has no ci results yet",
+            "school-journey has no ci results yet",
+            "school-list-copies-whole has no ci results yet",
+            "school-list-on-the-privacy-page has no ci results yet",
+            "school-tablet-clears-only-the-deleted has no ci results yet",
+            "school-terms-before-the-school has no ci results yet"
           ]
         }
       ]
