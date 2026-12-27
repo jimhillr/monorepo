@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-27T04:53:34.377159436Z",
+  "generated_at": "2026-12-27T05:38:13.364092691Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 25,
@@ -3685,9 +3685,9 @@
           "requirement": "SPRK-034",
           "title": "A child added at school is kept only for their class, unless a guardian claims them",
           "priority": "must",
-          "verdict": "not-met",
+          "verdict": "at-risk",
           "reasons": [
-            "school-list-live failed in cd at 2026-12-27 03:36:49.196272089 UTC"
+            "api-schools-under-load has no ci results yet"
           ]
         }
       ]
