@@ -7,8 +7,8 @@
 #
 # Each row: `area` (its name), `runs` (when), `checks` (what it checks,
 # Markdown, for the README), `red` (what a red badge means, Markdown, for
-# repo-health.md), an optional `pane` route that drills into the detail in
-# pane, and one or more badges (`alt`, `image`, `link`). A check no workflow
+# repo-health.md), an optional `project`, an optional `pane` route that
+# drills into the detail in pane, and one or more badges (`alt`, `image`, `link`). A check no workflow
 # runs has a `service` instead of badges: pane's Worker asks that service
 # itself (pane/cloudflare/src/lib.rs), and its light is only on pane. A live
 # product's `service` is its public `/infoz` address, whose `problems` list is
@@ -18,6 +18,11 @@
 # workflow's by its `runs`. A check done by hand has a `review` instead: the day it was `last` done, and
 # the age in days that turns its light yellow, then red. Links
 # in Markdown are relative to the repo root.
+#
+# `project` is the top-level project a check is about, when what it builds,
+# deploys or watches is that project's alone. Pane then shows it with that
+# project and counts it in the project's light on Today. A check that covers
+# several projects has none and is Repo-wide (pane decision 0007).
 
 [[domain]]
 name = "Build and deploy"
@@ -68,6 +73,7 @@ link = "https://github.com/jimhillr/monorepo/actions/workflows/nightly-downloads
 
 [[domain.row]]
 area = "tofu_state"
+project = "tofu_state"
 runs = "Push to `main`"
 checks = "Deploy of the OpenTofu state Worker (decision 0009)"
 red = "the state Worker didn't deploy"
@@ -78,6 +84,7 @@ link = "https://github.com/jimhillr/monorepo/actions/workflows/tofu-state-deploy
 
 [[domain.row]]
 area = "Pane redeploy"
+project = "pane"
 runs = "After each eval run on `main`"
 checks = "Redeploys pane so its Requirements section shows the eval results just stored"
 red = "pane wasn't redeployed after an eval run, so its Requirements section shows older results"
@@ -88,6 +95,7 @@ link = "https://github.com/jimhillr/monorepo/actions/workflows/pane-redeploy.yml
 
 [[domain.row]]
 area = "Tools chores"
+project = "chores"
 runs = "Push to `main` that changes `chores/`"
 checks = "Builds `chores` once per version, attests it and publishes it as a release, so read-only jobs download it, after checking the attestation, instead of building it"
 red = "the chores release didn't build, so jobs can't download the new version"
@@ -108,6 +116,7 @@ link = "https://github.com/jimhillr/monorepo/actions/workflows/tools-clis.yml"
 
 [[domain.row]]
 area = "Tools CI image"
+project = "forge"
 runs = "Push to `main` that changes `forge/ci/image/`"
 checks = "Builds the shared `jimhillr-ci` image once per version, checks its tools answer, and publishes it to GitHub's container registry with an SBOM, provenance and an attestation ([forge/ci/image](forge/ci/image/README.md))"
 red = "the new image didn't build or publish, so jobs keep the digest they pin (still correct, missing the change)"
@@ -118,6 +127,7 @@ link = "https://github.com/jimhillr/monorepo/actions/workflows/tools-ci-image.ym
 
 [[domain.row]]
 area = "Bear Down game day"
+project = "bear_down"
 runs = "Hourly while NFL games finish (Sunday, Thursday, Saturday and Monday nights, and December 25, September to February)"
 checks = "A quick check, then CI and deploy of bear_down from `main` only when a game the live guide lists has gone final, so a final score reaches the rooting guide within about an hour ([bear_down decision 0015](bear_down/docs/decisions/0015-live-data-apart-from-the-simulation.md))"
 red = "the game-day check, CI or deploy failed, so a final score may not reach the rooting guide"
@@ -327,6 +337,7 @@ summary = "Exports that copy product data back into the repo, and people's delet
 
 [[domain.row]]
 area = "Fan feedback export"
+project = "bear_down"
 runs = "Weekly"
 checks = "bear_down's fan votes and A/B exposures from Analytics Engine to the [`feedback-data`](https://github.com/jimhillr/monorepo/tree/feedback-data) branch, with a summary per arm"
 red = "the weekly export from Analytics Engine to the `feedback-data` branch failed"
@@ -337,6 +348,7 @@ link = "https://github.com/jimhillr/monorepo/actions/workflows/telemetry-feedbac
 
 [[domain.row]]
 area = "Bear Down live"
+project = "bear_down"
 runs = "Each time pane loads"
 checks = "What the product itself says is wrong now ([its checks](bear_down/live/README.md#what-is-wrong-right-now))"
 red = "the product names the problem and what to do in the light ([its checks](bear_down/live/README.md#what-is-wrong-right-now)). No report means its live service didn't answer"

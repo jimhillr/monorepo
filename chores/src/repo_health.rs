@@ -45,6 +45,10 @@ pub struct Domain {
 #[serde(deny_unknown_fields)]
 pub struct Row {
     pub area: String,
+    /// The top-level project the check is about, which pane shows it with;
+    /// the tables don't. `None` for one about the whole repo.
+    #[serde(default)]
+    pub project: Option<String>,
     pub runs: String,
     pub checks: String,
     pub red: String,
@@ -109,6 +113,24 @@ pub fn parse(text: &str) -> Result<RepoHealth> {
         }
     }
     Ok(health)
+}
+
+/// Each `project` is a top-level project (a folder with
+/// `mise.toml`, the ones pane lists), or pane would show its check with nothing.
+fn check_projects(root: &Path, health: &RepoHealth) -> Result<()> {
+    for row in health.domain.iter().flat_map(|d| &d.row) {
+        if let Some(project) = &row.project
+            && (project.is_empty()
+                || project.contains('/')
+                || !root.join(project).join("mise.toml").is_file())
+        {
+            bail!(
+                "row {:?}: project {project:?} is not a top-level project (a folder with mise.toml); leave it out for a check about the whole repo",
+                row.area
+            );
+        }
+    }
+    Ok(())
 }
 
 /// A review needs a real date, and to go yellow before it goes red.
@@ -219,6 +241,7 @@ pub fn splice(text: &str, table: &str, file: &str) -> Result<String> {
 fn targets(root: &Path) -> Result<Vec<(&'static str, String, String)>> {
     let source = fs::read_to_string(root.join(SOURCE)).with_context(|| format!("read {SOURCE}"))?;
     let health = parse(&source)?;
+    check_projects(root, &health)?;
     let mut out = Vec::new();
     for (file, table) in [
         (README, readme_table(&health)),
@@ -308,6 +331,25 @@ link = "https://example.com/b"
     fn rejects_unknown_fields_and_empty_rows() {
         assert!(parse("[[domain]]\nname = \"a\"\nsummary = \"b\"\nrow = []\n").is_err());
         assert!(parse(&SAMPLE.replace("pane =", "nope =")).is_err());
+    }
+
+    #[test]
+    fn a_rows_project_is_a_top_level_folder() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let check = |project: &str| {
+            let text = SAMPLE.replace("runs =", &format!("project = \"{project}\"\nruns ="));
+            check_projects(dir.path(), &parse(&text)?)
+        };
+        for folder in ["", "app", "app/web"] {
+            fs::create_dir_all(dir.path().join(folder))?;
+            fs::write(dir.path().join(folder).join("mise.toml"), "")?;
+        }
+        check("app")?;
+        for wrong in ["ap", "app/web", ""] {
+            let error = check(wrong).unwrap_err().to_string();
+            assert!(error.contains("not a top-level project"), "{error}");
+        }
+        check_projects(dir.path(), &parse(SAMPLE)?)
     }
 
     #[test]

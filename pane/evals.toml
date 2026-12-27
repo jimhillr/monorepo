@@ -516,6 +516,22 @@ filter = "a_scope_keeps_the_human_tasks_of_its_projects"
 description = "A scope keeps the human tasks of its projects and counts only those; one that names no project is Repo-wide."
 
 [[eval]]
+id = "scope-health-checks"
+requirement = "PANE-021"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_scope_keeps_the_health_checks_of_its_projects"
+description = "A scope keeps the health checks about its projects; one that names no project is Repo-wide, in the dev plane."
+
+[[eval]]
+id = "scope-own-checks-light-the-project"
+requirement = "PANE-021"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_projects_own_red_check_turns_its_light_red"
+description = "A project's own red health check turns its light on Today red, with the check named as why."
+
+[[eval]]
 id = "scope-scale-estimates"
 requirement = "PANE-021"
 stages = ["ci"]
@@ -528,4 +544,4 @@ id = "scope-filter-bar"
 requirement = "PANE-021"
 stages = ["ci"]
 kind = "playwright"
-description = "A plane or projects chosen in the bar narrow Today's roll-up, Backlog, Projects, Human issues, the work list, Approve, Acknowledge and Scale, stay across pages and a reload, never hide a page opened by its address, say so where a list isn't narrowed, and fit a phone; the left bar is grouped by domain."
+description = "A plane or projects chosen in the bar narrow Today's roll-up, Backlog, Projects, Human issues, Health checks, the work list, Approve, Acknowledge and Scale, stay across pages and a reload, never hide a page opened by its address, say so where a list isn't narrowed, and fit a phone; the left bar is grouped by domain."

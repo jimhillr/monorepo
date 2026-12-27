@@ -49,14 +49,16 @@ shape that gets there.
 4. **Projects are top-level folders.** `bear_down` is a project;
    `bear_down/web` is part of it and follows it. That is the level
    `docs/project.toml`, the plane, priorities and the backlog already use.
-5. **What belongs to no project is "Repo-wide", in the dev plane.** Repo
-   health checks, root files and privacy@ mail have no project today,
-   nor does a human task whose file names none in `project:`. They are
+5. **What belongs to no project is "Repo-wide", in the dev plane.** Root
+   files and privacy@ mail have no project, nor does a human task or a
+   repo health check whose file names none in `project`. They are
    one more entry in the picker, and they are in the dev plane as the
    root plane is ([planes](../../../standards/docs/planes.md), "Where
    the labels live"). So the dev plane shows them and a product does
-   not, and Today says so when they are hidden. Giving each health check
-   a project is a to-do, below.
+   not, and Today says so when they are hidden. A health check names a
+   project when what it builds, deploys or watches is that project's
+   alone (Bear Down live); one that covers several (Main CI/CD, Infra
+   apply, Account deletions) stays Repo-wide.
 6. **The filter narrows the snapshot, not each page.** The rule is one
    function, `Scope::apply` in `pane_model::scope`: it takes the snapshot
    and returns it with only the projects shown, so every count, sum and
@@ -87,7 +89,8 @@ shape that gets there.
    **Projects**: one row per project shown with its plane, status, a
    light, why, and open TODOs and FIXes, worst first. The light is the
    worst of the signals pane can already work out from the snapshot
-   (review, retros, open issues, audit findings, requirements). With
+   (review, retros, open issues, audit findings, requirements) and the
+   project's own health checks, as they are now. With
    everything shown that table is the health of the whole repo; with one
    plane or three projects it is the health of those. A project stays red
    there until one of its requirements is met (Jim, 2026-12-26: "The bare
@@ -134,7 +137,6 @@ flowchart LR
 
 Each is an issue file in [`pane/issues/`](../../issues/):
 
-- [A project on every repo health check](../../issues/scope-repo-health-by-project.md).
 - [The filter in the address](../../issues/scope-in-the-address.md), so a
   link can carry it.
 - [Domain scorecards](../../issues/compute-domain-scorecards.md), already
@@ -175,15 +177,13 @@ changes (2.2 MB today), which a phone does in a few milliseconds.
 
 ## Downsides
 
-- **Repo-wide is a catch-all for now.** Health checks about one product
-  (Bear Down's live light) show under Repo-wide, not under the product,
-  until their to-do lands. Today says where they went.
 - **Some lists aren't narrowed yet** (item 8). They say so, but it is one
   more line to read.
-- **The roll-up's light is only what the snapshot knows.** It has no
-  build, deploy or live signal yet, so a project can be green on Today
-  while a check on Health checks is red. The summary line says what the
-  light is made from.
+- **The roll-up's light misses what Repo-wide checks find.** It counts
+  the project's own health checks, but a red check that covers several
+  projects (Main CI/CD, Weekly CD) lights none of them, so a project can
+  be green on Today while its deploy failed. The summary line says what
+  the light is made from.
 - **Renamed pages.** Work is now "TODOs and FIXes" and Health is "Health
   checks", so they don't repeat their domain's name. Addresses are
   unchanged.

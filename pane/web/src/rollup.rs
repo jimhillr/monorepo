@@ -5,10 +5,12 @@
 //!
 //! The lights are the signals pane can light from the snapshot alone
 //! (`pane_model::signals`): review, retros, open issues, standards and
-//! requirements.
+//! requirements, and the project's own health checks
+//! (`pane_model::lights::project_signal`) once their lights have loaded.
 
 use dioxus::prelude::*;
 use pane_model::health::roll_up;
+use pane_model::lights::{self, Report};
 use pane_model::scope::{self, ROOT_PLANE};
 use pane_model::{Health, ProjectStatus, Snapshot, signals};
 
@@ -31,14 +33,18 @@ pub struct RollRow {
 
 /// The roll-up's rows: each top-level project of `shown` (the snapshot the
 /// filter bar narrowed), worst light first, then by name. Signals are read
-/// from `whole`, since some compare a project with all the others.
-pub fn rows(whole: &Snapshot, shown: &Snapshot) -> Vec<RollRow> {
+/// from `whole`, since some compare a project with all the others. `report`
+/// is the health checks' lights, `None` until they load or when they can't.
+pub fn rows(whole: &Snapshot, shown: &Snapshot, report: Option<&Report>) -> Vec<RollRow> {
     let mut rows: Vec<RollRow> = shown
         .projects
         .iter()
         .filter(|p| !p.path.contains('/'))
         .map(|p| {
-            let found = signals::project_signals(whole, &p.path);
+            let mut found = signals::project_signals(whole, &p.path);
+            found.extend(
+                report.and_then(|r| lights::project_signal(&whole.repo_health, r, &p.path)),
+            );
             let rollup = roll_up(&found);
             let worst = found
                 .iter()
@@ -79,8 +85,8 @@ pub fn counts(rows: &[RollRow]) -> [usize; 4] {
 
 /// The roll-up as a group on Today.
 #[component]
-pub fn ProjectRollUp(whole: Snapshot, shown: Snapshot) -> Element {
-    let rows = rows(&whole, &shown);
+pub fn ProjectRollUp(whole: Snapshot, shown: Snapshot, report: Option<Report>) -> Element {
+    let rows = rows(&whole, &shown, report.as_ref());
     let [green, amber, red, grey] = counts(&rows);
     rsx! {
         section { class: "group backlog", "data-testid": "today-rollup",
@@ -91,7 +97,7 @@ pub fn ProjectRollUp(whole: Snapshot, shown: Snapshot) -> Element {
                 p { "data-testid": "rollup-summary",
                     "{green} healthy, {amber} to look at soon, {red} needing work, {grey} with no signal yet. "
                     span { class: "muted",
-                        "From each project's review, retros, open issues, audit findings and requirements, as of this snapshot."
+                        "From each project's review, retros, open issues, audit findings and requirements, as of this snapshot, and its own health checks now."
                     }
                 }
                 div { class: "table-scroll",
@@ -143,6 +149,8 @@ pub fn ProjectRollUp(whole: Snapshot, shown: Snapshot) -> Element {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use pane_model::lights::Lookup;
+    use pane_model::repo_health::{Domain, Row};
     use pane_model::scope::Scope;
     use pane_model::{Project, WorkItem, WorkKind, WorkSource};
 
@@ -186,7 +194,7 @@ mod tests {
     #[test]
     fn one_row_per_top_level_project_with_its_sub_projects_work() {
         let s = snapshot();
-        let rows = rows(&s, &s);
+        let rows = rows(&s, &s, None);
         let names: Vec<&str> = rows.iter().map(|r| r.project.as_str()).collect();
         assert_eq!(names.len(), 2);
         assert!(names.contains(&"app") && names.contains(&"tool"));
@@ -201,7 +209,7 @@ mod tests {
             planes: ["dev".to_owned()].into(),
             ..Scope::default()
         };
-        let rows = rows(&s, &scope.apply(&s));
+        let rows = rows(&s, &scope.apply(&s), None);
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0].project, "tool");
         assert_eq!(counts(&rows).iter().sum::<usize>(), 1);
@@ -210,7 +218,47 @@ mod tests {
     #[test]
     fn the_worst_light_comes_first() {
         let s = snapshot();
-        let rows = rows(&s, &s);
+        let rows = rows(&s, &s, None);
         assert!(rows.windows(2).all(|w| w[0].health >= w[1].health));
+    }
+
+    #[test]
+    fn a_projects_own_red_check_turns_its_light_red() {
+        let mut s = snapshot();
+        s.repo_health.domain = vec![Domain {
+            name: "Data".into(),
+            summary: "s".into(),
+            row: vec![Row {
+                area: "Tool live".into(),
+                project: Some("tool".into()),
+                runs: "Daily".into(),
+                checks: "c".into(),
+                red: "r".into(),
+                pane: None,
+                service: Some("https://e.x/infoz".into()),
+                job: None,
+                review: None,
+                badge: vec![],
+            }],
+        }];
+        let broken = |_: &str| Lookup::Answered {
+            light: Health::Red,
+            reason: "the queue is stuck".into(),
+        };
+        let report = lights::report(&s.repo_health, &broken, 0);
+        let tool = |report| {
+            rows(&s, &s, report)
+                .into_iter()
+                .find(|r| r.project == "tool")
+                .map(|r| (r.health, r.why))
+        };
+        assert_ne!(tool(None).map(|(h, _)| h), Some(Health::Red));
+        assert_eq!(
+            tool(Some(&report)),
+            Some((
+                Health::Red,
+                "Health checks: Tool live: the queue is stuck".to_owned()
+            ))
+        );
     }
 }

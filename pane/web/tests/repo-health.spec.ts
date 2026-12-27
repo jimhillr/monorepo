@@ -29,7 +29,7 @@ const REPO_HEALTH = {
           pane: '/projects',
           badge: [badge('push-main', 'Main CI/CD')],
         },
-        { area: 'Nightly CI', runs: 'Daily', checks: 'CI everywhere', red: 'CI failed', badge: [badge('nightly-ci')] },
+        { area: 'Nightly CI', project: 'pane', runs: 'Daily', checks: 'CI everywhere', red: 'CI failed', badge: [badge('nightly-ci')] },
       ],
     },
     {
@@ -157,6 +157,57 @@ test('every light shows Unknown when the API is down @req:PANE-014', async ({ pa
   for (const check of await page.getByTestId('health-check').all()) {
     await expect(check).toContainText('Unknown');
   }
+});
+
+test('health checks narrow to the projects chosen, and light their project @req:PANE-021', async ({ page }) => {
+  await serveRepoHealth(page);
+  // Today asks GitHub through pane's Worker; answer with empty lists.
+  await page.route('**/api/github/**', (route) => {
+    const url = route.request().url();
+    return route.fulfill({
+      json: url.includes('/ready') || url.includes('/merged') ? { total_count: 0, items: [] } : [],
+    });
+  });
+  const choose = async (project: string) => {
+    const picker = page.getByTestId('scope-projects');
+    await picker.locator('summary').click();
+    await picker.getByLabel(project, { exact: true }).click();
+    await picker.locator('summary').click();
+  };
+  const checks = page.getByTestId('health-check');
+
+  await page.goto('/health');
+  await expect(checks).toHaveCount(3);
+  await expect(page.getByTestId('health-repo-wide-hidden')).toHaveCount(0);
+
+  // pane has one check of its own; the counts are that check's.
+  await choose('pane');
+  await expect(checks).toHaveCount(1);
+  await expect(checks).toContainText('Nightly CI');
+  await expect(checks.getByTestId('check-project')).toHaveText('pane');
+  await expect(page.getByTestId('health-section')).toHaveCount(1);
+  await expect(page.getByTestId('health-overall')).toContainText('0 healthy, 0 to look at soon, 1 failing, 0 with no report, 0 unknown');
+  await expect(page.getByTestId('health-repo-wide-hidden')).toBeVisible();
+
+  // Today shows the same check, and pane's row reads it.
+  await page.goto('/');
+  await expect(page.getByTestId('today-health').getByTestId('health-light')).toHaveCount(1);
+  const row = page.getByTestId('today-rollup').getByTestId('rollup-row');
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText('Red');
+
+  // A project with no check of its own says so.
+  await page.goto('/health');
+  await choose('pane');
+  await choose('chores');
+  await expect(checks).toHaveCount(0);
+  await expect(page.getByTestId('health-none-shown')).toBeVisible();
+
+  // The checks that cover several projects are Repo-wide's.
+  await choose('chores');
+  await choose('Repo-wide');
+  await expect(checks).toHaveCount(2);
+  await expect(page.getByTestId('health-repo-wide-hidden')).toHaveCount(0);
 });
 
 test('Today and Health show the real repo health lights @smoke @req:PANE-014', async ({ page }) => {

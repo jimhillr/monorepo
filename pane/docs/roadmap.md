@@ -33,9 +33,9 @@ everything, and the left bar grouped by domain.
   lights at `/api/v1/checks`; agents reach it through secret management
   ([PANE-015](requirements.md)).
 - **Projects first.** The filter bar, the left bar by domain and Today's
-  row per project are in. Next, the lists that still show everything get
-  narrowed: pull requests, human tasks, repo health checks, the System
-  map and the Scale estimates ([PANE-021](requirements.md),
+  row per project are in, and pull requests, human tasks, repo health
+  checks, the System map and the Scale estimates follow the filter. Next,
+  a link can carry the filter ([PANE-021](requirements.md),
   [decision 0007](decisions/0007-projects-first.md), "What comes next").
 - **One list of actions on Today.** Human issues, PRs to approve, merged
   PRs to acknowledge and decks to sign off in one list, oldest first, each

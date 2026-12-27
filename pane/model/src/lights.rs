@@ -12,10 +12,12 @@
 //! [`CheckLight::missing_data`] set and the word "No report", so a missing
 //! report never reads as a failing test.
 
+use std::collections::BTreeSet;
+
 use serde::{Deserialize, Serialize};
 
-use crate::Health;
 use crate::repo_health::{RepoHealth, Review, Row, anchor};
+use crate::{Health, Signal};
 
 /// The API route for every light, and the prefix for one (`/<id>`).
 pub const CHECKS_URL: &str = "/api/v1/checks";
@@ -385,12 +387,58 @@ pub fn report(health: &RepoHealth, lookup: &dyn Fn(&str) -> Lookup, now: u64) ->
         .iter()
         .flat_map(|d| d.row.iter().map(|r| check_light(&d.name, r, lookup, now)))
         .collect();
-    let overall = checks.iter().map(|c| c.light).max().unwrap_or(Health::Grey);
     Report {
         generated_at: format_time(now),
-        overall,
+        overall: worst(&checks),
         checks,
     }
+}
+
+/// `report` with only the checks `health` lists, and the worst light of
+/// those, so what pane says overall is about the checks it shows.
+#[must_use]
+pub fn only(report: &Report, health: &RepoHealth) -> Report {
+    let ids: BTreeSet<String> = health
+        .domain
+        .iter()
+        .flat_map(|d| d.row.iter().map(|r| anchor(&r.area)))
+        .collect();
+    let checks: Vec<CheckLight> = report
+        .checks
+        .iter()
+        .filter(|c| ids.contains(&c.id))
+        .cloned()
+        .collect();
+    Report {
+        generated_at: report.generated_at.clone(),
+        overall: worst(&checks),
+        checks,
+    }
+}
+
+/// The worst light over `checks`, grey when there are none.
+fn worst(checks: &[CheckLight]) -> Health {
+    checks.iter().map(|c| c.light).max().unwrap_or(Health::Grey)
+}
+
+/// **Health checks**: the worst light of the checks about the top-level
+/// `project`, and the first check with it. `None` when no check in
+/// `health` is about it, so a project without one isn't counted as missing
+/// a signal.
+#[must_use]
+pub fn project_signal(health: &RepoHealth, report: &Report, project: &str) -> Option<Signal> {
+    let mut own = health.clone();
+    for domain in &mut own.domain {
+        domain.row.retain(|r| r.project.as_deref() == Some(project));
+    }
+    let own = only(report, &own);
+    let first = own.checks.iter().find(|c| c.light == own.overall)?;
+    Some(Signal {
+        name: "Health checks".into(),
+        health: own.overall,
+        reason: format!("{}: {}", first.name, first.reason),
+        evidence: vec![],
+    })
 }
 
 /// How many checks are healthy, to look at soon, failing, without a
@@ -533,6 +581,7 @@ mod tests {
     fn row(area: &str, runs: &str, badges: Vec<Badge>) -> Row {
         Row {
             area: area.into(),
+            project: None,
             runs: runs.into(),
             checks: "c".into(),
             red: "it broke".into(),
@@ -551,6 +600,48 @@ mod tests {
             html_url: format!("https://e.x/runs/{conclusion}"),
             detail: None,
         }))
+    }
+
+    #[test]
+    fn a_projects_own_checks_light_its_signal() {
+        let mut live = row("Live", "Daily", vec![wf("live.yml")]);
+        live.project = Some("app".into());
+        let mut nightly = row("Game day", "Daily", vec![wf("game.yml")]);
+        nightly.project = Some("app".into());
+        let health = RepoHealth {
+            domain: vec![Domain {
+                name: "D".into(),
+                summary: "s".into(),
+                row: vec![row("Main", "Daily", vec![wf("main.yml")]), live, nightly],
+            }],
+        };
+        let lookup = |file: &str| {
+            let said = if file == "game.yml" {
+                "success"
+            } else {
+                "failure"
+            };
+            run(said, NOW)
+        };
+        let all = report(&health, &lookup, now());
+        assert_eq!(all.overall, Health::Red);
+
+        assert_eq!(
+            project_signal(&health, &all, "app").map(|s| (s.name, s.health, s.reason)),
+            Some((
+                "Health checks".to_owned(),
+                Health::Red,
+                format!("Live: {}", all.checks[1].reason)
+            ))
+        );
+        assert_eq!(project_signal(&health, &all, "tool"), None);
+
+        // What pane says overall is only about the checks it shows.
+        let mut shown = health;
+        shown.domain[0].row.retain(|r| r.area == "Game day");
+        let shown = only(&all, &shown);
+        assert_eq!((shown.overall, shown.checks.len()), (Health::Green, 1));
+        assert_eq!(only(&all, &RepoHealth::default()).overall, Health::Grey);
     }
 
     #[test]

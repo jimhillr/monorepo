@@ -35,6 +35,10 @@ pub struct Domain {
 #[serde(deny_unknown_fields)]
 pub struct Row {
     pub area: String,
+    /// The top-level project it is about, or `None` for one that covers
+    /// several, which is Repo-wide ([`crate::scope`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project: Option<String>,
     /// When it runs.
     pub runs: String,
     /// What it checks, Markdown with repo-root-relative links.
@@ -118,6 +122,7 @@ mod tests {
     fn counts_rows_and_round_trips() -> Result<(), serde_json::Error> {
         let row = Row {
             area: "A".into(),
+            project: None,
             runs: "Daily".into(),
             checks: "c".into(),
             red: "r".into(),

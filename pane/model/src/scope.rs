@@ -9,7 +9,7 @@
 //!
 //! Projects here are top-level folders (`bear_down`, not `bear_down/web`):
 //! a sub-project is in its top-level project's scope. What belongs to no
-//! project (a repo health check, a root file, a human task that names none)
+//! project (a root file, a human task or a health check that names none)
 //! belongs to [`REPO_WIDE`], which is in the dev plane as the root plane is
 //! (`standards/docs/planes.md`).
 
@@ -208,9 +208,10 @@ impl Scope {
         s.retros.retain(|r| keep(r.project.as_deref()));
         s.human_issues.retain(|h| keep(h.project.as_deref()));
         s.backlog.human = u32::try_from(s.human_issues.len()).unwrap_or(u32::MAX);
-        if !repo_wide {
-            s.repo_health.domain.clear();
+        for domain in &mut s.repo_health.domain {
+            domain.row.retain(|r| keep(r.project.as_deref()));
         }
+        s.repo_health.domain.retain(|d| !d.row.is_empty());
 
         s.costs.projects.retain(|c| keep(Some(&c.project)));
         for month in &mut s.costs.history {
@@ -267,6 +268,7 @@ mod tests {
     use super::*;
     use crate::backlog::BacklogRow;
     use crate::costs::{ProjectAmount, VendorBudget};
+    use crate::repo_health::{Domain, Row};
     use crate::{HumanIssue, Project, ProjectStatus, WorkItem, WorkKind, WorkSource};
 
     fn project(path: &str, plane: Option<&str>) -> Project {
@@ -313,6 +315,21 @@ mod tests {
         }
     }
 
+    fn check(area: &str, project: Option<&str>) -> Row {
+        Row {
+            area: area.into(),
+            project: project.map(str::to_owned),
+            runs: "Daily".into(),
+            checks: "c".into(),
+            red: "r".into(),
+            pane: None,
+            service: None,
+            job: None,
+            review: None,
+            badge: vec![],
+        }
+    }
+
     fn snapshot() -> Snapshot {
         let mut s = Snapshot::new("abc", "2026-12-26T12:00:00Z");
         s.projects = vec![
@@ -330,6 +347,22 @@ mod tests {
         ];
         s.human_issues = vec![human(None), human(Some("bear_down")), human(Some("pane"))];
         s.backlog.human = 3;
+        s.repo_health.domain = vec![
+            Domain {
+                name: "Build".into(),
+                summary: "s".into(),
+                row: vec![
+                    check("Main CI", None),
+                    check("Pane redeploy", Some("pane")),
+                    check("Game day", Some("bear_down")),
+                ],
+            },
+            Domain {
+                name: "Data".into(),
+                summary: "s".into(),
+                row: vec![check("Bear Down live", Some("bear_down"))],
+            },
+        ];
         s.backlog.rows = ["bear_down", "pane", REPO_WIDE]
             .into_iter()
             .map(|p| BacklogRow {
@@ -428,6 +461,33 @@ mod tests {
         assert_eq!(kept(&["auth_sdk"]), []);
         // One that names no project is Repo-wide.
         assert_eq!(kept(&[REPO_WIDE]), [human(None)]);
+    }
+
+    #[test]
+    fn a_scope_keeps_the_health_checks_of_its_projects() {
+        let kept = |planes: &[&str], projects: &[&str]| -> Vec<(String, Vec<String>)> {
+            scope(planes, projects)
+                .apply(&snapshot())
+                .repo_health
+                .domain
+                .into_iter()
+                .map(|d| (d.name, d.row.into_iter().map(|r| r.area).collect()))
+                .collect()
+        };
+        let build = |areas: &[&str]| {
+            (
+                "Build".to_owned(),
+                areas.iter().map(|a| (*a).to_owned()).collect::<Vec<_>>(),
+            )
+        };
+        let live = ("Data".to_owned(), vec!["Bear Down live".to_owned()]);
+        assert_eq!(kept(&[], &["bear_down"]), [build(&["Game day"]), live]);
+        // A domain with nothing left to show goes too.
+        assert_eq!(kept(&[], &["pane"]), [build(&["Pane redeploy"])]);
+        assert_eq!(kept(&[], &["auth_sdk"]), []);
+        // One that names no project is Repo-wide, in the dev plane.
+        assert_eq!(kept(&[], &[REPO_WIDE]), [build(&["Main CI"])]);
+        assert_eq!(kept(&["dev"], &[]), [build(&["Main CI", "Pane redeploy"])]);
     }
 
     #[test]

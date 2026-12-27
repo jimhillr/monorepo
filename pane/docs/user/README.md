@@ -36,16 +36,17 @@ Every page then lists, counts and adds up only what you chose, and the
 choice stays as you move between pages and when you come back. On
 **Today**, the **Projects** table has a row for each project shown: its
 plane, a light (the worst of its review, retros, open issues, audit
-findings and requirements), why, and its open TODOs and FIXes, worst
+findings, requirements and its own health checks), why, and its open TODOs and FIXes, worst
 first. With everything shown, that table is the health of the whole repo.
 
 Six things to know:
 
-- **Repo-wide** is in the list too, in the dev plane. Repo health checks,
-  privacy@ mail and human tasks about the whole repo belong to no project,
+- **Repo-wide** is in the list too, in the dev plane. Privacy@ mail, and
+  health checks and human tasks about the whole repo, belong to no project,
   so they show with Repo-wide or the dev plane. Today says so when they are
-  hidden. Every other human task shows with its project: Blue Eel's store
-  accounts with `sparkhill`, the Stripe keys with `sponsor`.
+  hidden. Every other human task or health check shows with its project:
+  Blue Eel's store accounts with `sparkhill`, the Stripe keys with
+  `sponsor`, the **Bear Down live** light with `bear_down`.
 - A pull request on **Approve** or **Acknowledge** shows with every project
   it changes, and with Repo-wide when it changes files outside any project.
   If pane can't tell what one changes, it shows it.
@@ -182,8 +183,9 @@ wrote says "Not written down".
 - **Deliverables** and **Reviews** list the live sites, downloads, review
   decks, plans, decisions and retros. A deck opens as slides in the page.
 
-- **Health checks** lists every check that guards the whole repo, the same ones
-  as the README's Repo health tables, each with a traffic light and a word:
+- **Health checks** lists every check that guards the repo or one of its
+  projects, the same ones as the README's Repo health tables, each with its
+  project (or Repo-wide), a traffic light and a word:
   Healthy (green), Look soon (amber: it passed, but longer ago than its
   schedule allows), Failing (red) or Unknown (grey: no run yet, or pane
   couldn't read the forge). Each says why and links to the run behind it.

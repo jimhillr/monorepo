@@ -20,6 +20,11 @@ pane's Repo health summary (Today and the Health page) reads it too, so the
 README and pane never disagree. `mise run //:audit` fails (HLT-001) when a
 table differs from the file, so edit the TOML, never the tables.
 
+A check about one project alone, such as Bear Down live, names it in
+`project`, a top-level folder. Pane then shows the check with that project
+and counts it in the project's light on Today. A check that covers several
+projects has none, and pane shows it as Repo-wide.
+
 A check no workflow runs, such as Account deletions, has a `service` in the
 file instead of badges. Pane's Worker asks that service itself, so its light
 is only on pane, and the README says "On pane".

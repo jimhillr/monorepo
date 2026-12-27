@@ -438,6 +438,8 @@ fn TodayBody(snapshot: Snapshot) -> Element {
     });
     let scope = scope::use_scope();
     let repo_wide_hidden = scope::repo_wide_hidden(&scope.read());
+    let lights = use_resource(repo_health::load_lights);
+    let report = lights.read().clone().and_then(Result::ok);
     let s = snapshot;
     let projects = s.projects.len();
     let items = s.work_items.len();
@@ -475,7 +477,7 @@ fn TodayBody(snapshot: Snapshot) -> Element {
     });
     let commit = s.commit.clone();
     rsx! {
-        repo_health::Summary { snapshot: s.clone() }
+        repo_health::Summary { snapshot: s.clone(), reload: lights }
         ul { class: "stats",
             li {
                 Link { to: Route::Projects {},
@@ -518,16 +520,16 @@ fn TodayBody(snapshot: Snapshot) -> Element {
                 }
             }
             if repo_wide_hidden {
-                // privacy@ mail and repo health belong to no project yet.
+                // privacy@ mail belongs to no project yet.
                 p { class: "muted", "data-testid": "today-repo-wide-hidden",
-                    "Privacy requests, repo health checks and human issues about the whole repo show with Repo-wide or the dev plane."
+                    "Privacy requests, and health checks and human issues about the whole repo, show with Repo-wide or the dev plane."
                 }
             } else {
                 privacy::PrivacyRequests {}
             }
         }
         products::Products {}
-        rollup::ProjectRollUp { whole, shown: s.clone() }
+        rollup::ProjectRollUp { whole, shown: s.clone(), report }
         section { class: "group", id: "new", "data-testid": "today-new",
             h2 {
                 "New since your last visit "

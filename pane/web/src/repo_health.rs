@@ -11,13 +11,14 @@ use pane_model::repo_health::{Domain, RepoHealth, Row, anchor};
 use pane_model::{Health, Snapshot};
 
 use crate::requirements::health_class;
-use crate::{Route, markdown, nav};
+use crate::scope::{repo_wide_hidden, use_scope};
+use crate::{Route, markdown, nav, view};
 
 /// The lights as loaded: `None` while loading, then the report or why it
 /// couldn't be read.
-type Lights = Option<Result<Report, String>>;
+pub type Lights = Option<Result<Report, String>>;
 
-async fn load_lights() -> Result<Report, String> {
+pub async fn load_lights() -> Result<Report, String> {
     let response = gloo_net::http::Request::get(CHECKS_URL)
         .send()
         .await
@@ -126,12 +127,18 @@ fn pane_page(route: &str) -> Option<(Route, &'static str)> {
     Some((target, label))
 }
 
+/// The lights of only the checks shown, so the counts and the overall light
+/// are the filter's.
+fn shown(lights: Lights, health: &RepoHealth) -> Lights {
+    lights.map(|l| l.map(|report| lights::only(&report, health)))
+}
+
 /// The top-level summary on Today: one card per domain, a light per check.
+/// Today loads the lights, since its roll-up reads them too.
 #[component]
-pub fn Summary(snapshot: Snapshot) -> Element {
-    let reload = use_resource(load_lights);
-    let lights: Lights = reload.read().clone();
+pub fn Summary(snapshot: Snapshot, reload: Resource<Result<Report, String>>) -> Element {
     let health: RepoHealth = snapshot.repo_health;
+    let lights = shown(reload.read().clone(), &health);
     if health.domain.is_empty() {
         return rsx! {};
     }
@@ -179,12 +186,13 @@ pub fn Summary(snapshot: Snapshot) -> Element {
 #[component]
 pub fn Detail(snapshot: Snapshot) -> Element {
     let reload = use_resource(load_lights);
-    let lights: Lights = reload.read().clone();
     let commit = snapshot.commit.clone();
     let health = snapshot.repo_health;
+    let lights = shown(reload.read().clone(), &health);
+    let repo_wide_hidden = repo_wide_hidden(&use_scope().read());
     rsx! {
         p {
-            "Every check that guards the whole repo, grouped by domain, with a light from the latest report its job sent from "
+            "Every check that guards the repo or one of its projects, grouped by domain, with a light from the latest report its job sent from "
             code { "main" }
             ". The README lists the same checks, from the same file ("
             code { "{pane_model::repo_health::SOURCE}" }
@@ -192,9 +200,17 @@ pub fn Detail(snapshot: Snapshot) -> Element {
             code { "{CHECKS_URL}" }
             "."
         }
-        Overall { lights: lights.clone(), reload }
-        if health.domain.is_empty() {
+        if !health.domain.is_empty() {
+            Overall { lights: lights.clone(), reload }
+        } else if use_scope().read().is_all() {
             p { class: "muted", "This snapshot has no repo health checks." }
+        } else {
+            p { "data-testid": "health-none-shown", "No health check is about only the projects shown." }
+        }
+        if repo_wide_hidden {
+            p { class: "muted", "data-testid": "health-repo-wide-hidden",
+                "Checks that cover several projects show with Repo-wide or the dev plane."
+            }
         }
         nav { class: "domain-index",
             for domain in health.domain.iter() {
@@ -243,6 +259,9 @@ fn CheckRow(row: Row, commit: String, lights: Lights) -> Element {
                     " "
                     a { href: "{url}", target: "_blank", rel: "noopener", "Latest run" }
                 }
+            }
+            div { class: "meta",
+                span { "data-testid": "check-project", "{view::project_label(row.project.as_deref())}" }
             }
             div { class: "check-text muted", dangerous_inner_html: "{runs}" }
             div { class: "check-text", dangerous_inner_html: "{checks}" }
