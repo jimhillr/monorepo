@@ -140,6 +140,55 @@ fn the_rules_make_the_pick_where_the_odds_make_none() {
     assert!(!one(&html, "fold-quiet").contains(id));
 }
 
+/// What is proven of a game goes before the odds, whichever way they lean.
+#[test]
+fn a_proven_game_is_folded_away_or_kept_whatever_the_odds_say() {
+    let mut json = with(bears());
+    let games = json["games"].as_array().cloned().unwrap_or_default();
+    let find = |picked: bool| {
+        let game = games.iter().find(|game| {
+            let own = game["away"] == "CHI" || game["home"] == "CHI";
+            !own && game["champion"]["root_for"].is_null() != picked
+        });
+        game.and_then(|game| game["id"].as_str())
+            .unwrap_or_default()
+    };
+    let (picked, quiet) = (find(true), find(false));
+    json["clinch"]["moves"] = json!([]);
+    json["clinch"]["cannot_matter"] = json!([picked]);
+    json["clinch"]["can_matter"] = json!([quiet]);
+    let html = page(&json);
+    assert!(one(&html, "fold-quiet").contains(picked));
+    let never = card(&html, picked);
+    assert_eq!(text(one(never, "pick")), "Doesn't matter");
+    assert!(text(never).contains("No result here can change the Bears' seed"));
+    assert!(by_class(never, "impact").is_empty());
+    assert!(one(&html, "picks").contains(quiet));
+    let can = card(&html, quiet);
+    assert_eq!(text(one(can, "pick")), "Can matter");
+    assert!(text(can).contains("This game can change the Bears' seed."));
+}
+
+#[test]
+fn a_pick_says_what_is_proven_and_when_it_depends() {
+    let mut json = with(bears());
+    let depends =
+        "It depends on other games: in some finishes the NFC North needs a Rams win instead.";
+    json["clinch"]["moves"] = json!([{
+        "id": "2026_12_SEA_SF", "root_for": "SEA", "decided_by": "proven", "line": "It counts.",
+        "depends": depends, "proven": "Proven: it never hurts.",
+    }]);
+    let html = page(&json);
+    let own = card(&html, "2026_12_SEA_SF");
+    assert_eq!(text(one(own, "certain-note")), depends);
+    assert_eq!(
+        text(one(one(own, "why-disclosure"), "proven")),
+        "Proven: it never hurts."
+    );
+    // It moves no magic number, so none is claimed.
+    assert!(!text(one(&html, "explain")).contains("magic number"));
+}
+
 #[test]
 fn the_rules_win_where_the_odds_take_the_other_side() {
     let mut json = with(bears());

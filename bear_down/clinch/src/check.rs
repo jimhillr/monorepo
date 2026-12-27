@@ -51,6 +51,11 @@ pub enum Refusal {
     WrongValue,
     /// A capped leaf whose team is still inside its cap.
     InsideCap(Team),
+    /// A leaf of a claim about pairs of finishes whose condition fails, or
+    /// one that only such a claim can use.
+    PairLeaf(Leaf),
+    /// A claim about pairs of finishes whose own game the tree splits on.
+    SplitOnClaimed(usize),
     /// A finish that isn't a result for every game left.
     NotAFinish,
     /// A finish that has the value it was meant to rule out.
@@ -92,6 +97,10 @@ impl fmt::Display for Refusal {
             }
             Refusal::WrongValue => write!(f, "the finish at a leaf has another value"),
             Refusal::InsideCap(team) => write!(f, "{team} is still inside its cap"),
+            Refusal::PairLeaf(leaf) => write!(f, "{leaf:?} doesn't hold there"),
+            Refusal::SplitOnClaimed(game) => {
+                write!(f, "it splits on game {game}, which it is about")
+            }
             Refusal::NotAFinish => write!(f, "not a result for every game left"),
             Refusal::FinishProvesNothing => {
                 write!(f, "the finish has the value it should rule out")
@@ -183,15 +192,15 @@ pub(crate) fn cover(game: usize, was: Allowed, has: [bool; 3]) -> Result<(), Ref
 }
 
 /// The half wins `outcome` gives `team` in `game`.
-fn gain(game: &Left, team: Team, outcome: Outcome) -> u32 {
+pub(crate) fn gain(game: &Left, team: Team, outcome: Outcome) -> u32 {
     let (home, away) = crate::field::points(outcome);
     if game.home == team { home } else { away }
 }
 
 /// The lemmas' conditions, for one claim.
-struct Rules<'a> {
-    field: &'a Field,
-    claim: &'a Claim,
+pub(crate) struct Rules<'a> {
+    pub field: &'a Field,
+    pub claim: &'a Claim,
 }
 
 impl Rules<'_> {
@@ -213,7 +222,7 @@ impl Rules<'_> {
     /// "no finish has this seed": it is Out for the seed, or it is In for
     /// the next better one, or the seeds ahead of it can't add up to the
     /// seed ([`may_end_on`]).
-    fn records(&self, bounds: &Bounds) -> bool {
+    pub(crate) fn records(&self, bounds: &Bounds) -> bool {
         let ours = self.team().index();
         let wild_cards = self.field.wild_cards;
         let surely_in = |goal: Goal| {
@@ -253,7 +262,12 @@ impl Rules<'_> {
     /// leave our team ([`crate::rules::seed_range`]). With `strength`, a tie
     /// may go on to strength of victory or of schedule when the range of its
     /// margin, added up here again, gives it one outcome (Lemma 3).
-    fn settled(&self, bounds: &Bounds, allowed: &[Allowed], strength: bool) -> Result<(), Refusal> {
+    pub(crate) fn settled(
+        &self,
+        bounds: &Bounds,
+        allowed: &[Allowed],
+        strength: bool,
+    ) -> Result<(), Refusal> {
         let fixed = |team: Team| bounds.low[team.index()] == bounds.high[team.index()];
         if !fixed(self.team()) {
             return Err(Refusal::StillOpen(self.team()));
@@ -353,6 +367,7 @@ impl Judge for Rules<'_> {
             Leaf::Margin => self.settled(&bounds, allowed, true),
             Leaf::Capped(team) if bounds.low[team.index()] > self.cap(team) => Ok(()),
             Leaf::Capped(team) => Err(Refusal::InsideCap(team)),
+            Leaf::Untouched | Leaf::Shift | Leaf::OwnGame => Err(Refusal::PairLeaf(leaf)),
         }
     }
 }

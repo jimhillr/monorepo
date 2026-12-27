@@ -9,7 +9,7 @@ use bear_down_core::kickoff::Status;
 use bear_down_core::names::nickname;
 use bear_down_core::words::schedule as words;
 
-use crate::pick_words;
+use crate::pick_words::{self, NoSide};
 
 /// The sentence under the heading: what the picks are for, as in "the
 /// Bears' Super Bowl chances", and where their numbers are.
@@ -40,16 +40,25 @@ pub fn favorite(
 
 /// The pill on a game, and whether it holds a pick: the side `by_rules`
 /// takes first, then the odds' `root_for`, "Probably" when it is a `lean`,
-/// or why there is none.
+/// or why there is none. A game with `no_side` by the rules is no pick when
+/// it can't change the seed, and never "Doesn't matter" when it can.
 pub fn matters(
     by_rules: Option<&str>,
+    no_side: Option<NoSide>,
     root_for: Option<&str>,
     lean: bool,
     tier: Tier,
 ) -> (String, bool) {
+    let root_for = root_for.filter(|_| no_side != Some(NoSide::CannotMatter));
     match (by_rules, root_for) {
         (Some(team), _) => (words::pick_label(nickname(team), false), true),
         (None, Some(team)) => (words::pick_label(nickname(team), lean), true),
+        (None, None) if no_side == Some(NoSide::CanMatter) => {
+            (pick_words::CAN_MATTER.to_string(), false)
+        }
+        (None, None) if no_side.is_some() => {
+            (words::no_pick_label(Tier::Negligible).to_string(), false)
+        }
         (None, None) => (words::no_pick_label(tier).to_string(), false),
     }
 }
@@ -77,7 +86,7 @@ mod tests {
 
     #[test]
     fn the_schedules_pick_is_the_rules_first_and_has_no_number() {
-        let say = |rules, odds, lean| matters(rules, odds, lean, Tier::Small);
+        let say = |rules, odds, lean| matters(rules, None, odds, lean, Tier::Small);
         assert_eq!(
             say(Some("DEN"), Some("KC"), true),
             ("Root for the Broncos".to_string(), true)
@@ -90,6 +99,10 @@ mod tests {
             say(None, None, false),
             ("Too close to call".to_string(), false)
         );
+        let proven = |no_side, odds| matters(None, Some(no_side), odds, false, Tier::Negligible).0;
+        assert_eq!(proven(NoSide::CannotMatter, Some("KC")), "Doesn't matter");
+        assert_eq!(proven(NoSide::CanMatter, None), "Can matter");
+        assert_eq!(proven(NoSide::CanMatter, Some("KC")), "Root for the Chiefs");
         let line = explain("the Bears' Super Bowl chances");
         assert!(!line.contains('%'), "{line}");
     }

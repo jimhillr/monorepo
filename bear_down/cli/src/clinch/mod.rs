@@ -30,6 +30,7 @@ use bear_down_clinch::Field;
 pub use bear_down_clinch::Goal;
 use bear_down_core::{Season, Team};
 
+use crate::pick_words::NoSide;
 pub use entry::Clinch;
 pub use marks::Marks;
 pub use moves::Move;
@@ -62,6 +63,11 @@ impl Clinch {
     pub fn out(&self, goal: Goal) -> Option<bool> {
         let entry = self.goals.iter().find(|entry| entry.goal == goal.key())?;
         Some(entry.state == "out")
+    }
+
+    /// What is proven of game `id` when the rules take no side in it.
+    pub fn no_side(&self, id: &str) -> Option<NoSide> {
+        NoSide::of(id, &self.cannot_matter, &self.can_matter)
     }
 
     /// The side the rules alone say to root for in game `id`, if they do.

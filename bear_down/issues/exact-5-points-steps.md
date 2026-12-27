@@ -4,7 +4,6 @@ priority: backlog
 tags: [agent-generated]
 epic: Exact clinching
 order: 50
-blocked_by: [bear_down/issues/exact-4-which-games-matter-and-how.md]
 added: 2026-12-26
 ---
 

@@ -124,10 +124,24 @@ root for, even when it hardly moves the odds. Where our estimates lean to
 the other team, the standings still make the pick, and **Why it matters**
 says so. When a tie would do as much, the card says "or a tie".
 
-Only two things a card says about a game are proven for every way the season
-can end: that a result **clinches** something, or puts it **out of reach**.
-**Counts toward** is a strong lean from the magic numbers, not a promise. A
-long chain of tiebreakers can still make the other result the better one.
+From the last three games on, we also try to prove what each game can do,
+over every way the season can end:
+
+- **Proven: ... never hurts**, under **Why it matters**, means the result we
+  root for is never the worse one for that goal.
+- **It depends on other games** means there is a way for the season to end in
+  which the other result is the better one for the same goal. It doesn't
+  mean the game is too close to call.
+- **No result here can change the Bears' seed** is on a game that can't
+  matter to where your team finishes. It can still change who they would
+  meet, but it is no pick and goes with the games that don't matter.
+- **Can matter** is on a game that can change your team's seed with no team
+  to root for.
+
+When none of these is on a card, we ran out of time before a proof.
+**Clinches** and **out of reach** are always proven. **Counts toward** on its
+own is a strong lean from the magic numbers, not a promise: a long chain of
+tiebreakers can still make the other result the better one.
 
 Below those come games that can only move a tiebreaker, such as "A Saints win
 raises the Bears' strength of victory against the 49ers". Strength of victory

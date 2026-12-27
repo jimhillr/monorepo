@@ -88,8 +88,8 @@ Goal (Jim, 2026-12-27): "formalize our leans somehow. So that we can prove
 them assuming some reasonable axioms". One goal, the Super Bowl, and a side
 only when it holds however the other games are likely to go
 ([decision 0027](../docs/decisions/0027-a-pick-is-proven-from-stated-axioms.md)).
-Work `provable-1` to `provable-4` in order; `provable-1` waits for nothing
-and `provable-2` also waits for `exact-4`. The fans' page is on the site as a
+Work `provable-1` to `provable-4` in order; `provable-1` waits for nothing.
+The fans' page is on the site as a
 proposal ([How we pick a side](../docs/user/how-we-pick.md)); `provable-5`
 finishes it when the picks work this way.
 
@@ -109,4 +109,7 @@ fuzzes the finished proofs.
 The sides (`scenarios-1`) are worked out in that crate too, and nothing else
 in the scenarios work waits: later `exact` to-dos make the same
 answers more exact without changing their shape.
+What each game this week can do to a goal is proven (the main part of
+`exact-4`). Its to-do keeps what is left, tight magic numbers, and `exact-12`
+settles more games in time. Nothing waits for either.
 `exact-9` is done: a tie that can't change the goal no longer holds it back.

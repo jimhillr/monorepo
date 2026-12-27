@@ -4,7 +4,7 @@ priority: backlog
 tags: [agent-generated]
 epic: Exact clinching
 order: 70
-blocked_by: [bear_down/issues/exact-4-which-games-matter-and-how.md, bear_down/issues/provable-2-prove-the-swing.md]
+blocked_by: [bear_down/issues/provable-2-prove-the-swing.md]
 added: 2026-12-26
 ---
 

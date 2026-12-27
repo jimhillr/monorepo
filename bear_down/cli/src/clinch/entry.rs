@@ -6,7 +6,7 @@
 use bear_down_core::Team;
 use serde::{Deserialize, Serialize};
 
-use super::moves::{Help, Move, moves};
+use super::moves::{Help, Move, games};
 use super::ways::{Maybe, WayEntry, said};
 use crate::why::{list, nickname};
 use bear_down_clinch::claim::MOST_GAMES_LEFT;
@@ -58,6 +58,12 @@ pub struct Clinch {
     /// order.
     #[serde(default)]
     pub moves: Vec<Move>,
+    /// This week's games proven unable to change the seed the team ends on.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cannot_matter: Vec<String>,
+    /// This week's games proven able to, with no side in `moves`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub can_matter: Vec<String>,
     /// `moves` that count toward a magic number, for a page loaded before
     /// `moves` was added. To go one release later.
     pub helps: Vec<Help>,
@@ -152,10 +158,12 @@ pub fn section(field: &Field, team: Team) -> Option<Clinch> {
     } else {
         rule
     };
-    let moves = moves(field, team, &open);
+    let games = games(field, team, &open);
     Some(Clinch {
-        helps: moves.iter().filter_map(Move::help).collect(),
-        moves,
+        helps: games.moves.iter().filter_map(Move::help).collect(),
+        moves: games.moves,
+        cannot_matter: games.cannot_matter,
+        can_matter: games.can_matter,
         rule_url: definition.then(|| DEFINITION.to_string()),
         rule,
         goals,

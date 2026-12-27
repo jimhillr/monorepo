@@ -553,7 +553,7 @@ main {
   margin: var(--ds-space-2) 0 0;
 }
 /* A card's numbers, inside "Why it matters". */
-.numbers, .overruled, .trade-off-odds { font-size: var(--ds-text-sm); margin: 0 0 var(--ds-space-2); }
+.numbers, .proven, .overruled, .trade-off-odds { font-size: var(--ds-text-sm); margin: 0 0 var(--ds-space-2); }
 .impact { font-weight: var(--ds-weight-strong); }
 .impact.secondary { font-weight: var(--ds-weight-body); }
 

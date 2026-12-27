@@ -7,6 +7,8 @@
 use dioxus::prelude::*;
 use serde::Deserialize;
 
+use crate::pick_words::NoSide;
+
 /// The guide's `clinch` section (`docs/rooting-json.md`).
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 pub struct Clinch {
@@ -14,6 +16,12 @@ pub struct Clinch {
     /// This week's games that have a side by the rules alone.
     #[serde(default)]
     pub moves: Vec<Move>,
+    /// The games proven unable to change the seed the team ends on.
+    #[serde(default)]
+    pub cannot_matter: Vec<String>,
+    /// The games proven able to, with no side in `moves`.
+    #[serde(default)]
+    pub can_matter: Vec<String>,
     /// The same in a guide written before `moves`.
     #[serde(default)]
     pub helps: Vec<Move>,
@@ -96,7 +104,14 @@ pub struct Move {
     /// The goal on the other side, when there is one.
     #[serde(default)]
     pub note: Option<String>,
-    /// `strength` when it moves strength of victory only.
+    /// What is proven of the side, for "Why it matters".
+    #[serde(default)]
+    pub proven: Option<String>,
+    /// Said when some finish has the other side better for the same goal.
+    #[serde(default)]
+    pub depends: Option<String>,
+    /// `strength` when it moves strength of victory only, `proven` when it
+    /// moves neither.
     #[serde(default)]
     pub decided_by: String,
 }
@@ -105,7 +120,7 @@ impl Move {
     /// Whether it counts toward a magic number, and not only toward strength
     /// of victory.
     pub fn counts(&self) -> bool {
-        self.decided_by != "strength"
+        !matches!(self.decided_by.as_str(), "strength" | "proven")
     }
 }
 
@@ -122,6 +137,11 @@ impl Clinch {
     pub fn out(&self, key: &str) -> Option<bool> {
         let entry = self.goals.iter().find(|goal| goal.goal == key)?;
         Some(entry.state == "out")
+    }
+
+    /// What is proven of game `id` when the rules take no side in it.
+    pub fn no_side(&self, id: &str) -> Option<NoSide> {
+        NoSide::of(id, &self.cannot_matter, &self.can_matter)
     }
 
     /// The side the rules alone say to root for in game `id`, if they do.

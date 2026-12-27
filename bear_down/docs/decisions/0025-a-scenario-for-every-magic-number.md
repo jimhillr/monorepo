@@ -335,8 +335,9 @@ build differs from the points above, and why:
   3,000 random finishes, each played with both results, for the last three
   weeks of six past seasons and week 16 of 2026: these two kinds held 16 of
   the 21 sides that did worse. Without them 5 of 992 do, and none of the 68
-  picks made by strength of victory. The 5 are in
-  [exact-4](../../issues/exact-4-which-games-matter-and-how.md).
+  picks made by strength of victory. `exact-4` then proved
+  all 5 to depend on other games or to belong on the other side
+  ([0026](0026-clinching-answers-carry-proofs.md#which-games-matter-exact-4-2026-12-27)).
 - **A side is not a proof.** What a result clinches or puts out of reach is
   proven, and only those lines say so. "Counts toward" is the order above.
 - **Strength of victory has a side of its own.** Jim, 2026-12-27: "we

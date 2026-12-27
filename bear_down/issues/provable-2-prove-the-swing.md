@@ -4,7 +4,7 @@ priority: priority
 tags: [agent-generated]
 epic: Provable picks
 order: 20
-blocked_by: [bear_down/issues/provable-1-the-yearly-curve.md, bear_down/issues/exact-4-which-games-matter-and-how.md]
+blocked_by: [bear_down/issues/provable-1-the-yearly-curve.md]
 added: 2026-12-27
 ---
 

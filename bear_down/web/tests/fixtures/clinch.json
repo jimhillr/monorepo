@@ -132,15 +132,47 @@
   ],
   "moves": [
     {
+      "id": "2026_16_HOU_PHI",
+      "root_for": "PHI",
+      "decided_by": "proven",
+      "line": "An Eagles win can help with the NFC No. 1 seed.",
+      "proven": "Proven: however the other games go, a Texans loss never hurts the NFC No. 1 seed.",
+      "scenarios": [
+        {
+          "goal": "seed_1",
+          "root_for": "PHI",
+          "by": "finishes",
+          "proof": "never_hurts"
+        }
+      ]
+    },
+    {
       "id": "2026_16_BUF_DEN",
       "root_for": "BUF",
       "decided_by": "strength",
       "line": "A Bills win raises the Bears' strength of victory against the 49ers, a tiebreaker for the NFC No. 1 seed.",
+      "proven": "Proven: however the other games go, a Broncos loss never hurts the NFC No. 1 seed.",
       "scenarios": [
         {
           "goal": "seed_1",
           "root_for": "BUF",
-          "by": "strength"
+          "by": "strength",
+          "proof": "never_hurts"
+        }
+      ]
+    },
+    {
+      "id": "2026_16_LA_SEA",
+      "root_for": "SEA",
+      "decided_by": "strength",
+      "line": "A Seahawks win raises the Bears' strength of victory against the 49ers, a tiebreaker for the NFC No. 1 seed.",
+      "proven": "Proven: however the other games go, a Rams loss never hurts the NFC No. 1 seed.",
+      "scenarios": [
+        {
+          "goal": "seed_1",
+          "root_for": "SEA",
+          "by": "strength",
+          "proof": "never_hurts"
         }
       ]
     },
@@ -149,11 +181,13 @@
       "root_for": "NO",
       "decided_by": "strength",
       "line": "A Saints win raises the Bears' strength of victory against the 49ers, a tiebreaker for the NFC No. 1 seed.",
+      "proven": "Proven: however the other games go, a Cardinals loss never hurts the NFC No. 1 seed.",
       "scenarios": [
         {
           "goal": "seed_1",
           "root_for": "NO",
-          "by": "strength"
+          "by": "strength",
+          "proof": "never_hurts"
         }
       ]
     },
@@ -162,11 +196,13 @@
       "root_for": "CAR",
       "decided_by": "strength",
       "line": "A Panthers win raises the Bears' strength of victory against the 49ers, a tiebreaker for the NFC No. 1 seed.",
+      "proven": "Proven: however the other games go, a Steelers loss never hurts the NFC No. 1 seed.",
       "scenarios": [
         {
           "goal": "seed_1",
           "root_for": "CAR",
-          "by": "strength"
+          "by": "strength",
+          "proof": "never_hurts"
         }
       ]
     },
@@ -175,11 +211,13 @@
       "root_for": "JAX",
       "decided_by": "strength",
       "line": "A Jaguars win raises the Bears' strength of victory against the 49ers, a tiebreaker for the NFC No. 1 seed.",
+      "proven": "Proven: however the other games go, a Cowboys loss never hurts the NFC No. 1 seed.",
       "scenarios": [
         {
           "goal": "seed_1",
           "root_for": "JAX",
-          "by": "strength"
+          "by": "strength",
+          "proof": "never_hurts"
         }
       ]
     },
@@ -188,11 +226,13 @@
       "root_for": "MIA",
       "decided_by": "strength",
       "line": "A Dolphins win raises the Bears' strength of victory against the 49ers, a tiebreaker for the NFC No. 1 seed.",
+      "proven": "Proven: however the other games go, a Chargers loss never hurts the NFC No. 1 seed.",
       "scenarios": [
         {
           "goal": "seed_1",
           "root_for": "MIA",
-          "by": "strength"
+          "by": "strength",
+          "proof": "never_hurts"
         }
       ]
     },
@@ -201,11 +241,13 @@
       "root_for": "KC",
       "decided_by": "rules",
       "line": "A 49ers loss counts toward the NFC No. 1 seed.",
+      "proven": "Proven: however the other games go, a 49ers loss never hurts the NFC No. 1 seed.",
       "scenarios": [
         {
           "goal": "seed_1",
           "root_for": "KC",
           "by": "numbers",
+          "proof": "never_hurts",
           "if_home_wins": {
             "value": "Magic number 4",
             "rivals": [
@@ -241,11 +283,13 @@
       "root_for": "TEN",
       "decided_by": "strength",
       "line": "A Titans win raises the Bears' strength of victory against the 49ers, a tiebreaker for the NFC No. 1 seed.",
+      "proven": "Proven: however the other games go, a Raiders loss never hurts the NFC No. 1 seed.",
       "scenarios": [
         {
           "goal": "seed_1",
           "root_for": "TEN",
-          "by": "strength"
+          "by": "strength",
+          "proof": "never_hurts"
         }
       ]
     },
@@ -255,11 +299,13 @@
       "decided_by": "rules",
       "line": "A Lions loss or a tie counts toward the NFC North.",
       "note": "On the other side: a Lions win raises the Bears' strength of victory against the 49ers, a tiebreaker for the NFC No. 1 seed.",
+      "proven": "Proven: however the other games go, a Lions loss never hurts the NFC North.",
       "scenarios": [
         {
           "goal": "division",
           "root_for": "NYG",
           "by": "numbers",
+          "proof": "never_hurts",
           "if_home_wins": {
             "value": "Magic number 3",
             "rivals": [
@@ -291,10 +337,16 @@
         {
           "goal": "seed_1",
           "root_for": "DET",
-          "by": "strength"
+          "by": "strength",
+          "proof": "depends"
         }
       ]
     }
+  ],
+  "cannot_matter": [
+    "2026_16_CIN_IND",
+    "2026_16_CLE_BAL",
+    "2026_16_NE_NYJ"
   ],
   "helps": [
     {

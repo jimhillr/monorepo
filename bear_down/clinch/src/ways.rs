@@ -259,7 +259,9 @@ fn ties_won(
                 });
             });
         }
-        Node::Leaf(Leaf::Records | Leaf::Capped(_)) => {}
+        Node::Leaf(
+            Leaf::Records | Leaf::Capped(_) | Leaf::Untouched | Leaf::Shift | Leaf::OwnGame,
+        ) => {}
     }
 }
 

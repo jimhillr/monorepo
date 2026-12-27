@@ -21,7 +21,7 @@ use bear_down_core::{Setting, Tier, cries, kickoff, lean_line};
 use design_system_icons::{IconName, svg};
 
 use crate::clinch::{Goal, Move};
-use crate::pick_words;
+use crate::pick_words::{self, NoSide};
 use crate::rooting::{GameEntry, Guide, SwingEntry};
 use crate::settled;
 
@@ -311,7 +311,10 @@ fn games(guide: &Guide, now: f64) -> String {
         for game in ranked {
             let list = if is_played(game, now) {
                 &mut played
-            } else if game.champion.root_for.is_some() || by_rules(guide, game).is_some() {
+            } else if by_odds(guide, game).is_some()
+                || by_rules(guide, game).is_some()
+                || no_side(guide, game) == Some(NoSide::CanMatter)
+            {
                 &mut picks
             } else {
                 &mut quiet
@@ -380,6 +383,24 @@ pub(crate) fn by_rules<'a>(guide: &'a Guide, game: &GameEntry) -> Option<&'a Mov
     guide.clinch.as_ref()?.side(&game.id)
 }
 
+/// What the rules prove of `game` when they take no side in it.
+pub(crate) fn no_side(guide: &Guide, game: &GameEntry) -> Option<NoSide> {
+    guide.clinch.as_ref()?.no_side(&game.id)
+}
+
+/// Whether `game` is the guide's team's own.
+pub(crate) fn own(guide: &Guide, game: &GameEntry) -> bool {
+    game.home == guide.team || game.away == guide.team
+}
+
+/// The side the odds take in `game`, unless it is proven unable to change
+/// the seed. The team's own game keeps it: the page is about it.
+fn by_odds<'a>(guide: &Guide, game: &'a GameEntry) -> Option<&'a str> {
+    let settled = no_side(guide, game) == Some(NoSide::CannotMatter) && !own(guide, game);
+    let root = game.champion.root_for.as_deref();
+    root.filter(|_| !settled)
+}
+
 /// One game's card, as `GameRow` draws it for the Super Bowl goal.
 fn card(guide: &Guide, game: &GameEntry, rank: usize, now: f64) -> String {
     let s = &game.champion;
@@ -394,8 +415,11 @@ fn card(guide: &Guide, game: &GameEntry, rank: usize, now: f64) -> String {
     let certain = by_rules(guide, game).filter(|_| !played);
     let pick = match certain {
         Some(help) => Some(help.root_for.as_str()),
-        None => s.root_for.as_deref().filter(|_| !played),
+        None => by_odds(guide, game).filter(|_| !played),
     };
+    let no_side = no_side(guide, game).filter(|_| !played);
+    // The team's own game keeps the odds' words.
+    let ruled = no_side.filter(|&said| said == NoSide::CanMatter || !own(guide, game));
     let class = match (pick.is_some(), rank <= 2) {
         _ if played => "game played",
         (false, _) => "game neutral",
@@ -426,14 +450,17 @@ fn card(guide: &Guide, game: &GameEntry, rank: usize, now: f64) -> String {
         );
     }
     html += "</div><div class=\"pick\">";
-    html += &verdict(s, pick, played, certain.is_some());
+    html += &verdict(s, pick, played, certain.is_some(), ruled);
     html += "</div></div>";
     // Why, in words: what the rules say, or the guide's first reason without
     // its numbers.
     let mut why = reasons(s, certain.is_some());
+    if ruled == Some(NoSide::CannotMatter) {
+        why.retain(|line| !pick_words::is_lean(line));
+    }
     if let Some(help) = certain {
         let _ = write!(html, "<p class=\"certain\">{}</p>", escape(&help.line));
-        if let Some(note) = &help.note {
+        for note in help.depends.iter().chain(&help.note) {
             let _ = write!(html, "<p class=\"certain-note\">{}</p>", escape(note));
         }
     } else if let Some(team) = pick {
@@ -443,6 +470,14 @@ fn card(guide: &Guide, game: &GameEntry, rank: usize, now: f64) -> String {
             why.remove(at);
         }
         let _ = write!(html, "<p class=\"reason\">{}</p>", escape(&reason));
+    }
+    let line = match no_side {
+        Some(NoSide::CannotMatter) => Some(pick_words::cannot_matter(&guide.team)),
+        Some(NoSide::CanMatter) if pick.is_none() => Some(pick_words::can_matter(&guide.team)),
+        _ => None,
+    };
+    if let Some(line) = line {
+        let _ = write!(html, "<p class=\"certain-note\">{}</p>", escape(&line));
     }
     let numbers = numbers(guide, game, pick);
     if numbers.trade_off.is_some() {
@@ -474,6 +509,8 @@ fn reasons(s: &SwingEntry, certain: bool) -> Vec<String> {
 struct Numbers {
     /// "49ers 59% to win (betting line)".
     chance: String,
+    /// What is proven of the side the rules take.
+    proven: Option<String>,
     /// The side the odds take when the rules take the other one.
     overruled: Option<String>,
     /// The Super Bowl swing, signed for the team picked.
@@ -485,7 +522,7 @@ struct Numbers {
 
 fn numbers(guide: &Guide, game: &GameEntry, pick: Option<&str>) -> Numbers {
     let s = &game.champion;
-    let root = s.root_for.as_deref();
+    let root = by_odds(guide, game);
     let swung = pick.filter(|_| root.is_some());
     let signed = |team: &str, swing: f64| {
         let gain = if team == game.home { swing } else { -swing };
@@ -498,6 +535,9 @@ fn numbers(guide: &Guide, game: &GameEntry, pick: Option<&str>) -> Numbers {
             &percent(game.home_win_probability),
             source_label(&game.odds_source),
         ),
+        proven: pick
+            .and(by_rules(guide, game))
+            .and_then(|side| side.proven.clone()),
         overruled: root
             .filter(|_| swung.is_some() && pick != root)
             .map(ToString::to_string),
@@ -547,6 +587,9 @@ fn why_and_feedback(guide: &Guide, game: &GameEntry, numbers: &Numbers, why: &[S
             escape(&pick_words::rules_first(theirs))
         );
     }
+    if let Some(line) = &numbers.proven {
+        let _ = write!(html, "<p class=\"proven\">{}</p>", escape(line));
+    }
     let _ = write!(
         html,
         "<p class=\"ds-num numbers\">{}</p>",
@@ -588,10 +631,20 @@ fn why_and_feedback(guide: &Guide, game: &GameEntry, numbers: &Numbers, why: &[S
 }
 
 /// The pick, or why there is none.
-fn verdict(s: &SwingEntry, pick: Option<&str>, played: bool, certain: bool) -> String {
+fn verdict(
+    s: &SwingEntry,
+    pick: Option<&str>,
+    played: bool,
+    certain: bool,
+    no_side: Option<NoSide>,
+) -> String {
     let Some(team) = pick else {
         let label = if played {
             "Played, updating soon"
+        } else if no_side == Some(NoSide::CanMatter) {
+            pick_words::CAN_MATTER
+        } else if no_side.is_some() {
+            "Doesn't matter"
         } else {
             match s.tier.as_str() {
                 "none" => "Can't matter",
@@ -842,6 +895,31 @@ mod tests {
         assert!(shown.contains(&id) && !folded.contains(&id));
         assert!(shown.contains("<p class=\"certain\">It counts toward the NFC North.</p>"));
         assert!(shown.contains(&format!("Root for the {}</span></div>", name(&away))));
+        Ok(())
+    }
+
+    #[test]
+    fn a_proven_game_is_folded_away_or_kept_whatever_the_odds_say() -> anyhow::Result<()> {
+        let mut guide = sample();
+        let find = |picked: bool| {
+            guide
+                .games
+                .iter()
+                .find(|game| game.champion.root_for.is_some() == picked && !own(&guide, game))
+                .map(|game| game.id.clone())
+                .context("a game of each kind")
+        };
+        let (picked, quiet) = (find(true)?, find(false)?);
+        guide.clinch = Some(serde_json::from_value(serde_json::json!({
+            "goals": [], "helps": [], "moves": [],
+            "cannot_matter": [picked], "can_matter": [quiet],
+        }))?);
+        let html = games(&guide, 0.0);
+        let (shown, folded) = html.split_once("fold-quiet").context("a fold")?;
+        assert!(folded.contains(&picked) && !shown.contains(&picked));
+        assert!(folded.contains("No result here can change the Bears' seed"));
+        assert!(shown.contains(&quiet) && !folded.contains(&quiet));
+        assert!(shown.contains("<span class=\"ds-pill root\">Can matter</span>"));
         Ok(())
     }
 

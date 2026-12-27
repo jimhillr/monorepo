@@ -55,6 +55,7 @@ use feedback::{
 };
 use feedback_dioxus::{Asking, FeedbackForm};
 use live_poll::Miss;
+use pick_words::NoSide;
 use view::Place;
 
 /// The page's own styles, linked as a file so the CSP needs no
@@ -1039,15 +1040,21 @@ fn Guide(
     // The games that matter, then the rest folded into one closed line
     // each: those with no pick and those already played (decision 0021,
     // part 3). Each list ranks its own games.
+    let no_side = |game: &Game| rooting.no_side(game, goal_now);
     let mut picks = Vec::new();
     let mut quiet = Vec::new();
     let mut played = Vec::new();
     for (game, score) in games.into_iter().zip(scores) {
         let list = match fold_of(game, goal_now, arm, !archived, now) {
-            Fold::Pick => &mut picks,
             // A game that counts toward a magic number matters, however
             // little the simulated odds move.
             Fold::Quiet if rooting.by_rules(&game.id, goal_now).is_some() => &mut picks,
+            // What is proven goes before the odds, both ways.
+            Fold::Quiet if no_side(game) == Some(NoSide::CanMatter) => &mut picks,
+            Fold::Pick if no_side(game) == Some(NoSide::CannotMatter) && !rooting.own(game) => {
+                &mut quiet
+            }
+            Fold::Pick => &mut picks,
             Fold::Quiet => &mut quiet,
             Fold::Played => &mut played,
         };
@@ -1115,6 +1122,8 @@ fn Guide(
                 nfc_north,
                 watch_on,
                 certain: rooting.by_rules(&game.id, goal_now).cloned(),
+                no_side: no_side(game),
+                own: rooting.own(game),
                 prefs,
             }
         }
@@ -1401,6 +1410,12 @@ fn GameRow(
     /// How the game counts toward a magic number (BEAR-024).
     #[props(default)]
     certain: Option<clinch::Move>,
+    /// What the rules prove of a game they take no side in.
+    #[props(default)]
+    no_side: Option<NoSide>,
+    /// Whether it is the guide's team's own game.
+    #[props(default)]
+    own: bool,
     prefs: watch_view::Prefs,
 ) -> Element {
     let s = goal.swing(&game);
@@ -1420,7 +1435,15 @@ fn GameRow(
         &percent(game.home_win_probability),
         game.odds_source_label(),
     );
-    let (root, tier) = goal.verdict(&game, arm.line());
+    let no_side = no_side.filter(|_| status != kickoff::Status::Played);
+    // A game that can't change the seed is no pick, whatever the odds say.
+    // The team's own game keeps them: the page is about it.
+    let settled = no_side == Some(NoSide::CannotMatter) && !own;
+    let (root, tier) = if settled {
+        (None, Tier::Negligible)
+    } else {
+        goal.verdict(&game, arm.line())
+    };
     // The published explanation was written for the 0.05-point line; when
     // this arm's line turns the game into a pick, say why instead.
     // A pick whose direction didn't hold under every second opinion is a
@@ -1462,6 +1485,9 @@ fn GameRow(
             why.remove(0);
         }
     }
+    if settled {
+        why.retain(|line| !pick_words::is_lean(line));
+    }
     // The side the odds take when the rules take the other one.
     let overruled = root.clone().filter(|_| picked != root);
     // Why, in words: what the rules say, or the guide's first reason
@@ -1483,8 +1509,15 @@ fn GameRow(
     // is sent until the fan writes a reason and taps Send.
     let shown = match &pick {
         Some(label) => label.clone(),
+        None if no_side == Some(NoSide::CanMatter) => pick_words::CAN_MATTER.to_string(),
         None => no_pick_label(tier).to_string(),
     };
+    let proven = certain.as_ref().and_then(|side| side.proven.clone());
+    let no_side_line = no_side.and_then(|no_side| match no_side {
+        NoSide::CannotMatter => Some(pick_words::cannot_matter(&team)),
+        // Under a pick of the odds the reason is theirs.
+        NoSide::CanMatter => pick.is_none().then(|| pick_words::can_matter(&team)),
+    });
     let assessment = week.map(|_| Assessment {
         team: team.clone(),
         arm: arm.name().to_string(),
@@ -1571,15 +1604,18 @@ fn GameRow(
                             span { class: if lean.is_some() { "ds-pill root lean" } else { "ds-pill root" }, "data-tone": "accent", "{label}" }
                         },
                         None if played => rsx! { span { class: "ds-pill root", "Played, updating soon" } },
-                        None => rsx! { span { class: "ds-pill root", "{no_pick_label(tier)}" } },
+                        None => rsx! { span { class: "ds-pill root", "{shown}" } },
                     }
                 }
             }
             if let Some(help) = certain {
                 p { class: "certain", "{help.line}" }
-                if let Some(note) = help.note {
+                for note in [help.depends, help.note].into_iter().flatten() {
                     p { class: "certain-note", "{note}" }
                 }
+            }
+            if let Some(line) = no_side_line {
+                p { class: "certain-note", "{line}" }
             }
             if let Some(line) = reason {
                 p { class: "reason", "{line}" }
@@ -1612,6 +1648,9 @@ fn GameRow(
                 summary { {pick_words::why_summary(why.len())} }
                 if let Some(theirs) = overruled {
                     p { class: "overruled", {pick_words::rules_first(&theirs)} }
+                }
+                if let Some(line) = proven {
+                    p { class: "proven", "{line}" }
                 }
                 p { class: "ds-num numbers", "{chance}" }
                 if let Some(impact) = impact {

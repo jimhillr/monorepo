@@ -3,7 +3,7 @@
 //! `bear_down_clinch::moves`; nothing here is an estimate.
 
 use bear_down_clinch::ledger::in_reach;
-use bear_down_clinch::moves::{By, DecidedBy, Side, moves as played_out};
+use bear_down_clinch::moves::{By, DecidedBy, Proof, Side, slate};
 use bear_down_clinch::{Field, Needs, State};
 use bear_down_core::Team;
 use serde::{Deserialize, Serialize};
@@ -20,7 +20,7 @@ pub struct Move {
     pub root_for: String,
     /// `rules` when every goal it moves agrees, `most_scenarios`, `reward` or
     /// `safety` when they don't, `strength` when it moves strength of victory
-    /// only.
+    /// only, `proven` when it moves neither and never hurts by proof.
     pub decided_by: String,
     /// "A Lions loss counts toward the NFC North."
     pub line: String,
@@ -28,6 +28,14 @@ pub struct Move {
     /// against it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
+    /// "Proven: a Lions loss never hurts the NFC North.", once every goal on
+    /// the pick's side is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub proven: Option<String>,
+    /// "It depends on other games: ...", when the pick is the worse side for
+    /// one of its own goals in some finish.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub depends: Option<String>,
     /// Each goal's side, from the nearest goal to the highest.
     pub scenarios: Vec<Scenario>,
 }
@@ -38,8 +46,13 @@ pub struct Scenario {
     /// `Goal::key`, as in the goals' rows.
     pub goal: String,
     pub root_for: String,
-    /// `numbers`, or `strength` for strength of victory only.
+    /// `numbers`, `strength` for strength of victory only, or `finishes` for
+    /// neither.
     pub by: String,
+    /// `never_hurts`, `depends` (a finish each way) or `can_matter`. Missing,
+    /// or anything else, is not proven.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub proof: Option<String>,
     /// What the goal still needs after each result; missing for `strength`
     /// and with four games left, when results aren't played out.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -72,7 +85,7 @@ impl Move {
     /// Whether it counts toward a magic number, and not only toward strength
     /// of victory.
     pub fn counts(&self) -> bool {
-        self.decided_by != "strength"
+        !matches!(self.decided_by.as_str(), "strength" | "proven")
     }
 
     pub fn help(&self) -> Option<Help> {
@@ -84,9 +97,25 @@ impl Move {
     }
 }
 
-/// `team`'s moves this week, given what it needs for each goal still `open`.
-pub(super) fn moves(field: &Field, team: Team, open: &[Needs]) -> Vec<Move> {
-    played_out(field, team, open)
+/// This week's games as the rules see them.
+pub(super) struct Games {
+    pub moves: Vec<Move>,
+    /// Ids of the games that can't change the team's seed.
+    pub cannot_matter: Vec<String>,
+    /// Ids of those that can, with no side to take.
+    pub can_matter: Vec<String>,
+}
+
+/// `team`'s games this week, given what it needs for each goal still `open`.
+pub(super) fn games(field: &Field, team: Team, open: &[Needs]) -> Games {
+    let slate = slate(field, team, open);
+    let ids = |games: &[usize]| {
+        let ids = games.iter().map(|&game| field.left[game].id.clone());
+        ids.collect()
+    };
+    let (cannot_matter, can_matter) = (ids(&slate.cannot_matter), ids(&slate.can_matter));
+    let moves = slate
+        .moves
         .into_iter()
         .map(|found| {
             let game = &field.left[found.game];
@@ -118,8 +147,17 @@ pub(super) fn moves(field: &Field, team: Team, open: &[Needs]) -> Vec<Move> {
                     by: match side.by {
                         By::Ledger => "numbers",
                         By::Strength(_) => "strength",
+                        By::Finishes => "finishes",
                     }
                     .to_string(),
+                    proof: side.proof.map(|proof| {
+                        match proof {
+                            Proof::NeverHurts => "never_hurts",
+                            Proof::Depends => "depends",
+                            Proof::CanMatter => "can_matter",
+                        }
+                        .to_string()
+                    }),
                     if_home_wins: after(0),
                     if_away_wins: after(1),
                     if_tied: after(2),
@@ -134,14 +172,22 @@ pub(super) fn moves(field: &Field, team: Team, open: &[Needs]) -> Vec<Move> {
                     DecidedBy::Reward => "reward",
                     DecidedBy::Safety => "safety",
                     DecidedBy::Strength => "strength",
+                    DecidedBy::Proven => "proven",
                 }
                 .to_string(),
                 line: words.line(),
                 note: words.note(found.decided_by, open),
+                proven: words.proven(),
+                depends: words.depends(),
                 scenarios: scenarios.collect(),
             }
         })
-        .collect()
+        .collect();
+    Games {
+        moves,
+        cannot_matter,
+        can_matter,
+    }
 }
 
 /// A goal's row value: "Clinched", "Magic number 2", "Needs help".
@@ -178,14 +224,11 @@ impl Words<'_> {
     /// Why the pick helps.
     fn line(&self) -> String {
         let ours = |side: &Side| side.by == By::Ledger && side.root_for == self.pick;
-        // The team's own win, or the other team's loss.
-        let (result, against) = if self.pick == self.team {
-            (win(self.pick), format!("{} loss", with_article(self.pick)))
+        let result = self.result();
+        let against = if self.pick == self.team {
+            format!("{} loss", with_article(self.pick))
         } else {
-            (
-                format!("{} loss", with_article(self.loser)),
-                win(self.loser),
-            )
+            win(self.loser)
         };
         let mut lines = Vec::new();
         for tie in [true, false] {
@@ -208,7 +251,46 @@ impl Words<'_> {
         if lines.is_empty() {
             lines.extend(self.strength(self.pick));
         }
+        if lines.is_empty()
+            && let Some(goals) = self.goals(|side| side.root_for == self.pick)
+        {
+            lines.push(format!("{} can help with {goals}.", win(self.pick)));
+        }
         lines.join(" ")
+    }
+
+    /// The pick's result: the team's own win, or the other team's loss.
+    fn result(&self) -> String {
+        if self.pick == self.team {
+            win(self.pick)
+        } else {
+            format!("{} loss", with_article(self.loser))
+        }
+    }
+
+    /// What is proven of the pick, when it is for every goal on its side.
+    fn proven(&self) -> Option<String> {
+        let ours = |side: &Side| side.root_for == self.pick;
+        let never = |side: &Side| side.proof == Some(Proof::NeverHurts);
+        if !self.sides.iter().filter(|side| ours(side)).all(never) {
+            return None;
+        }
+        let goals = self.goals(ours)?;
+        Some(format!(
+            "Proven: however the other games go, {} never hurts {goals}.",
+            lower(&self.result())
+        ))
+    }
+
+    /// The goals on the pick's side for which either team can be the one to
+    /// want.
+    fn depends(&self) -> Option<String> {
+        let goals =
+            self.goals(|side| side.root_for == self.pick && side.proof == Some(Proof::Depends))?;
+        Some(format!(
+            "It depends on other games: in some finishes {} is the better result for {goals}.",
+            lower(&win(self.loser))
+        ))
     }
 
     /// "A Saints win raises the Bears' strength of victory against the 49ers,

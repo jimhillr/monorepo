@@ -20,6 +20,12 @@
 //!   proofs. Clever, and not trusted.
 //! - [`ledger`], [`moves`]: the ledgers after each result of a game, and the
 //!   side that makes. Built from verified answers only.
+//! - [`pair`]: claims about pairs of finishes that differ in one game, and
+//!   their checker. Like [`check`], no search.
+//! - [`pair_search`], [`pair_sample`]: finds their proofs and the finishes that break them.
+//!   Not trusted.
+//! - [`stake`]: what a game can do to a goal: nothing, help on one side, or
+//!   depend on other games.
 //! - [`strength`]: what a game does to strength of victory against a rival.
 //! - [`ways`]: every smallest list of results that clinches, each proven
 //!   the same way.
@@ -39,10 +45,17 @@ pub mod moves;
 #[cfg(test)]
 mod moves_tests;
 pub mod numbers;
+pub mod pair;
+pub mod pair_sample;
+pub mod pair_search;
+mod pair_ties;
 pub mod rules;
 pub mod search;
 #[cfg(test)]
 mod seed_range_tests;
+pub mod stake;
+#[cfg(test)]
+mod stake_tests;
 pub mod strength;
 pub mod strength_range;
 #[cfg(test)]

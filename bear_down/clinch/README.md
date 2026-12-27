@@ -39,6 +39,24 @@ decision 0026 that allows it, and the checker
 | Margin leaf | 3, strength margins are sums | As the settled leaf, for ties that go on to strength of victory or of schedule: the range of each margin, added up again with one term for each game left ([`margin.rs`](src/margin.rs)), stays on one side of zero |
 | Capped leaf | The claim's own condition | A team is already past what the claim lets it finish on, so no finish here is covered |
 
+A claim about **what one game can do** ("a Saints win is never worse for
+the No. 1 seed than a Saints loss") is about pairs of finishes that differ
+in that game alone ([`pair.rs`](src/pair.rs)). Its tree splits on the other
+games, never on that one, and has no own-game step. Its leaves are the
+records and margin leaves, for either finish of the pair, and three more:
+
+| Step | Lemma | The checker verifies |
+| --- | --- | --- |
+| Untouched leaf | Theorem A | No team that can finish level with ours, nor ours, plays in the game, and each ends with as many wins over, and games against, both of its teams |
+| Shift leaf | 3 | The teams level with ours have all their games fixed and none plays in the game, so only strength of victory and of schedule can differ. Either no margin moves, or the goal hangs on ties of two teams, winning one is never worse, and the better result moves no margin against us |
+| Own-game leaf | 5 | The game is the team's own, and the better result is worth no less to it |
+
+"It can matter" and "it depends" are finishes: the goal is worse off with
+the supposedly better result, checked by playing both ends (`pair::ends`).
+[`stake.rs`](src/stake.rs) puts the answers together for a game and a goal:
+it can't matter, one side never hurts, it depends, it can matter one way,
+or time ran out. The last is never shown as a proof.
+
 Teams apart from ours and games that can't matter get no step of their
 own. A leaf is where they are set aside, and the leaf's check is the test
 of Lemma 1 and Theorem A: every team with a game still open has to be
@@ -80,6 +98,9 @@ What is not proven yet, and which to-do does it:
 
 - That a number is **tight** (one fewer isn't enough): numbers are proven
   valid only. [exact-4](../issues/exact-4-which-games-matter-and-how.md).
+- What some games can do, mostly in wild card races with many teams level:
+  the search runs out of time and nothing is said of them.
+  [exact-12](../issues/exact-12-settle-more-games-in-time.md).
 - Ties that go past strength of schedule, to points, stay open. They hold
   a fact back only when they can change the goal: level with the 49ers for
   the No. 1 seed, the Bears are the No. 2 seed or better either way.

@@ -17,6 +17,7 @@ use serde::Deserialize;
 use crate::data::{Game, Goal, Rooting};
 use crate::kickoff;
 use crate::live::{Feed, Score};
+use crate::pick_words::NoSide;
 use crate::schedule_words;
 use crate::week_final::{FinalGame, Played};
 
@@ -129,10 +130,16 @@ pub fn tv_source(tv: Option<&Tv>) -> Option<(String, Option<String>)> {
 /// The pick on `goal`, the guide's goal tab, at the page's "doesn't matter"
 /// `line`, and whether there is one: the side `by_rules` takes before the
 /// odds' own (decision 0024).
-pub fn matters_label(game: &Game, goal: Goal, line: f64, by_rules: Option<&str>) -> (String, bool) {
+pub fn matters_label(
+    game: &Game,
+    goal: Goal,
+    line: f64,
+    by_rules: Option<&str>,
+    no_side: Option<NoSide>,
+) -> (String, bool) {
     let (root, tier) = goal.verdict(game, line);
     let lean = goal.swing(game).lean().is_some();
-    schedule_words::matters(by_rules, root.as_deref(), lean, tier)
+    schedule_words::matters(by_rules, no_side, root.as_deref(), lean, tier)
 }
 
 /// Whether a guide built at `built_ms` is older than its expected update
@@ -211,6 +218,7 @@ pub fn WeekAhead(
                                     goal,
                                     line,
                                     by_rules: rooting.by_rules(&game.id, goal).map(|help| help.root_for.clone()),
+                                    no_side: rooting.no_side(game, goal).filter(|_| !rooting.own(game)),
                                     now,
                                     score: feed.as_ref().and_then(|f| f.score(&game.id, now)),
                                 }
@@ -240,6 +248,8 @@ fn WeekGame(
     line: f64,
     /// The team the rules alone say to root for (BEAR-024).
     by_rules: Option<String>,
+    /// What the rules prove of it when they take no side.
+    no_side: Option<NoSide>,
     now: f64,
     score: Option<Score>,
 ) -> Element {
@@ -267,7 +277,7 @@ fn WeekGame(
     let (matters, pick) = if stage == kickoff::Status::Played {
         (words::UPDATING.to_string(), false)
     } else {
-        matters_label(&game, goal, line, by_rules.as_deref())
+        matters_label(&game, goal, line, by_rules.as_deref(), no_side)
     };
     rsx! {
         li { class: if own { "week-game own" } else { "week-game" }, "data-game": "{game.id}",
@@ -417,7 +427,7 @@ mod tests {
         let line = bear_down_core::NEGLIGIBLE_SWING;
         for goal in [Goal::SuperBowl, Goal::Playoffs, Goal::NfcNorth] {
             for game in &rooting.games {
-                let (label, pick) = matters_label(game, goal, line, None);
+                let (label, pick) = matters_label(game, goal, line, None, None);
                 let (root, _) = goal.verdict(game, line);
                 assert_eq!(pick, root.is_some(), "{goal:?} {}", game.id);
                 match root {

@@ -331,6 +331,17 @@ impl Rooting {
         clinch.side(id)
     }
 
+    /// What the rules prove of game `id` when they take no side in it.
+    pub fn no_side(&self, game: &Game, goal: Goal) -> Option<crate::pick_words::NoSide> {
+        let clinch = self.clinch.as_ref().filter(|_| goal != Goal::NfcNorth)?;
+        clinch.no_side(&game.id)
+    }
+
+    /// Whether `game` is the guide's team's own.
+    pub fn own(&self, game: &Game) -> bool {
+        game.home == self.team || game.away == self.team
+    }
+
     /// Whether the guide's team plays in the NFC North, so the NFC North
     /// goal (decision 0007) is offered.
     pub fn nfc_north_team(&self) -> bool {

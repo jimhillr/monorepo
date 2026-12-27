@@ -527,6 +527,60 @@ are played forward, so anything said early is held against what happened.
 
 ## What is built
 
+### Which games matter (exact-4, 2026-12-27)
+
+For each game this week and each goal, one of these, from the last three
+games on:
+
+| Answer | What it rests on |
+| --- | --- |
+| It can't matter | A proof that every result gives the goal the same value, whatever else happens |
+| One side never hurts | A proof for that side, and a finish in which it is the better one |
+| It depends | A finish each way |
+| It can matter | A finish one way; the proof for that side ran out of time |
+| Ran out of time | Nothing, and nothing is said |
+
+"Never hurts" is a claim about pairs of finishes that differ in one game.
+Its certificate is a tree over the other games
+([`clinch/README.md`](../../clinch/README.md) lists its leaves), and
+`clinch/src/pair.rs` checks it. A finish is built on purpose where only
+strength is at stake, by balancing the margin on the game, and drawn at
+random otherwise. A game is off the list of games that matter only when it
+can't matter for any of the seven seeds. A tie that goes to points is set
+aside, as everywhere here ([exact-5](../../issues/exact-5-points-steps.md)).
+
+The page: a proven side goes before a counted one, and before the odds. A
+game that can't change the team's seed is no pick, whatever the odds say,
+and a game that can is never "Doesn't matter". "It depends on other games"
+keeps its pick and its place.
+
+**The Bears on 2026-12-27.** Every side Jim listed for the No. 1 seed is
+proven never to hurt, and so are the Eagles over the Texans and the Seahawks
+over the Rams, which had none. Commanders at Vikings and Giants at Lions
+depend on other games for the No. 1 seed and never hurt for the North. The
+Browns at the Ravens, the Bengals at the Colts and the Patriots at the Jets
+can't change the Bears' seed. Buccaneers at Falcons ran out of time: strength
+of victory cancels out, and strength of schedule doesn't. Bears at Vikings
+can't matter in either of the two cases Jim was given.
+
+**The five sides that did worse** (0025) all come out as "it depends" or on
+the other side.
+
+**Held against finishes.** Eleven seasons' ends with six games open, every
+one of the 729 finishes of each, ties included, all 32 teams and four goals:
+8,448 answers, 10 of them not settled, and each of the others exactly what the finishes
+say. Whole weeks of four seasons, against random finishes: none broken.
+
+**Time.** All 32 teams, one core: 1 second more in week 17 of 2024 and week
+18, 5 to 7 more in week 16 of 2023 and 2025, where playing out each result
+already takes about 40. No answer takes more than its fixed number of
+positions, so past that it is "ran out of time".
+
+Not done here: numbers that are proven tight
+([exact-4](../../issues/exact-4-which-games-matter-and-how.md)), the depth at
+which a game matters, and wild card races with many teams level, where most answers still run
+out of time ([exact-12](../../issues/exact-12-settle-more-games-in-time.md)).
+
 ### Certificates and a checker (exact-1, 2026-12-26)
 
 The search moved out of the CLI into the

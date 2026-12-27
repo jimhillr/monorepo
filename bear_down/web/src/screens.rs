@@ -837,7 +837,8 @@ fn schedule_says_no_percentage_until_a_tap() {
     assert_eq!(week_row(&html, id)[2], "Root for the Cardinals");
     for goal in [Goal::SuperBowl, Goal::Playoffs, Goal::NfcNorth] {
         for game in &rooting(&json).games {
-            let (label, _) = matters_label(game, goal, bear_down_core::NEGLIGIBLE_SWING, None);
+            let (label, _) =
+                matters_label(game, goal, bear_down_core::NEGLIGIBLE_SWING, None, None);
             assert!(!label.contains('%') && !label.contains(" odds"), "{label}");
         }
     }

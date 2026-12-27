@@ -140,6 +140,7 @@ fn games_that_only_move_strength_of_victory_have_a_side() {
         picks,
         [
             ("2026_16_BUF_DEN", "BUF"),
+            ("2026_16_LA_SEA", "SEA"),
             ("2026_16_ARI_NO", "NO"),
             ("2026_16_CAR_PIT", "CAR"),
             ("2026_16_JAX_DAL", "JAX"),

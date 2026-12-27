@@ -14,6 +14,31 @@ pub const ESTIMATES: &str = "Our estimates";
 /// no "Why it matters".
 pub const CHANCE: &str = "Win chance";
 
+/// What is proven of a game without a side by the rules.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NoSide {
+    /// No result changes the seed the team ends on.
+    CannotMatter,
+    /// Some result does.
+    CanMatter,
+}
+
+impl NoSide {
+    /// What the guide's two lists say of game `id`.
+    pub fn of(id: &str, cannot: &[String], can: &[String]) -> Option<NoSide> {
+        let has = |ids: &[String]| ids.iter().any(|game| game == id);
+        if has(cannot) {
+            Some(NoSide::CannotMatter)
+        } else {
+            has(can).then_some(NoSide::CanMatter)
+        }
+    }
+}
+
+/// The pill on a game that the rules prove can matter without giving it a
+/// side, where the odds make no pick.
+pub const CAN_MATTER: &str = "Can matter";
+
 /// How near even a game is before it has no favorite.
 const EVEN: f64 = 0.01;
 
@@ -113,6 +138,23 @@ pub fn rules_first(theirs: &str) -> String {
     format!(
         "Our estimates lean to the {}, but what counts toward clinching comes first.",
         nickname(theirs)
+    )
+}
+
+/// Said on a game proven unable to change the seed `team` ends on. It can
+/// still change whom they meet.
+pub fn cannot_matter(team: &str) -> String {
+    format!(
+        "No result here can change the {}' seed, however the other games go.",
+        nickname(team)
+    )
+}
+
+/// Said under [`CAN_MATTER`].
+pub fn can_matter(team: &str) -> String {
+    format!(
+        "This game can change the {}' seed. Which result helps depends on other games, or isn't proven yet.",
+        nickname(team)
     )
 }
 

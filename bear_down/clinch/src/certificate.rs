@@ -39,6 +39,14 @@ pub enum Leaf {
     /// schedule, and each comes out the same way in every finish: the exact
     /// range of its margin stays on one side of zero.
     Margin,
+    /// In a claim about pairs of finishes: the game's result reaches none
+    /// of the teams that can finish level with ours.
+    Untouched,
+    /// In a claim about pairs of finishes: the two differ only in a strength
+    /// margin, and it moves the right way or not at all.
+    Shift,
+    /// In a claim about pairs of finishes: it is the team's own game.
+    OwnGame,
     /// No finish here keeps the claim's own condition: this team already
     /// has more than the claim lets it finish on.
     Capped(Team),
@@ -55,6 +63,8 @@ pub enum Lemma {
     Three,
     /// A team's own better result never hurts.
     Five,
+    /// Which games can matter.
+    TheoremA,
     /// Every result the claim allows has a branch.
     Cover,
     /// The claim says nothing about finishes outside its condition.
@@ -69,6 +79,7 @@ impl Lemma {
             Lemma::Two => "Lemma 2, depth 2 is local",
             Lemma::Three => "Lemma 3, strength margins are sums",
             Lemma::Five => "Lemma 5, a team's own better result never hurts",
+            Lemma::TheoremA => "Theorem A, which games can matter",
             Lemma::Cover => "every result has a branch",
             Lemma::Condition => "outside the claim's condition",
         }
@@ -83,7 +94,9 @@ impl Node {
             Node::Split { .. } => Lemma::Cover,
             Node::Leaf(Leaf::Records) => Lemma::One,
             Node::Leaf(Leaf::Settled) => Lemma::Two,
-            Node::Leaf(Leaf::Margin) => Lemma::Three,
+            Node::Leaf(Leaf::Margin | Leaf::Shift) => Lemma::Three,
+            Node::Leaf(Leaf::Untouched) => Lemma::TheoremA,
+            Node::Leaf(Leaf::OwnGame) => Lemma::Five,
             Node::Leaf(Leaf::Capped(_)) => Lemma::Condition,
         }
     }

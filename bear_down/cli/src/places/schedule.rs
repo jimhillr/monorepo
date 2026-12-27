@@ -15,7 +15,8 @@ use bear_down_core::words::schedule::{self as words, Outcome};
 use bear_down_core::{Setting, Tier, kickoff, lean_line};
 
 use crate::clinch::Move;
-use crate::prerender::{by_rules, escape, now_ms, when};
+use crate::pick_words::NoSide;
+use crate::prerender::{by_rules, escape, no_side, now_ms, when};
 use crate::rooting::{GameEntry, Guide, SwingEntry};
 use crate::schedule_words;
 use crate::week_ahead::{PlayedEntry, Tv};
@@ -143,7 +144,11 @@ fn upcoming(game: &GameEntry, guide: &Guide, now: f64) -> String {
     let (matters, pick) = if status == kickoff::Status::Played {
         (words::UPDATING.to_string(), false)
     } else {
-        matters_label(&game.champion, by_rules(guide, game))
+        matters_label(
+            &game.champion,
+            by_rules(guide, game),
+            no_side(guide, game).filter(|_| !own),
+        )
     };
     let _ = write!(
         html,
@@ -241,7 +246,11 @@ fn source(tv: Option<&Tv>) -> String {
 
 /// The pick on the Super Bowl goal, at the published "doesn't matter" line,
 /// and whether there is one: the side the rules take before the odds' own.
-fn matters_label(swing: &SwingEntry, by_rules: Option<&Move>) -> (String, bool) {
+fn matters_label(
+    swing: &SwingEntry,
+    by_rules: Option<&Move>,
+    no_side: Option<NoSide>,
+) -> (String, bool) {
     let flips: Vec<Setting> = swing
         .flips_under
         .iter()
@@ -249,6 +258,7 @@ fn matters_label(swing: &SwingEntry, by_rules: Option<&Move>) -> (String, bool) 
         .collect();
     schedule_words::matters(
         by_rules.map(|help| help.root_for.as_str()),
+        no_side,
         swing.root_for.as_deref(),
         lean_line(&flips).is_some(),
         Tier::from_name(&swing.tier).unwrap_or(Tier::Negligible),

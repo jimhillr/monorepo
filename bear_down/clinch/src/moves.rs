@@ -7,6 +7,11 @@
 //! A game that moves no ledger can still move strength of victory
 //! ([`crate::strength`]). That side is kept apart, and never outvotes a
 //! ledger's.
+//!
+//! [`crate::stake`] then says what is proven of each side: that it never
+//! hurts, that it depends on other games, or that the game can't matter. A
+//! proven side goes before a counted one, and a game that can't matter has
+//! none.
 
 use std::cmp::Ordering;
 
@@ -15,8 +20,9 @@ use bear_down_core::{Outcome, Team};
 use crate::field::{Field, Goal, Left};
 use crate::ledger::{Reading, counted, in_reach, safe};
 use crate::numbers::{Needs, State};
+use crate::stake::{Stake, Stakes};
 use crate::strength::{better_result, comes_down_to_it};
-use crate::verify::needs;
+use crate::verify::{needs, state};
 
 /// The most games a team may have left for every result to be played out.
 /// With one more the 32 teams together take minutes instead of seconds (a
@@ -34,6 +40,20 @@ pub enum By {
     Ledger,
     /// Only the strength of victory against this rival does.
     Strength(Team),
+    /// Neither, but a finish shows that it can matter and a proof that the
+    /// side never hurts.
+    Finishes,
+}
+
+/// What is proven of a side (decision 0026, point 1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Proof {
+    /// It is never the worse one, and in some finish it is the better one.
+    NeverHurts,
+    /// In some finish it is the better one, in another the worse one.
+    Depends,
+    /// The game can change the goal; which way round ran out of time.
+    CanMatter,
 }
 
 /// The side one goal takes in a game.
@@ -49,6 +69,8 @@ pub struct Side {
     pub clinches: bool,
     /// Whether the other team's win puts the goal out of reach.
     pub or_out: bool,
+    /// What is proven of it, or `None` when time ran out.
+    pub proof: Option<Proof>,
 }
 
 /// How a game's one pick was made (decision 0025, point 5).
@@ -65,6 +87,8 @@ pub enum DecidedBy {
     Safety,
     /// It moves no goal's ledger, only strength of victory.
     Strength,
+    /// It moves no goal's ledger, and never hurts by proof.
+    Proven,
 }
 
 /// A game this week that has a side.
@@ -81,9 +105,28 @@ pub struct Move {
     pub after: [Ledgers; 3],
 }
 
+/// What this week's games can do for one team.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Slate {
+    /// The games with a side, in schedule order.
+    pub moves: Vec<Move>,
+    /// The games, by their place in [`Field::left`], proven unable to change
+    /// the seed the team ends on, in any finish. Points aside: a tie that
+    /// goes past strength of schedule reads every score.
+    pub cannot_matter: Vec<usize>,
+    /// The games without a side that are proven to matter in some finish.
+    pub can_matter: Vec<usize>,
+}
+
 /// This week's games with a side for `team`, in schedule order. `open` is
 /// what it needs for each goal still open, from the nearest to the highest.
 pub fn moves(field: &Field, team: Team, open: &[Needs]) -> Vec<Move> {
+    slate(field, team, open).moves
+}
+
+/// [`moves`], with the games that can't matter and those that can but have
+/// no side.
+pub fn slate(field: &Field, team: Team, open: &[Needs]) -> Slate {
     let readings: Vec<Reading> = open
         .iter()
         .map(|needs| Reading::of(field, team, needs))
@@ -93,48 +136,111 @@ pub fn moves(field: &Field, team: Team, open: &[Needs]) -> Vec<Move> {
         .zip(&readings)
         .map(|(needs, reading)| strength_rivals(field, team, needs, *reading))
         .collect();
-    field
-        .left
+    let close = field.games_left(team) <= PLAYED_OUT_FROM;
+    // Asked for the same weeks as the ledgers: earlier, time mostly runs out.
+    let stakes: Vec<Vec<(usize, Stake)>> = open
         .iter()
-        .enumerate()
-        .filter(|(_, game)| Some(game.week) == field.week)
-        .filter_map(|(index, game)| {
-            let moves = |needs: &Needs| touches(field, team, needs.goal, game);
-            let close = field.games_left(team) <= PLAYED_OUT_FROM;
-            let mut after = if close && open.iter().any(moves) {
-                ledgers(field, team, open, index)
-            } else {
-                Default::default()
-            };
-            let mut sides: Vec<Side> = Vec::new();
-            for (place, needs) in open.iter().enumerate() {
-                let reading = readings[place];
-                sides.extend(by_ledger(team, game, needs, &after, place, reading));
-                sides.extend(by_strength(
-                    field,
-                    team,
-                    game,
-                    needs,
-                    &races[place],
-                    reading,
-                ));
-            }
-            if !sides.iter().any(|side| side.by == By::Ledger) {
-                // Strength of victory makes a pick only where nothing else
-                // about the race is at stake.
-                sides.retain(|side| !touches(field, team, side.goal, game));
-                after = Default::default();
-            }
-            let (root_for, decided_by) = combined(game, open, &sides, &after)?;
-            Some(Move {
+        .filter(|_| close)
+        .map(|needs| Stakes::new(field, team, needs.goal).all())
+        .collect();
+    let stake = |place: usize, game: usize| {
+        let list = stakes.get(place)?;
+        list.iter()
+            .find(|&&(index, _)| index == game)
+            .map(|&(_, stake)| stake)
+    };
+    let mut slate = Slate::default();
+    for (index, game) in field.left.iter().enumerate() {
+        if Some(game.week) != field.week {
+            continue;
+        }
+        let moves = |needs: &Needs| touches(field, team, needs.goal, game);
+        let mut after = if close && open.iter().any(moves) {
+            ledgers(field, team, open, index)
+        } else {
+            Default::default()
+        };
+        let mut sides: Vec<Side> = Vec::new();
+        for (place, needs) in open.iter().enumerate() {
+            let reading = readings[place];
+            let ledger = by_ledger(team, game, needs, &after, place, reading);
+            let strength = by_strength(field, team, game, needs, &races[place], reading);
+            let found = [ledger, strength].into_iter().flatten().collect();
+            sides.extend(proven(needs.goal, game, found, stake(place, index)));
+        }
+        if !sides.iter().any(|side| side.by == By::Ledger) {
+            // Strength of victory makes a pick only where nothing else
+            // about the race is at stake, unless it is proven.
+            sides.retain(|side| {
+                side.proof == Some(Proof::NeverHurts) || !touches(field, team, side.goal, game)
+            });
+            after = Default::default();
+        }
+        if let Some((root_for, decided_by)) = combined(game, open, &sides, &after) {
+            slate.moves.push(Move {
                 game: index,
                 root_for,
                 decided_by,
                 sides,
                 after,
-            })
-        })
-        .collect()
+            });
+        } else if (0..open.len()).any(|place| stake(place, index).is_some_and(Stake::matters)) {
+            slate.can_matter.push(index);
+        } else if !stakes.is_empty()
+            && (0..open.len()).all(|place| stake(place, index) == Some(Stake::Never))
+        {
+            slate.cannot_matter.push(index);
+        }
+    }
+    let asked: Vec<Goal> = open.iter().map(|needs| needs.goal).collect();
+    other_goals(field, team, &asked, &mut slate.cannot_matter);
+    slate
+}
+
+/// Leaves in `games` only those that can't matter for any goal, given that
+/// they don't for the ones `asked` about already.
+fn other_goals(field: &Field, team: Team, asked: &[Goal], games: &mut Vec<usize>) {
+    for goal in field.goals() {
+        if games.is_empty() {
+            return;
+        }
+        // One value in every finish is the same after every result.
+        if asked.contains(&goal) || state(field, team, goal) != State::Open {
+            continue;
+        }
+        let stakes = Stakes::new(field, team, goal).of(games);
+        games.retain(|game| stakes.contains(&(*game, Stake::Never)));
+    }
+}
+
+/// One goal's sides in a game, once what is proven of the game is read:
+/// none when it can't matter, and the proven one whatever was counted.
+fn proven(goal: Goal, game: &Left, mut sides: Vec<Side>, stake: Option<Stake>) -> Vec<Side> {
+    let proof = match stake {
+        None | Some(Stake::Unknown) => return sides,
+        Some(Stake::Never) => return Vec::new(),
+        Some(Stake::Depends) => Proof::Depends,
+        Some(Stake::AtLeast(_) | Stake::OnlyATie) => Proof::CanMatter,
+        Some(Stake::Helps(_)) => Proof::NeverHurts,
+    };
+    if let Some(Stake::Helps(helps)) = stake {
+        sides.retain(|side| side.root_for == helps);
+        if sides.is_empty() && game.has(helps) {
+            sides.push(Side {
+                goal,
+                root_for: helps,
+                by: By::Finishes,
+                or_tie: false,
+                clinches: false,
+                or_out: false,
+                proof: None,
+            });
+        }
+    }
+    for side in &mut sides {
+        side.proof = Some(proof);
+    }
+    sides
 }
 
 /// Whether a result of `game` can move `goal`'s ledger: it has the team, or
@@ -184,6 +290,7 @@ fn by_ledger(
             or_tie: false,
             clinches: false,
             or_out: false,
+            proof: None,
         });
     }
     let [home, away, tie] = [0, 1, 2].map(|result: usize| after[result].get(place));
@@ -221,6 +328,7 @@ fn by_ledger(
             && reading.compare(tie, best, playing) != Ordering::Greater,
         clinches: best.state == State::Clinched,
         or_out: worst.state == State::Out,
+        proof: None,
     })
 }
 
@@ -249,6 +357,7 @@ fn by_strength(
             or_tie: false,
             clinches: false,
             or_out: false,
+            proof: None,
         })
 }
 
@@ -278,7 +387,12 @@ fn combined(
     let by_ledger: Vec<&Side> = sides.iter().filter(|side| side.by == By::Ledger).collect();
     let Some(nearest) = by_ledger.first() else {
         // The nearest goal's, since nothing says how much each one helps.
-        return Some((sides.first()?.root_for, DecidedBy::Strength));
+        let first = sides.first()?;
+        let by = match first.by {
+            By::Finishes => DecidedBy::Proven,
+            By::Ledger | By::Strength(_) => DecidedBy::Strength,
+        };
+        return Some((first.root_for, by));
     };
     let with = by_ledger
         .iter()
