@@ -5,27 +5,52 @@ use anyhow::Context as _;
 use bear_down_core::standings::wild_cards;
 use bear_down_core::{Outcome, Season, Standings, Team};
 
-/// Something a team can clinch in the regular season.
+/// Something a team can clinch in the regular season. Every goal is a seed or
+/// better, so each one is part of the next.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Goal {
-    /// First place in its division, and with it a home playoff game.
-    Division,
-    /// The conference's No. 1 seed: the bye and home field.
-    TopSeed,
-    /// Any playoff spot.
+    /// Any playoff spot: the last seed or better.
     Playoffs,
+    /// First place in its division, and with it a home playoff game: the No.
+    /// 4 seed or better.
+    Division,
+    /// Any other seed or better. [`Goal::seeded`] makes it.
+    Seed(usize),
 }
 
+/// The seeds that go to division winners.
+pub const DIVISION_SEEDS: usize = 4;
+
 impl Goal {
-    /// Every goal, in the order the page shows them.
-    pub const ALL: [Goal; 3] = [Goal::Division, Goal::TopSeed, Goal::Playoffs];
+    /// The conference's No. 1 seed: the bye and home field.
+    pub const TOP_SEED: Goal = Goal::Seed(1);
+
+    /// The `seed` or better, in a conference with `wild_cards` wild cards.
+    pub fn seeded(seed: usize, wild_cards: usize) -> Goal {
+        if seed >= DIVISION_SEEDS + wild_cards {
+            Goal::Playoffs
+        } else if seed == DIVISION_SEEDS {
+            Goal::Division
+        } else {
+            Goal::Seed(seed)
+        }
+    }
+
+    /// The lowest seed that reaches the goal.
+    pub fn seed(self, wild_cards: usize) -> usize {
+        match self {
+            Goal::Playoffs => DIVISION_SEEDS + wild_cards,
+            Goal::Division => DIVISION_SEEDS,
+            Goal::Seed(seed) => seed,
+        }
+    }
 
     /// The goal's name in `rooting.json`.
-    pub fn key(self) -> &'static str {
+    pub fn key(self) -> String {
         match self {
-            Goal::Division => "division",
-            Goal::TopSeed => "top_seed",
-            Goal::Playoffs => "playoffs",
+            Goal::Playoffs => "playoffs".to_string(),
+            Goal::Division => "division".to_string(),
+            Goal::Seed(seed) => format!("seed_{seed}"),
         }
     }
 }
@@ -172,26 +197,13 @@ impl Field {
         })
     }
 
-    /// The season once `team` has won its next game against `rival`, or
-    /// `None` when they don't play again.
-    pub fn after_win(&self, team: Team, rival: Team) -> Option<Field> {
-        let next = self
-            .left
-            .iter()
-            .position(|game| game.has(team) && game.has(rival))?;
-        let mut left = self.left.clone();
-        let game = left.remove(next);
-        let mut standings = self.standings.clone();
-        standings.add_result(game.home, game.away, game.win(team));
-        let mut now = self.points;
-        now[team.index()] += 2;
-        Some(Field {
-            standings,
-            points: now,
-            left,
-            wild_cards: self.wild_cards,
-            week: self.week,
-        })
+    /// Every goal, from the least a team can clinch to the most, the order
+    /// every page lists them in (Jim, 2026-12-26).
+    pub fn goals(&self) -> Vec<Goal> {
+        (1..=DIVISION_SEEDS + self.wild_cards)
+            .rev()
+            .map(|seed| Goal::seeded(seed, self.wild_cards))
+            .collect()
     }
 
     /// How many games `team` has left.
@@ -208,7 +220,7 @@ impl Field {
     pub fn pool(&self, team: Team, goal: Goal) -> Vec<Team> {
         let all: Vec<Team> = match goal {
             Goal::Division => team.division().teams().to_vec(),
-            Goal::TopSeed | Goal::Playoffs => team.conference().teams().collect(),
+            Goal::Playoffs | Goal::Seed(_) => team.conference().teams().collect(),
         };
         all.into_iter().filter(|&other| other != team).collect()
     }

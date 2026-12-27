@@ -40,6 +40,20 @@ their Super Bowl odds by 0.2 points.
    with the real tiebreakers. One that rests on strength of victory,
    strength of schedule or points counts as open. They start with four
    games left, and the shortest ways to clinch with three.
+   Jim, 2026-12-26: "order the what's certain section in order from least
+   favorable to most", then, on five goals of three lines each: "too
+   verbose ... we should just list the seed they have clinched ... Then only
+   list scenarios that differ", each a "clear combination of win division"
+   and its seed. So the section has one row for what is settled, with the
+   worst seed left, then a row for each division winner's seed the team can
+   still finish on ("Win division (2 seed)"), each with one magic number and
+   the shortest way there in one line. A seed is left out when no finish has
+   it, and when a better one takes exactly the same. A wild card's seed has
+   no row: it changes little but the opponent.
+   A seed's magic number: the No. 1 seed takes getting past every team in the
+   conference, the No. 2 seed past the team's own division and any two
+   others, the No. 3 seed any one other. Of those choices the one with the
+   smallest number counts, and its number is the biggest of its rivals'.
 3. **The rules can make a pick.** A game that counts toward a magic number
    is never "doesn't matter" or "too close to call": when the odds make no
    pick, the page roots for the side that helps, says why in one line, and
@@ -88,8 +102,9 @@ they clinch". The 3 is the
 (17 + 1 - 12 wins - 3 Lions losses). The Bears won the first Lions game, so
 without a second the number would be 2; the Lions can still even the series
 and win a tie on division record. Beating them takes off all 3: a Bears win,
-a Lions loss and the tiebreaker. The page says so, each goal now leads with the wins that clinch it, "2 wins away", and the
-magic numbers follow, with a link to the definition.
+a Lions loss and the tiebreaker. Each row says the short way
+("Win out to clinch") under its magic number, with a link to the definition
+below.
 
 On December 25 the odds and the rules took opposite sides in 1 of 40 games
 (Broncos fans, 49ers at Chiefs, a 0.17-point swing). Point 5's order gives

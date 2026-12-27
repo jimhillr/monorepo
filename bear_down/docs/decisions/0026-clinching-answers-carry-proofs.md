@@ -199,6 +199,8 @@ before, ahead of ours on record alone.
 - *No. 1 seed.* A division winner ahead of ours now was on more than `m`
   before. Its division's winner then was on at least as much, so a
   winner was ahead of ours before, and ours was not the No. 1 seed.
+  The No. 3 and No. 2 seeds follow the same way: each division with a
+  winner ahead of ours now had one before, so no more are ahead.
 - *Playoff spot.* Let `A` be the teams that are not division winners now
   and are on `m + k` or more. Each was ahead of ours before. One that
   was a division winner before has lost its division to a team that was

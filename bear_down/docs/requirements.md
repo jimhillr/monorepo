@@ -425,13 +425,17 @@ net is, including when the net is close to zero.
   "Everything on the site should first do a deterministic check based on
   guaranteed known rules and tie breakers"
   ([decision 0024](decisions/0024-rules-first-then-ratings-then-odds.md)).
-- Accept: above any odds, the guide says for the division, the
-  conference's No. 1 seed and a playoff spot whether the team has clinched
-  it, can't reach it, or what it still needs: from its last four games
-  how many wins clinch it or that winning out isn't enough, then a magic
-  number against each rival in the way, with a link to what one is and
-  why one win over a rival can take 3 off, and
-  from its last three the shortest lists of results that clinch. It comes from results, the games left and the NFL's tiebreakers
+- Accept: above any odds, one row says whether the team has clinched a
+  playoff spot or its division, with the worst seed it can still finish on,
+  can't reach the playoffs, or what it still needs. From its last four
+  games a row follows for each better seed it can still finish on by
+  winning its division, from the least to the most, named for both ("Win
+  division (2 seed)"), with one magic number and the short way to clinch it
+  ("Need 2 SF losses + win out to clinch"), and a link to what a magic
+  number is. A seed no finish has, and one that takes exactly what a better
+  one takes, has no row (Jim, 2026-12-26: "only list scenarios that
+  differ"). From its last three games a row lists the results that clinch
+  it this week. It comes from results, the games left and the NFL's tiebreakers
   alone, and is never wrong: what rests on strength of victory, strength
   of schedule, points or a search cut short counts as open. A game this
   week that counts toward a magic number says so and has a team to root

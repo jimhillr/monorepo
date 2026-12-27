@@ -3,8 +3,8 @@
 
 use bear_down_core::{Outcome, Schedule, Score, Team};
 
-use super::field::{Field, Goal, points};
-use super::numbers::{Needs, State, needs};
+use super::field::{DIVISION_SEEDS, Field, Goal, points};
+use super::numbers::{Needs, State, needs, possible_seeds};
 use super::search::reaches;
 use super::week::{Result, Span, scenarios};
 use super::{Clinch, Marks, section};
@@ -76,21 +76,74 @@ fn the_bears_are_two_wins_away_with_magic_numbers_three_and_two() {
 
     let clinch = clinch(&schedule, "CHI");
     assert!(clinch.clinched(Goal::Playoffs));
-    assert!(!clinch.clinched(Goal::Division));
-    let Some(north) = clinch.goals.iter().find(|goal| goal.goal == "division") else {
-        panic!("no NFC North entry");
-    };
-    assert_eq!(north.title, "NFC North");
-    assert_eq!(north.value, "2 wins away");
+}
+
+/// Jim, 2026-12-26: "we should just list the seed they have clinched ...
+/// Then only list scenarios that differ", each a "clear combination of win
+/// division" and the seed it brings.
+#[test]
+fn the_bears_see_what_is_clinched_and_only_the_seeds_that_differ() {
+    let schedule = late_2026(&[BEARS_WIN]);
+    let clinch = clinch(&schedule, "CHI");
+    let rows: Vec<[&str; 3]> = clinch
+        .goals
+        .iter()
+        .map(|goal| {
+            let line = goal.lines.first().map_or("", String::as_str);
+            [goal.title.as_str(), goal.value.as_str(), line]
+        })
+        .collect();
     assert_eq!(
-        north.lines,
+        rows,
         [
-            "The Bears clinch by winning out, whatever anyone else does.",
-            "Magic numbers: 3 against the Lions and 2 against the Vikings. Both have to reach zero.",
-            "Beating the Lions takes 3 off: it is a Bears win, a Lions loss and the tiebreaker. Losing to them could cost the Bears a tie.",
+            ["Playoffs", "Clinched", "At least the 7 seed."],
+            [
+                "Win division (2 seed)",
+                "Magic number 3",
+                "Win out to clinch."
+            ],
+            [
+                "Win division (1 seed)",
+                "Magic number 5",
+                "Need 3 SF losses + win out to clinch."
+            ],
         ]
     );
-    assert!(!north.ways.is_empty());
+}
+
+/// Each goal is part of the next, so none is ever clinched, out or closer
+/// out of order.
+#[test]
+fn a_better_goal_is_never_easier() {
+    let full = parse(SEASONS);
+    let rank = |state| match state {
+        State::Clinched => 0,
+        State::Open => 1,
+        State::Out => 2,
+    };
+    for (year, week) in [(2023, 17), (2024, 17), (2025, 18)] {
+        let Ok(before) = full.as_of(year, week) else {
+            panic!("{year} should go back to week {week}");
+        };
+        let field = field(&before, year);
+        for team in Team::all() {
+            // A wild card's seed has no row, and no needs worked out.
+            let all: Vec<Needs> = field
+                .goals()
+                .into_iter()
+                .filter(|&goal| !matches!(goal, Goal::Seed(5..)))
+                .map(|goal| needs(&field, team, goal))
+                .collect();
+            for pair in all.windows(2) {
+                let [easier, better] = pair else { continue };
+                let context = format!("{year} week {week}, {team}: {easier:?}, {better:?}");
+                assert!(rank(easier.state) <= rank(better.state), "{context}");
+                if let (Some(wins), State::Open) = (better.wins, easier.state) {
+                    assert!(easier.wins.is_some_and(|fewer| fewer <= wins), "{context}");
+                }
+            }
+        }
+    }
 }
 
 /// Why the Lions' number is 3 and not 2: with one Bears win and one Lions
@@ -132,22 +185,13 @@ fn without_a_second_lions_game_the_number_would_be_two() {
     let field = field(&Schedule::from_games(games), 2026);
     let bears = needs(&field, team("CHI"), Goal::Division);
     assert_eq!(bears.rivals, vec![(team("DET"), 2), (team("MIN"), 2)]);
-    assert_eq!(bears.tiebreak_games, []);
 }
 
 /// Beating the Lions finishes them: their number goes from 3 to nothing.
 #[test]
 fn beating_the_lions_takes_all_three_off() {
-    let schedule = late_2026(&[BEARS_WIN]);
-    let before = field(&schedule, 2026);
-    let (bears, lions) = (team("CHI"), team("DET"));
-    assert_eq!(
-        needs(&before, bears, Goal::Division).tiebreak_games,
-        [lions]
-    );
-    let Some(after) = before.after_win(bears, lions) else {
-        panic!("they play in week 17");
-    };
+    let after = field(&late_2026(&[BEARS_WIN, ("2026_17_DET_CHI", 17, 20)]), 2026);
+    let bears = team("CHI");
     let left = needs(&after, bears, Goal::Division);
     assert_eq!(left.rivals, vec![(team("MIN"), 1)]);
 }
@@ -164,7 +208,7 @@ fn every_number_is_the_standard_formula_or_one_less() {
         };
         let field = field(&before, year);
         for team in Team::all() {
-            for goal in [Goal::Division, Goal::TopSeed] {
+            for goal in [1, 2, 3, 4].map(|seed| Goal::seeded(seed, 3)) {
                 for (rival, number) in needs(&field, team, goal).rivals {
                     let own = field.standings.record(team);
                     let other = field.standings.record(rival);
@@ -281,7 +325,7 @@ struct Claim {
 
 fn claims(field: &Field) -> Vec<Claim> {
     Team::all()
-        .flat_map(|team| Goal::ALL.map(|goal| (team, goal)))
+        .flat_map(|team| field.goals().into_iter().map(move |goal| (team, goal)))
         .map(|(team, goal)| {
             let needs = needs(field, team, goal);
             let ways = if needs.state == State::Open && field.games_left(team) <= 2 {
@@ -303,7 +347,7 @@ fn promises(claim: &Claim, field: &Field, end: &[u32; 32], results: &[Outcome]) 
         gained + lost >= 2 * number
     };
     let by_number = !needs.rivals.is_empty()
-        && if needs.goal == Goal::Playoffs {
+        && if needs.goal.seed(field.wild_cards) > DIVISION_SEEDS {
             needs.rivals.iter().any(reached)
         } else {
             needs.rivals.iter().all(reached)
@@ -312,7 +356,20 @@ fn promises(claim: &Claim, field: &Field, end: &[u32; 32], results: &[Outcome]) 
         results[result.game] == field.left[result.game].win(result.winner)
             || (result.or_tie && results[result.game] == Outcome::Tie)
     };
+    // Winning out, with these losses to other teams besides.
+    let won_out = gained == 2 * field.games_left(claim.team);
+    let by_help = won_out
+        && !needs.help.is_empty()
+        && needs.help.iter().all(|&(rival, losses)| {
+            let lost = field.most(rival) - end[rival.index()];
+            let meetings = field.left.iter();
+            let to_us: u32 = meetings
+                .map(|game| u32::from(game.has(claim.team) && game.has(rival)))
+                .sum();
+            lost >= 2 * (losses + to_us)
+        });
     needs.state == State::Clinched
+        || by_help
         || needs.wins.is_some_and(|wins| gained >= 2 * wins)
         || by_number
         || claim.ways.iter().any(|way| way.iter().all(happened))
@@ -323,6 +380,7 @@ fn every_claim_holds_in_every_finish_played_out() {
     let full = parse(SEASONS);
     let mut dice = Dice(88_172_645_463_325_252);
     let mut kept = 0;
+    let mut seen = 0;
     // 2017 week 15 and 2020 week 16 are the hardest ties found so far.
     for (year, week) in [(2017, 15), (2020, 16), (2023, 17), (2024, 18)] {
         let Ok(before) = full.as_of(year, week) else {
@@ -330,6 +388,9 @@ fn every_claim_holds_in_every_finish_played_out() {
         };
         let field = field(&before, year);
         let claims = claims(&field);
+        let possible: Vec<(Team, Vec<usize>)> = Team::all()
+            .map(|team| (team, possible_seeds(&field, team)))
+            .collect();
         for _ in 0..100 {
             let mut standings = field.standings.clone();
             let mut end = field.points;
@@ -339,6 +400,21 @@ fn every_claim_holds_in_every_finish_played_out() {
                 let (home, away) = points(result);
                 end[game.home.index()] += home;
                 end[game.away.index()] += away;
+            }
+            for (team, seeds) in &possible {
+                let reached = |seed| {
+                    let goal = Goal::seeded(seed, field.wild_cards);
+                    reaches(&standings, *team, goal, field.wild_cards, true)
+                };
+                // The first seed or better it reaches is where it ended.
+                let ended = (1..=DIVISION_SEEDS).find(|&seed| reached(seed) != Some(false));
+                if let Some(seed) = ended.filter(|&seed| reached(seed) == Some(true)) {
+                    assert!(
+                        seeds.contains(&seed),
+                        "{year} week {week}, {team} ended on {seed}, not in {seeds:?}"
+                    );
+                    seen += 1;
+                }
             }
             for claim in &claims {
                 let goal = claim.needs.goal;
@@ -357,6 +433,7 @@ fn every_claim_holds_in_every_finish_played_out() {
             }
         }
     }
+    assert!(seen > 2_500, "only {seen} final seeds were checked");
     assert!(kept > 5_000, "only {kept} promises were put to the test");
 }
 
@@ -373,4 +450,20 @@ fn a_win_says_what_became_certain() {
     );
     // Their latest game before it was a loss, so no header.
     assert_eq!(lines(&[], "CHI"), None);
+}
+
+/// The Bengals at 9-5 need to win out to get in at all, and that wins the
+/// division too, so there is one row for both. The app still finds it as the
+/// playoffs.
+#[test]
+fn two_goals_that_need_the_same_have_one_row() {
+    let clinch = clinch(&late_2026(&[BEARS_WIN]), "CIN");
+    let Some(first) = clinch.goals.first() else {
+        panic!("the Bengals should have a row");
+    };
+    assert_eq!(first.title, "Win division (4 seed)");
+    assert_eq!(first.lines, ["Win out to clinch."]);
+    assert_eq!(clinch.out(Goal::Playoffs), Some(false));
+    let ways: Vec<_> = clinch.goals.iter().map(|g| (&g.lines, &g.ways)).collect();
+    assert!(ways.windows(2).all(|pair| pair[0] != pair[1]));
 }

@@ -1,12 +1,17 @@
 //! Magic numbers: how many results a team still needs to clinch.
 //!
 //! A magic number against a rival counts two things together, the team's
-//! own wins and that rival's losses, and any mix of that many clinches. A
-//! game between the two counts twice, since it is both, and once more when
-//! it also decides who wins a tie. For a division or
-//! the No. 1 seed the team has to get past every rival, so there is one
-//! number for each and all of them have to reach zero. For a playoff spot
-//! one is enough.
+//! own wins and that rival's losses, and any mix of that many puts the rival
+//! behind. A game between the two counts twice, since it is both, and once
+//! more when it also decides who wins a tie. To win its division a team has
+//! to get past every rival in it, so there is one number for each, all of
+//! them have to reach zero, and the biggest is the goal's magic number.
+//!
+//! A seed asks for more: the No. 1 seed for the other three divisions too,
+//! the No. 2 seed for any two of them and the No. 3 seed for any one. Each
+//! choice of divisions has its own numbers, and the choice with the smallest
+//! magic number is the one shown. For a playoff spot, and for a seed that
+//! goes to a wild card, passing one rival is enough.
 //!
 //! On records alone a rival's number is the half wins between its best
 //! finish and the team's record now, in whole games. At that number the
@@ -14,10 +19,10 @@
 //! finish is played out ([`super::search`]), and the number goes up by one
 //! when the team could lose the tie.
 
-use bear_down_core::{Outcome, Team};
+use bear_down_core::{Division, Outcome, Team};
 
-use super::field::{Allowed, Field, Goal};
-use super::search::{Given, can_make, miss};
+use super::field::{Allowed, DIVISION_SEEDS, Field, Goal};
+use super::search::{Given, can_end_on, can_make, miss};
 
 /// Numbers start once the team has at most this many games left. Before
 /// that nothing is close, and the finishes are too many to play out.
@@ -40,31 +45,58 @@ pub struct Needs {
     /// The fewest of its own wins that clinch whatever else happens, or
     /// `None` when winning out isn't enough (or it's too early to say).
     pub wins: Option<u32>,
-    /// The magic number against each rival, biggest first. For a playoff
-    /// spot these are choices: any one of them reaching zero clinches.
+    /// The magic number against each rival, biggest first. For the division
+    /// and the seeds it brings, all of them have to reach zero; for any other
+    /// goal they are choices, and one is enough.
     pub rivals: Vec<(Team, u32)>,
-    /// The rivals still on the schedule that one win over takes 3 off: the
-    /// team's win, the rival's loss and the tiebreaker, which that game
-    /// decides. Only for the division and the No. 1 seed.
-    pub tiebreak_games: Vec<Team>,
+    /// When winning out isn't enough: how many games each rival has to lose
+    /// besides, not counting a loss to this team. Empty when it is enough
+    /// or there is no such list.
+    pub help: Vec<(Team, u32)>,
 }
 
-/// What `team` needs for `goal`.
-pub fn needs(field: &Field, team: Team, goal: Goal) -> Needs {
+impl Needs {
+    /// The goal's magic number: the biggest one that has to reach zero.
+    pub fn number(&self) -> Option<u32> {
+        let number = self.rivals.iter().map(|&(_, number)| number).max();
+        number.or(self.wins)
+    }
+}
+
+/// The division winners' seeds `team` may still end on, best first. A seed
+/// is left out only when no finish has it: one that rests on something we
+/// can't settle stays.
+pub fn possible_seeds(field: &Field, team: Team) -> Vec<usize> {
+    let ways = own_results(field, team);
+    (1..=DIVISION_SEEDS)
+        .filter(|&seed| {
+            ways.iter()
+                .any(|way| can_end_on(field, team, seed, &way.given))
+        })
+        .collect()
+}
+
+/// Where `team` is on `goal`.
+pub fn state(field: &Field, team: Team, goal: Goal) -> State {
     let nothing = Given::nothing(field);
-    let state = if miss(field, team, goal, &nothing).is_none() {
+    if miss(field, team, goal, &nothing).is_none() {
         State::Clinched
     } else if can_make(field, team, goal, &nothing) {
         State::Open
     } else {
         State::Out
-    };
+    }
+}
+
+/// What `team` needs for `goal`.
+pub fn needs(field: &Field, team: Team, goal: Goal) -> Needs {
+    let state = state(field, team, goal);
     let mut needs = Needs {
         goal,
         state,
         wins: None,
         rivals: Vec::new(),
-        tiebreak_games: Vec::new(),
+        help: Vec::new(),
     };
     if state != State::Open || field.games_left(team) > MOST_GAMES_LEFT {
         return needs;
@@ -75,40 +107,86 @@ pub fn needs(field: &Field, team: Team, goal: Goal) -> Needs {
             .filter(|way| way.gained == 2 * wins)
             .all(|way| miss(field, team, goal, &way.given).is_none())
     });
-    needs.rivals = match goal {
-        Goal::Division | Goal::TopSeed => all_of(field, team, goal, &ways),
-        Goal::Playoffs => any_of(field, team, needs.wins, &ways),
-    };
-    needs.tiebreak_games = tiebreak_games(field, team, goal, &needs.rivals);
+    let seed = goal.seed(field.wild_cards);
+    if seed > DIVISION_SEEDS {
+        needs.rivals = any_of(field, team, goal, needs.wins, &ways);
+        if needs.wins.is_none() {
+            let numbers = needs.rivals.iter();
+            needs.help = numbers
+                .map(|&rival| more_losses(field, team, rival))
+                .min_by_key(|&(_, losses)| losses)
+                .into_iter()
+                .collect();
+        }
+        return needs;
+    }
+    // Winning out, for the losses that has to come with.
+    let best = 2 * field.games_left(team);
+    let winning_out: Vec<Way> = ways.iter().filter(|w| w.gained == best).cloned().collect();
+    let choices = pools(team, DIVISION_SEEDS - seed)
+        .into_iter()
+        .filter_map(|pool| {
+            let rivals = all_of(field, team, goal, &pool, &ways)?;
+            let help = if needs.wins.is_some() {
+                Vec::new()
+            } else {
+                let mut help: Vec<(Team, u32)> = all_of(field, team, goal, &pool, &winning_out)?
+                    .into_iter()
+                    .map(|rival| more_losses(field, team, rival))
+                    .filter(|&(_, losses)| losses > 0)
+                    .collect();
+                help.sort_by_key(|&(_, losses)| std::cmp::Reverse(losses));
+                help
+            };
+            Some((rivals, help))
+        });
+    let total = |list: &[(Team, u32)]| list.iter().map(|&(_, number)| number).sum::<u32>();
+    if let Some((rivals, help)) = choices.min_by_key(|(rivals, help)| {
+        let number = rivals.first().map_or(0, |&(_, number)| number);
+        (number, total(help), total(rivals))
+    }) {
+        needs.rivals = rivals;
+        needs.help = help;
+    }
     needs
 }
 
-/// The rivals in `rivals` whose number falls by 3 when `team` beats them.
-fn tiebreak_games(field: &Field, team: Team, goal: Goal, rivals: &[(Team, u32)]) -> Vec<Team> {
-    if goal == Goal::Playoffs {
-        return Vec::new();
-    }
-    rivals
-        .iter()
-        .filter(|&&(rival, number)| {
-            let Some(after) = field.after_win(team, rival) else {
-                return false;
-            };
-            let left = all_of(&after, team, goal, &own_results(&after, team));
-            // No numbers at all is either every rival passed or no answer.
-            let answered =
-                !left.is_empty() || miss(&after, team, goal, &Given::nothing(&after)).is_none();
-            let then = left
+/// The rivals `team` can choose to get past for a seed that takes `others`
+/// divisions besides its own.
+fn pools(team: Team, others: usize) -> Vec<Vec<Team>> {
+    let rest: Vec<Division> = team
+        .conference()
+        .divisions()
+        .into_iter()
+        .filter(|&division| division != team.division())
+        .collect();
+    (0_u32..1 << rest.len())
+        .filter(|picked| picked.count_ones() as usize == others)
+        .map(|picked| {
+            let chosen = rest
                 .iter()
-                .find(|&&(other, _)| other == rival)
-                .map_or(0, |&(_, number)| number);
-            answered && number == then + 3
+                .enumerate()
+                .filter(|(index, _)| picked & (1 << index) != 0)
+                .map(|(_, &division)| division);
+            std::iter::once(team.division())
+                .chain(chosen)
+                .flat_map(|division| division.teams())
+                .filter(|&other| other != team)
+                .collect()
         })
-        .map(|&(rival, _)| rival)
         .collect()
 }
 
+/// `rival`'s `number` as the games it has to lose to others while `team`
+/// wins out.
+fn more_losses(field: &Field, team: Team, (rival, number): (Team, u32)) -> (Team, u32) {
+    let left = field.left.iter().filter(|game| game.has(team));
+    let sure: u32 = left.map(|game| 1 + u32::from(game.has(rival))).sum();
+    (rival, number.saturating_sub(sure))
+}
+
 /// One way the team's own games can go.
+#[derive(Clone)]
 struct Way {
     given: Given,
     /// The half wins it adds.
@@ -158,12 +236,19 @@ fn on_records(field: &Field, team: Team, rival: Team) -> Option<u32> {
     Some(gap.div_ceil(2))
 }
 
-/// The numbers against every rival that all have to reach zero.
-fn all_of(field: &Field, team: Team, goal: Goal, ways: &[Way]) -> Vec<(Team, u32)> {
-    let mut numbers: Vec<(Team, u32)> = field
-        .pool(team, goal)
-        .into_iter()
-        .filter_map(|rival| Some((rival, on_records(field, team, rival)?)))
+/// The numbers against the rivals in `pool`, biggest first, that clinch
+/// `goal` once all of them reach zero, over `ways`. `None` when no numbers
+/// do.
+fn all_of(
+    field: &Field,
+    team: Team,
+    goal: Goal,
+    pool: &[Team],
+    ways: &[Way],
+) -> Option<Vec<(Team, u32)>> {
+    let mut numbers: Vec<(Team, u32)> = pool
+        .iter()
+        .filter_map(|&rival| Some((rival, on_records(field, team, rival)?)))
         .collect();
     // Each round raises one rival that can win a tie, at most once each.
     while let Some(finish) = ways.iter().find_map(|way| {
@@ -174,7 +259,7 @@ fn all_of(field: &Field, team: Team, goal: Goal, ways: &[Way]) -> Vec<(Team, u32
         miss(field, team, goal, &given)
     }) {
         if finish.unsure {
-            return Vec::new();
+            return None;
         }
         let raised = numbers
             .iter_mut()
@@ -186,12 +271,12 @@ fn all_of(field: &Field, team: Team, goal: Goal, ways: &[Way]) -> Vec<(Team, u32
         match raised {
             Some((_, number)) => *number += 1,
             // Not a finish these numbers can rule out, so there are none.
-            None => return Vec::new(),
+            None => return None,
         }
     }
     numbers.retain(|&(_, number)| number > 0);
     numbers.sort_by_key(|&(_, number)| std::cmp::Reverse(number));
-    numbers
+    Some(numbers)
 }
 
 /// Whether `rival` has the better of `team` in the games they have played.
@@ -200,19 +285,25 @@ fn beats_alone(field: &Field, team: Team, rival: Team) -> u32 {
     2 * record.wins + record.ties
 }
 
-/// The rivals whose losses count as much as this team's own wins toward a
-/// playoff spot, or, when winning out isn't enough, the rivals one of whose
+/// The rivals whose losses count as much as this team's own wins toward
+/// `goal`, a playoff spot or a wild card's seed, or, when winning out isn't enough, the rivals one of whose
 /// losses would make up the rest.
-fn any_of(field: &Field, team: Team, wins: Option<u32>, ways: &[Way]) -> Vec<(Team, u32)> {
+fn any_of(
+    field: &Field,
+    team: Team,
+    goal: Goal,
+    wins: Option<u32>,
+    ways: &[Way],
+) -> Vec<(Team, u32)> {
     let clinches = |rival: Team, number: u32| {
         ways.iter().all(|way| {
             let mut given = way.given.clone();
             given.caps[rival.index()] = cap(field, way, rival, number);
-            miss(field, team, Goal::Playoffs, &given).is_none()
+            miss(field, team, goal, &given).is_none()
         })
     };
     let rivals: Vec<Team> = field
-        .pool(team, Goal::Playoffs)
+        .pool(team, goal)
         .into_iter()
         .filter(|&rival| field.games_left(rival) > 0 && on_records(field, team, rival).is_some())
         .collect();

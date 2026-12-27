@@ -20,7 +20,7 @@ pub struct Clinch {
     pub rule_url: Option<String>,
 }
 
-/// One goal: the division, the No. 1 seed or the playoffs.
+/// One row: the playoffs, or the division with the seed it brings.
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 pub struct GoalEntry {
     pub goal: String,

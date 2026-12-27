@@ -17,7 +17,7 @@
 
 use bear_down_core::{Outcome, Procedure, Standings, Step, Team, Tiebreak};
 
-use super::field::{Allowed, Field, Goal, points};
+use super::field::{Allowed, DIVISION_SEEDS, Field, Goal, points};
 
 /// How many positions one question may look at before giving up, which
 /// counts as "not certain". Real questions from week 15 on use a few
@@ -65,10 +65,23 @@ pub fn can_make(field: &Field, team: Team, goal: Goal, given: &Given) -> bool {
         .is_some()
 }
 
+/// Whether there may be a finish in which `team` ends on exactly `seed`.
+/// `given` has to fix the team's own games.
+pub fn can_end_on(field: &Field, team: Team, seed: usize, given: &Given) -> bool {
+    let goal = Goal::seeded(seed, field.wild_cards);
+    let better = (seed > 1).then(|| Goal::seeded(seed - 1, field.wild_cards));
+    Hunt::new(field, team, goal, given, Want::Exactly(better))
+        .run()
+        .is_some()
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Want {
     Miss,
     Make,
+    /// The goal and not the better one: one exact seed. The team's own games
+    /// have to be fixed first, since another win can take it past the seed.
+    Exactly(Option<Goal>),
 }
 
 struct Hunt<'a> {
@@ -110,7 +123,11 @@ impl<'a> Hunt<'a> {
             want,
             caps: given.caps,
             allowed: given.allowed.clone(),
-            pool: field.pool(team, goal),
+            // Which seed a division winner gets is between all of them.
+            pool: match want {
+                Want::Exactly(_) => field.pool(team, Goal::Playoffs),
+                Want::Miss | Want::Make => field.pool(team, goal),
+            },
             results: vec![None; field.left.len()],
             low: field.points,
             high: field.points,
@@ -122,7 +139,7 @@ impl<'a> Hunt<'a> {
                 let loss = game.win(game.opponent(team));
                 let order = match want {
                     Want::Miss => [loss, Outcome::Tie, win],
-                    Want::Make => [win, Outcome::Tie, loss],
+                    Want::Make | Want::Exactly(_) => [win, Outcome::Tie, loss],
                 };
                 if let Some(result) = order.into_iter().find(|&o| allowed.allows(o)) {
                     *allowed = Allowed::only(result);
@@ -154,29 +171,27 @@ impl<'a> Hunt<'a> {
         self.high[team.index()].min(self.caps[team.index()])
     }
 
-    /// Whether the goal is missed when exactly `ahead` finish ahead.
-    fn missed(&self, ahead: impl Fn(Team) -> bool) -> bool {
-        match self.goal {
-            Goal::Division | Goal::TopSeed => self.pool.iter().any(|&team| ahead(team)),
-            Goal::Playoffs => {
-                // Of the teams ahead in each division one is its winner,
-                // and the rest need wild cards before this team gets one.
-                let count = |division: bear_down_core::Division| {
-                    division
-                        .teams()
-                        .into_iter()
-                        .filter(|&team| team != self.team && ahead(team))
-                        .count()
-                };
-                let gone: usize = self
-                    .team
-                    .conference()
-                    .divisions()
-                    .into_iter()
-                    .map(|division| count(division).saturating_sub(1))
-                    .sum();
-                count(self.team.division()) > 0 && gone >= self.field.wild_cards
-            }
+    /// Whether `goal` is missed when exactly `ahead` finish ahead.
+    fn missed(&self, goal: Goal, ahead: impl Fn(Team) -> bool) -> bool {
+        let count = |division: bear_down_core::Division| {
+            division
+                .teams()
+                .into_iter()
+                .filter(|&team| team != self.team && ahead(team))
+                .count()
+        };
+        let own = count(self.team.division()) > 0;
+        let counts = || self.team.conference().divisions().into_iter().map(count);
+        let seed = goal.seed(self.field.wild_cards);
+        if seed <= DIVISION_SEEDS {
+            // A division with a team ahead has its winner ahead, so each one
+            // takes a seed before this team gets one.
+            own || counts().filter(|&count| count > 0).count() >= seed
+        } else {
+            // Of the teams ahead in each division one is its winner, and the
+            // rest need wild cards before this team gets one.
+            let gone: usize = counts().map(|count| count.saturating_sub(1)).sum();
+            own && gone >= seed - DIVISION_SEEDS
         }
     }
 
@@ -202,13 +217,24 @@ impl<'a> Hunt<'a> {
             return None;
         }
         let mark = self.mark();
-        let miss = self.missed(|t| self.low[t.index()] > mark);
-        let make = !self.missed(|t| self.top(t) >= mark);
+        let miss = self.missed(self.goal, |t| self.low[t.index()] > mark);
+        let make = !self.missed(self.goal, |t| self.top(t) >= mark);
         // A cap still to be kept is played out, so the finish is a real one.
         let capped = Team::all().find(|t| self.high[t.index()] > self.caps[t.index()]);
         match self.want {
             Want::Miss if make => return None,
-            Want::Make if miss => return None,
+            Want::Make | Want::Exactly(_) if miss => return None,
+            Want::Exactly(Some(better)) if !self.missed(better, |t| self.top(t) >= mark) => {
+                return None;
+            }
+            Want::Exactly(better)
+                if make
+                    && capped.is_none()
+                    && better
+                        .is_none_or(|goal| self.missed(goal, |t| self.low[t.index()] > mark)) =>
+            {
+                return Some(self.finish());
+            }
             Want::Miss if miss && capped.is_none() => return Some(self.finish()),
             Want::Make if make && capped.is_none() => return Some(self.finish()),
             _ => {}
@@ -231,7 +257,7 @@ impl<'a> Hunt<'a> {
         let loss = game.win(game.opponent(team));
         let order = match self.want {
             Want::Miss => [win, loss, Outcome::Tie],
-            Want::Make => [loss, win, Outcome::Tie],
+            Want::Make | Want::Exactly(_) => [loss, win, Outcome::Tie],
         };
         let (home, away) = (game.home.index(), game.away.index());
         let was = self.allowed[index];
@@ -282,17 +308,18 @@ impl<'a> Hunt<'a> {
                 standings.add_result(game.home, game.away, result);
             }
         }
-        let reached = reaches(
-            &standings,
-            self.team,
-            self.goal,
-            self.field.wild_cards,
-            decided,
-        );
-        let wanted = match (self.want, reached) {
-            (_, None) => true,
-            (Want::Miss, Some(reached)) => !reached,
-            (Want::Make, Some(reached)) => reached,
+        let reached = |goal| {
+            let wild_cards = self.field.wild_cards;
+            reaches(&standings, self.team, goal, wild_cards, decided)
+        };
+        // What isn't settled may go either way, so it is never ruled out.
+        let wanted = match self.want {
+            Want::Miss => reached(self.goal) != Some(true),
+            Want::Make => reached(self.goal) != Some(false),
+            Want::Exactly(better) => {
+                reached(self.goal) != Some(false)
+                    && better.is_none_or(|goal| reached(goal) != Some(true))
+            }
         };
         wanted.then(|| self.finish())
     }
@@ -330,7 +357,8 @@ pub fn reaches(
         }
     }
     let wins_division = seeds.iter().take(4).any(|&seed| seed == team);
-    if goal == Goal::Division || (goal == Goal::Playoffs && wins_division) {
+    let seed = goal.seed(wild_cards);
+    if seed == DIVISION_SEEDS || (seed > DIVISION_SEEDS && wins_division) {
         return winner_known.then_some(wins_division);
     }
     let level = |other: Team| {
@@ -342,8 +370,5 @@ pub fn reaches(
     {
         return None;
     }
-    Some(match goal {
-        Goal::TopSeed => seeds.first() == Some(&team),
-        Goal::Division | Goal::Playoffs => seeds.contains(&team),
-    })
+    Some(seeds.iter().take(seed).any(|&other| other == team))
 }
