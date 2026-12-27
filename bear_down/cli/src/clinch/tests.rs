@@ -4,11 +4,11 @@
 use bear_down_core::{Outcome, Schedule, Score, Team};
 
 use super::entry::{no_harder_than_the_next, seed_title};
-use super::field::{DIVISION_SEEDS, Field, Goal, points};
-use super::numbers::{Needs, State, needs, possible_seeds};
-use super::search::reaches;
-use super::week::{Result, Span, scenarios};
 use super::{Clinch, Marks, section};
+use bear_down_clinch::field::{DIVISION_SEEDS, points};
+use bear_down_clinch::rules::reaches;
+use bear_down_clinch::week::{Result, Span, scenarios};
+use bear_down_clinch::{Field, Goal, Needs, State, needs, possible_seeds};
 
 /// Every 2002 to 2025 game; see `core/fixtures/README.md`.
 const SEASONS: &str = include_str!("../../../core/fixtures/seasons.csv");

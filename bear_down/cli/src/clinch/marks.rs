@@ -3,9 +3,8 @@
 
 use bear_down_core::{Season, Team};
 
-use super::field::{Field, Goal};
-use super::numbers::{Needs, State, needs};
 use crate::why::nickname;
+use bear_down_clinch::{Field, Goal, Needs, State, needs};
 
 /// The goals the standings page has a mark or a number for.
 const MARKED: [Goal; 3] = [Goal::Playoffs, Goal::Division, Goal::TOP_SEED];

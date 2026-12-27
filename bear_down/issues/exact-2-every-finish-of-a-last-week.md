@@ -4,7 +4,6 @@ priority: priority
 tags: [agent-generated]
 epic: Exact clinching
 order: 20
-blocked_by: [bear_down/issues/exact-1-certificates-and-a-checker.md]
 added: 2026-12-26
 ---
 

@@ -1,0 +1,9 @@
+# Formal verification: the crates this project keeps under Kani proofs
+# (FV-001) and the share of their functions each must keep under one
+# (FV-002, a floor that only goes up). Rules:
+# standards/docs/formal-verification.md.
+
+[[crate]]
+path = "clinch"
+why = "Not risk-critical in the standard's sense. Listed because Jim asked for proof: its checker decides which clinching facts and magic numbers are published (decision 0026)."
+floor = 5

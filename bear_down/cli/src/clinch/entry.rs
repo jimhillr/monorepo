@@ -6,10 +6,11 @@
 use bear_down_core::Team;
 use serde::{Deserialize, Serialize};
 
-use super::field::{DIVISION_SEEDS, Field, Goal};
-use super::numbers::{MOST_GAMES_LEFT, Needs, State, needs, possible_seeds, state};
-use super::week::{Result, Span, scenarios};
 use crate::why::{list, nickname};
+use bear_down_clinch::claim::MOST_GAMES_LEFT;
+use bear_down_clinch::field::DIVISION_SEEDS;
+use bear_down_clinch::week::{Result, Span, scenarios};
+use bear_down_clinch::{Field, Goal, Needs, State, needs, possible_seeds, state};
 
 /// The most rivals named for one goal.
 const MOST_RIVALS: usize = 3;

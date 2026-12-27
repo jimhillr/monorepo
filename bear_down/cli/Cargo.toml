@@ -13,6 +13,7 @@ workspace = true
 
 [dependencies]
 anyhow.workspace = true
+bear_down_clinch.workspace = true
 bear_down_core.workspace = true
 # HTTPS is rustls on aws-lc-rs, for the hybrid X25519MLKEM768 key exchange,
 # with roots from the system store (/etc/ssl/certs in the odds Container),

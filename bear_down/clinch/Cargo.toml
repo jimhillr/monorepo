@@ -1,0 +1,11 @@
+[package]
+name = "bear_down_clinch"
+description = "What is guaranteed in a season: clinching answers, each with a certificate a small checker verifies"
+version.workspace = true
+edition.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bear_down_core.workspace = true
