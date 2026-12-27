@@ -17,7 +17,9 @@ sha256 = "c3c4052fec6fc107a736b6a0f6086b8b86669efc7d2e896fc6d6306cd8d26438"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "a4278c28df7a72075dd83d0e9a5775f719aa96c991f76076eca0c57b4add3861"
+note = "Overturned: Max only sits more easily, as the prompt asked."
 
 [[item]]
 id = "spread-02"
@@ -35,7 +37,8 @@ sha256 = "9112e957a6262e3f564cda18f03feec372bc71ba2d079a45fd72886c0d385ebc"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "def6a36786860ceb735fef88ebd7d820084c4cd2285626a376ca3c9f3a89c1a9"
 
 [[item]]
 id = "spread-03"
@@ -53,7 +56,8 @@ sha256 = "934f31fa4f1739cb6cce15981b1809d0ba325699aa4ffa93a14d5cd2b6b92608"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "d49cb9ffad8d57b0ae97debdaac10604e8cd25b1c5e71d702c6ec07b202a41df"
 
 [[item]]
 id = "spread-04"
@@ -71,7 +75,8 @@ sha256 = "ca4f5f823da557b79d05cd90c4ad8fe53434004d9bc99d33c3b5dee0bdfd7af1"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "f98b39ed9817f4444ff53c7edc68790af40a3551bc5e9a99c5e38cf97492c671"
 
 [[item]]
 id = "spread-05"
@@ -89,7 +94,8 @@ sha256 = "bff80754e9fdd6aa38eb38beceed28dbdc018cf98a99177f263069138e4cbac8"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "715474fb3e0cbbcbad23e95443a700fd19a353b4afff6e1b4ed4f8425d561034"
 
 [[item]]
 id = "spread-06"
@@ -107,7 +113,8 @@ sha256 = "6b85bd8d0c7d7ca347ec0efb1980ad119f309e792819b8255f917614744bcc91"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "9b6b1d0edc14cc2b525c937e49553816d7568f246663fc9baa15798a44af5e8e"
 
 [[item]]
 id = "spread-07"
@@ -125,7 +132,8 @@ sha256 = "b05480da25c8f7762c57478c5a57329dbdf178b58295af27895bff368b6320dd"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "4a8ea8954e12c812d4f0d06066e38efce88528f489a28ec2101fcaa1cd0308fa"
 
 [[item]]
 id = "spread-08"
@@ -143,7 +151,8 @@ sha256 = "070d2a354e89ee25019ed96a84af0167134f4c75268c5bac4b57ec194add632e"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "ae9b9118ca13763fd88fcf0b71867d9a8127b790277e5b5882b9ea19bfa0721a"
 
 [[item]]
 id = "spread-09"
@@ -161,7 +170,8 @@ sha256 = "f00af57edadb882bb29336cbb8bb42ee68d7c80d4bddd87a373cbb31ad1a1273"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "35a832ef7ef92628b2132681cfa734055aadde54e156160b8c700a6b8cfd30c9"
 
 [[item]]
 id = "spread-10"
@@ -179,7 +189,8 @@ sha256 = "6dbcf7c5e32440f9a152c9d9b2356d6a0f20196e75b5af8abfdebd8be337311f"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "0e7fc8cf0335ea5c7adb3715255987647b96496590a4a6d6f312b0e26978de8f"
 
 [[item]]
 id = "spread-11"
@@ -197,7 +208,8 @@ sha256 = "38b6c8c1640e5b7f9e86863e8dd279f47044749482654ba9e4290913f5e954f9"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "6f8d00a544469b78e7559fc57779f617318c6b510cf395f35577697e1268ae1b"
 
 [[item]]
 id = "spread-12"
@@ -215,7 +227,8 @@ sha256 = "9e670a8c9a69a916c95769602e0f58002130980322f7334eee129fabc2320538"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "be5ed8e93d0d4a8529cb827f22f2f613383113d59ae42e2eb088a8f83799c816"
 
 [[item]]
 id = "cover-front"
@@ -233,22 +246,30 @@ sha256 = "b5f1b34d9befd3841833170d37b19c8124eefb53a1fe36d89f4794b9344bbe64"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "deff18023ac1a220c5e6d6fead3f001326ad1ae18305dc7e9c327f215aa0ac7d"
 
 [[item]]
 id = "cover-back"
 flow = "whole"
-prompt = "Repaint the first attached picture as the back cover of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Miss Maeve, Twig, Reed, Maple. The second picture is their character sheets, in rows from the top left: Miss Maeve, Twig, Reed, Maple. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The four tree characters sit together by a low campfire. Leave the whole sky above them plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+prompt = "Repaint the first attached picture as the back cover of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Miss Maeve, Twig, Reed, Maple. The second picture is their character sheets, in rows from the top left: Miss Maeve, Twig, Reed, Maple. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The four tree characters sit together by a low campfire. Leave the whole sky above them plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere. Fix what went wrong last time: The four tree characters were painted too big and too far apart, so the book cuts off the one at the right and the words hide the pink blossoms. Paint each one at the size and in the place the drawing has it, close together in the middle, with nothing taller than in the drawing."
 
 [[item.inputs]]
-path = "target/psy-ents/batches/r3/2026-12-27-03-go-camping-whole/14-cover-back/upload.png"
+path = "target/psy-ents/batches/r3/2026-12-27-03-go-camping-whole-2/01-cover-back/upload.png"
 sha256 = "ed3c71c89203763f6d9cc667aafa12248ca2c2be34da7d0d0c33b4bdb1022a5d"
 
 [[item.inputs]]
-path = "target/psy-ents/batches/r3/2026-12-27-03-go-camping-whole/sheets/miss-maeve-twig-reed-maple.png"
+path = "target/psy-ents/batches/r3/2026-12-27-03-go-camping-whole-2/sheets/miss-maeve-twig-reed-maple.png"
 sha256 = "e27ae72be3604bcc241cf85f21294ef63119183090a76bc8c2e12e6747096b13"
 
 [[item.try]]
 number = 1
+seat = "person-flow"
+verdict = "pass"
+result_sha256 = "e13a2e78a1ce22e6a8fe687b2bcd7401dc43ed8610232b72335ca0e1df4e1b9a"
+note = "Overturned: painted larger than the upload, so the book sets this picture at 76% size and nobody is cut off."
+
+[[item.try]]
+number = 2
 seat = "person-flow"
 verdict = "waiting"

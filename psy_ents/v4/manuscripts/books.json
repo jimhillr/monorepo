@@ -1076,7 +1076,7 @@
    ],
    [
     "number",
-    "6 beads on the spokes of one wheel"
+    "6 birds in a row in the sky"
    ],
    [
     "acorn",
@@ -1207,7 +1207,7 @@
      "is like for years and years together.”"
     ],
     "pic": "Bea and Finn at the top beside the big windmill, the sun low over the hills. The ents sit on a sail going slowly round.",
-    "place": "lower right",
+    "place": "top right",
     "sub": "Weather",
     "discipline": "Earth and space",
     "nod": "a small dark storm cloud (from Go Storm Chasing, the weather book)"
@@ -1235,7 +1235,7 @@
      "and lets it out to light your ride.”"
     ],
     "pic": "The lamp’s bright beam cuts across both pages. A round zoom shows the battery inside the lamp. Moss peers into it.",
-    "place": "lower left, in the dark",
+    "place": "lower right, in the dark",
     "sub": "Electricity",
     "discipline": "Physical science",
     "nod": "a string of lights (from Decorate the House, the electricity book)"
@@ -1263,7 +1263,7 @@
   "slug": "06-go-biking",
   "words": 380,
   "moon": "full moon",
-  "hint": "Six beads ride on one wheel. Can you find them?"
+  "hint": "Six birds fly by in a row. Can you find them?"
  },
  {
   "n": 7,
@@ -1958,7 +1958,7 @@
      "’When big things come, sit still in snow.’”"
     ],
     "pic": "Close on the hare, stock still, ears flat. Reed crouches nose to nose with it, purple speech ripples between them. The children’s boots at the edge.",
-    "place": "lower left",
+    "place": "top right",
     "sub": "Animals",
     "discipline": "Life science"
    },
@@ -2291,7 +2291,7 @@
      "and their whole home, tied as with strings."
     ],
     "pic": "The whole reef in one wide view with thin lines joining fish, coral, weed and sunlight. Something pale drifts in at the far right edge.",
-    "place": "lower right",
+    "place": "lower left",
     "sub": "Ecosystems",
     "discipline": "Life science"
    },
@@ -3162,7 +3162,7 @@
   "slug": "15-build-a-robot",
   "words": 367,
   "moon": "waning gibbous",
-  "hint": "Bolt is carrying a squirrel’s snack. Can you spot it?"
+  "hint": "A squirrel is hugging its snack. Can you spot it?"
  },
  {
   "n": 16,
@@ -3224,7 +3224,7 @@
      "so you don’t tip.” “Whoa!” “One, two, three...”"
     ],
     "pic": "Ollie on one leg, arms out, a dotted line straight down from his head to his foot. Burr balances on one root-foot on Ollie’s mat.",
-    "place": "lower left",
+    "place": "top left",
     "sub": "Forces and motion",
     "discipline": "Physical science",
     "nod": "a tiny rock climber on a far cliff (from Go Climbing, the forces and motion book)"
@@ -3320,7 +3320,7 @@
      "It turns dead leaves to soil. That’s smart.”"
     ],
     "pic": "A red-brown mushroom, large, by the mat, pale threads spreading under dead leaves. Burr shelters under it like an umbrella.",
-    "place": "lower left",
+    "place": "top left",
     "sub": "Tiny life",
     "discipline": "Life science"
    },
@@ -3397,7 +3397,7 @@
    ],
    [
     "number",
-    "17 music notes drifting in the air"
+    "17 birds in a row in the sky"
    ],
    [
     "acorn",
@@ -3584,7 +3584,7 @@
   "slug": "17-start-a-band",
   "words": 361,
   "moon": "thin waning crescent",
-  "hint": "Seventeen music notes drift by. Can you count them?"
+  "hint": "Seventeen birds fly by in a row. Can you count them?"
  },
  {
   "n": 18,
@@ -3846,7 +3846,7 @@
      "came Maple, Reed, Kelp, Rowan too."
     ],
     "pic": "A grassy hill with the wind bending everything one way. Mia runs ahead with sticks and paper; Eli follows with the string. The ents hold on to Eli’s scarf as it streams out.",
-    "place": "lower left"
+    "place": "top left"
    },
    {
     "word": "truss",
@@ -3951,7 +3951,7 @@
      "on air and slide. So smooth. So clean.”"
     ],
     "pic": "A hawk with wings spread fills the spread, the kite beside it. Reed sits on the kite, chatting, with purple speech ripples.",
-    "place": "right page, middle",
+    "place": "lower right",
     "sub": "Air and flight",
     "discipline": "Earth and space"
    },

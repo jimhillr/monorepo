@@ -57,7 +57,7 @@ exports.spreads = [
   () => N() + tree(1180, 566, 1.0, ['#1F4A3C', '#2E6A4E', '#4E8A62'], 3) + halo(1120, 520, 110, 140) + E('maeve', 1105, 590, 1.2, { look: [-3, 0] }) + tree(1180, 566, 0.0001) + tentT(250, 610, 1.6) + campfire(560, 640, 1.2, true)
     + M(880, 590, 'sit', 2.3, { look: [-3, -1] }) + J(740, 596, 'sit', 2.3, { look: [-3, 1] }) + front(blanket(745, 606, 130, 44)) + boot(445, 660, 1.1) + E('twig', 440, 590, 0.9, { noShadow: true, look: [3, 0] }) + boot(445, 660, 0.0001),
   // 2 dome
-  () => N() + tentT(900, 640, 2.9) + [0, 1, 2].map(i => `<path d="${V(`M${650 + i * 10} ${262 - i * 32}`, `M${470 + i * 40} ${330 - i * 46}`)} Q900 ${150 - i * 60} ${1300 - i * 30} ${330 - i * 46}" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".75" stroke-dasharray="90 26"/>`).join('') + arrow(1260, 300, 1310, 350, '#fff', 7)
+  () => N() + tentT(900, 640, 2.9) + [0, 1, 2].map(i => `<path d="${V(`M${650 + i * 10} ${262 - i * 32}`, `M${470 + i * 40} ${330 - i * 46}`)} Q900 ${150 - i * 60} ${1300 - i * 30} ${330 - i * 46}" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".75" stroke-dasharray="90 26"/>`).join('') + (LAYERED ? '' : arrow(1260, 300, 1310, 350, '#fff', 7))
     + E('maple', 900, 322, 1.3, { noShadow: true, rot: 12, eyes: 'wide', mouth: 'grin', armL: [-44, -40], armR: [40, -30] }) + lines(960, 270, 3, 26, 0, 30, '#fff', 4),
   // 3 rotation
   () => space(160) + halo(40, 380, 420, 420, '#FFE9A0', 0.55) + V(`<circle cx="700" cy="370" r="235" fill="#3F8FD0"/>` + africa(700, 390), K.earth(700, 370, 235)) + `<path d="M700 135 A235 235 0 0 1 700 605 A80 235 0 0 0 700 135Z" fill="#0B1030" opacity=".62"/>` + `<g transform="translate(850 300) rotate(60)">${tentT(0, 0, 0.22)}</g>`

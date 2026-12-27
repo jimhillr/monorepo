@@ -1,0 +1,254 @@
+book = "12-raft-the-canyon"
+date = "2026-12-27"
+
+[[item]]
+id = "spread-01"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Maple, Fern, Reed, Mom, Ty, Ida. The second picture is their character sheets, in rows from the top left: Maple, Fern, Reed, Mom, Ty, Ida. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A yellow raft floats on a calm green river between tall, striped red canyon walls. Ida and Ty sit in it in red life jackets and helmets, relaxed; Mom kneels at the front with one paddle in both hands. The three tree characters and a blue bag are at the back. A flock of twelve tiny birds flies in the sky: keep all twelve. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole/01-spread-01/upload.png"
+sha256 = "f12624aeadbccaf5e7d596f6887f54dd05ea8041e4c348f36886721140aa80f5"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole/sheets/maple-fern-reed-mom-ty-ida.png"
+sha256 = "aaf1ed3782670a1d1d1455e51e832bc7e5f493d150e0717794517cb0fb23044f"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-02"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Maple, Fern, Mom, Ty, Ida, Reed. The second picture is their character sheets, in rows from the top left: Maple, Fern, Mom, Ty, Ida, Reed. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Half above the water, half below. Above, the yellow raft with Ida, Ty and Mom, who paddles. Below, a big green trout with a smooth, pointed shape swims to the right, and long, soft, pale lines of water slide around it. The reed character hangs upside down from the raft with its head under the water and talks to the trout. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole/02-spread-02/upload.png"
+sha256 = "99e48f30b250e09893eedacae85ba0228826a4f3c3196e7ab7c171804f3997f5"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole/sheets/maple-fern-mom-ty-ida-reed.png"
+sha256 = "0638c6bc4d7393516ffe9478fcdf8a88933dd70a937f00ab59c6411e52190c66"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-03"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Maple, Fern, Reed, Mom, Ty, Ida. The second picture is their character sheets, in rows from the top left: Maple, Fern, Reed, Mom, Ty, Ida. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The raft bumps against a big, smooth, round boulder. Mom kneels at the front and pushes off the boulder with the paddle, both hands on it. The teal fern character has its arms up and its eyes closed. A small snail with a tiny flag sits on the blue bag in the raft. The framed picture shows a rough, pointed rock that becomes a smooth, round one. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole/03-spread-03/upload.png"
+sha256 = "9d01608d5a36829fa9f89137817b3dfe05ecbe5af12bb9c67eb042fc02476d69"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole/sheets/maple-fern-reed-mom-ty-ida.png"
+sha256 = "aaf1ed3782670a1d1d1455e51e832bc7e5f493d150e0717794517cb0fb23044f"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-04"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Mom, Ida, Maple. The second picture is their character sheets, in rows from the top left: Mom, Ida, Maple. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The raft lies on a sandbar. Mom crouches behind it and presses a gray patch onto its side with both hands. Ida stands at its left end and holds it still, leaning on it. The maple character has one foot stuck on another gray patch and pulls, arms waving. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole/04-spread-04/upload.png"
+sha256 = "82980272651fd5ccf367c9351c593bd16db0b908f39cba09435365548b374d80"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole/sheets/mom-ida-maple.png"
+sha256 = "92c54921e82cc830b23f5f5986c5eb2257bd88ce2af84700e89ecc191c214b65"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-05"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Fern, Reed, Mom, Ty, Ida, Maple. The second picture is their character sheets, in rows from the top left: Fern, Reed, Mom, Ty, Ida, Maple. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A very tall canyon wall in bold, flat stripes of red, gold and brown. The maple character flies up past it. The raft with the two children and Mom is tiny on the river below. A small brown otter in a red life jacket stands at the raft. Leave the stripes at the upper middle of the wall plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole/05-spread-05/upload.png"
+sha256 = "e9c0becc2c3b242521c4e066eb971125003b88c63a8eae3be046d083b4f45567"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole/sheets/fern-reed-mom-ty-ida-maple.png"
+sha256 = "d0878f3b8f555cc97b58a8adc132565e335baf38e09acc4e2cabd1d9bb81b2c8"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-06"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Ida, Reed. The second picture is their character sheets, in rows from the top left: Ida, Reed. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Seen from above: clear green water at the left meets muddy brown water at the right along one soft, slanted line. Ida's hand, a natural hand at the end of a yellow sleeve, holds a glass jar with a blue lid; in it, brown mud has sunk to the bottom under clear water. The reed character stands on the edge of the yellow raft and looks at it. Two small red mittens hang on a twig. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole/06-spread-06/upload.png"
+sha256 = "bb25e128c1aeca75c7602b8293937cba0b06b9553af574ad1c2fcaea782cfa42"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole/sheets/ida-reed.png"
+sha256 = "987aad91a30b05941f65ed36e91d0eee1c38b0503908278684587f5e8626a977"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-07"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Ty, Fern. The second picture is their character sheets, in rows from the top left: Ty, Fern. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Ty's open hand, very large, palm up, a natural hand with four fingers and a thumb, holds one speckled pebble. The round lens shows the pebble very close: tight grains of pink, black and white. The teal fern character sits on the tip of the thumb. A small tree stump on the sand has a tiny red door in it. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole/07-spread-07/upload.png"
+sha256 = "8d9a43402172923e122a8cc639acf2c98877efc7fa2b37348d9bd7a0b66088c0"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole/sheets/ty-fern.png"
+sha256 = "249f616d467d09e6d03cb822707814e23962cf375770a68e7e06d7289d89cf1a"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-08"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Ida, Fern, Reed, Maple. The second picture is their character sheets, in rows from the top left: Ida, Fern, Reed, Maple. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A big gray stone lies split open on the sand, full of bright purple crystals with flat, smooth sides. Ida crouches beside it, hands on her knees, amazed. The three tree characters stand at the right and look in. A squirrel hugs an acorn. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole/08-spread-08/upload.png"
+sha256 = "13e363bb9ffc1d4bef69c1b526c519706cac1b7fa31a84f7d98eb2495b6b4f5e"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole/sheets/ida-fern-reed-maple.png"
+sha256 = "a9b915b40ac29ef077f70683f66cedab09e7251a01c78037ee25457b6cc3dca0"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-09"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Fern, Reed, Mom, Ty, Ida, Maple. The second picture is their character sheets, in rows from the top left: Fern, Reed, Mom, Ty, Ida, Maple. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. In the raft Ty shouts with both hands around his mouth; Ida and Mom listen, and Mom smiles. The maple character shouts in the air. Four curved orange lines go from them to the far wall at the right, and three curved blue ones come back higher up: paint them soft, like ripples. The white cloud in the middle of the sky has the shape of an otter on its back: keep its shape. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole/09-spread-09/upload.png"
+sha256 = "3b1141a08665ba239ded92caad087a635fd568af7983afa27b7eb3ce7b17f1c8"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole/sheets/fern-reed-mom-ty-ida-maple.png"
+sha256 = "d0878f3b8f555cc97b58a8adc132565e335baf38e09acc4e2cabd1d9bb81b2c8"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-10"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Maple, Fern, Reed, Mom, Ty, Ida. The second picture is their character sheets, in rows from the top left: Maple, Fern, Reed, Mom, Ty, Ida. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A big osprey, a brown and white bird of prey, flies up with its wings spread wide and holds one fish in its claws. In the raft Ida, Ty and Mom look up, mouths open. The three tree characters duck, eyes shut. Rings and drops are on the water where the bird came up. A small green lizard in a tiny purple hat is on the sand by the raft. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole/10-spread-10/upload.png"
+sha256 = "a712d40a64b79ce5efd5ffc7a9a841eeac5b0716426e9ef340ff07bd0fcfe7b6"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole/sheets/maple-fern-reed-mom-ty-ida.png"
+sha256 = "aaf1ed3782670a1d1d1455e51e832bc7e5f493d150e0717794517cb0fb23044f"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-11"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Mom, Dad, Maple, Fern, Reed. The second picture is their character sheets, in rows from the top left: Mom, Dad, Maple, Fern, Reed. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Mom steps carefully over flat, slippery green rocks and holds a blue bag up high over her head with both hands, one foot in front of the other, knees bent. Dad waves at the right, glad, arm bent. The round lens shows many round green dots of algae. The three tree characters sit in the raft; the teal one has its arms up. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole/11-spread-11/upload.png"
+sha256 = "7eda3c1226e3c1ad9d190d749938601597e6d96e619f790196c7db5110086a98"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole/sheets/mom-dad-maple-fern-reed.png"
+sha256 = "1b3ac944f7e347720625aa0a36d01e4d15d6ef0cd1bd7464b44e4ee0dae402a9"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-12"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Dad, Ty, Ida, Fern, Reed, Maple. The second picture is their character sheets, in rows from the top left: Dad, Ty, Ida, Fern, Reed, Maple. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Sunset at the camp on the sandbar. Dad cuts a tall birthday cake with a knife; its layers are red, gold and brown stripes like the canyon wall behind. Ty and Ida stand beside it, happy, Ty with his fists up. The three tree characters stand at the left. A tied black trash bag and a blue bag lie in the raft. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole/12-spread-12/upload.png"
+sha256 = "4a39d3b709d006d7f5d90910898665de96f519e160c381b6df40bbf168e023ac"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole/sheets/dad-ty-ida-fern-reed-maple.png"
+sha256 = "faf62871e6e4228de11ce1172cffa8cf5cfd48147191187fcf11900c61081c94"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cover-front"
+flow = "whole"
+prompt = "Repaint the first attached picture as the front cover of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Maple, Fern, Reed, Mom, Ty, Ida. The second picture is their character sheets, in rows from the top left: Maple, Fern, Reed, Mom, Ty, Ida. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The yellow raft with Ida, Ty and Mom in red life jackets, and the three tree characters, floats down the river between canyon walls. Everyone smiles; Mom paddles with both hands. Leave the whole sky above them plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole/13-cover-front/upload.png"
+sha256 = "e69f263b2ea48781fec7353b398c6dc1a318c2dabf75ed961201a891f58d9349"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole/sheets/maple-fern-reed-mom-ty-ida.png"
+sha256 = "aaf1ed3782670a1d1d1455e51e832bc7e5f493d150e0717794517cb0fb23044f"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cover-back"
+flow = "whole"
+prompt = "Repaint the first attached picture as the back cover of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Fern, Reed, Maple. The second picture is their character sheets, in rows from the top left: Fern, Reed, Maple. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The three tree characters stand on the sand by the river, with the yellow raft behind them. Leave the sky above them plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole/14-cover-back/upload.png"
+sha256 = "9a21fd1902b68414a5f24d0508777a36f5f08c81abf7cffc0659105bbc76cd5c"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole/sheets/fern-reed-maple.png"
+sha256 = "6570cd78d2330e3aeefc4f3cdf943d6a38dc122a338598ce24e9a3cf1df43396"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"

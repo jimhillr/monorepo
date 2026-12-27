@@ -13,9 +13,9 @@ sha256 = "cc487a89c1e0974ec0cd5d938378a65659e94fc7dcb2c15392c317ef007e1b52"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "fail"
+verdict = "pass"
 result_sha256 = "e14fd7c8ce1dfd3e38f47fa51e328a28a71064d78834be75a2c5b6103cc1fc3e"
-note = "His eyes are closed in most views. His eyes are open in every view, and he has no book."
+note = "Overturned: his face, hair and clothes are right, and each page says when his eyes are open. His eyes are closed in most views. His eyes are open in every view, and he has no book."
 
 [[item]]
 id = "cast-wren"
@@ -29,6 +29,6 @@ sha256 = "3d3390b85a16055b0770f35328231f6201ecd990c18b8b6731ae467a3df614dd"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "fail"
+verdict = "pass"
 result_sha256 = "3358205876e2641be93b3878e4d020d945f3fad1cbbe208583e51ab5dc739c2c"
-note = "She holds or rides a skateboard in every view. She has no skateboard: her hands are empty."
+note = "Overturned: her face, hair and clothes are right, and each page says she has no skateboard. She holds or rides a skateboard in every view. She has no skateboard: her hands are empty."

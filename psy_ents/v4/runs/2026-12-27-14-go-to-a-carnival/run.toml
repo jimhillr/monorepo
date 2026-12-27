@@ -1,0 +1,324 @@
+book = "14-go-to-a-carnival"
+date = "2026-12-27"
+
+[[item]]
+id = "spread-01"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Twig, Maple, Moss, Mina, Theo, Dad. The second picture is their character sheets, in rows from the top left: Twig, Maple, Moss, Mina, Theo, Dad. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A field at sunset with a carnival. The three tree characters ride on a carousel, each on its own white horse. Mina holds one yellow ticket up and grins; paint no words on it. Theo and Dad stand beside her, relaxed. A flock of fourteen tiny birds flies in the sky: keep all fourteen. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-14-go-to-a-carnival-whole/01-spread-01/upload.png"
+sha256 = "b0d5e6a847e6a06d4726408cd30034266739763e7191248186ae2cfc08607fda"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-14-go-to-a-carnival-whole/sheets/twig-maple-moss-mina-theo-dad.png"
+sha256 = "7b47b43a7efe1586029fa0118579f831a9ed1eae8f7ea395b924e653ec675223"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-02"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Maple, Mina, Theo. The second picture is their character sheets, in rows from the top left: Maple, Mina, Theo. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A very big Ferris wheel fills the right page. One dashed white line goes straight through its center from edge to edge: keep it. The maple character flies along the line. Mina points up at the wheel; Theo's mouth is open. A small yellow duck in a tiny purple hat stands in the grass. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-14-go-to-a-carnival-whole/02-spread-02/upload.png"
+sha256 = "bb9ea004e26e5c9ba8af17606592e481cec42f6663e91853843ee8b03e65b1a7"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-14-go-to-a-carnival-whole/sheets/maple-mina-theo.png"
+sha256 = "0569641cb0bd759561da804e5dccc6af8e2bbe9916abe4f8c4a2b7d8731ee9ed"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-03"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Twig, Mina. The second picture is their character sheets, in rows from the top left: Twig, Mina. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A man in a straw hat and a red and white striped shirt shouts into a big yellow cone. The green leafy character sits inside the wide end of the cone and holds its ears. Mina stands in the grass with both hands over her ears. A small red mitten hangs on a twig. Leave the air to the right of the cone plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-14-go-to-a-carnival-whole/03-spread-03/upload.png"
+sha256 = "167f63d6378b1add8e071dc6d349c1b0605fe3ad6b596ebd070debc2061dc0fe"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-14-go-to-a-carnival-whole/sheets/twig-mina.png"
+sha256 = "a4e5f9f210aad09be5496b29627d17584a4adc449f8a7c05804e84e21d9be611"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-04"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Mina, Twig, Maple, Moss. The second picture is their character sheets, in rows from the top left: Mina, Twig, Maple, Moss. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The sun is low behind Mina, and her one very long, dark shadow lies on the grass toward the right. The three tree characters walk in a row inside the shadow, and a small brown otter stands in it too. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-14-go-to-a-carnival-whole/04-spread-04/upload.png"
+sha256 = "a4db778f24a21586f788584c472eb256d412ec16d51c979809a9cb372593de34"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-14-go-to-a-carnival-whole/sheets/mina-twig-maple-moss.png"
+sha256 = "b274a0ac2912a5dacc9f94c47acee841f5bf20bee7fa4f1773be8d8552c4aa0b"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-05"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Mina, Moss. The second picture is their character sheets, in rows from the top left: Mina, Moss. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Exactly nine tall, narrow mirrors stand in one row on the grass, four at the left and five at the right: keep all nine, with one small reflection of Mina in each. The real Mina, larger, stands between them and waves. The mossy character stands at her feet and is in none of the mirrors. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-14-go-to-a-carnival-whole/05-spread-05/upload.png"
+sha256 = "41d1a4420ff5c7530be78f690112faa30413fa683a77dbd28f62379eaa310210"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-14-go-to-a-carnival-whole/sheets/mina-moss.png"
+sha256 = "0bd319c195a7e49079e94c61f225a93e478e979b0dc87e85e70276079afd0180"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-06"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Maple, Theo. The second picture is their character sheets, in rows from the top left: Maple, Theo. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Very close: a clear glass of water with a red straw. Where the straw goes into the water it looks broken, and its lower part is moved to the left: keep it exactly that way. The maple character sits on the rim. Theo points at it, amazed. A small snail with a tiny flag sits on the flat stone. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-14-go-to-a-carnival-whole/06-spread-06/upload.png"
+sha256 = "3ec3945f5fdf68f89780a0975b045d4702641333f3687687840e48bb187209d9"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-14-go-to-a-carnival-whole/sheets/maple-theo.png"
+sha256 = "ca1d30c1b122cb0de5c6cb5d3cf6204603b3aedf9551698c4248d205e3d49120"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-07"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Theo, Twig. The second picture is their character sheets, in rows from the top left: Theo, Twig. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Theo holds a big round magnifying glass with a brown handle in front of his face, and we see one giant brown eye through it: only one eye, very large. The green leafy character stands in the grass and stares up at it, arms up. A squirrel hugs an acorn. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-14-go-to-a-carnival-whole/07-spread-07/upload.png"
+sha256 = "219c0316122ca0f1b55803601f0c0a0a59d3b37489e73809e35bdaec78383f9b"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-14-go-to-a-carnival-whole/sheets/theo-twig.png"
+sha256 = "43b36ff743de0d21208d3ddd4e5386904834e703e06bce7a6a87e34764a6fb72"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-08"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Moss, Mina, Theo. The second picture is their character sheets, in rows from the top left: Moss, Mina, Theo. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. One very big soap bubble with thin bands of rainbow colors around its edge floats over the field, and the mossy character looks out from inside it. Smaller bubbles drift in the air. Mina reaches up with both arms. Theo stands at the left by the green striped tent. An otter's head peeks over a small bush. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-14-go-to-a-carnival-whole/08-spread-08/upload.png"
+sha256 = "bff342f3675ce448819feaea26aabe20aa2543fc8fdd3d958581741740b78329"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-14-go-to-a-carnival-whole/sheets/moss-mina-theo.png"
+sha256 = "7a0298528c705065ec0e7b3dfb3baed0c5da20ebfa7474efcb7809d57ebf7b89"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-09"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Maple, Theo, Dad. The second picture is their character sheets, in rows from the top left: Maple, Theo, Dad. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A toy man floats down under a red cloth parachute on strings. The maple character flies beside it and holds its hand. Theo cheers with both arms up, and Dad looks up. A tiny kite is far away. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-14-go-to-a-carnival-whole/09-spread-09/upload.png"
+sha256 = "5b229c4f09c0a60660c1436dd150451d81b2d529fcd6555ed3ccc753de2984b6"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-14-go-to-a-carnival-whole/sheets/maple-theo-dad.png"
+sha256 = "5c7e4f382ff428b23485323bca34245d2b313ea0bcc473245bf4d1999c9ed0e5"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-10"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Mina, Moss. The second picture is their character sheets, in rows from the top left: Mina, Moss. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Dusk. Mina stands at the right and looks to the left, calm, eyes open. The mossy character sits by her shoulder. Leave the whole left page plain dark sky and grass. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-14-go-to-a-carnival-whole/10-spread-10/upload.png"
+sha256 = "95be2c5a41d0d6eeeee221a597addb217e35f7257d5ab12ca8d9bed811b35d34"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-14-go-to-a-carnival-whole/sheets/mina-moss.png"
+sha256 = "0bd319c195a7e49079e94c61f225a93e478e979b0dc87e85e70276079afd0180"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-11"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Twig, Mina, Theo. The second picture is their character sheets, in rows from the top left: Twig, Mina, Theo. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Night. A big dark sign on two posts has rows of round lamps; the yellow ones make an arrow that points to the right: keep every lamp in its place. The lower part of the sign is blank: paint no word on it. The small green leafy character sits among the lamps. The round lens shows nine places for lamps, eight of them yellow, with the same character (character-twig) in the middle one. Mina and Theo point at it. A small tree stump has a tiny red door in it. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-14-go-to-a-carnival-whole/11-spread-11/upload.png"
+sha256 = "b23dfe32488382e3892c5f88b885cc531477b1e6bad280444e8a214dc198f071"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-14-go-to-a-carnival-whole/sheets/twig-mina-theo.png"
+sha256 = "2c5e9e3421cffa061cbb532cf65180881bfcb502ad76830e6701fe0968180398"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-12"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Mina, Theo, Dad, Twig, Moss, Maple. The second picture is their character sheets, in rows from the top left: Mina, Theo, Dad, Twig, Moss, Maple. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Night, very high up. Mina, Theo and Dad sit in the big pink seat of a Ferris wheel, with the green leafy and the mossy character beside them; we see everyone from the waist up. Mina cheers. The maple character flies at the right. Far below, small lit tents and many colored lights. A pale moon is in the sky. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-14-go-to-a-carnival-whole/12-spread-12/upload.png"
+sha256 = "6fdf49799e2bf8aa07c3e0a79f7a4659b7ef86eca2aff38750f6b62da22ed3f2"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-14-go-to-a-carnival-whole/sheets/mina-theo-dad-twig-moss-maple.png"
+sha256 = "66218f6e2e0d08ac59ebf4648b6bcda448d4739be64b3e67e73bc9a534dee28a"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cover-front"
+flow = "whole"
+prompt = "Repaint the first attached picture as the front cover of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Twig, Maple, Moss. The second picture is their character sheets, in rows from the top left: Twig, Maple, Moss. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Sunset at a carnival. The maple character flies up, delighted, and the other two tree characters stand in the grass. Behind them a Ferris wheel and striped tents. Leave the sky in the top third plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-14-go-to-a-carnival-whole/13-cover-front/upload.png"
+sha256 = "9fef95505650b6312fbb39466bc76da28f5612917ab745daf57bc9fcf8512d36"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-14-go-to-a-carnival-whole/sheets/twig-maple-moss.png"
+sha256 = "c89f123e32b43a58c0afb6405cfb2b1c1ff893beb4342a9365b69bea983b2daf"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cover-back"
+flow = "whole"
+prompt = "Repaint the first attached picture as the back cover of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Twig, Maple, Moss. The second picture is their character sheets, in rows from the top left: Twig, Maple, Moss. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The three tree characters stand in the grass beside a blue striped tent at sunset. Leave the sky above them plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-14-go-to-a-carnival-whole/14-cover-back/upload.png"
+sha256 = "4e599c0cf4e0f8db87791ff3f676a4ba711b23f23412c88b51e47cfc71aaed4c"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-14-go-to-a-carnival-whole/sheets/twig-maple-moss.png"
+sha256 = "c89f123e32b43a58c0afb6405cfb2b1c1ff893beb4342a9365b69bea983b2daf"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"

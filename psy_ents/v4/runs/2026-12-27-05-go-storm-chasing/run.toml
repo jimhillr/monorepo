@@ -1,0 +1,254 @@
+book = "05-go-storm-chasing"
+date = "2026-12-27"
+
+[[item]]
+id = "spread-01"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Mr Rowan, Jack, Pip, Reed. The second picture is their character sheets, in rows from the top left: Mr Rowan, Jack, Pip, Reed. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A picnic on a red checked blanket on a hill. The small tree character peeks out of the blue cup; the reed character sits on the loaf of bread; the tall one with red berries stands behind. Jack sits on the grass at the right, legs crossed, relaxed. One tall dark cloud is far away. A small blue bird is at the edge of the blanket. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-05-go-storm-chasing-whole/01-spread-01/upload.png"
+sha256 = "f83f0f61dd60a913943612877f9c820f409051c534c68a698fd51e62df046e50"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-05-go-storm-chasing-whole/sheets/mr-rowan-jack-pip-reed.png"
+sha256 = "d8f2d29e4577b2cbe82d1e0a5720460ddd2b0d47434115faeaa070fee36d2754"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-02"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: May, Maple. The second picture is their character sheets, in rows from the top left: May, Maple. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. May stands on the upside-down picnic basket and shades her eyes with one hand, looking at the far dark cloud. The maple character sits on her raised hand. The thought bubble shows three things with arrows between them: a dark cloud, a clock, a blue raindrop. A small brown otter stands in the grass at the lower left. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-05-go-storm-chasing-whole/02-spread-02/upload.png"
+sha256 = "8b7673f7e46bbb28b3720558e74f4bd053b568a3898a8e6c71d39e9bafc86e5e"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-05-go-storm-chasing-whole/sheets/may-maple.png"
+sha256 = "9766a9ebf3a64bf0d5deb047055bbc7fcadcfd1c78ba306eedf9ffb3360e66ae"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-03"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Jack, Reed. The second picture is their character sheets, in rows from the top left: Jack, Reed. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Jack is hot and sticky: hands on his hips with loose, bent arms, eyes closed, cheeks pink, mouth puffing. His shirt clings to him. Pale steam curls over his shoulders and tiny drops of water hang in the air. The reed character fans itself with a big green leaf. A small red mitten hangs on a twig at the right. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-05-go-storm-chasing-whole/03-spread-03/upload.png"
+sha256 = "02cbb7ec86745206d021f4d1062f28e3a65cf90bd287253d96bacb72f3c7e254"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-05-go-storm-chasing-whole/sheets/jack-reed.png"
+sha256 = "b38d103c73c3a783aae585d721096837ad3bfe649e8d30f134eee5beebeb63ec"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-04"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Dad, Pip. The second picture is their character sheets, in rows from the top left: Dad, Pip. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Dad holds up a red radio on one bent arm and looks at it. Its long thin metal rod points up, and the smallest tree character clings to the tip of the rod. Curved lines, soft and pale, come through the sky to the rod from the tall radio tower far away at the right. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-05-go-storm-chasing-whole/04-spread-04/upload.png"
+sha256 = "6d2dea040cdd73e93b76f8856d7c0cbceca15e3463866641c53eca5dda90b444"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-05-go-storm-chasing-whole/sheets/dad-pip.png"
+sha256 = "b5d2715320db0a8abe0a5560aa0f5034bd00f873c0371a408c202e42e91fd0e4"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-05"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: May. The second picture is their character sheets, in rows from the top left: May. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Cold blue air slides in low from the left and pushes warm red air up a slope to the right: paint both as soft, see-through wind. Four white paper napkins blow in the wind. The framed picture has two halves: many blue dots packed tight, and a few red dots far apart. Keep the number of dots about the same. May holds her hair with both hands, elbows bent, blown by the wind. A squirrel hugs an acorn in the grass at the lower right. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-05-go-storm-chasing-whole/05-spread-05/upload.png"
+sha256 = "3613a960aa4095a095424e79713b4687bc8a6afd1a6589df9865c639a6e09a3c"
+
+[[item.inputs]]
+path = "../v4/cast/05-go-storm-chasing/may.png"
+sha256 = "550d2970a4d0fd67fd6ca37dfcf9694dbee4c3e593a8c14da77448ceb80ce99b"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-06"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Maple, Pip. The second picture is their character sheets, in rows from the top left: Maple, Pip. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Inside a gray, misty cloud full of tiny drops of water. The maple character flies with its arms wide, and the smallest tree character rides on its head. The round gap in the cloud shows the green hill far below with a tiny red blanket on it. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-05-go-storm-chasing-whole/06-spread-06/upload.png"
+sha256 = "e73b692e21256aa045ef908551c8d7c5f051c254bce27f599d9ecb65a4db98c9"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-05-go-storm-chasing-whole/sheets/maple-pip.png"
+sha256 = "eb2d9b84d7f6e366ea23906b802e771692256d9299493f69d9be1059a44ee95a"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-07"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Dad, May, Jack. The second picture is their character sheets, in rows from the top left: Dad, May, Jack. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Rain falls. The family is dry under a blue cloth canopy on poles: May stands and waves, Jack sits on the blanket with the basket, Dad stands and holds a pole. The three small framed pictures show, from left to right, raindrops, a snowflake and round hailstones. The Moon is faint in the dark sky at the upper right. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-05-go-storm-chasing-whole/07-spread-07/upload.png"
+sha256 = "8458d5b8b0037922068bfdcb3a5974893fc9cf7b1fd230d63339803827945129"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-05-go-storm-chasing-whole/sheets/dad-may-jack.png"
+sha256 = "f8bec58e938df577b835e8b3b52ee41fba63e59af3f2007249d9f67461f5d332"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-08"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Mr Rowan, Maple, Reed, Pip. The second picture is their character sheets, in rows from the top left: Mr Rowan, Maple, Reed, Pip. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The water cycle in one wide view: rain falls from a dark cloud at the left onto green hills, a blue river runs to the sea at the right, and pale vapor rises from the sea in the sun. The four tree characters ride down the river in a big orange leaf like a boat. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-05-go-storm-chasing-whole/08-spread-08/upload.png"
+sha256 = "02ab1f5595efe91ef0b2df1fd620e8c4667794f5aa9d5980f35a1fe8ba533e3a"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-05-go-storm-chasing-whole/sheets/mr-rowan-maple-reed-pip.png"
+sha256 = "91f75d2fbfa1919e8a9628c1eec49dd7acc71781f1d22b8164eac4c8f6332cf3"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-09"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Dad, May, Jack, Mr Rowan, Pip, Maple, Reed. The second picture is their character sheets, in rows from the top left: Dad, May, Jack, Mr Rowan, Pip, Maple, Reed. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. One big, jagged, bright yellow bolt of lightning drops from the dark cloud, far away. Under the blue canopy Jack, May and Dad kneel close together, amazed and safe, looking at it. The four tree characters sit inside a soft, see-through purple dome beside them. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-05-go-storm-chasing-whole/09-spread-09/upload.png"
+sha256 = "ef8e8ba10ada97ecb604a5591c3ac2dc2a13700cd8cd4b31bb0885cd7d1ef11a"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-05-go-storm-chasing-whole/sheets/dad-may-jack-mr-rowan-pip-maple-reed.png"
+sha256 = "af7b9f37dfeb099580dcd4e45c5b8abbf48cf0540bbb7d85ce4eb15957322c75"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-10"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Reed, Jack. The second picture is their character sheets, in rows from the top left: Reed, Jack. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A big page of a notebook with lines on it, a pencil, and tally marks: five strokes in the first row, with the fifth across the other four, and three strokes in the second row. Copy the marks exactly and write nothing else; leave the space to the right of the marks empty. Jack stands beside it, both hands on his chest, surprised. The reed character waves. A small snail with a tiny flag sits on the flat stone at the bottom. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-05-go-storm-chasing-whole/10-spread-10/upload.png"
+sha256 = "0407ba9679599a704f14f67c097ccc9e6a83a0b0a23514cb87485e213b8f1669"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-05-go-storm-chasing-whole/sheets/reed-jack.png"
+sha256 = "f813fab4ebf3836562cd2199ab4c423048f6b6d8a8f531c57a442a15372b40cb"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-11"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Reed. The second picture is their character sheets, in rows from the top left: Reed. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The air is clean after the rain. A brown lark sits on a wooden fence post and sings to the reed character on the next post. A small town of white houses with red roofs stands under a full, bright rainbow. A row of five tiny birds flies in the sky: keep all five. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-05-go-storm-chasing-whole/11-spread-11/upload.png"
+sha256 = "ebb5af0c589b9ed5733deeac8e8f33eac0ea74b2c05c766b25e281b74f74b266"
+
+[[item.inputs]]
+path = "../v4/cast/reed.png"
+sha256 = "be9fece424917eca71c8eb57fb1782eb79e4e94f0388ebf7fa0133bc7bed7028"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-12"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Dad, May, Jack, Mr Rowan, Maple, Reed, Pip. The second picture is their character sheets, in rows from the top left: Dad, May, Jack, Mr Rowan, Maple, Reed, Pip. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A rainbow over the hill. Jack, May and Dad walk home to the right, bent knees, happy, and Dad carries the basket in front of him with both hands. The four tree characters wave at the left. The tree stump in the grass has a tiny red door in it. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-05-go-storm-chasing-whole/12-spread-12/upload.png"
+sha256 = "b26918fb88183f53baf2f71b0d70d6f9a9dffc3592c16c20ea99ee9b0827c0c8"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-05-go-storm-chasing-whole/sheets/dad-may-jack-mr-rowan-maple-reed-pip.png"
+sha256 = "d023a881b493a2c64ee193bb4d67bd585eb0fd1163153a9b38d981127bfdeafb"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cover-front"
+flow = "whole"
+prompt = "Repaint the first attached picture as the front cover of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: May, Mr Rowan, Maple, Reed, Pip. The second picture is their character sheets, in rows from the top left: May, Mr Rowan, Maple, Reed, Pip. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. May stands behind the picnic blanket and shades her eyes with one hand, looking at the far dark clouds, a bent, relaxed arm. The maple character flies. Leave the sky above them plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-05-go-storm-chasing-whole/13-cover-front/upload.png"
+sha256 = "7c93f9d7f081fd9a5b970e976d68e3e4f3757c825e410feee75b06c746d469b2"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-05-go-storm-chasing-whole/sheets/may-mr-rowan-maple-reed-pip.png"
+sha256 = "d490eeb5a404eae51069de04c2a686231af97806f65395e896e57bd805f6b7fa"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cover-back"
+flow = "whole"
+prompt = "Repaint the first attached picture as the back cover of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Mr Rowan, Maple, Reed, Pip. The second picture is their character sheets, in rows from the top left: Mr Rowan, Maple, Reed, Pip. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The four tree characters stand under one rainbow. Leave the sky above them plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-05-go-storm-chasing-whole/14-cover-back/upload.png"
+sha256 = "f53e10ed81c668fd8301bfb01e446719313bb25166e5f38c8256cf4b1d6f6247"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-05-go-storm-chasing-whole/sheets/mr-rowan-maple-reed-pip.png"
+sha256 = "91f75d2fbfa1919e8a9628c1eec49dd7acc71781f1d22b8164eac4c8f6332cf3"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"

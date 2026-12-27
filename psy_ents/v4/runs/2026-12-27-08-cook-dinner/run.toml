@@ -1,0 +1,254 @@
+book = "08-cook-dinner"
+date = "2026-12-27"
+
+[[item]]
+id = "spread-01"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Dad, Tess, Reed, Pip, Kelp. The second picture is their character sheets, in rows from the top left: Dad, Tess, Reed, Pip, Kelp. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Dad stirs the big clay pot on the small fire, leaning over it. Tess stands beside it with a hand on her hip, smiling. On the wooden table at the right are carrots and tomatoes, and the three tree characters peek over them. The tree trunk has a tiny red door in it. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-08-cook-dinner-whole/01-spread-01/upload.png"
+sha256 = "6eae97774a5f047bd6f4b8fc6383085677e9f9fa76d264234f30c65131568e46"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-08-cook-dinner-whole/sheets/dad-tess-reed-pip-kelp.png"
+sha256 = "e0502ba51231992e2e3e2c4a64a72bb1e09f67ee90453801c05409f4da0799a1"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-02"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Reed. The second picture is their character sheets, in rows from the top left: Reed. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A cutting board seen from above with a big kitchen knife lying on it, a carrot and round slices of carrot. The reed character jumps back from a slice. No hands are in the picture. The framed picture shows a gray wedge that points down and splits an orange block in two. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-08-cook-dinner-whole/02-spread-02/upload.png"
+sha256 = "a571853db8bf7791d6e52177214d72ce0b1bd1daf3aa8dcc56086521d2e92818"
+
+[[item.inputs]]
+path = "../v4/cast/reed.png"
+sha256 = "be9fece424917eca71c8eb57fb1782eb79e4e94f0388ebf7fa0133bc7bed7028"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-03"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Kelp. The second picture is their character sheets, in rows from the top left: Kelp. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A very large round clay pot of soup stands on a wood fire. Steam rises. The kelp character warms itself beside it. The framed picture shows three steps from left to right: a lump of gray clay, a hot brick oven with a fire in it, a finished red-brown pot. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-08-cook-dinner-whole/03-spread-03/upload.png"
+sha256 = "ec8db6b0ab8fc7ab6b9472fac726990f12cd3146db4c33c89d97ff5bfb8796b4"
+
+[[item.inputs]]
+path = "../v4/cast/kelp.png"
+sha256 = "9d10f2dff02bd1801ce4b11b29b1dc84e9baa03c9afa3ba1e5f075dd1bf411bb"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-04"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Dad, Pip, Tess. The second picture is their character sheets, in rows from the top left: Dad, Pip, Tess. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Dad dips a giant glass thermometer into the pot of soup, one hand on it. Its red line is high. It has plain marks and no numbers. The small tree character climbs it. Tess points at it with a bent arm, surprised. A small red mitten hangs on a twig behind the pot. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-08-cook-dinner-whole/04-spread-04/upload.png"
+sha256 = "44da66a9e8c1e11110cb2ee00711fca1700701530117a8cf1253dbdbec539ff7"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-08-cook-dinner-whole/sheets/dad-pip-tess.png"
+sha256 = "524c512ec499aaa6c2a2e3dbbfafdda3307d1324e4ffebbabc5a73e7760efe7b"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-05"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Reed. The second picture is their character sheets, in rows from the top left: Reed. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. On a long wooden table stand three things: two clear blocks of ice at the left, a metal ladle full of orange soup in the middle, and a black pot at the right with thick white steam above it. Leave the sky above each one plain. The reed character slips on the ice. A small brown otter stands on the table. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-08-cook-dinner-whole/05-spread-05/upload.png"
+sha256 = "b1376717882273293005aff114bbcc3d7fd632ef238af93c73028f119f1a8be3"
+
+[[item.inputs]]
+path = "../v4/cast/reed.png"
+sha256 = "be9fece424917eca71c8eb57fb1782eb79e4e94f0388ebf7fa0133bc7bed7028"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-06"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Pip. The second picture is their character sheets, in rows from the top left: Pip. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The small tree character shrinks: the same character four times along a dashed line, each one much smaller, going down to a pile of big shiny colored balls, which are atoms. The background is deep purple. The edge of the kitchen table is far above at the top right. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-08-cook-dinner-whole/06-spread-06/upload.png"
+sha256 = "4bf703076466a2c5fe156ff40c287fe3aac4ca20d0962c3ad953695636e5f224"
+
+[[item.inputs]]
+path = "../v4/cast/pip.png"
+sha256 = "6eb2d45a85e57e1afb3f76860531cc40f24b707a4ea9ebccb1a9911f81cde500"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-07"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Pip. The second picture is their character sheets, in rows from the top left: Pip. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Inside water. Each water molecule is one red ball joined to two smaller white balls, in a wide V shape, with a small happy face on the red ball. Keep all of them, each with exactly two white balls. The small tree character floats among them, arms wide, amazed. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-08-cook-dinner-whole/07-spread-07/upload.png"
+sha256 = "995fa151a7c6354a2a4e8ef6ab7c02309d020b3870376e7fc049cfa50c1450b9"
+
+[[item.inputs]]
+path = "../v4/cast/pip.png"
+sha256 = "6eb2d45a85e57e1afb3f76860531cc40f24b707a4ea9ebccb1a9911f81cde500"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-08"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Tess, Pip. The second picture is their character sheets, in rows from the top left: Tess, Pip. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A very large clear glass of water with tiny white grains of sugar that melt away in it, and a long metal spoon. The small tree character floats in the water, happy. Tess leans over beside the glass and looks in, surprised, hands on her knees. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-08-cook-dinner-whole/08-spread-08/upload.png"
+sha256 = "51f782e4960bf2a36efdc6acf735d93d3a1c9c9dc2a64d420225233a68ad09a8"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-08-cook-dinner-whole/sheets/tess-pip.png"
+sha256 = "9e8b1dd242fbb5fa0727313058aedec8417aa221798c6f3f90cff9b03e4447ce"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-09"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Reed. The second picture is their character sheets, in rows from the top left: Reed. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A blue bowl of flat, pale dough on the table. The reed character cups a hand to its ear and listens to the dough. The round lens shows five tiny, round, sleepy yeast cells, pale and soft, with closed eyes. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-08-cook-dinner-whole/09-spread-09/upload.png"
+sha256 = "ad0197e3faad71ca1d62ad4cf71ec1add56632e7924dd2f0ef5fe1b934b11be1"
+
+[[item.inputs]]
+path = "../v4/cast/reed.png"
+sha256 = "be9fece424917eca71c8eb57fb1782eb79e4e94f0388ebf7fa0133bc7bed7028"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-10"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Tess, Reed, Pip, Kelp. The second picture is their character sheets, in rows from the top left: Tess, Reed, Pip, Kelp. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Tess tips a small spoon of white powder into a glass mug of yellow lemonade, arm bent, laughing with surprise, and big white foam bubbles up and spills over. The three tree characters hide behind a big green leaf like a shield. A blue bowl of round, risen dough is at the right. A small snail with a tiny flag sits on the flat stone at the bottom. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-08-cook-dinner-whole/10-spread-10/upload.png"
+sha256 = "cd2363a83b78ab7918ab991e71915ae6e3d60c25786d7364e8b574b03444e210"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-08-cook-dinner-whole/sheets/tess-reed-pip-kelp.png"
+sha256 = "01ed1aa5f3e909eda487a62dcebb1d9ec1412453e9fefb8fef853bcaae0aad95"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-11"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Gran, Tess, Ray, Kelp. The second picture is their character sheets, in rows from the top left: Gran, Tess, Ray, Kelp. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A birthday dinner at a table with a white and red striped cloth, colorful flags above. Tess and Ray sit on each side of Gran and eat soup and bread with spoons, happy. The kelp character sits beside the table, full and sleepy, holding its tummy. A small gray mouse in a tiny purple hat sits by the table leg. The framed picture shows, very simply, food going from a mouth down a tube to a pink stomach. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-08-cook-dinner-whole/11-spread-11/upload.png"
+sha256 = "3854acb899fa7cfea2e1c5a21053149c9d0d8b2bcc9385e91c48e8edfb6d0e17"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-08-cook-dinner-whole/sheets/gran-tess-ray-kelp.png"
+sha256 = "8fa656abcf66590ec76aab78cc67b4bcc8815c375f562d53fca84053e83feadc"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-12"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Ray, Dad, Reed, Pip, Kelp. The second picture is their character sheets, in rows from the top left: Ray, Dad, Reed, Pip, Kelp. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Evening. Ray tips vegetable peels from his hands into the wooden compost bin. Dad pours water from a metal bucket onto the small fire, and steam rises. The three tree characters sleep on the picnic table. A squirrel hugs an acorn in the grass. A row of eight tiny birds flies in the sky: keep all eight. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-08-cook-dinner-whole/12-spread-12/upload.png"
+sha256 = "0368e703d61b29a7bb6b28b1e100a7fb0edc906d6a404cbadc84d205f38f2786"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-08-cook-dinner-whole/sheets/ray-dad-reed-pip-kelp.png"
+sha256 = "4757bafc6d5171eb79d65adaad9843a543d998fa567028f9972ef8d433fdecad"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cover-front"
+flow = "whole"
+prompt = "Repaint the first attached picture as the front cover of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Tess, Reed, Pip, Kelp. The second picture is their character sheets, in rows from the top left: Tess, Reed, Pip, Kelp. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Tess stirs the big clay pot of soup and laughs, a big open smile, elbow bent. Leave the sky above them plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-08-cook-dinner-whole/13-cover-front/upload.png"
+sha256 = "f7f35f2095a5b27805bfb7eec992dc8f02f61829869f2637b1dcf9ecc4832db7"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-08-cook-dinner-whole/sheets/tess-reed-pip-kelp.png"
+sha256 = "01ed1aa5f3e909eda487a62dcebb1d9ec1412453e9fefb8fef853bcaae0aad95"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cover-back"
+flow = "whole"
+prompt = "Repaint the first attached picture as the back cover of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Reed, Pip, Kelp. The second picture is their character sheets, in rows from the top left: Reed, Pip, Kelp. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The three tree characters sit on the wooden table with a tomato and a carrot. Leave the sky above them plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-08-cook-dinner-whole/14-cover-back/upload.png"
+sha256 = "70c787840a222c818fcf13e6f803e5326533b9f90ef9efb224cf03c68abcf405"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-08-cook-dinner-whole/sheets/reed-pip-kelp.png"
+sha256 = "01273e317ad3731260c1f031aa8154c64f6e9da0b2f0b54a907788e6ce28e889"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"

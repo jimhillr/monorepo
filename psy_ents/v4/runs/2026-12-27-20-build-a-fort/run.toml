@@ -1,0 +1,324 @@
+book = "20-build-a-fort"
+date = "2026-12-27"
+
+[[item]]
+id = "spread-01"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Miss Willow, Twig, Moss, Burr, Lena, Omar, Dev. The second picture is their character sheets, in rows from the top left: Miss Willow, Twig, Moss, Burr, Lena, Omar, Dev. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Woods in fall, orange and gold. The four tree characters stand on a very big tree stump at the left and watch. Lena and Omar drag long branches behind them through the grass, mid-step, and Dev carries a branch in both arms. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-20-build-a-fort-whole/01-spread-01/upload.png"
+sha256 = "c972e59df3d0556d8f53aed132f0483b5ac74afd76c0e564dc8519e928059281"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-20-build-a-fort-whole/sheets/miss-willow-twig-moss-burr-lena-omar-dev.png"
+sha256 = "abab31604117773804bc46cc6cacda5982f539a9d28b805dc71f2844a4536202"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-02"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Twig, Burr, Lena, Omar. The second picture is their character sheets, in rows from the top left: Twig, Burr, Lena, Omar. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Big brown logs lie on flat, bare earth at the right in a low wall. The green leafy character and the one with orange burrs push one more log toward them with both hands. Behind them Lena crouches and Omar stands, and both look down at the logs. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-20-build-a-fort-whole/02-spread-02/upload.png"
+sha256 = "76fbb8d5c77602503ba742f602555cbc052544f7f2be80f0b5cde978d58dc8b7"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-20-build-a-fort-whole/sheets/twig-burr-lena-omar.png"
+sha256 = "d42d5bf6b22a8ddf1d06c08ece9b176344ecd9248426f1d8c32501e51e7535e9"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-03"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Moss, Lena, Omar. The second picture is their character sheets, in rows from the top left: Moss, Lena, Omar. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. One long, straight branch lies flat across the forks of two big trees. Lena and Omar stand under it and reach up to it with both hands, on their toes. The mossy character sits on the branch and looks at it. A small brown otter stands in the grass. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-20-build-a-fort-whole/03-spread-03/upload.png"
+sha256 = "6f049dc45b3c1490d560d1ed996130673c540618908845be2d0a8eed27251d7d"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-20-build-a-fort-whole/sheets/moss-lena-omar.png"
+sha256 = "4d42a1092ce1eb30ba00daf7aaa1a955bcde8b5c75050263bd444dd2fbce9c6e"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-04"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Burr, Lena, Omar. The second picture is their character sheets, in rows from the top left: Burr, Lena, Omar. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A fort of long sticks tips over to the left and falls, slowly. The character with orange burrs stands beside it, arms up, eyes closed. Lena and Omar jump back at the right, arms up with bent elbows, surprised, not hurt. A small brown snail in a tiny purple hat is in the grass at the left. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-20-build-a-fort-whole/04-spread-04/upload.png"
+sha256 = "59babe425a707016fc97ec26262b1c5c5ddc7c3d9716eed0f5fd424996333258"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-20-build-a-fort-whole/sheets/burr-lena-omar.png"
+sha256 = "ed68991c413165c942832e970620694a5b3c89bdad8d064c93717b4b67e7ed8d"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-05"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Twig, Omar, Lena. The second picture is their character sheets, in rows from the top left: Twig, Omar, Lena. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A row of straight sticks stands like a wall, and one long, pale stick leans against it from the right and holds it up. Pale yellow light fills the three-sided space between the wall, the pale stick and the ground: keep it. The green leafy character pushes on the wall from the left. Omar points at it, proud, and Lena smiles. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-20-build-a-fort-whole/05-spread-05/upload.png"
+sha256 = "8f8085a2428206972e0e41e7174df0395992ca35cf37a2191aadc6b19d7a8b36"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-20-build-a-fort-whole/sheets/twig-omar-lena.png"
+sha256 = "f5992e91d0979244bee6942e744e217f993c9357fc0f3fe4bdb0512ee9cfc1e6"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-06"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Omar, Twig, Moss, Burr, Lena. The second picture is their character sheets, in rows from the top left: Omar, Twig, Moss, Burr, Lena. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A big fort of long sticks with a round, arched door made of two bent branches. A dashed orange line follows the arch. Omar crouches inside the door and grins. Lena points at it. The three small tree characters stand at the lower right. A small red mitten hangs on a stick of the fort. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-20-build-a-fort-whole/06-spread-06/upload.png"
+sha256 = "8cd69b40d928a40bb62e839613bf3bb41d01fe162ec8e4d0922fab1cbda94ff0"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-20-build-a-fort-whole/sheets/omar-twig-moss-burr-lena.png"
+sha256 = "e99fb84a4ebecb97de39282e7df1a5d5ee338a8eedbdbcf647daf92eca1c4210"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-07"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Omar, Burr. The second picture is their character sheets, in rows from the top left: Omar, Burr. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Omar's open hand, very large, palm up, a natural hand with four fingers and a thumb, with three shiny drops of golden sap on it and a green pine needle stuck in one. The character with orange burrs sticks to a twig and pulls to get free. The round lens shows a cut brown branch with golden drops of sap under it. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-20-build-a-fort-whole/07-spread-07/upload.png"
+sha256 = "f71d989f1d5db7efef5729e84ab117bc53ad85a405cd10cf51b09f1b1b94dce7"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-20-build-a-fort-whole/sheets/omar-burr.png"
+sha256 = "c362fb576be5a6e38745a2f2cdf34b1e7a65fea234f194c09dc0cc31daaacdba"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-08"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Lena, Miss Willow. The second picture is their character sheets, in rows from the top left: Lena, Miss Willow. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Lena pats gray clay into the gaps between the sticks of the fort with one hand. A small pit of wet gray clay is in the ground. The tall character with long green vines stands beside it, eyes closed, one arm out. Leave the lower left of the picture plain woods and grass. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-20-build-a-fort-whole/08-spread-08/upload.png"
+sha256 = "12389b3952574a7fc2b853af5e92a95923cfc2fd76b3ea8c4bc44928a3d08143"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-20-build-a-fort-whole/sheets/lena-miss-willow.png"
+sha256 = "3f6cfc14e700962bb41263e8326dbbe4d5ff17103356d8801dff5a76da8b6f51"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-09"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Lena, Omar, Twig, Moss, Burr, Dev. The second picture is their character sheets, in rows from the top left: Lena, Omar, Twig, Moss, Burr, Dev. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A cold wind blows, with white curved lines and flying leaves. We look into a tent of two big branches with a cream wall, as if it were cut open: Lena and Omar sit in it cross-legged, cozy, with three small tree characters. Outside at the right Dev leans into the wind and holds his hat with one hand. An otter's head peeks over a small bush. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-20-build-a-fort-whole/09-spread-09/upload.png"
+sha256 = "44c7d9be44ee38a844158876dc9f51f24fff8f03b9e290f07e12a9935de9396a"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-20-build-a-fort-whole/sheets/lena-omar-twig-moss-burr-dev.png"
+sha256 = "a8672d648728eac2eb67afff5c6777dbb896a87e769e495ef173adfad8a0da5b"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-10"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Lena, Twig. The second picture is their character sheets, in rows from the top left: Lena, Twig. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. We look out from inside the dark fort through its big round arch at the sunny woods, where a red bird sings on a branch. Lena sits by the wall at the left, eyes closed, calm, and the green leafy character sits beside her. Leave the dark walls plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-20-build-a-fort-whole/10-spread-10/upload.png"
+sha256 = "c4e427a8a11a5aafc9bf22d6071839d1e23690811bdf667a34ef14e2106d7fe4"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-20-build-a-fort-whole/sheets/lena-twig.png"
+sha256 = "ad5531ebd3558ec6f3ee80fa69329ae9d6321d6db2b61ecf07c6959e28184cb7"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-11"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Twig, Moss, Burr. The second picture is their character sheets, in rows from the top left: Twig, Moss, Burr. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Two pictures side by side with a straight edge between them in the middle. Left: the fort of sticks with its arched door in the fall woods. Right: a gray space station with the same shape, with three round blue windows and a dark blue panel on each side, in black space over the blue Earth. Three tree characters float around it. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-20-build-a-fort-whole/11-spread-11/upload.png"
+sha256 = "13d4ee0cf6aeaa6bdecf1ca0cced82dbb010a7c2817afe662b2a86e4cf7a8225"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-20-build-a-fort-whole/sheets/twig-moss-burr.png"
+sha256 = "eb9fd7c929d0fa309766c56adad8edc9046669cbd0f92dccda397cad46e98e81"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-12"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Dev, Lena, Omar, Twig, Moss, Burr, Miss Willow. The second picture is their character sheets, in rows from the top left: Dev, Lena, Omar, Twig, Moss, Burr, Miss Willow. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Dusk in the fall woods. The fort is gone and its sticks lie loose in the grass. Dev, Lena and Omar walk away at the right, mid-step, and Omar looks back and waves. Three tree characters stand on the big stump and wave, and the tall one with long green vines stands beside it. A small tree stump has a tiny red door in it, and near it a small snail with a tiny flag sits on the flat stone. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-20-build-a-fort-whole/12-spread-12/upload.png"
+sha256 = "f5232c15331c23a2c9ba2a896279332e76700cec45987979a2c053ffeb3c4353"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-20-build-a-fort-whole/sheets/dev-lena-omar-twig-moss-burr-miss-willow.png"
+sha256 = "f83ece2750331ca525c0d8abf9eccfe2f79909b6db73657f49e47bd1084aebc6"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cover-front"
+flow = "whole"
+prompt = "Repaint the first attached picture as the front cover of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Twig, Moss, Burr. The second picture is their character sheets, in rows from the top left: Twig, Moss, Burr. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A fort of long sticks with a round, arched door in the fall woods. The green leafy character stands in the door, and the mossy one and the one with orange burrs stand beside the fort, all happy. One sun. Leave the sky in the top third plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-20-build-a-fort-whole/13-cover-front/upload.png"
+sha256 = "a182e084e13a5b5245230948a65d8b6e4a989f4b95db9aac16c38e425396785c"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-20-build-a-fort-whole/sheets/twig-moss-burr.png"
+sha256 = "eb9fd7c929d0fa309766c56adad8edc9046669cbd0f92dccda397cad46e98e81"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cover-back"
+flow = "whole"
+prompt = "Repaint the first attached picture as the back cover of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Twig, Moss, Burr, Miss Willow. The second picture is their character sheets, in rows from the top left: Twig, Moss, Burr, Miss Willow. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Three tree characters stand on a very big tree stump in the fall woods, and the tall one with long green vines stands beside it. Leave the sky above them plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-20-build-a-fort-whole/14-cover-back/upload.png"
+sha256 = "c5f4b53973732fac299d1a0308c35fa8b240b8228cf0a7dd1614655b6d096697"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-20-build-a-fort-whole/sheets/twig-moss-burr-miss-willow.png"
+sha256 = "12a618a8fc25c53a61d08612938a3e430fb3913aa50ed1d1153915163a093fd9"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"

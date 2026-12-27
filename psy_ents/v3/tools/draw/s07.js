@@ -1,6 +1,6 @@
 // Book 7: The Psy-Ents Build a Treehouse!
 const K = require('./sc.js');
-const { ON: LAYERED } = require('./layers.js');
+const { tag, ON: LAYERED } = require('./layers.js');
 const V = (a, b) => (LAYERED ? a : b); // the version 4 drawing, or the version 3 one
 const { land, tree, bushB, canopy, E, P, zoom, see, card, talk, arrow, lines, coverOf, label, glow, f, rng, figure, front } = K;
 const NELL = { id: 'nell', skin: '#F0C29E', hair: '#22140E', style: 'bob', shirt: '#E0362C', pants: '#3B6FD6', shoe: '#FFD23F', s: 1.5 };
@@ -42,9 +42,9 @@ exports.fg = [[500, 668], [640, 664], [1000, 666], [120, 668]];
 exports.bgAt = { 1: [[700, 200], [900, 300]], 7: [[1250, 600], [640, 620]], 8: [[150, 446], [640, 446]], 10: [[900, 560], [1200, 560]], 11: [[640, 346], [400, 346]] };
 exports.fgAt = { 1: [[760, 240], [900, 120], [1100, 330]], 7: [[1240, 620], [700, 640], [1000, 640]], 11: [[150, 620], [1000, 640], [1240, 600]] };
 exports.eggs = { nod: { 2: [1230, 556, 0.6], 6: [1180, 556, 0.6], 8: [960, 446, 0.6], 9: [300, 556, 0.7], 11: [200, 346, 0.6] },
-  on: { easy: 4, hard: 9, snail: 3, mitten: 6, number: 2, acorn: 5, door: 10, hat: 8, moon: 11 }, noMoon: true,
-  hardArt: () => `<g transform="translate(250 150)" opacity=".95"><path d="M-40 10 q-14 -24 10 -30 q10 -24 36 -12 q26 -10 30 16 q16 14 -4 26Z" fill="#fff"/><circle cx="-18" cy="-18" r="7" fill="#fff"/><circle cx="-6" cy="-24" r="7" fill="#fff"/></g>` };
-exports.cover = () => G7() + wood('M380 700 Q400 520 390 300 L500 300 Q490 520 520 700Z') + hut(445, 330, 260, 150) + leaves([[445, 130, 300, 110], [150, 250, 120, 80]]) + NL(445, 290, 'wave', 1.6, { noShadow: true }) + E('fern', 90, 650, 1.2, {}) + E('moss', 200, 656, 1.2, {}) + E('reed', 600, 660, 1.2, { flip: true });
+  on: { easy: 4, hard: 9, snail: V(4, 3), mitten: 6, number: 2, acorn: 5, door: 10, hat: 8, moon: 11 }, noMoon: true, at: V({ snail: [1000, 431, true], easy: [520, 640], acorn: [1150, 645], hat: [130, 476], door: [610, 575] }, undefined), bug: V({ 8: [700, 476, 8] }, undefined),
+  hardArt: () => `<g transform="translate(${V('880 130', '250 150')})" opacity=".95"><path d="M-40 10 q-14 -24 10 -30 q10 -24 36 -12 q26 -10 30 16 q16 14 -4 26Z" fill="#fff"/><circle cx="-18" cy="-18" r="7" fill="#fff"/><circle cx="-6" cy="-24" r="7" fill="#fff"/></g>` };
+exports.cover = () => G7() + wood('M380 700 Q400 520 390 300 L500 300 Q490 520 520 700Z') + hut(445, V(490, 330), 260, 150) + leaves([[445, 130, 300, 110], [150, 250, 120, 80]]) + NL(445, V(450, 290), 'wave', 1.6, { noShadow: true }) + E('fern', 90, 650, 1.2, {}) + E('moss', 200, 656, 1.2, {}) + E('reed', 600, 660, 1.2, { flip: true });
 exports.back = () => G7() + wood('M-20 600 Q300 570 675 610 L675 650 Q300 620 -20 650Z') + leaves([[100, 200, 200, 120], [560, 160, 160, 100]]) + E('fern', 170, 600, 1.6, { noShadow: true, mouth: 'grin' }) + E('moss', 330, 598, 1.6, { noShadow: true }) + E('reed', 490, 602, 1.6, { noShadow: true, armL: [-36, -50] });
 exports.spreads = [
   // 1 opening: looking down from the oak
@@ -54,7 +54,7 @@ exports.spreads = [
   () => G7() + wood('M250 700 Q290 520 270 330 L410 330 Q390 520 440 700Z') + wood('M400 420 Q500 400 580 330 L568 318 Q500 372 398 388Z') + leaves([[340, 220, 330, 190], [120, 330, 110, 80], [560, 300, 90, 60]]) + E('reed', 590, 340, 1.2, { noShadow: true, rot: 180, mouth: 'grin', eyes: 'happy' })
     + card(1000, 430, 520, 200, seasons()),
   // 3 estimate
-  () => G7() + SC(V(1012, 1000), 650, V(1.7, 2.0), boards(0, 0, V(8, 6))) + E('fern', 1010, V(428, 446), 1.2, { noShadow: true, look: [0, 3], armL: [-30, -50], armR: [30, -50] }) + front(label(V(1010, 1090), V(216, 380), '1, 2, 3...', 30, K.PSY)) + CL(760, 520, 'stand', 2.5, { look: [3, 1], eyes: 'closed', hands: [[-10, 4], [10, -34]] }) + GR(1250, 480, 'stand', 2.3, { flip: true, look: [-3, 2] }),
+  () => G7() + SC(V(1012, 1000), 650, V(1.7, 2.0), boards(0, 0, V(8, 6))) + E('fern', 1010, V(428, 446), 1.2, { noShadow: true, look: [0, 3], armL: [-30, -50], armR: [30, -50] }) + (LAYERED ? label(1010, 216, '1, 2, 3...', 30, K.PSY) : front(label(1090, 380, '1, 2, 3...', 30, K.PSY))) + CL(760, 520, 'stand', 2.5, { look: [3, 1], eyes: 'closed', hands: [[-10, 4], [10, -34]] }) + GR(1250, 480, 'stand', 2.3, { flip: true, look: [-3, 2] }),
   // 4 measurement
   () => G7() + plank(720, 300, 300, 46) + `<rect x="1020" y="300" width="150" height="46" rx="4" fill="none" stroke="#E0362C" stroke-width="5" stroke-dasharray="12 10"/>` + label(1095, 280, '?', 44, K.SCI) + plank(1170, 300, 160, 46, '#C99A62') + tape(210, 1250, 430)
     + NL(150, 500, 'hold', 2.4, { look: [3, -1], mouth: 'grin', hands: [[-10, 4], [24, -30]] }) + E('moss', 700, 432, 1.1, { noShadow: true, look: [3, 3], armL: [-44, -40], armR: [44, -40] }),
@@ -66,7 +66,7 @@ exports.spreads = [
   () => G7() + (LAYERED ? SC(380, 318, 1.3, nail()) : '') + GR(280, 430, 'pointUp', 3.4, { look: [3, -2], mouth: 'o' }) + (LAYERED ? '' : SC(440, 240, 1.3, nail())) + see(690, 400, 112, crumb(), { from: V([386, 276], [450, 190]) }) + jar(930, 660, 1.6) + E('moss', 930, 482, 1.1, { noShadow: true, look: [-4, -2], armL: [-40, -56] }),
   // 7 angle
   () => K.skyS() + leaves([[100, 80, 240, 120], [1250, 100, 220, 130], [660, 30, 240, 70], [1260, 640, 200, 90]]) + wood('M-20 600 Q600 560 1345 610 L1345 700 L-20 700Z')
-    + `<g filter="url(#ink)" stroke="#D9A86A" stroke-width="30" stroke-linecap="round" fill="none"><path d="M450 420 L530 130 L760 130"/><path d="M900 420 L900 130 L1200 130"/></g>` + sq(915, 400, 1.6).replace('translate(915 400)', 'translate(915 145) rotate(90)') + `<path d="${V('M612 146 A82 82 0 0 1 508 210', 'M470 400 q40 -20 30 -60')}" stroke="#E0362C" stroke-width="6" fill="none"/>` + label(430, 330, '✗', 54, '#E0362C') + label(1100, 330, '✓', 54, '#3F8A45')
+    + `<g filter="url(#ink)" stroke="#D9A86A" stroke-width="30" stroke-linecap="round" fill="none"><path d="M450 420 L530 130 L760 130"/><path d="M900 420 L900 130 L1200 130"/></g>` + sq(915, 400, 1.6).replace('translate(915 400)', 'translate(915 145) rotate(90)') + `<path d="${V('M612 146 A82 82 0 0 1 508 210', 'M470 400 q40 -20 30 -60')}" stroke="#E0362C" stroke-width="6" fill="none"/>` + (LAYERED ? tag('arrows', '<path d="M414 296 L446 330 M446 296 L414 330" stroke="#E0362C" stroke-width="8" stroke-linecap="round" fill="none"/><path d="M1080 314 L1094 330 L1122 292" stroke="#3F8A45" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>') : label(430, 330, '✗', 54, '#E0362C') + label(1100, 330, '✓', 54, '#3F8A45'))
     + E('fern', 830, 400, 1.3, { noShadow: true, eyes: 'wide', look: [0, -2] }),
   // 8 screw
   () => G7({ y: 430 }) + K.glow(760, 280, 190, 70) + plank(600, 255, 320, 50) + K.sp(590, 220, 0.9, '#B78CFF') + K.sp(940, 330, 0.8, '#B78CFF') + NL(400, 310, 'hold', 3.0, { look: [3, 0], hands: [[-10, 4], [30, -12]] }) + figure('nell', `<g filter="url(#ink)"><rect x="486" y="262" width="60" height="22" rx="10" fill="#E0362C"/><rect x="546" y="268" width="${V(44, 60)}" height="9" fill="#8C8C96"/>${V('<rect x="588" y="258" width="11" height="29" rx="3" fill="#6A6A78"/>', '')}</g>`)

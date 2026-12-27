@@ -1,0 +1,254 @@
+book = "06-go-biking"
+date = "2026-12-27"
+
+[[item]]
+id = "spread-01"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Bea, Finn, Burr, Moss, Twig. The second picture is their character sheets, in rows from the top left: Bea, Finn, Burr, Moss, Twig. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Bea stands behind her orange bike with one hand on its seat; Finn stands at its front wheel, a hand on the handlebar. The three tree characters sit in the wooden crate on the bike and peek out. The old wooden shed is at the left. A small red mitten hangs on a twig by the tree. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-06-go-biking-whole/01-spread-01/upload.png"
+sha256 = "8ed4375418262169f99fb4dbc410ce750267d080e047095f70701c6437b720d3"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-06-go-biking-whole/sheets/bea-finn-burr-moss-twig.png"
+sha256 = "fd23ab522368ec08ab9d7af6989f81adc6dc5ec47ceb47ee30aa6ec9fb4e7f24"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-02"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Finn, Bea, Burr. The second picture is their character sheets, in rows from the top left: Finn, Bea, Burr. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A very large bike wheel. Finn pushes the handle of a blue floor pump down with both hands, leaning over it, and its hose goes to the tire. Bea holds the wheel at the right with both hands. The tree character with orange burrs bounces on top of the tire. The tree stump in the grass has a tiny red door in it. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-06-go-biking-whole/02-spread-02/upload.png"
+sha256 = "bb42febc587204a7f0ea7ebc8b22d4a1c51af11e221bca6b9afb07b1d52f8cb6"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-06-go-biking-whole/sheets/finn-bea-burr.png"
+sha256 = "b62c1d4b96f0b9ab4e171ac5cf712f1af1e3dfb92425b69753fcac818c4eb5c9"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-03"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Moss, Bea. The second picture is their character sheets, in rows from the top left: Moss, Bea. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The orange bike stands upside down on its seat and handlebar. Bea crouches or leans beside it and spins one wheel with her hand. The mossy character with a red mushroom looks at the middle of the wheel. A small brown otter stands by the flower near Bea. A white windmill is far away. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-06-go-biking-whole/03-spread-03/upload.png"
+sha256 = "d2da63b133eda2bc27b14cd6611665b0e7c529adb0494a4958e8f9fc20f2896d"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-06-go-biking-whole/sheets/moss-bea.png"
+sha256 = "09f8feb7e5575d6bb6002becf49e524dc239df400fd0e7c00cec09ab06fa658b"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-04"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Bea, Twig. The second picture is their character sheets, in rows from the top left: Bea, Twig. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Bea rides her bike to the left, sitting on the seat, both hands on the handlebar and one foot on each pedal, elbows and knees bent. The mossy character rides behind the seat. A row of six tiny birds flies in the sky at the right: keep all six. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-06-go-biking-whole/04-spread-04/upload.png"
+sha256 = "4779f63d6203c081173b339e145ae4df3ed14ac4ea300d597a2f3221e860d802"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-06-go-biking-whole/sheets/bea-twig.png"
+sha256 = "b8fd9bef2166a63b9697ac3f67f96bb6a974dd460284121b1ae7d299ef295956"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-05"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Bea, Burr, Moss, Twig. The second picture is their character sheets, in rows from the top left: Bea, Burr, Moss, Twig. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Bea pedals up a steep path, leaning forward over the handlebar, elbows bent, working hard. The three tree characters ride in the crate in front. The round lens shows the inside of the gears: two gray toothed wheels, one big and one small, joined by one chain that goes around both. A white rabbit in a tiny purple hat sits in the grass. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-06-go-biking-whole/05-spread-05/upload.png"
+sha256 = "bd5578aca2de885578d196e36c67361c8302b0a72772cc55d582a8b65047eaca"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-06-go-biking-whole/sheets/bea-burr-moss-twig.png"
+sha256 = "9aaac15ff9a76c148bdb1091f6ea82d8deeebce02981f82a4f0c15ff57e86694"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-06"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Bea, Finn. The second picture is their character sheets, in rows from the top left: Bea, Finn. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A big round green hill with a white windmill on top. One long, pale path zigzags up it, in one unbroken line. Bea and Finn ride up it on bikes, very small. A small snail with a tiny flag sits on the flat stone at the bottom right. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-06-go-biking-whole/06-spread-06/upload.png"
+sha256 = "a35901430edb6382982fbb9360959e24f2801d2f47f8ebf9124ed4927377b0fb"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-06-go-biking-whole/sheets/bea-finn.png"
+sha256 = "e997fce4fc3fde8c0b5d3bb3aeb329c44bca8d81509a55f9907cdec9603b7151"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-07"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Bea, Burr. The second picture is their character sheets, in rows from the top left: Bea, Burr. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Bea is on her bike and stops short, surprised, both hands on the handlebar. The character with orange burrs stands on the front of the bike. A big squirrel with an acorn in its paws stands on the path and looks at her, just as surprised. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-06-go-biking-whole/07-spread-07/upload.png"
+sha256 = "c8fae2aef4c02a7efc0b489245a673c50e51eb9fa4bb47c768db4302ad3a5a47"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-06-go-biking-whole/sheets/bea-burr.png"
+sha256 = "eb565977858b19ee6aac9de5b2619f1df2f2a982454a5e6c5ade8a721d7e0b6c"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-08"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Bea. The second picture is their character sheets, in rows from the top left: Bea. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A very close view of the bike: Bea's right hand grips the end of the handlebar, four fingers around the brake lever, squeezing it. It is one natural hand with four fingers and a thumb, at the end of an arm in a teal sleeve. A thin black cable goes from the lever down to the red brake pad beside the wheel. A squirrel watches from the grass, and the windmill is far away. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-06-go-biking-whole/08-spread-08/upload.png"
+sha256 = "e429aa3f6a6cf201f23860ad409b0175d5ddeaad2f6e6ee88496e82b1af31611"
+
+[[item.inputs]]
+path = "../v4/cast/06-go-biking/bea.png"
+sha256 = "340dadabc92081701a740e484d3ec9eb5ce0a2e0a9f31d28ae2b2ae0ab5e374e"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-09"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Burr, Moss, Twig, Bea, Finn. The second picture is their character sheets, in rows from the top left: Burr, Moss, Twig, Bea, Finn. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Sunset on top of the hill. A tall white windmill with four sails, attached to it at one center, turns. The three tree characters sit in a row on one sail. Bea and Finn stand beside the leaning bike and look up at the windmill, hands loose. The small white cloud at the upper left has the shape of an otter on its back: keep its shape. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-06-go-biking-whole/09-spread-09/upload.png"
+sha256 = "85960ef95c758b7cf9abe356aa3c7229d1be7e92db150fad4a3466d1fd469c8e"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-06-go-biking-whole/sheets/burr-moss-twig-bea-finn.png"
+sha256 = "f3e7d133a73281ce82e939db0aaaa458593f748bccfa31bfae1df5b4ff705fee"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-10"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Bea. The second picture is their character sheets, in rows from the top left: Bea. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Dusk. Bea rides home to the right, both hands on the handlebar, feet on the pedals. A round red reflector glows at the back of her bike. A blue flashlight shines at it from the left edge of the picture: paint a hand and sleeve holding it, coming in from outside the picture. A tiny Ferris wheel is far away. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-06-go-biking-whole/10-spread-10/upload.png"
+sha256 = "36173592192e46578f9450a9eb33f6188c2aab40b978a0505b9ef9614c863ead"
+
+[[item.inputs]]
+path = "../v4/cast/06-go-biking/bea.png"
+sha256 = "340dadabc92081701a740e484d3ec9eb5ce0a2e0a9f31d28ae2b2ae0ab5e374e"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-11"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Bea, Moss. The second picture is their character sheets, in rows from the top left: Bea, Moss. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Night. Bea rides to the right with a blue lamp on the front of her bike; its warm light spreads over the lane, the tree and the windmill. The mossy character sits on the lamp. The round lens shows one battery lying on its side, yellow at its left end and black at its right end. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-06-go-biking-whole/11-spread-11/upload.png"
+sha256 = "14121dab0ea636c8910d598828cf0e92bb5cbd1dc45eccd14d1760665c44c7e7"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-06-go-biking-whole/sheets/bea-moss.png"
+sha256 = "25db95bd09b15195e61f9aaad63efe96ed0ce4adb2fce3fbb7a3188c7b05259d"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-12"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Burr, Moss, Twig, Bea, Finn. The second picture is their character sheets, in rows from the top left: Burr, Moss, Twig, Bea, Finn. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A starry night. The three tree characters sit on top of the white windmill on the round hill and wave. Bea and Finn ride home on their bikes at the lower right, small, each with a little lamp. The Moon is at the upper right. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-06-go-biking-whole/12-spread-12/upload.png"
+sha256 = "e68dcad2af633b9913264ff31302a5323bc3aad8030002fc0edfd255a996e7a1"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-06-go-biking-whole/sheets/burr-moss-twig-bea-finn.png"
+sha256 = "f3e7d133a73281ce82e939db0aaaa458593f748bccfa31bfae1df5b4ff705fee"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cover-front"
+flow = "whole"
+prompt = "Repaint the first attached picture as the front cover of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Bea, Burr, Moss, Twig. The second picture is their character sheets, in rows from the top left: Bea, Burr, Moss, Twig. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Bea rides her bike with a big open smile, both hands on the handlebar, one foot on each pedal. The three tree characters ride in the wooden crate in front. Leave the sky above them plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-06-go-biking-whole/13-cover-front/upload.png"
+sha256 = "f660dc499df7e54eec564e7aae2709a38265de04c86823aae327037b0b209265"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-06-go-biking-whole/sheets/bea-burr-moss-twig.png"
+sha256 = "9aaac15ff9a76c148bdb1091f6ea82d8deeebce02981f82a4f0c15ff57e86694"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cover-back"
+flow = "whole"
+prompt = "Repaint the first attached picture as the back cover of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Burr, Moss, Twig. The second picture is their character sheets, in rows from the top left: Burr, Moss, Twig. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The three tree characters stand by the orange bike. Leave the sky above them plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-06-go-biking-whole/14-cover-back/upload.png"
+sha256 = "185d3e1c4203217c66fe2c31562b07c2819ea7cb696c328f3f0c055325d61972"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-06-go-biking-whole/sheets/burr-moss-twig.png"
+sha256 = "f759384366932676dfb252ce82c0676007696fb230f16e8a7b9800c95df7b99a"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"

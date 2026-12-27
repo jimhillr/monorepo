@@ -1,0 +1,324 @@
+book = "13-decorate-the-house"
+date = "2026-12-27"
+
+[[item]]
+id = "spread-01"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Dad, Miss Maeve, Pip, Moss, Ivy, Noel. The second picture is their character sheets, in rows from the top left: Dad, Miss Maeve, Pip, Moss, Ivy, Noel. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A snowy yard at night, with a cream house with a red-brown roof and dark windows. Dad carries a big cardboard box in both arms; the three tree characters peek out of the top of it, tangled in a string of unlit bulbs. Ivy carries a smaller box. Noel walks at the left, mid-step. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-13-decorate-the-house-whole/01-spread-01/upload.png"
+sha256 = "eb7e64ad5be21de698e4c8b8a3645f1b33adeaa479a0d1f5c2e08c3c1f159354"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-13-decorate-the-house-whole/sheets/dad-miss-maeve-pip-moss-ivy-noel.png"
+sha256 = "1921fe34c1f37ef9895701351e7bd9ab0c038ff0b24be4ca01f012df05b7315a"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-02"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Ivy, Miss Maeve. The second picture is their character sheets, in rows from the top left: Ivy, Miss Maeve. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Dusk. A low sun sets behind the snowy roof, and a long blue shadow lies on the snow. Ivy points at the sun with one arm. The pink-blossom tree character glows softly. The framed picture has one bar with a short yellow part and a long dark blue part, a small sun and a small moon: leave the rest of it blank. The trunk of the snowy fir has a tiny red door in it, with a tiny green wreath on the door: keep both. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-13-decorate-the-house-whole/02-spread-02/upload.png"
+sha256 = "c72948b9f4f747843c32fd93664495a2ee0b8c0fec713f99cbbc1bab14a4af6a"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-13-decorate-the-house-whole/sheets/ivy-miss-maeve.png"
+sha256 = "e3eb237255f6f0e516272d2f9541361bf261c3b3acf1e674548ad970aff83fd4"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-03"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Pip, Moss, Noel. The second picture is their character sheets, in rows from the top left: Pip, Moss, Noel. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A big green fir with snow on its branches, very large, beside a bare brown tree. The orange-leafed and the mossy character hang from the fir like ornaments. Noel points up at them. The round lens shows green needles on a brown twig. A small brown otter stands in the snow. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-13-decorate-the-house-whole/03-spread-03/upload.png"
+sha256 = "529f7f6ca9db6481b3ca0e853cb785555110f06ac29b3149130a1158568bf025"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-13-decorate-the-house-whole/sheets/pip-moss-noel.png"
+sha256 = "c3325846adb6ea4b641c8bc1bd17cee6d458161c0b9aa6ad0c86fc6ef3d4bdea"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-04"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Ivy, Dad, Pip. The second picture is their character sheets, in rows from the top left: Ivy, Dad, Pip. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. We look up at a very tall fir. A string with unlit gray bulbs winds around it from low to high. Ivy sits on Dad's shoulders, her legs over the front of his jacket, and reaches to the string; Dad holds her ankles. The orange-leafed character runs up the string. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-13-decorate-the-house-whole/04-spread-04/upload.png"
+sha256 = "2739ea131ec9925957103e6f1a0912cbb7cfb20814b12debf91fa5c22cb72dd1"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-13-decorate-the-house-whole/sheets/ivy-dad-pip.png"
+sha256 = "443b796187760e67f7d2f2ac764ac3fc719163ec8b824fb55fcbe814bb1c892b"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-05"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Noel, Ivy, Miss Maeve. The second picture is their character sheets, in rows from the top left: Noel, Ivy, Miss Maeve. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A very dark night. One very large, unlit gray bulb hangs at the left on its wire. The pink-blossom tree character stands between Noel and Ivy and is the only light in the picture: a warm, soft glow around it. The two children are let down, with small frowns and hanging arms. A small red mitten hangs on a twig. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-13-decorate-the-house-whole/05-spread-05/upload.png"
+sha256 = "d67f44a314ae5ea16521037d2f415bcd6963fbca52daca6d4d681542466ef390"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-13-decorate-the-house-whole/sheets/noel-ivy-miss-maeve.png"
+sha256 = "0cd6c439970fe12434e43b28806c0d4aa60b44d9214f0b242a9976efc883e9c1"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-06"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Pip. The second picture is their character sheets, in rows from the top left: Pip. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. One string of glowing colored bulbs goes all the way around the picture as one closed loop, from the gray box at the lower left and back to it: keep the loop closed and every bulb in its place. The small orange-leafed character runs along the string at the right, sideways. Leave the sky inside the loop plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-13-decorate-the-house-whole/06-spread-06/upload.png"
+sha256 = "a1c4042c6729af5f22a8a3ab394c410a4417b8f9acbb004df3df765b47aa175c"
+
+[[item.inputs]]
+path = "../v4/cast/pip.png"
+sha256 = "6eb2d45a85e57e1afb3f76860531cc40f24b707a4ea9ebccb1a9911f81cde500"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-07"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Moss, Ivy. The second picture is their character sheets, in rows from the top left: Moss, Ivy. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A wire hangs across the night sky with large, unlit gray bulbs; the one in the middle hangs a little crooked. The mossy character hangs from the wire by both hands, eyes wide. Ivy stands below and points up. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-13-decorate-the-house-whole/07-spread-07/upload.png"
+sha256 = "0e7805e105b7e4a70fd3752a73189d102e0041a200e2fdf4d3dabacac31a6f01"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-13-decorate-the-house-whole/sheets/moss-ivy.png"
+sha256 = "7f5bc277c8d3ed5a04aa6cde9cdd72b96b50ab536eed1509304d58c1c7f196b9"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-08"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Dad, Noel. The second picture is their character sheets, in rows from the top left: Dad, Noel. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Dad holds a big black plug up in one hand, with two metal prongs at its top, and smiles. Noel copies him with an empty raised hand. The round lens shows one orange metal wire across the middle with a thick black coat above and below it; leave the cream parts blank. The bulbs on the house are unlit. A squirrel hugs an acorn. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-13-decorate-the-house-whole/08-spread-08/upload.png"
+sha256 = "235ff290ab1e242e27ab35ca657ce3afdd038233c94f6f244fcd75163cba17fa"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-13-decorate-the-house-whole/sheets/dad-noel.png"
+sha256 = "3dc1c83eec99181d40b4b9ce465f7849589356055c48110ac3932df2f7a28de3"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-09"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Pip, Noel. The second picture is their character sheets, in rows from the top left: Pip, Noel. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A gray power box with a blank cream front stands in the snow at the right: paint no letter on it. A dark wire goes from it to the left. The orange-leafed character leans forward and pushes with both hands beside the box. Noel crouches at the right and watches. A small snail with a tiny flag sits on the flat stone in the snow. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-13-decorate-the-house-whole/09-spread-09/upload.png"
+sha256 = "11985fa0ad4cf50c07f90abbae57e7ba876be97978d475662434848f6a21534e"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-13-decorate-the-house-whole/sheets/pip-noel.png"
+sha256 = "1681de283c85e495ab3bbd2bbd9f68fee1ee15e2e85227cf5301df2a5c5bbe88"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-10"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Miss Maeve, Ivy. The second picture is their character sheets, in rows from the top left: Miss Maeve, Ivy. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The house glows with colored lights. A large, clear icicle hangs from the edge of the roof in front; a thin beam of pale light goes into it from the right and comes out as bands of red, orange, yellow, green, blue and purple that fall on the pink-blossom tree character, who looks up, amazed. Three smaller icicles hang beside it. Ivy cheers, arms up with bent elbows. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-13-decorate-the-house-whole/10-spread-10/upload.png"
+sha256 = "e9b3ae3f70617f09c2d104a625b4f442e5f395a5d328b37134cdc6f0f4943a99"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-13-decorate-the-house-whole/sheets/miss-maeve-ivy.png"
+sha256 = "0a781dd9a4999066115b6a0b59e19f965c926e7084e65dcefb90f0e2a30fbc29"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-11"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Noel, Moss. The second picture is their character sheets, in rows from the top left: Noel, Moss. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Noel turns the hand of a big gray timer dial with a small sun at its top and a small moon on it; paint no numbers. The mossy character holds the dial up from the right. The house behind glows with colored lights. A small blue bird in a tiny purple hat stands in the snow. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-13-decorate-the-house-whole/11-spread-11/upload.png"
+sha256 = "89b3d2b1dcb5e9e559b34b574c4004c2e4351bd1d4de18efa13e5f2e437f342a"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-13-decorate-the-house-whole/sheets/noel-moss.png"
+sha256 = "866fe424cb9afea8960493bb2647f271962cdc05de94e6b7fa59b0b56a5f32f1"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-12"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Grandma, Ivy, Noel, Dad, Miss Maeve, Pip, Moss. The second picture is their character sheets, in rows from the top left: Grandma, Ivy, Noel, Dad, Miss Maeve, Pip, Moss. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Night, and the house glows with colored lights. A blue car has come at the left with its headlights on. Grandma, with gray hair, hugs Ivy; Noel cheers, and Dad waves. The pink-blossom tree character glows beside them, and the two small ones stand at its feet. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-13-decorate-the-house-whole/12-spread-12/upload.png"
+sha256 = "a7c0a169a0c5e0e69eab67e293a06410e071727695287665c18a9221d9250421"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-13-decorate-the-house-whole/sheets/grandma-ivy-noel-dad-miss-maeve-pip-moss.png"
+sha256 = "6786e3cdb3d5770f9024112040dd6bfd1d8d88559ed873c4d3b1119f3b8d979f"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cover-front"
+flow = "whole"
+prompt = "Repaint the first attached picture as the front cover of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Miss Maeve, Pip, Moss. The second picture is their character sheets, in rows from the top left: Miss Maeve, Pip, Moss. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A cozy house with a string of glowing colored lights on its roof, in the snow at night. The pink-blossom tree character stands in front with the two small ones, all happy. Leave the whole sky above them plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-13-decorate-the-house-whole/13-cover-front/upload.png"
+sha256 = "0958d4002c151063e22a61b4da811838e5a7b696b7c33df1e24854f8dab49ebb"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-13-decorate-the-house-whole/sheets/miss-maeve-pip-moss.png"
+sha256 = "0d55ffa491650b4daa98f26c9c3311bfc1e75ce6b1024be23b6f0030378903a7"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cover-back"
+flow = "whole"
+prompt = "Repaint the first attached picture as the back cover of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Miss Maeve, Pip, Moss. The second picture is their character sheets, in rows from the top left: Miss Maeve, Pip, Moss. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The three tree characters stand in the snow at night beside a snowy fir, with a soft, warm glow around the tall one. Leave the sky above them plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-13-decorate-the-house-whole/14-cover-back/upload.png"
+sha256 = "b765f0657c58f61ed31bcdb070d56319e66690a7b1662356dd3f0815541d8eba"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-13-decorate-the-house-whole/sheets/miss-maeve-pip-moss.png"
+sha256 = "0d55ffa491650b4daa98f26c9c3311bfc1e75ce6b1024be23b6f0030378903a7"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"

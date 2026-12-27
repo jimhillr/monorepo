@@ -45,9 +45,9 @@ exports.noFrame = true; exports.night = () => true; exports.backNight = true;
 exports.bg = [[480, 630], [900, 636], [640, 632], [200, 636]];
 exports.fg = [[500, 668], [640, 664], [1000, 666], [120, 668]];
 exports.eggs = { nod: { 2: [160, 90, 0.5], 3: [220, 90, 0.5], 4: [150, 92, 0.5], 5: [1150, 90, 0.5], 6: [1120, 90, 0.5] },
-  on: { easy: 9, hard: 11, snail: 7, mitten: 3, number: 10, acorn: 8, door: 6, hat: 5, moon: 12 }, noMoon: true, noNumber: true,
+  on: { easy: 9, hard: 11, snail: 7, mitten: 3, number: 10, acorn: 8, door: 6, hat: 5, moon: 12 }, ...V({ at: { hat: [480, 622], snail: [515, 492], acorn: [1090, 655] } }, {}), noMoon: true, noNumber: true,
   hardArt: () => `<g transform="translate(1230 610) scale(1.4)"><path d="M-20 0 Q-22 -26 0 -28 Q22 -26 20 0Z" fill="#8FA0B0"/><circle cx="-7" cy="-14" r="3" fill="#2E211B"/><circle cx="7" cy="-14" r="3" fill="#2E211B"/><path d="M-6 -6 q6 4 12 0" stroke="#2E211B" stroke-width="1.6" fill="none"/></g>` };
-exports.cover = () => sea({}) + diver(LIN, 300, 330, { rot: 60 }) + bubbles(380, 280, 5) + bub(480, 520, 120, ['rowan', 'kelp', 'reed', 'pip'], 0.7, {}) + fishS(560, 180, 0.9, '#FFD23F', true);
+exports.cover = () => sea({}) + diver(LIN, 300, V(400, 330), { rot: 60 }) + bubbles(380, V(350, 280), V(3, 5)) + bub(480, 520, 120, ['rowan', 'kelp', 'reed', 'pip'], 0.7, {}) + fishS(V(110, 560), V(470, 180), 0.9, '#FFD23F', V(undefined, true));
 exports.back = () => sea({ reef: false }) + coralB(120, 630, 1.6, '#FF7EB6') + coralA(560, 640, 1.6, '#FF8A3D') + bub(337, 420, 200, ALL, 1.15, { all: { mouth: 'grin' } }) + fishS(120, 200, 0.8, '#FFD23F') + fishS(560, 300, 0.7, '#FF7EB6', true);
 exports.spreads = [
   // 1 opening
@@ -80,7 +80,7 @@ exports.spreads = [
   () => sea({ reef: false }) + anem(820, 640) + clown(820, 400, 3.0) + SC(1180, 220, 2.6, K.fish(0, 0, 1, '#8FA0B0', false)) + lines(1050, 220, 3, 30, 180, 30, '#fff', 5) + K.bubble(330, 540, 120) + E('kelp', 330, 610, 1.5, { noShadow: true, rot: -8, mouth: 'grin', armL: [-50, -60], armR: [50, -60] }),
   // 11 ecosystem
   () => sea({}) + sunS(300, 40, 30) + fishS(400, 250, 0.9, '#FFD23F') + fishS(620, 380, 0.7, '#FF7EB6', true) + fishS(900, 220, 1.1, '#3BA7F0') + fishS(1080, 420, 0.6, '#FF8A3D', true) + `<g stroke="#fff" stroke-width="2.4" stroke-dasharray="3 9" fill="none" opacity=".9"><path d="M300 60 L400 250 L620 380 L760 600 M400 250 L900 220 L1080 420 L1100 610 M620 380 L700 620 M900 220 L880 600 M300 60 L900 220"/></g>`
-    + jelly(1290, 200, 1.8, true) + bub(200, 550, 96, ALL, 0.6, {}),
+    + jelly(V(1230, 1290), 200, 1.8, true) + bub(V(150, 200), V(330, 550), 96, ALL, 0.6, {}),
   // 12 ending
   () => sea({ reef: false }) + surf(70) + `<g filter="url(#ink)"><path d="M40 70 L330 70 L300 110 L70 110Z" fill="#E0362C"/><path d="M250 100 L250 250 M300 100 L300 250 M250 140 l50 0 M250 180 l50 0 M250 220 l50 0" stroke="#C9C9D2" stroke-width="7"/>${figure('ana', `<path d="M270 80 L330 190" stroke="#B9774A" stroke-width="18" stroke-linecap="round"/><path d="M250 60 L290 90" stroke="#5DB85B" stroke-width="24" stroke-linecap="round"/>`)}</g>`
     + turtle(700, 400, 4.6) + diver(LIN, 420, 250, { rot: 20 }) + jelly(380, 180, 1.4, true) + diver(GUS, 1080, 560, { rot: 80 }) + bub(190, 560, 110, ALL, 0.7, { all: { mouth: 'grin', armL: [-30, -60], armR: [30, -60] } }),

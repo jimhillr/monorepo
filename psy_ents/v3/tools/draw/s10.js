@@ -1,6 +1,6 @@
 // Book 10: The Psy-Ents Go Sledding!
 const K = require('./sc.js');
-const { ON: LAYERED } = require('./layers.js');
+const { tag, ON: LAYERED } = require('./layers.js');
 const V = (a, b) => (LAYERED ? a : b); // the version 4 drawing, or the version 3 one
 const { land, E, P, zoom, card, talk, link, arrow, lines, coverOf, label, lin, f, rng, fernF, figure, front } = K;
 const HOPE = { id: 'hope', skin: '#8A5A3C', hair: '#22140E', style: 'buns', shirt: '#B78CFF', pants: '#3B6FD6', shoe: '#5A3A22', long: true, hat: 'beanie', hatC: '#FFD23F', mitt: '#FFD23F', s: 1.5 };
@@ -33,7 +33,7 @@ exports.bg = [[480, 556], [900, 556], [640, 556], [200, 556]];
 exports.fg = [[500, 668], [640, 664], [1000, 666], [120, 668]];
 exports.bgAt = { 5: [[150, 446], [640, 446]] };
 exports.eggs = { nod: { 4: [1060, 556, 0.6], 5: [1180, 446, 0.6], 6: [1100, 556, 0.6], 7: [1200, 572, 0.6], 8: [1255, 560, 0.7] },
-  ...V({ bug: { 6: [236, 646, 12] } }, {}), on: { easy: 7, hard: 3, snail: 5, mitten: 6, number: 10, acorn: 2, door: 8, hat: 9, moon: 11 }, moon: [200, 110], noMitten: true, noNumber: true,
+  ...V({ bug: { 6: [236, 646, 12] }, at: { snail: [960, 498] } }, {}), on: { easy: 7, hard: 3, snail: 5, mitten: 6, number: 10, acorn: 2, door: 8, hat: 9, moon: 11 }, moon: [200, 110], noMitten: true, noNumber: true,
   hardArt: () => `<g transform="translate(1180 150)" opacity=".95"><path d="M-40 10 q-14 -24 10 -30 q10 -24 36 -12 q26 -10 30 16 q16 14 -4 26Z" fill="#fff"/><circle cx="-18" cy="-18" r="7" fill="#fff"/><circle cx="-6" cy="-24" r="7" fill="#fff"/></g>` };
 exports.cover = () => SN({ sun: [560, 90, 24] }) + SC(330, 600, 1.9, sledI(0, 0, -6, 1)) + HP(330, 500, 'sit', 2.3, { noShadow: true, mouth: 'grin', hands: [[-20, -30], [20, -30]] }) + lines(160, 560, 3, 30, 180, 30, '#fff', 5) + EN('burr', 90, 656, 1.1, {}) + EN('reed', 560, 660, 1.2, { flip: true }) + EN('kelp', 630, 664, 1.0, { flip: true });
 exports.back = () => SN({ sun: [200, 90, 24] }) + SC(420, 620, 1.4, sledI(0, 0, 0, 1)) + hareW(590, 640, 1.4, true) + EN('burr', 130, 650, 1.5, { mouth: 'grin' }) + EN('reed', 250, 656, 1.5, {}) + EN('kelp', 520, 660, 1.3, { flip: true, armL: [-36, -50] });
@@ -63,7 +63,7 @@ exports.spreads = [
     + Array.from({ length: 26 }, (_, i) => { const x = 660 + i * 26, y = 322 - i * 6; return `<path d="M${x} ${y - 10} l-3 -${14 + (i % 3) * 6} M${x + 9} ${y - 12} l4 -${10 + (i % 2) * 8}" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`; }).join('')
     + EN('kelp', 1120, 214, 1.2, { noShadow: true, flip: true, mouth: 'o' }) + `<ellipse cx="1040" cy="170" rx="34" ry="20" fill="#fff" opacity=".7"/>` + K.sp(990, 190, 0.8) + K.sp(950, 160, 0.6) + zoom(330, 230, 135, spiky(), { from: [700, 316] }),
   // 8 inertia
-  () => SN({ sun: [1150, 80, 24] }) + `<path d="M120 640 Q300 500 520 640Z" fill="#fff" stroke="#C6D8EA" stroke-width="4"/>` + SC(330, 590, 1.6, sledI(0, 0, 8, 1)) + `<path d="M420 520 Q700 250 1000 520" fill="none" stroke="#FF8A1F" stroke-width="6" stroke-dasharray="6 16" stroke-linecap="round"/>` + arrow(980, 496, 1006, 526, '#FF8A1F', 7)
+  () => SN({ sun: [1150, 80, 24] }) + `<path d="M120 640 Q300 500 520 640Z" fill="#fff" stroke="#C6D8EA" stroke-width="4"/>` + SC(330, 590, 1.6, sledI(0, 0, 8, 1)) + tag('arrows', `<path d="M420 520 Q700 250 1000 520" fill="none" stroke="#FF8A1F" stroke-width="6" stroke-dasharray="6 16" stroke-linecap="round"/>`) + arrow(980, 496, 1006, 526, '#FF8A1F', 7)
     + P(DEAN, 760, 380, 'cheer', { s: 2.4, rot: 62, noShadow: true, mouth: 'grin', eyes: 'happy' }) + `<path d="M900 660 Q1060 540 1240 660Z" fill="#fff" stroke="#C6D8EA" stroke-width="4"/>` + EN('burr', 560, 470, 0.9, { noShadow: true, rot: 40 }) + EN('reed', 620, 400, 0.9, { noShadow: true, rot: -60 }) + EN('kelp', 500, 430, 0.9, { noShadow: true, rot: 130, eyes: 'wide' }),
   // 9 adaptation
   () => SN({ sun: [1150, 80, 24] }) + bigFoot(220, 360) + shoe(500, 360) + label(360, 380, '=', 70, K.SCI) + EN('reed', 360, 658, 1.0, { look: [0, -4], mouth: 'o' }),

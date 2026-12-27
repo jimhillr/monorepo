@@ -1,0 +1,254 @@
+book = "07-build-a-treehouse"
+date = "2026-12-27"
+
+[[item]]
+id = "spread-01"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Nell, Cole, Fern, Moss, Reed. The second picture is their character sheets, in rows from the top left: Nell, Cole, Fern, Moss, Reed. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. We look down from high in the oak tree. The three tree characters sit on a thick branch and look down. Nell and Cole stand far below on the grass, small, seen from above, and wave up with bent arms. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-07-build-a-treehouse-whole/01-spread-01/upload.png"
+sha256 = "05296ca08ea94640dafdfa187e528d072b02e2023bb514444df049f4d9ce89b0"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-07-build-a-treehouse-whole/sheets/nell-cole-fern-moss-reed.png"
+sha256 = "9a693c010682351ef05a8888bb57aecb8545eb32c960ddadeb738a154909ec1f"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-02"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Reed. The second picture is their character sheets, in rows from the top left: Reed. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A big, thick oak full of green leaves. The reed character hangs upside down from a branch, happy. The framed picture shows the same tree four times from left to right: light green in spring, dark green in summer, orange in fall, bare in winter. A row of seven tiny birds flies in the sky: keep all seven. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-07-build-a-treehouse-whole/02-spread-02/upload.png"
+sha256 = "e1dcb6d005b2f5e77c2bf41a7da21f12334d377c99c625b8a16aa142f9f9902f"
+
+[[item.inputs]]
+path = "../v4/cast/reed.png"
+sha256 = "be9fece424917eca71c8eb57fb1782eb79e4e94f0388ebf7fa0133bc7bed7028"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-03"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Fern, Cole, Gramps. The second picture is their character sheets, in rows from the top left: Fern, Cole, Gramps. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A neat stack of exactly eight wooden boards. Cole taps his cheek and thinks, eyes closed, weight on one leg. Gramps stands behind the stack at the right, hands loose, smiling. The teal fern character stands on top with its arms up. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-07-build-a-treehouse-whole/03-spread-03/upload.png"
+sha256 = "275c10c919c09bde6370ac8984342044e9856e42f05b04d871ece16b56053040"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-07-build-a-treehouse-whole/sheets/fern-cole-gramps.png"
+sha256 = "6bf8a9f990149570f938e8de0d4dce9f8cee74dce05fdba6c0d3e30357c1c861"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-04"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Nell, Moss. The second picture is their character sheets, in rows from the top left: Nell, Moss. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Nell holds the start of a long yellow measuring tape in both hands and pulls it straight to the right; it has plain tick marks and no numbers. The mossy character stands on the tape. Above it is a board with a short piece missing, and the gap has a dashed red outline. A small snail with a tiny flag crawls on the tape. A small brown otter stands in the grass. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-07-build-a-treehouse-whole/04-spread-04/upload.png"
+sha256 = "fb7c8b7fcff0f6acbf3849ede48139bac571a2e01f8937a6596c04f4d544ad12"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-07-build-a-treehouse-whole/sheets/nell-moss.png"
+sha256 = "4bdc2eed34fa0b22cd9ec384262d580a9acf8ccea3cc495e4134d35e987f3193"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-05"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Gramps, Cole, Reed. The second picture is their character sheets, in rows from the top left: Gramps, Cole, Reed. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Gramps saws a long board through its middle with a big hand saw, one hand on the saw and one on the board, leaning into it. The board rests on two wooden sawhorses. Cole sits on the left end of the board to hold it still, laughing, legs hanging. The reed character sits under the saw with its eyes shut while sawdust falls. A squirrel hugs an acorn at the right. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-07-build-a-treehouse-whole/05-spread-05/upload.png"
+sha256 = "e4c4c0affde0462c6669b73d121ed82c011d800920608e8657f8694a97c09870"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-07-build-a-treehouse-whole/sheets/gramps-cole-reed.png"
+sha256 = "9d4eb8b8b012d04f0a9f01e866396df6f118113c705fdeff320d35e24be01886"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-06"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Gramps, Moss. The second picture is their character sheets, in rows from the top left: Gramps, Moss. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Gramps holds up an old, rusty orange nail that has snapped in two, and looks at it, surprised; the lower half falls. The mossy character stands on the lid of a big glass jar full of shiny new screws. A small red mitten hangs on a twig at the left. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-07-build-a-treehouse-whole/06-spread-06/upload.png"
+sha256 = "af5edce1e7b32a829fb3acc7c25df63cdaec23f3a6dbdf99810525d77c0f5c81"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-07-build-a-treehouse-whole/sheets/gramps-moss.png"
+sha256 = "e72e44a5947f6c4f910a6d3dd9cd0b8eade9450e736dc018581d48972aaaee6b"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-07"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Fern. The second picture is their character sheets, in rows from the top left: Fern. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Two wooden corners, each made of two boards. The left one leans and opens too wide. The right one is perfectly square, and a yellow metal square fits into it. The teal fern character stands on the branch side of it and pushes it straight. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-07-build-a-treehouse-whole/07-spread-07/upload.png"
+sha256 = "cadd4b863ed1e947d1586771972b570e51dfede19e961bb1076c0245c4539b3f"
+
+[[item.inputs]]
+path = "../v4/cast/fern.png"
+sha256 = "6f9fc1179489cd3a1c2a039491b3b54556f7111cc8a37f23f72a16784f2c7014"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-08"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Nell, Fern. The second picture is their character sheets, in rows from the top left: Nell, Fern. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A wooden board floats in the air by itself, level. Nell turns a red screwdriver into its end with both hands, standing with bent knees. The teal fern character stands below, eyes closed, arms up, holding the board up with a thought. At the right is one very large metal screw, point down, with an even spiral thread. A small blue bird in a tiny purple hat is on the grass. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-07-build-a-treehouse-whole/08-spread-08/upload.png"
+sha256 = "c27bd71296bb9953ca4348af82c665e1f775707b622220b095e6dca8d87b2d92"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-07-build-a-treehouse-whole/sheets/nell-fern.png"
+sha256 = "8eaba262455e95af0aad0db27573f9142429691592bf4a95fdb4e4d9e912dbdd"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-09"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Nell, Cole, Reed. The second picture is their character sheets, in rows from the top left: Nell, Cole, Reed. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A wooden platform goes from the oak trunk to one thick post that stands on the ground under it. Nell and Cole stand on it and flex their arms, proud, knees bent. The reed character leans on the post and waves. The small white cloud near the sun has the shape of an otter on its back: keep its shape. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-07-build-a-treehouse-whole/09-spread-09/upload.png"
+sha256 = "3feef6ed12835320304ac2fbd2461d77a2099454f619748b795b283ff290606f"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-07-build-a-treehouse-whole/sheets/nell-cole-reed.png"
+sha256 = "056e532ff64860d5aaf2751c24f441966a1d8a9dda6f0f26e6cb2e1e518b54a2"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-10"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Fern, Moss, Reed. The second picture is their character sheets, in rows from the top left: Fern, Moss, Reed. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The finished treehouse, seen straight from the front, exactly the same on the left and the right, with a red roof and one window. The three tree characters sit on the roof. The tree stump in the grass has a tiny red door in it. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-07-build-a-treehouse-whole/10-spread-10/upload.png"
+sha256 = "4a420d832854d84054ce1f92475032aef7157282e9037909fc8757d245ee0835"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-07-build-a-treehouse-whole/sheets/fern-moss-reed.png"
+sha256 = "3cf2014f3b5495c79e723213578cb043b5b06a3031cb2d96c1e13497a1615ecc"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-11"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Moss. The second picture is their character sheets, in rows from the top left: Moss. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A stick stands straight up on a wooden deck in the sun. Its long shadow falls on the boards to the lower right. Smooth gray stones lie around it in an even half circle: keep every stone where it is, with no numbers. The mossy character lies on the shadow. A tiny tent is far away at the left. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-07-build-a-treehouse-whole/11-spread-11/upload.png"
+sha256 = "9524e9bac009b74fd7497a84d6d2e9fcc742e42051dca85ccb2377370e2d8286"
+
+[[item.inputs]]
+path = "../v4/cast/moss.png"
+sha256 = "614326447ad9f2cef726cc8b090bf1f2300ceffe871ea8c7db567f1871fffaaa"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-12"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Reed, Cole, Nell, Gramps. The second picture is their character sheets, in rows from the top left: Reed, Cole, Nell, Gramps. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Nell, Cole and Gramps look out of the big window of the treehouse, elbows on the sill, quiet and happy. Four fluffy yellow chicks sit in a nest on the branch: keep all four. The reed character sits beside the nest with a finger up for quiet. A metal bucket of wood scraps hangs under the branch. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-07-build-a-treehouse-whole/12-spread-12/upload.png"
+sha256 = "7c3b6049f5ba816424518359e192aee920baf39d93c628cf5aaf8d37168d08b7"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-07-build-a-treehouse-whole/sheets/reed-cole-nell-gramps.png"
+sha256 = "0b43622792df4990f50461a812b75502f163600701eb36e2a72c1e3433561713"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cover-front"
+flow = "whole"
+prompt = "Repaint the first attached picture as the front cover of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Nell, Fern, Moss, Reed. The second picture is their character sheets, in rows from the top left: Nell, Fern, Moss, Reed. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Nell stands in the doorway of the treehouse and waves, a big open smile, one relaxed bent arm. The treehouse is in the big oak, with a red roof. Leave the leaves and sky at the top plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-07-build-a-treehouse-whole/13-cover-front/upload.png"
+sha256 = "6b8e341d06eae4a9201f2d0a6e084a4776bfb9aa5cc252c47793257554012a4a"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-07-build-a-treehouse-whole/sheets/nell-fern-moss-reed.png"
+sha256 = "0cecdec30d383624217578c50b19410b3e34117161306c26e123c31d04a87a97"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cover-back"
+flow = "whole"
+prompt = "Repaint the first attached picture as the back cover of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Fern, Moss, Reed. The second picture is their character sheets, in rows from the top left: Fern, Moss, Reed. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The three tree characters sit on a thick branch. Leave the sky above them plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-07-build-a-treehouse-whole/14-cover-back/upload.png"
+sha256 = "6b6903fd0804aa7d0d24916c766f357a1903c5ece4ec1a2f7da2d647a0d84a19"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r5/2026-12-27-07-build-a-treehouse-whole/sheets/fern-moss-reed.png"
+sha256 = "3cf2014f3b5495c79e723213578cb043b5b06a3031cb2d96c1e13497a1615ecc"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"

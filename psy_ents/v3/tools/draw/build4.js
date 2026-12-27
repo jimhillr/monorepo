@@ -98,7 +98,7 @@ const CRIT = {
   sheep: () => `<g filter="url(#ink)"><ellipse cx="0" cy="-12" rx="17" ry="11" fill="#FBF8F0"/><circle cx="-10" cy="-18" r="6" fill="#FBF8F0"/><circle cx="0" cy="-22" r="6" fill="#FBF8F0"/><circle cx="9" cy="-18" r="6" fill="#FBF8F0"/><ellipse cx="17" cy="-16" rx="6" ry="7" fill="#4A4038"/><circle cx="19" cy="-18" r="1.3" fill="#fff"/><path d="M-8 -2 l0 6 M8 -2 l0 6" stroke="#4A4038" stroke-width="3" stroke-linecap="round"/></g>`,
   lizard: () => `<g filter="url(#ink)"><path d="M-34 -3 Q-16 -12 0 -8 Q14 -6 22 -12 Q30 -14 30 -8 Q26 -2 14 -3 Q-6 2 -34 -3Z" fill="#6CBF5A"/><circle cx="25" cy="-10" r="1.4" fill="#2E211B"/><path d="M-6 -5 l-4 6 M8 -5 l4 6" stroke="#4E9E4A" stroke-width="2.4" stroke-linecap="round"/></g>`,
 };
-const hatTop = { fox: [8, -44], frog: [0, -30], owl: [0, LY.ON ? -42 : -52], bird: [10, -30], beetle: [8, -20], hare: [8, -42], bear: [22, -44], snail: [14, -26], mouse: [12, -30], cat: [12, -32], duck: [12, -30], crab: [0, -22], lizard: [25, -16], sheep: [17, -25] };
+const hatTop = { fox: [8, -44], frog: [0, -30], owl: [0, LY.ON ? -42 : -52], bird: [10, -30], beetle: [8, -20], hare: [8, -42], bear: [22, LY.ON ? -33 : -44], snail: [14, -26], mouse: [12, -30], cat: [12, -32], duck: [12, -30], crab: [0, -22], lizard: [25, -16], sheep: [17, -25] };
 const tinyHat = (x, y) => `<g transform="translate(${x} ${y})" filter="url(#ink)"><ellipse cx="0" cy="0" rx="8" ry="2.4" fill="#7A3FE0"/><rect x="-4.5" y="-8" width="9" height="8" rx="1.5" fill="#7A3FE0"/><rect x="-4.5" y="-3.4" width="9" height="2" fill="#FFD23F"/></g>`;
 Object.assign(NODS, require('./nods.js')); // version 3: grounded background happenings, never floating icons
 // ---------- hidden things: each one sits on or in something real (nit log 2026-12-22) ----------
@@ -128,7 +128,7 @@ function eggs(b, mod, i) { // i = spread number 1..12
   const at = (key, arr, k) => (cfg.at && cfg.at[key]) || pick(arr, k);
   // a callback to another book: small, far off and a little hazy, so it reads as part of the background
   if (s.nod) { const [x, y, sc] = (cfg.nod && cfg.nod[i]) || pick(bg, 0); g += `<g opacity=".8" filter="url(#b1)">` + G(x, y, (sc || 1) * 0.78, NODS[ownerBook(s.word)]()) + `</g>`; }
-  if (e.door === i) { const [x, y, bare] = at('door', bg, 1); g += door(x, y + 4, bare ? 1.5 : 1.25, bare); }
+  if (e.door === i) { const [x, y, bare] = at('door', bg, 1); g += door(x, y + 4, bare ? 1.5 : 1.25, bare) + (cfg.wreath ? `<g transform="translate(${x} ${y - 14})"><circle r="6" fill="none" stroke="#2F7A3C" stroke-width="4"/><circle cy="6" r="2" fill="#FFD23F"/></g>` : ''); }
   if (e.number === i && !cfg.noNumber) g += cfg.number ? cfg.number() : birdsN(b.n, ...(cfg.numberAt || [760, 250]));
   if (e.snail === i) { const [x, y, bare] = at('snail', fg, 1); g += snailOn(x, y, bare ? 1.5 : 1.35, bare); }
   if (e.mitten === i && cfg.mittenArt) g += cfg.mittenArt(mitten); else if (e.mitten === i && !cfg.noMitten) { const [x, y, bare] = at('mitten', bg, 2); g += bare ? mitten(x, y, bare === true ? 0.9 : bare, 18) : b.n > 10 ? mittenOn(x - 16, y, 1.4) + mittenOn(x + 16, y + 3, 1.3) : mittenOn(x, y, 1.5); }
@@ -136,7 +136,7 @@ function eggs(b, mod, i) { // i = spread number 1..12
   if (e.hat === i) { const [x, y] = at('hat', fg, 2), a = HATS[b.n - 1]; g += shadow(x, y + 1, 22, 4, 0.2) + G(x, y, 1.35, CRIT[a]() + tinyHat(...hatTop[a])); }
   if (e.acorn === i) { const [x, y] = at('acorn', fg, 3); g += b.n === 20 ? G(x, y, 1.8, K.sprout(0, 0, 1, 2)) : shadow(x + 6, y + 1, 26, 4, 0.2) + `<g transform="translate(${x} ${y}) scale(1.1)" filter="url(#ink)">${K.squirrel(0, -4, 1)}${K.acorn(24, -6, 1, 10)}</g>`; }
   if (e.easy === i && cfg.easyArt) g += cfg.easyArt(); else if (e.easy === i) { const [x, y] = at('easy', fg, 0); g += otter(x, y, 1.0); }
-  if (e.hard === i && cfg.hardArt) g += cfg.hardArt(); else if (e.hard === i) { const [x, y] = at('hard', bg, 3); g += `<g transform="translate(${x} ${y})"><defs><clipPath id="ho${b.n}"><rect x="-40" y="-90" width="80" height="56"/></clipPath></defs><g clip-path="url(#ho${b.n})">${otter(0, 0, 0.62)}</g>${bushB(0, 0, 0.6, ['#2F7A3C', '#4EA052', '#8FD06A'], b.n)}</g>`; }
+  if (e.hard === i && cfg.hardArt) g += cfg.hardArt(); else if (e.hard === i) { const [x, y] = at('hard', bg, 3); g += `<g transform="translate(${x} ${y})"><defs><clipPath id="ho${b.n}"><rect x="-40" y="-90" width="80" height="${LY.ON ? 72 : 56}"/></clipPath></defs><g clip-path="url(#ho${b.n})">${otter(0, LY.ON ? -12 : 0, 0.62)}</g>${bushB(0, 0, 0.6, ['#2F7A3C', '#4EA052', '#8FD06A'], b.n)}</g>`; }
   // the ladybug: on a leaf of its own little plant, or hand-placed on a surface the scene draws ([x, y, turn, size])
   if (cfg.bug && cfg.bug[i]) { const [x, y, rot, sz] = cfg.bug[i]; return g + bugBare(x, y, rot || 0, sz || 0.62); }
   const low = fg.filter(c => c[1] >= 560 && !used.includes(c)), pool = low.length ? low : fg.filter(c => !used.includes(c)).length ? fg.filter(c => !used.includes(c)) : fg;

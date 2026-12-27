@@ -1,0 +1,324 @@
+book = "19-fly-a-kite"
+date = "2026-12-27"
+
+[[item]]
+id = "spread-01"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Mia, Eli, Maple, Reed, Kelp. The second picture is their character sheets, in rows from the top left: Mia, Eli, Maple, Reed, Kelp. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A windy green hill. Mia walks at the right with two thin sticks and a piece of red paper in her hands. Eli walks behind her, holds a ball of white string and looks worried. His long purple scarf blows out straight behind him, and three small tree characters hold on to it and fly in the wind. A small snail with a tiny flag sits on the flat stone. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-19-fly-a-kite-whole/01-spread-01/upload.png"
+sha256 = "a8cb31fa3dc41a9e07fcbbe573969deeb133e7fa9014331a9e70f7023bc2ea2d"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-19-fly-a-kite-whole/sheets/mia-eli-maple-reed-kelp.png"
+sha256 = "78f2214726cdb4527a978753fb361e0c82963cdb4572e7826b6b83ba5f8c0bb3"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-02"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Mia, Eli, Reed. The second picture is their character sheets, in rows from the top left: Mia, Eli, Reed. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Seen from above on the grass: a big kite with no colors yet, two crossed sticks with thin, see-through cream paper. Mia's hand holds its left corner and Eli's hand its lowest corner: two natural hands. The reed character stands on the upright stick. The framed picture shows a bridge over blue water: two gray bars with a red zigzag between them. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-19-fly-a-kite-whole/02-spread-02/upload.png"
+sha256 = "a75a711d3758dc3c9c277d64b6c8ef76df3724a42eda62433de3905bb734e52f"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-19-fly-a-kite-whole/sheets/mia-eli-reed.png"
+sha256 = "421ccd5dcef6e50e97364cfe81ecc81e10ca6b78696b2a5191e993beeef71a0b"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-03"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Rue, Kelp, Maple. The second picture is their character sheets, in rows from the top left: Rue, Kelp, Maple. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Rue's hand, very large, comes in from the left and holds a thick cream string that goes across the whole picture; a natural hand with the string between its fingers. The other end hangs down, and the kelp and the maple character pull on it. The round lens shows many thin cream threads twisted together. A tiny red door stands in the grass. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-19-fly-a-kite-whole/03-spread-03/upload.png"
+sha256 = "7df21446d6e8325ad24f6f665662cf6df550684c76cd797b58984b2011fe830d"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-19-fly-a-kite-whole/sheets/rue-kelp-maple.png"
+sha256 = "bc5036f515f92e4cfe330db66cd8b08a9856caf0b0fc46d7d00674249f595d4f"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-04"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Mia, Eli. The second picture is their character sheets, in rows from the top left: Mia, Eli. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The kite is a diamond with four parts: red, yellow, blue and red, with a tail with purple bows. It flies high. Mia and Eli stand small on the hill below, and Mia holds its string. The framed picture shows the Earth in black space, with a thin, pale blue ring all around it: keep the ring. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-19-fly-a-kite-whole/04-spread-04/upload.png"
+sha256 = "4b335a9361e468b46b6b4571b1df5ccc008ae20b06210605653b09008cb29ca5"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-19-fly-a-kite-whole/sheets/mia-eli.png"
+sha256 = "7e9d688190c672aae00073b4bbc8db4cf84b00f16ffca9b00e86abccbfb41fdd"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-05"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Maple. The second picture is their character sheets, in rows from the top left: Maple. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The kite is a diamond with four parts: red, yellow, blue and red. It is very large, seen close in the sky. Three orange arrows under it point up. The maple character flies beside it, arms wide, delighted. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-19-fly-a-kite-whole/05-spread-05/upload.png"
+sha256 = "fbb83331edd4e5fa29aa6067e621ff062d1a8a8cfce78f649140905d3f5a8bad"
+
+[[item.inputs]]
+path = "../v4/cast/maple.png"
+sha256 = "9112e957a6262e3f564cda18f03feec372bc71ba2d079a45fd72886c0d385ebc"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-06"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Eli, Kelp, Rue. The second picture is their character sheets, in rows from the top left: Eli, Kelp, Rue. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The kite is a diamond with four parts: red, yellow, blue and red. It dives with its point down at the left, and a dashed line shows how it spun. Eli stands with hanging shoulders and arms, sad. The small kelp character sits on his shoulder and is sad with him. Rue bends toward him with a kind smile and holds out a long strip of purple cloth. A squirrel hugs an acorn. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-19-fly-a-kite-whole/06-spread-06/upload.png"
+sha256 = "2968b033415557ed3489b89ce39b848babfbbcc58687c165ca96db1b424430a6"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-19-fly-a-kite-whole/sheets/eli-kelp-rue.png"
+sha256 = "925c2e32624263c61f210d7faf296b60b75e1cb3cb8f24b9fe7cd3e5ee7a5add"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-07"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Reed. The second picture is their character sheets, in rows from the top left: Reed. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A big wooden reel wound with cream string, seen close. Two hands, both Eli's (character-eli), with green sleeves, come in from the right: one holds the reel's handle, and the other turns its small crank. Natural hands. The reed character rides on top of the reel, happy. The kite is a diamond with four parts: red, yellow, blue and red; it flies small at the upper right on the string. Two small red mittens hang on a twig. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-19-fly-a-kite-whole/07-spread-07/upload.png"
+sha256 = "c513e08fc1b5eaa294ad2a0a58d2529e2dd4da0eb623876335e79beebcb62294"
+
+[[item.inputs]]
+path = "../v4/cast/reed.png"
+sha256 = "be9fece424917eca71c8eb57fb1782eb79e4e94f0388ebf7fa0133bc7bed7028"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-08"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Mia, Eli, Maple. The second picture is their character sheets, in rows from the top left: Mia, Eli, Maple. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The kite is a diamond with four parts: red, yellow, blue and red. A tall green hill, and Mia and Eli stand small on its top; Mia holds the string of the kite, small and high at the right. Three wavy red arrows go up along the right side of the hill. The maple character flies beside the kite. A small white sheep in a tiny purple hat stands in the grass. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-19-fly-a-kite-whole/08-spread-08/upload.png"
+sha256 = "bffeccdccbec443114c3a7d6a807f50426a78604110663d758577652a58687ee"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-19-fly-a-kite-whole/sheets/mia-eli-maple.png"
+sha256 = "71147637e276de68add8f4476ac7c1606771cfa7c34fa1840d3fa46ccb6bde3f"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-09"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Reed. The second picture is their character sheets, in rows from the top left: Reed. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A big brown hawk, seen from the front, hangs still in the blue sky with its wings spread wide. The kite is a diamond with four parts: red, yellow, blue and red, with a tail with purple bows; it flies at the right, and the reed character sits on its top corner and talks to the hawk. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-19-fly-a-kite-whole/09-spread-09/upload.png"
+sha256 = "ca707f6d66327aeffd735e138a4dbd9d5eee6aa1b32b0a579a14b6b97444632d"
+
+[[item.inputs]]
+path = "../v4/cast/reed.png"
+sha256 = "be9fece424917eca71c8eb57fb1782eb79e4e94f0388ebf7fa0133bc7bed7028"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-10"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Mia, Kelp. The second picture is their character sheets, in rows from the top left: Mia, Kelp. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Mia stands at the left, leans back and holds one hand behind her ear to listen, mouth open. The cream string behind her makes small, even waves at the left, then goes straight up to the right. The kelp character hangs from the string by both hands and shakes, eyes wide. A small brown otter stands in the grass. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-19-fly-a-kite-whole/10-spread-10/upload.png"
+sha256 = "c01acb304d6de4e25f4517dfa0e2a01ae5469aaa0e05e016cbff6aa29227fe62"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-19-fly-a-kite-whole/sheets/mia-kelp.png"
+sha256 = "27f4717c8a790244feaabe55799aae70e0125d5b7d0a6e87e1d9dff11ae810ee"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-11"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Mr Rowan, Reed. The second picture is their character sheets, in rows from the top left: Mr Rowan, Reed. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A gray sky before rain. A row of five tall white wind turbines, each with three long blades: keep all five. The tall character with red berries and the reed character stand in front and look up. The round lens shows the inside of one: an orange center, and red and blue blocks in a ring around it, by turns. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-19-fly-a-kite-whole/11-spread-11/upload.png"
+sha256 = "bc69b1dfd4358d7a191a61db2230130960b24c1c35663746e23a89c061f49e1a"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-19-fly-a-kite-whole/sheets/mr-rowan-reed.png"
+sha256 = "80ef4d8501623bc5528e71f40c7d12345ca5778817259b011b5d747eda889058"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-12"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Eli, Mia, Rue, Mr Rowan, Maple, Reed, Kelp. The second picture is their character sheets, in rows from the top left: Eli, Mia, Rue, Mr Rowan, Maple, Reed, Kelp. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The kite is a diamond with four parts: red, yellow, blue and red. A gray sky and the first drops of rain. Rue, Mia and Eli walk home to the left, mid-step: Mia carries the kite, and Eli winds cream string into a ball. The four tree characters stand dry in one clear purple bubble at the right. The hawk glides at the upper right. A pale moon is in the sky. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-19-fly-a-kite-whole/12-spread-12/upload.png"
+sha256 = "fdb61555d99eceff0dbbf76d96b5ded740b8f2674cc2a5d2bcb53bb9a0b10ab9"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-19-fly-a-kite-whole/sheets/eli-mia-rue-mr-rowan-maple-reed-kelp.png"
+sha256 = "43fcedf3eb1710946669e4df1e2ca72a6113283feb6f4033af1a45da4f2bfdc1"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cover-front"
+flow = "whole"
+prompt = "Repaint the first attached picture as the front cover of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Maple, Reed, Kelp. The second picture is their character sheets, in rows from the top left: Maple, Reed, Kelp. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The kite is a diamond with four parts: red, yellow, blue and red, with a tail with purple bows. It flies over a green hill, and the reed character holds its string. The kelp character stands beside it and looks up, and the maple character flies at the right. Leave the sky in the top third plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-19-fly-a-kite-whole/13-cover-front/upload.png"
+sha256 = "50cc8ff8c63ad475ffac376e0b6469948ea274842bbbf255d787d2d9eb6350fe"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-19-fly-a-kite-whole/sheets/maple-reed-kelp.png"
+sha256 = "d43ea5763697b7646289a00b1c08d1873520677752c13a08ff046cd55a5828d1"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cover-back"
+flow = "whole"
+prompt = "Repaint the first attached picture as the back cover of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Maple, Reed, Kelp, Mr Rowan. The second picture is their character sheets, in rows from the top left: Maple, Reed, Kelp, Mr Rowan. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The kite is a diamond with four parts: red, yellow, blue and red. It flies small behind the four tree characters, who stand on a green hill. Leave the sky above them plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-19-fly-a-kite-whole/14-cover-back/upload.png"
+sha256 = "e08a0c9f59e0ad7865a0af3790e874ec6b23909c3d794bdb394bb43e9716bd38"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-19-fly-a-kite-whole/sheets/maple-reed-kelp-mr-rowan.png"
+sha256 = "66e6e3d273d1eec03e58a202f6e60b6caa5667d3cee5ae5e42bb6dcafe5fa258"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"

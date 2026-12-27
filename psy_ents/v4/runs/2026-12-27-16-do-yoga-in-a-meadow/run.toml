@@ -2,13 +2,17 @@ book = "16-do-yoga-in-a-meadow"
 date = "2026-12-27"
 
 [[item]]
-id = "cast-ollie"
-flow = "cast"
-prompt = "Make a character sheet for Ollie, for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Ollie is a child. His eyes are wide open in every view, and his hands are empty. Paint no letters, words or labels anywhere."
+id = "spread-01"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Wren, Ollie, Pip, Burr, Moss. The second picture is their character sheets, in rows from the top left: Wren, Ollie, Pip, Burr, Moss. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Ollie's eyes are open and brown unless I say they are closed, and he holds no book. There is no skateboard anywhere. A meadow in early light. The three tree characters sit large in front in the grass and watch. Behind them Wren stands steady on one leg on a purple mat, her other foot against her knee, palms together over her head, eyes closed, calm. Ollie tries the same on a blue mat, wobbles and tips, eyes and mouth wide open. A flock of sixteen tiny birds flies in the sky: keep all sixteen. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
 
 [[item.inputs]]
-path = "/tmp/castb/2026-12-27-16-do-yoga-in-a-meadow-cast/01-cast-ollie/upload.png"
-sha256 = "7e8db6c27ecb6667644f09000fb62fe16ed0d01ee8b1ac5378cb918264a4d5de"
+path = "target/psy-ents/batches/r13/2026-12-27-16-do-yoga-in-a-meadow-whole/01-spread-01/upload.png"
+sha256 = "d537789c3f569ea124353ec55fabc817dd64c2cc247ce39bf83eedffd741c245"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-16-do-yoga-in-a-meadow-whole/sheets/wren-ollie-pip-burr-moss.png"
+sha256 = "1579c8f9d983438f9386ea5a87228e51d0cf56fb6e5a73f7d31c9cc8653f7789"
 
 [[item.try]]
 number = 1
@@ -16,13 +20,233 @@ seat = "person-flow"
 verdict = "waiting"
 
 [[item]]
-id = "cast-wren"
-flow = "cast"
-prompt = "Make a character sheet for Wren (children), for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. Wren is a child, Ollie's big sister. Her eyes are open, and her hands are empty in every view: no skateboard, no bag. Paint no letters, words or labels anywhere."
+id = "spread-02"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Ollie, Burr, Wren. The second picture is their character sheets, in rows from the top left: Ollie, Burr, Wren. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Ollie's eyes are open and brown unless I say they are closed, and he holds no book. There is no skateboard anywhere. Ollie stands on one leg on a blue mat, his other foot against his knee, arms out to the sides, eyes closed. The character with orange burrs copies him, on one root, arms out. Behind them Wren stands on one leg on a purple mat, palms together over her head. A small brown otter stands in the grass. The tiny shape far away is a gray climbing rock with a climber on it. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
 
 [[item.inputs]]
-path = "/tmp/castb/2026-12-27-16-do-yoga-in-a-meadow-cast/02-cast-wren/upload.png"
-sha256 = "f51e294352392b4dde9f16c71b8a4a7f946e5d8922136e6ab4e93249120a1249"
+path = "target/psy-ents/batches/r13/2026-12-27-16-do-yoga-in-a-meadow-whole/02-spread-02/upload.png"
+sha256 = "9c47814c2c3966f6717db3a996a2cba1f206ea800c047b3a226c2ff9a0f24576"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-16-do-yoga-in-a-meadow-whole/sheets/ollie-burr-wren.png"
+sha256 = "cc43dcd6e10181952e9a6c408cdeb6d290bdee55afd2b096f5b94357b453986d"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-03"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Ollie, Moss. The second picture is their character sheets, in rows from the top left: Ollie, Moss. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Ollie's eyes are open and brown unless I say they are closed, and he holds no book. Ollie squats low on a blue mat, knees bent deep, arms up with bent elbows, proud. The framed picture shows a red-brown door that stands open on two gold hinges, with one orange curved line. The mossy character looks at his knee. A small red mitten hangs on a twig. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-16-do-yoga-in-a-meadow-whole/03-spread-03/upload.png"
+sha256 = "79884e48efcd6fd55c776b217a44a16a945c2b087aeb5f4e0c04aa9fcdb9303f"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-16-do-yoga-in-a-meadow-whole/sheets/ollie-moss.png"
+sha256 = "4ad3ef36745682a0a30acbe3903bfc0cbcee449761025aa77f23e11053b5374f"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-04"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Ollie, Pip. The second picture is their character sheets, in rows from the top left: Ollie, Pip. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Ollie's eyes are open and brown unless I say they are closed, and he holds no book. Ollie's face, very large and close, looks down into the wet grass, mouth open in wonder. Round, clear drops of water hang in the grass, and a white spider web at the upper right has small drops on it. The small orange-leafed character drinks from a drop. A small gray and purple animal in a tiny purple hat sits in the grass. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-16-do-yoga-in-a-meadow-whole/04-spread-04/upload.png"
+sha256 = "62c83725db493e135c9cc0f05953e3ea5c158485f96d5d5cea0cabb6a28bb00e"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-16-do-yoga-in-a-meadow-whole/sheets/ollie-pip.png"
+sha256 = "c00315967822ff0e5592a40cbba1627ca4d2c56b6fee1420e3fa004fed9c254d"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-05"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Pip, Ollie. The second picture is their character sheets, in rows from the top left: Pip, Ollie. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Ollie's eyes are open and brown unless I say they are closed, and he holds no book. One huge, round, clear drop of water sits on a green leaf. The small orange-leafed character pushes both hands into its right side, and the drop dents softly there. Ollie squats far away at the right and watches. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-16-do-yoga-in-a-meadow-whole/05-spread-05/upload.png"
+sha256 = "be6e78308b9991b6876d3636d9f0cc4502c91443494824493bf7dd51a2d29262"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-16-do-yoga-in-a-meadow-whole/sheets/pip-ollie.png"
+sha256 = "a2576bd4655ee49491ac391d70b440775c35bd30effb0a9832157993ea8a417b"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-06"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Ollie, Moss. The second picture is their character sheets, in rows from the top left: Ollie, Moss. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Ollie's eyes are open and brown unless I say they are closed, and he holds no book. A square of meadow seen from above, marked out by four brown sticks, with eight different flowers, two bees and a pink butterfly in it: keep them all. Ollie's hand comes in from the right with one finger out; it is a natural hand. The mossy character counts and looks lost. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-16-do-yoga-in-a-meadow-whole/06-spread-06/upload.png"
+sha256 = "23a8ce09faa4f717d9365d9632d8099aaa9357cb6978a1f9b4c89c0806f31992"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-16-do-yoga-in-a-meadow-whole/sheets/ollie-moss.png"
+sha256 = "4ad3ef36745682a0a30acbe3903bfc0cbcee449761025aa77f23e11053b5374f"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-07"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Pip. The second picture is their character sheets, in rows from the top left: Pip. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The orange-leafed character, tiny, stands on a leaf that is a wide floor of green boxes, each with one dark green dot, in rows that get smaller far away: keep the rows even. It lifts its arms, amazed. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-16-do-yoga-in-a-meadow-whole/07-spread-07/upload.png"
+sha256 = "1b6e0975f1244b6718b55fd8a48e413616da435d854319856c5ede89b2c75d40"
+
+[[item.inputs]]
+path = "../v4/cast/pip.png"
+sha256 = "6eb2d45a85e57e1afb3f76860531cc40f24b707a4ea9ebccb1a9911f81cde500"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-08"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Ollie. The second picture is their character sheets, in rows from the top left: Ollie. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Ollie's eyes are open and brown unless I say they are closed, and he holds no book. A cut through the ground: grass on top, brown soil with stones and thin roots below. Ollie sits cross-legged on a blue mat on the grass, eyes closed. The round lens shows friendly little round and bean-shaped creatures with tiny faces and tails, and the small orange-leafed character (character-pip) waves among them. A tiny red door is in the soil. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-16-do-yoga-in-a-meadow-whole/08-spread-08/upload.png"
+sha256 = "3447c6ccd784aface19ad144964a04ca26da4942504a72ca71486c6891d11336"
+
+[[item.inputs]]
+path = "../v4/cast/16-do-yoga-in-a-meadow/ollie.png"
+sha256 = "a4cf731c07da7fa1f5832198980516fe4db2c0eb5865fe77bde2b556918033bf"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-09"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Burr, Ollie. The second picture is their character sheets, in rows from the top left: Burr, Ollie. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Ollie's eyes are open and brown unless I say they are closed, and he holds no book. One very large mushroom with a red-brown cap with cream dots and a thick cream stem. Thin white threads spread from its foot under dead brown leaves. The character with orange burrs shelters under the cap. Ollie squats on a blue mat at the left and looks at it. An otter's head peeks over a small bush. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-16-do-yoga-in-a-meadow-whole/09-spread-09/upload.png"
+sha256 = "bbe086a5895750a8c22a388e36a565740169c460b87e4d1a625e36dfa8ad0ef3"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-16-do-yoga-in-a-meadow-whole/sheets/burr-ollie.png"
+sha256 = "7d67ee3390ed28bcc0fdc6b7fc6f839633acf42b7c34ff78fa7a79bfdf980423"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-10"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Burr, Ollie. The second picture is their character sheets, in rows from the top left: Burr, Ollie. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Ollie's eyes are open and brown unless I say they are closed, and he holds no book. A round, cream puffball mushroom on the grass puffs a stream of tiny brown dots, and they hang still in a wide cloud in the air. The character with orange burrs floats in the middle of the cloud, arms out, eyes closed. Ollie looks up at it, mouth open. A pale half moon is in the day sky. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-16-do-yoga-in-a-meadow-whole/10-spread-10/upload.png"
+sha256 = "1a22f2134fe252fd67268c6486c8b2c75e57bd7a3607b34255ae682b2aaac9b4"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-16-do-yoga-in-a-meadow-whole/sheets/burr-ollie.png"
+sha256 = "7d67ee3390ed28bcc0fdc6b7fc6f839633acf42b7c34ff78fa7a79bfdf980423"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-11"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Moss, Pip, Ollie. The second picture is their character sheets, in rows from the top left: Moss, Pip, Ollie. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Ollie's eyes are open and brown unless I say they are closed, and he holds no book. Ollie stands on one leg in the grass, his other foot against his knee, palms together over his head, and looks at a big gray rock with a crusty gray-green patch on it. The mossy and the orange-leafed character stand arm in arm on the rock. The round lens shows two halves side by side: gray threads at the left and round green balls at the right. A squirrel hugs an acorn. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-16-do-yoga-in-a-meadow-whole/11-spread-11/upload.png"
+sha256 = "2fea756b952efd3e1f2959350dfabd62693072b17d6de6e5243e7af171ce1744"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-16-do-yoga-in-a-meadow-whole/sheets/moss-pip-ollie.png"
+sha256 = "ee91452f845d10f586d085bbbfb439c9812e7a5051207efec42552acf8adba12"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-12"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Wren, Ollie, Pip, Burr, Moss. The second picture is their character sheets, in rows from the top left: Wren, Ollie, Pip, Burr, Moss. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Ollie's eyes are open and brown unless I say they are closed, and he holds no book. There is no skateboard anywhere. Wren and Ollie walk away to the left, small, happy, mid-step, each with a rolled mat under one arm: hers purple, his blue. In front the three tree characters dance in a ring of small red mushrooms, arms up. A small snail with a tiny flag sits on the flat stone. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-16-do-yoga-in-a-meadow-whole/12-spread-12/upload.png"
+sha256 = "dd64bf29996af9a3308ca5abbe335f308fa456fd043ac329fa9c831639bb387f"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-16-do-yoga-in-a-meadow-whole/sheets/wren-ollie-pip-burr-moss.png"
+sha256 = "1579c8f9d983438f9386ea5a87228e51d0cf56fb6e5a73f7d31c9cc8653f7789"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cover-front"
+flow = "whole"
+prompt = "Repaint the first attached picture as the front cover of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Ollie, Pip, Burr, Moss. The second picture is their character sheets, in rows from the top left: Ollie, Pip, Burr, Moss. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Ollie's eyes are open and brown unless I say they are closed, and he holds no book. Ollie stands on one leg on a blue mat in a meadow, his other foot against his knee, palms together over his head, and smiles at us. The three tree characters stand beside him. Leave the whole sky above them plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-16-do-yoga-in-a-meadow-whole/13-cover-front/upload.png"
+sha256 = "1aa3d18ad4477773fd392cfa3a69473169f3145da253e28480814a8828cf994d"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-16-do-yoga-in-a-meadow-whole/sheets/ollie-pip-burr-moss.png"
+sha256 = "e3a1e8e3fb64b5d9409dc7353dc205bc4c5ecf2fd57b1d2b090cd7ddc7ffc20d"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cover-back"
+flow = "whole"
+prompt = "Repaint the first attached picture as the back cover of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Pip, Burr, Moss. The second picture is their character sheets, in rows from the top left: Pip, Burr, Moss. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The three tree characters stand in a meadow beside a small red mushroom. Leave the sky above them plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-16-do-yoga-in-a-meadow-whole/14-cover-back/upload.png"
+sha256 = "9bc26cab32183d4850cb8f1cbb739775310d819a4846b6c217e98d250546f842"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-16-do-yoga-in-a-meadow-whole/sheets/pip-burr-moss.png"
+sha256 = "8f37f92e1bff63d1d86acef9ab1ab589b5d86ab2b03ecf22ae258b8390ec232d"
 
 [[item.try]]
 number = 1

@@ -21,3 +21,8 @@ character sheets per version into the repo?"
 Known: Ben's sheet has a hard hat with a brim, so his pages carry the note
 "Ben's helmet, when he wears one, is a round climbing helmet with no brim,
 like Kate's."
+
+Ollie's sheet has his eyes closed in most views, and Wren's has a skateboard in
+every view. Their pages carry the notes "Ollie's eyes are open and brown unless
+I say they are closed, and he holds no book." and "There is no skateboard
+anywhere."

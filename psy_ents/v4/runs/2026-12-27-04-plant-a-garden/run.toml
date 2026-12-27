@@ -17,7 +17,8 @@ sha256 = "85fc93f77b626d9c0ab673b5c55fb49e9064133413d4fc6efc0ab23cff91776e"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "3751e1bd8a9fbc92206fa5ea0ddeec06893a5ab4488dd9878885ca742e9eb1b0"
 
 [[item]]
 id = "spread-02"
@@ -35,7 +36,8 @@ sha256 = "07f018f6ac7d8f12281e1dba8e386110791166d1ab595be9b3b168a64bd29566"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "b0d2cff9f8c1c92d8a24daafa9400d1f7cff11ea76ac56b2c13f343cb7b4f354"
 
 [[item]]
 id = "spread-03"
@@ -53,7 +55,8 @@ sha256 = "add8919d0a9c56d5793180f5a9132cec50e2f845b417fa4bf7b5166ae4bf9b5f"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "2af5af292793f38c0fea06269476a095a324d2f41d04faecb0e976cf1b12da43"
 
 [[item]]
 id = "spread-04"
@@ -71,7 +74,9 @@ sha256 = "add8919d0a9c56d5793180f5a9132cec50e2f845b417fa4bf7b5166ae4bf9b5f"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "5e6a2a48f0fe59fc78be2076c5437446232cc03789a02079301d286ae447024e"
+note = "Overturned: Rose lies on her tummy, as the prompt asked."
 
 [[item]]
 id = "spread-05"
@@ -89,7 +94,8 @@ sha256 = "add8919d0a9c56d5793180f5a9132cec50e2f845b417fa4bf7b5166ae4bf9b5f"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "f145c48d7d969d279441b352ed4720cdc49cff8e4e81ca6959625ccba59d7588"
 
 [[item]]
 id = "spread-06"
@@ -107,7 +113,8 @@ sha256 = "6583e5580730889f52df53c5e7a49214d730398b015d65f42fc85fb97409651b"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "0d7773c2a30661fb2917501fc7d42678135a6415b7fa429cb75ddaa25eb429e1"
 
 [[item]]
 id = "spread-07"
@@ -125,7 +132,9 @@ sha256 = "48790e4025dc958fcdc16f60863bb3a811868ec7365c9479d52cb8ad1618135f"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "58f8aa21c85cb3f672eec770b1b378e89e13b3f000cfd96d5c155a1f2d0b3e65"
+note = "Overturned: Rose only stands more easily; her shoes sit under the verse panel in the drawing too."
 
 [[item]]
 id = "spread-08"
@@ -143,7 +152,8 @@ sha256 = "d65ef3ea3ba43e4c4cefcbe40b4c339e7b6a223cb4c56878e331b988d39f4dc2"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "622e30d15d8b1cd0c935560e1b97f0576232d1b321cb8518b20fd9b348658af5"
 
 [[item]]
 id = "spread-09"
@@ -161,7 +171,8 @@ sha256 = "be9fece424917eca71c8eb57fb1782eb79e4e94f0388ebf7fa0133bc7bed7028"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "dc1b5874fbf66487a0473540d786c72bba4109a11f970c4239bb85090f7d5f73"
 
 [[item]]
 id = "spread-10"
@@ -179,7 +190,8 @@ sha256 = "be9fece424917eca71c8eb57fb1782eb79e4e94f0388ebf7fa0133bc7bed7028"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "a42e98d9dbd9a2967e907fb88b6c09a89f73b9091891ff523b44c8a03b77f305"
 
 [[item]]
 id = "spread-11"
@@ -197,7 +209,8 @@ sha256 = "fa14b5b8aca720ec201785f0e0b4be2c03c78d8634028b78d4968ebc28107db1"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "240d0507067b55fdd1a7e20d0f3753250591bf18537ab88aac0fe9643da4eb58"
 
 [[item]]
 id = "spread-12"
@@ -215,7 +228,8 @@ sha256 = "a1782e8ece8743d6355ee1e4cc049e9928de49b935a0dd8761364db85f359f5f"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "39826bfedc0eb05b78c226309790e219c56f6ccc3edd89d38458ec8f6e6d6953"
 
 [[item]]
 id = "cover-front"
@@ -233,7 +247,9 @@ sha256 = "c3a38a916dfe73e8ee65fb378fdeb015aebe95680763ca95d4ed2a15b1af82ad"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "f89363e76539b173d9022a0544c4cf7df4bf556c0272d342c1259203d2ba529f"
+note = "Overturned: Miss Willow is whole and in her place."
 
 [[item]]
 id = "cover-back"
@@ -251,4 +267,5 @@ sha256 = "adb2697adf4082b278b875387b261c9e9a30217d77423c246fc5ccf809228f6a"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "c62fefd52ac013be33abf286bbdd13125ebdf1ad814d15c8059262571064312d"

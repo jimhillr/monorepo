@@ -1,0 +1,324 @@
+book = "15-build-a-robot"
+date = "2026-12-27"
+
+[[item]]
+id = "spread-01"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Grandpa, Fern, Pip, Twig, Ada, Lee. The second picture is their character sheets, in rows from the top left: Grandpa, Fern, Pip, Twig, Ada, Lee. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A backyard with an apple tree. Ada and Lee crouch at a big cardboard box of scraps, happy; the three tree characters peek out of it. Grandpa sits in a wooden chair at the right, sleepy and smiling. A flock of fifteen tiny birds flies in the sky: keep all fifteen. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-15-build-a-robot-whole/01-spread-01/upload.png"
+sha256 = "20e96a754f582a723c61d025788e8f7427f20eed33f288094975bd720173bf31"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-15-build-a-robot-whole/sheets/grandpa-fern-pip-twig-ada-lee.png"
+sha256 = "5139cd1d3b62f6b769aa5ad30d272b336a40af13b5b2d144c1f7aed2e50e9fb6"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-02"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Twig. The second picture is their character sheets, in rows from the top left: Twig. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A big sheet of pale blue paper on a wooden table, seen from above, with a crayon drawing of a robot on it: a box head with two eyes, a tray, a can for a body, a red wheel and a blue wheel. A child's natural hand holds a green crayon at the top. The green leafy character stands on the paper by the tray. Leave the rest of the paper blank. A squirrel hugs an acorn at the lower right. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-15-build-a-robot-whole/02-spread-02/upload.png"
+sha256 = "b9d2223a1c6c182a933a0d1c8a2f00214c3eaa0b50202c71a3bb44dbc7c5298c"
+
+[[item.inputs]]
+path = "../v4/cast/twig.png"
+sha256 = "ce33a63014a160b6dd4d4599d4614e0cf2d1bca0fe0b94bf5146fd90bbbb937b"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-03"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Fern, Ada. The second picture is their character sheets, in rows from the top left: Fern, Ada. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. One very big, shiny tin can stands on the grass, and the teal fern character beside it sees its own soft, pale reflection in it: one real, one reflection. The framed picture shows, from left to right, a brown rock with gold specks, a fire and a flat sheet of gray metal, with arrows between them. Ada points at the can. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-15-build-a-robot-whole/03-spread-03/upload.png"
+sha256 = "0c1a1a30433f369a50e3a3e0d1b836898481a59081f8b1d662047be95fca7e62"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-15-build-a-robot-whole/sheets/fern-ada.png"
+sha256 = "4305f96d1c11d2ba6ab29f91f637f4e2b3b6f966837938abca5802ebc5f9cf86"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-04"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Grandpa, Lee, Pip. The second picture is their character sheets, in rows from the top left: Grandpa, Lee, Pip. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Very close: Lee's open hand, palm up, a natural hand with four fingers and a thumb, holds three golden bolts. The small orange-leafed character by the fingertips tries to lift a bolt and strains. The framed picture shows orange metal and silver metal that pour from two sides into one pot of gold metal. Grandpa sits small, far behind at the right. A small snail with a tiny flag sits on the flat stone. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-15-build-a-robot-whole/04-spread-04/upload.png"
+sha256 = "fb24f02a3a854d22da8c6132bfb6c4605ee93a05d46411bed676292e7a0e4d2c"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-15-build-a-robot-whole/sheets/grandpa-lee-pip.png"
+sha256 = "73244aaa56b62486825687ce457eac5e7c31e7bca30f53b2f468181c56577489"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-05"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Twig, Lee. The second picture is their character sheets, in rows from the top left: Twig, Lee. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Four big plastic bottle caps: green, red, blue and yellow. The green leafy character runs inside the green one like in a wheel. Lee crouches and watches. The round lens shows three long green chains with red and blue beads. An otter's head peeks over a small bush by the fence. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-15-build-a-robot-whole/05-spread-05/upload.png"
+sha256 = "909856df9f16ee1830671f72d729a3619bd889a9a451db33226df8648290e9a6"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-15-build-a-robot-whole/sheets/twig-lee.png"
+sha256 = "c27189e9335ee615c6672d69b64582e30169db90e724f56b9d3cf606cccf300e"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-06"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Grandpa, Ada, Pip. The second picture is their character sheets, in rows from the top left: Grandpa, Ada, Pip. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The robot is the same on every page: a silver tin can body with two dark rings, a gray box head with two round dark eyes with green centers and a small smile, a wooden tray on its head, and wheels, here one red and one blue. Its head has jumped up on a long, stretched zigzag spring neck, and there is no tray on it. The orange-leafed character flies up through the air at the left, delighted. Ada points, laughing. Grandpa sits small, far behind at the right. A tiny red door is in the fence. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-15-build-a-robot-whole/06-spread-06/upload.png"
+sha256 = "cf793888dff76d9ae6c82332973169e7aeb52fcdbb4219feeced9a4f198e4b5c"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-15-build-a-robot-whole/sheets/grandpa-ada-pip.png"
+sha256 = "2ddb0736bd8f7726f1a3a9229a232a10803ed3b125cec2e199824ff6bb81a942"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-07"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Fern. The second picture is their character sheets, in rows from the top left: Fern. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The same silver tin can robot three times in a row, from left to right: first with no wheels and no tray, then with one red and one blue wheel, then with the wheels and a wooden tray on its head. Keep the three just as different as in the drawing. The teal fern character stands on a red toolbox with its arms up and its eyes closed. Leave the air above the robots plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-15-build-a-robot-whole/07-spread-07/upload.png"
+sha256 = "9134eb064cd6e335c5d6ad3912314f3b0ee5b1a5bf1458efe381e9aec7fa73e3"
+
+[[item.inputs]]
+path = "../v4/cast/fern.png"
+sha256 = "6f9fc1179489cd3a1c2a039491b3b54556f7111cc8a37f23f72a16784f2c7014"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-08"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Grandpa, Lee. The second picture is their character sheets, in rows from the top left: Grandpa, Lee. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Lee bends down and looks with one eye into a small brass microscope on a wooden garden table. The very big round lens shows a red wire with an orange metal end, and the small orange-leafed character (character-pip) holds it in place. Grandpa sits small, far behind at the right. Two small red mittens hang on a twig. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-15-build-a-robot-whole/08-spread-08/upload.png"
+sha256 = "0626997bfeae37f54836b8772554182a3c6b03f45db7afd1cedcd89f696b70e8"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-15-build-a-robot-whole/sheets/grandpa-lee.png"
+sha256 = "34820c655d31ecc68b6c8f526150632e65b7a4965cbaccaf055492ea7b2856bf"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-09"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Fern, Pip, Twig, Ada, Lee. The second picture is their character sheets, in rows from the top left: Fern, Pip, Twig, Ada, Lee. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The robot is the same on every page: a silver tin can body with two dark rings, a gray box head with two round dark eyes with green centers and a small smile, a wooden tray on its head, and wheels, here one red and one blue and both small. It has tipped over to the right onto its nose. A red apple has rolled off toward the three tree characters, who jump back, eyes wide. Ada and Lee point at the wheels. A small brown otter stands in the grass. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-15-build-a-robot-whole/09-spread-09/upload.png"
+sha256 = "c98930f9437eb5ebc171ab1d59421fbee6ba92543fa256347526925d59e56591"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-15-build-a-robot-whole/sheets/fern-pip-twig-ada-lee.png"
+sha256 = "d85f59673cbb317d60de5d950fdcdeba78a015306faa792400096c41e56f7889"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-10"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Grandpa, Twig. The second picture is their character sheets, in rows from the top left: Grandpa, Twig. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The robot is the same on every page: a silver tin can body with two dark rings, a gray box head with two round dark eyes with green centers and a small smile, a wooden tray on its head, and wheels, here two wide gray ones. It stands at the left and looks to the right at Grandpa, who dozes in his wooden chair with his eyes closed. The green leafy character stands between them, eyes wide. A small orange bird in a tiny purple hat stands in the grass. Leave the air between them plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-15-build-a-robot-whole/10-spread-10/upload.png"
+sha256 = "74f00b88b194527d089953142517837f72f1cb72d3d845cb5f3b999b8e68ab00"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-15-build-a-robot-whole/sheets/grandpa-twig.png"
+sha256 = "525f330df44aee3318af15fb7acc959aa5771eefd59700ea7ddace89d6130c50"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-11"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Fern, Pip. The second picture is their character sheets, in rows from the top left: Fern, Pip. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The robot is the same on every page: a silver tin can body with two dark rings, a gray box head with two round dark eyes with green centers and a small smile, a wooden tray on its head, and wheels, here two wide gray ones. It climbs over a big gray stone, tilted back, with a red apple on its tray; the teal fern character rides on the tray by the apple, and the small orange-leafed one beside it, arms up. The framed picture shows a white six-wheeled rover on red ground under a black sky with stars. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-15-build-a-robot-whole/11-spread-11/upload.png"
+sha256 = "f7ee93121f2a916d6d85f584392be7f6da3a336bbde287fd3f8c321d05ff8370"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-15-build-a-robot-whole/sheets/fern-pip.png"
+sha256 = "3e1800f43192fcdc37663fb43e6e04a3515b5265408c507dab70592da9ce5dc8"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-12"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Grandpa, Lee, Ada, Twig, Fern, Pip. The second picture is their character sheets, in rows from the top left: Grandpa, Lee, Ada, Twig, Fern, Pip. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The robot is the same on every page: a silver tin can body with two dark rings, a gray box head with two round dark eyes with green centers and a small smile, a wooden tray on its head, and wheels, here two wide gray ones. It bows to Grandpa, with a red apple still on its tray. Grandpa sits in his wooden chair, touched and happy, hands reaching for the apple. Ada cheers. Lee crouches by the cardboard box and puts scraps in it. The green leafy character stands at the right and tilts its head. A pale moon is in the day sky. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-15-build-a-robot-whole/12-spread-12/upload.png"
+sha256 = "3f99ae7e5e2255a71d30795bbb184740c6d11a2ed9d776686387094668f49f06"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-15-build-a-robot-whole/sheets/grandpa-lee-ada-twig-fern-pip.png"
+sha256 = "071b7ce27613215ee77cdc6b3d3baebe3799fd80bb09e5fece1a8fa391ed1fa2"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cover-front"
+flow = "whole"
+prompt = "Repaint the first attached picture as the front cover of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Fern, Pip, Twig. The second picture is their character sheets, in rows from the top left: Fern, Pip, Twig. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The robot is the same on every page: a silver tin can body with two dark rings, a gray box head with two round dark eyes with green centers and a small smile, a wooden tray on its head, and wheels, here two wide gray ones. It stands in a backyard and looks at us, with a red apple on its tray, and the small green leafy character sits on the apple. The other two stand in the grass. Leave the sky in the top third plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-15-build-a-robot-whole/13-cover-front/upload.png"
+sha256 = "7d0a87708be1aebe31dd2ad517c13e4c75a503ac257451b9e98985a20ad10735"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-15-build-a-robot-whole/sheets/fern-pip-twig.png"
+sha256 = "87bab391f15e47dd095acee6d0361f87c34db55a846ab4b38be291846351cd07"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cover-back"
+flow = "whole"
+prompt = "Repaint the first attached picture as the back cover of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Fern, Pip, Twig. The second picture is their character sheets, in rows from the top left: Fern, Pip, Twig. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The three tree characters stand in a backyard beside the robot: a silver tin can body, a gray box head with two round dark eyes with green centers, a wooden tray on its head and two wide gray wheels. Leave the sky above them plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-15-build-a-robot-whole/14-cover-back/upload.png"
+sha256 = "0e6ef150db2e607af388fc2d1903e3a24fed713c2514c0042d1c74771072d551"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r13/2026-12-27-15-build-a-robot-whole/sheets/fern-pip-twig.png"
+sha256 = "87bab391f15e47dd095acee6d0361f87c34db55a846ab4b38be291846351cd07"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"

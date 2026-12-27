@@ -1,0 +1,324 @@
+book = "18-launch-a-rocket"
+date = "2026-12-27"
+
+[[item]]
+id = "spread-01"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Nana, Zoe, Ravi, Pip. The second picture is their character sheets, in rows from the top left: Nana, Zoe, Ravi, Pip. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A wide green field. Nana sits on a blue folding stool, happy. Zoe and Ravi crouch in the grass beside an empty clear plastic bottle with a green band that stands upside down, a piece of brown card and a ring of silver tape. The small orange-leafed character (character-pip) stands on top of the bottle with an acorn cap as a helmet and waves. Two small red mittens hang on a twig. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-18-launch-a-rocket-whole/01-spread-01/upload.png"
+sha256 = "1018fe8d45548cdc6c88fc93252836630b06fe003d756bf8bc3313e4f37d787d"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-18-launch-a-rocket-whole/sheets/nana-zoe-ravi-pip.png"
+sha256 = "b593b3c7107c7ccb445f98327b9d2d63a6cf41c581278d2c45aed36fe3cc0e1b"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-02"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Fern, Zoe. The second picture is their character sheets, in rows from the top left: Fern, Zoe. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The rocket is the same on every page: a clear plastic bottle, standing on its neck, with a yellow pointed nose, one purple band and two red fins. Three steps from left to right, with orange arrows between them: a bottle full of orange juice, the same bottle empty and clear, and the finished rocket. The bottles stand on their necks. The teal fern character stands beside the rocket, eyes closed, and holds its arms toward it. Zoe points at it. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-18-launch-a-rocket-whole/02-spread-02/upload.png"
+sha256 = "1f8672d2886c85b9449be13d4aff8e11953d74b6c37bc96a29e5dff90bc38fe0"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-18-launch-a-rocket-whole/sheets/fern-zoe.png"
+sha256 = "0940f88591d4d802f94b288def0b3760b9d3575262c69b25aa8cd510a797370f"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-03"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Moss, Ravi. The second picture is their character sheets, in rows from the top left: Moss, Ravi. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The rocket is the same on every page: a clear plastic bottle, standing on its neck, with a yellow pointed nose, one purple band and two red fins. It stands very large at the left, and the mossy character sits on its nose and looks down, eyes wide. The framed picture shows a smooth, round tube at the left with blue lines of air that slide past it, and a brown box at the right with red arrows that stop on its top; leave its lower part blank. Ravi points up. A small brown otter stands in the grass. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-18-launch-a-rocket-whole/03-spread-03/upload.png"
+sha256 = "a88d33687c65a9534df639e0d548cb46a1876ca5417b7a8be9da3762fafe66dc"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-18-launch-a-rocket-whole/sheets/moss-ravi.png"
+sha256 = "b4ba1902e5c08e5bdf449ee5a2ba5646f76cb773b06e846b35261165a699c29f"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-04"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Moss, Ravi. The second picture is their character sheets, in rows from the top left: Moss, Ravi. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The rocket is the same on every page: a clear plastic bottle, standing on its neck, with a yellow pointed nose, one purple band and two red fins. It stands very large at the right. Ravi crouches and pushes down on a red air pump with both hands; a black hose goes from the pump to the rocket. The mossy character stands beside the rocket and looks into it, eyes wide. An otter's head peeks over a small bush. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-18-launch-a-rocket-whole/04-spread-04/upload.png"
+sha256 = "04551c40ca5e7553dc32ec5628d61e12a1c58c95ebb9aaa8c0ee410d896008a4"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-18-launch-a-rocket-whole/sheets/moss-ravi.png"
+sha256 = "b4ba1902e5c08e5bdf449ee5a2ba5646f76cb773b06e846b35261165a699c29f"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-05"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Zoe, Ravi, Pip, Fern, Moss. The second picture is their character sheets, in rows from the top left: Zoe, Ravi, Pip, Fern, Moss. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The rocket is the same on every page: a clear plastic bottle, standing on its neck, with a yellow pointed nose, one purple band and two red fins. It shoots straight up and leaves the top of the picture, and one strong jet of water shoots down from it to the ground. The three tree characters stand in the splash, eyes shut, wet. Zoe and Ravi jump back and cheer, arms up with bent elbows. A small snail with a tiny flag sits on the flat stone. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-18-launch-a-rocket-whole/05-spread-05/upload.png"
+sha256 = "cc9883718375a15fcb9994faffff1fc1abb28570c593a0b822362c5957df0597"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-18-launch-a-rocket-whole/sheets/zoe-ravi-pip-fern-moss.png"
+sha256 = "399eaf83145f2575cefc396fde73d51eab588d7188328c3c5e584c55e9551c69"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-06"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Zoe, Fern, Pip. The second picture is their character sheets, in rows from the top left: Zoe, Fern, Pip. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The rocket is the same on every page: a clear plastic bottle, standing on its neck, with a yellow pointed nose, one purple band and two red fins. It lies on its side in the grass at the end of a brown skid mark, and one fin has come off and sticks up behind it. Zoe points at the fin. The teal fern character and the small orange-leafed one stand in front of it and look it over, with a small magnifying glass. A squirrel hugs an acorn. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-18-launch-a-rocket-whole/06-spread-06/upload.png"
+sha256 = "5e06c092cd071cd7b2f3484fe75a50c48ff47d38b3cf394ad01d9c2335666d09"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-18-launch-a-rocket-whole/sheets/zoe-fern-pip.png"
+sha256 = "19c82353642a32d1bf8ddea1f574bcb384f02cd9521f3b7fabacb30582144a05"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-07"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Zoe, Ravi, Nana. The second picture is their character sheets, in rows from the top left: Zoe, Ravi, Nana. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The rocket is the same on every page: a clear plastic bottle, standing on its neck, with a yellow pointed nose, one purple band and two red fins. The same rocket four times, along one dashed orange line up into the sky: small and pale at the bottom, larger, clearer and farther apart toward the top. Keep all four. Zoe, Ravi and Nana stand small in the grass at the right and cheer. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-18-launch-a-rocket-whole/07-spread-07/upload.png"
+sha256 = "a8aa5b5357ca9ab606e75050a5e1a5dd20616668a15595e1a5baf737ef35bb7d"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-18-launch-a-rocket-whole/sheets/zoe-ravi-nana.png"
+sha256 = "9908c233ec408c09de159075910d34b1965f27113f535a7d09d7e8494db6090c"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-08"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Pip. The second picture is their character sheets, in rows from the top left: Pip. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. High in the sky. The small orange-leafed character, with an acorn cap as a helmet, holds on tight to the big yellow nose of the rocket, eyes wide, delighted. Below the nose is the clear bottle. Leave the left page plain blue sky with a soft cloud at the bottom. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-18-launch-a-rocket-whole/08-spread-08/upload.png"
+sha256 = "8c643fe2f7472491368379c39735c0ed4069cb0824c8d374cd3e236bb23c5630"
+
+[[item.inputs]]
+path = "../v4/cast/pip.png"
+sha256 = "6eb2d45a85e57e1afb3f76860531cc40f24b707a4ea9ebccb1a9911f81cde500"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-09"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Pip. The second picture is their character sheets, in rows from the top left: Pip. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The rocket is the same on every page: a clear plastic bottle, standing on its neck, with a yellow pointed nose, one purple band and two red fins. It hangs in the deep blue sky, tilted to the right, high over a round green hill. The small orange-leafed character floats free beside it, arms out, delighted, and its acorn cap floats beside it. Two tiny dots on the hill are the children, far below. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-18-launch-a-rocket-whole/09-spread-09/upload.png"
+sha256 = "7f6ddf92b61cdca5967e1641ca49083a81acd05c4662b396f875b5f83186edb3"
+
+[[item.inputs]]
+path = "../v4/cast/pip.png"
+sha256 = "6eb2d45a85e57e1afb3f76860531cc40f24b707a4ea9ebccb1a9911f81cde500"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-10"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Nana, Zoe, Ravi, Moss. The second picture is their character sheets, in rows from the top left: Nana, Zoe, Ravi, Moss. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Dusk. Nana points up at one small bright dot in the sky with a thin, pale trail behind it. Zoe, Ravi and the mossy character look up at it, faces lifted. The round lens shows a satellite: a gold box with two dark blue panels and a small antenna. A white rabbit in a tiny purple hat sits in the grass. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-18-launch-a-rocket-whole/10-spread-10/upload.png"
+sha256 = "87685ffca5c9e267709f43ca97c6cce1197be38ee496ec18da6c1039a1bc0138"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-18-launch-a-rocket-whole/sheets/nana-zoe-ravi-moss.png"
+sha256 = "64ecab861fe88d936f8a80d7cfa00858e0ce6bb6212ab3e3785c2a0eccd73e57"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-11"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Pip, Fern, Moss. The second picture is their character sheets, in rows from the top left: Pip, Fern, Moss. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Space, with stars. The Earth, large and round, in the middle, with one dashed white oval path around it: keep the path. A small satellite, a gold box with two dark blue panels, is on the path at the right. The three tree characters stand in a row on the path at the left, leaning to the right, and wave. A small red ring marks one place on the green land. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-18-launch-a-rocket-whole/11-spread-11/upload.png"
+sha256 = "4baa782ff7f346b166779f8fc175a3210a861cbc4514d8a3aa0fee0341524736"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-18-launch-a-rocket-whole/sheets/pip-fern-moss.png"
+sha256 = "e074625dde46244d4b946b8c328f0e8ae2206e702659e65f296a2ffef281927c"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-12"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Fern, Nana, Zoe, Ravi, Miss Willow, Pip, Moss. The second picture is their character sheets, in rows from the top left: Fern, Nana, Zoe, Ravi, Miss Willow, Pip, Moss. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The rocket is the same on every page: a clear plastic bottle, standing on its neck, with a yellow pointed nose, one purple band and two red fins. Night. It stands in the grass at the right, and the teal fern character beside it, eyes closed, holds its arms toward it. The tall character with long green vines and the two small ones stand around it. Nana sits on a blue folding stool at the left; Zoe carries a tied white bag, and Ravi walks beside her. A small tree stump has a tiny red door in it. A pale moon is in the sky. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-18-launch-a-rocket-whole/12-spread-12/upload.png"
+sha256 = "e19e534abb8e8479fe5de8219eb42dc23a0d9854ca0581fd69425c2db5c4b82e"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-18-launch-a-rocket-whole/sheets/fern-nana-zoe-ravi-miss-willow-pip-moss.png"
+sha256 = "f2e15466f9e3e1980bd242b5d2925668da9b607c6afa70e3bf6c2b6e6e6ad929"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cover-front"
+flow = "whole"
+prompt = "Repaint the first attached picture as the front cover of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Pip, Fern, Moss. The second picture is their character sheets, in rows from the top left: Pip, Fern, Moss. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The rocket is the same on every page: a clear plastic bottle, standing on its neck, with a yellow pointed nose, one purple band and two red fins. It flies up over a green field, with blue drops of water under it, and the small orange-leafed character with an acorn cap as a helmet sits at its nose. The teal fern and the mossy character stand in the grass and look up. One sun. Leave the sky in the top third plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-18-launch-a-rocket-whole/13-cover-front/upload.png"
+sha256 = "f7bc5cdd1d8128d898d7dfd3aaf1773fd2c8eb3a0622456b7f4a589965a30b1c"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-18-launch-a-rocket-whole/sheets/pip-fern-moss.png"
+sha256 = "e074625dde46244d4b946b8c328f0e8ae2206e702659e65f296a2ffef281927c"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cover-back"
+flow = "whole"
+prompt = "Repaint the first attached picture as the back cover of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Pip, Fern, Moss, Miss Willow. The second picture is their character sheets, in rows from the top left: Pip, Fern, Moss, Miss Willow. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The rocket is the same on every page: a clear plastic bottle, standing on its neck, with a yellow pointed nose, one purple band and two red fins. It stands small in the grass beside the four tree characters. Leave the sky above them plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-18-launch-a-rocket-whole/14-cover-back/upload.png"
+sha256 = "f23dd98ae7451448741eb1f4448fe40fed07483df176d1fea5d35a0b61f229ba"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-18-launch-a-rocket-whole/sheets/pip-fern-moss-miss-willow.png"
+sha256 = "3e6472e2ed5b81cd9d66ad9055a39c022123a374672576cc56138190f94534e0"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"

@@ -1,0 +1,254 @@
+book = "10-go-sledding"
+date = "2026-12-27"
+
+[[item]]
+id = "spread-01"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Dean, Hope, Burr, Reed, Kelp. The second picture is their character sheets, in rows from the top left: Dean, Hope, Burr, Reed, Kelp. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A snowy hill. Hope crouches in the snow and reaches out gently to a small white baby hare. Dean stands behind her with the red sled. The three tree characters in scarves hide under a fern covered in frost at the left. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-10-go-sledding-whole/01-spread-01/upload.png"
+sha256 = "3396070911fdf02a94fd7e0fb8a532430f8d33eb07ffd6d77687b21df1d02a0b"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-10-go-sledding-whole/sheets/dean-hope-burr-reed-kelp.png"
+sha256 = "5fdaedc3579537feb3586ec3435a119e06c88c50dfb600aadec6096139798052"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-02"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Hope, Dean, Reed. The second picture is their character sheets, in rows from the top left: Hope, Dean, Reed. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A white baby hare, very large and close, sits stock still with its ears up. The reed character in a blue scarf stands nose to nose with it. Hope and Dean stand behind and watch, quiet, leaning forward a little, hands loose. A squirrel hugs an acorn at the lower left. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-10-go-sledding-whole/02-spread-02/upload.png"
+sha256 = "9c05aeb3e5ac6c71539e79ae6d1816c499e02a7eaabb24ba2d73a50cac25ef85"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-10-go-sledding-whole/sheets/hope-dean-reed.png"
+sha256 = "7ec6a691f92d9f07fc92e6424d6ed89b63b5fe702b6d98c4384071ec05559ac6"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-03"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Kelp. The second picture is their character sheets, in rows from the top left: Kelp. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A wide field of white snow. The white hare sits in it and almost can't be seen: only its black ear tips, its dark eye and a very faint pale outline show. Keep it that faint. The green kelp character in a yellow scarf stands beside it and is very easy to see. The small white cloud at the upper right has the shape of an otter on its back: keep its shape. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-10-go-sledding-whole/03-spread-03/upload.png"
+sha256 = "e80cb334446d9ff1cd43c463dde54652b492f0d0f044cf30d58c74ea8ae7bafb"
+
+[[item.inputs]]
+path = "../v4/cast/kelp.png"
+sha256 = "9d10f2dff02bd1801ce4b11b29b1dc84e9baa03c9afa3ba1e5f075dd1bf411bb"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-04"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Hope, Kelp. The second picture is their character sheets, in rows from the top left: Hope, Kelp. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Hope holds the baby hare inside her puffy purple coat, both arms around it, eyes closed, cozy; the hare's head peeks out. The round lens shows soft white fluff with small round pockets of air in it. The kelp character stands in the snow with its eyes closed, just as warm. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-10-go-sledding-whole/04-spread-04/upload.png"
+sha256 = "e05cc193e1233f038b3d5e86f9a4d8cffd5196ec0691ce4a6e117cbec736a944"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-10-go-sledding-whole/sheets/hope-kelp.png"
+sha256 = "824c6ce1f655d2cabf5c7929e9783375b8b947fe00f5b6bde8afcce32a4ea24b"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-05"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Burr. The second picture is their character sheets, in rows from the top left: Burr. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. One very big white snowflake with exactly six arms, all the same, hangs still in the air inside a dashed orange outline with six straight sides: keep the outline. The character with orange burrs stands on top of it with its arms wide. Small snowflakes hang in the air. A small snail with a tiny flag sits on the flat stone in the snow. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-10-go-sledding-whole/05-spread-05/upload.png"
+sha256 = "3a6849588f8cc74a639ebe92791de690688cc9e7b28385e2f650871844274f4b"
+
+[[item.inputs]]
+path = "../v4/cast/burr.png"
+sha256 = "19abda3096ff5aa2631a8260e9b312f165f827e6ea5830ef41f50a13317a8195"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-06"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Dean, Reed. The second picture is their character sheets, in rows from the top left: Dean, Reed. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Dean has just pulled his red knit hat off and holds it in one hand; his hair stands straight up, with tiny sparks, and he laughs, surprised. The leaves of the reed character stand up too. One red mitten lies in the snow near his feet. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-10-go-sledding-whole/06-spread-06/upload.png"
+sha256 = "18ef2b1cfa050ee8c3abd947487f77f86d6a519f725c78e13d60fc3dbe605c78"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-10-go-sledding-whole/sheets/dean-reed.png"
+sha256 = "44f3db8fb266dba3b81f76838901be8e3ef28c4e7c49babcc8b610e27d1d0dbf"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-07"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Hope, Kelp. The second picture is their character sheets, in rows from the top left: Hope, Kelp. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A thin branch furry with white frost. The kelp character sits on it and breathes a small white cloud on it. The round lens shows the frost very close: sharp, clear ice needles that grow up from the brown twig. Hope rides past on the red sled, small, far below, leaning back. A small brown otter stands in the snow. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-10-go-sledding-whole/07-spread-07/upload.png"
+sha256 = "640c453c819a37a9f0b4717d2e80d30057b4324453c236ec5f396a2a55b6f41b"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-10-go-sledding-whole/sheets/hope-kelp.png"
+sha256 = "824c6ce1f655d2cabf5c7929e9783375b8b947fe00f5b6bde8afcce32a4ea24b"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-08"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Dean, Burr, Reed, Kelp. The second picture is their character sheets, in rows from the top left: Dean, Burr, Reed, Kelp. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The red sled has stopped in a snow drift at the left. Dean flies off it to the right through the air, laughing, arms and legs loose and all bent differently, toward a soft pile of snow. The three tree characters tumble after him. The tree stump at the left has a tiny red door in it. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-10-go-sledding-whole/08-spread-08/upload.png"
+sha256 = "549e8611a438bc36d6e29a0108f8123e1068f8be62614a96d42b299ff2b0d5c0"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-10-go-sledding-whole/sheets/dean-burr-reed-kelp.png"
+sha256 = "35b48bc19a888c14ee793acec23c1157da805e80dd7b42b0ab4b55f8e0b8cc96"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-09"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Reed. The second picture is their character sheets, in rows from the top left: Reed. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Two big things side by side, the same shape: the bottom of a hare's furry white foot with pink pads, and a snowshoe with a wooden frame and a woven net. The reed character stands below and looks up at them. A tiny brown bear in a tiny purple hat sits in the snow. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-10-go-sledding-whole/09-spread-09/upload.png"
+sha256 = "247dd626caa2c65376d34ad64bb2a87da8cd453bcee2936253aaa00b1c98552e"
+
+[[item.inputs]]
+path = "../v4/cast/reed.png"
+sha256 = "be9fece424917eca71c8eb57fb1782eb79e4e94f0388ebf7fa0133bc7bed7028"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-10"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Burr, Hope, Dean. The second picture is their character sheets, in rows from the top left: Burr, Hope, Dean. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Exactly ten geese fly to the right in one big V in a pale sky: keep all ten. The character with orange burrs rides the last goose at the left. Hope and Dean sit on the red sled, small, and look up at them. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-10-go-sledding-whole/10-spread-10/upload.png"
+sha256 = "dd439f79b90f20888babc54d4695e5c968a8126e748d724b8051073412258a77"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-10-go-sledding-whole/sheets/burr-hope-dean.png"
+sha256 = "b0efd39af8e60b2c2daf4724fb8e73a527f802ad827f409c21775b790270a909"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-11"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Hope, Dean, Kelp. The second picture is their character sheets, in rows from the top left: Hope, Dean, Kelp. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A big brown bear sleeps curled up in a snowy den, both eyes closed, peaceful. Hope and Dean tiptoe past at the right, mid-step, one finger at the lips, and Dean pulls the red sled on a rope. The kelp character is sleepy too. Leave the air above the den plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-10-go-sledding-whole/11-spread-11/upload.png"
+sha256 = "899a729d1238828b94df6c8d68b1fccd3e18e245c1aeecb1a18bdd92ad06e0f7"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-10-go-sledding-whole/sheets/hope-dean-kelp.png"
+sha256 = "1d8ae2561d1ab13a8a3c7ca58c589799cb842ce9e94b56790abc449b760247a9"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-12"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Dean, Hope, Burr, Reed, Kelp. The second picture is their character sheets, in rows from the top left: Dean, Hope, Burr, Reed, Kelp. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Evening, a pink sky. The baby hare hops to its big white mother. Hope and Dean walk home at the right, mid-step, and pull the red sled; they look back and smile. Small tracks are in the snow. The three tree characters wave at the left. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-10-go-sledding-whole/12-spread-12/upload.png"
+sha256 = "b12c4f8c01214f944b895f2b8c78620c25764fba4711820f9eaccf42cd9ceb8b"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-10-go-sledding-whole/sheets/dean-hope-burr-reed-kelp.png"
+sha256 = "5fdaedc3579537feb3586ec3435a119e06c88c50dfb600aadec6096139798052"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cover-front"
+flow = "whole"
+prompt = "Repaint the first attached picture as the front cover of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Hope, Burr, Reed, Kelp. The second picture is their character sheets, in rows from the top left: Hope, Burr, Reed, Kelp. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Hope rides the red sled down the snowy hill, sitting on it with bent knees, arms up with bent elbows, laughing. Leave the whole sky above her plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-10-go-sledding-whole/13-cover-front/upload.png"
+sha256 = "a9924eb417f8e210f874871f676ab2b5b8c3f7905d271ebf89ed0d7f2d62e0b7"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-10-go-sledding-whole/sheets/hope-burr-reed-kelp.png"
+sha256 = "519e271b73a0777618fe6cf971c5b5572be1c19d78dedf57e043b15964e8011c"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cover-back"
+flow = "whole"
+prompt = "Repaint the first attached picture as the back cover of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Burr, Reed, Kelp. The second picture is their character sheets, in rows from the top left: Burr, Reed, Kelp. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The three tree characters in scarves stand in the snow by the red sled, with the small white hare. Leave the sky above them plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-10-go-sledding-whole/14-cover-back/upload.png"
+sha256 = "5a8642797acf53772d1f22497e67a5a0089e8ca5f08eab8b56a5db5993052631"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r9/2026-12-27-10-go-sledding-whole/sheets/burr-reed-kelp.png"
+sha256 = "f75aa8b64d09afc1dae32f138f7a1883a4ac7adce99c11ae762d9e65ecf6daf6"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"

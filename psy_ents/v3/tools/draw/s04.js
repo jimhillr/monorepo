@@ -72,10 +72,10 @@ exports.spreads = [
   () => land({ y: 280, seed: 6 }) + cut(326, 90, { n: 16 }) + R(V(366, 330), 236, 'hold', 2.2, { look: [3, 2], hands: [[-10, 4], [26, -6]] }) + `<g transform="translate(${V('446 206', '430 216')}) rotate(24)" filter="url(#ink)">${K.can(0, 0, 1.3)}</g>` + V([[560, 262], [584, 286], [610, 268], [574, 304]], [[500, 250], [520, 280], [545, 262]]).map(([x, y]) => K.drop(x, y, 0.5)).join('')
     + sproutS(600, 326, 2.6) + `<path d="M600 326 Q590 420 520 480 M600 326 Q610 440 600 560 M600 326 Q640 420 700 470 M600 420 Q560 470 560 540 M604 440 Q650 500 660 560" stroke="#F4EAD8" stroke-width="6" fill="none" stroke-linecap="round"/>`
     + [[470, 560], [520, 600], [660, 610], [730, 540], [770, 480], [430, 500], [590, 630]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="8" fill="${['#FFD23F', '#FF8A3D', '#B78CFF'][i % 3]}" stroke="#3A2A22" stroke-width="1.5"/>`).join('') + arrow(480, 550, 520, 500, '#3BA7F0', 6) + arrow(720, 530, 690, 490, '#3BA7F0', 6)
-    + K.drop(820, 470, 2.0) + E('pip', 820, 440, 0.6, { noShadow: true, mouth: 'grin', armL: [-36, -50], armR: [36, -50] }) + arrow(820, 520, 760, 580, '#3BA7F0', 6),
+    + K.drop(820, 470, 2.0) + E('pip', 820, 440, 0.6, { noShadow: true, mouth: 'grin', armL: [-36, -50], armR: [36, -50] }) + (LAYERED ? arrow(782, 476, 722, 448, '#3BA7F0', 6) : arrow(820, 520, 760, 580, '#3BA7F0', 6)),
   // 6 photosynthesis
   () => G({ sun: [1150, 90, 36] }) + bed() + `<path d="M760 700 Q770 560 760 440" stroke="#3F8A45" stroke-width="18" fill="none"/>` + leafP(760, 440, 190, -62, '#5DB85B') + leafP(760, 440, 190, 62, '#4EA052')
-    + [[1080, 130, 900, 300], [1040, 100, 700, 250], [1110, 170, 960, 380]].map(([a, b, c, d]) => arrow(a, b, c, d, '#FFC531', 9)).join('') + arrow(380, 300, 560, 360, '#7CCBEA', 9) + wob(330, 300, 3, 40, '#7CCBEA', 4)
+    + [[1080, 130, 900, 300], [1040, 100, V(640, 700), V(320, 250)], [1110, 170, 960, 380]].map(([a, b, c, d]) => arrow(a, b, c, d, '#FFC531', 9)).join('') + arrow(380, 300, 560, 360, '#7CCBEA', 9) + wob(330, 300, 3, 40, '#7CCBEA', 4)
     + R(1150, 570, 'cheer', 2.4, { mouth: 'grin', eyes: 'happy' }) + E('willow', 980, 650, 1.4, { eyes: 'happy', armL: [-50, -40], armR: [50, -40] }),
   // 7 chlorophyll
   () => G({ y: 430, sun: [640, 80, 34], trees: false }) + K.sunbeams(640, 80, 3, 300, 40, '#FFE9A0') + R(330, 320, 'pointUp', 3.2, { look: [2, -3], mouth: 'o' }) + `<circle cx="505" cy="170" r="80" fill="#FFF6B0" opacity=".5"/>` + leafP(505, 215, 80, 0, '#8FE06A')

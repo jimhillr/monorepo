@@ -1,0 +1,324 @@
+book = "17-start-a-band"
+date = "2026-12-27"
+
+[[item]]
+id = "spread-01"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Nia, Twig, Burr, Maple, Leo, Joy. The second picture is their character sheets, in rows from the top left: Nia, Twig, Burr, Maple, Leo, Joy. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A park with a white gazebo with a red roof. Nia carries a big red drum, and three small tree characters sit on top of it. Leo carries a gold trumpet, and Joy walks beside him with a silver triangle in one hand. A flock of seventeen tiny birds flies in the sky: keep all seventeen. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-17-start-a-band-whole/01-spread-01/upload.png"
+sha256 = "f956f42aab8829f4715914f0a244ee65b1b0756d392081128b0d33dc6491639a"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-17-start-a-band-whole/sheets/nia-twig-burr-maple-leo-joy.png"
+sha256 = "19c7e09dfc290c57a2003fd74970fef3bd5cbfd9aaa5f40ee2ee9d5964456c8e"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-02"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Nia, Burr, Twig. The second picture is their character sheets, in rows from the top left: Nia, Burr, Twig. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A very big red drum with a yellow zigzag. Nia leans over it from behind and has just hit it with a wooden drumstick with a round, cream tip, delighted. Its skin shakes: keep the soft, dashed curves above and below it. The green leafy character has bounced up into the air, and the one with orange burrs stands on the rim, eyes closed. A small brown otter stands in the grass. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-17-start-a-band-whole/02-spread-02/upload.png"
+sha256 = "fff0ffed8536c3a03dbef96cdb790989aac5ac05137e96ad2feb56e307347329"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-17-start-a-band-whole/sheets/nia-burr-twig.png"
+sha256 = "6f64328e513221965e6e58b3d7d5c41707ce2bec848bb920ccc7966ad2b60f41"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-03"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Joy, Nia, Maple. The second picture is their character sheets, in rows from the top left: Joy, Nia, Maple. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Joy taps a small wooden block with a stick at the left. Nia hits a big red drum at the right, and the maple character flies up off it, along the dotted line, eyes wide. The framed picture shows a red line that sags under a stick, an arrow, and the same line flat again. Paint no sound words. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-17-start-a-band-whole/03-spread-03/upload.png"
+sha256 = "fd61c9d74519bdea2cfc4bc3b9ee62b32e222b12795d4650ae3781e2ff888002"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-17-start-a-band-whole/sheets/joy-nia-maple.png"
+sha256 = "17cdc04840b5b64c506b9fdc022b892b0ee61ade25ff3210c352d93e068286a4"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-04"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Maple. The second picture is their character sheets, in rows from the top left: Maple. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The park seen from straight above: the red six-sided roof of the gazebo in the middle, round green treetops and a path. Orange rings go out from the roof like ripples in a pond: keep them round and even, paler farther out. The maple character rides on a ring like a surfer. A small snail with a tiny flag sits on the flat stone. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-17-start-a-band-whole/04-spread-04/upload.png"
+sha256 = "4527bd7266ca2eaecad997dd777151623f3b81d514750fd9b527686b6b451a18"
+
+[[item.inputs]]
+path = "../v4/cast/maple.png"
+sha256 = "9112e957a6262e3f564cda18f03feec372bc71ba2d079a45fd72886c0d385ebc"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-05"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Joy, Twig. The second picture is their character sheets, in rows from the top left: Joy, Twig. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The side of Joy's head, very large, at the right edge: dark hair above and her ear in the middle; paint one natural human ear. Curved orange lines come to it from the left. The green leafy character stands in the grass and points up at the ear. The round lens shows a tunnel with pink walls and one thin, dark pink skin across it that wobbles, with an orange arrow on the left. A small blue bird in a tiny purple hat stands in the grass. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-17-start-a-band-whole/05-spread-05/upload.png"
+sha256 = "ee8ef7d73c6561c32cbc8a5ad01b8924f25730989892826a542a31c2874a0aef"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-17-start-a-band-whole/sheets/joy-twig.png"
+sha256 = "e34d9b31699ec5214b6891eb210b8fb8563119372d7b4e70a3d752067aaf3f0b"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-06"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Leo, Twig. The second picture is their character sheets, in rows from the top left: Leo, Twig. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Leo plays a gold trumpet, held to his lips with both hands, eyes shut tight. The green leafy character sits on the end of the trumpet and looks at him, worried. A jagged red line lies in the air at the lower middle. The framed picture shows a red line with many tight waves above a blue line with a few wide ones; leave its right half blank. A small red mitten hangs on a twig. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-17-start-a-band-whole/06-spread-06/upload.png"
+sha256 = "1aa36b3411896ce1f6e9bdc4d31056093ef28da75feb4165e6ee8aee35604eeb"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-17-start-a-band-whole/sheets/leo-twig.png"
+sha256 = "06e8bfe0383fddb4e37e540f91c50f426903364afe457170aade18a9dbc6b8f7"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-07"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Leo, Burr. The second picture is their character sheets, in rows from the top left: Leo, Burr. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Very close: Leo plays a big gold trumpet, held to his lips with both hands, calm. Two blue arrows of air go to his face from the left. Small, soft gray dots float out of the open end of the trumpet to the right, and the character with orange burrs is blown away in them, arms out. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-17-start-a-band-whole/07-spread-07/upload.png"
+sha256 = "0007938a9471de44919decb3c0ff82a3bb37ebcb0221c3e40476ce0869f995f1"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-17-start-a-band-whole/sheets/leo-burr.png"
+sha256 = "b51a8931da2d5698c0fd24bd851f3003bb1afcfb4aed67ba3f5b9c7064418b36"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-08"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Twig, Burr, Maple, Joy. The second picture is their character sheets, in rows from the top left: Twig, Burr, Maple, Joy. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A very big sheet of cream music paper stands in the grass, with five thin gray lines and four black notes: keep exactly four. One curved orange arrow goes over them from right to left. The three small tree characters walk in a row along the top edge of the paper. Joy points at the notes. An otter's head peeks over a small bush. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-17-start-a-band-whole/08-spread-08/upload.png"
+sha256 = "f8d13934a1db0261b18fd05d5a3ac8c523bc419dbf7e0450407aac792305d222"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-17-start-a-band-whole/sheets/twig-burr-maple-joy.png"
+sha256 = "8cb5b87e9efcf1a8c2b33ac3d78fdf4a4d51dd8daffbb4d391ba042823a79413"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-09"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Maple. The second picture is their character sheets, in rows from the top left: Maple. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The maple character, very large in front, holds one arm up and looks back at a tiny white gazebo far away. Soft orange rings go out from the gazebo and get paler. Five bars at the right, from short and green to tall and red: keep all five. A small tree stump has a tiny red door in it. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-17-start-a-band-whole/09-spread-09/upload.png"
+sha256 = "5f1660fc37ad916284c9cdd3ec3e238e44c28a00da22a1d755dd4c9c82200c15"
+
+[[item.inputs]]
+path = "../v4/cast/maple.png"
+sha256 = "9112e957a6262e3f564cda18f03feec372bc71ba2d079a45fd72886c0d385ebc"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-10"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Maple. The second picture is their character sheets, in rows from the top left: Maple. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The maple character, large at the right, holds one arm up and looks back, puzzled, eyes wide, at a tiny white gazebo far away. One wide, dashed orange curve crosses the grass between them. A squirrel hugs an acorn. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-17-start-a-band-whole/10-spread-10/upload.png"
+sha256 = "6bcc1ab452e1427bfab652187ca4e39faab3ef334a540ef4b22bac9d9763abb1"
+
+[[item.inputs]]
+path = "../v4/cast/maple.png"
+sha256 = "9112e957a6262e3f564cda18f03feec372bc71ba2d079a45fd72886c0d385ebc"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-11"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Miss Maeve. The second picture is their character sheets, in rows from the top left: Miss Maeve. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Dusk. Seven dark bats fly out from the white gazebo, one of them larger than the others. Orange curved lines go from the large bat to a small cream moth at the left, and blue ones come back. The pink-blossom tree character stands in the gazebo and glows softly. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-17-start-a-band-whole/11-spread-11/upload.png"
+sha256 = "0f5f54ed169d8870d96b731117d33be63aa97167c2ae94a49da039414091be46"
+
+[[item.inputs]]
+path = "../v4/cast/miss-maeve.png"
+sha256 = "615a34d3906fb7d86111dacd35b9b517a635ed232ee00449d4db585f2e913de7"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-12"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Nia, Leo, Joy, Twig, Burr, Maple, Miss Maeve. The second picture is their character sheets, in rows from the top left: Nia, Leo, Joy, Twig, Burr, Maple, Miss Maeve. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Night. The white gazebo glows with a row of yellow lamps under its roof. In it Nia cheers, Leo plays his gold trumpet, held to his lips with both hands, and Joy cheers, with three small tree characters beside them. The pink-blossom tree character stands in the grass outside and glows. A tied white bag stands beside a green bin at the lower right. A pale moon is in the sky. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-17-start-a-band-whole/12-spread-12/upload.png"
+sha256 = "ffa2678449ebdc937233e7c751f8fdaec84fc95632c39eb76c16e7d9b348d652"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-17-start-a-band-whole/sheets/nia-leo-joy-twig-burr-maple-miss-maeve.png"
+sha256 = "aa9ea433362f4ac517cbe5999e71de412a40f6034883d8fd349cab30ed414f38"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cover-front"
+flow = "whole"
+prompt = "Repaint the first attached picture as the front cover of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Twig, Maple, Burr. The second picture is their character sheets, in rows from the top left: Twig, Maple, Burr. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A white gazebo with a red roof in a park. The green leafy and the maple character dance on a red drum in it, and the one with orange burrs stands in the grass. Two music notes float at the upper right. Leave the rest of the sky in the top third plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-17-start-a-band-whole/13-cover-front/upload.png"
+sha256 = "b2eac8c68dda76a5bfdfc263d87324b2537bb826cf489fc6d118138d74435508"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-17-start-a-band-whole/sheets/twig-maple-burr.png"
+sha256 = "f1d288531e9817e8096d8da3dc3af5b77469e67cb9e30b758ded2c4c784d3897"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cover-back"
+flow = "whole"
+prompt = "Repaint the first attached picture as the back cover of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Twig, Burr, Maple, Miss Maeve. The second picture is their character sheets, in rows from the top left: Twig, Burr, Maple, Miss Maeve. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The four tree characters stand in the grass, the pink-blossom one with a soft glow, and a white gazebo with a red roof stands behind them. Leave the sky above them plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-17-start-a-band-whole/14-cover-back/upload.png"
+sha256 = "ccdd5911db257b9a8c36c742accbc018cb9757fda8955a8d10dd109d059ecf46"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r17/2026-12-27-17-start-a-band-whole/sheets/twig-burr-maple-miss-maeve.png"
+sha256 = "11df9cabc532e3988faa28a7418981ef2348e0e9a90493b73c2361b381bb413d"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "waiting"
