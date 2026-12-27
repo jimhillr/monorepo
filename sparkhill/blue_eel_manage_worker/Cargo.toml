@@ -58,10 +58,6 @@ base64 = "0.23"
 # One-way fingerprints: invite and link codes, rate-limited addresses,
 # signed consent forms.
 sha2 = "0.11"
-# Unused since consent forms are kept plain. It stays until PR 1997 lands,
-# whose Cargo.lock lines sit beside its own, then goes
-# (../issues/blue-eel-drop-chacha20.md).
-chacha20 = { version = "0.10", default-features = false, features = ["rng"] }
 # Blue Eel's consent rules and learner notice (../authz/consent.toml,
 # ../docs/privacy/learner-notice.toml), compiled in (sparkhill decision 0006).
 toml = { version = "1", default-features = false, features = ["parse", "serde", "std"] }
