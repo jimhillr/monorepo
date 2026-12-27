@@ -243,10 +243,16 @@ impl Parts<'_> {
 
     /// The calm area as a faint paper wash: enough for the model to keep
     /// that part quiet, too faint to read as a sign to paint.
+    /// A cover has none to see: its title stands on the sky, and the wash
+    /// came back as a pale box behind it (Jim, 2026-12-24).
     fn calm_markup(&self) -> String {
         let r = self.calm();
+        let wash = match self.text {
+            Text::Verse(_) => 0.35,
+            Text::Cover { .. } => 0.0,
+        };
         format!(
-            r#"<rect x="{}" y="{}" width="{}" height="{}" rx="24" fill="{PAPER}" opacity="0.35"/>"#,
+            r#"<rect x="{}" y="{}" width="{}" height="{}" rx="24" fill="{PAPER}" opacity="{wash}"/>"#,
             r.x, r.y, r.w, r.h
         )
     }

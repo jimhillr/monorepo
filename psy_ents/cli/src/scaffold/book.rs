@@ -17,6 +17,9 @@ pub struct Book {
     /// The psy-ents, for example `Twig (can hear thoughts), ..., with Miss Willow (...)`.
     #[serde(default)]
     pub cast: String,
+    /// A clue in words to one hidden thing, for the back cover.
+    #[serde(default)]
+    pub hint: String,
     pub spreads: Vec<Spread>,
 }
 
@@ -171,6 +174,17 @@ impl Book {
             .filter(|n| spread.pic.is_empty() || mentions(&spread.pic, n))
             .map(|n| slug(n))
             .collect()
+    }
+
+    /// What the book is about: "Swimming" in "Swimming Psy-Ents".
+    #[must_use]
+    pub fn activity(&self) -> &str {
+        let title = self.title.as_str();
+        title
+            .strip_suffix("Psy-Ents")
+            .or_else(|| title.strip_prefix("The Psy-Ents"))
+            .unwrap_or(title)
+            .trim()
     }
 
     /// The book's science words, in the order they come up.

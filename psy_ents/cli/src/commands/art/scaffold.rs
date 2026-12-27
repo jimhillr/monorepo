@@ -80,7 +80,7 @@ impl Scaffold {
                 },
                 Page::Back => Text::Cover {
                     calm: covers::BACK_WORDS,
-                    words: covers::back(book),
+                    words: covers::back(book, &letters),
                 },
             };
             let kit = read(&self.kit.join(page.kit_file()))?;

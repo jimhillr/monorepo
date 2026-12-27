@@ -3,6 +3,7 @@
 //! here works on values; `commands/art/batch.rs` reads and writes the
 //! files.
 
+use std::collections::BTreeSet;
 use std::fmt::Write as _;
 
 use image::{GrayImage, Rgba, RgbaImage};
@@ -55,17 +56,17 @@ pub struct BatchItem {
     #[serde(default)]
     pub eggs: bool,
     /// Its part of the one prompt that asks for the whole batch at once;
-    /// only the whole flow has one.
+    /// only the whole and cast flows have one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub part: Option<Part>,
 }
 
-/// What the one prompt says about one page.
+/// What the one prompt says about one page or character sheet.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Part {
     /// Whose sheets go with it, as in file names (`miss-willow`).
     pub characters: Vec<String>,
-    /// Sentences that are about this page alone.
+    /// Sentences that are about this page or character alone.
     pub own: Vec<String>,
 }
 
@@ -93,16 +94,97 @@ pub fn everyone(items: &[BatchItem]) -> Vec<String> {
     out
 }
 
+/// What names start with when several books go up together: `book-05-`.
+#[must_use]
+pub fn book_prefix(book: &str) -> String {
+    format!("{BOOK}{}-", book.split('-').next().unwrap_or_default())
+}
+
+/// The book's number in a name such as `book-05-cast-dad`, and the rest.
+#[must_use]
+pub fn of_book(id: &str) -> (Option<&str>, &str) {
+    id.strip_prefix(BOOK)
+        .and_then(|r| r.split_once('-'))
+        .filter(|(n, _)| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+        .map_or((None, id), |(n, rest)| (Some(n), rest))
+}
+
+/// How many books the items come from.
+fn books(items: &[BatchItem]) -> usize {
+    items
+        .iter()
+        .map(|i| of_book(&i.id).0)
+        .collect::<BTreeSet<_>>()
+        .len()
+}
+
+/// The most pictures Flow paints in one go (Jim, 2026-12-25).
+pub const MOST_AT_ONCE: usize = 24;
+
+/// How many pictures to ask for in each go: as few goes as possible, all the
+/// same size or one apart. 56 pictures are 19, 19 and 18.
+#[must_use]
+pub fn goes(count: usize) -> Vec<usize> {
+    let n = count.div_ceil(MOST_AT_ONCE);
+    (0..n)
+        .map(|i| count / n + usize::from(i < count % n))
+        .collect()
+}
+
+/// The list of pictures and how to work through it, cut into goes when it is
+/// longer than Flow paints at once.
+fn in_goes(entries: &[String]) -> String {
+    let count = entries.len();
+    let sizes = goes(count);
+    if sizes.len() < 2 {
+        return format!(
+            "The images:{}\n\n\
+             If you can't make all {count} in one go, make as many as you can in this order, then tell me which are left.",
+            entries.concat()
+        );
+    }
+    let all = sizes.len();
+    let mut out = format!(
+        "Work in {all} batches, because at most {MOST_AT_ONCE} images can be made at a time. Start batch 1 now. When every image of a batch is finished, make any that failed again, then go straight on to the next batch."
+    );
+    let mut from = 0;
+    for (i, size) in sizes.iter().enumerate() {
+        let to = from + size;
+        let _ = write!(
+            out,
+            "\n\nBatch {} of {all}, images {} to {to}:{}",
+            i + 1,
+            from + 1,
+            entries[from..to].concat()
+        );
+        from = to;
+    }
+    let _ = write!(
+        out,
+        "\n\nIf you have to stop between batches, tell me which batch is next, and I will say \"continue\"."
+    );
+    out
+}
+
 /// One prompt for the whole batch, for an app that works through many
 /// pictures by itself (Flow's Agent). It calls each picture by the name it
-/// was uploaded under. `None` when an item has no part in it.
+/// was uploaded under, and `keys` pictures say which is which. `None` when
+/// an item has no part in it.
 #[must_use]
-pub fn prompt_for_all(items: &[BatchItem]) -> Option<String> {
-    let mut list = String::new();
+pub fn prompt_for_all(items: &[BatchItem], keys: usize) -> Option<String> {
+    if of_book(&items.first()?.id).1.starts_with(CAST) {
+        return cast_for_all(items, keys);
+    }
+    let mut entries = Vec::new();
     for (i, item) in items.iter().enumerate() {
+        let mut list = String::new();
         let part = item.part.as_ref()?;
-        let page: Page = item.id.parse().ok()?;
-        let _ = write!(list, "\n{}. {} ({}).", i + 1, item.id, page.title());
+        let (book, id) = of_book(&item.id);
+        let page: Page = id.parse().ok()?;
+        let book = book.map_or_else(String::new, |n| {
+            format!(" of book {}", n.trim_start_matches('0'))
+        });
+        let _ = write!(list, "\n{}. {} ({}{book}).", i + 1, item.id, page.title());
         if part.characters.is_empty() {
             list.push_str(" No characters.");
         } else {
@@ -112,17 +194,72 @@ pub fn prompt_for_all(items: &[BatchItem]) -> Option<String> {
         for say in &part.own {
             let _ = write!(list, " {say}");
         }
+        entries.push(list);
     }
+    let list = in_goes(&entries);
     let first = &items.first()?.id;
     let count = items.len();
+    let names = names(keys);
     let sheets = everyone(items).len();
+    let from = match books(items) {
+        1 => "one children's picture book".to_owned(),
+        n => format!("{n} children's picture books in one series"),
+    };
     Some(format!(
-        "This project has {count} drawings of the pages of one children's picture book and {sheets} character sheets. I call each by its name.\n\n\
-         You may see only an ID for each picture, not its name. The one called {KEY} shows them all small, each with its name under it. First look at every picture, find it on the key, and rename it in the project to that name. Then list the names with their IDs and go straight on. Never paint the key or use it as a reference.\n\n\
+        "This project has {count} drawings of the pages of {from} and {sheets} character sheets. I call each by its name.\n\n\
+         {names}\n\n\
          Make {count} new images, one from each drawing in the list below, in the wide 16:9 shape. Each is a separate image: never put two drawings in one. For each, edit the drawing I name, and attach only the character sheets I name beside it as references. Name each new image after its drawing with -painted added, such as {first}-painted.\n\n\
-         For every image: repaint the drawing as a page of {STYLE}. {KEEP} Draw only the characters named for it, each exactly as on their sheet, once. {LOOSE} Keep the pale wash area soft and quiet with no detail, because the words go there later. Add no arrows or marks that aren't in the drawing. {NO_WORDS}\n\n\
-         The images:{list}\n\n\
-         If you can't make all {count} in one go, make as many as you can in this order, then tell me which are left."
+         For every image: repaint the drawing as a page of {STYLE}. {LIVELY} Draw only the characters named for it, each exactly as on their sheet, once. {LOOSE} {ROOM} Add no arrows or marks that aren't in the drawing. {NO_WORDS}\n\n\
+         {list}"
+    ))
+}
+
+/// Flow's Agent sees IDs, not file names, so the keys say which is which.
+fn names(keys: usize) -> String {
+    let (keys, the_key) = if keys > 1 {
+        (
+            format!("The {keys} called {KEY}-1 to {KEY}-{keys} show the rest small"),
+            "a key",
+        )
+    } else {
+        (
+            format!("The one called {KEY} shows them all small"),
+            "the key",
+        )
+    };
+    format!(
+        "You may see only an ID for each picture, not its name. {keys}, each with its name under it. First look at every picture, find it on {the_key}, and rename it in the project to that name. Then list the names with their IDs and go straight on. Never paint {the_key} or use it as a reference."
+    )
+}
+
+/// The one prompt for a batch of character sheets.
+fn cast_for_all(items: &[BatchItem], keys: usize) -> Option<String> {
+    let mut entries = Vec::new();
+    for (i, item) in items.iter().enumerate() {
+        let mut list = String::new();
+        let part = item.part.as_ref()?;
+        let name = title_name(of_book(&item.id).1.strip_prefix(CAST)?);
+        let _ = write!(list, "\n{}. {}: {name}.", i + 1, item.id);
+        for say in &part.own {
+            let _ = write!(list, " {say}");
+        }
+        entries.push(list);
+    }
+    let list = in_goes(&entries);
+    let first = &items.first()?.id;
+    let count = items.len();
+    let names = names(keys);
+    let from = if books(items) > 1 {
+        "book series. Two characters with the same name in different books are different people"
+    } else {
+        "book"
+    };
+    Some(format!(
+        "This project has {count} drawings, each of one character from the same children's picture {from}. I call each by its name.\n\n\
+         {names}\n\n\
+         Make {count} new images, one from each drawing in the list below, in the wide 16:9 shape. Each is a separate image: never put two characters in one. Name each new image after its drawing with -painted added, such as {first}-painted.\n\n\
+         For every image: make a character sheet of the one character in the drawing I name, for {STYLE}: {SHEET} All {count} sheets are painted the same way, as if by one artist. {NO_WORDS}\n\n\
+         {list}"
     ))
 }
 
@@ -146,7 +283,7 @@ pub fn spread_id(number: usize) -> String {
 /// A cast sheet's item id, `cast-miss-willow`.
 #[must_use]
 pub fn cast_id(figure: &str) -> String {
-    format!("cast-{figure}")
+    format!("{CAST}{figure}")
 }
 
 /// A character's name from its layer slug: `miss-willow` is `Miss Willow`.
@@ -241,6 +378,11 @@ pub fn masked(paint: &RgbaImage, masks: &[GrayImage]) -> RgbaImage {
 }
 
 const KEEP: &str = "Keep every shape where it is: the same poses, places and sizes.";
+/// For the painted pages. The drawings are stiff, and the model kept them so:
+/// "robotic" arms and legs (Jim, 2026-12-24).
+const LIVELY: &str = "Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike.";
+/// Where the words go. A cover shows no wash: it came back as a pale box.
+const ROOM: &str = "Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later.";
 const LOOSE: &str = "Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows.";
 /// For a page with a science inset.
 pub const INSET: &str = "Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too.";
@@ -267,6 +409,12 @@ pub struct Ask {
 }
 
 const STYLE: &str = "a soft watercolor children's picture book";
+/// What every cast sheet's id starts with.
+const CAST: &str = "cast-";
+/// What a name starts with when several books go up together.
+const BOOK: &str = "book-";
+/// What a character sheet shows and how it is painted.
+const SHEET: &str = "a front view, a side view and three poses, on plain white. Keep the drawing's shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline.";
 const NO_WORDS: &str = "Paint no letters, words or labels anywhere.";
 
 /// The prompt for one item of `flow`.
@@ -312,12 +460,12 @@ pub fn prompt(flow: Flow, ask: &Ask) -> String {
             };
             write!(
                 p,
-                "Make a character sheet for {name}{note}, for {STYLE}: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. {NO_WORDS}"
+                "Make a character sheet for {name}{note}, for {STYLE}: a front view, a side view and three poses, on plain white. If a drawing is attached, keep its shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline.{sheets} {NO_WORDS}"
             )
         }
         Flow::Whole => write!(
             p,
-            "Repaint the {page} as {part} of {STYLE}. {keep}{who}{sheets} {inset} Keep the pale wash area soft and quiet with no detail, because the words go there later. {NO_WORDS}"
+            "Repaint the {page} as {part} of {STYLE}. {LIVELY}{who}{sheets} {inset} {ROOM} {NO_WORDS}"
         ),
         Flow::Scene => write!(
             p,
@@ -407,7 +555,10 @@ mod tests {
             whole.starts_with("Repaint the first attached picture"),
             "{whole}"
         );
-        assert!(whole.contains("same poses, places and sizes"), "{whole}");
+        assert!(
+            whole.contains("in the same place, at the same size") && whole.contains("soft elbows"),
+            "{whole}"
+        );
         assert!(whole.contains("Pip, Miss Willow"), "{whole}");
         assert!(whole.contains("character sheets"), "{whole}");
         assert!(whole.contains("as one spread of"), "{whole}");
@@ -475,7 +626,7 @@ mod tests {
             item("spread-02", part(&["miss-willow", "ben"], &[INSET])),
             item("cover-back", part(&["ben"], &["Ben's helmet has no brim."])),
         ];
-        let all = prompt_for_all(&items).unwrap_or_default();
+        let all = prompt_for_all(&items, 1).unwrap_or_default();
         assert!(
             all.contains("2 drawings") && all.contains("2 character sheets"),
             "{all}"
@@ -490,7 +641,73 @@ mod tests {
             all.contains("2. cover-back (the back cover). Characters: character-ben. Ben's helmet has no brim."),
             "{all}"
         );
+        let sheet = |id: &str, own: &[&str]| {
+            let own = own.iter().map(|s| (*s).to_owned()).collect();
+            item(
+                id,
+                Some(Part {
+                    characters: Vec::new(),
+                    own,
+                }),
+            )
+        };
+        let cast = [
+            sheet("cast-pip", &[]),
+            sheet("cast-miss-willow", &["She wears round glasses."]),
+        ];
+        let all = prompt_for_all(&cast, 1).unwrap_or_default();
+        assert!(all.contains("The one called key"), "{all}");
+        assert!(all.contains("such as cast-pip-painted"), "{all}");
+        assert!(
+            all.contains("2. cast-miss-willow: Miss Willow. She wears round glasses."),
+            "{all}"
+        );
+        let two = [
+            sheet("book-05-cast-dad", &[]),
+            sheet("book-08-cast-dad", &[]),
+        ];
+        let all = prompt_for_all(&two, 4).unwrap_or_default();
+        assert!(all.contains("The 4 called key-1 to key-4 show"), "{all}");
+        assert!(all.contains("are different people"), "{all}");
+        assert!(all.contains("2. book-08-cast-dad: Dad."), "{all}");
+        let two = [
+            item("book-03-spread-02", part(&["moss"], &[])),
+            item("book-04-cover-front", part(&["book-04-dad"], &[])),
+        ];
+        let all = prompt_for_all(&two, 1).unwrap_or_default();
+        assert!(all.contains("pages of 2 children's picture books"), "{all}");
+        assert!(
+            all.contains(
+                "1. book-03-spread-02 (one spread of book 3). Characters: character-moss."
+            ),
+            "{all}"
+        );
+        assert!(all.contains("character-book-04-dad."), "{all}");
         items.push(item("cast-pip", None));
-        assert_eq!(prompt_for_all(&items), None);
+        assert_eq!(prompt_for_all(&items, 1), None);
+    }
+
+    #[test]
+    fn goes_are_equal_and_never_more_than_flow_paints() {
+        assert_eq!(goes(12), [12]);
+        assert_eq!(goes(24), [24]);
+        assert_eq!(goes(25), [13, 12]);
+        assert_eq!(goes(56), [19, 19, 18]);
+        for count in 1..200 {
+            let sizes = goes(count);
+            assert_eq!(sizes.iter().sum::<usize>(), count);
+            assert!(sizes.iter().all(|s| *s <= MOST_AT_ONCE));
+            assert!(sizes[0] - sizes[sizes.len() - 1] <= 1);
+        }
+    }
+
+    #[test]
+    fn a_long_list_is_cut_into_goes() {
+        let entries: Vec<String> = (1..=56).map(|i| format!("\n{i}. x")).collect();
+        let text = in_goes(&entries);
+        assert!(text.contains("Work in 3 batches"));
+        assert!(text.contains("Batch 2 of 3, images 20 to 38:\n20. x"));
+        assert!(text.contains("Batch 3 of 3, images 39 to 56:\n39. x"));
+        assert!(in_goes(&entries[..12]).starts_with("The images:\n1. x"));
     }
 }

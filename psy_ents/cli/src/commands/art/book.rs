@@ -2,7 +2,7 @@
 //! vector layers and the words over them, and write the book's three PDFs.
 
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::str::FromStr;
 use std::sync::Arc;
 
@@ -16,7 +16,7 @@ use super::files::{read_bytes, read_picture, read_text, write};
 use super::rounds::Rounds;
 use crate::batch::{described, spread_id, title_name};
 use crate::bind::layers::Overlay;
-use crate::bind::lettering::Lettering;
+use crate::bind::lettering::{BARK_NAME, Lettering, bark_picture};
 use crate::bind::pdf::{self, Pictures};
 use crate::bind::sheets::{BACK, FRONT, Sheet, Story, Volume};
 use crate::bind::{Side, covers, endpages, layers, pictures, verse};
@@ -57,10 +57,6 @@ pub struct Book {
     /// The same for the back cover.
     #[arg(long)]
     back: Option<CoverArt>,
-    /// A small SVG of one hidden thing, the Meet page's quiet clue, its feet
-    /// at (0, 0).
-    #[arg(long)]
-    clue: Option<PathBuf>,
     /// Where the books go; a folder per book is made inside. Kept out of
     /// git: an approved book goes to Git LFS.
     #[arg(long, default_value = "target/psy-ents/books")]
@@ -159,19 +155,16 @@ impl Book {
             };
             keep(&mut images, name, &picture)?;
         }
+        images.insert(BARK_NAME.to_owned(), Arc::new(bark_picture()));
         let sitters = self.portraits(&manifest, book, &painted.layers, &mut images)?;
 
-        let clue = self.clue.as_deref().map(read_clue).transpose()?;
-        if clue.is_none() {
-            println!("no --clue: the Meet page has no clue to a hidden thing");
-        }
         let volume = Volume {
             title: book.title.clone(),
             front: covers::front(book, books.len(), &letters),
             story: self.story(&manifest, book, &letters, &mut images)?,
-            meet: endpages::meet(book, &sitters, clue.as_deref(), &letters)?,
+            meet: endpages::meet(book, &sitters, &letters)?,
             more: endpages::more(&books, book),
-            back: covers::back(book),
+            back: covers::back(book, &letters),
         };
         self.write(book, &volume, &images, &letters, draft, painted.sources)
     }
@@ -446,19 +439,13 @@ fn stand_in(art: &CoverArt, spreads: &[RgbImage]) -> Result<RgbImage> {
     }
 }
 
-/// The clue's drawing, as a nested SVG so it keeps its own coordinates.
-fn read_clue(path: &Path) -> Result<String> {
-    let svg = read_text(path)?;
-    let doc =
-        roxmltree::Document::parse(&svg).with_context(|| format!("reading {}", path.display()))?;
-    Ok(svg[doc.root_element().range()].to_owned())
-}
-
 /// Every word that will be set must have its letters in the font.
 fn check_letters(books: &[Manuscript], book: &Manuscript, letters: &Lettering) -> Result<()> {
     letters.check(&book.cast)?;
     for b in books {
         letters.check(&b.title)?;
+        letters.check(&b.hint)?;
+        letters.check_title(&b.title)?;
     }
     for spread in &book.spreads {
         letters.check(&spread.word)?;

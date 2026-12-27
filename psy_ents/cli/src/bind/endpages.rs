@@ -1,14 +1,14 @@
 //! The two pages after the story: "Meet the Psy-Ents" (who was in the book,
-//! the proper word for each pretend power, the science words, one quiet
-//! clue to a hidden thing) and "More Psy-Ents adventures".
+//! the proper word for each pretend power, the science words)
+//! and "More Psy-Ents adventures".
 
 use std::fmt::Write as _;
 
 use anyhow::{Result, bail};
 
 use super::PAGE;
-use super::covers::{SOFT, TITLE, color_key};
-use super::lettering::{Lettering, Style, text};
+use super::covers::{SOFT, color_key};
+use super::lettering::{Lettering, Style, heading, text};
 use super::verse::magnifier;
 use crate::batch::described;
 use crate::scaffold::book::Book;
@@ -52,18 +52,13 @@ fn paper() -> String {
     format!(r#"<rect width="{PAGE}" height="{PAGE}" fill="{PAPER}"/>"#)
 }
 
-/// The Meet page. `portraits` names the psy-ents a picture was found for;
-/// `clue` is a small drawing's markup, its feet at (0, 0).
+/// The Meet page. `portraits` names the psy-ents a picture was found for.
+/// Nothing hides here or on the covers (Jim, 2026-12-24).
 ///
 /// # Errors
 ///
 /// When the book has more psy-ents than the page has room for.
-pub fn meet(
-    book: &Book,
-    portraits: &[String],
-    clue: Option<&str>,
-    letters: &Lettering,
-) -> Result<String> {
+pub fn meet(book: &Book, portraits: &[String], letters: &Lettering) -> Result<String> {
     let cast = described(&book.cast);
     if cast.len() > MOST {
         bail!(
@@ -73,12 +68,7 @@ pub fn meet(
         );
     }
     let mut out = paper();
-    out.push_str(&text(
-        MIDDLE,
-        70.0,
-        "Meet the Psy-Ents",
-        Style::bold(42.0, POWER),
-    ));
+    out.push_str(&heading(MIDDLE, 70.0, "Meet the Psy-Ents", 40.0));
     out.push_str(&text(MIDDLE, 98.0, "in this book", Style::new(20.0)));
     for (i, (slug, name, note)) in cast.iter().enumerate() {
         let alone = i + 1 == cast.len() && i % 2 == 0;
@@ -125,12 +115,6 @@ pub fn meet(
     }
     out.push_str(&science(book, letters));
     out.push_str(&color_key(648.0, 14.5));
-    if let Some(clue) = clue {
-        let _ = write!(
-            out,
-            r#"<g transform="translate(612 612) scale(0.62)">{clue}</g>"#
-        );
-    }
     Ok(out)
 }
 
@@ -156,12 +140,7 @@ fn science(book: &Book, letters: &Lettering) -> String {
 #[must_use]
 pub fn more(books: &[Book], this: &Book) -> String {
     let mut out = paper();
-    out.push_str(&text(
-        MIDDLE,
-        70.0,
-        "More Psy-Ents adventures",
-        Style::bold(34.0, TITLE),
-    ));
+    out.push_str(&heading(MIDDLE, 70.0, "More Psy-Ents adventures", 34.0));
     #[expect(clippy::cast_precision_loss, reason = "a series has a few dozen books")]
     let step = (520.0 / books.len().max(1) as f64).min(26.0);
     let mut y = 110.0;
@@ -201,20 +180,19 @@ mod tests {
     fn meet_names_each_power_and_its_proper_word() -> Result<()> {
         let letters = Lettering::new()?;
         let b = book("Fern (can move things with a thought), Pip (can juggle)")?;
-        let page = meet(&b, &["fern".into()], Some("<path/>"), &letters)?;
+        let page = meet(&b, &["fern".into()], &letters)?;
         for part in [
             ">has telekinesis<",
             ">(can move things with a thought)<",
             ">can juggle<",
             ">gravity<",
             r#"href="portrait-fern""#,
-            "<path/>",
         ] {
             assert!(page.contains(part), "{part}");
         }
         assert!(!page.contains("portrait-pip"));
         let five = book("A (a), B (b), C (c), D (d), E (e)")?;
-        assert!(meet(&five, &[], None, &letters).is_err());
+        assert!(meet(&five, &[], &letters).is_err());
         Ok(())
     }
 
@@ -223,7 +201,7 @@ mod tests {
         let b = book("")?;
         let page = more(std::slice::from_ref(&b), &b);
         assert!(page.contains(&format!(
-            r#"fill="{SCIENCE}" text-anchor="middle">1. Go Climbing"#
+            r#"text-anchor="middle" fill="{SCIENCE}">1. Go Climbing"#
         )));
         Ok(())
     }

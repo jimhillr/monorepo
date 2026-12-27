@@ -76,18 +76,31 @@ pub struct Batch {
     /// scaffolded when left out. Not used by the cast flow.
     #[arg(long, value_delimiter = ',')]
     pages: Vec<Page>,
+    /// Only these characters, for the cast flow: `maple,dad`. Everyone in
+    /// the book who has no sheet yet when left out.
+    #[arg(long, value_delimiter = ',')]
+    who: Vec<String>,
     /// The manuscript data, `books.json`: the book's title and, for the
     /// cast flow, who is in it and what each character is like.
     #[arg(long)]
     books: Option<PathBuf>,
     /// Approved cast sheets, one `<character>.png` each (`miss-willow.png`),
-    /// attached to every item that character is in.
+    /// or in a folder named after the book for its own people
+    /// (`05-go-storm-chasing/dad.png`, which goes first),
+    /// attached to every item that character is in. The cast flow asks only
+    /// for characters with no sheet there yet.
     #[arg(long)]
     cast: Option<PathBuf>,
-    /// Something to say on every page a character is on, such as what their
-    /// sheet got wrong: `ben=Ben's helmet has no brim.` Can be repeated.
+    /// Something to say on a character's own sheet and on every page they
+    /// are on, or on one page: `ben=Ben's helmet has no brim.` or
+    /// `spread-07=Sam swims on his front.` Can be repeated.
     #[arg(long, value_parser = note)]
     note: Vec<(String, String)>,
+    /// Which page's drawing a character's sheet starts from, for the cast
+    /// flow: `lin=spread-02`. Can be repeated. Where they show largest and
+    /// whole when left out, which can be behind something they hold.
+    #[arg(long, value_parser = pose_on)]
+    pose: Vec<(String, Page)>,
     /// For the clean flow: the stitched pictures, `spread-NN.png` and `cover-front.png`.
     #[arg(long)]
     from: Option<PathBuf>,
@@ -104,11 +117,20 @@ pub struct Batch {
     runs: PathBuf,
 }
 
-/// `<character>=<sentence>`, the character as in layer names.
+/// `<character or page>=<sentence>`, named as in layers and items.
 fn note(arg: &str) -> Result<(String, String), String> {
     arg.split_once('=')
         .map(|(who, say)| (book::slug(who), say.trim().to_owned()))
-        .ok_or_else(|| "expected <character>=<sentence>".to_owned())
+        .ok_or_else(|| "expected <character or page>=<sentence>".to_owned())
+}
+
+/// `<character>=<page>`, the page as in item ids (`spread-02`).
+fn pose_on(arg: &str) -> Result<(String, Page), String> {
+    let (who, page) = arg
+        .split_once('=')
+        .ok_or_else(|| "expected <character>=<page>".to_owned())?;
+    let page = page.parse().map_err(|e| format!("{e}"))?;
+    Ok((book::slug(who), page))
 }
 
 /// One item before it is handed off.
@@ -234,7 +256,7 @@ pub fn hand_off(
             part: plan.part,
         });
     }
-    if let Some(all) = prompt_for_all(&batch.items) {
+    if let Some(all) = prompt_for_all(&batch.items, 1) {
         write(&dir.join(PROMPT_FOR_ALL), all.as_bytes())?;
         let named: Vec<_> = named.into_iter().collect();
         let picture = key(&named, &Renderer::new(None))?;
@@ -358,14 +380,16 @@ impl Batch {
     }
 
     /// The cast sheets for these characters that exist, and those missing.
-    fn sheets(&self, figures: &[String]) -> (Vec<PathBuf>, Vec<String>) {
+    fn sheets(&self, book: &str, figures: &[String]) -> (Vec<PathBuf>, Vec<String>) {
         let Some(dir) = &self.cast else {
             return (Vec::new(), Vec::new());
         };
         let mut found = Vec::new();
         let mut missing = Vec::new();
         for f in figures {
-            let path = dir.join(format!("{f}.png"));
+            let name = format!("{f}.png");
+            let own = dir.join(book).join(&name);
+            let path = if own.exists() { own } else { dir.join(name) };
             if path.exists() {
                 found.push(path);
             } else {
@@ -432,7 +456,7 @@ impl Batch {
             };
             let with_people = matches!(self.flow, Flow::Whole | Flow::Figures | Flow::Clean);
             let (references, missing) = if with_people {
-                self.sheets(&figures)
+                self.sheets(&manifest.book, &figures)
             } else {
                 (Vec::new(), Vec::new())
             };
@@ -458,7 +482,7 @@ impl Batch {
                 notes: if with_people {
                     self.note
                         .iter()
-                        .filter(|(who, _)| figures.contains(who))
+                        .filter(|(who, _)| figures.contains(who) || *who == id)
                         .map(|(_, say)| say.clone())
                         .collect()
                 } else {
@@ -501,9 +525,21 @@ impl Batch {
         let renderer = Renderer::new(None);
         let mut out = Vec::new();
         for (figure, name, note) in people {
+            if !(self.who.is_empty() || self.who.contains(&figure)) {
+                continue;
+            }
+            let (sheet, _) = self.sheets(&manifest.book, std::slice::from_ref(&figure));
+            if !sheet.is_empty() {
+                println!("{name}: already has an approved sheet, skipped");
+                continue;
+            }
             let layer = format!("figure:{figure}");
             let mut best: Option<(&PageEntry, Sitting)> = None;
+            let on = self.pose.iter().find(|(who, _)| *who == figure);
             for page in &manifest.pages {
+                if on.is_some_and(|(_, p)| *p != page.page) {
+                    continue;
+                }
                 let Some(l) = page
                     .layers
                     .iter()
@@ -518,6 +554,9 @@ impl Batch {
                     best = Some((page, s));
                 }
             }
+            if let (Some((_, page)), None) = (on, &best) {
+                bail!("{name} is not drawn whole on {page}");
+            }
             let picture = best
                 .map(|(page, s)| {
                     let svg = read_text(&self.scaffolds.join(&page.svg))?;
@@ -527,6 +566,16 @@ impl Batch {
                         .with_context(|| format!("{name} on {}", page.page))
                 })
                 .transpose()?;
+            let notes: Vec<String> = self
+                .note
+                .iter()
+                .filter(|(who, _)| *who == figure)
+                .map(|(_, say)| say.clone())
+                .collect();
+            let part = picture.is_some().then(|| Part {
+                characters: Vec::new(),
+                own: notes.clone(),
+            });
             out.push(Planned {
                 id: cast_id(&figure),
                 picture,
@@ -535,11 +584,12 @@ impl Batch {
                     Flow::Cast,
                     &Ask {
                         character: Some((name, note)),
+                        notes,
                         ..Ask::default()
                     },
                 ),
                 eggs: false,
-                part: None,
+                part,
             });
         }
         Ok(out)
@@ -560,7 +610,7 @@ fn inline(picture: &RgbaImage) -> Result<String> {
     Ok(format!("data:image/jpeg;base64,{}", STANDARD.encode(bytes)))
 }
 
-fn jpeg(picture: &RgbaImage) -> Result<Vec<u8>> {
+pub fn jpeg(picture: &RgbaImage) -> Result<Vec<u8>> {
     jpeg_at(picture, UPLOAD_QUALITY)
 }
 

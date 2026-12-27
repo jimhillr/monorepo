@@ -1,5 +1,7 @@
 // Book 18 (version 3 only)
 const K = require('./sc.js');
+const { ON: LAYERED } = require('./layers.js');
+const V = (a, b) => (LAYERED ? a : b); // the version 4 drawing, or the version 3 one
 const { land, tree, E, P, zoom, see, card, arrow, lines, coverOf, label, leafP, f, rng, figure, front } = K;
 const { wob, win, link, talk, cloudC, starsS, rad, lin, pineT, bushB, boulder, grassTuft, sand, pondW, skyS, sunS } = K;
 const ZOE = { id: 'zoe', skin: '#D9A074', hair: '#22140E', style: 'braids', shirt: '#8E5BD9', pants: '#FFD23F', shorts: true, shoe: '#E0362C', s: 1.5 };
@@ -16,11 +18,11 @@ const stool = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})" 
 const pump = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})" filter="url(#ink)"><rect x="-10" y="-90" width="20" height="90" rx="4" fill="#E0362C"/><rect x="-4" y="-130" width="8" height="42" fill="#8C8C96"/><rect x="-30" y="-140" width="60" height="12" rx="6" fill="#3C3C4A"/><rect x="-30" y="-4" width="60" height="8" fill="#3C3C4A"/></g>`;
 const sat = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})" filter="url(#ink)"><rect x="-22" y="-18" width="44" height="36" rx="4" fill="#E8B830"/><rect x="-90" y="-14" width="60" height="28" fill="#1B2A52" stroke="#7CC8F0" stroke-width="3"/><rect x="30" y="-14" width="60" height="28" fill="#1B2A52" stroke="#7CC8F0" stroke-width="3"/><path d="M-60 -14 l0 28 M60 -14 l0 28" stroke="#7CC8F0" stroke-width="2"/><path d="M0 -18 l0 -18" stroke="#C9CED6" stroke-width="4"/><circle cx="0" cy="-40" r="7" fill="#C9CED6"/></g>`;
 const helmet = (x, y, s = 1) => `<path d="M${x - 14 * s} ${y} Q${x - 14 * s} ${y - 20 * s} ${x} ${y - 20 * s} Q${x + 14 * s} ${y - 20 * s} ${x + 14 * s} ${y}Z" fill="#8A5A36" stroke="#5A3A22" stroke-width="2"/><path d="M${x} ${y - 20 * s} l0 ${-6 * s}" stroke="#5A3A22" stroke-width="3"/>`;
-const PIPH = (x, y, s, o = {}) => E('pip', x, y, s, o) + figure('pip', helmet(x, y - 78 * s, s * 1.5));
+const PIPH = (x, y, s, o = {}) => E('pip', x, y, s, o) + figure('pip', helmet(x, y - V(68, 78) * s, s * 1.5));
 exports.night = (i) => i >= 10;
 exports.bg = [[300, 530, 0.8], [460, 528, 0.8], [1100, 530, 0.8], [640, 528, 0.8]];
 exports.fg = [[590, 668], [300, 668], [1130, 672], [960, 672]];
-exports.eggs = { nod: { 2: [1100, 326, 0.45], 3: [1000, 526, 0.5], 6: [330, 526, 0.5], 7: [1040, 590, 0.5], 11: [1100, 600, 0.4] },
+exports.eggs = { nod: { 2: [1100, 326, 0.45], 3: [1000, 526, 0.5], 6: [330, 526, 0.5], 7: V([300, 590, 0.5], [1040, 590, 0.5]), 11: [1100, 600, 0.4] },
   on: { easy: 3, hard: 4, snail: 5, mitten: 1, number: 9, acorn: 6, door: 12, hat: 10, moon: 12 }, moon: [1150, 100], noNumber: true, at: { door: [80, 656] } };
 exports.cover = () => fld() + rocket(380, 420, 1.6, 8) + [0, 1, 2, 3, 4].map(i => K.drop(360 + (i % 3) * 20, 470 + i * 34, 1 + (i % 2) * 0.4)).join('') + PIPH(410, 190, 0.5, { noShadow: true, rot: 8 }) + E('fern', 110, 650, 1.2, { look: [3, -4] }) + E('moss', 590, 650, 1.2, { flip: true, look: [-3, -4] });
 exports.back = () => fld() + E('pip', 110, 640, 1.3, { mouth: 'grin' }) + E('fern', 220, 646, 1.4, {}) + E('moss', 340, 648, 1.4, {}) + E('willow', 480, 644, 1.5, {}) + rocket(600, 640, 0.6);
@@ -44,7 +46,7 @@ exports.spreads = [
   // 7 acceleration
   () => fld('day', 600) + [[760, 560, 0.5], [800, 470, 0.6], [860, 330, 0.8], [950, 110, 1.0]].map(([x, y, s], i) => `<g opacity="${f(0.4 + i * 0.2)}">${rocket(x, y, s, 14)}</g>`).join('') + `<path d="M750 590 Q790 400 990 60" fill="none" stroke="#FF8A1F" stroke-width="5" stroke-dasharray="6 14" stroke-linecap="round"/>` + ZO(960, 610, 'cheer', 1.1, { mouth: 'grin' }) + RA(1040, 612, 'cheer', 1.1, { mouth: 'grin' }) + NA(1120, 606, 'wave', 1.2, {}),
   // 8 astronaut
-  () => `<rect x="-20" y="-20" width="1365" height="715" fill="#8FC6EC"/>` + K.cloudC(200, 600, 1.6) + K.cloudC(1100, 640, 1.3) + `<g transform="translate(960 760) rotate(-10)" filter="url(#ink)"><path d="M-140 -260 Q0 -620 140 -260Z" fill="#FFD23F"/><rect x="-140" y="-262" width="280" height="300" fill="#DFF3FB"/></g>` + PIPH(1010, 330, 1.3, { noShadow: true, rot: -10, armL: [-40, -30], armR: [40, -30], eyes: 'wide', mouth: 'grin' })
+  () => `<rect x="-20" y="-20" width="1365" height="715" fill="#8FC6EC"/>` + K.cloudC(200, 600, 1.6) + K.cloudC(1100, 640, 1.3) + `<g transform="translate(960 760) rotate(-10)" filter="url(#ink)"><path d="M-140 -260 Q0 -620 140 -260Z" fill="#FFD23F"/><rect x="-140" y="-262" width="280" height="300" fill="#DFF3FB"/></g>` + PIPH(V(902, 1010), V(396, 330), 1.3, { noShadow: true, rot: -10, armL: [-40, -30], armR: [40, -30], eyes: 'wide', mouth: 'grin' })
     + K.win(420, 430, 420, 300, `<rect x="-230" y="-170" width="460" height="340" fill="#BFE0F4"/><rect x="-230" y="90" width="460" height="80" fill="#C9C4BA"/><g transform="translate(150 90)"><rect x="-22" y="-220" width="44" height="220" fill="#F4F4F4"/><path d="M-22 -220 Q0 -270 22 -220Z" fill="#E0362C"/><path d="M-22 -40 L-50 0 L-22 0Z M22 -40 L50 0 L22 0Z" fill="#E0362C"/><rect x="-60" y="-200" width="14" height="200" fill="#8C8C96"/></g>${[-150, -80, -10].map((x, i) => `<g transform="translate(${x} 110)"><rect x="-18" y="-60" width="36" height="60" rx="10" fill="#FF8A1F"/><circle cx="0" cy="-74" r="20" fill="#fff" stroke="#8C8C96" stroke-width="3"/><rect x="-10" y="-82" width="20" height="14" rx="6" fill="#3A4A6A"/></g>`).join('')}`),
   // 9 weightless
   () => `<rect x="-20" y="-20" width="1365" height="715" fill="#5AA0E0"/>` + `<ellipse cx="400" cy="900" rx="900" ry="380" fill="#7CC468"/><ellipse cx="400" cy="900" rx="900" ry="380" fill="none" stroke="#fff" stroke-width="10" opacity=".4"/>` + K.cloudC(200, 480, 1.2) + K.cloudC(700, 560, 0.9) + `<circle cx="420" cy="600" r="4" fill="#E0362C"/><circle cx="430" cy="602" r="4" fill="#8E5BD9"/>` + rocket(560, 330, 1.4, 60)
@@ -54,7 +56,7 @@ exports.spreads = [
     + zoom(1000, 420, 150, `<rect x="-160" y="-160" width="320" height="320" fill="#1B1B3A"/><circle cx="-110" cy="-90" r="3" fill="#fff"/><circle cx="100" cy="-110" r="3" fill="#fff"/><circle cx="110" cy="100" r="3" fill="#fff"/>` + sat(0, 10, 1.5), { from: [700, 130] }) + E('moss', 760, 650, 1.2, { look: [-1, -4] }),
   // 11 orbit
   () => `<rect x="-20" y="-20" width="1365" height="715" fill="#141432"/>` + K.starsS(120, 9) + SC(662, 300, 1, K.earth ? K.earth(0, 0, 200) : `<circle r="200" fill="#3B8AD6"/>`) + `<ellipse cx="662" cy="300" rx="430" ry="150" fill="none" stroke="#FFF8E7" stroke-width="5" stroke-dasharray="10 16" transform="rotate(-12 662 300)"/>` + `<circle cx="610" cy="250" r="7" fill="#E0362C"/><circle cx="610" cy="250" r="16" fill="none" stroke="#E0362C" stroke-width="3"/>` + sat(1060, 200, 0.9)
-    + E('pip', 260, 400, 0.7, { noShadow: true, rot: -12, mouth: 'grin' }) + E('fern', 340, 425, 0.8, { noShadow: true, rot: -12 }) + E('moss', 430, 444, 0.8, { noShadow: true, rot: -12, armR: [40, -60] }),
+    + E('pip', V(252, 260), V(412, 400), 0.7, { noShadow: true, rot: -12, mouth: 'grin' }) + E('fern', V(338, 340), V(458, 425), 0.8, { noShadow: true, rot: -12 }) + E('moss', V(446, 430), V(478, 444), 0.8, { noShadow: true, rot: -12, armR: [40, -60] }),
   // 12 ending
   () => fld('night', 500) + K.glow(900, 560, 120, 50) + rocket(900, 560, 1.3, 0) + K.sp(800, 520, 0.9, '#B78CFF') + K.sp(1000, 500, 0.9, '#B78CFF') + E('fern', 1090, 650, 1.3, { flip: true, armL: [-50, -70], armR: [-40, -90], eyes: 'closed' }) + stool(260, 620, 1.8) + NA(260, 500, 'sit', 2.1, { look: [3, 1], eyes: 'happy' })
     + ZO(470, 560, 'walk', 2.1, { flip: true, look: [-3, 0], mouth: 'grin', hands: [[-26, 10], [14, 6]] }) + figure('zoe', `<path d="M400 560 q-24 -8 -30 20 q-4 36 26 40 q22 -6 18 -44Z" fill="#fff" filter="url(#ink)"/>`) + RA(604, 570, 'walk', 2.0, { flip: true, look: [-3, 0] }) + E('willow', 1220, 640, 1.4, { flip: true }) + E('pip', 760, 664, 0.9, {}) + E('moss', 1000, 668, 1.0, {}),

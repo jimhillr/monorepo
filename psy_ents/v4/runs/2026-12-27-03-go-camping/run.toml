@@ -1,0 +1,254 @@
+book = "03-go-camping"
+date = "2026-12-27"
+
+[[item]]
+id = "spread-01"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Miss Maeve, Max, June, Twig. The second picture is their character sheets, in rows from the top left: Miss Maeve, Max, June, Twig. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. June sits cross-legged by the low campfire with the red blanket over her lap, wide awake; Max sits on the grass beside her, relaxed. The small tree character sits in June's empty red boot. The tall one with pink blossoms glows softly beside a tree. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-03-go-camping-whole/01-spread-01/upload.png"
+sha256 = "eb4102dad6b0e270d94ef2b795c238f0e1461d1fa5ee2791942f6dd03835f1b3"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-03-go-camping-whole/sheets/miss-maeve-max-june-twig.png"
+sha256 = "c3c4052fec6fc107a736b6a0f6086b8b86669efc7d2e896fc6d6306cd8d26438"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-02"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Maple. The second picture is their character sheets, in rows from the top left: Maple. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The tent is one round, smooth dome. The dashed white lines are wind sliding over its curve: paint them soft, like breath. The maple character holds on at the very top, leaves blown to the right. At the left a small brown otter sits behind a log and warms its paws at a little campfire. A tiny fort of sticks is far away at the right. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-03-go-camping-whole/02-spread-02/upload.png"
+sha256 = "fbd87c1877e3a7c38fcee4f13a8a4485700661434f678862e1ced94d19309a05"
+
+[[item.inputs]]
+path = "../v4/cast/maple.png"
+sha256 = "9112e957a6262e3f564cda18f03feec372bc71ba2d079a45fd72886c0d385ebc"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-03"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: June, Max, Twig. The second picture is their character sheets, in rows from the top left: June, Max, Twig. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. This is the Earth in space, half in sunlight and half in night, with Africa and Europe on it and a tiny orange tent on the night side. Keep the curved line under it, soft and pale. June and Max sit small on a grassy bank at the lower right and look up at it. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-03-go-camping-whole/03-spread-03/upload.png"
+sha256 = "ac7669de6be464ee12b0b2e6733590f8382e7a3c51012cc8b71c6b0d7c8791d5"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-03-go-camping-whole/sheets/june-max-twig.png"
+sha256 = "934f31fa4f1739cb6cce15981b1809d0ba325699aa4ffa93a14d5cd2b6b92608"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-04"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Reed, June. The second picture is their character sheets, in rows from the top left: Reed, June. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. June stands under the branch and looks up, one hand by her cheek, surprised but not scared, with soft, bent knees. The big round owl and the reed character sit on the same branch and look at each other. A tiny red sled is far away in the grass at the right. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-03-go-camping-whole/04-spread-04/upload.png"
+sha256 = "74e2c122b15d522674183a5264ecea475606a309d54a2039637539e081a531b1"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-03-go-camping-whole/sheets/reed-june.png"
+sha256 = "ca4f5f823da557b79d05cd90c4ad8fe53434004d9bc99d33c3b5dee0bdfd7af1"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-05"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Twig, June. The second picture is their character sheets, in rows from the top left: Twig, June. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. June crouches on her toes and pokes the soft, crumbling log with a stick. The log is old: mossy, cracked, with small orange mushrooms on top. The round lens shows what is inside it: beetles, thin white fungus threads and crumbs of dark soil. The small tree character sits inside the hollow end. A small red mitten hangs on a twig behind the log. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-03-go-camping-whole/05-spread-05/upload.png"
+sha256 = "eec87e903225bc4fb1b6adbffeada2b6290a309bfc595d4693a8ab50793a18d1"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-03-go-camping-whole/sheets/twig-june.png"
+sha256 = "bff80754e9fdd6aa38eb38beceed28dbdc018cf98a99177f263069138e4cbac8"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-06"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: June, Miss Maeve. The second picture is their character sheets, in rows from the top left: June, Miss Maeve. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. June stands in the meadow with both arms bent and her palms open, amazed, with fireflies glowing all around her hands. The tall tree character with pink blossoms glows purple. A small snail with a tiny flag sits on the flat stone at the left, and a tiny Ferris wheel is far away. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-03-go-camping-whole/06-spread-06/upload.png"
+sha256 = "e153b78de23f1c33304dd58eb3159b6696f5e14e7f0a7f1155d975644ff0a57d"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-03-go-camping-whole/sheets/june-miss-maeve.png"
+sha256 = "6b85bd8d0c7d7ca347ec0efb1980ad119f309e792819b8255f917614744bcc91"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-07"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Maple, June. The second picture is their character sheets, in rows from the top left: Maple, June. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. June lies flat on her back in the grass, looking up at the stars, with one bent arm pointing up. In the sky, thin pale lines join the stars into a bear with a long tail, with the bear painted very faintly around them, like a ghost of light. The maple character flies in the sky. A few very small stars near it are joined by thin lines too. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-03-go-camping-whole/07-spread-07/upload.png"
+sha256 = "60da7afa39023ecba7c934b2615ace12945b3824c5140c9614018359d9612069"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-03-go-camping-whole/sheets/maple-june.png"
+sha256 = "b05480da25c8f7762c57478c5a57329dbdf178b58295af27895bff368b6320dd"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-08"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: June, Reed, Twig. The second picture is their character sheets, in rows from the top left: June, Reed, Twig. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. June sits on the red blanket and points up at the one steady, bright planet. The framed picture shows the Sun in the middle with four planets on their paths. A squirrel hugs an acorn in the grass at the right. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-03-go-camping-whole/08-spread-08/upload.png"
+sha256 = "379217d0c3ee5d4ac07da4b1bd7c86aa2507b78ee282996607cbe589ab1c682f"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-03-go-camping-whole/sheets/june-reed-twig.png"
+sha256 = "070d2a354e89ee25019ed96a84af0167134f4c75268c5bac4b57ec194add632e"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-09"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: June, Max, Reed, Twig. The second picture is their character sheets, in rows from the top left: June, Max, Reed, Twig. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Seven Moons in an arc, in this exact order and shape from left to right: thin crescent lit on the right, half lit on the right, nearly full, full, nearly full, half lit on the left, thin crescent lit on the left. June points up at them with an easy arm; Max stands beside her, hands loose. The tree stump at the right has a tiny red door in it. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-03-go-camping-whole/09-spread-09/upload.png"
+sha256 = "83be7209e6301d318116931b172b104cca0ad39490b9a6dcb20db7c9629cbcaa"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-03-go-camping-whole/sheets/june-max-reed-twig.png"
+sha256 = "f00af57edadb882bb29336cbb8bb42ee68d7c80d4bddd87a373cbb31ad1a1273"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-10"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: June, Maple. The second picture is their character sheets, in rows from the top left: June, Maple. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. June crouches at the low end of the telescope with one eye close to it, one hand on the tube. The telescope points up to the left on its three legs. The round lens shows the Moon with round craters. The maple character sits on the high end. A small owl in a tiny purple hat sits in the grass at the right. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-03-go-camping-whole/10-spread-10/upload.png"
+sha256 = "27c71955463bcc10a2333f9cb26542c799602095e54609db422715c7ea34c9e8"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-03-go-camping-whole/sheets/june-maple.png"
+sha256 = "6dbcf7c5e32440f9a152c9d9b2356d6a0f20196e75b5af8abfdebd8be337311f"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-11"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: June, Max, Twig, Reed, Maple, Miss Maeve. The second picture is their character sheets, in rows from the top left: June, Max, Twig, Reed, Maple, Miss Maeve. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The Milky Way is one wide, soft band of countless stars across the whole sky. June and Max lie on their backs in the grass, relaxed, looking up, June pointing. The four tree characters sit near them in a row. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-03-go-camping-whole/11-spread-11/upload.png"
+sha256 = "f3b0e5d438431fc36e934415845757842c50282b281adc52c4998d16c1bd24ac"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-03-go-camping-whole/sheets/june-max-twig-reed-maple-miss-maeve.png"
+sha256 = "38b6c8c1640e5b7f9e86863e8dd279f47044749482654ba9e4290913f5e954f9"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-12"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: June, Max. The second picture is their character sheets, in rows from the top left: June, Max. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. June sleeps on her side under the red blanket, eyes closed, her cheek on her hands. Max leans over a little and pours water from a blue cup onto the small fire, and pale steam rises. A tied black trash bag stands beside the tent. One soft purple dot of light floats in the air. No tree characters are on this page. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-03-go-camping-whole/12-spread-12/upload.png"
+sha256 = "60a994b8246799aaeebcfbc3db2c70f128f6295c119ce0cec9e229f32863224f"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-03-go-camping-whole/sheets/june-max.png"
+sha256 = "9e670a8c9a69a916c95769602e0f58002130980322f7334eee129fabc2320538"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cover-front"
+flow = "whole"
+prompt = "Repaint the first attached picture as the front cover of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: June, Twig, Reed, Maple. The second picture is their character sheets, in rows from the top left: June, Twig, Reed, Maple. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. June sits on the grass by the campfire and smiles, relaxed. The maple character flies above the round tent. Leave the whole sky above it plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-03-go-camping-whole/13-cover-front/upload.png"
+sha256 = "81a94961d00ae0fe023147c7b05b80382126abb3835380fdbcc5cdc6671ff37e"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-03-go-camping-whole/sheets/june-twig-reed-maple.png"
+sha256 = "b5f1b34d9befd3841833170d37b19c8124eefb53a1fe36d89f4794b9344bbe64"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cover-back"
+flow = "whole"
+prompt = "Repaint the first attached picture as the back cover of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Miss Maeve, Twig, Reed, Maple. The second picture is their character sheets, in rows from the top left: Miss Maeve, Twig, Reed, Maple. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The four tree characters sit together by a low campfire. Leave the whole sky above them plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-03-go-camping-whole/14-cover-back/upload.png"
+sha256 = "ed3c71c89203763f6d9cc667aafa12248ca2c2be34da7d0d0c33b4bdb1022a5d"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-03-go-camping-whole/sheets/miss-maeve-twig-reed-maple.png"
+sha256 = "e27ae72be3604bcc241cf85f21294ef63119183090a76bc8c2e12e6747096b13"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"

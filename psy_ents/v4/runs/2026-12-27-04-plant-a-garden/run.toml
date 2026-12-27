@@ -1,0 +1,254 @@
+book = "04-plant-a-garden"
+date = "2026-12-27"
+
+[[item]]
+id = "spread-01"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Rose, Pop, Miss Willow, Reed, Pip. The second picture is their character sheets, in rows from the top left: Rose, Pop, Miss Willow, Reed, Pip. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Rose crouches in the garden bed and pats the soil with both hands, a small trowel beside her. Pop stands behind her and leans in to watch, hands on his knees or hips. The clay flowerpot lies on its side, and the three tree characters sit at its opening. A scarecrow stands at the right, and a tree stump in the grass has a tiny red door in it. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-04-plant-a-garden-whole/01-spread-01/upload.png"
+sha256 = "7b69c4e8c6b432b79d5edbd39b8c59a70d8b9819ac2730a9bb5065e57ac06048"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-04-plant-a-garden-whole/sheets/rose-pop-miss-willow-reed-pip.png"
+sha256 = "85fc93f77b626d9c0ab673b5c55fb49e9064133413d4fc6efc0ab23cff91776e"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-02"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Pop, Reed. The second picture is their character sheets, in rows from the top left: Pop, Reed. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The ground is cut open to show its layers: dark, crumbly topsoil with roots and worms, and pale, stony earth below. Pop digs: his foot is near the hole, he holds the spade with both hands, and its blade is in the hole. The reed character leans over the edge and looks in. A tiny yellow raft is far away in the grass at the right. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-04-plant-a-garden-whole/02-spread-02/upload.png"
+sha256 = "007dc5039a3654ff371830a636fefdee00cdbd43252dcb0a27bca6f3bbe48ccf"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-04-plant-a-garden-whole/sheets/pop-reed.png"
+sha256 = "07f018f6ac7d8f12281e1dba8e386110791166d1ab595be9b3b168a64bd29566"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-03"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Rose, Pip. The second picture is their character sheets, in rows from the top left: Rose, Pip. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Rose stirs the soil in the big metal bucket with a wooden stick, both hands on it, leaning in. The round lens shows three things side by side: dark soil, pale sand and bits of leaf. The small tree character balances on the rim of the bucket. A small brown otter stands in the grass at the lower left with a tiny watering can. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-04-plant-a-garden-whole/03-spread-03/upload.png"
+sha256 = "f24232c08809304a5bfa7612858c4586f54a70cf96021516605432e5aed78a6e"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-04-plant-a-garden-whole/sheets/rose-pip.png"
+sha256 = "add8919d0a9c56d5793180f5a9132cec50e2f845b417fa4bf7b5166ae4bf9b5f"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-04"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Rose, Pip. The second picture is their character sheets, in rows from the top left: Rose, Pip. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Rose lies on her tummy in the grass, propped on her elbows, chin in her hands, staring at the bare soil in front of her; paint her that way, not lying on her side. The ground is cut open below her. The round lens shows a split sunflower seed, black with white stripes, with one white root growing down. A tiny tree character waves under the ground. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-04-plant-a-garden-whole/04-spread-04/upload.png"
+sha256 = "c41196b550c3a5ac0e82abb99d9045146f88ca37472873b8f98179f16d8a8644"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-04-plant-a-garden-whole/sheets/rose-pip.png"
+sha256 = "add8919d0a9c56d5793180f5a9132cec50e2f845b417fa4bf7b5166ae4bf9b5f"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-05"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Rose, Pip. The second picture is their character sheets, in rows from the top left: Rose, Pip. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Rose tips the blue watering can with both hands over the small seedling, and water falls on it. The ground is cut open below: white roots, and small colored dots of plant food in the soil. The tiny tree character rides on one big water drop. A squirrel with an acorn sits in its own small burrow at the left. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-04-plant-a-garden-whole/05-spread-05/upload.png"
+sha256 = "61a5c07def0b276ab08ec2d4e79d944d2ffecdb3814972b8a30e60678b35eb97"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-04-plant-a-garden-whole/sheets/rose-pip.png"
+sha256 = "add8919d0a9c56d5793180f5a9132cec50e2f845b417fa4bf7b5166ae4bf9b5f"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-06"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Rose, Miss Willow. The second picture is their character sheets, in rows from the top left: Rose, Miss Willow. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Two very large green leaves spread wide on one stem in the sun. Rose cheers beside it, small, both arms up with bent elbows, eyes happy. The tall willow character sits in the sun. A small snail with a tiny flag sits on the flat stone by the stem, and a ladybug walks on the right leaf. Pale wavy lines at the left are air: paint them soft. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-04-plant-a-garden-whole/06-spread-06/upload.png"
+sha256 = "023ddf0d8bd4153d425b58e8e480a34704d05da19077a41d739656fe60e15bdb"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-04-plant-a-garden-whole/sheets/rose-miss-willow.png"
+sha256 = "6583e5580730889f52df53c5e7a49214d730398b015d65f42fc85fb97409651b"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-07"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Rose, Reed. The second picture is their character sheets, in rows from the top left: Rose, Reed. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Rose holds one green leaf up to the Sun by its stem, with a bent arm, and light shines through it. The round lens shows the inside of the leaf: plant cells like green bricks, each with small dark green dots in it. The reed character naps on a big leaf like a hammock. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-04-plant-a-garden-whole/07-spread-07/upload.png"
+sha256 = "5a611b9cbdd6614f8a683e036320fb43ddfd8869d8d972b620dda384bd27101f"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-04-plant-a-garden-whole/sheets/rose-reed.png"
+sha256 = "48790e4025dc958fcdc16f60863bb3a811868ec7365c9479d52cb8ad1618135f"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-08"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Pip, Rose. The second picture is their character sheets, in rows from the top left: Pip, Rose. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A paper chart is on a board by the garden fence: two plain lines and five red dots that climb, with no numbers or words. The tiny tree character stands on the top dot. Rose stands beside the sunflower, which is much taller than she is, and looks up at it. A small red mitten hangs on a stick in the grass, and a tiny treehouse is far away. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-04-plant-a-garden-whole/08-spread-08/upload.png"
+sha256 = "64725f836c9e2df0457f0872d7d3499a2d0081bb3ce33b6b62c503314ebba7f7"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-04-plant-a-garden-whole/sheets/pip-rose.png"
+sha256 = "d65ef3ea3ba43e4c4cefcbe40b4c339e7b6a223cb4c56878e331b988d39f4dc2"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-09"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Reed. The second picture is their character sheets, in rows from the top left: Reed. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A fat, friendly green caterpillar sits on a very large sunflower leaf and talks with the reed character. The framed picture shows three steps from left to right: a caterpillar, a green chrysalis that hangs from a twig, and an orange butterfly. The small white cloud at the upper left has the shape of an otter on its back: keep its shape. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-04-plant-a-garden-whole/09-spread-09/upload.png"
+sha256 = "198c7001187e0b20d6a00d1e35a514f1ab94e6a04bd9e4384f69b00abdbd96ba"
+
+[[item.inputs]]
+path = "../v4/cast/reed.png"
+sha256 = "be9fece424917eca71c8eb57fb1782eb79e4e94f0388ebf7fa0133bc7bed7028"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-10"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Reed. The second picture is their character sheets, in rows from the top left: Reed. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. One huge open sunflower fills the picture. A fuzzy bee dusted with yellow pollen lands on its brown middle. The reed character sits on a petal. A ladybug walks on a lower petal. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-04-plant-a-garden-whole/10-spread-10/upload.png"
+sha256 = "651e779d3fe59c842efb41a2eccaf2bb3644d789953bc7757e0312ffdb2f6f09"
+
+[[item.inputs]]
+path = "../v4/cast/reed.png"
+sha256 = "be9fece424917eca71c8eb57fb1782eb79e4e94f0388ebf7fa0133bc7bed7028"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-11"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Pop, Rose, Miss Willow. The second picture is their character sheets, in rows from the top left: Pop, Rose, Miss Willow. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. It is autumn. Pop and Rose carry the brown, dry sunflower between them, each with both hands on its stalk, and lay it on the compost heap. Pink worms and dry leaves are in the heap. The willow character sits in the red wheelbarrow. A small blue bird in a tiny purple hat is on the grass. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-04-plant-a-garden-whole/11-spread-11/upload.png"
+sha256 = "c39952c35621013b5522ae5735cbf234aaf012144efdf08f71f33d1ce3411b22"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-04-plant-a-garden-whole/sheets/pop-rose-miss-willow.png"
+sha256 = "fa14b5b8aca720ec201785f0e0b4be2c03c78d8634028b78d4968ebc28107db1"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "spread-12"
+flow = "whole"
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Miss Willow, Rose. The second picture is their character sheets, in rows from the top left: Miss Willow, Rose. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Rose holds out one open palm with a single striped sunflower seed on it and smiles down at it. Two birds eat seeds from the old brown sunflower. The willow character has its eyes closed, dreaming. The Moon is faint in the day sky, right half lit. Leave the sky at the upper left plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-04-plant-a-garden-whole/12-spread-12/upload.png"
+sha256 = "4ab1a79f0e2dcedf3aaa4d728e398e0735b11ee11df1d7879b23f35f166f1d18"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-04-plant-a-garden-whole/sheets/miss-willow-rose.png"
+sha256 = "a1782e8ece8743d6355ee1e4cc049e9928de49b935a0dd8761364db85f359f5f"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cover-front"
+flow = "whole"
+prompt = "Repaint the first attached picture as the front cover of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Rose, Miss Willow, Reed, Pip. The second picture is their character sheets, in rows from the top left: Rose, Miss Willow, Reed, Pip. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Rose cheers beside the tall sunflower, arms up with bent elbows, a big open smile. Leave the whole sky above it plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-04-plant-a-garden-whole/13-cover-front/upload.png"
+sha256 = "7c0ad80978c5e1dc87f87512bb46d11034db3ba4a293963e61bbc02d1341496d"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-04-plant-a-garden-whole/sheets/rose-miss-willow-reed-pip.png"
+sha256 = "c3a38a916dfe73e8ee65fb378fdeb015aebe95680763ca95d4ed2a15b1af82ad"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"
+
+[[item]]
+id = "cover-back"
+flow = "whole"
+prompt = "Repaint the first attached picture as the back cover of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Miss Willow, Reed, Pip. The second picture is their character sheets, in rows from the top left: Miss Willow, Reed, Pip. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The three tree characters sit by the clay flowerpot and the sunflower. Leave the sky above them plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-04-plant-a-garden-whole/14-cover-back/upload.png"
+sha256 = "75010e96857df5e412022231eb5a9f8877ed9b2bf5c077f84a9df4a7057c7723"
+
+[[item.inputs]]
+path = "target/psy-ents/batches/r3/2026-12-27-04-plant-a-garden-whole/sheets/miss-willow-reed-pip.png"
+sha256 = "adb2697adf4082b278b875387b261c9e9a30217d77423c246fc5ccf809228f6a"
+
+[[item.try]]
+number = 1
+seat = "person-flow"
+verdict = "waiting"

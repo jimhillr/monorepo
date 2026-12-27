@@ -1,0 +1,16 @@
+This project has 5 drawings, each of one character from the same children's picture book. I call each by its name.
+
+You may see only an ID for each picture, not its name. The one called key shows them all small, each with its name under it. First look at every picture, find it on the key, and rename it in the project to that name. Then list the names with their IDs and go straight on. Never paint the key or use it as a reference.
+
+Make 5 new images, one from each drawing in the list below, in the wide 16:9 shape. Each is a separate image: never put two characters in one. Name each new image after its drawing with -painted added, such as cast-moss-painted.
+
+For every image: make a character sheet of the one character in the drawing I name, for a soft watercolor children's picture book: a front view, a side view and three poses, on plain white. Keep the drawing's shape and colors but not how it is drawn: paint with soft watercolor washes, fine brown outlines and gentle shading, no flat color and no thick gray outline. All 5 sheets are painted the same way, as if by one artist. Paint no letters, words or labels anywhere.
+
+The images:
+1. cast-moss: Moss.
+2. cast-reed: Reed.
+3. cast-kelp: Kelp. Kelp is a small seaweed tree: the wavy fronds are part of Kelp, and Kelp holds nothing.
+4. cast-sam: Sam. Sam has bare feet and wears a T-shirt and swim shorts.
+5. cast-lou: Lou. Lou is a grown-up woman with bare feet, a sun hat, a T-shirt and swim shorts.
+
+If you can't make all 5 in one go, make as many as you can in this order, then tell me which are left.

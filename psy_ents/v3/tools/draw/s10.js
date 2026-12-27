@@ -1,5 +1,7 @@
 // Book 10: The Psy-Ents Go Sledding!
 const K = require('./sc.js');
+const { ON: LAYERED } = require('./layers.js');
+const V = (a, b) => (LAYERED ? a : b); // the version 4 drawing, or the version 3 one
 const { land, E, P, zoom, card, talk, link, arrow, lines, coverOf, label, lin, f, rng, fernF, figure, front } = K;
 const HOPE = { id: 'hope', skin: '#8A5A3C', hair: '#22140E', style: 'buns', shirt: '#B78CFF', pants: '#3B6FD6', shoe: '#5A3A22', long: true, hat: 'beanie', hatC: '#FFD23F', mitt: '#FFD23F', s: 1.5 };
 const DEAN = { id: 'dean', skin: '#8A5A3C', hair: '#22140E', shirt: '#3FA65B', pants: '#5A5A66', shoe: '#5A3A22', long: true, hat: 'beanie', hatC: '#E4572E', mitt: '#3B6FD6', s: 1.6 };
@@ -31,7 +33,7 @@ exports.bg = [[480, 556], [900, 556], [640, 556], [200, 556]];
 exports.fg = [[500, 668], [640, 664], [1000, 666], [120, 668]];
 exports.bgAt = { 5: [[150, 446], [640, 446]] };
 exports.eggs = { nod: { 4: [1060, 556, 0.6], 5: [1180, 446, 0.6], 6: [1100, 556, 0.6], 7: [1200, 572, 0.6], 8: [1255, 560, 0.7] },
-  on: { easy: 7, hard: 3, snail: 5, mitten: 6, number: 10, acorn: 2, door: 8, hat: 9, moon: 11 }, moon: [200, 110], noMitten: true, noNumber: true,
+  ...V({ bug: { 6: [236, 646, 12] } }, {}), on: { easy: 7, hard: 3, snail: 5, mitten: 6, number: 10, acorn: 2, door: 8, hat: 9, moon: 11 }, moon: [200, 110], noMitten: true, noNumber: true,
   hardArt: () => `<g transform="translate(1180 150)" opacity=".95"><path d="M-40 10 q-14 -24 10 -30 q10 -24 36 -12 q26 -10 30 16 q16 14 -4 26Z" fill="#fff"/><circle cx="-18" cy="-18" r="7" fill="#fff"/><circle cx="-6" cy="-24" r="7" fill="#fff"/></g>` };
 exports.cover = () => SN({ sun: [560, 90, 24] }) + SC(330, 600, 1.9, sledI(0, 0, -6, 1)) + HP(330, 500, 'sit', 2.3, { noShadow: true, mouth: 'grin', hands: [[-20, -30], [20, -30]] }) + lines(160, 560, 3, 30, 180, 30, '#fff', 5) + EN('burr', 90, 656, 1.1, {}) + EN('reed', 560, 660, 1.2, { flip: true }) + EN('kelp', 630, 664, 1.0, { flip: true });
 exports.back = () => SN({ sun: [200, 90, 24] }) + SC(420, 620, 1.4, sledI(0, 0, 0, 1)) + hareW(590, 640, 1.4, true) + EN('burr', 130, 650, 1.5, { mouth: 'grin' }) + EN('reed', 250, 656, 1.5, {}) + EN('kelp', 520, 660, 1.3, { flip: true, armL: [-36, -50] });
@@ -46,12 +48,14 @@ exports.spreads = [
     + EN('kelp', 1050, 560, 1.7, { look: [-4, 0], mouth: 'grin' }),
   // 4 insulation
   () => SN({ sun: [1150, 80, 24] }) + HP(330, 430, 'hold', 3.6, { look: [0, 3], mouth: 'smile', eyes: 'happy', hands: [[-14, -2], [14, -2]] }) + figure('hope', `<g transform="translate(0 110)"><g filter="url(#ink)"><ellipse cx="330" cy="330" rx="34" ry="30" fill="#fff"/><ellipse cx="316" cy="290" rx="9" ry="24" fill="#fff"/><ellipse cx="344" cy="290" rx="9" ry="24" fill="#fff"/><circle cx="318" cy="328" r="4" fill="#2E211B"/><circle cx="342" cy="328" r="4" fill="#2E211B"/><circle cx="330" cy="340" r="4" fill="#F4A6B4"/></g></g>`)
-    + zoom(590, 170, 112, fluff(), { from: [350, 450] }) + K.glow(430, 470, 50, 46) + EN('kelp', 430, 500, 0.7, { noShadow: true, eyes: 'happy' }) + link(420, 470, 350, 450),
+    + zoom(590, 170, 112, fluff(), { from: [350, 450] }) + (LAYERED ? K.glow(520, 580, 76, 84) + EN('kelp', 520, 652, 1.2, { eyes: 'happy', armL: [-20, -30], armR: [20, -30] }) + link(484, 560, 362, 460)
+      : K.glow(430, 470, 50, 46) + EN('kelp', 430, 500, 0.7, { noShadow: true, eyes: 'happy' }) + link(420, 470, 350, 450)),
   // 5 hexagon
   () => SN({ sun: [200, 80, 0.001], y: 430, slope: false }) + K.slow(660, 250, 600, 230) + K.snowfall(9, 90) + K.snowflake(660, 250, 150, '#fff', 13) + `<path d="${[0, 1, 2, 3, 4, 5, 6].map(i => `${i ? 'L' : 'M'}${f(660 + Math.cos(i * 1.0472 + 0.5236) * 185)} ${f(250 + Math.sin(i * 1.0472 + 0.5236) * 185)}`).join(' ')}" fill="none" stroke="#FF8A1F" stroke-width="7" stroke-dasharray="14 10" stroke-linejoin="round"/>`
     + EN('burr', 660, 110, 0.95, { noShadow: true, armL: [-56, -30], armR: [56, -30], eyes: 'closed' }),
   // 6 static electricity
-  () => SN({ sun: [300, 80, 24] }) + P({ ...DEAN, hat: null }, 360, 440, 'hold', { s: 3.6, mouth: 'grin', eyes: 'wide', hands: [[-10, 4], [34, -10]] }) + figure('dean', [-50, -30, -10, 10, 30, 50].map(a => `<path d="M${360 + a} 232 l${a * 0.5} -58" stroke="#22140E" stroke-width="7" stroke-linecap="round"/>`).join('')) + front(K.sparks(360, 190, 110, 7, 3))
+  () => SN({ sun: [300, 80, 24] }) + P({ ...DEAN, hat: null }, 360, 440, 'hold', { s: 3.6, mouth: 'grin', eyes: 'wide', hands: [[-10, 4], [34, -10]] }) + (LAYERED ? figure('dean', [-36, -26, -16, -6, 6, 16, 26, 36].map((a, i) => `<path d="M${360 + a} ${f(258 + a * a / 70)} l${f(a * 0.8)} ${-62 + (i % 2) * 12}" stroke="#22140E" stroke-width="9" stroke-linecap="round"/>`).join(''))
+      : figure('dean', [-50, -30, -10, 10, 30, 50].map(a => `<path d="M${360 + a} 232 l${a * 0.5} -58" stroke="#22140E" stroke-width="7" stroke-linecap="round"/>`).join(''))) + front(K.sparks(360, 190, 110, 7, 3))
     + figure('dean', `<g filter="url(#ink)"><path d="M470 420 q30 -50 66 0Z" fill="#E4572E"/><rect x="466" y="414" width="76" height="14" rx="6" fill="#fff"/></g>`) + EN('reed', 726, 650, 1.6, { flip: true, eyes: 'wide', mouth: 'o' }) + figure('reed', [-30, -10, 10, 30].map(a => `<path d="M${726 + a} 500 l${a * 0.4} -44" stroke="#4EA052" stroke-width="5" stroke-linecap="round"/>`).join('')) + front(K.sparks(726, 470, 70, 5, 5))
     + `<ellipse cx="500" cy="656" rx="60" ry="14" fill="#fff"/>` + mittenR(500, 640, 1.5, 20),
   // 7 frost
@@ -64,12 +68,12 @@ exports.spreads = [
   // 9 adaptation
   () => SN({ sun: [1150, 80, 24] }) + bigFoot(220, 360) + shoe(500, 360) + label(360, 380, '=', 70, K.SCI) + EN('reed', 360, 658, 1.0, { look: [0, -4], mouth: 'o' }),
   // 10 migration
-  () => SN({ sun: [1180, 90, 24] }) + [[1050, 150], [960, 110], [960, 200], [870, 76], [870, 240], [780, 46], [780, 276], [690, 20], [690, 310], [600, 340]].map(([x, y]) => goose(x, y, 1.0)).join('') + EN('burr', 600, 330, 0.6, { noShadow: true, mouth: 'grin' })
+  () => SN({ sun: [1180, 90, 24] }) + [[1050, 150], [960, 110], [960, 200], [870, 76], [870, 240], [780, 46], [780, 276], [690, 20], [690, 310], [600, 340]].map(([x, y]) => goose(x, y + V(56, 0), 1.0)).join('') + EN('burr', 600, V(386, 330), 0.6, { noShadow: true, mouth: 'grin' })
     + SC(1000, 620, 1.2, sledI(0, 0, 0, 1)) + HP(970, 570, 'sit', 1.5, { noShadow: true, look: [-2, -4] }) + DN(1040, 566, 'sit', 1.5, { noShadow: true, look: [-2, -4] }),
   // 11 hibernation
   () => SN({ sun: [1150, 300, 0.001] }) + den(330, 520) + `<g filter="url(#ink)">${K.bear(310, 590, 1.9)}</g>` + label(470, 440, 'z', 30, '#fff') + label(510, 400, 'z', 40, '#fff') + label(560, 350, 'Z', 54, '#fff')
     + HP(860, 530, 'walk', 2.1, { flip: true, look: [-3, 0], mouth: 'o' }) + DN(1010, 520, 'walk', 2.1, { flip: true, look: [-3, 0] }) + SC(1180, 620, 1.3, sledI(0, 0, 0, 1)) + `<path d="M1050 560 L1110 606" stroke="#7A4A2A" stroke-width="3"/>` + EN('kelp', 722, 656, 1.4, { eyes: 'closed', mouth: 'o' }),
   // 12 ending
-  () => SN({ mode: 'dusk', sun: [0, 0, 0.001] }) + tracks(700, 590, 12) + hareW(840, 620, 1.2) + lines(790, 600, 3, 16, 180, 16, '#fff', 4) + hareW(1000, 610, 2.2, true) + DN(1150, 520, 'walk', 1.5, {}) + HP(1230, 524, 'walk', 1.5, {}) + SC(1060, 556, 0.8, sledI(0, 0, 0, 1))
+  () => SN({ mode: 'dusk', sun: [0, 0, 0.001] }) + tracks(700, 590, 12) + hareW(V(770, 840), 620, 1.2) + lines(V(720, 790), 600, 3, 16, 180, 16, '#fff', 4) + hareW(V(900, 1000), 610, 2.2, true) + DN(1150, 520, 'walk', 1.5, {}) + HP(1230, 524, 'walk', 1.5, {}) + SC(1060, 556, 0.8, sledI(0, 0, 0, 1))
     + EN('burr', 150, 650, 1.4, { armR: [40, -60] }) + EN('reed', 270, 656, 1.4, { armR: [40, -60], mouth: 'grin' }) + EN('kelp', 385, 658, 1.4, { armR: [40, -60] }),
 ];

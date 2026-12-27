@@ -1,5 +1,7 @@
 // Book 9: The Psy-Ents Go Geocaching!
 const K = require('./sc.js');
+const { ON: LAYERED } = require('./layers.js');
+const V = (a, b) => (LAYERED ? a : b); // the version 4 drawing, or the version 3 one
 const { land, tree, pineT, bushB, boulder, pondW, E, P, zoom, see, card, arrow, lines, coverOf, label, lin, f, rng, figure, front } = K;
 const JO = { id: 'jo', skin: '#F0C8A0', hair: '#3A2418', style: 'bob', shirt: '#E0457B', pants: '#3B6FD6', shoe: '#FFD23F', hat: 'sunhat', hatC: '#FFE9A0', s: 1.5 };
 const KAI = { id: 'kai', skin: '#B9774A', hair: '#22140E', shirt: '#FF8A3D', stripe: '#FFD9A0', pants: '#3F8A45', shorts: true, shoe: '#3C3C4A', s: 1.45 };
@@ -37,14 +39,18 @@ const peb = (x, y, dark, r = 30) => `<g filter="url(#ink)"><ellipse cx="${x}" cy
 const BITS = [1, 0, 0, 1, 1, 0, 1, 0, 1];
 const ammo = (x, y, r) => `<g filter="url(#ink)"><circle cx="${x}" cy="${y}" r="${r}" fill="#B9A88C" stroke="#7A6A56" stroke-width="4"/><path d="M${x} ${y} ${Array.from({ length: 40 }, (_, i) => { const a = i * 0.5, q = r * 0.95 * i / 40; return `L${f(x + Math.cos(a) * q)} ${f(y + Math.sin(a) * q)}`; }).join(' ')}" fill="none" stroke="#7A6A56" stroke-width="5"/></g>`;
 const box = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})" filter="url(#ink)"><rect x="-90" y="-80" width="180" height="80" rx="12" fill="#DDF3FF" opacity=".75" stroke="#7FB9E0" stroke-width="4"/><circle cx="-50" cy="-24" r="16" fill="#E4572E"/><rect x="-18" y="-40" width="34" height="34" rx="4" fill="#FFD23F"/><circle cx="50" cy="-22" r="14" fill="#5DB85B"/><path d="M40 -60 l10 -12 l10 12Z" fill="#B78CFF"/><rect x="-96" y="-96" width="192" height="20" rx="6" fill="#3BA7F0"/></g>`;
+// version 4: a pointing hand, and a hand that holds the compass
+const pointer = () => `<g filter="url(#ink)"><path d="M1345 640 L1345 500 L1230 470 L1180 560Z" fill="#B9774A"/><path d="M1370 670 L1370 480 L1290 476 L1262 590Z" fill="#FF8A3D"/><path d="M1008 452 L1140 484" stroke="#B9774A" stroke-width="36" stroke-linecap="round"/><path d="M1120 470 Q1190 446 1250 480 L1240 580 Q1170 600 1120 560Z" fill="#B9774A"/>${[0, 1, 2].map(i => `<path d="M${1108 + i * 10} ${512 + i * 28} L${1160 + i * 6} ${518 + i * 28}" stroke="#8A5230" stroke-width="35" stroke-linecap="round"/><path d="M${1108 + i * 10} ${512 + i * 28} L${1160 + i * 6} ${518 + i * 28}" stroke="#B9774A" stroke-width="29" stroke-linecap="round"/>`).join('')}<path d="M1000 444 q8 -8 18 -4" stroke="#F0C8A0" stroke-width="7" fill="none" stroke-linecap="round"/></g>`;
+const palm = () => `<path d="M170 450 Q330 600 500 450 Q540 540 440 610 L450 700 L230 700 L236 610 Q130 540 170 450Z" fill="#F0C8A0" filter="url(#ink)"/>`;
+const fingers = () => `<g filter="url(#ink)">${[[126, 420, 186, 402], [554, 404, 492, 390], [534, 454, 476, 430], [504, 497, 452, 467], [466, 534, 424, 498]].map(([a, b, c, d]) => `<path d="M${a} ${b} L${c} ${d}" stroke="#C99A72" stroke-width="46" stroke-linecap="round"/><path d="M${a} ${b} L${c} ${d}" stroke="#F0C8A0" stroke-width="39" stroke-linecap="round"/>`).join('')}</g>`;
 exports.night = (i) => i === 9 || i === 12; exports.backNight = false;
 exports.bg = [[480, 546], [900, 546], [640, 546], [200, 546]];
 exports.fg = [[500, 668], [640, 664], [1000, 666], [120, 668]];
 exports.bgAt = { 2: [[90, 640], [1250, 60]], 4: [[150, 560], [1200, 560]], 5: [[80, 80], [640, 60]], 6: [[640, 186], [900, 186]], 10: [[640, 310], [900, 310]] };
 exports.fgAt = { 2: [[1262, 300], [60, 400], [640, 60]], 5: [[80, 620], [640, 640], [1260, 100]], 6: [[150, 620], [640, 660], [1260, 640]], 10: [[640, 480], [900, 470], [560, 440]] };
-exports.eggs = { nod: { 6: [1150, 186, 0.6], 7: [612, 548, 0.5], 9: [1150, 576, 0.6], 10: [960, 300, 0.5], 11: [640, 546, 0.6] },
-  on: { easy: 3, hard: 8, snail: 5, mitten: 7, number: 1, acorn: 6, door: 11, hat: 4, moon: 9 }, moon: [200, 110],
-  hardArt: () => `<g transform="translate(120 140)" opacity=".95"><path d="M-40 10 q-14 -24 10 -30 q10 -24 36 -12 q26 -10 30 16 q16 14 -4 26Z" fill="#fff"/><circle cx="-18" cy="-18" r="7" fill="#fff"/><circle cx="-6" cy="-24" r="7" fill="#fff"/></g>` };
+exports.eggs = { nod: { 6: [1150, 186, 0.6], 7: [612, 548, 0.5], 9: [1150, 576, 0.6], 10: [960, 300, 0.5], 11: V([1240, 546, 0.6], [640, 546, 0.6]) },
+  ...V({ bug: { 2: [1262, 330, 20], 10: [1096, 472, 10], 11: [640, 640, 14] }, at: { door: [600, 566], mitten: [590, 610] } }, {}), on: { easy: 3, hard: 8, snail: 5, mitten: 7, number: 1, acorn: 6, door: 11, hat: 4, moon: 9 }, moon: [200, 110],
+  hardArt: () => `<g transform="translate(${V('606 150', '120 140')})" opacity=".95"><path d="M-40 10 q-14 -24 10 -30 q10 -24 36 -12 q26 -10 30 16 q16 14 -4 26Z" fill="#fff"/><circle cx="-18" cy="-18" r="7" fill="#fff"/><circle cx="-6" cy="-24" r="7" fill="#fff"/></g>` };
 exports.cover = () => PK({ sun: [560, 90, 26] }) + gate(330, 620) + KK(330, 520, 'hold', 2.3, { mouth: 'grin', hands: [[-14, -4], [14, -4]] }) + figure('kai', `<rect x="296" y="486" width="68" height="50" fill="#FFF8E7" filter="url(#ink)"/>`) + E('maple', 560, 300, 1.1, { noShadow: true, rot: -8 }) + E('moss', 90, 656, 1.2, {}) + E('twig', 590, 660, 1.2, { flip: true });
 exports.back = () => PK({ sun: [200, 90, 26] }) + SC(330, 650, 1.6, logH(0, 0)) + box(520, 650, 0.7) + E('maple', 130, 560, 1.5, { noShadow: true, mouth: 'grin' }) + E('moss', 300, 580, 1.5, { noShadow: true }) + E('twig', 440, 590, 1.5, { noShadow: true, armL: [-36, -50] });
 exports.spreads = [
@@ -54,7 +60,8 @@ exports.spreads = [
   // 2 coordinates
   () => `<rect x="-20" y="-20" width="1365" height="715" fill="#C99A62"/>` + bigMap() + [[330, 470], [370, 440], [410, 400], [445, 360]].map(([x, y], i) => `<ellipse cx="${x}" cy="${y}" rx="7" ry="5" fill="#7A5236" opacity=".7"/>`).join('') + E('twig', 480, 340, 1.2, { noShadow: true, look: [3, -2], mouth: 'grin' }),
   // 3 cipher
-  () => PK({ path: false, sun: [300, 90, 26] }) + bridge() + KK(250, 330, 'stand', 2.7, { noShadow: true, look: [3, 3], rot: 6 }) + JJ(470, 330, 'stand', 2.7, { noShadow: true, look: [-1, 3], rot: -6, mouth: 'o' })
+  () => PK({ path: false, sun: [300, 90, 26] }) + (LAYERED ? KK(250, 384, 'stand', 2.7, { noShadow: true, look: [3, 3], rot: 4 }) + JJ(470, 366, 'stand', 2.7, { noShadow: true, look: [2, 3], rot: 4, mouth: 'o' }) + bridge()
+      : bridge() + KK(250, 330, 'stand', 2.7, { noShadow: true, look: [3, 3], rot: 6 }) + JJ(470, 330, 'stand', 2.7, { noShadow: true, look: [-1, 3], rot: -6, mouth: 'o' }))
     + `<g transform="rotate(-4 860 520)" filter="url(#ink)"><rect x="640" y="430" width="440" height="190" rx="8" fill="#FFF8E7" stroke="#C9A870" stroke-width="4"/></g>` + T(860, 548, 'HP OPSUI', 70, '#E4572E') + E('moss', 1160, 398, 1.2, { noShadow: true, flip: true, look: [-4, 3], eyes: 'wide' }),
   // 4 code
   () => PK({ y: 470, path: false, sun: [660, 60, 0.001] }) + strip() + T(480, 330, 'HP OPSUI', 46, '#8C7A66') + arrow(680, 316, 760, 316, '#FF8A1F', 8) + T(1010, 340, 'GO NORTH', 70, '#E4572E')
@@ -62,12 +69,12 @@ exports.spreads = [
   // 5 algorithm
   () => `<rect x="-20" y="-20" width="1365" height="715" fill="#8FCB6E"/>` + K.meadow(-40, { seed: 9 }) + Array.from({ length: 10 }, (_, i) => foot(700 + i * 50, 600 + (i % 2) * 22, 90) + T(700 + i * 50, 570 - (i % 2) * 0, String(i + 1), 22, '#fff')).join('') + arrow(1200, 590, 1200, 470, '#FF8A1F', 9) + T(1262, 540, 'left', 26, '#fff')
     + SC(1160, 400, 1.6, logH(0, 0)) + `<ellipse cx="1080" cy="340" rx="50" ry="12" fill="#2F6B3A" opacity=".25"/><ellipse cx="1220" cy="330" rx="50" ry="12" fill="#2F6B3A" opacity=".25"/>` + JJ(1080, 240, 'cheer', 1.7, { noShadow: true, mouth: 'grin' }) + KK(1220, 230, 'cheer', 1.7, { noShadow: true, eyes: 'happy' })
-    + E('moss', 1110, 520, 0.9, { noShadow: true, rot: -8 }) + E('twig', 1180, 540, 0.9, { noShadow: true, rot: 6 }) + E('maple', 1250, 500, 0.9, { noShadow: true, rot: -6 }),
+    + E('moss', V(920, 1110), 520, 0.9, { noShadow: true, rot: -8 }) + E('twig', V(1010, 1180), V(526, 540), 0.9, { noShadow: true, rot: 6 }) + E('maple', V(1104, 1250), V(522, 500), 0.9, { noShadow: true, rot: -6 }),
   // 6 tree rings
-  () => PK({ y: 170, path: false, sun: [1180, 60, 0.001] }) + stump(790, 440, 400, 220) + figure('kai', `<g filter="url(#ink)"><path d="M1345 600 L1345 520 L1100 440 Q1010 420 1000 446 Q1004 470 1090 486Z" fill="#B9774A"/><path d="M1345 640 L1345 560 L1250 520 L1230 580Z" fill="#FF8A3D"/></g>`) + E('twig', 790, 470, 1.1, { noShadow: true, look: [3, 0], mouth: 'grin' })
+  () => PK({ y: 170, path: false, sun: [1180, 60, 0.001] }) + stump(790, 440, 400, 220) + figure('kai', LAYERED ? pointer() : `<g filter="url(#ink)"><path d="M1345 600 L1345 520 L1100 440 Q1010 420 1000 446 Q1004 470 1090 486Z" fill="#B9774A"/><path d="M1345 640 L1345 560 L1250 520 L1230 580Z" fill="#FF8A3D"/></g>`) + E('twig', 790, 470, 1.1, { noShadow: true, look: [3, 0], mouth: 'grin' })
     + T(985, 380, '12', 50, '#E4572E'),
   // 7 magnetism
-  () => PK({ sun: [1150, 90, 26] }) + figure('jo', `<path d="M150 700 L200 520 Q330 470 460 520 L520 700Z" fill="#F0C8A0" filter="url(#ink)"/>`) + figure('jo', compass(330, 330, 200)) + card(1010, 200, 320, 230, pull()) + KK(770, 336, 'stand', 2.3, { look: [-4, -1], mouth: 'o' }) + K.glow(822, 214, 40, 34) + E('twig', 830, 236, 0.6, { noShadow: true, flip: true, rot: -16, eyes: 'closed' }),
+  () => PK({ sun: [1150, 90, 26], y: V(420, 530) }) + figure('jo', LAYERED ? palm() : `<path d="M150 700 L200 520 Q330 470 460 520 L520 700Z" fill="#F0C8A0" filter="url(#ink)"/>`) + figure('jo', compass(330, 330, 200) + (LAYERED ? fingers() : '')) + card(1010, 200, 320, 230, pull()) + KK(V(728, 770), V(380, 336), 'stand', 2.3, { look: [-4, -1], mouth: 'o' }) + K.glow(V(780, 822), V(258, 214), 40, 34) + E('twig', V(788, 830), V(280, 236), 0.6, { noShadow: true, flip: true, rot: -16, eyes: 'closed' }),
   // 8 binary
   () => PK({ sun: [300, 90, 26], path: false }) + `<g filter="url(#ink)"><ellipse cx="560" cy="600" rx="560" ry="110" fill="#A8A8B4"/><ellipse cx="560" cy="580" rx="540" ry="90" fill="#C4C4CE"/></g>` + BITS.map((b, i) => peb(130 + i * 96, 560, b)).join('')
     + card(330, 250, 400, 230, `<rect x="-200" y="-115" width="400" height="230" fill="#FFF8E7"/>` + peb(-130, -50, 1, 24) + T(-40, -36, '= 1', 44) + peb(-130, 40, 0, 24) + T(-40, 54, '= 0', 44) + T(110, 10, '1 0 0 1', 34, '#E4572E'))
@@ -77,10 +84,11 @@ exports.spreads = [
     + `<circle cx="760" cy="170" r="40" fill="#FFF6C9" opacity=".3"/>` + K.sp(760, 170, 1.6, '#FFF6C9') + E('maple', 1030, 260, 1.1, { noShadow: true, rot: -10, look: [-3, -3] }) + JJ(730, 590, 'walk', 1.4, { look: [0, -4] }) + KK(810, 592, 'walk', 1.4, { look: [0, -4] }) + MM(900, 580, 'walk', 1.4, { flip: true }),
   // 10 transparent
   () => `<defs><clipPath id="hole9"><ellipse cx="800" cy="370" rx="440" ry="290"/></clipPath></defs><rect x="-20" y="-20" width="1365" height="715" fill="#3A2418"/>` + [0, 1, 2, 3].map(i => `<ellipse cx="800" cy="370" rx="${470 + i * 60}" ry="${310 + i * 50}" fill="none" stroke="#5A3A22" stroke-width="14" opacity=".8"/>`).join('')
-    + `<g clip-path="url(#hole9)"><rect x="300" y="60" width="1000" height="640" fill="#F2A0A0"/><rect x="300" y="300" width="1000" height="400" fill="#6AA862"/>${P(JO, 700, 560, 'stand', { s: 4.4, noShadow: true, look: [3, 1], eyes: 'wide', mouth: 'o' })}${SC(1010, 330, 1.8, K.flashlight(0, 0, 1, 170, 0))}</g><ellipse cx="800" cy="370" rx="440" ry="290" fill="none" stroke="#C99A62" stroke-width="12"/>`
+    + `<g clip-path="url(#hole9)"><rect x="300" y="60" width="1000" height="640" fill="#F2A0A0"/><rect x="300" y="300" width="1000" height="400" fill="#6AA862"/>${LAYERED ? SC(830, 452, 1.7, K.flashlight(0, 0, 1, 24, 130)) + P(JO, 690, 560, 'stand', { s: 4.4, noShadow: true, look: [3, 1], eyes: 'wide', mouth: 'o', hands: [[-13, 3], [27, -23]] }) : P(JO, 700, 560, 'stand', { s: 4.4, noShadow: true, look: [3, 1], eyes: 'wide', mouth: 'o' }) + SC(1010, 330, 1.8, K.flashlight(0, 0, 1, 170, 0))}</g><ellipse cx="800" cy="370" rx="440" ry="290" fill="none" stroke="#C99A62" stroke-width="12"/>`
     + box(1010, 610, 1.4) + E('moss', 1230, 650, 1.3, { flip: true, armL: [-56, -40], mouth: 'grin' }),
   // 11 fossil
-  () => PK({ mode: 'dusk', sun: [0, 0, 0.001] }) + `<path d="M60 250 L520 180 L520 420Z" fill="#FFE98A" opacity=".5"/>` + SC(70, 250, 1.6, K.flashlight(0, 0, 1, -4, 0)) + KK(330, 470, 'hold', 3.2, { look: [3, -3], mouth: 'o', hands: [[-10, 4], [34, -34]] }) + figure('kai', ammo(470, 310, 70))
+  () => PK({ mode: 'dusk', sun: [0, 0, 0.001] }) + (LAYERED ? `<path d="M196 318 L540 216 L540 420Z" fill="#FFE98A" opacity=".5"/>` + SC(150, 318, 1.3, K.flashlight(0, 0, 1, 0, 0)) + JJ(66, 440, 'stand', 2.8, { look: [4, -1], mouth: 'grin', hands: [[-13, 4], [26, -42]] })
+      : `<path d="M60 250 L520 180 L520 420Z" fill="#FFE98A" opacity=".5"/>` + SC(70, 250, 1.6, K.flashlight(0, 0, 1, -4, 0))) + KK(330, 470, 'hold', 3.2, { look: [3, -3], mouth: 'o', hands: [[-10, 4], [34, -34]] }) + figure('kai', ammo(470, 310, 70))
     + card(1010, 560, 440, 190, `<rect x="-220" y="-95" width="440" height="190" fill="#FFF8E7"/><rect x="-200" y="-75" width="170" height="150" fill="#7CCBEA"/><rect x="-200" y="30" width="170" height="45" fill="#E6CF9A"/><rect x="30" y="-75" width="170" height="150" fill="#B9A88C"/>` + ammo(-115, 30, 24) + ammo(115, 10, 24) + arrow(-20, 0, 20, 0, '#FF8A1F', 7)),
   // 12 ending
   () => PK({ mode: 'night', stars: 90, sun: [0, 0, 0.001] }) + SC(330, 650, 2.4, logH(0, 0)) + box(140, 640, 0.6) + JJ(160, 520, 'crouch', 2.2, { look: [0, 3], hands: [[-10, 12], [14, 12]] }) + KK(600, 520, 'hold', 2.3, { look: [0, 3], hands: [[-14, -4], [14, -4]] }) + figure('kai', `<rect x="566" y="486" width="68" height="46" rx="4" fill="#FFF8E7" filter="url(#ink)"/>`)
