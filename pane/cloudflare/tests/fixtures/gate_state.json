@@ -1,0 +1,80 @@
+{
+ "queue": [
+  {
+   "head_sha": "55efc83a68458d0598951954cfc46a5fae3a9f16",
+   "blocked": "conflict",
+   "seen": {
+    "github": {
+     "approvals": [
+      {
+       "login": "jimhillr"
+      }
+     ],
+     "checks_ok": true,
+     "head_sha": "55efc83a68458d0598951954cfc46a5fae3a9f16",
+     "reference": "#1752"
+    }
+   }
+  },
+  {
+   "head_sha": "faf7824cd55b1938fe77d25435bf667791b25af8",
+   "blocked": null,
+   "seen": {
+    "github": {
+     "approvals": [],
+     "checks_ok": false,
+     "head_sha": "faf7824cd55b1938fe77d25435bf667791b25af8",
+     "reference": "#2024"
+    }
+   }
+  },
+  {
+   "head_sha": "11872b55e0614b5afb7524a4bf87733ea184a359",
+   "blocked": null,
+   "seen": {
+    "github": {
+     "approvals": [],
+     "checks_ok": true,
+     "head_sha": "11872b55e0614b5afb7524a4bf87733ea184a359",
+     "reference": "#2270"
+    }
+   }
+  },
+  {
+   "head_sha": "ca7ff5eef0d7ab3730905639d6f512468ff638f4",
+   "blocked": null,
+   "seen": {
+    "github": {
+     "approvals": [],
+     "checks_ok": true,
+     "head_sha": "ca7ff5eef0d7ab3730905639d6f512468ff638f4",
+     "reference": "#2285"
+    }
+   }
+  },
+  {
+   "head_sha": "e7aaaf7ac7138c4a2db71ef89734ff8de5b1cb44",
+   "blocked": null,
+   "seen": {
+    "github": {
+     "approvals": [],
+     "checks_ok": true,
+     "head_sha": "e7aaaf7ac7138c4a2db71ef89734ff8de5b1cb44",
+     "reference": "#2284"
+    }
+   }
+  },
+  {
+   "head_sha": "c41980939be0708bae158705cb4a29c6ba2858ff",
+   "blocked": null,
+   "seen": {
+    "github": {
+     "approvals": [],
+     "checks_ok": true,
+     "head_sha": "c41980939be0708bae158705cb4a29c6ba2858ff",
+     "reference": "#2292"
+    }
+   }
+  }
+ ]
+}

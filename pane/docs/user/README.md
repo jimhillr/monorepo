@@ -68,7 +68,8 @@ Five things to know:
   gets the numbers, never who asked or what they wrote. A product pane
   couldn't ask is listed and says so. Blue Eel is the only one so far.
 - **Approve** lists the pull requests whose checks passed and that wait on
-  your review, clear ones first. **Approve on GitHub** opens the pull
+  your review, clear ones first, as our merge gate sees them. It reads GitHub
+  every few minutes, so a new one can take a moment to show. **Approve on GitHub** opens the pull
   request's review form: Review changes, Approve, Submit. A
   `human-review` badge means a red attention tag or a cost change, which
   lands only once a person approves it.

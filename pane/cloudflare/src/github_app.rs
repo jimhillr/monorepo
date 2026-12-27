@@ -3,7 +3,7 @@
 //!
 //! Pure RS256 JWT construction, PKCS#1 -> PKCS#8 DER conversion for WebCrypto
 //! (`crypto.subtle` in `lib.rs`), least-privilege read-only installation token
-//! request, and the five allowlisted read-only GitHub API paths Pane uses.
+//! request, and the allowlisted read-only GitHub API paths Pane uses.
 
 use serde_json::{Value, json};
 
@@ -157,9 +157,6 @@ pub fn allowlisted_github_path(repo: &str, subpath: &str, query: Option<&str>) -
     let encoded_repo = repo.replace('/', "%2F");
     match subpath {
         "/pulls" => Some(format!("/repos/{repo}/pulls?state=open&per_page=100")),
-        "/ready" => Some(format!(
-            "/search/issues?q=repo%3A{encoded_repo}+is%3Apr+is%3Aopen+review%3Arequired+status%3Asuccess&per_page=100"
-        )),
         "/merged" => {
             let since = param(query?, "since")?;
             let page = parse_page(param(query?, "page"))?;
@@ -246,18 +243,14 @@ mod tests {
     }
 
     #[test]
-    fn maps_all_five_pane_routes_and_rejects_everything_else() {
+    fn maps_every_pane_route_and_rejects_everything_else() {
         let repo = "jimhillr/monorepo";
         assert_eq!(
             allowlisted_github_path(repo, "/pulls", None).as_deref(),
             Some("/repos/jimhillr/monorepo/pulls?state=open&per_page=100")
         );
-        assert_eq!(
-            allowlisted_github_path(repo, "/ready", None).as_deref(),
-            Some(
-                "/search/issues?q=repo%3Ajimhillr%2Fmonorepo+is%3Apr+is%3Aopen+review%3Arequired+status%3Asuccess&per_page=100"
-            )
-        );
+        // The merge gate answers this one (`gate.rs`), never GitHub.
+        assert_eq!(allowlisted_github_path(repo, "/ready", None), None);
         assert_eq!(
             allowlisted_github_path(repo, "/merged", Some("since=2026-12-01&page=2")).as_deref(),
             Some(

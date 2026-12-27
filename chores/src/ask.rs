@@ -11,7 +11,7 @@ use anyhow::{Context, Result, bail};
 use serde_json::Value;
 
 use crate::creds::{secrets_key, secrets_url};
-use crate::relay::{call, change_path, check_branch, fetch_url};
+use crate::relay::{call, change_path, check_branch, fetch_url, gate_path};
 
 /// The GitHub check that sums up CI, which the merge gate requires
 /// (`REQUIRED_CHECK` in `forge/merger/src/hub.rs`).
@@ -31,10 +31,18 @@ fn names(v: &Value) -> String {
     names.join(", ")
 }
 
+/// Whether the merge gate's record of the head (`GET /gate?head=`) says its
+/// checks passed. The gate knows which cancelled runs a newer run replaced
+/// (`forge/merger/src/hub.rs`); the relay's list of checks doesn't.
+pub fn gate_green(forge: &str, gate: &Value) -> bool {
+    gate["queue_entry"]["seen"][forge]["checks_ok"] == true
+}
+
 /// Why the head's checks aren't green, by the merge gate's rule: every
 /// check finished and passed, and CI's own result is a success. `None` when
-/// they are green.
-pub fn not_green(forge: &str, checks: &Value) -> Option<String> {
+/// they are green. A cancelled check doesn't count once the gate itself says
+/// the head is green (`gate_green`).
+pub fn not_green(forge: &str, checks: &Value, gate_green: bool) -> Option<String> {
     let list = checks.as_array().map_or(&[][..], Vec::as_slice);
     let field = |c: &Value, k: &str| c[k].as_str().unwrap_or_default().to_string();
     let bad: Vec<String> = list
@@ -44,7 +52,8 @@ pub fn not_green(forge: &str, checks: &Value) -> Option<String> {
             if c["status"] != "completed" {
                 return Some(format!("{name} hasn't finished"));
             }
-            let passed = matches!(ended.as_str(), "success" | "neutral" | "skipped");
+            let passed = matches!(ended.as_str(), "success" | "neutral" | "skipped")
+                || (gate_green && ended == "cancelled");
             (!passed).then(|| format!("{name} ended {ended}"))
         })
         .collect();
@@ -57,10 +66,16 @@ pub fn not_green(forge: &str, checks: &Value) -> Option<String> {
     (!passed).then(|| "its checks aren't green: CI hasn't passed on the head commit yet".into())
 }
 
-/// The verdict from the relay's three answers and the commit on main that
+/// The verdict from the relay's four answers and the commit on main that
 /// landed the change, if any. A change that landed or closed gives only
 /// that reason: nothing else about it matters any more.
-pub fn verdict(change: &Value, reviews: &Value, checks: &Value, landed: Option<&str>) -> Verdict {
+pub fn verdict(
+    change: &Value,
+    reviews: &Value,
+    checks: &Value,
+    gate: &Value,
+    landed: Option<&str>,
+) -> Verdict {
     let mut v = Verdict::default();
     let state = change["state"].as_str().unwrap_or_default();
     if let Some(sha) = landed {
@@ -84,10 +99,9 @@ pub fn verdict(change: &Value, reviews: &Value, checks: &Value, landed: Option<&
             "{approved} already approved its head commit, so the gate lands it"
         ));
     }
-    v.reasons.extend(not_green(
-        change["forge"].as_str().unwrap_or_default(),
-        checks,
-    ));
+    let forge = change["forge"].as_str().unwrap_or_default();
+    v.reasons
+        .extend(not_green(forge, checks, gate_green(forge, gate)));
     let older = names(&reviews["approved_older_head"]);
     if !older.is_empty() {
         v.notes.push(format!(
@@ -158,15 +172,25 @@ pub fn run(branch: &str) -> Result<ExitCode> {
         .map(|e| format!("couldn't check main: {e:#}"));
     let landed = landed.ok().flatten();
     // A change that is over needs no more reads.
-    let (reviews, checks) = if landed.is_none() && change["state"] == "open" {
+    let (reviews, checks, gate) = if landed.is_none() && change["state"] == "open" {
         (
             call("GET", &change_path(branch, "/reviews"), None)?,
             call("GET", &change_path(branch, "/checks"), None)?,
+            // Without the gate's record the checks alone decide, as strictly.
+            gate_path(&change)
+                .and_then(|p| call("GET", &p, None).ok())
+                .unwrap_or_default(),
         )
     } else {
-        (Value::Null, Value::Null)
+        (Value::Null, Value::Null, Value::Null)
     };
-    let mut v = verdict(&change, &reviews, &checks["checks"], landed.as_deref());
+    let mut v = verdict(
+        &change,
+        &reviews,
+        &checks["checks"],
+        &gate,
+        landed.as_deref(),
+    );
     v.notes.extend(missed);
     let ask = v.reasons.is_empty();
     println!("{}: {url}", if ask { "ask" } else { "don't ask" });
@@ -209,6 +233,7 @@ mod tests {
             &change("open", false),
             &json!({"approved_by": []}),
             &green(),
+            &Value::Null,
             None,
         );
         assert_eq!(v, Verdict::default());
@@ -217,7 +242,7 @@ mod tests {
     #[test]
     fn never_asks_about_one_already_approved() {
         let r = json!({"approved_by": ["jimhillr"]});
-        let v = verdict(&change("open", false), &r, &green(), None);
+        let v = verdict(&change("open", false), &r, &green(), &Value::Null, None);
         assert_eq!(v.reasons.len(), 1);
         assert!(v.reasons[0].contains("jimhillr already approved"));
     }
@@ -226,12 +251,18 @@ mod tests {
     fn a_landed_or_closed_change_gives_only_that_reason() {
         let none = Value::Null;
         // Landed before the forge showed Merged: it reads closed.
-        let v = verdict(&change("closed", false), &none, &none, Some("abc1234"));
+        let v = verdict(
+            &change("closed", false),
+            &none,
+            &none,
+            &none,
+            Some("abc1234"),
+        );
         assert_eq!(v.reasons, ["it already landed on main as abc1234"]);
-        let v = verdict(&change("merged", false), &none, &none, None);
+        let v = verdict(&change("merged", false), &none, &none, &none, None);
         assert_eq!(v.reasons, ["it already landed"]);
         for state in ["closed", ""] {
-            let v = verdict(&change(state, true), &none, &none, None);
+            let v = verdict(&change(state, true), &none, &none, &none, None);
             assert_eq!(v.reasons.len(), 1);
             assert!(v.reasons[0].contains("isn't open"));
         }
@@ -240,7 +271,13 @@ mod tests {
     #[test]
     fn a_draft_with_red_checks_names_both() {
         let checks = json!([check("ci", "completed", "failure")]);
-        let v = verdict(&change("open", true), &Value::Null, &checks, None);
+        let v = verdict(
+            &change("open", true),
+            &Value::Null,
+            &checks,
+            &Value::Null,
+            None,
+        );
         assert_eq!(v.reasons.len(), 2);
         assert!(v.reasons[1].contains("ci ended failure"));
     }
@@ -248,7 +285,7 @@ mod tests {
     #[test]
     fn an_older_approval_or_a_request_for_changes_is_only_a_note() {
         let r = json!({"approved_older_head": ["jimhillr"], "changes_requested_by": ["ann"]});
-        let v = verdict(&change("open", false), &r, &green(), None);
+        let v = verdict(&change("open", false), &r, &green(), &Value::Null, None);
         assert!(v.reasons.is_empty());
         assert!(v.notes[0].contains("fresh approval"));
         assert!(v.notes[1].contains("ann asked for changes"));
@@ -256,21 +293,42 @@ mod tests {
 
     #[test]
     fn green_needs_every_check_done_and_ci_passed() {
-        assert_eq!(not_green("github", &green()), None);
+        assert_eq!(not_green("github", &green(), false), None);
         let running = json!([
             check(CI_RESULT, "completed", "success"),
             check("ci", "queued", "")
         ]);
-        assert!(not_green("github", &running).is_some_and(|w| w.contains("ci hasn't finished")));
+        assert!(
+            not_green("github", &running, false).is_some_and(|w| w.contains("ci hasn't finished"))
+        );
         let skipped = json!([check(CI_RESULT, "completed", "skipped")]);
-        assert!(not_green("github", &skipped).is_some());
-        assert!(not_green("github", &json!([])).is_some());
-        assert!(not_green("github", &Value::Null).is_some());
+        assert!(not_green("github", &skipped, false).is_some());
+        assert!(not_green("github", &json!([]), false).is_some());
+        assert!(not_green("github", &Value::Null, false).is_some());
         // GitLab answers one check, the pipeline.
         let pipeline = |c: &str| json!([check("pipeline", "completed", c)]);
-        assert_eq!(not_green("gitlab", &pipeline("success")), None);
-        assert!(not_green("gitlab", &pipeline("canceled")).is_some());
-        assert!(not_green("gitlab", &pipeline("skipped")).is_some());
+        assert_eq!(not_green("gitlab", &pipeline("success"), false), None);
+        assert!(not_green("gitlab", &pipeline("canceled"), false).is_some());
+        assert!(not_green("gitlab", &pipeline("skipped"), false).is_some());
+    }
+
+    /// Pull request 2280: a cancelled twin run left a matrix entry behind.
+    #[test]
+    fn a_cancelled_leftover_is_green_when_the_gate_says_so() {
+        let gate = |ok: bool| json!({"queue_entry": {"seen": {"github": {"checks_ok": ok}}}});
+        assert!(gate_green("github", &gate(true)));
+        assert!(!gate_green("github", &gate(false)));
+        assert!(!gate_green("github", &json!({"queue_entry": null})));
+        let left = |ended: &str| {
+            json!([
+                check(CI_RESULT, "completed", "success"),
+                check("ci / ci (${{ matrix.project }})", "completed", ended)
+            ])
+        };
+        assert!(not_green("github", &left("cancelled"), false).is_some());
+        assert_eq!(not_green("github", &left("cancelled"), true), None);
+        // The gate reads every few minutes, so a newer failure still counts.
+        assert!(not_green("github", &left("failure"), true).is_some());
     }
 
     #[test]

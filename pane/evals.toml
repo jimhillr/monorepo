@@ -261,7 +261,7 @@ id = "queue-build"
 requirement = "PANE-011"
 stages = ["ci"]
 kind = "cargo"
-filter = "builds_the_queue_from_pulls_and_the_ready_search"
+filter = "builds_the_queue_from_pulls_and_the_ready_list"
 
 [[eval]]
 id = "queue-summary"

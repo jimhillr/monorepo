@@ -4,9 +4,9 @@
 //!
 //! The rules are in decision 0014
 //! (`standards/docs/decisions/0014-faster-pr-approvals.md`). The browser
-//! reads two public GitHub API responses (no token): the open pull requests,
-//! which say which are drafts and which are stacked, and a search for open
-//! pull requests whose checks passed and that still need a review. This
+//! asks pane's Worker for two lists: GitHub's open pull requests, which say
+//! which are drafts and which are stacked, and the ones the merge gate has
+//! seen pass their checks and that nobody approved yet. This
 //! module turns them into a [`Queue`]; it does no I/O so it is unit tested
 //! here and runs the same in the browser.
 
@@ -18,10 +18,10 @@ use serde::{Deserialize, Serialize};
 /// through pane's Cloudflare Worker using its GitHub App with a read-only token.
 pub const PULLS_URL: &str = "/api/github/pulls";
 
-/// Open pull requests whose checks all passed and that still need an
-/// approving review. GitHub's search index can lag a few minutes, so a draft
-/// can still show up here; [`build`] drops it using [`PULLS_URL`].
-pub const READY_SEARCH_URL: &str = "/api/github/ready";
+/// Open pull requests whose checks all passed and that no person approved
+/// yet, by the merge gate's own record. The gate reads GitHub every few
+/// minutes, so [`Green::head`] says which commit it means.
+pub const READY_URL: &str = "/api/github/ready";
 
 /// The branch every pull request finally merges into.
 pub const DEFAULT_BRANCH: &str = "main";
@@ -84,6 +84,9 @@ pub struct User {
 pub struct Branch {
     #[serde(rename = "ref")]
     pub name: String,
+    /// Its commit.
+    #[serde(default)]
+    pub sha: String,
 }
 
 /// The last list that loaded, kept in the browser so one failed read
@@ -137,25 +140,33 @@ pub fn parse_pulls(json: &str) -> Result<Vec<Pull>, String> {
     serde_json::from_str(json).map_err(|e| format!("GitHub pull requests: {e}"))
 }
 
-#[derive(Deserialize)]
-struct SearchResults {
-    items: Vec<SearchItem>,
+/// A pull request that is green and waits for approval, as [`READY_URL`]
+/// lists it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Green {
+    pub number: u64,
+    /// The commit whose checks passed.
+    pub head: String,
 }
 
-#[derive(Deserialize)]
-struct SearchItem {
-    number: u64,
-}
-
-/// Parse the body of [`READY_SEARCH_URL`] into the matching PR numbers.
+/// Parse the body of [`READY_URL`] into the numbers of `pulls` that are
+/// ready. One pushed to since the gate read it waits for its new checks.
 ///
 /// # Errors
 ///
-/// When the JSON is not a search result.
-pub fn parse_ready(json: &str) -> Result<BTreeSet<u64>, String> {
-    let results: SearchResults =
-        serde_json::from_str(json).map_err(|e| format!("GitHub search: {e}"))?;
-    Ok(results.items.into_iter().map(|i| i.number).collect())
+/// When the JSON is not a list of [`Green`].
+pub fn parse_ready(json: &str, pulls: &[Pull]) -> Result<BTreeSet<u64>, String> {
+    let green: Vec<Green> =
+        serde_json::from_str(json).map_err(|e| format!("ready pull requests: {e}"))?;
+    Ok(green
+        .into_iter()
+        .filter(|g| {
+            pulls
+                .iter()
+                .any(|p| p.number == g.number && p.head.sha == g.head)
+        })
+        .map(|g| g.number)
+        .collect())
 }
 
 /// How much attention a pull request needs, from its labels.
@@ -340,15 +351,15 @@ pub struct Queue {
     /// Decision 0014: the thread opens one stack PR into `main`, and Jim
     /// approves that once.
     pub stacks: Vec<Stack>,
-    /// Out of draft but not in the ready search: checks still running or
+    /// Out of draft but not in the ready list: checks still running or
     /// failing, or already approved.
     pub waiting: usize,
     /// Open drafts, which never need Jim.
     pub drafts: usize,
 }
 
-/// Build the queue from the open pull requests and the numbers the ready
-/// search returned, with only the pull requests `shown` keeps. A stack is
+/// Build the queue from the open pull requests and the numbers that are
+/// ready ([`parse_ready`]), with only the pull requests `shown` keeps. A stack is
 /// kept whole when it keeps any of it, since it is approved as one.
 #[must_use]
 pub fn build(pulls: &[Pull], ready: &BTreeSet<u64>, shown: impl Fn(u64) -> bool) -> Queue {
@@ -500,9 +511,11 @@ mod tests {
             },
             head: Branch {
                 name: head.to_owned(),
+                sha: String::new(),
             },
             base: Branch {
                 name: base.to_owned(),
+                sha: String::new(),
             },
             created_at: format!("2026-11-{:02}T00:00:00Z", 10 + number % 10),
         }
@@ -571,7 +584,7 @@ mod tests {
     }
 
     #[test]
-    fn builds_the_queue_from_pulls_and_the_ready_search() {
+    fn builds_the_queue_from_pulls_and_the_ready_list() {
         let pulls = vec![
             pull(1, "a", "main", &[], false),
             pull(2, "b", "main", &["cost"], false),
@@ -579,7 +592,7 @@ mod tests {
             pull(4, "d", "main", &[], true),
             pull(5, "e", "main", &[], false),
         ];
-        // 4 is a draft the search index still lists; 5 isn't green yet.
+        // 4 went back to draft since the gate read it; 5 isn't green yet.
         let ready: BTreeSet<u64> = [1, 2, 3, 4].into();
         let q = build(&pulls, &ready, |_| true);
         let approve: Vec<u64> = q.approve.iter().map(|i| i.number).collect();
@@ -724,8 +737,12 @@ mod tests {
         let parsed = parse_pulls(pulls)?;
         assert_eq!(parsed[0].head.name, "h");
         assert_eq!(parsed[0].body, None);
-        let ready = parse_ready(r#"{"total_count":2,"items":[{"number":7},{"number":9}]}"#)?;
-        assert_eq!(ready, [7, 9].into());
+        let green =
+            |head: &str| format!(r#"[{{"number":7,"head":"{head}"}},{{"number":9,"head":"1"}}]"#);
+        assert_eq!(parse_ready(&green("1"), &parsed)?, [7].into());
+        // Pushed to since the gate read it.
+        assert!(parse_ready(&green("0"), &parsed)?.is_empty());
+        assert!(parse_ready(r#"{"error":"no"}"#, &parsed).is_err());
         assert!(parse_pulls(r#"{"message":"API rate limit exceeded"}"#).is_err());
         Ok(())
     }

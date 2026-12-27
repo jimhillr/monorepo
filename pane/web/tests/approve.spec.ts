@@ -16,10 +16,15 @@ function pull(number: number, head: string, base: string, labels: string[], draf
     body: `<!-- attribution -->\n_Requested by **Jim**_\n\n**Summary.** Change ${number}, see [the plan](docs/plan.md).\n\n## Testing`,
     labels: labels.map((name) => ({ name })),
     user: { login: 'jimhillr-agt' },
-    head: { ref: head },
+    head: { ref: head, sha: `sha-${number}` },
     base: { ref: base },
     created_at: '2026-11-20T00:00:00Z',
   };
+}
+
+/** What pane's Worker answers for `/ready`: the merge gate's green, unapproved ones. */
+function ready(...numbers: number[]) {
+  return numbers.map((number) => ({ number, head: `sha-${number}` }));
 }
 
 const pulls = [
@@ -35,7 +40,7 @@ test('the approve page lists green PRs with summaries, badges and approve links 
   await page.route('**/api/github/**', (route) =>
     route.fulfill({
       json: route.request().url().includes('/ready')
-        ? { total_count: 4, items: [1, 2, 3, 4].map((number) => ({ number })) }
+        ? ready(1, 2, 3, 4)
         : pulls,
     }),
   );
@@ -60,12 +65,24 @@ test('the approve page lists green PRs with summaries, badges and approve links 
   await expect(page.getByText('1 drafts not shown')).toBeVisible();
 });
 
+test('a pull request pushed to since the gate read it is not ready yet @req:PANE-011', async ({ page }) => {
+  await page.route('**/api/github/**', (route) =>
+    route.fulfill({
+      json: route.request().url().includes('/ready') ? [...ready(1), { number: 2, head: 'older' }] : pulls,
+    }),
+  );
+  await page.goto('/approve');
+  await expect(page.getByTestId('queue-approve').locator('li')).toHaveCount(1);
+  await expect(page.getByTestId('queue-counts')).toContainText('1 to approve');
+  await expect(page.getByTestId('queue-counts')).toContainText('3 waiting on checks or landing');
+});
+
 test('a human-review PR waits in the approve group with its own badge @req:PANE-011', async ({ page }) => {
   const held = [pull(7, 'red', 'main', ['human-review']), pull(8, 'plain', 'main', [])];
   await page.route('**/api/github/**', (route) =>
     route.fulfill({
       json: route.request().url().includes('/ready')
-        ? { total_count: 2, items: [7, 8].map((number) => ({ number })) }
+        ? ready(7, 8)
         : held,
     }),
   );
@@ -96,7 +113,7 @@ test('one failed read keeps the last list and says why @req:PANE-011', async ({ 
     down
       ? route.fulfill({ status: 503, json: { error: "pane can't ask GitHub: PANE_APP_KEY isn't set" } })
       : route.fulfill({
-          json: route.request().url().includes('/ready') ? { total_count: 1, items: [{ number: 1 }] } : pulls,
+          json: route.request().url().includes('/ready') ? ready(1) : pulls,
         }),
   );
   await page.goto('/approve');
@@ -240,7 +257,7 @@ test('the filter bar narrows Approve to the pull requests that change the projec
       return route.fulfill({ json: folders });
     }
     return route.fulfill({
-      json: url.includes('/ready') ? { total_count: 3, items: [1, 2, 3].map((number) => ({ number })) } : pulls,
+      json: url.includes('/ready') ? ready(1, 2, 3) : pulls,
     });
   });
   await page.goto('/approve');
@@ -277,7 +294,7 @@ test('Approve shows every pull request, and says so, when it cannot read what th
     const url = route.request().url();
     if (url.includes('/folders/')) return route.fulfill({ status: 502, json: { error: 'no' } });
     return route.fulfill({
-      json: url.includes('/ready') ? { total_count: 2, items: [1, 2].map((number) => ({ number })) } : pulls,
+      json: url.includes('/ready') ? ready(1, 2) : pulls,
     });
   });
   await page.goto('/approve');

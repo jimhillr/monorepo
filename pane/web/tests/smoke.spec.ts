@@ -18,7 +18,7 @@ const test = base.extend<{ consoleErrors: string[]; githubApi: void }>({
       await page.route('**/api/github/**', (route) => {
         const url = route.request().url();
         return route.fulfill({
-          json: url.includes('/ready') || url.includes('/merged') ? { total_count: 0, items: [] } : [],
+          json: url.includes('/merged') ? { total_count: 0, items: [] } : [],
         });
       });
       await use();

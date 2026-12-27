@@ -81,6 +81,14 @@ service = "jhr-sv-p1-aa57ecnj"
 binding = "PRIVACY_INBOX"
 service = "jhr-sv-p1-22g4tq5b"
 
+# The merge gate (forge/merger): GET /api/github/ready asks its `gate_state`
+# RPC method, read only, which pull requests are green and not approved yet
+# (src/gate.rs). Not a route, so no shared secret. It never calls pane. Its
+# Worker must be deployed before pane, or pane's deploy fails.
+[[services]]
+binding = "GATE"
+service = "jimhillr-forge-merger"
+
 # Blue Eel's API Worker (standards decision 0055 item 8): /api/v1/products
 # asks its `attention` RPC method how many things wait for its admin. It
 # answers counts and dates only and never calls pane. One binding per

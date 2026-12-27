@@ -9,6 +9,7 @@
 pub mod api;
 pub mod deletions;
 pub mod folders;
+pub mod gate;
 pub mod github_app;
 pub mod redirect;
 pub mod reports;
@@ -23,6 +24,7 @@ mod worker_glue {
     use crate::api::{self, ApiResponse};
     use crate::deletions;
     use crate::folders;
+    use crate::gate;
     use crate::github_app;
     use crate::redirect;
     use crate::reports;
@@ -379,6 +381,47 @@ mod worker_glue {
             status: 200,
             body: serde_json::json!(reader.finish()).to_string(),
         })
+    }
+
+    #[wasm_bindgen::prelude::wasm_bindgen]
+    extern "C" {
+        /// The merge gate Worker's default entrypoint, seen over RPC
+        /// (`forge/merger/src/gate_rpc.rs`).
+        #[wasm_bindgen(extends = js_sys::Object)]
+        type Gate;
+
+        #[wasm_bindgen(method, catch)]
+        fn gate_state(this: &Gate, head: String) -> std::result::Result<Promise, JsValue>;
+    }
+
+    /// `GET /api/github/ready`: what waits for approval, by the merge
+    /// gate's record ([`gate`]), over the `GATE` service binding.
+    async fn handle_ready(env: &Env) -> Result<Response> {
+        let Ok(binding) = env.service("GATE") else {
+            return json_response(ApiResponse::error(
+                503,
+                "the merge gate isn't bound to pane (GATE in wrangler.toml)",
+            ));
+        };
+        let merger: Gate = binding.into_rpc();
+        let answer = match merger.gate_state(String::new()) {
+            Ok(promise) => JsFuture::from(promise).await,
+            Err(e) => Err(e),
+        };
+        let said = match answer {
+            Ok(text) => gate::ready(&text.as_string().unwrap_or_default()),
+            Err(e) => {
+                worker::console_log!("asking the merge gate failed: {e:?}");
+                Err("the merge gate didn't answer".to_owned())
+            }
+        };
+        match said {
+            Ok(ready) => json_response(ApiResponse {
+                status: 200,
+                body: serde_json::to_string(&ready)?,
+            }),
+            Err(why) => json_response(ApiResponse::error(502, &why)),
+        }
     }
 
     /// The checks the snapshot was built with (`standards/repo-health.toml`
@@ -838,6 +881,9 @@ mod worker_glue {
         if path.starts_with("/api/github/") {
             if method != "GET" {
                 return json_response(ApiResponse::error(405, "use GET"));
+            }
+            if path == pane_model::queue::READY_URL {
+                return handle_ready(&env).await;
             }
             let folders = path
                 .strip_prefix("/api/github")

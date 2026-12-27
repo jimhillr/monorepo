@@ -218,6 +218,20 @@ fn every_product_on_the_strip_is_bound() -> Result {
     Ok(())
 }
 
+/// Approve's list comes from the merge gate (`src/gate.rs`).
+#[test]
+fn the_merge_gate_is_bound() -> Result {
+    let gate: toml::Table = fs::read_to_string("../../forge/merger/wrangler.toml")?.parse()?;
+    let config = wrangler()?;
+    let services = config["services"].as_array().ok_or("[[services]]")?;
+    let bound = services
+        .iter()
+        .find(|s| s["binding"].as_str() == Some("GATE"))
+        .ok_or("no GATE binding")?;
+    assert_eq!(bound["service"], gate["name"]);
+    Ok(())
+}
+
 /// `/api/github/*` answered 503 from Dec 18 to 26, 2026 because its App ID and key had
 /// names nothing set. The ID is here; the key is named here for Jim's runbook.
 #[test]

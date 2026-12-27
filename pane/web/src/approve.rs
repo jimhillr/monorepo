@@ -62,7 +62,7 @@ async fn load_queue() -> Listed {
 
 async fn read_queue() -> Result<Load, String> {
     let pulls = queue::parse_pulls(&get_text(queue::PULLS_URL).await?)?;
-    let ready = queue::parse_ready(&get_text(queue::READY_SEARCH_URL).await?)?;
+    let ready = queue::parse_ready(&get_text(queue::READY_URL).await?, &pulls)?;
     Ok(Load {
         pulls,
         ready,
@@ -141,7 +141,7 @@ fn QueueBody(queue: Queue, at: i64) -> Element {
         ul { class: "stats", "data-testid": "queue-counts",
             li { span { class: "stat", strong { "{approve}" } " to approve" } }
             li { span { class: "stat", strong { "{decide}" } " need a decision" } }
-            li { span { class: "stat", strong { "{q.waiting}" } " waiting on checks" } }
+            li { span { class: "stat", strong { "{q.waiting}" } " waiting on checks or landing" } }
         }
         section { class: "group",
             h2 { "Ready to approve" }
