@@ -71,8 +71,8 @@
 /injuries.json
   Cache-Control: public, max-age=0, must-revalidate
 
-# Swaps in a newer report than the page's own (live/src/injuries.rs).
-/injuries.js
+# Swaps in newer injuries or standings than the page's own (live/src/).
+/newer.js
   Cache-Control: public, max-age=0, must-revalidate
 
 # The stats pages and their data (`bear_down stats`, decision 0018).

@@ -28,15 +28,15 @@ each a page of its own in the menu. Back to the [user guide](README.md).
   Bears wins are enough on their own.
 
 A line under the tables says which day's games it includes, when it was
-built and when the next game kicks off. It is rebuilt with the rest of the
-site, usually within an hour of a final on game days (see [how fast the
-odds update](rooting-guide.md#how-fast-the-odds-update-after-a-final) for when a final can
-take longer). Bear Down works the standings out
+worked out and when the next game kicks off. The page takes each final soon
+after the odds do, usually within the hour (see [how fast the odds
+update](rooting-guide.md#how-fast-the-odds-update-after-a-final) for when a
+final can take longer); open it again to see a new one. Bear Down works the standings out
 itself from the nflverse results, and the NFL's own tiebreakers after
 strength of schedule (which use points) aren't counted.
 
 If about four hours pass after that next kickoff and the page still
-hasn't been rebuilt with its result, a **Not updated since** note appears
+doesn't have its result, a **Not updated since** note appears
 at the top, so you know these standings may be missing a game.
 
 ## How to see who is hurt

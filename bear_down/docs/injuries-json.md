@@ -38,13 +38,14 @@ Worker, with no deploy and no new odds ([live/src/injuries.rs](../live/src/injur
 3. The Worker refuses an answer with anything in it but a report, and keeps
    the last good one.
 4. `/injuries` asks for it (`GET /api/injuries` on the site's own host,
-   [web/public/injuries.js](../web/public/injuries.js)) and shows it when its
+   [web/public/newer.js](../web/public/newer.js)) and shows it when its
    `built_at` is later than the page's own. With script off, or no answer,
    the page stays as it was built, and says when that was.
 
 `GET /infoz` on the API host says under `injuries` when the kept report was
 read, how old nflverse's file was, when the next look is due and how many
-looks failed. `injuries.json` itself is written only by a deploy. The schedule
+looks failed. The same look brings the standings up to date
+([rooting-json.md](rooting-json.md#between-deploys)). `injuries.json` itself is written only by a deploy. The schedule
 is Bear Down's own, listed by `chores schedules` from
 [alarms.toml](../live/alarms.toml), and not the job engine's, which no
 product may depend on

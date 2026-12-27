@@ -322,6 +322,8 @@ net is, including when the net is close to zero.
   games file can't be read (it says so instead), links nothing off the
   site and needs no script, and adds nothing to the guide's first paint
   ([decision 0018](decisions/0018-what-a-fan-needs-beyond-the-guide.md)).
+  A final shows on it once the odds have it, without a deploy
+  ([how](rooting-json.md#between-deploys)).
 
 ## BEAR-020: This week's injury reports in one place
 

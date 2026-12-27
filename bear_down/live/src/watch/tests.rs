@@ -171,3 +171,21 @@ fn a_problem_never_names_a_game_a_team_or_a_score() {
         assert!(!text.contains(word), "{word} in {text}");
     }
 }
+
+#[test]
+fn says_when_the_standings_miss_a_final() {
+    let after = Some(at("2026-12-27T20:00:00Z"));
+    let tally = |built_at: Option<&str>, failed_in_a_row| crate::standings::Tally {
+        built_at: built_at.map(Into::into),
+        finals: 240,
+        failed_in_a_row,
+    };
+    let key = |tally, after| standings(&tally, after).map(|p| p.key);
+    let late = Some("standings-late".to_string());
+    assert_eq!(key(tally(Some("2026-12-27T21:20:00Z"), 1), after), None);
+    assert_eq!(key(tally(Some("2026-12-27T07:15:00Z"), 0), after), late);
+    assert_eq!(key(tally(Some("2026-12-27T07:15:00Z"), 0), None), None);
+    // Nothing kept yet is fine, but not two failures in a row.
+    assert_eq!(key(tally(None, 0), after), None);
+    assert_eq!(key(tally(None, 2), after), late);
+}

@@ -28,7 +28,9 @@
 //! It also serves `/livez`, `/readyz`, `/startupz`, `/healthz`, `/infoz`
 //! and `/version.json`, like every deployed thing. It holds no secret and
 //! no fan data, and its only outbound calls are nflverse's `games.csv` and,
-//! for `POST /injuries`, its injury reports (`injuries.rs`).
+//! for `POST /injuries`, its injury reports (`injuries.rs`). `POST
+//! /standings` answers the standings page and the season's finals
+//! (`standings.rs`).
 //!
 //! Usage: `bear_down compute serve [--listen <addr:port>] [--games <path or
 //! URL>] [--simulations <n>] [--injuries <path or URL>]`.
@@ -36,6 +38,7 @@
 mod answer;
 mod http;
 mod injuries;
+mod standings;
 
 use anyhow::{Context, bail};
 

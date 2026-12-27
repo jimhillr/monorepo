@@ -11,7 +11,9 @@
 //! (decision 0018, rule 3) and links nothing off the site. It names its
 //! source and how fresh it is (rule 1), and when the games file can't be
 //! read it still writes a page that says so instead of failing the build
-//! (rule 2).
+//! (rule 2). Between deploys the page takes the standings the live Worker
+//! read after the last final (`compute/standings.rs`,
+//! `live/src/standings.rs`).
 //!
 //! `bear_down standings [--out <path>] [--games <path or URL>]`, run by the
 //! release task after `bear_down page --site`, which writes the
@@ -30,6 +32,7 @@ use bear_down_core::{
     Tiebreak,
 };
 
+use crate::chrome::{Content, newer_script};
 use crate::clinch::Marks;
 use crate::why::nickname;
 
@@ -111,8 +114,27 @@ fn read_schedule(games: &str) -> anyhow::Result<Schedule> {
     crate::schedule::parse(&crate::read_games(games)?)
 }
 
-/// The whole page for `season`, built at `built_at` (RFC 3339 UTC).
+/// The whole page for `season`, built at `built_at` (RFC 3339 UTC), with
+/// the scripts that show its "not updated since" note and take newer
+/// standings from the live Worker.
 pub fn page(season: &Season<'_>, built_at: &str) -> anyhow::Result<String> {
+    let Content { title, mut body } = content(season, built_at)?;
+    if body.contains("data-stale-after") {
+        let _ = writeln!(body, "<script src=\"{STALE_SCRIPT}\" defer></script>");
+    }
+    body += &newer_script(NEWER, built_at);
+    Ok(shell(
+        &title,
+        "Every NFL division and both conferences' playoff seeding, with the tiebreaker that decides each tie and who is in the hunt, clinched or eliminated.",
+        &body,
+    ))
+}
+
+/// Where the live Worker answers newer standings (`live/src/standings.rs`).
+const NEWER: &str = "/api/standings";
+
+/// What the page says for `season`, as of `built_at` (RFC 3339 UTC).
+pub fn content(season: &Season<'_>, built_at: &str) -> anyhow::Result<Content> {
     let standings = Standings::from_season(season)?;
     let race = Race::new(season, &standings);
     let marks = Marks::new(season);
@@ -135,11 +157,7 @@ pub fn page(season: &Season<'_>, built_at: &str) -> anyhow::Result<String> {
     }
     body += &freshness(season, built_at);
     body += LEGEND;
-    Ok(shell(
-        &title,
-        "Every NFL division and both conferences' playoff seeding, with the tiebreaker that decides each tie and who is in the hunt, clinched or eliminated.",
-        &body,
-    ))
+    Ok(Content { title, body })
 }
 
 /// The page when the standings couldn't be built this time.
@@ -148,8 +166,10 @@ pub fn unavailable(built_at: &str) -> String {
         "NFL standings",
         "Every NFL division and both conferences' playoff seeding.",
         &format!(
-            "<h1>NFL standings</h1>\n<p>We couldn't read this season's results at the last build ({}). The standings return with the next build, within about an hour of the next final on game days.</p>\n",
-            moment_label(built_at)
+            "<h1>NFL standings</h1>\n<p>We couldn't read this season's results at the last build ({}). The standings return with the next build, within about an hour of the next final on game days.</p>\n<script src=\"{STALE_SCRIPT}\" defer></script>\n{}",
+            moment_label(built_at),
+            // Any standings the live Worker has beat none.
+            newer_script(NEWER, "")
         ),
     )
 }
@@ -241,7 +261,7 @@ fn behind_note(next: &Game, built_at: &str) -> String {
         ""
     };
     format!(
-        "<p class=\"behind\" data-stale-after=\"{after}\"{hidden}><strong>Not updated since {}.</strong> The game that kicked off {} should be here by now, so these standings may be missing its result.</p>\n<script src=\"{STALE_SCRIPT}\" defer></script>\n",
+        "<p class=\"behind\" data-stale-after=\"{after}\"{hidden}><strong>Not updated since {}.</strong> The game that kicked off {} should be here by now, so these standings may be missing its result.</p>\n",
         moment_label(built_at),
         kickoff_name(&next.id, next.gameday, next.gametime),
     )

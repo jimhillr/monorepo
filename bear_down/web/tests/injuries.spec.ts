@@ -32,15 +32,15 @@ test.describe('injuries', () => {
   // The page takes a newer report than its own from the live Worker
   // (live/src/injuries.rs), so a final report shows without a deploy. The
   // markup is what `bear_down injuries` writes (cli/src/injuries_page.rs,
-  // whose tests pin it), with the real public/injuries.js from disk.
-  const script = readFileSync(join(__dirname, '..', 'public', 'injuries.js'), 'utf8');
+  // whose tests pin it), with the real public/newer.js from disk.
+  const script = readFileSync(join(__dirname, '..', 'public', 'newer.js'), 'utf8');
   const report = (status: string) => `<h1>Week 16 NFL injury reports</h1>
 <details class="report-game"><summary><h2>Packers at Bears</h2></summary>
 <div class="report-body"><span id="gb"></span><span id="chi"></span><table><tr><th scope="row">Colston Loveland (TE)</th><td>${status}</td></tr></table></div></details>
 `;
   const built = `<!DOCTYPE html><html lang="en-US"><head><meta charset="utf-8"><title>Week 16 NFL injury reports · Bear Down</title></head>
 <body class="static-page"><main>
-${report('Not known yet')}<script src="/injuries.js" data-built-at="2026-12-24T16:15:00Z" defer></script>
+${report('Not known yet')}<script src="/newer.js" data-from="/api/injuries" data-built-at="2026-12-24T16:15:00Z" defer></script>
 </main></body></html>`;
   const fresh = (built_at: string) => ({ built_at, updated_at: '2026-12-25T07:01:00Z', title: 'Week 16 NFL injury reports', body: report('Questionable') });
 
@@ -52,7 +52,7 @@ ${report('Not known yet')}<script src="/injuries.js" data-built-at="2026-12-24T1
   ] as const) {
     test(`each morning's report without a deploy: ${label}`, async ({ page }) => {
       await page.route('**/injuries', (route) => route.fulfill({ contentType: 'text/html', body: built }));
-      await page.route('**/injuries.js', (route) => route.fulfill({ contentType: 'text/javascript', body: script }));
+      await page.route('**/newer.js', (route) => route.fulfill({ contentType: 'text/javascript', body: script }));
       let answered = () => {};
       const asked = new Promise<void>((resolve) => (answered = resolve));
       let hold = () => {};

@@ -6,6 +6,9 @@
 //!
 //! As the Container's only caller it also fetches the morning's injury
 //! reports for the `Injuries` object ([`injuries`], `src/injuries.rs`).
+//! Then, and after each final it finds in nflverse's games, it asks for the
+//! standings too and keeps them for `GET /api/standings` and `/api/results`
+//! ([`kept`], `src/standings.rs`).
 //!
 //! Behind `ODDS_SEAT`: with the seat `off` (as it ships) the `Scoreboard`
 //! hands nothing off and an alarm does nothing.
@@ -21,13 +24,19 @@ use worker::{
     State, console_log, durable_object,
 };
 
-use super::{now, var};
+use super::{fans, headers, now, text, var};
 use crate::odds::{self, CurrentRow};
 use crate::oddsmaker::{self, Answer, Ask, Counts, Handoff, Outcome, Pending, Seat};
+use crate::standings::{self, Tally};
 use crate::time;
 
 const PENDING: &str = "pending";
 const COUNTS: &str = "counts";
+/// The kept standings page and finals, each as its route answers it, and
+/// how the asks went.
+const STANDINGS: &str = "standings";
+const RESULTS: &str = "results";
+const STANDINGS_TALLY: &str = "standings_tally";
 /// The port `bear_down compute serve` listens on (`cli/src/compute/mod.rs`).
 const PORT: u16 = 8080;
 /// How many times to try the Container's port while it starts, a second
@@ -96,6 +105,24 @@ pub async fn injuries(env: &Env) -> std::result::Result<String, String> {
         Ok((_, why)) => Err(why),
         Err(e) => Err(e.to_string()),
     }
+}
+
+/// `GET /api/standings` or `GET /api/results` on the site's own host: what
+/// is kept at the `Oddsmaker`'s `route`, or `204` when nothing is yet.
+pub async fn kept(req: &Request, env: &Env, route: &str) -> Result<Response> {
+    if !fans::on_the_site(req, env)? {
+        return text("not found\n", 404, "no-store");
+    }
+    let mut kept = stub(env)?
+        .fetch_with_str(&format!("https://oddsmaker{route}"))
+        .await?;
+    if kept.status_code() != 200 {
+        let h = headers("text/plain; charset=utf-8", "no-store")?;
+        return Ok(Response::empty()?.with_status(204).with_headers(h));
+    }
+    // A new final shows within a minute, as the odds do.
+    let h = headers("application/json", "public, max-age=60")?;
+    Ok(Response::ok(kept.text().await?)?.with_headers(h))
 }
 
 /// The `Oddsmaker`'s counts and how many finals are pending, for `/infoz`;
@@ -206,8 +233,8 @@ async fn ask_container(
 pub struct Oddsmaker {
     state: State,
     env: Env,
-    /// How many asks the Container is answering now. A computation and the
-    /// injury reports can overlap, and only the last one stops it.
+    /// How many turns need the Container now. A computation and the
+    /// morning's pages can overlap, and only the last one stops it.
     asking: Cell<u32>,
 }
 
@@ -226,10 +253,16 @@ impl Oddsmaker {
         self.state.storage().put(key, text).await
     }
 
-    /// Asks the Container, and stops it once nothing else is asking.
+    /// Asks the Container, within a [`Self::hold`].
     async fn ask(&self, path: &str, body: &str) -> std::result::Result<String, String> {
+        ask_container(&self.state, path, body).await
+    }
+
+    /// Runs `turn`, whose asks share one start of the Container, and stops
+    /// it once nothing else needs it.
+    async fn hold<T>(&self, turn: impl Future<Output = T>) -> T {
         self.asking.set(self.asking.get() + 1);
-        let answer = ask_container(&self.state, path, body).await;
+        let done = turn.await;
         self.asking.set(self.asking.get().saturating_sub(1));
         if self.asking.get() == 0
             && let Some(container) = self.state.container()
@@ -238,7 +271,40 @@ impl Oddsmaker {
             // A failure here only costs time.
             let _ = container.destroy(None).await;
         }
-        answer
+        done
+    }
+
+    /// The Container's injuries page, and the standings while it is up.
+    async fn morning(&self) -> std::result::Result<String, String> {
+        let page = self.ask("/injuries", "").await;
+        self.refresh_standings().await;
+        page
+    }
+
+    /// Reads the standings and the finals now and keeps them. A failure is
+    /// logged and counted and the last good ones stay; the next final or
+    /// morning asks again.
+    async fn refresh_standings(&self) {
+        let answer = match self.ask("/standings", "").await {
+            Ok(answer) => standings::check(&answer).map_err(str::to_owned),
+            Err(e) => Err(e),
+        };
+        if let Err(e) = &answer {
+            console_log!("standings: {e}");
+        }
+        if let Err(e) = self.keep_standings(answer.ok().as_ref()).await {
+            console_log!("standings not kept: {e}");
+        }
+    }
+
+    async fn keep_standings(&self, answer: Option<&standings::Answer>) -> Result<()> {
+        if let Some(answer) = answer {
+            self.save(STANDINGS, &answer.page()).await?;
+            self.save(RESULTS, &answer.results).await?;
+        }
+        let mut tally: Tally = self.load(STANDINGS_TALLY).await?;
+        tally.asked(answer);
+        self.save(STANDINGS_TALLY, &tally).await
     }
 
     async fn compute(&self, ask: &Ask) -> std::result::Result<Answer, String> {
@@ -261,6 +327,46 @@ impl Oddsmaker {
             }
             None => storage.delete_alarm().await,
         }
+    }
+
+    /// The alarm's turn: one try when a final is pending, and the standings
+    /// once `games.csv` has one.
+    async fn turn(&self) -> Result<()> {
+        let mut counts: Counts = self.load(COUNTS).await?;
+        let mut pending = self.pending().await?;
+        let mut found = false;
+        counts.gave_up += pending.give_up(now());
+        if !pending.games.is_empty() {
+            let tried = self.attempt(&pending, &mut counts).await;
+            // Read again: finals handed off during the try are kept.
+            pending = self.pending().await?;
+            found = !tried.scored.is_empty();
+            counts.waited(pending.waits(&tried.scored, now(), tried.wrote));
+            pending.clear(&tried.scored);
+            if tried.provisional.is_some() {
+                pending.provisional = tried.provisional;
+            }
+        }
+        self.save(PENDING, &pending).await?;
+        self.save(COUNTS, &counts).await?;
+        console_log!(
+            "odds: {} pending, {} confirmed live; written {} ({} provisional), unchanged {}, unanswered {}, refused {}, unwritten {}, gave up {}",
+            pending.games.len(),
+            pending.live.len(),
+            counts.written,
+            counts.provisional,
+            counts.unchanged,
+            counts.unanswered,
+            counts.refused,
+            counts.unwritten,
+            counts.gave_up
+        );
+        self.schedule(&pending, now()).await?;
+        // Last, so it can't undo the odds or hold up their next try.
+        if found {
+            self.refresh_standings().await;
+        }
+        Ok(())
     }
 
     /// One try: ask, check, write. Says which count it adds to, which
@@ -360,8 +466,9 @@ impl DurableObject for Oddsmaker {
     /// Internal only, reached through the `ODDSMAKER` binding:
     /// `POST /final` with a [`Handoff`] adds its games to the pending set
     /// and sets the first try's alarm when none is set, `GET /tally` reads
-    /// the counts, and `POST /injuries` answers the Container's injuries
-    /// page. Nothing else.
+    /// the counts, `GET /standings` and `GET /results` what is kept (404
+    /// when nothing is), and `POST /injuries` answers the Container's
+    /// injuries page. Nothing else.
     async fn fetch(&self, mut req: Request) -> Result<Response> {
         if req.path() == "/tally" && req.method() == Method::Get {
             let counts: Counts = self.load(COUNTS).await?;
@@ -370,10 +477,22 @@ impl DurableObject for Oddsmaker {
                 "pending": pending.games.len(),
                 "oldest_pending_seconds": pending.oldest(now()),
                 "counts": counts,
+                "standings": self.load::<Tally>(STANDINGS_TALLY).await?,
             }));
         }
+        let kept = match req.path().as_str() {
+            "/standings" => Some(STANDINGS),
+            "/results" => Some(RESULTS),
+            _ => None,
+        };
+        if let Some(key) = kept.filter(|_| req.method() == Method::Get) {
+            return match self.state.storage().get::<String>(key).await? {
+                Some(kept) => Response::ok(kept),
+                None => Ok(Response::ok("none kept")?.with_status(404)),
+            };
+        }
         if req.path() == "/injuries" && req.method() == Method::Post {
-            return match self.ask("/injuries", "").await {
+            return match self.hold(self.morning()).await {
                 Ok(page) => Response::ok(page),
                 Err(e) => Ok(Response::ok(e)?.with_status(502)),
             };
@@ -398,34 +517,7 @@ impl DurableObject for Oddsmaker {
         if seat(&self.env) == Seat::Off {
             return Response::ok("seat off");
         }
-        let mut counts: Counts = self.load(COUNTS).await?;
-        let mut pending = self.pending().await?;
-        counts.gave_up += pending.give_up(now());
-        if !pending.games.is_empty() {
-            let tried = self.attempt(&pending, &mut counts).await;
-            // Read again: finals handed off during the try are kept.
-            pending = self.pending().await?;
-            counts.waited(pending.waits(&tried.scored, now(), tried.wrote));
-            pending.clear(&tried.scored);
-            if tried.provisional.is_some() {
-                pending.provisional = tried.provisional;
-            }
-        }
-        self.save(PENDING, &pending).await?;
-        self.save(COUNTS, &counts).await?;
-        console_log!(
-            "odds: {} pending, {} confirmed live; written {} ({} provisional), unchanged {}, unanswered {}, refused {}, unwritten {}, gave up {}",
-            pending.games.len(),
-            pending.live.len(),
-            counts.written,
-            counts.provisional,
-            counts.unchanged,
-            counts.unanswered,
-            counts.refused,
-            counts.unwritten,
-            counts.gave_up
-        );
-        self.schedule(&pending, now()).await?;
+        self.hold(self.turn()).await?;
         Response::ok("tried")
     }
 }

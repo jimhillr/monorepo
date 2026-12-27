@@ -322,6 +322,8 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
         Route::Visit => visits::opened(req, &env).await,
         Route::Traffic => staff::traffic(&req, &env).await,
         Route::Injuries => injuries::serve(&req, &env).await,
+        Route::Standings => oddsmaker::kept(&req, &env, "/standings").await,
+        Route::Results => oddsmaker::kept(&req, &env, "/results").await,
         Route::Pass => pass_in_time(req, &env).await,
         Route::Staff(page) => staff::page(req, &env, page).await,
         Route::CallerFlags => staff::caller(&req, &env).await,

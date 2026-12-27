@@ -12,6 +12,7 @@ use std::time::Duration;
 use super::Args;
 use super::answer::{self, Request};
 use super::injuries;
+use super::standings;
 
 /// The longest request line and headers together.
 const MAX_HEAD: usize = 16 * 1024;
@@ -137,16 +138,22 @@ pub fn route(method: &str, path: &str, body: &[u8], args: &Args, busy: &Mutex<()
         ("GET", "/livez" | "/readyz" | "/startupz" | "/healthz") => Response::text(200, "ok\n"),
         ("GET", "/infoz" | "/version.json") => Response::json(200, info()),
         ("POST", "/compute") => compute(body, args, busy),
-        // A download and a page, so it needn't wait for a computation.
-        ("POST", "/injuries") => match injuries::answer(args) {
-            Ok(json) => Response::json(200, json),
-            Err(error) => Response::error(502, &format!("{error:#}")),
-        },
+        // A download and a page, so these needn't wait for a computation.
+        ("POST", "/injuries") => page(injuries::answer(args)),
+        ("POST", "/standings") => page(standings::answer(args)),
         (_, "/livez" | "/readyz" | "/startupz" | "/healthz" | "/infoz" | "/version.json") => {
             Response::error(405, "use GET")
         }
-        (_, "/compute" | "/injuries") => Response::error(405, "use POST"),
+        (_, "/compute" | "/injuries" | "/standings") => Response::error(405, "use POST"),
         _ => Response::error(404, "not found"),
+    }
+}
+
+/// A page's answer; it fails only when nflverse can't be read.
+fn page(answer: anyhow::Result<String>) -> Response {
+    match answer {
+        Ok(json) => Response::json(200, json),
+        Err(error) => Response::error(502, &format!("{error:#}")),
     }
 }
 
@@ -336,6 +343,27 @@ mod tests {
         assert_eq!(json["title"], "Week 18 NFL injury reports");
         assert!(json["built_at"].is_string() && json["updated_at"].is_string());
         let get = route("GET", "/injuries", b"", &fixture_args(), &busy);
+        assert_eq!(get.status, 405);
+    }
+
+    #[test]
+    fn standings_are_answered_while_a_computation_runs() {
+        let busy = Mutex::new(());
+        let _running = busy.lock().unwrap_or_else(|e| panic!("{e}"));
+        let response = route("POST", "/standings", b"", &fixture_args(), &busy);
+        assert_eq!(response.status, 200, "{}", response.body);
+        let json: serde_json::Value =
+            serde_json::from_str(&response.body).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(json["title"], "2025 NFL standings");
+        let body = json["body"].as_str().unwrap_or_default();
+        assert!(body.starts_with("<h1>2025 NFL standings</h1>"));
+        // The live Worker refuses a page with a script in it.
+        assert!(!body.contains("<script"));
+        assert_eq!(json["results"]["format"], "bear-down-results/1");
+        assert_eq!(json["results"]["generated_at"], json["built_at"]);
+        // Weeks 1 to 17: all but week 18's sixteen games.
+        assert_eq!(json["results"]["games"].as_array().map(Vec::len), Some(256));
+        let get = route("GET", "/standings", b"", &fixture_args(), &busy);
         assert_eq!(get.status, 405);
     }
 
