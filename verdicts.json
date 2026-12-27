@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-27T05:48:28.514053874Z",
+  "generated_at": "2026-12-27T05:48:45.038790683Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 25,
@@ -1140,8 +1140,8 @@
       "musts_in_production": 8,
       "coverage": {
         "requirements": 24,
-        "met": 16,
-        "percent": 66.7,
+        "met": 17,
+        "percent": 70.8,
         "musts_met": 7,
         "musts_percent": 87.5,
         "warning": false
@@ -1238,7 +1238,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-27 04:52:16.550439086 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-27 05:47:37.310743744 UTC"
           ]
         },
         {
@@ -1253,7 +1253,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-27 04:52:16.550439086 UTC"
+            "live-archive-index failed in cd at 2026-12-27 05:47:37.310743744 UTC"
           ]
         },
         {
@@ -1293,10 +1293,7 @@
           "requirement": "BEAR-019",
           "title": "The full standings in one place",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "standings-follow-a-final has no ci results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "BEAR-020",
