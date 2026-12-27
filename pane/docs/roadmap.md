@@ -34,9 +34,9 @@ everything, and the left bar grouped by domain.
   ([PANE-015](requirements.md)).
 - **Projects first.** The filter bar, the left bar by domain and Today's
   row per project are in, and pull requests, human tasks, repo health
-  checks, the System map and the Scale estimates follow the filter. Next,
-  a link can carry the filter ([PANE-021](requirements.md),
-  [decision 0007](decisions/0007-projects-first.md), "What comes next").
+  checks, the System map and the Scale estimates follow the filter, which
+  every link carries ([PANE-021](requirements.md),
+  [decision 0007](decisions/0007-projects-first.md)).
 - **One list of actions on Today.** Human issues, PRs to approve, merged
   PRs to acknowledge and decks to sign off in one list, oldest first, each
   with one action ([today-one-needs-you-list](../issues/today-one-needs-you-list.md)).

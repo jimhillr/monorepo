@@ -16,6 +16,7 @@ pub mod priorities;
 pub mod resources;
 pub mod scale;
 pub mod scope;
+mod scope_address;
 pub mod signals;
 
 use serde::{Deserialize, Serialize};

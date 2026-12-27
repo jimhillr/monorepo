@@ -8,6 +8,7 @@ use pane_model::system_map::page::{Level, Link as Call, MadeBy, MapArrow, MapBox
 use super::list::BoxArrows;
 use super::picture::element_id;
 use super::{Opened, View, label};
+use crate::address::Link;
 use crate::route::Route;
 use crate::{doc_route, view as links};
 

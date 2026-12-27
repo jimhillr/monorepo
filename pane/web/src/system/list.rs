@@ -7,6 +7,7 @@ use pane_model::system_map::page::{Level, MapBox};
 use pane_model::system_map::scoped::Shows;
 
 use super::{View, label};
+use crate::address::Link;
 
 /// The arrows out of (or into) `id`: each one's ID and the box at its other
 /// end.

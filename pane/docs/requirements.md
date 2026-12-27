@@ -265,7 +265,9 @@ later phases and have no evals until they are built.
   roll-up of everything... Ie every project is selected and thus it
   represents total health."
 - Accept: a bar above every page chooses planes and one or many projects,
-  and the choice stays from page to page and after a reload. Every list,
+  and the choice stays from page to page and after a reload. Every address and
+  link in pane carries the choice, and opening one with it wins over the
+  choice kept in the browser without replacing it. Every list,
   count and sum then covers only the projects shown; a list that can't be
   narrowed yet says it shows everything and why. With nothing chosen pane
   shows the whole repo, and Today has a row per project with its plane, a

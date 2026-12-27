@@ -10,6 +10,7 @@ use pane_model::lights::{self, CHECKS_URL, CheckLight, Report};
 use pane_model::repo_health::{Domain, RepoHealth, Row, anchor};
 use pane_model::{Health, Snapshot};
 
+use crate::address::Link;
 use crate::requirements::health_class;
 use crate::scope::{repo_wide_hidden, use_scope};
 use crate::{Route, markdown, nav, view};

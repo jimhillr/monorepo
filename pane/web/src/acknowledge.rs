@@ -12,6 +12,7 @@ use dioxus::prelude::*;
 use pane_model::acks::{self, AckStore, Merged};
 use pane_model::approvals;
 
+use crate::address::Link;
 use crate::shown::{Shown, ShownNote, use_shown};
 use crate::{Route, approve::get_text, now, storage, view};
 

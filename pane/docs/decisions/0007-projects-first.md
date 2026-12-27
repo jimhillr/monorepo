@@ -114,8 +114,13 @@ shape that gets there.
     suggestion, and gains a page of every plan, decision and retro, which
     until now were only a section of Deliverables.
 11. **The choice is kept in the browser.** `localStorage` key
-    `pane.scope.v1`, beside the visits and acknowledgements. Nothing is
-    sent anywhere. A browser without storage keeps it until a reload.
+    `pane.scope.v1`, beside the visits and acknowledgements. It is also in
+    the address (`?plane=product&project=bear_down`), and every link in
+    pane carries it, so a view can be sent as it is. An address with the
+    fields wins over the stored choice and does not replace it; a press on
+    the bar is a choice of its own, so it is stored and the address follows.
+    Pane's own Worker sees the fields when a page loads; nobody else is
+    sent them.
 12. **Product detail stays in the product.** The filter only chooses which
     of pane's own numbers to show. It adds no product page, check or rule
     to pane ([what belongs in pane](../mission.md#what-belongs-in-pane)).
@@ -135,10 +140,9 @@ flowchart LR
 
 ## What comes next
 
-Each is an issue file in [`pane/issues/`](../../issues/):
+The filter in the address is built (item 11). What is left is an issue file
+in [`pane/issues/`](../../issues/):
 
-- [The filter in the address](../../issues/scope-in-the-address.md), so a
-  link can carry it.
 - [Domain scorecards](../../issues/compute-domain-scorecards.md), already
   on the roadmap: once they exist, each domain heading in the left bar
   gets its light, and Today's roll-up gains a column per domain.
@@ -157,8 +161,10 @@ Each is an issue file in [`pane/issues/`](../../issues/):
   already use, so scorecards per domain land on headings that exist.
 - **The filter in the address** (`?plane=product&project=bear_down`).
   Links could carry it, but every route and every link in pane would have
-  to pass it along. Deferred to a to-do: with one user, the browser
-  remembering it does the job now.
+  to pass it along. Deferred at first, since with one user the browser
+  remembering it did the job; built the next day beside the stored choice
+  (item 11), with one link component and one history wrapper instead of a
+  field on every route.
 
 ## Cost at scale
 
@@ -190,6 +196,5 @@ changes (2.2 MB today), which a phone does in a few milliseconds.
 
 ## Revisit
 
-When domain scorecards land (the roll-up should then use them), when the
-snapshot is split per project, or if Jim finds he wants to send a
-filtered view to someone, which makes the address to-do urgent.
+When domain scorecards land (the roll-up should then use them),
+or when the snapshot is split per project.

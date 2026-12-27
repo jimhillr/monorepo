@@ -23,6 +23,13 @@ list whose data has no project yet shows everything and says so with
 `NotNarrowed`. The choice is kept in `localStorage` as
 `pane.scope.v1`; nothing chosen is everything.
 
+The choice is also in the address (`?plane=product&project=bear_down`, each
+field as often as needed; `pane_model::scope_address`), so a link opens pane
+narrowed. An address with the fields wins over the stored choice and isn't
+stored; from then on the address follows the bar. `src/address.rs` puts it
+in every address the router goes to. Link to a page of pane with its `Link`,
+not the router's, so a copied link has it too.
+
 | Route | Page |
 | --- | --- |
 | `/` | Today: counts, human issues waiting on Jim oldest first, **Projects** (`src/rollup.rs`: a row per project shown with its plane, status, the worst of its snapshot signals and its own health checks and why, and open TODOs and FIXes, worst first), and what is new since the last visit (human issues, deliverables, TODOs and FIXes; see below) |
@@ -197,6 +204,7 @@ pane/
 ├── src/
 │   ├── main.rs      # App, routes and pages
 │   ├── scope.rs     # The filter bar: planes and projects
+│   ├── address.rs   # The filter in the address and in every link
 │   ├── shown.rs     # Which pull requests the filter shows
 │   ├── rollup.rs    # Today's row per project
 │   ├── view.rs      # Pure helpers for the pages, with unit tests

@@ -14,6 +14,7 @@ use pane_model::lights::{self, Report};
 use pane_model::scope::{self, ROOT_PLANE};
 use pane_model::{Health, ProjectStatus, Snapshot, signals};
 
+use crate::address::Link;
 use crate::requirements::{health_class, health_label};
 use crate::{Route, view};
 

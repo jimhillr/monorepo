@@ -8,6 +8,7 @@ use pane_model::Snapshot;
 use pane_model::costs::{Costs, MonthMoney, ProjectCosts, VendorBudget};
 use pane_model::money::ProjectMoney;
 
+use crate::address::Link;
 use crate::job_reports::JobReports;
 use crate::route::Route;
 use crate::{WithSnapshot, view};

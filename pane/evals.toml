@@ -540,8 +540,16 @@ filter = "a_scope_prices_the_part_of_each_level_its_projects_make_up"
 description = "A scope's estimate at each user level is its projects' part of the suite's, and the parts add up to the suite."
 
 [[eval]]
+id = "scope-in-the-address"
+requirement = "PANE-021"
+stages = ["ci"]
+kind = "cargo"
+filter = "an_address_carries_the_scope_and_keeps_the_rest"
+description = "An address carries the planes and projects chosen, keeps its other fields, and reads back as the same choice."
+
+[[eval]]
 id = "scope-filter-bar"
 requirement = "PANE-021"
 stages = ["ci"]
 kind = "playwright"
-description = "A plane or projects chosen in the bar narrow Today's roll-up, Backlog, Projects, Human issues, Health checks, the work list, Approve, Acknowledge and Scale, stay across pages and a reload, never hide a page opened by its address, say so where a list isn't narrowed, and fit a phone; the left bar is grouped by domain."
+description = "A plane or projects chosen in the bar narrow Today's roll-up, Backlog, Projects, Human issues, Health checks, the work list, Approve, Acknowledge and Scale, stay across pages and a reload, never hide a page opened by its address, say so where a list isn't narrowed, and fit a phone; the left bar is grouped by domain; the address and every link carry the choice, and one opened with it wins without replacing the stored one."

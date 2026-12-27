@@ -10,6 +10,8 @@ use dioxus::prelude::*;
 use pane_model::resources::{Counts, Declared, IacFinding, Live, Resource, Resources as Inventory};
 use pane_model::{REPO_URL, Snapshot};
 
+use crate::address::Link;
+
 /// The one-line summary at the top of the page.
 pub fn summary(inv: &Inventory) -> String {
     let c = inv.counts();

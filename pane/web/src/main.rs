@@ -11,6 +11,7 @@ use pane_model::{
 };
 
 mod acknowledge;
+mod address;
 mod approve;
 mod backlog;
 mod job_reports;
@@ -32,6 +33,7 @@ mod view;
 mod visits;
 
 use acknowledge::{Acknowledge, AutoApprovedStat};
+use address::Link;
 use approve::Approve;
 use backlog::{Backlog, BacklogStat};
 use money::Money;
@@ -121,7 +123,7 @@ fn App() -> Element {
     });
     use_context_provider(|| loaded);
     // What pane is showing: every page reads the snapshot through it.
-    let scope = use_signal(scope::load);
+    let scope = address::use_scope_from_address();
     use_context_provider(|| scope);
     rsx! {
         document::Title { "Pane" }
@@ -306,6 +308,7 @@ fn reset_retired_choices(choice: Signal<Option<Choice>>) {
 fn Shell() -> Element {
     let loaded = use_context::<Memo<Loaded>>();
     let mut menu = use_signal(|| false);
+    address::use_scope_in_address(scope::use_scope());
     let footer = match &*loaded.read() {
         Some(Ok(s)) => view::footer_text(s, now()),
         Some(Err(_)) => "No snapshot".to_owned(),

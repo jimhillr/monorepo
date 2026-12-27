@@ -32,6 +32,12 @@ The bar at the top of every page says what pane is showing. It starts on
   chose, or all three. On a phone it slides up from the bottom of the
   screen: press **Done**, or tap above it, to close it.
 - **Show everything** goes back to the whole repo.
+- To send someone what you see, copy the address: it holds your choice, and
+  so does every link in pane. You can also write one, such as
+  `https://pane.jimhillr.com/backlog?plane=product&project=bear_down`; give
+  `plane` or `project` more than once to show several. A link you open shows
+  its own choice and leaves yours for next time, unless you then press
+  something in the bar.
 
 Every page then lists, counts and adds up only what you chose, and the
 choice stays as you move between pages and when you come back. On
@@ -227,11 +233,14 @@ setting.
 
 Pane has no analytics and sets no cookies of its own (Cloudflare Access
 sets the sign-in cookie). It keeps five things in this browser's
-`localStorage`, and nothing leaves it: what you have seen (`pane.visits.v1`),
+`localStorage`: what you have seen (`pane.visits.v1`),
 what you have acknowledged (`pane.acks.v1`), the planes and projects you
 chose to show (`pane.scope.v1`), the last list of open pull requests
 (`pane.pulls.v1`) and light or dark
 (`ds-theme`). Clearing the site's data in your browser removes all five.
+None of it leaves the browser, except that the planes and projects shown are
+also in the address: pane's own server sees them when a page loads, and so
+does anyone you send the link to.
 The Approve and Acknowledge pages ask pane's own server for pull requests,
 and it asks GitHub, so GitHub never sees your browser.
 

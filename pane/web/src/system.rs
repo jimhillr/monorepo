@@ -12,6 +12,7 @@ use pane_model::system_map::page::{FILE, Level, MapArrow, MapBox, MapPage, TOP};
 use pane_model::system_map::scoped::Shows;
 
 use crate::Loaded;
+use crate::address::Link;
 use crate::route::Route;
 
 mod details;

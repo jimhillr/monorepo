@@ -6,6 +6,7 @@ use dioxus::prelude::*;
 use pane_model::Snapshot;
 use pane_model::scale::{Estimate, MetricUse, ProductTraffic, ScalePage};
 
+use crate::address::Link;
 use crate::money::{dollars_u, this_month};
 use crate::route::Route;
 use crate::view;

@@ -8,6 +8,7 @@ use pane_model::REPO_URL;
 use pane_model::Snapshot;
 use pane_model::backlog::{Backlog as Counts, BacklogRow, Half, Totals};
 
+use crate::address::Link;
 use crate::view;
 
 /// Weeks rounded to one decimal, for the summary.
