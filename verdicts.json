@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-27T07:54:46.119194927Z",
+  "generated_at": "2026-12-27T17:28:55.747734382Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 25,
-    "percent": 10.5,
-    "musts_percent": 16.1,
-    "judged_percent": 14.0,
+    "percent": 11.0,
+    "musts_percent": 16.7,
+    "judged_percent": 14.4,
     "warn_below": 80.0,
     "warning": true
   },
@@ -1834,8 +1834,8 @@
       "musts_in_production": 1,
       "coverage": {
         "requirements": 8,
-        "met": 1,
-        "percent": 12.5,
+        "met": 2,
+        "percent": 25.0,
         "musts_met": 1,
         "musts_percent": 50.0,
         "warning": true
@@ -1906,12 +1906,7 @@
           "requirement": "DSGN-008",
           "title": "An app can mark the season without getting in the way",
           "priority": "could",
-          "verdict": "at-risk",
-          "reasons": [
-            "every-date-has-its-occasion has no ci results yet",
-            "prerendered-pages-show-no-season has no ci results yet",
-            "seasonal-motion-under-five-seconds has no ci results yet"
-          ]
+          "verdict": "met"
         }
       ]
     },
@@ -1934,10 +1929,10 @@
       "musts_in_production": 4,
       "coverage": {
         "requirements": 12,
-        "met": 3,
-        "percent": 25.0,
-        "musts_met": 3,
-        "musts_percent": 50.0,
+        "met": 4,
+        "percent": 33.3,
+        "musts_met": 4,
+        "musts_percent": 66.7,
         "warning": true
       },
       "requirements": [
@@ -1957,11 +1952,7 @@
           "requirement": "FDBK-003",
           "title": "Only what the user typed or picked is sent",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "dates-kept has no ci results yet",
-            "phone-numbers-beside-punctuation has no ci results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "FDBK-004",
@@ -2089,13 +2080,10 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "gate-checks-webhook-signatures has no ci results yet",
             "gate-lease-refused-live has no cd results yet",
-            "gate-pins-its-callers has no ci results yet",
             "gate-queue-needs-sign-in-live has no cd results yet",
             "gate-report-refused-live has no cd results yet",
             "gate-webhook-refused-live has no cd results yet",
-            "reviewer-checks-webhook-signatures has no ci results yet",
             "reviewer-webhook-refused-live has no cd results yet"
           ]
         },
