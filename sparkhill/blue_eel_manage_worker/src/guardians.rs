@@ -370,8 +370,11 @@ fn may_act(
     open: bool,
     adult: Option<&AdultRow>,
 ) -> Result<(), ApiResponse> {
-    // Anyone may delete what Blue Eel keeps, experts included.
-    let any_adult = matches!(action, GuardianAction::DeleteAccount);
+    // Anyone may save and delete what Blue Eel keeps, experts included.
+    let any_adult = matches!(
+        action,
+        GuardianAction::DeleteAccount | GuardianAction::Export { learner: None }
+    );
     if !any_adult && adult.is_none_or(|a| a.guardian == 0) {
         return Err(ApiResponse::error(
             403,

@@ -21,6 +21,7 @@
 //! happened, for three years, as the record of consent (decision 0006 item
 //! 9); `restore/replay-deletes.sql` reads it after a restore.
 
+pub mod copy;
 pub mod tables;
 #[cfg(test)]
 mod tests;

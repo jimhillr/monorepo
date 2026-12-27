@@ -721,7 +721,7 @@ look after, and do anything with it, without asking anyone:
      the browser's site data for Blue Eel is what removes the copy, with
      everyone else's practice on that tablet.
 4. Under **Your account**, **Save a copy of everything** saves every
-   learner's data and what you confirmed about yourself in one zip. To
+   learner's data and everything Blue Eel keeps about you in one zip. To
    delete your account, see
    [the next section](#how-to-delete-your-account-or-keep-it-after-all).
 
@@ -745,8 +745,16 @@ item 7).
 
 For every grown-up with an account: guardians, educators and experts.
 Sign in, press your name in the header and then **Your account** (or go
-to <https://blue-eel.jimhillr.com/account>). There are two buttons:
+to <https://blue-eel.jimhillr.com/account>). There are three buttons:
 
+- **Save a copy of everything** saves one zip file with everything Blue
+  Eel keeps about you: your programs, the schools you teach at and their
+  classes, shares with your name on them and your history. For a guardian
+  it holds each learner's data too. For an expert it holds your notes,
+  answers, tracings and appointment. A `README.txt` inside says what each
+  file is. The learners in your classes, and the practice of learners
+  shared with you, aren't in it: their guardians can save that. Practice
+  kept only on a tablet isn't in it either.
 - **Delete my account** deletes your jimhillr account, which signs you in
   to Blue Eel and our other apps, and what each app keeps for it. Read
   what happens, then press it again. If you signed in more than an hour
@@ -765,8 +773,8 @@ it back.
 **What is a child's doesn't wait.** Each learner only you look after,
 every share you approved or were given, and a school only you teach at
 (with its learners no guardian has claimed) are erased straight away, and
-keeping your account doesn't bring them back. Guardians: save a copy on
-**Data** first if you want one. The practice of each learner deleted, yours
+keeping your account doesn't bring them back. If you want a copy, press
+**Save a copy first** where you confirm the delete. The practice of each learner deleted, yours
 or your class's, goes from the tablet you are holding too. Clear any other
 tablet first: a guardian on **Data**, as
 [above](#how-to-see-save-or-delete-a-learners-data), and a teacher on

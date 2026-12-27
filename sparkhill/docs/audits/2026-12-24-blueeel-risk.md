@@ -105,7 +105,7 @@ Issue: [blue-eel-threat-model-after-help-desk](../../issues/blue-eel-threat-mode
 
 - [blue-eel-requirements-for-guardian-data-rights](../../issues/blue-eel-requirements-for-guardian-data-rights.md)
   asks what the requirement should say about finding 2's missing email.
-- [blue-eel-export-for-every-adult](../../issues/blue-eel-export-for-every-adult.md),
+- `blue-eel-export-for-every-adult` (done since),
   [blue-eel-expert-logs-end](../../issues/blue-eel-expert-logs-end.md),
   `blue-eel-sample-rows-end-with-the-account` (done in PR 2097),
   [blue-eel-csp-without-style-attributes](../../issues/blue-eel-csp-without-style-attributes.md),

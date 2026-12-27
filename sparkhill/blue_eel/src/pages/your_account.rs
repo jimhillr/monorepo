@@ -1,6 +1,6 @@
-//! Your account, for every role (`components/your_account.rs`): Delete my
-//! account with 90 days to undo it (risk decision 0004), and Delete only my
-//! Blue Eel data.
+//! Your account, for every role (`components/your_account.rs`): Save a copy
+//! of everything, Delete my account with 90 days to undo it (risk decision
+//! 0004), and Delete only my Blue Eel data.
 
 use crate::Route;
 use crate::components::learner_session::SessionState;
@@ -21,7 +21,7 @@ pub fn YourAccount() -> Element {
                 GrownUpsPart { part: Part::YourAccount { account: Box::new(account) } }
             } else {
                 SignInHere {
-                    purpose: "Delete your account, with 90 days to change your mind, or only what Blue Eel keeps about you. Sign in first, so we know it's yours.",
+                    purpose: "Save a copy of what Blue Eel keeps about you. Delete your account, with 90 days to change your mind, or only what Blue Eel keeps about you. Sign in first, so we know it's yours.",
                     back: Route::YourAccount {},
                 }
             }

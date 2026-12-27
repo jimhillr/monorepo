@@ -106,7 +106,7 @@ notes = "Sign-in pass, appointed experts and the admin: how often each tracing c
 path = "/api/guardian"
 access = "site-only"
 sources = []
-notes = "Sign-in pass with a verified email: a guardian's learners and invites, and their data rights (Data page, export zip, correct, pause, delete)."
+notes = "Sign-in pass with a verified email: a guardian's learners and invites, and their data rights (Data page, export zip, correct, pause, delete). Any adult may export or delete everything kept about them."
 
 [[endpoint]]
 path = "/api/learner/session"

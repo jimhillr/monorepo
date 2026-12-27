@@ -303,7 +303,7 @@ flowchart LR
    | Right | What the guardian does | What happens |
    | --- | --- | --- |
    | See | Open the learner's Data page | Everything kept about the learner, every grant and request, and the history (item 9), including each time a grantee looked |
-   | Export | Tap Export | A zip with the learner's data as JSON and the drawings as SVG, built by the Worker from the learner's rows; the same for the whole account |
+   | Export | Tap Export | A zip with the learner's data as JSON and the drawings as SVG, built by the Worker from the learner's rows; the same for the whole account, which every adult can save on Your account, educators and experts too |
    | Correct | Edit the nickname or avatar | Changed at once |
    | Stop | Lower the consent level or pause | Nothing more is sent; kept data stays until deleted |
    | Delete a learner | Tap Delete | Every row about the learner is deleted in one D1 batch, every grant ends, grantees lose access at once |

@@ -137,9 +137,9 @@ pub fn Privacy() -> Element {
             section { style: SECTION, "aria-labelledby": "privacy-choices",
                 h2 { id: "privacy-choices", style: "margin: 0; font-size: 1.2rem;", "Privacy choices" }
                 p { style: "margin: 0;",
-                    "Every grown-up with an account can delete it on "
+                    "Every grown-up with an account can save a copy of what Blue Eel keeps about them, and delete it, on "
                     Link { to: Route::YourAccount {}, class: "text-link", "Your account" }
-                    ": the whole jimhillr account, or only what Blue Eel keeps. No form and no waiting for us. A guardian can save a copy first, and delete one learner, on "
+                    ": the whole jimhillr account, or only what Blue Eel keeps. No form and no waiting for us. A guardian can also save or delete one learner's data on "
                     Link { to: Route::Data {}, class: "text-link", "Data" }
                     "."
                 }

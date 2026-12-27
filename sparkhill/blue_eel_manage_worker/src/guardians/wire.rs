@@ -58,7 +58,8 @@ pub enum GuardianAction {
     /// 0006 item 7): answers a [`DataPage`].
     Data { learner: String },
     /// A zip of one learner's data, or of the whole account when
-    /// `learner` is `None`: answers an [`ExportFile`].
+    /// `learner` is `None`, which any adult may ask for: answers an
+    /// [`ExportFile`].
     Export {
         #[serde(default)]
         learner: Option<String>,

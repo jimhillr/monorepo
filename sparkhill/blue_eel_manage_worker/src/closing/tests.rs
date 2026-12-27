@@ -8,9 +8,9 @@ use super::*;
 use crate::access::tests::{NOW, run};
 use crate::feedback::tests::Sqlite;
 
-const PAT: &str = "auth0|pat";
+pub(super) const PAT: &str = "auth0|pat";
 const SAM: &str = "auth0|sam";
-const TEA: &str = "auth0|tea";
+pub(super) const TEA: &str = "auth0|tea";
 const EIGHT_DAYS: u64 = 8 * 86_400;
 
 fn at(db: &Sqlite, now: u64) -> Closing<'_, Sqlite> {
@@ -70,7 +70,7 @@ fn names(db: &Sqlite, sub: &str) -> Vec<&'static str> {
 /// and Sam, Kit with Pat alone, a program Robin practices, a share each
 /// way, a school with two teachers and one Pat runs alone, and Pat's work
 /// as an expert.
-fn a_full_house() -> Sqlite {
+pub(super) fn a_full_house() -> Sqlite {
     let db = Sqlite::with_personas();
     let end = NOW + 1_000_000;
     db.batch(&format!(

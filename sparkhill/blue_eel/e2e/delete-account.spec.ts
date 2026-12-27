@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from './csp';
 import { mockAccount } from './account';
 import { goToView } from './settings-panel';
@@ -7,7 +8,8 @@ import { goToView } from './settings-panel';
  * risk decision 0004) with Auth0 and the API Worker mocked: deleting asks
  * once, sends the ID token of a fresh sign-in, and from then on the app
  * shows the account nothing but Keep my account and Erase now instead,
- * also after the next sign-in.
+ * also after the next sign-in. Before that, any adult can save a copy of
+ * everything Blue Eel keeps about them (src/components/save_copy.rs).
  */
 
 const AUTH0 = 'https://account.jimhillr.com';
@@ -92,6 +94,43 @@ test('a grown-up deletes their account, then keeps it @req:SPRK-029 @eval:delete
   await expect(page.locator('.actor-chip')).toContainText('Educator');
   expect(asked).toHaveLength(2);
   expect(asked[1]).toMatchObject({ action: 'keep' });
+});
+
+test('a teacher saves a copy of everything before either delete @req:SPRK-029 @eval:save-a-copy-first', async ({ page }) => {
+  const asked = await mock(page);
+  const sent: unknown[] = [];
+  const zip = 'UEsFBgAAAAAAAAAAAAAAAAAAAAAAAA==';
+  const name = 'blue-eel-account-2026-12-27.zip';
+  await page.route(`${API}/guardian`, async (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
+    if (route.request().method() === 'POST') sent.push(route.request().postDataJSON());
+    await route.fulfill({
+      status: 200,
+      headers: { ...CORS, 'content-type': 'application/json' },
+      body: JSON.stringify({ file_name: name, zip_base64: zip }),
+    });
+  });
+  await signIn(page);
+  await page.locator('.actor-chip').click();
+  await page.getByRole('link', { name: 'Your account' }).click();
+
+  const saves = async (button: string) => {
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: button }).click();
+    const file = await download;
+    expect(file.suggestedFilename()).toBe(name);
+    expect(readFileSync(await file.path()).toString('base64')).toBe(zip);
+    await expect(page.getByText(`Saved ${name}.`).last()).toBeVisible();
+  };
+  await saves('Save a copy of everything');
+  for (const open of ['Delete my account', 'Delete only my Blue Eel data']) {
+    await page.getByRole('button', { name: open }).click();
+    await saves('Save a copy first');
+    await page.getByRole('button', { name: 'Cancel' }).click();
+  }
+  // Nothing was deleted, and each copy is of the whole account.
+  expect(asked).toEqual([]);
+  expect(sent).toEqual(Array(3).fill({ action: 'export', learner: null }));
 });
 
 test('a deleted account can be erased now instead @req:SPRK-029 @eval:delete-account-screens', async ({ page }) => {

@@ -304,7 +304,9 @@ load it since 2026-11-27; the gaps that turned up are in
   only my Blue Eel data** on Your account, linked from the header's menu
   and the privacy page. A deleted account opens nothing but **Keep my
   account** and **Erase now instead** for 90 days; keeping it brings back
-  the adult's own things. A learner only they looked after, a share they
+  the adult's own things. Every adult, not only a guardian, can save a copy
+  of what Blue Eel keeps about them on the same page, and both confirm
+  screens offer it first. A learner only they looked after, a share they
   approved or held and a school only they taught at are erased at once,
   and the confirm screen says so first. A database restore brings none of
   it back.

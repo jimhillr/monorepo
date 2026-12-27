@@ -1,4 +1,5 @@
-//! Your account (risk decision 0004): **Delete my account**, which deletes
+//! Your account (risk decision 0004): **Save a copy of everything**, for
+//! every adult (PRIV-205); **Delete my account**, which deletes
 //! the jimhillr account everywhere with 90 days to undo it, and **Delete
 //! only my Blue Eel data**, which keeps the account for the other apps.
 //! Both screens of the first are `auth_sdk`'s; this file says what Blue
@@ -7,6 +8,7 @@
 use crate::Route;
 use crate::account::{Account, Role};
 use crate::components::learner_session::{SessionState, read_account, sign_in as start_sign_in};
+use crate::components::save_copy::SaveCopy;
 use crate::forget;
 use crate::guardian_mode::wire::{GUARDIAN_PATH, GuardianAction, GuardianPage};
 use crate::learner_session::{Answer, Phase, call_path_js, sign_out_js};
@@ -127,7 +129,10 @@ async fn learners_to_clear(token: &str) -> Option<Vec<String>> {
         .map(|page| forget::deleted_with_account(&page.learners))
 }
 
-/// The two ways to delete, for the signed-in `account`.
+/// The confirm screens' offer to save a copy before anything goes.
+const COPY_FIRST: &str = "Save a copy first";
+
+/// Saving a copy and the two ways to delete, for the signed-in `account`.
 #[component]
 pub fn AccountCards(account: Account) -> Element {
     let state = use_context::<SessionState>();
@@ -172,6 +177,17 @@ pub fn AccountCards(account: Account) -> Element {
         if let Some(email) = email {
             p { style: "margin: 0;", "Signed in as {email}." }
         }
+        section { class: "account-card", "aria-labelledby": "save-a-copy",
+            h2 { id: "save-a-copy", "Save a copy of your data" }
+            p {
+                "One zip file with everything Blue Eel keeps about you"
+                if guardian {
+                    " and each learner you look after"
+                }
+                ". Practice kept only on a tablet isn't in it."
+            }
+            SaveCopy { token: token.clone(), label: "Save a copy of everything" }
+        }
         section { class: "account-card", "aria-labelledby": "delete-account",
             h2 { id: "delete-account", "Delete your account" }
             p { "Your jimhillr account signs you in to Blue Eel and our other apps. Delete it and it is gone from all of them. You have 90 days to change your mind." }
@@ -180,14 +196,9 @@ pub fn AccountCards(account: Account) -> Element {
                 sign_in,
                 on_sign_in_again: move |()| start_sign_in(state.problem, &Route::YourAccount {}.to_string()),
                 on_done,
+                SaveCopy { token: token.clone(), label: COPY_FIRST }
                 p { {AT_ONCE} }
                 TabletWords { token: token.clone(), guardian, educator, clearing }
-                if guardian {
-                    p {
-                        Link { to: Route::Data {}, class: "text-link", "Save a copy of your data" }
-                        " first if you want one."
-                    }
-                }
             }
         }
         section { class: "account-card", "aria-labelledby": "delete-blue-eel-data",
@@ -243,6 +254,7 @@ fn OnlyBlueEel(
                 p { class: "access-notice access-failed", role: "alert", "{words}" }
             }
             if asking() {
+                SaveCopy { token: token.clone(), label: COPY_FIRST }
                 p { role: "alert",
                     "Delete everything Blue Eel keeps about you now? You can't undo this. Each learner only you look after is deleted"
                     if educator {

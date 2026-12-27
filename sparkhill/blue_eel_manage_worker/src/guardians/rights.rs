@@ -24,6 +24,7 @@ use super::{
 };
 use super::{count, zip};
 use crate::api::ApiResponse;
+use crate::closing::copy;
 use crate::feedback::store::FeedbackDb as Db;
 use crate::persona::sample::{Refused, erase};
 use crate::persona::sample_sub;
@@ -287,11 +288,24 @@ pub async fn data<D: Db>(db: &D, sub: &str, learner: &str) -> Result<DataPage, A
 /// What the zip's `README.txt` says.
 const README: &str = "Your Blue Eel data\n\
 \n\
-Everything Blue Eel keeps about the learners in this file, as JSON:\n\
+Everything Blue Eel keeps about you and the learners you look after, or\n\
+about the one learner you saved a copy of, as JSON.\n\
+\n\
 learners/<nickname>.json holds each learner's nickname, picture,\n\
-guardians, invitations waiting, shares and history. account.json, in an\n\
-account export, holds what you confirmed about yourself and your own\n\
-history. Other adults are named by their part, never by their account.\n\
+guardians, invitations waiting, shares and history. Other adults are\n\
+named by their part, never by their account.\n\
+\n\
+About you: account.json, in a copy of everything, holds what you\n\
+confirmed about yourself, when you last signed in, your programs, the\n\
+schools you teach at with their classes, the shares and requests with\n\
+your name on them and your own history. For an expert it also holds your\n\
+request, agreement and appointment, and your notes, answers and replies.\n\
+Each tracing you uploaded is a file in tracings/; if they are more than\n\
+8 MB together, account.json says how many have no file here.\n\
+Times are in seconds since 1 January 1970, UTC.\n\
+\n\
+Not in it: the learners in your classes and the practice of learners\n\
+shared with you. That is theirs, and their guardians can save it.\n\
 \n\
 Consent forms: each signed consent form behind a share is listed under\n\
 consent_forms, with its date, kind, size, wording version and SHA-256\n\
@@ -385,7 +399,10 @@ pub async fn export<D: Db>(
             zip::date(req.now)
         )
     } else {
-        let account = account(db, req.sub).await?;
+        let mut account = account(db, req.sub).await?;
+        let (own, tracings) = copy::of(db, req.sub).await.map_err(|_| unreadable())?;
+        account.extend(own);
+        files.extend(tracings);
         files.push((
             "account.json".to_owned(),
             serde_json::to_vec_pretty(&account).map_err(|_| unreadable())?,
@@ -402,8 +419,12 @@ pub async fn export<D: Db>(
 }
 
 /// What the account itself holds: the adult question's outcome (never
-/// the year), and the adult's own history rows.
-async fn account<D: Db>(db: &D, sub: &str) -> Result<serde_json::Value, ApiResponse> {
+/// the year), and the adult's own history rows. [`copy::of`] adds the
+/// rest.
+async fn account<D: Db>(
+    db: &D,
+    sub: &str,
+) -> Result<serde_json::Map<String, serde_json::Value>, ApiResponse> {
     let rows: Vec<AdultRow> = db
         .all(
             &Select::all(&ADULTS)
@@ -451,11 +472,11 @@ async fn account<D: Db>(db: &D, sub: &str) -> Result<serde_json::Value, ApiRespo
             "consent_at": seconds(a.consent_at),
         })
     });
-    Ok(serde_json::json!({
-        "account": sub,
-        "adult": adult,
-        "history": history,
-    }))
+    Ok(serde_json::Map::from_iter([
+        ("account".to_owned(), sub.into()),
+        ("adult".to_owned(), serde_json::json!(adult)),
+        ("history".to_owned(), serde_json::json!(history)),
+    ]))
 }
 
 /// Correct `learner`'s nickname and picture.

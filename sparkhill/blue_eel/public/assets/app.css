@@ -204,7 +204,8 @@ body { margin: 0; }
 .shell .your-account-page { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
 .your-account h1 { font-size: 1.4rem; line-height: 1.3; }
 .your-account h2 { font-size: 1.15rem; line-height: 1.3; margin-block: 0.25rem; }
-.your-account .access { padding-inline: 0; }
+.your-account .access { margin-inline: 0; padding-inline: 0; }
+.your-account .access .access { padding-block: 0; }
 /* Printing one part of a page: `page.print` in src/device.js names it on
    the root. The list a teacher sends home (components/schools/home_list.rs)
    prints alone, from the top of the paper. */

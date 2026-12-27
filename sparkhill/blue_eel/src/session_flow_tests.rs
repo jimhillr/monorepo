@@ -630,7 +630,7 @@ fn your_account_deletes_everything_or_only_blue_eels_data() {
             "Delete your account?",
             "For 90 days you can sign in and keep your account",
             "On Blue Eel some things are erased straight away",
-            ">Save a copy of your data</a>",
+            ">Save a copy first</button>",
             ">Erase now instead</button>",
         ],
     );
@@ -689,8 +689,67 @@ fn an_educator_or_expert_deletes_their_account_the_same_way() {
         &html,
         &["Delete your account?", ">Erase now instead</button>"],
     );
-    // The Data page is a guardian's.
-    assert!(!html.contains("Save a copy of your data"), "{html}");
+    // The copy is offered first to them too (PRIV-205).
+    assert_has(&html, &[">Save a copy first</button>"]);
+}
+
+/// The zip in the Worker's wire file.
+fn export_file() -> crate::guardian_mode::wire::ExportFile {
+    let rights = include_str!("../../blue_eel_manage_worker/tests/rights-wire.json");
+    crate::test_worker::part(rights, "export")
+}
+
+/// Your account for an expert, with `answer` to the call for their copy.
+fn saving(answer: String, then: &[(String, String)]) -> Screen {
+    use crate::guardian_mode::wire::{GUARDIAN_PATH, GuardianAction};
+    let everything = GuardianAction::Export { learner: None };
+    let everything = serde_json::to_string(&everything).unwrap_or_default();
+    let mut answers = vec![
+        signed_in_to_delete(),
+        clock(),
+        account(&["expert"]),
+        (
+            session::call_path_js(GUARDIAN_PATH, TOKEN, Some(&everything)),
+            answer,
+        ),
+    ];
+    answers.extend_from_slice(then);
+    open(&answers)
+}
+
+#[test]
+fn an_expert_saves_a_copy_from_the_page_and_from_both_confirm_screens() {
+    let file = export_file();
+    let download = crate::components::learner_data::download_js(&file);
+    let answer = crate::test_worker::ok(&file);
+    let saved = [(download.clone(), "saved".to_owned())];
+    for (open, save) in [
+        (None, "Save a copy of everything"),
+        (Some("Delete my account"), "Save a copy first"),
+        (Some("Delete only my Blue Eel data"), "Save a copy first"),
+    ] {
+        let mut screen = saving(answer.clone(), &saved);
+        if let Some(open) = open {
+            screen.click(open);
+        }
+        screen.click(save);
+        assert!(screen.ran(&download), "{open:?}");
+        assert_has(&screen.html(), &["Saved blue-eel-robin-2026-12-12.zip."]);
+        assert!(!screen.ran_containing("delete_account"));
+    }
+}
+
+#[test]
+fn a_copy_that_isnt_saved_says_why() {
+    let refused = crate::test_worker::answer(503, &serde_json::json!({ "error": "try again" }));
+    let mut screen = saving(refused, &[]);
+    screen.click("Save a copy of everything");
+    screen.assert_role("alert", "Try again");
+    // The Worker answered, but the browser wouldn't keep the file.
+    let file = export_file();
+    let mut screen = saving(crate::test_worker::ok(&file), &[]);
+    screen.click("Save a copy of everything");
+    screen.assert_role("alert", "couldn't be saved on this device");
 }
 
 /// The Worker's schools page for a teacher: its wire file's school, with

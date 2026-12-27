@@ -21,8 +21,12 @@ use dioxus::document::eval;
 use dioxus::prelude::*;
 use sparkhill_tracing::avatars::AVATARS;
 
+/// What an export says when the browser won't save the file.
+pub(crate) const SAVE_FAILED: &str =
+    "The file couldn't be saved on this device. Try another browser.";
+
 /// `GET` (no `action`) or `POST` one to the Worker with `token`, read as `T`.
-async fn send<T: serde::de::DeserializeOwned>(
+pub(crate) async fn send<T: serde::de::DeserializeOwned>(
     token: &str,
     action: Option<&GuardianAction>,
 ) -> Result<T, String> {
@@ -283,10 +287,7 @@ pub fn LearnerData(token: String) -> Element {
                         if done == "saved" {
                             saved.set(Some(file.file_name));
                         } else {
-                            error.set(Some(
-                                "The file couldn't be saved on this device. Try another browser."
-                                    .to_owned(),
-                            ));
+                            error.set(Some(SAVE_FAILED.to_owned()));
                         }
                     }
                     Err(words) => error.set(Some(words)),
@@ -609,7 +610,7 @@ fn AccountData(busy: bool, on_action: EventHandler<GuardianAction>) -> Element {
     rsx! {
         section { class: "eel-card", "aria-label": "Your account",
             h2 { class: "eel-heading", "Your account" }
-            p { class: "eel-plain", "Save one file with every learner's data and what you confirmed about yourself. To delete your account, or only what Blue Eel keeps about you, open Your account." }
+            p { class: "eel-plain", "Save one file with every learner's data and everything Blue Eel keeps about you. To delete your account, or only what Blue Eel keeps about you, open Your account." }
             button {
                 r#type: "button",
                 class: "eel-button-quiet",

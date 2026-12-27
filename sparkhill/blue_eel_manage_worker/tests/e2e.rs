@@ -640,6 +640,18 @@ fn data_rights(
     if !zip.starts_with("UEsDB") {
         failures.push(format!("guardian export: not a zip: '{export}'"));
     }
+    // Everything about themself (PRIV-205), for an adult who confirmed no
+    // role too, as an expert may.
+    let newcomer = adult(dir, owner, "auth0|newcomer", Some("new@example.com"))?;
+    for (who, token) in [("pat", &pat), ("a newcomer", &newcomer)] {
+        let name = format!("{who} exports everything");
+        let answer = guardian_post(port, token, r#"{"action":"export"}"#)?;
+        let copy = expect(failures, &name, answer, 200);
+        let zip = copy["zip_base64"].as_str().unwrap_or_default();
+        if !zip.starts_with("UEsDB") {
+            failures.push(format!("{name}: not a zip: '{copy}'"));
+        }
+    }
     let session = |body: String| -> Result<(u16, String)> {
         send(port, "POST", "/api/learner/session", &pat, &body)
     };

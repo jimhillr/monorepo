@@ -14,6 +14,7 @@ pub mod new_notice;
 pub mod page_head;
 pub mod persona_bar;
 pub mod practice;
+pub mod save_copy;
 pub mod schools;
 pub mod set_up_family;
 pub mod settings_form;
