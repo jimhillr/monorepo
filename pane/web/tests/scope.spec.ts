@@ -178,8 +178,32 @@ test('the filter bar works at phone width @req:PANE-021 @req:PANE-006', async ({
   await nav.getByRole('link', { name: 'Money', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Money');
   await expect(nav.getByRole('link', { name: 'Backlog', exact: true })).toBeHidden();
-  await pick(page, 'pane');
+
+  // The picker is a sheet whose Done stays in reach however far its list
+  // is scrolled, and every control is a full fingertip tall.
+  const picker = page.getByTestId('scope-projects');
+  const opener = picker.locator('summary');
+  const done = page.getByTestId('scope-done');
+  await opener.click();
+  await picker.getByLabel('pane', { exact: true }).check();
+  await picker.getByRole('checkbox').last().scrollIntoViewIfNeeded();
+  await expect(done).toBeInViewport({ ratio: 1 });
+  for (const control of [opener, done, picker.locator('label').first()]) {
+    expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  await done.click();
+  await expect(done).toBeHidden();
+  await expect(opener).toBeFocused();
   await expect(summary(page)).toHaveText('pane');
+
+  // A tap beside the sheet closes it too, and so does Escape.
+  await opener.click();
+  await page.getByTestId('scope-backdrop').click({ position: { x: 20, y: 20 } });
+  await expect(done).toBeHidden();
+  await opener.click();
+  await page.keyboard.press('Escape');
+  await expect(done).toBeHidden();
+
   // Nothing spills past the screen's edge.
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);

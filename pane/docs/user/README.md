@@ -29,7 +29,8 @@ The bar at the top of every page says what pane is showing. It starts on
 - Press **Dev**, **Shared** or **Product** to show only that plane. Press
   more than one to show both; press one again to take it off.
 - Open **Projects** and tick one or many. The list holds the planes you
-  chose, or all three.
+  chose, or all three. On a phone it slides up from the bottom of the
+  screen: press **Done**, or tap above it, to close it.
 - **Show everything** goes back to the whole repo.
 
 Every page then lists, counts and adds up only what you chose, and the

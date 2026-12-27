@@ -3,6 +3,8 @@
 //! roll-up. The choice is kept in `localStorage`, so it stays as Jim moves
 //! between pages and comes back. The rules are `pane_model::scope`.
 
+use std::rc::Rc;
+
 use dioxus::prelude::*;
 use pane_model::scope::{self, Choice, PLANES, Scope};
 
@@ -44,11 +46,24 @@ pub fn repo_wide_hidden(scope: &Scope) -> bool {
 }
 
 /// The bar: what is shown in words, a button per plane, the project picker
-/// and, when anything is narrowed, a way back to everything.
+/// and, when anything is narrowed, a way back to everything. On a phone the
+/// picker is a sheet over the page: Done, a tap beside it or Escape closes it.
 #[component]
 pub fn ScopeBar() -> Element {
     let loaded = use_context::<Memo<Loaded>>();
     let mut scope = use_scope();
+    let mut open = use_signal(|| false);
+    let mut opener = use_signal(|| None::<Rc<MountedData>>);
+    // Closes the picker and puts the focus back on the button that opens it,
+    // since what had it is no longer shown.
+    let mut close = move || {
+        open.set(false);
+        if let Some(button) = opener() {
+            spawn(async move {
+                let _ = button.set_focus(true).await;
+            });
+        }
+    };
     let choices: Vec<Choice> = match &*loaded.read() {
         Some(Ok(s)) => scope::choices(s),
         _ => return rsx! {},
@@ -95,9 +110,41 @@ pub fn ScopeBar() -> Element {
                     }
                 }
             }
-            details { class: "scope-projects", "data-testid": "scope-projects",
-                summary { "{picker}" }
+            details {
+                class: "scope-projects",
+                "data-testid": "scope-projects",
+                open: open(),
+                onkeydown: move |event| {
+                    if open() && event.key() == Key::Escape {
+                        close();
+                    }
+                },
+                summary {
+                    onmounted: move |event| opener.set(Some(event.data())),
+                    // The signal opens it, not the browser, so the two agree.
+                    onclick: move |event| {
+                        event.prevent_default();
+                        open.toggle();
+                    },
+                    "{picker}"
+                }
+                // Shown only on a phone, where the sheet covers the button.
+                div {
+                    class: "scope-backdrop",
+                    "data-testid": "scope-backdrop",
+                    onclick: move |_| close(),
+                }
                 div { class: "scope-menu",
+                    div { class: "scope-menu-head",
+                        strong { "{picker}" }
+                        button {
+                            r#type: "button",
+                            class: "scope-done",
+                            "data-testid": "scope-done",
+                            onclick: move |_| close(),
+                            "Done"
+                        }
+                    }
                     for (plane , of) in groups {
                         fieldset { key: "{plane}",
                             legend { "{scope::plane_label(plane)} plane" }
