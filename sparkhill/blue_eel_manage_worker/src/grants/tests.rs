@@ -58,6 +58,7 @@ fn guardian_post(db: &Sqlite, sub: &str, body: &str, seed: u8) -> (u16, String) 
     let random = [seed; 32];
     let answer = run(guardians::handle(
         db,
+        db,
         &consent(),
         guardians::Request {
             sub,

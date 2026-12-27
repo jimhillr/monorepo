@@ -213,6 +213,7 @@ mod tests {
         );
         let answer = run(handle(
             db,
+            db,
             &consent,
             Request {
                 sub,

@@ -107,6 +107,7 @@ fn consent() -> Consent {
 fn post(db: &Sqlite, country: &str, body: &str) -> (u16, String) {
     let answer = run(handle(
         db,
+        db,
         &consent(),
         Request {
             sub: PAT,
@@ -245,6 +246,7 @@ fn agreeing_again_needs_the_newest_version_and_no_birth_year() {
     let old = post(&db, "US", &agree(notice.version - 1));
     assert_eq!(old.0, 409, "{}", old.1);
     let read = run(handle(
+        &db,
         &db,
         &consent(),
         Request {

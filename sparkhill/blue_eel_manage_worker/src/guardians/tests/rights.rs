@@ -12,6 +12,7 @@ use crate::sessions;
 fn post_at(db: &Sqlite, sub: &str, body: &str, now: u64) -> (u16, String) {
     let answer = run(handle(
         db,
+        db,
         &open(),
         Request {
             now,
@@ -297,6 +298,7 @@ fn a_restore_replays_the_deletes_and_pauses_from_the_history() {
     assert_eq!(db.count("blue_eel_learners"), 1);
     assert_eq!(
         run(handle(
+            &db,
             &db,
             &open(),
             Request {

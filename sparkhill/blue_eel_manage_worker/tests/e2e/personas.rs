@@ -173,6 +173,10 @@ fn guardian(lab: &Lab, rosa: &str) -> Result<()> {
     lab.call(token, "/api/grants", r#"{"action":"share"}"#, 403)?;
     lab.stop(token)?;
     assert_eq!(lab.learners(token)?, ["Theo"]);
+    // Then they delete only what Blue Eel keeps for them.
+    let delete = r#"{"action":"delete_account"}"#;
+    let page = lab.call(token, "/api/guardian", delete, 200)?;
+    assert_eq!(page["learners"], json!([]));
     Ok(())
 }
 

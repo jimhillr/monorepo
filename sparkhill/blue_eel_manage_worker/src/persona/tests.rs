@@ -63,6 +63,7 @@ fn guardian_with<D: Db>(
 ) -> ApiResponse {
     run(crate::guardians::handle(
         db,
+        db,
         &open(),
         crate::guardians::Request {
             sub,
@@ -727,6 +728,87 @@ fn erasing_an_account_takes_what_it_left_as_a_persona() {
     // The account service may ask twice.
     erase_account(&db, ADMIN, NOW + 120);
     assert_eq!(left_by(&db, &mine), Vec::<String>::new());
+}
+
+/// `sub` presses **Delete only my Blue Eel data**, through the route's own
+/// gates and views of the database.
+fn delete_blue_eel_data(db: &Sqlite, sub: &str, now: u64) -> ApiResponse {
+    let consent = open();
+    let call = crate::api::Call {
+        route: Route::Guardian,
+        method: "POST",
+        body: r#"{"action":"delete_account"}"#,
+        now,
+    };
+    let context = crate::guardians::route::Context {
+        on: true,
+        country: Some("US"),
+        random: &RANDOM,
+    };
+    run(crate::guardians::route::answer_guardian(
+        call,
+        Ok(user(sub)),
+        Some(&consent),
+        Some(&Scoped::new(db, false)),
+        context,
+    ))
+}
+
+#[test]
+fn deleting_only_blue_eel_data_takes_what_it_left_as_a_persona() {
+    let db = Sqlite::with_personas();
+    with_pat(&db);
+    let mine = use_every_persona(&db, ADMIN);
+    let others = use_every_persona(&db, EXPERT);
+    let others_before = left_by(&db, &others);
+    assert_eq!(left_by(&db, &mine), others_before);
+
+    let deleted = delete_blue_eel_data(&db, ADMIN, NOW + 60);
+    assert_eq!(deleted.status, 200, "{}", deleted.body);
+    assert_eq!(left_by(&db, &mine), Vec::<String>::new());
+    // Another tester's sample rows and a real family stay.
+    assert_eq!(left_by(&db, &others), others_before);
+    let pats = || nicknames(&guardian_page(&Scoped::new(&db, false), PAT));
+    assert_eq!(pats(), ["Rosa"]);
+
+    // They keep their account, so they may start a persona, and delete, again.
+    let sample = Scoped::new(&db, true);
+    run(sample::load(&sample, &mine, GUARDIAN, NOW + 120)).unwrap();
+    let family = guardian_page(&sample, &mine);
+    assert_eq!(nicknames(&family), ["Sample Ava", "Sample Ben"]);
+    let deleted = delete_blue_eel_data(&db, ADMIN, NOW + 180);
+    assert_eq!(deleted.status, 200, "{}", deleted.body);
+    assert_eq!(left_by(&db, &mine), Vec::<String>::new());
+
+    // Someone who never used a persona gets no sample history.
+    let deleted = delete_blue_eel_data(&db, PAT, NOW + 240);
+    assert_eq!(deleted.status, 200, "{}", deleted.body);
+    assert_eq!(pats(), Vec::<String>::new());
+    assert!(
+        !db.dump("blue_eel_learner_history")
+            .contains(&sample_sub(PAT))
+    );
+}
+
+#[test]
+fn if_the_sample_rows_cannot_be_deleted_the_real_ones_stay_to_ask_again() {
+    let db = Sqlite::with_personas();
+    with_pat(&db);
+    let mine = use_every_persona(&db, PAT);
+    db.batch(
+        "CREATE TRIGGER stuck BEFORE DELETE ON blue_eel_learners WHEN OLD.sample = 1
+           BEGIN SELECT RAISE(ABORT, 'stuck'); END;",
+    );
+    let refused = delete_blue_eel_data(&db, PAT, NOW + 60);
+    assert_eq!(refused.status, 503, "{}", refused.body);
+    assert_eq!(
+        nicknames(&guardian_page(&Scoped::new(&db, false), PAT)),
+        ["Rosa"]
+    );
+    db.batch("DROP TRIGGER stuck;");
+    assert_eq!(delete_blue_eel_data(&db, PAT, NOW + 120).status, 200);
+    assert_eq!(left_by(&db, &mine), Vec::<String>::new());
+    assert_eq!(left_by(&db, PAT), Vec::<String>::new());
 }
 
 #[test]

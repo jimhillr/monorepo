@@ -52,7 +52,7 @@ fn act<D: Db>(db: &D, sub: &str, body: &str, seed: u8) -> (u16, String) {
         country: Some("US"),
         random: &[seed; 32],
     };
-    let answer = run(handle(db, &Consent::committed().unwrap(), request));
+    let answer = run(handle(db, db, &Consent::committed().unwrap(), request));
     (answer.status, answer.body)
 }
 

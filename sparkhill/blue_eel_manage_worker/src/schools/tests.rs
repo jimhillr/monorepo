@@ -20,6 +20,7 @@ pub(super) fn guardian_post(db: &Sqlite, sub: &str, body: &str, seed: u8) -> (u1
     let random = [seed; 32];
     let answer = run(guardians::handle(
         db,
+        db,
         &Consent::committed().unwrap(),
         guardians::Request {
             sub,

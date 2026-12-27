@@ -54,12 +54,12 @@ fn post_with(
     body: &str,
     random: &[u8; 32],
 ) -> (u16, String) {
-    let answer = run(handle(db, consent, req(sub, "POST", body, random)));
+    let answer = run(handle(db, db, consent, req(sub, "POST", body, random)));
     (answer.status, answer.body)
 }
 
 fn get(db: &Sqlite, sub: &str) -> GuardianPage {
-    let answer = run(handle(db, &open(), req(sub, "GET", "", &RANDOM)));
+    let answer = run(handle(db, db, &open(), req(sub, "GET", "", &RANDOM)));
     assert_eq!(answer.status, 200, "{}", answer.body);
     serde_json::from_str(&answer.body).unwrap()
 }
@@ -301,6 +301,7 @@ fn sign_up_needs_a_verified_email_the_review_and_an_open_country() {
     );
     let unverified = run(handle(
         &db,
+        &db,
         &open(),
         Request {
             verified: false,
@@ -315,6 +316,7 @@ fn sign_up_needs_a_verified_email_the_review_and_an_open_country() {
     assert_eq!(status, 403);
     assert!(words.contains(NOT_OPEN_HERE));
     let abroad = run(handle(
+        &db,
         &db,
         &open(),
         Request {
@@ -526,6 +528,7 @@ fn five_wrong_invite_codes_an_hour_then_a_429_even_for_the_right_one() {
     // An hour later the right code works.
     let later = NOW + WRONG_CODES_WINDOW + 1;
     let answer = run(handle(
+        &db,
         &db,
         &open(),
         Request {

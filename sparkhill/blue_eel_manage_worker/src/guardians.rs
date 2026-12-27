@@ -258,8 +258,15 @@ async fn answer_page<D: Db>(db: &D, sub: &str, open: bool, code: Option<Code>) -
 }
 
 /// `GET` or `POST` [`wire::GUARDIAN_PATH`] for a signed-in adult, while
-/// `GUARDIAN_SIGN_UP` is on. `consent` is `consent.toml`.
-pub async fn handle<D: Db>(db: &D, consent: &Consent, req: Request<'_>) -> ApiResponse {
+/// `GUARDIAN_SIGN_UP` is on. `sample` is the same database pinned to sample
+/// rows, which only a delete of everything reaches; `consent` is
+/// `consent.toml`.
+pub async fn handle<D: Db, S: Db>(
+    db: &D,
+    sample: &S,
+    consent: &Consent,
+    req: Request<'_>,
+) -> ApiResponse {
     if !req.verified {
         return ApiResponse::error(
             403,
@@ -340,7 +347,9 @@ pub async fn handle<D: Db>(db: &D, consent: &Consent, req: Request<'_>) -> ApiRe
         GuardianAction::DeleteLearner { learner } => rights::delete_learner(db, req, &learner)
             .await
             .map(|w| (w, None)),
-        GuardianAction::DeleteAccount => rights::delete_account(db, req).await.map(|w| (w, None)),
+        GuardianAction::DeleteAccount => rights::delete_account(db, sample, req)
+            .await
+            .map(|w| (w, None)),
     };
     match outcome {
         Ok((writes, code)) => {

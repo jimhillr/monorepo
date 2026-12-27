@@ -7,6 +7,7 @@ use super::consent::Consent;
 use super::{Request, SIGN_UP_OFF};
 use crate::api::{ApiResponse, Call};
 use crate::feedback::store::FeedbackDb as Db;
+use crate::persona::Scoped;
 
 /// What the Worker read from the request besides its body.
 #[derive(Debug, Clone, Copy)]
@@ -21,12 +22,12 @@ pub struct Context<'a> {
 
 /// `GET` or `POST` [`super::wire::GUARDIAN_PATH`]: a 503 while the switch
 /// is off, whoever asks, then the token's rejection, then the guardian
-/// page.
+/// page. `db` is pinned to the rows the call acts on.
 pub async fn answer_guardian<D: Db>(
     call: Call<'_>,
     user: Result<User, Rejection>,
     consent: Option<&Consent>,
-    db: Option<&D>,
+    db: Option<&Scoped<'_, D>>,
     context: Context<'_>,
 ) -> ApiResponse {
     if !context.on {
@@ -51,7 +52,7 @@ pub async fn answer_guardian<D: Db>(
         country: context.country,
         random: context.random,
     };
-    let answer = super::handle(db, consent, request).await;
+    let answer = super::handle(db, &db.sample(), consent, request).await;
     // Signing in keeps a guardian's learners from the 24-month delete
     // (decision 0006 item 8); the email is where their notices go.
     crate::retention::seen(db, &user.sub, user.email.as_deref(), call.now).await;
@@ -93,7 +94,7 @@ mod tests {
 
     #[test]
     fn while_off_every_guardian_call_is_a_503_and_nothing_is_kept() {
-        let db = Sqlite::new();
+        let db = Sqlite::with_personas();
         let consent = Consent::committed().unwrap();
         let body = r#"{"action":"confirm_adult","role":"guardian","birth_year":1980,"notice":1}"#;
         for (method, body) in [("GET", ""), ("POST", body)] {
@@ -101,7 +102,7 @@ mod tests {
                 call(method, body),
                 Ok(pat()),
                 Some(&consent),
-                Some(&db),
+                Some(&Scoped::new(&db, false)),
                 context(false),
             ));
             assert_eq!(off.status, 503);
@@ -112,13 +113,13 @@ mod tests {
 
     #[test]
     fn when_on_a_token_is_needed() {
-        let db = Sqlite::new();
+        let db = Sqlite::with_personas();
         let consent = Consent::committed().unwrap();
         let refused = run(answer_guardian(
             call("GET", ""),
             Err(Rejection::Expired),
             Some(&consent),
-            Some(&db),
+            Some(&Scoped::new(&db, false)),
             context(true),
         ));
         assert_eq!(refused.status, 401);
@@ -126,14 +127,14 @@ mod tests {
             call("GET", ""),
             Ok(pat()),
             Some(&consent),
-            Some(&db),
+            Some(&Scoped::new(&db, false)),
             context(true),
         ));
         assert_eq!(page.status, 200, "{}", page.body);
         // The committed consent.toml opens the United States (Jim,
         // 2026-12-14), with the lawyer review pending.
         assert!(page.body.contains(r#""open":true"#), "{}", page.body);
-        let no_db: Option<&Sqlite> = None;
+        let no_db: Option<&Scoped<'_, Sqlite>> = None;
         assert_eq!(
             run(answer_guardian(
                 call("GET", ""),

@@ -11,7 +11,7 @@
 //! and the learner persona's timed session starts. [`unload`] ends the
 //! session when the persona stops. The learner history is append-only, so
 //! its sample rows stay, as a real learner's do. [`erase`] deletes the rest
-//! once the tester's account is erased.
+//! once the tester's account is erased, or what Blue Eel keeps for it.
 //!
 //! All three take `db` already pinned to sample rows ([`super::Scoped`]);
 //! they refuse a `sub` that isn't a sample account.
@@ -169,9 +169,10 @@ pub async fn unload<D: Db>(db: &D, sub: &str, now: u64) -> Result<(), Refused> {
     db.write(&ended(sub, now)).await.map_err(Refused::Store)
 }
 
-/// Deletes every row `sub` (a sample account) left, at `now`, once the
-/// tester's own account is erased ([`crate::closing`]): the sample
-/// learners, and what they wrote as a guardian, an educator or an expert,
+/// Deletes every row `sub` (a sample account) left, at `now`, when the
+/// tester's own account is erased ([`crate::closing`]) or they delete only
+/// what Blue Eel keeps ([`crate::guardians::rights::delete_account`]): the
+/// sample learners, and what they wrote as a guardian, an educator or an expert,
 /// such as a note on a letter. The histories stay, as a real account's do,
 /// and say it was deleted, so `restore/replay-deletes.sql` deletes it
 /// again after a restore. An account that never used a persona has

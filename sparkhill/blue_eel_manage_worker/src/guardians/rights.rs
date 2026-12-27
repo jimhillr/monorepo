@@ -19,10 +19,14 @@ use super::tables::{ADULTS, CODES, GUARDIANS, HISTORY, LEARNERS};
 use super::wire::{
     DataEvent, DataGuardian, DataInvite, DataPage, ExportFile, LearnerProfile, MAX_LEARNERS,
 };
-use super::{Request, check, guardians_of, history, learner_ids, must_guard, seconds, unreadable};
+use super::{
+    Request, check, guardians_of, history, learner_ids, must_guard, not_saved, seconds, unreadable,
+};
 use super::{count, zip};
 use crate::api::ApiResponse;
 use crate::feedback::store::FeedbackDb as Db;
+use crate::persona::sample::{Refused, erase};
+use crate::persona::sample_sub;
 use crate::retention::mail::{About, Notice, queue_for_guardians};
 
 /// The history events this module writes. `restore/replay-deletes.sql`
@@ -559,12 +563,26 @@ pub async fn delete_learner<D: Db>(
 /// Grants they hold as an expert or educator go too, and so do an
 /// expert's notes, tracings and appointment.
 ///
+/// What they left as a persona is deleted here, through `sample` (the
+/// database pinned to sample rows), before the writes this returns: if
+/// either fails, they still have their account's rows and can ask again.
+///
 /// # Errors
 ///
 /// The refusal to send.
-pub async fn delete_account<D: Db>(db: &D, req: Request<'_>) -> Result<Vec<Write>, ApiResponse> {
+pub async fn delete_account<D: Db, S: Db>(
+    db: &D,
+    sample: &S,
+    req: Request<'_>,
+) -> Result<Vec<Write>, ApiResponse> {
     let mut writes = account_rows(db, req.sub, "", req.now).await?;
     writes.extend(crate::closing::expert_rows(req.sub));
+    erase(sample, &sample_sub(req.sub), req.now)
+        .await
+        .map_err(|refused| match refused {
+            Refused::Store(error) => not_saved(&error),
+            Refused::NotSample => unreadable(),
+        })?;
     Ok(writes)
 }
 

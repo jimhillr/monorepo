@@ -191,6 +191,13 @@ impl<'a, D: Db> Scoped<'a, D> {
             scope: scope(persona),
         }
     }
+
+    /// The same database pinned to sample rows, whatever this one is: only
+    /// for deleting what an account left as a persona ([`sample::erase`]).
+    #[must_use]
+    pub fn sample(&self) -> Self {
+        Self::new(self.db, true)
+    }
 }
 
 impl<D: Db> Db for Scoped<'_, D> {

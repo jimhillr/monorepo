@@ -22,6 +22,7 @@ fn guardian_with_learner(db: &Sqlite, sub: &str, seed: u8) -> String {
     let post = |body: &str| {
         run(crate::guardians::handle(
             db,
+            db,
             &consent,
             crate::guardians::Request {
                 sub,

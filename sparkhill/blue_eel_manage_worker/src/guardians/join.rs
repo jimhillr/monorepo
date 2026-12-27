@@ -107,7 +107,7 @@ mod tests {
             country: Some("US"),
             random: &RANDOM,
         };
-        let answer = run(handle(db, &open(), request));
+        let answer = run(handle(db, db, &open(), request));
         (answer.status, answer.body)
     }
 

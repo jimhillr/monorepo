@@ -221,7 +221,8 @@ Every table a persona reaches has a `sample` column
 test keeps the two equal), and every query on them goes through
 `product_db::Scope`: `sample = 1` while a persona is on, `sample = 0` for
 every real session and the crons. A persona can't give or change consent
-or grants, or delete the account. Tested in
+or grants, or delete the account. What a tester left as a persona goes
+when they delete their account, or only what Blue Eel keeps. Tested in
 [`src/persona/tests.rs`](src/persona/tests.rs), one test tagged
 `@persona:<key>` per persona (PER-006), and against the real Worker under
 `wrangler dev` in [`tests/e2e/personas.rs`](tests/e2e/personas.rs).
@@ -360,7 +361,8 @@ from [`src/guardians/tables.rs`](src/guardians/tables.rs)):
   no session starts or goes on), delete the learner (one batch; their
   session stops at once), or delete only what Blue Eel keeps about them
   (learners they alone look after go; a learner with another guardian
-  stays; an expert's notes, answers, tracings and appointment go too), at once. Exports, the
+  stays; an expert's notes, answers, tracings and appointment go too, and
+  what a tester left as a persona), at once. Exports, the
   account's too, are in the history. After a D1 restore,
   [`restore/README.md`](restore/README.md) replays the deletes and pauses
   from the history before the Worker serves again.
