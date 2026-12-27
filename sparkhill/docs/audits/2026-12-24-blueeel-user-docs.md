@@ -100,7 +100,7 @@ Practice lab.
 ## Already tracked
 
 - What leaves the device, in the requirement the README's sentence follows:
-  [blue-eel-sprk-006-says-what-the-app-does](../../issues/blue-eel-sprk-006-says-what-the-app-does.md).
+  SPRK-006 (done since).
 - Pictures in the in-app help:
   [user-feedback-help-pictures](../../../feedback/issues/user-feedback-help-pictures.md).
 - What an account with an unconfirmed email sees:

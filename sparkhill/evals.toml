@@ -424,7 +424,10 @@ open the app again and begin as "Ada". Then begin as "Bo". Pass if Ada
 carries on at her third letter and Bo starts at b. Fail if either starts
 in the wrong place or the name box forgets Ada."""
 
-# SPRK-006: Nothing a learner types or draws leaves their device
+# SPRK-006: Nothing a learner types or draws leaves their device unless a
+# grown-up shares it. What does leave is checked with its own requirement:
+# `session-progress` and `sharing-sends-no-name` (SPRK-017) and
+# `class-practice` (SPRK-034).
 
 [[eval]]
 id = "no-request-leaves-the-site"
@@ -447,6 +450,30 @@ requirement = "SPRK-006"
 stages = ["ci"]
 kind = "cargo"
 filter = "release_adds_the_security_headers"
+
+[[eval]]
+id = "connects-only-to-itself-in-release"
+requirement = "SPRK-006"
+stages = ["ci"]
+kind = "cargo"
+filter = "connects_only_to_itself_the_experts_worker_and_auth0"
+description = "The policy in the build lets the page connect only to its own origin, Blue Eel's API Worker and the grown-ups' sign-in, the two hosts the app's code names. connects-only-to-itself-live checks it after deploy."
+
+[[eval]]
+id = "practice-sent-only-when-kept"
+requirement = "SPRK-006"
+stages = ["ci"]
+kind = "cargo"
+filter = "practice_goes_only_with_a_token_to_a_learner_shared_with_someone"
+description = "A finished tracing is sent only in a session whose learner has a live share or a class, and only while this page load has the grown-up's sign-in: never signed out, never after a reload."
+
+[[eval]]
+id = "practice-names-no-one"
+requirement = "SPRK-006"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_practice_call_names_the_learner_by_id_and_carries_the_tracing"
+description = "A shared tracing goes by the learner's ID, never a name."
 
 [[eval]]
 id = "forget-a-learner-in-the-browser"

@@ -70,10 +70,8 @@ are 63: nine files go and one is new.
   since run and stopped
   ([PR 2146](https://github.com/jimhillr/monorepo/pull/2146)), so its to-do
   is gone.
-- `blue-eel-drop-chacha20` (done since)
-  and
-  [blue-eel-sprk-006-says-what-the-app-does](../../../sparkhill/issues/blue-eel-sprk-006-says-what-the-app-does.md):
-  waited for PR 1997, which landed on 2026-12-24.
+- `blue-eel-drop-chacha20` and `blue-eel-sprk-006-says-what-the-app-does`
+  (both done since): waited for PR 1997, which landed on 2026-12-24.
 - [runway-bar-adopt](../../../bear_down/issues/runway-bar-adopt.md): the bar
   and its data are built. It also named an old 30-second polling rate; pages
   ask every 15.

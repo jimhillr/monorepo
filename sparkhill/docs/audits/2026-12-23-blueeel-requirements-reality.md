@@ -62,7 +62,8 @@ what was new and replaces the first.
    practice at school (its flag is off by default) sends each try's letter
    and result on the school's consent. Learners practicing on their own
    are still kept to the promise.
-   [blue-eel-sprk-006-says-what-the-app-does.md](../../issues/blue-eel-sprk-006-says-what-the-app-does.md)
+   Closed 2026-12-27 by the new wording of SPRK-006 in
+   [requirements.md](../requirements.md).
 4. **Schools and practice at school have no requirement** (todo,
    priority; new). Children are added on a school's consent, with promises
    about deletion, drawings and claiming, and the two evals sit under

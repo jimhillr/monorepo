@@ -101,20 +101,39 @@ load it since 2026-11-27; the gaps that turned up are in
 ## SPRK-006: Nothing a learner types or draws leaves their device unless a grown-up shares it
 
 - Priority: must
-- Why: The learners are children. Blue Eel needs no account and sends
-  nothing anywhere, so it has no personal data to protect or lose. The
-  one exception is a guardian choosing to share a learner's practice
-  with one of Blue Eel's experts (SPRK-017; Jim, 2026-12-13).
-- Accept: until a grown-up shares (SPRK-017), using the app makes no
-  request to any other site, and none to its own site carrying a name or
-  a tracing, except what the user reads and sends from Help, to the
-  app's own origin (SPRK-011); the site's security headers let the page
-  connect only to its own origin and the management app's Worker; there
-  is no sign-in,
-  cookie or third-party script; and there are no analytics, not even
-  Cloudflare Web Analytics, which Pages would add as a beacon script
+- Why: The learners are children. One who practices on their own needs no
+  account and sends nothing, so there is nothing about them to protect or
+  lose. Since grown-ups can sign in
+  ([decision 0006](decisions/0006-guardian-learner-expert-rights.md)),
+  this also names each thing that does leave the device, so that nothing
+  else can.
+- Accept: a learner never signs in. For one practicing on their own, the
+  name typed as Student, the Sequence, the settings, the progress and the
+  tracings stay on the device, and the app asks nothing of any site but
+  its own, with no name, progress or tracing in any request. Only these
+  leave the device:
+  - what a grown-up reads and sends from Help, to the app's own origin
+    (SPRK-011);
+  - what a grown-up signs in for or opens an invitation for, to Blue Eel's
+    API Worker. About a learner, that is only what
+    [the learner notice](privacy/learner-notice.toml) lists, such as the
+    nickname and picture their guardian picks, never the name typed as
+    Student and never practice (SPRK-033);
+  - practice a guardian shares (SPRK-017): while a share is live, each
+    finished tracing of the course in that guardian's learner session, by
+    the learner's ID, never a name;
+  - practice at school (SPRK-034), which no guardian has to share: in a
+    session a teacher starts, on the school's consent and after agreeing to
+    [the school notice](privacy/school-notice.toml), which letter or word
+    each finished tracing was and whether it passed, by the learner's ID,
+    never the drawing and never a name.
+
+  The security headers let the page connect only to its own origin, the
+  API Worker (`api.blue-eel.jimhillr.com`) and the sign-in at
+  `account.jimhillr.com`, which only a grown-up signing in uses. Blue Eel
+  sets no cookie (the sign-in keeps its own for the grown-up), runs no third-party script and has no analytics, not
+  even Cloudflare Web Analytics, which could be added as a beacon script
   (Jim: Blue Eel stays analytics-free; the `infra` stack leaves it off).
-  The learner's name never leaves the device, shared or not.
 
 ## SPRK-007: Blue Eel works and installs like an app on a phone or tablet
 
