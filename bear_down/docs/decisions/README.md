@@ -33,3 +33,4 @@ The initial set was agreed with Jim on 2026-11-25 while planning the project.
 | [0024](0024-rules-first-then-ratings-then-odds.md) | Rules first, then ratings, then odds | Proposed |
 | [0025](0025-a-scenario-for-every-magic-number.md) | A scenario for every magic number, and the Super Bowl as their sum | Proposed |
 | [0026](0026-clinching-answers-carry-proofs.md) | Every clinching answer carries a proof that a small checker verifies | Proposed |
+| [0027](0027-a-pick-is-proven-from-stated-axioms.md) | A pick is proven from stated axioms, or there is no pick | Proposed |

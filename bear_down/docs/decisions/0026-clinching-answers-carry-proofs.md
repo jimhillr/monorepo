@@ -4,6 +4,9 @@
   first build step is done, see [What is built](#what-is-built). The rest
   of the work is in `bear_down/issues/exact-*.md`
 - Date: 2026-12-26
+- Changed by: [0027](0027-a-pick-is-proven-from-stated-axioms.md)
+  (proposed): what happens to a game whose answer is "it depends" (points 1
+  and 9)
 - Builds on: [0024](0024-rules-first-then-ratings-then-odds.md) (rules
   first, and magic numbers) and
   [0025](0025-a-scenario-for-every-magic-number.md) (a scenario for every

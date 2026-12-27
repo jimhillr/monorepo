@@ -75,11 +75,23 @@ scenarios, and Picks is one list with a small note where a scenario
 disagrees
 ([decision 0025](../docs/decisions/0025-a-scenario-for-every-magic-number.md)).
 `scenarios-1` is done: `clinch.moves` in the guide holds each game's side and
-what every result does. Work `scenarios-2` to `scenarios-4` in order; each
-waits for the one before. `scenarios-6` is done: each row has every way to
+what every result does. `scenarios-2` and `scenarios-3` gave way to
+[provable picks](#provable-picks); `scenarios-4` waits for its list.
+`scenarios-6` is done: each row has every way to
 clinch ([clinch/README.md](../clinch/README.md#every-way-to-clinch)).
 [rules-first-live-games](rules-first-live-games.md), which reads
 `clinch.moves`, waits for nothing.
+
+## Provable picks
+
+Goal (Jim, 2026-12-27): "formalize our leans somehow. So that we can prove
+them assuming some reasonable axioms". One goal, the Super Bowl, and a side
+only when it holds however the other games are likely to go
+([decision 0027](../docs/decisions/0027-a-pick-is-proven-from-stated-axioms.md)).
+Work `provable-1` to `provable-4` in order; `provable-1` waits for nothing
+and `provable-2` also waits for `exact-4`. The fans' page is on the site as a
+proposal ([How we pick a side](../docs/user/how-we-pick.md)); `provable-5`
+finishes it when the picks work this way.
 
 ## Exact clinching
 

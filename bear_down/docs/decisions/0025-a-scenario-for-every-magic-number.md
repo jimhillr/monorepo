@@ -8,6 +8,9 @@
   are built ([What is built](#what-is-built)). The rest is in
   `bear_down/issues/scenarios-*.md`
 - Date: 2026-12-26
+- Changed by: [0027](0027-a-pick-is-proven-from-stated-axioms.md)
+  (proposed): one goal, the Super Bowl, replaces the order in point 4 and
+  the note in point 3 once it is built
 - Retires: [0007](0007-nfc-north-divisional-mode.md) (NFC North mode),
   when point 3 is built
 - Builds on: [0024](0024-rules-first-then-ratings-then-odds.md) (rules

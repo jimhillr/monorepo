@@ -39,7 +39,7 @@ pub struct GuidePage {
 
 /// The guide's pages, front page first, in the order the contents list
 /// shows them.
-pub static PAGES: [GuidePage; 4] = [
+pub static PAGES: [GuidePage; 6] = [
     GuidePage {
         file: "README.md",
         title: "Start here",
@@ -63,6 +63,18 @@ pub static PAGES: [GuidePage; 4] = [
         title: "Standings, injuries and stats",
         description: "How to read Bear Down's NFL standings, injury reports, and team and player stats pages.",
         markdown: include_str!("../../docs/user/standings-injuries-stats.md"),
+    },
+    GuidePage {
+        file: "how-we-pick.md",
+        title: "How we pick a side",
+        description: "A proposal for how Bear Down picks who to root for: one goal, the Super Bowl, and everything we take for granted.",
+        markdown: include_str!("../../docs/user/how-we-pick.md"),
+    },
+    GuidePage {
+        file: "how-we-pick-proof.md",
+        title: "Nerds here: the full proof",
+        description: "The math behind how Bear Down picks a side: definitions, axioms, theorems, proofs and data.",
+        markdown: include_str!("../../docs/user/how-we-pick-proof.md"),
     },
 ];
 
@@ -89,6 +101,10 @@ const FRONT_SECTIONS: [(&str, &str); 2] =
 
 /// A page shows its own sections when it has at least this many.
 const SECTIONS_LIST_FROM: usize = 3;
+
+/// Pages the contents list leaves out, except on the page itself: only
+/// "How we pick a side" links to its proof (decision 0027).
+const UNLISTED: [&str; 1] = ["how-we-pick-proof.md"];
 
 impl GuidePage {
     /// Where the page is served: `/help`, or `/help/<name>`.
@@ -192,11 +208,16 @@ fn escape(text: &str) -> String {
         .replace('"', "&quot;")
 }
 
+/// Whether `current`'s contents list names `page`.
+fn listed_on(page: &GuidePage, current: &GuidePage) -> bool {
+    page.file == current.file || !UNLISTED.contains(&page.file)
+}
+
 /// The contents list every page starts with: the guide's pages, `current`
 /// marked, then the front page's Privacy and Getting help.
 fn contents(current: &GuidePage) -> String {
     let mut items = String::new();
-    for page in &PAGES {
+    for page in PAGES.iter().filter(|page| listed_on(page, current)) {
         let mark = if page.file == current.file {
             " aria-current=\"page\""
         } else {
@@ -347,7 +368,7 @@ mod tests {
                 .find("class=\"guide-contents\"")
                 .unwrap_or_else(|| panic!("{}: no contents", guide_page.file));
             assert!(h1 < nav, "{}: contents after the title", guide_page.file);
-            for other in &PAGES {
+            for other in PAGES.iter().filter(|p| listed_on(p, guide_page)) {
                 assert!(html.contains(&format!("href=\"{}\"", other.href())));
             }
             assert!(html.contains("href=\"/help#getting-help\">Getting help</a>"));
@@ -355,6 +376,16 @@ mod tests {
             let current = format!("href=\"{}\" aria-current=\"page\"", guide_page.href());
             assert_eq!(html.matches("aria-current=\"page\"").count(), 1);
             assert!(html.contains(&current), "{} marks itself", guide_page.file);
+        }
+    }
+
+    #[test]
+    fn only_how_we_pick_leads_to_the_proof() {
+        let proof = "href=\"/help/how-we-pick-proof";
+        for guide_page in &PAGES {
+            let leads = page(guide_page).contains(proof);
+            let may = guide_page.file.starts_with("how-we-pick");
+            assert_eq!(leads, may, "{}", guide_page.file);
         }
     }
 
@@ -447,6 +478,8 @@ mod tests {
         assert!(site.join("help/rooting-guide.html").is_file());
         assert!(site.join("help/watching.html").is_file());
         assert!(site.join("help/standings-injuries-stats.html").is_file());
+        assert!(site.join("help/how-we-pick.html").is_file());
+        assert!(site.join("help/how-we-pick-proof.html").is_file());
         assert!(site.join("help/phone-watch-plan.png").is_file());
         std::fs::remove_dir_all(&site).ok();
     }
