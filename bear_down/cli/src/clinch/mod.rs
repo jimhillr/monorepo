@@ -7,6 +7,7 @@
 //! verified (decision 0026). This module puts them into words:
 //!
 //! - `entry`: the section in `rooting.json`, in the page's words.
+//! - `moves`: the side each of this week's games has, in the page's words.
 //! - `ways`: every way to a goal, for its row.
 //! - [`html`]: that section on the prerendered page.
 //! - `news`: what a win settled, for the header after it.
@@ -15,6 +16,7 @@
 mod entry;
 pub mod html;
 mod marks;
+mod moves;
 mod news;
 #[cfg(test)]
 mod tests;
@@ -24,8 +26,9 @@ use bear_down_clinch::Field;
 pub use bear_down_clinch::Goal;
 use bear_down_core::{Season, Team};
 
-pub use entry::{Clinch, Help};
+pub use entry::Clinch;
 pub use marks::Marks;
+pub use moves::Move;
 pub use news::{News, news};
 
 /// Says on stderr what the checker verified since the last report, and
@@ -58,8 +61,8 @@ impl Clinch {
     }
 
     /// The side the rules alone say to root for in game `id`, if they do.
-    pub fn help(&self, id: &str) -> Option<&Help> {
-        self.helps.iter().find(|help| help.id == id)
+    pub fn side(&self, id: &str) -> Option<&Move> {
+        self.moves.iter().find(|side| side.id == id)
     }
 }
 

@@ -39,7 +39,7 @@ test('every pick shows the guide\'s own numbers, with the playoff swing signed f
     await expect(card).toHaveCount(1);
     // The rules make the pick where they can (BEAR-024); the numbers are
     // there when the odds have one too, signed for the pick.
-    const pick = guide.clinch?.helps?.find((help) => help.id === game.id)?.root_for ?? game.champion.root_for;
+    const pick = guide.clinch?.moves?.find((side) => side.id === game.id)?.root_for ?? game.champion.root_for;
     if (game.champion.root_for === null) {
       await expect(card.locator('.impact')).toHaveCount(0);
       continue;

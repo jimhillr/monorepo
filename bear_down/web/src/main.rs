@@ -1020,9 +1020,10 @@ fn Guide(
     let by_stake = live_odds::by_stake(&mut games, &chances, goal_now);
     // What the rules make certain goes before any estimate.
     rooting.rules_first(&mut games, goal_now);
-    let counting = games
-        .iter()
-        .any(|g| rooting.by_rules(&g.id, goal_now).is_some());
+    let counting = games.iter().any(|g| {
+        let side = rooting.by_rules(&g.id, goal_now);
+        side.is_some_and(clinch::Move::counts)
+    });
     let scores: Vec<Option<live::Score>> = games
         .iter()
         .map(|g| feed.as_ref().and_then(|f| f.score(&g.id, now)))
@@ -1399,7 +1400,7 @@ fn GameRow(
     watch_on: Option<String>,
     /// How the game counts toward a magic number (BEAR-024).
     #[props(default)]
-    certain: Option<clinch::Help>,
+    certain: Option<clinch::Move>,
     prefs: watch_view::Prefs,
 ) -> Element {
     let s = goal.swing(&game);
@@ -1425,8 +1426,9 @@ fn GameRow(
     // A pick whose direction didn't hold under every second opinion is a
     // lean (`docs/rooting-json.md`); the CLI already put the reason first in
     // a published pick's `why`.
-    // What counts toward a magic number is certain, so it makes the pick,
-    // and a firm one, whatever the odds say (decision 0024).
+    // What the rules say about a game makes the pick, and a firm one,
+    // whatever the odds say (decision 0024). Only "clinches" and "out of
+    // reach" are proven; the line's words keep the two apart.
     let certain = certain.filter(|_| status != kickoff::Status::Played);
     let lean = root
         .as_ref()
@@ -1575,6 +1577,9 @@ fn GameRow(
             }
             if let Some(help) = certain {
                 p { class: "certain", "{help.line}" }
+                if let Some(note) = help.note {
+                    p { class: "certain-note", "{note}" }
+                }
             }
             if let Some(line) = reason {
                 p { class: "reason", "{line}" }

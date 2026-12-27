@@ -188,6 +188,172 @@
       }
     }
   ],
+  "moves": [
+    {
+      "id": "2026_16_BUF_DEN",
+      "root_for": "BUF",
+      "decided_by": "strength",
+      "line": "A Bills win raises the Bears' strength of victory against the 49ers, a tiebreaker for the NFC No. 1 seed.",
+      "scenarios": [
+        {
+          "goal": "seed_1",
+          "root_for": "BUF",
+          "by": "strength"
+        }
+      ]
+    },
+    {
+      "id": "2026_16_ARI_NO",
+      "root_for": "NO",
+      "decided_by": "strength",
+      "line": "A Saints win raises the Bears' strength of victory against the 49ers, a tiebreaker for the NFC No. 1 seed.",
+      "scenarios": [
+        {
+          "goal": "seed_1",
+          "root_for": "NO",
+          "by": "strength"
+        }
+      ]
+    },
+    {
+      "id": "2026_16_CAR_PIT",
+      "root_for": "CAR",
+      "decided_by": "strength",
+      "line": "A Panthers win raises the Bears' strength of victory against the 49ers, a tiebreaker for the NFC No. 1 seed.",
+      "scenarios": [
+        {
+          "goal": "seed_1",
+          "root_for": "CAR",
+          "by": "strength"
+        }
+      ]
+    },
+    {
+      "id": "2026_16_JAX_DAL",
+      "root_for": "JAX",
+      "decided_by": "strength",
+      "line": "A Jaguars win raises the Bears' strength of victory against the 49ers, a tiebreaker for the NFC No. 1 seed.",
+      "scenarios": [
+        {
+          "goal": "seed_1",
+          "root_for": "JAX",
+          "by": "strength"
+        }
+      ]
+    },
+    {
+      "id": "2026_16_LAC_MIA",
+      "root_for": "MIA",
+      "decided_by": "strength",
+      "line": "A Dolphins win raises the Bears' strength of victory against the 49ers, a tiebreaker for the NFC No. 1 seed.",
+      "scenarios": [
+        {
+          "goal": "seed_1",
+          "root_for": "MIA",
+          "by": "strength"
+        }
+      ]
+    },
+    {
+      "id": "2026_16_SF_KC",
+      "root_for": "KC",
+      "decided_by": "rules",
+      "line": "A 49ers loss counts toward the NFC No. 1 seed.",
+      "scenarios": [
+        {
+          "goal": "seed_1",
+          "root_for": "KC",
+          "by": "numbers",
+          "if_home_wins": {
+            "value": "Magic number 4",
+            "rivals": [
+              {
+                "team": "SF",
+                "number": 4
+              }
+            ]
+          },
+          "if_away_wins": {
+            "value": "Magic number 4",
+            "rivals": [
+              {
+                "team": "SF",
+                "number": 4
+              }
+            ]
+          },
+          "if_tied": {
+            "value": "Magic number 4",
+            "rivals": [
+              {
+                "team": "SF",
+                "number": 4
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "2026_16_TEN_LV",
+      "root_for": "TEN",
+      "decided_by": "strength",
+      "line": "A Titans win raises the Bears' strength of victory against the 49ers, a tiebreaker for the NFC No. 1 seed.",
+      "scenarios": [
+        {
+          "goal": "seed_1",
+          "root_for": "TEN",
+          "by": "strength"
+        }
+      ]
+    },
+    {
+      "id": "2026_16_NYG_DET",
+      "root_for": "NYG",
+      "decided_by": "rules",
+      "line": "A Lions loss or a tie counts toward the NFC North.",
+      "note": "On the other side: a Lions win raises the Bears' strength of victory against the 49ers, a tiebreaker for the NFC No. 1 seed.",
+      "scenarios": [
+        {
+          "goal": "division",
+          "root_for": "NYG",
+          "by": "numbers",
+          "if_home_wins": {
+            "value": "Magic number 3",
+            "rivals": [
+              {
+                "team": "DET",
+                "number": 3
+              }
+            ]
+          },
+          "if_away_wins": {
+            "value": "Magic number 2",
+            "rivals": [
+              {
+                "team": "DET",
+                "number": 2
+              }
+            ]
+          },
+          "if_tied": {
+            "value": "Magic number 2",
+            "rivals": [
+              {
+                "team": "DET",
+                "number": 2
+              }
+            ]
+          }
+        },
+        {
+          "goal": "seed_1",
+          "root_for": "DET",
+          "by": "strength"
+        }
+      ]
+    }
+  ],
   "helps": [
     {
       "id": "2026_16_SF_KC",
@@ -197,7 +363,7 @@
     {
       "id": "2026_16_NYG_DET",
       "root_for": "NYG",
-      "line": "A Lions loss counts toward the NFC North and NFC No. 1 seed."
+      "line": "A Lions loss or a tie counts toward the NFC North."
     }
   ],
   "rule": "A magic number counts this team's wins plus losses by the toughest rival in the way, in any mix. Beating that rival is both. It includes 1 for finishing level, counted for the rival until this team is sure to win that tie, so beating that rival can take off 3. Other rivals' numbers are no bigger, and have to reach zero too. Ways that need a tie game aren't listed.",

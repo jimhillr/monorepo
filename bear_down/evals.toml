@@ -1238,6 +1238,30 @@ kind = "cargo"
 filter = "the_rules_win_where_the_odds_take_the_other_side"
 description = "A game that counts toward a magic number comes first, and its pick is the side that helps even where the odds take the other one."
 
+[[eval]]
+id = "clinch-side-is-better"
+requirement = "BEAR-024"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_side_reaches_its_goal_more_often"
+description = "Over random finishes of five past weeks, the side a game takes from the numbers reaches the goal more often than the other one."
+
+[[eval]]
+id = "clinch-strength-side"
+requirement = "BEAR-024"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_strength_side_is_better_in_every_level_finish"
+description = "A side taken for strength of victory raises it against the rival's in every finish that has the two level."
+
+[[eval]]
+id = "clinch-split-named"
+requirement = "BEAR-024"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_card_names_the_tiebreaker_on_the_other_side"
+description = "Commanders at Vikings, Bears 12-3: root for the Commanders, and the note says the No. 1 seed's tiebreaker prefers the Vikings."
+
 # The live Worker under load (PERF-101 to PERF-104; bear_down/live,
 # `worker = "live"`). `mise run perf` in bear_down/live serves it with
 # `wrangler dev --local` on the runner, the made-up Sunday in

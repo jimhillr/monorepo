@@ -550,6 +550,7 @@ main {
   font-weight: var(--ds-weight-strong);
   margin: var(--ds-space-2) 0 0;
 }
+.certain-note,
 .reason,
 .trade-off {
   font-size: var(--ds-text-sm);

@@ -11,8 +11,12 @@ use serde::Deserialize;
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 pub struct Clinch {
     pub goals: Vec<GoalEntry>,
+    /// This week's games that have a side by the rules alone.
     #[serde(default)]
-    pub helps: Vec<Help>,
+    pub moves: Vec<Move>,
+    /// The same in a guide written before `moves`.
+    #[serde(default)]
+    pub helps: Vec<Move>,
     #[serde(default)]
     pub rule: Option<String>,
     /// Where a magic number is defined.
@@ -68,12 +72,26 @@ pub struct Maybe {
     pub ways: Vec<String>,
 }
 
-/// A game this week that counts toward a goal, by the rules alone.
+/// A game this week with a side by the rules alone.
 #[derive(Clone, Debug, Deserialize, PartialEq)]
-pub struct Help {
+pub struct Move {
     pub id: String,
     pub root_for: String,
     pub line: String,
+    /// The goal on the other side, when there is one.
+    #[serde(default)]
+    pub note: Option<String>,
+    /// `strength` when it moves strength of victory only.
+    #[serde(default)]
+    pub decided_by: String,
+}
+
+impl Move {
+    /// Whether it counts toward a magic number, and not only toward strength
+    /// of victory.
+    pub fn counts(&self) -> bool {
+        self.decided_by != "strength"
+    }
 }
 
 impl Clinch {
@@ -92,8 +110,11 @@ impl Clinch {
     }
 
     /// The side the rules alone say to root for in game `id`, if they do.
-    pub fn help(&self, id: &str) -> Option<&Help> {
-        self.helps.iter().find(|help| help.id == id)
+    pub fn side(&self, id: &str) -> Option<&Move> {
+        self.moves
+            .iter()
+            .chain(&self.helps)
+            .find(|side| side.id == id)
     }
 }
 

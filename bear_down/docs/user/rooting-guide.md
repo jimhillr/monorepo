@@ -112,8 +112,22 @@ simulation, so it can't change unless a result does.
 A game this week that counts toward a number says so on its card, such as
 "A Vikings loss counts toward the NFC North", and always has a team to
 root for, even when it hardly moves the odds. Where our estimates lean to
-the other team, what is certain still makes the pick, and **Why it matters**
-says so. Once your team is in the
+the other team, the standings still make the pick, and **Why it matters**
+says so. When a tie would do as much, the card says "or a tie".
+
+Only two things a card says about a game are proven for every way the season
+can end: that a result **clinches** something, or puts it **out of reach**.
+**Counts toward** is a strong lean from the magic numbers, not a promise. A
+long chain of tiebreakers can still make the other result the better one.
+
+Below those come games that can only move a tiebreaker, such as "A Saints win
+raises the Bears' strength of victory against the 49ers". Strength of victory
+is the combined record of the teams you have beaten, so you want the teams
+your team beat, and its rival didn't, to win. A small line starting **On the
+other side** or **For the ...** names a goal or tiebreaker that would rather
+have the other result, and why the pick went against it.
+
+Once your team is in the
 playoffs, its playoff odds and the **Make the playoffs** button go away.
 
 ### How a magic number is worked out

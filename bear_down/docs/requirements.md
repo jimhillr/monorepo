@@ -452,5 +452,10 @@ net is, including when the net is close to zero.
   worked out exactly while games are left, and what rests on points or a
   search cut short counts as open. A game this
   week that counts toward a magic number says so and has a team to root
-  for, the one that helps even where the odds take the other side. Once a playoff spot is clinched, the playoff odds and the ranking
+  for, the one that helps even where the odds take the other side. The side
+  comes from working the numbers out again after a home win, an away win and
+  a tie; a tie that does as much is said so. When goals disagree, the side
+  is Jim's order in decision 0025, and a note names the other one. A game
+  that can only move strength of victory, where that can decide a goal, has a
+  side too, after the games that count, and says it is a tiebreaker. Once a playoff spot is clinched, the playoff odds and the ranking
   by them are gone.

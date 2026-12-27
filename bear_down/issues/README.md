@@ -74,10 +74,12 @@ result moves a scenario's numbers, the Super Bowl pick is the sum of the
 scenarios, and Picks is one list with a small note where a scenario
 disagrees
 ([decision 0025](../docs/decisions/0025-a-scenario-for-every-magic-number.md)).
-Work `scenarios-1` to `scenarios-4` in order; each waits for the one
-before. `scenarios-6` is done: each row lists every way to clinch
-([clinch/README.md](../clinch/README.md#every-way-to-clinch)). [rules-first-live-games](rules-first-live-games.md) waits for
-`scenarios-1`, whose entries it reads.
+`scenarios-1` is done: `clinch.moves` in the guide holds each game's side and
+what every result does. Work `scenarios-2` to `scenarios-4` in order; each
+waits for the one before. `scenarios-6` is done: each row lists every way to
+clinch ([clinch/README.md](../clinch/README.md#every-way-to-clinch)).
+[rules-first-live-games](rules-first-live-games.md), which reads
+`clinch.moves`, waits for nothing.
 
 ## Exact clinching
 
@@ -92,8 +94,7 @@ victory and of schedule are worked out exactly while games are left. Work
 `exact-2`, then `exact-4`.
 `exact-5` to `exact-8` are separate and wait only for `exact-4`; `exact-8`
 fuzzes the finished proofs.
-`scenarios-1` is written in that crate, so its work is done once and not
-moved, and can start now beside `exact-2`. Nothing else in the scenarios
-work waits: later `exact` to-dos make the same
+The sides (`scenarios-1`) are worked out in that crate too, and nothing else
+in the scenarios work waits: later `exact` to-dos make the same
 answers more exact without changing their shape.
 `exact-9` is done: a tie that can't change the goal no longer holds it back.

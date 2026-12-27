@@ -436,7 +436,7 @@ schedule"), and whether a side never hurts or the game is mixed.
 
 The order of the work follows Jim's rule of 2026-12-26, never to build
 on what a planned change replaces. 0025's first to-do
-([scenarios-1](../../issues/scenarios-1-what-each-result-does.md)) waits
+(scenarios-1, done, [`moves.rs`](../../clinch/src/moves.rs)) waited
 for exact-1 (done, see [What is built](#what-is-built)) and no
 longer: exact-1 moves the search into its own crate and changes no
 answer, so scenarios-1 is then written once, in the place it stays, and

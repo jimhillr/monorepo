@@ -173,6 +173,7 @@ impl std::fmt::Display for FieldError {
 impl std::error::Error for FieldError {}
 
 /// The season as it stands.
+#[derive(Clone)]
 pub struct Field {
     pub standings: Standings,
     /// Each team's half wins so far.
@@ -230,6 +231,21 @@ impl Field {
             left,
             wild_cards: wild_cards(season.year),
         })
+    }
+
+    /// The season with `outcome` as the final of the game at `index` in
+    /// [`Field::left`]. Its week stays the one being played.
+    #[must_use]
+    pub fn after(&self, index: usize, outcome: Outcome) -> Field {
+        let mut field = self.clone();
+        if index < field.left.len() {
+            let game = field.left.remove(index);
+            let (home, away) = points(outcome);
+            field.standings.add_result(game.home, game.away, outcome);
+            field.points[game.home.index()] += home;
+            field.points[game.away.index()] += away;
+        }
+        field
     }
 
     /// Every goal, from the least a team can clinch to the most, the order

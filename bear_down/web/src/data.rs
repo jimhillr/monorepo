@@ -297,11 +297,16 @@ impl Rooting {
         games
     }
 
-    /// Puts the games that count toward a magic number first, each part in
+    /// Puts the games that count toward a magic number first, then those that
+    /// move strength of victory only, each part in
     /// the order it had: what is certain goes before any estimate (decision
     /// 0024).
     pub fn rules_first(&self, games: &mut [&Game], goal: Goal) {
-        games.sort_by_key(|game| self.by_rules(&game.id, goal).is_none());
+        games.sort_by_key(|game| match self.by_rules(&game.id, goal) {
+            Some(side) if side.counts() => 0,
+            Some(_) => 1,
+            None => 2,
+        });
     }
 
     /// True when the guide's team can no longer make the playoffs, or, in
@@ -321,9 +326,9 @@ impl Rooting {
 
     /// The side the rules alone take in game `id`. They speak for the
     /// guide's team, so not on the NFC North goal, which is about all four.
-    pub fn by_rules(&self, id: &str, goal: Goal) -> Option<&crate::clinch::Help> {
+    pub fn by_rules(&self, id: &str, goal: Goal) -> Option<&crate::clinch::Move> {
         let clinch = self.clinch.as_ref().filter(|_| goal != Goal::NfcNorth)?;
-        clinch.help(id)
+        clinch.side(id)
     }
 
     /// Whether the guide's team plays in the NFC North, so the NFC North

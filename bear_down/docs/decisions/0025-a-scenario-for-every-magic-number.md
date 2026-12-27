@@ -4,7 +4,8 @@
   adds it. Point 4's order for a split game is Jim's, and he chose its two
   lines, "safe" and "in reach" ("Own hands, and 2 results of help"),
   both on 2026-12-26. Point 3 was changed the same day, after his
-  approval, to one list of games. Nothing is built yet. The work is in
+  approval, to one list of games. Points 1, 2 and 5 and the order in point 4
+  are built ([What is built](#what-is-built)). The rest is in
   `bear_down/issues/scenarios-*.md`
 - Date: 2026-12-26
 - Retires: [0007](0007-nfc-north-divisional-mode.md) (NFC North mode),
@@ -306,6 +307,47 @@ With the numbers, at four games left (0024). Before that the last row of
 alone could give every game a side from week 1, but in October nearly
 every conference game "counts" and the count says nothing about how much,
 so starting earlier waits for a measurement (see the first to-do).
+
+## What is built
+
+2026-12-27, in [`clinch/src/moves.rs`](../../clinch/src/moves.rs) and the
+words in [`cli/src/clinch/moves.rs`](../../cli/src/clinch/moves.rs). Where the
+build differs from the points above, and why:
+
+- **A tie is a third result** (Jim, 2026-12-27), and the card says so when
+  it does as much: "A Lions loss or a tie counts toward the NFC North."
+- **Steps 3 and 4 compare the two teams playing**, not every rival's number.
+  Which of several tied teams the search gives the extra one to is
+  arbitrary, and over random finishes that made wrong sides. For a goal
+  that takes winning out (proven), they compare the losses needed on top.
+- **No number is not a far number.** When only one of the two ledgers has
+  numbers, they are not compared; a team that has a number, against one
+  that has none, is then rooted against, as before.
+- **A team's own win is always its side** (Lemma 5 of 0026).
+- **A smaller number against a rival makes a side only while that rival is
+  in the way.** It makes none for a playoff spot, where one rival is enough
+  and each result can leave a number against another one. It makes none
+  where the goal needs help and winning out already puts that rival behind
+  (the Vikings, for the Bears' No. 1 seed in week 16 of 2026). Checked with
+  3,000 random finishes, each played with both results, for the last three
+  weeks of six past seasons and week 16 of 2026: these two kinds held 16 of
+  the 21 sides that did worse. Without them 5 of 992 do, and none of the 68
+  picks made by strength of victory. The 5 are in
+  [exact-4](../../issues/exact-4-which-games-matter-and-how.md).
+- **A side is not a proof.** What a result clinches or puts out of reach is
+  proven, and only those lines say so. "Counts toward" is the order above.
+- **Strength of victory has a side of its own.** Jim, 2026-12-27: "we
+  should be rooting for any team we beat that the niners didn't". When a
+  finish shows that a goal can come down to it against a rival, a game with
+  no team left in that race goes to the result that raises the team's
+  against the rival's in every finish that has them level
+  ([`strength.rs`](../../clinch/src/strength.rs)). Such games come after the
+  ones that count toward a number, and never outvote one: on Commanders at
+  Vikings the pick is the Commanders and the note names the tiebreaker.
+- **Results are played out from three games left.** With four left the side
+  comes from the numbers as they stand. All 32 teams together take about 6
+  seconds before week 16's Sunday of 2026 and up to 24 in the weeks tried,
+  on one core; with four games left it was up to 104.
 
 ## Alternatives
 

@@ -66,6 +66,16 @@ not published. [`verify.rs`](src/verify.rs) is the only way the CLI asks (`needs
 `state` and `possible_seeds`), and it builds its answers from the facts
 that verified.
 
+[`moves.rs`](src/moves.rs) and [`ledger.rs`](src/ledger.rs) work the answers
+out again after each result of a game (a home win, an away win, a tie) and
+take the side with the closer answer
+([decision 0025](../docs/decisions/0025-a-scenario-for-every-magic-number.md)).
+They read verified answers only, so what a result clinches or puts out of
+reach is proven. Which of two open answers is closer is an order Jim chose,
+not a proof. [`strength.rs`](src/strength.rs) counts what a game does to
+strength of victory against one rival, for every finish that has the two
+level, and shows a finish that comes down to it.
+
 What is not proven yet, and which to-do does it:
 
 - That a number is **tight** (one fewer isn't enough): numbers are proven

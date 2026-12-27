@@ -6,6 +6,7 @@
 use bear_down_core::{Season, Team};
 use serde::{Deserialize, Serialize};
 
+use super::moves::{Help, Move, moves};
 use super::ways::{Maybe, Path, one_game_counts, said};
 use crate::why::{list, nickname};
 use bear_down_clinch::claim::MOST_GAMES_LEFT;
@@ -44,7 +45,12 @@ pub struct Clinch {
     /// The playoffs, then each better seed the team can still finish on, from
     /// the least to the most.
     pub goals: Vec<GoalEntry>,
-    /// This week's games that move a magic number, in schedule order.
+    /// This week's games that have a side by the rules alone, in schedule
+    /// order.
+    #[serde(default)]
+    pub moves: Vec<Move>,
+    /// `moves` that count toward a magic number, for a page loaded before
+    /// `moves` was added. To go one release later.
     pub helps: Vec<Help>,
     /// What a magic number is, when a goal has one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -95,17 +101,6 @@ pub struct RivalEntry {
     pub number: u32,
 }
 
-/// A game this week that moves a magic number.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Help {
-    /// The nflverse game id.
-    pub id: String,
-    /// The team whose win helps.
-    pub root_for: String,
-    /// "A Lions loss counts toward the NFC North."
-    pub line: String,
-}
-
 /// `team`'s section, or `None` while nothing is certain or close.
 pub fn section(field: &Field, season: &Season<'_>, team: Team) -> Option<Clinch> {
     let playoffs = needs(field, team, Goal::Playoffs);
@@ -136,8 +131,10 @@ pub fn section(field: &Field, season: &Season<'_>, team: Team) -> Option<Clinch>
     } else {
         rule
     };
+    let moves = moves(field, team, &open);
     Some(Clinch {
-        helps: helps(field, team, &open),
+        helps: moves.iter().filter_map(Move::help).collect(),
+        moves,
         rule_url: definition.then(|| DEFINITION.to_string()),
         rule,
         goals,
@@ -173,8 +170,10 @@ fn rows(
             .rev()
             .filter(|seed| *seed <= DIVISION_SEEDS || possible.contains(seed));
         ladder.extend(better.map(|seed| needs(field, team, Goal::seeded(seed, field.wild_cards))));
-        no_harder_than_the_next(&mut ladder);
     }
+    // What a game does is worked out on each goal's own answer.
+    let own = ladder.clone();
+    no_harder_than_the_next(&mut ladder);
     let playoffs = ladder.remove(0);
     let mut first = if in_already {
         bare(&playoffs, "Clinched", floor)
@@ -200,10 +199,10 @@ fn rows(
     }
     // A game's card names at most the playoffs, the division and the best
     // seed left.
-    let best = ladder.iter().rposition(|needs| needs.state == State::Open);
-    let mut open: Vec<Needs> = vec![playoffs];
-    for (index, needs) in ladder.into_iter().enumerate() {
-        if needs.goal == Goal::Division || Some(index) == best {
+    let best = own.iter().rposition(|needs| needs.state == State::Open);
+    let mut open: Vec<Needs> = Vec::new();
+    for (index, needs) in own.into_iter().enumerate() {
+        if index == 0 || needs.goal == Goal::Division || Some(index) == best {
             open.push(needs);
         }
     }
@@ -380,45 +379,4 @@ fn way_line(field: &Field, team: Team, way: &[Result]) -> String {
         })
         .collect();
     format!("{}.", list(&results))
-}
-
-/// This week's games between a rival and a team that isn't one, for every
-/// goal still open. A game between two rivals helps either way, so it has
-/// no side to take.
-fn helps(field: &Field, team: Team, open: &[Needs]) -> Vec<Help> {
-    field
-        .left
-        .iter()
-        .filter(|game| Some(game.week) == field.week && !game.has(team))
-        .filter_map(|game| {
-            let sides = [(game.home, game.away), (game.away, game.home)];
-            // The goals each side's win helps.
-            let helped = sides.map(|(winner, loser)| {
-                let rival = |needs: &Needs, team| needs.rivals.iter().any(|&(t, _)| t == team);
-                open.iter()
-                    .filter(|needs| rival(needs, loser) && !rival(needs, winner))
-                    .map(|needs| title(team, needs.goal))
-                    .collect::<Vec<_>>()
-            });
-            let ((winner, loser), goals) = match helped {
-                [home, away] if away.is_empty() && !home.is_empty() => (sides[0], home),
-                [home, away] if home.is_empty() && !away.is_empty() => (sides[1], away),
-                _ => return None,
-            };
-            Some(Help {
-                id: game.id.clone(),
-                root_for: winner.abbr().to_string(),
-                line: format!(
-                    "{} {} loss counts toward the {}.",
-                    if nickname(loser).starts_with('E') {
-                        "An"
-                    } else {
-                        "A"
-                    },
-                    nickname(loser),
-                    list(&goals)
-                ),
-            })
-        })
-        .collect()
 }

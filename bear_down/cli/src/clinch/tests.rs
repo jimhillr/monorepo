@@ -365,10 +365,12 @@ fn a_game_that_counts_toward_a_goal_says_so() {
         .find(|help| help.id.contains("DET"))
         .map(|help| help.line.as_str());
     assert!(
-        line.is_some_and(|line| line.starts_with("A Lions loss counts toward the NFC North")),
+        line.is_some_and(
+            |line| line.starts_with("A Lions loss or a tie counts toward the NFC North")
+        ),
         "{line:?}"
     );
-    assert_eq!(clinch.help("2026_17_DET_CHI"), None, "not this week's game");
+    assert_eq!(clinch.side("2026_17_DET_CHI"), None, "not this week's game");
 }
 
 #[test]
@@ -648,4 +650,102 @@ fn only_the_first_seed_is_named_for_the_conference() {
     );
     assert_eq!(titles(true), [first, "2 seed", "3 seed", "4 seed"]);
     assert_eq!(seed_title(5, false), "Wild card (5 seed)");
+}
+
+/// Jim, 2026-12-27: "root for commanders or vikings? Because vikings helps
+/// us with #1 seed but that is pretty unlikely to happen?"
+#[test]
+fn a_card_names_the_tiebreaker_on_the_other_side() {
+    let clinch = clinch(&late_2026(&[BEARS_WIN]), "CHI");
+    let Some(game) = clinch.side("2026_16_WAS_MIN") else {
+        panic!("Commanders at Vikings has a side");
+    };
+    assert_eq!((game.root_for.as_str(), game.counts()), ("WAS", true));
+    assert_eq!(game.line, "A Vikings loss counts toward the NFC North.");
+    assert_eq!(
+        game.note.as_deref(),
+        Some(
+            "On the other side: a Vikings win raises the Bears' strength of victory against the 49ers, a tiebreaker for the NFC No. 1 seed."
+        )
+    );
+}
+
+/// A game that moves strength of victory only has a side and says why, and
+/// isn't in `helps`, which an older page calls a magic number.
+#[test]
+fn a_strength_of_victory_game_says_what_it_moves() {
+    let clinch = clinch(&late_2026(&[BEARS_WIN]), "CHI");
+    let Some(game) = clinch.side("2026_16_ARI_NO") else {
+        panic!("Cardinals at Saints has a side");
+    };
+    assert_eq!((game.root_for.as_str(), game.counts()), ("NO", false));
+    assert_eq!(
+        game.line,
+        "A Saints win raises the Bears' strength of victory against the 49ers, a tiebreaker for the NFC No. 1 seed."
+    );
+    assert!(clinch.helps.iter().all(|help| help.id != game.id));
+}
+
+/// The team's own game says what winning does, and names both sides of a
+/// split.
+#[test]
+fn every_card_has_words_and_a_split_names_both_sides() {
+    let full = parse(SEASONS);
+    let (mut own, mut split) = (0, 0);
+    for (year, week) in [(2017, 16), (2020, 16), (2023, 17), (2025, 17)] {
+        let Ok(before) = full.as_of(year, week) else {
+            panic!("{year} should go back to week {week}");
+        };
+        let Some(season) = before.season(year) else {
+            panic!("no {year} season");
+        };
+        for team in Team::all() {
+            for game in section(&season, team).map_or(Vec::new(), |c| c.moves) {
+                assert!(
+                    game.line.ends_with('.'),
+                    "{year} {}: {}",
+                    game.id,
+                    game.line
+                );
+                if game.id.contains(team.abbr()) && game.counts() {
+                    assert_eq!(game.root_for, team.abbr());
+                    let win = game.line.contains(" win ") || game.line.contains(" loss would");
+                    assert!(win, "{}", game.line);
+                    own += 1;
+                }
+                let numbers = game.scenarios.iter().filter(|s| s.by == "numbers");
+                if numbers.clone().any(|s| s.root_for != game.root_for) {
+                    let note = game.note.unwrap_or_default();
+                    assert!(
+                        note.starts_with("For the ") && note.contains("root for"),
+                        "{note}"
+                    );
+                    split += 1;
+                }
+            }
+        }
+    }
+    assert!(own > 20 && split > 0, "{own} own games, {split} splits");
+}
+
+/// Rewrites the web app's fixtures: `cargo test -- --ignored
+/// rewrite_the_apps_fixtures`.
+#[test]
+#[ignore = "writes web/tests/fixtures"]
+fn rewrite_the_apps_fixtures() {
+    let clinch = clinch(&late_2026(&VIKINGS_LOST), "CHI");
+    let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/../web/tests/fixtures");
+    let json = match serde_json::to_string_pretty(&clinch) {
+        Ok(json) => json,
+        Err(error) => panic!("{error}"),
+    };
+    let files = [
+        ("clinch.json", json),
+        ("clinch.html", super::html::section(&clinch)),
+    ];
+    for (name, text) in files {
+        if let Err(error) = std::fs::write(format!("{folder}/{name}"), text + "\n") {
+            panic!("{name}: {error}");
+        }
+    }
 }

@@ -70,7 +70,7 @@ fn the_rules_decide_who_is_out_before_the_odds_do() {
 fn a_card_says_how_its_game_counts() {
     let mut json = with(bears());
     let id = json["games"][0]["id"].clone();
-    json["clinch"]["helps"] = json!([{
+    json["clinch"]["moves"] = json!([{
         "id": id, "root_for": "SEA", "line": "A 49ers loss counts toward the NFC No. 1 seed.",
     }]);
     let html = page(&json);
@@ -82,6 +82,45 @@ fn a_card_says_how_its_game_counts() {
     );
 }
 
+/// A guide written before `moves` still makes its picks from `helps`.
+#[test]
+fn an_older_guide_reads_its_helps() {
+    let mut json = with(bears());
+    let id = json["games"][0]["id"].clone();
+    let side = json!([{"id": id, "root_for": "SEA", "line": "It counts."}]);
+    json["clinch"]["helps"] = side;
+    if let Some(clinch) = json["clinch"].as_object_mut() {
+        clinch.remove("moves");
+    }
+    assert_eq!(text(one(&page(&json), "certain")), "It counts.");
+}
+
+#[test]
+fn a_strength_of_victory_game_comes_after_the_ones_that_count() {
+    let mut json = with(bears());
+    let line = "A Commanders win raises the Bears' strength of victory.";
+    json["clinch"]["moves"] = json!([
+        {"id": "2026_12_WAS_ARI", "root_for": "WAS", "decided_by": "strength", "line": line},
+        {"id": "2026_12_SEA_SF", "root_for": "SEA", "decided_by": "rules",
+         "line": "A 49ers loss counts toward the NFC No. 1 seed.", "note": "On the other side: x."},
+    ]);
+    let html = page(&json);
+    let order: Vec<_> = by_class(&html, "game")
+        .iter()
+        .take(2)
+        .filter_map(|game| attr(game, "data-game"))
+        .collect();
+    assert_eq!(order, ["2026_12_SEA_SF", "2026_12_WAS_ARI"]);
+    assert_eq!(text(one(&html, "certain-note")), "On the other side: x.");
+    // With nothing but strength of victory, no magic number is claimed.
+    if let Some(moves) = json["clinch"]["moves"].as_array_mut() {
+        moves.truncate(1);
+    }
+    let html = page(&json);
+    assert!(!text(one(&html, "explain")).contains("magic number"));
+    assert_eq!(text(one(&html, "certain")), line);
+}
+
 #[test]
 fn the_rules_make_the_pick_where_the_odds_make_none() {
     let mut json = with(bears());
@@ -90,7 +129,7 @@ fn the_rules_make_the_pick_where_the_odds_make_none() {
         panic!("the sample has a game with no pick");
     };
     let id = quiet["id"].as_str().unwrap_or_default();
-    json["clinch"]["helps"] = json!([{
+    json["clinch"]["moves"] = json!([{
         "id": id, "root_for": quiet["away"], "line": "It counts toward the NFC North.",
     }]);
     let html = page(&json);
@@ -106,7 +145,7 @@ fn the_rules_win_where_the_odds_take_the_other_side() {
     let mut json = with(bears());
     // The odds root for the Commanders, on a small swing.
     let id = "2026_12_WAS_ARI";
-    json["clinch"]["helps"] = json!([{
+    json["clinch"]["moves"] = json!([{
         "id": id, "root_for": "ARI", "line": "A Commanders loss counts toward the NFC North.",
     }]);
     let html = page(&json);

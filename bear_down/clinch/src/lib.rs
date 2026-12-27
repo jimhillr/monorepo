@@ -18,6 +18,9 @@
 //!   right.
 //! - [`search`], [`numbers`], [`week`]: the search for answers and their
 //!   proofs. Clever, and not trusted.
+//! - [`ledger`], [`moves`]: the ledgers after each result of a game, and the
+//!   side that makes. Built from verified answers only.
+//! - [`strength`]: what a game does to strength of victory against a rival.
 //! - [`ways`]: every smallest list of results that clinches, each proven
 //!   the same way.
 //! - [`verify`]: runs the search, checks it and keeps what verified.
@@ -31,11 +34,16 @@ pub mod certificate;
 pub mod check;
 pub mod claim;
 pub mod field;
+pub mod ledger;
+pub mod moves;
+#[cfg(test)]
+mod moves_tests;
 pub mod numbers;
 pub mod rules;
 pub mod search;
 #[cfg(test)]
 mod seed_range_tests;
+pub mod strength;
 pub mod tally;
 #[cfg(test)]
 mod tests;

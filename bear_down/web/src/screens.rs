@@ -821,7 +821,7 @@ fn an_older_guide_without_lines_or_channels_still_shows_the_week() {
 fn schedule_says_no_percentage_until_a_tap() {
     let mut json = partly_played();
     let id = "2026_12_WAS_ARI";
-    json["clinch"] = json!({"goals": [], "helps": [{
+    json["clinch"] = json!({"goals": [], "moves": [{
         "id": id, "root_for": "ARI", "line": "A Commanders loss counts toward the NFC North.",
     }]});
     let html = schedule(&json, BEFORE_THE_WEEK);

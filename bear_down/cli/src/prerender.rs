@@ -20,7 +20,7 @@ use bear_down_core::words::settled::chance_line;
 use bear_down_core::{Setting, Tier, cries, kickoff, lean_line};
 use design_system_icons::{IconName, svg};
 
-use crate::clinch::{Goal, Help};
+use crate::clinch::{Goal, Move};
 use crate::pick_words;
 use crate::rooting::{GameEntry, Guide, SwingEntry};
 use crate::settled;
@@ -34,7 +34,10 @@ pub fn render(guide: &Guide) -> String {
     if !settled::is_out(guide) {
         body += &goal_toggle(guide);
         let goal = format!("the {}' Super Bowl chances", nickname(&guide.team));
-        let counting = guide.games.iter().any(|g| by_rules(guide, g).is_some());
+        let counting = guide
+            .games
+            .iter()
+            .any(|g| by_rules(guide, g).is_some_and(Move::counts));
         let _ = writeln!(
             body,
             "<p class=\"explain\">{}</p>",
@@ -354,12 +357,16 @@ fn games(guide: &Guide, now: f64) -> String {
     html
 }
 
-/// The games that count toward a magic number, then the rest, each part
-/// biggest Super Bowl swing first; ties keep schedule order.
+/// The games that count toward a magic number, those that move strength of
+/// victory only, then the rest, each part biggest Super Bowl swing first; ties keep schedule order.
 pub fn ranked(guide: &Guide) -> Vec<&GameEntry> {
     let mut ranked: Vec<&GameEntry> = guide.games.iter().collect();
     ranked.sort_by(|a, b| b.champion.swing.abs().total_cmp(&a.champion.swing.abs()));
-    ranked.sort_by_key(|game| by_rules(guide, game).is_none());
+    ranked.sort_by_key(|game| match by_rules(guide, game) {
+        Some(side) if side.counts() => 0,
+        Some(_) => 1,
+        None => 2,
+    });
     ranked
 }
 
@@ -369,8 +376,8 @@ fn is_played(game: &GameEntry, now: f64) -> bool {
 }
 
 /// The side the rules alone take in `game` (BEAR-024).
-pub(crate) fn by_rules<'a>(guide: &'a Guide, game: &GameEntry) -> Option<&'a Help> {
-    guide.clinch.as_ref()?.help(&game.id)
+pub(crate) fn by_rules<'a>(guide: &'a Guide, game: &GameEntry) -> Option<&'a Move> {
+    guide.clinch.as_ref()?.side(&game.id)
 }
 
 /// One game's card, as `GameRow` draws it for the Super Bowl goal.
@@ -381,8 +388,9 @@ fn card(guide: &Guide, game: &GameEntry, rank: usize, now: f64) -> String {
     let status = kickoff::status(&game.gameday, game.gametime.as_deref(), now);
     let played = status == kickoff::Status::Played;
     let favorite = pick_words::favorite(status, game.home_win_probability, &game.home, &game.away);
-    // What counts toward a magic number is certain, so it makes the pick,
-    // and a firm one, whatever the odds say (decision 0024).
+    // What the rules say about a game makes the pick, and a firm one,
+    // whatever the odds say (decision 0024). Only "clinches" and "out of
+    // reach" are proven; the line's words keep the two apart.
     let certain = by_rules(guide, game).filter(|_| !played);
     let pick = match certain {
         Some(help) => Some(help.root_for.as_str()),
@@ -425,6 +433,9 @@ fn card(guide: &Guide, game: &GameEntry, rank: usize, now: f64) -> String {
     let mut why = reasons(s, certain.is_some());
     if let Some(help) = certain {
         let _ = write!(html, "<p class=\"certain\">{}</p>", escape(&help.line));
+        if let Some(note) = &help.note {
+            let _ = write!(html, "<p class=\"certain-note\">{}</p>", escape(note));
+        }
     } else if let Some(team) = pick {
         let whom = format!("the {}", nickname(&guide.team));
         let (reason, used) = pick_words::reason(&why, team, &whom);
@@ -823,7 +834,8 @@ mod tests {
         let (id, away) = (game.id.clone(), game.away.clone());
         guide.clinch = Some(serde_json::from_value(serde_json::json!({
             "goals": [],
-            "helps": [{"id": id, "root_for": away, "line": "It counts toward the NFC North."}],
+            "helps": [],
+            "moves": [{"id": id, "root_for": away, "decided_by": "rules", "scenarios": [], "line": "It counts toward the NFC North."}],
         }))?);
         let html = games(&guide, 0.0);
         let (shown, folded) = html.split_once("fold-quiet").context("a fold")?;
@@ -838,7 +850,8 @@ mod tests {
         let mut guide = sample();
         guide.clinch = Some(serde_json::from_value(serde_json::json!({
             "goals": [],
-            "helps": [{"id": "2026_12_WAS_ARI", "root_for": "ARI", "line": "It counts toward the NFC North."}],
+            "helps": [],
+            "moves": [{"id": "2026_12_WAS_ARI", "root_for": "ARI", "decided_by": "rules", "scenarios": [], "line": "It counts toward the NFC North."}],
         }))?);
         let html = render(&guide);
         let first = html.split("<li class=\"game").nth(1).context("a card")?;
