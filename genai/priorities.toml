@@ -5,7 +5,7 @@
 # lands it (a protected path). The comments are written by pane
 # (pane/model/src/priorities.rs), so keep notes in each entry's `note`.
 # `chores priorities` shows the table; `chores priorities --check` checks it.
-updated = 2026-12-26
+updated = 2026-12-27
 review_by = 2027-01-09
 
 [split]
@@ -15,12 +15,7 @@ product = 50 # % of usage for product work; other work gets the rest
 product = 5
 other = 5
 
-# Product work (50%): 8 + 26 + 9 + 5 spikes = 48; the other 2% is shared by its active projects with work to do.
-
-[[project]]
-name = "cookbook"
-usage = 8
-note = "Management app first"
+# Product work (50%): 26 + 12 + 7 + 5 spikes = 50; the other 0% is shared by its active projects with work to do.
 
 [[project]]
 name = "bogan"
@@ -53,10 +48,14 @@ note = "Blue Eel and the Sparkhill site; was filed under the old blueeel stub (J
 
 [[project]]
 name = "bear_down"
-usage = 9
+usage = 12
 note = "Second, right after Blue Eel (Jim, 2026-12-26: chose \"Move Bear Down to second\")"
 
-# Other work (50%): 7 + 8 + 2 + 5 + 5 spikes = 27; the other 23% is shared by its active projects with work to do.
+[[project]]
+name = "av4"
+usage = 7
+
+# Other work (50%): 7 + 8 + 2 + 5 + 11 + 8 + 5 spikes = 46; the other 4% is shared by its active projects with work to do.
 
 [[project]]
 name = "cost"
@@ -76,3 +75,11 @@ note = "Sponsorship portal payment libraries, urgent (Jim, 2026-12-07)"
 [[project]]
 name = "risk"
 usage = 5
+
+[[project]]
+name = "forge"
+usage = 11
+
+[[project]]
+name = "standards"
+usage = 8
