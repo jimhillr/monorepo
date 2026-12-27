@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-27T00:54:53.026753036Z",
+  "generated_at": "2026-12-27T01:11:35.725949556Z",
   "coverage": {
     "projects": 43,
     "projects_with_requirements": 23,
@@ -1137,7 +1137,7 @@
     {
       "project": "forge",
       "musts": 5,
-      "musts_in_production": 0,
+      "musts_in_production": 1,
       "coverage": {
         "requirements": 10,
         "met": 0,
@@ -1178,9 +1178,16 @@
           "requirement": "FORG-004",
           "title": "Strangers can't use the gate, the reviewer or the file store",
           "priority": "must",
-          "verdict": "unknown",
+          "verdict": "at-risk",
           "reasons": [
-            "no production-stage results yet"
+            "gate-checks-webhook-signatures has no ci results yet",
+            "gate-lease-refused-live has no cd results yet",
+            "gate-pins-its-callers has no ci results yet",
+            "gate-queue-needs-sign-in-live has no cd results yet",
+            "gate-report-refused-live has no cd results yet",
+            "gate-webhook-refused-live has no cd results yet",
+            "reviewer-checks-webhook-signatures has no ci results yet",
+            "reviewer-webhook-refused-live has no cd results yet"
           ]
         },
         {
