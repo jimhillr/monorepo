@@ -241,6 +241,28 @@ impl Field {
             .collect()
     }
 
+    /// The season once `winner` has won `game` (its place in
+    /// [`Field::left`]), or `None` when it isn't in it.
+    pub fn with_win(&self, game: usize, winner: Team) -> Option<Field> {
+        let played = self.left.get(game).filter(|played| played.has(winner))?;
+        let result = played.win(winner);
+        let mut standings = self.standings.clone();
+        standings.add_result(played.home, played.away, result);
+        let mut now = self.points;
+        let (home, away) = points(result);
+        now[played.home.index()] += home;
+        now[played.away.index()] += away;
+        let mut left = self.left.clone();
+        left.remove(game);
+        Some(Field {
+            standings,
+            points: now,
+            week: left.iter().map(|game| game.week).min(),
+            left,
+            wild_cards: self.wild_cards,
+        })
+    }
+
     /// How many games `team` has left.
     pub fn games_left(&self, team: Team) -> u32 {
         self.left.iter().map(|game| u32::from(game.has(team))).sum()

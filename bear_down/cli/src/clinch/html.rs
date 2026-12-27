@@ -51,6 +51,44 @@ fn goal(entry: &GoalEntry) -> String {
         }
         html += "</ul></details>";
     }
+    if !entry.choices.is_empty() {
+        html += "<ul class=\"clinch-choices\">";
+        for choice in &entry.choices {
+            let _ = write!(html, "<li>{}</li>", escape(choice));
+        }
+        html += "</ul>";
+    }
+    for path in &entry.paths {
+        let _ = write!(
+            html,
+            "<details class=\"clinch-path\"><summary>{}</summary><ul>",
+            escape(&path.title)
+        );
+        for result in &path.results {
+            let _ = write!(
+                html,
+                "<li><span>{}</span> <span class=\"clinch-when\">{}</span></li>",
+                escape(&result.text),
+                escape(&result.when)
+            );
+        }
+        html += "</ul>";
+        if let Some(why) = &path.why {
+            let _ = write!(html, "<p class=\"clinch-why\">{}</p>", escape(why));
+        }
+        html += "</details>";
+    }
+    if let Some(maybe) = &entry.maybe {
+        let _ = write!(
+            html,
+            "<details class=\"clinch-path clinch-maybe\"><summary>{}</summary><ul>",
+            escape(&maybe.title)
+        );
+        for way in &maybe.ways {
+            let _ = write!(html, "<li>{}</li>", escape(way));
+        }
+        html += "</ul></details>";
+    }
     html += "</li>";
     html
 }

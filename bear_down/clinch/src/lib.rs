@@ -16,6 +16,8 @@
 //!   right.
 //! - [`search`], [`numbers`], [`week`]: the search for answers and their
 //!   proofs. Clever, and not trusted.
+//! - [`ways`]: every smallest list of results that clinches, each proven
+//!   the same way.
 //! - [`verify`]: runs the search, checks it and keeps what verified.
 //! - [`tally`]: how much was verified and what was dropped.
 //!
@@ -38,6 +40,7 @@ mod tests;
 #[cfg(kani)]
 mod verification;
 pub mod verify;
+pub mod ways;
 pub mod week;
 
 pub use field::{Field, FieldError, Goal};

@@ -7,6 +7,7 @@
 //! verified (decision 0026). This module puts them into words:
 //!
 //! - `entry`: the section in `rooting.json`, in the page's words.
+//! - `ways`: every way to a goal, for its row.
 //! - [`html`]: that section on the prerendered page.
 //! - `news`: what a win settled, for the header after it.
 //! - `marks`: the marks and numbers on the standings page.
@@ -17,6 +18,7 @@ mod marks;
 mod news;
 #[cfg(test)]
 mod tests;
+mod ways;
 
 use bear_down_clinch::Field;
 pub use bear_down_clinch::Goal;
@@ -67,7 +69,7 @@ impl Clinch {
 pub fn section(season: &Season<'_>, team: Team) -> Option<Clinch> {
     let field = Field::new(season).ok()?;
     field.week?;
-    entry::section(&field, team)
+    entry::section(&field, season, team)
 }
 
 /// Puts `team`'s section into a stored guide, worked out again from

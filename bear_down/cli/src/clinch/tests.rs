@@ -66,6 +66,9 @@ fn clinch(schedule: &Schedule, abbr: &str) -> Clinch {
 /// The Bears beat the Packers 21-19 on December 25, 2026.
 const BEARS_WIN: (&str, u16, u16) = ("2026_16_GB_CHI", 19, 21);
 
+/// The day after, with the Vikings' loss to the Commanders.
+const VIKINGS_LOST: [(&str, u16, u16); 2] = [BEARS_WIN, ("2026_16_WAS_MIN", 24, 17)];
+
 #[test]
 fn the_bears_are_two_wins_away_with_magic_numbers_three_and_two() {
     let schedule = late_2026(&[BEARS_WIN]);
@@ -101,21 +104,126 @@ fn the_bears_see_what_is_clinched_and_every_seed_they_can_end_on() {
             [
                 "Wild card (6 seed)",
                 "Magic number 1",
-                "Win 1 more to clinch."
+                "Win 1 more, or any one of 7 other results. 9 ways:"
             ],
-            ["Wild card (5 seed)", "Magic number 2", "Win out to clinch."],
+            [
+                "Wild card (5 seed)",
+                "Magic number 2",
+                "Any one of 6 ways clinches:"
+            ],
             [
                 "Win division (2 seed)",
                 "Magic number 3",
-                "Win out to clinch."
+                "Beating the Lions counts for all 3: a win, a Lions loss and the tiebreaker."
             ],
             [
                 "Win conference (1 seed)",
                 "Magic number 5",
-                "Need 3 SF losses + win out to clinch."
+                "Every way needs a win over the Vikings and a 49ers loss to the Eagles, plus more. 3 ways:"
             ],
         ]
     );
+}
+
+/// Jim, 2026-12-27: "we really should express the full possibility set", and
+/// "If there are more than two options, summarize the options and put each
+/// one behind a tap".
+#[test]
+fn a_row_has_every_way_two_written_out_and_more_behind_taps() {
+    let clinch = clinch(&late_2026(&VIKINGS_LOST), "CHI");
+    let row = |title: &str| {
+        let mut rows = clinch.goals.iter();
+        match rows.find(|goal| goal.title == title) {
+            Some(row) => row,
+            None => panic!("no {title}"),
+        }
+    };
+    let titles = |title: &str| -> Vec<&str> {
+        let paths = row(title).paths.iter();
+        paths.map(|path| path.title.as_str()).collect()
+    };
+
+    let fifth = "Wild card (5 seed)";
+    assert_eq!(
+        row(fifth).lines,
+        ["Win 1 more, or the Vikings lose 1 more. 3 ways:"]
+    );
+    assert_eq!(
+        titles(fifth),
+        [
+            "Beat the Lions",
+            "Beat the Vikings",
+            "Vikings lose to the Jets"
+        ]
+    );
+
+    let north = row("Win division (2 seed)");
+    assert_eq!(
+        north.lines,
+        [
+            "Beating the Lions counts for all 3: a win, a Lions loss and the tiebreaker.",
+            "Either way clinches:"
+        ]
+    );
+    assert_eq!(
+        north.choices,
+        [
+            "Beat the Lions.",
+            "Beat the Vikings, and the Lions lose to the Giants and the Packers."
+        ]
+    );
+    assert!(north.paths.is_empty(), "two ways need no tap");
+
+    let first = "Win conference (1 seed)";
+    assert_eq!(
+        titles(first),
+        [
+            "Win out + 49ers lose to Eagles, Chiefs",
+            "Win out + 49ers lose to Eagles, Cardinals",
+            "Beat Vikings + 49ers lose out + Lions lose 2"
+        ]
+    );
+    let path = &row(first).paths[0];
+    let results: Vec<&str> = path.results.iter().map(|r| r.text.as_str()).collect();
+    assert_eq!(
+        results,
+        [
+            "Chiefs beat the 49ers",
+            "Bears beat the Lions",
+            "Eagles beat the 49ers",
+            "Bears beat the Vikings"
+        ]
+    );
+    let why = "At worst the Bears and the 49ers both finish 14-3, and the Bears win the tie on common games.";
+    assert_eq!(path.why.as_deref(), Some(why));
+    let maybe = row(first).maybe.as_ref();
+    assert_eq!(
+        maybe.map(|maybe| maybe.title.as_str()),
+        Some("2 more could come down to strength of victory")
+    );
+    let rule = clinch.rule.unwrap_or_default();
+    assert!(rule.ends_with("Ways that need a tie game aren't listed."));
+}
+
+/// Two ways never open with the same words, whoever the team is.
+#[test]
+fn no_two_ways_of_a_row_read_the_same() {
+    let schedule = late_2026(&VIKINGS_LOST);
+    let Some(season) = schedule.season(2026) else {
+        panic!("no 2026 season");
+    };
+    let mut rows = 0;
+    for team in Team::all() {
+        for goal in section(&season, team).into_iter().flat_map(|c| c.goals) {
+            let mut titles: Vec<&str> = goal.paths.iter().map(|p| p.title.as_str()).collect();
+            let count = titles.len();
+            titles.sort_unstable();
+            titles.dedup();
+            assert_eq!(titles.len(), count, "{team}, {}: {titles:?}", goal.title);
+            rows += usize::from(count > 0);
+        }
+    }
+    assert!(rows > 10, "only {rows} rows have ways behind taps");
 }
 
 /// Each goal is part of the next, so none is ever clinched, out or closer
@@ -238,7 +346,7 @@ fn every_number_is_the_standard_formula_or_one_less() {
 /// app and the prerendered page show the same words in the same markup.
 #[test]
 fn the_apps_fixtures_are_what_this_writes() {
-    let clinch = clinch(&late_2026(&[BEARS_WIN]), "CHI");
+    let clinch = clinch(&late_2026(&VIKINGS_LOST), "CHI");
     let json = include_str!("../../../web/tests/fixtures/clinch.json");
     match serde_json::from_str::<Clinch>(json) {
         Ok(fixture) => assert_eq!(fixture, clinch),
@@ -454,6 +562,14 @@ fn a_win_says_what_became_certain() {
     assert_eq!(
         said,
         ["In the playoffs.", "2 wins away from the NFC North."]
+    );
+    // One of the two wins is enough alone once the Vikings have lost.
+    assert_eq!(
+        lines(&VIKINGS_LOST, "CHI").unwrap_or_default(),
+        [
+            "In the playoffs.",
+            "Beat the Lions to clinch the NFC North."
+        ]
     );
     // Their latest game before it was a loss, so no header.
     assert_eq!(lines(&[], "CHI"), None);

@@ -364,6 +364,47 @@ main {
 .clinch-ways { font-size: var(--ds-text-sm); margin-top: var(--ds-space-1); }
 .clinch-ways summary { cursor: pointer; padding: var(--ds-space-2) 0; }
 .clinch-ways ul { margin: 0; padding-left: var(--ds-space-4); }
+/* Every way to clinch: two on the row, more behind a tap each. */
+.clinch-choices {
+  display: grid;
+  font-size: var(--ds-text-sm);
+  gap: var(--ds-space-1);
+  margin: var(--ds-space-1) 0 0;
+  padding-left: var(--ds-space-4);
+}
+.clinch-path {
+  border-top: 1px solid color-mix(in srgb, var(--ds-color-on-hero) 22%, transparent);
+  font-size: var(--ds-text-sm);
+}
+.clinch-note + .clinch-path { margin-top: var(--ds-space-2); }
+.clinch-path summary {
+  align-items: center;
+  cursor: pointer;
+  display: flex;
+  font-weight: var(--ds-weight-strong);
+  gap: var(--ds-space-3);
+  justify-content: space-between;
+  line-height: 1.3;
+  list-style: none;
+  min-height: 44px;
+}
+.clinch-path summary::-webkit-details-marker { display: none; }
+.clinch-path summary::after {
+  border: solid currentcolor;
+  border-width: 0 2px 2px 0;
+  content: "";
+  flex: none;
+  height: 8px;
+  margin: -4px 4px 0 0;
+  transform: rotate(45deg);
+  width: 8px;
+}
+.clinch-path[open] summary::after { margin-top: 4px; transform: rotate(-135deg); }
+.clinch-path ul { display: grid; gap: 6px; list-style: none; margin: 0 0 var(--ds-space-3); padding: 0; }
+.clinch-path li { display: flex; gap: var(--ds-space-3); justify-content: space-between; }
+.clinch-when { opacity: 0.88; white-space: nowrap; }
+.clinch-why { margin: 0 0 var(--ds-space-3); opacity: 0.92; }
+.clinch-maybe summary { font-weight: inherit; }
 /* The odds, behind one closed line (decision 0024). */
 .estimates { color: var(--ds-color-on-hero); }
 .estimates summary {

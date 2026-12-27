@@ -82,6 +82,20 @@ pub fn miss(field: &Field, team: Team, goal: Goal, given: &Given) -> Option<Fini
     Hunt::new(field, team, goal, given, Want::Miss).run().err()
 }
 
+/// [`miss`], with every tie our rules can't settle yet (strength of victory
+/// and the steps after it) given to `team`. No finish means that only such a
+/// tie can still cost it the goal. A guide for [`crate::ways`], not a proof.
+pub fn miss_but_for_strength(
+    field: &Field,
+    team: Team,
+    goal: Goal,
+    given: &Given,
+) -> Option<Finish> {
+    let mut hunt = Hunt::new(field, team, goal, given, Want::Miss);
+    hunt.lenient = true;
+    hunt.run().err()
+}
+
 /// Whether there may be a finish in which `team` reaches `goal`.
 pub fn can_make(field: &Field, team: Team, goal: Goal, given: &Given) -> bool {
     Hunt::new(field, team, goal, given, Want::Make)
@@ -114,6 +128,8 @@ struct Hunt<'a> {
     low: [u32; 32],
     high: [u32; 32],
     nodes: u32,
+    /// A tie that can't be settled counts as won.
+    lenient: bool,
 }
 
 impl<'a> Hunt<'a> {
@@ -135,6 +151,7 @@ impl<'a> Hunt<'a> {
             low: field.points,
             high: field.points,
             nodes: 0,
+            lenient: false,
         };
         for (index, (game, allowed)) in field.left.iter().zip(&mut hunt.allowed).enumerate() {
             if game.has(team) {
@@ -342,7 +359,7 @@ impl<'a> Hunt<'a> {
         };
         // What isn't settled may go either way, so it is never ruled out.
         let wanted = match self.want {
-            Want::Miss => reached(self.goal) != Some(true),
+            Want::Miss => !reached(self.goal).unwrap_or(self.lenient),
             Want::Make => reached(self.goal) != Some(false),
             Want::Exactly(better) => {
                 reached(self.goal) != Some(false)

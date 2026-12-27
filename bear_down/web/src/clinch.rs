@@ -34,6 +34,38 @@ pub struct GoalEntry {
     pub ways_title: String,
     #[serde(default)]
     pub ways: Vec<String>,
+    /// Every way to clinch it, when there are two.
+    #[serde(default)]
+    pub choices: Vec<String>,
+    /// Every way to clinch it, when there are more.
+    #[serde(default)]
+    pub paths: Vec<Path>,
+    /// The ways that could come down to strength of victory.
+    #[serde(default)]
+    pub maybe: Option<Maybe>,
+}
+
+/// One way to clinch, behind its own tap.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct Path {
+    pub title: String,
+    pub results: Vec<PathResult>,
+    #[serde(default)]
+    pub why: Option<String>,
+}
+
+/// One result a way takes, and when it is played.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct PathResult {
+    pub text: String,
+    pub when: String,
+}
+
+/// Results after which strength of victory could go either way.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct Maybe {
+    pub title: String,
+    pub ways: Vec<String>,
 }
 
 /// A game this week that counts toward a goal, by the rules alone.
@@ -92,6 +124,7 @@ pub fn Certain(clinch: Clinch) -> Element {
                                 }
                             }
                         }
+                        EveryWay { choices: goal.choices, paths: goal.paths, maybe: goal.maybe }
                     }
                 }
             }
@@ -101,6 +134,47 @@ pub fn Certain(clinch: Clinch) -> Element {
                     if let Some(url) = clinch.rule_url {
                         " "
                         a { href: "{url}", rel: "noopener", "What is a magic number?" }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Every way to clinch one goal: two are written out, more have a tap each.
+#[component]
+fn EveryWay(choices: Vec<String>, paths: Vec<Path>, maybe: Option<Maybe>) -> Element {
+    rsx! {
+        if !choices.is_empty() {
+            ul { class: "clinch-choices",
+                for choice in choices {
+                    li { "{choice}" }
+                }
+            }
+        }
+        for path in paths {
+            details { key: "{path.title}", class: "clinch-path",
+                summary { "{path.title}" }
+                ul {
+                    for result in path.results {
+                        li {
+                            span { "{result.text}" }
+                            " "
+                            span { class: "clinch-when", "{result.when}" }
+                        }
+                    }
+                }
+                if let Some(why) = path.why {
+                    p { class: "clinch-why", "{why}" }
+                }
+            }
+        }
+        if let Some(maybe) = maybe {
+            details { class: "clinch-path clinch-maybe",
+                summary { "{maybe.title}" }
+                ul {
+                    for way in maybe.ways {
+                        li { "{way}" }
                     }
                 }
             }

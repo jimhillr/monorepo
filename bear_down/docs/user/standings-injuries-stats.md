@@ -25,7 +25,8 @@ each a page of its own in the menu. Back to the [user guide](README.md).
   vs. Lions and 2 vs. Vikings, or 2 Bears wins" means the Bears' wins plus
   Lions losses have to reach 3, and their wins plus Vikings losses 2.
   Beating the rival takes 2 off, or 3 when it also decides a tie, so two
-  Bears wins are enough on their own.
+  Bears wins are enough on their own. See [how a magic number is worked
+  out](rooting-guide.md#how-a-magic-number-is-worked-out).
 
 A line under the tables says which day's games it includes, when it was
 worked out and when the next game kicks off. The page takes each final soon

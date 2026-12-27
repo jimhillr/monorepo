@@ -436,9 +436,17 @@ net is, including when the net is close to zero.
   the short way to clinch it ("Need 2 SF losses + win out to clinch"), and a
   link to what a magic number is. Every seed some finish has is listed, even
   when two take the same (Jim, 2026-12-26: "If a scenario exists for those
-  they should be listed"), and a seed no finish has is not. From its last
-  three games a row lists the results that clinch
-  it this week. It comes from results, the games left and the NFL's tiebreakers
+  they should be listed"), and a seed no finish has is not. A row lists
+  every way to clinch, not only the short one, each proven (Jim,
+  2026-12-27: "we really should express the full possibility set"): two
+  are written out, and more than two get a summary and a tap each, which
+  opens the results, their days and why they are enough. Ways that rest on
+  strength of victory are listed apart, as ways that could. The page says
+  that ways needing a tie game aren't listed. A row whose number one game
+  takes 3 off says why ("Beating the Lions counts for all 3: a win, a
+  Lions loss and the tiebreaker"). With more than 12 ways a row keeps the
+  short way and, from the last three games, the results that clinch it
+  this week. It comes from results, the games left and the NFL's tiebreakers
   alone, and is never wrong: what rests on strength of victory, strength
   of schedule, points or a search cut short counts as open. A game this
   week that counts toward a magic number says so and has a team to root

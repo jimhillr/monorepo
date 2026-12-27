@@ -75,8 +75,8 @@ scenarios, and Picks is one list with a small note where a scenario
 disagrees
 ([decision 0025](../docs/decisions/0025-a-scenario-for-every-magic-number.md)).
 Work `scenarios-1` to `scenarios-4` in order; each waits for the one
-before. `scenarios-6` (the path in named games, such as "win out, and the
-49ers lose to the Eagles and one more") waits only for `scenarios-1`. [rules-first-live-games](rules-first-live-games.md) waits for
+before. `scenarios-6` is done: each row lists every way to clinch
+([clinch/README.md](../clinch/README.md#every-way-to-clinch)). [rules-first-live-games](rules-first-live-games.md) waits for
 `scenarios-1`, whose entries it reads.
 
 ## Exact clinching

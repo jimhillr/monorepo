@@ -79,6 +79,30 @@ What is not proven yet, and which to-do does it:
 - An open goal the search gave up on has no finish to show and is counted
   as such ("ran out of time" in the decision).
 
+## What a magic number is here
+
+Games in the season + 1, minus the team's wins, minus the rival's losses. The
+1 rules out finishing level. It is dropped once every tie with that rival goes
+the team's way; while one could still be lost, the rival is taken to win it.
+So one win over the rival can take off 3 (`ways::one_win_takes_off` proves
+when), and a tied game takes off half for each side, which is why the code
+counts in half wins. Seeds 1 to 4 need every rival's number at zero; a wild
+card needs one of them. A test holds every number to the formula or one less.
+The page's words for it are in the
+[user guide](../docs/user/rooting-guide.md#how-a-magic-number-is-worked-out).
+
+## Every way to clinch
+
+[`ways.rs`](src/ways.rs) lists every smallest set of results that clinches
+a goal, over all the games left. It takes a finish in which the team misses,
+and since any set that clinches has to rule that finish out, it tries another
+result for each of the finish's games until no such finish is left. Each set
+then gets a certificate like any other fact, and one refusal drops the whole
+list, since it would no longer be complete. That none is missing is tested,
+not proven: in random finishes without ties a team reaches its goal just when
+one of its ways happened. Sets that only a tie game makes are left out, and
+those that come down to strength of victory are listed apart, unproven.
+
 ## Getting Started
 
 ```sh

@@ -7,51 +7,59 @@
       "value": "Clinched",
       "rivals": [],
       "lines": [
-        "At least the 7 seed."
+        "At least the 6 seed."
       ],
       "ways_title": "",
       "ways": []
     },
     {
-      "goal": "seed_6",
-      "title": "Wild card (6 seed)",
+      "goal": "seed_5",
+      "title": "Wild card (5 seed)",
       "state": "open",
       "value": "Magic number 1",
       "rivals": [
         {
           "team": "MIN",
           "number": 1
-        },
-        {
-          "team": "SEA",
-          "number": 1
         }
       ],
       "lines": [
-        "Win 1 more to clinch."
-      ],
-      "ways_title": "Clinched this week if",
-      "ways": [
-        "Seahawks lose or tie against Rams.",
-        "Vikings lose to Commanders."
-      ]
-    },
-    {
-      "goal": "seed_5",
-      "title": "Wild card (5 seed)",
-      "state": "open",
-      "value": "Magic number 2",
-      "rivals": [
-        {
-          "team": "MIN",
-          "number": 2
-        }
-      ],
-      "lines": [
-        "Win out to clinch."
+        "Win 1 more, or the Vikings lose 1 more. 3 ways:"
       ],
       "ways_title": "",
-      "ways": []
+      "ways": [],
+      "paths": [
+        {
+          "title": "Beat the Lions",
+          "results": [
+            {
+              "text": "Bears beat the Lions",
+              "when": "Week 17"
+            }
+          ],
+          "why": "The Bears reach 13 wins. The Vikings can't pass 12. This wins the division too."
+        },
+        {
+          "title": "Beat the Vikings",
+          "results": [
+            {
+              "text": "Bears beat the Vikings",
+              "when": "Week 18"
+            }
+          ],
+          "why": "The Bears reach 13 wins. The Vikings can't pass 11."
+        },
+        {
+          "title": "Vikings lose to the Jets",
+          "results": [
+            {
+              "text": "Jets beat the Vikings",
+              "when": "Week 17"
+            }
+          ],
+          "why": "The Vikings can't pass 11 wins. The Bears have 12."
+        }
+      ]
     },
     {
       "goal": "seed_2",
@@ -62,17 +70,18 @@
         {
           "team": "DET",
           "number": 3
-        },
-        {
-          "team": "MIN",
-          "number": 2
         }
       ],
       "lines": [
-        "Win out to clinch."
+        "Beating the Lions counts for all 3: a win, a Lions loss and the tiebreaker.",
+        "Either way clinches:"
       ],
       "ways_title": "",
-      "ways": []
+      "ways": [],
+      "choices": [
+        "Beat the Lions.",
+        "Beat the Vikings, and the Lions lose to the Giants and the Packers."
+      ]
     },
     {
       "goal": "seed_1",
@@ -87,25 +96,99 @@
         {
           "team": "DET",
           "number": 2
-        },
-        {
-          "team": "MIN",
-          "number": 1
         }
       ],
       "lines": [
-        "Need 3 SF losses + win out to clinch."
+        "Every way needs a win over the Vikings and a 49ers loss to the Eagles, plus more. 3 ways:"
       ],
       "ways_title": "",
-      "ways": []
+      "ways": [],
+      "paths": [
+        {
+          "title": "Win out + 49ers lose to Eagles, Chiefs",
+          "results": [
+            {
+              "text": "Chiefs beat the 49ers",
+              "when": "Week 16"
+            },
+            {
+              "text": "Bears beat the Lions",
+              "when": "Week 17"
+            },
+            {
+              "text": "Eagles beat the 49ers",
+              "when": "Week 17"
+            },
+            {
+              "text": "Bears beat the Vikings",
+              "when": "Week 18"
+            }
+          ],
+          "why": "At worst the Bears and the 49ers both finish 14-3, and the Bears win the tie on common games."
+        },
+        {
+          "title": "Win out + 49ers lose to Eagles, Cardinals",
+          "results": [
+            {
+              "text": "Bears beat the Lions",
+              "when": "Week 17"
+            },
+            {
+              "text": "Eagles beat the 49ers",
+              "when": "Week 17"
+            },
+            {
+              "text": "Bears beat the Vikings",
+              "when": "Week 18"
+            },
+            {
+              "text": "Cardinals beat the 49ers",
+              "when": "Week 18"
+            }
+          ],
+          "why": "At worst the Bears and the 49ers both finish 14-3, and the Bears win the tie on conference record."
+        },
+        {
+          "title": "Beat Vikings + 49ers lose out + Lions lose 2",
+          "results": [
+            {
+              "text": "Chiefs beat the 49ers",
+              "when": "Week 16"
+            },
+            {
+              "text": "Giants beat the Lions",
+              "when": "Week 16"
+            },
+            {
+              "text": "Eagles beat the 49ers",
+              "when": "Week 17"
+            },
+            {
+              "text": "Bears beat the Vikings",
+              "when": "Week 18"
+            },
+            {
+              "text": "Packers beat the Lions",
+              "when": "Week 18"
+            },
+            {
+              "text": "Cardinals beat the 49ers",
+              "when": "Week 18"
+            }
+          ],
+          "why": "At worst the Bears and the 49ers both finish 13-4, and the Bears win the tie on common games."
+        }
+      ],
+      "maybe": {
+        "title": "2 more could come down to strength of victory",
+        "ways": [
+          "Win out + 49ers lose to Chiefs, Cardinals",
+          "Beat Lions + 49ers lose out"
+        ]
+      }
     }
   ],
   "helps": [
-    {
-      "id": "2026_16_WAS_MIN",
-      "root_for": "WAS",
-      "line": "A Vikings loss counts toward the NFC North and NFC No. 1 seed."
-    },
     {
       "id": "2026_16_SF_KC",
       "root_for": "KC",
@@ -117,6 +200,6 @@
       "line": "A Lions loss counts toward the NFC North and NFC No. 1 seed."
     }
   ],
-  "rule": "A magic number counts this team's wins plus losses by the toughest rival in the way, in any mix. Beating that rival is both. Other rivals' numbers are no bigger, and have to reach zero too.",
+  "rule": "A magic number counts this team's wins plus losses by the toughest rival in the way, in any mix. Beating that rival is both. It includes 1 for finishing level, counted for the rival until this team is sure to win that tie, so beating that rival can take off 3. Other rivals' numbers are no bigger, and have to reach zero too. Ways that need a tie game aren't listed.",
   "rule_url": "https://en.wikipedia.org/wiki/Magic_number_(sports)"
 }

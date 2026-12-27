@@ -108,7 +108,10 @@ without a second the number would be 2; the Lions can still even the series
 and win a tie on division record. Beating them takes off all 3: a Bears win,
 a Lions loss and the tiebreaker. Each row says the short way
 ("Win out to clinch") under its magic number, with a link to the definition
-below.
+below. Jim, 2026-12-27: "it just says win out to clinch, but two losses from
+certain teams can also do it, so we really should express the full
+possibility set", so with 12 ways or fewer a row lists them all in place of
+the short one ([clinch/README.md](../../clinch/README.md#every-way-to-clinch)).
 
 On December 25 the odds and the rules took opposite sides in 1 of 40 games
 (Broncos fans, 49ers at Chiefs, a 0.17-point swing). Point 5's order gives
@@ -118,7 +121,8 @@ that pick to the rules, and the card says what our estimates lean to.
 
 It runs in the site build and in the odds computation after each final:
 under 3 seconds for all 32 teams on most days, about 12 on the slowest
-week checked. A fan's page reads about 1 KB more.
+week checked. Listing every way (2026-12-27) adds under 1 second in the last
+two weeks and up to 4 before. A fan's page reads about 5 KB more.
 
 | Scale | Extra money a month | Tightest limit | Claude Code effort |
 | --- | --- | --- | --- |

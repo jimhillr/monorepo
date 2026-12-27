@@ -1,7 +1,7 @@
 //! The checker against real seasons, early, mid and late, and against
 //! certificates that were broken on purpose.
 
-use bear_down_core::{Outcome, Schedule, Team};
+use bear_down_core::{Outcome, Schedule, Score, Step, Team};
 
 use crate::certificate::{Leaf, Node};
 use crate::check::{self, Refusal};
@@ -11,6 +11,8 @@ use crate::numbers::{Answer, State, search, seed_search};
 use crate::rules::{Value, may_end_on, played, value};
 use crate::search::prove;
 use crate::verify::verified;
+use crate::ways::{Reason, Ways, enough_alone, every_way, one_win_takes_off};
+use crate::week;
 
 /// Every 2002 to 2025 game; see `core/fixtures/README.md`.
 const SEASONS: &str = include_str!("../../core/fixtures/seasons.csv");
@@ -530,4 +532,178 @@ fn the_seed_a_team_ends_on_is_never_ruled_out_on_records() {
         }
     }
     assert!(held > 2_000, "only {held} seeds were held against the rule");
+}
+
+/// The 2026 season through week 15, with the Bears 11-3.
+const WEEK_15: &str = include_str!("../../core/fixtures/season-2026-week-15.csv");
+
+/// December 26, 2026: the Bears have beaten the Packers and the Vikings have
+/// lost to the Commanders.
+fn bears_after_the_vikings_lost() -> Field {
+    let mut games = match Schedule::parse(WEEK_15) {
+        Ok(schedule) => schedule.games().to_vec(),
+        Err(error) => panic!("the fixture should parse: {error}"),
+    };
+    for (id, away, home) in [
+        ("2026_16_GB_CHI", 19, 21),
+        ("2026_16_HOU_PHI", 17, 13),
+        ("2026_16_BUF_DEN", 24, 20),
+        ("2026_16_LA_SEA", 13, 20),
+        ("2026_16_CIN_IND", 41, 23),
+        ("2026_16_WAS_MIN", 24, 17),
+    ] {
+        let Some(game) = games.iter_mut().find(|game| game.id == id) else {
+            panic!("{id} is not in the fixture");
+        };
+        game.score = Some(Score { away, home });
+    }
+    let schedule = Schedule::from_games(games);
+    let Some(season) = schedule.season(2026) else {
+        panic!("no 2026 season");
+    };
+    match Field::new(&season) {
+        Ok(field) => field,
+        Err(error) => panic!("2026 should be ranked by wins: {error}"),
+    }
+}
+
+/// "CHI>DET" for the Bears beating the Lions.
+fn named(field: &Field, results: &[week::Result]) -> Vec<String> {
+    let name = |result: &week::Result| {
+        let game = &field.left[result.game];
+        let loser = game.opponent(result.winner);
+        format!("{}>{}", result.winner.abbr(), loser.abbr())
+    };
+    results.iter().map(name).collect()
+}
+
+fn all_ways(field: &Field, abbr: &str, goal: Goal) -> Ways {
+    match every_way(field, team(abbr), goal) {
+        Some(ways) => ways,
+        None => panic!("{abbr} {goal:?} should have a list"),
+    }
+}
+
+/// Jim, 2026-12-27: "two losses from certain teams can also do it, so we
+/// really should express the full possibility set."
+#[test]
+fn the_bears_have_every_way_to_the_north_and_the_top_seed() {
+    let field = bears_after_the_vikings_lost();
+    let sure = |goal| -> Vec<Vec<String>> {
+        let ways = all_ways(&field, "CHI", goal).sure;
+        ways.iter().map(|w| named(&field, &w.results)).collect()
+    };
+    let north = vec![
+        vec!["CHI>DET".to_string()],
+        ["NYG>DET", "CHI>MIN", "GB>DET"].map(String::from).to_vec(),
+    ];
+    assert_eq!(sure(Goal::Division), north);
+    assert_eq!(sure(Goal::seeded(2, 3)), north, "nobody else can be second");
+    assert_eq!(
+        sure(Goal::seeded(5, 3)),
+        [["CHI>DET"], ["CHI>MIN"], ["NYJ>MIN"]]
+    );
+
+    let top = all_ways(&field, "CHI", Goal::TOP_SEED);
+    let reasons: Vec<(String, Reason)> = top
+        .sure
+        .iter()
+        .map(|way| (named(&field, &way.results).join(" "), way.reason))
+        .collect();
+    let tie = |step| Reason::Tie(team("SF"), step);
+    assert_eq!(
+        reasons,
+        [
+            (
+                "KC>SF CHI>DET PHI>SF CHI>MIN".to_string(),
+                tie(Step::CommonGames)
+            ),
+            (
+                "CHI>DET PHI>SF CHI>MIN ARI>SF".to_string(),
+                tie(Step::ConferenceRecord)
+            ),
+            (
+                "KC>SF NYG>DET PHI>SF CHI>MIN GB>DET ARI>SF".to_string(),
+                tie(Step::CommonGames)
+            ),
+        ]
+    );
+    let maybe: Vec<String> = top
+        .maybe
+        .iter()
+        .map(|results| named(&field, results).join(" "))
+        .collect();
+    assert_eq!(
+        maybe,
+        [
+            "KC>SF CHI>DET CHI>MIN ARI>SF",
+            "KC>SF CHI>DET PHI>SF ARI>SF"
+        ]
+    );
+}
+
+/// Jim, 2026-12-27: "it says magic number 3 and just beating the lions
+/// clinches": that one game is a win, a Lions loss and the tiebreaker.
+#[test]
+fn beating_the_lions_takes_three_off() {
+    let field = bears_after_the_vikings_lost();
+    let (bears, lions) = (team("CHI"), team("DET"));
+    assert_eq!(enough_alone(&field, bears, Goal::Division), [lions]);
+    let off = one_win_takes_off(&field, bears, Goal::Division, (lions, 3));
+    assert_eq!(off, Some(3));
+    let elsewhere = one_win_takes_off(&field, bears, Goal::Division, (team("SF"), 3));
+    assert_eq!(elsewhere, None, "they don't meet");
+}
+
+/// The lists hold and none is missing: a team reaches its goal in a finish
+/// without ties exactly when one of its ways happened, but for the finishes
+/// that came down to strength of victory, which have a way in `maybe`.
+#[test]
+fn a_finish_reaches_the_goal_just_when_a_way_happened() {
+    let full = seasons();
+    let fields = [
+        bears_after_the_vikings_lost(),
+        before(&full, 2024, 17),
+        before(&full, 2025, 17),
+        before(&full, 2025, 18),
+    ];
+    let mut dice = Dice(88_172_645_463_325_252);
+    let (mut made, mut lists) = (0, 0);
+    for field in &fields {
+        let finishes: Vec<Vec<Outcome>> = (0..60)
+            .map(|_| {
+                let toss = |_| match dice.roll(2) {
+                    0 => Outcome::HomeWin,
+                    _ => Outcome::AwayWin,
+                };
+                field.left.iter().map(toss).collect()
+            })
+            .collect();
+        for team in Team::all() {
+            for goal in goals(field) {
+                let Some(ways) = every_way(field, team, goal) else {
+                    continue;
+                };
+                lists += ways.sure.len();
+                for results in &finishes {
+                    let happened = |way: &[week::Result]| {
+                        way.iter()
+                            .all(|r| results[r.game] == field.left[r.game].win(r.winner))
+                    };
+                    let sure = ways.sure.iter().any(|way| happened(&way.results));
+                    let maybe = ways.maybe.iter().any(|way| happened(way));
+                    let found = value(field, team, goal, results);
+                    let context = format!("{team} {goal:?}: {ways:?}");
+                    if sure {
+                        assert_eq!(found, Some(Value::In), "{context}");
+                        made += 1;
+                    } else if !maybe {
+                        assert_ne!(found, Some(Value::In), "{context}");
+                    }
+                }
+            }
+        }
+    }
+    assert!(lists > 300, "only {lists} ways were found");
+    assert!(made > 3_000, "only {made} finishes were reached by a way");
 }

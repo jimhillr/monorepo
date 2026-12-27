@@ -91,14 +91,23 @@ simulation, so it can't change unless a result does.
   rival in the way, in any mix that adds up to 3. Beating that rival is
   both, so it takes 2 off, or 3 when that game also decides who wins a tie.
   That is how two wins can cover a 3. Other rivals have numbers too, no
-  bigger, and they have to reach zero as well. **What is a magic number?**
-  opens the
-  [standard definition](https://en.wikipedia.org/wiki/Magic_number_(sports)).
-- **The line under it** is the short way there: **Win out to clinch**, or
-  **Need 3 SF losses + win out to clinch**. **Needs help** means winning out
-  isn't enough and no short list of losses covers the rest.
-- **Clinched this week if** (from the last three games): the fewest results
-  that settle it this week.
+  bigger, and they have to reach zero as well. For a wild card, getting past
+  any one of the rivals named is enough. See
+  [how a magic number is worked out](#how-a-magic-number-is-worked-out).
+- **Beating the Lions counts for all 3** means that one game is a win, a
+  Lions loss and the tiebreaker, so it covers the whole number.
+- **The ways to clinch** are all there. One or two are written out. With
+  more, a line sums them up and each way opens with a tap: the results it
+  takes, when those games are, and why they are enough.
+- **2 more could come down to strength of victory** opens results after
+  which your team and a rival finish level, and the tie goes to whoever beat
+  the better teams. Other games decide that, so these are not certain.
+- **Ways that need a tie game** aren't listed.
+- **When there are too many ways to list**, the line is the short one:
+  **Win out to clinch**, or **Need 3 SF losses + win out to clinch**.
+  **Needs help** means winning out isn't enough and no short list of losses
+  covers the rest. **Clinched this week if** (from the last three games) then
+  has the fewest results that settle it this week.
 
 A game this week that counts toward a number says so on its card, such as
 "A Vikings loss counts toward the NFC North", and always has a team to
@@ -106,6 +115,28 @@ root for, even when it hardly moves the odds. Where our estimates lean to
 the other team, what is certain still makes the pick, and **Why it matters**
 says so. Once your team is in the
 playoffs, its playoff odds and the **Make the playoffs** button go away.
+
+### How a magic number is worked out
+
+It is the games in the season plus 1, minus your team's wins, minus the
+rival's losses. Say a team has 11 wins and its rival has 4 losses in a
+17-game season: 17 + 1 - 11 - 4 = 3.
+
+- **The extra 1 is for finishing level.** Without it, the two could end with
+  the same record and the rival could win the tie.
+- **It drops away once your team is sure to win that tie**, such as when it
+  has already won the season series. In the example the number is then 2.
+- **While the tie could still go either way, we count it for the rival.** So
+  one win over that rival can take off 3: your win, their loss and the
+  tiebreaker. When the game doesn't settle the tie, it takes off 2.
+- **A tied game takes off half** for your team and half for the rival.
+- **Each rival has its own number.** The row shows the biggest.
+
+This is the [usual way to count
+it](https://en.wikipedia.org/wiki/Magic_number_(sports)), which the page links
+as **What is a magic number?** Because a number holds for any mix of results,
+a few well-chosen ones can clinch sooner than it says. The ways to clinch on
+the row show those.
 
 ## How to change what the games are ranked by
 

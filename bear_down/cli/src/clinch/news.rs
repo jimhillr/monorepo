@@ -5,6 +5,8 @@
 use bear_down_core::{Season, Team};
 
 use super::entry::title;
+use crate::why::nickname;
+use bear_down_clinch::ways::enough_alone;
 use bear_down_clinch::{Field, Goal, State, needs};
 
 /// What is certain now that wasn't before the week of the win.
@@ -13,7 +15,8 @@ pub struct News {
     /// "NFC North champions.", when the week clinched a goal: only the
     /// biggest, since each brings the ones under it.
     pub clinched: Option<String>,
-    /// "2 wins away from the NFC North."
+    /// "2 wins away from the NFC North.", or "Beat the Lions to clinch the
+    /// NFC North." when one win is enough.
     pub away: Option<String>,
     /// Whether the division is clinched, this week or before.
     pub division: bool,
@@ -39,7 +42,18 @@ pub fn news(now: &Season<'_>, before: &Season<'_>, team: Team) -> News {
             // Only when the week brought it closer.
             needs(&before, team, goal).wins.is_none_or(|was| was > wins)
         })
-        .map(|(goal, wins)| away_line(team, goal, wins));
+        .map(|(goal, wins)| {
+            // Two wins do it, but one of them may be enough alone.
+            let alone = if wins > 1 {
+                enough_alone(&now, team, goal)
+            } else {
+                Vec::new()
+            };
+            match alone.first() {
+                Some(&rival) => beat_line(team, goal, rival),
+                None => away_line(team, goal, wins),
+            }
+        });
     News {
         clinched,
         away,
@@ -56,6 +70,15 @@ fn away_line(team: Team, goal: Goal, wins: u32) -> String {
         wins => format!("{wins} wins"),
     };
     format!("{wins} away from the {goal}.")
+}
+
+/// "Beat the Lions to clinch the NFC North.", where that win is enough.
+fn beat_line(team: Team, goal: Goal, rival: Team) -> String {
+    format!(
+        "Beat the {} to clinch the {}.",
+        nickname(rival),
+        title(team, goal)
+    )
 }
 
 fn clinched_line(team: Team, goal: Goal) -> String {
