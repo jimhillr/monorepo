@@ -163,7 +163,7 @@ thread). The gate lands only PRs whose checks are green, so a push to main
 that is one gate landing is *deploy-only*: the `decide` job in
 `push-main.yml` runs `chores main-deploy`, and then only the projects with
 `DEPLOY_URL` run, with no audit, and each skips `ci` (and its ci-stage
-evals) when
+evals, whose results are [stored from the PR's run](evals.md#in-ci)) when
 
 - the push is one commit on the previous tip whose `Merge-request:` trailer
   names one GitHub PR of this repository;

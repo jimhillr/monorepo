@@ -48,6 +48,12 @@ cargo run -p evals_cli -- run --stage ci --project cookbook \
 cargo run -p evals_cli -- run --stage cd --project cookbook \
   --deploy-url https://jimhillr-cookbook.pages.dev --fail-on-must
 
+# After a landing main didn't check again: write the ci results of the pull
+# request runs that cover it, already fetched into pr-evals/<run>/, to one
+# file for `store`. The plan is `chores main-deploy --json`'s.
+cargo run -p evals_cli -- landed --plan plan.json --dir pr-evals \
+  --commit "$(git rev-parse HEAD)" --out landed.jsonl
+
 # Load evals (PERF-102): only `mise run perf` in a Worker project runs
 # them, against the Worker it started on this machine. Refuses any URL that
 # isn't loopback, and exits 1 when a budget broke.

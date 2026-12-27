@@ -297,11 +297,18 @@ to `main` and nightly CI), through the shared tasks and
    before its tests run fails the `cargo` and `trycmd` evals it hid
    ("build failed: ..."), partial or not.
 3. The workflow then writes the job summary table (`evals.sh publish`) and
-   uploads the results file as a 14-day `evals-results-<project>` artifact.
-4. On pushes to `main` and nightly CI (never pull requests, whose results
-   are for unmerged code), a last job, `store-evals` (`evals-store.yml`), commits every
+   uploads the results file as a 7-day `evals-results-<project>` artifact.
+4. On pushes to `main` and nightly CI (never a pull request's own run,
+   whose code hasn't landed), a last job, `store-evals` (`evals-store.yml`), commits every
    project's results to the `evals-results` branch (`evals.sh store`; see
    [Results and verdicts](#results-and-verdicts)).
+5. After one gate landing, `main` doesn't run `ci` again where the pull
+   request's run covers it ([mise.md](mise.md#deploys)). `store-evals` then
+   commits the results of the runs it trusted, load evals included, so a new
+   `ci` eval has a result soon after it lands. `evals landed` picks them
+   from the plan `chores main-deploy` made: only the covered project's own
+   `ci` results, recorded against the landed commit, with the time and link
+   of the run that made them.
 
 The eval step runs even when `ci` failed, so failing evals show, and it
 never fails the job itself: failing tests already fail `ci`, and a bug in
@@ -354,7 +361,7 @@ deploy). The `cd evals` step first runs `evals.sh smoke`, then
    already live by then: roll back by running **Push Main CI/CD** by hand
    with the project and a good ref ([mise.md](mise.md)). An `error`, or a
    bug in the engine (exit status 2), only warns.
-5. The results go in the job summary and a 14-day
+5. The results go in the job summary and a 7-day
    `evals-results-cd-<project>` artifact, and `store-evals` commits them to
    the `evals-results` branch with the `ci` ones (Weekly CD stores only its
    `cd` results, since Nightly CI stores that night's `ci` ones).

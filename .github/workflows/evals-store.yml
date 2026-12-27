@@ -3,7 +3,8 @@
 # evals-results data branch (results/<project>/<yyyy-mm>.jsonl and
 # verdicts.json, see standards/docs/evals.md), one commit per run. Called by
 # push-main.yml and nightly-ci.yml after mise-projects.yml, never by pull
-# requests, whose results are for unmerged code.
+# requests, whose results are for unmerged code. Once one lands, push-main's
+# `decide` job hands over the results of the runs that cover it.
 #
 # Its one job is the only CI job with contents: write, which the caller
 # grants on the calling job, and its only push is to evals-results

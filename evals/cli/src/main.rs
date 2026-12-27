@@ -6,6 +6,7 @@ mod coverage;
 mod drill;
 mod http;
 mod human_checks;
+mod landed;
 mod load;
 mod publish;
 mod reports;
@@ -133,6 +134,25 @@ enum Command {
         /// or standard output when that isn't set.
         #[arg(long)]
         summary: Option<PathBuf>,
+    },
+    /// After a landing whose projects main didn't check again, write the
+    /// `ci` results of the pull request runs that cover it to one JSONL
+    /// file, for `store`.
+    Landed {
+        /// `chores main-deploy --json`'s plan, which names the runs.
+        #[arg(long)]
+        plan: PathBuf,
+        /// Those runs' results files, as
+        /// <run>/evals-results-<project>/evals-results.jsonl.
+        #[arg(long)]
+        dir: PathBuf,
+        /// The landed commit.
+        #[arg(long)]
+        commit: String,
+        /// The JSONL file to append the results to. Not made when there
+        /// are none.
+        #[arg(long)]
+        out: PathBuf,
     },
     /// Add results to a checkout of the `evals-results` branch: append each
     /// to results/<project>/<yyyy-mm>.jsonl, rewrite verdicts.json and the
@@ -453,6 +473,29 @@ fn dispatch(cli: Cli) -> Result<ExitCode> {
                     return Ok(ExitCode::FAILURE);
                 }
             }
+            Ok(ExitCode::SUCCESS)
+        }
+        Command::Landed {
+            plan,
+            dir,
+            commit,
+            out,
+        } => {
+            let text =
+                fs::read_to_string(&plan).with_context(|| format!("reading {}", plan.display()))?;
+            let plan: landed::Plan = serde_json::from_str(&text).context("reading the plan")?;
+            let (results, notes) = landed::collect(&plan, &dir, &commit);
+            for note in notes {
+                println!("note: {note}");
+            }
+            if !results.is_empty() {
+                append(&out, &publish::to_jsonl(&results)?)?;
+            }
+            println!(
+                "evals landed: {} result(s) from the landed change's checks ({})",
+                results.len(),
+                landed::counts(&results)
+            );
             Ok(ExitCode::SUCCESS)
         }
         Command::HumanChecks { command } => match command {

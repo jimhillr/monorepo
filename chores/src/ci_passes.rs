@@ -93,6 +93,9 @@ pub struct Job {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Pass {
     pub project: String,
+    /// The run's id: its artifacts hold the project's eval results
+    /// (`evals landed`).
+    pub run: u64,
     pub head: String,
     pub url: String,
     /// What was compared: the tested merge, or the head plus all of main's
@@ -252,6 +255,7 @@ pub fn find(
             if passed {
                 passes.push(Pass {
                     project,
+                    run: run.id,
                     head: run.head_sha.clone(),
                     url: run.html_url.clone(),
                     compared,

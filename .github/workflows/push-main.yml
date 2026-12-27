@@ -132,6 +132,8 @@ jobs:
       mode: ${{ steps.plan.outputs.mode }}
       verified: ${{ steps.plan.outputs.verified }}
       has_deploys: ${{ steps.plan.outputs.has_deploys }}
+      # Whether this job kept the landed PR's eval results.
+      landed_evals: ${{ steps.landed.outputs.kept }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -198,6 +200,43 @@ jobs:
           fi
           echo "has_deploys=$has_deploys" >> "$GITHUB_OUTPUT"
 
+      # The `ci` eval results of the PR runs the plan trusts, for
+      # store-evals: main doesn't run those checks again, so without them a
+      # new eval had no result until the weekly Nightly CI. Load evals are
+      # in them too. `evals landed` picks the results; this step only
+      # fetches files, so it goes when the checks leave this forge. It
+      # never holds up or fails the deploy.
+      - name: Get the landed PR's eval results
+        id: landed
+        if: ${{ steps.plan.outputs.mode == 'deploy-only' }}
+        continue-on-error: true
+        timeout-minutes: 4
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          for run in $(jq -r '[.passes[].run] | unique[]' "$RUNNER_TEMP/plan.json"); do
+            gh run download "$run" --pattern 'evals-results-*' --dir "$RUNNER_TEMP/pr-evals/$run" \
+              || echo "::warning::no eval results fetched from run $run"
+          done
+          mkdir -p "$RUNNER_TEMP/landed"
+          cargo run --quiet --manifest-path evals/Cargo.toml -p evals_cli -- landed \
+            --plan "$RUNNER_TEMP/plan.json" --dir "$RUNNER_TEMP/pr-evals" --commit "$GITHUB_SHA" \
+            --out "$RUNNER_TEMP/landed/evals-results.jsonl" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ -s "$RUNNER_TEMP/landed/evals-results.jsonl" ]; then
+            echo "kept=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Keep them for store-evals
+        if: ${{ steps.landed.outputs.kept == 'true' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: evals-results-landed
+          path: ${{ runner.temp }}/landed/evals-results.jsonl
+          overwrite: true  # a re-run makes it again
+          retention-days: 7  # read by evals-store.yml in the same run (RES-003)
+
   ci-cd:
     needs: [guard, decide]
     # Runs after the guard passed, or with no guard (a push to main). A
@@ -233,10 +272,13 @@ jobs:
       AUTHZ_BOOTSTRAP_ADMIN: ${{ secrets.AUTHZ_BOOTSTRAP_ADMIN }}
 
   # Commit the eval results to the evals-results branch, even when a
-  # project failed, so failing evals are kept too.
+  # project failed, so failing evals are kept too. A landing that deploys
+  # nothing skips ci-cd but still stores what its PR's checks found.
   store-evals:
-    needs: ci-cd
-    if: ${{ !cancelled() && needs.ci-cd.result != 'skipped' }}
+    needs: [decide, ci-cd]
+    if: >-
+      ${{ !cancelled() && (needs.ci-cd.result != 'skipped'
+      || needs.decide.outputs.landed_evals == 'true') }}
     uses: ./.github/workflows/evals-store.yml
     permissions:
       contents: write

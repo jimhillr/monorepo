@@ -785,7 +785,14 @@ fn stores_evals(name: &str, mise_job: &str) {
         Some("./.github/workflows/evals-store.yml"),
         "{name} should store eval results"
     );
-    assert_eq!(job["needs"].as_str(), Some(mise_job));
+    let needs = &job["needs"];
+    assert!(
+        needs.as_str() == Some(mise_job)
+            || needs
+                .as_sequence()
+                .is_some_and(|n| n.iter().any(|j| j.as_str() == Some(mise_job))),
+        "{name}: results are stored after {mise_job}"
+    );
     assert!(
         job["if"]
             .as_str()
@@ -827,6 +834,40 @@ fn test_push_main_and_nightly_ci_store_eval_results() {
     assert!(
         !content.contains("evals-store.yml"),
         "pull requests must not store results"
+    );
+}
+
+/// Main trusts a landed pull request's `ci`, so it stores that run's
+/// results, even when the landing deploys nothing. Fetching them never
+/// stops a deploy.
+#[test]
+fn test_push_main_stores_the_results_of_the_landed_prs_checks() {
+    let (_, parsed) = load("push-main.yml");
+    let decide = &parsed["jobs"]["decide"];
+    let steps = decide["steps"]
+        .as_sequence()
+        .unwrap_or_else(|| panic!("decide has no steps"));
+    let get = &steps[step_index(steps, "Get the landed PR's eval results")];
+    let keep = &steps[step_index(steps, "Keep them for store-evals")];
+    for step in [get, keep] {
+        assert_eq!(step["continue-on-error"].as_bool(), Some(true));
+    }
+    let run = get["run"].as_str().unwrap_or_default();
+    assert!(run.contains("evals_cli -- landed") && run.contains("plan.json"));
+    // evals-store.yml downloads `evals-results-*` from this run.
+    assert_eq!(keep["with"]["name"].as_str(), Some("evals-results-landed"));
+    assert_eq!(
+        decide["outputs"]["landed_evals"].as_str(),
+        Some("${{ steps.landed.outputs.kept }}")
+    );
+    let store = &parsed["jobs"]["store-evals"];
+    let needs = store["needs"].as_sequence().cloned().unwrap_or_default();
+    assert!(needs.iter().any(|n| n.as_str() == Some("decide")));
+    assert!(
+        store["if"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("|| needs.decide.outputs.landed_evals == 'true'")
     );
 }
 

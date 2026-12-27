@@ -110,7 +110,6 @@ work. These are `priority` issues.
 | --- | --- | --- |
 | 10 | [Count musts with production results, not evals](../issues/count-musts-with-production-results.md) | S |
 | 12 | [A malformed file drops a project from the light](../issues/malformed-file-drops-a-project.md) | S |
-| 14 | [Store the `ci` results of landed PRs](../issues/ci-results-of-landed-prs-are-stored.md) | M |
 | 30 | [EVL-006 should accept header checks](../issues/evl-006-counts-header-checks.md) | S |
 | 40 | [Make EVL-006 an error](../issues/evl-006-an-error.md) | S |
 | 50 | [Review the first triage runs](../issues/review-the-first-triage-runs.md) | S |
