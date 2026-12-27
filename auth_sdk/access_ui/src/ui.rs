@@ -18,14 +18,14 @@
 //! - [`DeleteAccount`] and [`AccountGate`]: **Delete my account** and
 //!   **Keep my account**, for any app with accounts (decision 0008).
 //!
-//! Every word is for a non-engineer: emails and level names, never
+//! Every word is for a non-engineer: labels and level names, never
 //! account IDs or relation names. Nothing links off the app's own origin.
 
 use dioxus::prelude::*;
 
 use crate::wire::{
-    ADMIN_RELATION, AccessPage, Action, HistoryLine, MyRequest, NO_LONGER_ADMIN, TITLE, day,
-    waiting_text,
+    ADMIN_RELATION, AccessPage, Action, Ask, HistoryLine, MAX_NAME, MyRequest, NO_LONGER_ADMIN,
+    TITLE, day, waiting_text,
 };
 
 mod account;
@@ -148,12 +148,17 @@ pub fn PeopleAndAccessView(
             AdminChangesNotice { changes: page.admin_changes.clone() }
 
             h2 { "Asking for access" }
+            if page.labels && !page.requests.is_empty() {
+                p { class: "access-note",
+                    "The email is confirmed; the name is what they typed. Say what to call each person: the app keeps that, and erases their email and name once you answer."
+                }
+            }
             if page.requests.is_empty() {
                 p { class: "access-empty", "Nobody is waiting. When someone signs in without access, their request shows here." }
             } else {
                 ul { class: "access-list",
                     for request in page.requests.iter().cloned() {
-                        RequestRow { key: "{request.sub}", request, levels: levels.clone(), admins_in_app: in_app, busy, on_action }
+                        RequestRow { key: "{request.sub}", request, levels: levels.clone(), admins_in_app: in_app, labels: page.labels, busy, on_action }
                     }
                 }
             }
@@ -175,6 +180,8 @@ pub fn PeopleAndAccessView(
                 for person in page.people.iter().cloned() {
                     PersonRow {
                         key: "{person.sub}",
+                        who: page.who(&person),
+                        labels: page.labels,
                         only_admin: one_admin && person.relation == ADMIN_RELATION,
                         person,
                         levels: levels.clone(),
@@ -215,38 +222,53 @@ pub fn PeopleAndAccessView(
 }
 
 /// What the notice says after `action` worked, worded from the page as it
-/// was before (where the person's email still is).
+/// was before (where someone it removes still is).
 #[must_use]
 pub fn done_text(before: &AccessPage, action: &Action) -> String {
-    let email = |sub: &str| {
-        before
-            .requests
-            .iter()
-            .map(|r| (&r.sub, &r.email))
-            .chain(before.people.iter().map(|p| (&p.sub, &p.email)))
-            .find(|(s, _)| s.as_str() == sub)
-            .map_or_else(|| "They".to_owned(), |(_, e)| e.clone())
+    let who = |sub: &str| {
+        let person = before.people.iter().find(|p| p.sub == sub);
+        let asked = before.requests.iter().find(|r| r.sub == sub);
+        person
+            .map(|p| before.who(p))
+            .or_else(|| asked.map(|r| r.email.clone()))
+            .unwrap_or_else(|| "They".to_owned())
+    };
+    // Someone just let in goes by their label; their email is gone.
+    let let_in = |sub: &str, label: &str| match label.trim() {
+        "" if before.labels && before.requests.iter().any(|r| r.sub == sub) => {
+            "The person who asked".to_owned()
+        }
+        "" => who(sub),
+        label => label.to_owned(),
     };
     match action {
-        Action::Approve { sub, relation } => format!(
+        Action::Approve {
+            sub,
+            relation,
+            label,
+        } => format!(
             "{} now has access as {}.",
-            email(sub),
+            let_in(sub, label),
             before.level_name(relation)
         ),
         Action::Decline { sub } => format!(
             "Declined {}'s request. They can ask again by signing in again.",
-            email(sub)
+            who(sub)
         ),
         Action::ChangeLevel { sub, relation } => {
-            format!("{} is now {}.", email(sub), before.level_name(relation))
+            format!("{} is now {}.", who(sub), before.level_name(relation))
         }
-        Action::MakeAdmin { sub } => format!(
+        Action::MakeAdmin { sub, label } => format!(
             "{} is now an admin. Every admin will see a notice about it.",
-            email(sub)
+            let_in(sub, label)
         ),
+        Action::SetLabel { label, .. } => match label.trim() {
+            "" => "Saved. They go by their level now.".to_owned(),
+            label => format!("Saved. They're called {label} now."),
+        },
         Action::Remove { sub } => format!(
             "Removed {}'s access. It stops working the next time they do anything.",
-            email(sub)
+            who(sub)
         ),
     }
 }
@@ -287,8 +309,9 @@ impl RequestState {
 /// [`REQUEST_PATH`](crate::wire::REQUEST_PATH) on the app's own origin
 /// and `token` their access token for the app's API. Nothing is recorded
 /// until they press **Request access**; then the admin sees the request
-/// on People and access, with the email they signed in with. It also
-/// shows them their own account ID.
+/// on People and access, with the email they signed in with and the name
+/// they typed, until they answer it. It also shows them their own account
+/// ID.
 ///
 /// With `owner_url`, the full address of
 /// [`OWNER_PATH`](crate::wire::OWNER_PATH), the app's owner also gets
@@ -316,16 +339,16 @@ pub fn NoAccess(
     use_future(move || {
         let (url, token) = (load_url.clone(), load_token.clone());
         async move {
-            heard(client::call_request(&url, &token, false).await);
+            heard(client::call_request(&url, &token, None).await);
         }
     });
 
     let owner = owner_url.map(|url| (app.clone(), url, token.clone()));
-    let on_ask = move |()| {
+    let on_ask = move |name: String| {
         let (url, token) = (url.clone(), token.clone());
         spawn(async move {
             state.set(RequestState::Sending);
-            heard(client::call_request(&url, &token, true).await);
+            heard(client::call_request(&url, &token, Some(&Ask { name })).await);
         });
     };
 
@@ -338,17 +361,19 @@ pub fn NoAccess(
 }
 
 /// The "no access" page for `state` and the person's own `account_id` (once
-/// the Worker has said it), with no I/O. `on_ask` is called when
-/// they press **Request access**.
+/// the Worker has said it), with no I/O. `on_ask` is called with the name
+/// they typed (or an empty one) when they press **Request access**.
 #[component]
 pub fn NoAccessView(
     app: String,
     email: Option<String>,
     account_id: Option<String>,
     state: RequestState,
-    on_ask: EventHandler<()>,
+    on_ask: EventHandler<String>,
 ) -> Element {
     let busy = matches!(state, RequestState::Checking | RequestState::Sending);
+    // Kept here, so a request that failed doesn't lose it.
+    let name = use_signal(String::new);
     rsx! {
         document::Link { rel: "stylesheet", href: ACCESS_CSS }
         section { class: "access access-none", aria_busy: if busy { "true" } else { "false" },
@@ -363,10 +388,10 @@ pub fn NoAccessView(
                 },
                 RequestState::Failed(error) => rsx! {
                     p { class: "access-notice access-failed", role: "alert", "{error}" }
-                    AskButton { email, busy, on_ask }
+                    AskForm { app: app.clone(), email, name, busy, on_ask }
                 },
                 RequestState::Checking | RequestState::NotAsked | RequestState::Sending => rsx! {
-                    AskButton { email, busy, on_ask }
+                    AskForm { app: app.clone(), email, name, busy, on_ask }
                 },
             }
             p { class: "access-note", "If you signed in with the wrong account, sign out and sign in with the right one." }
@@ -382,16 +407,37 @@ pub fn NoAccessView(
 }
 
 #[component]
-fn AskButton(email: Option<String>, busy: bool, on_ask: EventHandler<()>) -> Element {
+fn AskForm(
+    app: String,
+    email: Option<String>,
+    mut name: Signal<String>,
+    busy: bool,
+    on_ask: EventHandler<String>,
+) -> Element {
     rsx! {
-        match email {
-            Some(email) => rsx! { p { "If you need it, ask for access. The admin will see your request with the email you signed in with: " strong { "{email}" } "." } },
-            None => rsx! { p { "If you need it, ask for access. The admin will see your request with the email you signed in with." } },
+        p {
+            "If you need it, ask for access. {app}'s admins will see your name and the email you signed in with"
+            if let Some(email) = email {
+                ": " strong { "{email}" }
+            }
+            ". Both are erased once they answer, or after 30 days."
+        }
+        label { class: "access-field",
+            span { "What should they call you? (optional)" }
+            input {
+                r#type: "text",
+                name: "name",
+                autocomplete: "name",
+                maxlength: "{MAX_NAME}",
+                value: "{name}",
+                disabled: busy,
+                oninput: move |e| name.set(e.value()),
+            }
         }
         button {
             class: "access-approve access-ask",
             disabled: busy,
-            onclick: move |_| on_ask.call(()),
+            onclick: move |_| on_ask.call(name.peek().trim().to_owned()),
             if busy { "Sending…" } else { "Request access" }
         }
     }

@@ -7,9 +7,7 @@ use crate::levels::ADMIN;
 use crate::{Error, Object, Relationship};
 
 use super::service::subject;
-use super::{
-    Access, AccessError, AccessStore, Appointment, Change, HistoryEntry, STALE_REQUEST_SECS,
-};
+use super::{Access, AccessError, AccessStore, Appointment, Change, HistoryEntry};
 
 /// The history reason of the row that makes an app's first admin.
 pub const BOOTSTRAP_REASON: &str = "bootstrap";
@@ -130,7 +128,7 @@ impl<S: AccessStore> Access<S> {
     ///   request.
     ///
     /// Call it for a signed-in person before checking what they may do. It
-    /// reads the store only for the owner.
+    /// reads the store only for the owner, and never writes the email there.
     ///
     /// # Errors
     ///
@@ -150,8 +148,7 @@ impl<S: AccessStore> Access<S> {
         if !is_owner(expected, verified_email) {
             return Ok(Bootstrap::Nobody);
         }
-        let email = verified_email.map_or_default(str::trim);
-        Ok(if self.first_admin(sub, email, now).await? {
+        Ok(if self.first_admin(sub, now).await? {
             Bootstrap::Made
         } else {
             Bootstrap::Nobody
@@ -202,16 +199,14 @@ impl<S: AccessStore> Access<S> {
         if !self.may_recover(expected, sub, verified_email).await? {
             return Err(AccessError::Forbidden);
         }
-        let email = verified_email.map_or_default(str::trim);
-        self.own_admin_row(sub, email, RECOVER_REASON, now).await
+        self.own_admin_row(sub, RECOVER_REASON, now).await
     }
 
     /// Makes the admin named by an opened sealed grant the app's first
     /// admin row, and says whether it did: how an app moves from
     /// [`Access::new`] to [`Access::in_app`] without locking its admin out
     /// (decision 0006 item 5). Only while the app has no admin row, and only
-    /// the first of `sealed`; an empty list does nothing. The row has no
-    /// email until that person next opens the app ([`Access::signed_in`]).
+    /// the first of `sealed`; an empty list does nothing.
     ///
     /// # Errors
     ///
@@ -224,7 +219,7 @@ impl<S: AccessStore> Access<S> {
     ) -> Result<bool, AccessError> {
         only_admins(sealed, self.resource()).map_err(AccessError::BadSubject)?;
         match sealed.first() {
-            Some(admin) => self.first_admin(admin.subject().id(), "", now).await,
+            Some(admin) => self.first_admin(admin.subject().id(), now).await,
             None => Ok(false),
         }
     }
@@ -246,11 +241,11 @@ impl<S: AccessStore> Access<S> {
         Ok(changes)
     }
 
-    async fn first_admin(&self, sub: &str, email: &str, now: u64) -> Result<bool, AccessError> {
+    async fn first_admin(&self, sub: &str, now: u64) -> Result<bool, AccessError> {
         if !self.admins_in_app() || self.has_admin().await? {
             return Ok(false);
         }
-        match self.own_admin_row(sub, email, BOOTSTRAP_REASON, now).await {
+        match self.own_admin_row(sub, BOOTSTRAP_REASON, now).await {
             Ok(_) => Ok(true),
             // An app's first page makes several calls at once: another one
             // may have made the row first.
@@ -263,7 +258,6 @@ impl<S: AccessStore> Access<S> {
     async fn own_admin_row(
         &self,
         sub: &str,
-        email: &str,
         reason: &str,
         now: u64,
     ) -> Result<HistoryEntry, AccessError> {
@@ -277,7 +271,8 @@ impl<S: AccessStore> Access<S> {
             None => Change::Appoint(Appointment {
                 sub: sub.to_owned(),
                 relation: ADMIN.to_owned(),
-                email: email.to_owned(),
+                label: None,
+                email: None,
                 appointed_by: sub.to_owned(),
                 appointed_at: now,
             }),
@@ -304,24 +299,6 @@ impl<S: AccessStore> Access<S> {
             return Ok(());
         }
         Err(AccessError::LastAdmin)
-    }
-
-    /// `sub`'s own request with `email`, still waiting.
-    pub(super) async fn waiting_request(
-        &self,
-        sub: &str,
-        email: &str,
-        now: u64,
-    ) -> Result<(), AccessError> {
-        let cutoff = now.saturating_sub(STALE_REQUEST_SECS);
-        let requests = self.store.requests().await?;
-        if requests
-            .iter()
-            .any(|r| r.sub == sub && r.email == email && r.requested_at >= cutoff)
-        {
-            return Ok(());
-        }
-        Err(AccessError::NoRequest)
     }
 }
 

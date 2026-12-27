@@ -99,13 +99,13 @@ pub(crate) mod tests {
     /// The admin, plus `auth0|expert` appointed through the store as the
     /// Experts page would.
     pub fn with_expert() -> Access<MemoryStore> {
-        let access = load(ADMIN, MemoryStore::new()).unwrap();
-        run(access.ask("auth0|expert", "ana@example.com", NOW)).unwrap();
+        let access = load(ADMIN, MemoryStore::with_emails()).unwrap();
+        run(access.ask("auth0|expert", "", "ana@example.com", NOW)).unwrap();
         run(access.appoint(
             "auth0|owner",
             "auth0|expert",
             "domain_expert",
-            "ana@example.com",
+            "",
             "approved their request",
             NOW,
         ))
@@ -122,7 +122,7 @@ pub(crate) mod tests {
 
     #[test]
     fn the_schema_and_levels_load_and_with_no_admin_nobody_gets_in() {
-        let access = load("", MemoryStore::new()).unwrap();
+        let access = load("", MemoryStore::with_emails()).unwrap();
         assert_eq!(
             run(permissions(&access, "auth0|anyone")),
             Permissions::default()
@@ -173,13 +173,13 @@ pub(crate) mod tests {
             "blue_eel:main#domain_expert@user:auth0|expert",
             "learner:l1#guardian@user:auth0|parent",
         ] {
-            assert!(load(bad, MemoryStore::new()).is_none(), "{bad}");
+            assert!(load(bad, MemoryStore::with_emails()).is_none(), "{bad}");
         }
     }
 
     #[test]
     fn an_odd_subject_gets_nothing() {
-        let access = load(ADMIN, MemoryStore::new()).unwrap();
+        let access = load(ADMIN, MemoryStore::with_emails()).unwrap();
         assert_eq!(run(permissions(&access, "")), Permissions::default());
         assert_eq!(
             run(permissions(&access, "auth0|owner\nblue_eel")),
@@ -191,8 +191,8 @@ pub(crate) mod tests {
     fn the_committed_migration_is_the_one_auth_sdk_writes() {
         assert_eq!(
             include_str!("../migrations/0001_blue_eel_access.sql"),
-            Sql::new(TENANT).unwrap().migration(),
-            "regenerate migrations/0001_blue_eel_access.sql from Sql::new(\"blue_eel\").migration()"
+            Sql::with_emails(TENANT).unwrap().migration(),
+            "regenerate migrations/0001_blue_eel_access.sql from Sql::with_emails(\"blue_eel\").migration()"
         );
     }
 }

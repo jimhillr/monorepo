@@ -38,6 +38,9 @@ pub enum AccessError {
     /// Making someone an admin needs their level or their own waiting
     /// request (decision 0006 item 2).
     NoRequest,
+    /// A label or name that holds an `@` (so maybe an email), or is too
+    /// long.
+    BadName,
     /// A `sub` that can't be a user ID.
     BadSubject(crate::Error),
     /// The store failed; nothing was changed.
@@ -64,6 +67,10 @@ impl fmt::Display for AccessError {
             Self::NoRequest => write!(
                 f,
                 "only someone with a level, or whose own request is waiting, can be made an admin"
+            ),
+            Self::BadName => write!(
+                f,
+                "use a short name with no @, such as \"Ana, school therapist\"; emails aren't kept"
             ),
             Self::BadSubject(e) => write!(f, "{e}"),
             Self::Store(e) => write!(f, "{e}"),

@@ -12,8 +12,8 @@ the sign-in flows still need theirs
 - Priority: must
 - Why: Jim appoints domain experts and curators himself, from the app,
   without a PR or knowing anyone's account ID (decision 0002).
-- Accept: the page lists who is asking (by email and day), who has which
-  level, what each level can do, and every change in plain sentences;
+- Accept: the page lists who is asking (by name, email and day), who has
+  which level (by the label an admin wrote), what each level can do, and every change in plain sentences;
   approve, decline, change level and remove each take one or two clicks;
   no account ID or relation name is ever shown.
 
@@ -24,7 +24,7 @@ the sign-in flows still need theirs
   mistake or an outage must never let someone in.
 - Accept: anyone without the app's `appoint` permission gets "no" and
   learns nobody's email; an admin set in the repo can't be changed from
-  the page, and one in the app only as AUTH-010 says; approving needs a request from that person and uses
+  the page, and one in the app only as AUTH-010 says; approving needs a request from that person and shows
   the email they signed in with, not one typed into the page; a
   database outage changes nothing and says so.
 
@@ -124,7 +124,7 @@ the sign-in flows still need theirs
   ([decision 0006](decisions/0006-admin-is-an-in-app-role.md)).
 - Accept: in an app whose admins are in the app, only an admin can make,
   move or remove an admin, and only someone who has a level or asked for
-  access; the page confirms by email first; the last admin can't be
+  access; the page confirms who first; the last admin can't be
   removed or moved, by the page or by a query on the database; every
   admin sees each change for 14 days; one admin alone is told to add
   another; the first admin is only whoever signs in with the owner's
@@ -132,3 +132,20 @@ the sign-in flows still need theirs
   same person, and nobody else, becomes one with one button; the "no access" page shows
   people their own account ID; a database outage makes nobody
   an admin.
+
+## AUTH-011: Nobody's email is kept once their request is answered
+
+- Priority: must
+- Why: a list of who has access doesn't need anyone's address, and a
+  database that holds none can't leak one
+  ([standards decision 0056](../../standards/docs/decisions/0056-account-ids-not-emails.md)
+  items 1 and 5).
+- Accept: asking for access offers an optional name, and says who will see
+  the name and email and that both are erased once answered, or after 30
+  days; approving, declining or making an admin deletes the request; the
+  person who approves can write a label, starting from the name, and
+  change it later; an email as a name or label is refused; someone with no
+  label shows as their level and the day it was given; no access or flag
+  table holds an email after an approval, or after the first admin gets
+  in. Blue Eel, which had real people first, follows in its own steps
+  ([to-do](../../sparkhill/issues/blue-eel-emails-1-add.md)).

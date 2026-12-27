@@ -128,7 +128,10 @@ pub(crate) async fn expert_by_email<S: AccessStore>(
         .map_err(|_| unreadable())?;
     appointed
         .into_iter()
-        .find(|a| a.relation == DOMAIN_EXPERT && a.email.trim().to_lowercase() == email)
+        .find(|a| {
+            let kept = a.email.as_deref().unwrap_or_default();
+            a.relation == DOMAIN_EXPERT && kept.trim().to_lowercase() == email
+        })
         .map(|a| a.sub)
         .ok_or_else(|| {
             ApiResponse::error(

@@ -335,7 +335,8 @@ pub async fn stand_in<A: AccessStore>(
             Some(Appointment {
                 sub: sample_sub(&acting.real.sub),
                 relation: level.to_owned(),
-                email: String::new(),
+                label: None,
+                email: None,
                 appointed_by: acting.real.sub.clone(),
                 appointed_at: now,
             })
@@ -380,8 +381,8 @@ impl AccessStore for StandIn {
         Err(StoreError(READ_ONLY.to_owned()))
     }
 
-    async fn refresh_email(&self, _: &str, _: &str) -> Result<(), StoreError> {
-        Ok(())
+    async fn set_label(&self, _: &str, _: Option<&str>) -> Result<(), StoreError> {
+        Err(StoreError(READ_ONLY.to_owned()))
     }
 
     async fn last_entry(&self) -> Result<Option<HistoryEntry>, StoreError> {

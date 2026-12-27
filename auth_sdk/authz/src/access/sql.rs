@@ -6,10 +6,13 @@
 
 use crate::Error;
 
+use super::Names;
+
 /// The statements for one tenant's tables.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Sql {
     pub(super) tenant: String,
+    names: Names,
 }
 
 impl Sql {
@@ -34,7 +37,27 @@ impl Sql {
         }
         Ok(Self {
             tenant: tenant.to_owned(),
+            names: Names::Labels,
         })
+    }
+
+    /// The statements for tables made before labels, which keep an email
+    /// with each level ([`Names::Emails`]).
+    ///
+    /// # Errors
+    ///
+    /// As [`Sql::new`].
+    pub fn with_emails(tenant: &str) -> Result<Self, Error> {
+        Ok(Self {
+            names: Names::Emails,
+            ..Self::new(tenant)?
+        })
+    }
+
+    /// Which columns the tables have.
+    #[must_use]
+    pub fn names(&self) -> Names {
+        self.names
     }
 
     /// The migration that makes the tables and the triggers that keep the
@@ -44,18 +67,22 @@ impl Sql {
     #[must_use]
     pub fn migration(&self) -> String {
         let t = &self.tenant;
+        let (name, called) = match self.names {
+            Names::Labels => ("name TEXT,\n  ", "label TEXT"),
+            Names::Emails => ("", "email TEXT NOT NULL"),
+        };
         format!(
             "-- Access tables for the `{t}` tenant (auth_sdk decision 0002 item 5),\n\
              -- from auth_sdk_authz::access::Sql::migration.\n\
              CREATE TABLE IF NOT EXISTS {t}_access_requests (\n  \
                sub TEXT PRIMARY KEY,\n  \
-               email TEXT NOT NULL,\n  \
+               {name}email TEXT NOT NULL,\n  \
                requested_at INTEGER NOT NULL\n\
              );\n\
              CREATE TABLE IF NOT EXISTS {t}_appointments (\n  \
                sub TEXT PRIMARY KEY,\n  \
                relation TEXT NOT NULL,\n  \
-               email TEXT NOT NULL,\n  \
+               {called},\n  \
                appointed_by TEXT NOT NULL,\n  \
                appointed_at INTEGER NOT NULL\n\
              );\n\
@@ -79,12 +106,38 @@ impl Sql {
         )
     }
 
-    /// `?1` sub. Columns as [`super::Appointment`].
+    /// The migration from [`Sql::with_emails`]'s tables to [`Sql::new`]'s,
+    /// for an app where nobody has signed in yet: it drops the email
+    /// column, so an app with people in it takes the steps in standards
+    /// decision 0056 instead.
+    #[must_use]
+    pub fn emails_to_labels(&self) -> String {
+        let t = &self.tenant;
+        format!(
+            "-- The `{t}` tenant's access tables keep no email once a request is\n\
+             -- answered (standards decision 0056), from\n\
+             -- auth_sdk_authz::access::Sql::emails_to_labels. Only for empty tables.\n\
+             ALTER TABLE {t}_access_requests ADD COLUMN name TEXT;\n\
+             ALTER TABLE {t}_appointments ADD COLUMN label TEXT;\n\
+             ALTER TABLE {t}_appointments DROP COLUMN email;\n"
+        )
+    }
+
+    fn called(&self) -> &'static str {
+        match self.names {
+            Names::Labels => "label",
+            Names::Emails => "email",
+        }
+    }
+
+    /// `?1` sub. Columns as [`super::Appointment`], with the label or the
+    /// email, whichever the tables have.
     #[must_use]
     pub fn appointment(&self) -> String {
         format!(
-            "SELECT sub, relation, email, appointed_by, appointed_at \
+            "SELECT sub, relation, {}, appointed_by, appointed_at \
              FROM {}_appointments WHERE sub = ?1",
+            self.called(),
             self.tenant
         )
     }
@@ -93,8 +146,9 @@ impl Sql {
     #[must_use]
     pub fn appointments(&self) -> String {
         format!(
-            "SELECT sub, relation, email, appointed_by, appointed_at \
+            "SELECT sub, relation, {}, appointed_by, appointed_at \
              FROM {}_appointments ORDER BY appointed_at, sub",
+            self.called(),
             self.tenant
         )
     }
@@ -102,22 +156,41 @@ impl Sql {
     /// Every access request, oldest first.
     #[must_use]
     pub fn requests(&self) -> String {
+        let name = match self.names {
+            Names::Labels => "name",
+            Names::Emails => "NULL AS name",
+        };
         format!(
-            "SELECT sub, email, requested_at FROM {}_access_requests ORDER BY requested_at, sub",
+            "SELECT sub, {name}, email, requested_at \
+             FROM {}_access_requests ORDER BY requested_at, sub",
             self.tenant
         )
     }
 
-    /// `?1` sub, `?2` email, `?3` `requested_at`. Asking again refreshes
-    /// the email and time.
+    /// The request's row, with its name where the tables have one. Asking
+    /// again refreshes it.
     #[must_use]
-    pub fn put_request(&self) -> String {
-        format!(
-            "INSERT INTO {}_access_requests (sub, email, requested_at) VALUES (?1, ?2, ?3) \
+    pub fn put_request(&self, request: &super::AccessRequest) -> Statement {
+        let mut values = vec![
+            request.sub.as_str().into(),
+            request.email.as_str().into(),
+            Value::Int(request.requested_at),
+        ];
+        let (name, bound, refreshed) = match self.names {
+            Names::Labels => {
+                values.push(request.name.as_deref().into());
+                (", name", ", ?4", ", name = excluded.name")
+            }
+            Names::Emails => ("", "", ""),
+        };
+        let query = format!(
+            "INSERT INTO {}_access_requests (sub, email, requested_at{name}) \
+             VALUES (?1, ?2, ?3{bound}) \
              ON CONFLICT (sub) DO UPDATE SET email = excluded.email, \
-             requested_at = excluded.requested_at",
+             requested_at = excluded.requested_at{refreshed}",
             self.tenant
-        )
+        );
+        (query, values)
     }
 
     /// `?1` sub.
@@ -135,23 +208,24 @@ impl Sql {
         )
     }
 
-    /// `?1` sub, `?2` email: the email from their latest sign-in.
+    /// `?1` sub, `?2` label or `NULL`.
     #[must_use]
-    pub fn refresh_email(&self) -> String {
+    pub fn set_label(&self) -> String {
         format!(
-            "UPDATE {}_appointments SET email = ?2 WHERE sub = ?1",
+            "UPDATE {}_appointments SET label = ?2 WHERE sub = ?1",
             self.tenant
         )
     }
 
-    /// `?1` sub, `?2` relation, `?3` email, `?4` `appointed_by`, `?5`
-    /// `appointed_at`. Fails if they already have a row.
+    /// `?1` sub, `?2` relation, `?3` label or email, `?4` `appointed_by`,
+    /// `?5` `appointed_at`. Fails if they already have a row.
     #[must_use]
     pub fn insert_appointment(&self) -> String {
         format!(
-            "INSERT INTO {}_appointments (sub, relation, email, appointed_by, appointed_at) \
+            "INSERT INTO {}_appointments (sub, relation, {}, appointed_by, appointed_at) \
              VALUES (?1, ?2, ?3, ?4, ?5)",
-            self.tenant
+            self.tenant,
+            self.called()
         )
     }
 
@@ -241,7 +315,11 @@ impl Sql {
                     vec![
                         a.sub.as_str().into(),
                         a.relation.as_str().into(),
-                        a.email.as_str().into(),
+                        match self.names {
+                            Names::Labels => a.label.as_deref().into(),
+                            // The column is `NOT NULL`.
+                            Names::Emails => a.email.as_deref().unwrap_or_default().into(),
+                        },
                         a.appointed_by.as_str().into(),
                         Value::Int(a.appointed_at),
                     ],

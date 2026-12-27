@@ -47,8 +47,8 @@ fn handing_over<S: AccessStore>(store: S) -> Access<S> {
         }
         assert!(a.is_admin(JIM).await);
 
-        a.ask(ANN, ANN_EMAIL, NOW).await.unwrap();
-        a.appoint(JIM, ANN, "admin", ANN_EMAIL, "made them an admin", NOW + 1)
+        a.ask(ANN, "", ANN_EMAIL, NOW).await.unwrap();
+        a.appoint(JIM, ANN, "admin", "", "made them an admin", NOW + 1)
             .await
             .unwrap();
         assert!(a.check(ANN, "appoint").await.unwrap());
@@ -86,10 +86,8 @@ fn last_admin_stays<S: AccessStore>(store: S) {
         assert!(a.check(JIM, "appoint").await.unwrap());
 
         // With a second admin, the first may step down.
-        a.ask(ANN, ANN_EMAIL, NOW).await.unwrap();
-        a.appoint(JIM, ANN, "reviewer", ANN_EMAIL, "", NOW)
-            .await
-            .unwrap();
+        a.ask(ANN, "", ANN_EMAIL, NOW).await.unwrap();
+        a.appoint(JIM, ANN, "reviewer", "", "", NOW).await.unwrap();
         a.change_level(JIM, ANN, "admin", "", NOW).await.unwrap();
         a.change_level(JIM, JIM, "reviewer", "", NOW).await.unwrap();
         assert!(!a.check(JIM, "appoint").await.unwrap());
@@ -130,10 +128,10 @@ fn a_store_refuses_to_lose_the_last_admin_even_past_the_logic() {
 #[test]
 fn a_raw_query_cant_drop_the_last_admin() {
     let a = started(sqlite());
-    run(a.ask(ANN, ANN_EMAIL, NOW)).unwrap();
-    run(a.appoint(JIM, ANN, "reviewer", ANN_EMAIL, "", NOW)).unwrap();
+    run(a.ask(ANN, "", ANN_EMAIL, NOW)).unwrap();
+    run(a.appoint(JIM, ANN, "reviewer", "", "", NOW)).unwrap();
     let db = &a.store().db;
-    let row = "(sub, relation, email, appointed_by, appointed_at)";
+    let row = "(sub, relation, label, appointed_by, appointed_at)";
     let values = |sub, relation| format!("VALUES ('{sub}', '{relation}', '', '', 0)");
     for statement in [
         "DELETE FROM blue_eel_appointments".to_owned(),
@@ -160,7 +158,7 @@ fn a_raw_query_cant_drop_the_last_admin() {
     }
     // Everything else still works.
     for statement in [
-        format!("UPDATE blue_eel_appointments SET email = 'new@example.com' WHERE sub = '{JIM}'"),
+        format!("UPDATE blue_eel_appointments SET label = 'Jim' WHERE sub = '{JIM}'"),
         format!("UPDATE blue_eel_appointments SET relation = 'tester' WHERE sub = '{ANN}'"),
         format!(
             "INSERT INTO blue_eel_appointments {row} {}",
@@ -176,24 +174,19 @@ fn a_raw_query_cant_drop_the_last_admin() {
 fn only_an_admin_makes_an_admin_and_only_of_someone_already_there() {
     let a = started(MemoryStore::new());
     run(async {
-        // A stranger, or a request with another email, or a stale one.
+        // A stranger, or someone whose request is stale.
         assert_eq!(
-            a.appoint(JIM, ANN, "admin", ANN_EMAIL, "", NOW).await,
+            a.appoint(JIM, ANN, "admin", "", "", NOW).await,
             Err(AccessError::NoRequest)
         );
-        a.ask(ANN, ANN_EMAIL, NOW).await.unwrap();
-        assert_eq!(
-            a.appoint(JIM, ANN, "admin", "other@example.com", "", NOW)
-                .await,
-            Err(AccessError::NoRequest)
-        );
+        a.ask(ANN, "", ANN_EMAIL, NOW).await.unwrap();
         let late = NOW + STALE_REQUEST_SECS + 1;
         assert_eq!(
-            a.appoint(JIM, ANN, "admin", ANN_EMAIL, "", late).await,
+            a.appoint(JIM, ANN, "admin", "", "", late).await,
             Err(AccessError::NoRequest)
         );
 
-        a.appoint(JIM, ANN, "domain_expert", ANN_EMAIL, "", NOW)
+        a.appoint(JIM, ANN, "domain_expert", "", "", NOW)
             .await
             .unwrap();
         assert_eq!(
@@ -209,7 +202,7 @@ fn only_an_admin_makes_an_admin_and_only_of_someone_already_there() {
             Err(AccessError::AlreadyAppointed)
         );
         assert_eq!(
-            a.ask(JIM, JIM_EMAIL, NOW).await,
+            a.ask(JIM, "", JIM_EMAIL, NOW).await,
             Err(AccessError::AlreadyAppointed)
         );
     });
@@ -321,8 +314,8 @@ fn nobody_but_the_owner_can_recover_an_app() {
     let a = started(MemoryStore::new());
     run(async {
         // Bob has a level, and still can't.
-        a.ask(BOB, "bob@example.com", NOW).await.unwrap();
-        a.appoint(JIM, BOB, "reviewer", "bob@example.com", "", NOW + 1)
+        a.ask(BOB, "", "bob@example.com", NOW).await.unwrap();
+        a.appoint(JIM, BOB, "reviewer", "", "", NOW + 1)
             .await
             .unwrap();
         let before = a.store().history().await.unwrap().len();
@@ -399,9 +392,6 @@ fn the_sealed_admin_seeds_the_first_row_once() {
         assert!(a.check(JIM, "appoint").await.unwrap());
         assert_eq!(a.seed_from_sealed(&sealed(ANN), NOW).await, Ok(false));
         assert!(!a.check(ANN, "appoint").await.unwrap());
-
-        a.signed_in(JIM, JIM_EMAIL).await.unwrap();
-        assert_eq!(a.appointments(JIM).await.unwrap()[0].email, JIM_EMAIL);
     });
 }
 
@@ -450,9 +440,9 @@ fn a_sealed_admin_app_has_no_admins_in_the_app() {
     run(async {
         assert!(!a.admins_in_app());
         assert!(a.is_admin(JIM).await && a.is_sealed_admin(JIM));
-        a.ask(ANN, ANN_EMAIL, NOW).await.unwrap();
+        a.ask(ANN, "", ANN_EMAIL, NOW).await.unwrap();
         assert_eq!(
-            a.appoint(JIM, ANN, "admin", ANN_EMAIL, "", NOW).await,
+            a.appoint(JIM, ANN, "admin", "", "", NOW).await,
             Err(AccessError::UnknownLevel("admin".to_owned()))
         );
         assert_eq!(
@@ -482,8 +472,8 @@ fn a_persona_never_views_as_an_admin() {
 fn every_admin_change_is_told_for_two_weeks() {
     let a = handing_over(MemoryStore::new());
     run(async {
-        a.ask(BOB, "bob@example.com", NOW).await.unwrap();
-        a.appoint(ANN, BOB, "reviewer", "bob@example.com", "", NOW + 3)
+        a.ask(BOB, "", "bob@example.com", NOW).await.unwrap();
+        a.appoint(ANN, BOB, "reviewer", "", "", NOW + 3)
             .await
             .unwrap();
         let told = a.admin_changes(ANN, NOW + 4).await.unwrap();
@@ -542,10 +532,8 @@ fn the_break_glass_removes_every_admin_and_keeps_the_chain() {
 fn two_admins_cant_remove_each_other_at_once() {
     let a = started(sqlite());
     run(async {
-        a.ask(ANN, ANN_EMAIL, NOW).await.unwrap();
-        a.appoint(JIM, ANN, "admin", ANN_EMAIL, "", NOW)
-            .await
-            .unwrap();
+        a.ask(ANN, "", ANN_EMAIL, NOW).await.unwrap();
+        a.appoint(JIM, ANN, "admin", "", "", NOW).await.unwrap();
         let entry = a.remove(JIM, ANN, "", NOW).await.unwrap();
         let other = Change::Remove {
             sub: JIM.to_owned(),

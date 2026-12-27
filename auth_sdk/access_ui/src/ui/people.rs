@@ -1,10 +1,10 @@
 //! The rows of the People and access page: someone asking, and someone
 //! with a level. Anything that makes, moves or removes an admin, or takes
-//! access away, asks "are you sure?" first and names the person by email.
+//! access away, asks "are you sure?" first and names the person.
 
 use dioxus::prelude::*;
 
-use crate::wire::{ADMIN_RELATION, Action, LevelView, PersonView, RequestView, day};
+use crate::wire::{ADMIN_RELATION, Action, LevelView, MAX_NAME, PersonView, RequestView, day};
 
 /// What a row is asking the admin to confirm.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -16,9 +16,9 @@ enum Asking {
 }
 
 /// The question before someone becomes an admin.
-fn make_admin_question(email: &str) -> String {
+fn make_admin_question(who: &str) -> String {
     format!(
-        "Make {email} an admin? They could do everything you can, including removing you as an admin."
+        "Make {who} an admin? They could do everything you can, including removing you as an admin."
     )
 }
 
@@ -45,15 +45,38 @@ fn Confirm(
     }
 }
 
-/// Someone asking for access. `admins_in_app` offers **Make admin** too.
+/// What an admin calls someone.
+#[component]
+fn LabelField(label: String, mut value: Signal<String>, busy: bool) -> Element {
+    rsx! {
+        label { class: "access-field access-label",
+            span { "{label}" }
+            input {
+                r#type: "text",
+                placeholder: "Ana, school therapist",
+                autocomplete: "off",
+                maxlength: "{MAX_NAME}",
+                value: "{value}",
+                disabled: busy,
+                oninput: move |e| value.set(e.value()),
+            }
+        }
+    }
+}
+
+/// Someone asking for access. `admins_in_app` offers **Make admin** too,
+/// and `labels` asks what to call them, starting from the name they typed.
 #[component]
 pub(super) fn RequestRow(
     request: RequestView,
     levels: Vec<LevelView>,
     admins_in_app: bool,
+    labels: bool,
     busy: bool,
     on_action: EventHandler<Action>,
 ) -> Element {
+    let typed = request.name.clone().unwrap_or_default();
+    let called = use_signal(|| typed);
     let first = levels.first().map_or_default(|l| l.relation.clone());
     let mut chosen = use_signal(|| first);
     let mut confirming = use_signal(|| false);
@@ -63,9 +86,15 @@ pub(super) fn RequestRow(
     rsx! {
         li { class: "access-row",
             span { class: "access-who", "{request.email}" }
+            if let Some(name) = &request.name {
+                span { class: "access-note", "Says they are {name}" }
+            }
             span { class: "access-note", "Asked on {day(request.requested_at)}" }
             if !request.note.is_empty() {
                 span { class: "access-request-note", "{request.note}" }
+            }
+            if labels {
+                LabelField { label: "What to call {request.email}", value: called, busy }
             }
             if confirming() {
                 Confirm {
@@ -76,7 +105,7 @@ pub(super) fn RequestRow(
                     busy,
                     on_yes: move |()| {
                         confirming.set(false);
-                        on_action.call(Action::MakeAdmin { sub: admin_sub.clone() });
+                        on_action.call(Action::MakeAdmin { sub: admin_sub.clone(), label: called() });
                     },
                     on_no: move |()| confirming.set(false),
                 }
@@ -92,7 +121,7 @@ pub(super) fn RequestRow(
                 button {
                     class: "access-approve",
                     disabled: busy,
-                    onclick: move |_| on_action.call(Action::Approve { sub: approve_sub.clone(), relation: chosen() }),
+                    onclick: move |_| on_action.call(Action::Approve { sub: approve_sub.clone(), relation: chosen(), label: called() }),
                     "Approve"
                 }
                 button {
@@ -102,7 +131,7 @@ pub(super) fn RequestRow(
                     "Decline"
                 }
                 if admins_in_app {
-                    MakeAdminButton { email: request.email.clone(), busy, on_press: move |()| confirming.set(true) }
+                    MakeAdminButton { who: request.email.clone(), busy, on_press: move |()| confirming.set(true) }
                 }
             }
         }
@@ -110,11 +139,11 @@ pub(super) fn RequestRow(
 }
 
 #[component]
-fn MakeAdminButton(email: String, busy: bool, on_press: EventHandler<()>) -> Element {
+fn MakeAdminButton(who: String, busy: bool, on_press: EventHandler<()>) -> Element {
     rsx! {
         button {
             class: "access-make-admin",
-            aria_label: "Make {email} an admin",
+            aria_label: "Make {who} an admin",
             disabled: busy,
             onclick: move |_| on_press.call(()),
             "Make admin"
@@ -122,11 +151,58 @@ fn MakeAdminButton(email: String, busy: bool, on_press: EventHandler<()>) -> Ele
     }
 }
 
-/// Someone with a level. `only_admin` is true for an app's one admin, who
+/// The button that opens what someone is called, to change it.
+#[component]
+fn Rename(
+    who: String,
+    sub: String,
+    label: Option<String>,
+    busy: bool,
+    on_action: EventHandler<Action>,
+) -> Element {
+    let label = label.unwrap_or_default();
+    let button = if label.is_empty() {
+        "Name them"
+    } else {
+        "Rename"
+    };
+    let mut open = use_signal(|| false);
+    let mut value = use_signal(String::new);
+    rsx! {
+        if open() {
+            LabelField { label: "What to call {who}", value, busy }
+            button {
+                class: "access-approve",
+                disabled: busy,
+                onclick: move |_| {
+                    open.set(false);
+                    on_action.call(Action::SetLabel { sub: sub.clone(), label: value().trim().to_owned() });
+                },
+                "Save"
+            }
+            button { disabled: busy, onclick: move |_| open.set(false), "Cancel" }
+        } else {
+            button {
+                class: "access-rename",
+                aria_label: "{button}: {who}",
+                disabled: busy,
+                onclick: move |_| {
+                    value.set(label.clone());
+                    open.set(true);
+                },
+                "{button}"
+            }
+        }
+    }
+}
+
+/// Someone with a level, called `who`. `only_admin` is true for an app's one admin, who
 /// can't be changed or removed until there is another.
 #[component]
 pub(super) fn PersonRow(
     person: PersonView,
+    who: String,
+    labels: bool,
     levels: Vec<LevelView>,
     admins_in_app: bool,
     only_admin: bool,
@@ -140,40 +216,50 @@ pub(super) fn PersonRow(
     } else {
         "access-row"
     };
+    let since = person
+        .is_named()
+        .then(|| format!("Since {}", day(person.appointed_at)));
+    let rename = labels.then(|| {
+        rsx! {
+            Rename { who: who.clone(), sub: person.sub.clone(), label: person.label.clone(), busy, on_action }
+        }
+    });
     if only_admin {
         return rsx! {
             li { class: row,
-                span { class: "access-who", "{person.email}" }
-                span { class: "access-level", "Admin" }
-                span { class: "access-note", "Since {day(person.appointed_at)}" }
+                span { class: "access-who", "{who}" }
+                if let Some(since) = since {
+                    span { class: "access-level", "Admin" }
+                    span { class: "access-note", "{since}" }
+                }
+                {rename}
                 span { class: "access-note", "The only admin, and there always has to be one, so they can't be changed or removed." }
             }
         };
     }
-    let label = format!("Level for {}", person.email);
-    let email = person.email.clone();
+    let label = format!("Level for {who}");
     let level_name = |relation: &str| {
         let level = levels.iter().find(|l| l.relation == relation);
         level.map_or_else(|| relation.to_owned(), |l| l.name.clone())
     };
     let question = asking().map(|a| match a {
-        Asking::MakeAdmin => (make_admin_question(&email), "Yes, make admin", "Cancel"),
+        Asking::MakeAdmin => (make_admin_question(&who), "Yes, make admin", "Cancel"),
         Asking::Move(to) => (
             format!(
-                "Move {email} from Admin to {}? They could no longer give anyone access.",
+                "Move {who} from Admin to {}? They could no longer give anyone access.",
                 level_name(&to)
             ),
             "Yes, move",
             "Cancel",
         ),
-        Asking::Remove => (format!("Remove {email}'s access?"), "Yes, remove", "Keep"),
+        Asking::Remove => (format!("Remove {who}'s access?"), "Yes, remove", "Keep"),
     });
     let known = levels.iter().any(|l| l.relation == person.relation);
     let (current, change_sub) = (person.relation.clone(), person.sub.clone());
     let sub = person.sub.clone();
     rsx! {
         li { class: row,
-            span { class: "access-who", "{person.email}" }
+            span { class: "access-who", "{who}" }
             if let Some((question, yes, no)) = question {
                 Confirm {
                     question,
@@ -184,7 +270,7 @@ pub(super) fn PersonRow(
                     on_yes: move |()| {
                         let sub = sub.clone();
                         let action = match asking.take() {
-                            Some(Asking::MakeAdmin) => Action::MakeAdmin { sub },
+                            Some(Asking::MakeAdmin) => Action::MakeAdmin { sub, label: String::new() },
                             Some(Asking::Move(relation)) => Action::ChangeLevel { sub, relation },
                             Some(Asking::Remove) => Action::Remove { sub },
                             None => return,
@@ -219,9 +305,12 @@ pub(super) fn PersonRow(
                         option { value: "{person.relation}", selected: true, "{person.relation} (no longer a level)" }
                     }
                 }
-                span { class: "access-note", "Since {day(person.appointed_at)}" }
+                if let Some(since) = since {
+                    span { class: "access-note", "{since}" }
+                }
+                {rename}
                 if admins_in_app && !is_admin {
-                    MakeAdminButton { email: person.email.clone(), busy, on_press: move |()| asking.set(Some(Asking::MakeAdmin)) }
+                    MakeAdminButton { who: who.clone(), busy, on_press: move |()| asking.set(Some(Asking::MakeAdmin)) }
                 }
                 button { class: "access-remove", disabled: busy, onclick: move |_| asking.set(Some(Asking::Remove)), "Remove" }
             }

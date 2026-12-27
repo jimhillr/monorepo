@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 pub const PATH: &str = "/api/access";
 
 /// The route the "no access" page calls, on the app's own origin: `GET`
-/// answers the caller's own [`MyRequest`], `POST` (no body) asks for
+/// answers the caller's own [`MyRequest`], `POST` with an [`Ask`] asks for
 /// access. Any signed-in person may call it; it never tells them about
 /// anyone else.
 pub const REQUEST_PATH: &str = "/api/access/request";
@@ -31,7 +31,7 @@ pub const TITLE: &str = "People and access";
 pub const GONE: &str = "someone who no longer has access";
 
 /// How the page names an admin who is set in the repo. An admin in the app
-/// is named by their email, like everyone else.
+/// is named by their label, like everyone else.
 pub const ADMIN: &str = "The admin";
 
 /// The level the library adds for admins in the app. It is offered only
@@ -39,9 +39,9 @@ pub const ADMIN: &str = "The admin";
 /// levels.
 pub const ADMIN_RELATION: &str = "admin";
 
-/// How the page names someone whose row has no email yet: an admin moved
-/// from the repo, until they next open the app.
-pub const NO_EMAIL_YET: &str = "someone who hasn't opened the app yet";
+/// The longest name or label, in characters: `auth_sdk_authz`'s
+/// `access::MAX_NAME`, which the browser's half doesn't build.
+pub const MAX_NAME: usize = 80;
 
 /// What an admin reads after taking their own admin level away: the change
 /// was made, and the page is no longer theirs to see.
@@ -68,7 +68,12 @@ pub struct LevelView {
 pub struct RequestView {
     /// Their account ID, which the page sends back to approve or decline.
     pub sub: String,
-    /// From their sign-in, so the admin can tell who is asking.
+    /// What they typed for "What should they call you?", if anything. Not
+    /// checked by anyone, unlike the email.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    /// From their sign-in, so the admin can tell who is asking. It goes
+    /// with the request once it is answered.
     pub email: String,
     /// Seconds since the Unix epoch.
     pub requested_at: u64,
@@ -83,11 +88,42 @@ pub struct RequestView {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PersonView {
     pub sub: String,
-    pub email: String,
+    /// What the admins call them. Never an email.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+    /// Only from an app whose tables still keep emails
+    /// ([`AccessPage::labels`] is false).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub email: Option<String>,
     /// Their level's relation.
     pub relation: String,
-    /// Seconds since the Unix epoch.
+    /// When they first got access, in seconds since the Unix epoch.
     pub appointed_at: u64,
+}
+
+impl PersonView {
+    /// Whether the page has a name for them.
+    #[must_use]
+    pub fn is_named(&self) -> bool {
+        self.name().is_some()
+    }
+
+    /// What the page calls them: their label (or their email, in an app
+    /// that still keeps it), or else their level and the day they got
+    /// access.
+    #[must_use]
+    pub fn who(&self, level_name: &str) -> String {
+        self.name().map_or_else(
+            || format!("{level_name} (access since {})", day(self.appointed_at)),
+            str::to_owned,
+        )
+    }
+
+    fn name(&self) -> Option<&str> {
+        let named = |name: &&str| !name.is_empty();
+        let label = self.label.as_deref().filter(named);
+        label.or_else(|| self.email.as_deref().filter(named))
+    }
 }
 
 /// One change, already in plain words.
@@ -96,7 +132,7 @@ pub struct HistoryLine {
     pub id: u64,
     /// Seconds since the Unix epoch.
     pub at: u64,
-    /// Such as "The admin gave ana@example.com the Domain expert level."
+    /// Such as "The admin gave Ana, school therapist the Domain expert level."
     pub text: String,
 }
 
@@ -117,6 +153,10 @@ pub struct AccessPage {
     /// in the repo.
     #[serde(default)]
     pub admins_in_app: bool,
+    /// Whether the admin says what to call each person. False only in an
+    /// app that still keeps their emails instead.
+    #[serde(default)]
+    pub labels: bool,
     /// Changes to who is an admin in the last 14 days, newest first.
     #[serde(default)]
     pub admin_changes: Vec<HistoryLine>,
@@ -144,6 +184,12 @@ impl AccessPage {
         levels
     }
 
+    /// What the page calls `person`.
+    #[must_use]
+    pub fn who(&self, person: &PersonView) -> String {
+        person.who(self.level_name(&person.relation))
+    }
+
     /// What the page calls `relation`: its level's name, or the relation
     /// itself for one `levels.toml` no longer has.
     #[must_use]
@@ -155,22 +201,34 @@ impl AccessPage {
     }
 }
 
-/// What the admin did on the page. Approving takes the email from the
-/// stored request, never from the page, so what the admin approved is
-/// what they saw.
+/// What the admin did on the page. Approving needs a stored request, and
+/// an email is never taken from the page.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "action", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Action {
-    /// Give the person who asked the level `relation`.
-    Approve { sub: String, relation: String },
+    /// Give the person who asked the level `relation`, and call them
+    /// `label` from now on.
+    Approve {
+        sub: String,
+        relation: String,
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        label: String,
+    },
     /// Turn a request down; they can ask again by signing in again.
     Decline { sub: String },
     /// Move someone to another level.
     ChangeLevel { sub: String, relation: String },
     /// Make someone with a level or a waiting request an admin, after the
-    /// page asked "are you sure?" with their email. `admin` is refused in
-    /// the other actions.
-    MakeAdmin { sub: String },
+    /// page asked "are you sure?". `admin` is refused in the other
+    /// actions. `label` counts only for someone who asked: anyone else has
+    /// theirs.
+    MakeAdmin {
+        sub: String,
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        label: String,
+    },
+    /// Call someone with a level `label` from now on; empty for nothing.
+    SetLabel { sub: String, label: String },
     /// Take someone's level away; it stops working on their next request.
     Remove { sub: String },
 }
@@ -184,9 +242,19 @@ impl Action {
             Action::Decline { .. } => "declined their request",
             Action::ChangeLevel { .. } => "changed their level",
             Action::MakeAdmin { .. } => "made them an admin",
+            Action::SetLabel { .. } => "changed what they are called",
             Action::Remove { .. } => "removed their access",
         }
     }
+}
+
+/// What someone sends to ask for access. Their email comes from their
+/// sign-in, never from here.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Ask {
+    /// "What should they call you?"; may be empty.
+    pub name: String,
 }
 
 /// What the "no access" page knows about the caller's own request.
@@ -329,6 +397,29 @@ mod tests {
     }
 
     #[test]
+    fn auth_011_someone_is_called_by_their_label_or_their_level_and_day() {
+        let person = |label: Option<&str>, email: Option<&str>| PersonView {
+            sub: "auth0|ana".into(),
+            label: label.map(str::to_owned),
+            email: email.map(str::to_owned),
+            relation: "domain_expert".into(),
+            appointed_at: 1_797_033_600,
+        };
+        let unnamed = "Domain expert (access since Dec 12, 2026)";
+        for (label, email, who) in [
+            (Some("Ana, school therapist"), None, "Ana, school therapist"),
+            (None, None, unnamed),
+            (Some(""), Some(""), unnamed),
+            // An app that still keeps emails.
+            (None, Some("ana@example.com"), "ana@example.com"),
+        ] {
+            let person = person(label, email);
+            assert_eq!(person.who("Domain expert"), who);
+            assert_eq!(person.is_named(), who != unnamed);
+        }
+    }
+
+    #[test]
     fn days_are_utc_calendar_days() {
         assert_eq!(day(0), "Jan 1, 1970");
         assert_eq!(day(951_782_400), "Feb 29, 2000");
@@ -342,6 +433,7 @@ mod tests {
         let approve = Action::Approve {
             sub: "auth0|a".into(),
             relation: "domain_expert".into(),
+            label: String::new(),
         };
         let json = serde_json::to_string(&approve).unwrap();
         assert_eq!(
@@ -376,6 +468,7 @@ mod tests {
         let old = r#"{"levels":[],"requests":[],"people":[],"history":[]}"#;
         let page: AccessPage = serde_json::from_str(old).unwrap();
         assert!(!page.admins_in_app);
+        assert!(!page.labels);
         assert_eq!(page.admin_count(), 0);
     }
 
@@ -411,6 +504,7 @@ mod tests {
             people: vec![],
             history: vec![],
             admins_in_app: false,
+            labels: true,
             admin_changes: vec![],
             no_longer_admin: false,
         };

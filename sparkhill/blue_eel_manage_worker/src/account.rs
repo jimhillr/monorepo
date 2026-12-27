@@ -28,10 +28,12 @@ use access_admin_area::Attention;
 use auth_sdk_access_ui::server;
 use auth_sdk_authz::access::{Access, AccessStore};
 use auth_sdk_token_check::User;
+use product_db::{Op, Update};
 use serde::{Deserialize, Serialize};
 
 use crate::access::permissions;
 use crate::api::ApiResponse;
+use crate::closing::tables::APPOINTMENTS;
 use crate::feedback::store::FeedbackDb as Db;
 use crate::guardians::adult_of;
 
@@ -119,7 +121,7 @@ pub async fn answer<S: AccessStore, D: Db>(
     // Experts page names them as they sign in now. A store error only
     // leaves the old email.
     if let Some(email) = &user.email {
-        let _ = server::signed_in(access, &user.sub, email).await;
+        refresh_email(access, db, &user.sub, email).await;
     }
     let Ok(adult) = adult_of(db, &user.sub).await else {
         return ApiResponse::error(503, UNREADABLE);
@@ -178,6 +180,22 @@ pub async fn answer<S: AccessStore, D: Db>(
     ApiResponse::json(200, &serde_json::json!(account))
 }
 
+/// Writes `email` on `sub`'s appointment when it holds another. Blue Eel's
+/// own, since only Blue Eel still keeps emails there: it goes with them
+/// (`sparkhill/issues/blue-eel-emails-2-stop.md`).
+async fn refresh_email<S: AccessStore, D: Db>(access: &Access<S>, db: &D, sub: &str, email: &str) {
+    let Ok(Some(row)) = access.store().appointment(sub).await else {
+        return;
+    };
+    if row.email.is_none_or(|kept| kept == email) {
+        return;
+    }
+    let refresh = Update::rows(&APPOINTMENTS)
+        .set("email", email)
+        .filter("sub", Op::Eq, sub);
+    let _ = db.write(&[refresh.into()]).await;
+}
+
 #[cfg(test)]
 mod tests {
     use auth_sdk_authz::access::MemoryStore;
@@ -234,7 +252,7 @@ mod tests {
 
     #[test]
     fn a_new_account_holds_no_role_and_nothing_waits() {
-        let access = load(ADMIN, MemoryStore::new()).unwrap();
+        let access = load(ADMIN, MemoryStore::with_emails()).unwrap();
         let db = Sqlite::new();
         let pat = account("auth0|pat", &access, &db);
         assert_eq!(pat.roles, Vec::<Role>::new());
@@ -249,8 +267,8 @@ mod tests {
 
     #[test]
     fn the_admin_is_listed_once_and_sees_who_is_waiting() {
-        let access = load(ADMIN, MemoryStore::new()).unwrap();
-        run(access.ask("auth0|pat", "pat@example.com", NOW)).unwrap();
+        let access = load(ADMIN, MemoryStore::with_emails()).unwrap();
+        run(access.ask("auth0|pat", "", "pat@example.com", NOW)).unwrap();
         let db = Sqlite::new();
         let owner = account("auth0|owner", &access, &db);
         assert_eq!(owner.roles, vec![Role::Admin]);
@@ -282,7 +300,7 @@ mod tests {
 
     #[test]
     fn every_sign_in_keeps_the_email_current_whatever_it_opens() {
-        let access = load(ADMIN, MemoryStore::new()).unwrap();
+        let access = load(ADMIN, MemoryStore::with_emails()).unwrap();
         let db = Sqlite::new();
         let (pat, sample) = ("auth0|pat", crate::persona::sample_sub("auth0|pat"));
         for sub in [pat, sample.as_str()] {
@@ -310,8 +328,28 @@ mod tests {
     }
 
     #[test]
+    fn an_experts_row_follows_their_verified_email() {
+        let access = with_expert();
+        let db = Sqlite::new();
+        let row = |email: &str| {
+            db.batch(&format!(
+                "INSERT OR REPLACE INTO blue_eel_appointments
+                 (sub, relation, email, appointed_by, appointed_at)
+                 VALUES ('auth0|expert', 'domain_expert', '{email}', 'x', 1)"
+            ));
+        };
+        row("old@example.com");
+        account("auth0|expert", &access, &db);
+        let kept = db.dump("blue_eel_appointments");
+        assert!(kept.contains("expert@example.com"), "{kept}");
+        // Someone with no row gets none.
+        account("auth0|pat", &access, &db);
+        assert_eq!(db.count("blue_eel_appointments"), 1);
+    }
+
+    #[test]
     fn someone_who_answered_as_a_child_holds_no_adult_role() {
-        let access = load(ADMIN, MemoryStore::new()).unwrap();
+        let access = load(ADMIN, MemoryStore::with_emails()).unwrap();
         let db = Sqlite::new();
         confirm(&db, "auth0|kid", "guardian", 2016);
         assert_eq!(account("auth0|kid", &access, &db).roles, Vec::<Role>::new());

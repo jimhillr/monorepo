@@ -16,13 +16,15 @@ One page, shown only to someone with the schema's `appoint` permission
 (the app's admins):
 
 - **Asking for access:** each person who pressed **Request access** on
-  the "no access" page, by email and the day they asked, with a level to pick and **Approve** or
+  the "no access" page, by the name they gave, their email and the day they
+  asked, with a level to pick, what to call them, and **Approve** or
   **Decline**.
-- **People with access:** everyone with a level, with a level picker to
+- **People with access:** everyone with a level, by the label the admin
+  wrote or else their level and the day they got it, with **Rename**, a level picker to
   move them and **Remove** (which asks once more). In an app whose admins
   are in the app (`Access::in_app`, decision 0006), admins are listed
   here too, and anyone listed or asking has **Make admin**, which asks
-  first and names them by email. The only admin can't be moved or
+  first and says who. The only admin can't be moved or
   removed, and a hint says to add a second. In an app that hasn't moved
   (`Access::new`), one row for the admin says "set in the repo, so it
   can't be changed here".
@@ -31,8 +33,8 @@ One page, shown only to someone with the schema's `appoint` permission
 - **What each level can do:** the names and descriptions from the app's
   `authz/levels.toml`.
 - **History:** every change, newest first, in plain words ("The admin
-  gave ann@example.com the Domain expert level."). The history keeps
-  account IDs, never emails, so someone who no longer has access shows
+  gave Ana, school therapist the Domain expert level."). The history keeps
+  account IDs, never names or emails, so someone who no longer has access shows
   as "someone who no longer has access".
 
 Account IDs and relation names never show. Nothing links off the app's
@@ -45,7 +47,7 @@ own origin, and never to a forge. The admin's guide is
 | --- | --- | --- |
 | (none) | `wire`: the JSON both halves exchange on `/api/access`, and every sentence a person reads | Both |
 | `ui` | `ui::PeopleAndAccess` (loads and sends), `ui::PeopleAndAccessView` (draws, no I/O), `ui::NoAccess` and `ui::NoAccessView` (the "no access" page and its button), `ui::BecomeAdmin` and `ui::BecomeAdminView` (the owner's way back in, on that page), `ui::WaitingNotice`, `ui::AdminChangesNotice`, `ui::FlagsAdmin`, `ui::PersonasAdmin` and `ui::PersonaSwitcher` (each with a view that does no I/O), and `ui::ACCESS_CSS` | The management app's browser build |
-| `server` | `server::handle`, `server::handle_request`, `server::handle_owner`, `server::waiting`, `server::admin_changes`, `server::signed_in`, `server::handle_flags`, `server::handle_personas` and `server::active_persona`, on `auth_sdk_authz`'s `access` and `flags` | The management Worker |
+| `server` | `server::handle`, `server::handle_request`, `server::handle_owner`, `server::waiting`, `server::admin_changes`, `server::handle_flags`, `server::handle_personas` and `server::active_persona`, on `auth_sdk_authz`'s `access` and `flags` | The management Worker |
 
 ### In the Worker
 
@@ -62,20 +64,22 @@ if path == PATH {
 ```
 
 - `GET` answers the page; `POST` takes one `wire::Action` (`approve`,
-  `decline`, `change_level`, `make_admin`, `remove`) and answers the page
+  `decline`, `change_level`, `make_admin`, `set_label`, `remove`) and answers the page
   after it. `admin` is refused as a level in `approve` and
   `change_level`: only `make_admin`, which the page confirms, gives it.
 - Anyone without `appoint` gets a 403 that names nobody, before the body
   is even read. A bad action is a 400, a store outage a 503 ("nothing was
   changed"), each with a sentence for the admin. An admin who takes their
   own admin level away gets a 200 with `no_longer_admin` and nobody on it.
-- **Approving takes the email from the stored request,** never from the
-  page, and needs a request: nobody is appointed by an ID typed in.
+- **Approving needs a stored request:** nobody is appointed by an ID
+  typed in. The request's email goes with it, and the page's label is kept
+  instead; one with an `@` is a 400.
 - Loading the page deletes requests older than 30 days.
 - Route `/api/access/request` (`wire::REQUEST_PATH`) to
-  `server::handle_request(&access, &user.sub, email, method, now)` for
-  anyone signed in: `GET` answers their own request and account ID
-  (`wire::MyRequest`), `POST` asks for access. The page shows them the
+  `server::handle_request(&access, &user.sub, email, method, &body, now)`
+  for anyone signed in: `GET` answers their own request and account ID
+  (`wire::MyRequest`), `POST` asks for access, with an optional
+  name (`wire::Ask`). The page shows them the
   ID. Nothing is stored until they press the button,
   so the app keeps no email of people who only looked. Someone who has
   access already gets a 409, and a sign-in with no verified email a 400
@@ -98,8 +102,8 @@ if path == PATH {
 - Put `server::admin_changes(&access, &user.sub, now)` in the same
   answer: it is empty for anyone but an admin. The app shows it with
   `ui::AdminChangesNotice`.
-- When an appointee opens the app, `server::signed_in(&access, sub,
-  email)` keeps their row's email current.
+- On a store made with `with_emails` (Blue Eel's, until it moves), the
+  page has no labels and shows emails as before (`AccessPage::labels`).
 
 ### In the app
 

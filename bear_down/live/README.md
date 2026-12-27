@@ -162,7 +162,8 @@ without it the file says `no_source`. What's left is in
   on the site's own origin: `/api/me`, `/api/access/request`, and for the
   admin only `/api/access` and `/api/flags`. They need a jimhillr sign-in
   token for Bear Down's API; who may do what is `../authz/` and the
-  `bear_down_*` access and flag tables (`migrations/0006_bear_down_staff.sql`).
+  `bear_down_*` access and flag tables (`migrations/0006_bear_down_staff.sql` and `0007`). They keep a
+  person's email only until their request for access is answered.
   The first admin is whoever signs in with the owner's verified email, the
   `AUTHZ_BOOTSTRAP_ADMIN` secret, which the deploy doesn't set yet; with
   `/api/access/owner` the owner gets back in when no admin can sign in.

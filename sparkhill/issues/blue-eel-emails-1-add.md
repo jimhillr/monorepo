@@ -14,5 +14,5 @@ Step 1 of moving Blue Eel off stored emails: [standards decision 0056](../../sta
 - Approving asks for a label, starting from the name. An admin or guardian can edit it later. **Show current email** looks it up.
 - Finding an expert by a typed email, and every guardian notice, use the lookup. A notice names the label.
 - Read the new places first and the old columns only when the new are empty; keep filling the old ones, so the version before still works.
-- The access tables' code is the shared roles library's (`auth_sdk/authz` and `auth_sdk/access_ui`, or wherever it has moved), and its to-do `access-keeps-no-email` changes it for every product. Do that first; this one adds Blue Eel's migration for it and everything that is Blue Eel's own.
+- The access tables' code is the shared roles library's (`auth_sdk/authz` and `auth_sdk/access_ui`, or wherever it has moved), which already keeps names and labels and no email (AUTH-011). Blue Eel uses its old shape, `Names::Emails` (`D1Store::with_emails`), whose pages have no labels. This step adds a way to write both, Blue Eel's migration, and everything that is Blue Eel's own.
 - Update `docs/privacy/learner-notice.toml`, `restore/replay-deletes.sql` and the user guide. Before and after screenshots in the PR.

@@ -10,10 +10,11 @@ use crate::wire::{
     ADMIN_RELATION, AccessPage, Action, HistoryLine, LevelView, NO_LONGER_ADMIN, PersonView,
 };
 
-fn admin(sub: &str, email: &str) -> PersonView {
+fn admin(sub: &str, label: &str) -> PersonView {
     PersonView {
         sub: sub.into(),
-        email: email.into(),
+        label: Some(label.into()),
+        email: None,
         relation: ADMIN_RELATION.into(),
         appointed_at: DEC_12_2026,
     }
@@ -31,15 +32,15 @@ fn in_app() -> AccessPage {
             description: "Everything.".into(),
         },
     );
-    page.people.insert(0, admin("auth0|jim", "jim@example.com"));
+    page.people.insert(0, admin("auth0|jim", "Jim"));
     page
 }
 
 #[test]
 fn auth_010_make_admin_is_a_button_and_never_in_the_list_of_levels() {
     let html = render(in_app(), None);
-    for email in ["ann@example.com", "bob@example.com"] {
-        let label = format!(r#"aria-label="Make {email} an admin""#);
+    for who in ["Ann, therapist", "bob@example.com"] {
+        let label = format!(r#"aria-label="Make {who} an admin""#);
         assert!(html.contains(&label), "{html}");
     }
     assert!(!html.contains(r#"value="admin""#), "{html}");
@@ -64,7 +65,7 @@ fn auth_010_the_only_admin_has_no_way_out_and_a_hint_to_add_another() {
     assert!(!html.contains(">Remove</button>"), "{html}");
     assert!(!html.contains("<select"), "{html}");
 
-    page.people.push(admin("auth0|ann", "ann@example.com"));
+    page.people.push(admin("auth0|ann", "Ann, therapist"));
     let html = render(page, None);
     assert!(!html.contains("only admin"), "{html}");
     assert!(!html.contains("only one admin"), "{html}");
@@ -85,11 +86,11 @@ fn auth_010_every_admin_sees_the_notice_of_a_change() {
     let line = HistoryLine {
         id: 2,
         at: DEC_12_2026,
-        text: "jim@example.com gave ann@example.com the Admin level.".into(),
+        text: "Jim gave Ann the Admin level.".into(),
     };
     let html = notice(vec![line.clone()]);
     assert!(html.contains(r#"role="status""#), "{html}");
-    let told = "Dec 12, 2026: jim@example.com gave ann@example.com the Admin level.";
+    let told = "Dec 12, 2026: Jim gave Ann the Admin level.";
     assert!(html.contains(told), "{html}");
 
     let mut page = in_app();
@@ -98,10 +99,28 @@ fn auth_010_every_admin_sees_the_notice_of_a_change() {
 }
 
 #[test]
+fn auth_011_an_admin_nobody_named_shows_as_their_level_and_can_be_named() {
+    let mut page = in_app();
+    page.people.truncate(1);
+    page.people[0].label = None;
+    let html = render(page.clone(), None);
+    assert!(text(&html).contains("Admin (access since Dec 12, 2026)"));
+    assert!(html.contains(">Name them</button>"), "{html}");
+    page.labels = false;
+    assert!(!render(page, None).contains("Name them"));
+}
+
+#[test]
 fn auth_010_making_an_admin_says_who() {
     let sub = "auth0|bob".to_owned();
-    let done = done_text(&in_app(), &Action::MakeAdmin { sub });
-    assert!(done.starts_with("bob@example.com is now an admin."));
+    let make = |label: &str| Action::MakeAdmin {
+        sub: sub.clone(),
+        label: label.to_owned(),
+    };
+    let done = done_text(&in_app(), &make("Bob, teacher"));
+    assert!(done.starts_with("Bob, teacher is now an admin."));
+    let unnamed = done_text(&in_app(), &make(""));
+    assert!(unnamed.starts_with("The person who asked is now an admin."));
     let stepped_down = AccessPage {
         no_longer_admin: true,
         ..AccessPage::default()

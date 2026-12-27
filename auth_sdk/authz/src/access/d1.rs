@@ -6,7 +6,7 @@ use worker::D1Database;
 use worker::wasm_bindgen::JsValue;
 
 use super::sql::{Sql, Statement, Value};
-use super::{AccessRequest, AccessStore, Appointment, Change, HistoryEntry, StoreError};
+use super::{AccessRequest, AccessStore, Appointment, Change, HistoryEntry, Names, StoreError};
 
 /// One tenant's access tables in a D1 database binding.
 pub struct D1Store {
@@ -25,6 +25,19 @@ impl D1Store {
         Ok(Self {
             db,
             sql: Sql::new(tenant)?,
+        })
+    }
+
+    /// The store for a tenant whose tables still keep emails
+    /// ([`super::Names::Emails`]).
+    ///
+    /// # Errors
+    ///
+    /// As [`D1Store::new`].
+    pub fn with_emails(db: D1Database, tenant: &str) -> Result<Self, crate::Error> {
+        Ok(Self {
+            db,
+            sql: Sql::with_emails(tenant)?,
         })
     }
 
@@ -68,6 +81,10 @@ impl D1Store {
 }
 
 impl AccessStore for D1Store {
+    fn names(&self) -> Names {
+        self.sql.names()
+    }
+
     async fn appointment(&self, sub: &str) -> Result<Option<Appointment>, StoreError> {
         self.first((self.sql.appointment(), vec![sub.into()])).await
     }
@@ -81,15 +98,7 @@ impl AccessStore for D1Store {
     }
 
     async fn put_request(&self, request: &AccessRequest) -> Result<(), StoreError> {
-        self.run((
-            self.sql.put_request(),
-            vec![
-                request.sub.as_str().into(),
-                request.email.as_str().into(),
-                Value::Int(request.requested_at),
-            ],
-        ))
-        .await
+        self.run(self.sql.put_request(request)).await
     }
 
     async fn delete_request(&self, sub: &str) -> Result<(), StoreError> {
@@ -102,8 +111,8 @@ impl AccessStore for D1Store {
             .await
     }
 
-    async fn refresh_email(&self, sub: &str, email: &str) -> Result<(), StoreError> {
-        self.run((self.sql.refresh_email(), vec![sub.into(), email.into()]))
+    async fn set_label(&self, sub: &str, label: Option<&str>) -> Result<(), StoreError> {
+        self.run((self.sql.set_label(), vec![sub.into(), label.into()]))
             .await
     }
 

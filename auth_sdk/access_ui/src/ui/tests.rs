@@ -30,22 +30,25 @@ pub(super) fn sample() -> AccessPage {
         ],
         requests: vec![RequestView {
             sub: "auth0|bob".into(),
+            name: Some("Bob".into()),
             email: "bob@example.com".into(),
             requested_at: DEC_12_2026,
             note: "I teach phonics <b>daily</b>.".into(),
         }],
         people: vec![PersonView {
             sub: "auth0|ann".into(),
-            email: "ann@example.com".into(),
+            label: Some("Ann, therapist".into()),
+            email: None,
             relation: "domain_expert".into(),
             appointed_at: DEC_12_2026,
         }],
         history: vec![HistoryLine {
             id: 1,
             at: DEC_12_2026,
-            text: "The admin gave ann@example.com the Domain expert level.".into(),
+            text: "The admin gave Ann, therapist the Domain expert level.".into(),
         }],
         admins_in_app: false,
+        labels: true,
         admin_changes: vec![],
         no_longer_admin: false,
     }
@@ -88,19 +91,23 @@ fn auth_001_the_page_shows_requests_people_levels_and_history() {
         "People and access",
         "Asking for access",
         "bob@example.com",
+        "Says they are Bob",
         "Asked on Dec 12, 2026",
+        "What to call bob@example.com",
+        "erases their email and name once you answer",
         "Approve",
         "Decline",
         "People with access",
         "The admin",
         "Set in the repo, so it can't be changed here.",
-        "ann@example.com",
+        "Ann, therapist",
+        "Rename",
         "Since Dec 12, 2026",
         "Remove",
         "What each level can do",
         "Reviews the lettering.",
         "History",
-        "The admin gave ann@example.com the Domain expert level.",
+        "The admin gave Ann, therapist the Domain expert level.",
     ] {
         assert!(words.contains(expected), "missing {expected:?} in {words}");
     }
@@ -139,7 +146,7 @@ fn auth_001_each_level_choice_is_labeled_for_screen_readers() {
         "{html}"
     );
     assert!(
-        html.contains(r#"aria-label="Level for ann@example.com""#),
+        html.contains(r#"aria-label="Level for Ann, therapist""#),
         "{html}"
     );
 }
@@ -191,23 +198,33 @@ fn auth_001_notices_name_the_person_and_the_level() {
     let approve = Action::Approve {
         sub: "auth0|bob".into(),
         relation: "reviewer".into(),
+        label: "Bob, teacher".into(),
     };
     assert_eq!(
         done_text(&page, &approve),
-        "bob@example.com now has access as Reviewer."
+        "Bob, teacher now has access as Reviewer."
+    );
+    let name = |label: &str| Action::SetLabel {
+        sub: "auth0|ann".into(),
+        label: label.into(),
+    };
+    assert_eq!(
+        done_text(&page, &name("Ann")),
+        "Saved. They're called Ann now."
+    );
+    assert_eq!(
+        done_text(&page, &name("")),
+        "Saved. They go by their level now."
     );
     let change = Action::ChangeLevel {
         sub: "auth0|ann".into(),
         relation: "reviewer".into(),
     };
-    assert_eq!(
-        done_text(&page, &change),
-        "ann@example.com is now Reviewer."
-    );
+    assert_eq!(done_text(&page, &change), "Ann, therapist is now Reviewer.");
     let remove = Action::Remove {
         sub: "auth0|ann".into(),
     };
-    assert!(done_text(&page, &remove).starts_with("Removed ann@example.com's access."));
+    assert!(done_text(&page, &remove).starts_with("Removed Ann, therapist's access."));
     let decline = Action::Decline {
         sub: "auth0|bob".into(),
     };
@@ -220,7 +237,7 @@ fn NoAccessHarness(
     account_id: Option<String>,
     state: RequestState,
 ) -> Element {
-    rsx! { NoAccessView { app: "Blue Eel", email, account_id, state, on_ask: |()| {} } }
+    rsx! { NoAccessView { app: "Blue Eel", email, account_id, state, on_ask: |_| {} } }
 }
 
 fn no_access(email: Option<&str>, state: RequestState) -> String {
@@ -253,6 +270,11 @@ fn auth_004_no_access_says_so_generically_and_offers_a_button() {
         "{words}"
     );
     assert!(words.contains("bob@example.com"), "{words}");
+    assert!(words.contains("What should they call you?"), "{words}");
+    assert!(
+        words.contains("Both are erased once they answer"),
+        "{words}"
+    );
     assert!(html.contains(">Request access</button>"), "{html}");
     assert!(
         !words.contains("account ID"),
@@ -260,7 +282,7 @@ fn auth_004_no_access_says_so_generically_and_offers_a_button() {
     );
     let without = text(&no_access(None, RequestState::NotAsked));
     assert!(
-        without.contains("with the email you signed in with."),
+        without.contains("your name and the email you signed in with."),
         "{without}"
     );
 }

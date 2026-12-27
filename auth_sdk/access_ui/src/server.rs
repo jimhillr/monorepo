@@ -15,7 +15,7 @@
 use auth_sdk_authz::access::{Access, AccessError, AccessStore};
 
 use crate::wire::{
-    ADMIN_RELATION, AccessPage, Action, ErrorBody, HistoryLine, MyRequest, OwnerPage,
+    ADMIN_RELATION, AccessPage, Action, Ask, ErrorBody, HistoryLine, MyRequest, OwnerPage,
 };
 
 /// An answer, before the Worker turns it into a response. The body is
@@ -103,37 +103,22 @@ pub async fn handle<S: AccessStore>(
     }
 }
 
-/// Records that `sub` opened the management app, so an appointee's row
-/// keeps their current email. It records no request: someone without
-/// access asks by pressing "Request access" ([`handle_request`]).
-///
-/// `email` must come from a token the Worker verified, never from a
-/// request body or query.
-///
-/// # Errors
-///
-/// [`AccessError::Store`].
-pub async fn signed_in<S: AccessStore>(
-    access: &Access<S>,
-    sub: &str,
-    email: &str,
-) -> Result<(), AccessError> {
-    access.signed_in(sub, email).await
-}
-
 /// Answers one call to [`REQUEST_PATH`](crate::wire::REQUEST_PATH) for
 /// `sub`, the signed-in person on the "no access" page. `GET` answers
-/// their own [`MyRequest`]; `POST` asks for access and answers it after.
+/// their own [`MyRequest`]; `POST` with an [`Ask`] (or nothing) asks for
+/// access and answers it after.
 ///
 /// `email` is the verified email from their token (never from the
 /// request), or `None` when the token has none; then nothing is recorded
 /// and the page tells them to ask the admin directly, because the admin
-/// approves people by that email.
+/// approves people by that email. It is erased when the request is
+/// answered.
 pub async fn handle_request<S: AccessStore>(
     access: &Access<S>,
     sub: &str,
     email: Option<&str>,
     method: &str,
+    body: &str,
     now: u64,
 ) -> Reply {
     match method {
@@ -142,7 +127,14 @@ pub async fn handle_request<S: AccessStore>(
             let Some(email) = email else {
                 return Reply::error(400, NO_EMAIL);
             };
-            match access.ask(sub, email, now).await {
+            let ask = match body {
+                "" => Ask::default(),
+                _ => match serde_json::from_str::<Ask>(body) {
+                    Ok(ask) => ask,
+                    Err(_) => return Reply::error(400, "that isn't something this page can do"),
+                },
+            };
+            match access.ask(sub, &ask.name, email, now).await {
                 Ok(()) => {}
                 Err(AccessError::IsAdmin | AccessError::AlreadyAppointed) => {
                     return Reply::error(409, HAS_ACCESS);
@@ -246,13 +238,14 @@ async fn act<S: AccessStore>(
         return Err(Reply::error(400, USE_MAKE_ADMIN));
     }
     match action {
-        Action::Approve { sub, relation } => {
-            let requests = access.requests(actor).await.map_err(refused)?;
-            let Some(request) = requests.iter().find(|r| &r.sub == sub) else {
-                return Err(Reply::error(400, NO_REQUEST));
-            };
+        Action::Approve {
+            sub,
+            relation,
+            label,
+        } => {
+            has_asked(access, actor, sub).await?;
             access
-                .appoint(actor, sub, relation, &request.email, reason, now)
+                .appoint(actor, sub, relation, label, reason, now)
                 .await
                 .map_err(refused)?;
         }
@@ -263,7 +256,12 @@ async fn act<S: AccessStore>(
                 .await
                 .map_err(refused)?;
         }
-        Action::MakeAdmin { sub } => make_admin(access, actor, sub, reason, now).await?,
+        Action::MakeAdmin { sub, label } => {
+            make_admin(access, actor, sub, label, reason, now).await?;
+        }
+        Action::SetLabel { sub, label } => {
+            access.set_label(actor, sub, label).await.map_err(refused)?;
+        }
         Action::Remove { sub } => {
             access
                 .remove(actor, sub, reason, now)
@@ -274,11 +272,26 @@ async fn act<S: AccessStore>(
     Ok(())
 }
 
+/// Refuses unless `sub` has a request to approve.
+async fn has_asked<S: AccessStore>(
+    access: &Access<S>,
+    actor: &str,
+    sub: &str,
+) -> Result<(), Reply> {
+    let requests = access.requests(actor).await;
+    let requests = requests.map_err(|error| Reply::refused(&error))?;
+    if requests.iter().any(|r| r.sub == sub) {
+        return Ok(());
+    }
+    Err(Reply::error(400, NO_REQUEST))
+}
+
 /// Makes someone with a level, or with a waiting request, an admin.
 async fn make_admin<S: AccessStore>(
     access: &Access<S>,
     actor: &str,
     sub: &str,
+    label: &str,
     reason: &str,
     now: u64,
 ) -> Result<(), Reply> {
@@ -289,12 +302,9 @@ async fn make_admin<S: AccessStore>(
             .change_level(actor, sub, ADMIN_RELATION, reason, now)
             .await
     } else {
-        let requests = access.requests(actor).await.map_err(refused)?;
-        let Some(request) = requests.iter().find(|r| r.sub == sub) else {
-            return Err(Reply::error(400, NO_REQUEST));
-        };
+        has_asked(access, actor, sub).await?;
         access
-            .appoint(actor, sub, ADMIN_RELATION, &request.email, reason, now)
+            .appoint(actor, sub, ADMIN_RELATION, label, reason, now)
             .await
     };
     done.map(|_| ()).map_err(refused)

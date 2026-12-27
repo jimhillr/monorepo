@@ -247,3 +247,8 @@
   justify-self: start;
   padding: var(--ds-space-1) var(--ds-space-2);
 }
+
+/* What an admin calls someone (src/ui/people.rs). */
+.access-row .access-label {
+  flex: 1 1 100%;
+}

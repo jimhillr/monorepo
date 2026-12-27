@@ -1,5 +1,5 @@
 //! The access route on the memory store: only the admin gets anything,
-//! approving takes the email from the request, and every answer is the
+//! an email shows only on a waiting request, and every answer is the
 //! page in plain words.
 
 use std::future::Future;
@@ -10,7 +10,7 @@ use auth_sdk_authz::access::{Access, MemoryStore};
 use auth_sdk_authz::levels::Levels;
 use auth_sdk_authz::{Relationship, Schema};
 
-use super::{HAS_ACCESS, NO_EMAIL, NO_REQUEST, Reply, handle, handle_request, signed_in, waiting};
+use super::{HAS_ACCESS, NO_EMAIL, NO_REQUEST, Reply, handle, handle_request, waiting};
 use crate::wire::{AccessPage, ErrorBody, MyRequest};
 
 pub(super) const SCHEMA: &str = "definition user {}
@@ -54,10 +54,14 @@ pub(super) fn run<F: Future>(future: F) -> F::Output {
 }
 
 fn access() -> Access<MemoryStore> {
+    access_on(MemoryStore::new())
+}
+
+fn access_on(store: MemoryStore) -> Access<MemoryStore> {
     let schema = Schema::parse(SCHEMA).unwrap();
     let levels = Levels::parse(LEVELS, &schema).unwrap();
     let admins = Relationship::parse_lines(&format!("blue_eel:main#admin@user:{JIM}")).unwrap();
-    Access::new(schema, levels, admins, MemoryStore::new()).unwrap()
+    Access::new(schema, levels, admins, store).unwrap()
 }
 
 pub(super) fn get(access: &Access<MemoryStore>, actor: &str) -> Reply {
@@ -80,7 +84,7 @@ pub(super) fn error(reply: &Reply) -> String {
 }
 
 pub(super) fn ask(access: &Access<MemoryStore>, sub: &str, email: &str) {
-    let reply = run(handle_request(access, sub, Some(email), "POST", NOW));
+    let reply = run(handle_request(access, sub, Some(email), "POST", "", NOW));
     assert_eq!(reply.status, 200, "{}", reply.body);
 }
 
@@ -107,11 +111,15 @@ fn auth_001_the_admin_sees_requests_people_and_levels() {
 fn auth_001_approve_change_and_remove_read_as_plain_words() {
     let access = access();
     ask(&access, ANN, "ann@example.com");
-    let approve = format!(r#"{{"action":"approve","sub":"{ANN}","relation":"reviewer"}}"#);
-    let after = page(&post(&access, JIM, &approve));
+    let approve = format!(
+        r#"{{"action":"approve","sub":"{ANN}","relation":"reviewer","label":"Ann, school therapist"}}"#
+    );
+    let reply = post(&access, JIM, &approve);
+    assert!(!reply.body.contains('@'), "{}", reply.body);
+    let after = page(&reply);
     assert_eq!(after.requests.len(), 0);
     assert_eq!(after.people.len(), 1);
-    assert_eq!(after.people[0].email, "ann@example.com");
+    assert_eq!(after.who(&after.people[0]), "Ann, school therapist");
     assert_eq!(after.people[0].relation, "reviewer");
     assert!(run(access.check(ANN, "review")).unwrap());
     assert!(!run(access.check(ANN, "tune")).unwrap());
@@ -129,7 +137,7 @@ fn auth_001_approve_change_and_remove_read_as_plain_words() {
     assert_eq!(
         texts,
         [
-            // Newest first; Ann has no row any more, so no email is shown.
+            // Newest first; Ann has no row any more, so nor has her label.
             "The admin took the Domain expert level away from someone who no longer has access.",
             "The admin moved someone who no longer has access from Reviewer to Domain expert.",
             "The admin gave someone who no longer has access the Reviewer level.",
@@ -146,8 +154,81 @@ fn auth_001_history_names_people_who_still_have_access() {
     let after = page(&post(&access, JIM, &approve));
     assert_eq!(
         after.history[0].text,
+        "The admin gave Reviewer (access since Dec 12, 2026) the Reviewer level."
+    );
+    let named = page(&post(&access, JIM, &set_label(ANN, "Ann")));
+    assert_eq!(named.history.len(), 1, "a name isn't access");
+    assert_eq!(
+        named.history[0].text,
+        "The admin gave Ann the Reviewer level."
+    );
+}
+
+fn set_label(sub: &str, label: &str) -> String {
+    format!(r#"{{"action":"set_label","sub":"{sub}","label":"{label}"}}"#)
+}
+
+#[test]
+fn auth_011_a_request_shows_a_name_and_email_until_it_is_answered() {
+    let access = access();
+    let ask = |body: &str| {
+        let email = Some("ann@example.com");
+        run(handle_request(&access, ANN, email, "POST", body, NOW))
+    };
+    for bad in [
+        r#"{"name":"ann@example.com"}"#,
+        r#"{"name":"Ann","email":"boss@example.com"}"#,
+        "not json",
+    ] {
+        assert_eq!(ask(bad).status, 400, "{bad}");
+    }
+    assert_eq!(ask(r#"{"name":"Ann"}"#).status, 200);
+    let asked = page(&get(&access, JIM));
+    assert!(asked.labels);
+    assert_eq!(asked.requests[0].name.as_deref(), Some("Ann"));
+    assert_eq!(asked.requests[0].email, "ann@example.com");
+
+    let approve = |label: &str| {
+        let body = format!(
+            r#"{{"action":"approve","sub":"{ANN}","relation":"reviewer","label":"{label}"}}"#
+        );
+        post(&access, JIM, &body)
+    };
+    let refused = approve("ann@example.com");
+    assert_eq!(refused.status, 400);
+    assert!(error(&refused).contains("no @"), "{}", refused.body);
+    assert_eq!(approve("Ann, school therapist").status, 200);
+    for actor in [ANN, BOB] {
+        assert_eq!(post(&access, actor, &set_label(ANN, "Boss")).status, 403);
+    }
+
+    // Asking again after losing access brings no email into the history.
+    let remove = format!(r#"{{"action":"remove","sub":"{ANN}"}}"#);
+    page(&post(&access, JIM, &remove));
+    assert_eq!(ask("").status, 200);
+    let again = page(&get(&access, JIM));
+    assert_eq!(again.requests.len(), 1);
+    assert!(again.history.iter().all(|h| !h.text.contains('@')));
+}
+
+#[test]
+fn an_app_that_still_keeps_emails_shows_them() {
+    let access = access_on(MemoryStore::with_emails());
+    ask(&access, ANN, "ann@example.com");
+    let approve = format!(r#"{{"action":"approve","sub":"{ANN}","relation":"reviewer"}}"#);
+    let after = page(&post(&access, JIM, &approve));
+    assert!(!after.labels);
+    assert_eq!(after.people[0].email.as_deref(), Some("ann@example.com"));
+    assert_eq!(
+        after.history[0].text,
         "The admin gave ann@example.com the Reviewer level."
     );
+    assert_eq!(post(&access, JIM, &set_label(ANN, "Ann")).status, 400);
+}
+
+#[test]
+fn the_page_and_the_library_agree_on_the_longest_name() {
+    assert_eq!(crate::wire::MAX_NAME, auth_sdk_authz::access::MAX_NAME);
 }
 
 #[test]
@@ -246,7 +327,7 @@ fn auth_002_a_store_outage_is_a_503_that_names_nothing() {
 #[test]
 fn stale_requests_are_dropped_when_the_page_loads() {
     let access = access();
-    run(access.ask(ANN, "ann@example.com", NOW - 31 * DAY)).unwrap();
+    run(access.ask(ANN, "", "ann@example.com", NOW - 31 * DAY)).unwrap();
     ask(&access, BOB, "bob@example.com");
     let page = page(&get(&access, JIM));
     assert_eq!(page.requests.len(), 1);
@@ -269,12 +350,12 @@ pub(super) fn access_store(access: &Access<MemoryStore>) -> &MemoryStore {
 #[test]
 fn auth_004_nothing_is_recorded_until_they_press_request_access() {
     let access = access();
-    run(signed_in(&access, ANN, "ann@example.com")).unwrap();
     let before = run(handle_request(
         &access,
         ANN,
         Some("ann@example.com"),
         "GET",
+        "",
         NOW,
     ));
     assert_eq!(
@@ -295,6 +376,7 @@ fn auth_004_nothing_is_recorded_until_they_press_request_access() {
         ANN,
         Some("ann@example.com"),
         "POST",
+        "",
         NOW,
     ));
     assert_eq!(
@@ -304,7 +386,7 @@ fn auth_004_nothing_is_recorded_until_they_press_request_access() {
             account_id: ANN.to_owned(),
         }
     );
-    let later = run(handle_request(&access, ANN, None, "GET", NOW + DAY));
+    let later = run(handle_request(&access, ANN, None, "GET", "", NOW + DAY));
     assert_eq!(
         mine(&later).requested_at,
         Some(NOW),
@@ -319,7 +401,7 @@ fn auth_004_nothing_is_recorded_until_they_press_request_access() {
 #[test]
 fn auth_004_a_request_needs_a_verified_email_and_no_access_yet() {
     let access = access();
-    let reply = run(handle_request(&access, BOB, None, "POST", NOW));
+    let reply = run(handle_request(&access, BOB, None, "POST", "", NOW));
     assert_eq!(reply.status, 400);
     assert_eq!(error(&reply), NO_EMAIL);
     assert!(
@@ -332,6 +414,7 @@ fn auth_004_a_request_needs_a_verified_email_and_no_access_yet() {
         JIM,
         Some("jim@example.com"),
         "POST",
+        "",
         NOW,
     ));
     assert_eq!(admin.status, 409);
@@ -345,11 +428,12 @@ fn auth_004_a_request_needs_a_verified_email_and_no_access_yet() {
         ANN,
         Some("ann@example.com"),
         "POST",
+        "",
         NOW,
     ));
     assert_eq!(again.status, 409);
     assert_eq!(
-        run(handle_request(&access, ANN, None, "DELETE", NOW)).status,
+        run(handle_request(&access, ANN, None, "DELETE", "", NOW)).status,
         405
     );
 }
@@ -363,7 +447,7 @@ fn auth_004_a_declined_request_shows_as_not_asked() {
         JIM,
         &format!(r#"{{"action":"decline","sub":"{BOB}"}}"#),
     ));
-    let reply = run(handle_request(&access, BOB, None, "GET", NOW));
+    let reply = run(handle_request(&access, BOB, None, "GET", "", NOW));
     assert_eq!(mine(&reply).requested_at, None);
 }
 
@@ -388,6 +472,7 @@ fn a_store_outage_on_the_request_route_is_a_503() {
         ANN,
         Some("ann@example.com"),
         "POST",
+        "",
         NOW,
     ));
     assert_eq!(reply.status, 503);
@@ -403,7 +488,7 @@ fn auth_008_the_admin_can_make_someone_a_tester() {
     assert_eq!(after.people[0].relation, "tester");
     assert_eq!(
         after.history[0].text,
-        "The admin gave ann@example.com the Tester level."
+        "The admin gave Tester (access since Dec 12, 2026) the Tester level."
     );
     assert!(
         !run(access.check(ANN, "review")).unwrap(),

@@ -1,52 +1,57 @@
 //! The page as the Worker answers it: every row and every line of the
-//! history in plain words, with emails and level names instead of account
-//! IDs and relations.
+//! history in plain words, with labels and level names instead of account
+//! IDs and relations. An email shows only on a request still waiting (and
+//! on people in an app that still keeps emails).
 
 use std::collections::HashMap;
 
 use auth_sdk_authz::access::{
-    Access, AccessError, AccessRequest, AccessStore, Appointment, BOOTSTRAP_REASON, EVERY_ADMIN,
-    HistoryEntry, RECOVER_REASON,
+    Access, AccessError, AccessStore, Appointment, BOOTSTRAP_REASON, EVERY_ADMIN, HistoryEntry,
+    RECOVER_REASON,
 };
 use auth_sdk_authz::levels::{self, Level};
 
 use crate::wire::{
-    ADMIN, AccessPage, BREAK_GLASS_TEXT, GONE, HistoryLine, LevelView, NO_EMAIL_YET, PersonView,
-    RequestView, first_admin_text, history_text, owner_admin_text,
+    ADMIN, AccessPage, BREAK_GLASS_TEXT, GONE, HistoryLine, LevelView, PersonView, RequestView,
+    first_admin_text, history_text, owner_admin_text,
 };
 
-/// A row's email, or words for a row that has none yet.
-pub(super) fn shown_email(email: &str) -> String {
-    if email.is_empty() {
-        NO_EMAIL_YET.to_owned()
-    } else {
-        email.to_owned()
+fn person_view(row: &Appointment) -> PersonView {
+    PersonView {
+        sub: row.sub.clone(),
+        label: row.label.clone(),
+        email: row.email.clone(),
+        relation: row.relation.clone(),
+        appointed_at: row.appointed_at,
     }
+}
+
+/// What the pages call each of `people`, by account ID.
+pub(super) fn called<S: AccessStore>(
+    access: &Access<S>,
+    people: &[Appointment],
+) -> HashMap<String, String> {
+    let levels = level_views(access);
+    let name = |row: &Appointment| {
+        let level = levels.iter().find(|l| l.relation == row.relation);
+        person_view(row).who(level.map_or(&row.relation, |l| &l.name))
+    };
+    people.iter().map(|p| (p.sub.clone(), name(p))).collect()
 }
 
 /// Words the history from what the app knows about people now.
 struct Words<'a, S> {
     access: &'a Access<S>,
     levels: &'a [LevelView],
-    emails: HashMap<&'a str, String>,
+    called: HashMap<String, String>,
 }
 
 impl<'a, S: AccessStore> Words<'a, S> {
-    fn new(
-        access: &'a Access<S>,
-        levels: &'a [LevelView],
-        people: &'a [Appointment],
-        requests: &'a [AccessRequest],
-    ) -> Self {
-        let people = people.iter().map(|p| (p.sub.as_str(), &p.email));
-        let requests = requests.iter().map(|r| (r.sub.as_str(), &r.email));
+    fn new(access: &'a Access<S>, levels: &'a [LevelView], people: &[Appointment]) -> Self {
         Self {
             access,
             levels,
-            emails: people
-                .chain(requests)
-                .map(|(sub, email)| (sub, shown_email(email)))
-                .collect(),
+            called: called(access, people),
         }
     }
 
@@ -54,7 +59,7 @@ impl<'a, S: AccessStore> Words<'a, S> {
         if self.access.is_sealed_admin(sub) {
             ADMIN
         } else {
-            self.emails.get(sub).map_or(GONE, String::as_str)
+            self.called.get(sub).map_or(GONE, String::as_str)
         }
     }
 
@@ -113,29 +118,23 @@ pub(super) async fn page<S: AccessStore>(
     let history = access.history(actor).await?;
     let admin_changes = access.admin_changes(actor, now).await?;
     let levels = level_views(access);
-    let words = Words::new(access, &levels, &people, &requests);
+    let words = Words::new(access, &levels, &people);
 
     Ok(AccessPage {
         requests: requests
             .iter()
             .map(|r| RequestView {
                 sub: r.sub.clone(),
+                name: r.name.clone(),
                 email: r.email.clone(),
                 requested_at: r.requested_at,
                 note: String::new(),
             })
             .collect(),
-        people: people
-            .iter()
-            .map(|p| PersonView {
-                sub: p.sub.clone(),
-                email: shown_email(&p.email),
-                relation: p.relation.clone(),
-                appointed_at: p.appointed_at,
-            })
-            .collect(),
+        people: people.iter().map(person_view).collect(),
         history: history.iter().rev().map(|e| words.line(e)).collect(),
         admins_in_app: access.admins_in_app(),
+        labels: access.keeps_labels(),
         admin_changes: admin_changes.iter().map(|e| words.line(e)).collect(),
         no_longer_admin: false,
         levels,
@@ -152,9 +151,8 @@ pub(super) async fn admin_changes<S: AccessStore>(
     if changes.is_empty() {
         return Ok(Vec::new());
     }
-    let requests = access.requests(actor).await?;
     let people = access.appointments(actor).await?;
     let levels = level_views(access);
-    let words = Words::new(access, &levels, &people, &requests);
+    let words = Words::new(access, &levels, &people);
     Ok(changes.iter().map(|e| words.line(e)).collect())
 }

@@ -61,14 +61,14 @@ fn page(access: &Access<MemoryStore>, db: &Sqlite, actor: &str, now: u64) -> (u1
 
 #[test]
 fn someone_who_never_asked_has_no_request() {
-    let access = load(ADMIN, MemoryStore::new()).unwrap();
+    let access = load(ADMIN, MemoryStore::with_emails()).unwrap();
     let db = Sqlite::new();
     assert_eq!(mine(&access, &db, "auth0|pat", NOW), MyRequest::None);
 }
 
 #[test]
 fn asking_waits_with_the_note_and_the_admin_reads_it_beside_the_request() {
-    let access = load(ADMIN, MemoryStore::new()).unwrap();
+    let access = load(ADMIN, MemoryStore::with_emails()).unwrap();
     let db = Sqlite::new();
     let (status, body) = call(
         &access,
@@ -102,7 +102,7 @@ fn asking_waits_with_the_note_and_the_admin_reads_it_beside_the_request() {
 
 #[test]
 fn a_decline_says_not_this_time_for_thirty_days_and_drops_the_note() {
-    let access = load(ADMIN, MemoryStore::new()).unwrap();
+    let access = load(ADMIN, MemoryStore::with_emails()).unwrap();
     let db = Sqlite::new();
     call(&access, &db, &user("auth0|pat"), Some(&ask("Hi")), NOW);
     admin(
@@ -146,7 +146,7 @@ fn a_decline_says_not_this_time_for_thirty_days_and_drops_the_note() {
 
 #[test]
 fn once_approved_the_agreement_comes_before_any_learner() {
-    let access = load(ADMIN, MemoryStore::new()).unwrap();
+    let access = load(ADMIN, MemoryStore::with_emails()).unwrap();
     let db = Sqlite::new();
     call(
         &access,
@@ -217,7 +217,7 @@ fn only_an_expert_can_agree_and_nobody_appointed_asks() {
 
 #[test]
 fn bad_notes_say_what_to_fix_and_keep_nothing() {
-    let access = load(ADMIN, MemoryStore::new()).unwrap();
+    let access = load(ADMIN, MemoryStore::with_emails()).unwrap();
     let db = Sqlite::new();
     for (text, says) in [
         ("   ", EMPTY_NOTE),
@@ -234,7 +234,7 @@ fn bad_notes_say_what_to_fix_and_keep_nothing() {
 
 #[test]
 fn without_a_verified_email_nothing_is_asked() {
-    let access = load(ADMIN, MemoryStore::new()).unwrap();
+    let access = load(ADMIN, MemoryStore::with_emails()).unwrap();
     let db = Sqlite::new();
     let nobody = User {
         sub: "auth0|anon".into(),
@@ -248,7 +248,7 @@ fn without_a_verified_email_nothing_is_asked() {
 
 #[test]
 fn old_requests_are_deleted_with_the_next_one() {
-    let access = load(ADMIN, MemoryStore::new()).unwrap();
+    let access = load(ADMIN, MemoryStore::with_emails()).unwrap();
     let db = Sqlite::new();
     call(&access, &db, &user("auth0|old"), Some(&ask("Old")), NOW);
     call(
@@ -265,7 +265,7 @@ fn old_requests_are_deleted_with_the_next_one() {
 
 #[test]
 fn without_the_database_it_is_a_503() {
-    let access = load(ADMIN, MemoryStore::new()).unwrap();
+    let access = load(ADMIN, MemoryStore::with_emails()).unwrap();
     let none: Option<&Sqlite> = None;
     let reply = run(answer(&user("auth0|pat"), &access, none, "GET", "", NOW));
     assert_eq!(reply.status, 503);

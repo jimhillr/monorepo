@@ -7,7 +7,7 @@ use std::cell::RefCell;
 
 use crate::levels::ADMIN;
 
-use super::{AccessRequest, AccessStore, Appointment, Change, HistoryEntry, StoreError};
+use super::{AccessRequest, AccessStore, Appointment, Change, HistoryEntry, Names, StoreError};
 
 /// The three tables in memory. [`MemoryStore::fail`] makes every call
 /// fail, as D1 does when it can't be reached.
@@ -15,6 +15,7 @@ use super::{AccessRequest, AccessStore, Appointment, Change, HistoryEntry, Store
 pub struct MemoryStore {
     tables: RefCell<Tables>,
     failing: RefCell<bool>,
+    names: Names,
 }
 
 #[derive(Debug, Default, Clone)]
@@ -29,6 +30,16 @@ impl MemoryStore {
     #[must_use]
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// An empty store like a database that still keeps emails
+    /// ([`Names::Emails`]).
+    #[must_use]
+    pub fn with_emails() -> Self {
+        Self {
+            names: Names::Emails,
+            ..Self::default()
+        }
     }
 
     /// From now on, every call fails (`true`) or works (`false`).
@@ -66,6 +77,10 @@ impl MemoryStore {
 
 #[allow(clippy::unused_async_trait_impl)] // Memory never waits; the trait is async for D1.
 impl AccessStore for MemoryStore {
+    fn names(&self) -> Names {
+        self.names
+    }
+
     async fn appointment(&self, sub: &str) -> Result<Option<Appointment>, StoreError> {
         self.read(|t| t.appointments.iter().find(|a| a.sub == sub).cloned())
     }
@@ -93,10 +108,10 @@ impl AccessStore for MemoryStore {
         self.write(|t| t.requests.retain(|r| r.requested_at >= cutoff))
     }
 
-    async fn refresh_email(&self, sub: &str, email: &str) -> Result<(), StoreError> {
+    async fn set_label(&self, sub: &str, label: Option<&str>) -> Result<(), StoreError> {
         self.write(|t| {
             for row in t.appointments.iter_mut().filter(|a| a.sub == sub) {
-                email.clone_into(&mut row.email);
+                row.label = label.map(str::to_owned);
             }
         })
     }

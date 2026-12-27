@@ -84,26 +84,36 @@ do under **What each level can do**.
    app tells you wherever you are in it ("1 person is asking for
    access"), the People and access tab shows how many are waiting, and
    their request shows on that page under **Asking for access**, with the
-   email they signed in with and the day they asked. You never need
-   their account ID.
+   name they gave, the email they signed in with and the day they asked.
+   You never need their account ID.
 2. **Check it's them.** Approve only an email you recognize. If you're
    not sure, ask them before you approve.
-3. **Approve.** Pick a level next to their email and press **Approve**.
+3. **Approve.** Pick a level, write what to call them ("Ana, school
+   therapist"; it starts as the name they gave) and press **Approve**.
+   Their email is erased then, so the label is how you'll know them. It
+   can't be an email.
    They can use the app the next time they do anything there, usually
    after reloading the page.
 4. **Or decline.** **Decline** removes the request. They aren't told;
    they can press **Request access** again. A request nobody answers is
    deleted after 30 days.
 
-To **change someone's level**, pick a new one next to their email under
+To **change someone's level**, pick a new one next to their name under
 **People with access**. It works straight away.
 
 To **take access away**, press **Remove**, then **Yes, remove**. It stops
 working the next time they do anything in the app.
 
+To **change what someone is called**, press **Rename**. Someone nobody
+named shows as their level and the day they got it, such as "Tester
+(access since Dec 12, 2026)": press **Name them**.
+
 **History** lists every change, newest first. Someone who no longer has
 access shows as "someone who no longer has access", because the history
-never keeps emails.
+never keeps names or emails.
+
+Blue Eel still shows the emails of the people it gave access to, and has
+no labels yet.
 
 In an app that hasn't moved yet, the admin's row says "Set in the repo, so
 it can't be changed here": nobody can make someone an admin or remove the
@@ -119,20 +129,20 @@ account can change everyone's access.
 
 1. They need a level already, or a request waiting under **Asking for
    access**.
-2. Press **Make admin** next to their email.
-3. Check the email in the question, then press **Yes, make admin**.
+2. Press **Make admin** next to their name.
+3. Check who the question names, then press **Yes, make admin**.
 
 Every admin sees a notice about it for 14 days, wherever they are in the
 app. If you see one you didn't expect, open **People and access** and
 check who is an admin.
 
 To **stop someone being an admin**, pick another level next to their
-email, or press **Remove**. Any admin can do it to any other, and to
+name, or press **Remove**. Any admin can do it to any other, and to
 themselves. The last admin can't be changed or removed: make someone else
 an admin first.
 
 **A new app** has no admin until its first one signs in. That is the
-account whose ID the people who run the app saved for it. Anyone can copy
+app's owner, by the email the people who run the app saved for it. Anyone can copy
 their own account ID from the "You don't have access to these pages"
 page. It stays the same when their email changes.
 
@@ -141,7 +151,7 @@ page. It stays the same when their email changes.
 Every app has a **Tester** level beside the ones it names. A tester can
 turn a persona on for their own account (see below) and can do nothing
 else in the app. Give it like any level: pick **Tester** when you
-approve their request, or next to their email under **People with
+approve their request, or next to their name under **People with
 access**.
 
 ## How to set flags
@@ -260,8 +270,8 @@ person. It takes one pull request:
 - **Someone you approved still sees "You don't have access to this
   app".** Ask them to reload the page.
 - **"Your sign-in has no verified email."** (Someone asking for access
-  sees this.) The admin approves people by their email, so a request
-  needs one. Verify the email on the account, or ask the admin directly.
+  sees this.) The admin checks who is asking by their email, so a
+  request needs one. Verify the email on the account, or ask the admin directly.
 - **"They're the only admin."** Make someone else an admin first, then
   change or remove this one.
 - **Lost an admin's account?** Another admin can remove it and make a new

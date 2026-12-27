@@ -294,3 +294,9 @@ now bootstraps Jim as in item 4 instead of sealing a grant.
     bootstrap key" downside is back, and larger.
   - Cost at scale: $0 Now, at 5x and at 100x; one approval for all apps, and
     none for a new app.
+- 2026-12-27, item 3
+  ([standards decision 0056](../../../standards/docs/decisions/0056-account-ids-not-emails.md)).
+  **Making an admin still needs a level or a waiting request, but no email
+  is copied from the request**: the admin's row holds a label another admin
+  wrote, or nothing. The first admin's row holds neither, and the owner's
+  email is still only compared, never stored.

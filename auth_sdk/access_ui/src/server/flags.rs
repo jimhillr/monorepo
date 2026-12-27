@@ -14,13 +14,11 @@
 //! Flags: only the admin (`appoint`) gets anything but a 403. Personas:
 //! the admin and testers, each only ever for their own account.
 
-use std::collections::HashMap;
-
 use auth_sdk_authz::access::{Access, AccessError, AccessStore};
 use auth_sdk_authz::flags::{FlagError, FlagService, FlagStore, HistoryEntry, State};
 
 use super::Reply;
-use super::page::shown_email;
+use super::page::called;
 use crate::wire::flags::{
     ActiveView, FlagAction, FlagView, FlagsPage, PERSONA_FLAG, PersonOption, PersonaAction,
     PersonaView, PersonasPage, SettingView, StateView, YOU_ADMIN, flag_history_text,
@@ -201,14 +199,13 @@ async fn flags_page<A: AccessStore, F: FlagStore>(
             who: YOU_ADMIN.to_owned(),
         })
         .collect();
+    let mut names = called(access, &appointed);
     people.extend(appointed.iter().map(|p| PersonOption {
         sub: p.sub.clone(),
-        who: shown_email(&p.email),
+        who: names.get(&p.sub).cloned().unwrap_or_default(),
     }));
-    let names: HashMap<String, String> = people
-        .iter()
-        .map(|p| (p.sub.clone(), p.who.clone()))
-        .collect();
+    let admins = access.sealed_admin_subs();
+    names.extend(admins.map(|sub| (sub.to_owned(), YOU_ADMIN.to_owned())));
     let who = |sub: &str| names.get(sub).map_or(GONE, String::as_str).to_owned();
 
     let views = flags

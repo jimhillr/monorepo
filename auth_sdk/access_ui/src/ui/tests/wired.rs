@@ -37,21 +37,22 @@ fn auth_001_the_admin_approves_moves_and_removes_people() {
     will_answer(200, &sample());
     screen.pick("Level for bob@example.com", "reviewer");
     screen.click("Approve");
+    // The name Bob typed is what the admin starts from.
     assert_eq!(
         last_sent(),
-        json!({"action": "approve", "sub": "auth0|bob", "relation": "reviewer"})
+        json!({"action": "approve", "sub": "auth0|bob", "relation": "reviewer", "label": "Bob"})
     );
-    screen.assert_role("status", "bob@example.com now has access as Reviewer.");
+    screen.assert_role("status", "Bob now has access as Reviewer.");
 
     will_answer(200, &sample());
-    screen.pick("Level for ann@example.com", "reviewer");
+    screen.pick("Level for Ann, therapist", "reviewer");
     assert_eq!(
         last_sent(),
         json!({"action": "change_level", "sub": "auth0|ann", "relation": "reviewer"})
     );
     // Picking the level she has already sends nothing.
     let before = calls().len();
-    screen.pick("Level for ann@example.com", "domain_expert");
+    screen.pick("Level for Ann, therapist", "domain_expert");
     assert_eq!(calls().len(), before);
 
     will_answer(200, &sample());
@@ -78,7 +79,7 @@ fn auth_001_removing_someone_asks_once_more() {
     assert_eq!(last_sent(), json!({"action": "remove", "sub": "auth0|ann"}));
     // The people stay on the page beside what went wrong.
     screen.assert_role("alert", "The app's server can't be reached.");
-    assert!(screen.html().contains("ann@example.com"));
+    assert!(screen.html().contains("Ann, therapist"));
 }
 
 #[test]
@@ -117,10 +118,11 @@ fn asking_for_access_is_sent_once_they_press_the_button() {
     assert!(screen.html().contains("auth0|bob"), "still there to copy");
 
     will_answer(200, &mine(Some(DEC_12_2026)));
+    screen.type_in("name", " Bob ");
     screen.click("Request access");
     assert_eq!(
         calls().last().and_then(|c| c.body.clone()).as_deref(),
-        Some("")
+        Some(r#"{"name":"Bob"}"#)
     );
     screen.assert_role("status", "Request sent on Dec 12, 2026.");
     assert!(!screen.has_role("button", "Request access"));

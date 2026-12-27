@@ -7,7 +7,8 @@ use crate::{Authorizer, Error, Object, Relationship, Schema};
 use super::admins::Admins;
 use super::chain::{self, ChainBreak, GENESIS};
 use super::{
-    AccessError, AccessRequest, AccessStore, Appointment, Change, HistoryEntry, STALE_REQUEST_SECS,
+    AccessError, AccessRequest, AccessStore, Appointment, Change, HistoryEntry, Names,
+    STALE_REQUEST_SECS,
 };
 
 /// One app's access: its schema and levels, where its admins are kept
@@ -174,41 +175,36 @@ impl<S: AccessStore> Access<S> {
         self.admin_only.clone()
     }
 
-    /// Called when a signed-in person opens the management app: refreshes
-    /// an appointee's email. It records nothing for anyone else: someone
-    /// without access asks with [`Access::ask`], by pressing "Request
-    /// access", so the app keeps no email of people who only looked.
-    ///
-    /// # Errors
-    ///
-    /// [`AccessError::Store`].
-    pub async fn signed_in(&self, sub: &str, email: &str) -> Result<(), AccessError> {
-        if !self.is_sealed_admin(sub) && self.store.appointment(sub).await?.is_some() {
-            self.store.refresh_email(sub, email).await?;
-        }
-        Ok(())
-    }
-
     /// `sub` pressed "Request access": records their request, with the
-    /// email from their verified token, for the admin's People and access
-    /// page. Asking again refreshes it (and its 30 days).
+    /// email from their verified token and the `name` they typed (may be
+    /// empty), for the admin's People and access page. Asking again
+    /// refreshes it (and its 30 days). Nothing is kept of someone who only
+    /// looked.
     ///
     /// # Errors
     ///
     /// [`AccessError::IsAdmin`] or [`AccessError::AlreadyAppointed`] for
-    /// someone who has access already, [`AccessError::BadSubject`], or
-    /// [`AccessError::Store`].
-    pub async fn ask(&self, sub: &str, email: &str, now: u64) -> Result<(), AccessError> {
+    /// someone who has access already, [`AccessError::BadSubject`],
+    /// [`AccessError::BadName`], or [`AccessError::Store`].
+    pub async fn ask(
+        &self,
+        sub: &str,
+        name: &str,
+        email: &str,
+        now: u64,
+    ) -> Result<(), AccessError> {
         if self.is_sealed_admin(sub) {
             return Err(AccessError::IsAdmin);
         }
         subject(sub)?;
+        let name = self.store.names().keep(name)?;
         if self.store.appointment(sub).await?.is_some() {
             return Err(AccessError::AlreadyAppointed);
         }
         self.store
             .put_request(&AccessRequest {
                 sub: sub.to_owned(),
+                name,
                 email: email.to_owned(),
                 requested_at: now,
             })
@@ -250,35 +246,44 @@ impl<S: AccessStore> Access<S> {
             .count())
     }
 
-    /// Gives `sub` the level `relation`. Their request, if any, goes.
-    /// `admin` needs their waiting request, with the email being approved
-    /// (decision 0006 item 2).
+    /// Gives `sub` the level `relation`, and calls them `label` from then
+    /// on (empty for none). Their request, if any, goes, and its email with
+    /// it. `admin` needs their waiting request (decision 0006 item 2).
     ///
     /// # Errors
     ///
     /// [`AccessError`] when the actor can't appoint, the level or subject
-    /// is wrong, they are the admin or already appointed, or the store
+    /// or label is wrong, they are the admin or already appointed, or the store
     /// fails (nothing is changed then).
     pub async fn appoint(
         &self,
         actor: &str,
         sub: &str,
         relation: &str,
-        email: &str,
+        label: &str,
         reason: &str,
         now: u64,
     ) -> Result<HistoryEntry, AccessError> {
         self.may_change(actor, sub, relation).await?;
+        let names = self.store.names();
+        let label = names.keep(label)?;
         if self.store.appointment(sub).await?.is_some() {
             return Err(AccessError::AlreadyAppointed);
         }
-        if relation == ADMIN {
-            self.waiting_request(sub, email, now).await?;
+        let requests = self.store.requests().await?;
+        let request = requests.into_iter().find(|r| r.sub == sub);
+        let cutoff = now.saturating_sub(STALE_REQUEST_SECS);
+        if relation == ADMIN && request.as_ref().is_none_or(|r| r.requested_at < cutoff) {
+            return Err(AccessError::NoRequest);
         }
         let change = Change::Appoint(Appointment {
             sub: sub.to_owned(),
             relation: relation.to_owned(),
-            email: email.to_owned(),
+            label,
+            email: match names {
+                Names::Labels => None,
+                Names::Emails => request.map(|r| r.email),
+            },
             appointed_by: actor.to_owned(),
             appointed_at: now,
         });
@@ -324,6 +329,34 @@ impl<S: AccessStore> Access<S> {
             now,
         )
         .await
+    }
+
+    /// Calls `sub` `label` from now on, or nothing when it is empty. It
+    /// changes nobody's access, so the history has no row for it: a label
+    /// goes with the access, and the history stays.
+    ///
+    /// # Errors
+    ///
+    /// [`AccessError::Forbidden`], [`AccessError::BadName`],
+    /// [`AccessError::NotAppointed`] or [`AccessError::Store`].
+    pub async fn set_label(&self, actor: &str, sub: &str, label: &str) -> Result<(), AccessError> {
+        self.may_appoint(actor).await?;
+        let names = self.store.names();
+        if names == Names::Emails {
+            return Err(AccessError::BadName);
+        }
+        let label = names.keep(label)?;
+        if self.store.appointment(sub).await?.is_none() {
+            return Err(AccessError::NotAppointed);
+        }
+        Ok(self.store.set_label(sub, label.as_deref()).await?)
+    }
+
+    /// Whether this app's tables keep a label for each person, rather than
+    /// their email ([`Names`]).
+    #[must_use]
+    pub fn keeps_labels(&self) -> bool {
+        self.store.names() == Names::Labels
     }
 
     /// Takes `sub`'s level away; it stops working on their next request.

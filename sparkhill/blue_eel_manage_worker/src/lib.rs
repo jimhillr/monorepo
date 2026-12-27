@@ -1189,7 +1189,7 @@ mod worker_glue {
         let store = env
             .d1("DB")
             .ok()
-            .and_then(|db| D1Store::new(db, access::TENANT).ok());
+            .and_then(|db| D1Store::with_emails(db, access::TENANT).ok());
         let Some(store) = store else {
             worker::console_log!("the DB binding is missing");
             return None;

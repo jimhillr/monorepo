@@ -264,6 +264,35 @@ fn the_migration_is_the_one_committed_and_runs() {
     let db = Connection::open_in_memory().unwrap();
     db.execute_batch(committed).unwrap();
     db.execute_batch(committed).unwrap();
+
+    let labels = include_str!("../../migrations/0007_bear_down_staff_labels.sql");
+    assert_eq!(labels_migration().unwrap(), labels);
+    db.execute_batch(labels).unwrap();
+    // What the Worker reads now, and no email beside a level.
+    let sql = Sql::new(TENANT).unwrap();
+    for query in [sql.appointments(), sql.requests()] {
+        db.prepare(&query).unwrap();
+    }
+    let email = "SELECT email FROM bear_down_appointments";
+    assert!(db.prepare(email).is_err());
+}
+
+#[test]
+fn a_request_is_answered_and_its_email_is_gone() {
+    let app = App::new();
+    app.call(Page::Me, "boss", "GET", "");
+    let ask = json!({"name": "Tess"}).to_string();
+    assert_eq!(app.call(Page::Request, "tess", "POST", &ask).status, 200);
+    let asked = app.call(Page::Access, "boss", "GET", "").body;
+    assert!(asked.contains("tess@example.com") && asked.contains("Tess"));
+    let approve = json!({"action": "approve", "sub": "auth0|tess", "relation": "tester",
+        "label": "Tess, my sister"});
+    as_admin(&app, Page::Access, &approve);
+    for page in [Page::Access, Page::Flags] {
+        let reply = app.call(page, "boss", "GET", "").body;
+        assert!(reply.contains("Tess, my sister"), "{reply}");
+        assert!(!reply.contains('@'), "{reply}");
+    }
 }
 
 #[test]

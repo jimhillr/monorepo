@@ -5,7 +5,7 @@ use serde::de::DeserializeOwned;
 
 use super::account::SignIn;
 use crate::wire::account::{self, AccountState, Refused};
-use crate::wire::{AccessPage, Action, ErrorBody, MyRequest, NO_LONGER_ADMIN, OwnerPage};
+use crate::wire::{AccessPage, Action, Ask, ErrorBody, MyRequest, NO_LONGER_ADMIN, OwnerPage};
 
 /// `GET` the page, or `POST` `action` and get the page after it. The error
 /// is a sentence for the admin.
@@ -18,10 +18,11 @@ pub async fn call(url: &str, token: &str, action: Option<&Action>) -> Result<Acc
     read(status, &body)
 }
 
-/// `GET` the caller's own request, or `POST` to ask for access (`ask`).
+/// `GET` the caller's own request, or `POST` `ask` to ask for access.
 /// The error is a sentence for the person on the "no access" page.
-pub async fn call_request(url: &str, token: &str, ask: bool) -> Result<MyRequest, String> {
-    let (status, body) = send(url, token, ask.then(String::new)).await?;
+pub async fn call_request(url: &str, token: &str, ask: Option<&Ask>) -> Result<MyRequest, String> {
+    let ask = ask.map(serde_json::to_string).transpose();
+    let (status, body) = send(url, token, ask.map_err(|_| UNEXPECTED.to_owned())?).await?;
     read_request(status, &body)
 }
 
@@ -80,7 +81,7 @@ fn capitalized(text: &str) -> String {
     out
 }
 
-/// `GET` without a body, `POST` with one (empty for asking for access).
+/// `GET` without a body, `POST` with one (empty for becoming an admin).
 #[cfg(target_arch = "wasm32")]
 async fn send(url: &str, token: &str, body: Option<String>) -> Result<(u16, String), String> {
     let client = reqwest::Client::new();

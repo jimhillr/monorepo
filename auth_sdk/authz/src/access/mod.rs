@@ -18,6 +18,9 @@
 //! - Removing someone takes effect on their next request.
 //! - Every change and its history row are written in one batch, and the
 //!   history is append-only and hash-chained ([`chain`]).
+//! - An email is kept only on an open request, whose row goes when it is
+//!   answered. After that a person is their account ID and the label an
+//!   admin gave them ([`Names`], standards decision 0056).
 
 mod admins;
 #[cfg(test)]
@@ -26,7 +29,10 @@ pub mod chain;
 #[cfg(all(feature = "d1", target_arch = "wasm32"))]
 mod d1;
 mod error;
+#[cfg(test)]
+mod label_tests;
 mod memory;
+mod names;
 mod service;
 pub mod sql;
 mod sql_admins;
@@ -39,6 +45,7 @@ pub use chain::ChainBreak;
 pub use d1::D1Store;
 pub use error::{AccessError, StoreError};
 pub use memory::MemoryStore;
+pub use names::{MAX_NAME, Names};
 pub use service::Access;
 pub use sql::Sql;
 pub use sql_admins::{BREAK_GLASS_REASON, EVERY_ADMIN};
@@ -48,23 +55,32 @@ pub use sql_admins::{BREAK_GLASS_REASON, EVERY_ADMIN};
 pub const STALE_REQUEST_SECS: u64 = 30 * 24 * 60 * 60;
 
 /// Someone signed in without access, asking for it. The email is from
-/// their ID token, only so the admin can tell who is asking.
+/// their verified token, and the name is what they typed: both are here
+/// only so the admin can tell who is asking, and go with the row.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize)]
 pub struct AccessRequest {
     pub sub: String,
+    #[serde(default)]
+    pub name: Option<String>,
     pub email: String,
     /// Seconds since the Unix epoch.
     pub requested_at: u64,
 }
 
-/// One person's level. The email is refreshed at each sign-in and goes
-/// with the row.
+/// One person's level.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize)]
 pub struct Appointment {
     pub sub: String,
     /// A level's relation, such as `domain_expert`.
     pub relation: String,
-    pub email: String,
+    /// What the admins call them, such as "Ana, school therapist". Never
+    /// an email, and it goes with the row.
+    #[serde(default)]
+    pub label: Option<String>,
+    /// Always `None`, except in an app whose tables still keep emails
+    /// ([`Names::Emails`]).
+    #[serde(default)]
+    pub email: Option<String>,
     /// The admin's `sub`.
     pub appointed_by: String,
     /// Seconds since the Unix epoch.
@@ -104,6 +120,10 @@ pub enum Change {
 /// except [`AccessStore::commit`], which is one batch: all of it or none.
 #[allow(async_fn_in_trait)] // Used in one Worker at a time, never across threads.
 pub trait AccessStore {
+    /// What this app's tables keep to tell people apart.
+    fn names(&self) -> Names {
+        Names::Labels
+    }
     /// `sub`'s row, if any.
     async fn appointment(&self, sub: &str) -> Result<Option<Appointment>, StoreError>;
     /// Every row, oldest first.
@@ -116,8 +136,8 @@ pub trait AccessStore {
     async fn delete_request(&self, sub: &str) -> Result<(), StoreError>;
     /// Deletes requests made before `cutoff`.
     async fn delete_requests_before(&self, cutoff: u64) -> Result<(), StoreError>;
-    /// Sets `sub`'s email on their row, if they have one.
-    async fn refresh_email(&self, sub: &str, email: &str) -> Result<(), StoreError>;
+    /// Sets or clears the label on `sub`'s row, if they have one.
+    async fn set_label(&self, sub: &str, label: Option<&str>) -> Result<(), StoreError>;
     /// The newest history row, if any.
     async fn last_entry(&self) -> Result<Option<HistoryEntry>, StoreError>;
     /// Every history row, oldest first.

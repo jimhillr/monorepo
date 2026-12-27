@@ -64,19 +64,14 @@ fn appoint_change_remove<S: AccessStore>(store: S) -> Access<S> {
     let a = access(store);
     run(async {
         assert!(!a.check(ANN, "tune").await.unwrap());
-        a.signed_in(ANN, "ann@example.com").await.unwrap();
-        assert!(
-            a.requests(JIM).await.unwrap().is_empty(),
-            "signing in asks for nothing"
-        );
-        a.ask(ANN, "ann@example.com", NOW).await.unwrap();
+        a.ask(ANN, "Ann", "ann@example.com", NOW).await.unwrap();
         assert_eq!(a.requests(JIM).await.unwrap().len(), 1);
 
         a.appoint(
             JIM,
             ANN,
             "domain_expert",
-            "ann@example.com",
+            "Ann, therapist",
             "lettering",
             NOW + 1,
         )
@@ -90,15 +85,16 @@ fn appoint_change_remove<S: AccessStore>(store: S) -> Access<S> {
             "the request goes"
         );
         assert_eq!(
-            a.ask(ANN, "ann@example.com", NOW + 1).await,
+            a.ask(ANN, "", "ann@example.com", NOW + 1).await,
             Err(AccessError::AlreadyAppointed)
         );
 
-        a.signed_in(ANN, "ann@new.example").await.unwrap();
-        assert_eq!(
-            a.appointments(JIM).await.unwrap()[0].email,
-            "ann@new.example"
-        );
+        let ann = a.appointments(JIM).await.unwrap().remove(0);
+        assert_eq!(ann.label.as_deref(), Some("Ann, therapist"));
+        assert_eq!(ann.email, None);
+        a.set_label(JIM, ANN, " Ann, school therapist ")
+            .await
+            .unwrap();
 
         a.change_level(JIM, ANN, "reviewer", "reads only", NOW + 3)
             .await
@@ -137,12 +133,11 @@ fn the_admin_appoints_changes_and_removes() {
 fn only_the_admin_appoints() {
     let a = access(MemoryStore::new());
     run(async {
-        a.appoint(JIM, ANN, "domain_expert", "a@example.com", "", NOW)
+        a.appoint(JIM, ANN, "domain_expert", "", "", NOW)
             .await
             .unwrap();
         assert_eq!(
-            a.appoint(ANN, BOB, "reviewer", "b@example.com", "", NOW)
-                .await,
+            a.appoint(ANN, BOB, "reviewer", "", "", NOW).await,
             Err(AccessError::Forbidden)
         );
         assert_eq!(
@@ -216,7 +211,8 @@ fn a_row_naming_no_level_grants_nothing() {
             Change::Appoint(Appointment {
                 sub: ANN.to_owned(),
                 relation: relation.to_owned(),
-                email: String::new(),
+                label: None,
+                email: None,
                 appointed_by: JIM.to_owned(),
                 appointed_at: NOW,
             })
@@ -256,7 +252,8 @@ fn a_taken_history_id_changes_nothing() {
         let late = Change::Appoint(Appointment {
             sub: BOB.to_owned(),
             relation: "reviewer".to_owned(),
-            email: String::new(),
+            label: None,
+            email: None,
             appointed_by: JIM.to_owned(),
             appointed_at: NOW,
         });
@@ -269,12 +266,12 @@ fn a_taken_history_id_changes_nothing() {
 fn stale_and_declined_requests_go() {
     let a = access(MemoryStore::new());
     run(async {
-        a.ask(ANN, "a@example.com", NOW).await.unwrap();
-        a.ask(BOB, "b@example.com", NOW + STALE_REQUEST_SECS)
+        a.ask(ANN, "", "a@example.com", NOW).await.unwrap();
+        a.ask(BOB, "", "b@example.com", NOW + STALE_REQUEST_SECS)
             .await
             .unwrap();
         assert_eq!(
-            a.ask(JIM, "jim@example.com", NOW).await,
+            a.ask(JIM, "", "jim@example.com", NOW).await,
             Err(AccessError::IsAdmin)
         );
         assert_eq!(a.requests(JIM).await.unwrap().len(), 2, "never the admin");
@@ -360,8 +357,11 @@ pub(super) struct SqliteStore {
 
 impl SqliteStore {
     pub(super) fn new() -> Self {
+        Self::with(Sql::new("blue_eel").unwrap())
+    }
+
+    pub(super) fn with(sql: Sql) -> Self {
         let db = Connection::open_in_memory().unwrap();
-        let sql = Sql::new("blue_eel").unwrap();
         db.execute_batch(&sql.migration()).unwrap();
         db.execute_batch(&sql.migration()).unwrap(); // Twice is fine.
         Self { db, sql }
@@ -405,11 +405,14 @@ fn int(row: &rusqlite::Row<'_>, i: usize) -> rusqlite::Result<u64> {
     u64::try_from(n).map_err(|_| rusqlite::Error::IntegralValueOutOfRange(i, n))
 }
 
+/// The third column is the label or the email, whichever the tables have.
 fn appointment(row: &rusqlite::Row<'_>) -> rusqlite::Result<Appointment> {
+    let holds = |column: &str| row.as_ref().column_name(2) == Ok(column);
     Ok(Appointment {
         sub: row.get(0)?,
         relation: row.get(1)?,
-        email: row.get(2)?,
+        label: if holds("label") { row.get(2)? } else { None },
+        email: if holds("email") { row.get(2)? } else { None },
         appointed_by: row.get(3)?,
         appointed_at: int(row, 4)?,
     })
@@ -431,6 +434,10 @@ fn entry(row: &rusqlite::Row<'_>) -> rusqlite::Result<HistoryEntry> {
 
 #[allow(clippy::unused_async_trait_impl)] // rusqlite never waits; the trait is async for D1.
 impl AccessStore for SqliteStore {
+    fn names(&self) -> Names {
+        self.sql.names()
+    }
+
     async fn appointment(&self, sub: &str) -> Result<Option<Appointment>, StoreError> {
         Ok(self
             .rows((self.sql.appointment(), vec![sub.into()]), appointment)?
@@ -445,21 +452,15 @@ impl AccessStore for SqliteStore {
         self.rows((self.sql.requests(), vec![]), |row| {
             Ok(AccessRequest {
                 sub: row.get(0)?,
-                email: row.get(1)?,
-                requested_at: int(row, 2)?,
+                name: row.get(1)?,
+                email: row.get(2)?,
+                requested_at: int(row, 3)?,
             })
         })
     }
 
     async fn put_request(&self, request: &AccessRequest) -> Result<(), StoreError> {
-        self.run((
-            self.sql.put_request(),
-            vec![
-                request.sub.as_str().into(),
-                request.email.as_str().into(),
-                Value::Int(request.requested_at),
-            ],
-        ))
+        self.run(self.sql.put_request(request))
     }
 
     async fn delete_request(&self, sub: &str) -> Result<(), StoreError> {
@@ -470,8 +471,8 @@ impl AccessStore for SqliteStore {
         self.run((self.sql.delete_requests_before(), vec![Value::Int(cutoff)]))
     }
 
-    async fn refresh_email(&self, sub: &str, email: &str) -> Result<(), StoreError> {
-        self.run((self.sql.refresh_email(), vec![sub.into(), email.into()]))
+    async fn set_label(&self, sub: &str, label: Option<&str>) -> Result<(), StoreError> {
+        self.run((self.sql.set_label(), vec![sub.into(), label.into()]))
     }
 
     async fn last_entry(&self) -> Result<Option<HistoryEntry>, StoreError> {
@@ -511,7 +512,8 @@ fn on_sqlite_a_taken_history_id_undoes_the_batch() {
         let late = Change::Appoint(Appointment {
             sub: BOB.to_owned(),
             relation: "reviewer".to_owned(),
-            email: String::new(),
+            label: None,
+            email: None,
             appointed_by: JIM.to_owned(),
             appointed_at: NOW,
         });

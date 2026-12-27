@@ -84,15 +84,28 @@ impl Page {
 
 /// `migrations/0006_bear_down_staff.sql`: the access and flag
 /// tables, and the triggers that keep Bear Down from losing its last admin.
+/// The access tables are the first ones, which kept an email with each
+/// level; [`labels_migration`] changes that.
 ///
 /// # Errors
 ///
 /// Never for [`TENANT`], which is a plain identifier.
 pub fn migration() -> Result<String, Error> {
-    let access = Sql::new(TENANT)?;
+    let access = Sql::with_emails(TENANT)?;
     let (tables, keep_an_admin) = (access.migration(), access.admin_migration());
     let flags = flags::sql::Sql::new(TENANT)?.migration();
     Ok(format!("{tables}{keep_an_admin}{flags}"))
+}
+
+/// `migrations/0007_bear_down_staff_labels.sql`: no email is kept once a
+/// request is answered (standards decision 0056). In one step, because
+/// nobody could sign in before it, so the tables are empty.
+///
+/// # Errors
+///
+/// As [`migration`].
+pub fn labels_migration() -> Result<String, Error> {
+    Ok(Sql::new(TENANT)?.emails_to_labels())
 }
 
 /// Who may do what, over `store`: the admins are rows there, and nothing
@@ -171,7 +184,7 @@ pub async fn answer<A: AccessStore, F: FlagStore>(
         Page::Me if method == "GET" => me(user, access, now).await,
         Page::Me => error(405, "use GET"),
         Page::Request => {
-            server::handle_request(access, sub, user.email.as_deref(), method, now).await
+            server::handle_request(access, sub, user.email.as_deref(), method, body, now).await
         }
         Page::Owner => {
             server::handle_owner(access, owner, sub, user.email.as_deref(), method, now).await
@@ -186,9 +199,7 @@ pub async fn answer<A: AccessStore, F: FlagStore>(
 /// being an admin lately.
 async fn me<A: AccessStore>(user: &User, access: &Access<A>, now: u64) -> Reply {
     let sub = user.sub.as_str();
-    if let Some(email) = &user.email
-        && server::signed_in(access, sub, email).await.is_err()
-    {
+    if access.store().appointment(sub).await.is_err() {
         return error(503, UNREADABLE);
     }
     let body = serde_json::json!({

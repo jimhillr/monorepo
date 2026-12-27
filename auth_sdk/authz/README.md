@@ -156,8 +156,8 @@ description = "Reviews the lettering and leaves feedback on each letter."
 - **`levels::Levels::parse`** reads `levels.toml` against the schema and
   enforces AUZ-006 and AUZ-007 when an app loads, as the audit does.
 - **`access::Access`** is the logic: `check(sub, permission)`,
-  `signed_in` (refreshes an appointee's email), `ask` (someone without
-  access pressed "Request access"), `my_request` (their own request, for
+  `ask` (someone without access pressed "Request access", with the name
+  they gave, if any), `set_label` (what the admin calls someone), `my_request` (their own request, for
   their "no access" page), `waiting` (how many are asking, for the
   admin's notice), `appoint`, `change_level`, `remove`, `decline`,
   `prune_requests` (30 days), `requests`, `appointments`, `history` and
@@ -184,6 +184,14 @@ description = "Reviews the lettering and leaves feedback on each letter."
   the SQL an app commits as a D1 migration; it is safe to run twice. The
   history columns are `level_before` and `level_after` (decision 0002
   says `before` and `after`, which are SQL keywords).
+- **No email outlives a request** ([standards decision
+  0056](../../standards/docs/decisions/0056-account-ids-not-emails.md)). A
+  request holds the person's name and email until it is answered, then
+  its row goes; an appointment holds a `label` the admin wrote. One with
+  an `@` is refused (`access::Names`). Blue Eel's tables, older than this,
+  still keep emails: `D1Store::with_emails`, `Sql::with_emails` and
+  `MemoryStore::with_emails` are for it alone and go once it has moved.
+  An app whose tables are empty moves with `Sql::emails_to_labels`.
 - **Each change and its history row are one D1 batch,** one transaction.
   The history id is the primary key and the next one is the last plus
   one, so two changes made at once can't both land; the second fails and
@@ -192,7 +200,7 @@ description = "Reviews the lettering and leaves feedback on each letter."
   updates and deletes; each row's SHA-256 covers its fields and the hash
   before it, so `access::chain::verify` finds a row edited or removed
   past the triggers (with the database's deploy token). It holds `sub`s,
-  never emails. Deleting the newest rows leaves a shorter chain that
+  never emails or labels. Deleting the newest rows leaves a shorter chain that
   still verifies, so a checker must remember the last head it saw
   ([issue](../issues/access-history-weekly-check.md)).
 - **Tested on real SQLite.** `src/access/tests.rs` runs the logic on the
@@ -211,7 +219,7 @@ until the last app has moved
 
 | What | How |
 | --- | --- |
-| Making an admin | `appoint` or `change_level` with `admin`, by an admin, for someone with a level or a waiting request with that email (`NoRequest` otherwise) |
+| Making an admin | `appoint` or `change_level` with `admin`, by an admin, for someone with a level or a waiting request (`NoRequest` otherwise) |
 | Never none | `remove` and `change_level` refuse the last admin (`LastAdmin`). `Sql::admin_migration()`, a second migration the app commits, adds triggers that abort any delete, update or `INSERT OR REPLACE` that would leave no admin |
 | The first admin | `bootstrap(expected, sub, verified_email, now)`: only with no admin row, only when the verified email in the token is the owner's, the `AUTHZ_BOOTSTRAP_ADMIN` Worker secret. Call it for each signed-in person before checking them, and log its `problem()`: a secret without an email names nobody. The shared deploy sets the secret for an app with `AUTHZ_IN_APP_ADMINS = "1"` in its `mise.toml` ([runbook](../../standards/docs/runbooks/bootstrap-first-admin.md)) |
 | Moving from a sealed admin | `seed_from_sealed(&relationships, now)`: the same, from the opened `AUTHZ_RELATIONSHIPS` |

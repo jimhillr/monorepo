@@ -152,6 +152,12 @@ app, but are stored and checked as authorization.
    - `<tenant>_appointments (sub, relation, email, appointed_by,
      appointed_at)`: one row per person; the email is refreshed at each
      sign-in and deleted with the row.
+     Amended 2026-12-27
+     ([standards decision 0056](../../../standards/docs/decisions/0056-account-ids-not-emails.md)):
+     a request may also hold the `name` they gave, and an appointment holds
+     a `label` the admin wrote in place of the email, so no email is kept
+     once a request is answered. Blue Eel's tables keep theirs until
+     [its own steps](../../../sparkhill/issues/blue-eel-emails-1-add.md).
    - `<tenant>_access_history (id, at, actor_sub, sub, before, after,
      reason, prev_hash, hash)`: append-only (SQLite triggers refuse
      updates and deletes, as decision 0018 does), holding `sub`s but no
@@ -308,7 +314,8 @@ or the one-off workflow covers it, so its issue file is deleted.
   nobody can appoint until a new admin grant lands by PR. That is the
   intent (no database edit can make an admin), and a passkey on Jim's
   account is the mitigation.
-- **Emails of appointees and requesters are stored** in the app's tenant.
+- **Emails of appointees and requesters are stored** in the app's tenant
+  (requesters' only, since the 2026-12-27 amendment to item 5).
   They are deleted with the row and never in history; the threat model
   of each management Worker must cover them.
 - **We own more authorization code.** It stays a small, tested subset

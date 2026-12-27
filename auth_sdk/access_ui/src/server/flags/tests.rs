@@ -81,8 +81,8 @@ fn setup() -> (Access<MemoryStore>, FlagService<MemoryFlagStore>) {
     let flags = Flags::parse(FLAGS).unwrap();
     let personas = Personas::parse(PERSONAS, &flags, Some(&levels)).unwrap();
     let access = Access::new(schema, levels, admins, MemoryStore::new()).unwrap();
-    run(access.appoint(JIM, ANN, "reviewer", "ann@example.com", "reads", NOW)).unwrap();
-    run(access.appoint(JIM, BOB, TESTER, "bob@example.com", "tries", NOW)).unwrap();
+    run(access.appoint(JIM, ANN, "reviewer", "Ann", "reads", NOW)).unwrap();
+    run(access.appoint(JIM, BOB, TESTER, "Bob", "tries", NOW)).unwrap();
     (
         access,
         FlagService::new(flags, personas, MemoryFlagStore::new()),
@@ -126,7 +126,7 @@ fn auth_006_the_admin_sets_a_flag_for_everyone_and_for_one_person() {
     assert_eq!(page.flags.len(), 2);
     assert_eq!(page.flags[0].state, StateView::Off);
     let who: Vec<&str> = page.people.iter().map(|p| p.who.as_str()).collect();
-    assert_eq!(who, [YOU_ADMIN, "ann@example.com", "bob@example.com"]);
+    assert_eq!(who, [YOU_ADMIN, "Ann", "Bob"]);
 
     flags(
         &s,
@@ -143,14 +143,11 @@ fn auth_006_the_admin_sets_a_flag_for_everyone_and_for_one_person() {
     ));
     assert_eq!(page.flags[0].state, StateView::Some);
     let ann = &page.flags[0].people[0];
-    assert_eq!(
-        (ann.who.as_str(), ann.choice.as_str()),
-        ("ann@example.com", "on")
-    );
+    assert_eq!((ann.who.as_str(), ann.choice.as_str()), ("Ann", "on"));
     assert_eq!(ann.ends_at, Some(NOW + 86_400));
     assert_eq!(
         page.history[0].text,
-        "The admin set the sponsor flag to on for ann@example.com."
+        "The admin set the sponsor flag to on for Ann."
     );
     assert_eq!(
         page.history[1].text,
@@ -169,7 +166,7 @@ fn auth_006_the_admin_sets_a_flag_for_everyone_and_for_one_person() {
     assert_eq!(page.flags[0].people, []);
     assert_eq!(
         page.history[0].text,
-        "The admin cleared ann@example.com's own setting for the sponsor flag."
+        "The admin cleared Ann's own setting for the sponsor flag."
     );
 }
 
@@ -292,12 +289,9 @@ fn auth_008_admins_and_testers_turn_personas_on_only_for_themselves() {
     assert!(page.active.is_none());
 
     let history = flags_page(&flags(&s, JIM, "")).history;
-    assert_eq!(
-        history[0].text,
-        "bob@example.com stopped the Guardian persona."
-    );
+    assert_eq!(history[0].text, "Bob stopped the Guardian persona.");
     assert_eq!(
         history[1].text,
-        "bob@example.com turned the Guardian persona on for themselves."
+        "Bob turned the Guardian persona on for themselves."
     );
 }

@@ -168,9 +168,10 @@ Every database migration in the repo, read on 2026-12-24:
 | `requests` in the privacy inbox: `envelope_from`, `from_addr` | Answering mail from people who may have no account | Stays, as an exception. It also counts mail by sender, which should use a hash ([to-do](../../../design_system/issues/privacy-inbox-counts-senders-by-hash.md)) |
 
 No other project's migration on main has an email column. The roles
-library is fixed once, for every product that uses it, by its own to-do
-(`access-keeps-no-email`, which comes with Bear Down's sign-in work). It
-belongs before a second product stores real people.
+library was fixed once, for every product that uses it, on 2026-12-27
+([auth_sdk AUTH-011](../../../auth_sdk/docs/requirements.md)), before a
+second product stored real people. Bear Down's tables, still empty, changed
+in one migration. Blue Eel keeps its emails until the steps below.
 
 ## Moving Blue Eel
 

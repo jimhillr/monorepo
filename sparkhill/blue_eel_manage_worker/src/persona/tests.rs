@@ -321,7 +321,7 @@ fn what_a_persona_looks_at_is_the_same_after_any_other_persona_or_tester() {
     let db = Sqlite::with_personas();
     let access = with_expert();
     let flags = flags();
-    run(access.appoint(ADMIN, PAT, "tester", "pat@example.com", "tries", NOW)).unwrap();
+    run(access.appoint(ADMIN, PAT, "tester", "", "tries", NOW)).unwrap();
     // Twice each in the same second, and beside another tester's.
     for persona in [EDUCATOR, DOMAIN_EXPERT, GUARDIAN, EDUCATOR, DOMAIN_EXPERT] {
         for who in [ADMIN, PAT, ADMIN] {
@@ -484,7 +484,7 @@ fn a_persona_never_adds_a_permission() {
         ADMIN,
         PAT,
         auth_sdk_authz::levels::TESTER,
-        "pat@example.com",
+        "",
         "tries personas",
         NOW,
     ))
