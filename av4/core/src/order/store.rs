@@ -7,7 +7,8 @@ use crate::db::Result;
 use crate::money::Money;
 use crate::order::build::build;
 use crate::order::helper;
-use crate::order::input::{BackOrder, ChargePolicy, Item, OrderInput, OrderRules, Switches};
+use crate::order::input::{ChargePolicy, Item, OrderInput, OrderRules, Switches};
+use crate::order::open::{ITEM_COLUMNS, item_from};
 use crate::order::rows::{BuiltOrder, MovedItem, Row, RowKind};
 
 /// The order items are saved and printed in (the "print sequence"
@@ -188,16 +189,13 @@ fn add_back_orders(
     };
     let mut summarized = false;
     {
-        let mut statement = tx.prepare(
-            "SELECT internal_flag, page, catalog_number, from_campaign, product, shade, size,
-                    quantity, price_quantity, unit_price, reg_price, discount_percent,
-                    backorder_flag, earnings_flag, bo_message, tax1, tax2, used_from_inventory,
-                    unit_total, summary_printed
+        let mut statement = tx.prepare(&format!(
+            "SELECT {ITEM_COLUMNS}, internal_flag, unit_total, summary_printed
              FROM orders
              WHERE customer_number = ?1 AND campaign_year = ?2 AND campaign_number = ?3
                AND order_number = ?4
-             ORDER BY sequence_number",
-        )?;
+             ORDER BY sequence_number"
+        ))?;
         let mut rows = statement.query(params![
             placement.customer,
             campaign.year,
@@ -205,41 +203,21 @@ fn add_back_orders(
             existing
         ])?;
         while let Some(row) = rows.next()? {
-            let flag: String = row.get(0)?;
-            let catalog_number: String = row.get(2)?;
-            let product: String = row.get(4)?;
-            let unit_price = Money::from_raw(row.get(9)?);
+            let flag: String = row.get(20)?;
             match flag.as_str() {
                 "DETAIL" => {
-                    summarized = row.get(19)?;
-                    input.items.push(Item {
-                        page: row.get(1)?,
-                        catalog_number,
-                        from_campaign: row.get(3)?,
-                        product,
-                        shade: row.get(5)?,
-                        size: row.get(6)?,
-                        quantity: row.get(7)?,
-                        price_quantity: row.get(8)?,
-                        unit_price,
-                        reg_price: Money::from_raw(row.get(10)?),
-                        discount_percent: Money::from_raw(row.get(11)?),
-                        back_order: BackOrder::from_flag(&row.get::<_, String>(12)?),
-                        earnings_flag: row.get(13)?,
-                        bo_message: row.get(14)?,
-                        tax1: row.get(15)?,
-                        tax2: row.get(16)?,
-                        used_from_inventory: row.get(17)?,
-                    });
+                    summarized = row.get(22)?;
+                    input.items.push(item_from(row)?);
                 }
                 "SPECIALCHG" => {
                     // The label is "**  " and then the description.
+                    let product: String = row.get(3)?;
                     input.special_charge_description = product.chars().skip(4).collect();
-                    input.special_charge_amount = Money::from_raw(row.get(18)?);
+                    input.special_charge_amount = Money::from_raw(row.get(21)?);
                 }
                 "OPTIONS" => {
-                    input.this_order_discount_percent = unit_price;
-                    input.switches = Switches::from_letters(&catalog_number);
+                    input.this_order_discount_percent = Money::from_raw(row.get(8)?);
+                    input.switches = Switches::from_letters(&row.get::<_, String>(1)?);
                 }
                 _ => {}
             }
@@ -319,11 +297,12 @@ fn insert(tx: &Transaction<'_>, stamp: &Stamp<'_>, row: &Row) -> Result<()> {
             backorder_flag, earnings_flag, bo_message, used_from_inventory, from_campaign,
             payment_delivered, payment_grand_total, baseline_price_used_flag,
             entered_date, savings_message, include_on_order, summary_printed,
-            business_helper_number, modified_date
+            business_helper_number, modified_date,
+            notes, special_price, bo_message_original, delivered
          ) VALUES (
             ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18,
             ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, 'N', ?30, ?31, ?32, ?33,
-            ?34, ?35
+            ?34, ?35, ?36, ?37, ?38, ?39
          )",
         params![
             stamp.customer,
@@ -361,6 +340,10 @@ fn insert(tx: &Transaction<'_>, stamp: &Stamp<'_>, row: &Row) -> Result<()> {
             stamp.summarized,
             helper_number,
             stamp.modified,
+            item.notes,
+            item.special_price.raw(),
+            item.bo_message_original,
+            if stamp.delivered { "Y" } else { "N" },
         ],
     )?;
     Ok(())

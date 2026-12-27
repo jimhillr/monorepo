@@ -84,6 +84,16 @@ pub struct Item {
     pub tax2: bool,
     /// How many came out of the representative's own stock.
     pub used_from_inventory: i64,
+    /// The line's note (release 5.12.8). Saved as typed, up to 255
+    /// characters.
+    pub notes: String,
+    /// The line's special price (release 5.12.8). Saved as typed; it
+    /// changes no sum.
+    pub special_price: Money,
+    /// The first back order message the line was given (release
+    /// 5.12.8), kept when the message beside it changes. Filled in at
+    /// the save that gives the line its first message.
+    pub bo_message_original: String,
 }
 
 impl Default for Item {
@@ -107,6 +117,9 @@ impl Default for Item {
             tax1: true,
             tax2: true,
             used_from_inventory: 0,
+            notes: String::new(),
+            special_price: Money::ZERO,
+            bo_message_original: String::new(),
         }
     }
 }

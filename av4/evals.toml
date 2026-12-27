@@ -509,8 +509,8 @@ stages = ["ci"]
 kind = "cargo"
 
 # AVF-124: An order line and a product can carry a note and a special price
-# Only the columns so far; saving them with an order is
-# issues/order-lines-keep-notes-and-special-price.md.
+# Saved and reopened with an order; the grid's columns come with
+# issues/order-entry-screen.md and the products filter with issues/remaining-screens.md.
 
 [[eval]]
 id = "an-order-line-and-a-product-can-carry-a-note-and-a-special-price"

@@ -289,6 +289,7 @@ fn detail_row(
     item.unit_price = typed.unit_price.round_cents();
     item.reg_price = typed.reg_price.round_cents();
     item.earnings_flag = left(typed.earnings_flag.trim(), 1);
+    item.notes = left(&typed.notes, labels::ITEM_TEXT_WIDTH);
     // A typed message is kept only on a line already marked processed,
     // and kept as typed: the old routine trimmed it and then put the
     // untrimmed text back.
@@ -333,6 +334,14 @@ fn detail_row(
             BackOrder::None => {}
         }
     }
+
+    // Release 5.12.8 keeps the first message a line was given beside the
+    // current one.
+    item.bo_message_original = if typed.bo_message_original.is_empty() {
+        item.bo_message.clone()
+    } else {
+        left(&typed.bo_message_original, labels::MESSAGE_WIDTH)
+    };
 
     let mut row = Row::summary(position, RowKind::Detail, item.product.clone(), unit_total);
 

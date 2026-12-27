@@ -13,7 +13,8 @@ use crate::order::input::{BackOrder, Item, Switches};
 /// The columns [`item_from`] reads, in the order it reads them.
 pub(crate) const ITEM_COLUMNS: &str = "page, catalog_number, from_campaign, product, shade, size,
     quantity, price_quantity, unit_price, reg_price, discount_percent, backorder_flag,
-    earnings_flag, bo_message, tax1, tax2, used_from_inventory";
+    earnings_flag, bo_message, tax1, tax2, used_from_inventory, notes, special_price,
+    bo_message_original";
 
 /// An item from a saved row selected with [`ITEM_COLUMNS`] first.
 pub(crate) fn item_from(row: &SqlRow<'_>) -> rusqlite::Result<Item> {
@@ -35,6 +36,9 @@ pub(crate) fn item_from(row: &SqlRow<'_>) -> rusqlite::Result<Item> {
         tax1: row.get(14)?,
         tax2: row.get(15)?,
         used_from_inventory: row.get(16)?,
+        notes: row.get(17)?,
+        special_price: Money::from_raw(row.get(18)?),
+        bo_message_original: row.get(19)?,
     })
 }
 
@@ -217,13 +221,13 @@ pub fn open(
     ))?;
     let mut rows = statement.query(params![customer, campaign.year, campaign.number, number])?;
     while let Some(row) = rows.next()? {
-        let flag: String = row.get(17)?;
-        let unit_total = Money::from_raw(row.get(18)?);
+        let flag: String = row.get(20)?;
+        let unit_total = Money::from_raw(row.get(21)?);
         match flag.as_str() {
             "DETAIL" => {
                 let item = item_from(row)?;
-                opened.summarized = row.get(19)?;
-                opened.delivered = row.get(20)?;
+                opened.summarized = row.get(22)?;
+                opened.delivered = row.get(23)?;
                 opened
                     .line_totals
                     .push(grid_total(unit_total, item.discount_percent));
@@ -239,8 +243,8 @@ pub fn open(
             "OPTIONS" => {
                 opened.this_order_discount_percent = Money::from_raw(row.get(8)?);
                 opened.switches = Switches::from_letters(&row.get::<_, String>(1)?);
-                opened.entered = row.get(21)?;
-                opened.modified = row.get(22)?;
+                opened.entered = row.get(24)?;
+                opened.modified = row.get(25)?;
                 let off = [
                     (opened.switches.charge, Warning::ProcessingCharge),
                     (opened.switches.tax, Warning::Tax),

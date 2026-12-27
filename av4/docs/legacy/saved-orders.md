@@ -82,6 +82,35 @@ campaign number. Nothing else comes over: no switches, discount or
 special charge. The original then says "n Order details copied." (or
 "No order found.") and asks whether to delete the source order.
 
+## What release 5.12.8 keeps with a line (AVF-124, AVF-130)
+
+Release 5.12.8 saves four more things with every order row
+([layout 18](layout-18.md)). There is no source for that release, so
+what the port does with each is written here with how sure it is. The
+tests are `core/tests/order_line_notes.rs`.
+
+| Field | What the port does | How sure |
+| --- | --- | --- |
+| Note | Saved with its item row as typed, cut to the field's 255 characters, and handed back when the order is opened | The field and its length are read from the program |
+| Special price | Saved with its item row as typed and handed back. It changes no line total, tax or discount | The field is read from the program; whether it changes a sum is [not known yet](layout-18.md#not-known-yet) |
+| First back order message | The save that gives a line its first message writes the same words here. A later save keeps them, whatever the message beside them becomes | The field is read from the program, and its upgrade copies the message into it. When 5.12.8 itself writes it is a guess |
+| Delivered | `Y` or `N` on every row of the order, in step with the older delivered mark on the row | The upgrade sets it from the older mark. Whether 5.12.8 still writes the older mark is not known, so the port writes both |
+
+- A back ordered line that moves to another campaign takes its note and
+  special price along, and the row left behind keeps them too. The order
+  it joins is saved as not delivered, as before.
+- Copying an order brings each line's note and special price, since the
+  copy fills the grid from the saved rows.
+- A grid line holding a note or a special price and nothing else is
+  still a blank line and is not saved, which is the v5.8.30 rule for a
+  blank line. What 5.12.8 does with such a line is not known.
+- Opening an order still reads the older delivered mark, so a database
+  brought in from an older layout shows what it showed before.
+
+Each guess above is on the list to check against a database that
+release 5.12.8 saved
+([to-do](../../issues/check-the-port-against-a-5-12-8-database.md)).
+
 ## Differences from the old program, on purpose
 
 - The delete and the save of a changed order are one database step: if
