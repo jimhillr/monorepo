@@ -44,18 +44,16 @@ pub static SCHOOL_EDUCATORS: Table = Table {
     }],
 };
 
-/// A class at a school, and the day it ends: its learners who no guardian
-/// claimed are deleted by the 31 August after.
+/// A class at a school, and its school year as its teacher typed it
+/// (`migrations/0030_blue_eel_school_years.sql`). It lasts until a teacher
+/// deletes it.
 pub static CLASSES: Table = Table {
     name: "blue_eel_classes",
     columns: &[
         Column::new("class_id", Kind::Text),
         Column::new("school_id", Kind::Text),
         Column::new("name", Kind::Text),
-        Column::new("ends_at", Kind::Integer),
-        // The day the school's link to its learners ends: the 31 August
-        // after `ends_at`.
-        Column::new("delete_at", Kind::Integer),
+        Column::new("school_year", Kind::Text),
         Column::new("made_by", Kind::Text),
         Column::new("made_at", Kind::Integer),
     ],

@@ -61,7 +61,7 @@ fn LinkOnly() -> Element {
         });
     };
     rsx! {
-        ShareLinkForm { learners: learners(), notice: 13, notice_items: Vec::new(), busy: false, on_action }
+        ShareLinkForm { learners: learners(), notice: 14, notice_items: Vec::new(), busy: false, on_action }
     }
 }
 
@@ -69,7 +69,7 @@ fn LinkOnly() -> Element {
 fn approving_answers_that_request_with_the_notice_the_guardian_read() {
     let approve = GrantsAction::Approve {
         request: "r1".into(),
-        notice: 13,
+        notice: 14,
     };
     let mut after = grants_page();
     after.waiting.clear();
@@ -96,7 +96,7 @@ fn declining_approves_nothing() {
 fn renewing_and_stopping_are_for_the_share_pressed() {
     let renew = GrantsAction::Renew {
         grant: "g1".into(),
-        notice: 13,
+        notice: 14,
     };
     let stop_live = GrantsAction::Revoke { grant: "g1".into() };
     let stop_waiting = GrantsAction::Revoke { grant: "g3".into() };
@@ -127,7 +127,7 @@ fn sharing_by_email_waits_for_an_address_a_scope_and_the_tick() {
         learner: KIT.into(),
         email: "bo@example.com".into(),
         scopes: vec![Scope::Drawings],
-        notice: 13,
+        notice: 14,
     };
     let page = grants_page();
     let mut screen = screen(&page, &[posts(GRANTS_PATH, &share, &page)]);
@@ -153,13 +153,13 @@ fn a_share_link_for_an_expert_never_carries_setting_programs() {
         learner: ROBIN.into(),
         kind: Kind::Educator,
         scopes: vec![Scope::Progress, Scope::Programs],
-        notice: 13,
+        notice: 14,
     };
     let for_expert = GrantsAction::ShareLink {
         learner: ROBIN.into(),
         kind: Kind::Expert,
         scopes: vec![Scope::Progress],
-        notice: 13,
+        notice: 14,
     };
     let mut screen = Screen::new(LinkOnly, (), &[]);
     let off = "disabled=true>Make the link</button>";

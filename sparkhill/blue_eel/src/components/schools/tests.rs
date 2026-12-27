@@ -10,9 +10,10 @@ use crate::test_device::{Screen, assert_has};
 use serde_json::{Value, json};
 
 const TOKEN: &str = "t0ken";
-/// 2026-12-23, before Room 4 ends.
+/// 2026-12-23.
 const NOW: u64 = 1_797_984_000;
 const ROBIN: &str = "0a1b2c3d4e5f60718293a4b5c6d7e8f9";
+const KIT: &str = "1f2e3d4c5b6a79880a1b2c3d4e5f6071";
 /// Claimed by a guardian.
 const SAM: &str = "f9e8d7c6b5a4938271605f4e3d2c1b0a";
 
@@ -128,12 +129,14 @@ fn a_school_shows_its_teachers_classes_and_who_is_claimed() {
         &html,
         &[
             "You and 1 other teacher act for it.",
-            "Ends on 2027-06-15. Learners no guardian claimed are deleted on 2027-08-31.",
+            "School year 2026-27",
+            "Blue Eel keeps these classes until you delete them",
             "<strong>Robin</strong>",
             "Not claimed yet",
             "Claimed by their guardian",
             "Add a learner to Room 4",
-            "min=\"2026-12-24\"",
+            // The next class is most often of the same year.
+            "value=\"2026-27\"",
         ],
     );
     screen.assert_role("button", "Make a code for Robin's family");
@@ -326,6 +329,89 @@ fn a_teacher_leaves_a_school_others_act_for_and_the_only_one_ends_it() {
     assert!(!one.ran(&clear_js(SAM)));
 }
 
+/// The wire page with Room 5 of 2026-27, with Kit, and Room 6 of 2027-28.
+fn two_years() -> Value {
+    let mut page = page();
+    let classes = page["schools"][0]["classes"].as_array_mut().unwrap();
+    let kit = json!({ "id": KIT, "nickname": "Kit", "avatar": "owl", "claimed": false });
+    classes.push(json!({ "id": "c1a6", "name": "Room 5", "year": "2026-27", "learners": [kit] }));
+    classes.push(json!({ "id": "c1a7", "name": "Room 6", "year": "2027-28", "learners": [] }));
+    page
+}
+
+/// `page` without the class `id`.
+fn without(page: &Value, id: &str) -> Value {
+    let mut page = page.clone();
+    let classes = page["schools"][0]["classes"].as_array_mut().unwrap();
+    classes.retain(|c| c["id"] != id);
+    page
+}
+
+#[test]
+fn a_school_year_is_deleted_class_by_class_after_asking() {
+    let delete = |class: &str| json!({ "action": "delete_class", "class": class });
+    let all = two_years();
+    let one = without(&all, "c1a5");
+    let none = without(&one, "c1a6");
+    let mut screen = screen(
+        "on",
+        &all,
+        &[
+            (delete("c1a5"), answer(200, &one)),
+            (delete("c1a6"), answer(200, &none)),
+        ],
+    );
+    screen.click("Delete the 2026-27 school year");
+    assert_has(
+        &words(&screen),
+        &[
+            "This deletes Room 4, Room 5 at Hill School, for every teacher there.",
+            "2 learners no guardian claimed: deleted at once, with their practice on this tablet.",
+            "1 learner a guardian claimed: kept by their guardian.",
+        ],
+    );
+    assert!(!screen.ran_containing("delete_class"));
+    screen.click("Yes, delete the 2026-27 school year");
+    let html = words(&screen);
+    assert_has(
+        &html,
+        &[
+            "You deleted the 2026-27 school year.",
+            "School year 2027-28",
+            "changed 1 times",
+        ],
+    );
+    assert!(!html.contains("School year 2026-27"));
+    for (learner, cleared) in [(ROBIN, true), (KIT, true), (SAM, false)] {
+        assert_eq!(screen.ran(&clear_js(learner)), cleared, "{learner}");
+    }
+}
+
+#[test]
+fn a_school_year_stopped_part_way_says_what_is_left() {
+    let delete = |class: &str| json!({ "action": "delete_class", "class": class });
+    let all = two_years();
+    let no = json!({ "error": "try again in a minute" });
+    let mut screen = screen(
+        "on",
+        &all,
+        &[
+            (delete("c1a5"), answer(200, &without(&all, "c1a5"))),
+            (delete("c1a6"), answer(503, &no)),
+        ],
+    );
+    screen.click("Delete the 2026-27 school year");
+    screen.click("Yes, delete the 2026-27 school year");
+    screen.assert_role(
+        "alert",
+        "Try again in a minute. 1 class is still to delete.",
+    );
+    // Room 5 is still there to delete, and Kit's practice with it.
+    screen.assert_role("button", "Delete the 2026-27 school year");
+    assert!(screen.ran(&clear_js(ROBIN)));
+    assert!(!screen.ran(&clear_js(KIT)));
+}
+
 #[test]
 fn new_school_terms_are_agreed_to_before_another_learner() {
     let mut changed = page();
@@ -359,14 +445,7 @@ fn new_school_terms_are_agreed_to_before_another_learner() {
 }
 
 #[test]
-fn an_ended_class_takes_no_more_learners_and_a_refusal_shows_beside_the_class() {
-    let mut ended = page();
-    ended["schools"][0]["classes"][0]["ends_at"] = json!(NOW - 1);
-    let html = words(&screen("on", &ended, &[]));
-    assert_has(&html, &["Ended on 2026-12-22."]);
-    assert!(!html.contains("Add a learner to Room 4"));
-    assert!(!html.contains("Practice in Room 4"));
-
+fn a_refusal_shows_beside_the_class() {
     let add =
         json!({ "action": "add_learner", "class": "c1a5", "nickname": "K1t", "avatar": "eel" });
     let no = json!({ "error": "a nickname is 1 to 24 letters" });

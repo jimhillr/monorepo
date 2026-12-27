@@ -29,14 +29,9 @@ pub fn ClassCard(
     // Open for a class's first learner, and left as it is after that, so the
     // teacher adds one after another.
     let first = use_hook(|| class.learners.is_empty());
-    let ended = class.ends_at <= desk.now;
-    let ends = date(class.ends_at);
-    let deletes = date(class.delete_at);
-    let when = if ended { "Ended on" } else { "Ends on" };
     rsx! {
         section { class: "school-class eel-stack", "aria-label": "{class.name}",
-            h4 { class: "eel-heading eel-heading-2", "{class.name}" }
-            p { class: "eel-note", "{when} {ends}. Learners no guardian claimed are deleted on {deletes}." }
+            h5 { class: "eel-heading eel-heading-2", "{class.name}" }
             if class.learners.is_empty() {
                 p { class: "eel-plain", "No learners yet." }
             } else {
@@ -56,17 +51,17 @@ pub fn ClassCard(
             if !class.learners.is_empty() {
                 ClassPractice {
                     class: class.clone(),
-                    open: open && !ended,
+                    open,
                     progress: progress.filter(|p| p.class == class.id),
                     desk: desk.clone(),
                 }
             }
-            if !ended && open && class.learners.len() < MAX_CLASS_LEARNERS {
+            if open && class.learners.len() < MAX_CLASS_LEARNERS {
                 details { class: "add-learner", open: first,
                     summary { class: "eel-summary", "Add a learner to {class.name}" }
                     AddLearner { class: class.clone(), desk }
                 }
-            } else if !ended && open {
+            } else if open {
                 p { class: "eel-note", "{class.name} has {MAX_CLASS_LEARNERS} learners, the most there is room for." }
             }
         }

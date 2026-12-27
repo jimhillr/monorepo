@@ -587,8 +587,7 @@ pub async fn delete_account<D: Db, S: Db>(
 }
 
 /// Every row [`delete_account`] deletes for `sub`, and its history row
-/// with `detail`: empty when they asked, the reason when rights phase 4's
-/// sweep deleted an inactive guardian (`crate::retention`).
+/// with `detail`: empty when they asked, else the reason.
 ///
 /// # Errors
 ///

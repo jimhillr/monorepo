@@ -18,10 +18,11 @@
 //! ([`wire::SchoolsAction::ClaimCode`], accepted as an invite on `/join`,
 //! [`crate::guardians`]), which adds them as the learner's guardian with
 //! every data right. The school's link ends when the educator removes the
-//! learner or ends the school, when the educator deletes their account,
-//! and by itself on the 31 August after the class ends ([`sweep`]); a
-//! learner no guardian claimed is deleted then, and a claimed one stays
-//! with their guardian.
+//! learner, deletes the class (Blue Eel deletes a whole school year's) or
+//! ends the school, or when the school's only educator deletes their
+//! account; a learner no guardian claimed is deleted then, and a claimed
+//! one stays with their guardian. Nothing ends a class by itself: it has
+//! no end date (Jim, 2026-12-27).
 //!
 //! The route answers 503 while `GUARDIAN_SIGN_UP` is off, and 403 unless
 //! the admin turned the `school_accounts` flag on for the educator
@@ -57,12 +58,11 @@ use crate::feedback::store::FeedbackDb as Db;
 use crate::guardians::joining::has_guardian;
 use crate::guardians::rights::Leaving;
 use crate::guardians::tables::{CODES, LEARNERS};
-use crate::guardians::{adult_of, at, count, history, not_saved, seconds, unreadable};
+use crate::guardians::{adult_of, at, count, history, not_saved, unreadable};
 use tables::{CLASS_LETTERS, CLASSES, PICTURE_CODES, SCHOOL_EDUCATORS, SCHOOL_LEARNERS, SCHOOLS};
 use wire::{
     CLAIM_SECONDS, ClaimCode, Class, ClassLearner, ClassProgress, EducatorInvite, Home,
-    MAX_CLASS_LEARNERS, MAX_CLASS_SECONDS, MAX_CLASSES, MAX_SCHOOLS, School, SchoolsAction,
-    SchoolsPage,
+    MAX_CLASS_LEARNERS, MAX_CLASSES, MAX_SCHOOLS, School, SchoolsAction, SchoolsPage,
 };
 
 /// The school notice, served on the page and agreed to per school.
@@ -81,13 +81,15 @@ pub mod event {
     pub const TERMS_AGREED: &str = "school_terms_agreed";
     /// Written with an empty learner ID; the detail is the class's ID.
     pub const CLASS_ADDED: &str = "class_added";
+    /// Written with an empty learner ID; the detail is the class's ID.
+    pub const CLASS_DELETED: &str = "class_deleted";
     /// The detail is the class's ID.
     pub const LEARNER_ADDED: &str = "school_learner_added";
     pub const CLAIM_CODE_MADE: &str = "claim_code_made";
     /// A guardian claimed the learner; the detail is the educator who made
     /// the code.
     pub const CLAIMED: &str = "learner_claimed";
-    /// The school's link to a claimed learner ended; the detail is why.
+    /// The school's link to a claimed learner ended.
     pub const LINK_ENDED: &str = "school_link_ended";
     /// Written with an empty learner ID; the detail is the school's ID.
     pub const SCHOOL_ENDED: &str = "school_ended";
@@ -111,8 +113,6 @@ pub mod event {
     pub const PICTURE_CODES_ON: &str = "class_picture_codes_on";
     /// Written with an empty learner ID; the detail is the class's ID.
     pub const PICTURE_CODES_OFF: &str = "class_picture_codes_off";
-    /// The detail of a delete or a link the sweep ended.
-    pub const CLASS_OVER: &str = "class over";
 }
 
 /// What the route says to an adult the flag doesn't open it for.
@@ -124,9 +124,6 @@ const NOT_YOURS: &str = "that isn't one of your schools, classes or learners";
 /// What a claim code for a learner a guardian looks after says: only that
 /// guardian adds another ([`crate::guardians::joining`]).
 const HAS_GUARDIAN: &str = "a guardian looks after this learner now; only they can invite another";
-
-/// How many classes the sweep ends in one run.
-const CLASSES_PER_RUN: u32 = 5;
 
 /// `school-notice.toml`.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -188,8 +185,7 @@ struct ClassRow {
     class_id: String,
     school_id: String,
     name: String,
-    ends_at: i64,
-    delete_at: i64,
+    school_year: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -207,7 +203,7 @@ struct LearnerRow {
     avatar: String,
 }
 
-const CLASS_COLUMNS: [&str; 5] = ["class_id", "school_id", "name", "ends_at", "delete_at"];
+const CLASS_COLUMNS: [&str; 4] = ["class_id", "school_id", "name", "school_year"];
 const LINK_COLUMNS: [&str; 4] = ["learner_id", "class_id", "school_id", "claimed"];
 
 /// Answer `req` on `db`: `GET` the page, `POST` an action and the page
@@ -286,6 +282,7 @@ impl SchoolsAction {
             Self::PictureCodes { on, .. } => *on,
             Self::AgreeTerms { .. }
             | Self::RemoveLearner { .. }
+            | Self::DeleteClass { .. }
             | Self::EndSchool { .. }
             | Self::LeaveSchool { .. }
             | Self::ClassProgress { .. } => false,
@@ -320,11 +317,7 @@ async fn act<D: Db>(db: &D, req: Request<'_>, notice: &Notice, action: SchoolsAc
                 ),
             ])
         }
-        SchoolsAction::AddClass {
-            school,
-            name,
-            ends_on,
-        } => add_class(db, req, &school, &name, &ends_on)
+        SchoolsAction::AddClass { school, name, year } => add_class(db, req, &school, &name, &year)
             .await
             .map(|w| (w, Shown::default())),
         SchoolsAction::AddLearner {
@@ -335,8 +328,9 @@ async fn act<D: Db>(db: &D, req: Request<'_>, notice: &Notice, action: SchoolsAc
         SchoolsAction::ClaimCode { learner } => claim_code(db, req, &learner).await,
         SchoolsAction::RemoveLearner { learner } => {
             let link = learner_link(db, req.sub, &learner).await?;
-            none(unlink(&link, req.sub, "", req.now))
+            none(unlink(&link, req.sub, req.now))
         }
+        SchoolsAction::DeleteClass { class } => none(delete_class(db, req, &class).await?),
         SchoolsAction::EndSchool { school } => {
             must_act(db, req.sub, &school).await?;
             none(end_school(db, &school, req.sub, req.now).await?)
@@ -416,22 +410,15 @@ async fn add_class<D: Db>(
     req: Request<'_>,
     school: &str,
     name: &str,
-    ends_on: &str,
+    year: &str,
 ) -> Result<Vec<Write>, ApiResponse> {
     let name = check::name(name).map_err(|w| ApiResponse::error(400, w))?;
-    let ends_at = check::day(ends_on)
-        .filter(|&end| end > req.now && end <= req.now + MAX_CLASS_SECONDS)
-        .ok_or_else(|| {
-            ApiResponse::error(
-                400,
-                "a class ends on a day within the next 13 months, as 2027-06-15",
-            )
-        })?;
+    let year = check::year(year).map_err(|w| ApiResponse::error(400, w))?;
     must_act(db, req.sub, school).await?;
     if classes_of(db, school).await?.len() >= MAX_CLASSES {
         return Err(ApiResponse::error(
             400,
-            "a school can have up to 20 classes at once",
+            "a school can have up to 20 classes at once; delete a past school year first",
         ));
     }
     let id = crate::guardians::check::hash(&format!(
@@ -443,8 +430,7 @@ async fn add_class<D: Db>(
             .value("class_id", id.as_str())
             .value("school_id", school)
             .value("name", name.as_str())
-            .value("ends_at", at(ends_at))
-            .value("delete_at", at(check::august_31_after(ends_at)))
+            .value("school_year", year.as_str())
             .value("made_by", req.sub)
             .value("made_at", at(req.now))
             .into(),
@@ -482,9 +468,6 @@ async fn add_learner<D: Db>(
             409,
             "the school notice changed; agree to it again for this school first",
         ));
-    }
-    if seconds(row.ends_at) <= req.now {
-        return Err(ApiResponse::error(409, "that class has ended"));
     }
     let learners = count(
         db,
@@ -720,17 +703,11 @@ pub async fn educator_learners<D: Db>(db: &D, sub: &str) -> Result<Vec<String>, 
 
 /// Ending `link`: a learner no guardian claimed is deleted with every row
 /// about them; a claimed one stays with their guardian, and only the
-/// school's link, the class's progress and its claim codes go. `detail` says why the sweep did
-/// it, empty when the educator did.
-fn unlink(link: &LinkRow, actor: &str, detail: &str, now: u64) -> Vec<Write> {
+/// school's link, the class's progress and its claim codes go.
+fn unlink(link: &LinkRow, actor: &str, now: u64) -> Vec<Write> {
     let learner = link.learner_id.as_str();
     if link.claimed == 0 {
-        let mut writes = crate::guardians::rights::delete_rows(learner, actor, now);
-        if !detail.is_empty() {
-            // Say why in the history: the delete row has no detail.
-            writes.push(history(learner, actor, event::LINK_ENDED, detail, now));
-        }
-        return writes;
+        return crate::guardians::rights::delete_rows(learner, actor, now);
     }
     let mut writes = delete_for_learner(learner);
     writes.extend([
@@ -738,9 +715,34 @@ fn unlink(link: &LinkRow, actor: &str, detail: &str, now: u64) -> Vec<Write> {
             .filter("learner_id", Op::Eq, learner)
             .filter("kind", Op::Eq, CLAIM)
             .into(),
-        history(learner, actor, event::LINK_ENDED, detail, now),
+        history(learner, actor, event::LINK_ENDED, "", now),
     ]);
     writes
+}
+
+/// Every write that deletes `class`: its learners as [`unlink`], its
+/// picture codes and the class.
+async fn delete_class<D: Db>(
+    db: &D,
+    req: Request<'_>,
+    class: &str,
+) -> Result<Vec<Write>, ApiResponse> {
+    let row = class_row(db, class).await?.ok_or_else(not_yours)?;
+    must_act(db, req.sub, &row.school_id).await?;
+    let mut writes = Vec::new();
+    for link in links_in(db, class).await.map_err(|_| unreadable())? {
+        writes.extend(unlink(&link, req.sub, req.now));
+    }
+    writes.extend([
+        Delete::rows(&PICTURE_CODES)
+            .filter("class_id", Op::Eq, class)
+            .into(),
+        Delete::rows(&CLASSES)
+            .filter("class_id", Op::Eq, class)
+            .into(),
+        history("", req.sub, event::CLASS_DELETED, class, req.now),
+    ]);
+    Ok(writes)
 }
 
 /// Every write that ends `school`: each class's learners as [`unlink`],
@@ -757,7 +759,7 @@ async fn end_school<D: Db>(
             .await
             .map_err(|_| unreadable())?
         {
-            writes.extend(unlink(&link, actor, "", now));
+            writes.extend(unlink(&link, actor, now));
         }
     }
     writes.extend([
@@ -833,7 +835,7 @@ pub async fn delete_for_educator<D: Db>(
 /// A guardian `sub` claiming `learner` with a claim code `made_by` an
 /// educator (from [`crate::guardians`]'s `AcceptInvite`): they become the
 /// learner's guardian, and the learner stays with them when the class
-/// ends. Every other claim code for the learner goes.
+/// goes. Every other claim code for the learner goes.
 #[must_use]
 pub fn claim(learner: &str, sub: &str, made_by: &str, now: u64) -> Vec<Write> {
     vec![
@@ -847,43 +849,6 @@ pub fn claim(learner: &str, sub: &str, made_by: &str, now: u64) -> Vec<Write> {
             .into(),
         history(learner, sub, event::CLAIMED, made_by, now),
     ]
-}
-
-/// The daily sweep's step (rights phase 4's [`crate::retention::sweep`]):
-/// each class whose 31 August has come ends, a few a run. Answers how
-/// many learners were deleted.
-///
-/// # Errors
-///
-/// A refused read or write; the rest waits for the next sweep.
-pub async fn sweep<D: Db>(db: &D, now: u64) -> Result<usize, product_db::Error> {
-    let classes: Vec<ClassRow> = db
-        .all(
-            &Select::all(&CLASSES)
-                .columns(&CLASS_COLUMNS)
-                .filter("delete_at", Op::Le, at(now))
-                .order_by("delete_at", Order::Asc)
-                .limit(CLASSES_PER_RUN),
-        )
-        .await?;
-    let mut deleted = 0;
-    for class in classes {
-        let mut writes = Vec::new();
-        for link in links_in(db, &class.class_id).await? {
-            deleted += usize::from(link.claimed == 0);
-            writes.extend(unlink(&link, "", event::CLASS_OVER, now));
-        }
-        writes.extend([
-            Delete::rows(&PICTURE_CODES)
-                .filter("class_id", Op::Eq, class.class_id.as_str())
-                .into(),
-            Delete::rows(&CLASSES)
-                .filter("class_id", Op::Eq, class.class_id.as_str())
-                .into(),
-        ]);
-        db.write(&writes).await?;
-    }
-    Ok(deleted)
 }
 
 /// `sub`'s page, with what the action just made or opened. It takes a
@@ -977,8 +942,7 @@ async fn classes_on_page<D: Db>(
         by_school.entry(class.school_id).or_default().push(Class {
             id: class.class_id,
             name: class.name,
-            ends_at: seconds(class.ends_at),
-            delete_at: seconds(class.delete_at),
+            year: class.school_year,
             learners,
         });
     }

@@ -198,8 +198,9 @@ see it only if Blue Eel's admin turned it on for you.
    **The list to send home**, and give it to each family before their
    child practices. It says what Blue Eel keeps about their child, who
    sees it, for how long, and what it never keeps.
-3. **Add a class**, with the day it ends, such as the last day of the
-   school year. A school has up to 20 classes at once.
+3. **Add a class**, with its school year, such as 2026-27. The year is
+   only a name that groups the classes; nothing happens on any date. A
+   school has up to 20 classes at once.
 4. **Add a learner** to the class: a first name or a made-up name and a
    picture, nothing else. A class has up to 40. Each one is then under
    **Your class**, where you set their program.
@@ -242,9 +243,15 @@ teacher looked. Practice at home never counts here.
 them, everything Blue Eel keeps about them is deleted at once, and their
 practice goes from the tablet you are holding; if one
 did, the learner stays with their guardian, and how they did at school is
-deleted. On the 31 August after a
-class ends, Blue Eel does the same for the whole class by itself, but
-their practice stays on each tablet.
+deleted.
+
+**Delete the** (year) **school year**, under the year's classes, does the
+same for every class of that year at the school, for every teacher there,
+after you confirm. It says first how many learners are deleted and how
+many stay with a guardian. Blue Eel never deletes a class by itself, so
+press it when a school year is over: until then, what it keeps about the
+children stays. If it stops part way, for example because the connection
+drops, press it again for the classes still there.
 
 **Clear** and the name **from this tablet**, under each learner, removes
 only the practice the tablet you are holding keeps for them. They stay in
@@ -720,11 +727,8 @@ look after, and do anything with it, without asking anyone:
 
 Blue Eel deletes on its own what it no longer needs: a share when it
 ends, a request nobody answered after 14 days, and the history after
-three years. If a guardian doesn't sign in for 24 months, Blue Eel
-deletes their account and the learners only they look after, but never
-without a warning: it emails them at 21 months, and waits at least three
-months after that email. While its emails are off, it deletes no account
-this way. Signing in once, on any page, keeps everything.
+three years. It never deletes your account or a learner because you
+haven't signed in for a while: they stay until you delete them.
 
 Once its emails are turned on, Blue Eel will email you, from
 `blue-eel@jimhillr.com`, when a share of your

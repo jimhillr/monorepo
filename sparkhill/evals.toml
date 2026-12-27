@@ -60,7 +60,7 @@ requirement = "SPRK-034"
 stages = ["ci"]
 kind = "playwright"
 grep = "@eval:school-journey"
-description = "Rights phase 6, against the real API Worker: a teacher with the school_accounts flag agrees to the school's terms, adds a school, a class and two learners, prints the list that goes home and makes a claim code; a guardian claims their child with it on /join; a second teacher joins with a code and leaves; and ending the school deletes the unclaimed learner and leaves the claimed one with their guardian."
+description = "Rights phase 6, against the real API Worker: a teacher with the school_accounts flag agrees to the school's terms, adds a school, a class and two learners, prints the list that goes home and makes a claim code; a guardian claims their child with it on /join; a second teacher joins with a code and leaves; deleting a school year deletes its class and no other year's; and ending the school deletes the unclaimed learner and leaves the claimed one with their guardian."
 
 [[eval]]
 id = "class-practice"
@@ -1792,33 +1792,19 @@ kind = "cargo"
 filter = "deleting_a_learner_deletes_every_row_and_ends_their_session_at_once"
 
 [[eval]]
-id = "guardian-warned-at-21-months"
+id = "guardian-never-deleted-for-being-away"
 requirement = "SPRK-033"
 stages = ["ci"]
 kind = "cargo"
-filter = "a_guardian_away_21_months_is_warned_once"
+filter = "nobody_is_deleted_or_warned_for_not_signing_in"
+description = "With guardian emails on, a guardian away for years keeps their account and learners and gets no warning."
 
 [[eval]]
-id = "guardian-never-deleted-unwarned"
+id = "guardian-sign-in-keeps-the-email-current"
 requirement = "SPRK-033"
 stages = ["ci"]
 kind = "cargo"
-filter = "nobody_is_deleted_without_a_warning_that_was_sent"
-description = "While guardian emails are off, or a send is refused, no account goes; once a warning is sent, it goes only 92 days later."
-
-[[eval]]
-id = "guardian-inactive-delete"
-requirement = "SPRK-033"
-stages = ["ci"]
-kind = "cargo"
-filter = "a_guardian_away_24_months_loses_only_the_learners_only_they_look_after"
-
-[[eval]]
-id = "guardian-sign-in-restarts-the-clock"
-requirement = "SPRK-033"
-stages = ["ci"]
-kind = "cargo"
-filter = "every_sign_in_restarts_the_inactivity_clock_whatever_it_opens"
+filter = "every_sign_in_keeps_the_email_current_whatever_it_opens"
 
 [[eval]]
 id = "guardian-history-append-only"
@@ -1951,7 +1937,7 @@ requirement = "SPRK-034"
 stages = ["ci"]
 kind = "cargo"
 filter = "the_school_notice_says_what_is_shared_and_what_never_is"
-description = "The list sent home names the tries and passes kept, the 31 August delete, and that drawings never leave."
+description = "The list sent home names the tries and passes kept, that a teacher deletes them on no set day, and that drawings never leave."
 
 [[eval]]
 id = "school-list-copies-whole"
@@ -1975,7 +1961,7 @@ requirement = "SPRK-034"
 stages = ["ci"]
 kind = "cargo"
 filter = "a_teacher_adds_a_school_a_class_and_a_learner"
-description = "A class shows the day it ends and the 31 August its learners go, and the history holds no name of a school, class or learner."
+description = "A class shows its school year, and the history holds no name of a school, class or learner."
 
 [[eval]]
 id = "school-other-teachers-see-nothing"
@@ -2062,8 +2048,8 @@ id = "school-pause-holds-at-school"
 requirement = "SPRK-034"
 stages = ["ci"]
 kind = "cargo"
-filter = "an_ended_class_or_a_paused_learner_starts_nothing"
-description = "A guardian's pause stops practice at school too, and an ended class starts none."
+filter = "a_paused_learner_starts_nothing"
+description = "A guardian's pause stops practice at school too."
 
 [[eval]]
 id = "school-take-out-deletes"
@@ -2074,12 +2060,28 @@ filter = "removing_a_learner_deletes_them_unless_a_guardian_claimed_them"
 description = "Taking a learner out deletes them at once, but one a guardian claimed stays with every right."
 
 [[eval]]
-id = "school-31-august"
+id = "school-class-delete"
 requirement = "SPRK-034"
 stages = ["ci"]
 kind = "cargo"
-filter = "the_sweep_lets_go_of_a_class_on_the_31_august_after_it_ends"
-description = "On the 31 August after the class ends, not a day before, its unclaimed learners are deleted and a claimed one stays with their guardian."
+filter = "deleting_a_class_deletes_its_unclaimed_learners_and_no_other_class"
+description = "Deleting a class deletes its unclaimed learners at once, leaves a claimed one with their guardian and leaves another year's class alone."
+
+[[eval]]
+id = "school-year-button"
+requirement = "SPRK-034"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_school_year_is_deleted_class_by_class_after_asking"
+description = "One button deletes every class of a school year, after saying how many learners go and how many stay, and clears the deleted ones from the tablet."
+
+[[eval]]
+id = "school-no-end-date"
+requirement = "SPRK-034"
+stages = ["ci"]
+kind = "cargo"
+filter = "no_class_ends_by_itself"
+description = "Years later the daily sweep has deleted no class and no learner in one."
 
 [[eval]]
 id = "school-end-deletes"

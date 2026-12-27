@@ -42,8 +42,8 @@ pub(crate) fn accepted(db: &Sqlite, sub: &str) {
 const WORDS: [(&str, u32, &str); 4] = [
     (
         "learner-notice.toml",
-        13,
-        "877faa58248ac2aded823703d07255bd9bc943eb13923440dc7a3c1124d59f72",
+        14,
+        "d66036cf575e400a8f9840e43068fb2f56b82a2ccc8f0990062e9e0845060a07",
     ),
     (
         "expert-agreement.toml",
@@ -52,8 +52,8 @@ const WORDS: [(&str, u32, &str); 4] = [
     ),
     (
         "school-notice.toml",
-        2,
-        "76788ed8fc845a914285af3dbe0cb3c913ba1ef51deda7e424301cae0f3d32f7",
+        3,
+        "27aab43d0e2a9868a1296724bdcaac26c9e26421c6600c7a359824e1c3d687fd",
     ),
     (
         "consent-form.txt",

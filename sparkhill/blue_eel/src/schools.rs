@@ -11,7 +11,7 @@
 pub mod wire;
 
 use dioxus::document::eval;
-use wire::{Home, SCHOOLS_PATH, SchoolsAction, SchoolsPage};
+use wire::{Class, Home, SCHOOLS_PATH, School, SchoolsAction, SchoolsPage};
 
 use crate::learner_session::{Answer, call_path_js};
 use crate::programs::{UNREADABLE, sentence};
@@ -33,7 +33,7 @@ pub struct Refusal {
     /// The sentence to show.
     pub words: String,
     /// Whether what the page shows is out of date (the school notice
-    /// changed, or a class ended), so it reads itself again.
+    /// changed), so it reads itself again.
     pub stale: bool,
 }
 
@@ -160,6 +160,55 @@ pub fn read(status: i64, body: &str) -> Result<SchoolsPage, Refusal> {
     })
 }
 
+/// The classes of one school year at `school`, in the page's order.
+#[must_use]
+pub fn in_year<'a>(school: &'a School, year: &str) -> Vec<&'a Class> {
+    school.classes.iter().filter(|c| c.year == year).collect()
+}
+
+/// The school years `school` has classes in, each once, in the page's
+/// order. Empty is the classes made before classes had one.
+#[must_use]
+pub fn years(school: &School) -> Vec<String> {
+    let mut years: Vec<String> = Vec::new();
+    for class in &school.classes {
+        if !years.contains(&class.year) {
+            years.push(class.year.clone());
+        }
+    }
+    years
+}
+
+/// `year` as the page names it: "the 2026-27 school year".
+#[must_use]
+pub fn year_words(year: &str) -> String {
+    if year.is_empty() {
+        "the classes with no school year".to_owned()
+    } else {
+        format!("the {year} school year")
+    }
+}
+
+/// Whether `class` is still on `page`.
+#[must_use]
+pub fn has_class(page: &SchoolsPage, class: &str) -> bool {
+    page.schools
+        .iter()
+        .flat_map(|s| &s.classes)
+        .any(|c| c.id == class)
+}
+
+/// What the page says once a school year is deleted, or, when `refused`
+/// stopped it, how many of its classes are `left`.
+#[must_use]
+pub fn year_done(year: &str, left: usize, refused: Option<&str>) -> String {
+    match (refused, left) {
+        (None, _) => format!("You deleted {}.", year_words(year)),
+        (Some(words), 1) => format!("{words} 1 class is still to delete."),
+        (Some(words), n) => format!("{words} {n} classes are still to delete."),
+    }
+}
+
 /// The IDs of the learners `action` deletes from the schools on `page`:
 /// those it takes out that no guardian claimed. A claimed one lives on with
 /// their guardian, so this tablet keeps their practice.
@@ -170,18 +219,18 @@ pub fn deletes(page: &SchoolsPage, action: &SchoolsAction) -> Vec<String> {
         .flat_map(|s| {
             s.classes
                 .iter()
-                .flat_map(|c| &c.learners)
-                .map(move |l| (s, l))
+                .flat_map(move |c| c.learners.iter().map(move |l| (s, c, l)))
         })
-        .filter(|(school, learner)| {
+        .filter(|(school, class, learner)| {
             !learner.claimed
                 && match action {
                     SchoolsAction::RemoveLearner { learner: id } => learner.id == *id,
+                    SchoolsAction::DeleteClass { class: id } => class.id == *id,
                     SchoolsAction::EndSchool { school: id } => school.id == *id,
                     _ => false,
                 }
         })
-        .map(|(_, learner)| learner.id.clone())
+        .map(|(_, _, learner)| learner.id.clone())
         .collect()
 }
 
@@ -223,6 +272,11 @@ pub fn place(page: &SchoolsPage, action: &SchoolsAction) -> String {
             .flat_map(|s| &s.classes)
             .find(|c| c.learners.iter().any(|l| l.id == *learner))
             .map_or_else(|| TOP.to_owned(), |c| c.id.clone()),
+        SchoolsAction::DeleteClass { class } => page
+            .schools
+            .iter()
+            .find(|s| s.classes.iter().any(|c| c.id == *class))
+            .map_or_else(|| TOP.to_owned(), |s| s.id.clone()),
         SchoolsAction::AddSchool { .. }
         | SchoolsAction::JoinSchool { .. }
         | SchoolsAction::EndSchool { .. }
@@ -272,6 +326,15 @@ pub fn done(before: &SchoolsPage, action: &SchoolsAction, after: &SchoolsPage) -
         }
         SchoolsAction::RemoveLearner { learner: id } => {
             format!("{} is out of the class.", learner(id))
+        }
+        SchoolsAction::DeleteClass { class: id } => {
+            let name = before
+                .schools
+                .iter()
+                .flat_map(|s| &s.classes)
+                .find(|c| c.id == *id)
+                .map_or("The class", |c| c.name.as_str());
+            format!("{name} is deleted.")
         }
         SchoolsAction::EndSchool { school: id } => format!("{} has ended.", school(id)),
         SchoolsAction::PictureCodes { on: true, .. } => {

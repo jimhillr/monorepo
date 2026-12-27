@@ -219,11 +219,9 @@ fn nothing_is_kept_until_the_school_agrees_to_the_notice_that_names_it() {
 }
 
 #[test]
-fn an_ended_class_or_a_paused_learner_starts_nothing() {
+fn a_paused_learner_starts_nothing() {
     let db = Sqlite::new();
     let (_, _, robin) = practiced_class(&db);
-    let after = check::day("2027-06-16").unwrap();
-    assert_eq!(session(&db, TEA, &start(&robin, &[]), after).0, 409);
     let code = claim_code(&db, &robin);
     claim(&db, &code.code);
     let pause = format!(r#"{{"action":"pause","learner":"{robin}"}}"#);
@@ -285,7 +283,6 @@ fn a_claimed_learners_guardian_sees_the_progress_and_who_opened_it() {
     let page = data(&db, &robin);
     assert_eq!(page.created_by, "their teacher");
     let school = page.school.unwrap();
-    assert_eq!(crate::retention::date(school.ends_at), "2027-08-31");
     assert_eq!(school.letters[0].tries, 2);
     for event in [
         event::LEARNER_ADDED,
@@ -323,8 +320,7 @@ fn a_guardians_session_and_a_teachers_never_stand_for_each_other() {
 
 #[test]
 fn the_progress_goes_with_the_link_even_for_a_claimed_learner() {
-    let august = check::day("2027-08-31").unwrap();
-    for how in ["remove", "end", "account", "sweep", "guardian"] {
+    for how in ["remove", "end", "account", "class", "guardian"] {
         for claimed in [false, true] {
             if how == "guardian" && !claimed {
                 continue;
@@ -334,7 +330,10 @@ fn the_progress_goes_with_the_link_even_for_a_claimed_learner() {
             post(
                 &db,
                 TEA,
-                &SchoolsAction::PictureCodes { class, on: true },
+                &SchoolsAction::PictureCodes {
+                    class: class.clone(),
+                    on: true,
+                },
                 3,
             );
             if claimed {
@@ -352,8 +351,8 @@ fn the_progress_goes_with_the_link_even_for_a_claimed_learner() {
                 "account" => {
                     guardian_post(&db, TEA, r#"{"action":"delete_account"}"#, 1);
                 }
-                "sweep" => {
-                    run(sweep(&db, august)).unwrap();
+                "class" => {
+                    post(&db, TEA, &SchoolsAction::DeleteClass { class }, 9);
                 }
                 _ => {
                     let ask = format!(r#"{{"action":"delete_learner","learner":"{robin}"}}"#);
@@ -382,21 +381,40 @@ fn a_restore_deletes_ended_links_and_their_progress_again() {
     // Nothing ended: nothing goes.
     db.batch(replay);
     assert_eq!(db.count("blue_eel_class_letters"), 1);
-    let end = SchoolsAction::EndSchool {
-        school: school.clone(),
-    };
-    post(&db, TEA, &end, 9);
-    db.batch(&format!(
-        "INSERT INTO blue_eel_schools VALUES ('{school}', 'Hill School', '{TEA}', {NOW}, 2, {NOW});
-         INSERT INTO blue_eel_school_educators (school_id, educator_sub, since) VALUES ('{school}', '{TEA}', {NOW});
-         INSERT INTO blue_eel_classes VALUES ('{class}', '{school}', 'Room 4', {NOW}, {NOW}, '{TEA}', {NOW});
-         INSERT INTO blue_eel_school_learners VALUES ('{robin}', '{class}', '{school}', '{TEA}', {NOW}, 1);
-         INSERT INTO blue_eel_class_letters VALUES ('{robin}', '{class}', 'a', 'letter', 2, 1, {NOW});
-         INSERT INTO blue_eel_class_picture_codes VALUES ('{class}', '{school}', 's', '{TEA}', {NOW});"
-    ));
-    db.batch(replay);
-    for table in tables::ALL {
-        assert_eq!(db.count(table.name), 0, "{}", table.name);
+    for (ends, kept) in [
+        (
+            SchoolsAction::DeleteClass {
+                class: class.clone(),
+            },
+            1,
+        ),
+        (
+            SchoolsAction::EndSchool {
+                school: school.clone(),
+            },
+            0,
+        ),
+    ] {
+        post(&db, TEA, &ends, 9);
+        // As a restore to just before would leave it.
+        for table in tables::ALL {
+            db.batch(&format!("DELETE FROM {};", table.name));
+        }
+        db.batch(&format!(
+            "INSERT INTO blue_eel_schools VALUES ('{school}', 'Hill School', '{TEA}', {NOW}, 2, {NOW});
+             INSERT INTO blue_eel_school_educators (school_id, educator_sub, since) VALUES ('{school}', '{TEA}', {NOW});
+             INSERT INTO blue_eel_classes (class_id, school_id, name, school_year, made_by, made_at) VALUES ('{class}', '{school}', 'Room 4', '2026-27', '{TEA}', {NOW});
+             INSERT INTO blue_eel_school_learners VALUES ('{robin}', '{class}', '{school}', '{TEA}', {NOW}, 1);
+             INSERT INTO blue_eel_class_letters VALUES ('{robin}', '{class}', 'a', 'letter', 2, 1, {NOW});
+             INSERT INTO blue_eel_class_picture_codes VALUES ('{class}', '{school}', 's', '{TEA}', {NOW});"
+        ));
+        db.batch(replay);
+        for table in tables::ALL {
+            // Deleting a class leaves its school and its teachers.
+            let stays = [SCHOOLS.name, SCHOOL_EDUCATORS.name].contains(&table.name);
+            let left = if stays { kept } else { 0 };
+            assert_eq!(db.count(table.name), left, "{} after {ends:?}", table.name);
+        }
     }
     assert_eq!(db.count("blue_eel_learners"), 1, "Robin stays with Pat");
 }

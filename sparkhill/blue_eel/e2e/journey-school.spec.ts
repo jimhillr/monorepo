@@ -87,16 +87,16 @@ test('a teacher adds a school, a family claims their child, and a second teacher
   await addSchool.getByRole('button', { name: 'Add the school' }).click();
   await expect(schools).toContainText('Hill School is added. Now add a class.');
 
-  // A class, ending within 13 months.
+  // A class, in a school year.
   const school = schools.getByRole('article', { name: 'Hill School' });
   await expect(school).toContainText('You are its only teacher on Blue Eel.');
   const addClass = school.getByRole('form', { name: 'Add a class at Hill School' });
   await addClass.getByLabel("The class's name").fill('Room 4');
-  const ends = new Date(Date.now() + 150 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-  await addClass.getByLabel('The day it ends').fill(ends);
+  await addClass.getByLabel('Its school year').fill('2026-27');
   await addClass.getByRole('button', { name: 'Add the class' }).click();
   const room = school.getByRole('region', { name: 'Room 4' });
-  await expect(room).toContainText(`Ends on ${ends}.`);
+  await expect(room).toBeVisible();
+  await expect(school.getByRole('heading', { name: 'School year 2026-27' })).toBeVisible();
 
   // Two learners, one after the other: the form is ready for the next.
   const addLearner = room.getByRole('form', { name: 'Add a learner to Room 4' });
@@ -178,6 +178,26 @@ test('a teacher adds a school, a family claims their child, and a second teacher
   await expect(theirs).toContainText('You no longer act for Hill School.');
   await expect(shared).toHaveCount(0);
 
+  // Next year's class goes with one button, and this year's stays.
+  await school.getByText('Add a class', { exact: true }).click();
+  await expect(addClass.getByLabel('Its school year')).toHaveValue('2026-27');
+  await addClass.getByLabel("The class's name").fill('Room 5');
+  await addClass.getByLabel('Its school year').fill('2027-28');
+  await addClass.getByRole('button', { name: 'Add the class' }).click();
+  const next = school.getByRole('region', { name: 'Room 5' });
+  const addNext = next.getByRole('form', { name: 'Add a learner to Room 5' });
+  await addNext.getByLabel('Nickname').fill('Kit');
+  await addNext.getByRole('button', { name: 'Add the learner' }).click();
+  await expect(next).toContainText('Kit is added.');
+  await school.getByRole('button', { name: 'Delete the 2027-28 school year', exact: true }).click();
+  await expect(school).toContainText('This deletes Room 5 at Hill School, for every teacher there. 1 learner no guardian claimed: deleted at once');
+  await school.getByRole('button', { name: 'Yes, delete the 2027-28 school year' }).click();
+  await expect(school).toContainText('You deleted the 2027-28 school year.');
+  await expect(next).toHaveCount(0);
+  await expect(room).toBeVisible();
+  expect(worker!.query('SELECT nickname FROM blue_eel_learners ORDER BY nickname')).toEqual([{ nickname: 'Robin' }, { nickname: 'Sam' }]);
+  expect(worker!.query('SELECT name FROM blue_eel_classes')).toEqual([{ name: 'Room 4' }]);
+
   // The first ends it: Sam, whom nobody claimed, goes; Robin stays home.
   // Both practiced on this tablet.
   const places = worker!
@@ -207,7 +227,6 @@ test('a class practices on the teacher\'s tablet and only the counts reach the t
   // The teacher's school as the first test makes it, straight into the
   // Worker's local D1.
   const now = Math.floor(Date.now() / 1000);
-  const ends = now + 100 * 86_400;
   worker!.execute(`
     INSERT INTO blue_eel_adults (sub, guardian, educator, blocked, notice, confirmed_at, consent_method, consent_at)
       VALUES ('test|room-teacher', 0, 1, 0, ${LEARNER_NOTICE}, ${now}, 'checkbox', ${now});
@@ -215,8 +234,8 @@ test('a class practices on the teacher\'s tablet and only the counts reach the t
       VALUES ('e2e-school', 'Lake School', 'test|room-teacher', ${now}, ${SCHOOL_NOTICE}, ${now});
     INSERT INTO blue_eel_school_educators (school_id, educator_sub, since)
       VALUES ('e2e-school', 'test|room-teacher', ${now});
-    INSERT INTO blue_eel_classes (class_id, school_id, name, ends_at, delete_at, made_by, made_at)
-      VALUES ('e2e-class', 'e2e-school', 'Room 7', ${ends}, ${ends}, 'test|room-teacher', ${now});
+    INSERT INTO blue_eel_classes (class_id, school_id, name, school_year, made_by, made_at)
+      VALUES ('e2e-class', 'e2e-school', 'Room 7', '2026-27', 'test|room-teacher', ${now});
     INSERT INTO blue_eel_learners (learner_id, nickname, avatar, consent_level, created_by, created_at, paused) VALUES
       ('e2e-kit', 'Kit', 'owl', 0, 'test|room-teacher', ${now}, 0),
       ('e2e-ada', 'Ada', 'fox', 0, 'test|room-teacher', ${now}, 0);

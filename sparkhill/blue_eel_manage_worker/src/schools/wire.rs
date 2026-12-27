@@ -29,9 +29,8 @@ pub const MAX_SCHOOL_EDUCATORS: usize = 10;
 /// as a claim code.
 pub const EDUCATOR_INVITE_SECONDS: u64 = 14 * 24 * 60 * 60;
 
-/// The longest a class may run from the day it is added: 13 months, so
-/// a school year and its summer at most.
-pub const MAX_CLASS_SECONDS: u64 = 396 * 24 * 60 * 60;
+/// The longest a class's school year may be, in letters.
+pub const MAX_YEAR: usize = 20;
 
 /// What an educator asks for. Unknown fields are refused.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -43,13 +42,17 @@ pub enum SchoolsAction {
     /// Agree to the school notice again at `notice` for `school`, after
     /// it changed: no learner is added until they do.
     AgreeTerms { school: String, notice: u32 },
-    /// Add a class at one of their schools, ending on `ends_on`
-    /// (`2027-06-15`).
+    /// Add a class at one of their schools, in the school year `year`
+    /// (`2026-27`), which is only a label.
     AddClass {
         school: String,
         name: String,
-        ends_on: String,
+        year: String,
     },
+    /// Delete a class, as [`SchoolsAction::RemoveLearner`] for each
+    /// learner. Blue Eel deletes a school year by deleting each of its
+    /// classes, so no call has more than one class to delete.
+    DeleteClass { class: String },
     /// Add a learner to one of their classes.
     AddLearner {
         class: String,
@@ -118,11 +121,10 @@ pub struct LearnerProgress {
 pub struct Class {
     pub id: String,
     pub name: String,
-    /// Seconds since the Unix epoch.
-    pub ends_at: u64,
-    /// When the learners no guardian claimed are deleted: the 31 August
-    /// after `ends_at`.
-    pub delete_at: u64,
+    /// The school year its teacher typed; empty for a class made before
+    /// classes had one.
+    #[serde(default)]
+    pub year: String,
     pub learners: Vec<ClassLearner>,
 }
 

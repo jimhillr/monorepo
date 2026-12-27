@@ -19,7 +19,6 @@
     "consent_forms": [],
     "school": {
       "since": 1797033600,
-      "ends_at": 1819670400,
       "letters": [{ "expression": "a", "level": "letter", "tries": 5, "passes": 3, "last_at": 1797040800 }]
     },
     "history": [

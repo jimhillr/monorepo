@@ -76,8 +76,7 @@ pub(super) fn version() -> u32 {
     super::Notice::committed().unwrap().version
 }
 
-/// Tea, a teacher, with a school, a class ending 2027-06-15 and Robin in
-/// it: the school's, class's and Robin's IDs.
+/// Tea, a teacher, with a school, a class of 2026-27 and Robin in it: the school's, class's and Robin's IDs.
 pub(super) fn a_class(db: &Sqlite) -> (String, String, String) {
     confirm(db, TEA, "educator");
     let page = post(
@@ -96,7 +95,7 @@ pub(super) fn a_class(db: &Sqlite) -> (String, String, String) {
         &SchoolsAction::AddClass {
             school: school.clone(),
             name: "Room 4".into(),
-            ends_on: "2027-06-15".into(),
+            year: "2026-27".into(),
         },
         3,
     );
@@ -157,7 +156,11 @@ fn the_school_notice_says_what_is_shared_and_what_never_is() {
     assert!(notice.terms.iter().any(|t| t.contains("authorized")));
     let home = &notice.home;
     assert!(!home.title.is_empty() && !home.shares.is_empty() && !home.who_sees.is_empty());
-    assert!(home.kept.contains("31 August"));
+    // Nothing deletes a class by itself, so the list says who does and
+    // promises no day.
+    for told in ["deletes the school year", "no set day", "unless you claim"] {
+        assert!(home.kept.contains(told), "{told}: {}", home.kept);
+    }
     assert!(home.never.iter().any(|n| n.contains("drawings")));
     // A family reads that the class's progress is kept before any is
     // (decision 0002 item 11): the terms are agreed at this version.
@@ -184,8 +187,7 @@ fn a_teacher_adds_a_school_a_class_and_a_learner() {
     );
     let room = &found.classes[0];
     assert_eq!(room.id, class);
-    assert_eq!(crate::retention::date(room.ends_at), "2027-06-15");
-    assert_eq!(crate::retention::date(room.delete_at), "2027-08-31");
+    assert_eq!(room.year, "2026-27");
     assert_eq!(room.learners[0].id, robin);
     assert!(!room.learners[0].claimed);
     // A school learner has no guardian, and the history holds IDs only.
@@ -223,7 +225,7 @@ fn only_a_confirmed_teacher_with_a_verified_email_gets_in() {
 }
 
 #[test]
-fn the_notice_must_be_the_one_shown_and_names_and_days_are_checked() {
+fn the_notice_must_be_the_one_shown_and_names_and_years_are_checked() {
     let db = Sqlite::new();
     confirm(&db, TEA, "educator");
     let stale = SchoolsAction::AddSchool {
@@ -246,13 +248,13 @@ fn the_notice_must_be_the_one_shown_and_names_and_days_are_checked() {
         2,
     );
     let school = page.schools[0].id.clone();
-    for ends_on in ["2026-12-01", "2028-06-15", "June 15", "2027-02-30"] {
+    for year in ["", "  ", "<b>", "a school year that is too long"] {
         let class = SchoolsAction::AddClass {
             school: school.clone(),
             name: "Room 4".into(),
-            ends_on: ends_on.into(),
+            year: year.into(),
         };
-        assert_eq!(send(&db, TEA, Some(&class), NOW, 3).0, 400, "{ends_on}");
+        assert_eq!(send(&db, TEA, Some(&class), NOW, 3).0, 400, "{year}");
     }
     assert_eq!(db.count("blue_eel_classes"), 0);
 }
@@ -269,10 +271,10 @@ fn another_teacher_sees_and_changes_nothing() {
         SchoolsAction::AddClass {
             school: school.clone(),
             name: "Room 5".into(),
-            ends_on: "2027-06-15".into(),
+            year: "2026-27".into(),
         },
         SchoolsAction::AddLearner {
-            class,
+            class: class.clone(),
             nickname: "Sam".into(),
             avatar: "fox".into(),
         },
@@ -281,6 +283,9 @@ fn another_teacher_sees_and_changes_nothing() {
         },
         SchoolsAction::RemoveLearner {
             learner: robin.clone(),
+        },
+        SchoolsAction::DeleteClass {
+            class: class.clone(),
         },
         SchoolsAction::EndSchool { school },
     ] {
@@ -432,37 +437,93 @@ fn removing_a_learner_deletes_them_unless_a_guardian_claimed_them() {
 }
 
 #[test]
-fn the_sweep_lets_go_of_a_class_on_the_31_august_after_it_ends() {
+fn deleting_a_class_deletes_its_unclaimed_learners_and_no_other_class() {
     let db = Sqlite::new();
-    let (_, class, robin) = a_class(&db);
-    post(
-        &db,
-        TEA,
-        &SchoolsAction::AddLearner {
-            class,
-            nickname: "Sam".into(),
+    let (school, class, robin) = a_class(&db);
+    let add = |class: &str, nickname: &str, seed| {
+        let action = SchoolsAction::AddLearner {
+            class: class.into(),
+            nickname: nickname.into(),
             avatar: "fox".into(),
-        },
-        5,
-    );
+        };
+        post(&db, TEA, &action, seed)
+    };
+    add(&class, "Sam", 5);
+    let next = SchoolsAction::AddClass {
+        school,
+        name: "Room 5".into(),
+        year: "2027-28".into(),
+    };
+    let page = post(&db, TEA, &next, 10);
+    let next = page.schools[0].classes.iter().find(|c| c.id != class);
+    let next = next.unwrap().id.clone();
+    add(&next, "Kit", 11);
+    let codes = |class: &str, seed| {
+        let class = class.to_owned();
+        post(
+            &db,
+            TEA,
+            &SchoolsAction::PictureCodes { class, on: true },
+            seed,
+        );
+    };
+    codes(&class, 12);
+    codes(&next, 13);
     let code = claim_code(&db, &robin);
     claim(&db, &code.code);
-    let august = check::day("2027-08-31").unwrap();
-    // The day before, nothing goes.
-    assert_eq!(run(sweep(&db, august - DAY)).unwrap(), 0);
-    assert_eq!(db.count("blue_eel_school_learners"), 2);
-    assert_eq!(run(sweep(&db, august)).unwrap(), 1);
-    assert_eq!(db.count("blue_eel_classes"), 0);
-    assert_eq!(db.count("blue_eel_school_learners"), 0);
-    // Sam is gone; Robin stays with Pat.
-    assert_eq!(db.count("blue_eel_learners"), 1);
-    assert!(db.dump("blue_eel_learners").contains(&robin));
-    assert!(
-        db.dump("blue_eel_learner_history")
-            .contains(event::CLASS_OVER)
+    let delete = SchoolsAction::DeleteClass {
+        class: class.clone(),
+    };
+    let page = post(&db, TEA, &delete, 14);
+    // Only next year's class is left, with its learner and its codes.
+    let left = &page.schools[0].classes;
+    assert_eq!(left.len(), 1);
+    assert_eq!(
+        (left[0].id.as_str(), left[0].year.as_str()),
+        (&*next, "2027-28")
     );
-    // The daily retention sweep runs it.
-    assert_eq!(run(crate::retention::sweep(&db, august)).school_learners, 0);
+    assert_eq!(left[0].learners[0].nickname, "Kit");
+    assert_eq!(db.count("blue_eel_class_picture_codes"), 1);
+    // Sam is gone; Robin stays with Pat, out of the class.
+    let learners = db.dump("blue_eel_learners");
+    assert!(learners.contains(&robin) && learners.contains("Kit"));
+    assert!(!learners.contains("Sam"), "{learners}");
+    assert_eq!(db.count("blue_eel_school_learners"), 1);
+    let history = db.dump("blue_eel_learner_history");
+    assert!(history.contains(event::CLASS_DELETED) && history.contains(event::LINK_ENDED));
+    // A second press finds nothing to delete.
+    assert_eq!(send(&db, TEA, Some(&delete), NOW, 15).0, 404);
+}
+
+#[test]
+fn no_class_ends_by_itself() {
+    let db = Sqlite::new();
+    let (_, class, robin) = a_class(&db);
+    let years = NOW + 5 * 365 * DAY;
+    run(crate::retention::sweep(&db, years));
+    let (status, body) = send(&db, TEA, None, years, 1);
+    assert_eq!(status, 200, "{body}");
+    let page: SchoolsPage = serde_json::from_str(&body).unwrap();
+    let kept = &page.schools[0].classes[0];
+    assert_eq!((&kept.id, &kept.learners[0].id), (&class, &robin));
+}
+
+/// The Worker live while `0030` runs reads the dates it knew, and its sweep
+/// finds no class due.
+#[test]
+fn the_migration_leaves_the_worker_before_it_working() {
+    let db = Sqlite::new();
+    let (school, _, _) = a_class(&db);
+    db.batch(&format!(
+        "INSERT INTO blue_eel_classes (class_id, school_id, name, ends_at, delete_at, made_by, made_at)
+         VALUES ('old', '{school}', 'Room 9', 1, 253402214400, '{TEA}', 1);
+         CREATE TABLE due AS SELECT class_id FROM blue_eel_classes WHERE delete_at <= 4102444800;"
+    ));
+    assert_eq!(db.count("due"), 0);
+    let (_, body) = send(&db, TEA, None, NOW, 1);
+    let page: SchoolsPage = serde_json::from_str(&body).unwrap();
+    let old = page.schools[0].classes.iter().find(|c| c.id == "old");
+    assert_eq!(old.unwrap().year, "");
 }
 
 #[test]
@@ -530,19 +591,6 @@ fn a_changed_notice_stops_new_learners_until_agreed_again() {
     assert_eq!(send(&db, TEA, Some(&add), NOW, 5).0, 200);
 }
 
-#[test]
-fn an_ended_class_takes_no_new_learners() {
-    let db = Sqlite::new();
-    let (_, class, _) = a_class(&db);
-    let add = SchoolsAction::AddLearner {
-        class,
-        nickname: "Sam".into(),
-        avatar: "fox".into(),
-    };
-    let after = check::day("2027-06-16").unwrap();
-    assert_eq!(send(&db, TEA, Some(&add), after, 5).0, 409);
-}
-
 /// Blue Eel's pages will read the same file.
 #[test]
 fn the_schools_wire_file_is_what_the_worker_reads_and_writes() {
@@ -553,7 +601,7 @@ fn the_schools_wire_file_is_what_the_worker_reads_and_writes() {
         page: SchoolsPage,
     }
     let wire: Wire = serde_json::from_str(include_str!("../../tests/schools-wire.json")).unwrap();
-    assert_eq!(wire.actions.len(), 12);
+    assert_eq!(wire.actions.len(), 13);
     assert!(wire.session_actions.iter().all(SessionAction::for_school));
     assert_eq!(wire.page.progress.unwrap().learners[0].letters[0].passes, 3);
     assert_eq!(wire.page.schools[0].educators, 2);

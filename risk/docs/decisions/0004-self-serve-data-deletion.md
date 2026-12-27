@@ -112,8 +112,8 @@ backed by a feature, a sweep or a check, named in the app's
   safer default for children (COPPA lets a parent require deletion);
   question 2 asks Jim to confirm it.
 - **Accounts nobody uses** are warned at 21 months and deleted at 24
-  months, the same way as **Delete my account** (PRIV-306). Blue Eel does
-  this today.
+  months, the same way as **Delete my account** (PRIV-306). Blue Eel did
+  until 2026-12-27, when Jim removed it for now.
 
 ### 4. Backups never bring deleted data back
 

@@ -245,6 +245,11 @@ DELETE FROM blue_eel_school_learners WHERE learner_id IN (
   WHERE event IN ('learner_deleted', 'school_link_ended')
 );
 
+-- A class a teacher deleted, as each class of a school year is.
+DELETE FROM blue_eel_classes WHERE class_id IN (
+  SELECT detail FROM blue_eel_learner_history WHERE event = 'class_deleted'
+);
+
 -- A school ended, with its classes and who acted for it; and a teacher
 -- who left one, unless they joined again afterwards.
 DELETE FROM blue_eel_classes WHERE school_id IN (

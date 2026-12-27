@@ -54,7 +54,7 @@ fn the_data_page_shows_everything_kept_and_every_right() {
         "History (5)",
         "Another guardian joined as a second guardian.",
         "You started a learner session.",
-        "In a class at school since 2026-12-12, until 2027-08-31 at the latest.",
+        "In a class at school since 2026-12-12, until their teacher takes them out, deletes the class or ends the school there.",
         "Their teachers see how they did at school, never a drawing: a: 3 of 5 tries passed",
         "Practice at home and drawings: none kept by Blue Eel.",
         "Their teacher opened how this learner is doing in their class.",

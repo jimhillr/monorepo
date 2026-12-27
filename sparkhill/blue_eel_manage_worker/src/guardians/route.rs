@@ -53,8 +53,7 @@ pub async fn answer_guardian<D: Db>(
         random: context.random,
     };
     let answer = super::handle(db, &db.sample(), consent, request).await;
-    // Signing in keeps a guardian's learners from the 24-month delete
-    // (decision 0006 item 8); the email is where their notices go.
+    // The email is where their notices go (decision 0006 item 5).
     crate::retention::seen(db, &user.sub, user.email.as_deref(), call.now).await;
     answer
 }

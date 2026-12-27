@@ -670,8 +670,8 @@ fn use_every_persona(db: &Sqlite, tester: &str) -> String {
            VALUES ('s-{sub}', 'Sample School', '{sub}', 5, 1, 5, 1);
          INSERT INTO blue_eel_school_educators (school_id, educator_sub, since, sample)
            VALUES ('s-{sub}', '{sub}', 5, 1);
-         INSERT INTO blue_eel_adult_seen (sub, email, seen_at, warned_at, sample)
-           VALUES ('{sub}', 'tester@example.com', 5, 0, 1);
+         INSERT INTO blue_eel_adult_seen (sub, email, seen_at, sample)
+           VALUES ('{sub}', 'tester@example.com', 5, 1);
          INSERT INTO blue_eel_expert_asks (sub, asked_at, agreed_at, sample) VALUES ('{sub}', 5, 6, 1);
          INSERT INTO blue_eel_feedback (id, version, aligned, letter, tags, body, author_sub, author_name, at, state, keep_out_of_repo, sample)
            VALUES ('n-{sub}', 'v2', 0, 'a', 'size', 'Too short', '{sub}', 'Tester', 5, 'open', 0, 1);

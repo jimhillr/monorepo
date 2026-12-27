@@ -3,16 +3,15 @@
 
 use super::adding::AgreeAgain;
 use super::class_card::ClassCard;
-use super::{Answer, Confirm, Desk};
+use super::{Answer, Confirm, Desk, YearOver};
 use crate::components::learner_data::date;
 use crate::guardian_mode::spaced;
 use crate::schools::wire::{
-    EducatorInvite, MAX_CLASS_SECONDS, MAX_CLASSES, MAX_SCHOOL_EDUCATORS, School, SchoolsAction,
-    SchoolsPage,
+    ClaimCode, Class, ClassProgress, EducatorInvite, MAX_CLASSES, MAX_SCHOOL_EDUCATORS, MAX_YEAR,
+    School, SchoolsAction, SchoolsPage,
 };
+use crate::schools::{in_year, year_words, years};
 use dioxus::prelude::*;
-
-const DAY: u64 = 24 * 60 * 60;
 
 /// Who acts for `school`, the reader included.
 fn teachers(school: &School) -> String {
@@ -32,15 +31,12 @@ fn learners(count: usize) -> String {
     }
 }
 
-/// What ending `school` does.
-fn end_says(school: &School) -> String {
-    let all = school.classes.iter().flat_map(|c| &c.learners);
+/// What becomes of the learners in `classes` when they go.
+fn learners_say(classes: &[&Class]) -> String {
+    let all = classes.iter().flat_map(|c| &c.learners);
     let claimed = all.clone().filter(|l| l.claimed).count();
     let deleted = all.count() - claimed;
-    let mut says = format!(
-        "Every class at {} ends now, for every teacher there.",
-        school.name
-    );
+    let mut says = String::new();
     if deleted > 0 {
         says.push_str(&format!(
             " {} no guardian claimed: deleted at once, with their practice on this tablet. Another tablet keeps its copy. This can't be undone.",
@@ -54,6 +50,27 @@ fn end_says(school: &School) -> String {
         ));
     }
     says
+}
+
+/// What ending `school` does.
+fn end_says(school: &School) -> String {
+    let classes: Vec<&Class> = school.classes.iter().collect();
+    format!(
+        "Every class at {} ends now, for every teacher there.{}",
+        school.name,
+        learners_say(&classes)
+    )
+}
+
+/// What deleting `classes`, a school year at `school`, does.
+fn year_says(school: &School, classes: &[&Class]) -> String {
+    let names: Vec<&str> = classes.iter().map(|c| c.name.as_str()).collect();
+    format!(
+        "This deletes {} at {}, for every teacher there.{}",
+        names.join(", "),
+        school.name,
+        learners_say(classes)
+    )
 }
 
 /// `school` on the teacher's `page`.
@@ -72,8 +89,8 @@ pub fn SchoolCard(school: School, page: SchoolsPage, desk: Desk) -> Element {
             if !current {
                 AgreeAgain { key: "agree-{page.notice}", school: school.clone(), page: page.clone(), desk: desk.clone() }
             }
-            for class in school.classes.clone() {
-                ClassCard { key: "{class.id}", class, open: current, code: page.code.clone(), progress: page.progress.clone(), desk: desk.clone() }
+            for year in years(&school) {
+                YearCard { key: "{year}", school: school.clone(), year, open: current, code: page.code.clone(), progress: page.progress.clone(), desk: desk.clone() }
             }
             if school.classes.len() < MAX_CLASSES {
                 details { class: "add-class", open: school.classes.is_empty(),
@@ -81,7 +98,7 @@ pub fn SchoolCard(school: School, page: SchoolsPage, desk: Desk) -> Element {
                     AddClass { school: school.clone(), desk: desk.clone() }
                 }
             } else {
-                p { class: "eel-note", "{school.name} has {MAX_CLASSES} classes, the most there is room for at once." }
+                p { class: "eel-note", "{school.name} has {MAX_CLASSES} classes, the most there is room for at once. Delete a past school year to add another." }
             }
             if let Some(invite) = invite {
                 InviteCard { invite, school: school.name.clone(), desk: desk.clone() }
@@ -118,18 +135,60 @@ pub fn SchoolCard(school: School, page: SchoolsPage, desk: Desk) -> Element {
     }
 }
 
-/// Add a class: its name and the day it ends.
+/// The classes of one school year at `school`, and deleting them all.
+#[component]
+fn YearCard(
+    school: School,
+    year: String,
+    open: bool,
+    code: Option<ClaimCode>,
+    progress: Option<ClassProgress>,
+    desk: Desk,
+) -> Element {
+    let classes = in_year(&school, &year);
+    let title = if year.is_empty() {
+        "No school year".to_owned()
+    } else {
+        format!("School year {year}")
+    };
+    let what = year_words(&year);
+    let says = year_says(&school, &classes);
+    let over = YearOver {
+        school: school.id.clone(),
+        year: year.clone(),
+        classes: classes.iter().map(|c| c.id.clone()).collect(),
+    };
+    rsx! {
+        section { class: "school-year eel-stack eel-gap-12", "aria-label": "{title}",
+            h4 { class: "eel-heading eel-heading-2", "{title}" }
+            for class in classes.into_iter().cloned() {
+                ClassCard { key: "{class.id}", class, open, code: code.clone(), progress: progress.clone(), desk: desk.clone() }
+            }
+            p { class: "eel-note", "Blue Eel keeps these classes until you delete them, so please do when the year is over." }
+            div { class: "eel-row",
+                Confirm {
+                    ask: "Delete {what}",
+                    says,
+                    yes: "Yes, delete {what}",
+                    busy: desk.busy,
+                    on_yes: move |()| desk.on_delete_year.call(over.clone()),
+                }
+            }
+        }
+    }
+}
+
+/// Add a class: its name and its school year.
 #[component]
 fn AddClass(school: School, desk: Desk) -> Element {
     let mut name = use_signal(String::new);
-    let mut ends_on = use_signal(String::new);
+    // The newest class's year, since a teacher adds a year's classes together.
+    let newest = school.classes.last().map(|c| c.year.clone());
+    let mut year = use_signal(|| newest.unwrap_or_default());
     use_effect(use_reactive((&school.classes.len(),), move |_| {
         name.set(String::new());
-        ends_on.set(String::new());
     }));
-    let ready = !name().trim().is_empty() && !ends_on().is_empty();
-    // The Worker checks the same: after today, within 13 months.
-    let (first, last) = (date(desk.now + DAY), date(desk.now + MAX_CLASS_SECONDS));
+    let ready = !name().trim().is_empty() && !year().trim().is_empty();
     rsx! {
         form { "aria-label": "Add a class at {school.name}", class: "eel-stack",
             onsubmit: move |e: FormEvent| {
@@ -137,7 +196,7 @@ fn AddClass(school: School, desk: Desk) -> Element {
                 desk.on_action.call(SchoolsAction::AddClass {
                     school: school.id.clone(),
                     name: name().trim().to_owned(),
-                    ends_on: ends_on(),
+                    year: year().trim().to_owned(),
                 });
             },
             label { class: "eel-field",
@@ -147,25 +206,26 @@ fn AddClass(school: School, desk: Desk) -> Element {
                     name: "class-name",
                     maxlength: 60,
                     autocomplete: "off",
-                    placeholder: "Room 4, 2026-27",
+                    placeholder: "Room 4",
                     class: "eel-input",
                     value: "{name}",
                     oninput: move |e| name.set(e.value()),
                 }
             }
             label { class: "eel-field",
-                "The day it ends"
+                "Its school year"
                 input {
-                    r#type: "date",
-                    name: "class-ends",
-                    min: "{first}",
-                    max: "{last}",
+                    r#type: "text",
+                    name: "class-year",
+                    maxlength: MAX_YEAR as i64,
+                    autocomplete: "off",
+                    placeholder: "2026-27",
                     class: "eel-input",
-                    value: "{ends_on}",
-                    oninput: move |e| ends_on.set(e.value()),
+                    value: "{year}",
+                    oninput: move |e| year.set(e.value()),
                 }
             }
-            p { class: "eel-note", "Often the last day of the school year, within 13 months. On the 31 August after it, Blue Eel deletes the class's learners no guardian claimed." }
+            p { class: "eel-note", "The year groups your classes, so you can delete a whole year at once when it is over. Nothing is deleted by itself." }
             button { r#type: "submit", class: "eel-button", disabled: desk.busy || !ready, "Add the class" }
         }
     }

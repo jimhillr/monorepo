@@ -20,7 +20,7 @@ fn wire() -> Wire {
 fn the_schools_wire_file_is_what_blue_eel_reads_and_writes() {
     let json: serde_json::Value = serde_json::from_str(WIRE).unwrap();
     let wire = wire();
-    assert_eq!(wire.actions.len(), 12);
+    assert_eq!(wire.actions.len(), 13);
     assert_eq!(
         serde_json::to_value(&wire.actions).unwrap(),
         json["actions"]
@@ -43,10 +43,20 @@ fn only_learners_no_guardian_claimed_are_deleted() {
     };
     assert_eq!(deletes(&page, &remove(&robin)), [robin.as_str()]);
     assert_eq!(deletes(&page, &end("5c1f")), [robin.as_str()]);
+    let class = |class: &str| SchoolsAction::DeleteClass {
+        class: class.into(),
+    };
+    assert_eq!(deletes(&page, &class("c1a5")), [robin.as_str()]);
     let leave = SchoolsAction::LeaveSchool {
         school: "5c1f".into(),
     };
-    for nothing in [remove(&sam), remove("nobody"), end("another"), leave] {
+    for nothing in [
+        remove(&sam),
+        remove("nobody"),
+        end("another"),
+        class("another"),
+        leave,
+    ] {
         assert!(deletes(&page, &nothing).is_empty(), "{nothing:?}");
     }
 }
@@ -100,7 +110,7 @@ fn blue_eels_copy_of_the_types_is_the_workers() {
         "pub const MAX_CLASSES: usize = 20;",
         "pub const MAX_CLASS_LEARNERS: usize = 40;",
         "pub const MAX_SCHOOL_EDUCATORS: usize = 10;",
-        "pub const MAX_CLASS_SECONDS: u64 = 396 * 24 * 60 * 60;",
+        "pub const MAX_YEAR: usize = 20;",
     ] {
         assert!(ours.contains(limit) && worker.contains(limit), "{limit}");
     }
@@ -209,6 +219,7 @@ fn each_answer_shows_where_it_was_asked_for_and_says_what_happened() {
             "Picture codes are on. Each learner's three pictures are beside their name.",
         ),
         ("c1a5", "How the class is doing is below."),
+        ("5c1f", "Room 4 is deleted."),
     ];
     for (action, (at, words)) in actions.iter().zip(expect) {
         assert_eq!(place(&page, action), at, "{action:?}");
@@ -218,6 +229,31 @@ fn each_answer_shows_where_it_was_asked_for_and_says_what_happened() {
     assert_eq!(
         done(&page, &actions[8], &page),
         "You already act for that school."
+    );
+}
+
+#[test]
+fn a_schools_years_are_its_classes_labels() {
+    let mut school = wire().page.schools.remove(0);
+    let mut more = |id: &str, year: &str| {
+        let mut class = school.classes[0].clone();
+        (class.id, class.year) = (id.into(), year.into());
+        school.classes.push(class);
+    };
+    more("next", "2027-28");
+    more("also", "2026-27");
+    more("old", "");
+    assert_eq!(years(&school), ["2026-27", "2027-28", ""]);
+    let ids = |year| -> Vec<&str> { in_year(&school, year).iter().map(|c| &*c.id).collect() };
+    assert_eq!(ids("2026-27"), ["c1a5", "also"]);
+    assert_eq!(ids(""), ["old"]);
+    assert_eq!(
+        year_done("2026-27", 0, None),
+        "You deleted the 2026-27 school year."
+    );
+    assert_eq!(
+        year_done("", 1, Some("Try later.")),
+        "Try later. 1 class is still to delete."
     );
 }
 

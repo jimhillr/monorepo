@@ -183,16 +183,15 @@ pub fn practice_words(
 #[must_use]
 pub fn school_words(school: &crate::guardian_mode::wire::DataSchool) -> String {
     let link = format!(
-        "In a class at school since {}, until {} at the latest.",
-        date(school.since),
-        date(school.ends_at)
+        "In a class at school since {}, until their teacher takes them out, deletes the class or ends the school there.",
+        date(school.since)
     );
     if school.letters.is_empty() {
         return format!("{link} No practice at school yet.");
     }
     let letters: Vec<String> = school.letters.iter().map(letter_words).collect();
     format!(
-        "{link} Their teachers see how they did at school, never a drawing: {}. It is in the export, and goes when they leave the class.",
+        "{link} Their teachers see how they did at school, never a drawing: {}. It is in the export, and goes when that happens.",
         letters.join("; ")
     )
 }

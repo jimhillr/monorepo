@@ -18,9 +18,6 @@ pub static SEEN: Table = Table {
         // none. Only Blue Eel's guardian emails use it.
         Column::new("email", Kind::Text),
         Column::new("seen_at", Kind::Integer),
-        // When the 21-month warning was sent; 0 until then, and again
-        // once they come back. Nobody is deleted while it is 0.
-        Column::new("warned_at", Kind::Integer),
     ],
     key: &["sub"],
     indexes: &[],

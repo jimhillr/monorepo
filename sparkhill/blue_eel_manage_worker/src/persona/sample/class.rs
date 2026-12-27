@@ -10,15 +10,11 @@ use super::id;
 use crate::guardians::at;
 use crate::guardians::tables::{GUARDIANS, LEARNERS};
 use crate::programs::tables::LEARNER_PROGRAMS;
-use crate::schools::check::august_31_after;
 use crate::schools::tables::{
     CLASS_LETTERS, CLASSES, PICTURE_CODES, SCHOOL_EDUCATORS, SCHOOL_LEARNERS, SCHOOLS,
 };
 
 const DAY: u64 = 24 * 60 * 60;
-
-/// How long the class still runs, about half a school year.
-const CLASS_DAYS: u64 = 150;
 
 /// One learner of the class: nickname, picture, and the tries and passes
 /// on each letter they practiced.
@@ -71,7 +67,6 @@ pub(super) fn clear(sub: &str) -> Vec<Write> {
 /// persona started at `now`.
 pub(super) fn load(sub: &str, now: u64) -> Vec<Write> {
     let (school, class) = (id(sub, "school"), id(sub, "class"));
-    let ends_at = now + CLASS_DAYS * DAY;
     let terms = crate::schools::Notice::committed().map_or(0, |n| n.version);
     let mut writes: Vec<Write> = vec![
         Insert::row(&SCHOOLS)
@@ -91,8 +86,7 @@ pub(super) fn load(sub: &str, now: u64) -> Vec<Write> {
             .value("class_id", class.as_str())
             .value("school_id", school.as_str())
             .value("name", "Sample class")
-            .value("ends_at", at(ends_at))
-            .value("delete_at", at(august_31_after(ends_at)))
+            .value("school_year", "Sample year")
             .value("made_by", sub)
             .value("made_at", at(now))
             .into(),

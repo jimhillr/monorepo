@@ -327,12 +327,9 @@ load it since 2026-11-27; the gaps that turned up are in
   codes in an hour even the right one waits. On **Data** a guardian sees
   everything kept about a learner, saves a copy, corrects the nickname and
   picture, pauses the learner, which ends a running session, and deletes
-  the learner at once (SPRK-029 is deleting the account). A guardian who
-  hasn't signed in for 21 months is warned by email; at 24 months their
-  Blue Eel account and the learners only they look after are deleted, but
-  never until that warning was sent at least 92 days before, so nobody is
-  deleted while guardian emails are off (`GUARDIAN_MAIL`), and any
-  sign-in restarts the clock. Every change is in a history nobody can
+  the learner at once (SPRK-029 is deleting the account). No
+  account is deleted for not signing in, whether guardian emails are on or
+  off (Jim, 2026-12-27). Every change is in a history nobody can
   edit, which holds no nickname and is kept three years. The notice, on
   My learners and the privacy page, says in plain words everything Blue Eel keeps, and a guardian who
   agreed to an older one agrees again before anything new is kept, but
@@ -345,8 +342,8 @@ load it since 2026-11-27; the gaps that turned up are in
 - Priority: must
 - Why: a teacher adds children on the school's consent, before any
   guardian has agreed to anything, so what Blue Eel keeps about them has
-  to be little, seen by few, gone on a day the family was told, and handed
-  to the guardian who asks for it
+  to be little, seen by few, easy for the teacher to delete, and handed to
+  the guardian who asks for it
   ([decision 0006](decisions/0006-guardian-learner-expert-rights.md)
   item 10).
 - Accept: only an adult who teaches, with a verified email and the
@@ -364,11 +361,14 @@ load it since 2026-11-27; the gaps that turned up are in
   on, only a learner's own three pictures start their session. The
   teacher's code lets one guardian claim their child; that guardian then
   has every right in SPRK-033, sees the class's progress and each time a
-  teacher opened it, and keeps the child when the class is over. A learner
-  nobody claimed is deleted at once when a teacher takes them out, when the
-  school ends, or when its only teacher deletes their account or only
-  their Blue Eel data, and otherwise on the 31 August after the class
-  ends; keeping the account after all (SPRK-029) doesn't bring them back. A
+  teacher opened it, and keeps the child when the class is deleted. A
+  class has a school year, which is only a label, and no end date: Blue Eel
+  never deletes a class by itself (Jim, 2026-12-27), and the notice says
+  so. One button deletes a school year's classes at a school, after saying
+  how many learners go and how many stay. A learner nobody claimed is
+  deleted at once when a teacher takes them out or deletes the school year,
+  when the school ends, or when its only teacher deletes their account or
+  only their Blue Eel data; keeping the account after all (SPRK-029) doesn't bring them back. A
   school with another teacher carries on. A learner deleted by a teacher's
   tap leaves the tablet in use too; the words before deleting say other
   tablets keep their copy. The class's progress goes with the school's

@@ -254,8 +254,6 @@ pub struct DataPractice {
 pub struct DataSchool {
     /// When their teacher added them, in seconds since the Unix epoch.
     pub since: u64,
-    /// When the school's link and all of this end by themselves.
-    pub ends_at: u64,
     /// Tries and passes in their teacher's sessions, newest first; never
     /// a drawing.
     pub letters: Vec<crate::experts::learners::wire::LetterProgress>,

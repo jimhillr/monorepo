@@ -2,11 +2,11 @@
 //! 0006 item 10; rights phase 6), for an educator the admin turned the
 //! `school_accounts` flag on for. They add a school after agreeing to the
 //! school notice's terms, or join one with another teacher's code; add its
-//! classes, each with the day it ends, and their learners; give a family
+//! classes, each with its school year, and their learners; give a family
 //! the list of what is kept and the code that claims their child; hand the
 //! tablet to a class and see how it is doing (`class_practice.rs`); invite
-//! another teacher; clear a learner from the tablet; and leave or end the
-//! school. A learner this deletes leaves the tablet too (`forget.rs`).
+//! another teacher; clear a learner from the tablet; delete a school year;
+//! and leave or end the school. A learner this deletes leaves the tablet too (`forget.rs`).
 //!
 //! [`SchoolsPanel`] only renders what it is given, so the tests check it
 //! natively; [`MySchools`] asks whether schools are open, loads them and
@@ -45,6 +45,16 @@ pub struct Said {
     pub failed: bool,
 }
 
+/// A school year the educator confirmed deleting.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct YearOver {
+    /// The school's ID.
+    pub school: String,
+    pub year: String,
+    /// The IDs of its classes the question named.
+    pub classes: Vec<String>,
+}
+
 /// What every part of the panel needs to act and answer.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Desk {
@@ -53,6 +63,8 @@ pub struct Desk {
     pub busy: bool,
     pub said: Option<Said>,
     pub on_action: EventHandler<SchoolsAction>,
+    /// Deletes a school year's classes.
+    pub on_delete_year: EventHandler<YearOver>,
     /// Copies the second text, answering at the first's place.
     pub on_copy: EventHandler<(String, String)>,
     pub on_print: EventHandler<()>,
@@ -81,6 +93,42 @@ async fn to_delete(token: &str, page: &SchoolsPage, action: &SchoolsAction) -> V
         Ok(fresh) => schools::deletes(&fresh, action),
         Err(_) => schools::deletes(page, action),
     }
+}
+
+/// Deletes `classes` one call each, since D1 takes only so much in one, and
+/// shows the schools as they are after each. A class already gone, as when
+/// another teacher deleted it, is no failure. Answers how many are left and
+/// why it stopped, if it did.
+async fn delete_classes(
+    token: &str,
+    classes: &[String],
+    state: Option<SessionState>,
+    mut page: Signal<Option<Result<SchoolsPage, String>>>,
+) -> (usize, Option<String>) {
+    // Fresh, as in `to_delete`.
+    let mut now = match schools::send(token, None).await {
+        Ok(fresh) => fresh,
+        Err(refusal) => return (classes.len(), Some(refusal.words)),
+    };
+    for (n, class) in classes.iter().enumerate() {
+        if !schools::has_class(&now, class) {
+            continue;
+        }
+        let action = SchoolsAction::DeleteClass {
+            class: class.clone(),
+        };
+        let deleted = schools::deletes(&now, &action);
+        match schools::send(token, Some(&action)).await {
+            Ok(after) => {
+                clear_deleted(&deleted, state).await;
+                now = after;
+                page.set(Some(Ok(now.clone())));
+            }
+            Err(refusal) => return (classes.len() - n, Some(refusal.words)),
+        }
+    }
+    page.set(Some(Ok(now)));
+    (0, None)
 }
 
 /// The schools of the educator with `token`; nothing at all while schools
@@ -141,6 +189,22 @@ pub fn MySchools(token: String, on_changed: EventHandler<()>) -> Element {
             busy.set(false);
         });
     });
+    let deleting = token.clone();
+    let on_delete_year = use_callback(move |over: YearOver| {
+        let token = deleting.clone();
+        spawn(async move {
+            busy.set(true);
+            said.set(None);
+            let (left, refused) = delete_classes(&token, &over.classes, state, page).await;
+            said.set(Some(Said {
+                at: over.school,
+                words: schools::year_done(&over.year, left, refused.as_deref()),
+                failed: refused.is_some(),
+            }));
+            on_changed.call(());
+            busy.set(false);
+        });
+    });
     let on_copy = use_callback(move |(at, text): (String, String)| {
         spawn(async move {
             let copied = eval(&copy_js(&text))
@@ -180,7 +244,7 @@ pub fn MySchools(token: String, on_changed: EventHandler<()>) -> Element {
             Some(Ok(page)) => rsx! {
                 SchoolsPanel {
                     page,
-                    desk: Desk { now: clock(), busy: busy(), said: said(), on_action, on_copy, on_print, on_hand_over },
+                    desk: Desk { now: clock(), busy: busy(), said: said(), on_action, on_delete_year, on_copy, on_print, on_hand_over },
                 }
             },
         }

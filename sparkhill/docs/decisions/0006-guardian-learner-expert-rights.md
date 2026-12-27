@@ -324,8 +324,8 @@ flowchart LR
    | Drawings | The newest 3 per letter or word, each for at most 12 months |
    | Grants | Until they expire or are revoked (at most 12 months) |
    | Unanswered requests | 14 days |
-   | A guardian who hasn't signed in | Warned by email at 21 months, then the account's learners are deleted at 24 months |
-   | School learners (item 10) | Until 31 August after their class ends, unless a guardian claims them |
+   | A guardian's account and learners | Until they delete them (amended 2026-12-27; until then, 24 months without a sign-in, after an email at 21) |
+   | School learners (item 10) | Until a teacher deletes the school year, takes them out or ends the school, unless a guardian claims them (amended 2026-12-27; until then, the 31 August after their class ended) |
    | History (item 9) | 3 years, as the record of each consent, then deleted |
 
    A daily cron on the management Worker (declared in its
@@ -341,6 +341,15 @@ flowchart LR
    (`/api/me`), and the 24-month delete waits until a warning was really
    sent at least 92 days before. While guardian emails are off, or for a
    guardian with no email on file, nothing is deleted for inactivity.
+   Amended 2026-12-27: nothing is deleted for inactivity at all. Asked
+   whether Blue Eel should keep its promise to delete accounts after 24
+   months without a sign-in, Jim chose "Remove it for now". The warning and
+   the delete are out of the code, not only switched off, so turning
+   guardian emails on later deletes nobody. So an account, a learner and a
+   school class now stay until a person deletes them, and this item's
+   heading holds only for the other rows. Whether that needs a limit is in
+   [a to-do](../../issues/blue-eel-school-nobody-opens.md) and with the
+   lawyer (item 11).
 
 9. **Every change and every look is in an append-only history.** One
    table, `blue_eel_learner_history`, with triggers that refuse updates
@@ -385,6 +394,18 @@ flowchart LR
       learner no guardian looks after. Once one does, every claim code
       for the learner stops working, no new one is made, and only that
       guardian's own invite (item 1) adds another.
+      No end date (amended 2026-12-27, Jim: "We should not have a school
+      end date on the software yet. Maybe just a button in the interface to
+      delete a particular school year. But let's not include some random
+      hardcoded date."): a class has a school year, a label its teacher
+      types, and no end day. The daily sweep's 31 August step is gone, and
+      one button deletes a school year's classes at a school, as taking out
+      each learner does. The cost is that a child nobody claimed stays until
+      a teacher acts, which this record's "nothing is kept for ever" (item
+      8) no longer covers; the school notice says so (version 3), and what
+      to do about a school nobody opens any more is
+      [a to-do](../../issues/blue-eel-school-nobody-opens.md) and a question
+      for the lawyer (item 11).
 
 11. **A lawyer reviews it; the review is pending, not blocking.**
     Guardian sign-up, learner sync and every grant ship off behind modes.

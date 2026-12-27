@@ -107,8 +107,8 @@ INSERT INTO blue_eel_schools (school_id, name, made_by, made_at, terms, agreed_a
 VALUES ('school1', 'Example School', 'test|educator', 1797033600, 1, 1797033600);
 INSERT INTO blue_eel_school_educators (school_id, educator_sub, since)
 VALUES ('school1', 'test|educator', 1797033600);
-INSERT INTO blue_eel_classes (class_id, school_id, name, ends_at, delete_at, made_by, made_at)
-VALUES ('class1', 'school1', 'Year 1', 1812000000, 1819700000, 'test|educator', 1797033600);
+INSERT INTO blue_eel_classes (class_id, school_id, name, school_year, made_by, made_at)
+VALUES ('class1', 'school1', 'Year 1', '2026-27', 'test|educator', 1797033600);
 INSERT INTO blue_eel_school_learners (learner_id, class_id, school_id, educator_sub, since, claimed)
 SELECT learner_id, 'class1', 'school1', 'test|educator', 1797033600, 0
 FROM blue_eel_learners WHERE learner_id LIKE 'class%';

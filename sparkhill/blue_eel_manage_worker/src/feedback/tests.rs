@@ -113,6 +113,14 @@ impl Sqlite {
             "../../migrations/0029_blue_eel_confirmed_roles_kept.sql"
         ))
         .unwrap();
+        db.execute_batch(include_str!(
+            "../../migrations/0030_blue_eel_school_years.sql"
+        ))
+        .unwrap();
+        db.execute_batch(include_str!(
+            "../../migrations/0031_blue_eel_no_inactivity_warning.sql"
+        ))
+        .unwrap();
         Self { db, budget }
     }
 

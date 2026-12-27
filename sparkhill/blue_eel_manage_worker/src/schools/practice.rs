@@ -15,7 +15,7 @@
 //! one), and none of it reaches a guardian's grants. Nothing is kept
 //! unless the school agreed to the school notice as it is now, whose list
 //! for families names it. It goes with the school's link: the learner
-//! taken out, the class over, the school ended or the learner deleted, a
+//! taken out, the class deleted, the school ended or the learner deleted, a
 //! claimed learner's too.
 //!
 //! The teacher opens the progress on My class ([`open`]). A guardian who
@@ -76,7 +76,6 @@ struct LetterRow {
 
 #[derive(Debug, Deserialize)]
 struct SinceRow {
-    class_id: String,
     since: i64,
 }
 
@@ -133,8 +132,8 @@ fn live(learner: &str, ends_at: u64) -> ApiResponse {
 }
 
 /// `learner`'s link, if they may practice in a session `req.sub` starts
-/// now: in a class of a school they act for, which hasn't ended, whose
-/// school agreed to the notice as it is, and not paused by a guardian.
+/// now: in a class of a school they act for, whose school
+/// agreed to the notice as it is, and not paused by a guardian.
 async fn may_practice<D: Db>(
     db: &D,
     req: Request<'_>,
@@ -148,10 +147,6 @@ async fn may_practice<D: Db>(
             409,
             "the school notice changed; agree to it again on My class before a learner practices",
         ));
-    }
-    let class = class_row(db, &link.class_id).await?.ok_or_else(not_yours)?;
-    if seconds(class.ends_at) <= req.now {
-        return Err(ApiResponse::error(409, "that class has ended"));
     }
     if rights::paused(db, learner).await? {
         return Err(ApiResponse::error(
@@ -424,7 +419,7 @@ pub async fn for_data<D: Db>(db: &D, learner: &str) -> Result<Option<DataSchool>
     let links: Vec<SinceRow> = db
         .all(
             &Select::all(&SCHOOL_LEARNERS)
-                .columns(&["class_id", "since"])
+                .columns(&["since"])
                 .filter("learner_id", Op::Eq, learner)
                 .limit(1),
         )
@@ -433,12 +428,8 @@ pub async fn for_data<D: Db>(db: &D, learner: &str) -> Result<Option<DataSchool>
     let Some(link) = links.into_iter().next() else {
         return Ok(None);
     };
-    let Some(class) = class_row(db, &link.class_id).await? else {
-        return Ok(None);
-    };
     Ok(Some(DataSchool {
         since: seconds(link.since),
-        ends_at: seconds(class.delete_at),
         letters: progress_of(db, learner).await?,
     }))
 }

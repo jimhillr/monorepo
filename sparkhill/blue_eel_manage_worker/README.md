@@ -418,14 +418,10 @@ from [`src/guardians/tables.rs`](src/guardians/tables.rs)):
   Worker's `scheduled` handler. In the 03:07 UTC run the sweep deletes requests and
   links past their 14 days, grants past their end with their signed forms,
   expired invite codes and history past three years, each with a history
-  row (`grant_request_dropped`, `grant_expired`), and deletes the account
-  of a guardian not seen for 24 months, once a warning was sent to them at
-  least 92 days before, exactly as their own **Delete
-  only my Blue Eel data** would (`account_deleted`, detail `inactive 24 months`). It
-  queues the 21-month warning and a reminder 14 days before each share
-  ends. A warning counts only once it is sent (`warned_at`); one dropped
-  unsent is queued again, so while `GUARDIAN_MAIL` is off no account is
-  deleted. "Seen" is `blue_eel_adult_seen`, written at most once a day, with
+  row (`grant_request_dropped`, `grant_expired`). It queues
+  a reminder 14 days before each share ends. No account is deleted for not
+  signing in (Jim, 2026-12-27), so turning `GUARDIAN_MAIL` on deletes
+  nobody. "Seen" is `blue_eel_adult_seen`, written at most once a day, with
   the email the token verified, after a guardian route call or `/api/me`,
   which every sign-in asks (never for a persona there). Grant changes and
   a learner's delete queue an email to the learner's other guardians in
@@ -444,8 +440,8 @@ from [`src/guardians/tables.rs`](src/guardians/tables.rs)):
   An educator with the `school_accounts` flag adds a school, agreeing to
   the terms in [`../docs/privacy/school-notice.toml`](../docs/privacy/school-notice.toml)
   by version, which makes them its educator (`blue_eel_schools`,
-  `blue_eel_school_educators`). They add classes, each with the day it
-  ends (`blue_eel_classes`), and learners to a class
+  `blue_eel_school_educators`). They add classes, each with its school
+  year, a label (`blue_eel_classes`), and learners to a class
   (`blue_eel_school_learners` plus a `blue_eel_learners` row with no
   guardian), and set those learners' programs on `/api/programs`
   (`Via::School`). The page carries the notice's `[home]` list, which
@@ -456,10 +452,11 @@ from [`src/guardians/tables.rs`](src/guardians/tables.rs)):
   guardian's own invite adds another: no claim code is made for them, and
   any made earlier stops working. Joins are saved one at a time, however
   many people use codes at once
-  ([`src/guardians/joining.rs`](src/guardians/joining.rs)). The daily
-  sweep ends each class on the 31 August after it ends: learners no
-  guardian claimed are deleted with every row about them, claimed ones
-  lose only the school's link.
+  ([`src/guardians/joining.rs`](src/guardians/joining.rs)). `delete_class`
+  deletes the class and its learners no guardian claimed, with every row
+  about them; claimed ones lose only the school's link. Blue Eel's button
+  for a school year sends it once a class, so the fullest class, not the
+  fullest year, has to fit in one call. No class ends by itself.
   Removing a learner, ending the school, or its last educator deleting
   their account does the same at once. An educator invites another
   teacher at the school with `invite_educator` (kind `educator` in
@@ -474,7 +471,7 @@ from [`src/guardians/tables.rs`](src/guardians/tables.rs)):
   [`migrations/0022_blue_eel_class_practice.sql`](migrations/0022_blue_eel_class_practice.sql)).
   A teacher starts a timed session for a learner in their class on
   `/api/learner/session` with `school` set, once the school agreed to the
-  school notice as it is now, while the class lasts and unless a guardian
+  school notice as it is now, while the learner is in the class and unless a guardian
   paused the learner. It has its own history events
   (`school_session_started`, `school_session_ended`), so it never stands
   for a guardian's session, or the other way round. Each finished tracing

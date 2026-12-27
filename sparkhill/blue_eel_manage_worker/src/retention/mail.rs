@@ -1,8 +1,7 @@
 //! Guardian emails (sparkhill decision 0006 items 5 and 8, rights phase
 //! 4): a request to share waiting for a guardian, each share that starts,
-//! is renewed or ends, a learner deleted by their other guardian, a share
-//! ending in 14 days, and the 21-month warning before an inactive
-//! guardian's learners are deleted.
+//! is renewed or ends, a learner deleted by their other guardian, and a
+//! share ending in 14 days.
 //!
 //! Each notice is a row in the outbox, written in the same batch as the
 //! change it tells about, so a change that wasn't kept sends nothing. The
@@ -11,14 +10,13 @@
 //! sign-in email on 2026-12-15) and deletes each row; the guardian's
 //! email is read only then, from [`super::tables::SEEN`]. While
 //! `GUARDIAN_MAIL` is off nothing is sent, and what waits is dropped
-//! after 7 days. The 21-month warning counts only once it is sent
-//! ([`super::tables::SEEN`]'s `warned_at`), and is queued again if dropped.
+//! after 7 days.
 
-use product_db::{Delete, Insert, Op, Order, Select, Update, Write};
+use product_db::{Delete, Insert, Op, Order, Select, Write};
 use serde::Deserialize;
 
 use super::tables::{MAIL_DAYS, OUTBOX, SEEN};
-use super::{DAY, WARN_AFTER, WARNED_FOR, date};
+use super::{DAY, date};
 use crate::feedback::check::id as row_id;
 use crate::feedback::store::FeedbackDb as Db;
 use crate::guardians::tables::LEARNERS;
@@ -61,20 +59,16 @@ pub enum Notice {
     LearnerDeleted,
     /// A share ends in 14 days.
     Ending,
-    /// 21 months without signing in: the learners only they look after
-    /// are deleted at 24.
-    Inactive,
 }
 
 impl Notice {
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 6] = [
         Self::Requested,
         Self::Shared,
         Self::Renewed,
         Self::Ended,
         Self::LearnerDeleted,
         Self::Ending,
-        Self::Inactive,
     ];
 
     #[must_use]
@@ -86,7 +80,6 @@ impl Notice {
             Self::Ended => "ended",
             Self::LearnerDeleted => "learner_deleted",
             Self::Ending => "ending",
-            Self::Inactive => "inactive",
         }
     }
 
@@ -128,13 +121,6 @@ struct NicknameRow {
 #[derive(Debug, Deserialize)]
 struct EmailRow {
     email: String,
-    seen_at: i64,
-}
-
-#[derive(Debug, Deserialize)]
-struct WaitingRow {
-    #[allow(dead_code)] // Only whether there is one matters.
-    mail_id: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -179,24 +165,6 @@ pub fn queue_to(to: &str, nickname: &str, about: About<'_>, now: u64) -> Write {
         .value("until_at", at(about.until))
         .value("made_at", at(now))
         .into()
-}
-
-/// Whether a 21-month warning to `sub` already waits to be sent.
-///
-/// # Errors
-///
-/// The database's error.
-pub async fn warning_waits<D: Db>(db: &D, sub: &str) -> Result<bool, product_db::Error> {
-    let rows: Vec<WaitingRow> = db
-        .all(
-            &Select::all(&OUTBOX)
-                .columns(&["mail_id"])
-                .filter("to_sub", Op::Eq, sub)
-                .filter("notice", Op::Eq, Notice::Inactive.name())
-                .limit(1),
-        )
-        .await?;
-    Ok(!rows.is_empty())
 }
 
 /// The outbox rows telling each guardian of `about.learner` but `except`.
@@ -293,14 +261,6 @@ pub fn compose(row: &OutboxRow, email: &str) -> Option<Mail> {
                  simply ends."
             ),
         ),
-        Notice::Inactive => (
-            "Blue Eel: sign in to keep your learners".to_owned(),
-            format!(
-                "You haven't signed in to Blue Eel for 21 months or more. After {until} Blue Eel \
-                 deletes your account and every learner only you look after, as its \
-                 privacy notice says. To keep them, sign in to Blue Eel by then."
-            ),
-        ),
     };
     let text = format!(
         "{body}\n\nBlue Eel: {SITE}\nWhat Blue Eel keeps and for how long: {SITE}/privacy\n\n\
@@ -333,9 +293,7 @@ pub struct Drained {
 
 /// Sends what waits in the outbox, oldest first, within today's cap,
 /// deleting each row sent or unsendable. A send that fails stays for the
-/// next run. A 21-month warning is dropped if they signed in while it
-/// waited; sent, it is recorded, and it names a day at least
-/// [`WARNED_FOR`] away however late it goes.
+/// next run.
 ///
 /// # Errors
 ///
@@ -369,24 +327,19 @@ pub async fn drain<D: Db, S: Sender>(
         )
         .await?;
     let mut writes: Vec<Write> = Vec::new();
-    for mut row in rows {
-        let warning = row.notice == Notice::Inactive.name();
+    for row in rows {
         let to = db
             .all::<EmailRow>(
                 &Select::all(&SEEN)
-                    .columns(&["email", "seen_at"])
+                    .columns(&["email"])
                     .filter("sub", Op::Eq, row.to_sub.as_str())
                     .limit(1),
             )
             .await?
             .into_iter()
             .next()
-            .filter(|to| !to.email.is_empty())
-            .filter(|to| !warning || seconds(to.seen_at) + WARN_AFTER < now);
-        if warning {
-            row.until_at = row.until_at.max(at(now + WARNED_FOR));
-        }
-        let mail = to.as_ref().and_then(|to| compose(&row, &to.email));
+            .filter(|to| !to.email.is_empty());
+        let mail = to.and_then(|to| compose(&row, &to.email));
         let delete = Delete::rows(&OUTBOX)
             .filter("mail_id", Op::Eq, row.mail_id.as_str())
             .into();
@@ -398,16 +351,6 @@ pub async fn drain<D: Db, S: Sender>(
             Some(mail) if sender.send(&mail).await => {
                 done.sent += 1;
                 writes.push(delete);
-                if let Some(to) = to.filter(|_| warning) {
-                    // Not if they signed in since: that clears the warning.
-                    writes.push(
-                        Update::rows(&SEEN)
-                            .set("warned_at", at(now))
-                            .filter("sub", Op::Eq, row.to_sub.as_str())
-                            .filter("seen_at", Op::Eq, to.seen_at)
-                            .into(),
-                    );
-                }
             }
             Some(_) => done.failed += 1,
         }

@@ -92,8 +92,8 @@ fn a_full_house() -> Sqlite {
            VALUES ('s1', 'Hill School', '{TEA}', 5, 1, 5), ('s2', 'Home School', '{PAT}', 5, 1, 5);
          INSERT INTO blue_eel_school_educators (school_id, educator_sub, since)
            VALUES ('s1', '{TEA}', 5), ('s1', '{PAT}', 5), ('s2', '{PAT}', 5);
-         INSERT INTO blue_eel_classes (class_id, school_id, name, ends_at, delete_at, made_by, made_at)
-           VALUES ('c2', 's2', 'Class 2', {end}, {end}, '{PAT}', 5);
+         INSERT INTO blue_eel_classes (class_id, school_id, name, school_year, made_by, made_at)
+           VALUES ('c2', 's2', 'Class 2', '2026-27', '{PAT}', 5);
          INSERT INTO blue_eel_school_learners (learner_id, class_id, school_id, educator_sub, since, claimed)
            VALUES ('lou', 'c2', 's2', '{PAT}', 5, 0);
          INSERT INTO blue_eel_class_letters (learner_id, class_id, expression, level, tries, passes, last_at)
@@ -102,7 +102,7 @@ fn a_full_house() -> Sqlite {
            VALUES ('c2', 's2', 'seed', '{PAT}', 5);
          INSERT INTO blue_eel_learner_codes (code_hash, kind, learner_id, made_by, expires_at)
            VALUES ('x', 'invite', 'robin', '{PAT}', {end}), ('y', 'educator', 's1', '{PAT}', {end});
-         INSERT INTO blue_eel_adult_seen (sub, email, seen_at, warned_at) VALUES ('{PAT}', 'pat@example.com', 5, 0);
+         INSERT INTO blue_eel_adult_seen (sub, email, seen_at) VALUES ('{PAT}', 'pat@example.com', 5);
          INSERT INTO blue_eel_mail_outbox (mail_id, to_sub, notice, learner_id, nickname, about, until_at, made_at)
            VALUES ('m1', '{PAT}', 'ending', 'robin', 'Robin', '', 0, 5);",
     ));
@@ -231,6 +231,14 @@ fn the_migrations_make_every_table_as_declared() {
         // every query names its columns, so only which there are counts.
         columns.sort_unstable();
         let mut made = db.columns(table.name);
+        // No code reads these: only the Worker before `0030` and `0031` did
+        // (`../../issues/blue-eel-classes-drop-the-end-dates.md`).
+        let left_over: &[&str] = match table.name {
+            "blue_eel_classes" => &["ends_at", "delete_at"],
+            "blue_eel_adult_seen" => &["warned_at"],
+            _ => &[],
+        };
+        made.retain(|c| !left_over.contains(&c.as_str()));
         made.sort_unstable();
         assert_eq!(made, columns, "{}", table.name);
         let mut indexes: Vec<&str> = table.indexes.iter().map(|i| i.name).collect();
@@ -386,7 +394,7 @@ fn an_account_with_only_its_own_learners_goes_at_once() {
     db.batch(&format!(
         "INSERT INTO blue_eel_adults (sub, guardian, educator, blocked, notice, confirmed_at, consent_method, consent_at)
            VALUES ('{PAT}', 1, 0, 0, 1, 5, '', 0);
-         INSERT INTO blue_eel_adult_seen (sub, email, seen_at, warned_at) VALUES ('{PAT}', 'pat@example.com', 5, 0);
+         INSERT INTO blue_eel_adult_seen (sub, email, seen_at) VALUES ('{PAT}', 'pat@example.com', 5);
          INSERT INTO blue_eel_learners (learner_id, nickname, avatar, consent_level, created_by, created_at, paused)
            VALUES ('kit', 'Kit', 'fox', 0, '{PAT}', 5, 0);
          INSERT INTO blue_eel_guardians (learner_id, guardian_sub, since) VALUES ('kit', '{PAT}', 5);"
