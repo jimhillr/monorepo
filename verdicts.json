@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-27T23:22:09.154856195Z",
+  "generated_at": "2026-12-27T23:28:07.587785454Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 25,
-    "percent": 13.3,
-    "musts_percent": 20.3,
-    "judged_percent": 16.9,
+    "percent": 13.2,
+    "musts_percent": 20.2,
+    "judged_percent": 16.8,
     "warn_below": 80.0,
     "warning": true
   },
@@ -3388,10 +3388,10 @@
       "musts_in_production": 15,
       "coverage": {
         "requirements": 32,
-        "met": 13,
-        "percent": 40.6,
-        "musts_met": 6,
-        "musts_percent": 37.5,
+        "met": 12,
+        "percent": 37.5,
+        "musts_met": 5,
+        "musts_percent": 31.3,
         "warning": true
       },
       "requirements": [
@@ -3441,7 +3441,12 @@
           "requirement": "SPRK-006",
           "title": "Nothing a learner types or draws leaves their device unless a grown-up shares it",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "connects-only-to-itself-in-release has no ci results yet",
+            "practice-names-no-one has no ci results yet",
+            "practice-sent-only-when-kept has no ci results yet"
+          ]
         },
         {
           "requirement": "SPRK-007",
@@ -3660,13 +3665,14 @@
     },
     {
       "project": "sponsor",
-      "musts": 0,
-      "musts_in_production": 0,
+      "musts": 1,
+      "musts_in_production": 1,
       "coverage": {
-        "requirements": 1,
-        "met": 1,
+        "requirements": 2,
+        "met": 2,
         "percent": 100.0,
-        "musts_met": 0,
+        "musts_met": 1,
+        "musts_percent": 100.0,
         "warning": false
       },
       "requirements": [
@@ -3674,6 +3680,12 @@
           "requirement": "SPON-001",
           "title": "The portal names its own address",
           "priority": "should",
+          "verdict": "met"
+        },
+        {
+          "requirement": "SPON-002",
+          "title": "People can read what is kept about them",
+          "priority": "must",
           "verdict": "met"
         }
       ]
