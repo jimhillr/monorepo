@@ -54,7 +54,11 @@ would read a placeholder as "not a restricted key; roll and replace",
 sending a person to roll a key that was never set, and logs that line on
 every request. Payments still fail closed, so no sponsor is harmed; the
 gap is that a broken live portal looks healthy.
-Issue: [readyz-names-portal-key.md](../../issues/readyz-names-portal-key.md).
+Fixed 2026-12-28: `/readyz` answers `503 degraded` without a usable key, but
+never names it or says why, so it gives an attacker no clue (Jim, 2026-12-28,
+which overrides point 5 of decision 0003 here). The reason is only in the
+Worker's logs, once per isolate, and a placeholder has its own log line
+([key.rs](../../src/key.rs), [routes.rs](../../src/routes.rs)).
 
 ### 2. Every Worker deploy job can reach the portal key (iam decision 0002)
 

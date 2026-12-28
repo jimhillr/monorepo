@@ -8,8 +8,10 @@ pub enum Route {
     App(String),
     Thanks(String),
     Go,
-    /// `/livez`, `/readyz`, `/healthz`, `/startupz`.
+    /// `/livez`, `/healthz`, `/startupz`: the Worker answers.
     Health,
+    /// `/readyz`: live, or degraded ([`readyz`]).
+    Ready,
     LlmsTxt,
     /// `/privacy`: what we keep, what Stripe keeps and how to ask.
     Privacy,
@@ -27,12 +29,26 @@ pub fn route(method: &str, path: &str) -> Route {
         (_, "POST", ["go"]) => Route::Go,
         (true, _, ["go"]) | (false, _, _) => Route::MethodNotAllowed,
         (true, _, [""]) => Route::Index,
-        (true, _, ["livez" | "readyz" | "healthz" | "startupz"]) => Route::Health,
+        (true, _, ["livez" | "healthz" | "startupz"]) => Route::Health,
+        (true, _, ["readyz"]) => Route::Ready,
         (true, _, ["llms.txt"]) => Route::LlmsTxt,
         (true, _, ["privacy"]) => Route::Privacy,
         (true, _, [app]) if is_slug(app) => Route::App((*app).to_owned()),
         (true, _, [app, "thanks"]) if is_slug(app) => Route::Thanks((*app).to_owned()),
         _ => Route::NotFound,
+    }
+}
+
+/// The status and body of `/readyz`: `live`, or `degraded` when the Stripe seat
+/// is on without a usable key, so every sponsor sees "opens soon". It never
+/// says why: that would hand an attacker a clue (Jim, 2026-12-28). The reason
+/// is in the Worker's logs ([`crate::key::KeyProblem::log_line`]).
+#[must_use]
+pub fn readyz(stripe_on: bool, key_usable: bool) -> (u16, &'static str) {
+    if stripe_on && !key_usable {
+        (503, "degraded\n")
+    } else {
+        (200, "live\n")
     }
 }
 
@@ -59,6 +75,7 @@ pub const SECURITY_HEADERS: [(&str, &str); 5] = [
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::key::portal_key;
 
     #[test]
     fn routes() {
@@ -74,12 +91,48 @@ mod tests {
         assert_eq!(route("GET", "/go"), Route::MethodNotAllowed);
         assert_eq!(route("POST", "/bear-down"), Route::MethodNotAllowed);
         assert_eq!(route("GET", "/livez"), Route::Health);
+        assert_eq!(route("GET", "/healthz"), Route::Health);
+        assert_eq!(route("GET", "/startupz"), Route::Health);
+        assert_eq!(route("GET", "/readyz"), Route::Ready);
+        assert_eq!(route("HEAD", "/readyz"), Route::Ready);
+        assert_eq!(route("POST", "/readyz"), Route::MethodNotAllowed);
         assert_eq!(route("GET", "/llms.txt"), Route::LlmsTxt);
         assert_eq!(route("GET", "/privacy"), Route::Privacy);
         assert_eq!(route("HEAD", "/privacy/"), Route::Privacy);
         assert_eq!(route("POST", "/privacy"), Route::MethodNotAllowed);
         assert_eq!(route("GET", "/Bear"), Route::NotFound);
         assert_eq!(route("GET", "/a/b/c"), Route::NotFound);
+    }
+
+    fn ready(stripe_on: bool, raw: Option<&str>) -> (u16, &'static str) {
+        readyz(stripe_on, portal_key(raw.map(Into::into)).is_ok())
+    }
+
+    const UNUSABLE: [Option<&str>; 3] = [
+        None,
+        Some("jimhillr-unset-STRIPE_PORTAL_KEY"),
+        Some("sk_live_abc123"),
+    ];
+
+    #[test]
+    fn live_with_a_usable_key() {
+        for raw in ["rk_test_abc123", "rk_live_abc123"] {
+            assert_eq!(ready(true, Some(raw)), (200, "live\n"));
+        }
+    }
+
+    #[test]
+    fn degraded_without_a_usable_key_and_never_says_why() {
+        for raw in UNUSABLE {
+            assert_eq!(ready(true, raw), (503, "degraded\n"), "{raw:?}");
+        }
+    }
+
+    #[test]
+    fn live_without_a_key_while_the_seat_is_off() {
+        for raw in UNUSABLE {
+            assert_eq!(ready(false, raw), (200, "live\n"), "{raw:?}");
+        }
     }
 
     #[test]

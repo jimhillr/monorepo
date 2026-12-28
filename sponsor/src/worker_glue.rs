@@ -1,5 +1,7 @@
 //! The Workers runtime side: requests in, pages out, Stripe through `fetch`.
 
+use std::sync::Once;
+
 use pay_core::{
     HttpRequest, HttpResponse, Method as PayMethod, Placement, Seat, SecretKey, Transport,
     TransportError,
@@ -16,6 +18,10 @@ use crate::go::{self, GoError, MAX_BODY};
 use crate::pages::{self, Open};
 use crate::privacy::Manifest;
 use crate::routes::{self, Route, SECURITY_HEADERS};
+
+/// A key problem is logged once per isolate, not on every request. Editing
+/// the secret starts new isolates, so a new problem is logged again.
+static KEY_PROBLEM_LOGGED: Once = Once::new();
 
 /// Sends the Stripe seat's requests with the Worker's `fetch`.
 struct WorkerFetch;
@@ -108,13 +114,12 @@ async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
     let (Ok(catalog), Ok(seats)) = (Catalog::committed(), Seats::committed()) else {
         return text("the portal's catalog is invalid".into(), 500);
     };
-    let key = crate::key::portal_key(env.secret("STRIPE_PORTAL_KEY").ok().map(|s| s.to_string()))
-        .unwrap_or_else(|problem| {
-            worker::console_error!("{}", problem.log_line());
-            None
-        });
+    let key = crate::key::portal_key(env.secret("STRIPE_PORTAL_KEY").ok().map(|s| s.to_string()));
+    if let Err(problem) = &key {
+        KEY_PROBLEM_LOGGED.call_once(|| worker::console_error!("{}", problem.log_line()));
+    }
     let open = Open {
-        taking_payments: seats.stripe_on() && key.is_some(),
+        taking_payments: seats.stripe_on() && key.is_ok(),
         min_cents: seats.limits.min_cents,
         max_cents: seats.limits.max_cents,
     };
@@ -136,7 +141,11 @@ async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
             Some(app) => html(pages::thanks(&origin, app), 200),
             None => html(pages::not_found(&origin), 404),
         },
-        Route::Health => text("ok\n".into(), 200),
+        Route::Health => text("live\n".into(), 200),
+        Route::Ready => {
+            let (status, body) = routes::readyz(seats.stripe_on(), key.is_ok());
+            text(body.into(), status)
+        }
         Route::LlmsTxt => text(pages::llms_txt(&origin, &catalog), 200),
         Route::Privacy => match Manifest::committed() {
             Ok(manifest) => html(pages::privacy(&origin, &manifest), 200),
@@ -165,7 +174,7 @@ async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
                     );
                 }
             };
-            let Some(key) = key.filter(|_| open.taking_payments) else {
+            let Some(key) = key.ok().filter(|_| open.taking_payments) else {
                 return html(pages::app(&origin, &go.app, go.placement, open, None), 503);
             };
             let Ok(request) = go.checkout(&origin, seats.limits()) else {

@@ -28,7 +28,7 @@ methods = ["GET", "HEAD"]
 [[surface.endpoint]]
 path = "/livez"
 methods = ["GET", "HEAD"]
-notes = "Also /readyz, /healthz and /startupz."
+notes = "Also /healthz, /startupz and /readyz, which says only live or degraded, never why."
 
 [[surface]]
 name = "go"

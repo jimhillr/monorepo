@@ -7,10 +7,22 @@
 //! read every customer, so if one is pasted by mistake the portal treats the
 //! key as missing: the page says sponsorship opens soon and no request ever
 //! carries it.
+//!
+//! A value starting `jimhillr-unset-` is the placeholder a deploy leaves until
+//! a person pastes the key ([secrets decision 0003](../../secrets/docs/decisions/0003-declared-secrets-named-by-kind.md)),
+//! so it counts as not set.
+//!
+//! Why a key can't be used goes only to the Worker's private logs. No public
+//! answer names the secret or the reason (Jim, 2026-12-28).
 
-/// Why a key that is set can't be used. Names no part of the key.
+/// How the placeholder of a secret nobody has set yet starts.
+const UNSET_PREFIX: &str = "jimhillr-unset-";
+
+/// Why the secret's value can't be used. Names no part of it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KeyProblem {
+    /// Missing or still the placeholder: nobody has set the key yet.
+    Unset,
     /// Not a restricted key: a standard secret key, a publishable key or
     /// something else pasted into the secret.
     NotRestricted,
@@ -21,6 +33,9 @@ impl KeyProblem {
     #[must_use]
     pub fn log_line(self) -> &'static str {
         match self {
+            Self::Unset => {
+                "STRIPE_PORTAL_KEY is not set (missing or still its placeholder); payments stay off until the key is made and pasted (standards/docs/runbooks/make-stripe-restricted-keys.md)"
+            }
             Self::NotRestricted => {
                 "STRIPE_PORTAL_KEY is set but is not a Stripe restricted key (rk_); payments stay off until it is rolled and replaced (standards/docs/runbooks/make-stripe-restricted-keys.md)"
             }
@@ -28,24 +43,27 @@ impl KeyProblem {
     }
 }
 
-/// The key the portal may send to Stripe, if any. `None` in means `Ok(None)`
-/// (not set yet); a key that is set but not restricted is an error, so the
-/// Worker can log the problem and keep payments off.
+/// The key the portal may send to Stripe. Any problem keeps payments off, and
+/// the Worker logs it.
 ///
 /// # Errors
 ///
-/// [`KeyProblem::NotRestricted`] when the value doesn't start with
-/// `rk_live_` or `rk_test_`.
-pub fn portal_key(raw: Option<String>) -> Result<Option<String>, KeyProblem> {
+/// [`KeyProblem::Unset`] when there is no value or only the placeholder, and
+/// [`KeyProblem::NotRestricted`] when it is anything else that doesn't start
+/// with `rk_live_` or `rk_test_`.
+pub fn portal_key(raw: Option<String>) -> Result<String, KeyProblem> {
     let Some(raw) = raw else {
-        return Ok(None);
+        return Err(KeyProblem::Unset);
     };
     let key = raw.trim();
+    if key.starts_with(UNSET_PREFIX) {
+        return Err(KeyProblem::Unset);
+    }
     let restricted = ["rk_live_", "rk_test_"]
         .iter()
         .any(|prefix| key.len() > prefix.len() && key.starts_with(prefix));
     if restricted {
-        Ok(Some(key.to_owned()))
+        Ok(key.to_owned())
     } else {
         Err(KeyProblem::NotRestricted)
     }
@@ -56,19 +74,19 @@ mod tests {
     use super::*;
 
     #[test]
-    fn missing_key_is_not_an_error() {
-        assert_eq!(portal_key(None), Ok(None));
+    fn a_missing_key_is_unset() {
+        assert_eq!(portal_key(None), Err(KeyProblem::Unset));
     }
 
     #[test]
     fn restricted_keys_pass_trimmed() {
         assert_eq!(
             portal_key(Some("rk_test_abc123\n".into())),
-            Ok(Some("rk_test_abc123".into()))
+            Ok("rk_test_abc123".into())
         );
         assert_eq!(
             portal_key(Some("rk_live_abc123".into())),
-            Ok(Some("rk_live_abc123".into()))
+            Ok("rk_live_abc123".into())
         );
     }
 
@@ -91,9 +109,28 @@ mod tests {
     }
 
     #[test]
-    fn the_log_line_names_no_key() {
-        let line = KeyProblem::NotRestricted.log_line();
-        assert!(line.contains("STRIPE_PORTAL_KEY"));
-        assert!(!line.contains("rk_live_") && !line.contains("sk_live_"));
+    fn the_placeholder_is_unset_not_a_wrong_key() {
+        for raw in ["jimhillr-unset-STRIPE_PORTAL_KEY", " jimhillr-unset-\n"] {
+            assert_eq!(
+                portal_key(Some(raw.into())),
+                Err(KeyProblem::Unset),
+                "{raw}"
+            );
+        }
+    }
+
+    #[test]
+    fn log_lines_name_the_secret_and_no_key() {
+        for problem in [KeyProblem::Unset, KeyProblem::NotRestricted] {
+            let line = problem.log_line();
+            assert!(line.contains("STRIPE_PORTAL_KEY"));
+            assert!(!line.contains("rk_live_") && !line.contains("sk_live_"));
+        }
+    }
+
+    #[test]
+    fn only_a_wrong_key_asks_for_a_roll() {
+        assert!(!KeyProblem::Unset.log_line().contains("rolled"));
+        assert!(KeyProblem::NotRestricted.log_line().contains("rolled"));
     }
 }

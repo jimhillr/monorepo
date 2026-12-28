@@ -13,7 +13,8 @@ Cloudflare Worker, `jimhillr-sponsor`, at
 | `POST /go` | Checks the form ([src/go.rs](src/go.rs)) and redirects to Stripe's hosted checkout with the app and placement written on the payment ([pay](../pay/README.md)). |
 | `/<app>/thanks` | After checkout. |
 | `/privacy` | What we keep, what Stripe keeps, for how long and how to ask, built from [docs/privacy.toml](docs/privacy.toml). |
-| `/llms.txt`, `/livez`, `/readyz`, `/healthz`, `/startupz`, `/version.json` | For agents and probes. |
+| `/llms.txt`, `/livez`, `/healthz`, `/startupz`, `/version.json` | For agents and probes. |
+| `/readyz` | `200 live`, or `503 degraded` when the Stripe seat is `on` without a usable key. It never says why; the reason is only in the Worker's logs. |
 
 [seats.toml](seats.toml) is the only switch: Stripe takes payments only
 when its state is `on` and the Worker has the `STRIPE_PORTAL_KEY` secret.
