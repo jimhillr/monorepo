@@ -17,7 +17,8 @@ pub fn YourAccount() -> Element {
         div {
             class: "your-account your-account-page",
             h1 { class: "eel-plain", "Your account" }
-            if let Some(account) = (state.account)() {
+            // A learner who comes here with Back sees nothing of the adult's.
+            if let Some(account) = (state.account)().filter(|_| !(state.phase)().locked()) {
                 GrownUpsPart { part: Part::YourAccount { account: Box::new(account) } }
             } else {
                 SignInHere {

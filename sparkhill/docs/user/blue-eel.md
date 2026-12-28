@@ -223,7 +223,8 @@ On the classroom tablet, sign in and open **My class**:
    practice until the time is up. Then Blue Eel signs you out, and you
    sign in again for the next learner.
 3. To stop early or change something, press **Grown-up** and sign in
-   again. Reloading the page while the pictures show signs you out.
+   again: **My class** opens. Reloading the page while the pictures show
+   signs you out.
 
 **Turn on picture codes** if learners start as each other. Each learner
 then taps their own picture and three more, in order. You find the three
@@ -589,8 +590,9 @@ and Technique are for that session only: when it ends, the tablet goes
 back to the ones saved in Practice settings.
 
 - **To change something mid-session**, press **Grown-up** and sign in
-  again. Your features come back; press **Lock and hand back** to lock
-  them again, or **End session now** to stop early.
+  again. **My learners** opens with everything your account has, and the
+  session goes on; press **Lock and hand back** to give the learner their
+  practice again, or **End session now** to stop early.
 - **When the time is up**, Blue Eel ends the session and signs you out by
   itself, and the home page says the learner session is over. Sign in
   again to start another. The same happens when a guardian pauses or

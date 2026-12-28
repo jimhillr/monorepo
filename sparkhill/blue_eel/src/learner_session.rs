@@ -24,7 +24,9 @@
 //!    locked until it ends.
 //! 3. While it runs, the learner sees only practice: no left bar, no
 //!    settings or setup links, nothing else of a guardian's. The header's
-//!    **Grown-up** button signs the guardian in again to turn them back on.
+//!    **Grown-up** button signs the guardian in again to turn them back on:
+//!    Blue Eel reads their account as after any sign-in, and the session
+//!    goes on until they hand the tablet back or end it.
 //! 4. When the time is up (or the guardian ends it), Blue Eel forgets the
 //!    session and the token, and signs out at Auth0 ([`sign_out_js`]). It
 //!    does the same when the Worker says the learner was paused or deleted,
@@ -354,8 +356,14 @@ pub enum Next {
         id_token: Option<String>,
         back: Option<String>,
     },
-    /// A guardian signed in again during a session: check it's theirs.
-    Unlock { session: Session, token: String },
+    /// A guardian signed in again during a session: check it's theirs,
+    /// then read the account as [`Next::Account`] does.
+    Unlock {
+        session: Session,
+        token: String,
+        id_token: Option<String>,
+        back: Option<String>,
+    },
     /// Nobody is signed in, but an adult was before the page reloaded:
     /// say so (decision 0008 item 10).
     Reloaded,
@@ -364,11 +372,17 @@ pub enum Next {
 /// The step after boot.
 #[must_use]
 pub fn next(boot: Boot, now: u64) -> Next {
+    let back = boot.back.map(|b| return_to(&b));
     match (boot.stored, boot.token) {
         (Some(session), _) if session.ends_at <= now => Next::SignOut,
         // Any sign-in during a session is a Grown-up's: it unlocks only
         // for one of the learner's guardians, whatever else they are.
-        (Some(session), Some(token)) => Next::Unlock { session, token },
+        (Some(session), Some(token)) => Next::Unlock {
+            session,
+            token,
+            id_token: boot.id_token,
+            back,
+        },
         // A learner never sees a sign-in or a word about one.
         (Some(session), None) => Next::Stay(Phase::Locked {
             session,
@@ -377,7 +391,7 @@ pub fn next(boot: Boot, now: u64) -> Next {
         (None, Some(token)) => Next::Account {
             token,
             id_token: boot.id_token,
-            back: boot.back.map(|b| return_to(&b)),
+            back,
         },
         (None, None) if boot.reloaded && boot.ended.is_none() => Next::Reloaded,
         (None, None) => Next::Stay(Phase::Off),
@@ -960,13 +974,18 @@ mod tests {
                 Boot {
                     stored: Some(session(200)),
                     token,
+                    id_token: Some("id".into()),
+                    back: Some("//elsewhere.example".into()),
                     ..Boot::default()
                 },
                 100
             ),
             Next::Unlock {
                 session: session(200),
-                token: "t".into()
+                token: "t".into(),
+                id_token: Some("id".into()),
+                // Only ever a page of this site.
+                back: Some("/".into()),
             }
         );
         // Opened after the time was up, signed in or not.

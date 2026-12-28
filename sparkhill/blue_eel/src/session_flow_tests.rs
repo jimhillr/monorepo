@@ -580,6 +580,149 @@ fn signing_in_again_turns_guardian_features_back_on() {
     assert!(!screen.html().contains("href=\"/learners\""));
 }
 
+/// The load that finishes a Grown-up sign-in begun on `back`, while
+/// `running` goes on.
+fn grown_up_from(back: &str, running: &Session) -> (String, String) {
+    (
+        session::boot_js(),
+        serde_json::json!({ "stored": running, "token": TOKEN, "id_token": "id-1", "dev": false, "back": back })
+            .to_string(),
+    )
+}
+
+/// Robin's session with 10 minutes left, after one of their guardians
+/// signed in on `back`. They are an expert too.
+fn unlocked_from(back: &str) -> Screen {
+    open(&[
+        grown_up_from(back, &robin(NOW + 600)),
+        clock(),
+        guardian_page(),
+        account(&["expert", "guardian"]),
+    ])
+}
+
+#[test]
+fn grown_up_signs_the_adult_in_fully_and_keeps_the_session() {
+    let mut screen = unlocked_from("/");
+    let html = screen.html();
+    // Home as the learner's guardian, whatever else the account holds, with
+    // the session still going.
+    assert_has(
+        &html,
+        &[
+            "id=\"my-learners-title\"",
+            ">Guardian</span>",
+            "Guardian features are on",
+            "Robin: 10 minutes left",
+        ],
+    );
+    screen.click("Guardian");
+    assert_has(&screen.html(), &["Switch to Expert"]);
+    screen.click("Your account");
+    let html = screen.html();
+    assert_has(&html, &[">Delete my account</button>"]);
+    assert!(!html.contains("Sign in first"), "{html}");
+    // The role is this unlock's, not a choice to keep on the tablet.
+    assert!(!screen.ran(&crate::actor::save_role_js("Guardian")));
+}
+
+#[test]
+fn a_sign_in_during_a_session_opens_the_page_it_began_on() {
+    let html = unlocked_from("/account").html();
+    assert_has(
+        &html,
+        &[
+            ">Your account</h1>",
+            ">Delete my account</button>",
+            "Guardian features are on",
+        ],
+    );
+}
+
+#[test]
+fn a_teacher_unlocks_to_my_class_as_an_educator() {
+    let running = Session {
+        school: true,
+        ..robin(NOW + 600)
+    };
+    let screen = open(&[
+        grown_up_from("/", &running),
+        clock(),
+        (
+            session::call_path_js(crate::schools::wire::SCHOOLS_PATH, TOKEN, None),
+            crate::test_worker::ok(
+                &serde_json::json!({ "schools": [{ "classes": [{ "learners": [{ "id": "l-robin" }] }] }] }),
+            ),
+        ),
+        account(&["guardian", "educator"]),
+    ]);
+    assert_has(
+        &screen.html(),
+        &[
+            ">My class</h1>",
+            ">Educator</span>",
+            "Teacher features are on",
+        ],
+    );
+}
+
+#[test]
+fn grown_up_unlocks_the_learner_personas_own_session() {
+    let page = serde_json::json!({
+        "learners": [{ "id": "l-robin", "nickname": "Robin", "avatar": "otter" }],
+        "lengths": [15],
+        "running": [{ "learner": "l-robin", "ends_at": NOW + 600 }],
+    });
+    let who = serde_json::json!({
+        "sub": "auth0|g", "roles": ["guardian"],
+        "persona": { "key": account::LEARNER_PERSONA, "name": "Learner", "expires_at": NOW + 600 },
+    });
+    let screen = open(&[
+        grown_up_from("/", &robin(NOW + 600)),
+        clock(),
+        (session::call_js(TOKEN, None), crate::test_worker::ok(&page)),
+        (
+            session::call_path_js(account::PATH, TOKEN, None),
+            crate::test_worker::ok(&who),
+        ),
+    ]);
+    assert_has(&screen.html(), &["Guardian features are on"]);
+}
+
+#[test]
+fn an_account_that_cant_be_read_still_unlocks_and_says_so() {
+    // The Worker's account route has no answer here.
+    let mut screen = open(&[
+        grown_up_from("/", &robin(NOW + 600)),
+        clock(),
+        guardian_page(),
+    ]);
+    assert_has(
+        &screen.html(),
+        &["Guardian features are on", "couldn&#39;t read your account"],
+    );
+    screen.click("Lock and hand back");
+    assert!(!screen.html().contains("read your account"));
+}
+
+#[test]
+fn handing_the_tablet_back_forgets_the_adult_and_opens_practice() {
+    let mut screen = unlocked_from("/account");
+    screen.click("Lock and hand back");
+    let html = screen.html();
+    assert_has(
+        &html,
+        &[
+            ">Robin</span>",
+            ">Grown-up</button>",
+            "Writing made simple!",
+        ],
+    );
+    for gone in ["Your account", "Delete my account", ">Guardian</span>"] {
+        assert!(!html.contains(gone), "{gone}: {html}");
+    }
+}
+
 #[test]
 fn ending_now_tells_the_worker_and_signs_out() {
     let end = session::call_js(TOKEN, Some(&session::end_action(&robin(NOW + 600))));

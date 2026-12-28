@@ -11,10 +11,12 @@
 //! account's home. After a reload it says the adult was signed out (item
 //! 10).
 
+use crate::Route;
 use crate::account::{self, Account, Role};
 use crate::actor::save_role_js;
 use crate::experts::{start, whats_new};
 use crate::learner_session::{self as session, Answer, Boot, Keeps, Next, Phase, Session, Stopped};
+use crate::way_back;
 use auth_sdk_access_ui::ui::SignIn;
 use design_system_icons::svg;
 use dioxus::document::eval;
@@ -106,6 +108,15 @@ pub(crate) async fn call(token: &str, action: Option<&str>) -> Answer {
     )
 }
 
+/// Forgets who the signed-in adult is, so their name and views never show
+/// on a learner's screen.
+fn forget_adult(mut state: SessionState, experts: Option<crate::experts::ExpertState>) {
+    state.account.set(None);
+    if let Some(mut experts) = experts {
+        experts.access.set(None);
+    }
+}
+
 /// Forgets the session and the token and signs out at Auth0. `early`
 /// tells the Worker first, with the token, if there still is one.
 ///
@@ -124,10 +135,7 @@ pub(crate) async fn finish(
     // Noted before the phase changes: that restarts the clock that may
     // have called this, which drops it at its next wait.
     let _ = eval(&session::ended_js()).join::<String>().await;
-    state.account.set(None);
-    if let Some(mut experts) = experts {
-        experts.access.set(None);
-    }
+    forget_adult(state, experts);
     state.phase.set(Phase::Off);
     let _ = eval(&session::sign_out_js()).join::<String>().await;
 }
@@ -196,7 +204,12 @@ async fn start_up(
             id_token,
             back,
         } => read_account(state, experts, nav, (token, id_token), back).await,
-        Next::Unlock { session, token } => {
+        Next::Unlock {
+            session,
+            token,
+            id_token,
+            back,
+        } => {
             let theirs = if session.school {
                 crate::schools::teaches(&token, &session.learner).await
             } else {
@@ -206,7 +219,20 @@ async fn start_up(
                     .is_some_and(|page| page.learners.iter().any(|l| l.id == session.learner))
             };
             if theirs {
-                state.phase.set(Phase::Unlocked { session, token });
+                // They are back as the learner's guardian or teacher,
+                // whatever else the account holds. For this page load only:
+                // it isn't a role they picked from the chip.
+                let role = if session.school {
+                    Role::Educator
+                } else {
+                    Role::Guardian
+                };
+                state.role.set(Some(role.name().to_owned()));
+                state.phase.set(Phase::Unlocked {
+                    session,
+                    token: token.clone(),
+                });
+                read_account(state, experts, nav, (token, id_token), back).await;
             } else {
                 state.problem.set(Some(if session.school {
                     format!(
@@ -235,6 +261,10 @@ async fn start_up(
 /// this page load only. The learner persona opens its timed session. A
 /// deleted account opens nothing but Keep my account.
 ///
+/// A session whose guardian or teacher is back ([`Phase::Unlocked`]) goes
+/// on. If they lock or end it before the Worker answers, the answer is
+/// dropped, so nothing of theirs comes back on the learner's screen.
+///
 /// `tokens` are the sign-in's access token, then its ID token.
 pub(crate) async fn read_account(
     mut state: SessionState,
@@ -244,12 +274,17 @@ pub(crate) async fn read_account(
     back: Option<String>,
 ) {
     let (token, id_token) = tokens;
+    let unlocked = |phase: &Phase| matches!(phase, Phase::Unlocked { .. });
+    let running = unlocked(&state.phase.peek());
     let answer = Answer::parse(
         &eval(&session::call_path_js(account::PATH, &token, None))
             .join::<String>()
             .await
             .unwrap_or_default(),
     );
+    if running && !unlocked(&state.phase.peek()) {
+        return;
+    }
     if answer.status == account::CLOSED && (state.closed)().is_none() {
         let sign_in = account::deletion_sign_in(token, id_token);
         state.closed.set(Some(sign_in));
@@ -283,19 +318,21 @@ pub(crate) async fn read_account(
             spawn(whats_new::load(state.account));
             if learner && learner_persona(state, &token).await {
                 if let Some(nav) = nav {
-                    nav.push(crate::Route::Letter {});
+                    nav.push(Route::Letter {});
                 }
                 return;
             }
-            state.phase.set(Phase::Choosing {
-                token,
-                page: session::Page::default(),
-            });
+            if !running {
+                state.phase.set(Phase::Choosing {
+                    token,
+                    page: session::Page::default(),
+                });
+            }
             // Back to the page the sign-in began on, or this
             // account's home (decision 0008 item 9).
             let to = back
                 .filter(|b| b != "/")
-                .and_then(|b| b.parse::<crate::Route>().ok())
+                .and_then(|b| b.parse::<Route>().ok())
                 .unwrap_or(home);
             if let Some(nav) = nav {
                 nav.push(to);
@@ -316,7 +353,7 @@ pub(crate) async fn read_account(
 
 /// Opens the learner persona's session, which the Worker started with the
 /// persona on a sample learner: guardian features off, as any session.
-/// `false` when there is none to open.
+/// `false` when there is none to open, or a Grown-up just unlocked it.
 async fn learner_persona(mut state: SessionState, token: &str) -> bool {
     let answer = call(token, None).await;
     let Some(running) = session::page(&answer.body)
@@ -325,6 +362,9 @@ async fn learner_persona(mut state: SessionState, token: &str) -> bool {
     else {
         return false;
     };
+    if matches!(&*state.phase.peek(), Phase::Unlocked { session, .. } if session.is(&running)) {
+        return false;
+    }
     let _ = eval(&session::save_js(&running)).join::<String>().await;
     state.phase.set(Phase::Locked {
         session: running,
@@ -351,7 +391,7 @@ pub fn sign_in(mut problem: Signal<Option<String>>, back: &str) {
 pub fn SessionBar() -> Element {
     let state = use_context::<SessionState>();
     let mut phase = state.phase;
-    let problem = state.problem;
+    let mut problem = state.problem;
     let mut clock = state.clock;
 
     let experts = try_use_context::<crate::experts::ExpertState>();
@@ -399,12 +439,24 @@ pub fn SessionBar() -> Element {
         }
     });
 
+    // The learner gets the tablet back on a practice page, with nothing of
+    // the adult's left in memory but the token the session sends with.
     let lock = move |_| {
         if let Phase::Unlocked { session, token } = phase() {
             phase.set(Phase::Locked {
                 session,
                 token: Some(token),
             });
+            forget_adult(state, experts);
+            problem.set(None);
+            let here = router
+                .as_ref()
+                .and_then(|r| r.full_route_string().parse::<Route>().ok());
+            if let Some(nav) = nav
+                && !here.is_some_and(|h| way_back::is_practice(&h))
+            {
+                nav.replace(Route::Home {});
+            }
         }
     };
     let end_now = move |_| {
@@ -453,6 +505,9 @@ pub fn SessionBar() -> Element {
                     div { class: "eel-space" }
                     button { r#type: "button", class: "eel-button-quiet eel-button-inline", onclick: lock, "Lock and hand back" }
                     button { r#type: "button", class: "eel-button eel-button-inline", onclick: end_now, "End session now" }
+                }
+                if let Some(words) = problem() {
+                    p { class: "session-problem", role: "status", "{words}" }
                 }
             },
         }

@@ -1737,6 +1737,14 @@ kind = "playwright"
 grep = "@eval:save-a-copy-first"
 description = "With the Worker mocked: a teacher saves a zip of everything from Your account and from both delete confirm screens."
 
+[[eval]]
+id = "grown-up-signs-in-fully"
+requirement = "SPRK-029"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:grown-up-signs-in-fully"
+description = "With the Worker mocked: a guardian who presses Grown-up during a learner session opens Your account with no other sign-in, and handing the tablet back leaves nothing of theirs on the screen."
+
 # SPRK-033: A guardian controls what Blue Eel keeps about their learners
 # (blue_eel_manage_worker/src/guardians and src/retention.rs, and
 # blue_eel/src/components/learner_data.rs).

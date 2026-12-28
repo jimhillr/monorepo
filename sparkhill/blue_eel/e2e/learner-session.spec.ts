@@ -1,5 +1,6 @@
 import { expect, test, type Page } from './csp';
 import { mockAccount } from './account';
+import { goToView } from './settings-panel';
 import { doubleTheText, spills } from './text-size';
 import { trace } from './trace';
 
@@ -235,6 +236,73 @@ test('only signing in again turns guardian features back on', async ({ page }) =
   await bar(page).getByRole('button', { name: 'Lock and hand back' }).click();
   await expect(chip(page)).toContainText('Robin');
   await expect(page.locator('a[href="/learners"]')).toHaveCount(0);
+});
+
+test('Grown-up signs the adult in fully, and Your account opens @eval:grown-up-signs-in-fully', async ({ page }) => {
+  const seen = await mock(page);
+  await startSession(page, '30');
+  await bar(page).getByRole('button', { name: 'Grown-up' }).click();
+  await expect(bar(page)).toContainText('Guardian features are on');
+  await expect(page).toHaveURL(/\/learners$/);
+
+  // The menu knows who signed in, and Your account asks for no other sign-in.
+  await chip(page).click();
+  await expect(chip(page)).toContainText('Guardian');
+  await page.getByRole('link', { name: 'Your account' }).click();
+  await expect(page.getByRole('main')).toContainText('Signed in as pat@example.com.');
+  await expect(page.getByRole('button', { name: 'Delete my account' })).toBeVisible();
+  expect(seen.authorize).toHaveLength(2);
+
+  // Handed back, the learner has practice in front of them and nothing of
+  // the adult's, whatever Back opens.
+  await expect(bar(page)).toContainText('30 minutes left');
+  await bar(page).getByRole('button', { name: 'Lock and hand back' }).click();
+  await expect(chip(page)).toContainText('Robin');
+  await expect(page.locator('.btn-begin')).toBeVisible();
+  await page.goBack();
+  await expect(chip(page)).toContainText('Robin');
+  await expect(page.locator('body')).not.toContainText('pat@example.com');
+  await expect(page.getByRole('button', { name: /Delete/ })).toHaveCount(0);
+});
+
+test('a tablet handed back before the account is read shows nothing of the adult', async ({ page }) => {
+  await mock(page);
+  await startSession(page, '30');
+  // The next answer about the account waits until the learner is back.
+  let answer = () => {};
+  const handedBack = new Promise<void>((done) => (answer = done));
+  await page.route('**/api/me', async (route) => {
+    if (route.request().method() === 'GET') await handedBack;
+    await route.fallback();
+  });
+  await bar(page).getByRole('button', { name: 'Grown-up' }).click();
+  await bar(page).getByRole('button', { name: 'Lock and hand back' }).click();
+  await expect(chip(page)).toContainText('Robin');
+  const read = page.waitForResponse((r) => r.url().endsWith('/api/me') && r.request().method() === 'GET');
+  answer();
+  await (await read).finished();
+  await expect(page.locator('.btn-begin')).toBeVisible();
+  await expect(chip(page)).toContainText('Robin');
+  await expect(page).toHaveURL(/\/$/);
+});
+
+test('Back during a session never opens the adult\'s account', async ({ page }) => {
+  await mock(page);
+  await page.goto('/account');
+  await page.getByRole('main').getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Delete my account' })).toBeVisible();
+  await goToView(page, /Start a session/);
+  const form = page.getByRole('region', { name: 'Start a session' });
+  await form.getByRole('radio', { name: 'Robin', exact: true }).check();
+  await form.getByRole('radio', { name: '15 minutes' }).check();
+  await form.getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(page).toHaveURL(/\/letter$/);
+  await page.goBack();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/account$/);
+  await expect(chip(page)).toContainText('Robin');
+  await expect(page.locator('body')).not.toContainText('pat@example.com');
+  await expect(page.getByRole('button', { name: /Delete/ })).toHaveCount(0);
 });
 
 test('ending the session early tells the server and signs out', async ({ page }) => {
