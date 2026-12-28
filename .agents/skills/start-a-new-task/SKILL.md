@@ -40,20 +40,22 @@ Be eager: take the first issue that qualifies under these rules.
    `standards/docs/runbooks/`, which you write in the same PR (the format
    is under "Human issues" in `standards/docs/issue-management.md`).
 3. Never work in a project with `status = "hold"` in `genai/priorities.toml`,
-   and in a `status = "low"` one only on a `priority` fix.
+   and in a `status = "low"` one only on a `priority` fix or a user hazard.
 4. Skip a to-do that waits for an open one (`blocked_by`) or that a planned
    migration replaces (`replaced_by`); the pick does this. Before you start
    any fix, also look for a plan or to-do that retires what is broken. If
    there is one, work the migration and add the missing field to the fix
    (`standards/docs/issue-management.md`, "Which to-do comes first").
 5. Search in this order and stop at the first hit:
-   1. `priority: priority` issues of each focus project in
+   1. `priority: user-hazard` issues in any project: someone using a live
+      product can be harmed today. The product share doesn't apply to them.
+   2. `priority: priority` issues of each focus project in
       `genai/priorities.toml`, highest `usage` first (a project's sub-projects,
       such as `cahokia/web/issues/`, count as part of it). Within an epic, take the earliest phase and
       lowest `order`.
-   2. Any other issue, priority before backlog, and `polish`
+   3. Any other issue, priority before backlog, and `polish`
       only when neither is left in any project.
-   3. `TODO`/`FIX` comments anywhere in the code.
+   4. `TODO`/`FIX` comments anywhere in the code.
    Read the folder's `README.md` too: it has the epic's notes and what a
    phase needs first.
 6. **Product share (Jim, 2026-11-28).** "At least 50% of all of my claude

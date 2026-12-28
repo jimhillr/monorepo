@@ -49,7 +49,7 @@ pub struct BacklogRow {
     pub half: Half,
     pub status: ProjectStatus,
     pub open: u32,
-    /// `priority: priority` issues.
+    /// `priority: priority` issues, and `priority: user-hazard` ones.
     pub priority: u32,
     /// `kind: fix` issues.
     pub fixes: u32,
@@ -161,7 +161,10 @@ impl Backlog {
             };
             let row = &mut rows[at];
             row.open += 1;
-            row.priority += u32::from(item.section.as_deref() == Some("Priority Issues"));
+            row.priority += u32::from(matches!(
+                item.section.as_deref(),
+                Some("Priority Issues" | crate::USER_HAZARD)
+            ));
             row.fixes += u32::from(item.kind == WorkKind::Fix);
             row.held += u32::from(item.tags.iter().any(|t| t == HELD_TAG));
             if let Some(added) = &item.added
@@ -213,6 +216,14 @@ impl Backlog {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_user_hazard_counts_as_priority() {
+        let mut hazard = item("pane/issues/h.md", WorkKind::Fix, true, &[], "2026-12-01");
+        hazard.section = Some(crate::USER_HAZARD.into());
+        let b = Backlog::build(&[hazard], 0, half, status);
+        assert_eq!((b.rows[0].open, b.rows[0].priority), (1, 1));
+    }
 
     fn item(file: &str, kind: WorkKind, priority: bool, tags: &[&str], added: &str) -> WorkItem {
         WorkItem {

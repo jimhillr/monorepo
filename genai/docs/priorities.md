@@ -50,13 +50,14 @@ project has one); the root folder (`repo`) is other work, and holds no issues of
 | --- | --- | --- | --- | --- | --- |
 | `focus` | `usage = N` | yes, first | yes | yes | N% |
 | `active` | not listed, or `until` passed | yes | yes | yes | an even share of its half's unallocated %, if it has issues |
-| `low` | `status = "low"` | no; in-flight PRs finish | `priority` fixes only | yes | 0 |
+| `low` | `status = "low"` | no; in-flight PRs finish | `priority` fixes and user hazards only | yes | 0 |
 | `hold` | `status = "hold"` | no | no | no | 0 |
 
-`chores next-task` (phase 1) works focus projects first, highest `usage`
+`chores next-task` (phase 1) works user hazards first, in any project that
+isn't held ([User hazards come first](../../standards/docs/issue-management.md#user-hazards-come-first)), then focus projects, highest `usage`
 first, leaves `polish` to-dos until every project's other work is done,
 skips `hold` projects, and takes only `kind: fix` issues with
-`priority: priority` from `low` ones. It holds back a to-do that waits for
+`priority: priority`, or user hazards, from `low` ones. It holds back a to-do that waits for
 another one or that a planned migration replaces, and lifts what it waits for
 ([Which to-do comes first](../../standards/docs/issue-management.md#which-to-do-comes-first)). Picking by the gap between target
 and actual, spikes and the thread cap come in phase 2. The audit exempts

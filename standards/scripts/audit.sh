@@ -49,6 +49,8 @@
 #            standards/python-files.toml (`chores python-files`).
 #   PRI-001  Jim's work priorities, genai/priorities.toml, within their caps
 #            (`chores priorities --check`, genai/docs/priorities.md).
+#   ISS-008  A fix whose text names a hazard to users is `user-hazard`, or
+#            says in `not_live` why nobody can be harmed today (same command).
 #   LIC-*    Licenses of npm packages and vendored assets (`chores licenses
 #            --offline`, standards/docs/licenses.md); crates in All Licenses.
 #   SPL-*    Spelling in American English, with typos and each project's

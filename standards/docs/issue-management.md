@@ -50,7 +50,7 @@ The list of issues is generated, never committed (a committed index would
 conflict just like the old files):
 
 ```bash
-mise run //:issues               # agent issues: priority, then backlog, then polish
+mise run //:issues               # agent issues: user hazards, priority, backlog, then polish
 mise run //:issues -- --human    # human tasks, oldest first
 mise run //:issues -- --check    # validate every issue file (part of the audit)
 ```
@@ -84,7 +84,8 @@ project, kind, priority or backlog, and tag.
 | Field | Required | Values |
 | --- | --- | --- |
 | `kind` | yes | `todo` (work to do) or `fix` (something broken) |
-| `priority` | yes | `priority` (work it first), `backlog` or `polish` (work it last: [what counts](#polish-comes-last)) |
+| `priority` | yes | `user-hazard` (work it before everything: [what counts](#user-hazards-come-first)), `priority` (work it first of the rest), `backlog` or `polish` (work it last: [what counts](#polish-comes-last)) |
+| `not_live` | no | why nobody can be harmed today, on a `fix` whose text names a [hazard to users](#user-hazards-come-first) |
 | `added` | yes | the date it was added, `YYYY-MM-DD` |
 | `tags` | no | `[agent-generated]` if an agent wrote it, `[agent-ignore]` if agents must not work it, or both |
 | `epic` | no | the epic, and phase, it belongs to: `Epic` or `"Epic / Phase N: name"` |
@@ -134,6 +135,31 @@ left and usually just delete it.
 
 Use `replaced_by` only when the migration has a to-do and removes the whole
 problem. If it removes part, narrow the text to what stays.
+
+### User hazards come first
+
+`user-hazard` is something wrong with a product people use now that can harm
+them today: their data goes somewhere they weren't told about or didn't agree
+to, someone else can reach their account or data, or the product tells them
+something unsafe. User trust, privacy and safety come before everything else
+([user-trust.md](user-trust.md)), so `chores next-task` picks these before any
+other to-do in any project, whichever plane is ahead in the product share, and
+gives the same place to whatever they wait for. A `low` project's user hazards
+are picked too. A `hold` project's are not, so ask Jim.
+
+Everything else about privacy, safety or security is `priority` or `backlog`:
+a hazard in something that isn't live, a missing check, a document that is out
+of date. When the hazard is gone, delete the file, or lower the level if some
+work is left.
+
+`mise run //:audit` fails (ISS-008) on a `fix` at another level whose text
+names a hazard to users, such as "a real user's sign-in" or "without their
+consent" (the list is in [hazard.rs](../../chores/src/hazard.rs)). If nobody
+can be harmed today, say why in `not_live: "..."`. The check only knows those
+words, so the level is still yours to judge.
+
+Pane lists user hazards first on its TODOs and FIXes page, with the date each
+was filed.
 
 ### Polish comes last
 
@@ -196,11 +222,12 @@ behind TODO markers.
 
 When looking for work to do, check these in priority order:
 
-1. **Focus projects' `issues/`** with `priority: priority`: the projects
+1. **User hazards** (`priority: user-hazard`), in any project.
+2. **Focus projects' `issues/`** with `priority: priority`: the projects
    with a `usage` percentage in `genai/priorities.toml`, highest first.
-2. **Other `issues/` folders**, then backlog issues.
-3. **Polish**, in the same project order, once nothing above is left.
-4. **TODO/FIX comments in code** (skip items marked `(agent-ignore)`).
+3. **Other `issues/` folders**, then backlog issues.
+4. **Polish**, in the same project order, once nothing above is left.
+5. **TODO/FIX comments in code** (skip items marked `(agent-ignore)`).
 
 `chores next-task` picks in that order, after leaving out what waits for
 another to-do ([Which to-do comes first](#which-to-do-comes-first)); `mise run //:issues` lists them in
@@ -253,7 +280,7 @@ When creating issues that are too complex to tackle immediately:
 
 When working on an issue:
 
-1. **Check the project's status** - Do not work on issues in a project with `status = "hold"` in `genai/priorities.toml`, and in a `status = "low"` one only on priority fixes
+1. **Check the project's status** - Do not work on issues in a project with `status = "hold"` in `genai/priorities.toml`, and in a `status = "low"` one only on priority fixes and user hazards
 2. **Check for a planned migration** - If a plan or to-do retires what you are about to fix, work that instead ([Which to-do comes first](#which-to-do-comes-first))
 3. **Start with tests** - Use Test-Driven Development when possible
 4. **Make minimal changes** - Only change what's necessary to fix the issue
@@ -265,7 +292,7 @@ When working on an issue:
 
 1. **Be specific** - Write clear, actionable issues that explain what needs to be done
 2. **Link to context** - Reference related issues, PRs, or documentation when helpful
-3. **Prioritize appropriately** - Use `priority` for important work, `backlog` for the rest, `polish` for work nobody would miss for a month
+3. **Prioritize appropriately** - Use `user-hazard` when someone using a live product can be harmed today, `priority` for important work, `backlog` for the rest, `polish` for work nobody would miss for a month
 4. **Keep issues up-to-date** - Delete completed or obsolete issue files
 5. **One issue per file** - Never list several tasks in one issue file
 

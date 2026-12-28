@@ -500,7 +500,8 @@ fn field<'a>(fields: &'a [(String, String)], key: &str) -> Option<&'a str> {
 }
 
 /// One agent issue file (`<project>/issues/<slug>.md`). Its front matter
-/// gives the kind (`todo` or `fix`), the section (`priority` is "Priority
+/// gives the kind (`todo` or `fix`), the section (`user-hazard` is "User
+/// hazard", `priority` is "Priority
 /// Issues", `backlog` is "Backlog", `polish` is "Polish"), the epic and the tags (`[a, b]`); the
 /// body is the text. `None` when the front matter is missing or its kind is
 /// not `todo` or `fix`.
@@ -516,6 +517,7 @@ pub fn issue_file(file: &str, project: Option<&str>, contents: &str) -> Option<W
         _ => return None,
     };
     let section = field(&fields, "priority").map(|p| match p {
+        "user-hazard" => pane_model::USER_HAZARD.to_owned(),
         "priority" => "Priority Issues".to_owned(),
         "backlog" => "Backlog".to_owned(),
         "polish" => "Polish".to_owned(),
@@ -1394,6 +1396,15 @@ mod tests {
             )
             .and_then(|i| i.section),
             Some("Polish".to_owned())
+        );
+        assert_eq!(
+            issue_file(
+                "app/issues/h.md",
+                Some("app"),
+                "---\nkind: fix\npriority: user-hazard\n---\nCallbacks.\n"
+            )
+            .and_then(|i| i.section),
+            Some("User hazard".to_owned())
         );
         assert_eq!(issue_file("app/issues/e.md", Some("app"), NO_FRONT), None);
         assert_eq!(

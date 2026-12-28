@@ -2,8 +2,8 @@
 //! (genai decision 0002, format in `genai/docs/priorities.md`). Prints a
 //! table per half (product and other work) with each project's usage
 //! target, actual share, outstanding work and weeks to finish; `--json`
-//! for pane; `--check` for the audit (the per-half caps, and ISS-007: the
-//! links between to-dos).
+//! for pane; `--check` for the audit (the per-half caps, ISS-007: the links
+//! between to-dos, and ISS-008: hazards to users).
 //!
 //! It also gives `chores next-task` its project lists: focus projects by
 //! usage, low ones and held ones.
@@ -16,6 +16,7 @@ use std::path::Path;
 use anyhow::{Result, bail};
 use model::{Priorities, Status};
 
+use crate::hazard;
 use crate::issue_links::Links;
 use crate::issues::{self, ProjectLists};
 use crate::new_issue::today;
@@ -24,8 +25,8 @@ use crate::planes::{self, Half};
 #[derive(Debug, clap::Args)]
 pub struct Args {
     /// Check the file (values, statuses, the per-half caps) and the links
-    /// between to-dos (`blocked_by`, `replaced_by`), and exit 1 on
-    /// an error, printing nothing else. The audit runs this.
+    /// between to-dos (`blocked_by`, `replaced_by`), and that a fix naming a
+    /// hazard to users has `priority: user-hazard`, and exit 1 on an error, printing nothing else. The audit runs this.
     #[arg(long)]
     pub check: bool,
     /// Print JSON instead of the tables.
@@ -72,8 +73,13 @@ pub fn run(root: &Path, args: &Args) -> Result<()> {
         for e in &links {
             println!("error[ISS-007] {e}");
         }
-        if !errors.is_empty() || !links.is_empty() {
-            bail!("work priorities: {} error(s)", errors.len() + links.len());
+        let hazards = hazard::errors(&all);
+        for e in &hazards {
+            println!("error[ISS-008] {e}");
+        }
+        let count = errors.len() + links.len() + hazards.len();
+        if count > 0 {
+            bail!("work priorities: {count} error(s)");
         }
         return Ok(());
     }

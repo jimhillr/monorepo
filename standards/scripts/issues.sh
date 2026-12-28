@@ -3,8 +3,8 @@
 # standards/docs/issue-management.md). The list is generated on demand and
 # never committed, so it can't cause merge conflicts.
 #
-#   issues.sh            Agent issues: priority first, then backlog, then polish, by
-#                        project, epic and order.
+#   issues.sh            Agent issues: user hazards first, then priority, backlog
+#                        and polish, by project, epic and order.
 #   issues.sh --human    Human issues (issues/human/) with their IDs, oldest
 #                        first, then low priority (`priority: backlog`),
 #                        then blocked (`blocked: <what it waits on>`), then
@@ -124,7 +124,7 @@ check() {
       continue
     fi
     [[ "$kind" =~ ^(todo|fix)$ ]] || err ISS-002 "$path: 'kind' must be todo or fix"
-    [[ "$priority" =~ ^(priority|backlog|polish)$ ]] || err ISS-002 "$path: 'priority' must be priority, backlog or polish"
+    [[ "$priority" =~ ^(user-hazard|priority|backlog|polish)$ ]] || err ISS-002 "$path: 'priority' must be user-hazard, priority, backlog or polish"
     [[ -z "$order" || "$order" =~ ^[0-9]+$ ]] || err ISS-002 "$path: 'order' must be a whole number"
     local t
     for t in $(echo "$tags" | tr -d '[]' | tr ',' ' '); do
@@ -157,7 +157,7 @@ case "$mode" in
     records | awk -F'\037' '$1 !~ /^issues\/human\// && $2 != "BAD"' |
       awk -F'\037' 'BEGIN { OFS = "\037" } {
         dir = $1; sub(/\/?issues\/[^\/]*$/, "", dir); if (dir == "") dir = "(repo)"
-        rank = ($3 == "priority") ? 0 : ($3 == "polish") ? 2 : 1
+        rank = ($3 == "user-hazard") ? 0 : ($3 == "priority") ? 1 : ($3 == "polish") ? 3 : 2
         epic = $5; sub(/ \/ .*/, "", epic)
         printf "%d\037%s\037%s\037%08d\037%s\n", rank, dir, epic, ($6 == "" ? 99999999 : $6), $0
       }' | sort -t$'\037' -k1,1n -k2,2 -k3,3 -k4,4n -k5,5 |

@@ -7,9 +7,16 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result};
 use serde::Serialize;
 
+/// The level of an issue that can harm the people who use a live product
+/// today: picked before everything else, in any plane.
+pub const USER_HAZARD: &str = "user-hazard";
+
 /// What an agent issue's `priority` may be, most valuable first. `polish` is
 /// picked only when nothing more valuable is left (Jim, 2026-12-26).
-pub const PRIORITIES: [&str; 3] = ["priority", "backlog", "polish"];
+pub const PRIORITIES: [&str; 4] = [USER_HAZARD, "priority", "backlog", "polish"];
+
+/// Where `backlog` stands in [`PRIORITIES`].
+const BACKLOG: usize = 2;
 
 /// One issue file, as read from disk.
 #[derive(Debug, Clone, Serialize)]
@@ -25,6 +32,9 @@ pub struct Issue {
     /// make it unnecessary ([`crate::issue_links`]).
     pub blocked_by: Vec<String>,
     pub replaced_by: Vec<String>,
+    /// Why nobody can be harmed today, for a `fix` whose text names a
+    /// hazard to users ([`crate::hazard`]).
+    pub not_live: Option<String>,
     pub added: String,
     /// The text after the front matter, trimmed.
     pub body: String,
@@ -37,7 +47,7 @@ impl Issue {
         PRIORITIES
             .iter()
             .position(|p| *p == self.priority)
-            .unwrap_or(1)
+            .unwrap_or(BACKLOG)
     }
 
     /// True for tasks in the root `issues/human/`.
@@ -162,6 +172,7 @@ pub fn parse(path: &str, text: &str) -> Option<Issue> {
         order: None,
         blocked_by: Vec::new(),
         replaced_by: Vec::new(),
+        not_live: None,
         added: String::new(),
         body: String::new(),
     };
@@ -183,6 +194,7 @@ pub fn parse(path: &str, text: &str) -> Option<Issue> {
             "order" => issue.order = value.parse().ok(),
             "tags" => issue.tags = list(&value),
             "blocked_by" => issue.blocked_by = list(&value),
+            "not_live" => issue.not_live = Some(value),
             "replaced_by" => issue.replaced_by = list(&value),
             _ => {}
         }

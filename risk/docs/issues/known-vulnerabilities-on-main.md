@@ -3,6 +3,7 @@ kind: fix
 priority: priority
 added: 2026-11-29
 tags: [agent-generated]
+not_live: "Checked with cargo-audit on 2026-12-28: 13 of the 20 findings are in starcraft (on hold), quinn-udp isn't in the web builds, and controlled_chaos's ruzstd and serde_json read only the game's own files"
 ---
 
 # Fix the known vulnerabilities osv-scanner finds on main

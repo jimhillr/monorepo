@@ -1,6 +1,6 @@
 ---
 kind: fix
-priority: backlog
+priority: user-hazard
 tags: [agent-generated]
 added: 2026-11-29
 ---

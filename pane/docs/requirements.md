@@ -35,7 +35,7 @@ later phases and have no evals until they are built.
 - Why: Jim needs to see the backlog across every project without opening an
   editor.
 - Accept: the Work page lists every issue file and `TODO`/`FIX` comment,
-  fixes first and then by priority, and filters by project, kind, priority
+  user hazards first, then fixes, then by priority, and filters by project, kind, priority
   and tag; each item links to its line on GitHub at the snapshot's commit.
 
 ## PANE-004: Every deliverable is a click away

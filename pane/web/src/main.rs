@@ -675,6 +675,9 @@ fn WorkRow(item: WorkItem, commit: String) -> Element {
             div { class: "meta",
                 span { "{view::project_label(item.project.as_deref())}" }
                 span { "{Bucket::of(&item).label()}" }
+                if let (Bucket::Hazard, Some(added)) = (Bucket::of(&item), &item.added) {
+                    span { "open since {added}" }
+                }
                 if let Some(epic) = &item.epic {
                     span { "{epic}" }
                 }

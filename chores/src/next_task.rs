@@ -1,6 +1,8 @@
 //! `chores next-task`: pick the next issue the way the `start-a-new-task`
 //! skill orders them.
 //!
+//! 0. `user-hazard` issues, wherever they are: someone who uses a live
+//!    product can be harmed today, so they go ahead of the product share too.
 //! 1. `priority` issues in the root `issues/` folder. The audit allows none
 //!    there (ISS-006), so this is only a safety net for a stray one.
 //! 2. `priority` issues of each focus project in `genai/priorities.toml`
@@ -15,7 +17,7 @@
 //! an epic's earliest phase and lowest order come first; a named phase
 //! with no number sorts after the numbered ones. Human tasks,
 //! `agent-ignore` issues and held projects are never picked; a `low` project
-//! gives only its `priority` fixes.
+//! gives only its `priority` fixes and its user hazards.
 //!
 //! To-dos order each other too (Jim, 2026-12-26, [`crate::issue_links`]):
 //! one that waits for an open to-do (`blocked_by`) or that a planned
@@ -156,12 +158,15 @@ fn group(issue: &Issue, lists: &ProjectLists) -> (usize, usize, String) {
         (Some(_), Some(i)) => (1, i),
         (Some(_), None) => (2, 0),
     };
-    // Three groups a level: `priority` 0 to 2, `backlog` 3 to 5, `polish` 6 to 8.
+    // Three groups a level: `user-hazard` 0 to 2, `priority` 3 to 5,
+    // `backlog` 6 to 8, `polish` 9 to 11.
     (issue.level() * 3 + place, rank, name)
 }
 
+/// The first of the `priority` groups; those before it are `user-hazard`.
+const PRIORITY: usize = 3;
 /// The first of the `polish` groups.
-const POLISH: usize = 6;
+const POLISH: usize = 9;
 
 fn reason(issue: &Issue, lists: &ProjectLists) -> String {
     let (g, i, name) = group(issue, lists);
@@ -184,8 +189,11 @@ fn workable(issue: &Issue, lists: &ProjectLists) -> bool {
         && !issue.has_tag("agent-ignore")
         && matches!(issue.kind.as_str(), "todo" | "fix")
         && !listed(&lists.on_hold)
-        // A low project gives only its priority fixes (genai decision 0002).
-        && (!listed(&lists.low) || (issue.kind == "fix" && issue.priority == "priority"))
+        // A low project gives only its priority fixes (genai decision 0002)
+        // and what can harm its users today.
+        && (!listed(&lists.low)
+            || issue.priority == issues::USER_HAZARD
+            || (issue.kind == "fix" && issue.priority == "priority"))
 }
 
 /// Whether the caller's filters let this issue through.
@@ -306,7 +314,8 @@ type Ranks<'a> = std::collections::BTreeMap<&'a str, ((usize, usize), &'a str)>;
 
 /// Picks in the plain order, except that while `balance` says products
 /// are under half, each pick is the first product issue left (if any, and
-/// never polish while another plane has a more valuable issue).
+/// never polish while another plane has a more valuable issue, and never
+/// ahead of a user hazard).
 /// Each pick then counts as a working thread in its plane.
 pub fn pick_balanced(
     all: &[Issue],
@@ -323,17 +332,16 @@ pub fn pick_balanced(
         })
     });
     let candidates = candidates(all, lists, options, &links, &ranks);
-    let is_polish = |i: &Issue| {
-        ranks
-            .get(i.path.as_str())
-            .is_some_and(|((group, _), _)| *group >= POLISH)
-    };
+    let group_of = |i: &Issue| ranks.get(i.path.as_str()).map(|((group, _), _)| *group);
+    let is_polish = |i: &Issue| group_of(i).is_some_and(|g| g >= POLISH);
+    let is_hazard = |i: &Issue| group_of(i).is_some_and(|g| g < PRIORITY);
     let count = options.count.max(1);
     let mut picks: Vec<Pick> = Vec::new();
     while picks.len() < count {
         let free = |i: &&&Issue| !picks.iter().any(|p| p.key == key(i));
-        let wants_product = balance.as_ref().is_some_and(Balance::wants_product);
         let first = candidates.iter().find(free);
+        let wants_product = balance.as_ref().is_some_and(Balance::wants_product)
+            && !first.is_some_and(|f| is_hazard(f));
         let preferred = if wants_product {
             candidates
                 .iter()
@@ -648,6 +656,47 @@ mod tests {
             picks[6].reason,
             "polish issue of focus project #1 (sparkhill)"
         );
+    }
+
+    #[test]
+    fn a_user_hazard_comes_before_everything() {
+        let mut all = all();
+        all.push(issue("zeta/issues/hazard.md", "user-hazard", ""));
+        all.push(issue(
+            "psy_ents/issues/hazard.md",
+            "user-hazard",
+            "blocked_by: [homer/issues/h.md]\n",
+        ));
+        // Held projects stay held, whatever the level.
+        all.push(issue("luggage/issues/hazard.md", "user-hazard", ""));
+        let opts = Options {
+            count: 3,
+            ..Options::default()
+        };
+        // Products are behind, but a hazard in another plane goes first.
+        let behind = Balance {
+            working: planes::Counts {
+                product: 0,
+                dev: 3,
+                shared: 2,
+            },
+            ..Balance::default()
+        };
+        let picks = pick_balanced(&all, &lists(), &opts, Some(behind), &product_side);
+        assert_eq!(
+            paths(&picks),
+            vec![
+                "homer/issues/h.md",
+                "zeta/issues/hazard.md",
+                "sparkhill/webapp/issues/s.md",
+            ]
+        );
+        assert!(
+            picks[0]
+                .reason
+                .contains("first because psy_ents/issues/hazard.md waits for it")
+        );
+        assert_eq!(picks[1].reason, "user-hazard issue of zeta");
     }
 
     #[test]

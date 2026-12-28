@@ -131,6 +131,9 @@ pub fn github_line_url(commit: &str, file: &str, line: u32) -> String {
 /// Which list a work item sits in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Bucket {
+    /// An issue file with `priority: user-hazard`: someone who uses a live
+    /// product can be harmed today, so agents work it first.
+    Hazard,
     /// An issue file with `priority: priority`.
     Priority,
     /// An issue file with `priority: backlog`.
@@ -144,7 +147,8 @@ pub enum Bucket {
 }
 
 impl Bucket {
-    pub const ALL: [Bucket; 5] = [
+    pub const ALL: [Bucket; 6] = [
+        Self::Hazard,
         Self::Priority,
         Self::Backlog,
         Self::Polish,
@@ -157,6 +161,7 @@ impl Bucket {
             return Self::Code;
         }
         match item.section.as_deref() {
+            Some(pane_model::USER_HAZARD) => Self::Hazard,
             Some(s) if s.starts_with("Priority") => Self::Priority,
             Some(s) if s.starts_with("Backlog") => Self::Backlog,
             Some("Polish") => Self::Polish,
@@ -166,6 +171,7 @@ impl Bucket {
 
     pub fn label(self) -> &'static str {
         match self {
+            Self::Hazard => "User hazard",
             Self::Priority => "Priority",
             Self::Backlog => "Backlog",
             Self::Polish => "Polish",
@@ -177,6 +183,7 @@ impl Bucket {
     /// The value used in the filter's `<select>`.
     pub fn key(self) -> &'static str {
         match self {
+            Self::Hazard => "user-hazard",
             Self::Priority => "priority",
             Self::Backlog => "backlog",
             Self::Polish => "polish",
@@ -222,17 +229,19 @@ impl WorkFilter {
     }
 }
 
-/// The items `filter` keeps, FIXes first, then by bucket, project, file and
-/// line.
+/// The items `filter` keeps, user hazards first, then FIXes, then by bucket,
+/// project, file and line.
 pub fn filter_work<'a>(items: &'a [WorkItem], filter: &WorkFilter) -> Vec<&'a WorkItem> {
     let kind_rank = |k: WorkKind| match k {
         WorkKind::Fix => 0,
         WorkKind::Todo => 1,
     };
+    let hazard = |i: &WorkItem| Bucket::of(i) == Bucket::Hazard;
     let mut kept: Vec<&WorkItem> = items.iter().filter(|i| filter.matches(i)).collect();
     kept.sort_by(|a, b| {
-        kind_rank(a.kind)
-            .cmp(&kind_rank(b.kind))
+        hazard(b)
+            .cmp(&hazard(a))
+            .then_with(|| kind_rank(a.kind).cmp(&kind_rank(b.kind)))
             .then_with(|| Bucket::of(a).cmp(&Bucket::of(b)))
             .then_with(|| a.project.is_none().cmp(&b.project.is_none()))
             .then_with(|| a.project.cmp(&b.project))
@@ -487,7 +496,8 @@ pub fn sub_projects<'a>(snapshot: &'a Snapshot, path: &str) -> Vec<&'a Project> 
 }
 
 /// The open `TODO`s and `FIX`es of a project and its sub-projects, in the
-/// Work page's order (FIXes first, then priority, backlog, polish, other, code).
+/// Work page's order (user hazards, then FIXes, then priority, backlog, polish, other,
+/// code).
 pub fn project_work<'a>(snapshot: &'a Snapshot, path: &str) -> Vec<&'a WorkItem> {
     filter_work(&snapshot.work_items, &WorkFilter::default())
         .into_iter()
@@ -810,7 +820,7 @@ mod tests {
     }
 
     #[test]
-    fn sorts_fixes_first_then_priority_then_projects_then_repo_wide() {
+    fn sorts_hazards_first_then_fixes_then_priority_then_projects_then_repo_wide() {
         let items = vec![
             work(None, WorkKind::Todo, Some("Priority Issues"), &[]),
             work(Some("a"), WorkKind::Todo, Some("Polish"), &[]),
@@ -818,6 +828,7 @@ mod tests {
             work(Some("b"), WorkKind::Todo, Some("Priority Issues"), &[]),
             work(Some("a"), WorkKind::Todo, Some("Priority Issues"), &[]),
             work(Some("z"), WorkKind::Fix, Some("Backlog"), &[]),
+            work(Some("z"), WorkKind::Todo, Some("User hazard"), &[]),
         ];
         let order: Vec<_> = filter_work(&items, &WorkFilter::default())
             .iter()
@@ -832,6 +843,7 @@ mod tests {
         assert_eq!(
             order,
             [
+                ("TODO", "z", Bucket::Hazard),
                 ("FIX", "z", Bucket::Backlog),
                 ("TODO", "a", Bucket::Priority),
                 ("TODO", "b", Bucket::Priority),

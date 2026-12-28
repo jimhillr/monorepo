@@ -23,6 +23,7 @@ mod favicons;
 mod feedback;
 mod forge;
 mod gate;
+mod hazard;
 mod hooks;
 mod human_id;
 mod i18n;
@@ -623,7 +624,9 @@ enum Command {
         slug: String,
         #[arg(long, default_value = "todo", value_parser = ["todo", "fix"])]
         kind: String,
-        /// `polish` is work nobody would miss for a month, picked last.
+        /// `user-hazard` can harm someone who uses a live product today and
+        /// is picked first; `polish` is work nobody would miss for a month,
+        /// picked last.
         #[arg(long, default_value = "backlog", value_parser = issues::PRIORITIES)]
         priority: String,
         /// `Epic` or `Epic / Phase N: name`.
@@ -640,6 +643,10 @@ enum Command {
         /// unnecessary: work the migration instead.
         #[arg(long, value_delimiter = ',')]
         replaced_by: Vec<String>,
+        /// Why nobody can be harmed today, for a fix whose text names a
+        /// hazard to users (ISS-008).
+        #[arg(long)]
+        not_live: Option<String>,
         /// Tag it agent-ignore as well, so agents leave it alone.
         #[arg(long)]
         ignore: bool,
@@ -1473,6 +1480,7 @@ fn run() -> Result<ExitCode> {
             order,
             blocked_by,
             replaced_by,
+            not_live,
             ignore,
             text,
             date,
@@ -1488,6 +1496,7 @@ fn run() -> Result<ExitCode> {
                     order,
                     blocked_by,
                     replaced_by,
+                    not_live,
                     ignore,
                     text,
                     date,

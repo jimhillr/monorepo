@@ -33,6 +33,10 @@ pub const ARTIFACTS_URL: &str = "https://artifacts.jimhillr.com";
 /// reader could not parse.
 pub const SNAPSHOT_VERSION: u32 = 1;
 
+/// The section of an issue file with `priority: user-hazard`: someone who
+/// uses a live product can be harmed today, so agents work it first.
+pub const USER_HAZARD: &str = "User hazard";
+
 /// Everything pane knows from one checkout of the repo.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Snapshot {
@@ -235,7 +239,7 @@ pub struct WorkItem {
     /// 1-based line number (where an issue file's text starts).
     pub line: u32,
     pub source: WorkSource,
-    /// `Priority Issues`, `Backlog` or `Polish`, from an issue file's `priority`.
+    /// [`USER_HAZARD`], `Priority Issues`, `Backlog` or `Polish`, from an issue file's `priority`.
     #[serde(default)]
     pub section: Option<String>,
     /// An issue file's `epic`, such as `Epic / Phase 1: start`.

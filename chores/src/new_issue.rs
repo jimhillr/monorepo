@@ -25,6 +25,8 @@ pub struct AgentIssue {
     pub blocked_by: Vec<String>,
     /// Open issue files of the migration that will make it unnecessary.
     pub replaced_by: Vec<String>,
+    /// Why nobody can be harmed today, when the text names a hazard to users.
+    pub not_live: Option<String>,
     /// Add `agent-ignore` so agents leave it alone.
     pub ignore: bool,
     pub text: String,
@@ -130,7 +132,8 @@ pub fn write_agent_issue(root: &Path, issue: &AgentIssue) -> Result<String> {
     }
     if !PRIORITIES.contains(&issue.priority.as_str()) {
         bail!(
-            "priority must be priority, backlog or polish, not '{}'",
+            "priority must be one of {}, not '{}'",
+            PRIORITIES.join(", "),
             issue.priority
         );
     }
@@ -186,7 +189,16 @@ pub fn write_agent_issue(root: &Path, issue: &AgentIssue) -> Result<String> {
             text.push_str(&format!("{field}: [{}]\n", paths.join(", ")));
         }
     }
+    if let Some(why) = &issue.not_live {
+        text.push_str(&format!("not_live: {}\n", quote(why.trim())));
+    }
     text.push_str(&format!("added: {date}\n---\n\n{}\n", issue.text.trim()));
+    let rel = crate::issues::relative(root, &path);
+    if let Some(parsed) = crate::issues::parse(&rel, &text)
+        && let Some(error) = crate::hazard::errors(&[parsed]).first()
+    {
+        bail!("{error} (--priority user-hazard or --not-live)");
+    }
     write_new(&path, &text)?;
     Ok(crate::issues::relative(root, &path))
 }
@@ -331,6 +343,32 @@ mod tests {
         let parsed = crate::issues::parse(&rel, &text).expect("parses");
         assert_eq!(parsed.blocked_by, issue.blocked_by);
         assert_eq!(parsed.replaced_by, issue.replaced_by);
+        Ok(())
+    }
+
+    #[test]
+    fn a_fix_naming_a_user_hazard_is_not_filed_as_backlog() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let root = dir.path();
+        fs::create_dir_all(root.join("cookbook"))?;
+        let mut issue = AgentIssue {
+            folder: "cookbook".into(),
+            slug: "callbacks".into(),
+            kind: "fix".into(),
+            priority: "backlog".into(),
+            text: "A preview can receive a user's sign-in.".into(),
+            ..AgentIssue::default()
+        };
+        let error = write_agent_issue(root, &issue).unwrap_err().to_string();
+        assert!(error.contains("--priority user-hazard or --not-live"));
+        assert!(!root.join("cookbook/issues/callbacks.md").exists());
+        issue.not_live = Some("Off: no preview is deployed".into());
+        let text = fs::read_to_string(root.join(write_agent_issue(root, &issue)?))?;
+        assert!(text.contains("not_live: \"Off: no preview is deployed\"\n"));
+        issue.not_live = None;
+        issue.slug = "callbacks-live".into();
+        issue.priority = "user-hazard".into();
+        write_agent_issue(root, &issue)?;
         Ok(())
     }
 

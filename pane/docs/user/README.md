@@ -102,7 +102,8 @@ instead. Acknowledgements are kept in this browser only.
 
 **Backlog** (also the "open issues" tile on Today) counts every open issue
 file, one table for product work and one for other work, a row per project
-with its status, the issues an agent can pick now, priority issues, fixes,
+with its status, the issues an agent can pick now, priority issues (user hazards
+included), fixes,
 issues held with `agent-ignore` and the oldest date. The line at the top
 turns the pickable issues into weeks of all Claude usage at about 60
 threads a week. That is a floor: it counts one thread per issue and only
@@ -171,7 +172,9 @@ wrote says "Not written down".
   status, live site, latest plan, decision, retro and review, its open work
   and its money.
 - **TODOs and FIXes** lists every TODO and FIX, filterable by project, kind, priority
-  (priority, backlog, then polish) and tag, each linking to its line on GitHub.
+  (user hazard, priority, backlog, then polish) and tag, each linking to its line on GitHub.
+  User hazards, where someone using a live product can be harmed today, are
+  listed first with the date they were filed.
 - **Money** shows this month's revenue, cost and net for each project, the
   last 12 months as a chart, and each vendor's budget. Every number links to
   the line it comes from. Below that, **Free tiers** lists how much of each

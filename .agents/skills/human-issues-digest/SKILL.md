@@ -31,6 +31,9 @@ dashboard itself, and never deletes a resource.
    labelled `needs-jim`. For each, note the
    number, title, how many days it has been open, and the reason it needs a
    person (from the latest triage comment or the PR description).
+   Also list each open user hazard with how many days it has been open:
+   the `[user-hazard]` lines `mise run //:issues` prints first, dated by the
+   file's `added`.
 4. Note any task that has no runbook or no "Why it can't be automated"
    section (`mise run //:issues -- --check` reports ISS-004); list it under
    "Misfiled" so an agent adds them.

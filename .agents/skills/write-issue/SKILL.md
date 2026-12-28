@@ -18,7 +18,7 @@ c() { cargo run --quiet --manifest-path chores/Cargo.toml -- "$@"; }
 
 ```bash
 c new-issue --folder <the owning project or sub-project> \
-  --slug <short-kebab-slug> --kind todo|fix --priority priority|backlog|polish \
+  --slug <short-kebab-slug> --kind todo|fix --priority user-hazard|priority|backlog|polish \
   [--epic "<Epic> / Phase <n>: <name>" --order <10, 20, ...>] [--ignore] \
   [--blocked-by <issue file>] [--replaced-by <issue file>] \
   --text "<what to do and why, with links relative to the issue file>"
@@ -31,7 +31,10 @@ Your judgment:
   changes (`standards/docs/issue-management.md`, "Which project owns an
   issue"); the root folder fails the audit (ISS-006). Never a project with `status = "hold"` in
   `genai/priorities.toml` unless Jim asked.
-- **Priority:** `priority` only for work that should come before the
+- **Priority:** `user-hazard` when someone using a live product can be
+  harmed today (`standards/docs/issue-management.md`, "User hazards come
+  first"). If the text of a fix names such a hazard but nobody can meet it
+  yet, say why with `--not-live`. `priority` only for work that should come before the
   project's other issues; most new findings are `backlog`. Use
   `polish` for work nobody would miss for a month (spacing, small wording, a
   refactor with no bug behind it), never for accessibility, privacy, safety

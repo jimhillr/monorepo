@@ -104,6 +104,8 @@ c new-issue --folder cookbook --slug fix-week-header --kind fix --priority backl
 c new-issue --folder cost --slug cost-phase-4 --epic "Cost check / Phase 4: evals" --order 10 --text "..."
 c new-issue --folder infra --slug narrow-token --kind fix --replaced-by operate/issues/jobs-infra-drift.md \
   --text "..."        # held back while that migration is open (--blocked-by works the same)
+c new-issue --folder cookbook --slug callbacks --kind fix --priority user-hazard \
+  --text "..."        # someone using a live product can be harmed today: picked first
 c new-issue --folder pane --slug tidy-spacing --priority polish --text "..."   # picked last
 c new-human-task --slug make-state-passwords --project infra --title "Make the OpenTofu state passwords" \
   --requirement "..." --why "..." --unblocks "IaC applies on main"
