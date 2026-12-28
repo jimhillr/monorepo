@@ -12,4 +12,4 @@ A dev-plane project. It owns everything that happens after a change lands on mai
 - Issues: [issues](issues), [docs/issues](docs/issues)
 - Runbooks: [break-glass deploy](docs/runbooks/break-glass-deploy.md)
 - User docs: [docs/user/README.md](docs/user/README.md)
-- Works with: [forge](../forge/README.md) (the gate sends the `merged` and `mr-updated` events), [infra](../infra/README.md) (the OpenTofu stacks), [tofu_state](../tofu_state/README.md) (state and its lock)
+- Works with: [forge](../forge/README.md) (the gate says what landed, in order, through the [event hub](../operate/events/README.md)), [infra](../infra/README.md) (the OpenTofu stacks), [tofu_state](../tofu_state/README.md) (state and its lock)

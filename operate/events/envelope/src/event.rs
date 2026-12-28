@@ -4,18 +4,22 @@
 //! A new event type is a new [`EventType`], a new struct and a new arm of
 //! [`Data`]; the compiler then finds every place that has to know it.
 
+use std::num::NonZeroU64;
+
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::Value;
 
 use crate::field::{Branch, CommitId, EventId, Link};
+use crate::paths::Paths;
 use crate::time::Time;
 
 /// The `CloudEvents` version of the envelope.
 pub const SPEC_VERSION: &str = "1.0";
 
 /// The most an event's JSON may be. The fields' own limits keep a real one
-/// near 700 bytes.
-pub const MAX_EVENT_BYTES: usize = 2048;
+/// near 700 bytes, and a landing's changed paths add at most
+/// [`crate::paths::MAX_PATHS_BYTES`].
+pub const MAX_EVENT_BYTES: usize = 4096;
 
 /// What happened.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -101,6 +105,14 @@ pub struct Landed {
     pub commit: CommitId,
     /// The change's page.
     pub link: Link,
+    /// Its place in the order things landed: the gate adds one for each
+    /// commit it puts on `main`, so the larger is the newer. A number can
+    /// be missing (a change from a fork has no event).
+    pub seq: NonZeroU64,
+    /// The files it changed, or the folders they are in. `None` when the
+    /// gate couldn't tell: treat it as a change to everything.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub changed: Option<Paths>,
 }
 
 /// A change a person did something to: approved, asked for changes, closed.

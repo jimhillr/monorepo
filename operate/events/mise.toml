@@ -5,6 +5,8 @@
 # one needs an affected-by line here for its subscriptions folder: then
 # changing it deploys the hub (`chores subscriptions --check`, EVT-005).
 
+# affected-by: ../../deploy/subscriptions
+
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }
 node = "24"

@@ -267,6 +267,17 @@ Each change the gate lands becomes one `forge.change.landed` event on the
 [event hub](../../operate/events/README.md) (operate decision
 [0004](../../operate/docs/decisions/0004-event-hub.md)), whichever forge
 holds it: its number, branch, link and the commit on main, never its title.
+Two more fields are for [the deploy service](../../deploy/service/README.md):
+
+- `seq` goes up by one for each commit the gate puts on main, so a reader
+  can tell the newer of two landings. The coordinator counts it
+  (`State::landings`).
+- `changed` lists the files that differ from the main before, or their
+  folders when there are too many. The gate compares the two mains' trees
+  ([`src/changed.rs`](src/changed.rs)) after the landing and before its
+  report, for at most 5 seconds. When it can't read them the list is left
+  out, which means anything may have changed.
+
 [`src/outbox.rs`](src/outbox.rs) holds the rules and
 [`src/outbox_glue.rs`](src/outbox_glue.rs) calls the hub's `publish` RPC
 method over the `EVENTS` service binding.

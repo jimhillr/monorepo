@@ -11,7 +11,9 @@ mod support;
 
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use events_envelope::event::Landed;
 use events_envelope::webhook::Secret;
+use events_envelope::{Branch, CommitId, Event, Link, Paths, Time};
 use serde_json::{Value, json};
 use support::cloud::Cloud;
 use support::http;
@@ -27,12 +29,12 @@ struct Lab {
 }
 
 impl Lab {
-    /// Sends the gate's event, signed with `signing`; gives the status.
-    fn merged_by(&self, signing: &str, seq: u64, targets: &Value) -> u16 {
-        let body = json!({ "seq": seq, "commit": format!("{seq:040x}"), "targets": targets });
-        let body = body.to_string();
+    /// Sends the event hub's delivery of a landing that changed one file of
+    /// each of `targets`, signed with `signing`; gives the status.
+    fn landed_by(&self, signing: &str, seq: u64, targets: &[&str]) -> u16 {
+        let body = delivery(seq, targets);
         let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap();
-        let id = format!("landed:{seq}");
+        let id = format!("delivery-{seq}");
         let signature = Secret::parse(signing)
             .unwrap()
             .sign(&id, now.as_secs(), &body)
@@ -42,13 +44,13 @@ impl Lab {
             ("webhook-timestamp", &now.as_secs().to_string()),
             ("webhook-signature", &signature),
         ];
-        http::send(self.worker.port, "POST", "/events/merged", &headers, &body)
+        http::send(self.worker.port, "POST", "/events", &headers, &body)
             .unwrap()
             .0
     }
 
-    fn merged(&self, seq: u64, targets: &Value) {
-        assert_eq!(self.merged_by(&self.signing, seq, targets), 202);
+    fn landed(&self, seq: u64, targets: &[&str]) {
+        assert_eq!(self.landed_by(&self.signing, seq, targets), 202);
     }
 
     fn ask(&self, target: &str, ask: &Value) -> Value {
@@ -87,8 +89,30 @@ impl Lab {
     }
 }
 
-fn one(target: &str) -> Value {
-    json!([{ "target": target }])
+/// What the hub sends: a list of its events.
+fn delivery(seq: u64, targets: &[&str]) -> String {
+    let link = "https://github.com/jimhillr/monorepo/pull/7";
+    let landed = Landed {
+        number: 7,
+        commit: CommitId::parse(&format!("{seq:040x}")).unwrap(),
+        link: Link::parse(link).unwrap(),
+        seq: seq.try_into().unwrap(),
+        changed: Paths::fitting(targets.iter().map(|t| format!("{t}/src/a.rs"))),
+    };
+    let branch = Branch::parse("claude/x").unwrap();
+    let event = Event::landed(Time::from_unix(1_800_000_000), branch, landed).unwrap();
+    serde_json::to_string(&[event]).unwrap()
+}
+
+/// Every case's targets, each built from the folder of its name.
+fn target_map() -> String {
+    let mut map = serde_json::Map::new();
+    for name in ["c1/events", "c2", "c3", "c4/infra", "c5", "c6", "c7"] {
+        map.insert(name.into(), json!({ "paths": [format!("{name}/")] }));
+    }
+    let app = json!({ "paths": ["c4/app/"], "after": ["c4/infra"] });
+    map.insert("c4/app".into(), app);
+    Value::Object(map).to_string()
 }
 
 fn switches(lab: &Lab, target: &str) -> Vec<String> {
@@ -98,7 +122,7 @@ fn switches(lab: &Lab, target: &str) -> Vec<String> {
 fn case_1_two_deploys_at_once_switch_once(lab: &Lab) {
     std::thread::scope(|s| {
         for _ in 0..4 {
-            s.spawn(|| lab.merged(1, &one("c1/events")));
+            s.spawn(|| lab.landed(1, &["c1/events"]));
         }
     });
     lab.until_live("c1/events", 1);
@@ -116,12 +140,12 @@ fn case_1_two_deploys_at_once_switch_once(lab: &Lab) {
 }
 
 fn case_2_an_older_commit_is_superseded(lab: &Lab) {
-    lab.merged(43, &one("c2"));
+    lab.landed(43, &["c2"]);
     lab.until_live("c2", 43);
     assert_eq!(lab.acquire("c2", "late", 42), json!("superseded"));
-    lab.merged(42, &one("c2"));
+    lab.landed(42, &["c2"]);
     // The newer one after it shows that the older one did nothing.
-    lab.merged(44, &one("c2"));
+    lab.landed(44, &["c2"]);
     lab.until_live("c2", 44);
     assert_eq!(switches(lab, "c2"), ["v43", "v44"]);
 }
@@ -141,25 +165,26 @@ fn case_3_an_expired_lease_cannot_switch(lab: &Lab) {
         json!({ "complete": { "token": token, "outcome": { "live": { "version": "v1" } } } });
     assert_eq!(lab.ask("c3", &done), "stale");
     // It never switched, so the next deploy looks, sees that, and goes on.
-    lab.merged(2, &one("c3"));
+    lab.landed(2, &["c3"]);
     lab.until_live("c3", 2);
 }
 
 fn case_4_a_dependent_target_waits(lab: &Lab) {
-    let targets = json!([{ "target": "c4/app", "after": ["c4/infra"] }]);
-    lab.merged(5, &targets);
+    // Infra is held, so the app can only wait for it.
+    lab.ask("c4/infra", &json!({ "pin": { "why": "holding it" } }));
+    lab.landed(5, &["c4/app", "c4/infra"]);
     std::thread::sleep(Duration::from_secs(2));
     assert_eq!(lab.cloud.site("c4/app").uploads, 0);
-    lab.merged(5, &one("c4/infra"));
+    lab.ask("c4/infra", &json!("unpin"));
     lab.until_live("c4/infra", 5);
     lab.until_live("c4/app", 5);
 }
 
 fn case_5_a_pinned_target_stays_until_unpinned(lab: &Lab) {
-    lab.merged(1, &one("c5"));
+    lab.landed(1, &["c5"]);
     lab.until_live("c5", 1);
     lab.ask("c5", &json!({ "pin": { "why": "looking into it" } }));
-    lab.merged(2, &one("c5"));
+    lab.landed(2, &["c5"]);
     let answer = lab.acquire("c5", "job", 2);
     assert_eq!(answer["pinned"]["why"], "looking into it");
     std::thread::sleep(Duration::from_secs(2));
@@ -169,21 +194,21 @@ fn case_5_a_pinned_target_stays_until_unpinned(lab: &Lab) {
 }
 
 fn case_6_a_failed_smoke_test_rolls_back_and_pins(lab: &Lab) {
-    lab.merged(1, &one("c6"));
+    lab.landed(1, &["c6"]);
     lab.until_live("c6", 1);
     lab.cloud.sicken("c6", "v2");
-    lab.merged(2, &one("c6"));
+    lab.landed(2, &["c6"]);
     let shown = lab.until("c6", "pinned", |t| t["pin"].is_object());
     assert_eq!(shown["live"]["seq"], 1);
     assert_eq!(shown["unknown"], false);
     assert_eq!(switches(lab, "c6"), ["v1", "v2", "v1"]);
 }
 
-fn case_7_an_event_the_gate_did_not_sign_is_refused(lab: &Lab) {
+fn case_7_an_event_the_hub_did_not_sign_is_refused(lab: &Lab) {
     let other = format!("whsec_{}", "B".repeat(44));
-    assert_eq!(lab.merged_by(&other, 9, &one("c7")), 401);
-    let body = json!({ "seq": 9, "commit": "0".repeat(40), "targets": one("c7") }).to_string();
-    let bare = http::send(lab.worker.port, "POST", "/events/merged", &[], &body).unwrap();
+    assert_eq!(lab.landed_by(&other, 9, &["c7"]), 401);
+    let body = delivery(9, &["c7"]);
+    let bare = http::send(lab.worker.port, "POST", "/events", &[], &body).unwrap();
     assert_eq!(bare.0, 401);
     let shown = lab.ask("c7", &json!("show"));
     assert!(
@@ -202,7 +227,8 @@ fn cases_1_to_7() {
         ("STAND_IN_CLOUD", format!("http://127.0.0.1:{}", cloud.port)),
         ("LEASE_SECONDS", LEASE_SECONDS.to_string()),
         ("RETRY_SECONDS", "1".to_owned()),
-        ("GATE_SIGNING_SECRET", signing.clone()),
+        ("DEPLOY_WEBHOOK_SECRET", signing.clone()),
+        ("TARGET_MAP", target_map()),
     ];
     let lab = Lab {
         worker: Worker::start(&vars).unwrap(),
@@ -216,7 +242,7 @@ fn cases_1_to_7() {
         case_4_a_dependent_target_waits,
         case_5_a_pinned_target_stays_until_unpinned,
         case_6_a_failed_smoke_test_rolls_back_and_pins,
-        case_7_an_event_the_gate_did_not_sign_is_refused,
+        case_7_an_event_the_hub_did_not_sign_is_refused,
     ];
     std::thread::scope(|s| {
         for case in cases {

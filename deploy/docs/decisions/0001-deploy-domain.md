@@ -33,6 +33,10 @@ Point 5 has a Cloudflare Workflow run each deploy. A Workflow is a JavaScript cl
 
 It keeps what the Workflow was for: a step survives a restart and is tried again. The lease and the deploy are also saved together, so they can't disagree. It stays the same vendor and adds no cost. What we give up is Cloudflare's dashboard view of each run; the target keeps its last 20 deploys instead. Look at it again if `workers-rs` gains Workflows.
 
+## Amendment (2026-12-28): landings come through the event hub
+
+Point 2 has the gate send `merged` to the deploy Worker itself. The gate now tells [the event hub](../../../operate/events/README.md) of every landing (operate decision [0004](../../../operate/docs/decisions/0004-event-hub.md)), so the deploy service listens there: `forge.change.landed` carries `seq` and the files the landing changed. The gate says what changed, and the deploy service, which knows how targets are built, says which targets that means. The hub signs, keeps and resends each delivery, so the gate needs no second sender. `mr-updated` comes with infra plans in [phase 3](../issues/deploy-phase-3-tofu-dispatch.md).
+
 ## Alternatives considered
 
 - **Fold deploys into forge.** Rejected. Forge would then hold production credentials and rollback authority, and it's meant to be a dumb pipe.

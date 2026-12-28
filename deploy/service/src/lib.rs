@@ -4,7 +4,8 @@
 //!
 //! - [`target`]: one target's lease, order and pin.
 //! - [`run`]: one deploy, step by step, and how it is undone.
-//! - [`merged`]: the gate's signed word that a commit landed.
+//! - [`landed`]: the event hub's signed word that commits landed.
+//! - [`targets`]: which files each target is built from.
 //! - [`name`]: the small checked types.
 //! - [`status`]: the status paths.
 //!
@@ -12,11 +13,12 @@
 
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
 
-pub mod merged;
+pub mod landed;
 pub mod name;
 pub mod run;
 pub mod status;
 pub mod target;
+pub mod targets;
 
 #[cfg(target_arch = "wasm32")]
 mod cloud;

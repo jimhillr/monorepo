@@ -128,7 +128,8 @@ flowchart LR
    `type` (`forge.change.approved`, `forge.change.landed`,
    `forge.change.closed`, `forge.change.changes_requested`,
    `forge.checks.finished`), `time`, `subject` (the branch) and `data`
-   (numbers, commit IDs, states and links). Never a title, a description,
+   (numbers, commit IDs, states and links, and since 2026-12-28 the paths
+   a landing changed, in plain characters only). Never a title, a description,
    a comment or anything a person typed: the repository is public, and
    text a stranger can write must not reach an agent as if it were an
    instruction. Each type is a Rust type in a shared crate, so a sender

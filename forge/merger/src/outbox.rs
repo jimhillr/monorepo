@@ -10,6 +10,8 @@
 //!
 //! Pure: [`crate::outbox_glue`] calls the hub.
 
+use std::num::NonZeroU64;
+
 use events_envelope::event::Landed;
 use events_envelope::{Branch, CommitId, Event, Link, Time};
 use serde::{Deserialize, Serialize};
@@ -44,6 +46,12 @@ pub struct Landing {
     /// The ledger took `sha` as main. Until then it may not have landed, so
     /// nothing is published.
     pub on_main: bool,
+    /// Its place in the order of landings ([`State::landings`]). 0 until it
+    /// is on main.
+    pub seq: u64,
+    /// The files it changed ([`crate::changed`]); `None` when they couldn't
+    /// be read.
+    pub changed: Option<Vec<String>>,
 }
 
 impl Landing {
@@ -83,6 +91,9 @@ impl Landing {
             number,
             commit: CommitId::parse(&self.sha)?,
             link: Link::parse(&self.link)?,
+            seq: NonZeroU64::new(self.seq).ok_or("the landing has no place in the order yet")?,
+            // A list the envelope won't take is worth less than the landing.
+            changed: self.changed.clone().and_then(|c| c.try_into().ok()),
         };
         let secs = u64::try_from(self.at / 1000).unwrap_or_default();
         Event::landed(Time::from_unix(secs), Branch::parse(&self.branch)?, landed)
@@ -156,10 +167,14 @@ impl State {
         self.outbox.drain(..over);
     }
 
-    /// The ledger's main is `sha` now: a landing recorded as it is real.
+    /// The ledger's main is `sha` now: a landing recorded as it is real, and
+    /// has its place in the order. Hearing of it again changes nothing.
     pub(crate) fn confirm_landing(&mut self, sha: &str) {
         for l in self.outbox.iter_mut().filter(|l| l.sha == sha) {
             l.on_main = true;
+            if l.seq == 0 {
+                l.seq = self.landings;
+            }
         }
     }
 

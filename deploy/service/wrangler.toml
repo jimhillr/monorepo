@@ -19,7 +19,7 @@ command = "cargo install -q worker-build --version 0.9.0 --locked && worker-buil
 
 # The test adds its own: CONFORMANCE (opens the calls to one target),
 # STAND_IN_CLOUD (what stands in for Cloudflare's API), LEASE_SECONDS,
-# RETRY_SECONDS and GATE_SIGNING_SECRET.
+# RETRY_SECONDS, DEPLOY_WEBHOOK_SECRET and TARGET_MAP.
 [vars]
 
 [observability]

@@ -1,14 +1,15 @@
-//! The Worker: the status paths, the gate's events, and for the
+//! The Worker: the status paths, the event hub's deliveries, and for the
 //! conformance cases on this machine, calls straight to one target.
 
 use events_envelope::webhook::{ID_HEADER, SIGNATURE_HEADER, Secret, TIMESTAMP_HEADER};
 use serde::{Deserialize, Serialize};
 use worker::{Context, Date, Env, Error, Method, Request, RequestInit, Response, Result, event};
 
-use crate::merged::{MAX_BODY, Merged, Refused, Signed};
+use crate::landed::{self, MAX_BODY, Refused, Signed};
 use crate::name::{Holder, Millis, TargetName, Token, VersionId};
 use crate::status;
 use crate::target::{Outcome, Wanted};
+use crate::targets::Targets;
 
 pub fn now() -> Millis {
     Date::now().as_millis()
@@ -53,22 +54,27 @@ pub async fn ask(env: &Env, target: &TargetName, ask: &Ask) -> Result<String> {
 async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
     let path = req.path();
     match (req.method(), path.as_str()) {
-        (Method::Post, "/events/merged") => merged(&mut req, &env).await,
+        (Method::Post, "/events") => events(&mut req, &env).await,
         (Method::Post, _) if env.var("CONFORMANCE").is_ok() => conformance(&mut req, &env).await,
         (Method::Get | Method::Head, _) => health(&env, &path).await,
         _ => Response::error("not found", 404),
     }
 }
 
-/// Takes in a landing. Every target has it saved before this answers, and
-/// anything but a 2xx makes the sender try again.
-async fn merged(req: &mut Request, env: &Env) -> Result<Response> {
+/// Takes in the event hub's delivery. Every target has its landings saved
+/// before this answers, and anything but a 2xx makes the hub try again.
+async fn events(req: &mut Request, env: &Env) -> Result<Response> {
     let Some(secret) = env
-        .secret("GATE_SIGNING_SECRET")
+        .secret("DEPLOY_WEBHOOK_SECRET")
         .ok()
         .and_then(|s| Secret::parse(&s.to_string()).ok())
     else {
         return Response::error("no signing secret, so no event can be checked", 503);
+    };
+    let map = env.var("TARGET_MAP").map(|v| v.to_string());
+    let targets = match Targets::parse(&map.unwrap_or_default()) {
+        Ok(targets) => targets,
+        Err(why) => return Response::error(format!("no target map: {why}"), 503),
     };
     let body = req.text().await?;
     if body.len() > MAX_BODY {
@@ -85,13 +91,15 @@ async fn merged(req: &mut Request, env: &Env) -> Result<Response> {
         timestamp: &timestamp,
         signature: &signature,
     };
-    let event = match Merged::read(&secret, signed, &body, now() / 1000) {
-        Ok(event) => event,
-        Err(Refused::Unsigned) => return Response::error("the gate didn't sign this", 401),
-        Err(Refused::Unreadable(why)) => return Response::error(why, 400),
+    let landings = match landed::read(&secret, signed, &body, now() / 1000) {
+        Ok(landings) => landings,
+        Err(Refused::Unsigned) => return Response::error("the event hub didn't sign this", 401),
+        Err(Refused::Unreadable) => return Response::error("not the event hub's events", 400),
     };
-    for (target, wanted) in event.wanted() {
-        ask(env, target, &Ask::Want(wanted)).await?;
+    for landing in &landings {
+        for (target, wanted) in landed::wanted(landing, &targets) {
+            ask(env, &target, &Ask::Want(wanted)).await?;
+        }
     }
     Ok(Response::ok("saved")?.with_status(202))
 }

@@ -383,6 +383,10 @@ pub struct Report {
     /// it (a `merge-next` fold). They are closed as landed.
     #[serde(default)]
     pub carried: Vec<String>,
+    /// Landed: the files it changed ([`crate::changed`]), when they could be
+    /// read.
+    #[serde(default)]
+    pub changed: Option<Vec<String>>,
     /// Not landed: the LFS store lacks objects its files name, or couldn't
     /// be asked.
     #[serde(default)]
@@ -425,6 +429,10 @@ pub struct State {
     /// Earlier canonical mains, newest last.
     #[serde(default)]
     pub history: Vec<String>,
+    /// How many commits main has moved by since the gate began to count: a
+    /// landing's `seq` in its event, so it must never go down.
+    #[serde(default)]
+    pub landings: u64,
     /// Each forge's main when last read.
     #[serde(default)]
     pub forge_main: BTreeMap<String, String>,
@@ -981,12 +989,13 @@ impl State {
     }
 
     fn advance(&mut self, sha: &str) {
-        self.confirm_landing(sha);
         if let Some(old) = self.main.replace(sha.to_string())
             && old != sha
         {
             self.history.push(old);
+            self.landings += 1;
         }
+        self.confirm_landing(sha);
         if self.history.len() > HISTORY {
             let cut = self.history.len() - HISTORY;
             self.history.drain(..cut);
@@ -1436,6 +1445,9 @@ impl State {
             && let Some(sha) = &r.new_sha
         {
             self.record_landing(&lease, sha, lease.taken_at);
+            if let Some(l) = self.outbox.iter_mut().find(|l| l.sha == *sha) {
+                l.changed.clone_from(&r.changed);
+            }
         }
         if let Some(why) = r.error.as_deref().filter(|e| e.starts_with("diverged")) {
             // A forge's main isn't a fast-forward from the ledger: never push

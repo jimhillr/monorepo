@@ -13,12 +13,32 @@ Jim's approval.
 ```mermaid
 flowchart LR
   accTitle: How a landed commit goes live
-  accDescr: The gate sends a signed event to the deploy service Worker, which saves it on each changed target's Durable Object. That object takes its own lease, uploads the version, makes it live, reads it back and runs the smoke test, and goes back to the last good version when the test fails.
-  gate["Gate"] -- "signed event" --> worker["Worker"]
+  accDescr: The gate tells the event hub of each landing. The hub sends it, signed, to the deploy service Worker, which saves it on the Durable Object of each target the landing changed. That object takes its own lease, uploads the version, makes it live, reads it back and runs the smoke test, and goes back to the last good version when the test fails.
+  gate["Gate"] -- "landed, seq 43" --> hub["Event hub"]
+  hub -- "signed delivery" --> worker["Worker"]
   worker -- "want seq 43" --> target["Target<br/>one Durable Object each"]
   target -- "live seq?" --> dep["Targets it needs"]
   target -- "read, upload, switch, smoke test" --> cloud["Cloudflare's API<br/>(a stand-in in phase 0)"]
 ```
+
+## A landing arrives
+
+The [event hub](../../operate/events/README.md) posts its signed deliveries
+to `POST /events` ([src/landed.rs](src/landed.rs)). The subscription is
+[deploy/subscriptions/deploy-service.toml](../subscriptions/deploy-service.toml),
+off until phase 2.
+
+1. The signature is checked against `DEPLOY_WEBHOOK_SECRET` before anything
+   in the body is read.
+2. Each `forge.change.landed` event has a `seq` that goes up with every
+   landing, and the files it changed. The target map
+   ([src/targets.rs](src/targets.rs), the `TARGET_MAP` var) says which files
+   each target is built from. A landing whose files the gate couldn't read
+   counts for every target.
+3. Every target it touches saves the landing before the service answers 202.
+   With any other answer the hub sends it again.
+
+A repeat, or a landing older than one a target has, changes nothing.
 
 ## The lease
 
@@ -53,7 +73,10 @@ it at every step and checks that what is live is what the record says.
 
 ## Not built yet
 
-- The gate's real event with `seq` ([phase 1](../docs/issues/deploy-phase-1-events.md)).
+- The real target map: only the test has one
+  ([phase 1](../docs/issues/deploy-phase-1-targets.md)).
+- Plans for an open pull request that changes infra
+  ([phase 3](../docs/issues/deploy-phase-3-tofu-dispatch.md)).
 - Cloudflare's API, the deploy token, paging Jim, and who may unpin
   ([phase 2](../docs/issues/deploy-phase-2-service-live.md)).
 - Stopping at a rollback barrier: today it always goes back, and always

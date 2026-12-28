@@ -146,6 +146,8 @@ Agreed with the forge CI redesign thread (2026-11-28, `/mnt/project-files/forge/
   Statuses go back through the gate, so deploy never writes to a forge and costs nothing against the write budgets.
   The forge CI thread owns the contract, in `/mnt/project-files/forge/ci-design/events.md`. `seq` is a D1 counter the gate increments in the same transaction that records the landed commit.
 
+  Built differently on 2026-12-28: `merged` is the event hub's `forge.change.landed` ([deploy/service](../../service/README.md#a-landing-arrives)). It has `seq`, the commit, the change's number and the files it changed; the deploy service works out the targets. `mr-updated` waits for [phase 3](../issues/deploy-phase-3-tofu-dispatch.md).
+
 Because nothing on a forge deploys, failover and split brain don't matter to deploys: a mirror's CI has no deploy jobs, and changing the primary changes nothing here. The gate is the only sender of `merged`.
 
 ### 5.5 Compute: Cloudflare Free, with a hard cap of $0

@@ -20,6 +20,7 @@
 
 pub mod app;
 pub mod bridge;
+pub mod changed;
 pub mod coord;
 pub mod decide;
 pub mod fetch;

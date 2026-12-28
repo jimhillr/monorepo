@@ -133,10 +133,11 @@ pub const LEASES_PER_RUN: u32 = 3;
 /// move, [`HEAD_WAIT_READS`] reads of the pull request, a move back), the
 /// head's history (up to [`api_pages`] calls on GitHub), a swap (main's
 /// history and 8 tree rounds) and objects for a forge missing them, read one GitHub API call per changed tree and
-/// new file before any main moves (a 36-file change took about 80). A
+/// new file before any main moves (a 36-file change took about 80), then
+/// the list of changed files (9 calls to GitLab's git). A
 /// lease past this stops at the run's budget while it still reads, so
 /// nothing moved, and is tried again.
-pub const LEASE_WORST: u32 = 130;
+pub const LEASE_WORST: u32 = 140;
 /// Reads of the pull request, a second apart, while GitHub takes in its
 /// moved branch before main moves (`SHOW_MERGED`, forge decision 0018).
 pub const HEAD_WAIT_READS: u32 = 4;

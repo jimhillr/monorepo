@@ -28,7 +28,8 @@ fn config(vars: &[(&str, String)]) -> Result<String> {
         config.push('\n');
         if line == "[vars]" {
             for (name, value) in vars {
-                writeln!(config, "{name} = \"{value}\"")?;
+                // Quoted the way TOML quotes it, too.
+                writeln!(config, "{name} = {value:?}")?;
             }
         }
     }

@@ -1,0 +1,14 @@
+# Off until the deploy service is live (deploy/docs/issues/deploy-phase-2-service-live.md).
+name = "deploy-service"
+description = "Tells the deploy service what landed on main, so it puts each changed target live in order."
+types = ["forge.change.landed"]
+state = "off"
+
+[deliver]
+binding = "DEPLOY"
+path = "/events"
+secret = "DEPLOY_WEBHOOK_SECRET"
+
+# The service reads at most 64 KB at once (deploy/service/src/landed.rs).
+[batch]
+max_events = 10

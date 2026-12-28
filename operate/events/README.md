@@ -14,8 +14,9 @@ The [merger](../../forge/merger/README.md#telling-the-event-hub) publishes
 each change it lands, and the reviews, closes and finished checks it hears of
 from GitHub. GitLab's are
 [next](../../forge/issues/relay-gitlab-status-from-webhooks.md). Nobody
-subscribes yet: the first is the
-[agent inbox](../../genai/issues/agent-inbox-worker.md).
+is sent any yet. The [deploy service](../../deploy/service/README.md) has a
+subscription that is off until it is live, and the
+[agent inbox](../../genai/issues/agent-inbox-worker.md) comes next.
 
 ## Publish
 

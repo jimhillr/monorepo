@@ -26,11 +26,14 @@
 //! on every forge in the lease, so no forge shows a change merged while
 //! another forge's main lacks it.
 
+use futures_util::future::{Either, select};
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
+use std::time::Duration;
 use worker::{Env, Fetch, Headers, Method, Request, RequestInit, Result, console_log};
 
+use crate::changed::{self, Diff};
 use crate::coord::{Lease, LeaseKind, RUNNERS, Report, SELF_RUNNER};
 use crate::coord_glue::{Coordinator, GitLab, call_do};
 use crate::fetch::{Ask, fetch_request, parse_fetch, unpack};
@@ -52,6 +55,9 @@ use crate::withdrawn::{self, Withdrawn};
 /// Fetch rounds a tree swap may take: one per directory level of the
 /// deepest changed path.
 const SWAP_ROUNDS: usize = 8;
+
+/// How long a landing's report waits for the list of files it changed.
+const CHANGED_PATIENCE: Duration = Duration::from_secs(5);
 
 /// Subrequests this invocation has made (forge HTTP and coordinator calls).
 static CALLS: AtomicU32 = AtomicU32::new(0);
@@ -253,10 +259,7 @@ impl Api {
         if write {
             let since = now_ms().saturating_sub(LAST_WRITE_MS.load(Ordering::Relaxed));
             if since < github_api::PACE_MS {
-                worker::Delay::from(std::time::Duration::from_millis(
-                    github_api::PACE_MS - since,
-                ))
-                .await;
+                worker::Delay::from(Duration::from_millis(github_api::PACE_MS - since)).await;
             }
         }
         let h = Headers::new();
@@ -519,7 +522,7 @@ impl Api {
         let owner = self.repo.split('/').next().unwrap_or_default();
         let new = hex(&b.new);
         for _ in 0..HEAD_WAIT_READS {
-            worker::Delay::from(std::time::Duration::from_millis(github_api::PACE_MS)).await;
+            worker::Delay::from(Duration::from_millis(github_api::PACE_MS)).await;
             let path = format!("pulls?head={owner}:{branch}&state=open&per_page=1");
             match self.get(&path).await {
                 Ok(Some(v)) if v.pointer("/0/head/sha").and_then(Value::as_str) == Some(&new) => {
@@ -701,6 +704,27 @@ impl Remote {
         match &self.door {
             Door::Git(g) => Ok(nodes(&g.fetch(&history(std::slice::from_ref(head))).await?)),
             Door::Api(a) => a.history(&hex(head)).await,
+        }
+    }
+
+    /// The root trees of two commits.
+    async fn roots(&self, old: &str, new: &str) -> Result<(Id, Id)> {
+        match &self.door {
+            Door::Git(g) => {
+                let wants = [parse_id(old).map_err(err)?, parse_id(new).map_err(err)?];
+                let ask = Ask {
+                    depth: Some(1),
+                    ..history(&wants)
+                };
+                let commits = nodes(&g.fetch(&ask).await?);
+                let root = |sha: &str| {
+                    tree_of(&commits, sha)
+                        .and_then(|t| parse_id(&t).ok())
+                        .ok_or_else(|| err(format!("{} didn't send {sha}", self.forge)))
+                };
+                Ok((root(old)?, root(new)?))
+            }
+            Door::Api(a) => Ok((a.commit_tree(old).await?, a.commit_tree(new).await?)),
         }
     }
 
@@ -1046,7 +1070,7 @@ async fn run_one(coord: &Coord<'_>, remotes: &mut Option<Vec<Remote>>) -> Result
         LeaseKind::Land => land(coord, &lease, rs, show_merged(coord.env())).await,
         LeaseKind::CatchUp => catch_up(&lease, rs).await,
     };
-    let done = match done {
+    let mut done = match done {
         Ok(Some(r)) => r,
         Ok(None) => {
             console_log!(
@@ -1059,8 +1083,67 @@ async fn run_one(coord: &Coord<'_>, remotes: &mut Option<Vec<Remote>>) -> Result
         // Only what comes before the first push returns an error.
         Err(e) => unfinished(&lease, &e.to_string()),
     };
+    if lease.kind == LeaseKind::Land
+        && let Some(new) = &done.new_sha
+    {
+        done.changed = changed_files(rs, &done.forges, &lease.main_sha, new).await;
+    }
     report(coord, &done).await?;
     Ok(Some(true))
+}
+
+/// The files that differ between main before a landing and after it, from
+/// the forges that took it, the one that speaks git first. The landing is
+/// already on main, so nothing here fails it or holds its report longer
+/// than [`CHANGED_PATIENCE`]: what couldn't be read is told as its folder,
+/// and `None` means anything may have changed.
+async fn changed_files(
+    remotes: &[Remote],
+    took_it: &[String],
+    old: &str,
+    new: &str,
+) -> Option<Vec<String>> {
+    let mut from: Vec<&Remote> = remotes
+        .iter()
+        .filter(|r| took_it.contains(&r.forge))
+        .collect();
+    from.sort_by_key(|r| !r.is_git());
+    let mut late = std::pin::pin!(worker::Delay::from(CHANGED_PATIENCE));
+    let mut found = None;
+    for r in from {
+        let read = std::pin::pin!(read_changed(r, old, new, &mut found));
+        match select(read, late.as_mut()).await {
+            Either::Left((Ok(()), _)) => break,
+            Either::Left((Err(e), _)) => {
+                console_log!(
+                    "land: what {new} changed can't be read from {}: {e}",
+                    r.forge
+                );
+            }
+            Either::Right(_) => {
+                console_log!("land: reading what {new} changed took too long");
+                break;
+            }
+        }
+    }
+    found.and_then(Diff::told)
+}
+
+/// Reads trees from `r` until `found` names every changed file, or the
+/// limits of [`crate::changed`] are reached. After each round `found` is
+/// true, if less exact.
+async fn read_changed(r: &Remote, old: &str, new: &str, found: &mut Option<Diff>) -> Result<()> {
+    let (old, new) = r.roots(old, new).await?;
+    let most = changed::most_trees(r.is_git());
+    let mut have = HashMap::new();
+    for _ in 0..=changed::ROUNDS {
+        let diff = found.insert(changed::diff(old, new, &have));
+        if diff.need.is_empty() || have.len() + diff.need.len() > most {
+            break;
+        }
+        have.extend(r.trees(&diff.need).await?);
+    }
+    Ok(())
 }
 
 /// Reports on a lease, which ends its turn.
