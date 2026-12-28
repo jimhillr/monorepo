@@ -17,6 +17,9 @@ we never see your card.
 
 - **Sponsor from any app's page.** A sponsorship supports the whole suite
   of our free apps, not only the app whose page you started from.
+- **Give another amount.** Pick Other and type it in dollars, like 15 or
+  15.50. If another amount is still picked, the page asks which one you
+  meant before it opens Stripe.
 - **Get a receipt.** Stripe emails it as soon as the payment goes through.
 - **Change or cancel a monthly sponsorship.** Use the link in your Stripe
   receipt email. Cancelling stops future payments at once.

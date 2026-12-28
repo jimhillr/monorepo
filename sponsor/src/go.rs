@@ -22,11 +22,52 @@ pub enum GoError {
     Form(Box<FormError>),
 }
 
-/// A form to show again, with the reason.
+/// The amount a person picked: one of [`PRESETS`], or the Other box.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Choice {
+    Preset(i64),
+    Other,
+}
+
+/// What a person picked and typed, so the form can show it again. `None`
+/// is something they didn't pick, or that the form doesn't offer.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Picked {
+    pub amount: Option<Choice>,
+    /// The Other box as typed: escape it before showing it.
+    pub other: String,
+    pub cadence: Option<Cadence>,
+}
+
+impl Default for Picked {
+    /// What is picked when the page opens.
+    fn default() -> Self {
+        Self {
+            amount: Some(Choice::Preset(DEFAULT_CENTS)),
+            other: String::new(),
+            cadence: Some(Cadence::Once),
+        }
+    }
+}
+
+/// The part of the form a mistake is in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Field {
+    /// The amounts to pick from.
+    Amount,
+    /// The box beside Other.
+    Other,
+    /// One time or every month.
+    Cadence,
+}
+
+/// A form to show again as it was sent, with the reason.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FormError {
     pub app: App,
     pub placement: Placement,
+    pub picked: Picked,
+    pub field: Field,
     pub why: String,
 }
 
@@ -64,6 +105,51 @@ pub fn dollars_to_cents(text: &str) -> Option<i64> {
     Some(whole * 100 + frac)
 }
 
+/// The cents a person asked for, or which field to fix and why.
+///
+/// A preset sent with something else typed in the Other box is never
+/// guessed at: the page has no JavaScript, so typing an amount doesn't
+/// pick Other, and the preset may only be the one picked when it opened.
+fn cents(picked: &Picked, limits: Limits) -> Result<i64, (Field, String)> {
+    let typed = picked.other.trim();
+    let (cents, field) = match picked.amount {
+        None => return Err((Field::Amount, "Pick an amount.".to_owned())),
+        Some(Choice::Other) => {
+            let cents = dollars_to_cents(typed).ok_or_else(|| {
+                let why = "Enter an amount in dollars, like 15 or 15.50.";
+                (Field::Other, why.to_owned())
+            })?;
+            (cents, Field::Other)
+        }
+        Some(Choice::Preset(cents))
+            if typed.is_empty() || dollars_to_cents(typed) == Some(cents) =>
+        {
+            (cents, Field::Amount)
+        }
+        Some(Choice::Preset(cents)) => {
+            let preset = Money::usd(cents).display().replace(".00", "");
+            return Err((
+                Field::Other,
+                format!(
+                    "Which amount did you mean? {preset} was picked, but the Other box says {typed}. For the amount in the box, press the button again. For {preset}, empty the box and pick {preset}."
+                ),
+            ));
+        }
+    };
+    if cents < limits.min_cents {
+        let min = Money::usd(limits.min_cents).display();
+        return Err((field, format!("The smallest sponsorship is {min}.")));
+    }
+    if cents > limits.max_cents {
+        let max = Money::usd(limits.max_cents).display();
+        return Err((
+            field,
+            format!("For more than {max}, please get in touch instead."),
+        ));
+    }
+    Ok(cents)
+}
+
 /// Checks the form body of `POST /go`.
 ///
 /// # Errors
@@ -89,40 +175,41 @@ pub fn parse(body: &str, catalog: &Catalog, limits: Limits) -> Result<Go, GoErro
         .and_then(|id| catalog.find(&id).cloned())
         .ok_or(GoError::UnknownApp)?;
     let placement = Placement::from_tag(from.as_deref());
-    let fail = |why: &str| {
-        GoError::Form(Box::new(FormError {
-            app: app.clone(),
-            placement,
-            why: why.to_owned(),
-        }))
+    let mut picked = Picked {
+        amount: match amount.as_deref() {
+            Some("other") => Some(Choice::Other),
+            preset => preset
+                .and_then(|p| p.parse().ok())
+                .filter(|cents| PRESETS.contains(cents))
+                .map(Choice::Preset),
+        },
+        other: other.unwrap_or_default(),
+        cadence: match cadence.as_deref() {
+            Some("once") => Some(Cadence::Once),
+            Some("monthly") => Some(Cadence::Monthly),
+            _ => None,
+        },
     };
-
-    let cents = match amount.as_deref() {
-        Some("other") => dollars_to_cents(other.as_deref().unwrap_or_default())
-            .ok_or_else(|| fail("Enter an amount in dollars, like 15 or 15.50."))?,
-        Some(preset) => preset
-            .parse::<i64>()
-            .ok()
-            .filter(|c| PRESETS.contains(c))
-            .ok_or_else(|| fail("Pick an amount."))?,
-        None => return Err(fail("Pick an amount.")),
-    };
-    if cents < limits.min_cents {
-        return Err(fail(&format!(
-            "The smallest sponsorship is {}.",
-            Money::usd(limits.min_cents).display()
-        )));
-    }
-    if cents > limits.max_cents {
-        return Err(fail(&format!(
-            "For more than {}, please get in touch instead.",
-            Money::usd(limits.max_cents).display()
-        )));
-    }
-    let cadence = match cadence.as_deref() {
-        Some("once") => Cadence::Once,
-        Some("monthly") => Cadence::Monthly,
-        _ => return Err(fail("Pick one time or monthly.")),
+    let checked = cents(&picked, limits).and_then(|cents| {
+        let why = "Pick one time or monthly.";
+        let cadence = picked.cadence.ok_or((Field::Cadence, why.to_owned()))?;
+        Ok((cents, cadence))
+    });
+    let (cents, cadence) = match checked {
+        Ok(checked) => checked,
+        Err((field, why)) => {
+            // The mistake is in the typed amount, so show it as the pick.
+            if field == Field::Other {
+                picked.amount = Some(Choice::Other);
+            }
+            return Err(GoError::Form(Box::new(FormError {
+                app,
+                placement,
+                picked,
+                field,
+                why,
+            })));
+        }
     };
     Ok(Go {
         app,
@@ -213,11 +300,92 @@ mod tests {
         Ok(())
     }
 
-    fn reason(body: &str) -> Result<String, String> {
+    fn refused(body: &str) -> Result<FormError, String> {
         match parse(body, &catalog()?, Limits::default()) {
-            Err(GoError::Form(e)) => Ok(e.why),
+            Err(GoError::Form(e)) => Ok(*e),
             other => Err(format!("expected a form error, got {other:?}")),
         }
+    }
+
+    fn reason(body: &str) -> Result<String, String> {
+        refused(body).map(|e| e.why)
+    }
+
+    fn accepted(body: &str) -> Result<i64, String> {
+        parse(body, &catalog()?, Limits::default())
+            .map(|go| go.amount.cents)
+            .map_err(|e| format!("{e:?}"))
+    }
+
+    #[test]
+    fn a_typed_amount_never_starts_a_checkout_for_the_preset() -> Result<(), String> {
+        for preset in PRESETS {
+            for typed in ["75", "75.50", "2", "5000", "abc", "%24"] {
+                let e = refused(&format!(
+                    "app=bear-down&amount={preset}&other={typed}&cadence=monthly"
+                ))?;
+                assert_eq!(e.field, Field::Other);
+                assert_eq!(e.picked.amount, Some(Choice::Other));
+                assert_eq!(e.picked.cadence, Some(Cadence::Monthly));
+            }
+        }
+        assert_eq!(
+            reason("app=bear-down&amount=1000&other=75&cadence=once")?,
+            "Which amount did you mean? $10 was picked, but the Other box says 75. For the amount in the box, press the button again. For $10, empty the box and pick $10."
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn either_answer_to_which_amount_goes_through() -> Result<(), String> {
+        // The form comes back with Other picked: sending it as it is.
+        assert_eq!(
+            accepted("app=bear-down&amount=other&other=75&cadence=once")?,
+            7500
+        );
+        // Or emptying the box and picking the preset.
+        for blank in ["", "+", "%09"] {
+            assert_eq!(
+                accepted(&format!(
+                    "app=bear-down&amount=1000&other={blank}&cadence=once"
+                ))?,
+                1000
+            );
+        }
+        // The same amount twice is one answer.
+        assert_eq!(
+            accepted("app=bear-down&amount=1000&other=10.00&cadence=once")?,
+            1000
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn a_mistake_keeps_what_was_picked() -> Result<(), String> {
+        for typed in ["2", "5000", "abc", ""] {
+            let e = refused(&format!(
+                "app=cookbook&from=footer&amount=other&other={typed}&cadence=monthly"
+            ))?;
+            assert_eq!(e.field, Field::Other, "{typed}");
+            assert_eq!(e.placement, Placement::Footer);
+            assert_eq!(
+                e.picked,
+                Picked {
+                    amount: Some(Choice::Other),
+                    other: typed.to_owned(),
+                    cadence: Some(Cadence::Monthly),
+                }
+            );
+        }
+        let e = refused("app=cookbook&amount=2500&other=")?;
+        assert_eq!(e.field, Field::Cadence);
+        assert_eq!(e.picked.amount, Some(Choice::Preset(2500)));
+        assert_eq!(e.picked.cadence, None);
+        let e = refused("app=cookbook&amount=700&cadence=monthly")?;
+        assert_eq!(e.field, Field::Amount);
+        assert_eq!(e.picked.amount, None);
+        assert_eq!(e.picked.cadence, Some(Cadence::Monthly));
+        Ok(())
     }
 
     #[test]

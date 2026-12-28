@@ -52,6 +52,7 @@ legend { font-weight: var(--ds-weight-strong); margin-bottom: var(--ds-space-2);
 .choice:has(input:checked) { border-color: var(--ds-color-accent); background: var(--ds-color-accent-soft); }
 .choice input[type="radio"] { accent-color: var(--ds-color-accent); margin: 0; }
 .choice input[type="text"] { width: 5rem; font: inherit; padding: var(--ds-space-1) var(--ds-space-2); }
+.choice input[aria-invalid="true"] { border: 2px solid var(--ds-color-danger); }
 .sponsor-card .hint { color: var(--ds-color-text-muted); font-size: var(--ds-text-sm); margin: var(--ds-space-2) 0 0; }
 .error { color: var(--ds-color-danger); font-weight: var(--ds-weight-strong); }
 .soon .ds-pill { margin-right: var(--ds-space-2); }

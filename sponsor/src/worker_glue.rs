@@ -169,7 +169,7 @@ async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
                 Err(GoError::UnknownApp) => return html(pages::not_found(&origin), 404),
                 Err(GoError::Form(e)) => {
                     return html(
-                        pages::app(&origin, &e.app, e.placement, open, Some(&e.why)),
+                        pages::app(&origin, &e.app, e.placement, open, Some(&e)),
                         400,
                     );
                 }

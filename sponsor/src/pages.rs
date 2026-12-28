@@ -13,10 +13,10 @@ mod privacy;
 
 use std::fmt::Write as _;
 
-use pay_core::{Money, Placement};
+use pay_core::{Cadence, Money, Placement};
 
 use crate::catalog::{App, Catalog};
-use crate::go::{DEFAULT_CENTS, PRESETS};
+use crate::go::{Choice, Field, FormError, PRESETS, Picked};
 use crate::html::escape;
 
 pub use privacy::{CONTACT, privacy};
@@ -203,14 +203,15 @@ pub fn index(origin: &str, catalog: &Catalog, placement: Placement) -> String {
 }
 
 /// `/<app>`: the app's sponsor page, in the app's own look, with the form
-/// when it is open and an error from a sent form when there is one.
+/// when it is open. A sent form with a mistake comes back as it was sent,
+/// with the reason.
 #[must_use]
 pub fn app(
     origin: &str,
     app: &App,
     placement: Placement,
     open: Open,
-    error: Option<&str>,
+    error: Option<&FormError>,
 ) -> String {
     let name = escape(&app.name);
     let id = escape(app.id.as_str());
@@ -228,11 +229,11 @@ pub fn app(
         if let Some(error) = error {
             let _ = writeln!(
                 main,
-                "<p class=\"error\" role=\"alert\">{}</p>",
-                escape(error)
+                "<p class=\"error\" id=\"form-error\" role=\"alert\">{}</p>",
+                escape(&error.why)
             );
         }
-        main.push_str(&form(app, placement, open));
+        main.push_str(&form(app, placement, open, error));
     } else {
         let _ = writeln!(
             main,
@@ -261,14 +262,23 @@ pub fn app(
     )
 }
 
-fn form(app: &App, placement: Placement, open: Open) -> String {
-    let mut amounts = String::new();
-    for cents in PRESETS {
-        let checked = if cents == DEFAULT_CENTS {
-            " checked"
+fn checked(yes: bool) -> &'static str {
+    if yes { " checked" } else { "" }
+}
+
+fn form(app: &App, placement: Placement, open: Open, error: Option<&FormError>) -> String {
+    let picked = error.map_or_else(Picked::default, |e| e.picked.clone());
+    // Ties the field with the mistake to the reason, for screen readers.
+    let wrong = |field| {
+        if error.is_some_and(|e| e.field == field) {
+            r#" aria-invalid="true" aria-describedby="form-error""#
         } else {
             ""
-        };
+        }
+    };
+    let mut amounts = String::new();
+    for cents in PRESETS {
+        let checked = checked(picked.amount == Some(Choice::Preset(cents)));
         let label = Money::usd(cents).display().replace(".00", "");
         let _ = writeln!(
             amounts,
@@ -280,16 +290,16 @@ fn form(app: &App, placement: Placement, open: Open) -> String {
         r#"<form method="post" action="/go">
 <input type="hidden" name="app" value="{id}">
 <input type="hidden" name="from" value="{from}">
-<fieldset><legend>Amount</legend>
+<fieldset role="radiogroup"{amount_wrong}><legend>Amount</legend>
 <div class="choices">
-{amounts}<label class="choice other"><input type="radio" name="amount" value="other"> Other: $<input type="text" name="other" inputmode="decimal" size="6" aria-label="Other amount in dollars"></label>
+{amounts}<label class="choice other"><input type="radio" name="amount" value="other"{other_checked}> Other: $<input type="text" name="other" value="{other}" inputmode="decimal" size="6" aria-label="Other amount in dollars"{other_wrong}></label>
 </div>
 <p class="hint">From {min}.</p>
 </fieldset>
-<fieldset><legend>How often</legend>
+<fieldset role="radiogroup"{cadence_wrong}><legend>How often</legend>
 <div class="choices">
-<label class="choice"><input type="radio" name="cadence" value="once" checked> One time</label>
-<label class="choice"><input type="radio" name="cadence" value="monthly"> Every month</label>
+<label class="choice"><input type="radio" name="cadence" value="once"{once}> One time</label>
+<label class="choice"><input type="radio" name="cadence" value="monthly"{monthly}> Every month</label>
 </div>
 <p class="hint">Cancel a monthly sponsorship any time from your receipt.</p>
 </fieldset>
@@ -299,6 +309,13 @@ fn form(app: &App, placement: Placement, open: Open) -> String {
         id = escape(app.id.as_str()),
         from = escape(placement.tag()),
         name = escape(&app.name),
+        amount_wrong = wrong(Field::Amount),
+        other_wrong = wrong(Field::Other),
+        cadence_wrong = wrong(Field::Cadence),
+        other_checked = checked(picked.amount == Some(Choice::Other)),
+        other = escape(&picked.other),
+        once = checked(picked.cadence == Some(Cadence::Once)),
+        monthly = checked(picked.cadence == Some(Cadence::Monthly)),
     )
 }
 
@@ -391,6 +408,7 @@ pub fn llms_txt(origin: &str, catalog: &Catalog) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::go::{self, GoError};
 
     const ORIGIN: &str = "https://sponsor.example";
     const OPEN: Open = Open {
@@ -404,6 +422,58 @@ mod tests {
             .find("bear-down")
             .cloned()
             .ok_or_else(|| "no bear-down".to_owned())
+    }
+
+    /// The page `POST /go` answers a form with a mistake in it.
+    fn sent_back(body: &str) -> Result<String, String> {
+        match go::parse(body, &Catalog::committed()?, pay_core::Limits::default()) {
+            Err(GoError::Form(e)) => Ok(app(ORIGIN, &e.app, e.placement, OPEN, Some(&e))),
+            other => Err(format!("expected a form error, got {other:?}")),
+        }
+    }
+
+    const WRONG: &str = r#" aria-invalid="true" aria-describedby="form-error""#;
+
+    #[test]
+    fn a_form_with_a_mistake_comes_back_as_it_was_sent() -> Result<(), String> {
+        for typed in ["2", "5000", "abc"] {
+            let html = sent_back(&format!(
+                "app=bear-down&amount=other&other={typed}&cadence=monthly"
+            ))?;
+            assert!(html.contains(r#"value="other" checked>"#), "{typed}");
+            assert!(html.contains(r#"value="monthly" checked>"#), "{typed}");
+            assert_eq!(html.matches(" checked>").count(), 2, "{typed}");
+            assert!(html.contains(&format!(
+                r#"name="other" value="{typed}" inputmode="decimal" size="6" aria-label="Other amount in dollars"{WRONG}>"#
+            )));
+            assert!(html.contains(r#"<p class="error" id="form-error" role="alert">"#));
+            assert_eq!(html.matches(WRONG).count(), 1, "{typed}");
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn a_missing_pick_is_marked_and_not_filled_in() -> Result<(), String> {
+        let html = sent_back("app=bear-down&amount=2500")?;
+        assert!(html.contains(r#"value="2500" checked>"#));
+        assert_eq!(html.matches(" checked>").count(), 1);
+        assert!(html.contains(&format!("{WRONG}><legend>How often")));
+        let html = sent_back("app=bear-down&cadence=monthly")?;
+        assert!(html.contains(r#"value="monthly" checked>"#));
+        assert_eq!(html.matches(" checked>").count(), 1);
+        assert!(html.contains(&format!("{WRONG}><legend>Amount")));
+        Ok(())
+    }
+
+    #[test]
+    fn a_typed_amount_with_a_preset_comes_back_with_other_picked() -> Result<(), String> {
+        let html = sent_back("app=bear-down&amount=1000&other=75&cadence=monthly")?;
+        assert!(html.contains("Which amount did you mean?"));
+        assert!(html.contains(r#"value="other" checked>"#));
+        assert!(html.contains(r#"name="other" value="75""#));
+        assert!(html.contains(r#"value="monthly" checked>"#));
+        assert!(!html.contains(r#"value="1000" checked>"#));
+        Ok(())
     }
 
     #[test]
@@ -423,6 +493,13 @@ mod tests {
     #[test]
     fn no_page_links_to_a_forge_or_runs_script() -> Result<(), String> {
         let catalog = Catalog::committed()?;
+        let form_error = |app: &App| FormError {
+            app: app.clone(),
+            placement: Placement::Direct,
+            picked: Picked::default(),
+            field: Field::Amount,
+            why: "x".to_owned(),
+        };
         let mut pages = vec![
             index(ORIGIN, &catalog, Placement::Banner),
             not_found(ORIGIN),
@@ -430,7 +507,13 @@ mod tests {
             llms_txt(ORIGIN, &catalog),
         ];
         for a in &catalog.apps {
-            pages.push(app(ORIGIN, a, Placement::Direct, OPEN, Some("x")));
+            pages.push(app(
+                ORIGIN,
+                a,
+                Placement::Direct,
+                OPEN,
+                Some(&form_error(a)),
+            ));
             pages.push(thanks(ORIGIN, a));
             pages.push(unavailable(ORIGIN, a));
         }
@@ -487,8 +570,9 @@ mod tests {
 
     #[test]
     fn errors_are_escaped() -> Result<(), String> {
-        let html = app(ORIGIN, &bear_down()?, Placement::Direct, OPEN, Some("<b>"));
-        assert!(html.contains("&lt;b&gt;"));
+        // The typed amount shows twice: in the reason and in the box.
+        let html = sent_back("app=bear-down&amount=1000&other=%22%3E%3Cb%3E&cadence=once")?;
+        assert_eq!(html.matches("&quot;&gt;&lt;b&gt;").count(), 2);
         assert!(!html.contains("<b>"));
         Ok(())
     }
