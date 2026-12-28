@@ -396,7 +396,7 @@ kind = "http"
 url = "https://artifacts.jimhillr.com/controlled_chaos-nightly/manifest.json"
 fresh_key = "updated_at"
 max_age_hours = 192
-description = "The manifest, written after every file, was updated in the last 8 days, matching the weekly Sunday build schedule (forge decision 0009)."
+description = "The oldest build in the manifest, which is written after every file, was made in the last 8 days, matching the weekly Sunday build schedule (forge decision 0009)."
 
 # CHAOS-009: The web build is safe to open
 

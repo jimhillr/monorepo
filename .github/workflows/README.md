@@ -196,7 +196,10 @@ game with `RELEASE_TAG` in its `mise.toml` (`mise run //:downloads`). It runs
 `mise run release:android` on Ubuntu, and publishes both with
 `standards/scripts/downloads.sh publish` to the R2 bucket
 `jimhillr-artifacts`, served at `https://artifacts.jimhillr.com/<tag>/`
-(standards decision 0047), with a `<tag>/manifest.json` naming the commit.
+(standards decision 0047), with a `<tag>/manifest.json` naming
+the commit and date of each file.
+When one platform has no build, the other is still published, the missing
+one keeps its last build and its own date in the manifest, and the run is red.
 The file names never change, so the download links never change. It then
 mirrors the files to the game's GitHub prerelease, best effort, moving the
 tag to the commit built. Pull requests that change the game or its build run the same builds

@@ -28,7 +28,7 @@ cargo run
 
 The macOS and Android builds are in the downloads bucket on
 <https://artifacts.jimhillr.com> ([manifest](https://artifacts.jimhillr.com/controlled_chaos-nightly/manifest.json)
-names the commit), rebuilt at 2:30 AM Pacific each Sunday from the latest `main` that passed CI
+names each one's commit), rebuilt at 2:30 AM Pacific each Sunday from the latest `main` that passed CI
 (the Nightly downloads workflow; run it by hand from the Actions tab for a
 build now). Build them yourself with `mise run release:web`,
 `mise run release:macos` (on a Mac) or `mise run release:android` (needs the

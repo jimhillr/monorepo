@@ -308,3 +308,202 @@ fn test_publish_needs_the_r2_bucket() {
         String::from_utf8_lossy(&out.stderr)
     );
 }
+
+#[test]
+fn test_publishes_what_was_built_when_a_platform_is_missing() {
+    let (_, parsed) = load();
+    let publish = &parsed["jobs"]["publish"];
+    let cond = publish["if"].as_str().unwrap_or_default();
+    assert!(
+        cond.contains("!cancelled()") && cond.contains("needs.build.result != 'skipped'"),
+        "a failed build must not stop the publish, a failed ci must: {cond}"
+    );
+    let steps = publish["steps"].as_sequence().expect("steps");
+    let check = steps.last().expect("a last step");
+    assert_eq!(check["if"].as_str(), Some("${{ !cancelled() }}"));
+    let run = check["run"].as_str().expect("run");
+    let passes = |files: &[&str]| {
+        let dir = temp_dir(&format!("missing-{}", files.len()));
+        for f in files {
+            fs::write(dir.join(f), "build").expect("write build");
+        }
+        let out = Command::new("bash")
+            .args(["-e", "-c", run])
+            .env("DIR", &dir)
+            .output()
+            .expect("run the check");
+        fs::remove_dir_all(&dir).expect("remove folder");
+        (
+            out.status.success(),
+            String::from_utf8_lossy(&out.stdout).into_owned(),
+        )
+    };
+    assert!(passes(&["game-android.apk", "game-macos.zip"]).0);
+    let (ok, out) = passes(&["game-android.apk"]);
+    assert!(!ok && out.contains("no macos build"), "{out}");
+    assert!(!out.contains("no android build"), "{out}");
+    assert!(!passes(&[]).0);
+}
+
+fn temp_dir(case: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("downloads-{}-{case}", std::process::id()));
+    fs::create_dir_all(&dir).expect("make folder");
+    dir
+}
+
+/// A stand-in for `wrangler r2 object get|put KEY --file F` over the folder
+/// `$STORE`, which answers a missing key as wrangler 4 does.
+const WRANGLER: &str = r#"#!/usr/bin/env bash
+[ -z "${R2_DOWN:-}" ] || { echo "fetch failed" >&2; exit 1; }
+verb=$3 at="$STORE/$4"
+if [ "$verb" = put ]; then mkdir -p "$(dirname "$at")"; cp "$6" "$at"; exit; fi
+[ -f "$at" ] || { echo "The specified key does not exist." >&2; exit 1; }
+cp "$at" "$6"
+"#;
+
+/// Publish `files` as `game-nightly` from the commit "new" over the manifest `old`.
+/// Returns whether it passed, its output and the manifest after it.
+fn publish(
+    case: &str,
+    files: &[&str],
+    old: Option<&str>,
+    env: &[(&str, &str)],
+) -> (bool, String, serde_yaml::Value) {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = temp_dir(case);
+    let manifest = dir.join("store/bucket/game-nightly/manifest.json");
+    for d in [
+        &dir.join("bin"),
+        &dir.join("in"),
+        &manifest.parent().expect("parent").to_path_buf(),
+    ] {
+        fs::create_dir_all(d).expect("make folder");
+    }
+    let wrangler = dir.join("bin/wrangler");
+    fs::write(&wrangler, WRANGLER).expect("write stub");
+    fs::set_permissions(&wrangler, fs::Permissions::from_mode(0o755)).expect("chmod stub");
+    for f in files {
+        fs::write(dir.join("in").join(f), "build").expect("write build");
+    }
+    if let Some(old) = old {
+        fs::write(&manifest, old).expect("write manifest");
+    }
+    let path = std::env::var("PATH").unwrap_or_default();
+    let out = Command::new("bash")
+        .arg(script("downloads.sh"))
+        .args(["publish", "game-nightly"])
+        .arg(dir.join("in"))
+        .arg("game")
+        .current_dir(get_repo_root())
+        .env("PATH", format!("{}:{path}", dir.join("bin").display()))
+        .env("STORE", dir.join("store"))
+        .env("GITHUB_SHA", "new")
+        .env("R2_BUCKET", "bucket")
+        .env("CLOUDFLARE_API_TOKEN", "x")
+        .env("CLOUDFLARE_ACCOUNT_ID", "x")
+        .env("DOWNLOADS_GITHUB_MIRROR", "0")
+        .env_remove("GITHUB_STEP_SUMMARY")
+        .envs(env.iter().copied())
+        .output()
+        .expect("run downloads.sh");
+    let text =
+        String::from_utf8_lossy(&out.stdout).into_owned() + &String::from_utf8_lossy(&out.stderr);
+    // JSON is YAML, so the crate's YAML parser reads the manifest.
+    let after = fs::read_to_string(&manifest).unwrap_or_default();
+    fs::remove_dir_all(&dir).expect("remove folder");
+    let after = serde_yaml::from_str(&after).expect("parse manifest");
+    (out.status.success(), text, after)
+}
+
+/// A manifest of both platforms built from "old", `days` days ago.
+fn old_manifest(days: u32) -> (String, String) {
+    let out = Command::new("jq")
+        .args([
+            "-nr",
+            "--argjson",
+            "d",
+            &days.to_string(),
+            "now - $d * 86400 | todate",
+        ])
+        .output()
+        .expect("run jq");
+    let date = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    let build = format!(r#"{{"commit": "old", "updated_at": "{date}"}}"#);
+    let text = format!(
+        r#"{{"commit": "old", "updated_at": "{date}", "files": ["game-android.apk", "game-macos.zip"],
+            "builds": {{"game-android.apk": {build}, "game-macos.zip": {build}}}}}"#
+    );
+    (text, date)
+}
+
+fn names(manifest: &serde_yaml::Value) -> Vec<&str> {
+    manifest["files"]
+        .as_sequence()
+        .map(|s| s.iter().filter_map(|v| v.as_str()).collect())
+        .unwrap_or_default()
+}
+
+#[test]
+fn test_first_publish_lists_only_what_was_built() {
+    let (ok, out, m) = publish("first", &["game-android.apk"], None, &[]);
+    assert!(ok, "{out}");
+    assert_eq!(names(&m), ["game-android.apk"]);
+    assert_eq!(m["project"].as_str(), Some("game"));
+    assert_eq!(m["tag"].as_str(), Some("game-nightly"));
+    assert_eq!(m["commit"].as_str(), Some("new"));
+    assert_eq!(
+        m["updated_at"],
+        m["builds"]["game-android.apk"]["updated_at"]
+    );
+}
+
+#[test]
+fn test_a_partial_publish_keeps_the_other_file_and_its_date() {
+    let (old, date) = old_manifest(7);
+    let (ok, out, m) = publish("partial", &["game-android.apk"], Some(&old), &[]);
+    assert!(ok, "{out}");
+    assert_eq!(names(&m), ["game-android.apk", "game-macos.zip"]);
+    let builds = &m["builds"];
+    assert_eq!(builds["game-macos.zip"]["commit"].as_str(), Some("old"));
+    assert_eq!(
+        builds["game-macos.zip"]["updated_at"].as_str(),
+        Some(date.as_str())
+    );
+    assert_eq!(builds["game-android.apk"]["commit"].as_str(), Some("new"));
+    assert_ne!(
+        builds["game-android.apk"]["updated_at"].as_str(),
+        Some(date.as_str())
+    );
+    // The freshness eval reads the top date: the oldest build's.
+    assert_eq!(m["commit"].as_str(), Some("old"));
+    assert_eq!(m["updated_at"].as_str(), Some(date.as_str()));
+}
+
+#[test]
+fn test_a_full_publish_replaces_every_entry() {
+    let (old, date) = old_manifest(7);
+    let files = ["game-android.apk", "game-macos.zip"];
+    let (ok, out, m) = publish("full", &files, Some(&old), &[]);
+    assert!(ok, "{out}");
+    assert_eq!(names(&m), files);
+    assert_eq!(m["commit"].as_str(), Some("new"));
+    assert_ne!(m["updated_at"].as_str(), Some(date.as_str()));
+}
+
+#[test]
+fn test_a_file_r2_has_deleted_leaves_the_manifest() {
+    let (old, _) = old_manifest(31);
+    let (ok, out, m) = publish("expired", &["game-android.apk"], Some(&old), &[]);
+    assert!(ok, "{out}");
+    assert_eq!(names(&m), ["game-android.apk"]);
+    assert_eq!(m["commit"].as_str(), Some("new"));
+}
+
+#[test]
+fn test_an_unreadable_manifest_stops_the_publish() {
+    let (old, _) = old_manifest(7);
+    let files = ["game-android.apk"];
+    let (ok, out, m) = publish("down", &files, Some(&old), &[("R2_DOWN", "1")]);
+    assert!(!ok && out.contains("could not read"), "{out}");
+    assert_eq!(names(&m), ["game-android.apk", "game-macos.zip"]);
+}

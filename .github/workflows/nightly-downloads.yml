@@ -145,7 +145,12 @@ jobs:
 
   publish:
     needs: [plan, build]
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    # Also when a build failed or got no runner: publish the platforms that
+    # were built. Never when CI failed (build is skipped then) or the run was
+    # cancelled.
+    if: >-
+      ${{ !cancelled() && needs.build.result != 'skipped'
+      && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
     environment: production
     runs-on: ubuntu-24.04
     permissions:
@@ -181,3 +186,18 @@ jobs:
           DEPLOY_URL: ${{ matrix.game.deploy_url }}
           DIR: ${{ runner.temp }}/downloads
         run: bash standards/scripts/downloads.sh publish "$TAG" "$DIR" "$PROJECT"
+
+      # A partial publish keeps the run red and names what is missing.
+      - name: Fail when a platform is missing
+        if: ${{ !cancelled() }}
+        env:
+          DIR: ${{ runner.temp }}/downloads
+        run: |
+          missing=0
+          for platform in macos android; do
+            if ! compgen -G "$DIR/*-$platform.*" >/dev/null; then
+              echo "::error::no $platform build this run; any earlier one stays up until R2 deletes it after 30 days"
+              missing=1
+            fi
+          done
+          exit "$missing"

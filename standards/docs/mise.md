@@ -249,8 +249,9 @@ build the game for players, through `standards/scripts/bevy-release.sh`:
   both built every week by `nightly-downloads.yml` (after `mise run ci`
   passes) and published to the R2 bucket `jimhillr-artifacts`, served
   read-only at `artifacts.jimhillr.com` (standards decision 0047), with a
-  `<RELEASE_TAG>/manifest.json` naming the commit. The links never change
-  and need no forge:
+  `<RELEASE_TAG>/manifest.json` naming the commit and date of each file. A
+  run that lacks one platform publishes the other and is red. The links
+  never change and need no forge:
   `https://artifacts.jimhillr.com/<RELEASE_TAG>/<package>-macos.zip`
   and `.../<package>-android.apk`. The same files are mirrored, best
   effort, to the GitHub prerelease `<RELEASE_TAG>`.

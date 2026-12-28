@@ -59,3 +59,7 @@ The first apply of the custom domain failed because `jimhillr-artifacts` did not
 - **Guards.** The plan guard counts `cloudflare_r2_bucket` against the `r2_buckets` budget (5); any other `cloudflare_r2_*` type still fails as billable.
 - **Deploy token.** `downloads.sh` no longer calls `free-tiers.sh r2-bucket`, so the deploy token only writes objects and needs no bucket list right.
 - **Cost.** Unchanged: a bucket and a lifecycle rule are free.
+
+## Amendment (2026-12-27): one platform missing
+
+On 2026-12-27 GitHub cancelled the macOS job before it ran a step, most likely for want of a runner, and the Android build waiting on it was never published. Now a run publishes the platforms it built, and stays red for a missing one. The manifest gains `builds`, each file's own `commit` and `updated_at`, so a file from an earlier run keeps its true date until the 30-day expiry removes it. The top `commit` and `updated_at` are the oldest build's, so the freshness eval turns red when any one platform stops. `files` still lists every name. Cost: one more read per publish, $0.
