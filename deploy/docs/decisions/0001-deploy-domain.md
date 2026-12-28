@@ -27,6 +27,12 @@ Jim, 2026-11-28: "Currently we use forge runners as a solution for many things b
 11. **Zero-downtime and rollback safety** (Jim, 2026-11-28). Every change keeps versions N and N-1 working with everything either wrote: expand, then contract. Deploy owns merge checks that forge CI runs: migration lint, immutable migrations, a rollback test (N-1's tests against N's schema and data), golden fixtures for stored formats, client contract tests, and an infra guard against replacing stateful resources. Contract changes are rollback barriers: Jim reviews them, and auto-rollback never crosses one. Workers deploy gradually (10% for 5 minutes). See plan section 5.12.
 12. **Conformance.** `deploy conformance` runs the 12 cases in the design against sandbox targets. Any red case stops deploys.
 
+## Amendment (2026-12-28): each deploy runs on its target's Durable Object
+
+Point 5 has a Cloudflare Workflow run each deploy. A Workflow is a JavaScript class, and `workers-rs`, the crate our Workers use, can't define one (checked in 0.9.0 and 0.10.0, December 2026), while all code here is Rust. So the target's own Durable Object runs its deploy from its alarm, one saved step at a time ([deploy/service](../../service/README.md)).
+
+It keeps what the Workflow was for: a step survives a restart and is tried again. The lease and the deploy are also saved together, so they can't disagree. It stays the same vendor and adds no cost. What we give up is Cloudflare's dashboard view of each run; the target keeps its last 20 deploys instead. Look at it again if `workers-rs` gains Workflows.
+
 ## Alternatives considered
 
 - **Fold deploys into forge.** Rejected. Forge would then hold production credentials and rollback authority, and it's meant to be a dumb pipe.

@@ -45,6 +45,7 @@ config_roots = [
   "cost",
   "cued",
   "deploy",
+  "deploy/service",
   "design_system",
   "design_system/preview",
   "design_system/privacy_inbox",

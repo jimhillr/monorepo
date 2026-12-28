@@ -1,0 +1,7 @@
+# The deploy service's Durable Object alarm, read by `chores schedules`
+# (standards/docs/scheduled-tasks/README.md, SCH-004).
+
+[[alarm]]
+object = "DeployTarget"
+schedule = "when a target's lease runs out, its deploy's next step is due, or a commit that waits is looked at again (every 30 seconds); none when nothing is under way. Local only in phase 0"
+code = "src/object.rs"

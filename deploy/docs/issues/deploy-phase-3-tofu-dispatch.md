@@ -5,7 +5,6 @@ priority: backlog
 tags: [agent-generated]
 epic: "deploy / Phase 3"
 order: 30
-blocked_by: [deploy/docs/issues/deploy-phase-0-lease-object.md]
 ---
 
 # Phase 3: CD dispatches OpenTofu jobs to the primary forge

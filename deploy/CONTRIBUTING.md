@@ -4,8 +4,9 @@
 
 ### Install Toolchain
 
-deploy is a docs-only project today: it needs no toolchain beyond mise itself
-(see the root AGENTS.md "Dev commands"):
+This folder is docs, so it needs no toolchain beyond mise itself (see the root
+AGENTS.md "Dev commands"). The code is in [service](service/CONTRIBUTING.md),
+which has its own guide.
 
 ```bash
 cd deploy

@@ -1,0 +1,41 @@
+[package]
+name = "deploy_service"
+description = "The deploy service (deploy decision 0001): one lease per target, and the run that uploads, switches, checks and undoes one version at a time"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# Its own workspace: the repo has no root Rust workspace (standards/docs/mise.md).
+[workspace]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+pedantic = { level = "warn", priority = -1 }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+# Commit IDs and Standard Webhooks signatures, as the event hub uses them.
+events_envelope = { path = "../../operate/events/envelope" }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+
+# The Worker glue only builds for wasm, so `cargo test` checks the rules
+# natively without it.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+worker = "0.9.0"
+futures-util = { version = "0.3.34", default-features = false, features = ["alloc"] }
+# The durable_object macro expands to these paths.
+wasm-bindgen = "0.2.130"
+js-sys = "0.3.107"
+wasm-bindgen-futures = "0.4.80"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1

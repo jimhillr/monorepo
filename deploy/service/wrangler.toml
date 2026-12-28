@@ -1,0 +1,35 @@
+# deploy/service: the deploy service (deploy decision 0001). PHASE 0: LOCAL
+# ONLY. The conformance test runs it under `wrangler dev`; `mise run deploy`
+# deploys nothing. Going live is phase 2 and needs Jim's approval
+# (../docs/issues/deploy-phase-2-service-live.md).
+
+# A resource ID with the local lifecycle (NAM-202): the record is
+# ../docs/resources/jhr-sv-l1-4r41kkpq.toml.
+name = "jhr-sv-l1-4r41kkpq"
+main = "build/worker/shim.mjs"
+compatibility_date = "2026-11-01"
+workers_dev = false
+preview_urls = false
+
+[build]
+command = "cargo install -q worker-build --version 0.9.0 --locked && worker-build --release"
+
+# No Cron Trigger: each target's alarm ends its lease, carries its deploy
+# forward and looks again at what waits (alarms.toml).
+
+# The test adds its own: CONFORMANCE (opens the calls to one target),
+# STAND_IN_CLOUD (what stands in for Cloudflare's API), LEASE_SECONDS,
+# RETRY_SECONDS and GATE_SIGNING_SECRET.
+[vars]
+
+[observability]
+enabled = true
+
+# One SQLite-backed Durable Object for each target.
+[[durable_objects.bindings]]
+name = "TARGETS"
+class_name = "DeployTarget"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DeployTarget"]

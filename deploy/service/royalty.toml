@@ -1,0 +1,3 @@
+[project]
+name = "deploy/service"
+description = "The deploy service (deploy decision 0001): one lease per target, and one deploy at a time that undoes itself when its smoke test fails."

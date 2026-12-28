@@ -1,0 +1,227 @@
+//! Conformance cases 1 to 7 of the multi-forge deploys plan (section 8),
+//! against the real Worker and Durable Objects under `wrangler dev`, with a
+//! stand-in for Cloudflare's API. Nothing here reaches Cloudflare.
+//!
+//! Ignored by plain `cargo test` because it needs worker-build and
+//! wrangler; `mise run conformance` runs it with `-- --ignored`. Each case
+//! has targets of its own, so they run side by side on one Worker.
+#![allow(clippy::unwrap_used)]
+
+mod support;
+
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+use events_envelope::webhook::Secret;
+use serde_json::{Value, json};
+use support::cloud::Cloud;
+use support::http;
+use support::worker::Worker;
+
+/// Short, so case 3 sees a lease run out.
+const LEASE_SECONDS: u64 = 6;
+
+struct Lab {
+    worker: Worker,
+    cloud: Cloud,
+    signing: String,
+}
+
+impl Lab {
+    /// Sends the gate's event, signed with `signing`; gives the status.
+    fn merged_by(&self, signing: &str, seq: u64, targets: &Value) -> u16 {
+        let body = json!({ "seq": seq, "commit": format!("{seq:040x}"), "targets": targets });
+        let body = body.to_string();
+        let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap();
+        let id = format!("landed:{seq}");
+        let signature = Secret::parse(signing)
+            .unwrap()
+            .sign(&id, now.as_secs(), &body)
+            .unwrap();
+        let headers = [
+            ("webhook-id", id.as_str()),
+            ("webhook-timestamp", &now.as_secs().to_string()),
+            ("webhook-signature", &signature),
+        ];
+        http::send(self.worker.port, "POST", "/events/merged", &headers, &body)
+            .unwrap()
+            .0
+    }
+
+    fn merged(&self, seq: u64, targets: &Value) {
+        assert_eq!(self.merged_by(&self.signing, seq, targets), 202);
+    }
+
+    fn ask(&self, target: &str, ask: &Value) -> Value {
+        let path = format!("/{target}");
+        let (status, body) =
+            http::send(self.worker.port, "POST", &path, &[], &ask.to_string()).unwrap();
+        assert_eq!(status, 200, "{body}");
+        serde_json::from_str(&body).unwrap()
+    }
+
+    fn acquire(&self, target: &str, holder: &str, seq: u64) -> Value {
+        let wanted = json!({ "seq": seq, "commit": format!("{seq:040x}") });
+        self.ask(
+            target,
+            &json!({ "acquire": { "holder": holder, "wanted": wanted } }),
+        )
+    }
+
+    fn until(&self, target: &str, what: &str, done: impl Fn(&Value) -> bool) -> Value {
+        let deadline = Instant::now() + Duration::from_secs(30);
+        loop {
+            let shown = self.ask(target, &json!("show"));
+            if done(&shown) {
+                return shown;
+            }
+            assert!(Instant::now() < deadline, "{target}: not {what}: {shown}");
+            std::thread::sleep(Duration::from_millis(100));
+        }
+    }
+
+    fn until_live(&self, target: &str, seq: u64) {
+        self.until(target, &format!("live at {seq}"), |t| {
+            t["live"]["seq"] == seq && t["lease"].is_null()
+        });
+        assert_eq!(self.cloud.site(target).live, Some(format!("v{seq}")));
+    }
+}
+
+fn one(target: &str) -> Value {
+    json!([{ "target": target }])
+}
+
+fn switches(lab: &Lab, target: &str) -> Vec<String> {
+    lab.cloud.site(target).switches
+}
+
+fn case_1_two_deploys_at_once_switch_once(lab: &Lab) {
+    std::thread::scope(|s| {
+        for _ in 0..4 {
+            s.spawn(|| lab.merged(1, &one("c1/events")));
+        }
+    });
+    lab.until_live("c1/events", 1);
+    assert_eq!(switches(lab, "c1/events"), ["v1"]);
+    assert_eq!(lab.cloud.site("c1/events").uploads, 1);
+
+    // Jobs elsewhere that ask for the lease at the same moment.
+    let answers: Vec<Value> = std::thread::scope(|s| {
+        let ask = |n: u32| s.spawn(move || lab.acquire("c1/jobs", &format!("job-{n}"), 1));
+        let asked: Vec<_> = (0..6).map(ask).collect();
+        asked.into_iter().map(|a| a.join().unwrap()).collect()
+    });
+    let count = |kind: &str| answers.iter().filter(|a| a[kind].is_object()).count();
+    assert_eq!((count("granted"), count("held")), (1, 5), "{answers:?}");
+}
+
+fn case_2_an_older_commit_is_superseded(lab: &Lab) {
+    lab.merged(43, &one("c2"));
+    lab.until_live("c2", 43);
+    assert_eq!(lab.acquire("c2", "late", 42), json!("superseded"));
+    lab.merged(42, &one("c2"));
+    // The newer one after it shows that the older one did nothing.
+    lab.merged(44, &one("c2"));
+    lab.until_live("c2", 44);
+    assert_eq!(switches(lab, "c2"), ["v43", "v44"]);
+}
+
+fn case_3_an_expired_lease_cannot_switch(lab: &Lab) {
+    let granted = lab.acquire("c3", "slow", 1);
+    let token = &granted["granted"]["token"];
+    assert_eq!(granted["granted"]["verify"], false);
+    let check = json!({ "check": { "token": token, "version": "v1" } });
+    assert_eq!(lab.ask("c3", &check), "ok");
+    // The alarm ends the lease; nobody asks for it.
+    std::thread::sleep(Duration::from_secs(LEASE_SECONDS));
+    let shown = lab.until("c3", "expired", |t| t["lease"].is_null());
+    assert_eq!(shown["unknown"], true);
+    assert_eq!(lab.ask("c3", &check), "stale");
+    let done =
+        json!({ "complete": { "token": token, "outcome": { "live": { "version": "v1" } } } });
+    assert_eq!(lab.ask("c3", &done), "stale");
+    // It never switched, so the next deploy looks, sees that, and goes on.
+    lab.merged(2, &one("c3"));
+    lab.until_live("c3", 2);
+}
+
+fn case_4_a_dependent_target_waits(lab: &Lab) {
+    let targets = json!([{ "target": "c4/app", "after": ["c4/infra"] }]);
+    lab.merged(5, &targets);
+    std::thread::sleep(Duration::from_secs(2));
+    assert_eq!(lab.cloud.site("c4/app").uploads, 0);
+    lab.merged(5, &one("c4/infra"));
+    lab.until_live("c4/infra", 5);
+    lab.until_live("c4/app", 5);
+}
+
+fn case_5_a_pinned_target_stays_until_unpinned(lab: &Lab) {
+    lab.merged(1, &one("c5"));
+    lab.until_live("c5", 1);
+    lab.ask("c5", &json!({ "pin": { "why": "looking into it" } }));
+    lab.merged(2, &one("c5"));
+    let answer = lab.acquire("c5", "job", 2);
+    assert_eq!(answer["pinned"]["why"], "looking into it");
+    std::thread::sleep(Duration::from_secs(2));
+    assert_eq!(switches(lab, "c5"), ["v1"]);
+    lab.ask("c5", &json!("unpin"));
+    lab.until_live("c5", 2);
+}
+
+fn case_6_a_failed_smoke_test_rolls_back_and_pins(lab: &Lab) {
+    lab.merged(1, &one("c6"));
+    lab.until_live("c6", 1);
+    lab.cloud.sicken("c6", "v2");
+    lab.merged(2, &one("c6"));
+    let shown = lab.until("c6", "pinned", |t| t["pin"].is_object());
+    assert_eq!(shown["live"]["seq"], 1);
+    assert_eq!(shown["unknown"], false);
+    assert_eq!(switches(lab, "c6"), ["v1", "v2", "v1"]);
+}
+
+fn case_7_an_event_the_gate_did_not_sign_is_refused(lab: &Lab) {
+    let other = format!("whsec_{}", "B".repeat(44));
+    assert_eq!(lab.merged_by(&other, 9, &one("c7")), 401);
+    let body = json!({ "seq": 9, "commit": "0".repeat(40), "targets": one("c7") }).to_string();
+    let bare = http::send(lab.worker.port, "POST", "/events/merged", &[], &body).unwrap();
+    assert_eq!(bare.0, 401);
+    let shown = lab.ask("c7", &json!("show"));
+    assert!(
+        shown["wanted"].is_null() && shown["run"].is_null(),
+        "{shown}"
+    );
+}
+
+#[test]
+#[ignore = "needs worker-build and wrangler; `mise run conformance` runs it"]
+fn cases_1_to_7() {
+    let cloud = Cloud::start().unwrap();
+    let signing = format!("whsec_{}", "A".repeat(44));
+    let vars = [
+        ("CONFORMANCE", "1".to_owned()),
+        ("STAND_IN_CLOUD", format!("http://127.0.0.1:{}", cloud.port)),
+        ("LEASE_SECONDS", LEASE_SECONDS.to_string()),
+        ("RETRY_SECONDS", "1".to_owned()),
+        ("GATE_SIGNING_SECRET", signing.clone()),
+    ];
+    let lab = Lab {
+        worker: Worker::start(&vars).unwrap(),
+        cloud,
+        signing,
+    };
+    let cases = [
+        case_1_two_deploys_at_once_switch_once,
+        case_2_an_older_commit_is_superseded,
+        case_3_an_expired_lease_cannot_switch,
+        case_4_a_dependent_target_waits,
+        case_5_a_pinned_target_stays_until_unpinned,
+        case_6_a_failed_smoke_test_rolls_back_and_pins,
+        case_7_an_event_the_gate_did_not_sign_is_refused,
+    ];
+    std::thread::scope(|s| {
+        for case in cases {
+            let lab = &lab;
+            s.spawn(move || case(lab));
+        }
+    });
+}
