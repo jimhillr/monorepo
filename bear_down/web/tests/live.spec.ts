@@ -100,6 +100,8 @@ test.describe('Generated files on the deployed site', () => {
     await picker.selectOption({ index: 1 });
     await expect(page.getByRole('note')).toContainText("You're looking at");
     await expect(page.locator('li.game')).toHaveCount(week.games.length);
+    // What was certain then, once something was (decision 0028).
+    await expect(page.getByRole('heading', { name: "What's certain" })).toHaveCount(week.clinch ? 1 : 0);
 
     // Every other team has the same weeks in archive/teams/<team>/.
     for (const team of TEAMS.filter((t) => t !== 'CHI')) {

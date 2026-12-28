@@ -214,7 +214,8 @@ fn export(answer: &Path, out: &Path, teams_dir: &Path, games: &str) -> anyhow::R
 
 /// Copies past-week archive files from `from` (a live site URL such as
 /// `https://bear-down.jimhillr.com` or a local site folder) into `dir`,
-/// skipping any week already written in `dir`.
+/// skipping any week already written in `dir`, and works out again what was
+/// certain before each.
 fn copy_archive(from: &str, dir: &Path, games: &str) -> anyhow::Result<()> {
     let schedule = crate::schedule::parse(&crate::read_games(games)?)?;
     let mut teams = vec![Team::BEARS];
@@ -245,6 +246,9 @@ fn copy_archive(from: &str, dir: &Path, games: &str) -> anyhow::Result<()> {
         }
         copied_weeks += 1;
     }
+    // The live site's files can be from before past weeks said what was
+    // certain, or in an older build's words.
+    crate::archive::fill_certain(dir, &schedule, &weeks, &teams)?;
     let index = serde_json::json!({ "weeks": weeks });
     let index_path = dir.join("index.json");
     std::fs::write(&index_path, serde_json::to_string_pretty(&index)? + "\n")
@@ -403,6 +407,38 @@ mod tests {
         let lions = std::fs::read_to_string(teams_dir.join("DET.json"))?;
         assert!(lions.contains("\"headline\": \"Lions win!"), "{lions}");
         assert!(!teams_dir.join("CHI.json").exists());
+        std::fs::remove_dir_all(dir)?;
+        Ok(())
+    }
+
+    /// The archive on the live site is from before past weeks said what was
+    /// certain, and a deploy that reuses the odds copies it.
+    #[test]
+    fn a_copied_past_week_gains_what_was_certain_then() -> anyhow::Result<()> {
+        let dir = std::env::temp_dir().join(format!("bear_down_copied_{}", std::process::id()));
+        let games = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../core/fixtures/season-2026-week-15.csv"
+        );
+        let schedule = crate::schedule::parse(&std::fs::read_to_string(games)?)?;
+        let live = dir.join("live/archive");
+        for week in crate::archive::past_weeks(&schedule) {
+            for team in Team::all() {
+                let path = live.join(week.path(team, Team::BEARS));
+                std::fs::create_dir_all(path.parent().context("no folder")?)?;
+                std::fs::write(path, guide(team.abbr(), "abc"))?;
+            }
+        }
+        let archive = dir.join("archive");
+        run(&Args::CopyArchive {
+            from: dir.join("live").display().to_string(),
+            archive: archive.display().to_string(),
+            games: games.to_string(),
+        })?;
+        let dolphins = std::fs::read_to_string(archive.join("teams/MIA/2026-week-14.json"))?;
+        assert!(dolphins.contains("Out of reach"), "{dolphins}");
+        let bears = std::fs::read_to_string(archive.join("2026-week-01.json"))?;
+        assert_eq!(bears, guide("CHI", "abc"));
         std::fs::remove_dir_all(dir)?;
         Ok(())
     }

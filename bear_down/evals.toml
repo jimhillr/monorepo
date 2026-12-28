@@ -411,6 +411,22 @@ filter = "writes_each_past_week_and_the_index"
 description = "The archive writes every team's guide for each played week, from the schedule as it stood before it, and an index naming them."
 
 [[eval]]
+id = "archive-says-what-was-certain"
+requirement = "BEAR-014"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_past_guide_gains_what_was_certain_before_its_week"
+description = "A past week's guide says what was certain before that week, whether it was just rebuilt, kept or copied from the live site."
+
+[[eval]]
+id = "archive-certain-leaks-no-later-score"
+requirement = "BEAR-014"
+stages = ["ci"]
+kind = "cargo"
+filter = "no_later_score_leaks_into_a_past_week"
+description = "What a past week says was certain is the same whatever happened from that week on."
+
+[[eval]]
 id = "past-weeks-page"
 requirement = "BEAR-014"
 stages = ["ci", "cd"]

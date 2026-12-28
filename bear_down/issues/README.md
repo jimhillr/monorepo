@@ -101,9 +101,9 @@ finishes it when the picks work this way.
 Goal (Jim, 2026-12-27): "I just want the verifiable results in the app", in
 every week and for every team
 ([decision 0028](../docs/decisions/0028-only-what-can-be-checked.md)). The
-record has the order. `scenarios-4`, `rules-first-live-games` and
-`verifiable-1` can run side by side now; `verifiable-2` to `verifiable-4` wait
-for the picks to be proven (`provable-4`).
+record has the order. `scenarios-4` and `rules-first-live-games` can start
+now; `verifiable-2` to `verifiable-4` wait for the picks to be proven
+(`provable-4`).
 
 ## Exact clinching
 

@@ -53,7 +53,8 @@ season into `<dir>` with its `index.json`, for the
 [archive](docs/plans/2026-11-archive.md); with `--teams-dir` it also writes
 every other team's past weeks into `<dir>/teams/<team>/`, from the same
 simulation of each week, and `--archive-keep` keeps the weeks already in
-`<dir>` and rebuilds only the missing ones. The deploy builds it into the
+`<dir>` and rebuilds only the missing ones. What was certain before each past
+week is worked out again every time, kept weeks included. The deploy builds it into the
 bundled site's `archive/` (`web/dist/public/archive/`).
 The decisions are recorded in [docs/decisions](docs/decisions/README.md) and
 the remaining work to build v1 is listed in [issues/](issues/).

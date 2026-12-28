@@ -3,6 +3,7 @@
 //! Loading the files, telemetry and the picker's own journey stay a
 //! browser test (`web/tests/archive.spec.ts`).
 
+use super::clinch::{CLINCH, CLINCH_HTML};
 use super::*;
 use crate::data::ArchiveWeek;
 use crate::said_then::{Note, NoteProps, Published};
@@ -15,7 +16,7 @@ fn week(week: u8) -> ArchiveWeek {
 
 /// The guide as `App` shows it: the team picker, the cry and this week's
 /// guide, or the past week picked, whose own guide is the sample
-/// relabelled. The week in `broken` can't be loaded.
+/// relabelled, with what was certain then ([`CLINCH`]). The week in `broken` can't be loaded.
 #[component]
 pub(super) fn Browsing(
     team: String,
@@ -42,6 +43,7 @@ pub(super) fn Browsing(
                 Err("The server answered 404.".to_string())
             } else {
                 guide.week = Some(week.week);
+                guide.clinch = serde_json::from_str(CLINCH).ok();
                 Ok(guide)
             };
             rsx! {
@@ -92,6 +94,19 @@ fn another_past_week_replaces_the_one_showing() {
     assert_eq!(week_shown(&screen), "Week 12, 2026 season");
     assert!(by_class(&screen.html(), "archived").is_empty());
     assert!(!by_class(&screen.html(), "disagree-button").is_empty());
+}
+
+/// Only the past week's own answer shows, in the same place and words as
+/// this week's (decision 0028 point 3).
+#[test]
+fn a_past_week_shows_what_was_certain_then() {
+    let mut screen = browsing("CHI", &[week(11)], None);
+    assert!(by_class(&screen.html(), "clinch").is_empty());
+    screen.pick(PICKER, "2026-11");
+    let html = screen.html();
+    assert_eq!(text(one(&html, "clinch")), text(CLINCH_HTML));
+    screen.click("Back to this week");
+    assert!(by_class(&screen.html(), "clinch").is_empty());
 }
 
 #[test]

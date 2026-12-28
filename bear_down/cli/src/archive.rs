@@ -6,8 +6,13 @@
 //! of each week (decision 0011). With `--archive-keep`, a week whose guides
 //! are all in the folder already is kept, not rebuilt: a past week never
 //! changes, so a game-day rebuild only simulates the week a final just
-//! completed (step 2 of `docs/retros/2026-12-22-fast-guide-refresh.md`). The formats are in
-//! `docs/rooting-json.md`.
+//! completed (step 2 of `docs/retros/2026-12-22-fast-guide-refresh.md`). What was
+//! certain before each week is worked out again for every guide, kept ones
+//! included ([`certain`]). The formats are in `docs/rooting-json.md`.
+
+mod certain;
+
+pub use certain::fill as fill_certain;
 
 use std::path::Path;
 use std::sync::Mutex;
@@ -104,15 +109,35 @@ pub fn write(
             dir.display()
         );
     }
-    let queue = Mutex::new(todo.iter().copied());
+    on_every_core(&todo, |&week| {
+        write_week(dir, schedule, week, teams, &guides)
+    })?;
+    certain::fill(dir, schedule, &weeks, teams)?;
+    let index = Index {
+        weeks: weeks.clone(),
+    };
+    let json = serde_json::to_string_pretty(&index)?;
+    let path = dir.join("index.json");
+    std::fs::write(&path, json + "\n")
+        .with_context(|| format!("couldn't write {}", path.display()))?;
+    Ok(weeks)
+}
+
+/// Does `work` on each of `items`, as many at once as there are cores, and
+/// returns the first error once every worker has stopped.
+fn on_every_core<T: Sync>(
+    items: &[T],
+    work: impl Fn(&T) -> anyhow::Result<()> + Sync,
+) -> anyhow::Result<()> {
+    let queue = Mutex::new(items.iter());
     let next = || queue.lock().ok().and_then(|mut queue| queue.next());
     let workers = std::thread::available_parallelism().map_or(1, usize::from);
     let results: Vec<anyhow::Result<()>> = std::thread::scope(|scope| {
-        let handles: Vec<_> = (0..workers.min(todo.len()))
+        let handles: Vec<_> = (0..workers.min(items.len()))
             .map(|_| {
                 scope.spawn(|| {
-                    while let Some(week) = next() {
-                        write_week(dir, schedule, week, teams, &guides)?;
+                    while let Some(item) = next() {
+                        work(item)?;
                     }
                     Ok(())
                 })
@@ -127,15 +152,7 @@ pub fn write(
             })
             .collect()
     });
-    results.into_iter().collect::<anyhow::Result<()>>()?;
-    let index = Index {
-        weeks: weeks.clone(),
-    };
-    let json = serde_json::to_string_pretty(&index)?;
-    let path = dir.join("index.json");
-    std::fs::write(&path, json + "\n")
-        .with_context(|| format!("couldn't write {}", path.display()))?;
-    Ok(weeks)
+    results.into_iter().collect()
 }
 
 /// Whether `week`'s guide for every one of `teams` is in `dir`, each a

@@ -194,7 +194,9 @@ net is, including when the net is close to zero.
 - Accept: every team's guide offers **Past weeks** (the Bears' only until
   2026-12-13, [decision 0011](decisions/0011-any-team.md)), listing every played
   regular-season week of the current season, newest first. Picking one
-  shows that week's guide, rebuilt from the results known before it,
+  shows that week's guide, rebuilt from the results known before it, with
+  what was certain then for that team (BEAR-024, from the results before the
+  week alone; nothing shows for a week before anything was certain or close),
   with a note that says so and a way back to this week; a past week sends
   no votes or telemetry. The week is in the page's address (`?week=2026-11`),
   so it can be shared or bookmarked, and the browser's Back button returns

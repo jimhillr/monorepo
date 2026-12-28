@@ -378,7 +378,10 @@ Beside the week's name at the top, the week picker (it says **This week**)
 lets you pick an earlier week of the season
 (it appears once the site has some to show). Choose one and the page shows
 that week's guide in the same layout, from the results known before that
-week: your team's odds then and which games to root for. Picking another
+week: what was certain for your team then, its odds and which games to root
+for. **What's certain** shows for the weeks when your team had clinched
+something, was out, or had few enough games left to count down, usually from
+about week 15. Picking another
 team goes back to this week, with that team's past weeks in the picker. A note at the top
 says which week you're looking at, and **Back to this week** (or **This
 week** in the picker) returns to the current guide. The week is in the page's

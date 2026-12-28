@@ -5,8 +5,8 @@
 
 use super::*;
 
-const CLINCH: &str = include_str!("../../tests/fixtures/clinch.json");
-const CLINCH_HTML: &str = include_str!("../../tests/fixtures/clinch.html");
+pub(super) const CLINCH: &str = include_str!("../../tests/fixtures/clinch.json");
+pub(super) const CLINCH_HTML: &str = include_str!("../../tests/fixtures/clinch.html");
 
 /// The sample guide with a `clinch` section.
 fn with(clinch: Value) -> Value {
