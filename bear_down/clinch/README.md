@@ -202,7 +202,10 @@ three million, every game was settled in 2024 (18 seconds), all but 1 of 480 in
 105 and 115 of those at a million. With 64 games left, 2024, about half were
 settled at a million. Before week 1 every question is given up, in 2 seconds
 for all 480: the merged sum isn't tried when the teams that can finish level
-with ours have more than 64 games left, since it never fits. No week number
+with ours have more than 64 games left, since it never fits. The limit is the only thing in the way there: with 40 million, of a
+sixth of the games, all 80 were settled in 2023 (3 minutes) and 78 of 80 in
+2021 (8 minutes), and with 64 games left 36 of 40 in 2024 (4 minutes). All the
+work is in the ends that come down to strength of victory. No week number
 decides anything. A curve
 file for another season proves nothing.
 
