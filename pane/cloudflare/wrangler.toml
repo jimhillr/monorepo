@@ -65,6 +65,14 @@ bucket_name = "jhr-os-p1-qkefkb4y"
 binding = "JOB_ENGINE"
 service = "jimhillr-operate-jobs"
 
+# The job runner (operate/job_runner), private in the same way: the same
+# route starts one of its checks and asks whether it is still running
+# (operate/job_runner/src/start.rs). It never calls pane. Its Worker must be
+# deployed before pane, or pane's deploy fails.
+[[services]]
+binding = "JOB_RUNNER"
+service = "jhr-sv-p1-7fmhtn6d"
+
 # The account service (auth_sdk decision 0008), private and reachable only
 # over a binding: /api/v1/checks asks it how many deletions are stuck
 # (src/deletions.rs). It never calls pane. Its Worker must be deployed

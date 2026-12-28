@@ -234,11 +234,12 @@ later phases and have no evals until they are built.
   pane would be awesome. As we move these checks off of github, we could
   probably have pane send a request to start them on our cloudflare
   runner no?"
-- Accept: each report pane shows from our job engine has a **Run now**
-  button that starts the job on our own runner, says it is running, and
-  then shows the new report, or says why it didn't run. Only a signed-in
-  person can start one, only checks that change nothing can be started,
-  and each runs at most once a minute
+- Accept: each report and light pane shows from our own jobs has a **Run
+  now** button that starts the job on our own runner, says it is running,
+  and then shows the new report, or says why it didn't run. Only a signed-in
+  person can start one, only checks that change nothing can be started, and
+  each has a limit on how often. A check still on GitHub links to the page
+  where a person can start it
   ([pane decision 0006](decisions/0006-start-checks-from-pane.md)).
 
 ## PANE-020: Today says which product needs its admin

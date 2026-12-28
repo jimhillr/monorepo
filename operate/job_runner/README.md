@@ -15,6 +15,7 @@ flowchart LR
   caller["Bound Worker<br/>(job engine, later CI and deploys)"] -- "POST /run<br/>service binding" --> worker["Job runner Worker<br/>jhr-sv-p1-7fmhtn6d"]
   cron["Cron Triggers<br/>self-test, workflow audit, eval results, infra drift"] --> worker
   worker --> runner["Runner Durable Object<br/>one run at a time"]
+  pane["pane<br/>Run now"] -- "POST /start/&lt;job&gt;<br/>service binding" --> worker
   runner -- "start, POST /run, destroy" --> container["job-runner Container<br/>jhr-cp-p1-2ecdx1a4"]
   container -- "shallow fetch, read-only" --> forge["Forge (CHECKOUT_FROM)"]
   runner -- "infra drift only: state, hour-long GitHub token" --> others["State Worker and secret management<br/>(RPC, read-only)"]
@@ -51,10 +52,21 @@ The answer, also kept at `runs/<id>/result.json`:
   `eval-results` makes the eval results pane shows, from the
   `evals-results` branch; and `infra-drift` compares one `infra` stack's live
   settings with its state, using OpenTofu.
-- **One run at a time.** A second call while a step runs gets `409`.
+- **One run at a time.** A second call while a step runs gets `409`. The
+  jobs below ask again for up to 10 minutes.
 - **Exit codes.** `0` passed; `124` the step ran past its timeout; `125` it
   never ran (refused, or the checkout failed); anything else is the step's
   own. `error` says why when the Container didn't answer.
+- **Started by hand.** `POST /start/workflow-audit` and
+  `POST /start/infra-drift` run what their cron runs, report included, and
+  answer `202` at once, because they take minutes
+  ([src/start.rs](src/start.rs)). `GET` on the same path answers
+  `{"job": "infra-drift", "running": true}` until it is done, then `error`
+  if it failed. One at a time (`409`), at most three times a day each
+  (`429`). Pane's Run now button calls it
+  ([pane decision 0006](../../pane/docs/decisions/0006-start-checks-from-pane.md)).
+  It is a second `Runner` instance, the starter, whose alarm
+  ([alarms.toml](alarms.toml)) does the work.
 - **Self-test.** Every day at 06:15 UTC the Worker runs `git-log` on `main`
   and also writes the result to `runs/self-test.json`.
 - **Workflow audit.** Every day at 10:35 UTC it runs `zizmor` on `main` and

@@ -1010,6 +1010,7 @@ button.action {
 }
 
 button.action,
+.run-now a,
 .run-now button {
   min-height: 2.75rem;
   padding: var(--ds-space-2) var(--ds-space-4);
@@ -1019,6 +1020,12 @@ button.action,
   border: var(--ds-border-width) solid var(--ds-color-border);
   border-radius: var(--ds-radius-sm);
   cursor: pointer;
+}
+
+.run-now a {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
 }
 
 .run-now button[aria-disabled="true"] {

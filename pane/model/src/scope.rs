@@ -326,6 +326,7 @@ mod tests {
             service: None,
             job: None,
             review: None,
+            by_hand: None,
             badge: vec![],
         }
     }

@@ -217,3 +217,100 @@ test('Today and Health show the real repo health lights @smoke @req:PANE-014', a
   await page.goto('/health');
   await expect(page.getByTestId('health-check').first()).toBeVisible();
 });
+
+/** Two checks on our own runner and one on GitHub, for Run now. */
+async function serveStartable(page: Page) {
+  const says = { audit: 'a workflow has a finding', drift: "no report yet: infra-drift hasn't run" };
+  await page.route('**/data/snapshot.json', async (route) => {
+    const response = await route.fetch();
+    const snapshot = await response.json();
+    const row = (area: string, more: object) => ({ area, runs: 'Weekly', checks: 'c', red: 'r', ...more });
+    snapshot.repo_health = {
+      domain: [
+        {
+          name: 'Checks',
+          summary: 's',
+          row: [
+            row('Advisories', { job: 'dependency-audit' }),
+            row('Drift', { job: 'infra-drift' }),
+            row('Downloads', { by_hand: 'It builds the games.', badge: [badge('nightly-downloads')].map((b) => ({ ...b, image: `${b.link}/badge.svg`, link: `${b.link}?query=branch%3Amain` })) }),
+            row('Main CI/CD', { badge: [badge('push-main')] }),
+          ],
+        },
+      ],
+    };
+    await route.fulfill({ response, json: snapshot });
+  });
+  await page.route('**/api/v1/checks', (route) =>
+    route.fulfill({
+      json: {
+        generated_at: '2026-12-27T05:00:00Z',
+        overall: 'red',
+        checks: [
+          light('advisories', 'Advisories', 'Checks', 'amber', says.audit),
+          light('drift', 'Drift', 'Checks', 'red', says.drift, undefined, true),
+        ],
+      },
+    }),
+  );
+  return says;
+}
+
+test('Run now on a light starts its check, follows it and reads the lights again @req:PANE-019', async ({ page }) => {
+  await page.clock.install();
+  const says = await serveStartable(page);
+  const asked: string[] = [];
+  let running = true;
+  await page.route('**/api/jobs/infra-drift/run', async (route) => {
+    asked.push(route.request().method());
+    await route.fulfill({ status: asked.length === 1 ? 202 : 200, json: { job: 'infra-drift', running } });
+  });
+  await page.goto('/health');
+
+  const drift = page.locator('#drift');
+  await expect(drift).toContainText('No report');
+  const button = drift.getByRole('button', { name: 'Run Drift now' });
+  await button.click();
+  await expect(drift.getByRole('status')).toHaveText('Running. This can take several minutes. You can leave this page.');
+  await expect(button).toHaveAttribute('aria-disabled', 'true');
+  await page.clock.runFor(6_000);
+  await expect.poll(() => asked).toEqual(['POST', 'GET']);
+  await expect(button).toHaveAttribute('aria-disabled', 'true');
+
+  running = false;
+  says.drift = 'no drift in 3 stacks';
+  await page.clock.runFor(6_000);
+  await expect(drift).toContainText('no drift in 3 stacks');
+  await expect(drift.getByRole('status')).toHaveText('');
+  await expect(drift.getByRole('alert')).toHaveCount(0);
+});
+
+test('Run now on a light says why its check did not run @req:PANE-019', async ({ page }) => {
+  await serveStartable(page);
+  await page.route('**/api/jobs/dependency-audit/run', (route) =>
+    route.fulfill({ status: 429, json: { job: 'dependency-audit', error: 'it ran less than a minute ago' } }),
+  );
+  await page.goto('/health');
+
+  const advisories = page.locator('#advisories');
+  await advisories.getByRole('button', { name: 'Run Advisories now' }).click();
+  await expect(advisories.getByRole('alert')).toHaveText("Couldn't run it: it ran less than a minute ago");
+});
+
+test('a check still on GitHub links to where a person starts it @req:PANE-019', async ({ page }) => {
+  await serveStartable(page);
+  await page.goto('/health');
+
+  const downloads = page.locator('#downloads');
+  await expect(downloads.getByRole('link', { name: 'Run Downloads on GitHub' })).toHaveAttribute(
+    'href',
+    'https://github.com/jimhillr/monorepo/actions/workflows/nightly-downloads.yml',
+  );
+  await expect(downloads).toContainText('It builds the games.');
+  await expect(downloads.getByRole('button')).toHaveCount(0);
+  // One nobody should start early has neither.
+  const main = page.locator('#main-ci-cd');
+  await expect(main).toBeVisible();
+  await expect(main.getByTestId('run-on-github')).toHaveCount(0);
+  await expect(main.getByRole('button')).toHaveCount(0);
+});

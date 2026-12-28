@@ -31,7 +31,7 @@ pub struct Domain {
 
 /// One check: a workflow (or a stored result) and its badges, a service pane
 /// asks itself, one of our own jobs, or a review done by hand.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Row {
     pub area: String,
@@ -60,6 +60,11 @@ pub struct Row {
     /// workflow or service can do. It has no badge.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub review: Option<Review>,
+    /// What starting its workflow by hand does, for a check somebody may run
+    /// before its schedule: the Health page then links to GitHub's Run
+    /// workflow page ([`crate::job_runs::github_page`]). Plain text.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub by_hand: Option<String>,
     #[serde(default)]
     pub badge: Vec<Badge>,
 }
@@ -77,7 +82,7 @@ pub struct Review {
 }
 
 /// A status badge: GitHub's image and the page of runs it links to.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Badge {
     pub alt: String,
@@ -130,6 +135,7 @@ mod tests {
             service: None,
             job: None,
             review: None,
+            by_hand: None,
             badge: vec![Badge {
                 alt: "A".into(),
                 image: "https://e.x/a.svg".into(),

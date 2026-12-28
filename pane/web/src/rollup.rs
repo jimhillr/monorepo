@@ -231,6 +231,7 @@ mod tests {
             summary: "s".into(),
             row: vec![Row {
                 area: "Tool live".into(),
+                by_hand: None,
                 project: Some("tool".into()),
                 runs: "Daily".into(),
                 checks: "c".into(),

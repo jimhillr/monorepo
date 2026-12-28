@@ -11,7 +11,8 @@
 //! on `main`, the dry-run step as a self-test and zizmor over every workflow,
 //! whose report pane reads ([`workflow_audit`]); and every 6 hours, the eval
 //! results pane shows; and weekly, `OpenTofu`'s drift check of each `infra`
-//! stack ([`infra_drift`]).
+//! stack ([`infra_drift`]). A bound Worker starts the workflow audit or the
+//! drift check by hand with `POST /start/<job>` ([`start`]).
 //!
 //! The rules here are plain Rust, shared with the Container binary in
 //! `container/`, so `cargo test` checks them natively; `glue.rs` only
@@ -21,6 +22,7 @@
 
 pub mod infra_drift;
 pub mod run;
+pub mod start;
 pub mod step;
 pub mod tofu;
 pub mod workflow_audit;
@@ -48,6 +50,10 @@ pub enum Route {
     Version,
     /// `POST /run`.
     Run,
+    /// `POST /start/<job>`: start a check now ([`start`]).
+    Start(start::Startable),
+    /// `GET /start/<job>`: whether it is still running.
+    Started(start::Startable),
     /// A known path with the wrong method.
     WrongMethod,
     NotFound,
@@ -83,6 +89,13 @@ pub fn job_for_cron(cron: &str) -> Option<Scheduled> {
 /// Which [`Route`] answers `method` on `path`.
 #[must_use]
 pub fn route(method: &str, path: &str) -> Route {
+    if let Some(job) = start::Startable::at(path) {
+        return match method {
+            "POST" => Route::Start(job),
+            "GET" | "HEAD" => Route::Started(job),
+            _ => Route::WrongMethod,
+        };
+    }
     match (method, path) {
         ("GET" | "HEAD", "/livez" | "/readyz" | "/healthz" | "/startupz") => Route::Health,
         ("GET" | "HEAD", "/infoz") => Route::Info,
@@ -138,6 +151,11 @@ mod tests {
         assert_eq!(route("GET", "/run"), Route::WrongMethod);
         assert_eq!(route("POST", "/livez"), Route::WrongMethod);
         assert_eq!(route("GET", "/runs/x/log.txt"), Route::NotFound);
+        let audit = start::Startable::WorkflowAudit;
+        assert_eq!(route("POST", "/start/workflow-audit"), Route::Start(audit));
+        assert_eq!(route("GET", "/start/workflow-audit"), Route::Started(audit));
+        assert_eq!(route("PUT", "/start/workflow-audit"), Route::WrongMethod);
+        assert_eq!(route("POST", "/start/git-log"), Route::NotFound);
     }
 
     /// A cron in `wrangler.toml` that maps to nothing would fire and do

@@ -40,8 +40,8 @@ methods = ["GET"]
 notes = "How many things wait for each product's admin and the oldest due day (standards decision 0055 item 8), behind Access. Asks each product's API Worker over Workers RPC (one PRODUCT_* service binding each) on every request and keeps nothing. Counts and dates only, never who asked or what they wrote (PANE-T7)."
 [[surface.endpoint]]
 path = "/api/jobs/*"
-methods = ["POST"]
-notes = "Run now (pane decision 0006): POST /api/jobs/<job>/run starts one of the read-only jobs in pane_model::job_reports::JOBS on the job engine over the private JOB_ENGINE service binding, and answers when its report is written. Behind Access and only for a person (an email), never a service token; must be application/json, which a cross-site form can't send. Any other name is 404. The engine keeps its own list and refuses a second run within a minute. Not part of the read-only /api/v1 API."
+methods = ["GET", "POST"]
+notes = "Run now (pane decision 0006): POST /api/jobs/<job>/run starts one of the read-only jobs in pane_model::job_runs::STARTABLE, on the job engine (JOB_ENGINE service binding), which answers when its report is written, or on the job runner (JOB_RUNNER), which answers at once; GET on a job runner's job says only whether it is running and why it failed. Behind Access and only for a person (an email), never a service token; must be application/json, which a cross-site form can't send. Any other name is 404. Each Worker keeps its own list too: the engine refuses a second run within a minute, the runner a fourth in a day. Not part of the read-only /api/v1 API."
 [[surface.endpoint]]
 path = "/api/privacy/*"
 methods = ["GET", "POST"]

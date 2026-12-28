@@ -197,6 +197,11 @@ wrote says "Not written down".
   schedule allows), Failing (red) or Unknown (grey: no run yet, or pane
   couldn't read the forge). Each says why and links to the run behind it.
   Today shows the same lights by domain at the top.
+  **Run now** starts a check again without waiting for its schedule, then
+  updates its light. A few take several minutes, and you can leave the page.
+  A check that still runs on GitHub has **Run on GitHub** instead: it opens
+  the check there, where you press **Run workflow**, and says what the run
+  does.
   **Account deletions**, under Data, turns red when an account somebody
   deleted or kept has waited more than a day, and names the product or
   Auth0 it waits on, never the person

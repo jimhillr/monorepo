@@ -6,7 +6,8 @@
 
 ## What it does
 
-Every Monday at 15:43 UTC the [job runner](../../job_runner/README.md) runs
+Every Monday at 15:43 UTC, and when somebody presses **Run now** beside its
+light in pane (up to three times a day), the [job runner](../../job_runner/README.md) runs
 its `infra-drift` step once for each stack in `infra/out/` (auth0,
 cloudflare, github): OpenTofu's refresh-only plan of `main`'s code against
 the live settings, reading only. A setting someone changed by hand is drift.

@@ -2158,6 +2158,7 @@ dependencies = [
  "design_system_dioxus",
  "dioxus",
  "gloo-net 0.8.0",
+ "gloo-timers",
  "js-sys",
  "pane_model",
  "pulldown-cmark",

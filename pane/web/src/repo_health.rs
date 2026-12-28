@@ -6,12 +6,14 @@
 //! read-only API, `GET /api/v1/checks`, which agents read too.
 
 use dioxus::prelude::*;
+use pane_model::job_runs::{github_page, startable};
 use pane_model::lights::{self, CHECKS_URL, CheckLight, Report};
 use pane_model::repo_health::{Domain, RepoHealth, Row, anchor};
 use pane_model::{Health, Snapshot};
 
 use crate::address::Link;
 use crate::requirements::health_class;
+use crate::run_now::{RunNow, RunOnGithub};
 use crate::scope::{repo_wide_hidden, use_scope};
 use crate::{Route, markdown, nav, view};
 
@@ -219,13 +221,18 @@ pub fn Detail(snapshot: Snapshot) -> Element {
             }
         }
         for domain in health.domain {
-            DomainSection { key: "{domain.name}", domain, commit: commit.clone(), lights: lights.clone() }
+            DomainSection { key: "{domain.name}", domain, commit: commit.clone(), lights: lights.clone(), reload }
         }
     }
 }
 
 #[component]
-fn DomainSection(domain: Domain, commit: String, lights: Lights) -> Element {
+fn DomainSection(
+    domain: Domain,
+    commit: String,
+    lights: Lights,
+    reload: Resource<Result<Report, String>>,
+) -> Element {
     let id = anchor(&domain.name);
     let (light, missing) = domain_light(&lights, &domain);
     rsx! {
@@ -234,7 +241,7 @@ fn DomainSection(domain: Domain, commit: String, lights: Lights) -> Element {
             p { class: "muted", "{domain.summary}" }
             ul { class: "rows",
                 for row in domain.row {
-                    CheckRow { key: "{row.area}", row, commit: commit.clone(), lights: lights.clone() }
+                    CheckRow { key: "{row.area}", row, commit: commit.clone(), lights: lights.clone(), reload }
                 }
             }
         }
@@ -242,13 +249,20 @@ fn DomainSection(domain: Domain, commit: String, lights: Lights) -> Element {
 }
 
 #[component]
-fn CheckRow(row: Row, commit: String, lights: Lights) -> Element {
+fn CheckRow(
+    row: Row,
+    commit: String,
+    lights: Lights,
+    mut reload: Resource<Result<Report, String>>,
+) -> Element {
     let id = anchor(&row.area);
     let (light, missing, reason, run_url) = row_light(&lights, &row);
     let checks = markdown::to_html(&row.checks, "README.md", &commit);
     let red = markdown::to_html(&row.red, "README.md", &commit);
     let runs = markdown::to_html(&format!("Runs: {}", row.runs), "README.md", &commit);
     let page = row.pane.as_deref().and_then(pane_page);
+    let starts = row.job.as_deref().and_then(startable);
+    let on_github = github_page(&row).map(str::to_owned);
     rsx! {
         li { id: "{id}", class: "check", "data-testid": "health-check",
             p { class: "row-text",
@@ -265,6 +279,12 @@ fn CheckRow(row: Row, commit: String, lights: Lights) -> Element {
                 span { "data-testid": "check-project", "{view::project_label(row.project.as_deref())}" }
             }
             div { class: "check-text muted", dangerous_inner_html: "{runs}" }
+            if let Some((job, on)) = starts {
+                RunNow { job, runs: on, what: row.area.clone(), on_done: move |()| reload.restart() }
+            }
+            if let Some(page) = on_github {
+                RunOnGithub { page, what: row.area.clone(), by_hand: row.by_hand.clone().unwrap_or_default() }
+            }
             div { class: "check-text", dangerous_inner_html: "{checks}" }
             div { class: "check-text", strong { "Red means: " } span { dangerous_inner_html: "{red}" } }
             if let Some((to, label)) = page {

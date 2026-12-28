@@ -19,6 +19,10 @@
 # the age in days that turns its light yellow, then red. Links
 # in Markdown are relative to the repo root.
 #
+# `by_hand` says, in plain text, what starting a row's workflow by hand does.
+# Pane's Health page then links to GitHub's Run workflow page for it (pane
+# decision 0006). Leave it out when nobody should start it before its time.
+#
 # `project` is the top-level project a check is about, when what it builds,
 # deploys or watches is that project's alone. Pane then shows it with that
 # project and counts it in the project's light on Today. A check that covers
@@ -44,6 +48,7 @@ area = "Nightly CI"
 runs = "Weekly"
 checks = "Audit, CI and evals in every project, so toolchain and dependency drift shows within a week"
 red = "the audit, CI or evals failed in some project, often after a toolchain or dependency release"
+by_hand = "It checks every project, which takes a while and changes nothing."
 [[domain.row.badge]]
 alt = "Nightly CI"
 image = "https://github.com/jimhillr/monorepo/actions/workflows/nightly-ci.yml/badge.svg"
@@ -55,6 +60,7 @@ runs = "Weekly"
 checks = "CI and deploy of every site, so expired secrets and broken deploys show"
 red = "a site's CI or deploy failed, often an expired secret"
 pane = "/deliverables"
+by_hand = "It builds and deploys every site again, Bear Down's live scores too, so not while games are on."
 [[domain.row.badge]]
 alt = "Weekly CD"
 image = "https://github.com/jimhillr/monorepo/actions/workflows/weekly-cd.yml/badge.svg"
@@ -66,6 +72,7 @@ runs = "Weekly"
 checks = "macOS and Android builds of the games"
 red = "a game's macOS or Android build or publish failed"
 pane = "/deliverables"
+by_hand = "It builds the macOS and Android games and publishes them."
 [[domain.row.badge]]
 alt = "Nightly downloads"
 image = "https://github.com/jimhillr/monorepo/actions/workflows/nightly-downloads.yml/badge.svg?branch=main"
@@ -145,6 +152,7 @@ area = "Code coverage"
 runs = "Weekly"
 checks = "Line coverage of every Rust project with cargo-llvm-cov, total over all projects (COV-001: under 85% fails the run, except the projects listed in `standards/coverage.toml`)"
 red = "a project's tests failed under cargo-llvm-cov, or results weren't stored. A project under 85% (COV-001) fails it unless `standards/coverage.toml` lists it: add tests, in a fix PR like any other"
+by_hand = "It measures every Rust project, which can take an hour, and stores the results."
 [[domain.row.badge]]
 alt = "Coverage"
 image = "https://raw.githubusercontent.com/jimhillr/monorepo/coverage-results/badge.svg"
@@ -159,6 +167,7 @@ area = "Formal verification"
 runs = "Weekly, and on a push to `main` that changes a proof"
 checks = "Every Kani proof over risk-critical code (`chores verify run`): each holds for every input up to its bound, not just the ones a test picked (FV-006, [formal-verification.md](standards/docs/formal-verification.md))"
 red = "a proof found an input that breaks its property, ran over 2 minutes or didn't run, so code that decides who someone is, what they may do or what they pay may be wrong. The run summary names it. Green doesn't mean every risk-critical crate has proofs yet: the summary lists those with none"
+by_hand = "It checks every proof and changes nothing."
 [[domain.row.badge]]
 alt = "Weekly verification"
 image = "https://github.com/jimhillr/monorepo/actions/workflows/weekly-verification.yml/badge.svg"
@@ -191,6 +200,7 @@ area = "Licenses"
 runs = "Weekly, and on a pull request or push to `main` that changes dependencies"
 checks = "The license audit (`chores licenses`): every crate and npm package in a tracked lockfile and every vendored font against the allowed licenses in `standards/licenses.toml`, and what each project owes for what it ships (LIC-001 to LIC-006, [licenses.md](standards/docs/licenses.md))"
 red = "a dependency or vendored asset carries a license the policy doesn't allow or names none, a font no project claims, or a lockfile that can't be read. The run summary has the table and the findings"
+by_hand = "It checks every dependency's license and changes nothing."
 [[domain.row.badge]]
 alt = "Licenses"
 image = "https://github.com/jimhillr/monorepo/actions/workflows/all-licenses.yml/badge.svg"
@@ -240,6 +250,7 @@ runs = "Daily"
 checks = "Live usage against every free-tier limit an API shows, red at our budget (or 80% of a free limit with no budget) or when an overrun switch is on, and the billing check"
 red = "a free allowance went red on the ladder (at our budget, or 80% of a free limit with no budget), an overrun switch is on (the repo went private, an R2 bucket), or the billing check found a payment method, paid plan or charge. Yellow items are warnings in the run summary"
 pane = "/money"
+by_hand = "It reads each vendor's usage and changes nothing."
 [[domain.row.badge]]
 alt = "Free tier usage"
 image = "https://github.com/jimhillr/monorepo/actions/workflows/all-free-tier-usage.yml/badge.svg"
@@ -250,6 +261,7 @@ area = "Secrets and live threats"
 runs = "Weekly"
 checks = "gitleaks over the full git history (SEC-001), GitHub security settings, the live threat check, and the resource sweep"
 red = "gitleaks found a secret in history, private vulnerability reporting is off, or the live threat check found a deployment that doesn't match its threat model"
+by_hand = "It scans the history and the live sites and changes nothing. Run Temporary resources first when something is due to be deleted, or this stays red."
 [[domain.row.badge]]
 alt = "Security scans"
 image = "https://github.com/jimhillr/monorepo/actions/workflows/all-security-scans.yml/badge.svg"
@@ -261,6 +273,7 @@ runs = "Weekly, and on a push to `main` that changes what is exposed"
 checks = "The public surfaces inventory (`threat surfaces`): every host the IaC makes public, the threat model surface and endpoints that claim it, and the Cloudflare account against it (THR-012, THR-013, [Public surfaces](standards/docs/security.md#public-surfaces))"
 red = "a public host no threat model claims, a Worker that leaves workers.dev or preview URLs to Cloudflare's open defaults, or a live Worker, Pages domain or Access application the IaC doesn't define. The run summary has the inventory"
 pane = "/resources"
+by_hand = "It compares the live account with the code and changes nothing."
 [[domain.row.badge]]
 alt = "Public surfaces"
 image = "https://github.com/jimhillr/monorepo/actions/workflows/all-public-surfaces.yml/badge.svg"
@@ -285,6 +298,7 @@ area = "Infra drift"
 runs = "Weekly"
 checks = "Refresh-only plan of every stack: red when a live setting differs from state"
 red = "a live setting differs from OpenTofu state, usually a change made by hand"
+by_hand = "It compares live settings with the code and changes nothing."
 [[domain.row.badge]]
 alt = "Infra drift"
 image = "https://github.com/jimhillr/monorepo/actions/workflows/infra-drift.yml/badge.svg"
@@ -316,6 +330,7 @@ area = "Temporary resources"
 runs = "Weekly"
 checks = "Deletes Pages previews older than 14 days, old production deployments and branches 7 days after their PR closed ([resources.md](standards/docs/resources.md#temporary-resources))"
 red = "the weekly cleanup failed, so old previews, deployments or branches pile up toward their free-tier limits"
+by_hand = "As offered, it only reports. Clear \"Only report what would be deleted\" and it deletes for good what is already due."
 [[domain.row.badge]]
 alt = "All Retire Resources"
 image = "https://github.com/jimhillr/monorepo/actions/workflows/all-retire-resources.yml/badge.svg"

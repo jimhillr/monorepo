@@ -32,7 +32,7 @@ mod worker_glue {
     use auth_sdk_edge_flags::webcrypto;
     use futures_util::future::{Either, select};
     use js_sys::{Array, Function, Object, Promise, Reflect, Uint8Array};
-    use pane_model::job_runs;
+    use pane_model::job_runs::{self, Runs};
     use pane_model::lights::{self, Lookup, Report};
     use pane_model::privacy;
     use pane_model::products::{self, Product};
@@ -531,24 +531,35 @@ mod worker_glue {
         }
     }
 
-    /// `POST /api/jobs/<job>/run`: asks the job engine to run a job now, over
-    /// its `JOB_ENGINE` binding, and answers when its report is written (pane
-    /// decision 0006). For a signed-in person only, never a service token.
-    async fn handle_job_run(env: &Env, req: &Request, job: &str, actor: &str) -> Result<Response> {
+    /// `/api/jobs/<job>/run`: `POST` asks the job engine or the job runner to
+    /// run a job now, over its binding, and `GET` asks the runner whether it
+    /// is still running (pane decision 0006). For a signed-in person only,
+    /// never a service token.
+    async fn handle_job_run(
+        env: &Env,
+        req: &Request,
+        (job, runs): (&str, Runs),
+        actor: &str,
+    ) -> Result<Response> {
         if !privacy::is_person(actor) {
             return json_response(ApiResponse::error(403, "only a person can start a job"));
         }
-        if req.method() != Method::Post {
+        let method = req.method();
+        if method == Method::Post {
+            if !sends_json(req) {
+                return json_response(ApiResponse::error(415, "send it as application/json"));
+            }
+        } else if method != Method::Get || !runs.can_be_followed() {
             return json_response(ApiResponse::error(405, "use POST"));
         }
-        if !sends_json(req) {
-            return json_response(ApiResponse::error(415, "send it as application/json"));
-        }
-        match ask_job_engine(env, job).await {
+        match ask_to_run(env, method, job, runs).await {
             Ok((status, body)) => json_response(ApiResponse { status, body }),
             Err(e) => {
-                worker::console_log!("job engine call failed: {e}");
-                json_response(ApiResponse::error(502, "the job engine didn't answer"))
+                worker::console_log!("{} call failed: {e}", runs.binding());
+                json_response(ApiResponse::error(
+                    502,
+                    "what runs this check didn't answer",
+                ))
             }
         }
     }
@@ -562,13 +573,13 @@ mod worker_glue {
             .is_some_and(|t| t.starts_with("application/json"))
     }
 
-    /// The job engine's answer to running `job` now: the status and the body.
-    async fn ask_job_engine(env: &Env, job: &str) -> Result<(u16, String)> {
+    /// The answer of the Worker that runs `job`: the status and the body.
+    async fn ask_to_run(env: &Env, method: Method, job: &str, runs: Runs) -> Result<(u16, String)> {
         let mut init = RequestInit::new();
-        init.with_method(Method::Post);
+        init.with_method(method);
         let mut answer = env
-            .service("JOB_ENGINE")?
-            .fetch(job_runs::engine_url(job), Some(init))
+            .service(runs.binding())?
+            .fetch(runs.url(job), Some(init))
             .await?;
         Ok((answer.status_code(), answer.text().await?))
     }

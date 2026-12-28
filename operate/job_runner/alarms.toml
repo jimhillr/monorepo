@@ -1,0 +1,7 @@
+# The job runner's Durable Object alarm, read by `chores schedules`
+# (standards/docs/scheduled-tasks/README.md, SCH-004).
+
+[[alarm]]
+object = "Runner"
+schedule = "at once, when somebody presses Run now in pane for the workflow audit or the infra drift check (at most 3 times a day each); never on its own"
+code = "src/start.rs"

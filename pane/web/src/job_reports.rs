@@ -9,6 +9,7 @@ use dioxus::prelude::*;
 use pane_model::job_reports::{
     BILLING, BillingReport, JOBS_URL, USAGE, UsageItem, UsageReport, freshness, row_light,
 };
+use pane_model::job_runs::Runs;
 use serde::de::DeserializeOwned;
 
 use crate::requirements::health_class;
@@ -63,7 +64,7 @@ pub fn JobReports() -> Element {
             p { class: "muted",
                 "What the account uses of each vendor allowance, read once a day. Red means our budget is used up, or 80% of the limit where we set no budget."
             }
-            RunNow { job: USAGE, what: "the free tiers check", on_done: move |()| usage.restart() }
+            RunNow { job: USAGE, runs: Runs::Engine, what: "the free tiers check", on_done: move |()| usage.restart() }
             match usage_state {
                 Some(Ok(Some(report))) => rsx! {
                     Taken { taken_at: report.taken_at.clone() }
@@ -89,7 +90,7 @@ pub fn JobReports() -> Element {
             p { class: "muted",
                 "Whether each vendor stays free or within its budget, read once a day with a read-only key."
             }
-            RunNow { job: BILLING, what: "the vendor billing check", on_done: move |()| billing.restart() }
+            RunNow { job: BILLING, runs: Runs::Engine, what: "the vendor billing check", on_done: move |()| billing.restart() }
             match billing_state {
                 Some(Ok(Some(report))) => rsx! {
                     Taken { taken_at: report.taken_at.clone() }

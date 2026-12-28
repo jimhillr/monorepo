@@ -1,27 +1,68 @@
-//! The **Run now** button beside a check's report (pane decision 0006): it
-//! starts the job on our own job engine (`POST /api/jobs/<job>/run`), waits
-//! for it to write its report, then reloads the section.
+//! The **Run now** button beside a check's report or light (pane decision
+//! 0006): it starts the job on our own runner (`POST /api/jobs/<job>/run`),
+//! waits until it is done, then reloads what shows it. A check still on
+//! GitHub gets [`RunOnGithub`], a link to the page where a person starts it.
 
 use dioxus::prelude::*;
-use pane_model::job_runs::{failure, run_url};
+use gloo_timers::future::TimeoutFuture;
+use pane_model::job_runs::{Progress, Runs, progress, run_url};
 
-/// Starts the job and waits until it is done.
-async fn run(job: &str) -> Result<(), String> {
-    let response = gloo_net::http::Request::post(&run_url(job))
-        .header("Content-Type", "application/json")
-        .body("{}")
+/// How often to ask whether a check that takes minutes is done.
+const ASK_EVERY_MS: u32 = 5_000;
+
+/// How many questions in a row may go unanswered (a phone that lost its
+/// signal) before the button gives up.
+const MISSES: u32 = 12;
+
+/// Asks pane's Worker to start `job`, or with `follow` whether it is still
+/// running.
+async fn ask(job: &str, follow: bool) -> Result<Progress, String> {
+    let url = run_url(job);
+    let request = if follow {
+        gloo_net::http::Request::get(&url).build()
+    } else {
+        gloo_net::http::Request::post(&url)
+            .header("Content-Type", "application/json")
+            .body("{}")
+    };
+    let response = request
         .map_err(|e| e.to_string())?
         .send()
         .await
         .map_err(|e| e.to_string())?;
     let body = response.text().await.unwrap_or_default();
-    failure(response.status(), &body).map_or(Ok(()), Err)
+    Ok(progress(response.status(), &body))
+}
+
+/// Starts the job and waits until it is done.
+async fn run(job: &str) -> Result<(), String> {
+    let mut now = ask(job, false).await?;
+    let mut misses = 0;
+    loop {
+        match now {
+            Progress::Done => return Ok(()),
+            Progress::Failed(why) => return Err(why),
+            Progress::Running => {}
+        }
+        TimeoutFuture::new(ASK_EVERY_MS).await;
+        now = match ask(job, true).await {
+            Ok(answer) => {
+                misses = 0;
+                answer
+            }
+            Err(_) if misses < MISSES => {
+                misses += 1;
+                Progress::Running
+            }
+            Err(why) => return Err(why),
+        };
+    }
 }
 
 /// `what` names the check for a screen reader, since every button on the
 /// page says the same.
 #[component]
-pub fn RunNow(job: &'static str, what: &'static str, on_done: EventHandler<()>) -> Element {
+pub fn RunNow(job: &'static str, runs: Runs, what: String, on_done: EventHandler<()>) -> Element {
     let mut busy = use_signal(|| false);
     let mut error = use_signal(|| None::<String>);
     let start = move |_| async move {
@@ -47,12 +88,26 @@ pub fn RunNow(job: &'static str, what: &'static str, on_done: EventHandler<()>) 
             }
             span { class: "muted", role: "status",
                 if busy() {
-                    "Running. This can take up to a minute."
+                    "Running. {runs.takes()}"
                 }
             }
         }
         if let Some(e) = error() {
             p { class: "error", role: "alert", "Couldn't run it: {e}" }
+        }
+    }
+}
+
+/// Where a person starts a check that still runs on GitHub, as themselves,
+/// and what that does. Pane has no permission to start it.
+#[component]
+pub fn RunOnGithub(page: String, what: String, by_hand: String) -> Element {
+    rsx! {
+        div { class: "run-now", "data-testid": "run-on-github",
+            a { href: "{page}", target: "_blank", rel: "noopener", "aria-label": "Run {what} on GitHub",
+                "Run on GitHub"
+            }
+            span { class: "muted", "Press Run workflow there. {by_hand}" }
         }
     }
 }

@@ -21,6 +21,7 @@ use crate::infra_drift::{self, InfraDrift, StackDrift};
 use crate::run::{
     self, ContainerAnswer, ContainerAsk, NOT_RUN, RunRequest, RunResult, SELF_TEST_KEY,
 };
+use crate::start::{self, Ledger, Startable};
 use crate::step::Step;
 use crate::tofu::{STACK, Stack, TofuAsk};
 use crate::tofu_glue;
@@ -30,6 +31,14 @@ use crate::{IMAGE, PORT, Route, Scheduled};
 /// How many times to try the Container's port while it starts, a second
 /// apart.
 const START_TRIES: u32 = 60;
+
+/// While another run is going, a job asks again this often, this many times
+/// (10 minutes), so a check started by hand and a cron don't fail each other.
+const BUSY_WAIT: Duration = Duration::from_secs(15);
+const BUSY_TRIES: u32 = 40;
+
+/// Where the starter keeps its [`Ledger`].
+const LEDGER: &str = "started-by-hand";
 
 fn var(env: &Env, name: &str) -> Option<String> {
     env.var(name).ok().map(|v| v.to_string())
@@ -75,6 +84,8 @@ pub async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response
             }
             ask_runner(&env, &body).await
         }
+        Route::Start(job) => ask_starter(&env, Method::Post, job).await,
+        Route::Started(job) => ask_starter(&env, Method::Get, job).await,
         Route::WrongMethod => json_error(405, "wrong method"),
         Route::NotFound => json_error(404, "not found"),
     }
@@ -109,9 +120,17 @@ async fn run_with(
         inputs,
     };
     let body = serde_json::to_string(&request).map_err(|e| e.to_string())?;
-    let mut res = ask_runner(env, &body)
-        .await
-        .map_err(|e| format!("the Runner didn't answer: {e}"))?;
+    let mut tries = 1;
+    let mut res = loop {
+        let res = ask_runner(env, &body)
+            .await
+            .map_err(|e| format!("the Runner didn't answer: {e}"))?;
+        if res.status_code() != 409 || tries == BUSY_TRIES {
+            break res;
+        }
+        tries += 1;
+        Delay::from(BUSY_WAIT).await;
+    };
     let status = res.status_code();
     let answer = res.text().await.map_err(|e| e.to_string())?;
     serde_json::from_str(&answer).map_err(|_| format!("the Runner answered HTTP {status}"))
@@ -229,6 +248,18 @@ async fn ask_runner(env: &Env, body: &str) -> Result<Response> {
     stub.fetch_with_request(req).await
 }
 
+/// Asks the one starter to start `job`, or whether it is still running. It
+/// is a second `Runner`, so its alarm outlives the caller while the first
+/// one runs the steps. It never starts a Container of its own.
+async fn ask_starter(env: &Env, method: Method, job: Startable) -> Result<Response> {
+    let stub = env
+        .durable_object("RUNNER")?
+        .id_from_name("starter")?
+        .get_stub()?;
+    let url = format!("https://starter{}{}", start::START_PREFIX, job.name());
+    stub.fetch_with_request(Request::new(&url, method)?).await
+}
+
 // The two parts of the runtime's Container that Durable Object scheduling
 // needs and workers-rs 0.9 doesn't bind (as in bear_down/live's Oddsmaker):
 // `images`, every image of the `[[containers]]` entry by name, and `start`
@@ -324,7 +355,7 @@ async fn ask_container(
 
 /// The one `Runner` (`id_from_name("runner")`): one run at a time, so at
 /// most one Container runs (`max_instances = 1` in its resource record).
-#[durable_object]
+#[durable_object(alarm)]
 pub struct Runner {
     state: State,
     env: Env,
@@ -332,6 +363,57 @@ pub struct Runner {
 }
 
 impl Runner {
+    async fn ledger(&self) -> Result<Ledger> {
+        let text: Option<String> = self.state.storage().get(LEDGER).await?;
+        // One it can't read is from another version: start a new one.
+        Ok(text
+            .and_then(|t| serde_json::from_str(&t).ok())
+            .unwrap_or_default())
+    }
+
+    async fn keep_ledger(&self, ledger: &Ledger) -> Result<()> {
+        let text = serde_json::to_string(ledger)?;
+        self.state.storage().put(LEDGER, text).await
+    }
+
+    /// The starter's half of `/start/<job>`.
+    async fn started(&self, start: bool, job: Startable) -> Result<Response> {
+        let mut ledger = self.ledger().await?;
+        if !start {
+            return Response::from_json(&ledger.said(job, now_ms()));
+        }
+        let (status, said, run) = ledger.start(job, now_ms());
+        if run {
+            self.keep_ledger(&ledger).await?;
+            self.state.storage().set_alarm(0).await?;
+            console_log!("job runner: {} started by hand", job.name());
+        }
+        Ok(Response::from_json(&said)?.with_status(status))
+    }
+
+    /// Runs the check the starter was asked for, as its cron would.
+    async fn run_started(&self) -> Result<()> {
+        let mut ledger = self.ledger().await?;
+        let taken = ledger.take();
+        self.keep_ledger(&ledger).await?;
+        let Some((job, asked)) = taken else {
+            return Ok(());
+        };
+        match job {
+            Startable::WorkflowAudit => workflow_audit(&self.env).await,
+            Startable::InfraDrift => infra_drift(&self.env).await,
+        }
+        let written = self
+            .env
+            .bucket("ARTIFACTS")?
+            .head(job.report_key())
+            .await?
+            .map(|object| object.uploaded().as_millis());
+        let mut ledger = self.ledger().await?;
+        ledger.finish(job, start::unreported(asked, written));
+        self.keep_ledger(&ledger).await
+    }
+
     /// The state and credentials of the stack `request` names.
     async fn gather(&self, request: &RunRequest) -> std::result::Result<TofuAsk, String> {
         tofu_glue::gather(&self.env, request.stack()?).await
@@ -447,8 +529,12 @@ impl DurableObject for Runner {
     }
 
     /// Internal only, reached through the `RUNNER` binding: `POST /run`
-    /// with a [`RunRequest`] runs it and answers its [`RunResult`].
+    /// with a [`RunRequest`] runs it and answers its [`RunResult`]. The
+    /// starter answers `/start/<job>`.
     async fn fetch(&self, mut req: Request) -> Result<Response> {
+        if let Some(job) = Startable::at(&req.path()) {
+            return self.started(req.method() == Method::Post, job).await;
+        }
         if req.path() != "/run" || req.method() != Method::Post {
             return json_error(404, "not found");
         }
@@ -476,5 +562,14 @@ impl DurableObject for Runner {
             }
         );
         Response::from_json(&result)
+    }
+
+    /// Only the starter sets one. A failure is logged, not thrown: a retry
+    /// would only find the run already taken.
+    async fn alarm(&self) -> Result<Response> {
+        if let Err(e) = self.run_started().await {
+            console_log!("job runner: a check started by hand failed: {e}");
+        }
+        Response::ok("done")
     }
 }

@@ -1,6 +1,6 @@
 # 0006. Start a check from pane, on our own runner
 
-- Status: Proposed (Jim asked for it; the record needs his approval on the PR)
+- Status: Accepted (landed in PR 2109); amended 2026-12-27 (needs Jim's approval on its PR)
 - Decided by: Jim (that pane starts checks, on our Cloudflare runner), with the details proposed here
 - Date: 2026-12-24
 - Asked by: Jim
@@ -45,7 +45,8 @@ only wait.
    last report was written and refuses a sooner run, saying how long to
    wait. A run counts as done only when a new report is stored, so a job
    that fails to write one says so.
-6. **A check gets its button when it moves.** A check still on GitHub has
+6. **A check gets its button when it moves (amended 2026-12-27, see
+   [Amendment](#amendment-2026-12-27-the-lights-and-checks-still-on-github)).** A check still on GitHub has
    none: starting it would need a token that can write to Actions, and
    would tie pane to GitHub again (AGENTS.md: "GitHub is only a forge").
    Moving the check is the way to get the button.
@@ -72,10 +73,33 @@ flowchart LR
 | Checks | Where they run now | What gives them a button |
 | --- | --- | --- |
 | Free tiers, vendor billing | Job engine | This PR |
-| Security advisories | Job engine, no report in pane yet | [Buttons on the Health page](../../issues/run-now-on-health-page.md), after its light reads the job |
+| Security advisories, workflow scan, infra drift (our runner) | Job engine, job runner | The 2026-12-27 amendment |
 | Public surfaces | Built in the engine, switched off | [Its move](../../../operate/issues/jobs-public-surfaces.md) |
-| Security scans, infra drift, workflow scan | GitHub, or the runner's own cron | [Start Linux checks from pane](../../issues/run-now-linux-checks.md) |
+| Security scans | GitHub | [Their move](../../../operate/issues/jobs-security-scans.md) |
 | Pull request checks, weekly CI, coverage | GitHub | The [Containers CI seat](../../../forge/issues/private-github-containers-seat.md), which Jim chose to keep off until there is cash flow (2026-12-23) |
+
+## Amendment 2026-12-27: the lights, and checks still on GitHub
+
+Jim, 2026-12-27, about red lights that waited for Sunday's scheduled runs:
+
+> If waiting until sunday is the concern, we should add a button to
+> restart the run now into pane
+
+1. **Every light one of our own jobs gives has Run now**, on the Health
+   page: advisories (job engine), workflows and infra drift (job runner).
+2. **The job runner answers at once.** Its checks take minutes, so
+   `POST /start/<job>` keeps the ask in a Durable Object whose alarm runs
+   the check, and `GET /start/<job>` says whether it is still going (option
+   D). The page asks every 5 seconds, then reads the lights again.
+3. **Three times a day for each runner check,** because Container time past
+   the included allowance costs money. One runs at a time, and a cron and a
+   run by hand wait for each other instead of failing.
+4. **A check still on GitHub gets a link, Run on GitHub,** to the page where
+   a person presses Run workflow as themselves, with one sentence on what
+   the run does (`by_hand` in `standards/repo-health.toml`). Pane still holds
+   no permission to start anything on GitHub (option B stays refused), and
+   the link goes when the check moves. A row without `by_hand` has no link:
+   Infra apply and Infra mint, for example, change live settings.
 
 ## Options
 
@@ -89,13 +113,14 @@ flowchart LR
 ## Cost at scale
 
 A run by hand costs what one cron run costs: a few Worker requests, up to
-about 60 calls to Cloudflare's API and one R2 write.
+about 60 calls to Cloudflare's API and one R2 write, or for a runner check
+half a minute (workflows) to six minutes (infra drift) of Container time.
 
 | Scale | Money a month | Tightest limit | Claude Code effort |
 | --- | --- | --- | --- |
-| Now (2 buttons, a few taps a day) | $0 | Cloudflare's API limit of 1,200 calls in 5 minutes: one run a minute stays under it | This PR |
-| 5x (10 buttons) | $0 | The same, if every button is tapped every minute | None |
-| 100x (200 buttons) | $0 for the job engine | Container minutes, once Linux checks have buttons: 375 vCPU-minutes a month are included | A daily limit for each Linux check |
+| Now (5 buttons, a few taps a day) | $0; at most $0.75 if both runner checks are started 3 times every day | Container memory, 25 GiB-hours a month included, about 9 used | This PR |
+| 5x (25 buttons, 10 on the runner) | $0; at most about $5 at every daily limit | The same | None |
+| 100x (500 buttons, 200 on the runner) | $0 for the job engine, up to about $100 at every daily limit | The runner's one run at a time, long before the money | One daily limit for all runner checks together |
 
 ## Downsides
 

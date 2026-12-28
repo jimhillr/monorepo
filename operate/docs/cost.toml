@@ -1,5 +1,5 @@
 # operate: cost analysis. Format and rules: standards/docs/cost.md
-reviewed = "2026-12-26"
+reviewed = "2026-12-27"
 summary = "Two private Workers on Cloudflare Workers Paid: the job engine (`jimhillr-operate-jobs`, native Cron Triggers, reports to R2) and the job runner (`jhr-sv-p1-7fmhtn6d`), which starts one small Container per step and keeps logs in the same R2 bucket. $0 more a month: the Container runs inside Workers Paid's included usage."
 
 [[service]]
@@ -18,11 +18,16 @@ cron_triggers = 7
 # The infra drift check adds 3 runs a week of about 2 minutes each (OpenTofu
 # downloads a provider and reads the live settings) at 1/2 vCPU, 4 GiB and
 # 8 GB: 13 runs x 2 min a month. At its 4-minute limit it would be twice that.
+# Run now in pane starts the workflow audit and the drift check by hand:
+# about 20 and 10 times a month, so 20 x 30 s on basic and 30 x 2 min on
+# standard-1. At most 3 times a day each (job_runner/src/start.rs); pressed
+# that often every day for a month, it would pass the included memory by
+# about $0.15, or $0.75 if every run also went to its time limit.
 # Each Linux-step job that moves onto it adds its own.
 container_instances = 1
-container_vcpu_minutes_per_month = 36
-container_memory_gib_hours_per_month = 4
-container_disk_gb_hours_per_month = 10
+container_vcpu_minutes_per_month = 69
+container_memory_gib_hours_per_month = 9
+container_disk_gb_hours_per_month = 19
 
 [[service]]
 blip = "Cloudflare R2"

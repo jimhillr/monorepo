@@ -19,8 +19,6 @@ pub const BILLING: &str = "billing-check";
 /// (operate/job_runner, `eval-results`). The browser reads it over the
 /// snapshot's when it is newer, so new results need no rebuild of pane.
 pub const REQUIREMENTS: &str = "requirements";
-/// The job engine's reports, which **Run now** can start ([`crate::job_runs`]).
-pub const JOBS: [&str; 2] = [USAGE, BILLING];
 /// The reports pane may read. Nothing else in the bucket is served.
 pub const READABLE: [&str; 3] = [USAGE, BILLING, REQUIREMENTS];
 

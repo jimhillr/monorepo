@@ -65,6 +65,10 @@ pub struct Row {
     /// When a check done by hand was last done.
     #[serde(default)]
     pub review: Option<Review>,
+    /// What starting its workflow by hand does; pane reads it, the tables
+    /// don't.
+    #[serde(default)]
+    pub by_hand: Option<String>,
     #[serde(default)]
     pub badge: Vec<Badge>,
 }
@@ -106,6 +110,9 @@ pub fn parse(text: &str) -> Result<RepoHealth> {
                     "row {:?} needs badges, a service, a job or a review, and only one of them",
                     row.area
                 );
+            }
+            if row.by_hand.is_some() && !row.badge.iter().any(|b| b.image.contains("/workflows/")) {
+                bail!("row {:?}: by_hand is for a check a workflow runs", row.area);
             }
             if let Some(review) = &row.review {
                 check_review(review).with_context(|| format!("row {:?}", row.area))?;
