@@ -259,9 +259,13 @@ with its own GitHub Actions OIDC token (`id-token: write`, audience
 report" when its report is late, so this workflow failing shows on
 pane too ([pane decision 0003](../../pane/docs/decisions/0003-traffic-lights-and-read-only-api.md)
 point 4). It also works out two lights no workflow of ours reports: Threats:
-Dependabot, from the last try at each manifest in the past 8 days, and Eval
+Dependabot, from the last try at each manifest in the past 8 days (a failed one
+stops counting once `main` no longer has the versions or lockfile it was
+about, since GitHub never tries it again), and Eval
 coverage, from `verdicts.json` on `evals-results` (`contents: read`). Its two lists follow the badges in `standards/repo-health.toml`;
 `pane/cloudflare/tests/integration_tests.rs` fails when they don't.
+`jimhillr/workflow_tests/tests/pane_report_workflow_tests.rs` tests the
+Dependabot light.
 
 ## bear-down-gameday.yml (Bear Down game day)
 

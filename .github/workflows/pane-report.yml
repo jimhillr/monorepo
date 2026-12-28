@@ -18,8 +18,10 @@
 #   and with each backfill. Threats: Dependabot is red when the last try at
 #   any manifest in the past 8 days failed (Dependabot's dynamic workflow
 #   can't trigger workflow_run, and its latest run is about one manifest of
-#   dozens). Eval coverage is the figure and colour of its badge, from
-#   verdicts.json on the evals-results branch.
+#   dozens), unless main no longer has the lockfile or the package versions
+#   that try was about: GitHub never tries those again. Eval coverage is the
+#   figure and colour of its badge, from verdicts.json on the evals-results
+#   branch.
 #
 # The job proves who it is with its GitHub Actions OIDC token, for the
 # audience jimhillr-pane. Pane takes a report only from this file on main
@@ -137,21 +139,74 @@ jobs:
             [ "$status" = 200 ]
           }
 
+          # lock_at FILE REF: that lockfile, or nothing when REF has none.
+          lock_at() {
+            local text
+            if text=$(gh api "repos/$GH_REPO/contents/$1?ref=$2" \
+              -H 'Accept: application/vnd.github.raw+json' 2>lock.err); then
+              printf '%s\n' "$text"
+            else
+              grep -q 'HTTP 404' lock.err
+            fi
+          }
+
+          # versions ECOSYSTEM PACKAGE: its versions in the lockfile on stdin.
+          versions() {
+            if [ "$1" = cargo ]; then
+              awk -v name="name = \"$2\"" '$0 == name { getline; print }' | sort -u
+            else
+              jq -r --arg name "node_modules/$2" '.packages | to_entries[]
+                | select(.key | endswith($name)) | .value.version' | sort -u
+            fi
+          }
+
+          # settled TITLE SHA: whether the update that failed at SHA has
+          # nothing left to do on main: its lockfile is gone, or no version
+          # of a package it names is still there. GitHub never tries such an
+          # update again, so its failure would stay red for 8 days. A new
+          # version that is unsafe too gets a try of its own. Anything that
+          # can't be read isn't settled.
+          settled() {
+            local ecosystem dir names file before after name old new
+            [[ "$1" =~ ^(cargo|npm_and_yarn)\ in\ /([^ ]*)(\ for\ (.+))?$ ]] || return 1
+            ecosystem=${BASH_REMATCH[1]} dir=${BASH_REMATCH[2]} names=${BASH_REMATCH[4]}
+            file=Cargo.lock
+            [ "$ecosystem" = cargo ] || file=package-lock.json
+            before=$(lock_at "${dir:+$dir/}$file" "$2") || return 1
+            [ -n "$before" ] || return 1
+            after=$(lock_at "${dir:+$dir/}$file" main) || return 1
+            [ -n "$after" ] || return 0
+            [ -n "$names" ] || return 1
+            while IFS= read -r name; do
+              old=$(versions "$ecosystem" "$name" <<<"$before") || return 1
+              [ -n "$old" ] || return 1
+              new=$(versions "$ecosystem" "$name" <<<"$after") || return 1
+              [ -z "$(comm -12 <(echo "$old") <(echo "$new") | sed '/^$/d')" ] || return 1
+            done <<<"${names//, /$'\n'}"
+          }
+
           # The last try at each manifest in the past 8 days (Dependabot
-          # checks each weekly). A run's title is "cargo in /pane - Update #1".
+          # checks each weekly), without the failed ones that are settled. A
+          # run's title is "cargo in /pane - Update #1".
           dependabot() {
-            local id since said conclusion updated url detail
+            local id since tries said conclusion updated url detail title sha
             id=$(gh api "repos/$GH_REPO/actions/workflows?per_page=100" \
               --jq '.workflows[] | select(.path == "dynamic/dependabot/dependabot-updates") | .id') || return 1
             [ -n "$id" ] || { echo "no Dependabot workflow"; return 1; }
             since=$(date -u -d '8 days ago' +%Y-%m-%d)
-            said=$(gh api --paginate "repos/$GH_REPO/actions/workflows/$id/runs?status=completed&created=%3E%3D$since&per_page=100" \
-              --jq '.workflow_runs[]' | jq -rs '
+            tries=$(gh api --paginate "repos/$GH_REPO/actions/workflows/$id/runs?status=completed&created=%3E%3D$since&per_page=100" \
+              --jq '.workflow_runs[]' | jq -s '
                 map(select(.conclusion | IN("success", "failure", "timed_out", "startup_failure"))
                     | .title = ((.display_title // .name) | sub(" - Update #.*$"; "")))
-                | sort_by(.updated_at) | reverse
-                | (.[0] // empty) as $newest
-                | (group_by(.title) | map(max_by(.updated_at))) as $last
+                | group_by(.title) | map(max_by(.updated_at))') || return 1
+            while IFS=$'\t' read -r title sha; do
+              if [ -n "$title" ] && settled "$title" "$sha"; then
+                echo "settled on main since it failed: $title"
+                tries=$(jq --arg title "$title" 'map(select(.title != $title))' <<<"$tries")
+              fi
+            done < <(jq -r '.[] | select(.conclusion != "success") | [.title, .head_sha] | @tsv' <<<"$tries")
+            said=$(jq -r '. as $last
+                | (max_by(.updated_at) // empty) as $newest
                 | ($last | map(select(.conclusion != "success")) | sort_by(.updated_at) | reverse) as $failed
                 | [ if $failed == [] then "success" else "failure" end,
                     $newest.updated_at,
@@ -161,7 +216,7 @@ jobs:
                       + ([$failed[:3][].title[:60]] | join("; "))
                       + (if ($failed | length) > 3 then "; and more" else "" end)
                     end ]
-                | @tsv') || return 1
+                | @tsv' <<<"$tries") || return 1
             if [ -z "$said" ]; then
               echo "| \`dependabot-updates\` | no finished run in 8 days | | |" >> "$GITHUB_STEP_SUMMARY"
               return 0
