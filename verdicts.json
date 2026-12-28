@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-28T00:17:01.859575298Z",
+  "generated_at": "2026-12-28T00:46:38.977112433Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 25,
-    "percent": 13.0,
+    "percent": 12.9,
     "musts_percent": 19.6,
     "judged_percent": 16.5,
     "warn_below": 80.0,
@@ -1149,8 +1149,8 @@
       "musts_in_production": 8,
       "coverage": {
         "requirements": 24,
-        "met": 15,
-        "percent": 62.5,
+        "met": 14,
+        "percent": 58.3,
         "musts_met": 6,
         "musts_percent": 75.0,
         "warning": true
@@ -1197,9 +1197,12 @@
         },
         {
           "requirement": "BEAR-007",
-          "title": "Win chances use the best available odds",
+          "title": "Estimates use the best available odds, and no game shows them",
           "priority": "should",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "no-betting-line-on-any-page has no ci results yet"
+          ]
         },
         {
           "requirement": "BEAR-008",
