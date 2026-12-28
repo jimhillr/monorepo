@@ -57,6 +57,7 @@ fn from_scratch(games: impl IntoIterator<Item = (Team, Team)>) -> Field {
             week: 1,
             home,
             away,
+            neutral: false,
         });
     Field {
         standings: Standings::new(),

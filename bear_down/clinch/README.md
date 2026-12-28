@@ -130,13 +130,55 @@ and who is at home, with no betting lines and no ratings. Its numbers are
 [a yearly file](../data/yearly-curve/curve.toml) fitted to the last 25
 finished seasons ([decision 0027](../docs/decisions/0027-a-pick-is-proven-from-stated-axioms.md),
 point 3) and fixed until the next one
-([runbook](../docs/runbooks/yearly-curve.md)). No published answer reads it
-yet: it is for the proofs of [provable-2](../issues/provable-2-prove-the-swing.md).
+([runbook](../docs/runbooks/yearly-curve.md)). The proofs below read it.
 
 | Curve | Fitted to | Reads |
 | --- | --- | --- |
 | `late_chance` | Week 10 on | The gap between the two win percentages |
 | `season_chance` | Every week | The same gap, with last season's record, pulled toward even, counted as 10 games |
+
+## Which side gives the better chance of a title
+
+When a game can help or hurt depending on the others, [`side`](src/side/mod.rs)
+adds it all up: what each seed is worth on the road to the Super Bowl, times
+how likely each finish is on the curve. A side is proven when that total stays
+above zero over the whole range of home rates and of ties
+([decision 0027](../docs/decisions/0027-a-pick-is-proven-from-stated-axioms.md),
+[the proof](../docs/user/how-we-pick-proof.md)). The answer is one of:
+
+| Answer | Means |
+| --- | --- |
+| Right in every finish | The side's win never gives the worse seed, and in some finish a better one. No chance of any game is needed |
+| Right on the curve | The total is above zero in each of the seven columns of theorem 4 |
+| Can't matter | The seed is the same whoever wins, in every finish |
+| Not proven | The axioms don't settle a side |
+| Ran out of time | The search stopped before it knew |
+
+It works like the rest of the crate. [`search`](src/side/search.rs) picks the
+order of the games and isn't trusted. Its proof is a list of steps
+([`check.rs`](src/side/check.rs)): go through the results of a game, or end
+the branch, on records alone, because the game can't change the seed any more
+(Theorem A), or by adding up strength of victory and of schedule together
+([`level.rs`](src/side/level.rs)). The checker walks the list and adds
+everything up again in whole numbers, rounded against the side at each step
+([`sum.rs`](src/side/sum.rs)). A branch that ends early counts against the
+side, so running out of time can lose a side and never make a wrong one.
+Trusted here: `check`, `level`, `position`, `sum`, `total`, `worth` and
+`odds`, and what they take from `core`, `rules` and `margin`.
+
+It works in any week. The caller says how much work a search may take, and a
+question that needs more ends as "ran out of time": early in a season that is
+every game, near the end hardly any. Each search leaves out branches less
+likely than some chance, and the next one goes further, down to leaving out
+nothing. With 32 games left that settled every game for all 32 teams in the
+trials on 2018, 2020, 2023 and 2024, in 4 to 82 seconds a season on four cores
+with a limit of a million. No week number decides anything. A curve
+file for another season proves nothing.
+
+Nothing on the site or in the guide file reads it yet. It was checked against
+brute force: 7,782 answers in the last weeks of 23 seasons (2002 to 2025
+without 2022), cut to six games left, agree with every finish played out, ties
+included. A smaller set of these runs with the tests.
 
 ## Every way to clinch
 
@@ -189,7 +231,8 @@ one seed, a margin leaf where the margin can go either way.
 ([formal verification standard](../../standards/docs/formal-verification.md))
 that the bounds a records leaf adds up really bound every finish, that
 nothing overflows, that a tree with a missing branch is refused, and that
-the range of a strength margin is exact:
+the range of a strength margin is exact. Two more are about one step of the
+sum behind a side: it is never above the truth, and it never overflows:
 
 ```sh
 cd bear_down

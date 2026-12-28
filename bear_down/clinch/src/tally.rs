@@ -83,6 +83,15 @@ pub fn count_finish(team: Team, goal: Goal, checked: Option<&Result<(), Refusal>
     });
 }
 
+/// Records a proof of a side in game `id` that the checker refused.
+pub fn drop_side(team: Team, id: &str, refusal: &crate::side::Refusal) {
+    with(|tally| {
+        tally
+            .dropped
+            .push(format!("{team} {id}: a side dropped, {refusal}"));
+    });
+}
+
 /// The count so far, which starts again from nothing.
 pub fn take() -> Tally {
     TALLY

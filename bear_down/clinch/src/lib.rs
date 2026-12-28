@@ -32,7 +32,10 @@
 //! - [`ways`]: every smallest list of results that clinches, each proven
 //!   the same way.
 //! - [`curve`]: how likely each game left is to go either way, from the
-//!   records alone. No published answer reads it yet.
+//!   records alone.
+//! - [`side`]: which side of a game gives the better chance of winning the
+//!   Super Bowl, proven from the axioms of decision 0027, with a checker of
+//!   its own.
 //! - [`swing`]: what each game of an early week does to every team's seeds.
 //!   An estimate, not a proof, and no published answer reads it.
 //! - [`verify`]: runs the search, checks it and keeps what verified.
@@ -62,6 +65,7 @@ pub mod rules;
 pub mod search;
 #[cfg(test)]
 mod seed_range_tests;
+pub mod side;
 pub mod stake;
 #[cfg(test)]
 mod stake_tests;

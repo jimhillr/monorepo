@@ -110,6 +110,8 @@ pub struct Left {
     pub week: u8,
     pub home: Team,
     pub away: Team,
+    /// Whether it is at a neutral site.
+    pub neutral: bool,
 }
 
 impl Left {
@@ -212,6 +214,7 @@ impl Field {
                     week: game.week,
                     home: team(&game.id, &game.home_team)?,
                     away: team(&game.id, &game.away_team)?,
+                    neutral: game.neutral_site,
                 })
             })
             .collect::<Result<Vec<_>, FieldError>>()?;

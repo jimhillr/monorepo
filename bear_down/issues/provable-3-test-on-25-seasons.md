@@ -4,7 +4,6 @@ priority: priority
 tags: [agent-generated]
 epic: Provable picks
 order: 30
-blocked_by: [bear_down/issues/provable-2-prove-the-swing.md]
 added: 2026-12-27
 ---
 

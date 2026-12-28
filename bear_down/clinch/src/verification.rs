@@ -11,6 +11,7 @@ use crate::check::cover;
 use crate::field::{Allowed, points};
 use crate::margin::{Range, worth};
 use crate::rules::{Bounds, OUTCOMES, range};
+use crate::side::sum::{Chance, SURE, WORTH, least};
 
 fn any_outcome() -> Outcome {
     OUTCOMES[kani::any_where(|place: &usize| *place < 3)]
@@ -142,4 +143,48 @@ fn a_margins_range_is_exact() {
     };
     assert!(reaches(before.low, after.low));
     assert!(reaches(before.high, after.high));
+}
+
+/// Proves: `least`
+///
+/// One step of the sum of [`crate::side`] never says more than is true: for
+/// every chance inside the range, the average of the two values with that
+/// chance is at least what `least` gives, rounding included. A total is made
+/// of these steps, from the leaves up, so by induction it is never above the
+/// true swing (theorem 3 of `docs/user/how-we-pick-proof.md`). It also stays
+/// between the two values, so every step has the room the next proof needs.
+/// Bound: values of at most 2^6 parts either way, and chances in steps of 1
+/// in 2^5; the unit tests go through real ones.
+#[kani::proof]
+fn a_step_of_the_sum_is_never_above_the_truth() {
+    let value = || i64::from(kani::any_where(|value: &i8| (-64..=64).contains(value)));
+    let part = || i64::from(kani::any_where(|part: &u8| *part <= 32));
+    let coarse = SURE / 32;
+    let (low, chance, high) = (part(), part(), part());
+    kani::assume(low <= chance && chance <= high);
+    let (first, second) = (value(), value());
+    let range = Chance {
+        low: low * coarse,
+        high: high * coarse,
+    };
+    let given = least(first, second, range);
+    assert!(given * 32 <= second * 32 + chance * (first - second));
+    assert!(first.min(second) <= given && given <= first.max(second));
+}
+
+/// Proves: `least`
+///
+/// No step overflows. Bound: none on what the sum uses, a worth of at most
+/// half of [`WORTH`] either way (no seed is worth more than an even Super
+/// Bowl) and any range of chances.
+#[kani::proof]
+fn a_step_of_the_sum_never_overflows() {
+    let value = || kani::any_where(|value: &i64| (-WORTH / 2..=WORTH / 2).contains(value));
+    let part = || kani::any_where(|part: &i64| (0..=SURE).contains(part));
+    let range = Chance {
+        low: part(),
+        high: part(),
+    };
+    let (first, second) = (value(), value());
+    least(first, second, range);
 }

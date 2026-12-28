@@ -1,0 +1,377 @@
+//! Below a position where every team that can finish level with ours has all
+//! its games fixed, only strength of victory and strength of schedule are
+//! still open, and each is a sum with one term for each game left (Lemma 3
+//! of decision 0026). Two ways through the games left that agree on every
+//! margin agree on everything that still counts, so they are added up once.
+//!
+//! There is no choice in here: the games and their order follow from the
+//! position, so a proof only says "add it up from here".
+
+use std::cmp::Ordering;
+use std::collections::HashMap;
+
+use bear_down_core::{Outcome, Record, Standings, Step, Team, Tiebreak};
+
+use crate::margin::{Margin, Strength};
+use crate::rules::{OUTCOMES, seed_range, unsettled};
+use crate::side::odds::Odds;
+use crate::side::position::{Position, RESULTS, Race};
+use crate::side::total::{Seeds, Total};
+
+/// How many different sets of margins one position may come to. More than
+/// that is refused.
+pub(crate) const MOST_SETS: usize = 50_000;
+
+/// Where a margin is put once it can't come back to zero: how far it is no
+/// longer counts. Far more than the games left can move one.
+const FAR: i64 = 1 << 40;
+
+/// Our team's race after one result of the game, down to its ties.
+enum End {
+    /// Records and the steps before strength give one seed.
+    Settled(Seeds),
+    /// The margins between each of these pairs, by strength of victory and of
+    /// schedule in turn, are what is left.
+    Tied(Vec<(Team, Team)>, Vec<Margin>),
+}
+
+/// The total over every finish of `position` and how many sets of margins it
+/// took, or `None` when a team near ours still has a game open or it would
+/// take more than `most`.
+pub(crate) fn total(
+    position: &mut Position<'_>,
+    odds: &Odds,
+    most: usize,
+) -> Option<(Total, usize)> {
+    let races = RESULTS.map(|outcome| position.race(outcome));
+    for race in races {
+        if race.seeds.0 != race.seeds.1 && !position.is_level(race) {
+            return None;
+        }
+    }
+    let ends = [0, 1].map(|side| end(position, races[side], RESULTS[side]));
+    if let [End::Settled(home), End::Settled(away)] = ends {
+        return Some((Total::of(&odds.worth, home, away), 1));
+    }
+    // The same teams are level, and ahead, after both results, and none of
+    // them plays in the game. So as long as the margins read the same too,
+    // ties end the same way, those that come down to points included
+    // (axiom 5).
+    let game = &position.field.left[position.game];
+    let alike = (races[0].ahead, races[0].near) == (races[1].ahead, races[1].near)
+        && !position
+            .list(races[0].near)
+            .chain([position.team])
+            .any(|team| game.has(team));
+    Sums::new(position, odds, ends, alike).total(most)
+}
+
+/// The standings when the game ends `outcome` and those without a result
+/// yet are home wins.
+fn standings(position: &Position<'_>, outcome: Outcome) -> Standings {
+    let mut standings = position.field.standings.clone();
+    for (index, game) in position.field.left.iter().enumerate() {
+        let result = if index == position.game {
+            outcome
+        } else {
+            position.results[index].unwrap_or(Outcome::HomeWin)
+        };
+        standings.add_result(game.home, game.away, result);
+    }
+    standings
+}
+
+fn end(position: &Position<'_>, race: Race, outcome: Outcome) -> End {
+    if race.seeds.0 == race.seeds.1 {
+        return End::Settled(race.seeds);
+    }
+    let standings = standings(position, outcome);
+    let wild_cards = position.field.wild_cards;
+    let seeds = seed_range(&standings, position.team, wild_cards, &|tie| {
+        unsettled(tie, false)
+    });
+    if seeds.0 == seeds.1 {
+        return End::Settled(seeds);
+    }
+    let tied: Vec<Team> = position.list(race.near).chain([position.team]).collect();
+    let pairs: Vec<(Team, Team)> = (0..tied.len())
+        .flat_map(|place| {
+            let one = tied[place];
+            tied[place + 1..].iter().map(move |&other| (one, other))
+        })
+        .filter(|&(one, other)| can_compare(&standings, one, other))
+        .collect();
+    let margins = pairs.iter().flat_map(|&(one, other)| {
+        [Strength::Victory, Strength::Schedule]
+            .map(|kind| Margin::new(&standings, one, other, kind))
+    });
+    let margins = margins.collect();
+    End::Tied(pairs, margins)
+}
+
+/// Whether a tie between these two, alone or with others, can come to
+/// strength of victory. Every tie goes past conference record first, and one
+/// inside a division past division record, and a step that finds teams apart
+/// drops one of them.
+fn can_compare(standings: &Standings, one: Team, other: Team) -> bool {
+    let equal = |record: fn(&Standings, Team) -> Record| {
+        record(standings, one).cmp_pct(record(standings, other)) == Ordering::Equal
+    };
+    equal(Standings::conference_record)
+        && (one.division() != other.division() || equal(Standings::division_record))
+}
+
+/// Which side of zero a margin ends on, `None` while it can be more than one.
+type Side = Option<i64>;
+
+/// Whether the known `sides` of the margins between `pairs` give `tie`, read
+/// in one finish that has them, the same outcome in every finish that does.
+/// As [`crate::margin::Open::settled`], from sides in place of ranges: the
+/// steps before strength read only the teams' own games, which are fixed.
+fn is_settled(tie: &Tiebreak, pairs: &[(Team, Team)], sides: &[Side]) -> bool {
+    let kind = match tie.step {
+        None => return false,
+        Some(Step::StrengthOfVictory) => 0,
+        Some(Step::StrengthOfSchedule) => 1,
+        Some(_) => return true,
+    };
+    // Whether `one` ends `ahead` of `other` (1, 0 for level) at that step.
+    let ends = |one: Team, other: Team, ahead: i64| {
+        let find = |pair: (Team, Team)| pairs.iter().position(|&known| known == pair);
+        let (place, ahead) = match (find((one, other)), find((other, one))) {
+            (Some(place), _) => (place, ahead),
+            (_, Some(place)) => (place, -ahead),
+            _ => return false,
+        };
+        let level_before = kind == 0 || sides[2 * place] == Some(0);
+        level_before && sides[2 * place + kind] == Some(ahead)
+    };
+    let Some((&first, rest)) = tie.kept.split_first() else {
+        return false;
+    };
+    let dropped = tie.group.iter().filter(|team| !tie.kept.contains(team));
+    rest.iter().all(|&other| ends(first, other, 0))
+        && dropped.copied().all(|other| ends(first, other, 1))
+}
+
+/// The sum over the games that still move a margin.
+struct Sums<'a, 'b> {
+    position: &'b mut Position<'a>,
+    odds: &'b Odds,
+    ends: [End; 2],
+    /// Whether equal readings of the margins mean equal seeds.
+    alike: bool,
+    /// The games that move a margin: those that move strength of victory
+    /// first, and the biggest moves first.
+    games: Vec<usize>,
+    /// Where the margins stand before those games.
+    start: Vec<i64>,
+    /// For each game, what each of [`OUTCOMES`] adds to each margin.
+    terms: Vec<[Vec<i64>; 3]>,
+    /// Before each game and after the last, the least and the most the rest
+    /// can still add to each margin.
+    rest: Vec<Vec<(i64, i64)>>,
+    /// The seeds after one result of the game with the margins on these
+    /// sides of zero.
+    seeds: HashMap<(usize, Vec<Side>), Seeds>,
+    known: HashMap<(usize, Vec<i64>), Total>,
+    most: usize,
+}
+
+impl<'a, 'b> Sums<'a, 'b> {
+    fn new(
+        position: &'b mut Position<'a>,
+        odds: &'b Odds,
+        ends: [End; 2],
+        alike: bool,
+    ) -> Sums<'a, 'b> {
+        let field = position.field;
+        // Each margin, with the result of the game it is after.
+        let margins: Vec<(&Margin, Outcome)> = ends
+            .iter()
+            .zip(RESULTS)
+            .flat_map(|(end, outcome)| {
+                let margins = match end {
+                    End::Settled(_) => &[][..],
+                    End::Tied(_, margins) => margins,
+                };
+                margins.iter().map(move |margin| (margin, outcome))
+            })
+            .collect();
+        let add = |game: usize, outcome: Outcome| -> Vec<i64> {
+            let terms = margins.iter();
+            terms
+                .map(|(margin, _)| margin.term(field, game, outcome))
+                .collect()
+        };
+        let mut start: Vec<i64> = margins
+            .iter()
+            .map(|(margin, outcome)| {
+                let mut now = margin.term(field, position.game, *outcome);
+                for (weight, &points) in margin.weights.iter().zip(&field.points) {
+                    now += weight * i64::from(points);
+                }
+                now
+            })
+            .collect();
+        // What a game does: how far apart a home and an away win of it are.
+        let mut games: Vec<(bool, i64, usize)> = Vec::new();
+        for game in 0..field.left.len() {
+            if game == position.game {
+                continue;
+            }
+            let fixed = position.results[game];
+            let home = add(game, fixed.unwrap_or(Outcome::HomeWin));
+            let away = add(game, fixed.unwrap_or(Outcome::AwayWin));
+            let apart = |from: usize| {
+                let pairs = home.iter().zip(&away).skip(from).step_by(2);
+                pairs.map(|(one, two)| (one - two).abs()).max()
+            };
+            match (apart(0), apart(1)) {
+                (Some(victory), _) if victory > 0 => games.push((false, -victory, game)),
+                (_, Some(schedule)) if schedule > 0 => games.push((true, -schedule, game)),
+                _ => start
+                    .iter_mut()
+                    .zip(home)
+                    .for_each(|(sum, term)| *sum += term),
+            }
+        }
+        games.sort_unstable();
+        let games: Vec<usize> = games.into_iter().map(|(_, _, game)| game).collect();
+        let terms: Vec<[Vec<i64>; 3]> = games
+            .iter()
+            .map(|&game| OUTCOMES.map(|outcome| add(game, outcome)))
+            .collect();
+        let mut rest = vec![vec![(0, 0); margins.len()]];
+        for terms in terms.iter().rev() {
+            let after = &rest[rest.len() - 1];
+            let before = (0..margins.len()).map(|margin| {
+                let of = |result: usize| terms[result][margin];
+                (
+                    after[margin].0 + of(0).min(of(1)).min(of(2)),
+                    after[margin].1 + of(0).max(of(1)).max(of(2)),
+                )
+            });
+            let before = before.collect();
+            rest.push(before);
+        }
+        rest.reverse();
+        Sums {
+            position,
+            odds,
+            ends,
+            alike,
+            games,
+            start,
+            terms,
+            rest,
+            seeds: HashMap::new(),
+            known: HashMap::new(),
+            most: 0,
+        }
+    }
+
+    fn total(mut self, most: usize) -> Option<(Total, usize)> {
+        self.most = most;
+        let start = std::mem::take(&mut self.start);
+        let total = self.from(0, start)?;
+        Some((total, self.known.len() + 1))
+    }
+
+    /// Over the games from place `next` on, with the margins at `now`.
+    fn from(&mut self, next: usize, mut now: Vec<i64>) -> Option<Total> {
+        let sides = self.settle(next, &mut now);
+        if let Some(total) = self.read(&now, &sides) {
+            return Some(total);
+        }
+        let key = (next, now);
+        if let Some(&total) = self.known.get(&key) {
+            return Some(total);
+        }
+        if self.known.len() >= self.most {
+            return None;
+        }
+        let game = self.games[next];
+        let mut after = [None; 3];
+        for (place, outcome) in OUTCOMES.into_iter().enumerate() {
+            let terms = &self.terms[next][place];
+            let then = key.1.iter().zip(terms).map(|(now, term)| now + term);
+            let then = then.collect();
+            self.position.results[game] = Some(outcome);
+            after[place] = self.from(next + 1, then);
+            self.position.results[game] = None;
+        }
+        let [Some(home), Some(away), Some(tie)] = after else {
+            return None;
+        };
+        let total = Total::over(&[home, away, tie], self.odds.home[game]);
+        self.known.insert(key, total);
+        Some(total)
+    }
+
+    /// Forgets what no longer counts of the margins at `now`: how far one is
+    /// from zero once it can't come back, and strength of schedule between
+    /// two teams that can't end level on strength of victory. The sides of
+    /// zero they end on, where those are known.
+    fn settle(&self, next: usize, now: &mut [i64]) -> Vec<Side> {
+        let mut sides = Vec::with_capacity(now.len());
+        for (pair, rest) in now
+            .as_chunks_mut::<2>()
+            .0
+            .iter_mut()
+            .zip(self.rest[next].as_chunks::<2>().0)
+        {
+            for place in [0, 1] {
+                let low = (pair[place] + rest[place].0).signum();
+                let high = (pair[place] + rest[place].1).signum();
+                let mut side = (low == high).then_some(low);
+                if place == 1 && matches!(sides.last(), Some(Some(-1 | 1))) {
+                    pair[1] = 0;
+                    side = Some(0);
+                } else if let Some(side @ (-1 | 1)) = side {
+                    pair[place] = side * FAR;
+                }
+                sides.push(side);
+            }
+        }
+        sides
+    }
+
+    /// The total, once the sides that are known settle it.
+    fn read(&mut self, now: &[i64], sides: &[Side]) -> Option<Total> {
+        let first = match &self.ends[0] {
+            End::Settled(_) => 0,
+            End::Tied(_, margins) => margins.len(),
+        };
+        // The games still to come move both alike.
+        if self.alike && now[..first] == now[first..] {
+            return Some(Total::same(&self.odds.worth));
+        }
+        let home = self.seeds_with(0, &sides[..first]);
+        let away = self.seeds_with(1, &sides[first..]);
+        let known = home.0 == home.1 && away.0 == away.1;
+        (known || !sides.contains(&None)).then(|| Total::of(&self.odds.worth, home, away))
+    }
+
+    /// The seeds our team can still end on after `RESULTS[side]` with the
+    /// margins on these sides of zero: read from one finish that has them
+    /// there, the one the sum is at.
+    fn seeds_with(&mut self, side: usize, sides: &[Side]) -> Seeds {
+        let pairs = match &self.ends[side] {
+            End::Settled(seeds) => return *seeds,
+            End::Tied(pairs, _) => pairs,
+        };
+        let key = (side, sides.to_vec());
+        if let Some(&seeds) = self.seeds.get(&key) {
+            return seeds;
+        }
+        let position = &*self.position;
+        let standings = standings(position, RESULTS[side]);
+        let wild_cards = position.field.wild_cards;
+        let seeds = seed_range(&standings, position.team, wild_cards, &|tie| {
+            !is_settled(tie, pairs, sides)
+        });
+        self.seeds.insert(key, seeds);
+        seeds
+    }
+}

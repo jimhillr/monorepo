@@ -4,7 +4,8 @@
 - **Status:** next due after the Super Bowl of the 2026 season (February 2027)
 - **Time:** about 15 minutes, and a pull request
 - **Cost:** $0
-- **Who:** an agent or anyone with a clone. No schedule runs it, on purpose
+- **Who:** an agent or anyone with a clone. No schedule runs it yet
+  ([to-do](../../issues/yearly-curve-refit-on-the-job-runner.md))
 
 ## What it's for
 
