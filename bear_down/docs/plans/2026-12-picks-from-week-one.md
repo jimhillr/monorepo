@@ -1,6 +1,8 @@
 # Plan: proven picks from week 1
 
-- Status: steps 1 and 2 are built. Step 3 is next. Rewritten 2026-12-28
+- Status: steps 1 and 2 are built. Step 3 is next. Rewritten 2026-12-28. Step 5
+  was measured the same day and split in two
+  ([what the tables have to work out](#what-the-tables-have-to-work-out))
 - Asked for by Jim, 2026-12-27: "I think our algorithm is not good enough if
   we can't do week one. That is the fun of the app that we have picks for the
   whole season." And: "I truly believe this can be handled in O(n) time with
@@ -8,7 +10,8 @@
 - Extends: [decision 0027](../decisions/0027-a-pick-is-proven-from-stated-axioms.md)
 - To-dos: [merge positions that are alike](../../issues/provable-8-merge-alike-positions.md),
   [the limit on strength of victory](../../issues/provable-6-limit-on-strength-of-victory.md),
-  then [exact tables with common games](../../issues/provable-7-exact-tables-from-week-1.md)
+  then [tables that are a proof](../../issues/provable-7-exact-tables-from-week-1.md)
+  and [the rules among rivals in them](../../issues/provable-9-rules-among-rivals-in-the-tables.md)
 
 ## Summary
 
@@ -229,6 +232,111 @@ the worst case for anything messier reaches 138 of 288 in week 1 and 176 of 258
 in week 9. Without common games it is under 25. And the tables of the two teams
 that play have to be followed together: one team at a time drops 138 to 81.
 
+## A game counts only where a team ends next to ours
+
+Found on 2026-12-28, while working out step 5 for one team. Take our team, a
+game it doesn't play in, and one finish of all the other games. Say our team
+ends on `w` wins. Call the finish **close** when one of the game's two teams is
+in our conference and, this game left out, ends on `w` or on `w - 1` wins.
+
+> In a finish that isn't close, our seed is the same after both results of the
+> game, as far as every step before strength of victory goes.
+
+Why. Before strength of victory, our seed needs two things. One is which teams
+of the conference end with more wins than ours, which with as many, and which
+with fewer. The other is the games of the teams that end level with ours, and
+our own. Teams with more wins only count: how many in each division. The game
+moves one of its teams up a win and leaves the other where it was. That changes
+a team's group only when it stood on `w - 1` or `w` without the game, which is
+a close finish. In any other finish neither of its teams is level with ours
+after either result, so the game isn't one of a level team's games either.
+Nothing the steps read has changed.
+
+What follows from it:
+
+- **The swing is a sum over close finishes only.** What is left outside them is
+  strength of victory and of schedule, which step 4 limits. In 40,000 sampled
+  seasons with the full tiebreakers it came to 0.03 points of title chance at
+  most for a Bears game in 2026, and to under 0.005 before week 1.
+- **Both results needn't go through the tables together.** In a close finish,
+  take our worst seed after one result and our best after the other. Each is a
+  sum for one result, which the tables already know how to add up. This is a
+  lower bound for the swing, so it proves a side when it is over zero. Carrying
+  the same tie the same way after both results proves a few more games (the
+  last two columns below), and costs every table a second copy.
+- **A limit on what a game can be worth**: the chance of a close finish times
+  the biggest step between seeds. For the Bears before week 1 of 2026 a close
+  finish has a chance of 18% to 46%, depending on the game.
+- **The tree can stop** at a position that no close finish can follow.
+
+## What the tables have to work out
+
+The bound above was tried on sampled seasons with more and more of the
+tiebreakers worked out, and the worst case for the rest. **These are samples,
+not proofs.** They say what a proof could reach before it is built. A game
+counts when its bound is clear of the noise. Only games with a team of our
+conference in them, and not our own.
+
+The Bears in 2026, 40,000 seasons:
+
+| Before week | Games | Really one-sided | Ties of two only | Each rival against us alone | Real rules up to conference record | Every step before strength of victory | The same, and the same tie the same way |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 9 | 7 | 0 | 0 | 4 | 5 | 7 |
+| 5 | 8 | 8 | 1 | 1 | 4 | 8 | 8 |
+| 9 | 11 | 8 | 2 | 5 | 6 | 6 | 7 |
+| 13 | 9 | 9 | 2 | 5 | 6 | 6 | 6 |
+| 15 | 10 | 8 | 2 | 3 | 3 | 3 | 3 |
+| 16 | 9 | 5 | 2 | 2 | 2 | 3 | 3 |
+
+All 32 teams in 2024, 12,000 seasons:
+
+| Before week | Games | Really one-sided | Each rival against us alone | Real rules up to conference record | Every step before strength of victory | The same, and the same tie the same way |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 320 | 273 | 31 | 80 | 200 | 225 |
+| 5 | 260 | 228 | 28 | 101 | 175 | 194 |
+| 9 | 258 | 171 | 44 | 106 | 137 | 149 |
+| 13 | 320 | 179 | 89 | 141 | 153 | 167 |
+
+The columns:
+
+- **Ties of two only.** A tie of our team with one other is worked out, with
+  common games. Anything with three teams or more is left open. This was to be
+  the first version of step 5. It proves next to nothing: before week 1 seven
+  close finishes in ten have two teams or more level with ours.
+- **Each rival against us alone.** Every division's own order is worked out in
+  full. A rival of another division is surely ahead of us when its conference
+  record is better and it didn't lose to us, surely behind the other way round,
+  and open otherwise. The tables can carry this: for each division, how many of
+  its teams are surely ahead and how many are open.
+- **Real rules up to conference record.** Also the sweeps and the head to head
+  among the rivals themselves, in ties of any size. Common games between
+  divisions stay open. Knowing only our own head to head, and not the rivals'
+  among themselves, loses most of this: 43 of 320 before week 1 of 2024.
+- **Every step before strength of victory**, and the same with one tie carried
+  the same way after both results.
+
+So three things are true at once:
+
+1. **Ties of three or more can't wait.** The first version has to have them.
+2. **Common games between divisions can.** They add less than the rules among
+   rivals do, and they are the hardest thing for a table to carry.
+3. **What the tables can carry today proves about a tenth of the games before
+   week 1, and a quarter before week 13.** For a team well ahead, like the Bears
+   from the middle of 2026, it is half.
+
+Why the tables can't carry more as they are: a table sums a division over how
+many games each of its teams won elsewhere, and forgets which. A sweep between
+a team of one division and two of another needs the games themselves. Each
+division would have to keep, for every team level with ours, its place, its
+conference record and its order, about 500 cases where there are 5 today, and
+the joins grow with the square of that. That needs a new idea, not more
+computer time, and it is [its own to-do](../../issues/provable-9-rules-among-rivals-in-the-tables.md).
+
+**None of this is a proof before step 4.** Outside the close finishes the game
+still moves strength of victory, and the limit on that has to come in a form
+the tables can add up: the chance that a tie gets that far and the game turns
+it, together.
+
 ## Steps
 
 1. **Built.** The tables of [`swing`](../../clinch/src/swing/mod.rs), starting
@@ -243,9 +351,16 @@ that play have to be followed together: one team at a time drops 138 to 81.
    how often this game itself turns that tie around, from the number of games
    left. The tree uses it to settle games without adding up every sum, and the
    tables can't be a proof without it.
-5. [Exact tables with common games](../../issues/provable-7-exact-tables-from-week-1.md):
-   both results of the game carried together, with the real rules. They must
-   agree with the tree wherever both give an answer.
+5. [Tables that are a proof](../../issues/provable-7-exact-tables-from-week-1.md):
+   the sum over close finishes, with every division's own order worked out and
+   each rival of another division judged against our team alone. It needs
+   step 4. Sampled reach: a tenth of the games before week 1, a quarter before
+   week 13.
+6. [The rules among rivals in the tables](../../issues/provable-9-rules-among-rivals-in-the-tables.md):
+   sweeps and head to head among the rivals, then common games between
+   divisions. Sampled reach before week 1: 200 of 320, and 225 with the same
+   tie carried the same way. They must agree with the tree wherever both give
+   an answer.
 
 Each step says how many of a team's games it settles, by week, before and after.
 
@@ -275,8 +390,13 @@ It runs with the odds after each final, and the work doesn't grow with fans.
 | 5x | $0 | The same | None |
 | 100x | $0 | The same | None |
 
-Step 5 will take longer to run than the tables do now. The plan is at most 10
-minutes a week for all teams, measured before it is turned on.
+Step 5 will take longer to run than the tables do now: each division keeps
+about five times the cases, and each game is added up for both results and for
+each of its two teams being close. A rough guess, not measured, is 30 times
+today's work, so about 3 minutes for one team before week 1 on four cores, and
+far over the plan for all 32. The plan stays at most 10 minutes a week for all
+teams, so step 5 is measured for one team first and turned on only when it
+fits.
 
 ## Downsides
 
