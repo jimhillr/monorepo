@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-28T20:44:07.549414253Z",
+  "generated_at": "2026-12-28T21:34:25.950690030Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 25,
-    "percent": 13.1,
+    "percent": 13.0,
     "musts_percent": 20.4,
     "judged_percent": 16.5,
     "warn_below": 80.0,
@@ -1148,9 +1148,9 @@
       "musts": 10,
       "musts_in_production": 10,
       "coverage": {
-        "requirements": 26,
+        "requirements": 27,
         "met": 17,
-        "percent": 65.4,
+        "percent": 63.0,
         "musts_met": 7,
         "musts_percent": 70.0,
         "warning": true
@@ -1354,6 +1354,15 @@
           "title": "The people who run Bear Down have a page in the app",
           "priority": "must",
           "verdict": "met"
+        },
+        {
+          "requirement": "BEAR-027",
+          "title": "Who a team can still meet in the playoffs",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
         }
       ]
     },
@@ -1889,7 +1898,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-theme-script-saves-choice failed in cd at 2026-12-27 17:15:43.554493258 UTC"
+            "live-theme-script-saves-choice failed 3 of its last 7 cd runs"
           ]
         },
         {
@@ -1907,8 +1916,8 @@
           "priority": "could",
           "verdict": "at-risk",
           "reasons": [
-            "live-preview-loads-only-its-own-files failed in cd at 2026-12-27 17:15:43.554493258 UTC",
-            "live-preview-shows-gamey failed in cd at 2026-12-27 17:15:43.554493258 UTC"
+            "live-preview-loads-only-its-own-files failed 3 of its last 7 cd runs",
+            "live-preview-shows-gamey failed 3 of its last 7 cd runs"
           ]
         },
         {
@@ -3459,9 +3468,9 @@
           "requirement": "SPRK-005",
           "title": "Each learner's progress is kept on their device",
           "priority": "must",
-          "verdict": "at-risk",
+          "verdict": "not-met",
           "reasons": [
-            "progress-judged has no judge results yet"
+            "begin-opens-the-learners-level failed in cd at 2026-12-28 21:33:31.547173973 UTC"
           ]
         },
         {
@@ -3476,7 +3485,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "no-serious-axe-findings failed in cd at 2026-12-28 18:11:47.925819322 UTC"
+            "no-serious-axe-findings failed in cd at 2026-12-28 21:33:31.547173973 UTC"
           ]
         },
         {
