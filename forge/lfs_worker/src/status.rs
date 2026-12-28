@@ -11,8 +11,9 @@
 //!   included.
 //! - `/infoz` and `/version.json` are what the deploy shipped.
 //!
-//! A failing check names itself and a fixed reason, never an error's text,
-//! and nothing here names the bucket or any object.
+//! Every answer says `live` or `degraded` and never why
+//! (standards/docs/security.md, rule 12): the glue logs what failed
+//! ([`failing`]).
 
 use serde_json::json;
 
@@ -26,12 +27,12 @@ pub struct Check {
     pub name: &'static str,
     /// Whether it passed.
     pub ok: bool,
-    /// Why it failed, fixed text.
+    /// Why it failed, fixed text, for the log only.
     pub why: &'static str,
 }
 
 impl Check {
-    fn at_startup(self) -> bool {
+    fn at_startup(&self) -> bool {
         self.name.starts_with("config:")
     }
 }
@@ -57,74 +58,57 @@ pub struct Answer {
 const TEXT: &str = "text/plain; charset=utf-8";
 const NO_STORE: &str = "no-store";
 
-fn probe(checks: &[Check], verbose: bool) -> Answer {
-    let ok = checks.iter().all(|c| c.ok);
-    let body = if verbose {
-        let mut lines: Vec<String> = checks
-            .iter()
-            .map(|c| {
-                if c.ok {
-                    format!("[+]{} ok", c.name)
-                } else {
-                    format!("[-]{} failed: {}", c.name, c.why)
-                }
-            })
-            .collect();
-        lines.push(if ok { "ok".into() } else { "failed".into() });
-        lines.join("\n")
-    } else if ok {
-        "ok".into()
-    } else {
-        "failed".into()
-    };
+/// `live` or `degraded`, and its status code.
+fn word(ok: bool) -> (u16, &'static str) {
+    if ok { (200, "live") } else { (503, "degraded") }
+}
+
+fn probe(ok: bool) -> Answer {
+    let (status, word) = word(ok);
     Answer {
-        status: if ok { 200 } else { 503 },
+        status,
         content_type: TEXT,
         cache_control: NO_STORE,
-        body,
+        body: word.into(),
     }
+}
+
+/// What failed and why, for the log.
+#[must_use]
+pub fn failing(checks: &[Check]) -> Vec<String> {
+    checks
+        .iter()
+        .filter(|c| !c.ok)
+        .map(|c| format!("{}: {}", c.name, c.why))
+        .collect()
+}
+
+/// Whether `path` is one whose answer depends on the checks.
+#[must_use]
+pub fn looks_at_checks(path: &str) -> bool {
+    matches!(path, "/startupz" | "/readyz" | "/healthz")
 }
 
 /// The answer for a status request, or `None` when `path` is not one.
 #[must_use]
-pub fn answer(
-    method: &str,
-    path: &str,
-    query: &str,
-    checks: &[Check],
-    deploy: &Deploy,
-) -> Option<Answer> {
+pub fn answer(method: &str, path: &str, checks: &[Check], deploy: &Deploy) -> Option<Answer> {
     if method != "GET" && method != "HEAD" {
         return None;
     }
-    let verbose = query
-        .split('&')
-        .any(|p| p == "verbose" || p.starts_with("verbose="));
-    let startup: Vec<Check> = checks.iter().copied().filter(|c| c.at_startup()).collect();
+    let ok = checks.iter().all(|c| c.ok);
     Some(match path {
-        "/livez" => probe(&[], verbose),
-        "/startupz" => probe(&startup, verbose),
-        "/readyz" => probe(checks, verbose),
+        "/livez" => probe(true),
+        "/startupz" => probe(checks.iter().filter(|c| c.at_startup()).all(|c| c.ok)),
+        "/readyz" => probe(ok),
         "/healthz" => {
-            let ok = checks.iter().all(|c| c.ok);
-            let list: serde_json::Map<String, serde_json::Value> = checks
-                .iter()
-                .map(|c| {
-                    let mut one = json!({ "status": if c.ok { "pass" } else { "fail" } });
-                    if !c.ok {
-                        one["output"] = json!(c.why);
-                    }
-                    (c.name.to_owned(), json!([one]))
-                })
-                .collect();
+            let (status, word) = word(ok);
             Answer {
-                status: if ok { 200 } else { 503 },
-                content_type: "application/health+json",
+                status,
+                content_type: "application/json",
                 cache_control: NO_STORE,
                 body: json!({
-                    "status": if ok { "pass" } else { "fail" },
+                    "status": word,
                     "serviceId": SERVICE_ID,
-                    "checks": list,
                     "links": { "info": "/infoz" },
                 })
                 .to_string(),
@@ -182,53 +166,53 @@ mod tests {
         ]
     }
 
-    fn ask(path: &str, query: &str, binding_ok: bool) -> Option<Answer> {
+    fn ask(path: &str, binding_ok: bool) -> Option<Answer> {
         let deploy = Deploy {
             project: "forge/lfs_worker".into(),
             commit: "abc".into(),
             time: "2026-12-23T00:00:00Z".into(),
             run: String::new(),
         };
-        answer("GET", path, query, &checks(binding_ok), &deploy)
+        answer("GET", path, &checks(binding_ok), &deploy)
     }
 
     #[test]
     fn livez_and_startupz_pass_without_the_bucket() {
-        assert_eq!(ask("/livez", "", false).map(|a| a.status), Some(200));
-        assert_eq!(ask("/startupz", "", false).map(|a| a.status), Some(200));
+        assert_eq!(ask("/livez", false).map(|a| a.status), Some(200));
+        assert_eq!(ask("/startupz", false).map(|a| a.status), Some(200));
     }
 
     #[test]
     fn readyz_and_healthz_need_every_check() -> Result<(), &'static str> {
-        assert_eq!(ask("/readyz", "", true).map(|a| a.status), Some(200));
-        let failed = ask("/readyz", "verbose", false).ok_or("not a status path")?;
-        assert_eq!(failed.status, 503);
-        assert!(
-            failed
-                .body
-                .contains("[-]binding:LFS failed: the R2 binding is missing")
+        assert_eq!(ask("/readyz", true).map(|a| a.status), Some(200));
+        for path in ["/readyz", "/healthz"] {
+            let failed = ask(path, false).ok_or("not a status path")?;
+            assert_eq!(failed.status, 503);
+            assert!(failed.body.contains("degraded"));
+            assert!(!failed.body.contains("binding"), "{}", failed.body);
+        }
+        assert_eq!(
+            failing(&checks(false)),
+            ["binding:LFS: the R2 binding is missing"]
         );
-        let health = ask("/healthz", "", false).ok_or("not a status path")?;
-        assert_eq!(health.status, 503);
-        assert!(health.body.contains(r#""status":"fail""#));
         Ok(())
     }
 
     #[test]
     fn infoz_and_version_say_what_shipped() -> Result<(), &'static str> {
-        let info = ask("/infoz", "", true).ok_or("not a status path")?;
+        let info = ask("/infoz", true).ok_or("not a status path")?;
         assert!(info.body.contains(r#""commit":"abc""#));
         assert_eq!(info.cache_control, "public, max-age=300");
-        let version = ask("/version.json", "", true).ok_or("not a status path")?;
+        let version = ask("/version.json", true).ok_or("not a status path")?;
         assert!(version.body.contains(r#""project":"forge/lfs_worker""#));
         Ok(())
     }
 
     #[test]
     fn other_paths_and_methods_are_not_status() {
-        assert_eq!(ask("/ci/objects/batch", "", true), None);
+        assert_eq!(ask("/ci/objects/batch", true), None);
         assert_eq!(
-            answer("POST", "/livez", "", &checks(true), &Deploy::default()),
+            answer("POST", "/livez", &checks(true), &Deploy::default()),
             None
         );
     }

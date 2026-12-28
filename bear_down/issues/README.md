@@ -72,8 +72,7 @@ calls. The Worker's half is done (2026-12-24, `live/src/staff.rs`,
 `authz/`), and so are its Auth0 application and API (infra's `auth0` stack)
 and [the admin's page](../admin/README.md) (2026-12-28).
 What is left, in order: [Delete my account](delete-my-account.md), which has
-to be live before anyone but Jim is asked to sign in,
-[pane's light](pane-light-links-to-the-admin-page.md), then
+to be live before anyone but Jim is asked to sign in, then
 [personas](flags-personas-7d-personas.md).
 
 ## Rooting by scenarios

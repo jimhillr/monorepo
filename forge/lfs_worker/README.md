@@ -24,7 +24,8 @@ own door, the relay's `/lfs`
 same bucket.
 
 The status paths `/livez`, `/readyz`, `/startupz`, `/healthz`,
-`/infoz` and `/version.json` need no proof and name no object
+`/infoz` and `/version.json` need no proof and name no object. They say
+`live` or `degraded`; only the Worker's logs say why
 ([deploy decision 0002](../../deploy/docs/decisions/0002-status-endpoints.md)).
 
 ## The bucket

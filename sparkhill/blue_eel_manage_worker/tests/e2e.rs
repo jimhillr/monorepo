@@ -792,12 +792,10 @@ fn closed_account(
 /// app's page, and every answer carries the security headers.
 fn status(port: u16, failures: &mut Vec<String>) -> Result<()> {
     for (path, want_status, want_body) in [
-        ("/livez", 200, "ok"),
-        ("/readyz", 200, "ok"),
-        ("/startupz", 200, "ok"),
-        ("/readyz/d1:read", 200, "ok"),
-        ("/readyz?verbose", 200, "[+]secret:AUTHZ_RELATIONSHIPS ok"),
-        ("/healthz", 200, r#""status":"pass""#),
+        ("/livez", 200, "live"),
+        ("/readyz", 200, "live"),
+        ("/startupz", 200, "live"),
+        ("/healthz", 200, r#""status":"live""#),
         // wrangler dev gets no DEPLOY_* vars.
         ("/infoz", 404, "no build facts"),
     ] {
@@ -807,6 +805,11 @@ fn status(port: u16, failures: &mut Vec<String>) -> Result<()> {
                 "{path}: got {status} '{body}', want {want_status} '{want_body}'"
             ));
         }
+    }
+    // It never says what it checks (standards/docs/security.md, rule 12).
+    let (_, verbose) = request(port, "GET", "/readyz?verbose", &[])?;
+    if verbose.trim() != "live" {
+        failures.push(format!("/readyz?verbose: got '{verbose}', want 'live'"));
     }
     let raw = raw_answer(port, "/api/me")?.to_ascii_lowercase();
     for header in [

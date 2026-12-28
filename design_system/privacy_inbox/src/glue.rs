@@ -6,7 +6,7 @@
 use wasm_bindgen::JsValue;
 use worker::{
     Context, D1Database, Date, EmailMessage, Env, ForwardableEmailMessage, Method, Request,
-    Response, Result, ScheduleContext, ScheduledEvent, event,
+    Response, Result, ScheduleContext, ScheduledEvent, console_log, event,
 };
 
 use crate::mail::{NoReply, parse};
@@ -52,10 +52,14 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
 
 fn status(req: &Request, env: &Env) -> Result<Response> {
     match (req.method(), req.path().as_str()) {
-        (Method::Get, "/health" | "/livez" | "/startupz" | "/healthz") => Response::ok("ok"),
+        (Method::Get, "/health" | "/livez" | "/startupz" | "/healthz") => Response::ok("live"),
+        // Only the log says why (standards/docs/security.md, rule 12).
         (Method::Get, "/readyz") => match db(env) {
-            Ok(_) => Response::ok("ok"),
-            Err(_) => Response::error("no DB binding", 503),
+            Ok(_) => Response::ok("live"),
+            Err(e) => {
+                console_log!("readyz: no DB binding: {e}");
+                Response::error("degraded", 503)
+            }
         },
         (Method::Get, "/version.json" | "/infoz") => {
             let body = version_json(|n| env.var(n).ok().map(|v| v.to_string()));

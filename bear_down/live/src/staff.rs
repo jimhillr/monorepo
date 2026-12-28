@@ -215,9 +215,9 @@ async fn me<A: AccessStore>(user: &User, access: &Access<A>, now: u64) -> Reply 
     }
 }
 
-/// Why `user` may not read how many people visit (`GET /api/traffic`), or
-/// `None` for the admin, who may.
-pub async fn traffic_refusal<A: AccessStore>(user: &User, access: &Access<A>) -> Option<Reply> {
+/// Why `user` may not read what only the admin may (`GET /api/traffic` and
+/// `GET /api/problems`), or `None` for the admin.
+pub async fn admin_only<A: AccessStore>(user: &User, access: &Access<A>) -> Option<Reply> {
     match access.check(&user.sub, APPOINT).await {
         Ok(true) => None,
         Ok(false) => Some(error(403, "only the admin can see this")),

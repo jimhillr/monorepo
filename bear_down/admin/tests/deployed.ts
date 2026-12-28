@@ -50,10 +50,10 @@ export async function pretendWorker(page: Page, { admin = false, owner = false, 
   await page.route('**/api/**', async (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
-    if (path !== '/api/infoz') seen.tokens.add(await request.headerValue('authorization'));
+    seen.tokens.add(await request.headerValue('authorization'));
     const answer = (json: object, status = 200) => route.fulfill({ json, status });
     switch (path) {
-      case '/api/infoz':
+      case '/api/problems':
         return answer({ problems });
       case '/api/me':
         return answer({

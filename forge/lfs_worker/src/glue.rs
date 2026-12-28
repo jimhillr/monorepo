@@ -5,7 +5,9 @@ use auth_sdk_edge_flags::access::{self, AccessPolicy};
 use auth_sdk_edge_flags::webcrypto;
 use forge_lfs::r2::R2Store;
 use forge_lfs::{LFS_JSON, Lfs, Limits, Links, Reply, ReplyBody, Route, route};
-use worker::{ByteStream, Context, Date, Env, Headers, Request, Response, Result, event};
+use worker::{
+    ByteStream, Context, Date, Env, Headers, Request, Response, Result, console_log, event,
+};
 
 use crate::doors::{self, Door, Verdict};
 use crate::oidc_glue;
@@ -117,13 +119,12 @@ async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
     let url = req.url()?;
     let method = req.method().to_string();
     let path = url.path().to_owned();
-    if let Some(a) = status::answer(
-        &method,
-        &path,
-        url.query().unwrap_or(""),
-        &checks(&env),
-        &deploy(&env),
-    ) {
+    let checks = checks(&env);
+    if let Some(a) = status::answer(&method, &path, &checks, &deploy(&env)) {
+        let failing = status::failing(&checks);
+        if status::looks_at_checks(&path) && !failing.is_empty() {
+            console_log!("status: degraded: {}", failing.join(", "));
+        }
         let headers = Headers::new();
         headers.set("content-type", a.content_type)?;
         headers.set("cache-control", a.cache_control)?;

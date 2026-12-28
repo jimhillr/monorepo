@@ -67,8 +67,12 @@ pub enum Route<'a> {
     CallerFlags,
     /// `/livez`, `/readyz`, `/healthz`, `/startupz`.
     Health,
-    /// `/infoz`: what the Worker is, which seat it polls and the current odds key; cacheable.
+    /// `/infoz`: what the Worker is, live or degraded, and the current odds
+    /// key; cacheable.
     Info,
+    /// `GET /api/problems` on the site's own host: what is wrong, for the
+    /// admin (`src/watch.rs`).
+    Problems,
     /// `/version.json` (deploy/AGENTS.md).
     Version,
     /// A CORS preflight for the scoreboard, odds or pass routes.
@@ -109,10 +113,6 @@ fn is_valid_inputs_key(inputs: &str) -> bool {
     !inputs.is_empty() && inputs.len() <= 64 && inputs.bytes().all(|b| b.is_ascii_alphanumeric())
 }
 
-/// `/infoz` on the site's own host, where only `/api/*` reaches this Worker,
-/// for the admin's page (`../admin/src/problems.rs`).
-pub const INFO_ON_THE_SITE: &str = "/api/infoz";
-
 /// Picks the route for a method and path. `HEAD` reads like `GET`.
 #[must_use]
 pub fn route<'a>(method: &str, path: &'a str) -> Route<'a> {
@@ -148,7 +148,7 @@ pub fn route<'a>(method: &str, path: &'a str) -> Route<'a> {
             | "/healthz"
             | "/startupz"
             | "/infoz"
-            | INFO_ON_THE_SITE
+            | crate::watch::PATH
             | "/version.json"
     );
     match (method, path) {
@@ -169,7 +169,8 @@ pub fn route<'a>(method: &str, path: &'a str) -> Route<'a> {
         ("GET" | "HEAD", crate::standings::RESULTS_PATH) => Route::Results,
         ("GET", crate::visits::TRAFFIC_PATH) => Route::Traffic,
         ("GET" | "HEAD", "/livez" | "/readyz" | "/healthz" | "/startupz") => Route::Health,
-        ("GET" | "HEAD", "/infoz" | INFO_ON_THE_SITE) => Route::Info,
+        ("GET", crate::watch::PATH) => Route::Problems,
+        ("GET" | "HEAD", "/infoz") => Route::Info,
         ("GET" | "HEAD", "/version.json") => Route::Version,
         _ if known => Route::MethodNotAllowed,
         _ => Route::NotFound,
@@ -213,7 +214,9 @@ mod tests {
             assert_eq!(route("GET", health), Route::Health);
         }
         assert_eq!(route("GET", "/infoz"), Route::Info);
-        assert_eq!(route("GET", INFO_ON_THE_SITE), Route::Info);
+        assert_eq!(route("GET", "/api/infoz"), Route::NotFound);
+        assert_eq!(route("GET", "/api/problems"), Route::Problems);
+        assert_eq!(route("POST", "/api/problems"), Route::MethodNotAllowed);
         assert_eq!(route("GET", "/version.json"), Route::Version);
         assert_eq!(
             route("GET", "/v1/live/scoreboard.json"),

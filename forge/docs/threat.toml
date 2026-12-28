@@ -147,7 +147,7 @@ path = "/version.json"
 methods = ["GET"]
 access = "public"
 data = "public"
-notes = "Also /infoz: what is deployed (project, commit, time). /livez, /readyz, /startupz and /healthz say ok or name a failed check; none names an object."
+notes = "Also /infoz: what is deployed (project, commit, time). /livez, /readyz, /startupz and /healthz say live or degraded and never why (security rule 12); none names an object."
 
 [[secret]]
 name = "CLOUDFLARE_API_TOKEN"

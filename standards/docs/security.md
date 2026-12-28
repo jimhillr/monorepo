@@ -132,6 +132,21 @@ is owned by the risk domain: [risk decision 0001](../../risk/docs/decisions/0001
       never a redirect.
 
     Decision [0051](decisions/0051-no-automatic-sign-in-redirect.md).
+12. **Public health answers say live or degraded, never why (Jim,
+    2026-12-28).** "When it comes to secrets we shouldn't give clues to
+    hackers on how to exploit us. We should merely say live or degraded.
+    Not why." A path anyone can read (`/livez`, `/readyz`, `/startupz`,
+    `/healthz`, `/infoz`, a `/health`, or any other answer a stranger can
+    get) says `live` with a `200` or `degraded` with a `503`, and nothing
+    about the cause: no secret, setting, binding or vendor by name, whether
+    set or missing, no list of checks or `?verbose`, no counts of failures
+    and no error text. `/infoz` adds only what was deployed and what another
+    program needs to read. The cause goes where only Jim can read it: the
+    product's admin page behind sign-in, pane behind Access, or the Worker's
+    own log line. A caller refused because a secret is missing hears
+    `unavailable`; the log names the secret. The code is public, so this
+    hides what is wrong now, not what is checked. Each service has a test
+    that its answer names none of its checks.
 
 ## Checks
 

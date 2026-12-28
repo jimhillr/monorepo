@@ -7,7 +7,7 @@
   field list in [its docs](https://nfl.balldontlie.io/). The games, scores
   and times are made up, because the source's terms allow no open copy of its data.
   The `status` texts have the shapes of its real replies on Friday
-  2026-12-25, one game for each, as `reply_check` in the Worker's `/infoz`
+  2026-12-25, one game for each, as `reply_check` in the Worker's `/infoz` (now `/api/problems`)
   listed them with every digit as `#`
   ([how](../README.md#checking-the-adapter-on-real-games)). No real reply
   has shown a postponed or delayed game or overtime yet: "Postponed" is a

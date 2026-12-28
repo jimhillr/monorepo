@@ -62,18 +62,19 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
     }
 }
 
+/// The answer while the `missing` secret isn't set. Only the log names it:
+/// anyone can call this address (standards/docs/security.md, rule 12).
+fn unavailable(missing: &str) -> Result<Response> {
+    console_log!("reviewer not configured: the {missing} secret is missing");
+    json_response(503, &json!({"error": "unavailable"}))
+}
+
 async fn handle_webhook(mut req: Request, env: &Env) -> Result<Response> {
     let Some(app_key) = secret_non_empty(env, "GITHUB_APP_KEY") else {
-        return json_response(
-            503,
-            &json!({"error": "reviewer not configured: GITHUB_APP_KEY secret is missing"}),
-        );
+        return unavailable("GITHUB_APP_KEY");
     };
     let Some(webhook_secret) = secret_non_empty(env, "GITHUB_WEBHOOK_SECRET") else {
-        return json_response(
-            503,
-            &json!({"error": "reviewer not configured: GITHUB_WEBHOOK_SECRET secret is missing"}),
-        );
+        return unavailable("GITHUB_WEBHOOK_SECRET");
     };
 
     let sig = req.headers().get("X-Hub-Signature-256")?;

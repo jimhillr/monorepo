@@ -11,8 +11,8 @@
 # drills into the detail in pane, and one or more badges (`alt`, `image`, `link`). A check no workflow
 # runs has a `service` instead of badges: pane's Worker asks that service
 # itself (pane/cloudflare/src/lib.rs), and its light is only on pane. A live
-# product's `service` is its public `/infoz` address, whose `problems` list is
-# empty when all is well (pane/cloudflare/src/watched.rs). A
+# product's `service` is its public `/infoz` address, whose `status` is `live` or
+# `degraded` and never says why (pane/cloudflare/src/watched.rs). A
 # check one of our own jobs runs has a `job`: pane's Worker reads the report
 # the job keeps in R2 (pane/model/src/job_lights.rs), late like a
 # workflow's by its `runs`. A check done by hand has a `review` instead: the day it was `last` done, and
@@ -365,8 +365,8 @@ link = "https://github.com/jimhillr/monorepo/actions/workflows/telemetry-feedbac
 area = "Bear Down live"
 project = "bear_down"
 runs = "Each time pane loads"
-checks = "What the product itself says is wrong now ([its checks](bear_down/live/README.md#what-is-wrong-right-now))"
-red = "the product names the problem and what to do in the light ([its checks](bear_down/live/README.md#what-is-wrong-right-now)). No report means its live service didn't answer"
+checks = "Whether the product itself says it is live or degraded ([its checks](bear_down/live/README.md#what-is-wrong-right-now))"
+red = "the product says it is degraded. [Its admin page](https://bear-down.jimhillr.com/admin) names each problem and what to do; if nobody can sign in there, follow [the first admin runbook](standards/docs/runbooks/bootstrap-first-admin.md). No report means its live service didn't answer"
 service = "https://api.bear-down.jimhillr.com/infoz"
 
 [[domain.row]]

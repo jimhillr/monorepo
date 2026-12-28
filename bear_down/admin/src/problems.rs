@@ -1,12 +1,13 @@
-//! What is wrong with the live service right now, from its public
-//! `/infoz` (`problems`, `../live/src/watch.rs`), each with its fix.
+//! What is wrong with the live service right now, each with its fix, from its
+//! `/api/problems` (`../live/src/watch.rs`), which answers only the admin.
 
 use serde::Deserialize;
 
-/// The live Worker's `/infoz` on the site's own host (`INFO_ON_THE_SITE` in
-/// `../live/src/routes.rs`).
+use crate::account::Token;
+
+/// On the site's own host (`PATH` in `../live/src/watch.rs`).
 #[cfg(any(target_arch = "wasm32", test))]
-const INFOZ: &str = "/api/infoz";
+const PROBLEMS: &str = "/api/problems";
 
 /// One thing that is wrong, in the live service's words.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -19,19 +20,26 @@ pub struct Problem {
 /// What the live service says: `None` when it didn't answer as expected.
 pub type Live = Option<Vec<Problem>>;
 
-/// The `problems` in an `/infoz` body.
+/// The `problems` in the answer.
 #[must_use]
 pub fn parse(body: &str) -> Live {
     #[derive(Deserialize)]
-    struct Infoz {
+    struct Answer {
         problems: Vec<Problem>,
     }
-    serde_json::from_str::<Infoz>(body).ok().map(|i| i.problems)
+    serde_json::from_str::<Answer>(body)
+        .ok()
+        .map(|a| a.problems)
 }
 
 #[cfg(target_arch = "wasm32")]
-pub async fn read() -> Live {
-    let answer = reqwest::get(crate::session::here(INFOZ)).await.ok()?;
+pub async fn read(token: &Token) -> Live {
+    let answer = reqwest::Client::new()
+        .get(crate::session::here(PROBLEMS))
+        .bearer_auth(&token.0)
+        .send()
+        .await
+        .ok()?;
     if !answer.status().is_success() {
         return None;
     }
@@ -40,7 +48,7 @@ pub async fn read() -> Live {
 
 /// Native builds (tests) have no browser to ask with.
 #[cfg(not(target_arch = "wasm32"))]
-pub async fn read() -> Live {
+pub async fn read(_token: &Token) -> Live {
     parse("")
 }
 
@@ -58,7 +66,7 @@ mod tests {
 
     #[test]
     fn the_worker_answers_there() {
-        let routes = include_str!("../../live/src/routes.rs");
-        assert!(routes.contains(&format!("INFO_ON_THE_SITE: &str = \"{INFOZ}\"")));
+        let watch = include_str!("../../live/src/watch.rs");
+        assert!(watch.contains(&format!("PATH: &str = \"{PROBLEMS}\"")));
     }
 }

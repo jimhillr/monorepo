@@ -201,3 +201,24 @@ fn an_owner_with_no_email_is_a_problem_that_never_quotes_the_secret() {
     assert_eq!(owner("someone@example.com"), None);
     assert_eq!(owner(" someone@example.com\n"), None);
 }
+
+#[test]
+fn the_public_hears_live_or_degraded_and_never_why() {
+    let well = public_info(&[], Some("abc"));
+    assert_eq!(well["status"], LIVE);
+    assert_eq!(well["odds_inputs"], "abc");
+    let problems = [
+        owner("").expect("no owner is a problem"),
+        Problem::new("no-scores", "The key is missing.", CHECK_SOURCE),
+    ];
+    let said = public_info(&problems, None);
+    assert_eq!(said["status"], DEGRADED);
+    let keys: Vec<&String> = said.as_object().expect("an object").keys().collect();
+    assert_eq!(keys, ["format", "odds_inputs", "project", "status"]);
+    let text = said.to_string();
+    for problem in &problems {
+        for words in [&problem.key, &problem.what, &problem.fix] {
+            assert!(!text.contains(words.as_str()), "{text}");
+        }
+    }
+}

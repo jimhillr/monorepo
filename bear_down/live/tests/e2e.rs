@@ -85,7 +85,7 @@ impl Lab {
 }
 
 /// The admin's own routes, which refuse everyone else.
-const ADMINS: [&str; 3] = ["/api/access", "/api/flags", "/api/traffic"];
+const ADMINS: [&str; 4] = ["/api/access", "/api/flags", "/api/traffic", "/api/problems"];
 
 #[test]
 #[ignore = "needs worker-build, wrangler and openssl; mise run ci runs it"]
@@ -146,21 +146,28 @@ fn a_request_nobody_answers_is_deleted_after_30_days() -> Result<()> {
     let lab = Lab::start(&(row("old", 31) + &row("new", 29)))?;
     // Any look at the Worker's version wakes the Recorder, whose first look
     // of the day sweeps.
+    let owner = lab.token(OWNER)?;
     let deadline = Instant::now() + Duration::from_secs(60);
-    loop {
+    let said = loop {
         request("GET", &format!("{}/version.json", lab.worker.url), &[], "")?;
-        let info = request("GET", &format!("{}/infoz", lab.worker.url), &[], "")?;
-        let info: Value = serde_json::from_str(&info.body)?;
-        if info["feedback_swept_on"] != json!(null) {
-            // The owner's email is set here, and only its absence is ever said.
-            let problems = info["problems"].to_string();
-            assert!(!problems.contains("owner-not-set"), "{problems}");
-            assert!(!info.to_string().contains(OWNER));
-            break;
+        let said = lab.json(&owner, "GET", "/api/problems")?;
+        if said["feedback_swept_on"] != json!(null) {
+            break said;
         }
         assert!(Instant::now() < deadline, "no sweep\n{}", lab.worker.log());
-        std::thread::sleep(Duration::from_millis(500));
-    }
+        std::thread::sleep(Duration::from_secs(2));
+    };
+    // The owner's email is set here, and only its absence is ever said.
+    let problems = said["problems"].to_string();
+    assert!(!problems.contains("owner-not-set"), "{problems}");
+    assert!(!said.to_string().contains(OWNER));
+    // Everyone else hears live or degraded, and nothing about why.
+    let info = request("GET", &format!("{}/infoz", lab.worker.url), &[], "")?;
+    let info: Value = serde_json::from_str(&info.body)?;
+    let keys: Vec<&String> = info.as_object().unwrap().keys().collect();
+    assert_eq!(keys, ["format", "odds_inputs", "project", "status"]);
+    let well = said["problems"] == json!([]);
+    assert_eq!(info["status"], if well { "live" } else { "degraded" });
     // Read from the database, because the admin's page deletes old requests
     // itself.
     let left = lab

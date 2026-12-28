@@ -6,6 +6,24 @@
 - Number: project-local, like forge/docs/decisions
 - Builds on: [0001](0001-deploy-domain.md) (deploy owns post-deploy checks, auto-rollback and pins), the `/version.json` rule in [../../AGENTS.md](../../AGENTS.md) (MR !54), standards decision 0023 (watchdog and paging), decision 0021 (products are separate companies)
 
+## Amendment (2026-12-28): live or degraded, never why
+
+Jim: "When it comes to secrets we shouldn't give clues to hackers on how to
+exploit us. We should merely say live or degraded. Not why." This replaces
+what points 1, 2 and 8 say about naming checks:
+
+- `/livez`, `/readyz` and `/startupz` answer `live` (`200`) or `degraded`
+  (`503`). There is no `?verbose` and no `/<path>/<check>`.
+- `/healthz` is `{"status": "live"}` or `{"status": "degraded"}` with the
+  service's name and a link to `/infoz`: no `checks`, and no longer the IETF
+  format, whose point is the list of checks.
+- `/infoz` keeps the build facts and names no setting.
+- The Worker logs which check failed. A product with an admin page shows it
+  there. The deploy, the watchdog and pane act on the word or the status code.
+
+The rule is number 12 in
+[standards/docs/security.md](../../../standards/docs/security.md#rules).
+
 ## Context
 
 Jim, 2026-11-29: "All deployments should include the deployed sha and time of deploy somewhere in the app/service so that agents can introspect a live app/service when debugging issues." MR !54 does that with `/version.json`. Then: "I'd like this rolled into a more significant design around status. All deployed things should have liveZ and readyZ and startupZ per kubernetes standards. But on top of that we should have a healthZ endpoint which includes a deep status including versions and such." And a minute later: "Maybe we don't include the versions on healthz but rather some other generic info endpoint as that would be easier to cache and safer."

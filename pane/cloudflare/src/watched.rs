@@ -1,10 +1,11 @@
-//! The light of a live product that says for itself what is wrong: a row of
-//! `standards/repo-health.toml` whose `service` is the product's public
-//! `/infoz` address. That answer has a `problems` list, empty when all is
-//! well. Pane asks each time it works out the lights, because a product
-//! never calls the dev plane (standards/docs/planes.md). The rules for what
-//! is a problem, its words and what to do about it live in the product, never
-//! here (standards/docs/planes.md, rule 5).
+//! The light of a live product that says for itself whether all is well: a
+//! row of `standards/repo-health.toml` whose `service` is the product's
+//! public `/infoz` address. That answer's `status` is `live` or `degraded`,
+//! and never says why, because anyone can read it (standards/docs/security.md,
+//! rule 12). Pane asks each time it works out the lights, because a product
+//! never calls the dev plane (standards/docs/planes.md). What is wrong and
+//! what to do about it are on the product's own admin page, never here
+//! (standards/docs/planes.md, rule 5); the row's `red` says where that is.
 
 use pane_model::Health;
 use pane_model::lights::Lookup;
@@ -17,15 +18,14 @@ pub const ANSWER_WITHIN: u64 = 5;
 
 #[derive(Deserialize)]
 struct Info {
-    problems: Vec<Problem>,
+    status: Status,
 }
 
 #[derive(Deserialize)]
-struct Problem {
-    what: String,
-    /// What to do about it.
-    #[serde(default)]
-    fix: String,
+#[serde(rename_all = "lowercase")]
+enum Status {
+    Live,
+    Degraded,
 }
 
 /// The addresses to ask: every `service` that is one.
@@ -48,20 +48,17 @@ pub fn lookup(answer: Result<(u16, String), String>) -> Lookup {
     });
     match info {
         Err(why) => Lookup::NoAnswer(format!("the live service didn't say: {why}")),
-        Ok(info) if info.problems.is_empty() => Lookup::Answered {
-            light: Health::Green,
-            reason: "the live service reports no problems".into(),
-        },
         Ok(info) => {
-            let said: Vec<String> = info
-                .problems
-                .into_iter()
-                .flat_map(|p| [p.what, p.fix])
-                .filter(|words| !words.is_empty())
-                .collect();
+            let (light, reason) = match info.status {
+                Status::Live => (Health::Green, "the live service says it is live"),
+                Status::Degraded => (
+                    Health::Red,
+                    "the live service says it is degraded; its admin page says what is wrong",
+                ),
+            };
             Lookup::Answered {
-                light: Health::Red,
-                reason: said.join(" "),
+                light,
+                reason: reason.into(),
             }
         }
     }
@@ -76,31 +73,22 @@ mod tests {
     }
 
     #[test]
-    fn a_problem_turns_it_red_in_the_products_own_words() {
-        assert_eq!(
-            said(200, r#"{"project":"bear_down/live","problems":[]}"#),
-            Lookup::Answered {
-                light: Health::Green,
-                reason: "the live service reports no problems".into()
-            }
-        );
-        assert_eq!(
-            said(
-                200,
-                r#"{"problems":[{"key":"a","what":"One.","fix":"Do this."},{"key":"b","what":"Two."}]}"#
-            ),
-            Lookup::Answered {
-                light: Health::Red,
-                reason: "One. Do this. Two.".into()
-            }
-        );
+    fn live_is_green_and_degraded_is_red() {
+        let light = |body| match said(200, body) {
+            Lookup::Answered { light, .. } => Some(light),
+            _ => None,
+        };
+        let live = r#"{"project":"bear_down/live","status":"live"}"#;
+        assert_eq!(light(live), Some(Health::Green));
+        assert_eq!(light(r#"{"status":"degraded"}"#), Some(Health::Red));
     }
 
     #[test]
     fn no_answer_is_no_report() {
         for answer in [
             Err("no answer in 5 seconds".to_owned()),
-            Ok((503, r#"{"problems":[]}"#.to_owned())),
+            Ok((503, r#"{"status":"live"}"#.to_owned())),
+            Ok((200, r#"{"status":"fine"}"#.to_owned())),
             Ok((200, "{}".to_owned())),
             Ok((200, "<html>".to_owned())),
         ] {

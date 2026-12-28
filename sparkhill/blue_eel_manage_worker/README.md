@@ -506,9 +506,11 @@ and a test fails when one isn't.
 ## Status, limits and headers
 
 - **Status paths** ([deploy decision 0002](../../deploy/docs/decisions/0002-status-endpoints.md),
-  [`src/status.rs`](src/status.rs)): `/livez`, `/readyz`, `/startupz`
-  (each with `?verbose` and `/<check>`), `/healthz` in the IETF health
-  format and the cacheable `/infoz` from the deploy's `DEPLOY_*` vars.
+  [`src/status.rs`](src/status.rs)): `/livez`, `/readyz`, `/startupz` and
+  `/healthz` say `live` or `degraded` and never why
+  ([security rule 12](../../standards/docs/security.md#rules)); the Worker's
+  logs name the check that failed. The cacheable `/infoz` comes from the
+  deploy's `DEPLOY_*` vars.
   `/readyz` and `/healthz` check the Auth0 config, that the
   `AUTHZ_RELATIONSHIPS` secret names an admin and parses, the rate limit
   bindings and a one-row D1 read (cached 30 seconds). `run_worker_first`

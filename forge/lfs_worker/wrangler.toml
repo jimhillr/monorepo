@@ -19,10 +19,14 @@ keep_vars = true
 [build]
 command = "cargo install -q worker-build --version 0.9.0 --locked && worker-build --release"
 
-# No Workers Logs: request logs would keep object IDs and callers' IPs, and
-# the status paths say what is wrong.
+# Workers Logs keep only what the Worker writes itself, such as why it is
+# degraded, which the open status paths never say (standards/docs/security.md,
+# rule 12). No invocation logs: they would keep object IDs and callers' IPs.
 [observability]
-enabled = false
+enabled = true
+
+  [observability.logs]
+  invocation_logs = false
 
 [vars]
 # The repository and project whose CI jobs may read (src/oidc.rs).

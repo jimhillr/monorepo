@@ -296,10 +296,9 @@ fn a_request_is_answered_and_its_email_is_gone() {
 }
 
 #[test]
-fn only_the_admin_reads_how_many_people_visit() {
+fn only_the_admin_reads_the_visits_and_the_problems() {
     let app = App::new();
-    let status =
-        |who: &str| run(traffic_refusal(&user(who), &app.access)).map(|refusal| refusal.status);
+    let status = |who: &str| run(admin_only(&user(who), &app.access)).map(|refusal| refusal.status);
     assert_eq!(status("boss"), Some(403), "no admin yet");
     app.call(Page::Me, "boss", "GET", "");
     assert_eq!(status("boss"), None);

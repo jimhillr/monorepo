@@ -363,7 +363,7 @@ own live Worker ([live/src/standings.rs](../live/src/standings.rs)):
    /api/results` beside `results.json` and uses the later one. With no
    answer, both stay as they were built.
 
-`GET /infoz` on the API host says under `odds_tally.standings` when the kept
+`GET /api/problems`, for the admin, says under `odds_tally.standings` when the kept
 ones were read, how many finals they count and how many asks have failed in
 a row. `ODDS_SEAT = "off"` turns it off with the Container.
 

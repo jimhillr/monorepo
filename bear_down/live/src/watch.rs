@@ -1,23 +1,33 @@
-//! What is wrong right now, in words: `/infoz`'s `problems`, empty when all
+//! What is wrong right now, in words: `problems` in [`PATH`], empty when all
 //! is well. The live Worker keeps no logs and nobody watches a game day by
 //! hand (Jim, 2026-12-25), so it says for itself when the scores stop, a
 //! final doesn't reach the odds, the injury reports miss a morning or the
 //! owner has no way to become an admin.
-//! Pane reads the list for its Bear Down live light
-//! (`pane/cloudflare/src/watched.rs`); a Worker that is down answers
-//! nothing, which is red there too.
+//! Only the admin reads the words. Everyone else, pane's Bear Down live light
+//! included (`pane/cloudflare/src/watched.rs`), reads `/infoz`, which says
+//! [`LIVE`] or [`DEGRADED`] and never why (standards/docs/security.md, rule
+//! 12); a Worker that is down answers nothing, which is red there too.
 //!
-//! `/infoz` is public, so a problem never names a game, a team or a score.
+//! A problem never names a game, a team or a score.
 //! Plain Rust, so `cargo test` checks it natively; `glue/watch.rs` connects
 //! it to the Workers runtime.
 
 use serde::{Deserialize, Serialize};
 
-use crate::format::{FeedState, Game, GameState, Scoreboard};
+use crate::format::{FORMAT, FeedState, Game, GameState, Scoreboard};
 use crate::injuries::Tally;
 use crate::schedule::{self, LONGEST_GAME, LONGEST_SLEEP};
 use crate::standings;
 use crate::time;
+
+/// `GET /api/problems` on the site's own host: what is wrong and the counts
+/// behind it, for the admin only.
+pub const PATH: &str = "/api/problems";
+
+/// All is well, or nothing that the public hears about.
+pub const LIVE: &str = "live";
+/// Something is wrong. What it is, only the admin hears.
+pub const DEGRADED: &str = "degraded";
 
 /// Scores this old during a game are a problem: 20 missed polls. The page
 /// takes them down after 2 minutes.
@@ -69,6 +79,19 @@ impl Problem {
             fix: fix.into(),
         }
     }
+}
+
+/// `/infoz`, open to anyone: which odds are current, which the game-day
+/// workflow reads, and whether all is well. Never what is wrong, a setting or
+/// a count that would tell.
+#[must_use]
+pub fn public_info(problems: &[Problem], odds_inputs: Option<&str>) -> serde_json::Value {
+    serde_json::json!({
+        "project": "bear_down/live",
+        "format": FORMAT,
+        "status": if problems.is_empty() { LIVE } else { DEGRADED },
+        "odds_inputs": odds_inputs,
+    })
 }
 
 /// What the `Scoreboard` says about itself.
@@ -209,7 +232,7 @@ pub fn standings(tally: &standings::Tally, odds_after: Option<u64>) -> Option<Pr
         Problem::new(
             "standings-late",
             "The standings between deploys are missing a final.",
-            "Check /infoz's odds_tally, then the odds Container. Any deploy of the site brings them up to date.",
+            "Check odds_tally in this page's /api/problems answer, then the odds Container. Any deploy of the site brings them up to date.",
         )
     })
 }

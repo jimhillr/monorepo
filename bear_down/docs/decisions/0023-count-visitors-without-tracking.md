@@ -45,7 +45,7 @@ tracking cookies and no new vendor. Bear Down is first.
 6. **The counts belong to Bear Down.** They are kept in a `Visits` Durable
    Object of its live Worker, and `GET /api/traffic` answers them to Bear
    Down's admin only. Pane may repeat one small number, never hold them.
-   `/infoz`, which anyone can read, says only how many days are kept.
+   How many days are kept is in the admin's `/api/problems`.
 
 ## What we didn't choose
 

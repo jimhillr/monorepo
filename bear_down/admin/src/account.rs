@@ -65,6 +65,15 @@ impl Standing {
         )
     }
 
+    /// The admin's token, for what only they may read.
+    #[must_use]
+    pub fn admin_token(&self) -> Option<Token> {
+        match self {
+            Self::Admin { token, .. } => Some(token.clone()),
+            _ => None,
+        }
+    }
+
     /// What the Worker's answer to `GET /api/me` means for the holder of
     /// `token`.
     #[must_use]

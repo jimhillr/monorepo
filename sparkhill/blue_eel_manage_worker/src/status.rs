@@ -14,10 +14,11 @@
 //! - `/infoz` is what the deploy shipped, the same for every call until
 //!   the next one, so it may be cached.
 //!
-//! A failing check names itself and a fixed reason, never an error's text
-//! or a secret's value (decision 0002 point 8).
+//! Every answer says `live` or `degraded` and never why: no check's name, no
+//! `?verbose` list (standards/docs/security.md, rule 12). The glue logs which
+//! checks failed ([`failing`]), for whoever can read the Worker's logs.
 
-use serde_json::{Map, Value, json};
+use serde_json::json;
 
 /// The service's name on `/healthz` and `/infoz`.
 pub const SERVICE_ID: &str = "blue-eel-api";
@@ -32,13 +33,10 @@ pub enum Probe {
     Info,
 }
 
-/// A status request: the probe, whether `?verbose` asked for the list of
-/// checks, and the one check `/<probe>/<check>` named.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// A status request.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Ask {
     pub probe: Probe,
-    pub verbose: bool,
-    pub only: Option<String>,
     /// A method other than `GET` or `HEAD`: a `405`.
     pub wrong_method: bool,
 }
@@ -47,32 +45,20 @@ pub struct Ask {
 /// static assets' single-page fallback never answers them.
 pub const PATHS: [&str; 5] = ["/livez", "/readyz", "/startupz", "/healthz", "/infoz"];
 
-/// Which status request `method` (upper case), `path` and `query` (without
-/// the `?`) make, or `None` for any other request.
+/// Which status request `method` (upper case) and `path` make, or `None` for
+/// any other request.
 #[must_use]
-pub fn ask(method: &str, path: &str, query: &str) -> Option<Ask> {
-    let (head, only) = match path.trim_start_matches('/').split_once('/') {
-        Some((head, rest)) if !rest.is_empty() && !rest.contains('/') => {
-            (head, Some(rest.to_owned()))
-        }
-        Some(_) => return None,
-        None => (path.trim_start_matches('/'), None),
-    };
-    let probe = match head {
-        "livez" => Probe::Live,
-        "readyz" => Probe::Ready,
-        "startupz" => Probe::Startup,
-        "healthz" if only.is_none() => Probe::Health,
-        "infoz" if only.is_none() => Probe::Info,
+pub fn ask(method: &str, path: &str) -> Option<Ask> {
+    let probe = match path {
+        "/livez" => Probe::Live,
+        "/readyz" => Probe::Ready,
+        "/startupz" => Probe::Startup,
+        "/healthz" => Probe::Health,
+        "/infoz" => Probe::Info,
         _ => return None,
     };
-    let verbose = query
-        .split('&')
-        .any(|p| p == "verbose" || p.starts_with("verbose="));
     Some(Ask {
         probe,
-        verbose,
-        only,
         wrong_method: !matches!(method, "GET" | "HEAD"),
     })
 }
@@ -80,10 +66,10 @@ pub fn ask(method: &str, path: &str, query: &str) -> Option<Ask> {
 /// One thing `/readyz` and `/healthz` look at.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Check {
-    /// `component:measurement`, like `secret:AUTHZ_RELATIONSHIPS`.
+    /// `component:measurement`, like `secret:AUTHZ_RELATIONSHIPS`. Only the
+    /// log says it.
     pub name: &'static str,
-    /// The health format's `componentType`: `config`, `datastore` or
-    /// `system`.
+    /// `config`, `datastore` or `system`.
     pub component: &'static str,
     pub ok: bool,
 }
@@ -124,85 +110,51 @@ impl Answer {
     }
 }
 
+/// The names of the checks that failed, for the log.
+#[must_use]
+pub fn failing(checks: &[Check]) -> Vec<&'static str> {
+    checks.iter().filter(|c| !c.ok).map(|c| c.name).collect()
+}
+
 /// The answer to `ask`, given the `checks` and what the deploy wrote.
 #[must_use]
-pub fn answer(ask: &Ask, checks: &[Check], deploy: &Deploy, now: &str) -> Answer {
+pub fn answer(ask: Ask, checks: &[Check], deploy: &Deploy) -> Answer {
     if ask.wrong_method {
         return Answer::text(405, "method not allowed\n".into());
     }
+    let ok = checks.iter().all(|c| c.ok);
     match ask.probe {
-        Probe::Live => probe_text(ask, &[], "ping"),
-        Probe::Startup => {
-            let config: Vec<Check> = checks.iter().copied().filter(|c| c.at_startup()).collect();
-            probe_text(ask, &config, "")
-        }
-        Probe::Ready => probe_text(ask, checks, ""),
-        Probe::Health => health(checks, now),
+        Probe::Live => says(true),
+        Probe::Startup => says(checks.iter().filter(|c| c.at_startup()).all(|c| c.ok)),
+        Probe::Ready => says(ok),
+        Probe::Health => health(ok),
         Probe::Info => info(deploy),
     }
 }
 
-/// `ok` or the failing checks, Kubernetes style: `[+]name ok` and
-/// `[-]name failed` under `?verbose`, one check under `/<probe>/<name>`.
-/// `/livez` has one check, `ping`, which answering proves.
-fn probe_text(ask: &Ask, checks: &[Check], always: &'static str) -> Answer {
-    let mut all: Vec<Check> = checks.to_vec();
-    if !always.is_empty() {
-        all.push(Check {
-            name: always,
-            component: "system",
-            ok: true,
-        });
-    }
-    if let Some(only) = &ask.only {
-        return match all.iter().find(|c| c.name == only) {
-            Some(c) if c.ok => Answer::text(200, "ok\n".into()),
-            Some(c) => Answer::text(503, format!("[-]{} failed\n", c.name)),
-            None => Answer::text(404, "no such check\n".into()),
-        };
-    }
-    let ok = all.iter().all(|c| c.ok);
-    let status = if ok { 200 } else { 503 };
-    if !ask.verbose && ok {
-        return Answer::text(status, "ok\n".into());
-    }
-    let mut body: String = all
-        .iter()
-        .map(|c| {
-            if c.ok {
-                format!("[+]{} ok\n", c.name)
-            } else {
-                format!("[-]{} failed\n", c.name)
-            }
-        })
-        .collect();
-    body.push_str(if ok { "ok\n" } else { "failed\n" });
-    Answer::text(status, body)
+/// The one word for how the Worker is, and its status code.
+fn word(ok: bool) -> (u16, &'static str) {
+    if ok { (200, "live") } else { (503, "degraded") }
 }
 
-/// The deep report in the IETF health check format
-/// (`application/health+json`): health only, no versions.
-fn health(checks: &[Check], now: &str) -> Answer {
-    let ok = checks.iter().all(|c| c.ok);
-    let mut list = Map::new();
-    for c in checks {
-        let status = if c.ok { "pass" } else { "fail" };
-        list.insert(
-            c.name.to_owned(),
-            json!([{ "componentType": c.component, "status": status, "time": now }]),
-        );
-    }
-    let body = json!({
-        "status": if ok { "pass" } else { "fail" },
-        "serviceId": SERVICE_ID,
-        "checks": Value::Object(list),
-        "links": { "info": "/infoz" },
-    });
+fn says(ok: bool) -> Answer {
+    let (status, word) = word(ok);
+    Answer::text(status, format!("{word}\n"))
+}
+
+/// The same word as JSON, with where the versions are.
+fn health(ok: bool) -> Answer {
+    let (status, word) = word(ok);
     Answer {
-        status: if ok { 200 } else { 503 },
-        content_type: "application/health+json",
+        status,
+        content_type: "application/json; charset=utf-8",
         cache: "no-store",
-        body: body.to_string(),
+        body: json!({
+            "status": word,
+            "serviceId": SERVICE_ID,
+            "links": { "info": "/infoz" },
+        })
+        .to_string(),
     }
 }
 

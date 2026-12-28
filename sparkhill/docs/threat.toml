@@ -58,7 +58,7 @@ path = "/livez"
 methods = ["GET", "HEAD"]
 access = "public"
 data = "public"
-notes = "Status paths (deploy decision 0002, src/status.rs): /livez, /readyz, /startupz and their /<check> forms, /healthz and /infoz. No sign-in; present or missing only, never a secret's value or an error's text; 30 calls a minute per IP (STATUS_IP_LIMITER)."
+notes = "Status paths (deploy decision 0002, src/status.rs): /livez, /readyz, /startupz, /healthz and /infoz. No sign-in; live or degraded and never why (security rule 12), so the /<check> forms are a 404; 30 calls a minute per IP (STATUS_IP_LIMITER)."
 [[surface.endpoint]]
 path = "/livez/*"
 methods = ["GET", "HEAD"]

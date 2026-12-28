@@ -42,7 +42,7 @@ Worker, with no deploy and no new odds ([live/src/injuries.rs](../live/src/injur
    `built_at` is later than the page's own. With script off, or no answer,
    the page stays as it was built, and says when that was.
 
-`GET /infoz` on the API host says under `injuries` when the kept report was
+`GET /api/problems`, for the admin, says under `injuries` when the kept report was
 read, how old nflverse's file was, when the next look is due and how many
 looks failed. The same look brings the standings up to date
 ([rooting-json.md](rooting-json.md#between-deploys)). `injuries.json` itself is written only by a deploy. The schedule

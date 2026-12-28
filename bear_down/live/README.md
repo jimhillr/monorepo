@@ -162,7 +162,7 @@ without it the file says `no_source`. What's left is in
   midnight UTC, then two numbers a day for 800 days, and never an address,
   a browser name or an id. `GET /api/traffic` answers the counts to the
   admin: today so far, each finished day, and the last 30 days with the
-  visitors as a range. `/infoz` says only `visit_days_kept`.
+  visitors as a range. `GET /api/problems` says how many finished days are kept.
 - **The admin's routes** (`src/staff.rs`, [auth_sdk decision 0007](../../auth_sdk/docs/decisions/0007-per-user-flags-and-personas.md)),
   on the site's own origin: `/api/me`, `/api/access/request`, and for the
   admin only `/api/access` and `/api/flags`. They need a jimhillr sign-in
@@ -178,21 +178,23 @@ without it the file says `no_source`. What's left is in
   in; only [the admin's page](../admin/README.md) calls these. On the
   API host, `GET /v1/flags` says which flags are on for the caller, or for
   everyone when they aren't signed in.
-- `/livez`, `/readyz`, `/healthz`, `/startupz`, `/infoz` (which includes
-  `odds_inputs`, read by the game-day workflow's `bear_down stale --current`,
+- `/livez`, `/readyz`, `/healthz`, `/startupz`, `/version.json` and
+  `/infoz`, open to anyone. `/infoz` says `live` or `degraded` and never why
+  ([security rule 12](../../standards/docs/security.md#rules)), and
+  `odds_inputs`, read by the game-day workflow's `bear_down stale --current`.
+- **`GET /api/problems`**, on the site's own origin, for the admin only:
+  [what is wrong](#what-is-wrong-right-now), the Worker's settings, and
   `feedback_swept_on`, the UTC date the last daily sweep (old feedback and
-  unanswered requests for access) finished, `odds_seat`, and `odds_tally`: the Oddsmaker's counts, how many finals
-  are pending, the Container's seconds and how long each of the last 32
-  finals took to reach the odds, and when the kept standings were read,
-  with no game or score, `injuries`:
-  when the kept report was read and when the next look is due, and
-  `reply_check`, below)
-  and `/version.json`.
+  unanswered requests for access) finished, `odds_seat`, `odds_tally`: the
+  Oddsmaker's counts, how many finals are pending, the Container's seconds
+  and how long each of the last 32 finals took to reach the odds, and when
+  the kept standings were read, `injuries`: when the kept report was read
+  and when the next look is due, and `reply_check`, below. No game or score.
 
 ## Checking the adapter on real games
 
 Every poll, the `Scoreboard` also checks what the adapter made of the real
-reply (`src/reply_check.rs`) and `/infoz` says the counts under
+reply (`src/reply_check.rs`), and `GET /api/problems` says the counts under
 `reply_check`, so a game day proves the adapter with nobody watching:
 
 - `unreadable`, `unknown`, `contradictions`, `finals.differ` and
@@ -206,8 +208,8 @@ reply (`src/reply_check.rs`) and `/infoz` says the counts under
   each kickoff to the first poll that showed the game on. `shapes`: the
   status texts, each run of digits as `#`.
 
-It names no game, team, score or clock time, because `/infoz` is open and
-the source's terms allow no open feed (BEAR-T14).
+It names no game, team, score or clock time, because the source's terms
+allow no feed (BEAR-T14).
 
 Its first game day, Friday 2026-12-25, had all of these at 0 or empty. The
 status texts it saw are the ones in [the fixture](fixtures/README.md), and the
@@ -249,10 +251,12 @@ The widget, the page, closing the old open address and the move to
 
 ## What is wrong right now
 
-`/infoz` has a `problems` list, empty when all is well (`src/watch.rs`).
-Pane's **Bear Down live** light reads it each time pane loads and shows the
-words, with what to do, and so does the top of [the admin's page](../admin/README.md). It names no game, team or score, because `/infoz` is public. Nothing
-pages anyone yet ([the levels](../../operate/docs/decisions/0005-three-alarm-levels.md)).
+`GET /api/problems` has a `problems` list, empty when all is well
+(`src/watch.rs`), which [the admin's page](../admin/README.md) shows at its
+top, each with what to do. It names no game, team or score. Everyone else
+reads only `live` or `degraded` in `/infoz`: pane's **Bear Down live** light
+does each time pane loads, and points to the admin's page. Nothing pages
+anyone yet ([the levels](../../operate/docs/decisions/0005-three-alarm-levels.md)).
 
 | Key | It means | Look at |
 | --- | --- | --- |

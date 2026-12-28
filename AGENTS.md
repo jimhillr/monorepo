@@ -255,6 +255,11 @@ repo, rather than in any one agent tool's settings.
   host: rule 11 in
   [standards/docs/security.md](standards/docs/security.md#rules),
   [decision 0051](standards/docs/decisions/0051-no-automatic-sign-in-redirect.md).
+- **Public health answers never say why (Jim, 2026-12-28).** "We should
+  merely say live or degraded. Not why." No public answer names a secret,
+  a setting, a check or a cause; those go to the product's admin page,
+  pane or the logs: rule 12 in
+  [standards/docs/security.md](standards/docs/security.md#rules).
 - **Evals are continuous improvement (Jim, 2026-11-27).** Evals stay
   green; anything not met becomes an issue file in its project, and work
   on a project adds or fixes its evals as it goes:

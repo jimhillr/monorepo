@@ -8,6 +8,10 @@
   urgencies, GitHub Mobile as the pager) and
   [operate decision 0001](0001-incident-process.md) point 7 and its
   urgency column. Where they differ, this record wins.
+- Changed 2026-12-28: a public answer says only `live` or `degraded`
+  ([security rule 12](../../../standards/docs/security.md#rules)), so the
+  watchdog reads `problems` over a service binding (item 5), not at a
+  public address.
 - Related: [planes](../../../standards/docs/planes.md) rules 4 and 5,
   [what belongs in pane](../../../pane/docs/mission.md#what-belongs-in-pane),
   [vendor redundancy](../../../reliability/docs/vendor-redundancy.md),
@@ -32,7 +36,7 @@ and, minutes later:
 ### What we have
 
 - **A light, and nothing that sends.** Bear Down's live service lists what
-  is wrong at `/infoz` in its own words, with what to do
+  is wrong in its own words, with what to do, for its admin only
   ([`watch.rs`](../../../bear_down/live/src/watch.rs)). Pane asks only when
   someone opens pane, so nobody hears of a problem while pane is closed,
   and nothing remembers a problem that came and went.
@@ -105,12 +109,14 @@ flowchart LR
 ```
 
 5. **The product owns the check, the words, the fix and the level.** Its
-   service answers `problems` at `/infoz`, as Bear Down does now. Beside
+   service answers `problems` to the watchdog over a Cloudflare service
+   binding, which no public address reaches, with the same list Bear Down's
+   admin page shows now. In public it says only `live` or `degraded`. Beside
    that service's `wrangler.toml` it keeps a `problems.toml`:
 
    ```toml
-   # Where to ask, and what it means when nothing answers.
-   ask = "https://api.bear-down.jimhillr.com/infoz"
+   # The Worker to ask, bound to the watchdog, and what no answer means.
+   ask = "jhr-sv-p1-q190wfq5"
    no_answer = "warning"
    # Where a person deals with it. Optional: the product's admin page.
    open = "https://bear-down.jimhillr.com/admin"

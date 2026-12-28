@@ -88,7 +88,7 @@ notes = "The guide our own page shows, for a valid site pass only (403 site_only
 [[surface.endpoint]]
 path = "/livez"
 methods = ["GET", "HEAD"]
-notes = "Also /readyz, /healthz, /startupz, /infoz (includes the current odds_inputs key and the Oddsmaker's counts and waits, with no game or score, and reply_check, how the adapter understood the real replies: counts, delays and the source's status words with digits taken out) and /version.json."
+notes = "Also /readyz, /healthz, /startupz and /version.json: that it answers and what was deployed."
 [[surface.endpoint]]
 path = "/api/feedback"
 methods = ["POST"]
@@ -138,13 +138,13 @@ path = "/v1/flags"
 methods = ["GET", "OPTIONS"]
 notes = "On the API host: the caller's own flag choices with a sign-in token, the state for everyone without one or with one that fails, so it says nothing about anyone. CORS for the site only; private, no-store. A flag changes how the page looks, never what anyone may do."
 [[surface.endpoint]]
-path = "/api/infoz"
-methods = ["GET", "HEAD"]
-notes = "/infoz on the site's own host, for the admin page, which shows its problems list. Open to anyone, as /infoz is."
+path = "/api/problems"
+methods = ["GET"]
+notes = "As /api/traffic, the admin only: what is wrong right now with its fix (a secret that isn't set included), the Worker's settings and its counts, with no game, team or score (live/src/watch.rs)."
 [[surface.endpoint]]
 path = "/infoz"
 methods = ["GET", "HEAD"]
-notes = "As /livez, open to anyone. Its problems list says what is wrong right now in fixed words, with no game, team or score (live/src/watch.rs)."
+notes = "As /livez, open to anyone: live or degraded and never why (security rule 12), and the current odds_inputs key (live/src/watch.rs)."
 
 [[surface]]
 name = "live-workers-dev"
@@ -272,8 +272,8 @@ surface = "live"
 [[threat]]
 id = "BEAR-T14"
 stride = "information-disclosure"
-what = "The open /infoz hands out BALLDONTLIE's data through reply_check, the counts that check our adapter on real games, as an open feed, which its terms forbid (section 6)."
-mitigation = "/infoz is open to anyone, so its reply_check says only counts, seconds from kickoff and the source's status words with every digit replaced, never a game, team, score or clock time (live/src/reply_check.rs, test the_tally_names_no_game_team_score_or_time). No real reply is kept: the ones recorded on 2026-12-25 to check the adapter are deleted at the Worker's next poll (live/src/glue.rs, forget_replies), and the route that read them is gone."
+what = "/api/problems hands out BALLDONTLIE's data through reply_check, the counts that check our adapter on real games, as an open feed, which its terms forbid (section 6)."
+mitigation = "Only the admin can read it, and its reply_check says only counts, seconds from kickoff and the source's status words with every digit replaced, never a game, team, score or clock time (live/src/reply_check.rs, test the_tally_names_no_game_team_score_or_time). No real reply is kept: the ones recorded on 2026-12-25 to check the adapter are deleted at the Worker's next poll (live/src/glue.rs, forget_replies), and the route that read them is gone."
 surface = "live"
 
 [[threat]]

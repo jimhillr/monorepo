@@ -10,7 +10,7 @@ use pay_gate::client::Client;
 use worker::{Env, Request, Response, Result, console_log};
 
 use super::fans::on_the_site;
-use super::{ADDRESS_HEADER, headers, json_status, now, text, var, visits};
+use super::{ADDRESS_HEADER, headers, json_status, now, text, var, visits, watch};
 use crate::staff::{self, Page};
 
 const DB: &str = "DB";
@@ -145,16 +145,31 @@ pub(super) async fn page(mut req: Request, env: &Env, page: Page) -> Result<Resp
     reply(staff::answer(page, caller, &access, &flags, &method, &body, now()).await)
 }
 
-/// `GET /api/traffic`: how many people visit, for the admin.
-pub(super) async fn traffic(req: &Request, env: &Env) -> Result<Response> {
+/// The answer that refuses a caller who isn't the admin, or `None`.
+async fn not_the_admin(req: &Request, env: &Env) -> Result<Option<Response>> {
     let Admitted { user, access, .. } = match admit(req, env).await? {
         Ok(caller) => caller,
-        Err(refusal) => return Ok(refusal),
+        Err(refusal) => return Ok(Some(refusal)),
     };
-    if let Some(refusal) = staff::traffic_refusal(&user, &access).await {
-        return reply(refusal);
+    let refusal = staff::admin_only(&user, &access).await;
+    refusal.map(reply).transpose()
+}
+
+/// `GET /api/traffic`: how many people visit, for the admin.
+pub(super) async fn traffic(req: &Request, env: &Env) -> Result<Response> {
+    if let Some(refusal) = not_the_admin(req, env).await? {
+        return Ok(refusal);
     }
     let body = visits::traffic(env).await?;
+    reply(Reply { status: 200, body })
+}
+
+/// `GET /api/problems`: what is wrong right now, for the admin.
+pub(super) async fn problems(req: &Request, env: &Env) -> Result<Response> {
+    if let Some(refusal) = not_the_admin(req, env).await? {
+        return Ok(refusal);
+    }
+    let body = watch::for_the_admin(env, now()).await;
     reply(Reply { status: 200, body })
 }
 

@@ -13,7 +13,7 @@ so a fan never loads sign-in code or calls Auth0
 
 - `src/session.rs`: the sign-in, only when someone presses the button. The token stays in memory, so a reload signs out.
 - `src/account.rs`: what the live Worker's `/api/me` or a stopped sign-in means.
-- `src/problems.rs`: the live service's `problems`, from its `/infoz`.
+- `src/problems.rs`: the live service's `problems`, from its `/api/problems`, which answers only an admin.
 - `src/views.rs`: the page, drawn from the above.
 - `design/theme.css`: a copy of `../web/design/theme.css`, because `asset!` takes only files in its own crate; a test keeps the two equal.
 - `tests/`: Playwright tests with a pretend Auth0 and live service, under the headers Cloudflare sends.

@@ -18,11 +18,11 @@ use worker::{
 };
 
 use crate::board;
-use crate::budget::{Allowance, Budget, Counter, DAILY_CAP};
-use crate::clients::{CLIENT_DAILY_SHARE, LIMITS, READS_PER_MINUTE};
+use crate::budget::{Allowance, Budget, Counter};
+use crate::clients::LIMITS;
 use crate::crosscheck;
 use crate::deadline::ANSWER_WITHIN;
-use crate::format::{FORMAT, FeedState, Scoreboard as File};
+use crate::format::{FeedState, Scoreboard as File};
 use crate::gate::{self, KeyCache, Keys, Limiter};
 use crate::reply_check::{ReplyCheck, Tally};
 use crate::routes::{self, Route, SECURITY_HEADERS};
@@ -332,47 +332,16 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
             cors(&h, &req, &env)?;
             Ok(Response::empty()?.with_status(204).with_headers(h))
         }
-        Route::Health => text("ok\n", 200, "no-store"),
+        Route::Health => text("live\n", 200, "no-store"),
         Route::Info => {
-            let feedback_swept_on = recorder::swept_on(&env).await;
-            let current = odds::current(&env).await;
-            let odds_tally = oddsmaker::tally(&env).await;
-            let injuries = injuries::tally(&env).await;
-            let reply_check = reply_check(&env).await;
-            let visit_days_kept = visits::days_kept(&env).await;
+            let (problems, state) = watch::state(&env, now()).await;
+            let odds_inputs = state.current.as_ref().map(|row| row.inputs.as_str());
             json(
-                serde_json::json!({
-                    "project": "bear_down/live",
-                    "format": FORMAT,
-                    "problems": watch::problems(
-                        &env,
-                        odds_tally.as_ref(),
-                        current.as_ref(),
-                        injuries.as_ref(),
-                        now(),
-                    )
-                    .await,
-                    "source": var(&env, "SOURCE"),
-                    "second_source": var(&env, "SECOND_SOURCE"),
-                    "daily_cap": DAILY_CAP,
-                    "client_daily_share": CLIENT_DAILY_SHARE,
-                    "client_reads_per_minute": READS_PER_MINUTE,
-                    "access": "site",
-                    "feedback_kept_days": feedback_worker::retention::KEEP_DAYS,
-                    "feedback_swept_on": feedback_swept_on,
-                    "live_push": var(&env, "LIVE_PUSH"),
-                    "legacy_open": gate::legacy_open(&var(&env, "LEGACY_OPEN")),
-                    "odds_inputs": current.map(|row| row.inputs),
-                    "odds_seat": crate::oddsmaker::Seat::named(&var(&env, "ODDS_SEAT")).name(),
-                    "odds_tally": odds_tally,
-                    "injuries": injuries,
-                    "reply_check": reply_check,
-                    "visit_days_kept": visit_days_kept,
-                })
-                .to_string(),
+                crate::watch::public_info(&problems, odds_inputs).to_string(),
                 "public, max-age=30",
             )
         }
+        Route::Problems => staff::problems(&req, &env).await,
         Route::Version => {
             // The deploy reads this right after it ships, so it also wakes
             // the recorder and the injury reports (their alarms then keep
@@ -389,7 +358,7 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
     }
 }
 
-/// What the score adapter understood of the real replies, for `/infoz`;
+/// What the score adapter understood of the real replies, for the admin;
 /// `None` when it can't be read. Counts only: no game, no score.
 async fn reply_check(env: &Env) -> Option<Tally> {
     let read = async {
@@ -576,7 +545,7 @@ impl Scoreboard {
         }
     }
 
-    /// Counts what the adapter understood of a real reply, for `/infoz`
+    /// Counts what the adapter understood of a real reply, for the admin
     /// (`src/reply_check.rs`). A failure is only logged: checking never
     /// stops the scores.
     async fn check_reply(&self, seat: &dyn Source, body: Option<&str>, now: u64) {
@@ -622,14 +591,14 @@ impl DurableObject for Scoreboard {
     /// Internal only, reached through the `SCOREBOARD` binding by the
     /// Worker above, which has already checked the pass. `/keys` answers the
     /// pass keys for that check; `/reply_check` counts what the adapter
-    /// understood, for `/infoz`; `/pass` mints a site pass bound to the
+    /// understood, for the admin; `/pass` mints a site pass bound to the
     /// client; `/check` counts a call by a pass without touching the
     /// scoreboard's budget (used by `/v1/odds/`); `/socket` opens a
     /// pushed connection (`glue/push.rs`); `/serve` counts one request
     /// against the pass, the client and the day's cap, and answers the file. A client past its share of the day (`src/clients.rs`) costs
     /// no budget: it is told "paused" alone. A client asking faster than the
     /// page does, or past its passes for the hour, gets `429 slow_down`.
-    /// `/watch` says what is wrong, for `/infoz` (`src/watch.rs`).
+    /// `/watch` says what is wrong (`src/watch.rs`).
     async fn fetch(&self, req: Request) -> Result<Response> {
         let now = now();
         let path = req.path();

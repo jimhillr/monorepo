@@ -1408,7 +1408,7 @@ duration = "10s"
 p95_ms = 150
 p99_ms = 250
 warn_until = "2026-12-30"
-description = "/infoz reads the current odds key from D1 (one primary-key row) on every call."
+description = "/infoz reads the current odds key from D1 (one primary-key row) and works out live or degraded on every call."
 
 [[eval]]
 id = "live-scoreboard-forged-pass-under-load"

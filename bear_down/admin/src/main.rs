@@ -34,7 +34,14 @@ fn main() {
 #[component]
 fn App() -> Element {
     let session = session::use_session();
-    let live = use_resource(problems::read);
+    let token = session.standing.admin_token();
+    // Asked once an admin is signed in: nobody else gets an answer.
+    let live = use_resource(use_reactive!(|token| async move {
+        match token {
+            Some(token) => Some(problems::read(&token).await),
+            None => None,
+        }
+    }));
     rsx! {
         Stylesheets {
             default_theme: "bears",
@@ -45,7 +52,7 @@ fn App() -> Element {
         document::Link { rel: "stylesheet", href: ADMIN_CSS }
         Page {
             standing: session.standing,
-            live: live.read().clone(),
+            live: live.read().clone().flatten(),
             on_sign_in: session.on_sign_in,
             on_sign_out: session.on_sign_out,
         }

@@ -80,9 +80,8 @@ mod worker_glue {
             .get(pay_gate::client::ADDRESS_HEADER)
             .ok()
             .flatten();
-        let query = req.url().ok().and_then(|u| u.query().map(str::to_owned));
-        if let Some(ask) = status::ask(&method, &path, query.as_deref().unwrap_or_default()) {
-            return status_call(&env, &ask, ip.as_deref()).await;
+        if let Some(ask) = status::ask(&method, &path) {
+            return status_call(&env, ask, ip.as_deref()).await;
         }
         if api::is_api(&path) && switch(&env, "RESTORING") {
             return respond(
@@ -1079,7 +1078,7 @@ mod worker_glue {
     }
 
     /// A status path (deploy decision 0002), within its own per-IP limit.
-    async fn status_call(env: &Env, ask: &status::Ask, ip: Option<&str>) -> Result<Response> {
+    async fn status_call(env: &Env, ask: status::Ask, ip: Option<&str>) -> Result<Response> {
         let limiter = Binding(env.rate_limiter(guard::STATUS_LIMITER).ok());
         if let Some(refused) = guard::limit(&limiter, ip, true).await {
             return respond(refused, &Headers::new());
@@ -1090,14 +1089,18 @@ mod worker_glue {
         } else {
             checks(env).await
         };
+        // Only the log says what is wrong (standards/docs/security.md, rule 12).
+        let failing = status::failing(&checks);
+        if !failing.is_empty() {
+            worker::console_log!("status: degraded: {}", failing.join(", "));
+        }
         let deploy = status::Deploy {
             project: text_var(env, "DEPLOY_PROJECT"),
             commit: text_var(env, "DEPLOY_COMMIT"),
             time: text_var(env, "DEPLOY_TIME"),
             run: text_var(env, "DEPLOY_RUN"),
         };
-        let now = worker::Date::now().to_string();
-        let answer = status::answer(ask, &checks, &deploy, &now);
+        let answer = status::answer(ask, &checks, &deploy);
         let headers = Headers::new();
         headers.set("content-type", answer.content_type)?;
         headers.set("cache-control", answer.cache)?;
