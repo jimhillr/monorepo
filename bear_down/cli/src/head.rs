@@ -2,8 +2,9 @@
 //! one address (WEB-103), its Open Graph tags (WEB-108) and what it is as
 //! JSON-LD (WEB-205), as `web/index.html` does for the app's own pages.
 //!
-//! The address is the page's own, without a team or a week: `/standings`
-//! is the same page at `/standings?team=DET`.
+//! The address is the page's own, without a team: `/standings` is the same
+//! page at `/standings?team=DET`. A played week has a page of its own
+//! (`/standings/2026-15`).
 
 use bear_down_core::nav::Place;
 use serde_json::json;
@@ -72,6 +73,8 @@ fn structured_data(path: &str, title: &str, description: &str) -> String {
 /// The page `path` is under, and its name.
 fn parent(path: &str) -> Option<(&'static str, &'static str)> {
     [
+        (crate::standings::PATH, Place::Standings.label()),
+        (crate::injuries::PATH, Place::Injuries.label()),
         (crate::stats::PATH, Place::Stats.label()),
         (crate::help::PATH, "Help"),
     ]

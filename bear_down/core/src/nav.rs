@@ -133,6 +133,31 @@ impl Place {
             _ => keep_team(self.path(), team),
         }
     }
+
+    /// [`Self::href`] for the picked `week` ("2026-15", BEAR-025). The app's
+    /// own places take it as `?week=`; the static ones have a page for each
+    /// week.
+    #[must_use]
+    pub fn href_in(self, team: Option<&str>, week: Option<&str>) -> String {
+        let Some(week) = week else {
+            return self.href(team);
+        };
+        match (self, team) {
+            (Self::Stats, Some(team)) => format!("{}/{team}/{week}", self.path()),
+            (Self::Injuries, Some(team)) => {
+                let game = format!("{}/{week}#{}", self.path(), team.to_ascii_lowercase());
+                keep_team(&game, Some(team))
+            }
+            (Self::Standings | Self::Injuries | Self::Stats, _) => {
+                keep_team(&format!("{}/{week}", self.path()), team)
+            }
+            _ => {
+                let href = self.href(team);
+                let joiner = if href.contains('?') { '&' } else { '?' };
+                format!("{href}{joiner}week={week}")
+            }
+        }
+    }
 }
 
 /// `team`'s rooting guide: a page of its own (`/teams/DET`), written by
@@ -175,9 +200,10 @@ pub fn keep_team(address: &str, team: Option<&str>) -> String {
     }
 }
 
-/// The menu as HTML, with `current` marked as the page being read.
+/// The menu as HTML, with `current` marked as the page being read, for the
+/// picked `week` ([`Place::href_in`]).
 #[must_use]
-pub fn html(current: Option<Place>, team: Option<&str>) -> String {
+pub fn html(current: Option<Place>, team: Option<&str>, week: Option<&str>) -> String {
     let mut html = String::from("<nav class=\"site-nav\" aria-label=\"Site menu\"><ul>");
     for place in ITEMS {
         let here = if current == Some(place) {
@@ -187,7 +213,7 @@ pub fn html(current: Option<Place>, team: Option<&str>) -> String {
         };
         html += &format!(
             "<li><a href=\"{}\"{here}>{}</a></li>",
-            place.href(team),
+            place.href_in(team, week),
             place.label()
         );
     }
@@ -225,6 +251,32 @@ mod tests {
         );
         assert_eq!(keep_team("/money", Some("CHI")), "/money");
         assert_eq!(keep_team("/help#privacy", None), "/help#privacy");
+    }
+
+    #[test]
+    fn the_picked_week_is_in_every_places_link() {
+        let to = |place: Place, team| place.href_in(team, Some("2026-15"));
+        assert_eq!(to(Place::Picks, None), "/?week=2026-15");
+        assert_eq!(to(Place::Picks, Some("DET")), "/teams/DET?week=2026-15");
+        assert_eq!(
+            to(Place::Watch, Some("DET")),
+            "/watch?team=DET&week=2026-15"
+        );
+        assert_eq!(to(Place::Standings, Some("CHI")), "/standings/2026-15");
+        assert_eq!(
+            to(Place::Standings, Some("DET")),
+            "/standings/2026-15?team=DET"
+        );
+        assert_eq!(
+            to(Place::Injuries, Some("DET")),
+            "/injuries/2026-15?team=DET#det"
+        );
+        assert_eq!(to(Place::Injuries, None), "/injuries/2026-15");
+        assert_eq!(to(Place::Stats, Some("DET")), "/stats/DET/2026-15");
+        assert_eq!(to(Place::Stats, None), "/stats/2026-15");
+        for place in ITEMS {
+            assert_eq!(place.href_in(Some("DET"), None), place.href(Some("DET")));
+        }
     }
 
     #[test]
@@ -267,13 +319,13 @@ mod tests {
 
     #[test]
     fn the_menu_lists_every_place_once_and_marks_the_current_one() {
-        let menu = html(Some(Place::Standings), None);
+        let menu = html(Some(Place::Standings), None, None);
         for place in ITEMS {
             assert_eq!(menu.matches(&format!(">{}</a>", place.label())).count(), 1);
         }
         assert_eq!(menu.matches("aria-current=\"page\"").count(), 1);
         assert!(menu.contains("<a href=\"/standings\" aria-current=\"page\">Standings</a>"));
-        assert_eq!(html(None, None).matches("aria-current").count(), 0);
+        assert_eq!(html(None, None, None).matches("aria-current").count(), 0);
     }
 
     #[test]

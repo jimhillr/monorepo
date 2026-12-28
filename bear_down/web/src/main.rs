@@ -268,6 +268,8 @@ fn App() -> Element {
         index(&archive).as_ref(),
         index(&ahead).as_ref(),
     );
+    // The pages outside the app have the weeks the bar offers.
+    let page_week = showing().filter(|week| weeks.offers(*week));
     // The picked week's guide, `None` while it loads.
     let chosen = picked().map(|(week, span)| {
         // Until the picked team's own guide for the week is in, it is
@@ -345,7 +347,7 @@ fn App() -> Element {
                 Brand { team: team() }
                 // The one menu, the same on every page (decision 0021): in
                 // this row on a wide screen, a row of its own below that.
-                view::SiteNav { view: prefs.view, team: team(), week: showing() }
+                view::SiteNav { view: prefs.view, team: team(), week: page_week }
                 div { class: "masthead-actions",
                     TeamStar { team }
                     SchemeToggle { default_theme: "bears" }

@@ -356,7 +356,10 @@ own live Worker ([live/src/standings.rs](../live/src/standings.rs)):
    source's.
 3. `/standings` asks for it (`GET /api/standings` on the site's own host,
    [web/public/newer.js](../web/public/newer.js)) and shows it when its
-   `built_at` is later than the page's own. The playoff picture reads `GET
+   `built_at` is later than the page's own. The body ends with the week bar
+   (BEAR-025), which goes on top; a page for a week still to come keeps its
+   own. A played week's page (`/standings/2026-15`) never asks, and one for
+   a week that ends between deploys has its last standings at the next. The playoff picture reads `GET
    /api/results` beside `results.json` and uses the later one. With no
    answer, both stay as they were built.
 

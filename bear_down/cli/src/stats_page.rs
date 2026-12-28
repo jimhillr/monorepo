@@ -14,45 +14,73 @@ use bear_down_core::nav::{Place, keep_team};
 use bear_down_core::stats::{Category, Line, PlayerSeason};
 
 use crate::prerender::escape;
-use crate::stats::{LastGame, Stats, TeamStats};
+use crate::static_weeks::Weeks;
+use crate::stats::{LastGame, Ranked, Stats, TeamStats};
 
-const DESCRIPTION: &str = "Every NFL team's season stats against the league, its last game and its leaders in passing, rushing, receiving and defense.";
+pub const DESCRIPTION: &str = "Every NFL team's season stats against the league, its last game and its leaders in passing, rushing, receiving and defense.";
 
-/// `/stats`: the league leaders and every team.
-pub fn league(stats: &Stats) -> String {
+/// `/stats`: the league leaders and every team, under the bar of `weeks`.
+pub fn league(stats: &Stats, weeks: Option<&Weeks>) -> String {
+    latest_league(stats, &latest_bar(weeks, None), None)
+}
+
+/// The bar of `weeks` on `team`'s page, or the league's, with the week being
+/// played picked.
+fn latest_bar(weeks: Option<&Weeks>, team: Option<&str>) -> String {
+    weeks.map_or_else(String::new, |weeks| bar(weeks, None, team))
+}
+
+/// The week bar on `team`'s page, or the league's.
+pub fn bar(weeks: &Weeks, picked: Option<u8>, team: Option<&str>) -> String {
+    weeks.bar(picked, |week| Place::Stats.href_in(team, week))
+}
+
+/// The league's page under `top`, for the picked `week` ("2026-17") if any.
+pub fn latest_league(stats: &Stats, top: &str, week: Option<&str>) -> String {
     let title = format!("{} NFL stats", stats.season);
-    let mut body = format!("<h1>{title}</h1>\n{}", source(stats));
+    let mut body = format!("{top}<h1>{title}</h1>\n{}", source(stats));
     if stats.unavailable.is_none() {
         body += "<h2>League leaders</h2>\n";
         for category in Category::ALL {
             body += &board(stats.league_leaders.get(key(category)), category, true);
         }
     }
-    body += "<h2>Pick a team</h2>\n<ul class=\"team-links\">\n";
-    for team in names::ALL {
-        let _ = writeln!(
-            body,
-            "<li><a href=\"{}/{team}\">{}</a></li>",
-            crate::stats::PATH,
-            escape(name(team))
-        );
-    }
-    body += "</ul>\n";
-    crate::chrome::page(
+    body += &pick_a_team(week);
+    crate::chrome::week_page(
         crate::stats::PATH,
         Some(Place::Stats),
         None,
+        week,
         &title,
         DESCRIPTION,
         &body,
     )
 }
 
-/// `/stats/<team>`: one team's section.
-pub fn team(stats: &Stats, team: &str) -> String {
+/// A link to every team's page for the picked `week`.
+pub fn pick_a_team(week: Option<&str>) -> String {
+    let mut html = String::from("<h2>Pick a team</h2>\n<ul class=\"team-links\">\n");
+    for team in names::ALL {
+        let _ = writeln!(
+            html,
+            "<li><a href=\"{}\">{}</a></li>",
+            Place::Stats.href_in(Some(team), week),
+            escape(name(team))
+        );
+    }
+    html + "</ul>\n"
+}
+
+/// `/stats/<team>`: one team's section, under the bar of `weeks`.
+pub fn team(stats: &Stats, team: &str, weeks: Option<&Weeks>) -> String {
+    latest_team(stats, team, &latest_bar(weeks, Some(team)), None)
+}
+
+/// `team`'s page under `top`, for the picked `week` ("2026-17") if any.
+pub fn latest_team(stats: &Stats, team: &str, top: &str, week: Option<&str>) -> String {
     let full = escape(name(team));
     let title = format!("{full} stats, {}", stats.season);
-    let mut body = format!("<h1>{title}</h1>\n{}", source(stats));
+    let mut body = format!("{top}<h1>{title}</h1>\n{}", source(stats));
     match stats.teams.get(team) {
         Some(numbers) => body += &team_sections(numbers, team),
         None if stats.unavailable.is_none() => {
@@ -63,12 +91,13 @@ pub fn team(stats: &Stats, team: &str) -> String {
     let _ = writeln!(
         body,
         "<p><a href=\"{}\">League leaders and every team</a></p>",
-        keep_team(crate::stats::PATH, Some(team))
+        league_href(team, week)
     );
-    crate::chrome::page(
+    crate::chrome::week_page(
         &Place::Stats.href(Some(team)),
         Some(Place::Stats),
         Some(team),
+        week,
         &title,
         &format!(
             "The {} season so far against the league, their last game and their leaders.",
@@ -78,14 +107,32 @@ pub fn team(stats: &Stats, team: &str) -> String {
     )
 }
 
+/// The league's page for the picked `week`, keeping `team`.
+pub fn league_href(team: &str, week: Option<&str>) -> String {
+    keep_team(&Place::Stats.href_in(None, week), Some(team))
+}
+
 fn team_sections(numbers: &TeamStats, team: &str) -> String {
+    let mut html = season_table("Season", numbers.games, &numbers.season, team);
+    if let Some(game) = &numbers.last_game {
+        html += &game_table("Last game", game, team);
+    }
+    html += "<h2>Leaders</h2>\n";
+    for category in Category::ALL {
+        html += &board(numbers.leaders.get(key(category)), category, false);
+    }
+    html
+}
+
+/// `team`'s `rows` after `games` games, under `heading`.
+pub fn season_table(heading: &str, games: u32, rows: &[Ranked], team: &str) -> String {
     let nick = escape(nickname(team));
     let mut html = format!(
-        "<h2>Season</h2>\n<p>After {} regular-season {}. Rank is out of the league's teams, 1st is best.</p>\n<div class=\"table-wrap\" tabindex=\"0\"><table>\n<thead><tr><th scope=\"col\">Stat</th><th scope=\"col\">{nick}</th><th scope=\"col\">League rank</th></tr></thead>\n<tbody>\n",
-        numbers.games,
-        if numbers.games == 1 { "game" } else { "games" },
+        "<h2>{heading}</h2>\n<p>After {} regular-season {}. Rank is out of the league's teams, 1st is best.</p>\n<div class=\"table-wrap\" tabindex=\"0\"><table>\n<thead><tr><th scope=\"col\">Stat</th><th scope=\"col\">{nick}</th><th scope=\"col\">League rank</th></tr></thead>\n<tbody>\n",
+        games,
+        if games == 1 { "game" } else { "games" },
     );
-    for row in &numbers.season {
+    for row in rows {
         let value = if row.stat.ends_with("a game") {
             format!("{:.1}", row.value)
         } else {
@@ -100,20 +147,14 @@ fn team_sections(numbers: &TeamStats, team: &str) -> String {
         );
     }
     html += "</tbody>\n</table></div>\n";
-    if let Some(game) = &numbers.last_game {
-        html += &last_game(game, team);
-    }
-    html += "<h2>Leaders</h2>\n";
-    for category in Category::ALL {
-        html += &board(numbers.leaders.get(key(category)), category, false);
-    }
     html
 }
 
 /// How one side of the last game reads in one row.
 type Cell = fn(&Line) -> String;
 
-fn last_game(game: &LastGame, team: &str) -> String {
+/// One game under `heading`, `team`'s side beside its opponent's.
+pub fn game_table(heading: &str, game: &LastGame, team: &str) -> String {
     let nick = escape(nickname(team));
     let them = escape(nickname(&game.opponent));
     let when = if game.season_type == "POST" {
@@ -126,7 +167,7 @@ fn last_game(game: &LastGame, team: &str) -> String {
         .as_ref()
         .map_or_else(String::new, |result| format!(", {result}"));
     let mut html = format!(
-        "<h2>Last game</h2>\n<p>{when} against the {}{result}.</p>\n<div class=\"table-wrap\" tabindex=\"0\"><table>\n<thead><tr><th scope=\"col\">Stat</th><th scope=\"col\">{nick}</th><th scope=\"col\">{them}</th></tr></thead>\n<tbody>\n",
+        "<h2>{heading}</h2>\n<p>{when} against the {}{result}.</p>\n<div class=\"table-wrap\" tabindex=\"0\"><table>\n<thead><tr><th scope=\"col\">Stat</th><th scope=\"col\">{nick}</th><th scope=\"col\">{them}</th></tr></thead>\n<tbody>\n",
         escape(name(&game.opponent))
     );
     let rows: [(&str, Cell); 7] = [

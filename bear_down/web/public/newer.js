@@ -6,6 +6,10 @@
 // data-from names the address and data-built-at the page's own time. A file
 // of the site's own, so the CSP's script-src 'self' allows it. The page
 // reads without it.
+//
+// The answer has the week bar (BEAR-025) last, since the Worker takes only a
+// body that starts with its heading; here it goes on top. A page for a week
+// still to come keeps its own bar, and its note on what these are.
 (function () {
   var script = document.currentScript;
   var from = script && script.getAttribute("data-from");
@@ -21,7 +25,20 @@
     });
     var asked = decodeURIComponent(window.location.hash.slice(1));
     var had = asked && document.getElementById(asked);
-    main.innerHTML = fresh.body;
+    var next = document.createElement("div");
+    next.innerHTML = fresh.body;
+    var note = main.querySelector(".week-note");
+    var bar = next.querySelector(".week-bar");
+    // The address of the week that was being played stays about that week
+    // once the next one has begun.
+    var own = /\/(\d{4}-\d{2})$/.exec(window.location.pathname);
+    if (own && !note && bar && !bar.querySelector('[selected][data-week="' + own[1] + '"]')) return;
+    if (bar) bar.remove();
+    if (note || !bar) bar = main.querySelector(".week-bar");
+    main.innerHTML = "";
+    [bar, note].concat([].slice.call(next.childNodes)).forEach(function (part) {
+      if (part) main.appendChild(part);
+    });
     document.title = fresh.title + " · Bear Down";
     open.forEach(function (id) {
       var team = document.getElementById(id);

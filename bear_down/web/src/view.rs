@@ -130,20 +130,10 @@ pub fn href(place: Place) -> String {
     address(&search, place, team_named(), week_from_address(&search))
 }
 
-/// The link to a page outside the app, such as the standings, which keeps
-/// the picked `week` for the way back (`cli/src/fan_team.js`).
+/// The link to a page outside the app, such as the standings, on the picked
+/// `week`'s own page if there is one (`cli/src/static_weeks.rs`).
 pub fn page_href(place: Place, team: &str, week: Option<ArchiveWeek>) -> String {
-    let href = place.href(Some(team));
-    let Some(week) = week.map(ArchiveWeek::value) else {
-        return href;
-    };
-    let (path, section) = href
-        .split_once('#')
-        .map_or((href.as_str(), String::new()), |(path, section)| {
-            (path, format!("#{section}"))
-        });
-    let joiner = if path.contains('?') { '&' } else { '?' };
-    format!("{path}{joiner}week={week}{section}")
+    place.href_in(Some(team), week.map(ArchiveWeek::value).as_deref())
 }
 
 /// Puts `address` in the address bar as a new history entry, unless the
@@ -224,7 +214,7 @@ pub fn follow_history(
 pub fn SiteNav(
     view: Signal<Place>,
     team: String,
-    /// The picked week, which every place keeps.
+    /// The picked week, which every place keeps, if the week bar has it.
     week: Option<ArchiveWeek>,
 ) -> Element {
     let current = view();
@@ -317,21 +307,15 @@ mod tests {
     }
 
     #[test]
-    fn a_page_outside_the_app_keeps_the_week_for_the_way_back() {
+    fn a_page_outside_the_app_opens_on_the_picked_week() {
         let week = Some(ArchiveWeek {
             season: 2026,
             week: 17,
         });
         let to = |place, team| page_href(place, team, week);
-        assert_eq!(
-            to(Place::Standings, "DET"),
-            "/standings?team=DET&week=2026-17"
-        );
-        assert_eq!(
-            to(Place::Injuries, "DET"),
-            "/injuries?team=DET&week=2026-17#det"
-        );
-        assert_eq!(to(Place::Stats, "DET"), "/stats/DET?week=2026-17");
+        assert_eq!(to(Place::Standings, "DET"), "/standings/2026-17?team=DET");
+        assert_eq!(to(Place::Injuries, "DET"), "/injuries/2026-17?team=DET#det");
+        assert_eq!(to(Place::Stats, "DET"), "/stats/DET/2026-17");
         assert_eq!(
             page_href(Place::Stats, "DET", None),
             Place::Stats.href(Some("DET"))

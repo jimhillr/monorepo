@@ -374,23 +374,26 @@ show kickoff times without live scores.
 
 ## How to see another week
 
-The row at the top of **Picks**, **Schedule** and **Watch** is the week the
-page shows. Use the arrows to go a week back or ahead, or tap the week to
+The row at the top of every page but **How it works** is the week the page
+shows. Use the arrows to go a week back or ahead, or tap the week to
 choose any week of the season; the one being played says **(now)**. Beside
 it is how far that week has come, such as **14 of 16 played**. The week
 stays as you go from page to page or pick another team. It is in the page's
 address, so you can bookmark it or send it to a friend, and your browser's
-Back button goes back to what you were looking at before. Standings,
-Injuries and Stats always show the latest.
+Back button goes back to what you were looking at before.
 
 **A week still to come** shows its whole schedule and which games matter for
 your team, from the results so far. The games before it that aren't played
 yet can go either way, so its picks can change until then. **Watch** says
-when your team plays that week and who shows it.
+when your team plays that week and who shows it. **Standings** and
+**Stats** show the latest and say so, and **Injuries** has the week's
+reports once the first ones are out.
 
 **A past week** shows what was known before it: what was certain for your
 team then, its odds and which games to root for. **Schedule** has every
-final score and whether it was good or bad for your team.
+final score and whether it was good or bad for your team. **Standings**
+has the table as it stood after that week, **Injuries** that week's last
+reports, and **Stats** your team's game that week and its season up to then.
 **What's certain** shows for the weeks when your team had clinched
 something, was out, or had few enough games left to count down, usually from
 about week 15. A note on **Picks**

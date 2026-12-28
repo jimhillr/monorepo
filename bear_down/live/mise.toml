@@ -21,6 +21,8 @@
 # affected-by: ../cli/src/clinch
 # affected-by: ../clinch
 # affected-by: ../cli/src/compute/standings.rs
+# Both carry the week bar (BEAR-025):
+# affected-by: ../cli/src/static_weeks.rs
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }

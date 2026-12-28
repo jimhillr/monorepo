@@ -400,7 +400,7 @@ fn flips(
 }
 
 /// A playoff round's name in `rooting.json`; `None` for the regular season.
-fn round_name(round: GameType) -> Option<&'static str> {
+pub(crate) fn round_name(round: GameType) -> Option<&'static str> {
     match round {
         GameType::Regular => None,
         GameType::WildCard => Some("wild_card"),

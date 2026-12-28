@@ -167,7 +167,7 @@ test.describe('Past weeks @req:BEAR-014', () => {
     await menu.getByRole('link', { name: 'Watch' }).click();
     await expect(page).toHaveURL(/\/watch\?arm=a&week=2025-11$/);
     await expect(shown(page)).toHaveText(weekName(week11));
-    await expect(menu.getByRole('link', { name: 'Standings' })).toHaveAttribute('href', /[?&]week=2025-11$/);
+    await expect(menu.getByRole('link', { name: 'Standings' })).toHaveAttribute('href', '/standings/2025-11');
     await menu.getByRole('link', { name: 'Picks' }).click();
     await expect(page).toHaveURL(/\/\?arm=a&week=2025-11$/);
     await expect(shown(page)).toHaveText(weekName(week11));

@@ -3,6 +3,10 @@
 The league table, this week's injury reports and the season's numbers,
 each a page of its own in the menu. Back to the [user guide](README.md).
 
+All three open on the latest, or on the week you picked on another page. The
+row at the top shows another week: see
+[how to see another week](rooting-guide.md#how-to-see-another-week).
+
 ## How to see the standings
 
 **Standings** in the menu opens the standings page:

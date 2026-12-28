@@ -1676,6 +1676,38 @@ grep = "Weeks still to come"
 description = "Next week opens from the week bar on Picks, Schedule and Watch, and from a link."
 
 [[eval]]
+id = "week-of-standings"
+requirement = "BEAR-025"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_played_week_shows_the_standings_as_they_stood_after_it"
+description = "A played week's standings page has the table as it stood after that week."
+
+[[eval]]
+id = "week-of-injuries"
+requirement = "BEAR-025"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_weeks_page_shows_only_that_weeks_reports"
+description = "No week's injuries page shows another week's reports as its own."
+
+[[eval]]
+id = "week-of-stats"
+requirement = "BEAR-025"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_played_weeks_page_has_that_weeks_game_and_the_season_up_to_it"
+description = "A played week's stats page has the team's game that week and its season up to it."
+
+[[eval]]
+id = "static-pages-follow-the-week"
+requirement = "BEAR-025"
+stages = ["ci", "cd"]
+kind = "playwright"
+grep = "The picked week on the static pages"
+description = "Standings, Injuries and Stats have the same week bar as the app, and picking a week on one shows it on the others."
+
+[[eval]]
 id = "live-ahead-index"
 requirement = "BEAR-025"
 stages = ["cd"]

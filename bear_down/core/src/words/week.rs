@@ -1,8 +1,9 @@
-//! The week bar (BEAR-025): one picked week for Picks, Schedule and Watch,
-//! in the same spot on each, with how far that week has come. The web app
-//! draws it (`web/src/week_bar.rs`), and `cli/src/prerender.rs` writes the
-//! same bar for the week being played, so nothing moves when the app takes
-//! over (WEB-201).
+//! The week bar (BEAR-025): one picked week for every page, in the same spot
+//! on each, with how far that week has come. The web app draws it
+//! (`web/src/week_bar.rs`) on Picks, Schedule and Watch, and
+//! `cli/src/prerender.rs` writes the same bar for the week being played, so
+//! nothing moves when the app takes over (WEB-201). Standings, Injuries and
+//! Stats have it from `cli/src/static_weeks.rs`.
 
 /// The picker's name for a screen reader.
 pub const PICKER: &str = "Week to show on every page";

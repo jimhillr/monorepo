@@ -86,6 +86,9 @@ const PAGES_JS: &str = r#"
 })();
 "#;
 
+/// The week bar's picker (BEAR-025), after [`FAN_TEAM_JS`].
+const WEEK_BAR_JS: &str = include_str!("week_bar.js");
+
 /// Keeps the team in the address (`/standings?team=DET`) on the page's
 /// links, after [`PAGES_JS`]. A file, so the browser test runs the same one.
 const FAN_TEAM_JS: &str = include_str!("fan_team.js");
@@ -94,10 +97,10 @@ const FAN_TEAM_JS: &str = include_str!("fan_team.js");
 /// pages (decision 0023). Bear Down's own, not the design system's.
 const VISITS_JS: &str = include_str!("visits.js");
 
-/// `/pages.js`: [`THEME_JS`], [`PAGES_JS`], [`FAN_TEAM_JS`], then
-/// [`VISITS_JS`].
+/// `/pages.js`: [`THEME_JS`], [`PAGES_JS`], [`FAN_TEAM_JS`],
+/// [`WEEK_BAR_JS`], then [`VISITS_JS`].
 pub fn script() -> String {
-    format!("{THEME_JS}{PAGES_JS}{FAN_TEAM_JS}{VISITS_JS}")
+    format!("{THEME_JS}{PAGES_JS}{FAN_TEAM_JS}{WEEK_BAR_JS}{VISITS_JS}")
 }
 
 /// The static pages' own rules, after the app's stylesheets in
@@ -119,6 +122,8 @@ body { background: var(--ds-color-bg, Canvas); color: var(--ds-color-text, Canva
 .static-page main a { color: var(--ds-color-accent, LinkText); }
 .static-page .source, .static-page .ties, .static-page .position { color: var(--ds-color-text-muted, GrayText); font-size: var(--ds-text-sm, 0.9rem); }
 .static-page .behind { border-left: 3px solid var(--ds-color-warning, var(--ds-color-accent, GrayText)); padding-left: var(--ds-space-3, 0.75rem); }
+.static-page main a.week-step { color: var(--ds-color-text, CanvasText); text-decoration: none; }
+.static-page .week-note { border-left: 3px solid var(--ds-color-border-strong, GrayText); padding-left: var(--ds-space-3, 0.75rem); }
 .table-wrap { margin: var(--ds-space-3, 0.75rem) 0; max-width: 100%; overflow-x: auto; }
 .static-page table { border-collapse: collapse; font-size: var(--ds-text-sm, 0.9rem); font-variant-numeric: tabular-nums; }
 .static-page caption { caption-side: top; color: var(--ds-color-text-muted, GrayText); padding-bottom: var(--ds-space-2, 0.5rem); text-align: left; }
@@ -161,9 +166,9 @@ body { background: var(--ds-color-bg, Canvas); color: var(--ds-color-text, Canva
 /// team (when the page is about one) where the app's team picker is, a
 /// link to its picks; the site's name, linking home; the menu with
 /// `current` marked; and the light or dark toggle, hidden until
-/// `/pages.js` runs. `team` is the team the page is about, if any, so the
-/// menu's links keep it.
-pub fn header(current: Option<Place>, team: Option<&str>) -> String {
+/// `/pages.js` runs. `team` is the team the page is about, if any, and
+/// `week` the picked one ("2026-15"), so the menu's links keep them.
+pub fn header(current: Option<Place>, team: Option<&str>, week: Option<&str>) -> String {
     let pill = team.map_or_else(String::new, |team| {
         format!(
             "<a class=\"team-picker team-pill\" href=\"{href}\" aria-label=\"The {nick}' picks\"><span class=\"team-monogram\" aria-hidden=\"true\">{abbr}</span>{full}</a>\n",
@@ -176,7 +181,7 @@ pub fn header(current: Option<Place>, team: Option<&str>) -> String {
     format!(
         "<header class=\"ds-masthead\"><div class=\"masthead-inner\">\n{pill}<p class=\"brand\"><a class=\"ds-display brand-wordmark\" href=\"{home}\">Bear Down</a></p>\n{menu}\n<div class=\"masthead-actions\"><button type=\"button\" class=\"ds-scheme-toggle\" hidden><span class=\"to-dark\">{moon}Dark</span><span class=\"to-light\" hidden>{sun}Light</span></button></div>\n</div></header>\n",
         home = Place::Picks.href(team),
-        menu = nav::html(current, team),
+        menu = nav::html(current, team, week),
         moon = icon(IconName::Moon),
         sun = icon(IconName::Sun),
     )
@@ -184,7 +189,7 @@ pub fn header(current: Option<Place>, team: Option<&str>) -> String {
 
 /// The design system's icon, inline. HTML needs no SVG namespace, and
 /// without it the page holds no address off the site.
-fn icon(name: IconName) -> String {
+pub(crate) fn icon(name: IconName) -> String {
     svg(name, None).replace(" xmlns=\"http://www.w3.org/2000/svg\"", "")
 }
 
@@ -221,6 +226,16 @@ pub struct Content {
     pub body: String,
 }
 
+impl Content {
+    /// The body the live Worker hands an open page, with the week `bar` as
+    /// it is now. The Worker takes only a page that starts with its heading
+    /// (`only_words` in `live/src/injuries.rs`), so the bar goes last and
+    /// `/newer.js` moves it to the top.
+    pub fn with_bar(self, bar: &str) -> String {
+        self.body + bar
+    }
+}
+
 /// Swaps in newer content than the page built at `built_at` when the live
 /// Worker has some at `from` (`web/public/newer.js`, a file for the CSP's
 /// `script-src 'self'`). With script off, or no answer, the page stays as
@@ -237,6 +252,21 @@ pub fn page(
     path: &str,
     current: Option<Place>,
     team: Option<&str>,
+    title: &str,
+    description: &str,
+    body: &str,
+) -> String {
+    week_page(path, current, team, None, title, description, body)
+}
+
+/// [`page`] for the picked `week` ("2026-15"), which its menu keeps. `path`
+/// is the page's one address: its own for a played week, and the latest's
+/// for a week whose page shows that.
+pub fn week_page(
+    path: &str,
+    current: Option<Place>,
+    team: Option<&str>,
+    week: Option<&str>,
     title: &str,
     description: &str,
     body: &str,
@@ -264,7 +294,7 @@ pub fn page(
         html_attributes(team),
         crate::head::tags(path, title, description),
         crate::money::STYLESHEET_PATH,
-        header(current, team),
+        header(current, team, week),
         footer(team),
     )
 }
@@ -307,7 +337,7 @@ mod tests {
 
     #[test]
     fn a_teams_page_keeps_the_team_in_the_menu_and_its_colors() {
-        let html = header(Some(Place::Stats), Some("DET"));
+        let html = header(Some(Place::Stats), Some("DET"), None);
         assert!(html.contains("<a class=\"ds-display brand-wordmark\" href=\"/teams/DET\">"));
         assert!(html.contains("<a href=\"/stats/DET\" aria-current=\"page\">Stats</a>"));
         assert!(html.contains("<a href=\"/injuries?team=DET#det\">Injuries</a>"));

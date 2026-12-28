@@ -476,12 +476,12 @@ net is, including when the net is close to zero.
   used by every page and shows the status of that week including future
   week's. I wanted to know what games mattered next week given the current
   state despite this week not being over."
-- Accept: Picks, Schedule and Watch carry the same one-row week bar in the
-  same spot, with every regular-season week of the season: the played ones,
+- Accept: Picks, Schedule, Watch, Standings, Injuries and Stats carry the
+  same one-row week bar in the same spot, with every regular-season week of the season: the played ones,
   the one being played, marked "(now)", and those still to come. It says
   how far the picked week has come ("Starts Dec 31", "14 of 16
   played", "Final"). The picked week is in the address of every page
-  (`?week=2026-17`), stays when the fan changes page or team, opens from a
+  (`/schedule?week=2026-17`, `/standings/2026-17`), stays when the fan changes page or team, opens from a
   link, and the browser's Back button returns to the one before. A week
   still to come shows its whole schedule and which games matter from the
   results so far, with the games before it that aren't played yet counted
@@ -490,9 +490,14 @@ net is, including when the net is close to zero.
   takes no feedback. Watch keeps its plan for every game left and names the
   team's own game in the picked week. The deployed site serves
   `/ahead/index.json` naming the weeks to come and a guide file for each
-  week and team. Standings, Injuries and Stats show today's, and keep the
-  picked week for the way back, until
-  [they follow it too](../issues/picked-week-on-the-static-pages.md).
+  week and team. Standings, Injuries and Stats have a static page for every
+  regular-season week, which the bar's arrows link with script off. A
+  played week's shows the standings as they stood after it, only that
+  week's last injury reports, and that week's games: a team's own beside
+  its opponent's with its season up to then, or every game on the league's
+  page. For a week still to come, Standings and Stats show the latest and
+  say so in one line, and Injuries says the reports aren't out until the
+  week's first one is; no page shows one week's data as another's.
 
 ## BEAR-026: The people who run Bear Down have a page in the app
 

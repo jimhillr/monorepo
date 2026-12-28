@@ -30,12 +30,13 @@ struct Answer {
 pub fn answer(args: &Args) -> anyhow::Result<String> {
     let built_at = crate::rfc3339(SystemTime::now());
     let files = injuries::Args::reading(&args.games, args.injuries.as_deref());
-    let report = injuries::read(&files, &built_at)?;
+    let (report, weeks) = injuries::Files::read(&files)?.latest(&built_at)?;
     let content = injuries_page::content(&report);
+    let bar = injuries_page::bar(&weeks, None);
     Ok(serde_json::to_string(&Answer {
         built_at,
         updated_at: report.updated_at,
-        title: content.title,
-        body: content.body,
+        title: content.title.clone(),
+        body: content.with_bar(&bar),
     })?)
 }

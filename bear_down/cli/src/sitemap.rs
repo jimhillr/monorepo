@@ -14,7 +14,9 @@ use crate::rooting::Guide;
 /// for (`team_pages.rs`). The guides, the app's other places, the standings,
 /// injuries and stats pages change with each build, so they carry the
 /// guide's date; the help and money pages change only when their words do,
-/// which the build doesn't know, so they carry none.
+/// which the build doesn't know, so they carry none. The pages of a single
+/// week (`static_weeks.rs`) aren't here: the week bar of the page they
+/// belong to links them all.
 pub fn sitemap(guide: &Guide, teams: &[&str]) -> String {
     let lastmod = escape(guide.generated_at.get(..10).unwrap_or(&guide.generated_at));
     let mut text = String::from(

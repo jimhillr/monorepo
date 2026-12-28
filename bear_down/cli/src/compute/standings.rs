@@ -12,6 +12,7 @@ use serde::Serialize;
 
 use super::Args;
 use crate::standings;
+use crate::static_weeks::Weeks;
 
 /// The answer; the live Worker reads the same shape
 /// (`live/src/standings.rs`, `Answer`).
@@ -33,10 +34,11 @@ pub fn answer(args: &Args) -> anyhow::Result<String> {
     let schedule = crate::schedule::parse(&crate::read_games(&args.games)?)?;
     let season = schedule.latest_season().context("games.csv has no games")?;
     let content = standings::content(&season, &built_at)?;
+    let bar = standings::bar(&Weeks::of(&season), None);
     Ok(serde_json::to_string(&Answer {
         results: Results::from_season(&season, &built_at),
         built_at,
-        title: content.title,
-        body: content.body,
+        title: content.title.clone(),
+        body: content.with_bar(&bar),
     })?)
 }

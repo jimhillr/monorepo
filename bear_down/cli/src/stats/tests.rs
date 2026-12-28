@@ -1,7 +1,7 @@
 use super::*;
 use crate::stats_page::{count, ordinal};
 
-const TEAM_CSV: &str = "season,week,team,season_type,game_id,opponent_team,completions,attempts,passing_yards,passing_tds,passing_interceptions,sacks_suffered,sack_yards_lost,carries,rushing_yards,rushing_tds,rushing_fumbles_lost,def_sacks,def_interceptions,fumble_recovery_opp,fumbles_lost_total,penalties,penalty_yards,fg_made,fg_att
+pub const TEAM_CSV: &str = "season,week,team,season_type,game_id,opponent_team,completions,attempts,passing_yards,passing_tds,passing_interceptions,sacks_suffered,sack_yards_lost,carries,rushing_yards,rushing_tds,rushing_fumbles_lost,def_sacks,def_interceptions,fumble_recovery_opp,fumbles_lost_total,penalties,penalty_yards,fg_made,fg_att
 2026,1,CHI,REG,2026_01_GB_CHI,GB,20,30,250,2,1,2,-15,25,110,1,0,3,1,1,1,5,40,1,2
 2026,1,GB,REG,2026_01_GB_CHI,CHI,22,35,300,1,1,3,-20,20,80,0,0,2,1,0,1,7,60,2,2
 2025,18,CHI,REG,2025_18_CHI_DET,DET,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
@@ -14,7 +14,7 @@ const PLAYER_CSV: &str = "player_id,player_display_name,position,headshot_url,re
 
 /// A 2026 schedule where the Bears beat the Packers 24-17 on Sep 13 and
 /// the Lions game on Sep 20 is played but not in the stats file.
-fn schedule() -> Schedule {
+pub fn schedule() -> Schedule {
     let csv = "game_id,season,game_type,week,gameday,gametime,away_team,away_score,home_team,home_score,location,spread_line,div_game,result
 2026_01_GB_CHI,2026,REG,1,2026-09-13,13:00,GB,17,CHI,24,Home,,1,7
 2026_02_CHI_DET,2026,REG,2,2026-09-20,13:00,CHI,10,DET,20,Home,,1,10
@@ -26,7 +26,7 @@ fn schedule() -> Schedule {
     }
 }
 
-fn stats(built_at: &str) -> Stats {
+pub fn stats(built_at: &str) -> Stats {
     match build(
         2026,
         built_at,
@@ -96,7 +96,7 @@ fn keeps_no_headshot_links_or_fantasy_columns() -> anyhow::Result<()> {
 #[test]
 fn pages_name_their_source_and_link_nothing_off_the_site() {
     let stats = stats("2026-09-22T09:00:00Z");
-    let team = stats_page::team(&stats, "CHI");
+    let team = stats_page::team(&stats, "CHI", None);
     assert!(team.contains("<h1>Chicago Bears stats, 2026</h1>"));
     assert!(team.contains(
         "Through week 1. Stats from nflverse (CC-BY-4.0), updated Mon, Sep 21 · 3:00 AM ET, built Tue, Sep 22 · 5:00 AM ET."
@@ -110,7 +110,7 @@ fn pages_name_their_source_and_link_nothing_off_the_site() {
     assert!(team.contains("Quarter &lt;Back&gt;"));
     assert!(team.contains("<a href=\"/stats/CHI\" aria-current=\"page\">Stats</a>"));
     assert!(team.contains("<a href=\"/stats\">League leaders and every team</a>"));
-    let league = stats_page::league(&stats);
+    let league = stats_page::league(&stats, None);
     assert!(league.contains("<h2>League leaders</h2>"));
     for team in bear_down_core::names::ALL {
         assert!(
@@ -126,7 +126,7 @@ fn pages_name_their_source_and_link_nothing_off_the_site() {
         assert!(!page.contains("<script>"), "no inline script");
     }
     // A team with no games yet still gets a page.
-    assert!(stats_page::team(&stats, "NE").contains("no games for this team yet"));
+    assert!(stats_page::team(&stats, "NE", None).contains("no games for this team yet"));
 }
 
 #[test]

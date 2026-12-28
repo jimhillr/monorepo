@@ -1,5 +1,6 @@
 //! The week bar (BEAR-025): the one picked week, in the same spot on Picks,
-//! Schedule and Watch, with how far that week has come. The week is in the
+//! Schedule and Watch, and on the pages the deploy writes for Standings,
+//! Injuries and Stats (`cli/src/static_weeks.rs`), with how far that week has come. The week is in the
 //! address (`view.rs`), so it stays from page to page and a link opens on
 //! it. A past week's guide comes from the archive, one still to come from
 //! `/ahead`, and the one being played is the live guide. The deploy writes
@@ -67,6 +68,12 @@ impl Weeks {
         let past = self.past.iter().copied().map(Some);
         let ahead = self.ahead.iter().copied().map(Some);
         past.chain([None]).chain(ahead).collect()
+    }
+
+    /// Whether `week` is one of those beside the live guide's own, and so
+    /// has a page of its own at Standings, Injuries and Stats.
+    pub fn offers(&self, week: ArchiveWeek) -> bool {
+        self.past.contains(&week) || self.ahead.contains(&week)
     }
 
     /// The weeks before and after `picked`; the outer `None` is the end of
@@ -207,6 +214,9 @@ mod tests {
         assert_eq!(weeks.beside(Some(week(13))).0, Some(None));
         assert_eq!(weeks.beside(Some(week(14))).1, None);
         assert_eq!(weeks.beside(Some(week(9))), (None, None));
+        assert!(weeks.offers(week(11)) && weeks.offers(week(13)));
+        // This week is the pages without one; week 9 has none.
+        assert!(!weeks.offers(week(12)) && !weeks.offers(week(9)));
     }
 
     #[test]

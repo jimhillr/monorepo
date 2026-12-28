@@ -18,20 +18,26 @@
 //! the page picks up without a deploy (`docs/injuries-json.md`, "Every
 //! morning").
 //!
+//! Every regular-season week has a page beside it (`/injuries/2026-15`,
+//! BEAR-025, `static_weeks.rs`) with that week's own reports only: a played
+//! week's last ones, and none until the first is out for one still to come.
+//!
 //! `bear_down injuries [--out <path>] [--json <path>] [--games <path or URL>]
 //! [--injuries <path or URL>]`, run by the release task after
 //! `bear_down page --site`, which writes the stylesheet it links.
 
 use std::collections::BTreeMap;
+use std::path::Path;
 use std::time::SystemTime;
 
 use anyhow::{Context, bail};
 use bear_down_core::kickoff;
 use bear_down_core::watch::{Weekday, add_days, weekday};
-use bear_down_core::{Date, Game, Season};
+use bear_down_core::{Date, Game, Schedule, Season};
 use serde::Serialize;
 
 use crate::download;
+use crate::static_weeks::{self, Span, Weeks};
 
 /// Where the page is served.
 pub const PATH: &str = "/injuries";
@@ -161,36 +167,72 @@ impl Args {
     }
 }
 
-/// This week's report from the files `args` names, read now.
-pub fn read(args: &Args, built_at: &str) -> anyhow::Result<Report> {
-    let report = crate::read_games(&args.games)
-        .and_then(|text| crate::schedule::parse(&text))
-        .and_then(|schedule| {
-            let season = schedule.latest_season().context("games.csv has no games")?;
-            let source = args
-                .injuries
-                .clone()
-                .unwrap_or_else(|| injuries_url(season.year));
+/// The files the reports are made from.
+pub struct Files {
+    schedule: Schedule,
+    csv: String,
+    /// When nflverse last changed its injuries file, if known.
+    updated_at: Option<String>,
+}
+
+impl Files {
+    /// The files `args` names, read now.
+    pub fn read(args: &Args) -> anyhow::Result<Self> {
+        let read = || {
+            let schedule = crate::schedule::parse(&crate::read_games(&args.games)?)?;
+            let year = schedule
+                .latest_season()
+                .context("games.csv has no games")?
+                .year;
+            let source = args.injuries.clone().unwrap_or_else(|| injuries_url(year));
             let (csv, updated_at) = read_injuries(&source)?;
-            report(&season, &csv, updated_at, built_at)
-        });
-    report.context("couldn't read this week's injury reports")
+            anyhow::Ok(Self {
+                schedule,
+                csv,
+                updated_at,
+            })
+        };
+        read().context("couldn't read this week's injury reports")
+    }
+
+    fn season(&self) -> anyhow::Result<Season<'_>> {
+        self.schedule
+            .latest_season()
+            .context("games.csv has no games")
+    }
+
+    /// This week's report, with the season's weeks for the page's bar.
+    pub fn latest(&self, built_at: &str) -> anyhow::Result<(Report, Weeks)> {
+        let season = self.season()?;
+        let report = report(&season, &self.csv, self.updated_at.clone(), built_at)?;
+        Ok((report, Weeks::of(&season)))
+    }
 }
 
 /// Writes the page and the file. When the games or injuries can't be read,
 /// it writes a page that says so and still succeeds (rule 2).
 pub fn run(args: &Args) -> anyhow::Result<()> {
     let built_at = crate::rfc3339(SystemTime::now());
-    let report = read(args, &built_at);
+    let files = Files::read(args);
+    let report = match &files {
+        Ok(files) => files.latest(&built_at),
+        Err(error) => Err(anyhow::anyhow!("{error:#}")),
+    };
     let html = match &report {
-        Ok(report) => crate::injuries_page::page(report),
+        Ok((report, weeks)) => crate::injuries_page::page(report, weeks),
         Err(error) => {
             eprintln!("bear_down: injuries not built, writing the fallback page: {error:#}");
             crate::injuries_page::unavailable(&built_at)
         }
     };
     std::fs::write(&args.out, html).with_context(|| format!("couldn't write {}", args.out))?;
-    if let Ok(report) = &report {
+    if let (Ok(files), Ok((report, weeks))) = (&files, &report) {
+        write_weeks(
+            &Path::new(&args.out).with_extension(""),
+            files,
+            report,
+            weeks,
+        )?;
         let json = serde_json::to_string(report)?;
         std::fs::write(&args.json, json)
             .with_context(|| format!("couldn't write {}", args.json))?;
@@ -199,6 +241,33 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
         let _ = std::fs::remove_file(&args.json);
     }
     eprintln!("bear_down: wrote the injuries page to {}", args.out);
+    Ok(())
+}
+
+/// Writes the page of every regular-season week into `dir`, as
+/// `2026-15.html`: `latest` for the week being played, and that week's own
+/// reports for any other.
+fn write_weeks(dir: &Path, files: &Files, latest: &Report, weeks: &Weeks) -> anyhow::Result<()> {
+    let season = files.season()?;
+    let rows = parse(&files.csv, season.year)?;
+    for (week, span) in weeks.pages() {
+        let reported = rows.iter().any(|row| row.week == week).then_some(week);
+        let mut own = report_of(
+            &season,
+            &rows,
+            (Some(week), reported),
+            files.updated_at.clone(),
+            &latest.built_at,
+        );
+        if span == Span::Past {
+            // Every report is in once the games are over.
+            own.final_reports = (own.games.iter())
+                .flat_map(|game| [game.away.clone(), game.home.clone()])
+                .collect();
+        }
+        let html = crate::injuries_page::week_page(latest, &own, weeks, week, span);
+        static_weeks::write(&dir.join(format!("{}.html", weeks.value(week))), &html)?;
+    }
     Ok(())
 }
 
@@ -268,6 +337,23 @@ pub fn report(
             .filter(|&reported| reported <= week)
             .max()
     });
+    Ok(report_of(
+        season,
+        &rows,
+        (week, report_week),
+        updated_at,
+        built_at,
+    ))
+}
+
+/// The report for the games of `week`, from the `rows` of `report_week`.
+fn report_of(
+    season: &Season<'_>,
+    rows: &[Row],
+    (week, report_week): (Option<u8>, Option<u8>),
+    updated_at: Option<String>,
+    built_at: &str,
+) -> Report {
     let mut games: Vec<&Game> = season
         .games()
         .iter()
@@ -292,10 +378,13 @@ pub fn report(
     };
     let mut teams: BTreeMap<String, Vec<Player>> = BTreeMap::new();
     for row in rows
-        .into_iter()
+        .iter()
         .filter(|row| Some(row.week) == report_week && playing.contains(&row.team.as_str()))
     {
-        teams.entry(row.team).or_default().push(row.player);
+        teams
+            .entry(row.team.clone())
+            .or_default()
+            .push(row.player.clone());
     }
     for players in teams.values_mut() {
         players.sort_by_key(|player| (status_rank(player.status.as_deref()), player.name.clone()));
@@ -320,7 +409,7 @@ pub fn report(
             }
             None => false,
         };
-    Ok(Report {
+    Report {
         format: FORMAT,
         season: season.year,
         week,
@@ -346,7 +435,7 @@ pub fn report(
         byes,
         final_reports,
         teams,
-    })
+    }
 }
 
 /// The day the league wants both teams' final reports for a game on
@@ -551,6 +640,65 @@ pub(crate) mod tests {
             Ok(report) => report,
             Err(error) => panic!("report: {error}"),
         }
+    }
+
+    /// The weeks of [`schedule`].
+    pub fn weeks_at(week: u8) -> Weeks {
+        let schedule = schedule(week);
+        let season = schedule.season(2024);
+        Weeks::of(&season.unwrap_or_else(|| panic!("2024 is there")))
+    }
+
+    /// Every page `bear_down injuries` writes for a week, by its name, in
+    /// the week before week 16.
+    fn week_pages() -> BTreeMap<u8, String> {
+        let files = Files {
+            schedule: schedule(16),
+            csv: INJURIES.to_string(),
+            updated_at: Some("2024-12-17T07:00:00Z".to_string()),
+        };
+        let dir = std::env::temp_dir().join(format!("bear_down_injuries_{}", std::process::id()));
+        let written = || {
+            let (latest, weeks) = files.latest("2024-12-17T09:00:00Z")?;
+            write_weeks(&dir, &files, &latest, &weeks)?;
+            let pages = (weeks.pages())
+                .map(|(week, _)| {
+                    let path = dir.join(format!("{}.html", weeks.value(week)));
+                    Ok((week, std::fs::read_to_string(path)?))
+                })
+                .collect::<anyhow::Result<_>>()?;
+            std::fs::remove_dir_all(&dir)?;
+            anyhow::Ok(pages)
+        };
+        written().unwrap_or_else(|error| panic!("the pages should be written: {error:#}"))
+    }
+
+    #[test]
+    fn a_weeks_page_shows_only_that_weeks_reports() {
+        let pages = week_pages();
+        assert_eq!(pages.len(), 18);
+        // A played week: its last reports, which no longer change.
+        let past = &pages[&15];
+        assert!(past.contains("<h1>Week 15 NFL injury reports</h1>"));
+        assert!(past.contains("The last reports before the week 15 games."));
+        assert!(past.contains("<th scope=\"row\">Jaylon Johnson (CB)</th><td>Out</td>"));
+        assert!(!past.contains("Not known yet"));
+        assert!(!past.contains("built "), "{past}");
+        assert!(!past.contains("/newer.js"));
+        assert!(past.contains("selected>Week 15</option>"));
+        // One nflverse has nothing for.
+        let none = &pages[&3];
+        assert!(none.contains("<p>nflverse has no injury reports for week 3.</p>"));
+        assert!(!none.contains("Jaylon Johnson"));
+        // One still to come never shows this week's as its own.
+        let ahead = &pages[&17];
+        assert!(ahead.contains("<h1>Week 17 NFL injury reports</h1>"));
+        assert!(ahead.contains("These reports aren't out yet."));
+        assert!(ahead.contains("<a href=\"/injuries\">See the latest injury reports</a>"));
+        assert!(!ahead.contains("<table>"));
+        // The week being played is the page itself.
+        assert!(pages[&16].contains("Week 16's first reports come out midweek"));
+        assert!(pages[&16].contains("/newer.js"));
     }
 
     #[test]

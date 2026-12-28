@@ -72,8 +72,12 @@
 /money
   Cache-Control: public, max-age=0, must-revalidate
 
-# The standings page (`bear_down standings`, decision 0018).
+# The standings page (`bear_down standings`, decision 0018), and its page
+# for each week (BEAR-025).
 /standings
+  Cache-Control: public, max-age=0, must-revalidate
+
+/standings/*
   Cache-Control: public, max-age=0, must-revalidate
 
 # The season's finals for the live playoff picture (`bear_down standings
@@ -81,8 +85,12 @@
 /results.json
   Cache-Control: public, max-age=0, must-revalidate
 
-# The injuries page and its file (`bear_down injuries`, decision 0018).
+# The injuries page and its file (`bear_down injuries`, decision 0018), and
+# its page for each week.
 /injuries
+  Cache-Control: public, max-age=0, must-revalidate
+
+/injuries/*
   Cache-Control: public, max-age=0, must-revalidate
 
 /injuries.json

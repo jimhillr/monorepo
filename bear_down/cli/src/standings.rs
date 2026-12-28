@@ -15,11 +15,16 @@
 //! read after the last final (`compute/standings.rs`,
 //! `live/src/standings.rs`).
 //!
+//! Every regular-season week has a page beside it (`/standings/2026-15`,
+//! BEAR-025, `static_weeks.rs`): a played week's shows the standings as they
+//! stood after it, and any other's the latest.
+//!
 //! `bear_down standings [--out <path>] [--games <path or URL>]`, run by the
 //! release task after `bear_down page --site`, which writes the
 //! stylesheet it links.
 
 use std::fmt::Write as _;
+use std::path::Path;
 use std::time::SystemTime;
 
 use anyhow::{Context, bail};
@@ -34,6 +39,7 @@ use bear_down_core::{
 
 use crate::chrome::{Content, newer_script};
 use crate::clinch::Marks;
+use crate::static_weeks::{self, Span, Weeks};
 use crate::why::nickname;
 
 /// Where the page is served.
@@ -96,6 +102,13 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
     };
     std::fs::write(&args.out, html).with_context(|| format!("couldn't write {}", args.out))?;
     eprintln!("bear_down: wrote the standings page to {}", args.out);
+    if let Ok(schedule) = &schedule {
+        write_weeks(
+            &Path::new(&args.out).with_extension(""),
+            schedule,
+            &built_at,
+        )?;
+    }
     if let Some(out) = &args.results {
         match schedule.ok().as_ref().and_then(Schedule::latest_season) {
             Some(season) => {
@@ -110,6 +123,23 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// Writes the page of every regular-season week into `dir`, as
+/// `2026-15.html`. One that can't be worked out says so, as the page itself
+/// does.
+fn write_weeks(dir: &Path, schedule: &Schedule, built_at: &str) -> anyhow::Result<()> {
+    let Some(season) = schedule.latest_season() else {
+        return Ok(());
+    };
+    let weeks = Weeks::of(&season);
+    crate::archive::on_every_core(weeks.pages().collect(), |(week, span)| {
+        let html = week_page(schedule, &season, &weeks, week, span, built_at).unwrap_or_else(|e| {
+            eprintln!("bear_down: no standings for week {week}: {e:#}");
+            unavailable(built_at)
+        });
+        static_weeks::write(&dir.join(format!("{}.html", weeks.value(week))), &html)
+    })
+}
+
 fn read_schedule(games: &str) -> anyhow::Result<Schedule> {
     crate::schedule::parse(&crate::read_games(games)?)
 }
@@ -118,32 +148,106 @@ fn read_schedule(games: &str) -> anyhow::Result<Schedule> {
 /// the scripts that show its "not updated since" note and take newer
 /// standings from the live Worker.
 pub fn page(season: &Season<'_>, built_at: &str) -> anyhow::Result<String> {
-    let Content { title, mut body } = content(season, built_at)?;
+    latest(season, &bar(&Weeks::of(season), None), None, built_at)
+}
+
+/// The latest standings under `top`, on the page of `week` ("2026-17") if it
+/// is one's.
+fn latest(
+    season: &Season<'_>,
+    top: &str,
+    week: Option<&str>,
+    built_at: &str,
+) -> anyhow::Result<String> {
+    let Content { title, body } = content(season, built_at)?;
+    let mut body = format!("{top}{body}");
     if body.contains("data-stale-after") {
         let _ = writeln!(body, "<script src=\"{STALE_SCRIPT}\" defer></script>");
     }
     body += &newer_script(NEWER, built_at);
-    Ok(shell(
-        &title,
-        "Every NFL division and both conferences' playoff seeding, with the tiebreaker that decides each tie and who is in the hunt, clinched or eliminated.",
-        &body,
-    ))
+    Ok(week_shell(PATH, week, &title, DESCRIPTION, &body))
 }
+
+/// The page of one `week`: the standings after it once it is over, or the
+/// latest.
+fn week_page(
+    schedule: &Schedule,
+    season: &Season<'_>,
+    weeks: &Weeks,
+    week: u8,
+    span: Span,
+    built_at: &str,
+) -> anyhow::Result<String> {
+    let value = weeks.value(week);
+    match span {
+        Span::Now => latest(season, &bar(weeks, None), None, built_at),
+        Span::Ahead => {
+            let top = bar(weeks, Some(week)) + &static_weeks::ahead_note(week, "standings");
+            latest(season, &top, Some(&value), built_at)
+        }
+        Span::Past => {
+            let after = week.saturating_add(1);
+            // Nothing is left to unplay after the last week.
+            let then = match season.week(after) {
+                Some(_) => schedule.as_of(season.year, after)?,
+                None => schedule.clone(),
+            };
+            let then = then.season(season.year).context("the season is gone")?;
+            let Content { title, body } = content_after(&then, week)?;
+            Ok(week_shell(
+                &format!("{PATH}/{value}"),
+                Some(&value),
+                &title,
+                DESCRIPTION,
+                &(bar(weeks, Some(week)) + &body),
+            ))
+        }
+    }
+}
+
+/// The week bar on this page.
+pub fn bar(weeks: &Weeks, picked: Option<u8>) -> String {
+    weeks.bar(picked, |week| Place::Standings.href_in(None, week))
+}
+
+const DESCRIPTION: &str = "Every NFL division and both conferences' playoff seeding, with the tiebreaker that decides each tie and who is in the hunt, clinched or eliminated.";
 
 /// Where the live Worker answers newer standings (`live/src/standings.rs`).
 const NEWER: &str = "/api/standings";
 
 /// What the page says for `season`, as of `built_at` (RFC 3339 UTC).
 pub fn content(season: &Season<'_>, built_at: &str) -> anyhow::Result<Content> {
-    let standings = Standings::from_season(season)?;
-    let race = Race::new(season, &standings);
-    let marks = Marks::new(season);
-    let finished = season.regular_season().all(Game::is_played);
-    let title = if finished {
+    let title = if is_over(season) {
         format!("{} final NFL standings", season.year)
     } else {
         format!("{} NFL standings", season.year)
     };
+    tables(season, title, &freshness(season, built_at))
+}
+
+/// What the page says for `season` as it stood after `week`. It names no
+/// build time: it doesn't change.
+fn content_after(season: &Season<'_>, week: u8) -> anyhow::Result<Content> {
+    let title = format!("{} NFL standings after week {week}", season.year);
+    let source = format!(
+        "<p class=\"source\">{}.</p>\n",
+        source_words(season).unwrap_or_else(|| "From the nflverse schedule".to_string())
+    );
+    tables(season, title, &source)
+}
+
+/// Whether every regular-season game has been played.
+fn is_over(season: &Season<'_>) -> bool {
+    season.regular_season().all(Game::is_played)
+}
+
+/// Both conferences' tables under `title`, then `source` and what the marks
+/// mean.
+fn tables(season: &Season<'_>, title: String, source: &str) -> anyhow::Result<Content> {
+    let standings = Standings::from_season(season)?;
+    let race = Race::new(season, &standings);
+    let marks = Marks::new(season);
+    let finished = is_over(season);
     let mut body = format!("<h1>{title}</h1>\n");
     for conference in [Conference::Afc, Conference::Nfc] {
         body += &conference_section(
@@ -155,7 +259,7 @@ pub fn content(season: &Season<'_>, built_at: &str) -> anyhow::Result<Content> {
             finished,
         );
     }
-    body += &freshness(season, built_at);
+    body += source;
     body += LEGEND;
     Ok(Content { title, body })
 }
@@ -187,28 +291,29 @@ const LEGEND: &str = "<h2 id=\"marks\">What marks mean</h2>
 <p class=\"source\">Marks and magic numbers come from results and tiebreakers, never from odds. A tie that rests on strength of victory or strength of schedule is settled once no games left can change it. One that rests on points stays open until the last game. Ties in the tables use the NFL's steps up to strength of schedule, not the points steps.</p>
 ";
 
-/// Where the standings come from and how fresh they are (rule 1).
-fn freshness(season: &Season<'_>, built_at: &str) -> String {
+/// "Worked out by Bear Down from nflverse results through Dec 21", or
+/// `None` before the first game.
+fn source_words(season: &Season<'_>) -> Option<String> {
     let through = season
         .regular_season()
         .filter(|game| game.is_played())
         .map(|game| game.gameday)
-        .max();
+        .max()?;
+    Some(format!(
+        "Worked out by Bear Down from nflverse results through {}",
+        day_name(through)
+    ))
+}
+
+/// Where the standings come from and how fresh they are (rule 1).
+fn freshness(season: &Season<'_>, built_at: &str) -> String {
     let next = season
         .regular_season()
         .filter(|game| !game.is_played())
         .min_by_key(|game| (game.gameday, game.gametime));
     let mut text = String::from("<p class=\"source\">");
-    match through {
-        Some(day) => {
-            let _ = write!(
-                text,
-                "Worked out by Bear Down from nflverse results through {}",
-                day_name(day)
-            );
-        }
-        None => text += "No games played yet; from the nflverse schedule",
-    }
+    text += &source_words(season)
+        .unwrap_or_else(|| "No games played yet; from the nflverse schedule".to_string());
     let _ = write!(text, "; built {}.", moment_label(built_at));
     if let Some(game) = next {
         let _ = write!(
@@ -433,7 +538,19 @@ pub(crate) fn kickoff_name(id: &str, date: Date, time: Option<Kickoff>) -> Strin
 
 /// The standings page around `body`, with the site's menu (`chrome.rs`).
 fn shell(title: &str, description: &str, body: &str) -> String {
-    crate::chrome::page(PATH, Some(Place::Standings), None, title, description, body)
+    week_shell(PATH, None, title, description, body)
+}
+
+/// [`shell`] at `path`, for the picked `week` ("2026-15").
+fn week_shell(
+    path: &str,
+    week: Option<&str>,
+    title: &str,
+    description: &str,
+    body: &str,
+) -> String {
+    let place = Some(Place::Standings);
+    crate::chrome::week_page(path, place, None, week, title, description, body)
 }
 
 #[cfg(test)]
@@ -607,6 +724,57 @@ mod tests {
             Some(game) => game.clone(),
             None => panic!("the fixture has games"),
         }
+    }
+
+    /// The page of `picked` in 2024 before `week`.
+    fn week_html(week: u8, picked: u8) -> String {
+        let schedule = schedule(2024, week);
+        let season = schedule.season(2024).unwrap_or_else(|| panic!("2024"));
+        let weeks = Weeks::of(&season);
+        let span = weeks.pages().find(|(number, _)| *number == picked);
+        let (_, span) = span.unwrap_or_else(|| panic!("week {picked} has a page"));
+        week_page(
+            &schedule,
+            &season,
+            &weeks,
+            picked,
+            span,
+            "2026-12-14T00:31:07Z",
+        )
+        .unwrap_or_else(|error| panic!("{error:#}"))
+    }
+
+    #[test]
+    fn a_played_week_shows_the_standings_as_they_stood_after_it() {
+        let html = week_html(18, 16);
+        assert!(html.contains("<h1>2024 NFL standings after week 16</h1>"));
+        assert!(html.contains("selected>Week 16</option>"));
+        // The same tables as the page had before week 17.
+        let tables = |html: &str| {
+            let start = html.find("</h1>").unwrap_or_default();
+            let end = html.find("<p class=\"source\">").unwrap_or_default();
+            html[start..end].to_string()
+        };
+        let then = self::html(2024, 17);
+        assert_eq!(tables(&html), tables(&then));
+        assert_ne!(tables(&html), tables(&self::html(2024, 18)));
+        // It doesn't change, so nothing says when it was built or asks for
+        // anything newer.
+        assert!(html.contains("nflverse results through Dec 23.</p>"));
+        assert!(!html.contains("built "));
+        assert!(!html.contains("/newer.js"));
+        assert!(week_html(19, 18).contains("<h1>2024 NFL standings after week 18</h1>"));
+    }
+
+    #[test]
+    fn a_week_to_come_shows_the_latest_and_says_so() {
+        let html = week_html(17, 18);
+        assert!(html.contains("<h1>2024 NFL standings</h1>"));
+        assert!(html.contains("Week 18 is still to come. These are the standings so far."));
+        assert!(html.contains("selected>Week 18</option>"));
+        assert!(html.contains("/newer.js"));
+        // The week being played is the page without a week.
+        assert_eq!(week_html(17, 17), self::html(2024, 17));
     }
 
     #[test]

@@ -155,7 +155,7 @@ fn masthead(guide: &Guide, place: Place) -> String {
         options = team_options(team),
         star = svg(IconName::Star, None),
         moon = svg(IconName::Moon, None),
-        menu = nav::html(Some(place), Some(team)),
+        menu = nav::html(Some(place), Some(team), None),
     )
 }
 
@@ -283,17 +283,22 @@ fn header(guide: &Guide, now: f64) -> Option<Header> {
 
 /// "Week 13, 2026 season", or the playoff round.
 pub(crate) fn when(guide: &Guide) -> String {
-    let round = match guide.round.as_deref() {
+    week_words(guide.round.as_deref(), guide.week, guide.season)
+}
+
+/// [`when`] for a `round` as `rooting.json` names it, or else a week.
+pub(crate) fn week_words(round: Option<&str>, week: Option<u8>, season: u16) -> String {
+    let round = match round {
         Some("wild_card") => Some("Wild card round"),
         Some("divisional") => Some("Divisional round"),
         Some("conference") => Some("Conference championships"),
         Some("super_bowl") => Some("Super Bowl"),
         _ => None,
     };
-    match (round, guide.week) {
-        (Some(round), _) => format!("{round}, {} season", guide.season),
-        (None, Some(week)) => format!("Week {week}, {} season", guide.season),
-        (None, None) => format!("{} season", guide.season),
+    match (round, week) {
+        (Some(round), _) => format!("{round}, {season} season"),
+        (None, Some(week)) => format!("Week {week}, {season} season"),
+        (None, None) => format!("{season} season"),
     }
 }
 

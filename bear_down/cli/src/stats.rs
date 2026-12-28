@@ -12,6 +12,9 @@
 //! nflverse is behind the results (rule 1). When a file can't be read it
 //! still writes every page, saying so, and succeeds (rule 2).
 //!
+//! Every regular-season week has pages of its own beside those
+//! (`/stats/2026-15` and `/stats/CHI/2026-15`, BEAR-025, `stats_weeks.rs`).
+//!
 //! `bear_down stats [--site <dir>] [--games <path or URL>] [--team-stats
 //! <path or URL>] [--player-stats <path or URL>]`, run by the release task
 //! after `bear_down page --site`, which writes the stylesheet the pages
@@ -24,13 +27,14 @@ use std::time::SystemTime;
 
 use anyhow::{Context, bail};
 use bear_down_core::stats::{
-    Category, Line, MEASURES, PlayerSeason, TeamGame, last_game, leaders, parse_player_seasons,
-    parse_team_games, rank, team_seasons,
+    Category, Line, MEASURES, PlayerSeason, TeamGame, TeamSeason, last_game, leaders,
+    parse_player_seasons, parse_team_games, rank, team_seasons,
 };
-use bear_down_core::{Date, Schedule, names};
+use bear_down_core::{Date, Schedule, Season, names};
 use serde::Serialize;
 
-use crate::{download, stats_page};
+use crate::static_weeks::Weeks;
+use crate::{download, stats_page, stats_weeks};
 
 /// The port's format name.
 pub const FORMAT: &str = "bear-down-stats/1";
@@ -156,36 +160,39 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
     let url = |template: &str| template.replace("{season}", &season.to_string());
     let team_source = args.team_stats.clone().unwrap_or_else(|| url(TEAM_URL));
     let player_source = args.player_stats.clone().unwrap_or_else(|| url(PLAYER_URL));
-    let stats = match fetch(&team_source).and_then(|(team, updated)| {
+    let (stats, games) = match fetch(&team_source).and_then(|(team, updated)| {
         let player = fetch(&player_source)?.0;
-        build(
-            season,
-            &built_at,
-            updated,
-            &team,
-            &player,
-            schedule.as_ref(),
-        )
+        let schedule = schedule.as_ref();
+        let stats = build(season, &built_at, updated, &team, &player, schedule)?;
+        Ok((stats, parse_team_games(&team)?))
     }) {
-        Ok(stats) => stats,
+        Ok(built) => built,
         Err(error) => {
             eprintln!("bear_down: stats not built, writing the fallback pages: {error:#}");
-            unavailable(season, &built_at, &format!("{error:#}"))
+            let stats = unavailable(season, &built_at, &format!("{error:#}"));
+            (stats, Vec::new())
         }
     };
-    write(Path::new(&args.site), &stats)
+    let site = Path::new(&args.site);
+    let season = schedule.as_ref().and_then(Schedule::latest_season);
+    let weeks = season.as_ref().map(Weeks::of);
+    write(site, &stats, weeks.as_ref())?;
+    match (season, weeks) {
+        (Some(season), Some(weeks)) => stats_weeks::write(site, &stats, &games, &season, &weeks),
+        _ => Ok(()),
+    }
 }
 
-fn write(site: &Path, stats: &Stats) -> anyhow::Result<()> {
+fn write(site: &Path, stats: &Stats, weeks: Option<&Weeks>) -> anyhow::Result<()> {
     let json = serde_json::to_string(stats)?;
     std::fs::write(site.join("stats.json"), json).context("couldn't write stats.json")?;
-    std::fs::write(site.join("stats.html"), stats_page::league(stats))
+    std::fs::write(site.join("stats.html"), stats_page::league(stats, weeks))
         .context("couldn't write stats.html")?;
     let dir = site.join("stats");
     std::fs::create_dir_all(&dir).with_context(|| format!("couldn't make {}", dir.display()))?;
     for team in names::ALL {
         let path = dir.join(format!("{team}.html"));
-        std::fs::write(&path, stats_page::team(stats, team))
+        std::fs::write(&path, stats_page::team(stats, team, weeks))
             .with_context(|| format!("couldn't write {}", path.display()))?;
     }
     eprintln!(
@@ -226,61 +233,21 @@ pub fn build(
         bail!("the team stats file has no {season} games yet");
     }
     let players = parse_player_seasons(player_csv)?;
-    let played = played_games(schedule, season);
-    let scores: HashMap<String, (String, u16, u16)> = played
-        .iter()
-        .map(|game| {
-            (
-                game.id.clone(),
-                (game.away.clone(), game.away_score, game.home_score),
-            )
-        })
-        .collect();
+    let the_season = schedule.and_then(|schedule| schedule.season(season));
+    let played = the_season.as_ref().map(played_games).unwrap_or_default();
+    let scores = scores(&played);
     let seasons = team_seasons(&games, season, &scores);
     let mut teams = BTreeMap::new();
     for team in names::ALL {
         let Some(own) = seasons.get(team) else {
             continue;
         };
-        let ranked = MEASURES
-            .iter()
-            .filter_map(|measure| {
-                rank(&seasons, team, measure).map(|(value, rank)| Ranked {
-                    stat: measure.label,
-                    value: (value * 10.0).round() / 10.0,
-                    rank,
-                    of: seasons.len(),
-                })
-            })
-            .collect();
-        let last = last_game(&games, team).map(|(game, opponent)| LastGame {
-            season_type: game.season_type.clone(),
-            week: game.week,
-            game_id: game.game_id.clone(),
-            opponent: game.opponent.clone(),
-            result: scores
-                .get(&game.game_id)
-                .map(|(away, away_score, home_score)| {
-                    let (us, them) = if away == team {
-                        (away_score, home_score)
-                    } else {
-                        (home_score, away_score)
-                    };
-                    let mark = match us.cmp(them) {
-                        std::cmp::Ordering::Greater => "W",
-                        std::cmp::Ordering::Less => "L",
-                        std::cmp::Ordering::Equal => "T",
-                    };
-                    format!("{mark} {us}-{them}")
-                }),
-            own: game.line,
-            opponent_line: opponent.map(|game| game.line),
-        });
+        let last = last_game(&games, team).map(|(game, opponent)| game_of(game, opponent, &scores));
         teams.insert(
             team.to_string(),
             TeamStats {
                 games: own.games,
-                season: ranked,
+                season: ranked(&seasons, team),
                 last_game: last,
                 leaders: boards(&players, Some(team), TEAM_LEADERS),
             },
@@ -365,7 +332,7 @@ fn boards(
 }
 
 /// A played game of the schedule, with what the stats need.
-struct Played {
+pub struct Played {
     id: String,
     gameday: Date,
     away: String,
@@ -373,10 +340,7 @@ struct Played {
     home_score: u16,
 }
 
-fn played_games(schedule: Option<&Schedule>, season: u16) -> Vec<Played> {
-    let Some(season) = schedule.and_then(|schedule| schedule.season(season)) else {
-        return Vec::new();
-    };
+pub fn played_games(season: &Season<'_>) -> Vec<Played> {
     season
         .games()
         .iter()
@@ -391,6 +355,63 @@ fn played_games(schedule: Option<&Schedule>, season: u16) -> Vec<Played> {
             })
         })
         .collect()
+}
+
+/// A game id to its away team and final score, away first.
+pub type Scores = HashMap<String, (String, u16, u16)>;
+
+pub fn scores(played: &[Played]) -> Scores {
+    played
+        .iter()
+        .map(|game| {
+            (
+                game.id.clone(),
+                (game.away.clone(), game.away_score, game.home_score),
+            )
+        })
+        .collect()
+}
+
+/// `team`'s season stats, each with its rank.
+pub fn ranked(seasons: &BTreeMap<String, TeamSeason>, team: &str) -> Vec<Ranked> {
+    MEASURES
+        .iter()
+        .filter_map(|measure| {
+            rank(seasons, team, measure).map(|(value, rank)| Ranked {
+                stat: measure.label,
+                value: (value * 10.0).round() / 10.0,
+                rank,
+                of: seasons.len(),
+            })
+        })
+        .collect()
+}
+
+/// `game` as its team's page shows it, beside the `opponent`'s side of it.
+pub fn game_of(game: &TeamGame, opponent: Option<&TeamGame>, scores: &Scores) -> LastGame {
+    LastGame {
+        season_type: game.season_type.clone(),
+        week: game.week,
+        game_id: game.game_id.clone(),
+        opponent: game.opponent.clone(),
+        result: scores
+            .get(&game.game_id)
+            .map(|(away, away_score, home_score)| {
+                let (us, them) = if *away == game.team {
+                    (away_score, home_score)
+                } else {
+                    (home_score, away_score)
+                };
+                let mark = match us.cmp(them) {
+                    std::cmp::Ordering::Greater => "W",
+                    std::cmp::Ordering::Less => "L",
+                    std::cmp::Ordering::Equal => "T",
+                };
+                format!("{mark} {us}-{them}")
+            }),
+        own: game.line,
+        opponent_line: opponent.map(|game| game.line),
+    }
 }
 
 /// The season a date falls in: games in January and February belong to
@@ -434,4 +455,4 @@ fn http_date(text: &str) -> Option<String> {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

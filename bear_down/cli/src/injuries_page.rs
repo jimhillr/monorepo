@@ -15,16 +15,29 @@ use crate::chrome::Content;
 use crate::injuries::{Player, Report, ReportGame, final_report_day};
 use crate::prerender::escape;
 use crate::standings::kickoff_name;
+use crate::static_weeks::{self, Span, Weeks};
 use crate::why::nickname;
 
 const DESCRIPTION: &str = "Each NFL team's injury report for this week's games: player, game status, injury and practice.";
 
 /// The injuries page around `body`, with the site's menu (`chrome.rs`).
 fn shell(title: &str, description: &str, body: &str) -> String {
-    crate::chrome::page(
-        crate::injuries::PATH,
+    week_shell(crate::injuries::PATH, None, title, description, body)
+}
+
+/// [`shell`] at `path`, for the picked `week` ("2026-15").
+fn week_shell(
+    path: &str,
+    week: Option<&str>,
+    title: &str,
+    description: &str,
+    body: &str,
+) -> String {
+    crate::chrome::week_page(
+        path,
         Some(Place::Injuries),
         None,
+        week,
         title,
         description,
         body,
@@ -32,10 +45,53 @@ fn shell(title: &str, description: &str, body: &str) -> String {
 }
 
 /// The whole page.
-pub fn page(report: &Report) -> String {
+pub fn page(report: &Report, weeks: &Weeks) -> String {
     let content = content(report);
-    let body = content.body + &fresh_script(&report.built_at);
+    let body = bar(weeks, None) + &content.body + &fresh_script(&report.built_at);
     shell(&content.title, DESCRIPTION, &body)
+}
+
+/// The week bar on this page.
+pub fn bar(weeks: &Weeks, picked: Option<u8>) -> String {
+    weeks.bar(picked, |week| Place::Injuries.href_in(None, week))
+}
+
+/// The page of one `week`, whose own report is `own`: `latest` for the week
+/// being played, never another week's reports for any other.
+pub fn week_page(latest: &Report, own: &Report, weeks: &Weeks, week: u8, span: Span) -> String {
+    let value = weeks.value(week);
+    let title = title(week);
+    let top = bar(weeks, Some(week)) + &format!("<h1>{title}</h1>\n");
+    let reported = own.report_week.is_some();
+    let (path, body) = match span {
+        Span::Now => return page(latest, weeks),
+        // The first reports can be out before the week before is over.
+        Span::Ahead if reported => (crate::injuries::PATH.to_string(), games(own, week)),
+        Span::Ahead => (
+            crate::injuries::PATH.to_string(),
+            format!(
+                "<p>These reports aren't out yet. A week's first ones come out midweek, before its games.</p>\n<p><a href=\"{}\">See the latest injury reports</a></p>\n",
+                crate::injuries::PATH
+            ),
+        ),
+        Span::Past => (
+            format!("{}/{value}", crate::injuries::PATH),
+            if reported {
+                format!(
+                    "{}{}<p class=\"source\">Reports from nflverse (CC-BY-4.0), which republishes the league's. Inactives, named 90 minutes before kickoff, aren't here.</p>\n{PAST_READING}",
+                    static_weeks::note(&format!("The last reports before the week {week} games.")),
+                    game_list(own, week, "had no game that week"),
+                )
+            } else {
+                format!("<p>nflverse has no injury reports for week {week}.</p>\n")
+            },
+        ),
+    };
+    week_shell(&path, Some(&value), &title, DESCRIPTION, &(top + &body))
+}
+
+fn title(week: u8) -> String {
+    format!("Week {week} NFL injury reports")
 }
 
 /// Swaps in a newer report than the one built at `built_at` when the live
@@ -56,8 +112,23 @@ pub fn content(report: &Report) -> Content {
             ),
         };
     };
-    let title = format!("Week {week} NFL injury reports");
-    let mut body = format!("<h1>{title}</h1>\n{}", notice(report, week));
+    let title = title(week);
+    Content {
+        body: format!("<h1>{title}</h1>\n{}", games(report, week)),
+        title,
+    }
+}
+
+/// The week's reports as they are now: the notices, the games, and how fresh
+/// it all is.
+fn games(report: &Report, week: u8) -> String {
+    let list = game_list(report, week, "have no game this week, so no report");
+    notice(report, week) + &list + &source(report) + READING
+}
+
+/// Each game with its reports, then the teams with none, who `are_off`.
+fn game_list(report: &Report, week: u8, are_off: &str) -> String {
+    let mut body = String::new();
     for game in &report.games {
         body += &game_section(report, game, week);
     }
@@ -70,13 +141,11 @@ pub fn content(report: &Report) -> Content {
             .collect();
         let _ = writeln!(
             body,
-            "<h2>On a bye</h2>\n<p>{anchors}{} have no game this week, so no report.</p>",
+            "<h2>On a bye</h2>\n<p>{anchors}{} {are_off}.</p>",
             crate::why::list(&names)
         );
     }
-    body += &source(report);
-    body += READING;
-    Content { title, body }
+    body
 }
 
 /// The page when the reports couldn't be read this time (rule 2).
@@ -230,6 +299,15 @@ const READING: &str = "<h2 id=\"reading\">Reading a report</h2>
 </ul>
 ";
 
+/// What the columns mean on a played week's page, where every report is in.
+const PAST_READING: &str = "<h2 id=\"reading\">Reading a report</h2>
+<ul>
+<li><strong>Practice</strong>: the last practice of the week, Did not practice, Limited or Full.</li>
+<li><strong>Game status</strong>, from the team's final report: <strong>Out</strong>, <strong>Doubtful</strong> (unlikely to play), <strong>Questionable</strong> (uncertain). <strong>None</strong>: expected to play.</li>
+<li><strong>Rest (not an injury)</strong>: a planned day off, usually for a veteran.</li>
+</ul>
+";
+
 /// "Chicago Bears", or the abbreviation if nflverse uses one we don't know.
 fn name(abbr: &str) -> String {
     Team::from_abbr(abbr).map_or_else(|| escape(abbr), crate::standings::team_name)
@@ -243,7 +321,12 @@ fn short(abbr: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::injuries::tests::report_at;
+    use crate::injuries::tests::{report_at, weeks_at};
+
+    /// The latest page for `report`.
+    fn page(report: &Report) -> String {
+        super::page(report, &weeks_at(report.week.unwrap_or(19)))
+    }
 
     fn html(week: u8) -> String {
         page(&report_at(

@@ -63,7 +63,7 @@ pub(super) fn Browsing(
     rsx! {
         crate::TeamPicker { team }
         crate::Brand { team: team() }
-        crate::view::SiteNav { view: prefs.view, team: team(), week: showing() }
+        crate::view::SiteNav { view: prefs.view, team: team(), week: showing().filter(|week| weeks.offers(*week)) }
         crate::PickedWeek { live, chosen, weeks, now: ms(BEFORE_THE_WEEK), arm: Arm::A, prefs, goal, live_feed, clock, showing }
     }
 }
@@ -202,6 +202,8 @@ fn the_picked_week_stays_from_place_to_place() {
     let html = screen.html();
     let line = text(one(&html, "watch-week"));
     assert!(line.starts_with("Week 13: "), "{line}");
+    // The pages outside the app open on that week's own page.
+    assert!(html.contains("href=\"/standings/2026-13\""), "{html}");
     screen.click("Picks");
     assert_eq!(week_shown(&screen), "Week 13");
 }
