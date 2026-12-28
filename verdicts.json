@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-28T21:48:53.812157774Z",
+  "generated_at": "2026-12-28T21:52:57.667736005Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 25,
-    "percent": 12.9,
-    "musts_percent": 19.9,
-    "judged_percent": 16.3,
+    "percent": 13.0,
+    "musts_percent": 20.4,
+    "judged_percent": 16.5,
     "warn_below": 80.0,
     "warning": true
   },
@@ -1148,11 +1148,11 @@
       "musts": 10,
       "musts_in_production": 10,
       "coverage": {
-        "requirements": 26,
-        "met": 15,
-        "percent": 57.7,
-        "musts_met": 6,
-        "musts_percent": 60.0,
+        "requirements": 27,
+        "met": 17,
+        "percent": 63.0,
+        "musts_met": 7,
+        "musts_percent": 70.0,
         "warning": true
       },
       "requirements": [
@@ -1166,10 +1166,7 @@
           "requirement": "BEAR-002",
           "title": "A pick says how much it helps",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "one-list-of-games has no ci results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "BEAR-003",
@@ -1219,6 +1216,12 @@
             "live-site-odds-with-a-pass-under-load has no ci results yet",
             "live-visit-counted-under-load has no ci results yet"
           ]
+        },
+        {
+          "requirement": "BEAR-009",
+          "title": "NFC North mode",
+          "priority": "could",
+          "verdict": "met"
         },
         {
           "requirement": "BEAR-010",
@@ -1895,7 +1898,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-theme-script-saves-choice failed 3 of its last 7 cd runs"
+            "live-theme-script-saves-choice failed 2 of its last 7 cd runs"
           ]
         },
         {
@@ -1913,8 +1916,8 @@
           "priority": "could",
           "verdict": "at-risk",
           "reasons": [
-            "live-preview-loads-only-its-own-files failed 3 of its last 7 cd runs",
-            "live-preview-shows-gamey failed 3 of its last 7 cd runs"
+            "live-preview-loads-only-its-own-files failed 2 of its last 7 cd runs",
+            "live-preview-shows-gamey failed 2 of its last 7 cd runs"
           ]
         },
         {
@@ -3465,9 +3468,9 @@
           "requirement": "SPRK-005",
           "title": "Each learner's progress is kept on their device",
           "priority": "must",
-          "verdict": "not-met",
+          "verdict": "at-risk",
           "reasons": [
-            "begin-opens-the-learners-level failed in cd at 2026-12-28 21:33:31.547173973 UTC"
+            "progress-judged has no judge results yet"
           ]
         },
         {
@@ -3482,7 +3485,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "no-serious-axe-findings failed in cd at 2026-12-28 21:33:31.547173973 UTC"
+            "no-serious-axe-findings failed 2 of its last 7 cd runs"
           ]
         },
         {
