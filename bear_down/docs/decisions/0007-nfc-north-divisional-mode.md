@@ -1,6 +1,6 @@
 # 0007. Opt-in NFC North divisional-round mode
 
-- Status: Accepted
+- Status: Superseded by [0025](0025-a-scenario-for-every-magic-number.md)
 - Date: 2026-11-25
 
 ## Context

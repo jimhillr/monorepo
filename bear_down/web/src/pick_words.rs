@@ -35,16 +35,16 @@ impl NoSide {
 /// side, where the odds make no pick.
 pub const CAN_MATTER: &str = "Can matter";
 
-/// The line over the games: how they are ordered. `goal` is what they are
-/// ranked for, as in "the Bears' Super Bowl chances", and `counting` is
-/// whether any counts toward a magic number.
-pub fn order(goal: &str, counting: bool) -> String {
+/// The line over the games: how they are ordered, for the team whose
+/// nickname is `nick`. `counting` is whether any counts toward a magic
+/// number.
+pub fn order(nick: &str, counting: bool) -> String {
     if counting {
         format!(
-            "Games that count toward a magic number come first, then the ones that matter most to {goal}."
+            "Games that count toward a magic number come first, then the ones that matter most to the {nick}' Super Bowl chances."
         )
     } else {
-        format!("The games that matter most to {goal} come first.")
+        format!("The games that matter most to the {nick}' Super Bowl chances come first.")
     }
 }
 
@@ -213,8 +213,8 @@ mod tests {
     #[test]
     fn nothing_here_gives_a_number() {
         let said = [
-            order("the Bears' Super Bowl chances", true),
-            order("the Bears' Super Bowl chances", false),
+            order("Bears", true),
+            order("Bears", false),
             trade_off("CHI"),
             rules_first("CLE"),
             why_summary(0),

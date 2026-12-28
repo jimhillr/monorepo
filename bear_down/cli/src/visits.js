@@ -7,7 +7,7 @@
 // browser is web/tests/visits.spec.ts.
 (function () {
   var key = "jimhillr.consent.v1";
-  var CONSENT_HASH = "a03850e26af552b1";
+  var CONSENT_HASH = "706af75db8aaf65c";
   var DAY_MS = 24 * 60 * 60 * 1000;
   var YES_DAYS = 365;
   var REFUSAL_DAYS = 183;

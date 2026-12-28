@@ -91,7 +91,7 @@ for _ in $(seq 1 30); do
   kill -0 "$stub" 2>/dev/null || { echo "perf: the siteverify stub did not start" >&2; exit 1; }
   sleep 1
 done
-# The page only ever sends this season's rankings (src/fans.rs).
+# The page only ever sends this season's guides (src/fans.rs).
 PERF_SEASON=$(date -u +%Y)
 export PERF_SEASON
 bash "$root/standards/scripts/evals.sh" perf

@@ -31,8 +31,7 @@ fn a_team_that_is_out_still_sees_its_own_game() {
     assert_eq!(text(one(own, "pick")), "Root for the San Francisco 49ers");
     assert!(text(&html).contains("so no result can change their chances."));
     assert!(text(one(&html, "settled-next")).contains("See every game this week"));
-    // Nothing to rank, so no goal tabs and no ranking line.
-    assert!(by_class(&html, "games-head").is_empty());
+    // Nothing to rank, so no ranking line.
     assert!(by_class(&html, "explain").is_empty());
 }
 

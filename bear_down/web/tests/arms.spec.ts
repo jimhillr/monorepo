@@ -1,4 +1,3 @@
-import { pickAnotherRanking } from './guides';
 import { test, expect, consent, stubFans, type Page } from './app';
 
 /**
@@ -27,15 +26,17 @@ for (const arm of ['a', 'b']) {
         page.getByText(/^(Latest game included: .+ \(\d{4}-\d{2}-\d{2}\)\.|No games of this season are included yet\.)$/),
       ).toBeVisible();
       await expect.poll(() => events.filter((e) => e.kind === 'exposure').length).toBe(1);
-      expect(events[0]).toMatchObject({ kind: 'exposure', arm, tab: 'super_bowl' });
+      expect(events[0]).toMatchObject({ kind: 'exposure', arm, team: 'CHI' });
+      expect(events[0]).not.toHaveProperty('tab');
       // UAT: what each arm sees, in the PR's report.
       await info.attach(`arm-${arm}`, { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
 
-      // Switching tabs reports that tab once per visit.
-      await pickAnotherRanking(page);
-      await page.getByRole('button', { name: 'Bears Super Bowl' }).click();
-      await expect.poll(() => events.filter((e) => e.kind === 'exposure').length).toBe(2);
-      expect(events[1]).toMatchObject({ arm, tab: expect.stringMatching(/^(playoffs|nfc_north)$/) });
+      // Coming back in the same visit isn't counted again.
+      await page.reload();
+      await expect(page.locator('li.game').first()).toBeVisible();
+      const kept = await page.evaluate(() => Object.keys(sessionStorage).filter((k) => k.startsWith('bear_down.seen.')));
+      expect(kept).toHaveLength(1);
+      expect(events.filter((e) => e.kind === 'exposure')).toHaveLength(1);
     },
   );
 }
@@ -57,10 +58,9 @@ test('without consent the page keeps no id and reports no exposure', { tag: '@sm
   const events = await stubFans(page);
   await page.goto('/');
   await expect(page.locator('li.game').first()).toBeVisible();
-  await pickAnotherRanking(page);
   expect(await page.evaluate(() => localStorage.getItem('bear_down.ab_id'))).toBeNull();
-  // Only the ranking the fan just picked (ranking.rs), no mark that it was seen.
-  expect(await page.evaluate(() => Object.keys(sessionStorage).filter((k) => k.startsWith('bear_down.')))).toEqual(['bear_down.ranking']);
+  // No mark that Picks was opened.
+  expect(await page.evaluate(() => Object.keys(sessionStorage).filter((k) => k.startsWith('bear_down.')))).toEqual([]);
   expect(events.filter((e) => e.kind === 'exposure')).toHaveLength(0);
 });
 

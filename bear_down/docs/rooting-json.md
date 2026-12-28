@@ -30,7 +30,6 @@ example `CHI`, `DET`, `GB`, `MIN`. Dates are `YYYY-MM-DD`.
 | `focus.division_rival` | string | That best rival. |
 | `focus.odds` | object | `playoffs`, `divisional_round`, `conference_game`, `super_bowl` (reached it), `champion` (won it). |
 | `banner` | object or null | The celebration banner (BEAR-023), worked out every build from the current results, or null unless the team's most recent game (regular season or playoffs) was a win. `headline` is the score ("Bears win! Chicago 39, Lions 35."); `lines` holds up to two notes, all from results, the first that apply in this order: the next playoff round, a goal clinched since just before that week ("In the playoffs."), how many of its own wins clinch the next goal ("2 wins away from the NFC North."), the division race (clinched, alone in first or tied for it), a winning streak of three or more, and the record. Missing in older files. The rules are in `cli/src/banner.rs`. |
-| `nfc_north_divisional` | number | The chance all four NFC North teams reach the divisional round (decision 0007). The page shows it, and the `nfc_north` goal, only for an NFC North team's guide. |
 | `games` | array | The current week's games still to be played, in schedule order: the regular-season slate, or the playoff round's games once nflverse lists their matchups. |
 | `watch` | object | The cheapest way to watch the team's remaining regular-season games at home (BEAR-013), described below. Missing in older files and in archived weeks, and when no broadcast file covers the season. |
 | `clinch` | object | What the team has clinched and still needs, from results and tiebreakers alone (BEAR-024), in the page's words. `goals`: first `playoffs`, then each better seed the team can still finish on, from the least to the most (`seed_6`, `seed_5`, `division` for the 4 seed or better, `seed_3`, `seed_2`, `seed_1`), with `title`, `state` (`clinched`, `open`, `out`), `value` ("Magic number 3"), `rivals` (`team`, `number`, biggest first), `number` (the 3 in it), `short` (the row's one line), `more` (a second line, when that leaves ways out) and the details behind its tap: `lines` (why one game takes 3 off, when that game alone isn't a way), `every` (every way to clinch it: `title`, `why` when one sentence says it, and `strength` when it wins a tie on strength of victory; left out when `short` says it all), `maybe` for the ways that could come down to strength of victory (`title`, `ways`, and `strength`, one list for each way with both teams' `team`, `now`, `low` and `high`) and `note`, what those numbers are. With more than 12 ways there are none of these, and `ways` has the shortest that clinch it this week under `ways_title`. `moves`: this week's games that have a side by the rules alone, with `id`, `root_for`, `decided_by` (`rules` when every goal agrees, `most_scenarios`, `reward` or `safety` when they don't, `strength` when it moves strength of victory only, `proven` when it moves neither and never hurts by proof), `line`, `note` (what is on the other side, when something is), `proven` and `depends` (what the proofs say of the pick, in words, when they do) and `scenarios`, one entry for each goal's side: `goal`, `root_for`, `by` (`numbers`, `strength` or `finishes`), `proof` (what is proven of that side over every finish: `never_hurts`; `depends`, a finish each way, which does not mean too close to call and is no reason to hide the pick; or `can_matter`; missing, or a value you don't know, means not proven) and, from three games left, `if_home_wins`, `if_away_wins` and `if_tied`, each with the goal's `value` after that result and the `rivals` numbers of the two teams playing (in the team's own game, of every rival). A line says "or a tie" only where `if_tied` is no worse than the picked result. `cannot_matter`: ids of this week's games proven unable to change the team's seed, whatever else happens (they can still change whom it would meet, and a tie that goes to points is set aside). `can_matter`: ids of the games proven able to, with no side in `moves`. A game in none of the three isn't proven either way. All of this starts once the team has three games left. `helps`: the same games without the `strength` ones, as `id`, `root_for` and `line`, for pages loaded before `moves`; it goes in a later release. `rule`: what a magic number is, when one is shown, and `rule_url`: a link to its definition. Not part of the inputs key; worked out again when a stored guide is exported, and for every archived week on every deploy. Missing in older files and the playoffs, and until something is certain or four games are left. |
@@ -81,9 +80,12 @@ chance nor its source ([decision 0028](decisions/0028-only-what-can-be-checked.m
 
 The swing objects:
 
-- `champion`: the Bears winning the Super Bowl, the default goal (decision 0002).
+- `champion`: the Bears winning the Super Bowl, what the list is ranked by (decision 0002).
 - `playoffs`: the Bears making the playoffs.
-- `nfc_north`: all four NFC North teams reaching the divisional round.
+
+Guides written before 2026-12-28 also have `nfc_north` here and
+`nfc_north_divisional` at the top, for NFC North mode (decision 0007), which is
+gone. The page doesn't read them.
 
 A swing object has:
 
@@ -119,8 +121,7 @@ A swing object has:
 - `tier`: `matters` (at least 0.05 points, with confidence), `small` (too
   close to the line to call), `negligible` (under 0.05 points, with
   confidence) or `none` (the game can't reach the Bears in any season, from
-  the schedule alone). The NFC North goal has no line: it is `matters` for
-  any pick and `negligible` otherwise.
+  the schedule alone).
 - `why`: the plain-language explanation, never empty. For a pick, the
   rivalry, then each measured channel (biggest first, up to four) with the
   team it favors and its size, then a net line when channels pull opposite
@@ -137,7 +138,7 @@ A swing object has:
   result differed, such as `strength of victory`; null otherwise),
   `favors` (the team whose win it helps), `share` (its size, as a
   probability), `std_error` and `seasons` (the share of simulated seasons
-  in that channel and cause). Empty for `nfc_north`.
+  in that channel and cause).
 
 ## The cheapest way to watch
 
@@ -288,7 +289,6 @@ so when the guide is more than 26 hours old.
     "headline": "Bears win! Chicago 39, Lions 35.",
     "lines": ["Alone in first place in the NFC North, a game ahead of the Lions.", "Six straight wins."]
   },
-  "nfc_north_divisional": 0.0006,
   "games": [
     {
       "id": "2026_12_CHI_DET", "gameday": "2026-11-26", "gametime": "13:00", "away": "CHI", "home": "DET",
@@ -304,8 +304,7 @@ so when the guide is more than 26 hours old.
           { "channel": "division_title", "cause": "record", "favors": "CHI", "share": 0.0157, "std_error": 0.0008, "seasons": 0.363 }
         ]
       },
-      "playoffs": { "if_home_wins": 0.864, "if_away_wins": 0.963, "swing": -0.099, "std_error": 0.0009, "root_for": "CHI", "tier": "matters", "why": ["..."], "channels": [] },
-      "nfc_north": { "if_home_wins": 0.0007, "if_away_wins": 0.0005, "swing": 0.0002, "std_error": 0.0001, "root_for": null, "tier": "negligible", "why": ["..."], "channels": [] }
+      "playoffs": { "if_home_wins": 0.864, "if_away_wins": 0.963, "swing": -0.099, "std_error": 0.0009, "root_for": "CHI", "tier": "matters", "why": ["..."], "channels": [] }
     }
   ]
 }

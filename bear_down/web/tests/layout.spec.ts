@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 /**
  * Responsive layout (Jim, 2026-12-06: "use more of the total real estate").
- * A phone keeps one column; from 1024px the scoreboard and goal toggle sit
+ * A phone keeps one column; from 1024px the scoreboard sits
  * beside the ranked games, and from 1440px the games take two columns. No
  * width scrolls sideways, and the masthead stays on one line on a desktop
  * and two rows on a phone.
@@ -35,17 +35,15 @@ const noSideScroll = async (page: Page) => {
   expect(scroll).toBeLessThanOrEqual(client);
 };
 
-test('a phone shows one column: scoreboard, then toggle, then games', async ({ page }) => {
+test('a phone shows one column: scoreboard, then games', async ({ page }) => {
   await open(page, 390, 844);
   const hero = await box(page, '.bears');
-  const toggle = await box(page, '.toggle');
   const game = await box(page, 'li.game');
-  expect(toggle.y).toBeGreaterThan(hero.y + hero.height - 1);
-  expect(game.y).toBeGreaterThan(toggle.y + toggle.height - 1);
+  expect(game.y).toBeGreaterThan(hero.y + hero.height - 1);
   await noSideScroll(page);
 });
 
-test('a phone keeps the masthead to one row above the menu and the goal toggle to one line', async ({ page }) => {
+test('a phone keeps the masthead to one row above the menu', async ({ page }) => {
   await open(page, 390, 844);
   // One row: the team, the cry, then the star with the scheme toggle.
   const picker = await box(page, '#main .team-picker');
@@ -68,25 +66,15 @@ test('a phone keeps the masthead to one row above the menu and the goal toggle t
   expect((await box(page, '#main .ds-masthead')).height).toBeLessThanOrEqual(110);
   // The short labels keep their full names.
   await expect(page.getByRole('combobox', { name: 'Your team' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Make the playoffs' })).toBeVisible();
   await expect(page.locator('button.ds-scheme-toggle')).toHaveAccessibleName(/./);
-  // Every goal sits on one line inside the toggle.
-  const toggle = page.locator('.toggle');
-  const goalTops = await toggle.locator('button').evaluateAll((all) =>
-    all.map((el) => Math.round(el.getBoundingClientRect().top)),
-  );
-  expect(new Set(goalTops).size).toBe(1);
-  expect(await toggle.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
   await noSideScroll(page);
 });
 
-test('a laptop puts the scoreboard and toggle beside the games', async ({ page }) => {
+test('a laptop puts the scoreboard beside the games', async ({ page }) => {
   await open(page, 1366);
   const side = await box(page, '.guide-side');
-  const toggle = await box(page, '.toggle');
   const game = await box(page, 'li.game');
   expect(side.x + side.width).toBeLessThan(game.x);
-  expect(toggle.x + toggle.width).toBeLessThan(game.x);
   expect(Math.abs(side.y - game.y)).toBeLessThan(4);
   // The masthead is one row: the team, the cry, the menu, the star.
   const picker = await box(page, '#main .team-picker');

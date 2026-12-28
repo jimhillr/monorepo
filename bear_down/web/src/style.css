@@ -436,16 +436,7 @@ main {
 .live-odds-stats .stat { border-style: dashed; }
 .live-odds-note { font-size: var(--ds-text-sm); margin: var(--ds-space-2) 0 0; opacity: 0.88; }
 
-/* Goal bar + ranked matchup cards. */
-.games-head {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ds-space-2) var(--ds-space-4);
-  justify-content: space-between;
-  margin-bottom: var(--ds-space-3);
-}
-.toggle { flex-wrap: wrap; max-width: 100%; }
+/* Ranked matchup cards. */
 .explain {
   color: var(--ds-color-text-muted);
   font-size: var(--ds-text-sm);
@@ -798,7 +789,6 @@ footer p { margin: var(--ds-space-1) 0; }
   .odds { gap: var(--ds-space-2); }
   .stat { padding: var(--ds-space-2) var(--ds-space-3); }
   .stat dd.ds-stat { font-size: var(--ds-text-xl); }
-  .games-head { margin-bottom: var(--ds-space-2); }
   .explain { margin-bottom: var(--ds-space-3); }
   .game { padding: var(--ds-space-3) var(--ds-space-4); }
   .game-main { row-gap: var(--ds-space-2); }
@@ -957,8 +947,6 @@ li.game, .watch-games li { max-width: none; }
   }
 }
 .watch-head h2 { font-size: var(--ds-text-xl); }
-/* "Playoffs", the goal toggle's short label, shows only on a phone. */
-.goal-short { display: none; }
 /* On a phone the masthead is one row above the menu: the team, the cry,
  * the star and the scheme toggle (and the sponsor heart). To fit, the
  * toggle and the sponsor link show only their icons (their names stay in
@@ -977,14 +965,6 @@ li.game, .watch-games li { max-width: none; }
   }
   .ds-scheme-toggle .ds-icon, .sponsor-link .ds-icon { --ds-icon-size: 1.25rem; }
   .sponsor-text { display: none; }
-  .goal-full {
-    clip-path: inset(50%);
-    height: 1px;
-    overflow: hidden;
-    position: absolute;
-    white-space: nowrap;
-    width: 1px;
-  }
   /* The whole pill opens the (invisible) select; a caret says it does. */
   .team-picker { position: relative; }
   /* "Team" sits over the monogram, so the cry keeps its room in the row.
@@ -1014,23 +994,6 @@ li.game, .watch-games li { max-width: none; }
     outline: var(--ds-focus-width) solid var(--ds-color-focus);
     outline-offset: var(--ds-focus-offset);
   }
-  /* The goal toggle stays on one line: smaller type, tighter buttons and
-   * "Playoffs" for "Make the playoffs" (its name stays in full); if it
-   * still doesn't fit, it scrolls sideways inside itself. */
-  .games-head .toggle {
-    flex-wrap: nowrap;
-    gap: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .games-head .toggle > * {
-    flex: 1 1 auto;
-    font-size: var(--ds-text-sm);
-    padding-left: var(--ds-space-2);
-    padding-right: var(--ds-space-2);
-    white-space: nowrap;
-  }
-  .goal-short { display: inline; }
 }
 /* The narrowest phones (320px) close up the masthead to fit. */
 @media (max-width: 359px) {
@@ -1041,7 +1004,7 @@ li.game, .watch-games li { max-width: none; }
 
 /* Wide screens (Jim, 2026-12-06: "use more of the total real estate").
  * Phones and tablets keep one column in reading order. From 1024px the
- * scoreboard, the schedule link and the goal toggle sit in a side column
+ * scoreboard and the schedule link sit in a side column
  * beside the ranked games; from 1440px the games take two columns. The DOM
  * order is the same at every width, so keyboard and screen reader order
  * don't change, and the columns are set by width alone, never by the data
@@ -1069,20 +1032,11 @@ li.game, .watch-games li { max-width: none; }
   .guide > .games { grid-column: 2; grid-row: 1; }
   .guide > footer { grid-column: 2; grid-row: 2; }
   /* In the side column the scoreboard is narrower: two stats a row and a
-   * smaller team name keep it, and the goal toggle under it, in view. */
+   * smaller team name keep it in view. */
   .guide-side .odds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .guide-side .hero-body { padding: var(--ds-space-4) var(--ds-space-5) var(--ds-space-5); }
   .guide-side .bears h2 { font-size: var(--ds-text-3xl); }
   .guide-side .bears { margin-bottom: var(--ds-space-4); }
-  /* The goal toggle fills the side column on one line. */
-  .guide-side .toggle { display: flex; flex-wrap: nowrap; width: 100%; }
-  .guide-side .toggle > * {
-    flex: 1 1 auto;
-    font-size: var(--ds-text-sm);
-    padding-left: var(--ds-space-2);
-    padding-right: var(--ds-space-2);
-    white-space: nowrap;
-  }
 }
 /* The side column stays in view while the games scroll, when the window is
  * tall enough to show all of it under the sticky masthead. */

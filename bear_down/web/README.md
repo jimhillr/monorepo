@@ -3,9 +3,8 @@
 The Dioxus page of [bear_down](../README.md): it tells a Bears fan which NFL
 games to root for this week. When it loads it fetches `/rooting.json`, which
 the `bear_down` CLI writes at build time ([format](../docs/rooting-json.md)),
-and ranks the week's games by their swing on the selected goal: the Bears'
-Super Bowl odds, their playoff odds, or all four NFC North teams reaching the
-divisional round. Each game also has "Disagree? Tell us why", a form that sends the fan's reason to
+and ranks the week's games by their swing on the Bears'
+Super Bowl odds. Each game also has "Disagree? Tell us why", a form that sends the fan's reason to
 Bear Down's own [live Worker](../live/README.md) only when they tap Send (the shared [feedback form](../../feedback/README.md)). Under the guide, a "Past
 weeks" picker shows an earlier week's guide from `/archive/` (no feedback
 there), once the deploy builds one
@@ -15,7 +14,7 @@ The page uses the shared [design system](../../design_system/README.md) with
 bear_down's own "Chicago Bears" theme (`design/theme.css`, inside this crate so `asset!` can link it as a file; the CSP allows no inline styles).
 
 - `index.html`: the page shell (`lang="en-US"`, title, description and Open Graph tags) and this week's guide prerendered in the app's markup (`bear_down page`), which the app swaps for its own once its guide loads.
-- `src/main.rs`: the page, the rooting guide and its tabs.
+- `src/main.rs`: the page, and the rooting guide.
 - `src/view.rs`: the site's menu and which of the app's places is showing, by its address (`/schedule`, `/watch`, `/how-it-works`; older `?view=` links still work; decision 0021); the places are in `bear_down_core::nav`, which the static pages share.
 - `src/watch_view.rs`: the watch plan (`/watch`); `src/week_ahead.rs`: the schedule (`/schedule`); `src/accuracy.rs`: how it works (`/how-it-works`). The deploy writes a page for each with it prerendered (`bear_down page`, `cli/src/places/`).
 - `src/data.rs`: the `rooting.json` and archive index types, and how numbers are shown.

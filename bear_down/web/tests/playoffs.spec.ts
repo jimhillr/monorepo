@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 /**
  * The playoff guide (decision 0008): a playoff round's rooting.json names
- * its round, and the page drops the goals that are already decided. The
+ * its round, and the page keeps to the Super Bowl. The
  * fixture is the 2020 wild card round, written by the CLI with
  * `--games core/fixtures/seasons.csv --season 2020 --week 18`.
  * What the page shows in the other cases is checked on the pretend device
@@ -22,17 +22,15 @@ async function serve(page: Page, json: string): Promise<void> {
 }
 
 test(
-  'a wild card round names the round and keeps only the goals still open',
+  'a wild card round names the round and ranks its games for the Super Bowl',
   { tag: ['@req:BEAR-011', '@smoke'] },
   async ({ page }, info) => {
     await serve(page, wildCard);
     await page.goto('/');
     await expect(page.locator('.week-picker option:checked')).toHaveText('Wild card round (now)');
     await expect(page.locator('li.game')).toHaveCount(6);
-    await expect(page.getByRole('button', { name: 'Bears Super Bowl' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'NFC North' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Make the playoffs' })).toHaveCount(0);
-    // The Bears' own game leads the Super Bowl ranking.
+    await expect(page.locator('.explain')).toContainText("the Bears' Super Bowl chances");
+    // The Bears' own game leads.
     await expect(page.locator('li.game').first()).toContainText('Saints');
     // UAT: the playoff guide, in the PR's report.
     await info.attach('wild-card-round', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });

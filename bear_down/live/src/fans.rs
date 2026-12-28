@@ -5,9 +5,9 @@
 //! `bear-down.jimhillr.com/api/*` here (infra's `worker_paths.rs`); Pages
 //! serves every other path of that host.
 //!
-//! An exposure says a ranking was opened in an arm, and the page sends one
-//! only with the fan's consent. It is kept as a count per day, arm, week,
-//! tab and team, so there is no row, time or id for any one visit.
+//! An exposure says Picks was opened in an arm, and the page sends one only
+//! with the fan's consent. It is kept as a count per day, arm, week and
+//! team, so there is no row, time or id for any one visit.
 //!
 //! What a fan wrote is deleted after 2 years (`feedback_worker::retention`),
 //! or sooner under [`OLDER_PROMISE`], as the privacy page promises: the
@@ -31,7 +31,7 @@ pub const FEEDBACK_CONFIG: Config = Config {
 };
 
 /// The rate-limit binding for exposures, apart from feedback's, so opening
-/// rankings never uses up a fan's sends.
+/// Picks never uses up a fan's sends.
 pub const EXPOSURE_LIMITER: &str = "EXPOSURE_LIMITER";
 
 /// The database's rows written in a UTC day past which nothing more is
@@ -50,11 +50,16 @@ pub const OLDER_PROMISE: OlderPromise = OlderPromise {
 pub const MAX_EXPOSURE_BODY: usize = 256;
 
 const ARMS: [&str; 2] = ["a", "b"];
-const TABS: [&str; 3] = ["super_bowl", "playoffs", "nfc_north"];
+/// What the `tab` column holds for a visit to Picks, which has one list of
+/// games (decision 0025).
+const PICKS: &str = "picks";
+/// The rankings a page loaded before there was one list still names.
+const OLD_RANKINGS: [&str; 3] = ["super_bowl", "playoffs", "nfc_north"];
 /// The Super Bowl's week.
 const LAST_WEEK: u8 = 22;
 
-/// How often each ranking was opened, by arm and day.
+/// How often Picks was opened, by arm and day; rows from before there was one
+/// list count each ranking opened.
 pub static EXPOSURES: Table = Table {
     name: "exposures",
     columns: &[
@@ -63,6 +68,7 @@ pub static EXPOSURES: Table = Table {
         Column::new("arm", Kind::Text),
         Column::new("season", Kind::Integer),
         Column::new("week", Kind::Integer),
+        // `picks`, or the ranking opened when there were several.
         Column::new("tab", Kind::Text),
         // The team whose guide showed, such as `CHI`.
         Column::new("team", Kind::Text),
@@ -82,7 +88,7 @@ pub fn migration() -> Result<String, product_db::Error> {
     product_db::migration(&[&FEEDBACK, &EXPOSURES])
 }
 
-/// One ranking opened in one arm. Nothing else is accepted, so no id can
+/// Picks opened in one arm. Nothing else is accepted, so no id can
 /// ride along.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -90,7 +96,9 @@ pub struct Exposure {
     pub arm: String,
     pub season: u16,
     pub week: u8,
-    pub tab: String,
+    /// The ranking a page loaded before there was one list says it opened.
+    #[serde(default)]
+    pub tab: Option<String>,
     pub team: String,
 }
 
@@ -134,7 +142,7 @@ pub fn check(
         return Outcome::Refuse(400, "it isn't an exposure");
     };
     if !exposure.is_real(now) {
-        return Outcome::Refuse(400, "there is no such ranking");
+        return Outcome::Refuse(400, "there is no such page");
     }
     // The page sends none without consent, nor under these signals; a page
     // that got it wrong is still not counted.
@@ -145,8 +153,8 @@ pub fn check(
 }
 
 impl Exposure {
-    /// Whether it names a ranking the page could show now: a known arm, tab
-    /// and team, a week of a season, and this season (January's games are
+    /// Whether it names a guide the page could show now: a known arm and team,
+    /// an old ranking if it names one, a week of a season, and this season (January's games are
     /// last year's season). It also bounds how many rows a script can make.
     fn is_real(&self, now: u64) -> bool {
         let year: u16 = time::format(now)
@@ -154,7 +162,10 @@ impl Exposure {
             .and_then(|y| y.parse().ok())
             .unwrap_or(0);
         ARMS.contains(&self.arm.as_str())
-            && TABS.contains(&self.tab.as_str())
+            && self
+                .tab
+                .as_deref()
+                .is_none_or(|tab| OLD_RANKINGS.contains(&tab))
             && (1..=LAST_WEEK).contains(&self.week)
             && (self.season == year || self.season.checked_add(1) == Some(year))
             && Team::from_abbr(&self.team).is_some_and(|t| t.abbr() == self.team)
@@ -168,7 +179,7 @@ impl Exposure {
             .value("arm", self.arm.as_str())
             .value("season", i64::from(self.season))
             .value("week", i64::from(self.week))
-            .value("tab", self.tab.as_str())
+            .value("tab", self.tab.as_deref().unwrap_or(PICKS))
             .value("team", self.team.as_str())
             .value("seen", 1)
             .or_add(&["seen"])

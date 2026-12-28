@@ -1,5 +1,5 @@
 //! Picks for a team that is out of the playoffs: its own game, when it is
-//! and where to watch it, with no ranking and no goal tabs, since no game
+//! and where to watch it, with no ranking, since no game
 //! can change its odds. `cli/src/settled.rs` draws the same page before the
 //! app runs; both take their words from `bear_down_core::words::settled`.
 

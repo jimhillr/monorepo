@@ -10,7 +10,7 @@ use bear_down_core::live_chance::{
     Ball, LiveParams, LiveState, OVERTIME_SECONDS, REGULATION_SECONDS, home_win_chance,
 };
 
-use crate::data::{Game, Goal, Rooting, Swing};
+use crate::data::{Game, Rooting, Swing};
 use crate::live::{self, Feed, LiveGame};
 
 /// Seconds in a quarter.
@@ -23,8 +23,6 @@ pub struct Estimate {
     pub champion: f64,
     /// Make the playoffs.
     pub playoffs: f64,
-    /// All four NFC North teams in the divisional round.
-    pub nfc_north_divisional: f64,
     /// How many live games moved it.
     pub games: usize,
     /// "Estimate from 2 live games, updated 8 seconds ago."
@@ -90,19 +88,16 @@ fn odds_with(rooting: &Rooting, chances: &[Chance], note: String) -> Estimate {
     let base = &rooting.focus.odds;
     let mut champion = base.champion;
     let mut playoffs = base.playoffs;
-    let mut nfc_north = rooting.nfc_north_divisional;
     for chance in chances {
         let Some(game) = rooting.games.iter().find(|g| g.id == chance.id) else {
             continue;
         };
         champion += shift(&game.champion, chance.pregame, chance.now);
         playoffs += shift(&game.playoffs, chance.pregame, chance.now);
-        nfc_north += shift(&game.nfc_north, chance.pregame, chance.now);
     }
     Estimate {
         champion: within(base.champion, champion),
         playoffs: within(base.playoffs, playoffs),
-        nfc_north_divisional: within(rooting.nfc_north_divisional, nfc_north),
         games: chances.len(),
         note,
     }
@@ -121,7 +116,7 @@ fn within(published: f64, moved: f64) -> f64 {
     }
 }
 
-/// What is still at stake in a game on now for one goal: how far the
+/// What is still at stake in a game on now for one kind of odds: how far the
 /// team's odds are expected to move between now and the final whistle.
 /// The home team wins with chance `now` and moves the odds by
 /// `(1 - now) * swing`, or loses and moves them by `now * swing`, so the
@@ -133,7 +128,7 @@ pub fn stake(swing: &Swing, now: f64) -> f64 {
     2.0 * now * (1.0 - now) * swing.swing.abs()
 }
 
-/// Ranks the games by what is still at stake for `goal`: a game not on
+/// Ranks the games by what is still at stake for the Super Bowl: a game not on
 /// now by its published swing, as the guide ranks it, and a game on now
 /// by its swing times how much more (or less) uncertain it is now than at
 /// kickoff, `now * (1 - now) / (pregame * (1 - pregame))`. A blowout sinks
@@ -141,9 +136,9 @@ pub fn stake(swing: &Swing, now: f64) -> f64 {
 /// sort, so games that tie keep the guide's order. True when a game on
 /// now still has something at stake (the page then says so above the
 /// list).
-pub fn by_stake(games: &mut [&Game], chances: &[Chance], goal: Goal) -> bool {
+pub fn by_stake(games: &mut [&Game], chances: &[Chance]) -> bool {
     let key = |game: &Game| {
-        let swing = goal.swing(game).swing.abs();
+        let swing = game.champion.swing.abs();
         match chances.iter().find(|c| c.id == game.id) {
             Some(c) => swing * uncertainty(c),
             None => swing,
@@ -153,7 +148,7 @@ pub fn by_stake(games: &mut [&Game], chances: &[Chance], goal: Goal) -> bool {
     games.iter().any(|game| {
         chances
             .iter()
-            .any(|c| c.id == game.id && stake(goal.swing(game), c.now) > 0.0)
+            .any(|c| c.id == game.id && stake(&game.champion, c.now) > 0.0)
     })
 }
 
@@ -316,7 +311,6 @@ mod tests {
                 "id": id, "gameday": "2026-12-13", "away": away, "home": home,
                 "home_win_probability": 0.5, "spread_line": 0.0,
                 "champion": swing(0.06, 0.04), "playoffs": playoffs,
-                "nfc_north": swing(0.0, 0.0),
             })
         };
         serde_json::from_value(serde_json::json!({
@@ -327,7 +321,6 @@ mod tests {
                 "odds": { "playoffs": 0.5, "divisional_round": 0.2,
                           "conference_game": 0.1, "super_bowl": 0.07, "champion": 0.05 },
             },
-            "nfc_north_divisional": 0.01,
             "games": [
                 game("2026_15_JAX_HOU", "JAX", "HOU", swing(0.9, 0.1)),
                 game("2026_15_DET_MIN", "DET", "MIN", swing(0.6, 0.4)),
@@ -393,7 +386,6 @@ mod tests {
             "{}",
             estimate.champion
         );
-        assert!((estimate.nfc_north_divisional - 0.01).abs() < 1e-12);
         assert_eq!(
             estimate.note,
             "Estimate from 2 live games, updated 8 seconds ago."
@@ -460,24 +452,27 @@ mod tests {
     fn a_blowout_sinks_and_a_close_finish_rises() {
         let mut rooting = rooting();
         let mut feed = feed();
-        // Lions at Vikings swings playoff odds most (0.9), but the Lions
+        // Lions at Vikings swings Super Bowl odds most (0.9), but the Lions
         // lead by 35 with two minutes left.
-        rooting.games[1].playoffs = serde_json::from_value(swing(0.95, 0.05)).unwrap();
+        rooting.games[1].champion = serde_json::from_value(swing(0.95, 0.05)).unwrap();
+        for quiet in [0, 3] {
+            rooting.games[quiet].champion = serde_json::from_value(swing(0.9, 0.1)).unwrap();
+        }
         let det = &mut feed.games[1];
         (det.away_score, det.home_score, det.period, det.clock) = (38, 3, 4, "2:00".into());
         // Bucs at Falcons swings it less (0.5), but the Falcons, 85%
         // before kickoff, are level in the fourth.
         rooting.games[2].home_win_probability = 0.85;
-        rooting.games[2].playoffs = serde_json::from_value(swing(0.25, 0.75)).unwrap();
+        rooting.games[2].champion = serde_json::from_value(swing(0.25, 0.75)).unwrap();
         let tb = &mut feed.games[2];
         (tb.state, tb.away_score, tb.home_score, tb.period, tb.clock) =
             ("in_progress".into(), 17, 17, 4, "3:00".into());
         let chances = chances(&rooting, &feed, now_plus(8.0));
         assert_eq!(chances.len(), 2);
-        let mut games = rooting.ranked(Goal::Playoffs);
+        let mut games = rooting.ranked();
         let order = |games: &[&Game]| games.iter().map(|g| g.id.clone()).collect::<Vec<_>>();
         assert_eq!(order(&games)[0], "2026_15_DET_MIN");
-        assert!(by_stake(&mut games, &chances, Goal::Playoffs));
+        assert!(by_stake(&mut games, &chances));
         assert_eq!(
             order(&games),
             [
@@ -492,19 +487,23 @@ mod tests {
     #[test]
     fn games_not_on_keep_the_guides_order() {
         let rooting = rooting();
-        let mut games = rooting.ranked(Goal::SuperBowl);
+        let mut games = rooting.ranked();
         let before: Vec<_> = games.iter().map(|g| g.id.clone()).collect();
-        assert!(!by_stake(&mut games, &[], Goal::SuperBowl));
+        assert!(!by_stake(&mut games, &[]));
         let after: Vec<_> = games.iter().map(|g| g.id.clone()).collect();
         assert_eq!(before, after);
     }
 
     #[test]
     fn nothing_at_stake_when_the_live_games_dont_matter() {
-        let rooting = rooting();
+        let mut rooting = rooting();
+        for game in &mut rooting.games {
+            game.champion = serde_json::from_value(swing(0.05, 0.05)).unwrap();
+        }
         let chances = chances(&rooting, &feed(), now_plus(8.0));
-        let mut games = rooting.ranked(Goal::NfcNorth);
-        assert!(!by_stake(&mut games, &chances, Goal::NfcNorth));
+        assert!(!chances.is_empty());
+        let mut games = rooting.ranked();
+        assert!(!by_stake(&mut games, &chances));
     }
 
     #[test]

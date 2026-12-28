@@ -91,8 +91,7 @@ day, so you don't need another site to follow your week.
   **In progress** when there is no fresh score. Once it is over it shows
   the final, or **Played**, and says **Played, updating soon** until our
   odds have the result.
-- The pill says what the game means for your team on the goal you
-  picked under **Picks** (the Super Bowl until you pick another): who
+- The pill says what the game means for your team, as on **Picks**: who
   to root for, or that it doesn't matter. A game that counts toward a
   magic number takes the side that helps, as on Picks. The numbers are on
   Picks, under **Why it matters**. Your team's own game has a colored edge.

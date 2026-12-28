@@ -71,29 +71,21 @@ test.describe('Any team', { tag: '@req:BEAR-012' }, () => {
     await expect(menu.getByRole('link', { name: 'Stats' })).toHaveAttribute('href', '/stats/KC');
     await expect(menu.getByRole('link', { name: 'Injuries' })).toHaveAttribute('href', '/injuries?team=KC#kc');
     await expect(menu.getByRole('link', { name: 'Schedule' })).toHaveAttribute('href', '/schedule?arm=a&team=KC');
-    await expect(page.getByRole('button', { name: 'Chiefs Super Bowl' })).toBeVisible();
     await expect(page.locator('.explain')).toContainText("the Chiefs' Super Bowl chances");
-    // The NFC North goal is for NFC North teams only.
-    await expect(page.getByRole('button', { name: 'NFC North' })).toHaveCount(0);
-    await expect(page.locator('dt', { hasText: 'All four NFC North teams' })).toHaveCount(0);
     // Every team's guide takes feedback; its views and feedback name the team, so
     // each team's results stay apart from the Bears' A/B test.
     await expect(page.locator('li.game').first()).toBeVisible();
     await page.locator('li.game').first().locator('details.why-disclosure > summary').click();
     await expect(feedback(page).first()).toBeVisible();
     await expect.poll(() => events.length).toBe(2);
-    expect(events[1]).toMatchObject({ kind: 'exposure', tab: 'super_bowl', team: 'KC' });
+    expect(events[1]).toMatchObject({ kind: 'exposure', team: 'KC' });
     await feedback(page).first().getByRole('button', { name: /^Disagree\?/ }).click();
     await expect(page.locator('.privacy')).toBeVisible();
     await page.getByLabel('Why? What did we get wrong?').fill('Too low');
     await page.getByRole('button', { name: 'Send' }).click();
     await expect.poll(() => events.length).toBe(3);
-    expect(events[2]).toMatchObject({ kind: 'feedback', note: 'Too low', about: { item: expect.stringMatching(/^KC\.super_bowl\./), variant: 'a' } });
-    await page.getByRole('button', { name: 'Make the playoffs' }).click();
-    await expect(page.locator('.explain')).toContainText("the Chiefs' playoff chances");
+    expect(events[2]).toMatchObject({ kind: 'feedback', note: 'Too low', about: { item: expect.stringMatching(/^KC\.\d{4}_/), variant: 'a' } });
     await info.attach('chiefs', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
-    await expect.poll(() => events.length).toBe(4);
-    expect(events[3]).toMatchObject({ kind: 'exposure', tab: 'playoffs', team: 'KC' });
     expect(events[0]).toMatchObject({ kind: 'exposure', team: 'CHI' });
 
     // The link opens on the team, but a visit without it always opens on
@@ -122,7 +114,7 @@ test.describe('Any team', { tag: '@req:BEAR-012' }, () => {
     await expect(page).toHaveURL(/\/$/);
     await expect(page.locator('html')).not.toHaveAttribute('data-variant', /.*/);
     await expect(page.locator('li.game .disagree[role="group"]').first()).toBeAttached();
-    await expect(page.getByRole('button', { name: 'Bears Super Bowl' })).toBeVisible();
+    await expect(page.locator('.explain')).toContainText("the Bears' Super Bowl chances");
   });
 });
 

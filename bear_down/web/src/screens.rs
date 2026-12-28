@@ -20,7 +20,7 @@ use dioxus::prelude::*;
 use serde_json::{Value, json};
 
 use crate::accuracy::{HowItWorks, HowItWorksProps, Report};
-use crate::data::{Goal, Rooting};
+use crate::data::Rooting;
 use crate::feedback::Arm;
 use crate::live::{self, Feed};
 use crate::view::Place;
@@ -57,7 +57,6 @@ fn GuideAt(rooting: Rooting, arm: Arm, now: f64, feed: Option<Feed>) -> Element 
         in_market: use_signal(|| false),
         view: use_signal(|| Place::Picks),
     };
-    let goal = use_signal(Goal::default);
     let live_feed = use_signal(|| feed.clone());
     let clock = use_signal(|| now);
     rsx! {
@@ -66,7 +65,6 @@ fn GuideAt(rooting: Rooting, arm: Arm, now: f64, feed: Option<Feed>) -> Element 
             span: crate::Span::Now,
             arm,
             prefs,
-            goal,
             live_feed,
             clock,
         }
@@ -238,7 +236,7 @@ fn every_card_is_a_heading_under_the_weeks_games() {
     assert_eq!(text(one(sea, "game-name")), "Seahawks at 49ers");
 }
 
-/// The Super Bowl list also shows each pick's playoff swing, signed for the
+/// The list also shows each pick's playoff swing, signed for the
 /// team picked: in the sample week a Seahawks win at San Francisco helps
 /// the Bears' Super Bowl odds but costs them playoff odds (BEAR-002).
 #[test]
@@ -278,22 +276,18 @@ fn a_super_bowl_pick_that_costs_playoff_odds_says_so() {
 fn picks_says_no_percentage_until_a_tap() {
     let json = sample();
     for arm in [Arm::A, Arm::B] {
-        for goal in ["Bears Super Bowl", "Make the playoffs", "NFC North"] {
-            let mut screen = guide(&json, arm, BEFORE_THE_WEEK, None);
-            screen.click(goal);
-            let html = screen.html();
-            let mut shown = String::new();
-            let mut rest = html.as_str();
-            while let Some((before, details)) = rest.split_once("<details") {
-                shown += before;
-                // What is closed isn't shown. The cards in a fold are read
-                // too, from the end of the first one's own row.
-                rest = details.split_once("</details>").map_or("", |(_, r)| r);
-            }
-            shown += rest;
-            assert!(!text(&shown).contains('%'), "{}", text(&shown));
-            assert!(!text(&shown).contains(" points"), "{}", text(&shown));
+        let html = guide(&json, arm, BEFORE_THE_WEEK, None).html();
+        let mut shown = String::new();
+        let mut rest = html.as_str();
+        while let Some((before, details)) = rest.split_once("<details") {
+            shown += before;
+            // What is closed isn't shown. The cards in a fold are read
+            // too, from the end of the first one's own row.
+            rest = details.split_once("</details>").map_or("", |(_, r)| r);
         }
+        shown += rest;
+        assert!(!text(&shown).contains('%'), "{}", text(&shown));
+        assert!(!text(&shown).contains(" points"), "{}", text(&shown));
     }
     let html = guide(&sample(), Arm::A, BEFORE_THE_WEEK, None).html();
     assert!(text(one(&html, "estimates")).starts_with("Our estimates"));
@@ -386,17 +380,26 @@ fn a_game_under_way_says_so_and_a_finished_one_drops_its_pick() {
     assert!(!attr(night, "class").unwrap_or_default().contains("played"));
 }
 
-/// The playoff guide (decision 0008) drops the goals already decided
-/// (BEAR-011). The fixture is the 2020 wild card round.
+/// One list of games (decision 0025, point 3): no buttons to rank them by
+/// another goal, and nothing about all four NFC North teams, in the regular
+/// season or the playoffs (the fixture is the 2020 wild card round).
 #[test]
-fn after_the_wild_card_round_only_the_super_bowl_goal_is_left() {
-    let mut later: Value = serde_json::from_str(WILD_CARD).unwrap_or_else(|e| panic!("{e}"));
-    later["round"] = json!("divisional");
-    let screen = guide(&later, Arm::A, BEFORE_THE_WEEK, None);
-    assert_eq!(rooting(&later).when(), "Divisional round, 2020 season");
-    screen.assert_role("button", "Bears Super Bowl");
-    assert!(!screen.has_role("button", "NFC North"));
-    assert!(!screen.has_role("button", "Make the playoffs"));
+fn there_is_one_list_and_nothing_to_rank_it_by() {
+    let wild_card: Value = serde_json::from_str(WILD_CARD).unwrap_or_else(|e| panic!("{e}"));
+    for json in [sample(), wild_card] {
+        let screen = guide(&json, Arm::A, BEFORE_THE_WEEK, None);
+        let html = screen.html();
+        assert!(by_class(&html, "toggle").is_empty());
+        assert!(!html.contains("Rank games by"));
+        assert!(!text(&html).contains("All four NFC North"));
+        for gone in ["Bears Super Bowl", "Make the playoffs", "NFC North"] {
+            assert!(!screen.has_role("button", gone), "{gone}");
+        }
+        assert_eq!(
+            text(one(&html, "explain")),
+            "The games that matter most to the Bears' Super Bowl chances come first."
+        );
+    }
 }
 
 /// Arm B's lower line makes more small games picks, never fewer.
@@ -678,7 +681,7 @@ fn ScheduleAt(rooting: Rooting, now: f64, feed: Option<Feed>) -> Element {
     let live_feed = use_signal(|| feed.clone());
     let clock = use_signal(|| now);
     rsx! {
-        WeekAhead { rooting: rooting.clone(), goal: Goal::SuperBowl, line: Arm::A.line(), now, live_feed, clock }
+        WeekAhead { rooting: rooting.clone(), line: Arm::A.line(), now, live_feed, clock }
     }
 }
 
@@ -808,7 +811,7 @@ fn an_older_guide_without_lines_or_channels_still_shows_the_week() {
     assert_eq!(text(by_class(&html, "week-tv")[0]), "TV: not listed");
 }
 
-/// Schedule gives no percentage on any goal until a finished game is opened
+/// Schedule gives no percentage until a finished game is opened
 /// (decision 0024, point 5), and the rules make its pick before the odds do.
 #[test]
 fn schedule_says_no_percentage_until_a_tap() {
@@ -828,12 +831,9 @@ fn schedule_says_no_percentage_until_a_tap() {
     );
     // The odds root for the Commanders here.
     assert_eq!(week_row(&html, id)[2], "Root for the Cardinals");
-    for goal in [Goal::SuperBowl, Goal::Playoffs, Goal::NfcNorth] {
-        for game in &rooting(&json).games {
-            let (label, _) =
-                matters_label(game, goal, bear_down_core::NEGLIGIBLE_SWING, None, None);
-            assert!(!label.contains('%') && !label.contains(" odds"), "{label}");
-        }
+    for game in &rooting(&json).games {
+        let (label, _) = matters_label(game, bear_down_core::NEGLIGIBLE_SWING, None, None);
+        assert!(!label.contains('%') && !label.contains(" odds"), "{label}");
     }
 }
 
@@ -846,7 +846,7 @@ fn partly_played() -> Value {
         let mut game = game.clone();
         let away_team = game["away"].clone();
         if let Some(fields) = game.as_object_mut() {
-            for gone in ["playoffs", "nfc_north", "odds_source"] {
+            for gone in ["playoffs", "odds_source"] {
                 fields.remove(gone);
             }
             fields.insert("away_score".into(), json!(away));

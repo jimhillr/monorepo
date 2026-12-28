@@ -3,7 +3,7 @@
 //! (`/rooting.json` for the Bears, `/teams/<team>.json` otherwise, written by
 //! the `cli`), then the newer one from the odds API when there is one
 //! (decision 0019, `odds.rs`), and ranks the week's games by their swing on
-//! the selected goal (decisions 0002, 0007 and 0011).
+//! the team's Super Bowl odds (decisions 0002, 0011 and 0025).
 
 mod accuracy;
 mod clinch;
@@ -23,7 +23,6 @@ mod live_socket;
 mod odds;
 mod pick_words;
 mod picture;
-mod ranking;
 mod said_then;
 mod schedule_words;
 #[cfg(test)]
@@ -40,8 +39,8 @@ mod week_bar;
 mod week_final;
 
 use data::{
-    ArchiveIndex, ArchiveWeek, Game, Goal, Rooting, no_pick_label, percent, pick_label,
-    signed_percent, swing_for,
+    ArchiveIndex, ArchiveWeek, Game, Rooting, no_pick_label, percent, pick_label, signed_percent,
+    swing_for,
 };
 use design_system_dioxus::{
     Choice, ConsentProvider, ConsentPurpose, FooterLink, Icon, IconName, PrivacyChoices,
@@ -161,6 +160,14 @@ fn reset_retired_choices(choice: Signal<Option<Choice>>) {
     }
 }
 
+/// Removes what the games were ranked by, which the page kept in the tab
+/// until there was one list of games (decision 0025, point 3).
+fn forget_ranking() {
+    if let Some(storage) = window().and_then(|w| w.session_storage().ok().flatten()) {
+        let _ = storage.remove_item("bear_down.ranking");
+    }
+}
+
 fn main() {
     dioxus::launch(App);
 }
@@ -169,6 +176,7 @@ fn main() {
 fn App() -> Element {
     let choice = use_theme();
     use_hook(move || reset_retired_choices(choice));
+    use_hook(forget_ranking);
     // Counted once per page load, unless the fan asks not to be (decision 0023).
     use_hook(visits::count);
     let team = use_signal(initial_team);
@@ -204,12 +212,6 @@ fn App() -> Element {
             remove_prerender();
         }
     });
-    // The goal tab the fan picked in the guide. It lives here, not in the
-    // guide, so the week ahead follows it and it outlasts a trip to
-    // another place in the menu (BEAR-018); `ranking.rs` keeps it over a
-    // page load, such as coming back from the standings. A goal a guide doesn't offer
-    // falls back to the Super Bowl there (`Rooting::offered`).
-    let goal = use_signal(ranking::saved);
     // Live scores from the live Worker (BEAR-015), polled at the interval
     // the file names, or pushed when it offers that, only while the tab is
     // visible and the fan is online.
@@ -320,7 +322,7 @@ fn App() -> Element {
             // it goes under the view.
             let below = stale.clone().filter(|_| place != Place::Picks);
             rsx! {
-                PickedWeek { live, chosen, weeks, now: js_sys::Date::now(), arm: current_arm(), prefs, goal, live_feed, clock, showing, stale }
+                PickedWeek { live, chosen, weeks, now: js_sys::Date::now(), arm: current_arm(), prefs, live_feed, clock, showing, stale }
                 if let Some(note) = below {
                     p { class: "status odds-stale", role: "status", "{note}" }
                 }
@@ -607,7 +609,6 @@ fn PickedWeek(
     now: f64,
     arm: Arm,
     prefs: watch_view::Prefs,
-    goal: Signal<Goal>,
     live_feed: Signal<Option<live::Feed>>,
     clock: Signal<f64>,
     showing: Signal<Option<ArchiveWeek>>,
@@ -657,7 +658,7 @@ fn PickedWeek(
         Some(Ok(r)) if place == Place::Schedule => {
             let key = format!("{}-{:?}", r.team, r.week);
             rsx! {
-                week_ahead::WeekAhead { key: "{key}", goal: r.offered(goal()), rooting: r.with_finals(), span, line: arm.line(), now, live_feed, clock }
+                week_ahead::WeekAhead { key: "{key}", rooting: r.with_finals(), span, line: arm.line(), now, live_feed, clock }
             }
         }
         Some(Ok(r)) => {
@@ -665,7 +666,7 @@ fn PickedWeek(
             // fan's place on the page stays.
             let key = format!("{}-{}", r.team, label);
             rsx! {
-                Guide { key: "{key}", rooting: r, span, arm, prefs, goal, live_feed, clock, stale }
+                Guide { key: "{key}", rooting: r, span, arm, prefs, live_feed, clock, stale }
             }
         }
     };
@@ -838,7 +839,7 @@ async fn tick_clock(feed: Signal<Option<live::Feed>>, mut clock: Signal<f64>) {
 /// game on the live feed goes final, then until the key changes, within
 /// the page's read caps (`odds::Refresh`). A newer guide goes in
 /// `refreshed`, which the page shows in place (`odds::overlay`); the guide
-/// keeps its component key, so the fan's tab, goal and scroll stay. A
+/// keeps its component key, so the fan's place and scroll stay. A
 /// failed read says nothing: the guide on screen is still the latest the
 /// page knows.
 async fn refresh_odds(
@@ -974,15 +975,12 @@ async fn sleep_ms(ms: u32) {
 /// live scores, takes no feedback and reports no exposures, since feedback
 /// on other weeks would mix into the A/B test's results. Feedback and exposures
 /// name the team
-/// whose guide showed, so each team's results stay apart (decision 0011). The
-/// NFC North goal is only for an NFC North team.
+/// whose guide showed, so each team's results stay apart (decision 0011).
 #[component]
 fn Guide(
     rooting: Rooting,
     span: Span,
     prefs: watch_view::Prefs,
-    /// The goal tab picked, shared with the week ahead (`App`).
-    goal: Signal<Goal>,
     live_feed: Signal<Option<live::Feed>>,
     clock: Signal<f64>,
     /// This page load's A/B arm (`current_arm`), the same everywhere on the page.
@@ -991,42 +989,29 @@ fn Guide(
     #[props(default)]
     stale: Option<String>,
 ) -> Element {
-    // A goal this guide doesn't offer, such as NFC North picked on the
-    // Lions' guide and kept on the Bills', shows the Super Bowl instead.
-    let goal_now = rooting.offered(goal());
-    let nfc_north = rooting.nfc_north_team();
-    let offered = rooting.goals();
     let nick = teams::nickname(&rooting.team).to_string();
     // The season's finals, read once a game is on: the playoff picture and
     // each game's "What if" seed (picture.rs).
     let results = picture::use_results(live_feed);
     let (playing, archived) = (span == Span::Now, span == Span::Past);
-    // One exposure per arm, week and tab in each visit.
+    // One exposure per arm, team and week in each visit: Picks was opened.
     let season = rooting.season;
     // The week feedback and exposures are for; none for another week. Every
     // team's guide takes feedback, each kept apart by its team.
     let week_now = rooting.week.filter(|_| playing);
     let team_now = rooting.team.clone();
     use_effect(move || {
-        // The tab on screen, not one picked on a guide that offered more.
-        let goal = goal();
-        let goal = if offered.contains(&goal) {
-            goal
-        } else {
-            Goal::default()
-        };
         // Only with `measurement` consent, which Do Not Track and Global
         // Privacy Control count as refused (design_system decision 0001).
         let measured = consent_given(ConsentPurpose::Measurement, CONSENT_HASH);
         if let Some(week) = week_now.filter(|_| measured) {
-            let key = exposure_key(&team_now, arm, season, week, goal);
+            let key = exposure_key(&team_now, arm, season, week);
             if mark_once(session_storage(), &key) {
-                post(EXPOSURE_PATH, &exposure(&team_now, arm, season, week, goal));
+                post(EXPOSURE_PATH, &exposure(&team_now, arm, season, week));
             }
         }
     });
     let odds = &rooting.focus.odds;
-    let goals = rooting.goals();
     let record = rooting.focus.record.display();
     let name = teams::name(&rooting.team).to_string();
     let purpose = match rooting.week.filter(|_| !playing) {
@@ -1037,7 +1022,7 @@ fn Guide(
         .week
         .filter(|_| span == Span::Ahead)
         .map(bear_down_core::words::week::ahead_note);
-    let mut games = rooting.ranked(goal_now);
+    let mut games = rooting.ranked();
     let inside = (prefs.in_market)();
     let live_watch = rooting.watch.as_ref().filter(|_| !archived);
     // The page's clock: the time it loaded, moved on while a game is on.
@@ -1063,11 +1048,11 @@ fn Guide(
         .filter(|_| !rooting.eliminated())
         .map(|f| live_odds::chances(&rooting, f, now))
         .unwrap_or_default();
-    let by_stake = live_odds::by_stake(&mut games, &chances, goal_now);
+    let by_stake = live_odds::by_stake(&mut games, &chances);
     // What the rules make certain goes before any estimate.
-    rooting.rules_first(&mut games, goal_now);
+    rooting.rules_first(&mut games);
     let counting = games.iter().any(|g| {
-        let side = rooting.by_rules(&g.id, goal_now);
+        let side = rooting.by_rules(&g.id);
         side.is_some_and(clinch::Move::counts)
     });
     let scores: Vec<Option<live::Score>> = games
@@ -1088,15 +1073,15 @@ fn Guide(
     // The games that matter, then the rest folded into one closed line
     // each: those with no pick and those already played (decision 0021,
     // part 3). Each list ranks its own games.
-    let no_side = |game: &Game| rooting.no_side(game, goal_now);
+    let no_side = |game: &Game| rooting.no_side(game);
     let mut picks = Vec::new();
     let mut quiet = Vec::new();
     let mut played = Vec::new();
     for (game, score) in games.into_iter().zip(scores) {
-        let list = match fold_of(game, goal_now, arm, !archived, now) {
+        let list = match fold_of(game, arm, !archived, now) {
             // A game that counts toward a magic number matters, however
             // little the simulated odds move.
-            Fold::Quiet if rooting.by_rules(&game.id, goal_now).is_some() => &mut picks,
+            Fold::Quiet if rooting.by_rules(&game.id).is_some() => &mut picks,
             // What is proven goes before the odds, both ways.
             Fold::Quiet if no_side(game) == Some(NoSide::CanMatter) => &mut picks,
             Fold::Pick if no_side(game) == Some(NoSide::CannotMatter) && !rooting.own(game) => {
@@ -1108,11 +1093,9 @@ fn Guide(
         };
         list.push((list.len() + 1, game, score));
     }
-    let quiet_label = match (quiet.len(), goal_now) {
-        (1, Goal::NfcNorth) => "1 game that doesn't matter to the NFC North".to_string(),
-        (n, Goal::NfcNorth) => format!("{n} games that don't matter to the NFC North"),
-        (1, _) => format!("1 game that doesn't matter to the {nick}"),
-        (n, _) => format!("{n} games that don't matter to the {nick}"),
+    let quiet_label = match quiet.len() {
+        1 => format!("1 game that doesn't matter to the {nick}"),
+        n => format!("{n} games that don't matter to the {nick}"),
     };
     let played_label = match played.len() {
         1 => "1 game played".to_string(),
@@ -1128,7 +1111,7 @@ fn Guide(
         let stake = chances
             .iter()
             .find(|c| c.id == game.id)
-            .map(|c| live_odds::stake(goal_now.swing(game), c.now))
+            .map(|c| live_odds::stake(&game.champion, c.now))
             .filter(|s| *s > 0.0);
         let what_if = stake
             .and(feed.as_ref())
@@ -1153,10 +1136,9 @@ fn Guide(
             });
         rsx! {
             GameRow {
-                key: "{goal_now.tab()}-{game.id}",
+                key: "{game.id}",
                 rank,
                 game: game.clone(),
-                goal: goal_now,
                 season: rooting.season,
                 week: week_now,
                 arm,
@@ -1167,9 +1149,8 @@ fn Guide(
                 stake,
                 what_if,
                 what_if_picture,
-                nfc_north,
                 watch_on,
-                certain: rooting.by_rules(&game.id, goal_now).cloned(),
+                certain: rooting.by_rules(&game.id).cloned(),
                 no_side: no_side(game),
                 own: rooting.own(game),
                 prefs,
@@ -1227,9 +1208,6 @@ fn Guide(
                                     Stat { label: "Make the playoffs", value: percent(odds.playoffs) }
                                 }
                                 Stat { label: "Reach the divisional round", value: percent(odds.divisional_round) }
-                                if nfc_north {
-                                    Stat { label: "All four NFC North teams in the divisional round", value: percent(rooting.nfc_north_divisional) }
-                                }
                             }
                         }
                         if let Some(estimate) = &estimate {
@@ -1239,9 +1217,6 @@ fn Guide(
                                     Stat { label: "Win the Super Bowl", value: percent(estimate.champion) }
                                     if !rooting.playoffs_clinched() {
                                         Stat { label: "Make the playoffs", value: percent(estimate.playoffs) }
-                                    }
-                                    if nfc_north {
-                                        Stat { label: "All four NFC North teams in the divisional round", value: percent(estimate.nfc_north_divisional) }
                                     }
                                 }
                                 p { class: "live-odds-note",
@@ -1260,39 +1235,11 @@ fn Guide(
                 // are in the menu (decision 0021), not linked from here.
                 // Nothing to rank for a team that is out (settled.rs).
                 if !rooting.eliminated() {
-                    div { class: "games-head",
-                        div { class: "ds-segmented toggle", role: "group", aria_label: "Rank games by",
-                            button {
-                                class: if goal_now == Goal::SuperBowl { "active" },
-                                aria_pressed: goal_now == Goal::SuperBowl,
-                                onclick: move |_| ranking::pick(goal, Goal::SuperBowl),
-                                "{nick} Super Bowl"
-                            }
-                            if goals.contains(&Goal::Playoffs) {
-                                button {
-                                    class: if goal_now == Goal::Playoffs { "active" },
-                                    aria_pressed: goal_now == Goal::Playoffs,
-                                    onclick: move |_| ranking::pick(goal, Goal::Playoffs),
-                                    // A phone shows "Playoffs"; its name stays in full (style.css).
-                                    span { class: "goal-full", "Make the playoffs" }
-                                    span { class: "goal-short", aria_hidden: "true", "Playoffs" }
-                                }
-                            }
-                            if goals.contains(&Goal::NfcNorth) {
-                                button {
-                                    class: if goal_now == Goal::NfcNorth { "active" },
-                                    aria_pressed: goal_now == Goal::NfcNorth,
-                                    onclick: move |_| ranking::pick(goal, Goal::NfcNorth),
-                                    "NFC North"
-                                }
-                            }
-                        }
-                    }
                     if let Some(note) = ahead_note {
                         p { class: "explain ahead-note", "{note}" }
                     }
                     p { class: "explain",
-                        {pick_words::order(&goal_now.chances(&nick), counting)}
+                        {pick_words::order(&nick, counting)}
                         if by_stake {
                             " A game on now moves up or down by how much it can still change."
                         }
@@ -1395,7 +1342,7 @@ fn past_final(game: &Game, score: data::FinalScore) -> live::Score {
 enum Fold {
     /// A pick: in the list, open.
     Pick,
-    /// No pick for this goal: folded under "N games that don't matter".
+    /// No pick: folded under "N games that don't matter".
     Quiet,
     /// Kicked off more than four hours ago: folded under "N games played".
     Played,
@@ -1404,7 +1351,7 @@ enum Fold {
 /// Which list `game` goes in, as its card decides (`GameRow`): played on
 /// this week's guide once it is over, otherwise by whether this arm's line
 /// makes it a pick.
-fn fold_of(game: &Game, goal: Goal, arm: Arm, live: bool, now: f64) -> Fold {
+fn fold_of(game: &Game, arm: Arm, live: bool, now: f64) -> Fold {
     let status = if live {
         kickoff::status(&game.gameday, game.gametime.as_deref(), now)
     } else {
@@ -1412,7 +1359,7 @@ fn fold_of(game: &Game, goal: Goal, arm: Arm, live: bool, now: f64) -> Fold {
     };
     if status == kickoff::Status::Played {
         Fold::Played
-    } else if goal.verdict(game, arm.line()).0.is_some() {
+    } else if game.champion.verdict_at(game, arm.line()).0.is_some() {
         Fold::Pick
     } else {
         Fold::Quiet
@@ -1433,7 +1380,6 @@ fn Stat(label: &'static str, value: String) -> Element {
 fn GameRow(
     rank: usize,
     game: Game,
-    goal: Goal,
     season: u16,
     week: Option<u8>,
     arm: Arm,
@@ -1447,7 +1393,7 @@ fn GameRow(
     /// The live score, quarter and clock, when the live Worker has a fresh
     /// one (BEAR-015).
     score: Option<live::Score>,
-    /// For a game on now: how far the team's odds for `goal` are expected
+    /// For a game on now: how far the team's Super Bowl odds are expected
     /// to move before the final whistle (`live_odds::stake`).
     #[props(default)]
     stake: Option<f64>,
@@ -1458,9 +1404,6 @@ fn GameRow(
     /// For a game on now: where the team would be seeded with it flipped.
     #[props(default)]
     what_if_picture: Option<String>,
-    /// Whether the guide's team is in the NFC North (shows that goal).
-    #[props(default)]
-    nfc_north: bool,
     /// For the team's own game: its channel and the service that shows it,
     /// for the fan's market (BEAR-013).
     watch_on: Option<String>,
@@ -1475,7 +1418,7 @@ fn GameRow(
     own: bool,
     prefs: watch_view::Prefs,
 ) -> Element {
-    let s = goal.swing(&game);
+    let s = &game.champion;
     let when = kickoff::game_label(&game.id, &game.gameday, game.gametime.as_deref());
     let status = if live {
         kickoff::status(&game.gameday, game.gametime.as_deref(), now)
@@ -1493,7 +1436,7 @@ fn GameRow(
     let (root, tier) = if settled {
         (None, Tier::Negligible)
     } else {
-        goal.verdict(&game, arm.line())
+        s.verdict_at(&game, arm.line())
     };
     // The published explanation was written for the 0.05-point line; when
     // this arm's line turns the game into a pick, say why instead.
@@ -1512,13 +1455,13 @@ fn GameRow(
         Some(team) if s.root_for.as_deref() != Some(team) => lean
             .clone()
             .into_iter()
-            .chain([small_edge(team, s.swing, s.std_error, goal, arm)])
+            .chain([small_edge(team, s.swing, s.std_error, arm)])
             .collect(),
         // This arm's line calls the game close where the published line said
         // it doesn't matter: only that first reason changes, and how the game
         // reaches the team still holds.
         None if tier == bear_down_core::Tier::Small && s.tier != tier.name() => {
-            std::iter::once(too_close(s.swing, s.std_error, goal, arm))
+            std::iter::once(too_close(s.swing, s.std_error, arm))
                 .chain(s.why.iter().skip(1).cloned())
                 .collect()
         }
@@ -1547,7 +1490,7 @@ fn GameRow(
         .as_deref()
         .filter(|_| certain.is_none() && status != kickoff::Status::Played)
         .map(|team| {
-            let (reason, used) = pick_words::reason(&why, team, &goal.whom(&nick));
+            let (reason, used) = pick_words::reason(&why, team, &format!("the {nick}"));
             if let Some(at) = used {
                 why.remove(at);
             }
@@ -1572,45 +1515,43 @@ fn GameRow(
     let assessment = week.map(|_| Assessment {
         team: team.clone(),
         arm: arm.name().to_string(),
-        goal,
         game: game.id.clone(),
         verdict: verdict(picked.as_deref(), tier),
     });
     // The swings are signed for the team picked: where the goals disagree the
     // Super Bowl pick costs playoff odds, and where the rules overrule the
     // odds it costs both. Playoff odds are larger and easier to feel, so the
-    // Super Bowl view gives their swing too (decision 0002).
+    // card gives their swing too (decision 0002).
     let swung = picked
         .as_deref()
         .filter(|_| root.is_some() && status != kickoff::Status::Played);
     let impact = swung.map(|team| {
         let gain = swing_for(team, &game.home, s.swing);
-        format!("{} {}", signed_percent(gain), goal.odds_label())
+        format!("{} Super Bowl odds", signed_percent(gain))
     });
     let playoffs = swung
-        .filter(|_| goal == Goal::SuperBowl && game.playoffs.root_for.is_some())
+        .filter(|_| game.playoffs.root_for.is_some())
         .map(|team| {
             let gain = swing_for(team, &game.home, game.playoffs.swing);
             format!("{} playoff odds", signed_percent(gain))
         });
     // Where the goals disagree, the card says so and the numbers say why the
     // pick stands. A pick of the rules stands on them.
-    let trade_off =
-        (goal == Goal::SuperBowl && overruled.is_none() && status != kickoff::Status::Played)
-            .then(|| {
-                TradeOff {
-                    team: &team,
-                    home: &game.home,
-                    away: &game.away,
-                    champion_pick: root.as_deref(),
-                    small: tier == Tier::Small,
-                    playoff_pick: game.playoffs.root_for.as_deref(),
-                    playoffs_if_home_wins: game.playoffs.if_home_wins,
-                    playoffs_if_away_wins: game.playoffs.if_away_wins,
-                }
-                .line()
-            })
-            .flatten();
+    let trade_off = (overruled.is_none() && status != kickoff::Status::Played)
+        .then(|| {
+            TradeOff {
+                team: &team,
+                home: &game.home,
+                away: &game.away,
+                champion_pick: root.as_deref(),
+                small: tier == Tier::Small,
+                playoff_pick: game.playoffs.root_for.as_deref(),
+                playoffs_if_home_wins: game.playoffs.if_home_wins,
+                playoffs_if_away_wins: game.playoffs.if_away_wins,
+            }
+            .line()
+        })
+        .flatten();
     let played = status == kickoff::Status::Played;
     let card_class = match (pick.is_some() && !played, rank <= 2) {
         _ if played => "game played",
@@ -1640,7 +1581,7 @@ fn GameRow(
                     }
                     span { class: "ds-num meta", "{when}" }
                     if let Some(stake) = stake {
-                        span { class: "ds-num meta at-stake", "{percent(stake)} {goal.odds_label()} still at stake" }
+                        span { class: "ds-num meta at-stake", "{percent(stake)} Super Bowl odds still at stake" }
                     }
                     if let Some(line) = watch_on {
                         span { class: "watch-on",
@@ -1682,9 +1623,6 @@ fn GameRow(
                     dl { class: "odds what-if-stats",
                         Stat { label: "Win the Super Bowl", value: percent(flip.estimate.champion) }
                         Stat { label: "Make the playoffs", value: percent(flip.estimate.playoffs) }
-                        if nfc_north {
-                            Stat { label: "All four NFC North teams in the divisional round", value: percent(flip.estimate.nfc_north_divisional) }
-                        }
                     }
                     if let Some(line) = what_if_picture {
                         p { class: "what-if-picture", "{line}" }
@@ -1733,7 +1671,7 @@ fn GameRow(
 /// The explanation for a pick that only this arm's lower line makes, in
 /// the CLI's words ("A small edge: an Eagles win is better by 0.029 give or
 /// take 0.010 Super Bowl points").
-fn small_edge(team: &str, swing: f64, std_error: Option<f64>, goal: Goal, arm: Arm) -> String {
+fn small_edge(team: &str, swing: f64, std_error: Option<f64>, arm: Arm) -> String {
     let name = teams::nickname(team);
     let article = if name.starts_with(['A', 'E', 'I', 'O', 'U']) {
         "an"
@@ -1742,7 +1680,7 @@ fn small_edge(team: &str, swing: f64, std_error: Option<f64>, goal: Goal, arm: A
     };
     format!(
         "A small edge: {article} {name} win is better by {}, over this page's {}-point line.",
-        points_with_noise(swing, std_error, goal),
+        points_with_noise(swing, std_error),
         arm.line_label(),
     )
 }
@@ -1751,25 +1689,21 @@ fn small_edge(team: &str, swing: f64, std_error: Option<f64>, goal: Goal, arm: A
 /// close, in place of the published "Doesn't matter" ("Too close to call:
 /// the difference is 0.020 give or take 0.012 Super Bowl points, near this
 /// page's 0.02-point line").
-fn too_close(swing: f64, std_error: Option<f64>, goal: Goal, arm: Arm) -> String {
+fn too_close(swing: f64, std_error: Option<f64>, arm: Arm) -> String {
     format!(
         "Too close to call: the difference is {}, near this page's {}-point line.",
-        points_with_noise(swing, std_error, goal),
+        points_with_noise(swing, std_error),
         arm.line_label(),
     )
 }
 
 /// A swing's size and noise ("0.029 give or take 0.010 Super Bowl points").
-fn points_with_noise(swing: f64, std_error: Option<f64>, goal: Goal) -> String {
+fn points_with_noise(swing: f64, std_error: Option<f64>) -> String {
     let points = |p: f64| percent(p).trim_end_matches('%').to_string();
     let noise = std_error
         .map(|se| format!(" give or take {}", points(se)))
         .unwrap_or_default();
-    let unit = match goal {
-        Goal::Playoffs => "playoff",
-        Goal::SuperBowl | Goal::NfcNorth => "Super Bowl",
-    };
-    format!("{}{noise} {unit} points", points(swing.abs()))
+    format!("{}{noise} Super Bowl points", points(swing.abs()))
 }
 
 thread_local! {
@@ -1825,7 +1759,7 @@ fn pick_arm() -> Arm {
 mod disagree_text {
     pub const BUTTON: &str = "Disagree? Tell us why";
     pub const TITLE: &str = "Tell us why";
-    pub const INTRO: &str = "Send sends only what is under \u{201c}What Send sends\u{201d}: the game, what we said about it, the team and ranking you are on, which version of the page you see (A or B), and what you write.";
+    pub const INTRO: &str = "Send sends only what is under \u{201c}What Send sends\u{201d}: the game, what we said about it, the team whose guide you are on, which version of the page you see (A or B), and what you write.";
     pub const PROMPT: &str = "Why? What did we get wrong?";
     pub const ELSEWHERE: &str = "This older address can't take feedback.";
     pub const ELSEWHERE_LINK: &str = "Open Bear Down at its own address to tell us why";

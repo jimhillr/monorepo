@@ -84,7 +84,7 @@ test.describe('Disagree and say why', { tag: '@req:BEAR-010' }, () => {
     expect(Object.keys(body).sort()).toEqual(['about', 'build', 'note', 'page', 'product', 'topic']);
     expect(body).toMatchObject({
       product: 'bear-down', page: '/', topic: 'verdict', note: 'Felt like it mattered, tell me at [email]',
-      about: { item: `CHI.super_bowl.${await game.getAttribute('data-game')}`, variant: 'a' },
+      about: { item: `CHI.${await game.getAttribute('data-game')}`, variant: 'a' },
     });
     // The note is gone, so a second tap can't send it twice.
     await expect(send).toBeDisabled();

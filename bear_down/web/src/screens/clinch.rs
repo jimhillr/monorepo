@@ -41,15 +41,13 @@ fn what_is_certain_comes_first_and_as_the_prerendered_page_draws_it() {
 }
 
 #[test]
-fn a_clinched_playoff_spot_has_no_odds_and_no_ranking() {
+fn a_clinched_playoff_spot_has_no_odds() {
     let html = page(&with(bears()));
     assert!(!text(one(&html, "odds")).contains("Make the playoffs"));
-    assert!(!text(one(&html, "toggle")).contains("Make the playoffs"));
-    // Without the section (an older guide, a past week) both stay.
+    // Without the section (an older guide, a past week) they stay.
     let older = page(&sample());
     assert!(by_class(&older, "clinch").is_empty());
     assert!(text(one(&older, "odds")).contains("Make the playoffs"));
-    assert!(text(one(&older, "toggle")).contains("Make the playoffs"));
 }
 
 #[test]
@@ -217,8 +215,4 @@ fn the_rules_win_where_the_odds_take_the_other_side() {
         text(one(&html, "explain"))
             .starts_with("Games that count toward a magic number come first")
     );
-    // And not on the NFC North goal, which is about all four teams.
-    let mut screen = guide(&json, Arm::A, BEFORE_THE_WEEK, None);
-    screen.click("NFC North");
-    assert!(text(one(&screen.html(), "explain")).starts_with("The games that matter most"));
 }

@@ -41,6 +41,8 @@ net is, including when the net is close to zero.
 - Accept: each pick says why in words, with no percentage until a tap. Its
   **Why it matters** then shows the change in the Bears' Super Bowl odds
   (and playoff odds) between the two results, signed for the team picked.
+  There is one list, with nothing to choose what it is ranked by
+  ([decision 0025](decisions/0025-a-scenario-for-every-magic-number.md)).
   Games that count toward a magic number (BEAR-024) come first, then the
   rest by the size of that change. The Bears' own odds are behind one
   closed line, "Our estimates"
@@ -103,20 +105,13 @@ net is, including when the net is close to zero.
 - Why: the guide is rebuilt from a data file that can lag the games.
 - Accept: the page shows when it was generated and the latest game included.
 
-## BEAR-009: NFC North mode
-
-- Priority: could
-- Why: decision 0007, an opt-in goal of all four NFC North teams reaching
-  the divisional round.
-- Accept: a toggle reranks and re-explains the games for that goal.
-
 ## BEAR-010: Fans can say when a verdict looks wrong
 
 - Priority: should
 - Why: the "doesn't matter" line and the explanations were set by
   judgment, and fans are the ones who can tell (Jim, 2026-11-26;
   [plans/2026-11-fan-feedback.md](plans/2026-11-fan-feedback.md)).
-- Accept: every game in every tab of this week's guide, on every team's
+- Accept: every game of this week's guide, on every team's
   guide, has a "Disagree? Tell us why" button (Jim, 2026-12-08: keep it
   short) whose form names the game and the verdict shown, shows
   exactly what is sent, to Bear Down's own origin, and sends only on Send, with the fan's
@@ -134,8 +129,7 @@ net is, including when the net is close to zero.
 - Accept: in a playoff week every game left in the round appears with a
   verdict on the Bears' Super Bowl odds, explained through the Bears'
   bracket or the Super Bowl opponent rather than regular-season
-  tiebreakers; the page names the round and drops the goals already
-  decided; and once the Bears are out it says there is nothing left to
+  tiebreakers; the page names the round; and once the Bears are out it says there is nothing left to
   root for.
 
 ## BEAR-012: A fan can pick any team
@@ -291,9 +285,8 @@ net is, including when the net is close to zero.
   onto that verdict in the past tense (Jim, 2026-12-14). A game still to
   come shows its kickoff time, who shows it (with
   where that comes from: the date we checked it and a link, or the Sunday
-  afternoon rule), and who to root for or why nobody, on the goal tab
-  picked in the guide (the Super Bowl until the fan picks another), the
-  team's own game marked. A game that counts toward a magic number
+  afternoon rule), and who to root for or why nobody, as Picks has
+  it, the team's own game marked. A game that counts toward a magic number
   (BEAR-024) takes the side that helps. No percentage shows until a
   finished game is opened, and the section says the numbers are on Picks
   ([decision 0024](decisions/0024-rules-first-then-ratings-then-odds.md)). A
@@ -465,8 +458,8 @@ net is, including when the net is close to zero.
   a tie; a tie that does as much is said so. When goals disagree, the side
   is Jim's order in decision 0025, and a note names the other one. A game
   that can only move strength of victory, where that can decide a goal, has a
-  side too, after the games that count, and says it is a tiebreaker. Once a playoff spot is clinched, the playoff odds and the ranking
-  by them are gone.
+  side too, after the games that count, and says it is a tiebreaker. Once a playoff spot is clinched, the playoff odds
+  are gone.
 
 ## BEAR-025: One picked week for every page
 

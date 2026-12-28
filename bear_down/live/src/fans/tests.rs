@@ -11,7 +11,7 @@ use feedback_worker::retention::{KEEP_DAYS, PAGE, SentAt, delete_through, expire
 const SITE: &str = "https://bear-down.jimhillr.com";
 /// 2026-12-23T00:00:00Z.
 const NOW: u64 = 1_797_984_000;
-const SEEN: &str = r#"{"arm":"a","season":2026,"week":16,"tab":"playoffs","team":"KC"}"#;
+const SEEN: &str = r#"{"arm":"a","season":2026,"week":16,"team":"KC"}"#;
 
 fn send(extra: &[(&str, &str)], body: &str) -> Outcome {
     let header = |name: &str| {
@@ -72,7 +72,7 @@ fn the_migration_is_the_one_committed() {
 #[test]
 fn a_disagreement_is_kept_with_what_the_page_showed() {
     let body = r#"{"product":"bear-down","build":"abc1234","page":"/","topic":"verdict",
-        "note":"It mattered","about":{"item":"KC.playoffs.2026_16_PHI_DAL",
+        "note":"It mattered","about":{"item":"KC.2026_16_PHI_DAL",
         "shown":"doesnt_matter","variant":"a"}}"#;
     let header = |name: &str| (name == "content-type").then(|| "application/json".to_owned());
     let kept = feedback_worker::check(&FEEDBACK_CONFIG, "POST", SITE, header, body.as_bytes());
@@ -92,7 +92,7 @@ fn a_disagreement_is_kept_with_what_the_page_showed() {
         row,
         (
             "It mattered".to_owned(),
-            "KC.playoffs.2026_16_PHI_DAL".to_owned(),
+            "KC.2026_16_PHI_DAL".to_owned(),
             "doesnt_matter".to_owned(),
             "a".to_owned()
         )
@@ -150,7 +150,7 @@ fn only_the_site_may_send_an_exposure() {
 }
 
 #[test]
-fn an_exposure_names_a_real_ranking_and_nothing_else() {
+fn an_exposure_names_a_real_guide_and_nothing_else() {
     for (from, to) in [
         (r#""arm":"a""#, r#""arm":"c""#),
         ("2026", "2024"),
@@ -158,7 +158,8 @@ fn an_exposure_names_a_real_ranking_and_nothing_else() {
         ("2026", "65535"),
         (r#""week":16"#, r#""week":0"#),
         (r#""week":16"#, r#""week":23"#),
-        ("playoffs", "afc_west"),
+        (r#""team""#, r#""tab":"afc_west","team""#),
+        (r#""team""#, r#""tab":"picks","team""#),
         ("KC", "kc"),
         ("KC", "OAK"),
         (r#""team":"KC""#, r#""team":"KC","id":"u1""#),
@@ -175,6 +176,33 @@ fn an_exposure_names_a_real_ranking_and_nothing_else() {
         send(&[], &SEEN.replace("2026", "2025")),
         Outcome::Count(_)
     ));
+}
+
+/// A page loaded before there was one list still says which ranking it opened;
+/// it counts under that name, and a page without one under `picks`.
+#[test]
+fn an_older_page_still_counts_the_ranking_it_names() {
+    let db = database();
+    for old in ["super_bowl", "playoffs", "nfc_north"] {
+        let body = SEEN.replace(r#""team""#, &format!(r#""tab":"{old}","team""#));
+        let Outcome::Count(seen) = send(&[], &body) else {
+            panic!("{body} should count");
+        };
+        run(&db, &seen.insert(NOW));
+    }
+    let Outcome::Count(seen) = send(&[], SEEN) else {
+        panic!("a real exposure should count");
+    };
+    run(&db, &seen.insert(NOW));
+    let mut tabs = db
+        .prepare("SELECT tab FROM exposures ORDER BY tab")
+        .unwrap();
+    let tabs: Vec<String> = tabs
+        .query_map([], |r| r.get(0))
+        .unwrap()
+        .map(Result::unwrap)
+        .collect();
+    assert_eq!(tabs, ["nfc_north", "picks", "playoffs", "super_bowl"]);
 }
 
 #[test]

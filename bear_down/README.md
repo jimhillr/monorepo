@@ -9,9 +9,7 @@ A fan of any other team can pick theirs and get the same guide for it
 
 Every game on the week's slate is ranked by how much its result moves the
 Bears' Super Bowl odds, with the team to root for and the size of the swing
-(for example "+1.8% Super Bowl odds"). An opt-in toggle switches the rankings
-to a different goal: getting all four NFC North teams into the divisional
-round.
+(for example "+1.8% Super Bowl odds").
 
 There is no backend. A Rust simulator runs at build time, the site is
 redeployed on each change to Bear Down and weekly on Sunday morning, and
@@ -39,14 +37,14 @@ playoff field since 2002. `bear_down_core::simulate` plays out the rest of
 the season and the playoffs (100,000 times for a weekly build, about half a
 second in a release build) and gives every team's playoff and Super Bowl
 odds, plus each of this week's games' swing on the Bears' playoff and Super
-Bowl odds and on the NFC North divisional-round goal. The `bear_down` CLI downloads
+Bowl odds. The `bear_down` CLI downloads
 the nflverse schedule, runs the simulation and writes `rooting.json`
 ([format](docs/rooting-json.md)), and with `--teams-dir` every other
 team's guide as `teams/<team>.json` for the page's team picker, all 32 from
 one simulation (`bear_down_core::simulate_each`: the seasons are shared and
 only what is read from them differs by team).
 In a playoff week it measures that round's games instead, on the team's
-Super Bowl odds and, in the wild card round, the NFC North goal.
+Super Bowl odds.
 `bear_down --week <n> [--season <year>]` rebuilds a past week's guide from
 the results before it, and `--archive <dir>` rebuilds every past week of the
 season into `<dir>` with its `index.json`, for the

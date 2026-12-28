@@ -662,7 +662,6 @@ mod tests {
             "team",
             "focus",
             "banner",
-            "nfc_north_divisional",
             "games",
         ] {
             assert!(json.get(key).is_some(), "rooting.json should have {key}");
@@ -680,7 +679,7 @@ mod tests {
             matches!(game["odds_source"].as_str(), Some("line" | "elo")),
             "each game says where its win chance comes from (BEAR-007)"
         );
-        for goal in ["champion", "playoffs", "nfc_north"] {
+        for goal in ["champion", "playoffs"] {
             for key in [
                 "if_home_wins",
                 "if_away_wins",
@@ -901,7 +900,7 @@ mod tests {
         // The same week with every swing turned around.
         let mut flipped = simulation.clone();
         for game in &mut flipped.games {
-            for swing in [&mut game.champion, &mut game.playoffs, &mut game.nfc_north] {
+            for swing in [&mut game.champion, &mut game.playoffs] {
                 std::mem::swap(&mut swing.if_home_wins, &mut swing.if_away_wins);
             }
         }
@@ -921,7 +920,6 @@ mod tests {
             for (same, other) in [
                 (&same.champion, &other.champion),
                 (&same.playoffs, &other.playoffs),
-                (&same.nfc_north, &other.nfc_north),
             ] {
                 assert_eq!(same.root_for, other.root_for, "{}", other.why[0]);
                 if other.root_for.is_some() {
@@ -1007,7 +1005,7 @@ mod tests {
             // Step 5 of the prediction model plan: a pick is firm only when
             // its direction held under every second opinion, and a lean
             // says so first.
-            for swing in [&game.champion, &game.playoffs, &game.nfc_north] {
+            for swing in [&game.champion, &game.playoffs] {
                 assert_eq!(
                     swing.firm,
                     swing.root_for.is_some() && swing.flips_under.is_empty(),

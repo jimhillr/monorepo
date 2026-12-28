@@ -29,7 +29,6 @@
     "division_rival": "GB"
   },
   "banner": null,
-  "nfc_north_divisional": 0.0,
   "games": [
     {
       "id": "2020_18_IND_BUF",
@@ -72,18 +71,6 @@
           "How it could reach the Bears, though too slightly to show up in the simulation: the Colts (11-5) could still be the Super Bowl opponent and the Bills (13-3) could still be the Super Bowl opponent."
         ],
         "channels": []
-      },
-      "nfc_north": {
-        "if_home_wins": 0.0,
-        "if_away_wins": 0.0,
-        "swing": 0.0,
-        "std_error": 0.0,
-        "root_for": null,
-        "tier": "negligible",
-        "why": [
-          "Doesn't matter: neither result of Colts at Bills measurably moves the chance that all four NFC North teams reach the divisional round."
-        ],
-        "channels": []
       }
     },
     {
@@ -115,18 +102,6 @@
         "why": [
           "Doesn't matter: Rams at Seahawks moves the Bears' playoff odds by under 0.05 points (no simulated season came out differently for the Bears).",
           "How it could reach the Bears, though too slightly to show up in the simulation: the Rams (10-6) are still in the NFC race and the Seahawks (12-4) are still in the NFC race."
-        ],
-        "channels": []
-      },
-      "nfc_north": {
-        "if_home_wins": 0.0,
-        "if_away_wins": 0.0,
-        "swing": 0.0,
-        "std_error": 0.0,
-        "root_for": null,
-        "tier": "negligible",
-        "why": [
-          "Doesn't matter: neither result of Rams at Seahawks measurably moves the chance that all four NFC North teams reach the divisional round."
         ],
         "channels": []
       }
@@ -172,18 +147,6 @@
           "How it could reach the Bears, though too slightly to show up in the simulation: the Buccaneers (11-5) are still in the NFC race and the Commanders (7-9) are still in the NFC race."
         ],
         "channels": []
-      },
-      "nfc_north": {
-        "if_home_wins": 0.0,
-        "if_away_wins": 0.0,
-        "swing": 0.0,
-        "std_error": 0.0,
-        "root_for": null,
-        "tier": "negligible",
-        "why": [
-          "Doesn't matter: neither result of Buccaneers at Commanders measurably moves the chance that all four NFC North teams reach the divisional round."
-        ],
-        "channels": []
       }
     },
     {
@@ -215,18 +178,6 @@
         "why": [
           "Doesn't matter: Ravens at Titans moves the Bears' playoff odds by under 0.05 points (no simulated season came out differently for the Bears).",
           "How it could reach the Bears, though too slightly to show up in the simulation: the Ravens (11-5) could still be the Super Bowl opponent and the Titans (11-5) could still be the Super Bowl opponent."
-        ],
-        "channels": []
-      },
-      "nfc_north": {
-        "if_home_wins": 0.0,
-        "if_away_wins": 0.0,
-        "swing": 0.0,
-        "std_error": 0.0,
-        "root_for": null,
-        "tier": "negligible",
-        "why": [
-          "Doesn't matter: neither result of Ravens at Titans measurably moves the chance that all four NFC North teams reach the divisional round."
         ],
         "channels": []
       }
@@ -271,18 +222,6 @@
           "How it could reach the Bears, though too slightly to show up in the simulation: the Bears play in it and the Saints (12-4) are still in the NFC race."
         ],
         "channels": []
-      },
-      "nfc_north": {
-        "if_home_wins": 0.0,
-        "if_away_wins": 0.0,
-        "swing": 0.0,
-        "std_error": 0.0,
-        "root_for": null,
-        "tier": "negligible",
-        "why": [
-          "Doesn't matter: neither result of Bears at Saints measurably moves the chance that all four NFC North teams reach the divisional round."
-        ],
-        "channels": []
       }
     },
     {
@@ -314,18 +253,6 @@
         "why": [
           "Doesn't matter: Browns at Steelers moves the Bears' playoff odds by under 0.05 points (no simulated season came out differently for the Bears).",
           "How it could reach the Bears, though too slightly to show up in the simulation: the Browns (11-5) could still be the Super Bowl opponent and the Steelers (12-4) could still be the Super Bowl opponent."
-        ],
-        "channels": []
-      },
-      "nfc_north": {
-        "if_home_wins": 0.0,
-        "if_away_wins": 0.0,
-        "swing": 0.0,
-        "std_error": 0.0,
-        "root_for": null,
-        "tier": "negligible",
-        "why": [
-          "Doesn't matter: neither result of Browns at Steelers measurably moves the chance that all four NFC North teams reach the divisional round."
         ],
         "channels": []
       }

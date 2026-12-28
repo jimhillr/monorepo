@@ -14,7 +14,7 @@ use bear_down_core::words::schedule as words;
 use dioxus::prelude::*;
 use serde::Deserialize;
 
-use crate::data::{Game, Goal, Rooting};
+use crate::data::{Game, Rooting};
 use crate::kickoff;
 use crate::live::{Feed, Score};
 use crate::pick_words::NoSide;
@@ -128,18 +128,17 @@ pub fn tv_source(tv: Option<&Tv>) -> Option<(String, Option<String>)> {
     ))
 }
 
-/// The pick on `goal`, the guide's goal tab, at the page's "doesn't matter"
+/// The game's one pick, the same as on Picks, at the page's "doesn't matter"
 /// `line`, and whether there is one: the side `by_rules` takes before the
 /// odds' own (decision 0024).
 pub fn matters_label(
     game: &Game,
-    goal: Goal,
     line: f64,
     by_rules: Option<&str>,
     no_side: Option<NoSide>,
 ) -> (String, bool) {
-    let (root, tier) = goal.verdict(game, line);
-    let lean = goal.swing(game).lean().is_some();
+    let (root, tier) = game.champion.verdict_at(game, line);
+    let lean = game.champion.lean().is_some();
     schedule_words::matters(by_rules, no_side, root.as_deref(), lean, tier)
 }
 
@@ -168,8 +167,6 @@ pub fn WeekAhead(
     /// Where the week is in the season.
     #[props(default = Span::Now)]
     span: Span,
-    /// The goal tab picked in the guide, one this guide offers (`App`).
-    goal: Goal,
     /// The page's "doesn't matter" line for this browser's A/B arm.
     line: f64,
     /// When the app drew this, in ms since the epoch.
@@ -197,8 +194,7 @@ pub fn WeekAhead(
         (Span::Ahead, Some(week)) => bear_down_core::words::week::ahead_note(week),
         _ => words::EXPLAIN.to_string(),
     };
-    let explain =
-        schedule_words::explain(&goal.chances(crate::teams::nickname(&rooting.team)), &more);
+    let explain = schedule_words::explain(crate::teams::nickname(&rooting.team), &more);
     rsx! {
         document::Stylesheet { href: STYLE }
         section { class: "week-ahead", id: "week-ahead", aria_labelledby: "week-ahead-title",
@@ -229,10 +225,9 @@ pub fn WeekAhead(
                                     key: "{game.id}",
                                     game: game.clone(),
                                     team: rooting.team.clone(),
-                                    goal,
                                     line,
-                                    by_rules: rooting.by_rules(&game.id, goal).map(|help| help.root_for.clone()),
-                                    no_side: rooting.no_side(game, goal).filter(|_| !rooting.own(game)),
+                                    by_rules: rooting.by_rules(&game.id).map(|help| help.root_for.clone()),
+                                    no_side: rooting.no_side(game).filter(|_| !rooting.own(game)),
                                     now,
                                     score: feed.as_ref().and_then(|f| f.score(&game.id, now)),
                                 }
@@ -258,7 +253,6 @@ pub fn WeekAhead(
 fn WeekGame(
     game: Game,
     team: String,
-    goal: Goal,
     line: f64,
     /// The team the rules alone say to root for (BEAR-024).
     by_rules: Option<String>,
@@ -284,7 +278,7 @@ fn WeekGame(
     let (matters, pick) = if stage == kickoff::Status::Played {
         (words::UPDATING.to_string(), false)
     } else {
-        matters_label(&game, goal, line, by_rules.as_deref(), no_side)
+        matters_label(&game, line, by_rules.as_deref(), no_side)
     };
     rsx! {
         li { class: if own { "week-game own" } else { "week-game" }, "data-game": "{game.id}",
@@ -426,24 +420,21 @@ mod tests {
     }
 
     #[test]
-    fn matters_follows_the_guides_verdict_for_each_goal() {
-        let rooting = sample();
+    fn matters_follows_the_guides_verdict() {
         let line = bear_down_core::NEGLIGIBLE_SWING;
-        for goal in [Goal::SuperBowl, Goal::Playoffs, Goal::NfcNorth] {
-            for game in &rooting.games {
-                let (label, pick) = matters_label(game, goal, line, None, None);
-                let (root, _) = goal.verdict(game, line);
-                assert_eq!(pick, root.is_some(), "{goal:?} {}", game.id);
-                match root {
-                    Some(team) => {
-                        assert!(
-                            label.contains(bear_down_core::names::nickname(&team)),
-                            "{label}"
-                        );
-                        assert!(!label.contains('%'), "{label}");
-                    }
-                    None => assert!(!label.contains(" odds"), "{label}"),
+        for game in &sample().games {
+            let (label, pick) = matters_label(game, line, None, None);
+            let (root, _) = game.champion.verdict_at(game, line);
+            assert_eq!(pick, root.is_some(), "{}", game.id);
+            match root {
+                Some(team) => {
+                    assert!(
+                        label.contains(bear_down_core::names::nickname(&team)),
+                        "{label}"
+                    );
+                    assert!(!label.contains('%'), "{label}");
                 }
+                None => assert!(!label.contains(" odds"), "{label}"),
             }
         }
     }

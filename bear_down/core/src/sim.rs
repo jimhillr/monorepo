@@ -12,9 +12,8 @@
 //! playoff guide in decision 0008), each simulated
 //! season is played twice from the same seed, once with each result (common
 //! random numbers). That gives the swing on the focus team's playoff and
-//! Super Bowl odds and on the NFC North divisional-round goal with little
-//! noise, so even a small swing from a far-off game shows. See `docs/decisions/0003-own-monte-carlo-simulator.md`
-//! and `docs/decisions/0007-nfc-north-divisional-mode.md`.
+//! Super Bowl odds with little noise, so even a small swing from a far-off
+//! game shows. See `docs/decisions/0003-own-monte-carlo-simulator.md`.
 //!
 //! Each pair is also sorted into a [`Channel`] (how the result reached the
 //! focus team) and, when its seeding changed, a [`Cause`], so the playoff
@@ -30,12 +29,12 @@
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use crate::Error;
 use crate::elo::{Ratings, win_probability};
 use crate::games::Outcome;
 use crate::games::{Date, Game, GameType, Kickoff, Season};
 use crate::relevance::{Relevance, relevance_in};
 use crate::standings::{Conference, Procedure, Record, Standings, Step, Team, wild_cards};
-use crate::{Error, NFC_NORTH};
 
 /// How many seasons a weekly build simulates (decision 0003).
 pub const DEFAULT_SIMULATIONS: u32 = 100_000;
@@ -246,9 +245,6 @@ pub struct GameImpact {
     pub playoffs: Swing,
     /// The swing on the focus team's odds of winning the Super Bowl.
     pub champion: Swing,
-    /// The swing on the odds that all four NFC North teams reach the
-    /// divisional round (decision 0007).
-    pub nfc_north: Swing,
     /// The swing on the focus team's odds of winning its division.
     pub division: Swing,
     /// The swing on the focus team's odds of the conference's top seed.
@@ -419,9 +415,6 @@ pub struct Simulation {
     pub focus: Team,
     /// Every team's odds, indexed by [`Team::index`].
     odds: [TeamOdds; 32],
-    /// The share of simulations in which all four NFC North teams reached
-    /// the divisional round.
-    pub nfc_north: f64,
     /// The current week's remaining games, in schedule order: regular-season
     /// games, or a playoff round's games.
     pub games: Vec<GameImpact>,
@@ -777,11 +770,6 @@ pub fn simulate_each(
     let rating_sd = ratings.params().rating_sd;
     let hot_k = ratings.params().hot_k;
     let playoff_seeds = wild_cards(season.year) + 4;
-    let north: Vec<usize> = NFC_NORTH
-        .iter()
-        .filter_map(|abbr| Team::from_abbr(abbr))
-        .map(Team::index)
-        .collect();
 
     // Plays one season from `seed`: the remaining regular-season games, then
     // the playoffs, with `forced`'s game given to its home team if `true`,
@@ -879,7 +867,6 @@ pub fn simulate_each(
         |run: u32| Rng::new(config.seed ^ (u64::from(run) << 32 | u64::from(run))).next_u64();
 
     let mut reached_counts = [[0u32; 6]; 32];
-    let mut nfc_north_count = 0u32;
     for run in 0..config.simulations {
         let Played { postseason, .. } = play_season(run_seed(run), None);
         for (counts, &reached) in reached_counts.iter_mut().zip(&postseason.reached) {
@@ -887,11 +874,6 @@ pub fn simulate_each(
                 *round += 1;
             }
         }
-        nfc_north_count += u32::from(
-            north
-                .iter()
-                .all(|&team| postseason.reached[team] >= DIVISIONAL),
-        );
     }
 
     // Each game's swing: every season is played twice, once with each
@@ -924,7 +906,7 @@ pub fn simulate_each(
                 let home = play_season(seed, Some((tracked.fixed, true)));
                 let away = play_season(seed, Some((tracked.fixed, false)));
                 for counts in counts.iter_mut().filter(|counts| counts.target > start) {
-                    counts.add(&home, &away, &north);
+                    counts.add(&home, &away);
                 }
             }
             for counts in counts.iter_mut().filter(|counts| counts.target > start) {
@@ -967,7 +949,6 @@ pub fn simulate_each(
             .map(|game| game.game_type)
             .find(|game_type| game_type.is_playoff())
     });
-    let nfc_north = share(nfc_north_count);
     Ok(teams
         .iter()
         .zip(games)
@@ -978,26 +959,20 @@ pub fn simulate_each(
             simulations: runs,
             focus,
             odds,
-            nfc_north,
             games,
         })
         .collect())
 }
 
 /// The goals a game's swing on `focus` is measured on: its playoffs, title,
-/// division title and top seed, and all four NFC North teams (`north`, by
-/// [`Team::index`]) in the divisional round.
-fn goals(played: &Played, focus: Team, north: &[usize]) -> [bool; 5] {
+/// division title and top seed.
+fn goals(played: &Played, focus: Team) -> [bool; 4] {
     let postseason = &played.postseason;
     let seed = played.seed(focus);
     let reached = postseason.reached[focus.index()];
-    let all_north = north
-        .iter()
-        .all(|&team| postseason.reached[team] >= DIVISIONAL);
     [
         reached >= PLAYOFFS,
         reached >= CHAMPION,
-        all_north,
         seed.is_some_and(|seed| seed < 4),
         seed == Some(0),
     ]
@@ -1008,7 +983,7 @@ struct TeamCounts {
     focus: Team,
     relevance: Relevance,
     /// The goals' counts, in [`goals`]' order.
-    pairs: [PairedCounts; 5],
+    pairs: [PairedCounts; 4],
     channels: Vec<ChannelCounts>,
     /// How many pairs the team needs so far: none for a game that can't
     /// reach it, more for a close call.
@@ -1039,7 +1014,7 @@ impl TeamCounts {
         Ok(TeamCounts {
             focus,
             relevance,
-            pairs: [PairedCounts::default(); 5],
+            pairs: [PairedCounts::default(); 4],
             channels: Vec::new(),
             target,
             done: 0,
@@ -1047,9 +1022,9 @@ impl TeamCounts {
     }
 
     /// Counts one pair of seasons that differ only in the game.
-    fn add(&mut self, home: &Played, away: &Played, north: &[usize]) {
-        let home_goals = goals(home, self.focus, north);
-        let away_goals = goals(away, self.focus, north);
+    fn add(&mut self, home: &Played, away: &Played) {
+        let home_goals = goals(home, self.focus);
+        let away_goals = goals(away, self.focus);
         for ((counts, home), away) in self.pairs.iter_mut().zip(home_goals).zip(away_goals) {
             counts.add(home, away);
         }
@@ -1095,7 +1070,7 @@ impl TeamCounts {
                 counts.swing(runs)
             }
         };
-        let [playoffs, champion, nfc_north, division, top_seed] = self.pairs.map(exact);
+        let [playoffs, champion, division, top_seed] = self.pairs.map(exact);
         let mut channels: Vec<ChannelImpact> = self
             .channels
             .into_iter()
@@ -1137,7 +1112,6 @@ impl TeamCounts {
             from_betting_line: game.spread_line.is_some(),
             playoffs,
             champion,
-            nfc_north,
             division,
             top_seed,
             channels,
@@ -1566,7 +1540,6 @@ mod tests {
         close(simulation.focus_odds().playoffs, 0.0);
         // 2023's divisional round: GB was the only NFC North team besides DET.
         close(simulation.odds(team("GB")).divisional_round, 1.0);
-        close(simulation.nfc_north, 0.0);
     }
 
     #[test]
@@ -2029,7 +2002,6 @@ mod tests {
             from_betting_line: false,
             playoffs: swing(1_000, 0, 100_000),
             champion: swing(1_000, 0, 100_000),
-            nfc_north: Swing::none(),
             division: Swing::none(),
             top_seed: Swing::none(),
             channels: Vec::new(),
@@ -2143,7 +2115,6 @@ mod tests {
             from_betting_line: false,
             playoffs: Swing::from_pairs(10, 90, 0, 80, 100),
             champion: Swing::from_pairs(90, 10, 80, 0, 100),
-            nfc_north: Swing::from_pairs(1, 1, 0, 0, 100),
             division: Swing::from_pairs(1, 1, 0, 0, 100),
             top_seed: Swing::from_pairs(1, 1, 0, 0, 100),
             channels: Vec::new(),
@@ -2152,7 +2123,6 @@ mod tests {
         };
         assert_eq!(game.root_for(&game.playoffs), Some(team("GB")));
         assert_eq!(game.root_for(&game.champion), Some(team("DET")));
-        assert_eq!(game.root_for(&game.nfc_north), None);
     }
 
     #[test]
@@ -2189,6 +2159,5 @@ mod tests {
         let schedule = schedule(2023, before_week_18);
         let simulation = run(&schedule, 2023, &config(0, "CHI"));
         assert_eq!(simulation.focus_odds(), TeamOdds::default());
-        close(simulation.nfc_north, 0.0);
     }
 }

@@ -32,8 +32,6 @@ pub fn render(guide: &Guide) -> String {
     body += &scoreboard(guide, now);
     // Nothing to rank for a team that is out (settled.rs).
     if !settled::is_out(guide) {
-        body += &goal_toggle(guide);
-        let goal = format!("the {}' Super Bowl chances", nickname(&guide.team));
         let counting = guide
             .games
             .iter()
@@ -41,7 +39,7 @@ pub fn render(guide: &Guide) -> String {
         let _ = writeln!(
             body,
             "<p class=\"explain\">{}</p>",
-            escape(&pick_words::order(&goal, counting))
+            escape(&pick_words::order(nickname(&guide.team), counting))
         );
     }
     body += "</div>\n";
@@ -49,7 +47,7 @@ pub fn render(guide: &Guide) -> String {
     body += &games(guide, now);
     body += &footer(guide);
     body += "</div>\n";
-    body += "<noscript><p class=\"status\">Picking a team, the other rankings, the schedule and feedback need JavaScript.</p></noscript>\n";
+    body += "<noscript><p class=\"status\">Picking a team, the schedule and feedback need JavaScript.</p></noscript>\n";
     shell(guide, Place::Picks, &body)
 }
 
@@ -221,12 +219,6 @@ fn scoreboard(guide: &Guide, now: f64) -> String {
         html += &stat("Make the playoffs", odds.playoffs);
     }
     html += &stat("Reach the divisional round", odds.divisional_round);
-    if bear_down_core::is_nfc_north(&guide.team) {
-        html += &stat(
-            "All four NFC North teams in the divisional round",
-            guide.nfc_north_divisional,
-        );
-    }
     html += "</dl></details></div>\n</section>\n";
     html
 }
@@ -307,32 +299,6 @@ fn stat(label: &str, value: f64) -> String {
         "<div class=\"stat\"><dt>{label}</dt><dd class=\"ds-num ds-stat\">{}</dd></div>",
         percent(value)
     )
-}
-
-/// The goals the games can be ranked by; the Super Bowl one is shown.
-fn goal_toggle(guide: &Guide) -> String {
-    let nfc_north = bear_down_core::is_nfc_north(&guide.team);
-    let (playoffs, north) = match guide.round.as_deref() {
-        None => (!playoffs_clinched(guide), nfc_north),
-        Some("wild_card") => (false, nfc_north),
-        Some(_) => (false, false),
-    };
-    let mut html = String::from(
-        "<div class=\"games-head\"><div class=\"ds-segmented toggle\" role=\"group\" aria-label=\"Rank games by\">",
-    );
-    let _ = write!(
-        html,
-        "<button class=\"active\" aria-pressed=\"true\" disabled>{} Super Bowl</button>",
-        escape(nickname(&guide.team))
-    );
-    if playoffs {
-        html += "<button aria-pressed=\"false\" disabled><span class=\"goal-full\">Make the playoffs</span><span class=\"goal-short\" aria-hidden=\"true\">Playoffs</span></button>";
-    }
-    if north {
-        html += "<button aria-pressed=\"false\" disabled>NFC North</button>";
-    }
-    html += "</div></div>\n";
-    html
 }
 
 /// The week's games, in the order [`ranked`] gives them.
@@ -745,9 +711,9 @@ fn footer(guide: &Guide) -> String {
     html
 }
 
-/// A probability as a percentage, with more decimals as it gets smaller so
-/// tiny NFC North odds still show (decision 0007); shared with the app and
-/// the prerendered pages.
+/// A probability as a percentage, with more decimals as it gets smaller, so
+/// a long shot's odds still show; shared with the app and the prerendered
+/// pages.
 pub use bear_down_core::words::percent;
 
 /// Text made safe inside HTML.
@@ -794,7 +760,9 @@ mod tests {
         assert!(html.contains("<option>Week 12 (now)</option>"));
         assert!(html.contains("<h2>Chicago Bears <span class=\"ds-num record\">9-2</span></h2>"));
         assert!(html.contains("<dt>Make the playoffs</dt><dd class=\"ds-num ds-stat\">97%</dd>"));
-        assert!(html.contains("All four NFC North teams in the divisional round"));
+        // One list: no other goal to rank it by (decision 0025).
+        assert!(!html.contains("NFC North teams"));
+        assert!(!html.contains("Rank games by"));
         assert_eq!(html.matches("<li class=\"game").count(), guide.games.len());
         // Every control waits for the app.
         assert_eq!(
@@ -1042,8 +1010,7 @@ mod tests {
         assert!(!html.contains("why-disclosure"), "{html}");
         assert!(html.contains("data-tone=\"accent\">Root for the Philadelphia Eagles</span>"));
         assert!(html.contains("<a href=\"/schedule?team=PHI\">See every game this week</a>"));
-        // Nothing to rank, so no goal tabs and no ranking line.
-        assert!(!html.contains("games-head"));
+        // Nothing to rank, so no ranking line.
         assert!(!html.contains("Ranked by"));
 
         // Its game played and in the guide: the next one, and how to see it.

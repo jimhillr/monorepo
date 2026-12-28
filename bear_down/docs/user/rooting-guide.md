@@ -20,8 +20,7 @@ Each game in the list shows:
 - **The verdict:** "Root for the Packers", for example, and under it the
   reason in words. Now and then the two goals disagree: a pick that helps
   the Super Bowl chances can hurt the playoff chances, and then the card
-  says it is a trade-off. If getting in is what you care about, use
-  **Make the playoffs** below.
+  says it is a trade-off.
 - **Probably the Packers** instead of "Root for the Packers" marks a lean:
   the pick holds with the model as it is, but turns the other way under a
   reasonable change to its assumptions, such as the betting line being off,
@@ -38,7 +37,7 @@ Each game in the list shows:
   other reasons:
   - How much the pick helps, such as "+0.19% Super Bowl odds": the
     difference in the Bears' chance between the two results of the game.
-    On the Super Bowl list it also gives the change in playoff odds. A
+    It also gives the change in playoff odds. A
     minus sign, such as "−1.4% playoff odds", means the pick costs some,
     and a line then says why it stands.
   - How the game reaches the Bears (a division
@@ -155,8 +154,7 @@ your team beat, and its rival didn't, to win. A small line starting **On the
 other side** or **For the ...** names a goal or tiebreaker that would rather
 have the other result, and why the pick went against it.
 
-Once your team is in the
-playoffs, its playoff odds and the **Make the playoffs** button go away.
+Once your team is in the playoffs, its playoff odds go away.
 
 ### How a magic number is worked out
 
@@ -180,27 +178,6 @@ as **What is a magic number?** Because a number holds for any mix of results,
 a few well-chosen ones can clinch sooner than it says. The ways to clinch on
 the row show those.
 
-## How to change what the games are ranked by
-
-Above the list are three buttons (two for a team outside the NFC North).
-The one that's highlighted is in use:
-
-- **Bears Super Bowl** (the default; it carries your team's name when you
-  pick another team): ranks games by how much they move the Bears' chance
-  of winning the Super Bowl.
-- **Make the playoffs** (**Playoffs** on a phone): ranks games by how much
-  they move the Bears' chance of making the playoffs at all. Use it when
-  you just want to get in.
-- **NFC North** (for NFC North teams only): ranks games by how much they
-  move the chance that the Bears, Lions, Packers and Vikings all reach the
-  divisional round. It's a long shot for division pride, so many games show
-  "Doesn't matter" here.
-
-The line under the buttons says which goal the list is using. Your choice
-stays while you move around the menu, on every page and after a reload, and
-the **Schedule** uses it too. It goes back to Bears Super Bowl when you close
-the tab. Your browser keeps it on your device; see [Privacy](README.md#privacy).
-
 ## How to use it in the playoffs
 
 Once the regular season ends, the page shows the playoff round ("Wild card
@@ -208,8 +185,6 @@ round, 2026 season") instead of the week, and lists that round's games as
 soon as their matchups are set. If the Bears are in, their own game is
 usually the one that matters most; the other NFC games decide who they could
 face next, and the AFC games who they could meet in the Super Bowl.
-**Make the playoffs** disappears, since the Bears are in or out already,
-and **NFC North** goes after the wild card round, once that goal is decided.
 When the Bears are knocked out, the page says there is nothing left to root
 for.
 
@@ -235,12 +210,11 @@ What you write helps us find verdicts that are wrong or badly explained.
 Here is exactly what the page sends and where it goes:
 
 - **Send** sends the game, the verdict shown, the team whose guide you are
-  reading, the ranking you are on, which version of the page (A or B, and
+  reading, which version of the page (A or B, and
   its build number) you saw, the page's address and what you wrote. It
   goes to Bear Down itself, at the same address as the page, and is kept in
   Bear Down's own database on Cloudflare. Nothing else, and no id.
-- **Opening a ranking** (Bears Super Bowl, Make the playoffs or NFC North)
-  also tells Bear Down which ranking, for which team and week, and which
+- **Opening Picks** also tells Bear Down which team and week, and which
   version of the page (A or B) you saw, once per visit, but only if you have agreed to measurement. It carries
   no id, so views can't be tied to you or to each other. If your browser
   has Do Not Track or Global Privacy Control turned on, it is never sent.
@@ -249,7 +223,7 @@ Here is exactly what the page sends and where it goes:
 - **Where it ends up:** what you wrote is kept for about 2 years, so
   there is time to use it in the off season, then deleted, and is never
   shared with anyone. What you sent before December 28, 2026 is deleted
-  after about 90 days, as this page said then. Opening a ranking only adds one
+  after about 90 days, as this page said then. Opening Picks only adds one
   to that day's count. We count how many fans disagreed with which
   verdicts, and how many views each version got, to decide what to fix.
   Only counts are kept longer.
@@ -260,7 +234,7 @@ Here is exactly what the page sends and where it goes:
 There are no cookies and no sign-in. Only if you have agreed to them,
 your browser keeps a random id that keeps you on the same version of the
 page each visit (only the version, A or B, is ever sent) and a mark that
-you opened a ranking this visit; [Privacy](README.md#privacy) lists everything it
+you opened Picks this visit; [Privacy](README.md#privacy) lists everything it
 keeps. Because you send feedback
 on purpose, the button is there even when your browser has Do Not Track or
 Global Privacy Control on. Every team's guide has it, and each message says

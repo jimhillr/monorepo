@@ -48,9 +48,6 @@ pub use standings::{
 /// The Bears' team abbreviation in nflverse data.
 pub const BEARS: &str = "CHI";
 
-/// The NFC North teams' abbreviations in nflverse data, Bears first.
-pub const NFC_NORTH: [&str; 4] = [BEARS, "DET", "GB", "MIN"];
-
 /// Which version of the prediction model a guide's numbers come from: the
 /// day of the last change that moves a published number (the Elo
 /// parameters, the betting line's divisor, the market shift, the simulator). Every guide
@@ -58,35 +55,3 @@ pub const NFC_NORTH: [&str; 4] = [BEARS, "DET", "GB", "MIN"];
 /// each one (BEAR-016), so a change of method is never hidden. Change it in
 /// the PR that changes the numbers.
 pub const MODEL_VERSION: &str = "2026-12-14";
-
-/// Whether `team` (an nflverse abbreviation) plays in the NFC North.
-pub fn is_nfc_north(team: &str) -> bool {
-    NFC_NORTH.contains(&team)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn bears_are_in_the_nfc_north() {
-        assert!(is_nfc_north(BEARS));
-    }
-
-    #[test]
-    fn every_division_rival_is_in_the_nfc_north() {
-        for team in ["DET", "GB", "MIN"] {
-            assert!(is_nfc_north(team), "{team} should be in the NFC North");
-        }
-    }
-
-    #[test]
-    fn other_teams_are_not_in_the_nfc_north() {
-        for team in ["KC", "PHI", "chi", "", "CHI "] {
-            assert!(
-                !is_nfc_north(team),
-                "{team:?} should not be in the NFC North"
-            );
-        }
-    }
-}

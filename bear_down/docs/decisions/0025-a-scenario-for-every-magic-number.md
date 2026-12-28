@@ -4,15 +4,14 @@
   adds it. Point 4's order for a split game is Jim's, and he chose its two
   lines, "safe" and "in reach" ("Own hands, and 2 results of help"),
   both on 2026-12-26. Point 3 was changed the same day, after his
-  approval, to one list of games. Points 1, 2 and 5 and the order in point 4
-  are built ([What is built](#what-is-built)). The rest is in
+  approval, to one list of games. Points 1, 2, 3 and 5 and the order in
+  point 4 are built ([What is built](#what-is-built)). The rest is in
   `bear_down/issues/scenarios-*.md`
 - Date: 2026-12-26
 - Changed by: [0027](0027-a-pick-is-proven-from-stated-axioms.md)
   (proposed): one goal, the Super Bowl, replaces the order in point 4 and
   the note in point 3 once it is built
-- Retires: [0007](0007-nfc-north-divisional-mode.md) (NFC North mode),
-  when point 3 is built
+- Retires: [0007](0007-nfc-north-divisional-mode.md) (NFC North mode)
 - Builds on: [0024](0024-rules-first-then-ratings-then-odds.md) (rules
   first, and magic numbers). Changes its point 3 (how the rules make a
   pick) and [0002](0002-optimize-super-bowl-odds.md) (the Super Bowl pick
@@ -312,6 +311,11 @@ every conference game "counts" and the count says nothing about how much,
 so starting earlier waits for a measurement (see the first to-do).
 
 ## What is built
+
+Point 3, 2026-12-28: Picks is one list, NFC North mode is gone, and the A/B
+measurement counts a visit to Picks. The note on a split game is the one the
+side's scenarios give, until the picks are proven (0027). Points 1, 2, 4 and
+5:
 
 2026-12-27, in [`clinch/src/moves.rs`](../../clinch/src/moves.rs) and the
 words in [`cli/src/clinch/moves.rs`](../../cli/src/clinch/moves.rs). Where the

@@ -8,8 +8,8 @@
 //! "doesn't matter" game why it doesn't (BEAR-003 to BEAR-006).
 
 use bear_down_core::{
-    Cause, Channel, ChannelImpact, Conference, Division, GameImpact, Link, Record, Standings,
-    Swing, Team, Tier,
+    Cause, Channel, ChannelImpact, Conference, GameImpact, Link, Record, Standings, Swing, Team,
+    Tier,
 };
 
 /// Which goal a set of reasons explains.
@@ -19,8 +19,6 @@ pub enum Goal {
     Champion,
     /// The focus team making the playoffs.
     Playoffs,
-    /// All four NFC North teams reaching the divisional round.
-    NfcNorth,
 }
 
 impl Goal {
@@ -29,7 +27,6 @@ impl Goal {
         match self {
             Goal::Champion => &impact.champion,
             Goal::Playoffs => &impact.playoffs,
-            Goal::NfcNorth => &impact.nfc_north,
         }
     }
 
@@ -39,7 +36,6 @@ impl Goal {
         match self {
             Goal::Champion => "Super Bowl",
             Goal::Playoffs => "playoff",
-            Goal::NfcNorth => "NFC North",
         }
     }
 }
@@ -50,23 +46,14 @@ const CONTENDER: f64 = 0.05;
 /// The most channel lines an explanation lists.
 const MAX_CHANNELS: usize = 4;
 
-/// The verdict for one goal: the team to root for (`None` for "doesn't
+/// The verdict for one goal's swing: the team to root for (`None` for "doesn't
 /// matter") and the tier. A pick needs a clear direction and a swing that
-/// isn't confidently under the line (BEAR-005); the NFC North goal has no
-/// line, so any clear direction is a pick there.
-pub fn verdict(impact: &GameImpact, goal: Goal, swing: &Swing) -> (Option<Team>, Tier) {
+/// isn't confidently under the line (BEAR-005).
+pub fn verdict(impact: &GameImpact, swing: &Swing) -> (Option<Team>, Tier) {
     if !impact.relevance.can_matter() {
         return (None, Tier::None);
     }
     let root = impact.root_for(swing);
-    if goal == Goal::NfcNorth {
-        let tier = if root.is_some() {
-            Tier::Matters
-        } else {
-            Tier::Negligible
-        };
-        return (root, tier);
-    }
     let tier = impact.tier(swing);
     match tier {
         Tier::Matters | Tier::Small => (root, tier),
@@ -97,7 +84,6 @@ pub fn share(channel: &ChannelImpact, goal: Goal) -> Option<(f64, f64)> {
     match goal {
         Goal::Champion => Some((channel.champion.swing, channel.champion.std_error)),
         Goal::Playoffs => Some((channel.playoffs.swing, channel.playoffs.std_error)),
-        Goal::NfcNorth => None,
     }
 }
 
@@ -112,16 +98,12 @@ pub fn reasons(
     standings: &Standings,
     playoff_odds: &dyn Fn(Team) -> f64,
 ) -> Vec<String> {
-    let (root, tier) = verdict(impact, goal, swing);
+    let (root, tier) = verdict(impact, swing);
     let record = |team: Team| format_record(standings.record(team));
     let (away, home) = (impact.away, impact.home);
 
     if tier == Tier::None {
         return vec![closed(focus, impact, standings)];
-    }
-
-    if goal == Goal::NfcNorth {
-        return nfc_north(impact, root, standings, playoff_odds);
     }
 
     let mut why = Vec::new();
@@ -432,46 +414,6 @@ fn playoff_rivalry(focus: Team, root: Team, other: Team) -> String {
             possessive(focus),
             a_win(root)
         )
-    }
-}
-
-/// The NFC North goal's explanation (decision 0007).
-fn nfc_north(
-    impact: &GameImpact,
-    root: Option<Team>,
-    standings: &Standings,
-    playoff_odds: &dyn Fn(Team) -> f64,
-) -> Vec<String> {
-    let record = |team: Team| format_record(standings.record(team));
-    let Some(root) = root else {
-        return vec![format!(
-            "Doesn't matter: neither result of {} at {} measurably moves the chance that all four NFC North teams reach the divisional round.",
-            nickname(impact.away),
-            nickname(impact.home)
-        )];
-    };
-    let other = if root == impact.home {
-        impact.away
-    } else {
-        impact.home
-    };
-    if root.division() == Division::NFC_NORTH {
-        vec![format!(
-            "The {} ({}) are one of the four NFC North teams that all need to reach the divisional round.",
-            nickname(root),
-            record(root)
-        )]
-    } else if other.conference() == Conference::Nfc && playoff_odds(other) >= CONTENDER {
-        vec![format!(
-            "The {} ({}) compete with the NFC North teams for NFC playoff spots and seeding.",
-            nickname(other),
-            record(other)
-        )]
-    } else {
-        vec![format!(
-            "{} helps the NFC North teams' seeding or playoff path.",
-            capitalize(&a_win(root))
-        )]
     }
 }
 

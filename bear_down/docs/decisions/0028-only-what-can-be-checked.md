@@ -47,7 +47,7 @@ These steps hold whatever the new method turns out to be:
 | Step | What | Where |
 | --- | --- | --- |
 | This change | Favorites, betting lines and each game's win chance | Picks, Schedule, past weeks, every team |
-| `scenarios-4` | The ranking buttons and NFC North mode | Picks, Schedule |
+| Done, 2026-12-28 | The ranking buttons and NFC North mode | Picks, Schedule |
 | `rules-first-live-games` | Live odds and "still at stake" | Picks, during games |
 | Done, 2026-12-27 | Past weeks gain what was certain then | Past weeks |
 

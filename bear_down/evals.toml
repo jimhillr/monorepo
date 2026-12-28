@@ -72,7 +72,15 @@ id = "games-ranked-by-swing"
 requirement = "BEAR-002"
 stages = ["ci"]
 kind = "cargo"
-filter = "ranks_by_absolute_swing_for_the_goal"
+filter = "ranks_by_absolute_super_bowl_swing"
+
+[[eval]]
+id = "one-list-of-games"
+requirement = "BEAR-002"
+stages = ["ci"]
+kind = "cargo"
+filter = "there_is_one_list_and_nothing_to_rank_it_by"
+description = "Picks is one list for the Super Bowl, with nothing to choose what it is ranked by (decision 0025)."
 
 [[eval]]
 id = "live-guide-has-swings"
@@ -97,7 +105,7 @@ requirement = "BEAR-002"
 stages = ["ci"]
 kind = "cargo"
 filter = "picks_says_no_percentage_until_a_tap"
-description = "On every ranking and in both A/B arms, Picks shows no percentage until a fan opens a row."
+description = "In both A/B arms, Picks shows no percentage until a fan opens a row."
 
 # BEAR-003: Every game explains how it reaches the Bears
 
@@ -263,16 +271,6 @@ path = "/rooting.json"
 deploy = "cloudflare"
 body_contains = "\"generated_at\""
 
-# BEAR-009: NFC North mode
-
-[[eval]]
-id = "nfc-north-tab-reranks"
-requirement = "BEAR-009"
-stages = ["ci", "cd"]
-kind = "playwright"
-grep = "the NFC North tab reranks and re-explains the games"
-description = "The NFC North tab orders the picks by the guide's nfc_north swings, says the goal is all four NFC North teams in the divisional round, and shows each pick's NFC North reasons."
-
 # BEAR-010: Fans can say when a verdict looks wrong
 
 [[eval]]
@@ -317,7 +315,7 @@ requirement = "BEAR-011"
 stages = ["ci", "cd"]
 kind = "playwright"
 grep = "names the round"
-description = "The page names the playoff round and keeps only the goals still open."
+description = "The page names the playoff round and ranks its games for the Super Bowl."
 
 [[eval]]
 id = "playoff-page-after-elimination"
@@ -389,14 +387,6 @@ stages = ["ci"]
 kind = "cargo"
 filter = "every_team_has_past_weeks_and_picking_a_team_goes_back_to_this_week"
 description = "A team other than the Bears has past weeks too, and picking a team while one shows goes back to this week."
-
-[[eval]]
-id = "picked-team-keeps-its-division-goal"
-requirement = "BEAR-012"
-stages = ["ci"]
-kind = "cargo"
-filter = "an_nfc_north_team_keeps_that_goal_and_another_falls_back"
-description = "Picking a team keeps the NFC North goal only for an NFC North team; any other falls back to the Super Bowl."
 
 # BEAR-014: A fan can look back at past weeks
 
@@ -899,7 +889,7 @@ requirement = "BEAR-018"
 stages = ["ci"]
 kind = "cargo"
 filter = "schedule_says_no_percentage_until_a_tap"
-description = "Schedule names the pick in words on every goal, with no percentage until a finished game is opened, and a magic number's side comes before the odds'."
+description = "Schedule names the pick in words, with no percentage until a finished game is opened, and a magic number's side comes before the odds'."
 
 # BEAR-019: The full standings in one place
 
@@ -1313,7 +1303,7 @@ id = "clinch-ends-playoff-odds"
 requirement = "BEAR-024"
 stages = ["ci"]
 kind = "cargo"
-filter = "a_clinched_playoff_spot_has_no_odds_and_no_ranking"
+filter = "a_clinched_playoff_spot_has_no_odds"
 
 [[eval]]
 id = "clinch-makes-a-pick"
@@ -1599,7 +1589,7 @@ worker = "live"
 method = "POST"
 path = "/api/feedback"
 header = "Content-Type: application/json"
-body = '{"product":"bear-down","build":"perf","page":"/","topic":"verdict","note":"It mattered","about":{"item":"KC.playoffs.2026_16_PHI_DAL","shown":"doesnt_matter","variant":"a"}}'
+body = '{"product":"bear-down","build":"perf","page":"/","topic":"verdict","note":"It mattered","about":{"item":"KC.2026_16_PHI_DAL","shown":"doesnt_matter","variant":"a"}}'
 duration = "10s"
 p95_ms = 150
 p99_ms = 250
@@ -1617,7 +1607,7 @@ method = "POST"
 path = "/api/feedback"
 header = "Content-Type: application/json"
 synthetic = false
-body = '{"product":"bear-down","build":"perf","page":"/","topic":"verdict","note":"It mattered","about":{"item":"KC.playoffs.2026_16_PHI_DAL","shown":"doesnt_matter","variant":"a"}}'
+body = '{"product":"bear-down","build":"perf","page":"/","topic":"verdict","note":"It mattered","about":{"item":"KC.2026_16_PHI_DAL","shown":"doesnt_matter","variant":"a"}}'
 duration = "10s"
 p95_ms = 150
 p99_ms = 250
@@ -1652,7 +1642,7 @@ worker = "live"
 method = "POST"
 path = "/api/exposure"
 header = "Content-Type: application/json"
-body = '{"arm":"a","season":${PERF_SEASON},"week":16,"tab":"playoffs","team":"KC"}'
+body = '{"arm":"a","season":${PERF_SEASON},"week":16,"team":"KC"}'
 duration = "10s"
 p95_ms = 150
 p99_ms = 250
@@ -1670,13 +1660,13 @@ method = "POST"
 path = "/api/exposure"
 header = "Content-Type: application/json"
 synthetic = false
-body = '{"arm":"a","season":${PERF_SEASON},"week":16,"tab":"playoffs","team":"KC"}'
+body = '{"arm":"a","season":${PERF_SEASON},"week":16,"team":"KC"}'
 duration = "10s"
 p95_ms = 150
 p99_ms = 250
 status = [202, 429]
 warn_until = "2026-12-31"
-description = "A ranking opened, added to the day's count in D1, then 429 past 30 a minute."
+description = "A visit to Picks, added to the day's count in D1, then 429 past 30 a minute."
 
 # BEAR-025: One picked week for every page
 

@@ -19,39 +19,6 @@ fn team_shown(screen: &Screen) -> String {
     text(element(board, at, "h2"))
 }
 
-/// Whether the goal button named `name` is pressed.
-fn pressed(html: &str, name: &str) -> bool {
-    let toggle = one(html, "toggle");
-    let mut at = 0;
-    while let Some(i) = toggle[at..].find("<button") {
-        let button = element(toggle, at + i, "button");
-        if text(button) == name {
-            return button[..button.find('>').unwrap_or(0)].contains("aria-pressed=true");
-        }
-        at += i + button.len();
-    }
-    panic!("no goal {name}");
-}
-
-#[test]
-fn an_nfc_north_team_keeps_that_goal_and_another_falls_back_to_the_super_bowl() {
-    let all_four = "All four NFC North teams in the divisional round";
-    let mut screen = browsing("DET", &[], None);
-    assert!(team_shown(&screen).starts_with("Detroit Lions"));
-    screen.click("NFC North");
-    let html = screen.html();
-    assert!(text(one(&html, "explain")).contains("all four NFC North teams"));
-    assert!(text(one(&html, "odds")).contains(all_four));
-    assert!(pressed(&html, "NFC North"));
-
-    screen.pick(PICKER, "BUF");
-    assert!(team_shown(&screen).starts_with("Buffalo Bills"));
-    let html = screen.html();
-    assert!(pressed(&html, "Bills Super Bowl"));
-    assert!(!screen.has_role("button", "NFC North"));
-    assert!(!text(one(&html, "odds")).contains(all_four));
-}
-
 /// Picking a team keeps the week (BEAR-025), in the picked team's own guide
 /// (its file is `ArchiveWeek::path`).
 #[test]

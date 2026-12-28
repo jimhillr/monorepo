@@ -142,7 +142,7 @@ without it the file says `no_source`. What's left is in
   here, and Pages serves the rest. `POST /api/feedback` is the shared
   [feedback route](../../feedback/README.md#the-form-and-the-route) for
   product `bear-down`, topic `verdict`. `POST /api/exposure` takes
-  `{"arm","season","week","tab","team"}` (`team` always, the Bears too) and
+  `{"arm","season","week","team"}` (`team` always, the Bears too) and
   adds one to that day's count, with no row for the visit. Both answer 202,
   keep nothing from synthetic traffic, are limited per address, and stop for
   the day (503) at half the database's daily rows, so the record keeps its

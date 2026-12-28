@@ -9,8 +9,6 @@ use bear_down_core::Tier;
 use feedback_dioxus::{About, Product, Topic};
 use serde::Serialize;
 
-use crate::data::Goal;
-
 /// `.KC` on a key for another team's guide, nothing for the Bears, whose
 /// guide the A/B test was set up on, so their keys stay as they were
 /// (decision 0011).
@@ -44,7 +42,7 @@ pub fn product() -> Product {
 }
 
 /// The A/B test's arms (step 4 of the plan): which "doesn't matter" line the
-/// page applies to the Super Bowl and playoff goals.
+/// page applies.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Arm {
     /// The published line, 0.05 points (BEAR-005).
@@ -70,7 +68,7 @@ impl Arm {
         }
     }
 
-    /// The line in Super Bowl or playoff points, as the page writes it.
+    /// The line in Super Bowl points, as the page writes it.
     pub fn line_label(self) -> &'static str {
         match self {
             Arm::A => "0.05",
@@ -109,49 +107,35 @@ pub const ARM_ID_KEY: &str = "bear_down.ab_id";
 /// (`design_system_privacy::Manifest::consent_hash`), which a saved consent
 /// answer must match. `tests/stored_choices.rs` fails when the manifest
 /// changes without it.
-pub const CONSENT_HASH: &str = "a03850e26af552b1";
+pub const CONSENT_HASH: &str = "706af75db8aaf65c";
 
 /// The `sessionStorage` key that records an exposure, so each visit sends
-/// one per team, arm, week and tab.
-pub fn exposure_key(team: &str, arm: Arm, season: u16, week: u8, goal: Goal) -> String {
+/// one per team, arm and week.
+pub fn exposure_key(team: &str, arm: Arm, season: u16, week: u8) -> String {
     format!(
-        "bear_down.seen.{}.{season}.{week}.{}{}",
+        "bear_down.seen.{}.{season}.{week}{}",
         arm.name(),
-        goal.tab(),
         key_suffix(team)
     )
 }
 
-/// An exposure: this browser saw `goal`'s tab of `team`'s guide in `arm`.
+/// An exposure: this browser opened Picks on `team`'s guide in `arm`.
 /// The Worker takes these fields and no other.
-pub fn exposure(team: &str, arm: Arm, season: u16, week: u8, goal: Goal) -> String {
+pub fn exposure(team: &str, arm: Arm, season: u16, week: u8) -> String {
     #[derive(Serialize)]
     struct Exposure<'a> {
         arm: &'static str,
         season: u16,
         week: u8,
-        tab: &'static str,
         team: &'a str,
     }
     serde_json::to_string(&Exposure {
         arm: arm.name(),
         season,
         week,
-        tab: goal.tab(),
         team,
     })
     .unwrap_or_default()
-}
-
-impl Goal {
-    /// The tab's name in events: `super_bowl`, `playoffs` or `nfc_north`.
-    pub fn tab(self) -> &'static str {
-        match self {
-            Goal::SuperBowl => "super_bowl",
-            Goal::Playoffs => "playoffs",
-            Goal::NfcNorth => "nfc_north",
-        }
-    }
 }
 
 /// What the page showed for a game: the team to root for, or why there is
@@ -171,18 +155,16 @@ pub struct Assessment {
     /// The team whose guide showed the verdict.
     pub team: String,
     pub arm: String,
-    pub goal: Goal,
     pub game: String,
     pub verdict: String,
 }
 
 impl Assessment {
-    /// What the form says it is about, as short codes: the team, the ranking
-    /// and the game (whose id holds the season and week), the verdict shown
-    /// and the arm.
+    /// What the form says it is about, as short codes: the team and the game
+    /// (whose id holds the season and week), the verdict shown and the arm.
     pub fn about(&self) -> About {
         About {
-            item: format!("{}.{}.{}", self.team, self.goal.tab(), self.game),
+            item: format!("{}.{}", self.team, self.game),
             shown: self.verdict.clone(),
             variant: Some(self.arm.clone()),
         }
@@ -198,7 +180,6 @@ mod tests {
         Assessment {
             team: "CHI".to_string(),
             arm: "a".to_string(),
-            goal: Goal::SuperBowl,
             game: "2026_12_PHI_DAL".to_string(),
             verdict: verdict(None, Tier::Negligible),
         }
@@ -225,7 +206,7 @@ mod tests {
     }
 
     #[test]
-    fn a_disagreement_names_the_team_ranking_game_verdict_and_arm() {
+    fn a_disagreement_names_the_team_game_verdict_and_arm() {
         let form = Form {
             note: " Felt like it mattered ".to_string(),
             ..Form::for_product(&product())
@@ -234,33 +215,30 @@ mod tests {
         assert_eq!(
             body.unwrap_or_default(),
             format!(
-                r#"{{"product":"bear-down","build":"{}","page":"/","topic":"verdict","note":"Felt like it mattered","about":{{"item":"CHI.super_bowl.2026_12_PHI_DAL","shown":"doesnt_matter","variant":"a"}}}}"#,
+                r#"{{"product":"bear-down","build":"{}","page":"/","topic":"verdict","note":"Felt like it mattered","about":{{"item":"CHI.2026_12_PHI_DAL","shown":"doesnt_matter","variant":"a"}}}}"#,
                 env!("CARGO_PKG_VERSION")
             )
         );
     }
 
-    /// Every team, ranking, verdict and arm makes a body the form can send:
+    /// Every team, verdict and arm makes a body the form can send:
     /// the shared model refuses a code that is too long or has a character
     /// it doesn't allow, and Send would then stay off.
     #[test]
     fn every_verdict_can_be_disagreed_with() {
         for team in crate::teams::ALL {
-            for goal in [Goal::SuperBowl, Goal::Playoffs, Goal::NfcNorth] {
-                for shown in [
-                    verdict(Some(team), Tier::Matters),
-                    verdict(None, Tier::Small),
-                ] {
-                    let about = Assessment {
-                        team: team.to_string(),
-                        goal,
-                        verdict: shown,
-                        ..assessment()
-                    }
-                    .about();
-                    let form = Form::for_product(&product());
-                    assert!(form.preview_on(&product(), "/", Some(&about)).is_ok());
+            for shown in [
+                verdict(Some(team), Tier::Matters),
+                verdict(None, Tier::Small),
+            ] {
+                let about = Assessment {
+                    team: team.to_string(),
+                    verdict: shown,
+                    ..assessment()
                 }
+                .about();
+                let form = Form::for_product(&product());
+                assert!(form.preview_on(&product(), "/", Some(&about)).is_ok());
             }
         }
     }
@@ -314,14 +292,14 @@ mod tests {
     }
 
     #[test]
-    fn an_exposure_names_the_arm_week_tab_and_team() {
+    fn an_exposure_names_the_arm_week_and_team_and_nothing_else() {
         assert_eq!(
-            exposure("CHI", Arm::B, 2026, 12, Goal::Playoffs),
-            r#"{"arm":"b","season":2026,"week":12,"tab":"playoffs","team":"CHI"}"#
+            exposure("CHI", Arm::B, 2026, 12),
+            r#"{"arm":"b","season":2026,"week":12,"team":"CHI"}"#
         );
         assert_ne!(
-            exposure_key("CHI", Arm::A, 2026, 12, Goal::Playoffs),
-            exposure_key("CHI", Arm::B, 2026, 12, Goal::Playoffs)
+            exposure_key("CHI", Arm::A, 2026, 12),
+            exposure_key("CHI", Arm::B, 2026, 12)
         );
     }
 
@@ -331,14 +309,11 @@ mod tests {
             team: "KC".to_string(),
             ..assessment()
         };
-        assert_eq!(chiefs.about().item, "KC.super_bowl.2026_12_PHI_DAL");
-        assert!(
-            exposure("KC", Arm::A, 2026, 13, Goal::SuperBowl)
-                .ends_with(r#""tab":"super_bowl","team":"KC"}"#)
-        );
+        assert_eq!(chiefs.about().item, "KC.2026_12_PHI_DAL");
+        assert!(exposure("KC", Arm::A, 2026, 13).ends_with(r#""team":"KC"}"#));
         assert_ne!(
-            exposure_key("KC", Arm::A, 2026, 13, Goal::Playoffs),
-            exposure_key("CHI", Arm::A, 2026, 13, Goal::Playoffs)
+            exposure_key("KC", Arm::A, 2026, 13),
+            exposure_key("CHI", Arm::A, 2026, 13)
         );
     }
 }

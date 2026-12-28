@@ -39,8 +39,8 @@ why = "In market or Out of market, if you picked one, for the cheapest way to wa
 key = "bear_down.ranking"
 kind = "session_storage"
 purpose = "preference"
-lifetime = "Until you close the tab or go back to the Super Bowl ranking"
-why = "What the games are ranked by, if you picked Make the playoffs or NFC North, so it stays when you open another page here and come back."
+lifetime = "Deleted on your next visit"
+why = "An older version of the page kept what you ranked the games by here. There is one list now, so the page deletes it and never writes it."
 
 [[stored]]
 key = "bear_down.team"
@@ -61,7 +61,7 @@ key = "bear_down.seen"
 kind = "session_storage"
 purpose = "measurement"
 lifetime = "Until you close the tab"
-why = "Only if you agree to measurement: a mark that you opened a ranking this visit (bear_down.seen.…), so the page reports it at most once. Never made when Do Not Track or Global Privacy Control is on."
+why = "Only if you agree to measurement: a mark that you opened Picks this visit (bear_down.seen.…), so the page reports it at most once. Never made when Do Not Track or Global Privacy Control is on."
 
 [[stored]]
 key = "bear_down.pass"
@@ -119,7 +119,7 @@ kept = "Auth0 keeps the account. Bear Down keeps an admin's account number, what
 purpose = "necessary"
 
 [[sent]]
-what = "Feedback, only when you tap Send under Disagree? Tell us why: the game, the verdict shown, the team whose guide you are reading, the ranking you are on, the version of the page (A or B, and its build number), the page's address and what you wrote. The form shows exactly what it sends. Email addresses and phone numbers are taken out first. No id."
+what = "Feedback, only when you tap Send under Disagree? Tell us why: the game, the verdict shown, the team whose guide you are reading, the version of the page (A or B, and its build number), the page's address and what you wrote. The form shows exactly what it sends. Email addresses and phone numbers are taken out first. No id."
 to = "Bear Down itself: bear-down.jimhillr.com, kept in Bear Down's own database on Cloudflare"
 why = "To find verdicts that are wrong or badly explained. Sent only because you chose to, so it is offered under Do Not Track and Global Privacy Control too."
 kept = "About 2 years, so there is time to use it in the off season. What you sent before December 28, 2026 is kept only about 90 days, as this page said then. What you wrote stays private and is never published."
@@ -127,7 +127,7 @@ purpose = "necessary"
 counts_only = true
 
 [[sent]]
-what = "Only if you agree to measurement: which ranking, for which team and week, and which version of the page (A or B) you opened, once per visit, with no id. Never sent under Do Not Track or Global Privacy Control."
+what = "Only if you agree to measurement: that you opened Picks, for which team and week, and in which version of the page (A or B), once per visit, with no id. Never sent under Do Not Track or Global Privacy Control."
 to = "Bear Down itself: bear-down.jimhillr.com, kept in Bear Down's own database on Cloudflare"
 why = "To count views of each version of the page."
 kept = "Only as a count for each day, with nothing about your visit. The counts are kept while we compare the two versions."

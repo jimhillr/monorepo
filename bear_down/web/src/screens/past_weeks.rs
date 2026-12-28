@@ -27,7 +27,6 @@ pub(super) fn Browsing(
 ) -> Element {
     let team = use_signal(|| team.clone());
     let showing = use_signal(|| None::<ArchiveWeek>);
-    let goal = use_signal(Goal::default);
     let live_feed = use_signal(|| None::<Feed>);
     let clock = use_signal(|| ms(BEFORE_THE_WEEK));
     let prefs = watch_view::Prefs {
@@ -64,7 +63,7 @@ pub(super) fn Browsing(
         crate::TeamPicker { team }
         crate::Brand { team: team() }
         crate::view::SiteNav { view: prefs.view, team: team(), week: showing().filter(|week| weeks.offers(*week)) }
-        crate::PickedWeek { live, chosen, weeks, now: ms(BEFORE_THE_WEEK), arm: Arm::A, prefs, goal, live_feed, clock, showing }
+        crate::PickedWeek { live, chosen, weeks, now: ms(BEFORE_THE_WEEK), arm: Arm::A, prefs, live_feed, clock, showing }
     }
 }
 

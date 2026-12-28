@@ -8,7 +8,7 @@ use bear_down_core::{Game, GameType, Season, Simulation, Swing};
 use serde::{Deserialize, Serialize};
 
 use crate::rooting::Guide;
-use crate::why::{self, Goal};
+use crate::why;
 
 /// Who shows one game.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -112,8 +112,8 @@ pub fn played(before: &Simulation, season: &Season) -> Vec<PlayedEntry> {
                 .iter()
                 .find(|game| game.id == impact.game_id)?;
             let score = game.score?;
-            let verdict = |swing: &Swing, goal: Goal| {
-                let (root, tier) = why::verdict(impact, goal, swing);
+            let verdict = |swing: &Swing| {
+                let (root, tier) = why::verdict(impact, swing);
                 Verdict {
                     root_for: root.map(|team| team.abbr().to_string()),
                     tier: tier.name().to_string(),
@@ -135,8 +135,8 @@ pub fn played(before: &Simulation, season: &Season) -> Vec<PlayedEntry> {
                     "elo"
                 }
                 .to_string(),
-                champion: verdict(&impact.champion, Goal::Champion),
-                playoffs: verdict(&impact.playoffs, Goal::Playoffs),
+                champion: verdict(&impact.champion),
+                playoffs: verdict(&impact.playoffs),
                 spread_line: None,
                 tv: None,
             })

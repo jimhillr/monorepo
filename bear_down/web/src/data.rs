@@ -38,7 +38,6 @@ pub struct Rooting {
     /// win by the guide's team. Missing in older files.
     #[serde(default)]
     pub banner: Option<Banner>,
-    pub nfc_north_divisional: f64,
     pub games: Vec<Game>,
     /// This week's finished games with the verdicts from before the week
     /// began (the week ahead). Missing when none has finished, and in older
@@ -121,7 +120,6 @@ pub struct Game {
     pub home_win_probability: f64,
     pub champion: Swing,
     pub playoffs: Swing,
-    pub nfc_north: Swing,
     /// The betting line as the home team's expected margin. Only the live
     /// estimates read it; no page shows it (decision 0028). Missing when
     /// there is none, and in older files.
@@ -178,8 +176,7 @@ impl Swing {
     /// tier, by the CLI's rule ([`tier_against`], and a pick needs a swing
     /// more than two standard errors from zero and a tier of matters or
     /// small). A game that can't matter, or a file without `std_error`,
-    /// keeps the published verdict. Only for the Super Bowl and playoff
-    /// goals; the NFC North goal has no line.
+    /// keeps the published verdict.
     pub fn verdict_at(&self, game: &Game, line: f64) -> (Option<String>, Tier) {
         let published = Tier::from_name(&self.tier).unwrap_or(Tier::Negligible);
         let std_error = match self.std_error {
@@ -217,68 +214,6 @@ impl Swing {
 /// hold under every second opinion.
 pub use bear_down_core::words::schedule::{no_pick_label, pick_label};
 
-/// What the rankings optimize.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Goal {
-    /// The guide's team winning the Super Bowl (decision 0002).
-    #[default]
-    SuperBowl,
-    /// The guide's team making the playoffs (Jim, 2026-11-26).
-    Playoffs,
-    /// All four NFC North teams reaching the divisional round (decision 0007).
-    NfcNorth,
-}
-
-impl Goal {
-    pub fn swing(self, game: &Game) -> &Swing {
-        match self {
-            Goal::SuperBowl => &game.champion,
-            Goal::Playoffs => &game.playoffs,
-            Goal::NfcNorth => &game.nfc_north,
-        }
-    }
-
-    /// The label after a swing, as in "+1.8% Super Bowl odds".
-    /// The game's verdict for this goal against a "doesn't matter" `line`:
-    /// the team to root for and the tier. The NFC North goal has no line, so
-    /// it keeps the published verdict.
-    pub fn verdict(self, game: &Game, line: f64) -> (Option<String>, Tier) {
-        let swing = self.swing(game);
-        match self {
-            Goal::NfcNorth => (
-                swing.root_for.clone(),
-                Tier::from_name(&swing.tier).unwrap_or(Tier::Negligible),
-            ),
-            Goal::SuperBowl | Goal::Playoffs => swing.verdict_at(game, line),
-        }
-    }
-
-    /// What the games are ranked for, as in "the Bears' Super Bowl chances".
-    pub fn chances(self, nick: &str) -> String {
-        match self {
-            Goal::SuperBowl => format!("the {nick}' Super Bowl chances"),
-            Goal::Playoffs => format!("the {nick}' playoff chances"),
-            Goal::NfcNorth => "all four NFC North teams reaching the divisional round".to_string(),
-        }
-    }
-
-    /// Who a pick for this goal helps.
-    pub fn whom(self, nick: &str) -> String {
-        match self {
-            Goal::SuperBowl | Goal::Playoffs => format!("the {nick}"),
-            Goal::NfcNorth => "the NFC North teams".to_string(),
-        }
-    }
-
-    pub fn odds_label(self) -> &'static str {
-        match self {
-            Goal::SuperBowl => "Super Bowl odds",
-            Goal::Playoffs => "playoff odds",
-            Goal::NfcNorth => "NFC North odds",
-        }
-    }
-}
-
 impl Rooting {
     pub fn parse(json: &str) -> Result<Self, String> {
         serde_json::from_str(json).map_err(|e| format!("rooting.json is not valid: {e}"))
@@ -312,12 +247,12 @@ impl Rooting {
         self
     }
 
-    /// The week's games, biggest swing for `goal` first. Ties keep schedule
-    /// order.
-    pub fn ranked(&self, goal: Goal) -> Vec<&Game> {
+    /// The week's games, biggest Super Bowl swing first (decision 0002).
+    /// Ties keep schedule order.
+    pub fn ranked(&self) -> Vec<&Game> {
         let mut games: Vec<&Game> = self.games.iter().collect();
         games.sort_by(|a, b| {
-            let (a, b) = (goal.swing(a).swing.abs(), goal.swing(b).swing.abs());
+            let (a, b) = (a.champion.swing.abs(), b.champion.swing.abs());
             b.total_cmp(&a)
         });
         games
@@ -327,8 +262,8 @@ impl Rooting {
     /// move strength of victory only, each part in
     /// the order it had: what is certain goes before any estimate (decision
     /// 0024).
-    pub fn rules_first(&self, games: &mut [&Game], goal: Goal) {
-        games.sort_by_key(|game| match self.by_rules(&game.id, goal) {
+    pub fn rules_first(&self, games: &mut [&Game]) {
+        games.sort_by_key(|game| match self.by_rules(&game.id) {
             Some(side) if side.counts() => 0,
             Some(_) => 1,
             None => 2,
@@ -350,28 +285,19 @@ impl Rooting {
         self.clinch.as_ref().is_some_and(|c| c.clinched("playoffs"))
     }
 
-    /// The side the rules alone take in game `id`. They speak for the
-    /// guide's team, so not on the NFC North goal, which is about all four.
-    pub fn by_rules(&self, id: &str, goal: Goal) -> Option<&crate::clinch::Move> {
-        let clinch = self.clinch.as_ref().filter(|_| goal != Goal::NfcNorth)?;
-        clinch.side(id)
+    /// The side the rules alone take in game `id`.
+    pub fn by_rules(&self, id: &str) -> Option<&crate::clinch::Move> {
+        self.clinch.as_ref()?.side(id)
     }
 
     /// What the rules prove of game `id` when they take no side in it.
-    pub fn no_side(&self, game: &Game, goal: Goal) -> Option<crate::pick_words::NoSide> {
-        let clinch = self.clinch.as_ref().filter(|_| goal != Goal::NfcNorth)?;
-        clinch.no_side(&game.id)
+    pub fn no_side(&self, game: &Game) -> Option<crate::pick_words::NoSide> {
+        self.clinch.as_ref()?.no_side(&game.id)
     }
 
     /// Whether `game` is the guide's team's own.
     pub fn own(&self, game: &Game) -> bool {
         game.home == self.team || game.away == self.team
-    }
-
-    /// Whether the guide's team plays in the NFC North, so the NFC North
-    /// goal (decision 0007) is offered.
-    pub fn nfc_north_team(&self) -> bool {
-        bear_down_core::is_nfc_north(&self.team)
     }
 
     /// The heading under the team's record: "Wild card round, 2026 season"
@@ -390,36 +316,6 @@ impl Rooting {
             (None, None) => format!("{} season", self.season),
         }
     }
-
-    /// The goals worth a tab this week. In the playoffs the team is in or
-    /// out already, so "Make the playoffs" goes, and after the wild card
-    /// round the NFC North goal is decided too. The NFC North goal is only
-    /// for an NFC North team's guide (decision 0011).
-    pub fn goals(&self) -> Vec<Goal> {
-        let mut goals = match self.round.as_deref() {
-            None => vec![Goal::SuperBowl, Goal::Playoffs, Goal::NfcNorth],
-            Some("wild_card") => vec![Goal::SuperBowl, Goal::NfcNorth],
-            Some(_) => vec![Goal::SuperBowl],
-        };
-        if !self.nfc_north_team() {
-            goals.retain(|goal| *goal != Goal::NfcNorth);
-        }
-        // Once a spot is certain no game can change it.
-        if self.playoffs_clinched() {
-            goals.retain(|goal| *goal != Goal::Playoffs);
-        }
-        goals
-    }
-
-    /// `goal` when this guide offers it ([`Rooting::goals`]), or the Super
-    /// Bowl goal: the tab a goal picked on another guide or week shows here.
-    pub fn offered(&self, goal: Goal) -> Goal {
-        if self.goals().contains(&goal) {
-            goal
-        } else {
-            Goal::default()
-        }
-    }
 }
 
 impl Record {
@@ -434,7 +330,7 @@ impl Record {
 }
 
 /// A probability as a percentage, with more decimals as it gets smaller so
-/// tiny NFC North odds still show (decision 0007); shared with the app and
+/// tiny odds still show; shared with the app and
 /// the prerendered pages.
 pub use bear_down_core::words::percent;
 
@@ -553,7 +449,7 @@ mod tests {
     fn sample_swings_are_consistent() {
         let r = Rooting::parse(SAMPLE).expect("sample parses");
         for g in &r.games {
-            for s in [&g.champion, &g.playoffs, &g.nfc_north] {
+            for s in [&g.champion, &g.playoffs] {
                 assert!(
                     (s.if_home_wins - s.if_away_wins - s.swing).abs() < 1e-9,
                     "{}",
@@ -568,24 +464,30 @@ mod tests {
     }
 
     #[test]
-    fn ranks_by_absolute_swing_for_the_goal() {
+    fn ranks_by_absolute_super_bowl_swing() {
         let r = Rooting::parse(SAMPLE).expect("sample parses");
-        for goal in [Goal::SuperBowl, Goal::Playoffs, Goal::NfcNorth] {
-            let swings: Vec<f64> = r
-                .ranked(goal)
-                .iter()
-                .map(|g| goal.swing(g).swing.abs())
-                .collect();
-            assert!(swings.windows(2).all(|w| w[0] >= w[1]), "{goal:?}");
+        let ranked = r.ranked();
+        assert!(
+            ranked
+                .windows(2)
+                .all(|w| w[0].champion.swing.abs() >= w[1].champion.swing.abs())
+        );
+        // The Bears' own game, while it's still to play, comes first.
+        if r.games.iter().any(|g| r.own(g)) {
+            assert!(r.own(ranked[0]));
         }
-        // The Bears' own game, while it's still to play, leads the Super
-        // Bowl and playoff rankings.
-        if r.games.iter().any(|g| g.home == "CHI" || g.away == "CHI") {
-            for goal in [Goal::SuperBowl, Goal::Playoffs] {
-                let top = r.ranked(goal)[0];
-                assert!(top.home == "CHI" || top.away == "CHI", "{goal:?}");
-            }
+    }
+
+    /// Guides made before NFC North mode went (decision 0025, point 3) still
+    /// carry its numbers; the page reads past them.
+    #[test]
+    fn a_guide_with_the_old_nfc_north_numbers_still_reads() {
+        let mut json: serde_json::Value = serde_json::from_str(SAMPLE).expect("sample is JSON");
+        json["nfc_north_divisional"] = 0.01.into();
+        for game in json["games"].as_array_mut().expect("games") {
+            game["nfc_north"] = game["champion"].clone();
         }
+        assert_eq!(Rooting::parse(&json.to_string()), Rooting::parse(SAMPLE));
     }
 
     #[test]
@@ -693,7 +595,7 @@ mod tests {
             Err(error) => panic!("sample should parse: {error}"),
         };
         for game in &rooting.games {
-            for swing in [&game.champion, &game.playoffs, &game.nfc_north] {
+            for swing in [&game.champion, &game.playoffs] {
                 if swing.root_for.is_some() && !swing.flips_under.is_empty() {
                     let why = swing.why.first().map_or("", String::as_str);
                     assert!(
@@ -781,7 +683,6 @@ mod tests {
             Err(error) => panic!("sample should parse: {error}"),
         };
         assert_eq!(r.team, "CHI");
-        assert!(r.nfc_north_team());
         // An older file: no `team`, and `bears` for the team's odds.
         let mut json: serde_json::Value = match serde_json::from_str(SAMPLE) {
             Ok(json) => json,
@@ -798,40 +699,30 @@ mod tests {
         assert_eq!(older.map(|r| r.focus), Ok(r.focus.clone()));
         json["team"] = "KC".into();
         let chiefs = Rooting::parse(&json.to_string());
-        assert_eq!(chiefs.map(|r| r.nfc_north_team()), Ok(false));
+        assert_eq!(chiefs.map(|r| r.team), Ok("KC".to_string()));
     }
 
     const WILD_CARD: &str = include_str!("../tests/fixtures/rooting-wild-card.json");
 
     #[test]
-    fn a_playoff_round_names_itself_and_drops_decided_goals() {
+    fn a_playoff_round_names_itself() {
         let r = Rooting::parse(WILD_CARD).expect("wild card fixture parses");
         assert_eq!(r.round.as_deref(), Some("wild_card"));
         assert_eq!(r.when(), "Wild card round, 2020 season");
-        assert_eq!(r.goals(), vec![Goal::SuperBowl, Goal::NfcNorth]);
         assert!(!r.eliminated());
         let mut later = r.clone();
         later.round = Some("divisional".to_string());
         assert_eq!(later.when(), "Divisional round, 2020 season");
-        assert_eq!(later.goals(), vec![Goal::SuperBowl]);
-        // A goal picked earlier shows here only while it is still offered.
-        assert_eq!(r.offered(Goal::NfcNorth), Goal::NfcNorth);
-        assert_eq!(r.offered(Goal::Playoffs), Goal::SuperBowl);
-        assert_eq!(later.offered(Goal::NfcNorth), Goal::SuperBowl);
         // Knocked out: in the playoffs, but no Super Bowl chance left.
         later.focus.odds.champion = 0.0;
         assert!(later.eliminated());
     }
 
     #[test]
-    fn the_regular_season_keeps_every_goal() {
+    fn the_regular_season_names_its_week() {
         let r = Rooting::parse(SAMPLE).expect("sample parses");
         assert_eq!(r.round, None);
         assert!(r.when().starts_with("Week "));
-        assert_eq!(
-            r.goals(),
-            vec![Goal::SuperBowl, Goal::Playoffs, Goal::NfcNorth]
-        );
     }
 
     #[test]

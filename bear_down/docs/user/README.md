@@ -22,9 +22,8 @@ says when the checks run).
 1. Open <https://bear-down.jimhillr.com> in a browser on your phone,
    tablet or computer. Nothing needs installing and there is no sign-in.
 2. The top of the page shows the Bears' record, the week and season, and
-   their odds of winning the Super Bowl, making the playoffs, reaching the
-   divisional round, and all four NFC North teams reaching the divisional
-   round. A line under the team's name says what the page is for: who to
+   their odds of winning the Super Bowl, making the playoffs and reaching
+   the divisional round. A line under the team's name says what the page is for: who to
    root for this week to help the Bears. A header above it, in your team's colors, follows the
    schedule: on game day it shows the opponent, the kickoff time and your
    team's rallying cry, then "Game on!" once it kicks off. For three days
@@ -66,8 +65,6 @@ with every explanation written for that team.
   different, tell us (see "Getting help"). On Schedule, Watch and How it
   works the tab names the page first, such as "Schedule: Who Dey", so you
   can tell your tabs and bookmarks apart.
-- The **NFC North** button and the "all four NFC North teams" odds appear
-  only for the Bears, Lions, Packers and Vikings.
 - Every week of the season and the "I disagree" button are on every team's guide.
 
 ## How to find your way around this guide
@@ -76,8 +73,8 @@ This page covers getting started, your team, the colors, privacy and
 getting help. The rest of the guide is a page for each part of the site:
 
 - [The rooting guide](rooting-guide.md): how to read this week's list of
-  games and its verdicts, rank them by another goal, use it in the
-  playoffs, tell us a verdict is wrong, follow a game live, look back at a
+  games and its verdicts, use it in the playoffs, tell us a verdict is
+  wrong, follow a game live, look back at a
   past week, how fast the odds update and how accurate they are.
 - [Watching the games](watching.md): the cheapest way to watch your
   team's games, and the week ahead with every game's channel.
@@ -125,15 +122,11 @@ pass for live scores, which goes only to our scoreboard service:
 - **In market or Out of market**, if you picked one under
   [How to find the cheapest way to watch](watching.md#how-to-find-the-cheapest-way-to-watch)
   (`bear_down.watch_market` in `localStorage`).
-- **What the games are ranked by**, if you picked **Make the playoffs** or
-  **NFC North**, so it stays when you open another page here and come back
-  (`bear_down.ranking` in `sessionStorage`, which your browser clears when
-  you close the tab). Pick **Bears Super Bowl** to remove it.
 - **A random id**, only if you have agreed to experiments, that keeps you
   on the same version of the page, A or B (`bear_down.ab_id` in
   `localStorage`). Without it you always see version A, and the page
   keeps nothing for this. Only the version is ever sent, never the id.
-- **A mark that you opened a ranking this visit**, only if you have agreed
+- **A mark that you opened Picks this visit**, only if you have agreed
   to measurement, so the page tells Bear Down at most once per
   visit (`bear_down.seen.…` in
   `sessionStorage`, which your browser clears when you close the tab). It
@@ -148,8 +141,9 @@ pass for live scores, which goes only to our scoreboard service:
   close the tab). They hold the team you were looking at, nothing else
   about you, and are never sent.
 
-An older version of the page kept every team you picked under
-`bear_down.team`; the page now deletes it. You can clear all of these at
+Older versions of the page kept every team you picked under
+`bear_down.team`, and what you ranked the games by under
+`bear_down.ranking`; the page now deletes both. You can clear all of these at
 any time in your browser's settings for this site.
 
 What feedback sends, where

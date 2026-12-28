@@ -35,7 +35,6 @@
       "Six straight wins."
     ]
   },
-  "nfc_north_divisional": 0.00044,
   "games": [
     {
       "id": "2026_12_KC_BUF",
@@ -107,18 +106,6 @@
             "seasons": 0.00004
           }
         ]
-      },
-      "nfc_north": {
-        "if_home_wins": 0.00044,
-        "if_away_wins": 0.00044,
-        "swing": 0.0,
-        "std_error": 0.0,
-        "root_for": null,
-        "tier": "negligible",
-        "why": [
-          "Doesn't matter: neither result of Chiefs at Bills measurably moves the chance that all four NFC North teams reach the divisional round."
-        ],
-        "channels": []
       }
     },
     {
@@ -181,18 +168,6 @@
             "seasons": 0.00004
           }
         ]
-      },
-      "nfc_north": {
-        "if_home_wins": 0.00043,
-        "if_away_wins": 0.00045,
-        "swing": -0.000019999999999999998,
-        "std_error": 0.000014141994201667599,
-        "root_for": null,
-        "tier": "negligible",
-        "why": [
-          "Doesn't matter: neither result of Eagles at Cowboys measurably moves the chance that all four NFC North teams reach the divisional round."
-        ],
-        "channels": []
       }
     },
     {
@@ -250,18 +225,6 @@
         "why": [
           "Doesn't matter: Broncos at Steelers moves the Bears' playoff odds by under 0.05 points (the difference, under 0.001 give or take under 0.001 playoff points, is within the simulation's noise).",
           "How it could reach the Bears, though too slightly to show up in the simulation: the Broncos (8-2) could still be the Super Bowl opponent and the Steelers (6-4) could still be the Super Bowl opponent."
-        ],
-        "channels": []
-      },
-      "nfc_north": {
-        "if_home_wins": 0.0005125,
-        "if_away_wins": 0.00051,
-        "swing": 2.5000000000000066e-6,
-        "std_error": 2.4999968749980467e-6,
-        "root_for": null,
-        "tier": "negligible",
-        "why": [
-          "Doesn't matter: neither result of Broncos at Steelers measurably moves the chance that all four NFC North teams reach the divisional round."
         ],
         "channels": []
       }
@@ -362,18 +325,6 @@
             "seasons": 0.00005
           }
         ]
-      },
-      "nfc_north": {
-        "if_home_wins": 0.00052,
-        "if_away_wins": 0.00039,
-        "swing": 0.00012999999999999996,
-        "std_error": 0.00004795655325396103,
-        "root_for": "MIN",
-        "tier": "matters",
-        "why": [
-          "The Vikings (7-3) are one of the four NFC North teams that all need to reach the divisional round."
-        ],
-        "channels": []
       }
     },
     {
@@ -407,18 +358,6 @@
         "why": [
           "Doesn't matter: Ravens at Texans moves the Bears' playoff odds by under 0.05 points (the difference, 0.002 give or take 0.001 playoff points, is within the simulation's noise).",
           "How it could reach the Bears, though too slightly to show up in the simulation: the Ravens (4-7) could still be the Super Bowl opponent and the Texans (4-6) could still be the Super Bowl opponent."
-        ],
-        "channels": []
-      },
-      "nfc_north": {
-        "if_home_wins": 0.00044,
-        "if_away_wins": 0.00044,
-        "swing": 0.0,
-        "std_error": 0.0,
-        "root_for": null,
-        "tier": "negligible",
-        "why": [
-          "Doesn't matter: neither result of Ravens at Texans measurably moves the chance that all four NFC North teams reach the divisional round."
         ],
         "channels": []
       }
@@ -465,18 +404,6 @@
             "seasons": 0.00005
           }
         ]
-      },
-      "nfc_north": {
-        "if_home_wins": 0.00044,
-        "if_away_wins": 0.00044,
-        "swing": 0.0,
-        "std_error": 0.0,
-        "root_for": null,
-        "tier": "negligible",
-        "why": [
-          "Doesn't matter: neither result of Raiders at Browns measurably moves the chance that all four NFC North teams reach the divisional round."
-        ],
-        "channels": []
       }
     },
     {
@@ -549,18 +476,6 @@
             "seasons": 0.000065
           }
         ]
-      },
-      "nfc_north": {
-        "if_home_wins": 0.000475,
-        "if_away_wins": 0.00048,
-        "swing": -5.000000000000013e-6,
-        "std_error": 4.999987499984375e-6,
-        "root_for": null,
-        "tier": "negligible",
-        "why": [
-          "Doesn't matter: neither result of Patriots at Chargers measurably moves the chance that all four NFC North teams reach the divisional round."
-        ],
-        "channels": []
       }
     },
     {
@@ -633,18 +548,6 @@
             "seasons": 0.00004
           }
         ]
-      },
-      "nfc_north": {
-        "if_home_wins": 0.00044,
-        "if_away_wins": 0.00044,
-        "swing": 0.0,
-        "std_error": 0.0,
-        "root_for": null,
-        "tier": "negligible",
-        "why": [
-          "Doesn't matter: neither result of Saints at Bengals measurably moves the chance that all four NFC North teams reach the divisional round."
-        ],
-        "channels": []
       }
     },
     {
@@ -724,18 +627,6 @@
             "seasons": 0.000035
           }
         ]
-      },
-      "nfc_north": {
-        "if_home_wins": 0.000505,
-        "if_away_wins": 0.000465,
-        "swing": 0.000039999999999999996,
-        "std_error": 0.000015811135316605196,
-        "root_for": "IND",
-        "tier": "matters",
-        "why": [
-          "The Giants (6-3-1) compete with the NFC North teams for NFC playoff spots and seeding."
-        ],
-        "channels": []
       }
     },
     {
@@ -789,18 +680,6 @@
             "seasons": 0.00006
           }
         ]
-      },
-      "nfc_north": {
-        "if_home_wins": 0.00044,
-        "if_away_wins": 0.00044,
-        "swing": 0.0,
-        "std_error": 0.0,
-        "root_for": null,
-        "tier": "negligible",
-        "why": [
-          "Doesn't matter: neither result of Jets at Dolphins measurably moves the chance that all four NFC North teams reach the divisional round."
-        ],
-        "channels": []
       }
     },
     {
@@ -941,18 +820,6 @@
             "seasons": 0.00049
           }
         ]
-      },
-      "nfc_north": {
-        "if_home_wins": 0.00038,
-        "if_away_wins": 0.00052,
-        "swing": -0.00013999999999999993,
-        "std_error": 0.00009273512818775849,
-        "root_for": null,
-        "tier": "negligible",
-        "why": [
-          "Doesn't matter: neither result of Seahawks at 49ers measurably moves the chance that all four NFC North teams reach the divisional round."
-        ],
-        "channels": []
       }
     },
     {
@@ -986,18 +853,6 @@
         "why": [
           "Doesn't matter: Titans at Jaguars moves the Bears' playoff odds by under 0.05 points (the difference, 0.001 give or take under 0.001 playoff points, is within the simulation's noise).",
           "How it could reach the Bears, though too slightly to show up in the simulation: the Titans (1-9) could still be the Super Bowl opponent and the Jaguars (7-3) could still be the Super Bowl opponent and are on the Bears' schedule (strength of victory and schedule)."
-        ],
-        "channels": []
-      },
-      "nfc_north": {
-        "if_home_wins": 0.00048,
-        "if_away_wins": 0.00048,
-        "swing": 0.0,
-        "std_error": 0.0,
-        "root_for": null,
-        "tier": "negligible",
-        "why": [
-          "Doesn't matter: neither result of Titans at Jaguars measurably moves the chance that all four NFC North teams reach the divisional round."
         ],
         "channels": []
       }
@@ -1062,18 +917,6 @@
             "seasons": 0.000035
           }
         ]
-      },
-      "nfc_north": {
-        "if_home_wins": 0.000495,
-        "if_away_wins": 0.00048,
-        "swing": 0.000014999999999999985,
-        "std_error": 0.000013228714034251401,
-        "root_for": null,
-        "tier": "negligible",
-        "why": [
-          "Doesn't matter: neither result of Commanders at Cardinals measurably moves the chance that all four NFC North teams reach the divisional round."
-        ],
-        "channels": []
       }
     },
     {
@@ -1146,18 +989,6 @@
             "seasons": 0.000016666666666666667
           }
         ]
-      },
-      "nfc_north": {
-        "if_home_wins": 0.0005133333333333333,
-        "if_away_wins": 0.0005066666666666667,
-        "swing": 6.666666666666648e-6,
-        "std_error": 6.666655555546296e-6,
-        "root_for": null,
-        "tier": "negligible",
-        "why": [
-          "Doesn't matter: neither result of Panthers at Buccaneers measurably moves the chance that all four NFC North teams reach the divisional round."
-        ],
-        "channels": []
       }
     }
   ]

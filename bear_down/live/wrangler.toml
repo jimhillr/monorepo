@@ -181,7 +181,7 @@ namespace_id = "1009"
   limit = 5
   period = 60
 
-# A visit sends at most three exposures per team, and one count per page
+# A visit sends at most one exposure per team and week, and one count per page
 # that opens (src/visits.rs), so this fits a household.
 [[ratelimits]]
 name = "EXPOSURE_LIMITER"

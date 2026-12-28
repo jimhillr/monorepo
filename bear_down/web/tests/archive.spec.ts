@@ -104,9 +104,7 @@ test.describe('Past weeks @req:BEAR-014', () => {
     await expect(page.locator('.banner')).toHaveCount(0);
     await expect(page.locator('.privacy')).toHaveCount(0);
     await expect(page.getByText(/^Rebuilt Fri, Nov 27 · 1:00 AM ET/)).toBeVisible();
-    // Switching tabs on a past week reports no exposure.
-    await page.getByRole('button', { name: 'Make the playoffs' }).click();
-    await expect(page.locator('.explain')).toContainText('playoff chance');
+    await expect(page.locator('.explain')).toContainText('Super Bowl chance');
     await info.attach('past-week-phone', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
 
     // Another week replaces it; the record has nothing for that one.

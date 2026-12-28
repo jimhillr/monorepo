@@ -60,8 +60,6 @@ pub struct Guide {
     /// The celebration banner, worked out from the current results: only
     /// when the team's most recent game was a win, otherwise `None`.
     pub banner: Option<Banner>,
-    /// The chance all four NFC North teams reach the divisional round.
-    pub nfc_north_divisional: f64,
     /// The current week's remaining games, in schedule order.
     pub games: Vec<GameEntry>,
     /// The current week's finished games with the verdicts from before the
@@ -161,8 +159,6 @@ pub struct GameEntry {
     pub champion: SwingEntry,
     /// The swing on the team making the playoffs.
     pub playoffs: SwingEntry,
-    /// The swing on all four NFC North teams reaching the divisional round.
-    pub nfc_north: SwingEntry,
     /// The betting line as the home team's expected margin (negative when
     /// the away team is favored), from nflverse's `spread_line`, for the
     /// week ahead (decision 0018). Missing when there is none, and in
@@ -203,8 +199,7 @@ pub struct SwingEntry {
     /// The plain-language explanation, never empty: the channels through
     /// which the game reaches the team, or why it doesn't.
     pub why: Vec<String>,
-    /// The measured channels behind `why`, biggest first. Empty for the
-    /// NFC North goal.
+    /// The measured channels behind `why`, biggest first.
     pub channels: Vec<ChannelEntry>,
 }
 
@@ -260,7 +255,6 @@ impl Guide {
                 division_rival: team(division_lead(standings, focus).1),
             },
             banner,
-            nfc_north_divisional: simulation.nfc_north,
             games: simulation
                 .games
                 .iter()
@@ -309,7 +303,7 @@ impl GameEntry {
         playoff_odds: &dyn Fn(Team) -> f64,
     ) -> Self {
         let swing = |swing: &Swing, goal: Goal| {
-            let (root, tier) = why::verdict(impact, goal, swing);
+            let (root, tier) = why::verdict(impact, swing);
             let flips = flips(impact, swing, goal, others);
             let mut why = why::reasons(focus, impact, goal, swing, standings, playoff_odds);
             if root.is_some()
@@ -368,7 +362,6 @@ impl GameEntry {
             },
             champion: swing(&impact.champion, Goal::Champion),
             playoffs: swing(&impact.playoffs, Goal::Playoffs),
-            nfc_north: swing(&impact.nfc_north, Goal::NfcNorth),
             spread_line: None,
             tv: None,
         }

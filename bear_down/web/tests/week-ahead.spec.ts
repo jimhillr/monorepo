@@ -10,8 +10,7 @@ import { join } from 'node:path';
  * guide gets the fields the CLI adds (`spread_line`, `tv`) here, and its
  * second game is moved to the Bears so the team's own game is marked.
  * What the schedule shows for a guide is checked on the pretend device
- * (`src/screens.rs`); these need the browser: axe, and the goal tab
- * followed across the menu.
+ * (`src/screens.rs`); these need the browser: axe.
  */
 const sample = JSON.parse(readFileSync(join(__dirname, '..', 'public', 'rooting.json'), 'utf8'));
 
@@ -76,48 +75,6 @@ function partlyPlayed(): object {
     { ...a, away_score: 27, home_score: 20, spread_line: -3.5, champion: { root_for: a.away, tier: 'matters', swing: -0.0019 } },
     // We rooted for the away team, and it lost.
     { ...b, away_score: 10, home_score: 24, champion: { root_for: b.away, tier: 'small', swing: -0.0004 } },
-  ].map(({ playoffs, nfc_north, odds_source, ...game }) => game);
+  ].map(({ playoffs, odds_source, ...game }) => game);
   return { ...sample, games: rest, played, generated_at: BEFORE_THE_WEEK.toISOString() };
 }
-
-test(
-  'the week ahead follows the goal tab picked in the guide',
-  { tag: ['@req:BEAR-018'] },
-  async ({ page }) => {
-    await serve(page, weekAhead());
-    await page.goto('/?arm=a');
-    const menu = page.getByRole('navigation', { name: 'Site menu' });
-    const picks = section(page).locator('.week-matters.pick');
-    const pill = (id: string) => section(page).locator(`li[data-game="${id}"] .week-matters`);
-    const explain = section(page).locator('.explain');
-    const schedule = () => menu.getByRole('link', { name: 'Schedule' }).click();
-    const guide = () => menu.getByRole('link', { name: 'Picks' }).click();
-
-    // The Super Bowl goal until the fan picks another.
-    await schedule();
-    await expect(pill('2026_12_SEA_SF')).toContainText('Seahawks');
-    await expect(explain).toContainText("the Bears' Super Bowl chances");
-
-    // Make the playoffs in the guide: the schedule ranks nothing, but its
-    // pills now say what each game means for the playoffs.
-    await guide();
-    await page.getByRole('button', { name: 'Make the playoffs' }).click();
-    await schedule();
-    await expect(pill('2026_12_SEA_SF')).toContainText('49ers');
-    await expect(pill('2026_12_KC_BUF')).not.toContainText('Chiefs');
-    await expect(picks).not.toHaveCount(0);
-    await expect(explain).toContainText("the Bears' playoff chances");
-
-    // The NFC North goal, offered on the Bears' guide.
-    await guide();
-    await expect(page.getByRole('button', { name: 'Make the playoffs' })).toHaveAttribute('aria-pressed', 'true');
-    await page.getByRole('button', { name: 'NFC North' }).click();
-    await schedule();
-    await expect(pill('2026_12_NYG_IND')).toContainText('Colts');
-    await expect(explain).toContainText('all four NFC North teams');
-
-    // The guide still shows the tab the fan picked.
-    await guide();
-    await expect(page.getByRole('button', { name: 'NFC North' })).toHaveAttribute('aria-pressed', 'true');
-  },
-);
