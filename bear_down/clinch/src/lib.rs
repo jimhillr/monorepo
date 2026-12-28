@@ -38,6 +38,7 @@
 //!   its own.
 //! - [`swing`]: what each game of an early week does to every team's seeds.
 //!   An estimate, not a proof, and no published answer reads it.
+//! - [`version`]: which version of the picks is in use.
 //! - [`verify`]: runs the search, checks it and keeps what verified.
 //! - [`tally`]: how much was verified and what was dropped.
 //!
@@ -80,6 +81,7 @@ mod tests;
 #[cfg(kani)]
 mod verification;
 pub mod verify;
+pub mod version;
 pub mod ways;
 pub mod week;
 

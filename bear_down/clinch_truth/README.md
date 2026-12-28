@@ -48,9 +48,16 @@ cargo run --release -p bear_down_clinch_truth -- last-week 2024 2025
 | `lemmas` | Lemmas 1 to 6 and Theorem A on each last week's 65,536 finishes with no tie, each with one game changed | Three seasons |
 | `short` | Made-up seasons of one and two games a team, everyone 0-0, each of the 65,536 finishes with no tie | One of each length |
 | `drawn` | 1,000 random finishes before every week of every season | Four weeks, 500 each |
+| `score` | Every game of every week of five seasons, asked for all 32 teams: how many the picks in use prove, and whether each answer is right | Four weeks |
+| `compare` | Two scored versions of the picks: whether the newer may replace the older | On the committed scores |
 | `forward` | Real seasons played on from every week to their real end | Two seasons, last four weeks |
 
 It exits 1 when an answer is wrong, and prints the finish that shows it.
+
+`score` writes its two files to
+[`data/pick-versions/`](../data/pick-versions/README.md)
+([decision 0030](../docs/decisions/0030-picks-have-versions-and-a-score.md)).
+The pages show nothing of it.
 
 ## Reading a report
 

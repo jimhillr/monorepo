@@ -1,6 +1,7 @@
 //! On 2026 before Sunday of week 16, and before week 5.
 
 use bear_down_clinch::curve::YEARLY;
+use bear_down_clinch::version::PROVEN;
 use bear_down_clinch::{Field, tally};
 use bear_down_core::{Schedule, Score, Team};
 
@@ -87,6 +88,7 @@ fn a_stored_guide_gains_the_answers_and_keeps_the_rest() {
     }
     let sides = guide["proven"]["sides"].as_array().map(Vec::len);
     assert_eq!(sides, Some(7));
+    assert_eq!(guide["proven"]["version"], PROVEN.to_string());
     guide["proven"].take();
     let rest = serde_json::json!({"team": "CHI", "clinch": {"goals": []}, "proven": null});
     assert_eq!(guide, rest);

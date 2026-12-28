@@ -36,3 +36,4 @@ The initial set was agreed with Jim on 2026-11-25 while planning the project.
 | [0027](0027-a-pick-is-proven-from-stated-axioms.md) | A pick is proven from stated axioms, or there is no pick | Proposed |
 | [0028](0028-only-what-can-be-checked.md) | The app shows only what can be checked | Proposed |
 | [0029](0029-the-admin-page-is-its-own-bundle.md) | The admin's page is a bundle of its own, and a flag reaches fans at build time | Proposed |
+| [0030](0030-picks-have-versions-and-a-score.md) | The picks have versions, scored by how many games they prove | Proposed |

@@ -45,7 +45,9 @@ level, whose `strength` is empty.
 `proven`, for the current week, has the sides proven to give the
 team the better chance of winning the Super Bowl
 ([decision 0027](decisions/0027-a-pick-is-proven-from-stated-axioms.md)). No
-page reads it yet, and nothing else in the file depends on it. Each of this
+page reads it yet, and nothing else in the file depends on it. `version` is
+the version of the picks that gave the answers, like `4.0`
+([decision 0030](decisions/0030-picks-have-versions-and-a-score.md)). Each of this
 week's games without the team in them is in one of four lists. `sides`, from
 the biggest swing to the smallest, has `id`, `root_for`, `by` (`every_finish`
 when that win never gives the worse seed, whatever else happens, or `curve`

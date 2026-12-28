@@ -3,12 +3,15 @@
 
 use std::error::Error;
 
+use bear_down_clinch::version::PROVEN;
 use bear_down_core::Schedule;
 
 use crate::every::Report;
 use crate::finish::{How, NO_TIES, WITH_TIES};
 use crate::places::{FEW_TOSSES, TOSSES};
 use crate::promise::Published;
+use crate::score::{SEASONS, ask};
+use crate::scorecard::Scorecard;
 use crate::seasons::{before, last_week, one_game_each, real, two_games_each, years};
 use crate::{drawn, every, forward, lemmas};
 
@@ -19,6 +22,8 @@ usage: clinch-truth <check> [year...]
   drawn       1,000 random finishes before every week of each season
   forward     each season played on to its real end, from every week
   short       every finish without ties of the made-up short seasons
+  score       how many games the picks in use prove; writes data/pick-versions/
+  compare     two scored versions, the newer one last: `compare 3.1 4.0`
 With no year it takes every season from 2002 on, without 2022.";
 
 /// Every finish of a real last week.
@@ -43,10 +48,16 @@ pub const SHORT_WITHOUT_TIES: How = How {
 /// `true` when nothing published was wrong.
 pub fn run(args: &[String], print: &mut impl FnMut(String)) -> Result<bool, Box<dyn Error>> {
     let (check, chosen) = args.split_first().ok_or(HOW_TO)?;
+    if check == "compare" {
+        return compare(chosen, print);
+    }
     let mut chosen = chosen
         .iter()
         .map(|year| year.parse())
         .collect::<Result<Vec<u16>, _>>()?;
+    if check == "score" {
+        return score(&chosen, print);
+    }
     if chosen.is_empty() {
         chosen = years().collect();
     }
@@ -92,6 +103,36 @@ pub fn run(args: &[String], print: &mut impl FnMut(String)) -> Result<bool, Box<
         _ => return Err(HOW_TO.into()),
     }
     Ok(good)
+}
+
+/// Scores the version in use and writes its files. With `chosen` years it
+/// only prints, since a score is of all of [`SEASONS`].
+fn score(chosen: &[u16], print: &mut impl FnMut(String)) -> Result<bool, Box<dyn Error>> {
+    let full = real()?;
+    let mut card = Scorecard::of(PROVEN);
+    let seasons = if chosen.is_empty() { &SEASONS } else { chosen };
+    for &year in seasons {
+        for week in 1..=last_week(year) {
+            let asked = ask(&full, year, week, PROVEN)?;
+            print(asked.to_string());
+            card.add(asked);
+        }
+    }
+    print(card.to_string());
+    if chosen.is_empty() {
+        card.write()?;
+    }
+    Ok(card.wrong == 0)
+}
+
+fn compare(names: &[String], print: &mut impl FnMut(String)) -> Result<bool, Box<dyn Error>> {
+    let [old, new] = names else {
+        return Err(HOW_TO.into());
+    };
+    let (old, new) = (Scorecard::read(old)?, Scorecard::read(new)?);
+    let verdict = new.against(&old);
+    print(verdict.to_string());
+    Ok(verdict.replaces())
 }
 
 /// Every finish of `year`'s last week against everything published before

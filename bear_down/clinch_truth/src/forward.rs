@@ -72,7 +72,10 @@ pub fn check(full: &Schedule, year: u16, weeks: &[u8]) -> Result<Report, Box<dyn
 }
 
 /// The real result of every game left in `field`.
-fn real_results(season: &Season<'_>, field: &Field) -> Result<Vec<Outcome>, Box<dyn Error>> {
+pub(crate) fn real_results(
+    season: &Season<'_>,
+    field: &Field,
+) -> Result<Vec<Outcome>, Box<dyn Error>> {
     let real = |id: &str| season.regular_season().find(|game| game.id == id);
     field
         .left

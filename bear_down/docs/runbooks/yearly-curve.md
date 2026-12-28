@@ -2,7 +2,7 @@
 
 - **Kind:** recurring, once a year: after the Super Bowl and before week 1
 - **Status:** next due after the Super Bowl of the 2026 season (February 2027)
-- **Time:** about 15 minutes, and a pull request
+- **Time:** about an hour, most of it scoring, and a pull request
 - **Cost:** $0
 - **Who:** an agent or anyone with a clone. No schedule runs it yet
   ([to-do](../../issues/yearly-curve-refit-on-the-job-runner.md))
@@ -42,7 +42,10 @@ corrected an old score: a season counts only once its Super Bowl has a score.
 4. Put the new numbers in those tests, in sections 6 and 7 of
    [the proof](../user/how-we-pick-proof.md), and in a dated note under point 3
    of the decision.
-5. Open a pull request with the old and the new numbers side by side.
+5. Give the picks a new version and score it
+   ([steps](../../data/pick-versions/README.md)): the curve is one of their
+   rules, so the first number goes up.
+6. Open a pull request with the old and the new numbers side by side.
 
 ## Verify
 

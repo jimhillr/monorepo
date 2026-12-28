@@ -7,7 +7,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread::available_parallelism;
 
 use bear_down_clinch::curve::{YEARLY, Yearly};
-use bear_down_clinch::side::{Answer, MOST_WORK, Odds, side, sum::WORTH};
+use bear_down_clinch::side::{Answer, Odds, side, sum::WORTH};
+use bear_down_clinch::version::PROVEN;
 use bear_down_clinch::{Field, tally};
 use bear_down_core::{Season, Standings, Team};
 use serde::{Deserialize, Serialize};
@@ -16,7 +17,7 @@ use serde::{Deserialize, Serialize};
 mod tests;
 
 /// Work tried on each game first. When that settles none of a team's games,
-/// one game gets [`MOST_WORK`], and the rest only if it settles: with a lot of
+/// one game gets [`PROVEN`]'s most work, and the rest only if it settles: with a lot of
 /// the season left, all of them are out of reach. This looks at the work
 /// alone, never at the week. It can cost an answer, not make a wrong one.
 const FIRST_TRY: usize = 5_000;
@@ -27,6 +28,9 @@ const BILLION: i64 = 1_000_000_000;
 /// This week's games without the team in them, each in one of the four.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct Proven {
+    /// The version of the picks that gave these answers, like `4.0`.
+    #[serde(default)]
+    pub version: String,
     /// The proven sides, from the biggest swing to the smallest.
     pub sides: Vec<ProvenSide>,
     /// Ids of the games that leave the team's seed the same whoever wins.
@@ -105,7 +109,10 @@ fn with_curve(
     let games: Vec<usize> = (0..field.left.len())
         .filter(|&game| Some(field.left[game].week) == field.week && !field.left[game].has(team))
         .collect();
-    let mut proven = Proven::default();
+    let mut proven = Proven {
+        version: PROVEN.to_string(),
+        ..Proven::default()
+    };
     for (game, answer) in games.iter().zip(answers(field, &odds, team, &games)) {
         let id = field.left[*game].id.clone();
         match answer {
@@ -131,14 +138,14 @@ fn with_curve(
 }
 
 /// The answer for each of `games`: a quick try on all of them, then as much
-/// work as it takes, up to [`MOST_WORK`], on those [`more_to_say`] picks.
+/// work as it takes, up to [`PROVEN`]'s most work, on those [`more_to_say`] picks.
 fn answers(field: &Field, odds: &Odds, team: Team, games: &[usize]) -> Vec<Answer> {
     let mut found = tried(field, odds, team, games, FIRST_TRY);
     let out_of_reach = |found: &[Answer]| found.iter().all(|answer| *answer == Answer::OutOfTime);
     if out_of_reach(&found)
         && let Some(answer) = found.first_mut()
     {
-        *answer = side(field, odds, team, games[0], MOST_WORK).0;
+        *answer = side(field, odds, team, games[0], PROVEN.most_work).0;
     }
     if !out_of_reach(&found) {
         let open: Vec<usize> = (0..games.len())
@@ -147,7 +154,7 @@ fn answers(field: &Field, odds: &Odds, team: Team, games: &[usize]) -> Vec<Answe
         let again: Vec<usize> = open.iter().map(|&at| games[at]).collect();
         for (at, answer) in open
             .into_iter()
-            .zip(tried(field, odds, team, &again, MOST_WORK))
+            .zip(tried(field, odds, team, &again, PROVEN.most_work))
         {
             found[at] = answer;
         }
