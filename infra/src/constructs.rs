@@ -224,6 +224,9 @@ pub struct ProductApp {
     pub name: String,
     /// Its origins, canonical first, without a trailing slash.
     pub origins: Vec<String>,
+    /// The path on each origin that Auth0 sends people back to, `/` unless
+    /// [`ManagementApi::signing_in_at`] says otherwise.
+    pub callback_path: String,
 }
 
 /// An Auth0 permission on a management API and the role that holds it
@@ -305,7 +308,17 @@ impl ManagementApi {
                 .iter()
                 .map(|o| o.trim_end_matches('/').to_string())
                 .collect(),
+            callback_path: "/".to_string(),
         });
+        self
+    }
+
+    /// Send the product app's sign-ins back to the page at `path` instead of
+    /// the site's root, so no other page carries sign-in code (Bear Down).
+    pub fn signing_in_at(mut self, path: &str) -> Self {
+        if let Some(app) = &mut self.product_app {
+            app.callback_path = path.to_string();
+        }
         self
     }
 

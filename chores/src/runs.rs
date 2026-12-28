@@ -10,7 +10,8 @@
 //!            the tail of each failed job's log.
 //!   `chores creds runs --run <id> --plan`
 //!            what each infra plan of the run changes: resource addresses,
-//!            actions and attribute names, never values.
+//!            actions and attribute names, never values, plus each app's
+//!            public Auth0 client ID.
 
 use anyhow::Result;
 

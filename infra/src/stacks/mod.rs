@@ -111,7 +111,10 @@ pub fn management_apis() -> Vec<ManagementApi> {
         // AUTH0_AUDIENCE in bear_down/live/wrangler.toml.
         ManagementApi::audience_only("bear_down")
             .identified_by("https://api.bear-down.jimhillr.com/admin")
-            .product_app("Bear Down", &["https://bear-down.jimhillr.com"]),
+            // Only the admin page signs in, so only it holds sign-in code:
+            // fans' pages load none.
+            .product_app("Bear Down", &["https://bear-down.jimhillr.com"])
+            .signing_in_at("/admin"),
     ]
 }
 
@@ -252,6 +255,7 @@ mod tests {
         let app = api.product_app.as_ref();
         let app = app.ok_or_else(|| anyhow::anyhow!("no application for bear_down"))?;
         assert_eq!(app.name, "Bear Down");
+        assert_eq!(app.callback_path, "/admin");
         assert_eq!(
             Some(app.origins.join(" ").as_str()),
             vars["ALLOWED_ORIGIN"].as_str()

@@ -43,7 +43,9 @@ exist nothing can create applications.
 4. Settings > Subscription: Free, no card.
 
 The URL lists here mirror `infra/out/auth0/main.tf.json`; once the stack
-applies, that file is the source and the dashboard edits stop.
+applies, that file is the source and the dashboard edits stop. An application
+that file makes prints its client ID in every plan, so nobody copies it from
+the dashboard ([infra/README.md](../../../infra/README.md)).
 
 ## Where secrets go
 

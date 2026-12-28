@@ -113,6 +113,12 @@ what they list when asking Jim to approve a run. `"unread": true` marks an
 update of the kind above, and `"complete": false` a summary that is missing
 or partial.
 
+It also prints one `plan-client-id: ` line per app that signs people in: the
+app's Auth0 client ID, which is public and which only Auth0 can make up. The
+same command lists them as `client_ids`. Take an app's client ID from there,
+never from Auth0's dashboard by hand. An app made in the same run has none
+until the next plan.
+
 ## Workflows
 
 The `github` stack has no everyday apply level: GitHub can't separate its

@@ -4,7 +4,8 @@
 //! `infra guard` prints (infra/plan_rules/src/summary.rs) leave the Worker, and
 //! only when they read as exactly a resource address, known actions and
 //! attribute names. Anything else on such a line drops the line and is
-//! counted, never quoted.
+//! counted, never quoted. The one value served is an app's client ID, which
+//! is public ([`ClientId`], infra/plan_rules/src/client_ids.rs).
 //!
 //! Pure: the calls are made in `glue_runs`.
 
@@ -14,6 +15,11 @@ use crate::runs::{Job, strip_timestamp};
 
 /// The start of a summary line, as `infra/plan_rules/src/summary.rs` prints it.
 pub const PREFIX: &str = "plan-summary: ";
+/// The start of a client ID line, as `infra/plan_rules/src/client_ids.rs`
+/// prints it.
+pub const CLIENT_ID_PREFIX: &str = "plan-client-id: ";
+/// How long Auth0's client IDs are. Its client secrets are twice that.
+const CLIENT_ID_LENGTH: usize = 32;
 /// The most plan jobs whose logs one call reads.
 pub const MAX_PLAN_JOBS: usize = 6;
 /// The longest address or attribute name served.
@@ -38,6 +44,15 @@ struct Count {
     resources: usize,
 }
 
+/// The Auth0 client ID an app signs people in with. Public: every browser
+/// that signs in sends it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClientId {
+    pub app: String,
+    pub id: String,
+}
+
 /// What one plan job's log says.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct Summary {
@@ -46,7 +61,10 @@ pub struct Summary {
     /// changes".
     pub complete: bool,
     pub resources: Vec<Planned>,
-    /// Summary lines dropped because they weren't names only.
+    /// Every app's client ID the plan knows, changed or not.
+    pub client_ids: Vec<ClientId>,
+    /// Summary lines dropped because they weren't names only, or a client
+    /// ID that didn't read as one.
     pub dropped: usize,
 }
 
@@ -72,7 +90,15 @@ pub fn read(log: &str) -> Summary {
     let mut summary = Summary::default();
     let mut count = None;
     for line in log.lines() {
-        let Some(json) = strip_timestamp(line).strip_prefix(PREFIX) else {
+        let line = strip_timestamp(line);
+        if let Some(json) = line.strip_prefix(CLIENT_ID_PREFIX) {
+            match serde_json::from_str::<ClientId>(json) {
+                Ok(client) if is_client(&client) => summary.client_ids.push(client),
+                _ => summary.dropped += 1,
+            }
+            continue;
+        }
+        let Some(json) = line.strip_prefix(PREFIX) else {
             continue;
         };
         if let Ok(end) = serde_json::from_str::<Count>(json) {
@@ -86,6 +112,12 @@ pub fn read(log: &str) -> Summary {
     }
     summary.complete = summary.dropped == 0 && count == Some(summary.resources.len());
     summary
+}
+
+fn is_client(client: &ClientId) -> bool {
+    is_name(&client.app)
+        && client.id.len() == CLIENT_ID_LENGTH
+        && client.id.bytes().all(|b| b.is_ascii_alphanumeric())
 }
 
 fn names_only(planned: &Planned) -> bool {
@@ -153,6 +185,36 @@ mod tests {
         let got = read(include_str!("../tests/fixtures/plan-summary.txt"));
         assert!(got.complete, "{got:?}");
         assert_eq!(got.resources[0].attributes, ["block.inner", "secret"]);
+    }
+
+    #[test]
+    fn reads_the_client_ids_infra_prints() {
+        let log = include_str!("../tests/fixtures/plan-client-ids.txt");
+        let got = read(&format!("{log}{PREFIX}{{\"resources\":0}}\n"));
+        assert!(got.complete, "{got:?}");
+        let client = ClientId {
+            app: "bear_down".into(),
+            id: "abcdefghijklmnopqrstuvwxyz012345".into(),
+        };
+        assert_eq!(got.client_ids, [client]);
+    }
+
+    #[test]
+    fn a_line_that_is_not_a_client_id_is_dropped() {
+        let secret = "s".repeat(64);
+        for bad in [
+            format!(r#"{{"app":"x","id":"{secret}"}}"#),
+            r#"{"app":"x","id":"not-an-id-but-exactly-32-letters"}"#.into(),
+            r#"{"app":"a b","id":"abcdefghijklmnopqrstuvwxyz012345"}"#.into(),
+            r#"{"app":"x","id":"abcdefghijklmnopqrstuvwxyz012345","secret":"hunter2"}"#.into(),
+            "hunter2".into(),
+        ] {
+            let got = read(&format!(
+                "{CLIENT_ID_PREFIX}{bad}\n{PREFIX}{{\"resources\":0}}\n"
+            ));
+            assert_eq!((got.dropped, got.complete), (1, false), "{bad}");
+            assert_eq!(got.client_ids, []);
+        }
     }
 
     #[test]

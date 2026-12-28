@@ -21,6 +21,12 @@
     }
   ],
   "output": {
+    "bear_down_client_id": {
+      "value": "${auth0_client.bear_down_product.client_id}"
+    },
+    "blue_eel_client_id": {
+      "value": "${auth0_client.blue_eel_product.client_id}"
+    },
     "sign_in_origin": {
       "value": "${try(auth0_custom_domain.sign_in.verification[0].methods[0].record, \"\")}"
     }
@@ -220,7 +226,7 @@
         ],
         "app_type": "spa",
         "callbacks": [
-          "https://bear-down.jimhillr.com/"
+          "https://bear-down.jimhillr.com/admin"
         ],
         "grant_types": [
           "authorization_code"

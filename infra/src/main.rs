@@ -23,7 +23,7 @@ mod tfschema;
 
 use anyhow::Context;
 use clap::{Parser, Subcommand};
-use plan_rules::{hidden, summary};
+use plan_rules::{client_ids, hidden, summary};
 use std::path::{Path, PathBuf};
 
 #[derive(Parser)]
@@ -188,6 +188,9 @@ fn guard_command(plan: &Path, limits: &Path, report: Option<&Path>) -> anyhow::R
     let json = read_plan(plan)?;
     // First, so a plan the guards fail is still summarized.
     for line in summary::lines(&json)? {
+        println!("{line}");
+    }
+    for line in client_ids::lines(&json) {
         println!("{line}");
     }
     let findings = guard::check(&json, &guard::read_budgets(limits)?);

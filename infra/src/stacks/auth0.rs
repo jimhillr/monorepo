@@ -22,7 +22,8 @@ use crate::tfschema::auth0::{
     BuildResourceServer, BuildResourceServerScope, BuildRole, BuildRolePermission, BuildTenant,
     BuildTenant_Flags, BuildTriggerAction,
 };
-use terrars::{BuildStack, PrimField, Referable};
+use plan_rules::client_ids::OUTPUT_SUFFIX as CLIENT_ID_OUTPUT_SUFFIX;
+use terrars::{BuildOutput, BuildStack, PrimField, Referable};
 
 /// The stack's name, which is also its directory under `out/`.
 pub const NAME: &str = "auth0";
@@ -293,8 +294,12 @@ fn add_management_api(stack: &mut terrars::Stack, api: &ManagementApi) {
         // no refresh tokens, and every sign-in it starts asks for the
         // password again (`prompt=login`). Created, not imported, so applying
         // it is a credential change (decision 0010).
-        let callbacks = app.origins.iter().map(|o| format!("{o}/")).collect();
-        BuildClient {
+        let callbacks = app
+            .origins
+            .iter()
+            .map(|o| format!("{o}{}", app.callback_path))
+            .collect();
+        let client = BuildClient {
             tf_id: format!("{}_product", api.project),
             name: app.name.as_str().into(),
         }
@@ -306,6 +311,16 @@ fn add_management_api(stack: &mut terrars::Stack, api: &ManagementApi) {
         .set_web_origins(strings(app.origins.clone()))
         .set_allowed_logout_urls(strings(app.origins.clone()))
         .set_prevent_destroy(true);
+        // Public: every browser that signs in sends it. An output, so a plan
+        // says it and nobody copies it from Auth0's dashboard
+        // (plan_rules/src/client_ids.rs).
+        BuildOutput {
+            tf_id: format!("{}{CLIENT_ID_OUTPUT_SUFFIX}", api.project),
+            value: stack
+                .expr::<String>(format!("{}.client_id", client.extract_ref()))
+                .into(),
+        }
+        .build(stack);
     }
 }
 
@@ -662,8 +677,28 @@ mod tests {
         assert_eq!(client["web_origins"], origin);
         assert_eq!(client["allowed_logout_urls"], origin);
         assert_eq!(client["lifecycle"]["prevent_destroy"], true);
+        assert_eq!(
+            synth.json["output"]["blue_eel_client_id"]["value"],
+            "${auth0_client.blue_eel_product.client_id}"
+        );
         // The management app keeps its own client.
         assert!(synth.json["resource"]["auth0_client"]["blue_eel_manage"].is_object());
+        Ok(())
+    }
+
+    /// Bear Down signs in on its admin page only, so its fans' pages carry
+    /// no sign-in code.
+    #[test]
+    fn a_product_app_can_come_back_to_one_page() -> anyhow::Result<()> {
+        let api = blue_eel_manage()
+            .product_app("Blue Eel", &["https://blue-eel.example.dev/"])
+            .signing_in_at("/admin");
+        let synth = synth(&[], &[api], &[])?;
+        let client = &synth.json["resource"]["auth0_client"]["blue_eel_product"];
+        assert_eq!(
+            client["callbacks"],
+            json!(["https://blue-eel.example.dev/admin"])
+        );
         Ok(())
     }
 
