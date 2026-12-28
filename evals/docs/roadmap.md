@@ -129,7 +129,7 @@ the order also weighs effort and what is blocked.
 | --- | --- | --- |
 | 1 | [Check rules and tooling daily](../issues/production-evidence-without-a-deploy.md). It adds little alone, but the requirements of about nine projects, and most of forge, infra and secrets, wait for it | 20 or more, with 6 and 7 |
 | 2 | [Load results never stored](../issues/load-results-never-stored.md): six musts | 0.9 |
-| 3 | [jimhillr's requirements](../../jimhillr/issues/write-requirements.md) and [live evals](../../jimhillr/issues/www-evals-and-web-checks.md): the site is already live | 2.2 |
+| 3 | [jimhillr's requirements](../../jimhillr/docs/requirements.md) are written and checked after each deploy; [Lighthouse](../../jimhillr/issues/www-evals-and-web-checks.md) is left | 2.2 |
 | 4 | Requirements for libraries live products use, proven by `used-by`: [product_db](../../product_db/issues/write-requirements.md) and [pay](../../pay/issues/write-requirements.md) | 4.4 |
 | 5 | [The `metric` kind](../issues/metric-eval-kind.md), its panic count first: Controlled Chaos's only must waits for it | 2.2 |
 | 6 | Production proof for [forge](../../forge/issues/requirements-production-proof.md), [secrets](../../secrets/issues/requirements-production-proof.md) and [infra](../../infra/issues/requirements-production-proof.md), after 1 | 4.9 |

@@ -341,8 +341,8 @@ when a load budget broke, once that budget's `warn_until` has passed.
 Stage `cd` runs in the same job, right after `mise run deploy` publishes a
 project that has a `DEPLOY_URL` (pushes to `main`, Weekly CD and manual
 redeploys; never pull requests, and not when `deploy-check.sh` skipped the
-deploy). The `cd evals` step first runs `evals.sh smoke`, then
-`evals.sh run` with `EVALS_STAGE=cd`:
+deploy). The `cd evals` step first runs `evals.sh smoke` and
+any Rust live tests, then `evals.sh run` with `EVALS_STAGE=cd`:
 
 1. When the deploying project sets `SMOKE_DIR` in its `mise.toml` `[env]`
    (cookbook/cloudflare and cahokia/cloudflare set `"../web"`), `evals.sh smoke` runs that Playwright
@@ -356,6 +356,11 @@ deploy). The `cd evals` step first runs `evals.sh smoke`, then
    smoke test only warns in this step; the evals below decide the job.
    Tag a test `@smoke` alongside its `@req:<ID>`, and give its `playwright`
    eval the `cd` stage.
+   A deploying project whose live tests are Rust sets `LIVE_TESTS_DIR`
+   instead (`jimhillr/www_worker` sets `"../www"`): the step runs the
+   `#[ignore]`d tests in that project's `tests/live.rs` with `BASE_URL` set,
+   and `cargo` evals of stage `cd` read the results from
+   `cd/cargo-test.log`.
 2. Each `http` eval of the top-level project makes its request against the
    live site, `path` joined to `DEPLOY_URL`. Redirects are followed unless
    the eval expects a 3xx `status`. A miss is tried again, up to 3 times 5

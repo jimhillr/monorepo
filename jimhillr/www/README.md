@@ -69,3 +69,10 @@ mise run ci        # fmt, clippy, build, tests
 mise run release   # prerender into dist/
 mise run dev       # build dist/; serve it with `mise run dev` in ../www_worker
 ```
+
+What the site promises is in [../docs/requirements.md](../docs/requirements.md).
+[tests/live.rs](tests/live.rs) checks it on the live site after each deploy; by hand:
+
+```bash
+BASE_URL=https://www.jimhillr.com cargo test --test live -- --ignored
+```

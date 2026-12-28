@@ -5,6 +5,7 @@ tags: [agent-generated]
 epic: jimhillr site
 order: 30
 added: 2026-12-08
+blocked_by: [standards/issues/web-standard-phase-1-site-list.md, standards/issues/web-standard-phase-2-lighthouse-ci.md]
 ---
 
-Give the public jimhillr site ([www](../www/README.md)) what the other sites have: an `evals.toml` with cd evals (the page loads, every card links somewhere that answers, every sponsor link reaches its portal page), a Lighthouse CI run within the WEB-3xx budgets with its entry in `standards/web.toml`, and a `@perf` check per [performance rules](../../performance/docs/rules.md). The first draft ships with unit tests on the built files only.
+Run Lighthouse CI on the public jimhillr site ([www](../www/README.md)) within the WEB-3xx budgets, with its entry in `standards/web.toml`, and add its result to JIMH-009 in [evals.toml](../evals.toml). The live checks of every requirement are done ([live.rs](../www/tests/live.rs)); this adds what only a browser measures, such as how soon the page paints on a slow phone. The site has no JavaScript and no timed flow, so it needs no `@perf` test.

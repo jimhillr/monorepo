@@ -954,6 +954,11 @@ fn test_cd_evals_run_right_after_a_deploy() {
     let run = step["run"].as_str().unwrap_or_default();
     assert!(run.contains("evals.sh\" run"), "should run the evals");
     assert!(
+        run.contains("--test live -- --ignored")
+            && run.find("cd/cargo-test.log") < run.find("evals.sh\" run"),
+        "a Rust project's live tests run before the evals that read them"
+    );
+    assert!(
         run.contains("evals.sh\" publish"),
         "should write the job summary"
     );

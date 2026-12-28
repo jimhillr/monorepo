@@ -21,6 +21,8 @@ DEPLOY_URL = "https://www.jimhillr.com"
 # domain and sets ACCESS_TEAM and ACCESS_AUD on the Worker.
 ACCESS_TEAM = "jimhillr"
 ACCESS_DOMAIN = "www.jimhillr.com/preview"
+# After each deploy, ../www/tests/live.rs checks the live site (JIMH evals).
+LIVE_TESTS_DIR = "../www"
 
 [task_config]
 includes = ["../../standards/tasks/cloudflare-worker-assets.toml"]

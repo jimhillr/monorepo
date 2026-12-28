@@ -1,0 +1,175 @@
+# How each requirement in docs/requirements.md is checked.
+# Format: standards/docs/evals.md.
+#
+# The `ci` evals name tests in www/tests/site.rs and www_worker, on the
+# files the build writes. The `cd` evals run after each deploy of
+# www_worker, against https://www.jimhillr.com: the `cargo` ones are the
+# live tests in www/tests/live.rs, which the deploy job runs first
+# (LIVE_TESTS_DIR in www_worker/mise.toml).
+
+prefix = "JIMH"
+
+# JIMH-001: Every app is on the page, with its true stage
+
+[[eval]]
+id = "only-showcased-products"
+requirement = "JIMH-001"
+stages = ["ci"]
+kind = "cargo"
+filter = "lists_only_showcased_products"
+
+[[eval]]
+id = "stage-follows-the-project"
+requirement = "JIMH-001"
+stages = ["ci"]
+kind = "cargo"
+filter = "showcase_is_opt_in_and_needs_a_listing"
+
+[[eval]]
+id = "live-cards-match-every-app"
+requirement = "JIMH-001"
+stages = ["cd"]
+kind = "cargo"
+filter = "jimh_001_live"
+description = "The live page has exactly the cards this commit's project files call for: same apps, words, links and stages."
+
+# JIMH-002: Every link on the site works
+
+[[eval]]
+id = "live-links-all-answer"
+requirement = "JIMH-002"
+stages = ["cd"]
+kind = "cargo"
+filter = "jimh_002_live"
+description = "Follows every link and picture on the live pages; each app's link must open a page that names the app."
+
+# JIMH-003: The site doesn't track anyone
+
+[[eval]]
+id = "live-pages-track-nobody"
+requirement = "JIMH-003"
+stages = ["cd"]
+kind = "cargo"
+filter = "jimh_003_live"
+description = "The home, security and 404 pages set no cookie, run no script, load only our own files, and their policy refuses scripts."
+
+# JIMH-004: The site never sends people to GitHub or GitLab
+
+[[eval]]
+id = "built-files-name-no-forge"
+requirement = "JIMH-004"
+stages = ["ci"]
+kind = "cargo"
+filter = "pages_follow_the_product_rules"
+
+[[eval]]
+id = "live-site-names-no-forge"
+requirement = "JIMH-004"
+stages = ["cd"]
+kind = "cargo"
+filter = "jimh_004_live"
+
+# JIMH-005: Nobody is asked for money before sponsoring works
+
+[[eval]]
+id = "sponsor-buttons-follow-the-flag"
+requirement = "JIMH-005"
+stages = ["ci"]
+kind = "cargo"
+filter = "sponsor_buttons_show_only_where_the_flag_allows"
+
+[[eval]]
+id = "live-sponsor-links-only-when-open"
+requirement = "JIMH-005"
+stages = ["cd"]
+kind = "cargo"
+filter = "jimh_005_live"
+description = "No sponsor button or portal link for a visitor while the flag is in preview; once it is on, every sponsor link answers."
+
+# JIMH-006: Anyone can report a security problem
+
+[[eval]]
+id = "security-page-matches-security-txt"
+requirement = "JIMH-006"
+stages = ["ci"]
+kind = "cargo"
+filter = "security_page_matches_security_txt"
+
+[[eval]]
+id = "live-security-page"
+requirement = "JIMH-006"
+stages = ["cd"]
+kind = "http"
+path = "/security"
+body_contains = "please email <a href=\"mailto:security@jimhillr.com\">"
+
+[[eval]]
+id = "live-security-txt-contact"
+requirement = "JIMH-006"
+stages = ["cd"]
+kind = "http"
+path = "/.well-known/security.txt"
+body_contains = "Contact: mailto:security@jimhillr.com"
+
+[[eval]]
+id = "live-security-txt-policy"
+requirement = "JIMH-006"
+stages = ["cd"]
+kind = "http"
+path = "/.well-known/security.txt"
+body_contains = "Policy: https://www.jimhillr.com/security"
+
+# JIMH-007: Search engines and AI agents can read the site
+
+[[eval]]
+id = "live-readable-by-search-and-agents"
+requirement = "JIMH-007"
+stages = ["cd"]
+kind = "cargo"
+filter = "jimh_007_live"
+description = "The live sitemap, robots.txt, llms.txt, index.md, canonical addresses and 404 page."
+
+# JIMH-008: jimhillr.com brings people to the site
+
+[[eval]]
+id = "live-short-address-redirects"
+requirement = "JIMH-008"
+stages = ["cd"]
+kind = "http"
+url = "https://jimhillr.com/security"
+status = 301
+header = "location: https://www.jimhillr.com/security"
+
+# JIMH-009: The page opens fast, even on a slow phone
+
+[[eval]]
+id = "live-home-answers-within-a-second"
+requirement = "JIMH-009"
+stages = ["cd"]
+kind = "http"
+path = "/"
+body_contains = "<h2>The apps</h2>"
+max_ms = 1000
+
+[[eval]]
+id = "live-first-load-is-small"
+requirement = "JIMH-009"
+stages = ["cd"]
+kind = "cargo"
+filter = "jimh_009_live"
+
+# JIMH-010: The site says which version it is and that it is healthy
+
+[[eval]]
+id = "status-files-written"
+requirement = "JIMH-010"
+stages = ["ci"]
+kind = "cargo"
+filter = "serves_status_files_and_agent_files"
+
+[[eval]]
+id = "live-status-files-agree"
+requirement = "JIMH-010"
+stages = ["cd"]
+kind = "cargo"
+filter = "jimh_010_live"

@@ -789,6 +789,16 @@ jobs:
             echo "smoke_failed=true" >> "$GITHUB_OUTPUT"
             echo "::warning::smoke tests failed; see the log and the smoke-$slug artifact"
           fi
+          # A project whose live tests are Rust names their folder in
+          # LIVE_TESTS_DIR (jimhillr/www_worker): run its ignored tests in
+          # tests/live.rs, and leave the log where the cd evals read it.
+          # They decide the job, as for a smoke test.
+          live_dir=$(mise exec -- bash -c 'printf %s "${LIVE_TESTS_DIR:-}"')
+          if [ -n "$live_dir" ]; then
+            mkdir -p target/evals-reports/cd
+            BASE_URL="$DEPLOY_URL" mise exec -- cargo test --locked --manifest-path "$live_dir/Cargo.toml" --test live -- --ignored 2>&1 \
+              | tee target/evals-reports/cd/cargo-test.log
+          fi
           status=0
           bash "$GITHUB_WORKSPACE/standards/scripts/evals.sh" run || status=$?
           bash "$GITHUB_WORKSPACE/standards/scripts/evals.sh" publish || true

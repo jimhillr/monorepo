@@ -30,6 +30,8 @@ toml = "1"
 [dev-dependencies]
 # The edge Worker's rules, to check the prerendered page the way it's served.
 www_worker = { path = "../www_worker" }
+# The live checks after a deploy (tests/live.rs), on aws-lc-rs (PQC-104).
+ureq = { version = "3.6.0", default-features = false, features = ["rustls"] }
 
 [profile.release]
 opt-level = "s"

@@ -58,7 +58,7 @@ hosts = ["registry.opentofu.org", "api.cloudflare.com"]
 
 [sets.deploy]
 why = "Cloudflare deploys and smoke checks of our own live sites."
-hosts = ["api.cloudflare.com", "*.jimhillr.com", "*.jim-hill-r.workers.dev", "*.pages.dev"]
+hosts = ["api.cloudflare.com", "jimhillr.com", "*.jimhillr.com", "*.jim-hill-r.workers.dev", "*.pages.dev"]
 
 [sets.broker]
 why = "Short-lived tokens from our secrets broker."
