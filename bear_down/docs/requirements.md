@@ -511,3 +511,31 @@ net is, including when the net is close to zero.
   No fan's page links to it, no search engine or sitemap lists it, and the
   fans' pages load no sign-in code and make no call to `account.jimhillr.com`
   or `/v1/flags`. The sign-in is in memory only, so a reload ends it.
+
+## BEAR-027: Who a team can still meet in the playoffs
+
+- Priority: should
+- Why: Jim, 2026-12-28: "someone asks if it's possible to play a certain
+  team in the playoffs. So for example bears might want to play Seattle. So
+  a person picks Seattle on the bears page and it tells them what scenarios
+  exist to make that happen. Lets just limit this to 4 weeks until end of
+  season for now. Make it a new tab."
+- Accept: **Matchups** is in the menu, and the site serves `/matchups`
+  (every team) and `/matchups/<team>`, static pages written at build time.
+  With four weeks of the regular season left or fewer, a team's page lists
+  every other team and says whether the two can still meet, in which
+  rounds (the wild card round, the divisional round and the conference
+  championship in its own conference; the Super Bowl alone in the other),
+  and every pair of seeds found that leads to a game. Each pair says what
+  the playoff games before the round have to do, and shows one way the
+  regular season ends on those seeds: what both teams do, and the results
+  elsewhere that this way needs. It says there are often more ways. A way
+  is shown only after the standings rules played it out, "can't" is said
+  only with a proof (a team is out, no seeds the two can still end on lead
+  there, or every way the games left can go was played), and anything else
+  is "not known". No odds, ratings or simulation of likelihood is read
+  ([decision 0028](decisions/0028-only-what-can-be-checked.md)), and no
+  game left is taken to end in a tie. Before four weeks are left the pages
+  say when they open, after the regular season they point to Standings,
+  and a missing games file never fails the build. The pages link nothing
+  off the site and need no script.

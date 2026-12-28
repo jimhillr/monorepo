@@ -56,6 +56,9 @@ simulation of each week, and `--archive-keep` keeps the weeks already in
 `<dir>` and rebuilds only the missing ones. What was certain before each past
 week is worked out again every time, kept weeks included. The deploy builds it into the
 bundled site's `archive/` (`web/dist/public/archive/`).
+`bear_down matchups --site <dir>` writes the Matchups pages: who each team
+can still meet in the playoffs, in which round and on which seeds, from
+results and tiebreakers alone (BEAR-027).
 `bear_down ahead --dir <dir>` writes the same for every week still to come,
 from the results so far (BEAR-025); the deploy builds it into `ahead/`.
 The decisions are recorded in [docs/decisions](docs/decisions/README.md) and

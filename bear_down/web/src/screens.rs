@@ -1051,7 +1051,7 @@ fn menu(place: Place, team: &str) -> Screen {
     Screen::new(MenuAt, props, &[])
 }
 
-/// The seven places in order, the one being read marked, and the static
+/// The eight places in order, the one being read marked, and the static
 /// pages linked for the fan's team: the standings (BEAR-019), the team's
 /// game in the injury reports (BEAR-020) and its stats (BEAR-021).
 #[test]
@@ -1067,6 +1067,7 @@ fn the_menu_links_every_place_and_the_static_pages_for_the_team() {
             "Schedule",
             "Watch",
             "Standings",
+            "Matchups",
             "Injuries",
             "Stats",
             "How it works"
@@ -1087,11 +1088,13 @@ fn the_menu_links_every_place_and_the_static_pages_for_the_team() {
     assert_eq!(href("Standings"), "/standings");
     assert_eq!(href("Injuries"), "/injuries#chi");
     assert_eq!(href("Stats"), "/stats/CHI");
+    assert_eq!(href("Matchups"), "/matchups/CHI");
     assert_eq!(href("How it works"), "/how-it-works");
 
     let kc = links(&menu(Place::How, "KC").html());
     assert!(kc.contains(&("Injuries".into(), "/injuries?team=KC#kc".into(), None)));
     assert!(kc.contains(&("Stats".into(), "/stats/KC".into(), None)));
+    assert!(kc.contains(&("Matchups".into(), "/matchups/KC".into(), None)));
     assert!(kc.contains(&("Standings".into(), "/standings?team=KC".into(), None)));
     assert!(kc.contains(&(
         "How it works".into(),

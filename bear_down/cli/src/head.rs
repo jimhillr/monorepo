@@ -76,6 +76,7 @@ fn parent(path: &str) -> Option<(&'static str, &'static str)> {
         (crate::standings::PATH, Place::Standings.label()),
         (crate::injuries::PATH, Place::Injuries.label()),
         (crate::stats::PATH, Place::Stats.label()),
+        (crate::matchups::PATH, Place::Matchups.label()),
         (crate::help::PATH, "Help"),
     ]
     .into_iter()

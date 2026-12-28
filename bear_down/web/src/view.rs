@@ -316,6 +316,7 @@ mod tests {
         assert_eq!(to(Place::Standings, "DET"), "/standings/2026-17?team=DET");
         assert_eq!(to(Place::Injuries, "DET"), "/injuries/2026-17?team=DET#det");
         assert_eq!(to(Place::Stats, "DET"), "/stats/DET/2026-17");
+        assert_eq!(to(Place::Matchups, "DET"), "/matchups/DET?week=2026-17");
         assert_eq!(
             page_href(Place::Stats, "DET", None),
             Place::Stats.href(Some("DET"))

@@ -33,6 +33,8 @@
 //!   the same way.
 //! - [`curve`]: how likely each game left is to go either way, from the
 //!   records alone.
+//! - [`meet`]: whether two teams can meet in the playoffs, as pairs of seeds,
+//!   each with a finish the standings code checks.
 //! - [`side`]: which side of a game gives the better chance of winning the
 //!   Super Bowl, proven from the axioms of decision 0027, with a checker of
 //!   its own.
@@ -54,6 +56,9 @@ pub mod curve;
 mod curve_tests;
 pub mod field;
 pub mod ledger;
+pub mod meet;
+#[cfg(test)]
+mod meet_tests;
 pub mod moves;
 #[cfg(test)]
 mod moves_tests;

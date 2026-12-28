@@ -1099,6 +1099,44 @@ deploy = "cloudflare"
 body_contains = "\"unavailable\":null"
 description = "The deployed stats were read from nflverse this build. On a miss, the build log says why (`bear_down: stats not built`); check the nflverse stats_team release for this season."
 
+# BEAR-027: Who a team can still meet in the playoffs
+
+[[eval]]
+id = "matchups-page-says-who-and-how"
+requirement = "BEAR-027"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_team_page_says_who_it_can_meet_and_how"
+
+[[eval]]
+id = "matchups-open-with-four-weeks-left"
+requirement = "BEAR-027"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_pages_open_with_four_weeks_left_and_close_after_the_last"
+
+[[eval]]
+id = "matchups-missing-file-never-fails-the-build"
+requirement = "BEAR-027"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_missing_file_still_writes_every_page"
+
+[[eval]]
+id = "matchups-cannot-only-with-a-proof"
+requirement = "BEAR-027"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_search_agrees_with_every_finish"
+description = "A search of some finishes never shows a round that no finish has, and never rules out one that some finish has."
+
+[[eval]]
+id = "matchups-ways-are-checked"
+requirement = "BEAR-027"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_scenario_that_is_not_what_it_says_is_refused"
+
 # BEAR-022: One menu on every page
 [[eval]]
 id = "menu-places-and-links"

@@ -3,13 +3,13 @@ import { join } from 'node:path';
 import { test, expect, appReady, type Page } from './app';
 
 /**
- * BEAR-022 (decision 0021): one menu, the same seven places in the same
+ * BEAR-022 (decision 0021): one menu, the same eight places in the same
  * order, on every page. The app's own places (Picks, Schedule, Watch, How
- * it works) change in place and each has a link; Standings, Injuries and
- * Stats are static pages that carry the same menu, checked on the live
+ * it works) change in place and each has a link; Standings, Matchups,
+ * Injuries and Stats are static pages that carry the same menu, checked on the live
  * site after each deploy (@smoke) and by the CLI's own tests.
  */
-const PLACES = ['Picks', 'Schedule', 'Watch', 'Standings', 'Injuries', 'Stats', 'How it works'];
+const PLACES = ['Picks', 'Schedule', 'Watch', 'Standings', 'Matchups', 'Injuries', 'Stats', 'How it works'];
 const menu = (page: Page) => page.getByRole('navigation', { name: 'Site menu' });
 const current = (page: Page) => menu(page).locator('a[aria-current="page"]');
 
@@ -109,7 +109,7 @@ test.describe('one menu on every page', { tag: '@req:BEAR-022' }, () => {
     expect(await hrefs()).toEqual([
       '/teams/KC', // the pill names its own team
       '/teams/DET', '/schedule?team=DET', '/watch?team=DET', '/standings?team=DET',
-      '/injuries?team=DET#det', '/stats/DET', '/how-it-works?team=DET',
+      '/matchups/DET', '/injuries?team=DET#det', '/stats/DET', '/how-it-works?team=DET',
       '/stats/KC?team=DET', '/rooting.json', '#marks', '/help?team=DET#privacy',
     ]);
     await menu(page).getByRole('link', { name: 'Picks' }).click();
@@ -120,7 +120,7 @@ test.describe('one menu on every page', { tag: '@req:BEAR-022' }, () => {
     // No team, or one that isn't a team, leaves the plain links.
     for (const search of ['', '?team=XYZ']) {
       await Object.getPrototypeOf(page).goto.call(page, `/standings${search}`);
-      expect((await hrefs()).slice(1, 7)).toEqual(['/', '/schedule', '/watch', '/standings', '/injuries', '/stats']);
+      expect((await hrefs()).slice(1, 8)).toEqual(['/', '/schedule', '/watch', '/standings', '/matchups', '/injuries', '/stats']);
     }
   });
 
@@ -169,7 +169,7 @@ test.describe('one menu on every page', { tag: '@req:BEAR-022' }, () => {
 
   test('the static pages carry the same menu', { tag: '@smoke' }, async ({ page }) => {
     test.skip(!process.env.BASE_URL, 'the pages are written at build time; the dev server has none');
-    for (const [path, place] of [['/standings', 'Standings'], ['/injuries', 'Injuries'], ['/stats', 'Stats'], ['/stats/CHI', 'Stats']]) {
+    for (const [path, place] of [['/standings', 'Standings'], ['/matchups', 'Matchups'], ['/matchups/CHI', 'Matchups'], ['/injuries', 'Injuries'], ['/stats', 'Stats'], ['/stats/CHI', 'Stats']]) {
       await Object.getPrototypeOf(page).goto.call(page, path);
       await expect(menu(page).getByRole('link')).toHaveText(PLACES);
       await expect(current(page)).toHaveText(place);

@@ -216,6 +216,30 @@ Nothing on the site or in the guide file reads it yet. It was checked against
 brute force: 7,778 answers in the last weeks of 23 seasons (2002 to 2025
 without 2022), cut to six games left, agree with every finish played out. With the merged sum the same holds for 19,585 answers, down to nine games left, and both ways agree on all 3,119 answers that both finish in seven weeks of five seasons. A smaller set of these runs with the tests.
 
+## Who can meet in the playoffs
+
+[`meet.rs`](src/meet.rs) says whether two teams can still meet, in which
+round and on which seeds
+([BEAR-027](../docs/requirements.md#bear-027-who-a-team-can-still-meet-in-the-playoffs)).
+The regular season sets the seeds, and the seeds set who can meet where, so
+a scenario is a pair of seeds with one whole finish that ends on them.
+
+| Part | Trusted | Does |
+| --- | --- | --- |
+| `meetings` | Yes | Goes through every way a bracket of six or seven seeds can go, and lists the rounds two seeds can meet in with the wild card games that have to go one way |
+| `check` | Yes | Plays a scenario's finish through the standings code: both teams end on exactly its seeds, with no tie left to a coin toss |
+| `Table::search` | No | Finds the finishes. With 17 games left or fewer it plays every finish without a tie game. With more it tries 150,000, a third by coin and the rest with a strength for every team, then aims at pairs of seeds each team can end on alone that no finish has shown together |
+| `tidied` | No | Turns every game the two don't play in to a win for the better record so far, wherever the finish still passes `check`, so the results left are ones that finish needs |
+
+"Can't happen" is said only with a proof: a team is out of the playoffs
+(`verify::state`), no pair of seeds the two can still end on leads to the
+round (`verify::possible_seeds`), or every finish without a tie game was
+played. Anything else is "not known". A test holds a search of some finishes
+to every finish of a last week: what it shows is there, and what it rules
+out is in none. No game left is taken to end in a tie, as for the sides
+below. On the standings of 2026-12-28, 33 games left, a build spends about
+two seconds and leaves 8 of 1,952 rounds not known.
+
 ## Every way to clinch
 
 [`ways.rs`](src/ways.rs) lists every smallest set of results that clinches

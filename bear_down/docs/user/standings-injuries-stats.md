@@ -45,6 +45,34 @@ If about four hours pass after that next kickoff and the page still
 doesn't have its result, a **Not updated since** note appears
 at the top, so you know these standings may be missing a game.
 
+## How to see who your team can meet in the playoffs
+
+**Matchups** in the menu opens your team's matchups page. It opens with
+four weeks of the regular season left and says so before that.
+
+1. Tap a team. Teams in your conference come first, and the line under
+   each name says the rounds you can still meet in: **wild card**,
+   **divisional** or the conference **championship**. Teams in the other
+   conference can only be met in the Super Bowl.
+2. Each line inside is a pair of seeds that leads to a game, such as
+   "Bears No. 2, Seahawks No. 7". The seeds alone decide who plays in the
+   wild card round. A later round also takes playoff wins, and the line
+   lists them.
+3. Tap a pair to see **one way the season ends on these seeds**: what
+   both teams do in their own games, and the results elsewhere that this
+   way needs. "The rest go by record" means every other game goes to the
+   team with the better record today, or the home team when the two are
+   level. There are often more ways than the one shown.
+
+Teams you can't meet are listed under the others with the reason. Bear
+Down says "can't" only when it is proven: the team is out, no seeds the
+two can still end on lead to a game, or every way the games left can go
+was played. "Not known" means it found no way and no proof.
+
+Nothing here is an odd or a prediction. Every way shown was played out
+with the NFL's tiebreakers, taking no game left to end in a tie. The page
+is worked out when the site is built, so open it again after a final.
+
 ## How to see who is hurt
 
 **Injuries** in the menu opens the injuries page on your team's game,

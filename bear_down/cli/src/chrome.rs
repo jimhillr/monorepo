@@ -1,7 +1,7 @@
 //! What every static page shares (decision 0021): the app's masthead with
 //! the site's name and the one menu (`bear_down_core::nav`), and a short
 //! footer, around the page's own body, in the app's look (part 5). The
-//! standings, injuries, stats, help and money pages are written at build
+//! standings, matchups, injuries, stats, help and money pages are written at build
 //! time and read with JavaScript off, so this is plain HTML.
 //!
 //! The look comes from `/pages.css` (`crate::money::stylesheet`), which
@@ -136,7 +136,13 @@ body { background: var(--ds-color-bg, Canvas); color: var(--ds-color-text, Canva
 .static-page main .team-links li { margin: 0 0 var(--ds-space-1, 0.25rem); }
 .report-game { background: var(--ds-color-surface, Canvas); border: var(--ds-border-width, 1px) solid var(--ds-color-border, GrayText); border-radius: var(--ds-radius-md, 8px); margin: var(--ds-space-2, 0.5rem) 0; }
 .report-game > summary { align-items: baseline; cursor: pointer; display: flex; flex-wrap: wrap; gap: 0 var(--ds-space-3, 0.75rem); min-height: max(var(--ds-target-min, 44px), 44px); padding: var(--ds-space-2, 0.5rem) var(--ds-space-4, 1rem); }
-.report-game > summary h2 { display: inline; font-size: var(--ds-text-md, 1.05rem); margin: 0; }
+.report-game > summary h2, .report-game > summary h3 { display: inline; font-size: var(--ds-text-md, 1.05rem); margin: 0; }
+.seeding { border-top: var(--ds-border-width, 1px) solid var(--ds-color-border, GrayText); }
+.seeding > summary { align-items: center; cursor: pointer; display: flex; font-weight: var(--ds-weight-strong, 700); min-height: max(var(--ds-target-min, 44px), 44px); }
+.seeding > summary .when { color: var(--ds-color-text-muted, GrayText); font-size: var(--ds-text-sm, 0.9rem); font-weight: var(--ds-weight-regular, 400); margin-left: var(--ds-space-1, 0.25rem); }
+.seeding > summary::-webkit-details-marker { display: none; }
+.seeding > summary::before { border-bottom: 2px solid currentColor; border-right: 2px solid currentColor; content: \"\"; flex: none; height: 0.4em; margin-right: var(--ds-space-2, 0.5rem); transform: rotate(-45deg); width: 0.4em; }
+.seeding[open] > summary::before { transform: rotate(45deg); }
 .report-game > summary .when { color: var(--ds-color-text-muted, GrayText); font-size: var(--ds-text-sm, 0.9rem); }
 .report-game > summary::-webkit-details-marker { display: none; }
 .report-game > summary::before { align-self: center; border-bottom: 2px solid currentColor; border-right: 2px solid currentColor; content: \"\"; height: 0.45em; transform: rotate(-45deg); width: 0.45em; }

@@ -40,12 +40,14 @@ fn built_each_time(teams: &[&str]) -> impl Iterator<Item = String> {
         .chain(crate::places::places().map(Place::path))
         .chain([
             crate::standings::PATH,
+            crate::matchups::PATH,
             crate::injuries::PATH,
             crate::stats::PATH,
         ])
         .map(str::to_string)
         .chain(teams.iter().map(|team| Place::Picks.href(Some(team))))
         .chain(names::ALL.map(|team| Place::Stats.href(Some(team))))
+        .chain(names::ALL.map(|team| Place::Matchups.href(Some(team))))
 }
 
 /// The addresses of the pages whose words are in the repository.

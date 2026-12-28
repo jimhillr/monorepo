@@ -57,6 +57,7 @@ mod injuries_page;
 mod inputs;
 mod live_scorecard;
 mod live_snapshots;
+mod matchups;
 mod money;
 mod odds;
 mod page;
@@ -223,6 +224,9 @@ fn main() -> ExitCode {
             live_snapshots::parse_args(args.skip(1)).and_then(|args| live_snapshots::run(&args))
         }
         Some("stats") => stats::parse_args(args.skip(1)).and_then(|args| stats::run(&args)),
+        Some("matchups") => {
+            matchups::parse_args(args.skip(1)).and_then(|args| matchups::run(&args))
+        }
         _ => parse_args(args).and_then(|args| run(&args)),
     };
     clinch::report();

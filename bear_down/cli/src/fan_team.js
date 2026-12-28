@@ -26,6 +26,8 @@
     } else if (inMenu && path.indexOf("/stats") === 0) {
       var own = /\/\d{4}-\d{2}$/.exec(path);
       path = "/stats/" + team + (own ? own[0] : "");
+    } else if (inMenu && path.indexOf("/matchups") === 0) {
+      path = "/matchups/" + team;
     } else {
       if (inMenu && path.indexOf("/injuries") === 0) hash = "#" + team.toLowerCase();
       query.unshift("team=" + team);

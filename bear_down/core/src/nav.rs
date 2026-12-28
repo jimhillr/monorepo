@@ -1,7 +1,7 @@
-//! The site's one menu (decision 0021): the same seven places, in the same
+//! The site's one menu (decision 0021): the same eight places, in the same
 //! order and words, on every page. The web app draws it from [`ITEMS`];
-//! the prerendered guide and the static pages (standings, injuries, stats,
-//! help, money) write it with [`html`], so the menu never differs between
+//! the prerendered guide and the static pages (standings, matchups, injuries,
+//! stats, help, money) write it with [`html`], so the menu never differs between
 //! them.
 
 use crate::{BEARS, names};
@@ -17,6 +17,9 @@ pub enum Place {
     Watch,
     /// The standings page.
     Standings,
+    /// Who the team can still meet in the playoffs, or every team's page
+    /// when no team is known.
+    Matchups,
     /// The injury reports page.
     Injuries,
     /// The team's stats page, or the league's when no team is known.
@@ -26,11 +29,12 @@ pub enum Place {
 }
 
 /// Every place, in the menu's order.
-pub const ITEMS: [Place; 7] = [
+pub const ITEMS: [Place; 8] = [
     Place::Picks,
     Place::Schedule,
     Place::Watch,
     Place::Standings,
+    Place::Matchups,
     Place::Injuries,
     Place::Stats,
     Place::How,
@@ -45,6 +49,7 @@ impl Place {
             Self::Schedule => "Schedule",
             Self::Watch => "Watch",
             Self::Standings => "Standings",
+            Self::Matchups => "Matchups",
             Self::Injuries => "Injuries",
             Self::Stats => "Stats",
             Self::How => "How it works",
@@ -60,7 +65,7 @@ impl Place {
             Self::Schedule => Some("schedule"),
             Self::Watch => Some("watch"),
             Self::How => Some("how"),
-            Self::Picks | Self::Standings | Self::Injuries | Self::Stats => None,
+            Self::Picks | Self::Standings | Self::Matchups | Self::Injuries | Self::Stats => None,
         }
     }
 
@@ -72,6 +77,7 @@ impl Place {
             Self::Schedule => "/schedule",
             Self::Watch => "/watch",
             Self::Standings => "/standings",
+            Self::Matchups => "/matchups",
             Self::Injuries => "/injuries",
             Self::Stats => "/stats",
             Self::How => "/how-it-works",
@@ -88,7 +94,7 @@ impl Place {
             Self::Schedule => Some("schedule.html"),
             Self::Watch => Some("watch.html"),
             Self::How => Some("how-it-works.html"),
-            Self::Picks | Self::Standings | Self::Injuries | Self::Stats => None,
+            Self::Picks | Self::Standings | Self::Matchups | Self::Injuries | Self::Stats => None,
         }
     }
 
@@ -120,7 +126,8 @@ impl Place {
     /// team's own page, every other place keeps the team in
     /// the address (none for the Bears, the default), the injuries page
     /// opens on the team's game and the stats page on the team. With no
-    /// team (a page for the whole league) the links are the plain ones.
+    /// team (a page for the whole league) the links are the plain ones. The
+    /// matchups page is the team's own, as the stats page is.
     #[must_use]
     pub fn href(self, team: Option<&str>) -> String {
         match (self, team) {
@@ -129,7 +136,7 @@ impl Place {
                 let game = format!("{}#{}", self.path(), team.to_ascii_lowercase());
                 keep_team(&game, Some(team))
             }
-            (Self::Stats, Some(team)) => format!("{}/{team}", self.path()),
+            (Self::Stats | Self::Matchups, Some(team)) => format!("{}/{team}", self.path()),
             _ => keep_team(self.path(), team),
         }
     }
@@ -234,6 +241,8 @@ mod tests {
         assert_eq!(Place::Standings.href(Some("CHI")), "/standings");
         assert_eq!(Place::Injuries.href(Some("CHI")), "/injuries#chi");
         assert_eq!(Place::Stats.href(Some("CHI")), "/stats/CHI");
+        assert_eq!(Place::Matchups.href(Some("CHI")), "/matchups/CHI");
+        assert_eq!(Place::Matchups.href(None), "/matchups");
         assert_eq!(Place::Injuries.href(None), "/injuries");
         assert_eq!(Place::Stats.href(None), "/stats");
     }
@@ -243,6 +252,7 @@ mod tests {
         assert_eq!(Place::Picks.href(Some("DET")), "/teams/DET");
         assert_eq!(Place::Watch.href(Some("DET")), "/watch?team=DET");
         assert_eq!(Place::Stats.href(Some("DET")), "/stats/DET");
+        assert_eq!(Place::Matchups.href(Some("DET")), "/matchups/DET");
         assert_eq!(Place::Standings.href(Some("DET")), "/standings?team=DET");
         assert_eq!(Place::Injuries.href(Some("DET")), "/injuries?team=DET#det");
         assert_eq!(

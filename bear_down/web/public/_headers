@@ -110,6 +110,13 @@
 /stats.json
   Cache-Control: public, max-age=0, must-revalidate
 
+# The matchups pages (`bear_down matchups`, BEAR-027).
+/matchups
+  Cache-Control: public, max-age=0, must-revalidate
+
+/matchups/*
+  Cache-Control: public, max-age=0, must-revalidate
+
 /pages.css
   Cache-Control: public, max-age=0, must-revalidate
 

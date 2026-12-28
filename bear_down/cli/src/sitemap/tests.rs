@@ -80,6 +80,12 @@ fn write_site(site: &Path) -> anyhow::Result<()> {
         &none,
         "--player-stats",
         &none,
+    ]))?)?;
+    crate::matchups::run(&crate::matchups::parse_args(args(&[
+        "--site",
+        &at(""),
+        "--games",
+        &none,
     ]))?)
 }
 
@@ -143,6 +149,8 @@ fn only_pages_made_from_the_data_carry_the_build_date() -> anyhow::Result<()> {
         ("/teams/DET", true),
         ("/standings", true),
         ("/stats/CHI", true),
+        ("/matchups", true),
+        ("/matchups/CHI", true),
         ("/help", false),
         ("/help/watching", false),
         ("/money", false),

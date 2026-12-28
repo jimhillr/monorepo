@@ -176,6 +176,10 @@ fi
 # and stats_player into stats.json and the /stats pages, which also say so
 # when nflverse doesn't answer.
 "$cli" stats --site "$site"
+# Who each team can still meet in the playoffs (BEAR-027): the /matchups
+# pages, from results and tiebreakers alone. A few seconds in the last four
+# weeks of the regular season, and pages that say so outside them.
+"$cli" matchups --site "$site"
 # The odds in D1 (decision 0019 points 3 and 7, live/src/odds.rs): this
 # build's 32 guides as rows under their inputs key, appended with INSERT OR
 # IGNORE (a retry or an unchanged key adds nothing), then the key made

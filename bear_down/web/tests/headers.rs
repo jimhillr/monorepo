@@ -106,6 +106,8 @@ fn html_and_nightly_json_revalidate() {
         "/stats",
         "/stats/*",
         "/stats.json",
+        "/matchups",
+        "/matchups/*",
         "/pages.css",
         "/pages.js",
         "/stale.js",

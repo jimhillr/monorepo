@@ -35,7 +35,7 @@ says when the checks run).
 3. Below that is this week's list of games, the most important first.
 4. The menu under the name is the same on every page: **Picks** (this
    week's games to root for), **Schedule**, **Watch**, **Standings**,
-   **Injuries**, **Stats** and **How it works**. On a phone, swipe it
+   **Matchups**, **Injuries**, **Stats** and **How it works**. On a phone, swipe it
    sideways to reach the last ones.
 
 The page opens on the Bears. To follow another team, see "How to pick your
