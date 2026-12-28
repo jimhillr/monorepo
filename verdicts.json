@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-28T21:34:25.950690030Z",
+  "generated_at": "2026-12-28T21:48:53.812157774Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 25,
-    "percent": 13.0,
-    "musts_percent": 20.4,
-    "judged_percent": 16.5,
+    "percent": 12.9,
+    "musts_percent": 19.9,
+    "judged_percent": 16.3,
     "warn_below": 80.0,
     "warning": true
   },
@@ -1148,11 +1148,11 @@
       "musts": 10,
       "musts_in_production": 10,
       "coverage": {
-        "requirements": 27,
-        "met": 17,
-        "percent": 63.0,
-        "musts_met": 7,
-        "musts_percent": 70.0,
+        "requirements": 26,
+        "met": 15,
+        "percent": 57.7,
+        "musts_met": 6,
+        "musts_percent": 60.0,
         "warning": true
       },
       "requirements": [
@@ -1166,7 +1166,10 @@
           "requirement": "BEAR-002",
           "title": "A pick says how much it helps",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "one-list-of-games has no ci results yet"
+          ]
         },
         {
           "requirement": "BEAR-003",
@@ -1216,12 +1219,6 @@
             "live-site-odds-with-a-pass-under-load has no ci results yet",
             "live-visit-counted-under-load has no ci results yet"
           ]
-        },
-        {
-          "requirement": "BEAR-009",
-          "title": "NFC North mode",
-          "priority": "could",
-          "verdict": "met"
         },
         {
           "requirement": "BEAR-010",
