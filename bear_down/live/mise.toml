@@ -42,6 +42,10 @@ DEPLOY_URL = "https://api.bear-down.jimhillr.com"
 # and it ships the Worker without the odds Container: the seat off, so the
 # Oddsmaker starts nothing (standards/tasks/cloudflare-worker.toml, deploy).
 CONTAINER_OFF_VARS = "ODDS_SEAT:off"
+# The owner's email, Bear Down's first admin (src/staff.rs, OWNER). Infra
+# Mint made it once for every app; the deploy puts it into the Worker's
+# secrets (standards/docs/runbooks/bootstrap-first-admin.md).
+WORKER_SECRETS = "AUTHZ_BOOTSTRAP_ADMIN"
 # `mise run perf` (the load evals in ../evals.toml, `worker = "live"`) hands
 # these to `wrangler dev --local`: the made-up Sunday in fixtures/ instead
 # of BALLDONTLIE, no odds Container, and the run's own
@@ -51,6 +55,21 @@ CONTAINER_OFF_VARS = "ODDS_SEAT:off"
 # below starts (src/verifier.rs), and the secret it is sent is the run's own.
 PERF_PORT = "8790"
 PERF_VARS = "SOURCE:fixture ODDS_SEAT:off ALLOWED_ORIGIN:http://127.0.0.1:8790 SITEVERIFY_STUB:http://127.0.0.1:8791 TURNSTILE_SECRET_KEY:$PERF_PASSWORD"
+
+# The shared ci, plus the end-to-end test: the Worker under wrangler dev
+# with a stand-in Auth0 tenant (tests/e2e.rs).
+[tasks.ci]
+description = "Everything CI checks, plus the admin's sign-in end to end"
+depends = ["ci:deps"]
+run = [
+  "cargo fmt --all --check",
+  "cargo clippy --all-targets -- -D warnings",
+  "cargo clippy --target wasm32-unknown-unknown -- -D warnings",
+  "cargo build --target wasm32-unknown-unknown",
+  "bash \"$(git rev-parse --show-toplevel)/standards/scripts/evals.sh\" report cargo-test cargo test",
+  "cargo install -q worker-build --version 0.9.0 --locked",
+  "cargo test --test e2e -- --ignored",
+]
 
 # The shared perf task (standards/scripts/evals.sh perf), with a stand-in
 # for Turnstile's siteverify on loopback, so the evals get real site passes

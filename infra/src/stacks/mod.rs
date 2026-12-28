@@ -104,6 +104,14 @@ pub fn management_apis() -> Vec<ManagementApi> {
             // learner session (sparkhill decision 0006 item 4). The app ships
             // it switched off until the lawyer review (HUM-EQXE).
             .product_app("Blue Eel", &["https://blue-eel.jimhillr.com"]),
+        // Bear Down's admin routes, in its live Worker (bear_down/live). Who
+        // may do what is in bear_down/authz and Bear Down's own database,
+        // never Auth0. Fans never sign in; its admin and testers do, in the
+        // one app (standards decision 0044). The identifier is
+        // AUTH0_AUDIENCE in bear_down/live/wrangler.toml.
+        ManagementApi::audience_only("bear_down")
+            .identified_by("https://api.bear-down.jimhillr.com/admin")
+            .product_app("Bear Down", &["https://bear-down.jimhillr.com"]),
     ]
 }
 
@@ -227,6 +235,28 @@ mod tests {
             }
         }
         Ok(found)
+    }
+
+    /// Bear Down's API is the one its live Worker checks tokens for, and its
+    /// sign-in returns people only to the live site.
+    #[test]
+    fn bear_downs_api_is_the_one_its_worker_checks() -> anyhow::Result<()> {
+        let apis = management_apis();
+        let api = apis.iter().find(|a| a.project == "bear_down");
+        let api = api.ok_or_else(|| anyhow::anyhow!("no API for bear_down"))?;
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../bear_down/live/wrangler.toml");
+        let wrangler: toml::Table = std::fs::read_to_string(path)?.parse()?;
+        let vars = &wrangler["vars"];
+        assert_eq!(vars["AUTH0_AUDIENCE"].as_str(), Some(&*api.identifier));
+        assert_eq!(api.role, None);
+        let app = api.product_app.as_ref();
+        let app = app.ok_or_else(|| anyhow::anyhow!("no application for bear_down"))?;
+        assert_eq!(app.name, "Bear Down");
+        assert_eq!(
+            Some(app.origins.join(" ").as_str()),
+            vars["ALLOWED_ORIGIN"].as_str()
+        );
+        Ok(())
     }
 
     fn wrangler_name(wrangler: &toml::Table) -> String {

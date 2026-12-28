@@ -44,6 +44,19 @@ async fn signed_in(req: &Request, env: &Env) -> Result<std::result::Result<User,
     Ok(auth_sdk_token_check::check(&policy, authorization.as_deref()).await)
 }
 
+/// Who may do what, or `None` when the rules or the database don't load.
+fn rules(env: &Env) -> Option<Access<D1Store>> {
+    let store = D1Store::new(env.d1(DB).ok()?, staff::TENANT).ok()?;
+    staff::access(store)
+}
+
+/// Deletes the requests for access nobody answered in 30 days, with the
+/// email each holds; the `Recorder` calls it once a day.
+pub(super) async fn prune_requests(env: &Env, now: u64) -> std::result::Result<(), String> {
+    let access = rules(env).ok_or("the access rules or the database didn't load")?;
+    access.prune_requests(now).await.map_err(|e| e.to_string())
+}
+
 fn flags(env: &Env) -> Option<FlagService<D1FlagStore>> {
     let store = D1FlagStore::new(env.d1(DB).ok()?, staff::TENANT).ok()?;
     staff::flag_service(store)
@@ -73,12 +86,7 @@ async fn admit(req: &Request, env: &Env) -> Result<std::result::Result<Admitted,
             return refuse(staff::refused(rejection));
         }
     };
-    let access = env
-        .d1(DB)
-        .ok()
-        .and_then(|db| D1Store::new(db, staff::TENANT).ok())
-        .and_then(staff::access);
-    let Some(access) = access else {
+    let Some(access) = rules(env) else {
         console_log!("staff: the access rules or the database didn't load");
         return refuse(staff::error(503, staff::UNREADABLE));
     };

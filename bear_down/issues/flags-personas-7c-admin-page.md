@@ -7,7 +7,7 @@ order: 72
 added: 2026-12-24
 ---
 
-Give Bear Down's admin a page inside the app, once [sign-in exists](flags-personas-7b-auth0-api.md): `/admin`, `noindex` and out of the sitemap and the fans' menu, with a **Sign in** button (never a redirect on its own, standards decision 0051), then the shared People and access and Flags pages from `auth_sdk/access_ui`, or its "no access" page with **Request access**. Copy how Cookbook put `/curators` in its app (`cookbook/web/src/curators.rs`).
+Give Bear Down's admin a page inside the app, now that Auth0 has its application (`Bear Down`, infra's `auth0` stack; its client ID is public, on the application's page in Auth0) and API (`AUTH0_AUDIENCE` in `live/wrangler.toml`): `/admin`, `noindex` and out of the sitemap and the fans' menu, with a **Sign in** button (never a redirect on its own, standards decision 0051), then the shared People and access and Flags pages from `auth_sdk/access_ui`, or its "no access" page with **Request access**. Copy how Cookbook put `/curators` in its app (`cookbook/web/src/curators.rs`).
 
 - **Fans pay nothing:** no Auth0 code, call or storage on any other page. Bear Down's pages are static, so build `/admin` as its own page with its own bundle; don't use `--wasm-split`, which broke Blue Eel's sign-in (PR [#2000](https://github.com/jimhillr/monorepo/pull/2000)). A browser test proves the home page makes no call to `account.jimhillr.com` or `/v1/flags`.
 - **Tokens in memory only** (decision 0044 item 3), and Auth0 in `connect-src` for `/admin` alone. Cloudflare Web Analytics stays off it.

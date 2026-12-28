@@ -163,18 +163,21 @@ without it the file says `no_source`. What's left is in
   admin only `/api/access` and `/api/flags`. They need a jimhillr sign-in
   token for Bear Down's API; who may do what is `../authz/` and the
   `bear_down_*` access and flag tables (`migrations/0006_bear_down_staff.sql` and `0007`). They keep a
-  person's email only until their request for access is answered.
+  person's email only until their request for access is answered, or for 30
+  days when nobody answers it (the `Recorder`'s daily sweep).
   The first admin is whoever signs in with the owner's verified email, the
-  `AUTHZ_BOOTSTRAP_ADMIN` secret, which the deploy doesn't set yet; with
+  `AUTHZ_BOOTSTRAP_ADMIN` secret, which each deploy sets
+  ([runbook](../../standards/docs/runbooks/bootstrap-first-admin.md)); with
   `/api/access/owner` the owner gets back in when no admin can sign in.
-  Fans never sign in and no page calls these yet: sign-in and the admin's
-  page are [the next steps](../issues/README.md#flags-and-personas). On the
+  `tests/e2e.rs` signs in for real, with a stand-in tenant. Fans never sign
+  in and no page calls these yet: the admin's page is
+  [the next step](../issues/README.md#flags-and-personas). On the
   API host, `GET /v1/flags` says which flags are on for the caller, or for
   everyone when they aren't signed in.
 - `/livez`, `/readyz`, `/healthz`, `/startupz`, `/infoz` (which includes
   `odds_inputs`, read by the game-day workflow's `bear_down stale --current`,
-  `feedback_swept_on`, the UTC date the last sweep of old feedback
-  finished, `odds_seat`, and `odds_tally`: the Oddsmaker's counts, how many finals
+  `feedback_swept_on`, the UTC date the last daily sweep (old feedback and
+  unanswered requests for access) finished, `odds_seat`, and `odds_tally`: the Oddsmaker's counts, how many finals
   are pending, the Container's seconds and how long each of the last 32
   finals took to reach the odds, and when the kept standings were read,
   with no game or score, `injuries`:

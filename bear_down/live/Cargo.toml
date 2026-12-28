@@ -58,6 +58,8 @@ getrandom = { version = "0.2", features = ["js"] }
 # runs, as product_db's own tests do.
 [dev-dependencies]
 rusqlite = { version = "0.44", features = ["bundled"] }
+# The stand-in Auth0 tenant tests/e2e.rs signs its tokens with.
+auth_sdk_token_check = { path = "../../auth_sdk/token_check", features = ["test-identities"] }
 
 [profile.release]
 opt-level = "s"

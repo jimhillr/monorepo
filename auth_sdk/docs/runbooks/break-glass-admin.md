@@ -53,7 +53,8 @@ plan). An agent may write the migration and open the PR.
   admin, and they can sign in with it, verified
   ([Change who becomes every app's first admin](../../../standards/docs/runbooks/bootstrap-first-admin.md)).
 - The app's admins are in the app: its `mise.toml` sets
-  `AUTHZ_IN_APP_ADMINS`.
+  `AUTHZ_IN_APP_ADMINS`, or names `AUTHZ_BOOTSTRAP_ADMIN` in
+  `WORKER_SECRETS`.
 
 ## Steps
 

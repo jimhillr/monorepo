@@ -65,7 +65,8 @@ approve it. The email names a person, so it is never written in the repo.
 
 `AUTHZ_BOOTSTRAP_ADMIN`, a secret of GitHub's `production` environment,
 then a Worker secret of the same name in each app whose `mise.toml` sets
-`AUTHZ_IN_APP_ADMINS`. An app that deploys from its own
+`AUTHZ_IN_APP_ADMINS`, or names it in `WORKER_SECRETS` (a Worker without
+static assets, such as Bear Down's). An app that deploys from its own
 `deploy-<project>` environment (iam decision 0002) needs it there too:
 the PR that moves the app has to add that.
 

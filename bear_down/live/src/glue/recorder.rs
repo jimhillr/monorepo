@@ -6,7 +6,9 @@
 //! site's deploy reads it from D1 with its own token (decision 0016).
 //!
 //! On its first look of a UTC day it also deletes the feedback fans sent
-//! over 2 years ago (`src/fans.rs`), so that needs no schedule of its own.
+//! over 2 years ago (`src/fans.rs`) and the requests for access nobody
+//! answered in 30 days (`src/staff.rs`), so neither needs a schedule of its
+//! own.
 
 use bear_down_core::Team;
 use bear_down_core::record as published;
@@ -17,13 +19,14 @@ use worker::{
 };
 
 use super::ask::ask;
-use super::{USER_AGENT, now, var};
+use super::{USER_AGENT, now, staff, var};
 use crate::fans;
 use crate::record::{self, RECORD_EVERY, StampRow, Step};
 
 /// The last build the recorder handled (recorded, or past the season).
 const LAST: &str = "last_published_at";
-/// The UTC day (since 1970-01-01) the last sweep of old feedback finished.
+/// The UTC day (since 1970-01-01) the last daily sweep finished, of old
+/// feedback and old requests for access.
 const SWEPT: &str = "feedback_swept_day";
 
 fn recorder_stub(env: &Env) -> Result<worker::Stub> {
@@ -44,7 +47,7 @@ pub async fn wake(env: &Env) {
     }
 }
 
-/// The date the last sweep of old feedback finished, for `/infoz`: the
+/// The date the last daily sweep finished, for `/infoz`: the
 /// Worker keeps no logs, so this is how anyone sees that it runs.
 pub async fn swept_on(env: &Env) -> Option<String> {
     let read = async {
@@ -141,8 +144,9 @@ impl Recorder {
         Ok("recorded")
     }
 
-    /// Today's sweep of old feedback, unless it is done. One that failed or
-    /// ran out of the day's writes goes on at the next look.
+    /// Today's sweep of old feedback and old requests for access, unless it
+    /// is done. One that failed or ran out of the day's writes goes on at
+    /// the next look; neither half waits for the other.
     async fn sweep(&self) -> std::result::Result<(), String> {
         let storage = self.state.storage();
         let last: Option<u64> = storage.get(SWEPT).await.map_err(|e| e.to_string())?;
@@ -150,10 +154,12 @@ impl Recorder {
         if !fans::sweep_due(last, now) {
             return Ok(());
         }
-        if feedback_worker::sweep_feedback(&self.env, Some(fans::OLDER_PROMISE))
+        let requests = staff::prune_requests(&self.env, now).await;
+        let feedback = feedback_worker::sweep_feedback(&self.env, Some(fans::OLDER_PROMISE))
             .await
-            .map_err(|e| e.to_string())?
-        {
+            .map_err(|e| e.to_string())?;
+        requests?;
+        if feedback {
             storage
                 .put(SWEPT, now / crate::time::DAY)
                 .await
@@ -189,7 +195,7 @@ impl DurableObject for Recorder {
             console_log!("record: {e}");
         }
         if let Err(e) = self.sweep().await {
-            console_log!("feedback sweep: {e}");
+            console_log!("daily sweep: {e}");
         }
         let wait_ms = i64::try_from(RECORD_EVERY * 1000).unwrap_or(i64::MAX);
         self.state.storage().set_alarm(wait_ms).await?;

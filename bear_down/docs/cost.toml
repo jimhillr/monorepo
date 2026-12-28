@@ -61,6 +61,6 @@ why = "The invisible `jimhillr-bear-down` widget the page runs before it reads l
 [[service]]
 blip = "Auth0"
 plan = "free"
-why = "Sign-in for Bear Down's admins and testers (the shared jimhillr tenant, decision 0027), whose tokens the live Worker checks (live/src/staff.rs). Nobody can sign in yet, until bear_down/issues/flags-personas-7b-auth0-api.md; fans never do."
+why = "Sign-in for Bear Down's admins and testers (the shared jimhillr tenant, decision 0027), whose tokens the live Worker checks (live/src/staff.rs). Fans never sign in."
 [service.usage]
 auth0_mau = 2

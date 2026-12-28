@@ -135,15 +135,17 @@ Bear Down's admins and testers sign in with the one jimhillr Auth0 account
 sign in. The live Worker checks each token against the tenant's public keys
 (`AUTH0_ISSUER` and `AUTH0_AUDIENCE` in `live/wrangler.toml`); who is an
 admin or a tester is in Bear Down's own database, not in Auth0. The tenant
-has no application or API for Bear Down until
-[its sign-in to-do](../issues/flags-personas-7b-auth0-api.md) is done, so
-nobody can sign in yet.
+holds an API (`bear-down-manage`) and an application (`Bear Down`) for it,
+both from infra's `auth0` stack (`management_apis` in
+`infra/src/stacks/mod.rs`). No page has a Sign in button until
+[the admin's page](../issues/flags-personas-7c-admin-page.md).
 
 #### Migration guide
 
 1. Create a free Auth0 tenant for the new owner.
-2. Create an API with the identifier in `AUTH0_AUDIENCE` and, once Bear Down
-   has a sign-in page, a Single Page Application allowed on the site's origin.
+2. Create an API with the identifier in `AUTH0_AUDIENCE`, a Single Page
+   Application allowed only on the site's origin, and the Post-Login Action
+   that puts a verified email in the API's tokens (infra's `auth0` stack).
 3. Set the Worker's `AUTH0_ISSUER` to the new tenant.
 4. Export the accounts and import them into the new tenant
    ([auth0-user-export](../../auth_sdk/docs/runbooks/auth0-user-export.md)),

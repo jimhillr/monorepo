@@ -681,9 +681,10 @@ jobs:
           AUTH0_ACCOUNT_CLIENT_ID: ${{ matrix.project == 'auth_sdk/account_worker' && secrets.AUTH0_ACCOUNT_CLIENT_ID || '' }}
           AUTH0_ACCOUNT_CLIENT_SECRET: ${{ matrix.project == 'auth_sdk/account_worker' && secrets.AUTH0_ACCOUNT_CLIENT_SECRET || '' }}
           # The apps with management access. One uses it only once its
-          # mise.toml sets AUTHZ_IN_APP_ADMINS (cloudflare-worker-assets.toml).
+          # mise.toml sets AUTHZ_IN_APP_ADMINS (cloudflare-worker-assets.toml)
+          # or names it in WORKER_SECRETS (cloudflare-worker.toml).
           AUTHZ_BOOTSTRAP_ADMIN: >-
-            ${{ contains(fromJSON('["sparkhill/blue_eel_manage_worker", "cookbook/manage_worker"]'), matrix.project)
+            ${{ contains(fromJSON('["sparkhill/blue_eel_manage_worker", "cookbook/manage_worker", "bear_down/live"]'), matrix.project)
             && secrets.AUTHZ_BOOTSTRAP_ADMIN || '' }}
           PROJECT: ${{ matrix.project }}
           DEPLOY_URL: ${{ fromJSON(needs.plan.outputs.deploy_urls)[matrix.project] }}

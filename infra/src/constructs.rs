@@ -288,6 +288,14 @@ impl ManagementApi {
         self
     }
 
+    /// Name the API `identifier` instead of the default. Auth0 only compares
+    /// it as text, and can never change it, so a new app picks one on its own
+    /// API host (Bear Down).
+    pub fn identified_by(mut self, identifier: &str) -> Self {
+        self.identifier = identifier.to_string();
+        self
+    }
+
     /// Let the product's own app, `name`, sign adults in for this API from
     /// `origins` (canonical first), with its own Auth0 application.
     pub fn product_app(mut self, name: &str, origins: &[&str]) -> Self {
