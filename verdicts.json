@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-28T18:16:18.189408878Z",
+  "generated_at": "2026-12-28T18:35:01.695046119Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 25,
@@ -1247,7 +1247,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-28 17:20:51.932872796 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-28 18:33:37.794825487 UTC"
           ]
         },
         {
@@ -1262,7 +1262,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-28 17:20:51.932872796 UTC"
+            "live-archive-index failed in cd at 2026-12-28 18:33:37.794825487 UTC"
           ]
         },
         {
@@ -1343,11 +1343,6 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "static-pages-follow-the-week has no ci results yet",
-            "static-pages-follow-the-week has no cd results yet",
-            "week-of-injuries has no ci results yet",
-            "week-of-standings has no ci results yet",
-            "week-of-stats has no ci results yet",
             "weeks-to-come-page has no cd results yet"
           ]
         },
