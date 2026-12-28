@@ -11,12 +11,18 @@ img { max-width: 100%; }
 .ds-btn.outline { background: transparent; border-color: color-mix(in srgb, var(--ds-color-on-hero) 55%, transparent); color: var(--ds-color-on-hero); }
 .ds-btn.outline:hover { background: color-mix(in srgb, var(--ds-color-on-hero) 10%, transparent); border-color: var(--ds-color-on-hero); color: var(--ds-color-on-hero); }
 
-/* Header, over the hero */
+/* First stop for a keyboard: off the page until it has focus */
+.skip-link { position: absolute; top: -6rem; left: var(--ds-space-4); z-index: 3; display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--ds-space-4); border-radius: var(--ds-radius-sm); background: var(--ds-color-surface); color: var(--ds-color-text); font-weight: var(--ds-weight-strong); }
+.skip-link:focus { top: var(--ds-space-3); }
+
+/* Header, over the hero. Every link is at least 44px tall, for a finger. */
 .site-header { position: absolute; inset: 0 0 auto 0; z-index: 2; }
 .site-header nav { display: flex; align-items: center; gap: var(--ds-space-4); max-width: 72rem; margin: 0 auto; padding: var(--ds-space-4) var(--ds-space-5); }
-.brand { display: inline-flex; align-items: center; gap: var(--ds-space-3); color: var(--ds-color-on-hero); font-weight: var(--ds-weight-display); font-size: var(--ds-text-lg); text-decoration: none; margin-right: auto; white-space: nowrap; }
+.brand { display: inline-flex; align-items: center; min-height: 44px; gap: var(--ds-space-3); color: var(--ds-color-on-hero); font-weight: var(--ds-weight-display); font-size: var(--ds-text-lg); text-decoration: none; margin-right: auto; white-space: nowrap; }
 .brand img { border-radius: var(--ds-radius-sm); }
 .nav-links { display: flex; align-items: center; gap: var(--ds-space-4); }
+.nav-links a { display: inline-flex; align-items: center; }
+.nav-links a, .nav-links .ds-btn[data-size] { min-height: 44px; }
 .nav-links a:not(.ds-btn) { color: var(--ds-color-on-hero); opacity: 0.9; text-decoration: none; font-weight: var(--ds-weight-strong); }
 .nav-links a:not(.ds-btn):hover { opacity: 1; text-decoration: underline; }
 
@@ -96,12 +102,17 @@ img { max-width: 100%; }
   .hero-portrait { width: 8rem; height: 8rem; border-width: 4px; }
 }
 @media (max-width: 40rem) {
-  .nav-links a:not(.ds-btn) { display: none; }
-  .hero { padding-top: 5.5rem; }
+  /* The links wrap under the name, and the header pushes the page down
+     instead of lying over it, so no number of rows can cover the words. */
+  .site-header { position: static; background: var(--ds-color-hero); }
+  .site-header nav { flex-wrap: wrap; gap: 0 var(--ds-space-4); padding-block: var(--ds-space-3) var(--ds-space-2); }
+  .nav-links { flex-wrap: wrap; gap: 0 var(--ds-space-4); }
+  .hero, .resume-hero { padding-top: var(--ds-space-6); }
+  .not-found { padding-top: var(--ds-space-8); background: none; }
   .grid li { flex-basis: 100%; min-width: 0; }
 }
 @media print {
-  .site-header, .site-footer, .resume-head .ds-btn { display: none; }
+  .skip-link, .site-header, .site-footer, .resume-head .ds-btn { display: none; }
   .resume-hero { padding: 0 0 var(--ds-space-4); color: var(--ds-color-text); background: none; border-bottom: 2px solid var(--ds-color-text); }
   .resume-head .roles { color: var(--ds-color-text); }
   .resume-section { border: 0; box-shadow: none; padding: 0; }

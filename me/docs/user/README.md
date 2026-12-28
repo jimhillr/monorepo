@@ -12,6 +12,8 @@ building, his hobbies and his resume.
 Open <https://me.jimhillr.com>. The home page has three rows of
 cards: passions, projects and hobbies. A card whose title is a link opens
 that project's own site. The **Resume** link at the top opens the resume.
+On the home page, **Passion**, **Projects** and **Hobbies** at the top jump
+to each row; on a phone these links sit under Jim's name.
 
 ## How to ...
 

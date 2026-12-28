@@ -245,6 +245,7 @@ pub fn anchor(title: &str) -> String {
 #[component]
 fn Header(sections: Vec<String>, sponsor: bool) -> Element {
     rsx! {
+        a { href: "#main", class: "skip-link", "Skip to content" }
         header { class: "site-header",
             nav { "aria-label": "Site",
                 a { href: "/", class: "brand",
@@ -292,7 +293,7 @@ fn HomePage(doc: Doc, roles: String, apps: Vec<App>, sponsor: bool) -> Element {
     let sections: Vec<String> = doc.sections.iter().map(|s| s.title.clone()).collect();
     rsx! {
         Header { sections, sponsor }
-        main {
+        main { id: "main",
             section { class: "ds-sunrise hero",
                 div { class: "hero-inner",
                     div { class: "hero-text",
@@ -385,7 +386,7 @@ fn ResumePage(doc: Doc, sponsor: bool) -> Element {
     let roles = doc.block.field("Roles").unwrap_or_default().to_string();
     rsx! {
         Header { sections: Vec::new(), sponsor }
-        main { class: "resume",
+        main { id: "main", class: "resume",
             div { class: "ds-band resume-hero",
                 div { class: "resume-head",
                     img {
@@ -471,7 +472,7 @@ fn ResumeItem(item: Item) -> Element {
 fn NotFoundPage(sponsor: bool) -> Element {
     rsx! {
         Header { sections: Vec::new(), sponsor }
-        main { class: "not-found",
+        main { id: "main", class: "not-found",
             h1 { "Page not found" }
             p { "That page isn't here. Try the home page or the resume." }
             p { class: "hero-actions",

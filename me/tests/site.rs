@@ -304,3 +304,66 @@ fn public_build_has_no_sponsor_buttons() {
         assert!(!text.contains(r#"data-kind="sponsor""#), "{file}");
     }
 }
+
+/// The rules of `css` outside `@media print`, as (selectors, declarations).
+fn screen_rules(css: &str) -> Vec<(String, String)> {
+    let screen = css.split("@media print").next().unwrap_or_default();
+    screen
+        .split('}')
+        .filter_map(|rule| rule.rsplit_once('{'))
+        .map(|(before, body)| {
+            let selector = before.rsplit(['{', '/']).next().unwrap_or_default();
+            (selector.trim().to_string(), body.trim().to_string())
+        })
+        .collect()
+}
+
+/// A phone once lost Resume and every section link, because the narrow
+/// layout hid them (visitor audit, 2026-12-28).
+#[test]
+fn no_screen_size_hides_a_header_link() {
+    let out = build("phone-header");
+    let rules = screen_rules(&read(&out, "style.css"));
+    let header: Vec<_> = rules
+        .iter()
+        .filter(|(s, _)| {
+            ["site-header", "nav-links", "brand"]
+                .iter()
+                .any(|c| s.contains(c))
+        })
+        .collect();
+    assert!(header.len() > 5, "found the header's rules: {header:?}");
+    for (selector, body) in &header {
+        for hidden in ["display: none", "visibility: hidden"] {
+            assert!(!body.contains(hidden), "{selector} is hidden: {body}");
+        }
+    }
+    // Links that don't fit wrap to another row instead of overflowing.
+    assert!(
+        header
+            .iter()
+            .any(|(s, b)| s == ".nav-links" && b.contains("flex-wrap: wrap")),
+        "the links wrap on a phone"
+    );
+    // A finger gets 44px (the brand and every link).
+    for link in [".brand", ".nav-links a, .nav-links .ds-btn[data-size]"] {
+        assert!(
+            header
+                .iter()
+                .any(|(s, b)| s == link && b.contains("min-height: 44px")),
+            "{link} is tall enough to tap"
+        );
+    }
+}
+
+#[test]
+fn every_page_can_skip_to_its_content() {
+    let out = build("skip");
+    for page in PAGES {
+        let html = read(&out, page);
+        let skip = html.find(r##"href="#main""##);
+        let header = html.find("<header");
+        assert!(skip.is_some() && skip < header, "{page}: skip link first");
+        assert_eq!(html.matches(r#"<main id="main""#).count(), 1, "{page}");
+    }
+}
