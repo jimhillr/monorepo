@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { refused } from './tests/consent';
 
 /**
  * A device with `jimhillr-evals` added to its user agent. Every test run
@@ -25,6 +26,7 @@ const synthetic = (device: (typeof devices)[string]) => ({
  * @see https://playwright.dev/docs/test-configuration
  */
 const liveURL = process.env.BASE_URL;
+const baseURL = liveURL ?? 'http://localhost:8080';
 
 /**
  * The sandbox Chromium fallback (standards/tasks/dioxus-web.toml) has no
@@ -64,7 +66,11 @@ export default defineConfig({
   /* Shared settings for all the projects below. */
   use: {
     /* Base URL to use in actions like `await page.goto('/')`. */
-    baseURL: liveURL ?? 'http://localhost:8080',
+    baseURL,
+
+    /* Every test starts as a visitor who has said no to session replay
+       (tests/consent.ts), so the consent banner covers nothing. */
+    storageState: refused(new URL(baseURL).origin),
 
     /* Collect trace when retrying the failed test. A live (smoke) run
        keeps the trace, screenshot and video of a failing test only: a run

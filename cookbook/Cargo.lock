@@ -3921,6 +3921,7 @@ dependencies = [
  "cookbook_data_md",
  "cookbook_manage",
  "design_system_dioxus",
+ "design_system_privacy",
  "dioxus",
  "dioxus-ssr",
  "uuid",

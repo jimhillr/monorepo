@@ -3,7 +3,7 @@
 use dioxus::prelude::*;
 
 use crate::auth::render_auth_section;
-use crate::components::Sidebar;
+use crate::components::{Footer, Sidebar};
 use crate::route::Route;
 use crate::schedule::{get_current_day_of_year, get_current_week_of_year};
 
@@ -53,6 +53,7 @@ pub fn Header() -> Element {
             id: "content",
             class: if !sidebar_visible() { "sidebar-hidden" } else { "" },
             Outlet::<Route> {}
+            Footer {}
         }
     }
 }

@@ -114,6 +114,9 @@ The test suite covers:
   - `nav.ts` has `mainNavLink`, which finds those links at any width
 - **Recipe Day Links** (`recipe-day-nav.spec.ts`): previous / next day links
   on each recipe, in the order the plans' dates go, through week 53 too
+- **Session replay** (`session-replay.spec.ts`): the consent banner, the
+  Privacy page, and PostHog loading only after a yes on the production host
+  - `consent.ts` saves a visitor's answer; every other test starts with a no
 - **Authentication Navbar**: Tests the authentication navbar functionality
   - Navbar visibility on all pages
   - "Sign in with jimhillr" button, and its loading and error states

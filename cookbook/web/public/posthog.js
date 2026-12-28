@@ -1,14 +1,15 @@
 // PostHog session replay for the cookbook's production site (decision 0001,
 // standards/docs/plans/2026-11-deploy-feedback.md, Phase 4).
 //
-// Served as a file from 'self' so the CSP needs no 'unsafe-inline'. It loads
-// PostHog only on the production host, never on previews or localhost, never
-// for our own synthetic traffic (the jimhillr-evals user agent, or a browser
-// driven by automation), never when the visitor asks not to be tracked, and
-// never on a page load that holds or is about to hold a sign-in token.
-//
-// index.html loads this file without `defer` or `async`, so it reads the
-// address before the app starts: the app's router drops the query.
+// The app adds this file only after the visitor agrees to session replay, and
+// never on a page load that holds or is about to hold a sign-in token
+// (src/replay.rs). It is served from 'self' so the CSP needs no
+// 'unsafe-inline'. It checks the visitor's answer again, and loads PostHog
+// only on the production host, never on previews or localhost, never for our
+// own synthetic traffic (the jimhillr-evals user agent, or a browser driven
+// by automation) and never when the visitor asks not to be tracked. When the
+// visitor takes the answer back, here or in another tab, it stops PostHog and
+// removes what it kept.
 //
 // The project token (phc_) is PostHog's public, ingest-only key: it ships in
 // every page by design, so it is config here, not a secret. Personal keys
@@ -23,6 +24,23 @@
   var API_HOST = "https://us.i.posthog.com";
   var ASSETS_HOST = "https://us-assets.i.posthog.com";
   var PRODUCTION_HOST = "cookbook.jimhillr.com";
+  // Where the design system's consent banner keeps the visitor's answer, and
+  // the event the app sends when it changes (src/replay.rs).
+  var ANSWER_NAME = "jimhillr.consent.v1";
+  var ANSWERED_EVENT = "cookbook:consent";
+
+  // Whether the saved answer agrees to replay. The app has already checked
+  // that it is current; anything unreadable is a no.
+  function agreed() {
+    try {
+      var answer = JSON.parse(window.localStorage.getItem(ANSWER_NAME));
+      return answer.granted.indexOf("replay") >= 0;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  if (!agreed()) return;
 
   if (window.location.hostname !== PRODUCTION_HOST) return;
   if (/jimhillr-evals/i.test(navigator.userAgent) || navigator.webdriver) return;
@@ -35,11 +53,10 @@
   }
 
   // No third-party script beside a token (standards decision 0044, item 4).
-  // The app keeps tokens in memory only, so the one page load that ever holds
-  // one is Auth0's sign-in callback: `code` and `state`, or `error`.
+  // The app keeps this file off those page loads; this is a second guard, for
+  // an address that still shows it.
   var query = new URLSearchParams(window.location.search);
   if (query.has("code") || query.has("state") || query.has("error")) return;
-  // The curators' pages, before they sign in.
   if (/^\/curators(\/|$)/.test(window.location.pathname)) return;
 
   // A second guard: drops the Auth0 sign-in code and state from captured URLs,
@@ -86,11 +103,48 @@
     },
   };
 
+  // Stops for the rest of this page load: no recording, no events, nothing
+  // kept. PostHog's own opt-out would keep a key of its own to remember it.
+  var stopped = false;
+  function stop() {
+    if (stopped) return;
+    stopped = true;
+    var posthog = window.posthog;
+    if (posthog && posthog.__loaded) {
+      posthog.stopSessionRecording();
+      posthog.set_config({
+        autocapture: false,
+        capture_pageview: false,
+        capture_pageleave: false,
+        capture_dead_clicks: false,
+        capture_exceptions: false,
+        capture_performance: false,
+        disable_session_recording: true,
+        disable_persistence: true,
+        before_send: function () {
+          return null;
+        },
+      });
+    }
+    [window.localStorage, window.sessionStorage].forEach(function (storage) {
+      Object.keys(storage).forEach(function (key) {
+        if (key.indexOf("ph_" + PROJECT) === 0) storage.removeItem(key);
+      });
+    });
+  }
+  function stopUnlessAgreed() {
+    if (!agreed()) stop();
+  }
+  window.addEventListener(ANSWERED_EVENT, stopUnlessAgreed);
+  // Another tab changed the answer, or cleared the site's data.
+  window.addEventListener("storage", stopUnlessAgreed);
+
   var script = document.createElement("script");
   script.src = ASSETS_HOST + "/static/array.js";
   script.async = true;
   script.crossOrigin = "anonymous";
   script.onload = function () {
+    if (stopped) return;
     if (window.posthog && typeof window.posthog.init === "function") {
       window.posthog.init(PROJECT, options);
     }

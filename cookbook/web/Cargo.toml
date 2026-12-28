@@ -9,13 +9,15 @@ workspace = true
 [dependencies]
 dioxus = { workspace = true, features = ["web", "router"] }
 design_system_dioxus = { path = "../../design_system/dioxus", features = ["static-head"] }
+# Builds the /privacy page from ../docs/privacy.toml.
+design_system_privacy = { path = "../../design_system/privacy" }
 auth_sdk = { workspace = true }
 chrono = { workspace = true }
 cookbook_core = { path = "../core" }
 cookbook_data_md = { path = "../data_md" }
 # The curators' pages, until they move here (issues/one-app-with-authz.md).
 cookbook_manage = { path = "../manage" }
-web-sys = { version = "0.3.83", features = ["Document", "Element", "HtmlElement", "Window"] }
+web-sys = { version = "0.3.83", features = ["Document", "Element", "Event", "EventTarget", "HtmlElement", "Location", "Window"] }
 uuid = { version = "1.19", features = ["v4", "js"] }
 
 [dev-dependencies]

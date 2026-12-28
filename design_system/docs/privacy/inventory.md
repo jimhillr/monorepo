@@ -24,14 +24,14 @@ page then becomes a snapshot.
 | bear_down | `bear_down.seen.<arm>.<season>.<week>.<tab>` | `sessionStorage` | Sends one exposure event per visit | No (the event is sent, without an id) | **Yes**: measurement. Made, and the event sent, only with `measurement` consent since 2026-12-20 |
 | Blue Eel (sparkhill/blue_eel) | `blueeel.learner`, `blueeel.progress.*`, `blueeel.sequence`, `blueeel.technique` | `localStorage` | The learner's name, progress and settings ([progress.rs](../../../sparkhill/blue_eel/src/progress.rs)) | No | No: the learner's own work and settings |
 | controlled_chaos | `controlled_chaos.settings` | `localStorage` | Display settings ([settings.rs](../../../controlled_chaos/src/settings.rs)) | No | No: a preference set on purpose |
-| cookbook | PostHog's `ph_<token>_posthog` and session keys | `localStorage` (`persistence: "localStorage"`) | PostHog's anonymous visitor id and session ([posthog.js](../../../cookbook/web/public/posthog.js)) | **Yes**, to PostHog US | **Yes** |
+| cookbook | PostHog's `ph_<token>_posthog` and session keys | `localStorage` (`persistence: "localStorage"`) | PostHog's anonymous visitor id and session ([posthog.js](../../../cookbook/web/public/posthog.js)) | **Yes**, to PostHog US | **Yes**. Kept only with `replay` consent since 2026-12-28 |
 | pane | `pane.acks.v1`, `pane.visits.v1` | `localStorage` | Jim's acknowledgements and last visit ([acks.rs](../../../pane/model/src/acks.rs), [visits.rs](../../../pane/web/src/visits.rs)) | No | No: an internal tool for Jim, and his own state |
 
 ## Scripts that send data to someone else
 
 | Site | Script | What it sends | Consent in the EU? |
 | --- | --- | --- | --- |
-| cookbook (production host only) | PostHog `array.js`, loaded by [posthog.js](../../../cookbook/web/public/posthog.js) | Page views, clicks, errors, console logs, network timings and a session recording with inputs masked, to `us.i.posthog.com`. Skipped for Do Not Track, Global Privacy Control and our own test traffic | **Yes**, and in California too (CIPA section 631) |
+| cookbook (production host only) | PostHog `array.js`, loaded by [posthog.js](../../../cookbook/web/public/posthog.js) | Page views, clicks, errors, console logs, network timings and a session recording with inputs masked, to `us.i.posthog.com`. Skipped for Do Not Track, Global Privacy Control and our own test traffic | **Yes**, and in California too (CIPA section 631). Loads only with `replay` consent since 2026-12-28 |
 | cahokia, cookbook, controlled_chaos, sparkhill/website, design_system preview | Cloudflare Web Analytics beacon (`static.cloudflareinsights.com`) | Page URL, referrer and load timings to Cloudflare, with no cookie, no storage and no visitor id | In scope of article 5(3) under EDPB 2/2023; see the decision's stance |
 | cookbook, cahokia | Auth0 sign-in (`*.auth0.com`) | Only when the visitor chooses to sign in; Auth0 sets its own session cookies on its domain | No: authentication the visitor asked for |
 | controlled_chaos | `navigator.sendBeacon` to our `telemetry` Worker | Game events and panics, with no id, cookie or storage ([telemetry.rs](../../../controlled_chaos/src/telemetry.rs)) | Same stance as the Cloudflare beacon: aggregate, first-party, no identifier |

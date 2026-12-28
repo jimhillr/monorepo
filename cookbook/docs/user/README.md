@@ -180,6 +180,21 @@ Open the sidebar and use **Appearance** at the bottom:
 
 The site remembers your choice in that browser.
 
+## How to choose what the site records
+
+On your first visit, the site asks whether it may record how you use it, to
+find what breaks or confuses people. Press **Accept** or **Reject**; the site
+works the same either way, and nothing is recorded unless you accept. What
+you type is never recorded.
+
+- **To change your mind**, open **Privacy choices** at the bottom of any
+  page, tick or untick the box, and press **Save choices**. Saying no stops
+  the recording at once and removes what it kept in your browser.
+- **If your browser sends Do Not Track or Global Privacy Control**, the site
+  takes that as a no and doesn't ask.
+- **Privacy**, also at the bottom of every page, lists everything the site
+  keeps in your browser and sends, and how to have it deleted.
+
 ## Getting help
 
 - **The page is blank or stays empty.** Reload it. The cookbook needs a
@@ -197,10 +212,6 @@ The site remembers your choice in that browser.
   zone, so check those are right.
 - **A sign-in error shows at the top right.** You can ignore it; every
   recipe and plan works without signing in.
-
-The home page's privacy note explains that visits may be recorded to find
-bugs, that what you type is never recorded, and that your browser's Do Not
-Track setting turns recording off.
 
 The cookbook has no feedback button yet. To report a problem or a recipe
 that doesn't work, tell the person who shared the cookbook with you, with

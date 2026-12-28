@@ -6,6 +6,7 @@ mod home;
 mod markdown;
 mod not_found;
 mod plan;
+mod privacy;
 mod recipe;
 mod sidebar;
 
@@ -15,5 +16,6 @@ pub use home::Home;
 pub use markdown::MarkdownBlocks;
 pub use not_found::PageNotFound;
 pub use plan::Plan;
+pub use privacy::{Footer, Privacy};
 pub use recipe::Recipe;
 pub use sidebar::Sidebar;

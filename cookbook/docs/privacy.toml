@@ -1,0 +1,119 @@
+# What Cookbook keeps in your browser, what it sends and where
+# (design_system decision 0001, point 3). The consent banner, the Privacy
+# choices in the footer and the /privacy page are all built from this file
+# (web/src/replay.rs, web/src/components/privacy.rs). The ph_ keys are
+# PostHog's own, for the project token in web/public/posthog.js; a test in
+# web/src/replay.rs keeps the two in step.
+
+app = "Cookbook"
+last_changed = "2026-12-28"
+
+[[stored]]
+key = "ds-theme"
+kind = "local_storage"
+purpose = "preference"
+lifetime = "Until you pick again or clear site data"
+why = "The theme, colors and accessible mode you picked under Appearance."
+
+[[stored]]
+key = "jimhillr.consent.v1"
+kind = "local_storage"
+purpose = "necessary"
+lifetime = "12 months, or 6 if you said no, then the page asks again"
+why = "Your answer to the privacy question, and when you gave it. Change it under Privacy choices at the bottom of the page."
+
+[[stored]]
+key = "auth_app_state"
+kind = "session_storage"
+purpose = "necessary"
+lifetime = "Until sign-in finishes or you close the tab"
+why = "Only while you sign in: random codes that prove the answer belongs to your request."
+
+[[stored]]
+key = "ph_phc_CraDKPCKB7kBc3WiwDhDCfj3S5nD8vha3xtDBVQzS8Ak_posthog"
+kind = "local_storage"
+set_by = "PostHog"
+purpose = "replay"
+lifetime = "Until you say no under Privacy choices or clear site data"
+leaves_device = true
+why = "Only if you agree to recording: a random visitor id and a visit id, so your visits are told apart from other people's. It holds no name or email."
+
+[[stored]]
+key = "ph_phc_CraDKPCKB7kBc3WiwDhDCfj3S5nD8vha3xtDBVQzS8Ak_posthog"
+kind = "session_storage"
+set_by = "PostHog"
+purpose = "replay"
+lifetime = "Until you close the tab"
+leaves_device = true
+why = "Only if you agree to recording: how this visit reached the site."
+
+[[stored]]
+key = "ph_phc_CraDKPCKB7kBc3WiwDhDCfj3S5nD8vha3xtDBVQzS8Ak_session_registered_properties"
+kind = "session_storage"
+set_by = "PostHog"
+purpose = "replay"
+lifetime = "Until you close the tab"
+leaves_device = true
+why = "Only if you agree to recording: details of this visit that go with its recording."
+
+[[stored]]
+key = "ph_phc_CraDKPCKB7kBc3WiwDhDCfj3S5nD8vha3xtDBVQzS8Ak_window_id"
+kind = "session_storage"
+set_by = "PostHog"
+purpose = "replay"
+lifetime = "Until you close the tab"
+leaves_device = true
+why = "Only if you agree to recording: a random id for this tab."
+
+[[stored]]
+key = "ph_phc_CraDKPCKB7kBc3WiwDhDCfj3S5nD8vha3xtDBVQzS8Ak_primary_window_exists"
+kind = "session_storage"
+set_by = "PostHog"
+purpose = "replay"
+lifetime = "Until you close the tab"
+why = "Only if you agree to recording: a mark that tells a copied tab from the first one."
+
+[[stored]]
+key = "us-assets.i.posthog.com"
+kind = "script"
+set_by = "PostHog"
+purpose = "replay"
+lifetime = "Runs until you leave the page or say no under Privacy choices"
+leaves_device = true
+why = "Only if you agree to recording: PostHog's script, which makes the recording."
+
+[[sent]]
+what = "Only if you agree to recording: a replay of your visit (the pages you open and where you click, tap and scroll), errors and messages from the page's own code, how fast the page's files load, your browser and screen size, your IP address and the rough place it suggests, and a random visitor id. What you type is hidden before it is sent, and so are your name and email if you sign in. Never sent under Do Not Track or Global Privacy Control, or on the page that finishes signing you in."
+to = "PostHog, in the United States"
+why = "To see where the site breaks or confuses people, and fix it."
+kept = "Recordings for up to 30 days and the list of events for up to a year, the limits of PostHog's free plan. Saying no later stops new ones; to have old ones deleted sooner, write to us."
+purpose = "replay"
+
+[[sent]]
+what = "Only when you press Sign in: what you type on the sign-in page, such as your email address."
+to = "Auth0, on our sign-in page at account.jimhillr.com"
+why = "To sign you in to the one jimhillr account. Every recipe and plan works without it."
+kept = "Until you delete your account"
+purpose = "necessary"
+
+[[sent]]
+what = "Your IP address and your browser's name, which every request for a page carries."
+to = "Cloudflare, which hosts the site"
+why = "To send you the page and keep the site up. We keep no list of who visited."
+kept = "Not kept by us"
+purpose = "necessary"
+
+[[vendor]]
+name = "Cloudflare"
+role = "Hosts the site"
+location = "Cloudflare's global network (United States company)"
+
+[[vendor]]
+name = "PostHog"
+role = "Records visits, only for people who agree"
+location = "United States"
+
+[[vendor]]
+name = "Auth0 (Okta)"
+role = "Signs people in, only if they choose to"
+location = "United States"

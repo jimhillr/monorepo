@@ -1,4 +1,4 @@
-//! The home page: the intro, links to today's recipe and this week's plan, and the privacy note.
+//! The home page: the intro and links to today's recipe and this week's plan.
 
 use dioxus::prelude::*;
 
@@ -7,10 +7,6 @@ use crate::route::Route;
 use crate::schedule::{get_current_day_of_year, get_current_week_of_year};
 
 pub const INTRO_MD: &str = include_str!("../../../content/intro.md");
-
-/// The one-line privacy note on the home page, for PostHog session replay
-/// (public/posthog.js, decision 0001).
-pub const PRIVACY_NOTE: &str = "Privacy: visits to this site may be recorded with PostHog to find bugs. What you type is never recorded, and Do Not Track turns recording off.";
 
 #[component]
 pub fn Home() -> Element {
@@ -54,8 +50,6 @@ pub fn Home() -> Element {
                     Link { to: Route::BookStart {}, "Preview the Book" }
                 }
             }
-
-            p { class: "privacy-note", "{PRIVACY_NOTE}" }
         }
     }
 }

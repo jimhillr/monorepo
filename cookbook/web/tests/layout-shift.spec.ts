@@ -15,7 +15,7 @@ test.describe('Loading without layout shift', () => {
   test('the HTML links every stylesheet before the app starts', async ({ request }) => {
     const html = await (await request.get('/')).text();
     const head = html.slice(0, html.indexOf('</head>'));
-    for (const sheet of ['tokens', 'base', 'header', 'sidebar', 'home', 'recipe', 'plan', 'book']) {
+    for (const sheet of ['tokens', 'base', 'header', 'sidebar', 'home', 'recipe', 'plan', 'book', 'privacy']) {
       expect(head).toMatch(new RegExp(`<link rel="stylesheet" href="[^"]*/${sheet}-[^"/]*\\.css"`));
     }
   });

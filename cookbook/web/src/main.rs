@@ -4,9 +4,13 @@ mod auth;
 mod components;
 mod curators;
 mod phone;
+mod replay;
 mod schedule;
 
+use design_system_dioxus::ConsentProvider;
 use dioxus::prelude::*;
+
+use replay::{PRIVACY_HREF, PRIVACY_MANIFEST, Replay};
 
 #[cfg(target_arch = "wasm32")]
 use auth::{AUTH0_DOMAIN, CLIENT_ID};
@@ -45,6 +49,10 @@ const BOOK_CSS: Asset = asset!(
     "/assets/styling/book.css",
     AssetOptions::css().with_static_head(true)
 );
+const PRIVACY_CSS: Asset = asset!(
+    "/assets/styling/privacy.css",
+    AssetOptions::css().with_static_head(true)
+);
 
 /// The design system theme the cookbook uses until the reader picks another.
 const DEFAULT_THEME: &str = "earthy";
@@ -52,8 +60,8 @@ const DEFAULT_THEME: &str = "earthy";
 /// Content Security Policy for the application
 /// - default-src 'none': Block all sources by default
 /// - script-src 'self' 'wasm-unsafe-eval' POSTHOG_ASSETS: Allow scripts from same
-///   origin, WASM, and PostHog's script host for session replay (public/posthog.js,
-///   production only, never beside a sign-in token)
+///   origin, WASM, and PostHog's script host for session replay (src/replay.rs,
+///   production only, for visitors who agree, never beside a sign-in token)
 /// - connect-src 'self' AUTH0_DOMAIN CURATORS_SERVER POSTHOG_HOSTS: Allow API
 ///   calls to same origin, Auth0, the curators' server (`curators::SERVER`), and PostHog's ingest and config hosts
 /// - img-src 'self': Allow images from same origin
@@ -95,6 +103,17 @@ fn App() -> Element {
         use_context_provider(|| auth);
     }
 
+    // Also read now, for the same reason.
+    #[cfg(target_arch = "wasm32")]
+    let page_load_allows_replay = use_hook(|| {
+        let path = web_sys::window().and_then(|window| window.location().pathname().ok());
+        let query = fetch_query_from_browser();
+        path.zip(query)
+            .is_some_and(|(path, query)| replay::page_load_allows_replay(&path, &query))
+    });
+    #[cfg(not(target_arch = "wasm32"))]
+    let page_load_allows_replay = false;
+
     // The sidebar starts open, or closed on a phone. Decided before the first
     // render, so a phone never paints the open menu and then jumps.
     let sidebar_visible = use_signal(|| !phone::is_phone_width());
@@ -124,7 +143,13 @@ fn App() -> Element {
         document::Link { rel: "stylesheet", href: RECIPE_CSS }
         document::Link { rel: "stylesheet", href: PLAN_CSS }
         document::Link { rel: "stylesheet", href: BOOK_CSS }
-        Router::<Route> {}
+        document::Link { rel: "stylesheet", href: PRIVACY_CSS }
+        // Asks before session replay, from docs/privacy.toml (design_system
+        // decision 0001, point 5). The site works the same either way.
+        ConsentProvider { manifest: PRIVACY_MANIFEST, policy_href: PRIVACY_HREF,
+            Replay { page_load_allows: page_load_allows_replay }
+            Router::<Route> {}
+        }
     }
 }
 
@@ -138,7 +163,7 @@ fn App() -> Element {
 mod route {
     #![allow(unreachable_code)]
     use crate::Canonical;
-    use crate::components::{Book, BookStart, Header, Home, PageNotFound, Plan, Recipe};
+    use crate::components::{Book, BookStart, Header, Home, PageNotFound, Plan, Privacy, Recipe};
     use crate::curators::Curators;
     use dioxus::prelude::*;
 
@@ -162,6 +187,10 @@ mod route {
 
         #[route("/plan/:week")]
         Plan { week: u32 },
+
+        // The Privacy link in every footer (replay::PRIVACY_HREF).
+        #[route("/privacy")]
+        Privacy {},
 
         // The curators' pages (decision 0044); not found while they are off.
         #[route("/curators")]
@@ -342,31 +371,32 @@ mod tests {
         assert!(!POSTHOG_JS.contains("\"phx_"), "never a personal API key");
     }
 
-    /// `tests/privacy-note.spec.ts` runs the loader on these addresses.
+    /// Only [`Replay`] adds the loader, once the visitor agrees; nothing in
+    /// the page's own HTML does (design_system decision 0001, point 5).
     #[test]
-    fn posthog_stays_off_page_loads_that_hold_a_sign_in_token() {
+    fn index_html_loads_no_posthog() {
+        assert!(!include_str!("../index.html").contains("posthog"));
+    }
+
+    /// `tests/session-replay.spec.ts` runs these in a browser.
+    #[test]
+    fn posthog_loads_only_after_the_loaders_own_guards() {
         let loads = POSTHOG_JS
             .find("document.createElement(\"script\")")
             .expect("the loader adds PostHog's script");
         for guard in [
+            "if (!agreed()) return;",
             r#"query.has("code") || query.has("state") || query.has("error")) return;"#,
             r"/^\/curators(\/|$)/.test(window.location.pathname)) return;",
         ] {
             let at = POSTHOG_JS.find(guard).unwrap_or_else(|| panic!("{guard}"));
             assert!(at < loads, "checked before the script loads: {guard}");
         }
-        assert!(POSTHOG_JS.contains("new URLSearchParams(window.location.search)"));
     }
 
-    /// Without `defer` or `async` the loader runs before the app, whose
-    /// router drops a sign-in callback's query from the address.
     #[test]
-    fn index_html_runs_the_posthog_loader_before_the_app() {
-        let index = include_str!("../index.html");
-        let loader = index
-            .find(r#"<script src="/posthog.js"></script>"#)
-            .expect("the loader, from 'self', with no defer or async");
-        assert!(loader < index.find("<body>").expect("a body"));
+    fn the_privacy_link_opens_the_privacy_page() {
+        assert_eq!(PRIVACY_HREF.parse::<Route>().ok(), Some(Route::Privacy {}));
     }
 
     #[test]

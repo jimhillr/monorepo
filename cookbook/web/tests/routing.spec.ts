@@ -204,7 +204,7 @@ test.describe('404 Page', () => {
     // Check for 404 page
     const contentH1 = page.locator('#content h1');
     await expect(contentH1).toHaveText('Page not found');
-    await expect(page.locator('#content p')).toContainText('terribly sorry');
+    await expect(page.locator('#content > div p')).toContainText('terribly sorry');
   });
 
   test('should have back to home link on 404 page', async ({ page }) => {
@@ -230,8 +230,8 @@ test.describe('Input Validation', () => {
     // Check for invalid day error
     const contentH1 = page.locator('#content h1');
     await expect(contentH1).toHaveText('Invalid Day');
-    await expect(page.locator('#content p')).toContainText('Day 0 is not valid');
-    await expect(page.locator('#content p')).toContainText('between 1 and 365');
+    await expect(page.locator('#content > div p')).toContainText('Day 0 is not valid');
+    await expect(page.locator('#content > div p')).toContainText('between 1 and 365');
   });
 
   test('should show error for day 366', { tag: '@req:COOK-001' }, async ({ page }) => {
@@ -241,8 +241,8 @@ test.describe('Input Validation', () => {
     // Check for invalid day error
     const contentH1 = page.locator('#content h1');
     await expect(contentH1).toHaveText('Invalid Day');
-    await expect(page.locator('#content p')).toContainText('Day 366 is not valid');
-    await expect(page.locator('#content p')).toContainText('between 1 and 365');
+    await expect(page.locator('#content > div p')).toContainText('Day 366 is not valid');
+    await expect(page.locator('#content > div p')).toContainText('between 1 and 365');
   });
 
   test('should show error for day 999', { tag: '@req:COOK-001' }, async ({ page }) => {
@@ -252,7 +252,7 @@ test.describe('Input Validation', () => {
     // Check for invalid day error
     const contentH1 = page.locator('#content h1');
     await expect(contentH1).toHaveText('Invalid Day');
-    await expect(page.locator('#content p')).toContainText('Day 999 is not valid');
+    await expect(page.locator('#content > div p')).toContainText('Day 999 is not valid');
   });
 
   test('should show error for week 0', { tag: '@req:COOK-002' }, async ({ page }) => {
@@ -262,8 +262,8 @@ test.describe('Input Validation', () => {
     // Check for invalid week error
     const contentH1 = page.locator('#content h1');
     await expect(contentH1).toHaveText('Invalid Week');
-    await expect(page.locator('#content p')).toContainText('Week 0 is not valid');
-    await expect(page.locator('#content p')).toContainText('between 1 and 53');
+    await expect(page.locator('#content > div p')).toContainText('Week 0 is not valid');
+    await expect(page.locator('#content > div p')).toContainText('between 1 and 53');
   });
 
   test('should show error for week 54', { tag: '@req:COOK-002' }, async ({ page }) => {
@@ -273,8 +273,8 @@ test.describe('Input Validation', () => {
     // Check for invalid week error
     const contentH1 = page.locator('#content h1');
     await expect(contentH1).toHaveText('Invalid Week');
-    await expect(page.locator('#content p')).toContainText('Week 54 is not valid');
-    await expect(page.locator('#content p')).toContainText('between 1 and 53');
+    await expect(page.locator('#content > div p')).toContainText('Week 54 is not valid');
+    await expect(page.locator('#content > div p')).toContainText('between 1 and 53');
   });
 
   test('should show error for week 100', { tag: '@req:COOK-002' }, async ({ page }) => {
@@ -284,7 +284,7 @@ test.describe('Input Validation', () => {
     // Check for invalid week error
     const contentH1 = page.locator('#content h1');
     await expect(contentH1).toHaveText('Invalid Week');
-    await expect(page.locator('#content p')).toContainText('Week 100 is not valid');
+    await expect(page.locator('#content > div p')).toContainText('Week 100 is not valid');
   });
 
   test('should have back to home link on invalid day page', { tag: '@req:COOK-001' }, async ({ page }) => {
