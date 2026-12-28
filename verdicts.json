@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-28T03:17:57.709861252Z",
+  "generated_at": "2026-12-28T03:28:45.220736036Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 25,
-    "percent": 13.2,
-    "musts_percent": 20.1,
-    "judged_percent": 16.8,
+    "percent": 13.3,
+    "musts_percent": 20.6,
+    "judged_percent": 16.9,
     "warn_below": 80.0,
     "warning": true
   },
@@ -3397,10 +3397,10 @@
       "musts_in_production": 15,
       "coverage": {
         "requirements": 32,
-        "met": 12,
-        "percent": 37.5,
-        "musts_met": 5,
-        "musts_percent": 31.3,
+        "met": 13,
+        "percent": 40.6,
+        "musts_met": 6,
+        "musts_percent": 37.5,
         "warning": true
       },
       "requirements": [
@@ -3450,12 +3450,7 @@
           "requirement": "SPRK-006",
           "title": "Nothing a learner types or draws leaves their device unless a grown-up shares it",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "connects-only-to-itself-in-release has no ci results yet",
-            "practice-names-no-one has no ci results yet",
-            "practice-sent-only-when-kept has no ci results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "SPRK-007",
