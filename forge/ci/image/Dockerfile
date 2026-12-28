@@ -18,7 +18,7 @@
 # Ubuntu 24.04 (glibc 2.39) as GitHub's ubuntu-24.04 runner and checks.yml
 # use today; Dioxus dx needs glibc 2.39. Pulled through Google's Docker Hub
 # cache (standards/docs/containers.md).
-FROM mirror.gcr.io/library/ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b
+FROM mirror.gcr.io/library/ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd
 
 # mise is pinned by version and sha256 (the musl build, from its GitHub
 # release's SHASUMS256.txt), never `curl | sh` from mise.run.
