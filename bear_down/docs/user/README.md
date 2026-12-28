@@ -108,7 +108,9 @@ Reduced motion follows your device's setting too.
 
 ## Privacy
 
-There are no cookies and no sign-in. Your browser keeps a few things for
+There are no cookies and no sign-in, except on
+[the page for the people who run Bear Down](#for-the-people-who-run-bear-down).
+Your browser keeps a few things for
 itself, on this device only; none of them is sent anywhere, except the
 pass for live scores, which goes only to our scoreboard service:
 
@@ -179,6 +181,14 @@ only, so no one can use up live scores for everyone. If scores are sent to your
 page over one open connection, the pass's code stays with that connection
 while it is open, about an hour at most. It never stores your address.
 
+If you run Bear Down and sign in on its page, your sign-in is with your
+jimhillr account, on `account.jimhillr.com` (Auth0 runs it, and sets its own
+cookies there). While you are signing in, your browser keeps a few random codes
+that show the sign-in is yours (`auth_app_state` in `sessionStorage`), and
+they are deleted when you come back. Bear Down then knows your email while the
+page is open. For an admin it keeps an account number, what they are called and
+when they became one; for anyone else it keeps nothing.
+
 ## How to support Bear Down
 
 Bear Down is free and stays free, with no ads, and nothing about you is
@@ -188,6 +198,27 @@ never unlock anything and not paying will never lock anything. **See
 where the money goes** there opens Bear Down's own money page
 (`/money`): any money it costs or receives goes only to running and improving the app, and a public
 page with every dollar in and out is coming soon.
+
+## For the people who run Bear Down
+
+You don't need this to use Bear Down. If you run it:
+
+1. Go to <https://bear-down.jimhillr.com/admin> and press **Sign in with
+   jimhillr**.
+2. The top of the page says what is wrong with the live scores and odds right
+   now, and what to do about each. **Nothing is wrong right now** means just
+   that.
+3. **People and access** shows who can use this page. **Flags** turns an
+   unfinished feature on for chosen people. Each change asks why, and is kept
+   under **History**.
+
+Reloading the page signs you out of it; press the button again to come back.
+**Sign out** also signs you out of your jimhillr account on this browser. On a
+shared computer, always sign out.
+
+If it says **You don't have access to this page**, you may be signed in with
+another account: sign out and try the right one. The owner of Bear Down sees a
+**Become an admin** button there, for when no admin can sign in.
 
 ## Getting help
 

@@ -1,6 +1,7 @@
 # bear_down/cloudflare: cloudflare-pages project. Standard tasks: ci, fix, build, test, dev, release, deploy.
 # Run with: mise run <task>
 # affected-by: ../web
+# affected-by: ../admin
 # affected-by: ../cli
 # affected-by: ../core
 # Every deploy copies risk/docs/security.txt to /.well-known/ (THR-014):
@@ -55,7 +56,13 @@ if [ -n "${RELEASE_REUSED:-}" ] && [ -f web/dist/public/index.html ]; then
   # deploy:data keeps its past weeks (--archive-keep).
   touch target/release-reused
 else
+  # The admin's page is a bundle of its own (../admin), at /admin.
   (cd web && mise run release)
+  (cd admin && mise run release)
+  rm -rf web/dist/public/admin web/dist/public/admin.html
+  mkdir -p web/dist/public/admin
+  cp admin/dist/public/index.html web/dist/public/admin.html
+  cp -R admin/dist/public/assets web/dist/public/admin/assets
 fi
 if [ -f target/release-reused ] && [ -x "$kept" ]; then
   echo "release: reusing the CLI built with that release ($kept)"

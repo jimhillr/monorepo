@@ -1,0 +1,97 @@
+/* /admin's own layout. The shared pages bring access.css; every color and
+ * size comes from the design system's --ds- tokens (the "bears" theme). */
+
+body {
+  margin: 0;
+}
+
+.admin-masthead {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2) var(--ds-space-3);
+  margin-inline: auto;
+  max-width: 48rem;
+  padding: var(--ds-space-3) var(--ds-space-4);
+}
+
+.admin-brand {
+  color: var(--ds-color-text);
+  font-size: var(--ds-text-2xl);
+  text-decoration: none;
+}
+
+.admin-masthead-actions {
+  align-items: center;
+  display: flex;
+  gap: var(--ds-space-2);
+  margin-inline-start: auto;
+}
+
+.admin-main {
+  display: grid;
+  gap: var(--ds-space-4);
+  margin-inline: auto;
+  max-width: 48rem;
+  padding: var(--ds-space-4);
+}
+
+.admin-main h1,
+.admin-main h2,
+.admin-main p {
+  margin-block: 0;
+}
+
+.admin-card,
+.admin-problems {
+  background: var(--ds-color-surface);
+  border: var(--ds-border-width) solid var(--ds-color-border);
+  border-radius: var(--ds-radius-md);
+  display: grid;
+  gap: var(--ds-space-3);
+  justify-items: start;
+  padding: var(--ds-space-4);
+}
+
+.admin-problems ul {
+  display: grid;
+  gap: var(--ds-space-3);
+  margin: 0;
+  padding-inline-start: var(--ds-space-4);
+}
+
+.admin-quiet,
+.admin-well {
+  color: var(--ds-color-text-muted);
+}
+
+.admin-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
+}
+
+.admin-button {
+  background: var(--ds-color-surface-raised);
+  border: var(--ds-border-width) solid var(--ds-color-border-strong);
+  border-radius: var(--ds-radius-sm);
+  color: var(--ds-color-text);
+  cursor: pointer;
+  font: inherit;
+  min-height: max(var(--ds-target-min), 40px);
+  padding: var(--ds-space-1) var(--ds-space-3);
+}
+
+.admin-button[aria-pressed="true"],
+.admin-primary {
+  background: var(--ds-color-accent);
+  border-color: var(--ds-color-accent);
+  color: var(--ds-color-on-accent);
+}
+
+.admin-footer {
+  display: flex;
+  gap: var(--ds-space-4);
+  justify-content: center;
+  padding: var(--ds-space-4);
+}

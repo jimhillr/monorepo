@@ -57,10 +57,32 @@ fn pages_headers_send_security_headers_and_no_wildcard_cache_control() {
 
 #[test]
 fn hashed_assets_are_cached_as_immutable() {
-    assert_eq!(
-        rule_headers("/assets/*", "Cache-Control"),
-        vec![IMMUTABLE_CACHE]
-    );
+    for path in ["/assets/*", "/admin/assets/*"] {
+        assert_eq!(rule_headers(path, "Cache-Control"), vec![IMMUTABLE_CACHE]);
+    }
+}
+
+#[test]
+fn only_the_admins_page_may_call_sign_in_and_nothing_measures_it() {
+    const SIGN_IN: &str = "https://account.jimhillr.com";
+    let policies: Vec<&str> = PAGES_HEADERS
+        .lines()
+        .filter_map(|line| line.trim().strip_prefix("Content-Security-Policy:"))
+        .collect();
+    assert_eq!(policies.len(), 2, "the fans' pages' and /admin's");
+    let admin = rule_headers("/admin", "Content-Security-Policy");
+    assert!(admin[0].contains(SIGN_IN), "{admin:?}");
+    assert!(!rule_headers("/*", "Content-Security-Policy")[0].contains(SIGN_IN));
+    for left_out in [
+        "cloudflareinsights",
+        "challenges.cloudflare.com",
+        "'unsafe-inline'",
+    ] {
+        assert!(!admin[0].contains(left_out), "{left_out}");
+    }
+    // Without this both policies would apply, and sign-in would be blocked.
+    assert!(PAGES_HEADERS.contains("/admin\n  ! Content-Security-Policy\n"));
+    assert_eq!(rule_headers("/admin", "X-Robots-Tag"), vec!["noindex"]);
 }
 
 #[test]
@@ -68,6 +90,7 @@ fn html_and_nightly_json_revalidate() {
     for path in [
         "/",
         "/index.html",
+        "/admin",
         "/rooting.json",
         "/teams/*",
         "/archive/*",

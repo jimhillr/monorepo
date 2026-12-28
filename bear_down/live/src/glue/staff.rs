@@ -33,6 +33,11 @@ async fn allowed(req: &Request, env: &Env) -> Result<bool> {
     Ok(asked.is_ok_and(|a| a.success))
 }
 
+/// The owner's email, or nothing when the secret isn't set.
+pub(super) fn owner(env: &Env) -> String {
+    env.secret(staff::OWNER).map_or_default(|s| s.to_string())
+}
+
 /// The signed-in account, from its Auth0 access token for Bear Down's API.
 async fn signed_in(req: &Request, env: &Env) -> Result<std::result::Result<User, Rejection>> {
     let policy = Policy {
@@ -90,7 +95,7 @@ async fn admit(req: &Request, env: &Env) -> Result<std::result::Result<Admitted,
         console_log!("staff: the access rules or the database didn't load");
         return refuse(staff::error(503, staff::UNREADABLE));
     };
-    let owner = env.secret(staff::OWNER).map_or_default(|s| s.to_string());
+    let owner = owner(env);
     let caller = staff::Caller {
         user: &user,
         owner: &owner,

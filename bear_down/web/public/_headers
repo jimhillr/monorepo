@@ -25,6 +25,20 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
   Cross-Origin-Opener-Policy: same-origin
 
+# The admin's page (../../admin), the only one that signs anyone in: a bundle
+# of its own under a policy of its own. `!` takes the policy above off, since
+# two would both apply. It adds sign-in (account.jimhillr.com) and leaves
+# out Web Analytics, Turnstile and the live Worker's own host: the page asks
+# it under the site's /api/. Search engines leave the page alone.
+/admin
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://account.jimhillr.com; img-src 'self' data:; style-src 'self'; font-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  X-Robots-Tag: noindex
+  Cache-Control: public, max-age=0, must-revalidate
+
+/admin/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
 # Caching (WEB-305 in standards/docs/web.md; tests/headers.rs checks these).
 # dx bundle adds a content hash to every file under /assets/, so browsers and
 # Cloudflare can cache them for a year without revalidating.

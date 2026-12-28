@@ -1685,3 +1685,21 @@ deploy = "cloudflare"
 # Empty from the last week on, and in the playoffs.
 body_contains = "\"weeks\":"
 description = "The deployed site lists the weeks still to come."
+
+# BEAR-026: The people who run Bear Down have a page in the app
+
+[[eval]]
+id = "fans-pages-never-call-sign-in"
+requirement = "BEAR-026"
+stages = ["ci", "cd"]
+kind = "playwright"
+grep = "no page for fans calls sign-in or asks about flags"
+description = "Opening Bear Down and moving through it calls neither Auth0 nor the flags, and links nowhere near the admin page."
+
+[[eval]]
+id = "admin-page-asks-before-sign-in"
+requirement = "BEAR-026"
+stages = ["cd"]
+kind = "playwright"
+grep = "the admin page asks before it signs anyone in, under its own policy"
+description = "The live admin page shows a Sign in button and starts no sign-in by itself, under a policy with Auth0 in it and Web Analytics out of it."

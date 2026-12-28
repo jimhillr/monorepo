@@ -152,6 +152,10 @@ fn a_request_nobody_answers_is_deleted_after_30_days() -> Result<()> {
         let info = request("GET", &format!("{}/infoz", lab.worker.url), &[], "")?;
         let info: Value = serde_json::from_str(&info.body)?;
         if info["feedback_swept_on"] != json!(null) {
+            // The owner's email is set here, and only its absence is ever said.
+            let problems = info["problems"].to_string();
+            assert!(!problems.contains("owner-not-set"), "{problems}");
+            assert!(!info.to_string().contains(OWNER));
             break;
         }
         assert!(Instant::now() < deadline, "no sweep\n{}", lab.worker.log());

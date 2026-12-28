@@ -493,3 +493,16 @@ net is, including when the net is close to zero.
   week and team. Standings, Injuries and Stats show today's, and keep the
   picked week for the way back, until
   [they follow it too](../issues/picked-week-on-the-static-pages.md).
+
+## BEAR-026: The people who run Bear Down have a page in the app
+
+- Priority: must
+- Why: Jim, 2026-12-14: one app per product, with the admin's features inside
+  it ([standards decision 0044](../../standards/docs/decisions/0044-one-app-per-product.md),
+  [decision 0029](decisions/0029-the-admin-page-is-its-own-bundle.md)).
+- Accept: `/admin` shows a **Sign in** button and never signs anyone in by
+  itself. An admin sees what is wrong with the live service first, each thing
+  with its fix, then People and access, and Flags. Anyone else sees none of it.
+  No fan's page links to it, no search engine or sitemap lists it, and the
+  fans' pages load no sign-in code and make no call to `account.jimhillr.com`
+  or `/v1/flags`. The sign-in is in memory only, so a reload ends it.

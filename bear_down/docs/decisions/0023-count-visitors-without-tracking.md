@@ -76,7 +76,7 @@ tracking cookies and no new vendor. Bear Down is first.
   visit. It is `same-origin` now, which still tells other sites nothing.
   Visitors were not affected.
 - Bear Down's admin has no page to sign in on
-  [yet](../../issues/flags-personas-7c-admin-page.md). Counting starts now,
+  [yet](../../issues/visits-on-the-admin-page.md). Counting starts now,
   so the history is there when they can.
 
 ## Cost at scale

@@ -2,7 +2,7 @@
 
 use worker::{Env, Result, console_log};
 
-use super::scoreboard_stub;
+use super::{scoreboard_stub, staff};
 use crate::injuries::Tally;
 use crate::odds::CurrentRow;
 use crate::watch::{self, Board, Problem};
@@ -45,5 +45,6 @@ pub async fn problems(
         .unwrap_or_default();
     problems.extend(watch::standings(&standings, board.odds_after));
     problems.extend(watch::injuries(injuries, board.game_near, now));
+    problems.extend(watch::owner(&staff::owner(env)));
     problems
 }

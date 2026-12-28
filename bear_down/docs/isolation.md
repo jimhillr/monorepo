@@ -137,8 +137,8 @@ sign in. The live Worker checks each token against the tenant's public keys
 admin or a tester is in Bear Down's own database, not in Auth0. The tenant
 holds an API (`bear-down-manage`) and an application (`Bear Down`) for it,
 both from infra's `auth0` stack (`management_apis` in
-`infra/src/stacks/mod.rs`). No page has a Sign in button until
-[the admin's page](../issues/flags-personas-7c-admin-page.md).
+`infra/src/stacks/mod.rs`). Only
+[the admin's page](../admin/README.md) has a Sign in button.
 
 #### Migration guide
 
@@ -146,7 +146,9 @@ both from infra's `auth0` stack (`management_apis` in
 2. Create an API with the identifier in `AUTH0_AUDIENCE`, a Single Page
    Application allowed only on the site's origin, and the Post-Login Action
    that puts a verified email in the API's tokens (infra's `auth0` stack).
-3. Set the Worker's `AUTH0_ISSUER` to the new tenant.
+3. Set the Worker's `AUTH0_ISSUER` to the new tenant, and `AUTH0_DOMAIN` and
+   `CLIENT_ID` in `admin/src/session.rs` to its address and the new
+   application's client ID.
 4. Export the accounts and import them into the new tenant
    ([auth0-user-export](../../auth_sdk/docs/runbooks/auth0-user-export.md)),
    keeping their user IDs, which the exported appointments and flags name.

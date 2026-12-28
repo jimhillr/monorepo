@@ -1120,6 +1120,22 @@ updates:
       - "javascript"
 
   - package-ecosystem: "npm"
+    directory: "/bear_down/admin"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+    groups:
+      javascript-dependencies:
+        patterns:
+          - "*"
+    labels:
+      - "dependencies"
+      - "javascript"
+
+  - package-ecosystem: "npm"
     directory: "/bear_down/web"
     schedule:
       interval: "weekly"

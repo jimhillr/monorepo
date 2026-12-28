@@ -5,7 +5,7 @@
 # when the page writes a storage key this file or the guide leaves out.
 
 app = "Bear Down"
-last_changed = "2026-12-25"
+last_changed = "2026-12-28"
 
 [[stored]]
 key = "bear_down.star"
@@ -104,6 +104,20 @@ lifetime = "The pass it earns lasts 12 hours (bear_down.pass)"
 leaves_device = true
 why = "Cloudflare Turnstile runs when the page needs a new pass for live scores and odds, to keep them to this site. It looks at signals from your browser to tell it from a script."
 
+[[stored]]
+key = "auth_app_state"
+kind = "session_storage"
+purpose = "necessary"
+lifetime = "Until you come back from signing in, or close the tab"
+why = "Only on /admin, for the people who run Bear Down, and only once they press Sign in: random codes that show the sign-in that comes back is the one they started."
+
+[[sent]]
+what = "Only on /admin, for the people who run Bear Down, and only once they press Sign in: their sign-in, and after it a pass that says which account they are."
+to = "The jimhillr account service, account.jimhillr.com, which Auth0 runs, and Bear Down itself"
+why = "To let only the people who run Bear Down see its admin page."
+kept = "Auth0 keeps the account. Bear Down keeps an admin's account number, what they are called and when they became one, and nothing about anyone else who signs in."
+purpose = "necessary"
+
 [[sent]]
 what = "Feedback, only when you tap Send under Disagree? Tell us why: the game, the verdict shown, the team whose guide you are reading, the ranking you are on, the version of the page (A or B, and its build number), the page's address and what you wrote. The form shows exactly what it sends. Email addresses and phone numbers are taken out first. No id."
 to = "Bear Down itself: bear-down.jimhillr.com, kept in Bear Down's own database on Cloudflare"
@@ -156,3 +170,8 @@ exempt = "aggregate"
 name = "Cloudflare"
 role = "Hosts the site, its database and our feedback and scoreboard services, and runs Web Analytics and Turnstile"
 location = "Cloudflare's global network (United States company)"
+
+[[vendor]]
+name = "Auth0 (Okta)"
+role = "Signs in the people who run Bear Down, on account.jimhillr.com. Fans never reach it"
+location = "United States"

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["core", "clinch", "clinch_truth", "cli", "web"]
+members = ["admin", "core", "clinch", "clinch_truth", "cli", "web"]
 
 [workspace.package]
 version = "0.1.0"
@@ -39,6 +39,9 @@ codegen-units = 1
 strip = "debuginfo"
 
 [profile.release.package.bear_down_web]
+opt-level = "z"
+
+[profile.release.package.bear_down_admin]
 opt-level = "z"
 
 [profile.release.package."*"]

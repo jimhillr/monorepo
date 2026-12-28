@@ -1,0 +1,17 @@
+[application]
+
+[web.app]
+# HTML title tag content
+title = "Admin · Bear Down"
+# The site serves this bundle at /admin, beside the fans' pages and apart
+# from them: its files are under /admin/assets/ (../cloudflare/mise.toml).
+base_path = "admin"
+
+[web.watcher]
+
+[web.resource]
+style = []
+script = []
+
+[web.resource.dev]
+script = []

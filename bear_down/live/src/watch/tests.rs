@@ -189,3 +189,15 @@ fn says_when_the_standings_miss_a_final() {
     assert_eq!(key(tally(None, 0), after), None);
     assert_eq!(key(tally(None, 2), after), late);
 }
+
+#[test]
+fn an_owner_with_no_email_is_a_problem_that_never_quotes_the_secret() {
+    for unset in ["", "  ", "not-an-email", "@", "someone@", "@example.com"] {
+        let problem = owner(unset).expect(unset);
+        assert_eq!(problem.key, "owner-not-set");
+        let said = serde_json::to_string(&problem).unwrap();
+        assert!(!said.contains("someone") && !said.contains("not-an-email"));
+    }
+    assert_eq!(owner("someone@example.com"), None);
+    assert_eq!(owner(" someone@example.com\n"), None);
+}

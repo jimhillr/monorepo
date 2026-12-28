@@ -1,7 +1,8 @@
 //! What is wrong right now, in words: `/infoz`'s `problems`, empty when all
 //! is well. The live Worker keeps no logs and nobody watches a game day by
 //! hand (Jim, 2026-12-25), so it says for itself when the scores stop, a
-//! final doesn't reach the odds or the injury reports miss a morning.
+//! final doesn't reach the odds, the injury reports miss a morning or the
+//! owner has no way to become an admin.
 //! Pane reads the list for its Bear Down live light
 //! (`pane/cloudflare/src/watched.rs`); a Worker that is down answers
 //! nothing, which is red there too.
@@ -239,6 +240,20 @@ pub fn injuries(tally: Option<&Tally>, game_near: bool, now: u64) -> Option<Prob
             "injuries-late",
             "A game is near and the injury report is over 30 hours old.",
             "Check that nflverse has published its injuries file, then the odds Container.",
+        )
+    })
+}
+
+/// Whether [`OWNER`](crate::staff::OWNER) holds an email, so somebody can
+/// become the first admin. Says nothing else about what it holds.
+#[must_use]
+pub fn owner(secret: &str) -> Option<Problem> {
+    let (name, host) = secret.trim().split_once('@').unwrap_or_default();
+    (name.is_empty() || host.is_empty()).then(|| {
+        Problem::new(
+            "owner-not-set",
+            "The owner's email isn't set, so nobody can become the first admin or get back in.",
+            "Follow standards/docs/runbooks/bootstrap-first-admin.md in the repo.",
         )
     })
 }

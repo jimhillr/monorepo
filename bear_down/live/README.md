@@ -170,8 +170,7 @@ without it the file says `no_source`. What's left is in
   ([runbook](../../standards/docs/runbooks/bootstrap-first-admin.md)); with
   `/api/access/owner` the owner gets back in when no admin can sign in.
   `tests/e2e.rs` signs in for real, with a stand-in tenant. Fans never sign
-  in and no page calls these yet: the admin's page is
-  [the next step](../issues/README.md#flags-and-personas). On the
+  in; only [the admin's page](../admin/README.md) calls these. On the
   API host, `GET /v1/flags` says which flags are on for the caller, or for
   everyone when they aren't signed in.
 - `/livez`, `/readyz`, `/healthz`, `/startupz`, `/infoz` (which includes
@@ -247,7 +246,7 @@ The widget, the page, closing the old open address and the move to
 
 `/infoz` has a `problems` list, empty when all is well (`src/watch.rs`).
 Pane's **Bear Down live** light reads it each time pane loads and shows the
-words, with what to do. It names no game, team or score, because `/infoz` is public. Nothing
+words, with what to do, and so does the top of [the admin's page](../admin/README.md). It names no game, team or score, because `/infoz` is public. Nothing
 pages anyone yet ([the levels](../../operate/docs/decisions/0005-three-alarm-levels.md)).
 
 | Key | It means | Look at |
@@ -261,6 +260,7 @@ pages anyone yet ([the levels](../../operate/docs/decisions/0005-three-alarm-lev
 | `odds-unread` | D1 didn't give the current odds | Cloudflare's status, then the last migration |
 | `injuries-late` | a game within 36 hours, and a report over 30 hours old | nflverse's injuries file, then the odds Container |
 | `injuries-asleep`, `injuries-unread` | the morning look stopped, or its object didn't answer | open `/version.json` once, which starts it again |
+| `owner-not-set` | the `AUTHZ_BOOTSTRAP_ADMIN` secret holds no email, so nobody can become the first admin | [the runbook](../../standards/docs/runbooks/bootstrap-first-admin.md) |
 
 ## Sources
 

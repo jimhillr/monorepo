@@ -3,7 +3,8 @@
 Deploys the bear_down site to Cloudflare Pages at
 <https://bear-down.jimhillr.com>.
 
-- `mise run release` bundles the web app into `../web/dist/public` and
+- `mise run release` bundles the web app into `../web/dist/public`, with the admin's page
+  ([`../admin`](../admin/README.md)) beside it at `/admin`, and
   builds the CLI (`bear_down_cli`). With `RELEASE_REUSED=1` it starts from a
   bundle already there. It needs no secrets.
 - `mise run deploy:data` runs that CLI binary (never cargo) to write the

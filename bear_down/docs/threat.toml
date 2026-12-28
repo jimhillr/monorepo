@@ -1,6 +1,6 @@
 # bear_down: threat model. Format and rules: standards/docs/security.md
 reviewed = "2026-12-28"
-summary = "Static site of weekly NFL rooting picks, built by a Rust simulator in CI and served from Pages. Fans need no sign-in; the live Worker has routes for Bear Down's own admin (BEAR-T18), which no page uses yet; a live scoreboard Worker (bear_down/live) serves scores from one score source (BALLDONTLIE's free plan, its key a Worker secret), read by the page with no cookies or identifiers; feedback a fan chooses to send ('Disagree? Tell us why') and counts of tab views go to the same Worker on the site's own origin and stay in Bear Down's own D1 database."
+summary = "Static site of weekly NFL rooting picks, built by a Rust simulator in CI and served from Pages. Fans need no sign-in; /admin, a bundle of its own, signs in Bear Down's own admin (BEAR-T18, BEAR-T20); a live scoreboard Worker (bear_down/live) serves scores from one score source (BALLDONTLIE's free plan, its key a Worker secret), read by the page with no cookies or identifiers; feedback a fan chooses to send ('Disagree? Tell us why') and counts of tab views go to the same Worker on the site's own origin and stay in Bear Down's own D1 database."
 notes = """
 Fan feedback (BEAR-010, docs/plans/2026-11-fan-feedback.md) is the one flow
 that carries anything a fan types. On the site's own origin the page posts
@@ -120,7 +120,7 @@ notes = "As /api/standings: the season's nflverse finals, newer than the site's 
 [[surface.endpoint]]
 path = "/api/me"
 methods = ["GET"]
-notes = "Only on the site's own host (404 on the API host), for a signed-in jimhillr account: its own email, whether it is Bear Down's admin or a tester, and for the admin how many people are asking for access (live/src/staff.rs). Fans never sign in and no page calls it yet."
+notes = "Only on the site's own host (404 on the API host), for a signed-in jimhillr account: its own email, whether it is Bear Down's admin or a tester, and for the admin how many people are asking for access (live/src/staff.rs). Fans never sign in; only /admin calls it."
 [[surface.endpoint]]
 path = "/api/access/request"
 methods = ["GET", "POST"]
@@ -137,6 +137,10 @@ notes = "As /api/access, the admin only: sets a flag for everyone or for a perso
 path = "/v1/flags"
 methods = ["GET", "OPTIONS"]
 notes = "On the API host: the caller's own flag choices with a sign-in token, the state for everyone without one or with one that fails, so it says nothing about anyone. CORS for the site only; private, no-store. A flag changes how the page looks, never what anyone may do."
+[[surface.endpoint]]
+path = "/api/infoz"
+methods = ["GET", "HEAD"]
+notes = "/infoz on the site's own host, for the admin page, which shows its problems list. Open to anyone, as /infoz is."
 [[surface.endpoint]]
 path = "/infoz"
 methods = ["GET", "HEAD"]
@@ -301,6 +305,13 @@ covers = ["cloudflare-d1"]
 what = "Someone who isn't Bear Down's admin changes flags or gives themselves access, or the emails of the people who run Bear Down leak: anyone can make a jimhillr account, so signing in alone must let nobody in."
 mitigation = "The live Worker checks the Auth0 token on every call (auth_sdk_token_check: RS256 signature, issuer, Bear Down's own audience, lifetime), then asks auth_sdk_authz for appoint on bear_down:main from bear_down/authz/schema.zed and Bear Down's own D1 tables; no row, a store error or an unknown relation all mean no, and only the admin's routes answer with anyone's email, which is kept only until their request is answered (a_request_is_answered_and_its_email_is_gone) or, unanswered, 30 days (the daily sweep, a_request_nobody_answers_is_deleted_after_30_days; tests a_stranger_and_a_tester_get_nothing_from_the_admins_routes and with_no_admin_everyone_is_refused). The first admin is whoever signs in with the owner's verified email, the AUTHZ_BOOTSTRAP_ADMIN Worker secret, only while there is no admin (the_first_admin_gets_in_and_nobody_after_them, only_the_owners_verified_email_becomes_the_first_admin), and only they can become an admin later by /api/access/owner, for when no admin can sign in (the_owner_gets_back_in_with_a_new_account_and_nobody_else_does; the risk of that email is AUTH-T22's). live/tests/e2e.rs runs both against the real Worker with signed tokens (only_the_owner_gets_in). Triggers in the database keep the last admin. Auth0 gives a token for that audience only through Bear Down's own application (infra's auth0 stack), which returns people only to https://bear-down.jimhillr.com, keeps no refresh token and lets a token live an hour; signing in asks for no second factor, which Auth0 Free doesn't include. The routes answer only on the site's own host with no CORS headers, take a bearer token and no cookie, so another site can't use a signed-in browser. 60 calls a minute per client (pay_gate's), counted before a token is read. RS256 is classical-only because Auth0 offers no post-quantum signing (security rule 6 exception, as SPK's). Fans have no account, so none of this holds anything about a fan."
 surface = "live"
+
+[[threat]]
+id = "BEAR-T20"
+stride = "information-disclosure"
+what = "An admin's access token is taken from the admin page, or the page is used to sign someone in or out against their will."
+mitigation = "/admin is a bundle of its own (bear_down/admin, decision 0029) under its own Content-Security-Policy: scripts only from the site itself, and calls only to the site itself and account.jimhillr.com, with Web Analytics and Turnstile blocked (web/tests/headers.rs, and admin/tests/ runs the page under that policy). The access token stays in memory, never in storage or the page (test an admin signs in and sees what is wrong, who has access and the flags), so a reload drops it; it lives an hour, for Bear Down's API alone, with no refresh token. A sign-in starts only from the button, with PKCE, a state and a nonce kept in sessionStorage until it comes back, and Auth0 returns people only to /admin. frame-ancestors 'none' keeps another site from framing the button. Left: a script that got onto our own origin could start a sign-in of its own, as on any site; no page of Bear Down runs one from elsewhere but Web Analytics and Turnstile, which are Cloudflare's."
+surface = "site"
 
 [[threat]]
 id = "BEAR-T19"
