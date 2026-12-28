@@ -7,6 +7,9 @@
 mod fetch;
 #[cfg(test)]
 mod fetch_tests;
+mod month;
+#[cfg(test)]
+mod month_tests;
 mod stats;
 #[cfg(test)]
 mod tests;
@@ -57,6 +60,11 @@ pub struct Args {
     /// out so the monthly projection uses whole days only.
     #[arg(long, default_value_t = 7)]
     days: i64,
+    /// GitLab's minutes this month so far instead, today included: used and
+    /// left against its budget in `forge/ci-budgets.toml`, and whether one
+    /// more MR fits. Exits 1 when none does.
+    #[arg(long, conflicts_with_all = ["repo", "days", "from", "out", "check"])]
+    month: bool,
     /// Read jobs from this JSON Lines file (from an earlier --out) instead
     /// of the forges.
     #[arg(long, conflicts_with = "repo")]
@@ -92,6 +100,9 @@ pub fn run_with(
         bail!("--days must be at least 1");
     }
     let today = time::today();
+    if args.month {
+        return this_month(root, args, today, transport, token);
+    }
     let from = today - args.days;
     let jobs = if let Some(path) = &args.from {
         read_jsonl(path)?
@@ -138,6 +149,32 @@ pub fn run_with(
         eprintln!("{line}");
     }
     Ok(checks.iter().all(|(l, _)| *l != Level::Over))
+}
+
+/// `--month`: GitLab's minutes since the 1st. False when they are at the
+/// budget.
+fn this_month(
+    root: &Path,
+    args: &Args,
+    today: i64,
+    transport: &(dyn Transport + Sync),
+    token: &dyn Fn(&str) -> Result<String>,
+) -> Result<bool> {
+    let budgets = load_budgets(root)?;
+    let repo = Repo::parse("gitlab")?;
+    let reader = fetch::Reader {
+        token: token(&repo.host)?,
+        repo,
+        transport,
+    };
+    let jobs = reader.gitlab_jobs_since(month::bounds(today).0)?;
+    let month = month::month(today, &jobs, &budgets)?;
+    if args.json {
+        println!("{}", serde_json::to_string_pretty(&month)?);
+    } else {
+        print!("{}", month.line());
+    }
+    Ok(month.one_more_fits)
 }
 
 /// The WARN and OVER budget lines for stderr, so a failed check says why in

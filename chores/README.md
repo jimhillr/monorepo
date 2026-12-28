@@ -323,6 +323,8 @@ c forge budget --repo gitlab     # writes left this hour, MRs left today
 # forge/ci-budgets.toml with --check (exit 1 when one is OVER). Reads only.
 c forge minutes --days 7 --out jobs.jsonl      # both forges; --repo github for one
 c forge minutes --from jobs.jsonl --days 7 --check --json
+c forge minutes --month    # GitLab this month, today included: used, left, and
+                           # whether one more MR fits (exit 1 when none does)
 ```
 
 `create` opens nothing when the branch already has an open MR; it prints

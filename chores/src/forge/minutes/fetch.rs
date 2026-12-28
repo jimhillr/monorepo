@@ -14,6 +14,10 @@ use crate::forge::budget::now;
 use crate::forge::client::{Flavor, Repo, rate_limited};
 use crate::forge::http::{Method, Request, Response, Transport, encode};
 
+/// Pages of 100 jobs `gitlab_jobs_since` reads at most. 10,000 jobs are far
+/// over a month's free minutes.
+const MAX_JOB_PAGES: u32 = 100;
+
 /// Read-only API access that worker threads can share.
 pub struct Reader<'a> {
     pub repo: Repo,
@@ -212,6 +216,34 @@ impl Reader<'_> {
             }
         }
         Ok(out)
+    }
+
+    /// Every GitLab job that may have started on or after day `first`, from
+    /// the project's own job list, newest first: child pipelines and retried
+    /// jobs are in it, and 100 come per call, where [`Self::jobs`] makes two
+    /// calls per pipeline (1,124 pipelines in December 2026, nearly all
+    /// skipped). It has no pipeline names, so `workflow` is the source. A job
+    /// can wait for its runner past midnight, so it reads a day further back.
+    pub fn gitlab_jobs_since(&self, first: i64) -> Result<Vec<JobRun>> {
+        let project = encode(&self.repo.path);
+        let oldest = (first - 1) * 86_400;
+        let mut out = Vec::new();
+        for page in 1..=MAX_JOB_PAGES {
+            let v = self.get(&format!(
+                "/projects/{project}/jobs?per_page=100&page={page}"
+            ))?;
+            let batch = v.as_array().context("GitLab's job list isn't a list")?;
+            out.extend(batch.iter().filter_map(|j| gitlab_job(&j["pipeline"], j)));
+            let past = batch
+                .last()
+                .and_then(|j| str_of(j, "created_at"))
+                .and_then(epoch)
+                .is_some_and(|e| e < oldest);
+            if past || batch.len() < 100 {
+                return Ok(out);
+            }
+        }
+        bail!("over {MAX_JOB_PAGES} pages of GitLab jobs this month; the count would be too low")
     }
 
     /// Pipelines updated in the window, then kept by creation day.

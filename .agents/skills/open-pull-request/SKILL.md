@@ -31,7 +31,8 @@ description: Branch, commit, and open a pull request in this monorepo the way it
    (UTC) agent MRs against `[budgets] gitlab_prs_per_day` and exits 1 at
    the limit: then don't open one. Wait for 00:00 UTC or add the work to an
    open MR. Pass `--lift <link>` only with a link to Jim's own message
-   lifting the limit.
+   lifting the limit. Run `chores forge minutes --month` too, and don't open one
+   when it exits 1: GitLab's CI minutes for the month are spent.
 
 ## Open it as a draft
 

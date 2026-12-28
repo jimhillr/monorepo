@@ -13,13 +13,13 @@ use crate::forge::client::Repo;
 use crate::forge::http::{Request, Response, Transport};
 
 /// A forge that answers each URL with `answer`, and keeps what was asked.
-struct Host<F> {
+pub(super) struct Host<F> {
     answer: F,
     asked: Mutex<Vec<String>>,
 }
 
 impl<F: Fn(&str, usize) -> Result<Response> + Sync> Host<F> {
-    fn new(answer: F) -> Self {
+    pub(super) fn new(answer: F) -> Self {
         Host {
             answer,
             asked: Mutex::new(Vec::new()),
@@ -34,7 +34,7 @@ impl<F: Fn(&str, usize) -> Result<Response> + Sync> Host<F> {
         }
     }
 
-    fn asked(&self) -> Vec<String> {
+    pub(super) fn asked(&self) -> Vec<String> {
         self.asked.lock().unwrap().clone()
     }
 }
@@ -59,11 +59,11 @@ fn reply(status: u16, body: &Value) -> Response {
     }
 }
 
-fn ok(body: &Value) -> Result<Response> {
+pub(super) fn ok(body: &Value) -> Result<Response> {
     Ok(reply(200, body))
 }
 
-fn day(date: &str) -> i64 {
+pub(super) fn day(date: &str) -> i64 {
     epoch(&format!("{date}T00:00:00Z")).unwrap() / 86_400
 }
 

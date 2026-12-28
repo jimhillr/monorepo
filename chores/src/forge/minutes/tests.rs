@@ -138,6 +138,7 @@ fn args(from: Option<std::path::PathBuf>, out: Option<std::path::PathBuf>) -> su
     super::Args {
         repo: Vec::new(),
         days: 3,
+        month: false,
         from,
         out,
         top: 5,

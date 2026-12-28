@@ -25,17 +25,16 @@ a GitHub PR and a GitLab MR for the same branch.
   - Every GitLab MR that leaves draft runs the full checks
     (`forge/ci/gitlab/checks.yml`) on GitLab's shared runners, which count
     against the free 400 minutes a month that reset on the 1st. Open one
-    only while this month's minutes are under 300, at most 2 a UTC day,
-    and prefer small or docs-only changes, which build no project.
+    only while `chores forge minutes --month` exits 0 (this month's minutes
+    are under 300), at most 2 a UTC day, and prefer small or docs-only
+    changes, which build no project.
   - Keep a GitLab MR in draft until it is ready, since drafts run no
     pipeline. Approval and checks then both come from GitLab (no mixing);
     the gate lands it on both forges like any other change.
-  - After each GitLab landing, check the month's minutes again and stop
-    opening GitLab MRs at 300. Until `chores` reads them
-    ([issue](../../forge/docs/issues/forge-gitlab-minutes-command.md)),
-    add up the `duration` of this month's jobs on shared runners from
-    GitLab's pipelines API; the namespace's own usage page is only
-    visible to Jim.
+  - After each GitLab landing, run `chores forge minutes --month` again and
+    stop opening GitLab MRs once it exits 1, at 300. It adds up this
+    month's jobs on shared runners, today's included, because GitLab shows
+    the namespace's own usage page only to Jim.
 - Once the PR is approved with green checks, the **merger service**
   ([`forge/merger`](../../forge/merger/README.md)) lands the single squash
   commit onto `main` on **both** forges with the same SHA. Opening a second
