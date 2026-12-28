@@ -51,7 +51,8 @@ pub enum SessionAction {
     /// The learner finished a tracing during the session: kept only for
     /// the live grants on them that carry `progress` or `drawings`
     /// (`crate::grants::practice`). Blue Eel sends it only while
-    /// [`LiveSession::shares`] says one does. The answer is [`Kept`].
+    /// [`LiveSession::shares`] says one does, and with the drawing only
+    /// while [`LiveSession::drawings`] does. The answer is [`Kept`].
     Practice { learner: String, tracing: Tracing },
     /// The learner finished a tracing during a teacher's session: one
     /// more try on that letter or word for the class's progress. It has
@@ -124,4 +125,9 @@ pub struct LiveSession {
     /// Blue Eel sends [`SessionAction::Tried`] for the class's progress.
     #[serde(default)]
     pub shares: bool,
+    /// Whether one of those grants carries `drawings`: only then does Blue
+    /// Eel send the drawing with a tracing. Always false for a teacher's
+    /// session, whose drawings stay on the tablet.
+    #[serde(default)]
+    pub drawings: bool,
 }

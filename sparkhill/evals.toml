@@ -468,6 +468,14 @@ filter = "practice_goes_only_with_a_token_to_a_learner_shared_with_someone"
 description = "A finished tracing is sent only in a session whose learner has a live share or a class, and only while this page load has the grown-up's sign-in: never signed out, never after a reload."
 
 [[eval]]
+id = "practice-sends-no-drawing-unless-shared"
+requirement = "SPRK-006"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_share_of_progress_only_sends_no_drawing"
+description = "While every live share on a learner carries progress only, a finished tracing leaves the tablet with no drawing in it; with drawings shared the drawing goes too."
+
+[[eval]]
 id = "practice-names-no-one"
 requirement = "SPRK-006"
 stages = ["ci"]
@@ -998,7 +1006,7 @@ requirement = "SPRK-017"
 stages = ["ci"]
 kind = "playwright"
 grep = "@eval:session-progress"
-description = "Against the real API Worker: a shared learner traces a letter in the guardian's learner session, Blue Eel sends it by the learner's ID with no nickname in any request, the Worker keeps it for the live share, and the expert opens the learner to see the progress table and the drawing."
+description = "Against the real API Worker: a learner shared for progress only traces a letter and no request holds the drawing; a shared learner traces a letter in the guardian's learner session, Blue Eel sends it by the learner's ID with no nickname in any request, the Worker keeps it for the live share, and the expert opens the learner to see the progress table and the drawing."
 
 [[eval]]
 id = "sharing-plain-list-before-share"

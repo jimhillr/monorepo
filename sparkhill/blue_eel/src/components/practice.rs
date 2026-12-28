@@ -298,8 +298,9 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
         let success = judgment.passed;
         let hint = judgment.hint;
         // During a learner session, to the grants or the class that keep
-        // this learner's practice; practice doesn't wait for the answer. A
-        // class gets no drawing: at school it stays on the tablet.
+        // this learner's practice; practice doesn't wait for the answer. The
+        // drawing goes only when a grant carries drawings. A class never
+        // gets one: at school it stays on the tablet.
         if sends()
             && let Some(state) = session
             && let Some((running, token)) = (state.phase)()
@@ -321,6 +322,7 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
                     technique().as_str(),
                     &letter_set().version(),
                     &recording,
+                    running.drawings,
                 )
                 .and_then(|tracing| {
                     crate::learner_session::practice_action(&running.learner, &tracing)

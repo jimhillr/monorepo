@@ -36,6 +36,7 @@ fn robin() -> Session {
         avatar: "otter".into(),
         ends_at: NOW + 1800,
         shares: true,
+        drawings: false,
         school: true,
     }
 }

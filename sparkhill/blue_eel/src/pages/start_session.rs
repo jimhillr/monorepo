@@ -259,12 +259,14 @@ pub async fn begin(
     let ends_at = session::started_until(&answer.body)
         .filter(|_| answer.status == 200)
         .ok_or_else(|| session::problem(answer.status, &answer.body))?;
+    let keeps = session::Keeps::parse(&answer.body).unwrap_or_default();
     let running = Session {
         learner: chosen.id.clone(),
         nickname: chosen.nickname,
         avatar: chosen.avatar,
         ends_at,
-        shares: session::started_shares(&answer.body),
+        shares: keeps.shares,
+        drawings: keeps.drawings,
         school: start.school,
     };
     let _ = eval(&session::save_js(&running)).join::<String>().await;

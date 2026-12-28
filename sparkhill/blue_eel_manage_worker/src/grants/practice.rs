@@ -3,7 +3,9 @@
 //!
 //! During a guardian's learner session Blue Eel sends each finished
 //! tracing with the guardian's token and the learner's ID
-//! ([`crate::sessions::wire::SessionAction::Practice`]). It is kept only
+//! ([`crate::sessions::wire::SessionAction::Practice`]), without the
+//! drawing when no live grant carries `drawings` ([`kept_for`]). It is
+//! kept only
 //! for each live grant on that learner that carries `progress` (tries and
 //! passes per letter or word, [`LETTERS`]) or `drawings` (the newest
 //! [`KEEP_PER_EXPRESSION`] of each, [`DRAWINGS`]), and was approved under
@@ -101,18 +103,22 @@ async fn covering<D: Db>(
         .collect())
 }
 
-/// Whether any live grant on `learner` keeps practice at `now`, so Blue
-/// Eel sends finished tracings during the session at all.
+/// What the live grants on `learner` keep of their practice at `now`,
+/// taken together: nothing, so Blue Eel sends no finished tracing at all,
+/// or `progress`, `drawings` or both, so it leaves the drawing out when
+/// no grant carries `drawings`.
 ///
 /// # Errors
 ///
 /// A 503 when unreadable.
-pub async fn kept_for<D: Db>(db: &D, learner: &str, now: u64) -> Result<bool, ApiResponse> {
-    Ok(!covering(db, learner, now).await?.is_empty())
+pub async fn kept_for<D: Db>(db: &D, learner: &str, now: u64) -> Result<Vec<Scope>, ApiResponse> {
+    let grants = covering(db, learner, now).await?;
+    Ok(grants.into_iter().flat_map(|(_, scopes)| scopes).collect())
 }
 
 /// Keeps one finished `tracing` of `learner` for each live grant that
 /// carries it, and answers how many grants kept it (0 when none does).
+/// Without a drawing there is nothing for a grant of `drawings` to keep.
 /// The caller has checked the guardian's session is running.
 ///
 /// # Errors
@@ -127,21 +133,31 @@ pub async fn keep<D: Db>(
 ) -> Result<usize, ApiResponse> {
     crate::progress::tracing(tracing).map_err(|w| ApiResponse::error(400, w))?;
     let grants = covering(db, learner, now).await?;
-    let recording = serde_json::to_string(&tracing.recording).map_err(|_| unreadable())?;
+    let recording = tracing
+        .recording
+        .as_ref()
+        .map(serde_json::to_string)
+        .transpose()
+        .map_err(|_| unreadable())?;
     let mut writes = Vec::new();
+    let mut kept = 0;
     for (grant, scopes) in &grants {
+        let before = writes.len();
         if scopes.contains(&Scope::Progress) {
             writes.push(letter(db, learner, grant, tracing, now).await?);
         }
-        if scopes.contains(&Scope::Drawings) {
-            writes.extend(drawing(db, learner, grant, tracing, &recording, now).await?);
+        if scopes.contains(&Scope::Drawings)
+            && let Some(recording) = &recording
+        {
+            writes.extend(drawing(db, learner, grant, tracing, recording, now).await?);
         }
+        kept += usize::from(writes.len() > before);
     }
     if writes.is_empty() {
         return Ok(0);
     }
     db.write(&writes).await.map_err(|e| not_saved(&e))?;
-    Ok(grants.len())
+    Ok(kept)
 }
 
 /// The grant's count for the tracing's letter or word, one more try.

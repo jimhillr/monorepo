@@ -14,7 +14,7 @@
 //!
 //! Once a share is live, the learner's practice goes to it during the
 //! guardian's learner sessions: [`tracing_json`] is what each finished
-//! tracing sends.
+//! tracing sends, without the drawing when no live share carries drawings.
 //!
 //! The calls go to [`API_ORIGIN`] only, which the Content Security
 //! Policy names in `connect-src` (`../blue_eel_cloudflare/_headers`).
@@ -41,8 +41,10 @@ pub fn ask(learner: &str, email: &str) -> GrantsAction {
 
 /// One finished tracing, as the Worker takes it during a learner session
 /// (`learner_session::practice_action`). `recording` is the canvas's
-/// recording JSON; only its guide lines and points are sent. `None` when
-/// there is nothing to send (the recording doesn't parse or is empty).
+/// recording JSON; only its guide lines and points are sent, and those
+/// only with `drawings`, when a live share carries them
+/// (`learner_session::Session::drawings`). `None` when there is nothing to
+/// send (the recording doesn't parse or is empty).
 #[must_use]
 pub fn tracing_json(
     level: &str,
@@ -51,12 +53,23 @@ pub fn tracing_json(
     technique: &str,
     lettering: &str,
     recording: &str,
+    drawings: bool,
 ) -> Option<String> {
     let recording: serde_json::Value = serde_json::from_str(recording).ok()?;
     let boundary = recording.get("boundary")?;
     let path = recording.get("path")?.as_array()?;
     if path.is_empty() {
         return None;
+    }
+    let mut tracing = serde_json::json!({
+        "level": level,
+        "expression": expression,
+        "passed": passed,
+        "technique": technique,
+        "lettering": lettering,
+    });
+    if !drawings {
+        return Some(tracing.to_string());
     }
     let keep = |v: &serde_json::Value, fields: &[&str]| {
         let mut out = serde_json::Map::new();
@@ -75,15 +88,8 @@ pub fn tracing_json(
         .iter()
         .map(|p| keep(p, &["x", "y", "type", "t"]))
         .collect();
-    serde_json::to_string(&serde_json::json!({
-        "level": level,
-        "expression": expression,
-        "passed": passed,
-        "technique": technique,
-        "lettering": lettering,
-        "recording": { "boundary": boundary, "path": path },
-    }))
-    .ok()
+    tracing["recording"] = serde_json::json!({ "boundary": boundary, "path": path });
+    Some(tracing.to_string())
 }
 
 /// What the panel says once the Worker took the request.
@@ -99,15 +105,35 @@ mod tests {
 
     #[test]
     fn a_tracing_sends_only_the_lines_and_the_points() {
-        let json = tracing_json("letter", "a", true, "Tracing", "v2 (ideal)", RECORDING)
-            .unwrap_or_default();
+        let json = tracing_json(
+            "letter",
+            "a",
+            true,
+            "Tracing",
+            "v2 (ideal)",
+            RECORDING,
+            true,
+        )
+        .unwrap_or_default();
         assert!(!json.contains("Ada"), "{json}");
         assert!(!json.contains("top"));
         assert!(json.contains(r#""capLine":10"#) && json.contains(r#""type":"start""#));
         assert!(json.contains(r#""expression":"a""#) && json.contains(r#""passed":true"#));
-        assert!(tracing_json("letter", "a", true, "T", "v2", "not json").is_none());
+        assert!(tracing_json("letter", "a", true, "T", "v2", "not json", true).is_none());
         let empty = r#"{"boundary":{},"path":[]}"#;
-        assert!(tracing_json("letter", "a", true, "T", "v2", empty).is_none());
+        assert!(tracing_json("letter", "a", true, "T", "v2", empty, true).is_none());
+    }
+
+    #[test]
+    fn a_tracing_leaves_the_drawing_out_when_no_share_carries_drawings() {
+        let sent = |recording| tracing_json("letter", "a", true, "Tracing", "v2", recording, false);
+        let json = sent(RECORDING).unwrap_or_default();
+        for drawn in ["recording", "path", "boundary", "capLine"] {
+            assert!(!json.contains(drawn), "{json}");
+        }
+        assert!(json.contains(r#""expression":"a""#) && json.contains(r#""passed":true"#));
+        // Done with nothing drawn sends nothing, as with a drawing.
+        assert!(sent(r#"{"boundary":{},"path":[]}"#).is_none());
     }
 
     #[test]

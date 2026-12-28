@@ -27,7 +27,10 @@ pub struct Tracing {
     pub technique: String,
     /// The lettering version the letters were shown at, `v2`.
     pub lettering: String,
-    pub recording: Recording,
+    /// The drawing. Blue Eel leaves it out when no live share carries
+    /// drawings (`crate::sessions::wire::LiveSession::drawings`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recording: Option<Recording>,
 }
 
 /// The canvas's guide lines and the learner's points, and nothing else:
@@ -105,9 +108,9 @@ pub struct DataPractice {
 }
 
 /// A tracing Blue Eel may send: a known level, a letter or word of up to
-/// twelve letters, a short technique and lettering version, and a
-/// drawing of at most [`MAX_POINTS`] finite points. Anything a person
-/// could type freely is refused.
+/// twelve letters, a short technique and lettering version, and, if it
+/// has one, a drawing of at most [`MAX_POINTS`] finite points. Anything a
+/// person could type freely is refused.
 ///
 /// # Errors
 ///
@@ -124,7 +127,7 @@ pub fn tracing(tracing: &Tracing) -> Result<(), &'static str> {
             return Err("that tracing's technique or lettering isn't one Blue Eel uses");
         }
     }
-    recording(&tracing.recording)
+    tracing.recording.as_ref().map_or(Ok(()), recording)
 }
 
 /// A `level` Blue Eel has and an `expression` it could show: a letter or
@@ -178,7 +181,7 @@ mod tests {
             passed: true,
             technique: "Tracing".into(),
             lettering: "v2".into(),
-            recording: Recording {
+            recording: Some(Recording {
                 boundary: Boundary {
                     cap_line: 10.0,
                     mean_line: 40.0,
@@ -206,8 +209,13 @@ mod tests {
                         t: Some(20),
                     },
                 ],
-            },
+            }),
         }
+    }
+
+    /// The sample's drawing, to change.
+    fn path(tracing: &mut Tracing) -> &mut Vec<Point> {
+        &mut tracing.recording.as_mut().unwrap().path
     }
 
     #[test]
@@ -224,17 +232,25 @@ mod tests {
         odd.technique = "x".repeat(40);
         assert!(tracing(&odd).is_err());
         let mut odd = sample("a");
-        odd.recording.path.clear();
+        path(&mut odd).clear();
         assert!(tracing(&odd).is_err());
         let mut odd = sample("a");
-        odd.recording.path[0].x = f64::NAN;
+        path(&mut odd)[0].x = f64::NAN;
         assert!(tracing(&odd).is_err());
         let mut odd = sample("a");
-        odd.recording.path[0].kind = Some("hello".into());
+        path(&mut odd)[0].kind = Some("hello".into());
         assert!(tracing(&odd).is_err());
         let mut odd = sample("a");
-        odd.recording.path = vec![odd.recording.path[1].clone(); MAX_POINTS + 1];
+        let point = path(&mut odd)[1].clone();
+        *path(&mut odd) = vec![point; MAX_POINTS + 1];
         assert!(tracing(&odd).is_err());
+        // With no drawing the rest is still checked.
+        let mut plain = sample("a");
+        plain.recording = None;
+        assert!(tracing(&plain).is_ok());
+        assert!(!serde_json::to_string(&plain).unwrap().contains("recording"));
+        plain.expression = "my name is".into();
+        assert!(tracing(&plain).is_err());
     }
 
     #[test]

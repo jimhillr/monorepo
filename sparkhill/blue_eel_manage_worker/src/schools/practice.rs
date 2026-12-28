@@ -127,6 +127,7 @@ fn live(learner: &str, ends_at: u64) -> ApiResponse {
             learner: learner.to_owned(),
             ends_at,
             shares: true,
+            drawings: false,
         }),
     )
 }

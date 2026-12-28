@@ -32,6 +32,7 @@ use serde::Deserialize;
 use crate::agreements::newest_for;
 use crate::api::ApiResponse;
 use crate::feedback::store::FeedbackDb as Db;
+use crate::grants::wire::Scope;
 use crate::guardians::check::NOT_CONFIRMED;
 use crate::guardians::rights;
 use crate::guardians::tables::{HISTORY, LEARNERS};
@@ -216,10 +217,11 @@ pub async fn handle<D: Db>(db: &D, req: Request<'_>) -> ApiResponse {
     }
 }
 
-/// Whether Blue Eel should send `learner`'s finished tracings now.
-async fn shares<D: Db>(db: &D, req: Request<'_>, learner: &str) -> Result<bool, ApiResponse> {
+/// What Blue Eel should send of `learner`'s finished tracings now:
+/// nothing when it is empty, and the drawing only with `drawings`.
+async fn shares<D: Db>(db: &D, req: Request<'_>, learner: &str) -> Result<Vec<Scope>, ApiResponse> {
     if !req.sharing {
-        return Ok(false);
+        return Ok(Vec::new());
     }
     crate::grants::practice::kept_for(db, learner, req.now).await
 }
@@ -231,7 +233,8 @@ async fn running<D: Db>(db: &D, req: Request<'_>, learner: &str, ends_at: u64) -
             &serde_json::json!(LiveSession {
                 learner: learner.to_owned(),
                 ends_at,
-                shares,
+                shares: !shares.is_empty(),
+                drawings: shares.contains(&Scope::Drawings),
             }),
         ),
         Err(refusal) => refusal,
@@ -288,6 +291,7 @@ async fn page<D: Db>(db: &D, sub: &str, now: u64) -> Result<SessionPage, product
                 learner: id.clone(),
                 ends_at,
                 shares: false,
+                drawings: false,
             });
         }
         learners.push(SessionLearner {

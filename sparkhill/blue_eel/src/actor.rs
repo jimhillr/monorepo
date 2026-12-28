@@ -504,6 +504,7 @@ mod tests {
             avatar: "fox".into(),
             ends_at: 10,
             shares: false,
+            drawings: false,
             school: false,
         }
     }

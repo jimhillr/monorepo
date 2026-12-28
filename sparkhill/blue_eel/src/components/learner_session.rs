@@ -14,7 +14,7 @@
 use crate::account::{self, Account, Role};
 use crate::actor::save_role_js;
 use crate::experts::{start, whats_new};
-use crate::learner_session::{self as session, Answer, Boot, Next, Phase, Session, Stopped};
+use crate::learner_session::{self as session, Answer, Boot, Keeps, Next, Phase, Session, Stopped};
 use auth_sdk_access_ui::ui::SignIn;
 use design_system_icons::svg;
 use dioxus::document::eval;
@@ -135,10 +135,12 @@ pub(crate) async fn finish(
 /// Calls the Worker for the learner's running session (a finished tracing,
 /// or the question whether it may go on), and ends the session here when
 /// the Worker says the learner can't practice any more ([`session::over`]).
+/// The answer to the question also says what the live shares keep now, so
+/// a share stopped or changed elsewhere changes what is sent from here.
 /// While a guardian has their features back on nothing ends under them:
 /// the next question after they hand the tablet back does it.
 pub(crate) async fn call_running(
-    state: SessionState,
+    mut state: SessionState,
     experts: Option<crate::experts::ExpertState>,
     token: &str,
     running: &Session,
@@ -146,9 +148,25 @@ pub(crate) async fn call_running(
 ) {
     let answer = call(token, Some(action)).await;
     // Another session may have started while the Worker answered.
-    let still = matches!(&*state.phase.peek(), Phase::Locked { session, .. } if session == running);
-    if still && session::over(&answer) {
+    let Phase::Locked { session, token } = state.phase.peek().clone() else {
+        return;
+    };
+    if !session.is(running) {
+        return;
+    }
+    if session::over(&answer) {
         finish(state, experts, None).await;
+        return;
+    }
+    let keeps = Keeps::parse(&answer.body).filter(|_| answer.status == 200);
+    if let Some(now) = keeps.map(|k| session.keeping(k))
+        && now != session
+    {
+        let _ = eval(&session::save_js(&now));
+        state.phase.set(Phase::Locked {
+            session: now,
+            token,
+        });
     }
 }
 

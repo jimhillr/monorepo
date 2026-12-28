@@ -189,6 +189,7 @@ mod tests {
                 avatar: "otter".into(),
                 ends_at: 1,
                 shares: false,
+                drawings: false,
                 school: false,
             },
             token: "t".into(),

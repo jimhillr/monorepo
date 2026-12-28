@@ -17,6 +17,7 @@ fn robin(ends_at: u64) -> Session {
         avatar: "otter".into(),
         ends_at,
         shares: false,
+        drawings: false,
         school: false,
     }
 }
@@ -267,6 +268,7 @@ fn a_signed_in_guardian_sets_the_session_up_and_the_learner_only_practices() {
         avatar: "owl".into(),
         ends_at,
         shares: false,
+        drawings: false,
         school: false,
     };
     assert!(screen.ran(&session::save_js(&sky)));
@@ -287,6 +289,96 @@ fn a_signed_in_guardian_sets_the_session_up_and_the_learner_only_practices() {
     assert!(!html.contains("aria-label=\"Views\""), "{html}");
     assert!(!html.contains("aria-label=\"Menu\""), "{html}");
     assert!(!html.contains("href=\"/settings\""), "{html}");
+}
+
+/// A drawing on the canvas, as the page reads it at Done.
+const DRAWN: &str = r#"{"boundary":{"top":0,"capLine":10,"meanLine":60,"baseLine":110,"beardLine":160,"bottom":170},"path":[{"x":1,"y":2,"type":"start"},{"x":3,"y":4,"type":"end"}]}"#;
+
+/// Sky's session, started with the Worker's `answer` about what the live
+/// shares keep, up to a first letter drawn and Done pressed. `then`
+/// answers what is asked later.
+fn sky_traces(answer: &serde_json::Value, then: &[(String, String)]) -> Screen {
+    let mut answers = vec![
+        signed_in_from("/session"),
+        clock(),
+        account(&["guardian"]),
+        guardian_page(),
+        (
+            session::call_js(TOKEN, Some(&session::start_action("l-sky", 15))),
+            crate::test_worker::ok(answer),
+        ),
+        (
+            crate::components::practice::CHECK_STARTED_JS.to_owned(),
+            DRAWN.to_owned(),
+        ),
+    ];
+    answers.extend_from_slice(then);
+    let mut screen = open(&answers);
+    screen.pick("Sky", "l-sky");
+    screen.pick("15 minutes", "15");
+    screen.submit("Start");
+    screen.click("Start");
+    screen.click("Ready to Try");
+    screen.click("Done");
+    screen
+}
+
+/// Every call to the Worker, one a line.
+fn sent(screen: &Screen) -> String {
+    let calls = |s: &String| s.contains("api.call");
+    let sent: Vec<String> = screen.scripts().into_iter().filter(calls).collect();
+    sent.join("\n")
+}
+
+const PRACTICE: &str = r#"\"action\":\"practice\""#;
+const PATH: &str = r#"\"path\":"#;
+
+#[test]
+fn a_share_of_progress_only_sends_no_drawing() {
+    let ends_at = NOW + 15 * 60;
+    let keeps = |drawings: bool| serde_json::json!({ "learner": "l-sky", "ends_at": ends_at, "shares": true, "drawings": drawings });
+    let screen = sky_traces(&keeps(false), &[]);
+    assert!(sent(&screen).contains(PRACTICE));
+    assert!(!sent(&screen).contains(PATH));
+    // With drawings shared, the drawing goes too.
+    assert!(sent(&sky_traces(&keeps(true), &[])).contains(PATH));
+    // With nothing shared, nothing goes.
+    let nothing = serde_json::json!({ "learner": "l-sky", "ends_at": ends_at, "shares": false });
+    assert!(!sent(&sky_traces(&nothing, &[])).contains(PRACTICE));
+}
+
+#[test]
+fn a_share_changed_elsewhere_changes_what_this_tablet_sends() {
+    // The first wait passes a check; the next has no answer, so time stops.
+    let ends_at = NOW + session::CHECK_SECONDS + 5;
+    let sky = |shares, drawings| Session {
+        learner: "l-sky".into(),
+        nickname: "Sky".into(),
+        avatar: "owl".into(),
+        ends_at,
+        shares,
+        drawings,
+        school: false,
+    };
+    let says = |shares: bool, drawings: bool| serde_json::json!({ "learner": "l-sky", "ends_at": ends_at, "shares": shares, "drawings": drawings });
+    for (shares, drawings) in [(true, false), (false, false)] {
+        let ask = session::call_js(TOKEN, Some(&session::check_action(&sky(true, true))));
+        let screen = sky_traces(
+            &says(true, true),
+            &[
+                (
+                    session::wait_js(15_000),
+                    (NOW + session::CHECK_SECONDS).to_string(),
+                ),
+                (ask, crate::test_worker::ok(&says(shares, drawings))),
+            ],
+        );
+        // Asked before the learner drew: the rest of the session follows it.
+        assert!(screen.ran(&session::save_js(&sky(shares, drawings))));
+        assert_eq!(sent(&screen).contains(PRACTICE), shares);
+        assert!(!sent(&screen).contains(PATH));
+        assert_has(&screen.html(), &[">Sky</span>"]);
+    }
 }
 
 /// Starts Sky's session on Pattern from the form, on a tablet set to

@@ -22,6 +22,14 @@ fn tracing(expression: &str, passed: bool) -> Tracing {
     tracing
 }
 
+/// A finished tracing of `expression` with its drawing left out.
+fn undrawn(expression: &str) -> Tracing {
+    Tracing {
+        recording: None,
+        ..tracing(expression, true)
+    }
+}
+
 fn session_post(db: &Sqlite, sub: &str, body: &str, now: u64, sharing: bool) -> (u16, String) {
     let answer = run(sessions::handle(
         db,
@@ -41,10 +49,14 @@ fn session_post(db: &Sqlite, sub: &str, body: &str, now: u64, sharing: bool) -> 
 /// `sub` starts an hour's session with `learner` at `now`: whether Blue
 /// Eel is to send practice.
 fn start(db: &Sqlite, sub: &str, learner: &str, now: u64) -> bool {
+    started(db, sub, learner, now).shares
+}
+
+fn started(db: &Sqlite, sub: &str, learner: &str, now: u64) -> LiveSession {
     let body = format!(r#"{{"action":"start","learner":"{learner}","minutes":60}}"#);
     let (status, body) = session_post(db, sub, &body, now, true);
     assert_eq!(status, 200, "{body}");
-    serde_json::from_str::<LiveSession>(&body).unwrap().shares
+    serde_json::from_str(&body).unwrap()
 }
 
 fn send_with(
@@ -62,10 +74,14 @@ fn send_with(
 /// Whether `sub`'s running session with `learner` asks Blue Eel to send
 /// practice at `now`.
 fn shares(db: &Sqlite, learner: &str, now: u64) -> bool {
+    checked(db, learner, now).shares
+}
+
+fn checked(db: &Sqlite, learner: &str, now: u64) -> LiveSession {
     let body = format!(r#"{{"action":"check","learner":"{learner}"}}"#);
     let (status, body) = session_post(db, PAT, &body, now, true);
     assert_eq!(status, 200, "{body}");
-    serde_json::from_str::<LiveSession>(&body).unwrap().shares
+    serde_json::from_str(&body).unwrap()
 }
 
 /// Sends a tracing; how many grants kept it.
@@ -144,13 +160,41 @@ fn a_grant_keeps_only_what_it_carries() {
     let (_, body) = post(&access, &db, PAT, &progress_only);
     let grant = page(&body).given[0].id.clone();
     assert_eq!(post(&access, &db, EXPERT, &confirm_form(&grant)).0, 200);
-    assert!(start(&db, PAT, &robin, NOW));
-    assert_eq!(send(&db, &robin, &tracing("b", true), NOW + 1), 1);
+    // Start and Check both ask for the tracing without its drawing.
+    let start = started(&db, PAT, &robin, NOW);
+    assert_eq!((start.shares, start.drawings), (true, false));
+    let check = checked(&db, &robin, NOW + 1);
+    assert_eq!((check.shares, check.drawings), (true, false));
+    assert_eq!(send(&db, &robin, &undrawn("b"), NOW + 1), 1);
+    // A page from before then still sends it whole.
+    assert_eq!(send(&db, &robin, &tracing("b", true), NOW + 2), 1);
     assert_eq!(db.count("blue_eel_grant_letters"), 1);
     assert_eq!(db.count("blue_eel_grant_drawings"), 0, "no drawing kept");
-    let practice = opened(&access, &db, &grant, NOW + 2);
+    let practice = opened(&access, &db, &grant, NOW + 3);
     assert_eq!(practice.letters.len(), 1);
+    assert_eq!(practice.letters[0].tries, 2);
     assert_eq!(practice.drawings, Vec::new());
+}
+
+#[test]
+fn a_grant_with_drawings_asks_for_them_until_it_is_stopped() {
+    let db = Sqlite::new();
+    let access = access(&db);
+    let (robin, grant) = shared(&access, &db);
+    assert!(started(&db, PAT, &robin, NOW).drawings);
+    assert!(checked(&db, &robin, NOW + 1).drawings);
+    // Sent without its drawing, a tracing still counts.
+    assert_eq!(send(&db, &robin, &undrawn("a"), NOW + 1), 1);
+    assert_eq!(db.count("blue_eel_grant_letters"), 1);
+    assert_eq!(db.count("blue_eel_grant_drawings"), 0);
+    // A grant of drawings alone has nothing to keep of it.
+    db.batch("UPDATE blue_eel_access_grants SET scopes = 'drawings';");
+    assert_eq!(send(&db, &robin, &undrawn("b"), NOW + 2), 0);
+    assert_eq!(db.count("blue_eel_grant_letters"), 1);
+    let revoke = GrantsAction::Revoke { grant };
+    assert_eq!(post_at(&access, &db, PAT, &revoke, NOW + 3).0, 200);
+    let check = checked(&db, &robin, NOW + 4);
+    assert_eq!((check.shares, check.drawings), (false, false));
 }
 
 #[test]

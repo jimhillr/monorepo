@@ -39,7 +39,10 @@
 //! also sends each finished tracing of the course, with the guardian's
 //! token and the learner's ID, never their nickname
 //! ([`Phase::sends_practice`], [`practice_action`]); the Worker keeps it
-//! only for the grants that carry it (sparkhill decision 0006 item 5).
+//! only for the grants that carry it (sparkhill decision 0006 item 5). The
+//! drawing goes with it only when a grant carries drawings
+//! ([`Session::drawings`]). Each [`CHECK_SECONDS`] answer says both again,
+//! so a share stopped on another device stops the sending here.
 //! Without the token (after a reload) nothing is sent.
 //!
 //! A teacher starts one for a learner in their class the same way
@@ -114,6 +117,10 @@ pub struct Session {
     /// Blue Eel sends each finished tracing ([`practice_action`]).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub shares: bool,
+    /// One of those grants carries drawings: only then does the tracing
+    /// Blue Eel sends hold the drawing (`share::tracing_json`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub drawings: bool,
     /// A teacher started it, for a learner in their class: their practice
     /// counts for the class's progress ([`tried_action`]).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -160,6 +167,7 @@ impl Page {
             avatar: learner.avatar.clone(),
             ends_at: run.ends_at,
             shares: false,
+            drawings: false,
             school: false,
         })
     }
@@ -622,16 +630,41 @@ pub fn started_until(body: &str) -> Option<u64> {
         .map(|s| s.ends_at)
 }
 
-/// Whether the Worker's answer to a start or a check says a live grant
-/// keeps the learner's practice.
-#[must_use]
-pub fn started_shares(body: &str) -> bool {
-    #[derive(Deserialize)]
-    struct Started {
-        #[serde(default)]
-        shares: bool,
+/// What the Worker's answer to a start or a check says the live grants on
+/// the learner keep.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+pub struct Keeps {
+    /// Their practice ([`Session::shares`]).
+    pub shares: bool,
+    /// Their drawings too ([`Session::drawings`]).
+    #[serde(default)]
+    pub drawings: bool,
+}
+
+impl Keeps {
+    /// `None` for any other answer, such as a finished tracing's.
+    #[must_use]
+    pub fn parse(body: &str) -> Option<Keeps> {
+        serde_json::from_str(body).ok()
     }
-    serde_json::from_str::<Started>(body).is_ok_and(|s| s.shares)
+}
+
+impl Session {
+    /// The session with what the grants keep now.
+    #[must_use]
+    pub fn keeping(&self, keeps: Keeps) -> Session {
+        Session {
+            shares: keeps.shares,
+            drawings: keeps.drawings,
+            ..self.clone()
+        }
+    }
+
+    /// Whether `other` is this same session, whatever the grants keep.
+    #[must_use]
+    pub fn is(&self, other: &Session) -> bool {
+        self.learner == other.learner && self.ends_at == other.ends_at
+    }
 }
 
 /// The `POST` body that sends one finished tracing (`share::tracing_json`)
@@ -725,6 +758,7 @@ mod tests {
             avatar: "otter".into(),
             ends_at,
             shares: false,
+            drawings: false,
             school: false,
         }
     }
@@ -759,15 +793,23 @@ mod tests {
         assert_eq!(not_shared.sends_practice(), None);
         assert_eq!(Phase::Off.sends_practice(), None);
         // The Worker's answer says which.
-        assert!(started_shares(
-            r#"{"learner":"l1","ends_at":5,"shares":true}"#
-        ));
-        assert!(!started_shares(r#"{"learner":"l1","ends_at":5}"#));
+        let keeps = |body| Keeps::parse(body).map(|k| (k.shares, k.drawings));
+        assert_eq!(
+            keeps(r#"{"learner":"l1","ends_at":5,"shares":true,"drawings":true}"#),
+            Some((true, true))
+        );
+        // Not told that a grant carries drawings: none are sent.
+        assert_eq!(
+            keeps(r#"{"learner":"l1","ends_at":5,"shares":true}"#),
+            Some((true, false))
+        );
+        // A finished tracing's answer says nothing about it.
+        assert_eq!(keeps(r#"{"kept":1}"#), None);
         // Kept on the device only when true, so older sessions read the same.
         assert!(
             !serde_json::to_string(&session(1))
                 .unwrap_or_default()
-                .contains("shares")
+                .contains("true")
         );
     }
 

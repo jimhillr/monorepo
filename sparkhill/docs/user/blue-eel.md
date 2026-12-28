@@ -530,7 +530,8 @@ hand back** when you're done.
 Once a share is live, what it shares comes from your learner sessions:
 each letter or word the learner finishes in a session you started on
 the tablet, with you still signed in, goes to Blue Eel for that share
-by the learner's ID, never their nickname. Blue Eel keeps only what the
+by the learner's ID, never their nickname. A drawing leaves the tablet
+only if a share includes drawings. Blue Eel keeps only what the
 share includes (progress, and the newest 3 drawings of each letter or
 word if you chose drawings), only from when the share went live, and
 deletes it when the share ends. Practice outside a session, or after

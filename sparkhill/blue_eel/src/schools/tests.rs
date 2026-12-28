@@ -125,6 +125,7 @@ fn a_teachers_session_is_asked_for_as_the_worker_reads_it() {
         avatar: "otter".into(),
         ends_at: 100,
         shares: true,
+        drawings: false,
         school: true,
     };
     let taps = ["bee", "owl", "cat"].map(str::to_owned);

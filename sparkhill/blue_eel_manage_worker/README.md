@@ -295,7 +295,9 @@ learner that carry `progress` (tries and passes per letter or word,
 `blue_eel_grant_letters`) or `drawings` (the newest 3 of each,
 `blue_eel_grant_drawings`), approved under learner notice 8 or later,
 and only while `LEARNER_SHARING` is on; Start and Check answer
-`shares` so Blue Eel sends nothing when no grant keeps it. Each grant's
+`shares` so Blue Eel sends nothing when no grant keeps it, and
+`drawings` so it leaves the tracing's `recording` out when none carries
+`drawings`. Each grant's
 rows start when it goes live
 ([`migrations/0013_blue_eel_grant_practice.sql`](migrations/0013_blue_eel_grant_practice.sql)).
 The grantee sees them in the answer to `open`; the guardian on the Data
