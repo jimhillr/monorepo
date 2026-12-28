@@ -47,7 +47,7 @@
 #       branches, releases and Actions caches with GH_TOKEN (GITHUB_REPOSITORY
 #       names the repo). A kind a token can't read is listed as unlisted, a
 #       warning, not a failure. It also reads each stack's result in the
-#       newest finished Infra Drift run. Then `chores sweep` sorts each
+#       job runner's newest infra drift report. Then `chores sweep` sorts each
 #       resource into claimed, kept, retired, temporary or orphan, adds the
 #       IaC findings (unmanaged: wanted but not defined in IaC; drift: a
 #       stack's live settings differ from it), and writes report.md (also to
@@ -514,23 +514,22 @@ sweep() {
     fi
   fi
 
-  # Drift: the newest finished Infra Drift run (decision 0007), one row per
-  # stack, so the sweep reports it instead of checking again. That workflow
-  # runs half an hour after the sweep, so this is the previous week's run.
-  local drift="$out/drift.jsonl"
+  # Drift: each stack in the job runner's weekly report
+  # (operate/docs/runbooks/infra-drift.md), so the sweep reports it instead
+  # of checking again. That check runs after the sweep, so this is the
+  # previous week's report; one over two weeks old counts as none.
+  local drift="$out/drift.jsonl" report
   : >"$drift"
-  if [ -n "${GH_TOKEN:-}" ] && command -v gh >/dev/null; then
-    local run_id
-    if run_id=$(gh api "repos/$repo/actions/workflows/infra-drift.yml/runs?status=completed&per_page=1"           --jq '.workflow_runs[0].id // empty' 2>/dev/null) && [ -n "$run_id" ]; then
-      gh api --paginate "repos/$repo/actions/runs/$run_id/jobs?per_page=100"         --jq '.jobs[] | select(.name | startswith("drift (")) |
-              {stack: (.name | ltrimstr("drift (") | rtrimstr(")")), conclusion: (.conclusion // ""),
-               url: .html_url, date: ((.completed_at // "") | .[0:10])}' >>"$drift" 2>/dev/null ||
-        unlisted drift "GH_TOKEN can't read the Infra Drift run's jobs"
-    else
-      unlisted drift "no finished Infra Drift run to read"
-    fi
-  else
-    unlisted drift "GH_TOKEN isn't set"
+  if [ -z "${CLOUDFLARE_API_TOKEN:-}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
+    unlisted drift "no Cloudflare token"
+  elif ! report=$(printf 'header = "Authorization: Bearer %s"\n' "$CLOUDFLARE_API_TOKEN" |
+      curl -fsS -K - -A jimhillr-resource-sweep "$cf_api/accounts/$CLOUDFLARE_ACCOUNT_ID/r2/buckets/jhr-os-p1-qkefkb4y/objects/reports/infra-drift.json" 2>/dev/null); then
+    unlisted drift "the job runner's drift report can't be read"
+  elif ! jq -ce 'if (.stacks | length) == 0 or (now - (.taken_at | sub("\\.[0-9]+"; "") | fromdate)) > 14 * 86400
+        then error("old or empty") else .taken_at[0:10] as $date | .stacks[] | {stack, date: $date, drifted, error} end' \
+      <<<"$report" >"$drift" 2>/dev/null; then
+    : >"$drift"
+    unlisted drift "the job runner's drift report is empty, or over two weeks old"
   fi
 
   jq -s --slurpfile u "$unl" --slurpfile d "$drift" '{unlisted: $u, drift: $d, resources: .}' "$res" >"$out/live.json"

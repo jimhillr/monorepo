@@ -38,13 +38,11 @@ case "\$1" in
     echo '{"pane_access_aud":{"sensitive":false,"value":"aud-123"},"pane_access_team":{"sensitive":false,"value":"jimhillr"},"secret_thing":{"sensitive":true,"value":"nope"}}' ;;
 esac
 EOF
-# cargo: only drift may still build (operate/issues/jobs-infra-drift.md).
+# cargo: a call is a failure (SEC-009).
 cat >"$work/bin/cargo" <<EOF
 #!/usr/bin/env bash
-# cargo run --quiet -- <subcommand> ...
 echo "cargo \$*" >>"$work/cargo.log"
-shift 3
-exec "$work/bin/infra" "\$@"
+exit 1
 EOF
 cat >"$work/bin/infra" <<EOF
 #!/usr/bin/env bash
@@ -59,9 +57,6 @@ case "\$1" in
     echo "{\"credential_change\": \${STUB_CREDENTIAL:-false}, \"changes\": [], \"delete\": \${STUB_DELETE:-false}, \"only_unread\": \${STUB_UNREAD:-false}, \"deletes\": [{\"address\": \"auth0_client.old\", \"verb\": \"deletes\"}]}" >"\$report"
     echo "guard: ok"
     exit "\${STUB_GUARD_EXIT:-0}" ;;
-  drift)
-    echo 'plan-summary: {"resources":1}'
-    echo "{\"only_unread\": \${STUB_UNREAD:-false}}" >"\$4" ;;
 esac
 EOF
 # curl: answers tofu_state raw reads and Cloudflare ephemeral token / Worker settings calls.
@@ -189,35 +184,6 @@ echo tampered >>"$work/main/plan.tfplan"
 code=0
 base_env bash "$script" apply auth0 apply "$work/main" >/dev/null 2>&1 || code=$?
 [ "$code" != 0 ] && ! grep -q "tofu apply" "$work/tofu.log" && ok "apply refuses a plan whose hash changed" || fail "tampered plan applied"
-
-# drift: exit 2 on drift, refresh-only without a lock.
-code=0
-base_env STUB_PLAN_EXIT=2 bash "$script" drift auth0 >/dev/null 2>&1 || code=$?
-[ "$code" = 2 ] && grep -q -- "-refresh-only -lock=false" "$work/tofu.log" && ok "drift exits 2 on drift" || fail "drift: code $code"
-base_env STUB_PLAN_EXIT=0 bash "$script" drift auth0 >/dev/null 2>&1 && ok "no drift passes" || fail "no drift"
-
-grep -q "Drift: auth0: none" "$work/summary.md" && ok "no drift is in the summary" || fail "drift summary"
-# Only settings the read credential can't see: no drift, unless a ruleset was
-# edited since the last apply or it can't be told.
-base_env STUB_UNREAD=true bash "$script" drift auth0 >"$work/drift.log" 2>&1 && grep -q "plan-summary: " "$work/drift.log" &&
-  ok "auth0 options the read app can't see aren't drift" || fail "unread auth0 drift: $(cat "$work/drift.log")"
-drift_edits='[{"name":"Main","updated_at":"2026-12-08T18:00:00Z"},{"name":"Main history","updated_at":"2026-12-08T18:00:00Z"},{"name":"CI","updated_at":"2026-12-24T01:48:01Z"}]'
-github_drift() {
-  local want=$1 what=$2 code=0
-  shift 2
-  base_env GH_INFRA_READ_TOKEN=gh-read GITHUB_REPOSITORY=o/r GH_API=https://gh \
-    STUB_UNREAD=true STUB_WRITTEN_AT=2026-12-24T01:48:02Z STUB_RULESETS="$drift_edits" "$@" \
-    bash "$script" drift github >"$work/drift.log" 2>&1 || code=$?
-  [ "$code" = "$want" ] && ok "$what" || fail "$what: code $code, $(cat "$work/drift.log")"
-}
-github_drift 0 "settings the read App can't see aren't drift"
-github_drift 0 "no difference and no edited ruleset isn't drift" STUB_PLAN_EXIT=0
-github_drift 2 "a setting the read App sees changed is drift" STUB_UNREAD=false
-github_drift 2 "a ruleset edited by hand is drift" STUB_WRITTEN_AT=2026-12-24T01:48:00Z
-grep -q 'ruleset `CI` was edited' "$work/drift.log" && ok "drift names the edited ruleset" || fail "edited ruleset: $(cat "$work/drift.log")"
-github_drift 2 "an edited ruleset is drift even when the refresh shows nothing" STUB_PLAN_EXIT=0 STUB_WRITTEN_AT=2026-12-24T01:48:00Z
-github_drift 2 "can't tell when the last apply was counts as drift" STUB_WRITTEN_AT=
-github_drift 1 "a drift plan that fails is an error" STUB_PLAN_EXIT=1
 
 # Passphrase generations: 1 sets no TF_ENCRYPTION; later ones pass the
 # generation's block and the old passphrase.
@@ -371,8 +337,7 @@ for args in "plan auth0 read $work/unbuilt" "apply auth0 apply $work/gen1" "reke
   [ "$code" = 1 ] && grep -q "isn't built" <<<"$out" && [ ! -s "$work/tofu.log" ] && [ ! -s "$work/curl.log" ] &&
     ok "${args%% *} stops when infra isn't built" || fail "unbuilt ${args%% *}: code $code, $out"
 done
-base_env INFRA_BIN= STUB_UNREAD=true bash "$script" drift auth0 >/dev/null 2>&1 && grep -q "^cargo run" "$work/cargo.log" &&
-  ok "drift still builds, until its workflow goes" || fail "drift without a built binary"
+base_env bash "$script" drift auth0 >/dev/null 2>&1 && fail "drift is still a mode" || ok "drift is the job runner's, not a mode here"
 
 # Bad input.
 base_env bash "$script" plan "../etc" read "$work/x" >/dev/null 2>&1 && fail "bad stack accepted" || ok "bad stack names are refused"

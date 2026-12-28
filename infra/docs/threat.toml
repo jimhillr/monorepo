@@ -28,7 +28,7 @@ notes = "Auth0's sign-in, sign-up, password reset and OAuth endpoints for the te
 [[secret]]
 name = "TOFU_STATE_READ_PASSWORD"
 where = "github"
-used_by = ["infra-plan.yml", "infra-drift.yml"]
+used_by = ["infra-plan.yml"]
 scope = "Reads state only"
 setting = "github-secrets-tofu-state"
 
@@ -42,28 +42,28 @@ setting = "github-secrets-tofu-state"
 [[secret]]
 name = "TOFU_STATE_PASSPHRASE"
 where = "github"
-used_by = ["infra-plan.yml", "infra-drift.yml", "infra-apply.yml", "infra-mint.yml (copies it to one Worker)"]
+used_by = ["infra-plan.yml", "infra-apply.yml", "infra-mint.yml (copies it to one Worker)"]
 scope = "Encrypts and decrypts state"
 setting = "github-secrets-tofu-state"
 
 [[secret]]
 name = "AUTH0_INFRA_READ_DOMAIN"
 where = "github"
-used_by = ["infra-plan.yml", "infra-drift.yml", "infra-apply.yml"]
+used_by = ["infra-plan.yml", "infra-apply.yml"]
 scope = "infra-read Auth0 app: read:clients, read:resource_servers, read:roles, read:actions, read:branding, read:custom_domains, read:tenant_settings, read:guardian_factors, read:mfa_policies, read:forms, read:flows, read:flows_vault_connections, read:connections and read:prompts only"
 setting = "auth0-infra-apps"
 
 [[secret]]
 name = "AUTH0_INFRA_READ_CLIENT_ID"
 where = "github"
-used_by = ["infra-plan.yml", "infra-drift.yml", "infra-apply.yml"]
+used_by = ["infra-plan.yml", "infra-apply.yml"]
 scope = "infra-read Auth0 app: read:clients, read:resource_servers, read:roles, read:actions, read:branding, read:custom_domains, read:tenant_settings, read:guardian_factors, read:mfa_policies, read:forms, read:flows, read:flows_vault_connections, read:connections and read:prompts only"
 setting = "auth0-infra-apps"
 
 [[secret]]
 name = "AUTH0_INFRA_READ_CLIENT_SECRET"
 where = "github"
-used_by = ["infra-plan.yml", "infra-drift.yml", "infra-apply.yml"]
+used_by = ["infra-plan.yml", "infra-apply.yml"]
 scope = "infra-read Auth0 app: read:clients, read:resource_servers, read:roles, read:actions, read:branding, read:custom_domains, read:tenant_settings, read:guardian_factors, read:mfa_policies, read:forms, read:flows, read:flows_vault_connections, read:connections and read:prompts only"
 setting = "auth0-infra-apps"
 
@@ -112,7 +112,7 @@ setting = "rotate-auth0-infra-credentials"
 [[secret]]
 name = "CLOUDFLARE_INFRA_READ_TOKEN"
 where = "github"
-used_by = ["infra-plan.yml", "infra-drift.yml", "infra-apply.yml"]
+used_by = ["infra-plan.yml", "infra-apply.yml"]
 scope = "jimhillr-infra-read: Account Settings Read, Access: Apps and Policies Read, Pages Read and Workers Scripts Read; on the account's zones Zone Read, DNS Read, Zone Settings Read, Dynamic URL Redirects Read, Workers Routes Read and Zone WAF Read; nothing else"
 setting = "cloudflare-infra-token-scopes"
 
@@ -133,7 +133,7 @@ setting = "cloudflare-infra-credentials-token"
 [[secret]]
 name = "CLOUDFLARE_ACCOUNT_ID"
 where = "github"
-used_by = ["infra-plan.yml", "infra-drift.yml", "infra-apply.yml", "infra-mint.yml"]
+used_by = ["infra-plan.yml", "infra-apply.yml", "infra-mint.yml"]
 scope = "An identifier, not a credential; kept as a secret so logs never show it"
 setting = "github-secret-cloudflare-account-id"
 
@@ -154,7 +154,7 @@ setting = "github-app-infra"
 [[secret]]
 name = "GH_INFRA_READ_APP_KEY"
 where = "github"
-used_by = ["infra-plan.yml", "infra-drift.yml", "infra-apply.yml", "infra-mint.yml (copies it to one Worker)"]
+used_by = ["infra-plan.yml", "infra-apply.yml", "infra-mint.yml (copies it to one Worker)"]
 scope = "Private key of the read-only infra GitHub App: Administration and Metadata read on this repo"
 setting = "github-app-infra-read"
 

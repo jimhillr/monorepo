@@ -13,10 +13,10 @@ Keep and prove every promise in infra's [requirements](../docs/requirements.md).
 **Not kept yet**, each with its own to-do:
 
 - **INFR-007:** a hand edit of a merge setting or an Auth0 connection's options isn't seen ([see-hand-edits-the-read-credentials-cant](see-hand-edits-the-read-credentials-cant.md)).
-- **INFR-009:** most projects still deploy with one shared Cloudflare token ([deploy-token-activate](../../iam/issues/deploy-token-activate.md), [deploy-token-retire-shared](../../iam/issues/deploy-token-retire-shared.md)). infra's own workflows build its code while its keys are set until [PR 2270](https://github.com/jimhillr/monorepo/pull/2270) lands, and the drift workflow does until [it moves](../../operate/issues/jobs-infra-drift.md).
+- **INFR-009:** most projects still deploy with one shared Cloudflare token ([deploy-token-activate](../../iam/issues/deploy-token-activate.md), [deploy-token-retire-shared](../../iam/issues/deploy-token-retire-shared.md)). infra's own workflows build its code while its keys are set until [PR 2270](https://github.com/jimhillr/monorepo/pull/2270) lands.
 - **INFR-010:** an old plan waiting for approval blocks every newer one ([deploy phase 3](../../deploy/docs/issues/deploy-phase-3-tofu-dispatch.md)), and one broken mint can stop every plan ([mint-scope-deadlock](mint-scope-deadlock.md)).
 
-**Kept as far as we can tell, but not proven.** Most of these can share the OpenTofu step that the [drift move](../../operate/issues/jobs-infra-drift.md) puts on our job runner, which reads the live settings and the state and can write neither:
+**Kept as far as we can tell, but not proven.** Most of these can share the OpenTofu step that the [drift check](../../operate/docs/runbooks/infra-drift.md) has on our job runner, which reads the live settings and the state and can write neither:
 
 - **INFR-001:** fail when anything the code marks as holding data is gone from the live settings.
 - **INFR-002:** run the IAC-002 rule on each stack's real state, not only on plans.

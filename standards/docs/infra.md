@@ -159,7 +159,7 @@ plans every PR.
 
 ## Fixing drift
 
-Infra Drift runs a refresh-only plan of every stack each Monday. Drift
+The [infra drift check](../../operate/docs/runbooks/infra-drift.md) runs a refresh-only plan of every stack each Monday, on our job runner. Drift
 means someone changed a managed setting in a dashboard. Fix it with a PR,
 one of these ways:
 

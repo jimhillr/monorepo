@@ -96,8 +96,8 @@ nothing.
   apply of that stack sets it back
   ([to-do](issues/see-hand-edits-the-read-credentials-cant.md)).
 
-The weekly Infra Drift run reads with the same credentials, so
-`tofu.sh drift` follows the same rule: a refresh that only loses those
+The weekly [infra drift check](../operate/docs/runbooks/infra-drift.md)
+reads with the same permissions, so it follows the same rule: a refresh that only loses those
 settings, or only sees values the vendor writes itself (`etag`, a domain
 that finished setting up), isn't drift. Any other difference is, and so is a ruleset edited since the last
 apply, or not being able to tell. The log names what differs in
@@ -134,8 +134,7 @@ and its apply mints one from the infra GitHub App, whose key is only in
 (tested by `tests/tofu_sh.test.sh` and `jimhillr/workflow_tests`). It runs
 the `infra` binary and builds nothing: each job runs `cargo build` first, in
 a step with no secrets, so a dependency's build script can't read them
-(SEC-009). Only the drift job still builds with them, until
-[the job engine replaces it](../operate/issues/jobs-infra-drift.md).
+(SEC-009).
 
 | Workflow | When | State password | Vendor credentials | Environment |
 | --- | --- | --- | --- | --- |
@@ -143,8 +142,7 @@ a step with no secrets, so a dependency's build script can't read them
 | `infra-apply.yml`, plan | push to `main` | write, locks | read | `infra` |
 | `infra-apply.yml`, apply | a stack with changes | write | apply | `infra` |
 | `infra-apply.yml`, apply credentials | a stack with a credential change | write | credentials | `infra-credentials` (waits for Jim) |
-| `infra-drift.yml` | Mondays | read, `-lock=false` | read | none |
-| The job runner's [`infra-drift` step](../operate/docs/runbooks/infra-drift.md), which replaces it | Mondays | a read-only copy, over a service binding | read | none |
+| The job runner's [`infra-drift` step](../operate/docs/runbooks/infra-drift.md) | Mondays | a read-only copy, over a service binding | read | none |
 
 Each plan is written to the job summary with its SHA-256, the guard result
 and whether it changes a credential. A PR whose plan changes a credential

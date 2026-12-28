@@ -80,16 +80,6 @@ enum Command {
         #[arg(long)]
         report: Option<PathBuf>,
     },
-    /// Name what a refresh-only plan's JSON found changed outside the code,
-    /// and write whether any of it is more than what the read credential
-    /// can't see.
-    Drift {
-        /// The refresh-only plan's JSON.
-        plan: PathBuf,
-        /// Write `{"only_unread": bool}` here (`plan_rules/src/hidden.rs`).
-        #[arg(long)]
-        report: PathBuf,
-    },
     /// Fail when a stack's read or apply credential in docs/secrets.toml
     /// doesn't declare a permission the synthesized stack needs.
     Scopes {
@@ -141,7 +131,6 @@ fn main() -> anyhow::Result<()> {
             limits,
             report,
         } => guard_command(&plan, &limits, report.as_deref()),
-        Command::Drift { plan, report } => drift_command(&plan, &report),
     }
 }
 
@@ -170,17 +159,6 @@ fn read_plan(plan: &Path) -> anyhow::Result<serde_json::Value> {
     let text =
         std::fs::read_to_string(plan).with_context(|| format!("reading {}", plan.display()))?;
     serde_json::from_str(&text).with_context(|| format!("{} is not plan JSON", plan.display()))
-}
-
-/// `infra drift <plan.json>`.
-fn drift_command(plan: &Path, report: &Path) -> anyhow::Result<()> {
-    let json = read_plan(plan)?;
-    for line in summary::drift_lines(&json)? {
-        println!("{line}");
-    }
-    let body = serde_json::json!({ "only_unread": hidden::only_unread_drift(&json) });
-    std::fs::write(report, format!("{body}\n"))
-        .with_context(|| format!("writing {}", report.display()))
 }
 
 /// `infra guard <plan.json>`.

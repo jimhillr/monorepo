@@ -97,7 +97,7 @@ The answer, also kept at `runs/<id>/result.json`:
   stack in `infra/out/` and writes `reports/infra-drift.json`
   ([src/infra_drift.rs](src/infra_drift.rs)): the resources whose live
   settings differ, by name, and why if a stack couldn't be checked. Pane's
-  Infra drift (our runner) light reads it
+  Infra drift light reads it
   ([runbook](../docs/runbooks/infra-drift.md)).
 - **Health.** `/livez`, `/readyz`, `/healthz`, `/startupz`, `/infoz` and
   `/version.json`, on the Worker and on the Container.

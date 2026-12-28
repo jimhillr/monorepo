@@ -508,3 +508,74 @@ fn test_sweep_without_tokens_lists_nothing_and_passes() {
     assert!(live.contains("\"drift\": []"), "{live}");
     assert!(out_dir.join("report.json").is_file());
 }
+
+/// The sweep's `live.json` when Cloudflare answers only the job runner's
+/// drift report, and what it printed.
+fn sweep_with_drift_report(report: &str) -> (String, String) {
+    let dir = repo(&[("standards/resources.toml", "")]);
+    let bin = dir.join("bin");
+    fs::create_dir_all(&bin).expect("bin");
+    fs::write(dir.join("report-in-r2.json"), report).expect("report");
+    let curl = bin.join("curl");
+    fs::write(
+        &curl,
+        format!(
+            "#!/usr/bin/env bash\ncat >/dev/null\ncase \"$*\" in\n  */objects/reports/infra-drift.json*) cat '{}' ;;\n  *) exit 22 ;;\nesac\n",
+            dir.join("report-in-r2.json").display()
+        ),
+    )
+    .expect("curl stub");
+    let chmod = Command::new("chmod")
+        .arg("+x")
+        .arg(&curl)
+        .status()
+        .expect("chmod");
+    assert!(chmod.success());
+    let path = std::env::var("PATH").expect("PATH");
+    let out_dir = dir.join("out");
+    let out = Command::new("bash")
+        .arg(script())
+        .arg("sweep")
+        .env("PATH", format!("{}:{path}", bin.display()))
+        .env("RESOURCES_ROOT", &dir)
+        .env("RESOURCES_OUT", &out_dir)
+        .env("CLOUDFLARE_API_TOKEN", "t")
+        .env("CLOUDFLARE_ACCOUNT_ID", "a")
+        .env_remove("GH_TOKEN")
+        .env_remove("GITHUB_STEP_SUMMARY")
+        .env_remove("GIT_DIR")
+        .env_remove("GIT_INDEX_FILE")
+        .current_dir(&dir)
+        .output()
+        .expect("run resources.sh sweep");
+    let live = fs::read_to_string(out_dir.join("live.json")).expect("live.json");
+    (live, text(&out))
+}
+
+#[test]
+fn test_sweep_reads_the_job_runners_drift_report() {
+    let now = Command::new("date")
+        .args(["-u", "+%Y-%m-%dT%H:%M:%S.123Z"])
+        .output()
+        .expect("date");
+    let now = text(&now);
+    let report = |at: &str| {
+        format!(
+            r#"{{"version":1,"taken_at":"{}","stacks":[
+            {{"stack":"auth0","commit":"c","drifted":["a.b"],"error":null,"log_key":"l"}},
+            {{"stack":"github","commit":"c","drifted":[],"error":"exit 1","log_key":"l"}}]}}"#,
+            at.trim()
+        )
+    };
+    let (live, all) = sweep_with_drift_report(&report(&now));
+    assert!(!all.contains("drift not listed"), "{all}");
+    assert!(all.contains("live settings differ from IaC: a.b"), "{all}");
+    assert!(all.contains("didn't finish: exit 1"), "{all}");
+    assert!(live.contains("\"auth0\""), "{live}");
+    // A report from a check that stopped running says nothing about today.
+    let (live, all) = sweep_with_drift_report(&report("2026-01-05T15:44:00Z"));
+    assert!(all.contains("over two weeks old"), "{all}");
+    assert!(live.contains("\"drift\": []"), "{live}");
+    let (_, all) = sweep_with_drift_report("not json");
+    assert!(all.contains("drift not listed"), "{all}");
+}

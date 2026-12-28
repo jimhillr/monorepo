@@ -15,7 +15,7 @@ What counts is [infra/plan_rules](../../../infra/plan_rules/README.md), the
 same rules Infra Plan uses.
 
 The report is `reports/infra-drift.json` in operate's private bucket, and
-pane's Health page shows it as **Infra drift (our runner)**:
+pane's Health page shows it as **Infra drift**:
 
 | Light | Means | Do |
 | --- | --- | --- |

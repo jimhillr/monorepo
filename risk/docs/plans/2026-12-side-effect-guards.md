@@ -71,9 +71,8 @@ no `--no-build` flag and always runs `[build]`, so a Worker deploys from
 SEC-009 (`chores secret-builds`,
 [security.md](../../../standards/docs/security.md#checks)) keep it so. Since 2026-12-26 the infra workflows build `infra` before any
 step holds a secret to act with, and the Android APK is signed after it is
-built. Left: the weekly drift job, which goes with
-[its move to the job engine](../../../operate/issues/jobs-infra-drift.md),
-and [the deploy in its own job](../../issues/side-effects-deploy-own-job.md),
+built. The weekly drift job left GitHub on 2026-12-28.
+Left: [the deploy in its own job](../../issues/side-effects-deploy-own-job.md),
 so a build step can't leave something behind for it.
 
 ## Tools we looked at

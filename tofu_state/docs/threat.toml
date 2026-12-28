@@ -51,7 +51,7 @@ setting = "github-secret-cloudflare-account-id"
 [[secret]]
 name = "TOFU_STATE_READ_PASSWORD"
 where = "github"
-used_by = ["tofu-state-deploy.yml (to set the Worker secret)", "infra-plan.yml", "infra-drift.yml"]
+used_by = ["tofu-state-deploy.yml (to set the Worker secret)", "infra-plan.yml"]
 scope = "Reads state; can't write or lock"
 setting = "github-secrets-tofu-state"
 

@@ -1,6 +1,6 @@
 //! The infra drift step: writes one stack's committed `OpenTofu` code out of
 //! the bare checkout, puts its state beside it and runs a refresh-only plan,
-//! as `infra/scripts/tofu.sh drift` does on GitHub Actions. What counts as
+//! What counts as
 //! drift is `infra/plan_rules`, the same code the `infra` CLI runs.
 //!
 //! The one program is the static `OpenTofu` binary the image carries, run with

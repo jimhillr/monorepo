@@ -1,6 +1,6 @@
-//! Tests for the infra workflows: infra-plan.yml (PR plans), infra-apply.yml
-//! (plan and apply on main) and infra-drift.yml (weekly drift), against
-//! decisions 0007, 0009 and 0010.
+//! Tests for the infra workflows: infra-plan.yml (PR plans) and
+//! infra-apply.yml (plan and apply on main), against decisions 0007, 0009
+//! and 0010.
 
 use serde_yaml::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -32,8 +32,7 @@ fn env_keys(wf: &Value, job: &str) -> Vec<String> {
 /// SEC-009: a dependency's build script or proc macro runs at compile time,
 /// so `infra` is built once in a step that holds no secret, before any step
 /// is given an App token to act with, and the steps that hold secrets run
-/// the binary. The drift job still builds with them until the job engine
-/// replaces it (operate/issues/jobs-infra-drift.md).
+/// the binary.
 #[test]
 fn infra_is_built_before_any_step_holds_a_secret_to_act_with() {
     for (name, job, runs) in [
@@ -120,7 +119,7 @@ fn pr_plan_labels_from_a_job_that_runs_no_pr_code() {
 
 #[test]
 fn plans_skip_until_the_stack_is_set_up() {
-    for name in ["infra-plan.yml", "infra-apply.yml", "infra-drift.yml"] {
+    for name in ["infra-plan.yml", "infra-apply.yml"] {
         let (text, _) = load(name);
         assert!(text.contains("scripts/tofu.sh ready"), "{name}");
         assert!(
@@ -224,11 +223,7 @@ fn credential_tokens_are_never_used_outside_infra_credentials() {
 
 #[test]
 fn state_jobs_share_the_infra_concurrency_group() {
-    for name in [
-        "infra-apply.yml",
-        "infra-drift.yml",
-        "tofu-state-deploy.yml",
-    ] {
+    for name in ["infra-apply.yml", "tofu-state-deploy.yml"] {
         let (_, wf) = load(name);
         assert_eq!(wf["concurrency"]["group"].as_str(), Some("infra"), "{name}");
         assert_eq!(
@@ -242,17 +237,6 @@ fn state_jobs_share_the_infra_concurrency_group() {
         plan.get("concurrency").is_none(),
         "PR plans don't lock, and a shared group would cancel queued applies"
     );
-}
-
-#[test]
-fn drift_is_weekly_read_only_and_unlocked() {
-    let (_, wf) = load("infra-drift.yml");
-    assert!(wf["on"]["schedule"].as_sequence().is_some());
-    let drift = job_yaml(&wf, "drift");
-    assert!(drift.contains("secrets.TOFU_STATE_READ_PASSWORD"));
-    assert!(!drift.contains("WRITE_PASSWORD") && !drift.contains("_APPLY_"));
-    assert!(drift.contains("scripts/tofu.sh drift"));
-    assert!(wf["jobs"]["drift"].get("environment").is_none());
 }
 
 #[test]
@@ -338,13 +322,9 @@ fn every_infra_credentials_job_first_checks_its_approval_gate() {
 
 #[test]
 fn the_github_stack_plans_with_the_read_app_and_applies_with_the_infra_app() {
-    // Plans and drift mint a token from the read-only infra GitHub App; only
+    // Plans mint a token from the read-only infra GitHub App; only
     // the infra-credentials apply may mint one from the infra GitHub App.
-    for (name, job) in [
-        ("infra-plan.yml", "plan"),
-        ("infra-apply.yml", "plan"),
-        ("infra-drift.yml", "drift"),
-    ] {
+    for (name, job) in [("infra-plan.yml", "plan"), ("infra-apply.yml", "plan")] {
         let (_, wf) = load(name);
         let text = job_yaml(&wf, job);
         assert!(text.contains("actions/create-github-app-token"), "{name}");
@@ -497,7 +477,6 @@ fn every_infra_job_secret_is_provisioned_in_its_environment() {
     for wf_name in [
         "infra-plan.yml",
         "infra-apply.yml",
-        "infra-drift.yml",
         "infra-mint.yml",
         "infra-bootstrap-admin.yml",
         "tofu-state-deploy.yml",

@@ -25,8 +25,8 @@
 //! | Finding | Meaning | Fails the sweep |
 //! | --- | --- | --- |
 //! | `unmanaged` | A claimed or kept resource no `wrangler.toml` or infra stack defines | only for a kind in `[iac] managed` |
-//! | `drift` | A stack's newest Infra Drift run failed: its live settings differ from infra-as-code | only when the stack holds a kind in `[iac] managed` |
-//! | `drift-unchecked` | A stack's newest Infra Drift run was cancelled or timed out | no |
+//! | `drift` | The newest infra drift report names a stack's resources: its live settings differ from infra-as-code | only when the stack holds a kind in `[iac] managed` |
+//! | `drift-unchecked` | The newest infra drift report says a stack couldn't be checked | no |
 //! | `exempt-overdue` | An `[[iac.exempt]]` entry past its `review` date | no |
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -52,21 +52,23 @@ pub struct Live {
     pub unlisted: Vec<Unlisted>,
     #[serde(default)]
     pub resources: Vec<LiveResource>,
-    /// Each stack's result in the newest finished Infra Drift run.
+    /// Each stack's result in the job runner's newest infra drift report.
     #[serde(default)]
     pub drift: Vec<Drift>,
 }
 
-/// One stack's job in the Infra Drift workflow (decision 0007).
+/// One stack in the job runner's `reports/infra-drift.json`
+/// (operate/docs/runbooks/infra-drift.md).
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct Drift {
     pub stack: String,
-    /// The job's conclusion: `success`, `failure`, `cancelled`, ...
+    /// The addresses of the resources whose live settings differ.
     #[serde(default)]
-    pub conclusion: String,
+    pub drifted: Vec<String>,
+    /// Why the check didn't finish, if it didn't.
     #[serde(default)]
-    pub url: String,
-    /// When the job finished, YYYY-MM-DD.
+    pub error: Option<String>,
+    /// When the report was written, YYYY-MM-DD.
     #[serde(default)]
     pub date: String,
 }
@@ -350,7 +352,7 @@ fn level(managed: bool) -> &'static str {
 }
 
 /// Unmanaged findings for every wanted resource no infra-as-code defines, drift
-/// findings from the Infra Drift run, and overdue exemptions.
+/// findings from the infra drift report, and overdue exemptions.
 fn iac_findings(live: &Live, claims: &Claims, rows: &[Row], today: &str) -> Vec<IacFinding> {
     let managed = |kind: &str| claims.iac.managed.iter().any(|k| k == kind);
     let exempt = |kind: &str| claims.iac.exempt.iter().any(|e| e.kind == kind);
@@ -387,27 +389,27 @@ fn iac_findings(live: &Live, claims: &Claims, rows: &[Row], today: &str) -> Vec<
         } else {
             format!(" on {}", d.date)
         };
-        let (finding, lvl, what) = match d.conclusion.as_str() {
-            "success" | "skipped" => continue,
-            "failure" => (
-                "drift",
-                level(stack_managed),
-                "live settings differ from IaC",
-            ),
-            _ => (
+        let (finding, lvl, what) = if let Some(why) = &d.error {
+            (
                 "drift-unchecked",
                 "warning",
-                "the drift check didn't finish",
-            ),
+                format!("the drift check didn't finish: {why}"),
+            )
+        } else if d.drifted.is_empty() {
+            continue;
+        } else {
+            (
+                "drift",
+                level(stack_managed),
+                format!("live settings differ from IaC: {}", d.drifted.join(", ")),
+            )
         };
         out.push(IacFinding {
             kind: "stack".into(),
             name: d.stack.clone(),
             finding,
             level: lvl,
-            note: format!("Infra Drift{when} ({}): {what} {}", d.conclusion, d.url)
-                .trim_end()
-                .to_string(),
+            note: format!("infra drift report{when}: {what}"),
         });
     }
     for e in &claims.iac.exempt {
@@ -887,19 +889,19 @@ review = "2027-01-01"
     }
 
     #[test]
-    fn drift_comes_from_the_infra_drift_run() {
-        let drift = |stack: &str, conclusion: &str| Drift {
+    fn drift_comes_from_the_infra_drift_report() {
+        let drift = |stack: &str, drifted: &[&str], error: Option<&str>| Drift {
             stack: stack.into(),
-            conclusion: conclusion.into(),
-            url: format!("https://github.com/x/actions/runs/1/{stack}"),
+            drifted: drifted.iter().map(ToString::to_string).collect(),
+            error: error.map(Into::into),
             date: "2026-11-23".into(),
         };
         let live = Live {
             drift: vec![
-                drift("cloudflare", "failure"),
-                drift("auth0", "failure"),
-                drift("github", "success"),
-                drift("posthog", "cancelled"),
+                drift("cloudflare", &["a.b", "c.d"], None),
+                drift("auth0", &["e.f"], None),
+                drift("github", &[], None),
+                drift("posthog", &[], Some("it ran past its timeout")),
             ],
             ..Live::default()
         };
@@ -908,7 +910,7 @@ review = "2027-01-01"
         let cf = finding(&r, "stack", "cloudflare").unwrap();
         assert_eq!((cf.finding, cf.level), ("drift", "error"));
         assert!(cf.note.contains("on 2026-11-23"), "{}", cf.note);
-        assert!(cf.note.ends_with("/cloudflare"), "{}", cf.note);
+        assert!(cf.note.ends_with(": a.b, c.d"), "{}", cf.note);
         let a = finding(&r, "stack", "auth0").unwrap();
         assert_eq!((a.finding, a.level), ("drift", "warning"));
         assert!(finding(&r, "stack", "github").is_none());

@@ -115,12 +115,12 @@ not a definition). The sweep adds these findings beside the statuses:
 | Finding | Meaning | Red |
 | --- | --- | --- |
 | `unmanaged` | A `claimed` or `kept` resource of a kind that isn't exempt, and no IaC defines it (a `[[keep]]`, a DNS record claimed only by a `threat.toml` url) | only for a kind in `managed` |
-| `drift` | A stack's job in the newest finished [Infra Drift](../../.github/workflows/infra-drift.yml) run failed: its live settings differ from IaC | only when the stack holds a kind in `managed` |
-| `drift-unchecked` | That job was cancelled or timed out | no |
+| `drift` | The newest [infra drift report](../../operate/docs/runbooks/infra-drift.md) names resources in a stack whose live settings differ from IaC | only when the stack holds a kind in `managed` |
+| `drift-unchecked` | That report says the stack couldn't be checked | no |
 | `exempt-overdue` | An `[[iac.exempt]]` entry past its `review` date | no |
 
-Infra Drift runs half an hour after the sweep, so the sweep reports the
-previous week's drift run. Orphans and retired resources get no IaC
+The drift check runs after the sweep, so the sweep reports the previous
+week's result. Orphans and retired resources get no IaC
 finding: they are already findings of their own. Onboarding a kind moves
 it into IaC and adds it to `managed` in the same PR, so unmanaged becomes
 an error for it.
@@ -260,7 +260,7 @@ removing a definition needs an entry too. A retirement entry uses the same
 workflow's `GITHUB_TOKEN`, every Pages project (with its deployment
 count), Worker, Cron Trigger, D1 database, KV namespace, Queue, DNS record
 (once a zone exists), branch, release and Actions cache (one row per ref),
-and each stack's result in the newest finished Infra Drift run, into
+and each stack's result in the job runner's newest infra drift report, into
 `live.json`. A kind a token can't read is a warning, not a failure,
 and retired entries of that kind are left alone. `chores sweep` then gives
 each one a status:

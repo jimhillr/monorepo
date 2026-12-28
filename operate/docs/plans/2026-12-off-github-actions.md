@@ -79,8 +79,8 @@ Planned elsewhere, which this plan follows rather than repeats:
   [phase 5](../../../forge/issues/private-github-phase-5-deploys-off-runners.md).
 - OpenTofu: [deploy phase 3 tofu dispatch](../../../deploy/docs/issues/deploy-phase-3-tofu-dispatch.md)
   sent plans and applies to a forge runner. With Jim's Container choice
-  they go to a job engine Container step instead; drift moves with
-  [jobs-infra-drift](../../issues/jobs-infra-drift.md).
+  they go to a job engine Container step instead; drift already
+  [runs there](../runbooks/infra-drift.md).
 - Prebuilt tools: [prebuilt-binaries-off-github](../../../forge/issues/prebuilt-binaries-off-github.md)
   (R2 plus a hash pin). Its build waited for an OS seat; it can use the
   same Container step.
@@ -115,7 +115,7 @@ Planned elsewhere, which this plan follows rather than repeats:
 | evals-triage | daily 12:30 | Job, git write | Job engine | [jobs-evals-triage](../../issues/jobs-evals-triage.md) |
 | all-dependency-audit | daily 10:30 | Job | Job engine, OSV over HTTP | [jobs-dependency-audit](../../issues/jobs-dependency-audit.md) |
 | all-security-scans | Mon 15:00 | Job, needs gitleaks + git | Job engine Linux step | [jobs-security-scans](../../issues/jobs-security-scans.md) |
-| infra-drift | Mon 15:30 | Job, needs OpenTofu | Job engine Linux step (built, runs beside the workflow until one Monday agrees) | [jobs-infra-drift](../../issues/jobs-infra-drift.md) |
+| infra-drift | Mon 15:30 | Job, needs OpenTofu | Job engine Linux step | done 2026-12-28 ([runbook](../runbooks/infra-drift.md)) |
 | bear-down-gameday | every 10 min on game days | Product compute | Bear Down odds container | [odds-compute-container-seat](../../../bear_down/issues/odds-compute-container-seat.md) |
 | push-main (deploy jobs) | push to main | Deploy | Deploy Worker | [phase 5](../../../forge/issues/private-github-phase-5-deploys-off-runners.md) |
 | weekly-cd | Sun 10:30 | Deploy | Deploy Worker | phase 5 |

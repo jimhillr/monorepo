@@ -73,7 +73,7 @@ flowchart LR
 | Checks | Where they run now | What gives them a button |
 | --- | --- | --- |
 | Free tiers, vendor billing | Job engine | This PR |
-| Security advisories, workflow scan, infra drift (our runner) | Job engine, job runner | The 2026-12-27 amendment |
+| Security advisories, workflow scan, infra drift | Job engine, job runner | The 2026-12-27 amendment |
 | Public surfaces | Built in the engine, switched off | [Its move](../../../operate/issues/jobs-public-surfaces.md) |
 | Security scans | GitHub | [Their move](../../../operate/issues/jobs-security-scans.md) |
 | Pull request checks, weekly CI, coverage | GitHub | The [Containers CI seat](../../../forge/issues/private-github-containers-seat.md), which Jim chose to keep off until there is cash flow (2026-12-23) |

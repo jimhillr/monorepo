@@ -14,8 +14,8 @@ from those words when a report is late.
 **A schedule stops with its account.** GitHub runs a schedule as whoever
 last changed its `cron:` line on `main`, and stops it, without a word,
 when that account is gone. Five schedules (Evals Triage, Infra Drift,
-All Retire Resources, Telemetry Feedback Export and Infra Mint) last ran
-before the `jimhillr-agt` user was deleted on 2026-12-19; every schedule
+which has since moved to our job runner, All Retire Resources, Telemetry
+Feedback Export and Infra Mint) last ran before the `jimhillr-agt` user was deleted on 2026-12-19; every schedule
 whose cron line the gate had landed kept running. A commit that changes the
 cron line starts it again, as the gate's account, so if the gate ever
 moves to a new account, change every `cron:` line once. The lasting
@@ -218,7 +218,8 @@ Tests: `jimhillr/workflow_tests/tests/downloads_workflow_tests.rs`.
 read-only credentials and no lock. `infra-apply.yml` plans on `main` in the
 `infra` environment and applies exactly that saved plan, in `infra`, or in
 `infra-credentials` after Jim's approval when it changes a credential
-(decision 0010). `infra-drift.yml` runs a refresh-only plan every Monday.
+(decision 0010). The weekly drift check runs on the
+[job runner](../../operate/docs/runbooks/infra-drift.md).
 `tofu-state-deploy.yml` deploys the OpenTofu state Worker (`tofu_state`,
 decision 0009) in `infra`. `infra-mint.yml`, run by hand in
 `infra-credentials`, mints every other infra secret straight into GitHub

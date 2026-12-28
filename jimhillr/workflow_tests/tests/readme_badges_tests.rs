@@ -40,7 +40,7 @@ fn main_workflows() -> Vec<String> {
 #[test]
 fn test_main_workflows_are_found() {
     let workflows = main_workflows();
-    for expected in ["push-main.yml", "nightly-ci.yml", "infra-drift.yml"] {
+    for expected in ["push-main.yml", "nightly-ci.yml", "infra-mint.yml"] {
         assert!(
             workflows.iter().any(|w| w == expected),
             "{expected} should count as a workflow that runs on main, got {workflows:?}"

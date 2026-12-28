@@ -9,14 +9,11 @@
 #                                      plan.txt, report.json, plan.sha256
 #   tofu.sh apply   STACK ROLE DIR     apply exactly DIR/plan.tfplan after
 #                                      checking DIR/plan.sha256
-#   tofu.sh drift   STACK              refresh-only plan; exit 2 on drift,
-#                                      not on settings the read credential
-#                                      can't see (plan_rules/src/hidden.rs)
 #   tofu.sh rekey   STACK              re-encrypt STACK's state with the
 #                                      current passphrase, after a rotation
 #
-# ROLE picks the vendor credentials: `read` (PR plans, plans on main and
-# drift), `apply` (the infra environment) or `credentials` (the
+# ROLE picks the vendor credentials: `read` (PR plans and plans on main),
+# `apply` (the infra environment) or `credentials` (the
 # infra-credentials environment, decision 0010). They come from the
 # environment under their GitHub secret names and are mapped to the names the
 # provider reads; nothing is written to disk.
@@ -24,11 +21,9 @@
 # It builds nothing: a dependency's build script or proc macro would run with
 # the secrets in its environment (SEC-009). Run `cargo build` first, in a step
 # with no secrets; INFRA_BIN names the binary when it isn't target/debug/infra.
-# Only `drift` still builds, until its workflow goes
-# (operate/issues/jobs-infra-drift.md).
 #
 # Always needs TOFU_STATE_ORIGIN, TF_HTTP_PASSWORD (the read password for PR
-# plans and drift, the write password otherwise) and TOFU_STATE_PASSPHRASE.
+# plans, the write password otherwise) and TOFU_STATE_PASSPHRASE.
 # A PR plan (TOFU_LOCK=false) reads state without locking.
 #
 # The passphrase has generations (infra/issues/iac-rotate-state-passphrase.md).
@@ -56,7 +51,7 @@ trap cf_cleanup EXIT
 
 mode=${1:-}
 stack=${2:-}
-[ -n "$mode" ] && [ -n "$stack" ] || die "usage: tofu.sh ready|plan|apply|drift|rekey STACK [ROLE] [DIR]"
+[ -n "$mode" ] && [ -n "$stack" ] || die "usage: tofu.sh ready|plan|apply|rekey STACK [ROLE] [DIR]"
 [[ "$stack" =~ ^[a-z0-9_-]+$ ]] || die "bad stack name '$stack'"
 [ -d "$here/out/$stack" ] || die "no stack $stack in infra/out/"
 
@@ -318,11 +313,7 @@ passphrase() {
 }
 
 infra() {
-  if [ "$mode" = drift ] && [ -z "${INFRA_BIN:-}" ]; then
-    (cd "$here" && cargo run --quiet -- "$@")
-  else
-    "$infra_bin" "$@"
-  fi
+  "$infra_bin" "$@"
 }
 
 # Stop before any credential is used when the binary wasn't built.
@@ -472,48 +463,6 @@ apply() {
     cf_sync_pane_access_vars
   fi
   echo "### Applied: $1 (plan \`$(cut -d' ' -f1 "$dir/plan.sha256")\`)" | summary
-}
-
-drift() {
-  init "$1"
-  local code=0 dir edited=1 why="" note="none"
-  dir=$(mktemp -d)
-  (cd "$here/out/$1" && tofu plan -no-color -refresh-only -lock=false -detailed-exitcode -out="$dir/drift.tfplan") || code=$?
-  case "$code" in
-    0) ;;
-    2)
-      # The JSON plan holds values, so it goes as soon as it is read.
-      (cd "$here/out/$1" && tofu show -json "$dir/drift.tfplan") >"$dir/drift.json"
-      infra drift "$dir/drift.json" --report "$dir/report.json"
-      rm -f "$dir/drift.json"
-      if jq -e '.only_unread == true' "$dir/report.json" >/dev/null 2>&1; then
-        code=0
-        note="none; the differences in the log are settings the vendor doesn't show the read credential, or ones it writes itself"
-      fi
-      ;;
-  esac
-  rm -rf "$dir"
-  case "$code" in
-    0) ;;
-    2) drifted "$1" "the live settings differ from state; see the log"; return 2 ;;
-    *) die "drift plan failed for $1" ;;
-  esac
-  # A refresh can't show a bypass someone added to a ruleset by hand.
-  if [ "$1" = github ]; then
-    edited=0
-    why=$(github_rulesets_edited) || edited=$?
-  fi
-  case "$edited" in
-    0) drifted "$1" "ruleset \`$why\` was edited after the last apply, outside this code"; return 2 ;;
-    1) drifted "$1" "$note" ;;
-    *) drifted "$1" "can't tell whether a ruleset was edited since the last apply: $why"; return 2 ;;
-  esac
-}
-
-# Say a stack's drift result in the log and the job summary.
-drifted() {
-  echo "### Drift: $1: $2"
-  echo "### Drift: $1: $2" | summary
 }
 
 # Re-encrypt a stack's state under the current generation's key. The key
