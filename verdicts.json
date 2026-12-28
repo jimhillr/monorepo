@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-28T01:02:34.533261369Z",
+  "generated_at": "2026-12-28T01:04:55.622475838Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 25,
@@ -1672,9 +1672,9 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "nightly-android-download failed in cd at 2026-12-27 17:16:29.112885939 UTC",
-            "nightly-downloads-are-fresh failed in cd at 2026-12-27 17:16:29.112885939 UTC",
-            "nightly-macos-download failed in cd at 2026-12-27 17:16:29.112885939 UTC"
+            "nightly-android-download failed in cd at 2026-12-28 01:03:20.517138265 UTC",
+            "nightly-downloads-are-fresh failed in cd at 2026-12-28 01:03:20.517138265 UTC",
+            "nightly-macos-download failed in cd at 2026-12-28 01:03:20.517138265 UTC"
           ]
         },
         {
