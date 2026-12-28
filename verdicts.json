@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-28T03:28:45.220736036Z",
+  "generated_at": "2026-12-28T05:01:05.222864611Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 25,
-    "percent": 13.3,
-    "musts_percent": 20.6,
-    "judged_percent": 16.9,
+    "percent": 13.2,
+    "musts_percent": 20.5,
+    "judged_percent": 16.7,
     "warn_below": 80.0,
     "warning": true
   },
@@ -1145,15 +1145,15 @@
     },
     {
       "project": "bear_down",
-      "musts": 8,
-      "musts_in_production": 8,
+      "musts": 9,
+      "musts_in_production": 9,
       "coverage": {
-        "requirements": 24,
+        "requirements": 25,
         "met": 17,
-        "percent": 70.8,
+        "percent": 68.0,
         "musts_met": 7,
-        "musts_percent": 87.5,
-        "warning": false
+        "musts_percent": 77.8,
+        "warning": true
       },
       "requirements": [
         {
@@ -1247,7 +1247,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-28 03:16:32.214024474 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-28 04:59:58.815334804 UTC"
           ]
         },
         {
@@ -1262,7 +1262,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-28 03:16:32.214024474 UTC"
+            "live-archive-index failed in cd at 2026-12-28 04:59:58.815334804 UTC"
           ]
         },
         {
@@ -1336,6 +1336,15 @@
           "title": "What is certain comes before any odds",
           "priority": "must",
           "verdict": "met"
+        },
+        {
+          "requirement": "BEAR-025",
+          "title": "One picked week for every page",
+          "priority": "must",
+          "verdict": "at-risk",
+          "reasons": [
+            "weeks-to-come-page has no cd results yet"
+          ]
         }
       ]
     },
