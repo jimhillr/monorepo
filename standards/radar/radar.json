@@ -1107,10 +1107,8 @@
     "quadrant": "Platforms",
     "isNew": "FALSE",
     "kind": "technology",
-    "description": "Used only by luggage (on hold). Decision 0004 puts committed files, committed SQLite and then D1 first, so don't start new work on it.",
-    "exemplars": [
-      "luggage"
-    ],
+    "description": "No project uses it; luggage dropped it on 2026-12-27. Decision 0004 puts committed files, committed SQLite and then D1 first, so don't start new work on it.",
+    "exemplars": [],
     "sources": [
       "standards/docs/README.md",
       "standards/docs/decisions/0004-database-engine.md"

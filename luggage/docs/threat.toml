@@ -1,7 +1,7 @@
 # luggage: threat model. Format and rules: standards/docs/security.md
 # The long form, for the system as designed, is docs/threat.md.
 reviewed = "2026-12-07"
-summary = "On hold and not deployed: a prototype bellhop API that runs only locally with an in-memory database. The designed system (docs/threat.md) seals a person's data on their devices, stores it with vendors that can't read it, and shares fields by sealed, time-boxed bags."
+summary = "On hold and not deployed: a prototype bellhop API that runs only locally and keeps its data in memory. The designed system (docs/threat.md) seals a person's data on their devices, stores it with vendors that can't read it, and shares fields by sealed, time-boxed bags."
 notes = "The [[threat]] entries below are the designed system's main threats, so the design is checked from the start. Surfaces, secrets and sign-in are added when something is first deployed."
 
 [[surface]]
@@ -9,7 +9,7 @@ name = "bellhop prototype"
 kind = "api"
 access = "none"
 data = "personal"
-notes = "The Axum service in src/bellhop, with a Swagger UI. Not deployed anywhere; runs on localhost with an in-memory SurrealDB and holds only test data. It has no sign-in and must not be deployed as it is. The architecture plan replaces it (docs/plans/2026-12-architecture.md)."
+notes = "The Axum service in src/bellhop, with a Swagger UI. Not deployed anywhere; runs on localhost with an in-memory closet and holds only test data. It has no sign-in and must not be deployed as it is. The architecture plan replaces it (docs/plans/2026-12-architecture.md)."
 
 [[surface]]
 name = "luggage crate"

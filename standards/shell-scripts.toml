@@ -10,7 +10,6 @@ scripts = [
   "infra/scripts/tofu.sh",
   "infra/tests/env_gate_sh.test.sh",
   "infra/tests/tofu_sh.test.sh",
-  "luggage/database/start-local.sh",
   "standards/scripts/affected.sh",
   "standards/scripts/audit.sh",
   "standards/scripts/bevy-release.sh",

@@ -36,7 +36,7 @@ until Jim says so.
 
 ### Now
 
-- Nothing. The prototype crate (Axum bellhop, SurrealDB closet) stays as
+- Nothing. The prototype crate (Axum bellhop, in-memory closet) stays as
   it is.
 
 ### Next
@@ -45,7 +45,7 @@ until Jim says so.
   post-quantum crates approved by the risk domain, and the public review
   opened ([phase 0](../issues/architecture-phase-0-format-and-review.md)).
 - The crate split into `luggage_cube`, `luggage_seal`, `luggage_locker`
-  and `luggage_closet`; SurrealDB removed.
+  and `luggage_closet`.
 
 ### Later
 

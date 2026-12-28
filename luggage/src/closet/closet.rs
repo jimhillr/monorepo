@@ -11,8 +11,7 @@ use crate::{
 #[derive(Serialize, Deserialize, PartialEq, Debug, Clone, JsonSchema, Default)]
 pub enum ClosetBuiltinType {
     #[default]
-    LocalSurrealDb,
-    RemoteSurrealDb,
+    Memory,
 }
 
 #[derive(Serialize, Deserialize, PartialEq, Debug, Clone, JsonSchema, Default)]

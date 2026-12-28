@@ -1,8 +1,8 @@
 {
-  "name": "local_surreal_db_test",
+  "name": "memory_closet_test",
   "closet": {
-    "name": "second_local_db",
+    "name": "second_closet",
     "execution_type": "Builtin",
-    "builtin_type": "LocalSurrealDb"
+    "builtin_type": "Memory"
   }
 }

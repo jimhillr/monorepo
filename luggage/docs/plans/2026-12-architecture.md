@@ -863,11 +863,12 @@ token on a public ledger.
 
 ## The code that exists
 
-The current crate (an Axum bellhop, cubes with JSON Schema, a SurrealDB
+The current crate (an Axum bellhop, cubes with JSON Schema, an in-memory
 closet) predates this plan. Cubes, definitions and ids carry over. The
-SurrealDB closet does not: SurrealDB is on Hold in the tech radar, and a
-closet is now objects in a locker, with SQLite at most as a local cache
-on the device. Phase 1 replaces it.
+closet does not: a closet is now objects in a locker, with SQLite at most
+as a local cache on the device. Phase 1 replaces it. The crate's first
+closet used SurrealDB, which was removed on 2026-12-27 because every
+release brings in an `rsa` crate with a known, unfixed timing flaw.
 
 ## Seats
 

@@ -53,12 +53,12 @@ mod tests {
             );
         }
         let startup_config = get_startup_configuration()?;
-        assert_eq!(startup_config.name, Some("local_surreal_db_test".into()));
+        assert_eq!(startup_config.name, Some("memory_closet_test".into()));
 
         let closet = startup_config.closet.expect("Closet should not be None");
-        assert_eq!(closet.name, "second_local_db");
+        assert_eq!(closet.name, "second_closet");
         assert_eq!(closet.execution_type, ClosetExecutionType::Builtin);
-        assert_eq!(closet.builtin_type, Some(ClosetBuiltinType::LocalSurrealDb));
+        assert_eq!(closet.builtin_type, Some(ClosetBuiltinType::Memory));
         unsafe {
             env::remove_var(STARTUP_CONFIGURATION_ENV_VARIABLE_NAME);
         }
@@ -70,12 +70,12 @@ mod tests {
     fn parse_config() -> Result<()> {
         let input = include_str!("../../tests/assets/test_config.json");
         let startup_config: StartupConfiguration = serde_json::from_str(input)?;
-        assert_eq!(startup_config.name, Some("local_surreal_db_test".into()));
+        assert_eq!(startup_config.name, Some("memory_closet_test".into()));
 
         let closet = startup_config.closet.expect("Closet should not be None");
-        assert_eq!(closet.name, "second_local_db");
+        assert_eq!(closet.name, "second_closet");
         assert_eq!(closet.execution_type, ClosetExecutionType::Builtin);
-        assert_eq!(closet.builtin_type, Some(ClosetBuiltinType::LocalSurrealDb));
+        assert_eq!(closet.builtin_type, Some(ClosetBuiltinType::Memory));
         return Ok(());
     }
 }

@@ -8,7 +8,6 @@ use axum::{
 };
 
 use serde::{Deserialize, Serialize};
-use surrealdb::engine::local::Db;
 use utoipa::OpenApi;
 use utoipa_swagger_ui::SwaggerUi;
 use uuid::Uuid;
@@ -16,7 +15,7 @@ use uuid::Uuid;
 use crate::{
     closet::{
         closet::{Closet, ClosetBuiltinType, ClosetCreator},
-        providers::surrealdb::SurrealDbClosetProvider,
+        providers::memory::MemoryClosetProvider,
     },
     core::core::LuggageId,
     cube::cube::{Cube, CubeHeader},
@@ -50,16 +49,16 @@ struct ApiDoc;
 pub struct AppState {
     pub root_closet_id: Uuid,
     pub closet_registry: HashMap<Uuid, Closet>,
-    pub closet_providers: HashMap<Uuid, SurrealDbClosetProvider<Db>>, // TODO: Make the provider abstract
+    pub closet_providers: HashMap<Uuid, MemoryClosetProvider>, // TODO: Make the provider abstract
 }
 
 pub async fn app(config: Option<StartupConfiguration>) -> Result<Router, LuggageError> {
     let root_closet_id = Uuid::now_v7();
     let root_closet = Closet::default();
-    let root_closet_provider = SurrealDbClosetProvider::<Db>::new("bellhop", "bellhop").await?;
+    let root_closet_provider = MemoryClosetProvider::default();
     let mut closet_registry: HashMap<Uuid, Closet> = HashMap::new();
     closet_registry.insert(root_closet_id, root_closet);
-    let mut closet_providers: HashMap<Uuid, SurrealDbClosetProvider<Db>> = HashMap::new();
+    let mut closet_providers: HashMap<Uuid, MemoryClosetProvider> = HashMap::new();
     closet_providers.insert(root_closet_id, root_closet_provider);
 
     if let Some(c) = config
@@ -69,13 +68,7 @@ pub async fn app(config: Option<StartupConfiguration>) -> Result<Router, Luggage
         closet_registry.insert(additional_closet_id, closet.clone());
         if let Some(t) = closet.builtin_type {
             let closet_provider = match t {
-                ClosetBuiltinType::LocalSurrealDb => {
-                    SurrealDbClosetProvider::<Db>::new("bellhop", "bellhop").await?
-                }
-                ClosetBuiltinType::RemoteSurrealDb => {
-                    // TODO: Actually connect to a remote db
-                    SurrealDbClosetProvider::<Db>::new("bellhop", "bellhop").await?
-                }
+                ClosetBuiltinType::Memory => MemoryClosetProvider::default(),
             };
             closet_providers.insert(additional_closet_id, closet_provider);
         }
