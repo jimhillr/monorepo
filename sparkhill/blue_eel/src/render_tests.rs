@@ -50,7 +50,7 @@ fn every_page_has_the_header_with_both_drawers_closed() {
                 "<a href=\"/settings\" class=\"menu-item\"",
                 "<a href=\"/\" class=\"brand\"",
                 // A new learner reads the device's own font.
-                "font-family: system-ui, -apple-system, sans-serif",
+                "<div class=\"shell\">",
             ],
         );
         assert!(!html.contains("role=\"dialog\""), "{path} opened a drawer");
@@ -272,7 +272,7 @@ fn the_compare_panel_gives_both_verdicts_and_saves_with_a_label() {
         &html,
         &[
             "<b>points: </b><span>passed</span>",
-            "<small style=\"color: #555;\">ink 0.90</small>",
+            "<small>ink 0.90</small>",
             "<b>curves: </b><span>missed: too small or too large</span>",
             "scale 0.40",
             "<select name=\"label\"",

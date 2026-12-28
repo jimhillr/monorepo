@@ -58,7 +58,7 @@ pub const SUPPORT_PAGE: &str = "/support";
 pub const PAGE_HEADERS: [(&str, &str); 9] = [
     (
         "Content-Security-Policy",
-        "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://api.blue-eel.jimhillr.com https://account.jimhillr.com; img-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; font-src 'self'; manifest-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+        "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://api.blue-eel.jimhillr.com https://account.jimhillr.com; img-src 'self'; style-src 'self'; style-src-attr 'none'; font-src 'self'; manifest-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
     ),
     ("Referrer-Policy", "no-referrer"),
     ("X-Content-Type-Options", "nosniff"),

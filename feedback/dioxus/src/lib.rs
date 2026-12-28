@@ -22,7 +22,7 @@
 use dioxus::prelude::*;
 pub use feedback_model::About;
 pub use feedback_widget::{Form, Product, Sent, Topic};
-pub use help::{HelpLink, HelpPanel, SEARCH_LABEL, contents};
+pub use help::{HELP_CSS, HelpLink, HelpPanel, SEARCH_LABEL, contents};
 
 mod help;
 

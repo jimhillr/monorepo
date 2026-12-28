@@ -1,54 +1,13 @@
-//! Blue Eel's parts are classes in `public/assets/app.css`, not `style=""`
-//! attributes, so its Content Security Policy can stop allowing them
-//! (SPK-T15, `../issues/blue-eel-csp-without-style-attributes.md`).
+//! Every look in Blue Eel is a class in `public/assets/app.css` or another
+//! sheet, never a `style=""` attribute: its Content Security Policy refuses
+//! them (`style-src-attr 'none'`, SPK-T15), so one would draw nothing.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-/// The screens already moved to classes. A file whose last
-/// `style:` goes joins the list.
-const MOVED: [&str; 40] = [
-    "components/actor_chip.rs",
-    "components/class_pictures.rs",
-    "components/forget_learner.rs",
-    "components/grants.rs",
-    "components/grown_ups.rs",
-    "components/learner_data.rs",
-    "components/my_class.rs",
-    "components/my_class/program_form.rs",
-    "components/my_learners.rs",
-    "components/save_copy.rs",
-    "components/schools.rs",
-    "components/schools/adding.rs",
-    "components/schools/class_card.rs",
-    "components/schools/class_practice.rs",
-    "components/schools/home_list.rs",
-    "components/schools/school_card.rs",
-    "components/set_up_family.rs",
-    "components/setup_prompt.rs",
-    "components/share_panel.rs",
-    "components/sign_in_here.rs",
-    "experts/learners/held.rs",
-    "pages/congratulations.rs",
-    "pages/data.rs",
-    "pages/grown_ups.rs",
-    "pages/help.rs",
-    "pages/home.rs",
-    "pages/join.rs",
-    "pages/join/grants.rs",
-    "pages/money.rs",
-    "pages/my_class.rs",
-    "pages/my_learners.rs",
-    "pages/not_found.rs",
-    "pages/personas.rs",
-    "pages/practice_settings.rs",
-    "pages/sharing.rs",
-    "pages/sign_in.rs",
-    "pages/start_session.rs",
-    "pages/welcome.rs",
-    "pages/your_account.rs",
-    "parts.rs",
-];
+/// Names that start as the parts do but aren't parts: `Icon`'s wrapper,
+/// which has no look, and the practice canvas's id.
+const NOT_PARTS: [&str; 2] = ["eel-icon", "eel-canvas"];
 
 fn read(path: &str) -> String {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(path);
@@ -87,38 +46,66 @@ fn eel_names(text: &str, starts: &[char]) -> BTreeSet<String> {
         .collect()
 }
 
+/// Every source file's path and text.
+fn sources() -> Vec<(PathBuf, String)> {
+    rust_files(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src"))
+        .into_iter()
+        .map(|path| {
+            let text = std::fs::read_to_string(&path)
+                .unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+            (path, text)
+        })
+        .collect()
+}
+
 #[test]
-fn the_moved_screens_set_no_style_attribute() {
-    for file in MOVED {
-        let source = read(&format!("src/{file}"));
+fn no_screen_sets_a_style_attribute() {
+    let sources = sources();
+    assert!(sources.len() > 100, "found only {} files", sources.len());
+    for (path, source) in sources {
         assert!(
             !source.contains(" style:"),
-            "src/{file} sets a style attribute: use a class in public/assets/app.css"
+            "{} sets a style attribute: use a class in public/assets/app.css",
+            path.display()
         );
     }
 }
 
 #[test]
-fn every_part_a_moved_screen_names_has_its_rule() {
-    let css = read("public/assets/app.css");
-    let defined = eel_names(&css, &['.']);
-    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-    for file in MOVED {
-        let source = read(&format!("src/{file}"));
+fn every_part_has_its_rule_and_every_rule_its_part() {
+    let defined = eel_names(&read("public/assets/app.css"), &['.']);
+    let mut used = BTreeSet::new();
+    for (path, source) in sources() {
         for name in eel_names(&source, &['"', ' ']) {
             assert!(
-                defined.contains(&name),
-                "src/{file}: app.css has no .{name}"
+                defined.contains(&name) || NOT_PARTS.contains(&name.as_str()),
+                "{}: app.css has no .{name}",
+                path.display()
             );
+            used.insert(name);
         }
     }
-    // And no rule is left behind when the last screen stops using it.
-    let all: String = rust_files(&src)
-        .iter()
-        .map(|path| std::fs::read_to_string(path).unwrap_or_default())
-        .collect();
-    let used = eel_names(&all, &['"', ' ']);
     for name in defined {
         assert!(used.contains(&name), "nothing uses app.css's .{name}");
+    }
+}
+
+#[test]
+fn every_size_a_picture_is_drawn_at_has_its_class() {
+    let css = read("public/assets/app.css");
+    // What `Picture` draws when no size is given.
+    let mut sizes = BTreeSet::from(["32".to_owned()]);
+    for (_, source) in sources() {
+        for part in source.split("Picture {").skip(1) {
+            let props = part.split('}').next().unwrap_or_default();
+            if let Some((_, size)) = props.split_once(" size: ") {
+                sizes.insert(size.chars().take_while(char::is_ascii_digit).collect());
+            }
+        }
+    }
+    assert!(sizes.len() > 3, "found only {sizes:?}");
+    for size in sizes {
+        let rule = format!(".learner-picture-{size} {{ width: {size}px; height: {size}px; }}");
+        assert!(css.contains(&rule), "app.css has no {rule}");
     }
 }

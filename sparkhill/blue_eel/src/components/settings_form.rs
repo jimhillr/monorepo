@@ -5,11 +5,6 @@ use crate::technique::Technique;
 use dioxus::document::eval;
 use dioxus::prelude::*;
 
-const FIELD_STYLE: &str = "font-size: 1.05rem; padding: 10px 12px; border: 2px solid #178CA4; border-radius: 8px; background: white; width: 100%; box-sizing: border-box;";
-const LABEL_STYLE: &str =
-    "display: flex; flex-direction: column; gap: 6px; color: #072A40; font-size: 1rem;";
-const HINT_STYLE: &str = "font-size: 0.85rem; color: #555;";
-
 /// The Practice settings page's form (sparkhill decision 0007 item 3), once
 /// the settings panel behind the top-right button: Student, Sequence and
 /// Technique (`settings.rs`), sharing for a guest, and
@@ -69,12 +64,11 @@ pub fn SettingsForm(on_saved: EventHandler<()>) -> Element {
     rsx! {
         div {
             class: "practice-settings",
-            style: "max-width: 560px;",
             form {
-                style: "display: flex; flex-direction: column; gap: 18px;",
+                class: "eel-stack eel-gap-18",
                 onsubmit: save,
                 label {
-                    style: LABEL_STYLE,
+                    class: "eel-label",
                     "Student"
                     input {
                         r#type: "text",
@@ -83,13 +77,13 @@ pub fn SettingsForm(on_saved: EventHandler<()>) -> Element {
                         maxlength: 40,
                         placeholder: "Your name",
                         value: "{student}",
-                        style: FIELD_STYLE,
+                        class: "eel-input eel-input-2 eel-input-wide",
                         oninput: move |e| student.set(e.value()),
                     }
-                    span { style: HINT_STYLE, "Each student's progress is kept on this device." }
+                    span { class: "eel-field-hint", "Each student's progress is kept on this device." }
                 }
                 label {
-                    style: LABEL_STYLE,
+                    class: "eel-label",
                     "Sequence"
                     input {
                         r#type: "text",
@@ -98,17 +92,17 @@ pub fn SettingsForm(on_saved: EventHandler<()>) -> Element {
                         maxlength: 200,
                         placeholder: "b, d, hi",
                         value: "{sequence}",
-                        style: FIELD_STYLE,
+                        class: "eel-input eel-input-2 eel-input-wide",
                         oninput: move |e| sequence.set(e.value()),
                     }
-                    span { style: HINT_STYLE, "Letters or words to practice. Leave it empty for the whole course." }
+                    span { class: "eel-field-hint", "Letters or words to practice. Leave it empty for the whole course." }
                 }
                 label {
-                    style: LABEL_STYLE,
+                    class: "eel-label",
                     "Technique"
                     select {
                         name: "technique",
-                        style: FIELD_STYLE,
+                        class: "eel-input eel-input-2 eel-input-wide",
                         onchange: move |e| technique.set(Technique::choose("", &e.value())),
                         for t in Technique::ALL {
                             option {
@@ -121,7 +115,7 @@ pub fn SettingsForm(on_saved: EventHandler<()>) -> Element {
                 }
                 button {
                     r#type: "submit",
-                    style: "background-color: #0E7A80; color: white; border: none; padding: 12px; border-radius: 8px; font-size: 1.1rem; cursor: pointer;",
+                    class: "eel-button eel-button-3",
                     "Save"
                 }
             }
@@ -147,7 +141,7 @@ pub fn SettingsForm(on_saved: EventHandler<()>) -> Element {
                 }
             }
             if let Some(name) = forgot() {
-                p { role: "status", style: "margin: 12px 0 0;", "{name} was forgotten on this device." }
+                p { role: "status", class: "practice-settings-forgot", "{name} was forgotten on this device." }
             }
         }
     }

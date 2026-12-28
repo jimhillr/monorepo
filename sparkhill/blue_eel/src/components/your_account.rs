@@ -175,7 +175,7 @@ pub fn AccountCards(account: Account) -> Element {
     }
     rsx! {
         if let Some(email) = email {
-            p { style: "margin: 0;", "Signed in as {email}." }
+            p { class: "eel-plain", "Signed in as {email}." }
         }
         section { class: "account-card", "aria-labelledby": "save-a-copy",
             h2 { id: "save-a-copy", "Save a copy of your data" }
@@ -281,7 +281,7 @@ pub fn ClosedAccount(sign_in: SignIn) -> Element {
     let state = use_context::<SessionState>();
     let tokens = (sign_in.access_token.clone(), sign_in.id_token.clone());
     rsx! {
-        div { class: "your-account", style: "max-width: 560px; margin: 0 auto;",
+        div { class: "your-account closed-account",
             AccountGate {
                 sign_in,
                 on_sign_in_again: move |()| start_sign_in(state.problem, "/"),

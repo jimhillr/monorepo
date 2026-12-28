@@ -172,6 +172,7 @@ fn policy() -> Vec<(String, String)> {
 #[test]
 fn styles_come_only_from_files_and_nothing_else_is_allowed() {
     // SPK-T15: no <style> element (style-src-elem falls back to style-src),
+    // no style="" attribute,
     // no data: images, no form posts, workers, plugins or <base>. The
     // e2e tests run under the same policy (../blue_eel/e2e/csp.ts).
     let policy = policy();
@@ -188,7 +189,7 @@ fn styles_come_only_from_files_and_nothing_else_is_allowed() {
         !policy.iter().any(|(n, _)| n == "style-src-elem"),
         "style-src-elem would override style-src for <style> elements"
     );
-    assert_eq!(get("style-src-attr"), "'unsafe-inline'");
+    assert_eq!(get("style-src-attr"), "'none'");
     assert_eq!(get("img-src"), "'self'");
     for name in [
         "worker-src",
@@ -203,6 +204,10 @@ fn styles_come_only_from_files_and_nothing_else_is_allowed() {
     assert!(
         !index.contains("<style"),
         "index.html has an inline <style>"
+    );
+    assert!(
+        !index.contains(" style="),
+        "index.html sets a style attribute"
     );
     assert!(index.contains(r#"<link rel="stylesheet" href="/assets/app.css">"#));
 }

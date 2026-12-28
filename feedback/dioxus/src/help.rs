@@ -16,10 +16,13 @@
 //!
 //! Everything here sends nothing and fetches nothing (FDBK-001,
 //! FDBK-005): the guide is in the app, and the panel's links within it are
-//! `#anchor` links. It is styled only with inline `style` attributes on
-//! the design system's custom properties, with plain fallbacks for an app
-//! that doesn't load them, so a Content Security Policy of
-//! `style-src 'self'` holds (FDBK-004). All apps are on Dioxus 0.7, so
+//! `#anchor` links. Its style sheet, [`HELP_CSS`], is on the design
+//! system's custom properties, with plain fallbacks for an app that doesn't
+//! load them, and it sets no `style` attribute, so a Content Security Policy
+//! of `style-src 'self'` holds (FDBK-004). The app brings the sheet in: it
+//! links [`HELP_CSS`] or, to have it at a prerendered page's first paint,
+//! copies `assets/help.css` into its own sheet, with a test that the copy is
+//! exact (`sparkhill/blue_eel/src/pages/help.rs`). All apps are on Dioxus 0.7, so
 //! there is no Dioxus 0.6 build.
 
 use dioxus::prelude::*;
@@ -30,17 +33,9 @@ use std::rc::Rc;
 /// The words on the search field.
 pub const SEARCH_LABEL: &str = "Search the help";
 
-const PANEL: &str = "max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; line-height: 1.5;";
-const CONTENTS: &str = "border: var(--ds-border-width, 2px) solid var(--ds-color-border, #9DB4C0); border-radius: var(--ds-radius-md, 12px); padding: 12px 16px; display: flex; flex-direction: column; gap: 8px;";
-const FIELD: &str = "box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; border: var(--ds-border-width, 2px) solid var(--ds-color-border-strong, #5A6B78); border-radius: var(--ds-radius-sm, 8px);";
-const LIST: &str =
-    "list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column;";
-const ENTRY: &str =
-    "display: flex; align-items: center; min-height: 44px; color: var(--ds-color-link, inherit);";
-const HEADING: &str =
-    "margin: 16px 0 0; scroll-margin-top: 16px; line-height: var(--ds-leading-heading, 1.25);";
-const BODY: &str = "overflow-wrap: anywhere;";
-const LINK: &str = "box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border: var(--ds-border-width, 2px) solid currentColor; border-radius: var(--ds-radius-pill, 999px); font-weight: 700; text-decoration: none; color: var(--ds-color-link, inherit);";
+/// The guide's style sheet. An app links it as a file, or copies it into
+/// its own.
+pub const HELP_CSS: Asset = asset!("/assets/help.css");
 
 /// What the contents list shows for `query`: every page and the Getting
 /// help section when it's empty, otherwise every heading that matches.
@@ -81,22 +76,21 @@ pub fn HelpPanel(
     let listed = contents(&guide, &query.read());
     let searching = !query.read().trim().is_empty();
     rsx! {
-        article { class: "help-panel", style: PANEL,
-            h1 { style: "margin: 0;", "{title}" }
-            nav { class: "help-contents", aria_label: "Help contents", style: CONTENTS,
-                label { style: "display: flex; flex-direction: column; gap: 4px; font-weight: 600;",
+        article { class: "help-panel",
+            h1 { "{title}" }
+            nav { class: "help-contents", aria_label: "Help contents",
+                label { class: "help-search-label",
                     "{SEARCH_LABEL}"
                     input {
                         r#type: "search",
                         class: "help-search",
-                        style: FIELD,
                         autocomplete: "off",
                         value: "{query}",
                         oninput: move |e| query.set(e.value()),
                     }
                 }
                 if searching {
-                    p { role: "status", style: "margin: 0;",
+                    p { class: "help-found", role: "status",
                         if listed.is_empty() {
                             "No heading has those words."
                         } else if listed.len() == 1 {
@@ -106,14 +100,13 @@ pub fn HelpPanel(
                         }
                     }
                 }
-                ul { style: LIST,
+                ul { class: "help-contents-list",
                     for entry in listed {
                         li { key: "{entry.section.id}",
-                            style: if entry.heading > 2 { "padding-left: 16px;" } else { "" },
+                            class: if entry.heading > 2 { "help-contents-deeper" },
                             a {
                                 href: "#{entry.section.id}",
                                 class: "help-contents-link",
-                                style: ENTRY,
                                 "{entry.section.title}"
                             }
                         }
@@ -141,7 +134,6 @@ pub fn HelpPanel(
                     if !entry.section.html.is_empty() {
                         div {
                             class: "help-body",
-                            style: BODY,
                             dangerous_inner_html: entry.section.html,
                         }
                     }
@@ -158,11 +150,11 @@ fn SectionHeading(entry: Entry, on_mounted: EventHandler<Rc<MountedData>>) -> El
     let title = entry.section.title;
     let mounted = move |e: MountedEvent| on_mounted.call(e.data());
     match entry.heading {
-        2 => rsx! { h2 { id, style: HEADING, onmounted: mounted, "{title}" } },
-        3 => rsx! { h3 { id, style: HEADING, onmounted: mounted, "{title}" } },
-        4 => rsx! { h4 { id, style: HEADING, onmounted: mounted, "{title}" } },
-        5 => rsx! { h5 { id, style: HEADING, onmounted: mounted, "{title}" } },
-        _ => rsx! { h6 { id, style: HEADING, onmounted: mounted, "{title}" } },
+        2 => rsx! { h2 { id, class: "help-heading", onmounted: mounted, "{title}" } },
+        3 => rsx! { h3 { id, class: "help-heading", onmounted: mounted, "{title}" } },
+        4 => rsx! { h4 { id, class: "help-heading", onmounted: mounted, "{title}" } },
+        5 => rsx! { h5 { id, class: "help-heading", onmounted: mounted, "{title}" } },
+        _ => rsx! { h6 { id, class: "help-heading", onmounted: mounted, "{title}" } },
     }
 }
 
@@ -178,7 +170,6 @@ pub fn HelpLink(to: String, label: String) -> Element {
             class: "help-link",
             aria_label: "Help: {label}",
             title: "Help: {label}",
-            style: LINK,
             "?"
         }
     }
@@ -244,10 +235,7 @@ mod tests {
     #[test]
     fn the_panel_shows_getting_help_first_then_every_page() {
         let html = render(|| rsx! { HelpPanel { guide: GUIDE } });
-        assert!(
-            html.contains("<h1 style=\"margin: 0;\">Help</h1>"),
-            "{html}"
-        );
+        assert!(html.contains("<h1>Help</h1>"), "{html}");
         let order: Vec<usize> = [
             "id=\"getting-help\"",
             "id=\"guide\"",
@@ -264,6 +252,33 @@ mod tests {
         assert!(html.contains("<p>Ask us.</p>"), "{html}");
         // One h1: the panel's own.
         assert_eq!(html.matches("<h1").count(), 1);
+    }
+
+    #[test]
+    fn nothing_sets_a_style_attribute_and_every_class_has_its_rule() {
+        let css = include_str!("../assets/help.css");
+        let html = render(|| rsx! { HelpPanel { guide: GUIDE } });
+        assert!(!html.contains("style="), "{html}");
+        for class in [
+            "help-panel",
+            "help-contents",
+            "help-search-label",
+            "help-search",
+            "help-contents-list",
+            "help-contents-link",
+            "help-heading",
+            "help-body",
+        ] {
+            assert!(html.contains(&format!("\"{class}\"")), "{class}: {html}");
+            assert!(css.contains(&format!(".{class} {{")), "{class}");
+        }
+        for class in [
+            "help-found {",
+            "help-contents-deeper {",
+            "help-link:any-link {",
+        ] {
+            assert!(css.contains(&format!(".{class}")), "{class}");
+        }
     }
 
     #[test]

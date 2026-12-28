@@ -401,10 +401,7 @@ fn the_letters_font_shows_the_apps_words_in_the_chosen_letters() {
     );
     assert_has(
         &screen.html(),
-        &[
-            "class=\"shell letters-font\"",
-            "font-family: &#39;Blue Eel Letters Rigid&#39;, system-ui",
-        ],
+        &["class=\"shell letters-font letters-rigid\""],
     );
 }
 
@@ -421,7 +418,7 @@ fn the_letters_font_is_aligned_when_the_letters_are() {
     );
     assert_has(
         &screen.html(),
-        &["font-family: &#39;Blue Eel Letters Ideal Aligned&#39;, system-ui"],
+        &["class=\"shell letters-font letters-ideal-aligned\""],
     );
 }
 

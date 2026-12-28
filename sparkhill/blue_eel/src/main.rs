@@ -321,18 +321,14 @@ pub struct LastPractice(pub Signal<Route>);
 /// app, so a teacher reporting a problem can say which one they have.
 pub(crate) const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-/// The font stack for the app's words: the letters font of a letter set,
-/// aligned or not (it has only the letters and the space), before the
-/// device's own, or the device's.
-fn shell_font(letters: Option<modes::Letters>) -> String {
-    const DEVICE: &str = "system-ui, -apple-system, sans-serif";
+/// The shell's classes: with the letters font on, the one that names its
+/// letter set and whether it is aligned (public/assets/app.css).
+fn shell_class(letters: Option<modes::Letters>) -> String {
     match letters {
-        Some(letters) => format!("'{}', {DEVICE}", modes::letters_font_family(letters)),
-        None => DEVICE.to_string(),
+        Some(letters) => format!("shell letters-font {}", modes::letters_font_class(letters)),
+        None => "shell".to_owned(),
     }
 }
-
-const HEADER_BUTTON: &str = "background: none; border: none; color: white; font-size: 1.5rem; line-height: 1; padding: 6px 10px; cursor: pointer; border-radius: 6px;";
 
 /// Header with the actor chip, the left bar and page content, around every
 /// route (sparkhill decision 0007). It is a layout inside the router
@@ -483,10 +479,9 @@ fn Shell() -> Element {
 
     rsx! {
         div {
-            class: if letters_font.is_some() { "shell letters-font" } else { "shell" },
+            class: shell_class(letters_font),
             // The header is taller with the strip (app.css).
             "data-runway": if runway_bar { Some("on") } else { None },
-            style: "font-family: {shell_font(letters_font)}; min-height: 100vh; background-color: #f9f9f9;",
 
             // The first stop for Tab: on a wide screen the rail's links come
             // before the page, so this jumps past them. Hidden until it has
@@ -506,7 +501,6 @@ fn Shell() -> Element {
 
             header {
                 class: "app-header",
-                style: "background-color: #178CA4;",
                 // A few snowflakes, petals or leaves, behind the rest.
                 if seasonal {
                     GrownUpsPart { part: Part::Seasonal, quiet: true }
@@ -518,30 +512,28 @@ fn Shell() -> Element {
                 div {
                     class: "app-header-row",
                     // The menu button opens the left bar as a drawer on narrow
-                    // screens; index.html hides it where the rail shows. A
+                    // screens; app.css hides it where the rail shows. A
                     // learner has no left bar (decision 0007 item 5).
                     if !locked { button {
                         r#type: "button",
                         aria_label: "Menu",
                         aria_expanded: "{menu_open}",
                         class: "header-button menu-button",
-                        style: HEADER_BUTTON,
                         onmounted: move |e| menu_button.set(Some(e.data())),
                         onclick: move |_| menu_open.toggle(),
                         Icon { name: IconName::Menu }
                     } }
                     if locked {
-                        span { class: "brand brand-learner", style: "color: white; font-size: 1.4rem; font-weight: 700; white-space: nowrap;", "Blue Eel" }
+                        span { class: "brand brand-learner", "Blue Eel" }
                     } else {
                         Link {
                             to: Route::Home {},
                             onclick: move |_| stopped.set(None),
                             class: "brand",
-                            style: "color: white; text-decoration: none; font-size: 1.4rem; font-weight: 700; white-space: nowrap;",
                             "Blue Eel"
                         }
                     }
-                    div { style: "flex: 1;" }
+                    div { class: "eel-space" }
                     LearnerHeader {}
                     ActorChip {
                         actor: actor.clone(),
@@ -557,7 +549,6 @@ fn Shell() -> Element {
             if menu_open() && !locked {
                 div {
                     class: "drawer-backdrop",
-                    style: "position: fixed; inset: 0; background: rgba(7, 42, 64, 0.35); z-index: 10;",
                     onclick: move |_| close_menu(),
                 }
                 // A modal dialog: it takes focus when it opens, keeps Tab
@@ -573,7 +564,6 @@ fn Shell() -> Element {
                         let _ = e.set_focus(true).await;
                     },
                     onkeydown: move |e| focus_trap::on_key(&e, "menu", close_menu),
-                    style: "position: fixed; top: 0; left: 0; bottom: 0; width: 300px; max-width: 85vw; background: #F9F7F0; box-shadow: 2px 0 12px rgba(0,0,0,0.2); z-index: 20; padding: 12px 0; box-sizing: border-box; overflow-y: auto; display: flex; flex-direction: column;",
                     LeftBar { actor: actor.clone(), news, on_go: move |()| menu_open.set(false) }
                 }
             }
@@ -603,7 +593,6 @@ fn Shell() -> Element {
                     id: "content",
                     tabindex: "-1",
                     onmounted: move |e| main_content.set(Some(e.data())),
-                    style: "padding: 16px;",
                     // A class's pictures take the page's place, whatever
                     // address the tablet is on.
                     if let Some(sign_in) = (session.closed)() {

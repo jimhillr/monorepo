@@ -89,6 +89,15 @@ mod tests {
     }
 
     #[test]
+    fn the_app_s_sheet_holds_the_guide_s() {
+        assert!(
+            include_str!("../../public/assets/app.css")
+                .contains(include_str!("../../../../feedback/dioxus/assets/help.css")),
+            "copy feedback/dioxus/assets/help.css to the end of public/assets/app.css"
+        );
+    }
+
+    #[test]
     fn practice_settings_link_to_their_section_of_the_guide() {
         let html = crate::prerender::markup("/settings");
         assert!(

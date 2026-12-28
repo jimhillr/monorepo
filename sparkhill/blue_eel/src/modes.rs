@@ -31,7 +31,8 @@ pub fn every_letters() -> impl Iterator<Item = Letters> {
 
 /// The letters font's family name for `letters`, as the `@font-face`
 /// rules in `public/assets/app.css` name them: one per set, and one per
-/// set aligned to the guide lines.
+/// set aligned to the guide lines. The fonts are built with it (`font.rs`).
+#[cfg(test)]
 pub fn letters_font_family(letters: Letters) -> &'static str {
     match (letters.set, letters.aligned) {
         (LetterSet::Traced, false) => "Blue Eel Letters",
@@ -40,6 +41,19 @@ pub fn letters_font_family(letters: Letters) -> &'static str {
         (LetterSet::Traced, true) => "Blue Eel Letters Aligned",
         (LetterSet::Rigid, true) => "Blue Eel Letters Rigid Aligned",
         (LetterSet::Ideal, true) => "Blue Eel Letters Ideal Aligned",
+    }
+}
+
+/// The shell's class that puts `letters`' font in use, as
+/// `public/assets/app.css` names them.
+pub fn letters_font_class(letters: Letters) -> &'static str {
+    match (letters.set, letters.aligned) {
+        (LetterSet::Traced, false) => "letters-traced",
+        (LetterSet::Rigid, false) => "letters-rigid",
+        (LetterSet::Ideal, false) => "letters-ideal",
+        (LetterSet::Traced, true) => "letters-traced-aligned",
+        (LetterSet::Rigid, true) => "letters-rigid-aligned",
+        (LetterSet::Ideal, true) => "letters-ideal-aligned",
     }
 }
 
@@ -161,6 +175,16 @@ mod tests {
         let families: std::collections::BTreeSet<&str> =
             every_letters().map(letters_font_family).collect();
         assert_eq!(families.len(), 6, "{families:?}");
+        // Each set's class puts its own font in use.
+        let css = include_str!("../public/assets/app.css");
+        for letters in every_letters() {
+            let rule = format!(
+                ".shell.{} {{ font-family: '{}', var(--device-font); }}",
+                letters_font_class(letters),
+                letters_font_family(letters)
+            );
+            assert!(css.contains(&rule), "app.css has no {rule}");
+        }
     }
 
     fn save_js(learner: &str, mode: CheckMode) -> String {

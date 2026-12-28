@@ -23,7 +23,7 @@ fn policy() -> String {
         "connect-src 'self' ws://127.0.0.1:*".to_owned(),
         "img-src 'self'".to_owned(),
         format!("style-src 'self' {ORIGIN}"),
-        "style-src-attr 'unsafe-inline'".to_owned(),
+        "style-src-attr 'none'".to_owned(),
         format!("font-src 'self' {ORIGIN}"),
         "manifest-src 'none'".to_owned(),
         "worker-src 'none'".to_owned(),

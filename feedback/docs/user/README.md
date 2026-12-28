@@ -432,6 +432,11 @@ pub fn Help(section: String) -> Element {
 }
 ```
 
+The guide's styles are `feedback_dioxus::HELP_CSS`. Link it on that page and
+wherever a `HelpLink` is, or, for a prerendered page that must look right
+before the app starts, copy `feedback/dioxus/assets/help.css` into the app's
+own style sheet, with a test that the copy is exact (Blue Eel does).
+
 Every page of `docs/user` shows, `README.md` first, with its
 `## Getting help` at the top. Each heading's anchor is the page's name
 and the heading's slug, such as `#blue-eel-getting-help` (the README's

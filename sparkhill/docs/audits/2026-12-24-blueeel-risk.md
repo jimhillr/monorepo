@@ -108,7 +108,7 @@ Issue: [blue-eel-threat-model-after-help-desk](../../issues/blue-eel-threat-mode
 - `blue-eel-export-for-every-adult` (done since),
   [blue-eel-expert-logs-end](../../issues/blue-eel-expert-logs-end.md),
   `blue-eel-sample-rows-end-with-the-account` (done in PR 2097),
-  [blue-eel-csp-without-style-attributes](../../issues/blue-eel-csp-without-style-attributes.md),
+  `blue-eel-csp-without-style-attributes` (done since),
   `blue-eel-drop-chacha20` (done since) and
   `blue-eel-retire-pages-project` (done in PR 2090).
 - Emails kept in grants, requests and appointments: the rule is in open

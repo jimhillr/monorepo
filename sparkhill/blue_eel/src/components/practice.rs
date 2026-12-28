@@ -412,9 +412,7 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
             // Header card
             div {
                 class: "practice-card",
-                style: "background-color: #11768C; color: white; padding: 16px; text-align: center;",
                 h1 {
-                    style: "font-size: 1.3rem; font-weight: 600; margin: 0 0 4px;",
                     if *phase.read() == PracticePhase::Start {
                         span { "Welcome!" }
                     } else if is_complete || *phase.read() == PracticePhase::BatchComplete {
@@ -425,7 +423,7 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
                     }
                 }
                 div {
-                    style: "font-size: 1rem; opacity: 0.9;",
+                    class: "practice-says",
                     if *phase.read() == PracticePhase::Start {
                         span { "Click start when you are ready to begin." }
                     } else if is_complete || *phase.read() == PracticePhase::BatchComplete {
@@ -433,10 +431,8 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
                         if guest {
                             p {
                                 class: "grown-ups-line",
-                                style: "margin: 6px 0 0; font-size: 0.85rem;",
                                 Link {
                                     to: Route::GrownUps {},
-                                    style: "color: white; text-decoration: underline;",
                                     "For grown-ups: what a free account adds"
                                 }
                             }
@@ -455,16 +451,15 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
             // and the canvas refits (dropping strokes) when its box changes.
             div {
                 class: "practice-actions",
-                style: "display: flex; justify-content: center; align-items: center; box-sizing: border-box; height: 64px; flex-shrink: 0; padding: 8px; background-color: #f5f5f5;",
                 if *phase.read() == PracticePhase::Start {
                     button {
-                        style: "background-color: #0E7A80; color: white; border: none; padding: 10px 40px; border-radius: 6px; font-size: 1.1rem; cursor: pointer; width: 100%;",
+                        class: "practice-go",
                         onclick: on_start,
                         "Start"
                     }
                 } else if *phase.read() == PracticePhase::Watching {
                     button {
-                        style: "background-color: #0E7A80; color: white; border: none; padding: 10px 40px; border-radius: 6px; font-size: 1.1rem; cursor: pointer; width: 100%;",
+                        class: "practice-go",
                         onclick: on_ready,
                         "I'm Ready to Try"
                     }
@@ -474,7 +469,7 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
                     // dots and try the letter freeform, or bring them back.
                     if technique() != Technique::Freeform {
                         button {
-                            style: "background-color: white; color: #0E7A80; border: 2px solid #0E7A80; padding: 8px 12px; border-radius: 6px; font-size: 0.9rem; cursor: pointer; margin-right: 8px; white-space: nowrap; flex-shrink: 0;",
+                            class: "practice-dots",
                             aria_pressed: if dots_hidden() { "true" } else { "false" },
                             onclick: on_toggle_dots,
                             if dots_hidden() { "Show dots" } else { "Hide dots" }
@@ -491,7 +486,7 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
                     }
                 } else if is_complete || *phase.read() == PracticePhase::BatchComplete {
                     button {
-                        style: "background-color: #0E7A80; color: white; border: none; padding: 10px 40px; border-radius: 6px; font-size: 1.1rem; cursor: pointer; width: 100%;",
+                        class: "practice-go",
                         onclick: on_go,
                         "Go"
                     }
@@ -510,7 +505,6 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
                 id: CANVAS_ID,
                 class: "practice-canvas",
                 aria_label: "Writing area",
-                style: "touch-action: none; background-color: #F9F7F0;",
                 onmounted: move |_| {
                     eval(&call("canvas.init", CANVAS_ID));
                 }
@@ -559,22 +553,22 @@ pub(crate) fn ComparePanel(
         section {
             class: "practice-compare",
             aria_label: "Both checks",
-            p { class: "lettering-version", style: "margin: 0 0 6px; color: #555;", "Lettering version {lettering}" }
+            p { class: "lettering-version", "Lettering version {lettering}" }
             if compared.is_empty() {
-                p { style: "margin: 0;", "Press " Icon { name: IconName::Check } " to see both checks' verdicts." }
+                p { class: "eel-plain", "Press " Icon { name: IconName::Check } " to see both checks' verdicts." }
             }
             for (name, verdict) in compared {
                 p {
-                    style: "margin: 0 0 6px;",
+                    class: "practice-verdict",
                     b { "{name}: " }
                     span { "{summary(&verdict)}" }
                     br {}
-                    small { style: "color: #555;", "{measures(&verdict)}" }
+                    small { "{measures(&verdict)}" }
                 }
             }
             if can_save {
                 div {
-                    style: "display: flex; gap: 8px; align-items: center; flex-wrap: wrap;",
+                    class: "eel-row eel-row-center",
                     label {
                         "This tracing is "
                         select {

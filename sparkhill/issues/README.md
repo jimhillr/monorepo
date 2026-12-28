@@ -60,8 +60,7 @@ need are built (2026-12-23).
      [redirect blue.eel.education](redirect-blue-eel-education.md).
    - Waiting on another project: Cedar (`auth_sdk/issues/cedar-3-blue-eel.md`).
 4. Cleanup and chores, last:
-   [API folder name](blue-eel-api-folder-name.md) and
-   [CSP without style attributes](blue-eel-csp-without-style-attributes.md).
+   [API folder name](blue-eel-api-folder-name.md).
 
 ## Expert feedback
 

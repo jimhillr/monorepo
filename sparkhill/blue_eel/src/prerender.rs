@@ -388,6 +388,9 @@ mod tests {
             );
             assert!(!html.contains(" id=\""), "{path} repeats the app's ids");
             assert!(!html.contains("<script"), "{path}");
+            // Nor do the shared libraries' parts: the policy refuses style
+            // attributes (SPK-T15).
+            assert!(!html.contains(" style="), "{path} sets a style attribute");
             assert!(!html.contains("role=\"dialog\""), "{path} opened a drawer");
         }
     }

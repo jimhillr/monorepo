@@ -50,8 +50,6 @@ const FEEDBACK_KEPT: &str = "Send feedback keeps what you picked and typed, the 
 const HELP_KEPT: &str = "Ask for help keeps your question and its answers. A question closes 30 \
     days after our answer if you don't reply, and is deleted about 12 months after it closes.";
 
-const SECTION: &str = "background: white; border: 2px solid #178CA4; border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; gap: 8px;";
-
 /// The notice's items, as the Worker sends them to My learners.
 #[must_use]
 pub fn notice_items() -> Vec<NoticeItem> {
@@ -68,8 +66,8 @@ pub fn notice_items() -> Vec<NoticeItem> {
 #[component]
 fn SchoolItems(title: &'static str, items: &'static [&'static str]) -> Element {
     rsx! {
-        h3 { style: "margin: 0; font-size: 1rem;", "{title}" }
-        ul { style: "margin: 0;",
+        h3 { class: "eel-heading eel-heading-3", "{title}" }
+        ul { class: "eel-plain",
             for (i, says) in items.iter().enumerate() { li { key: "{i}", "{says}" } }
         }
     }
@@ -80,77 +78,76 @@ pub fn Privacy() -> Element {
     rsx! {
         PageHead { head: page_head::PRIVACY }
         article {
-            class: "page privacy",
-            style: "max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; color: #072A40; line-height: 1.5;",
-            h1 { style: "margin: 0; color: #0E7A80;", "Privacy" }
-            p { style: "margin: 0;",
+            class: "page privacy eel-page eel-page-words eel-page-wide",
+            h1 { class: "eel-plain eel-teal", "Privacy" }
+            p { class: "eel-plain",
                 "Blue Eel is free, shows no ads and has no analytics. This page says what it keeps, where, and for how long."
             }
-            section { style: SECTION, "aria-labelledby": "privacy-device",
-                h2 { id: "privacy-device", style: "margin: 0; font-size: 1.2rem;", "On this device" }
-                p { style: "margin: 0;",
+            section { class: "eel-card eel-card-2", "aria-labelledby": "privacy-device",
+                h2 { id: "privacy-device", class: "eel-heading eel-heading-4", "On this device" }
+                p { class: "eel-plain",
                     "A learner's name, settings, progress and tracings stay in this browser on this device. Blue Eel sends none of it anywhere unless a guardian shares a learner's practice with an expert, or a teacher has a learner practice in their class (below). Forget this learner in Practice settings deletes one learner's data; a guardian deletes theirs from this device on Data, with Clear from this tablet or by deleting the learner; clearing the browser's site data for Blue Eel deletes everything."
                 }
             }
-            section { style: SECTION, "aria-labelledby": "privacy-guardians",
-                h2 { id: "privacy-guardians", style: "margin: 0; font-size: 1.2rem;", "If a guardian signs in" }
-                p { style: "margin: 0;",
+            section { class: "eel-card eel-card-2", "aria-labelledby": "privacy-guardians",
+                h2 { id: "privacy-guardians", class: "eel-heading eel-heading-4", "If a guardian signs in" }
+                p { class: "eel-plain",
                     "A parent or legal guardian can sign in with a jimhillr account to add learners and start timed learner sessions. Only adults sign in; learners never have an account. Blue Eel then keeps:"
                 }
                 NoticeList { items: notice_items() }
-                p { style: "margin: 0; font-size: 0.9rem; color: #3D5A6C;",
+                p { class: "eel-note",
                     "Notice version {NOTICE_VERSION}. When it changes, guardians are asked again before anything new is kept. This wording is a draft until our legal review approves it."
                 }
             }
-            section { style: SECTION, "aria-labelledby": "privacy-sharing",
-                h2 { id: "privacy-sharing", style: "margin: 0; font-size: 1.2rem;", "Sharing practice with an expert" }
-                p { style: "margin: 0;",
+            section { class: "eel-card eel-card-2", "aria-labelledby": "privacy-sharing",
+                h2 { id: "privacy-sharing", class: "eel-heading eel-heading-4", "Sharing practice with an expert" }
+                p { class: "eel-plain",
                     "Nothing is shared unless a learner's guardian approves it, for one learner and one expert or teacher, after reading what sharing keeps (above), and the expert or teacher then uploads the consent form the guardian signed: only then is anything shared. A share ends after 90 days for an expert or the next 31 July for a teacher, and the guardian can stop it at any time. Each share, open and stop is in the learner's history."
                 }
             }
-            section { style: SECTION, "aria-labelledby": "privacy-school",
-                h2 { id: "privacy-school", style: "margin: 0; font-size: 1.2rem;", "If a teacher adds a learner at school" }
-                p { style: "margin: 0;",
+            section { class: "eel-card eel-card-2", "aria-labelledby": "privacy-school",
+                h2 { id: "privacy-school", class: "eel-heading eel-heading-4", "If a teacher adds a learner at school" }
+                p { class: "eel-plain",
                     "A teacher can add a class's learners with the school's consent, after agreeing to our school terms, and gives each family this list first. Only teachers taking part in our trial can do this until our legal review approves it."
                 }
                 SchoolItems { title: KEPT, items: SCHOOL_SHARES }
                 SchoolItems { title: SEES, items: SCHOOL_SEES }
-                h3 { style: "margin: 0; font-size: 1rem;", "{HOW_LONG}" }
-                p { style: "margin: 0;", "{SCHOOL_KEPT}" }
+                h3 { class: "eel-heading eel-heading-3", "{HOW_LONG}" }
+                p { class: "eel-plain", "{SCHOOL_KEPT}" }
                 SchoolItems { title: NEVER, items: SCHOOL_NEVER }
             }
-            section { style: SECTION, "aria-labelledby": "privacy-experts",
-                h2 { id: "privacy-experts", style: "margin: 0; font-size: 1.2rem;", "What Blue Eel's experts write" }
-                p { style: "margin: 0;",
+            section { class: "eel-card eel-card-2", "aria-labelledby": "privacy-experts",
+                h2 { id: "privacy-experts", class: "eel-heading eel-heading-4", "What Blue Eel's experts write" }
+                p { class: "eel-plain",
                     "Blue Eel's domain experts, adults the admin chose, leave notes on the letters and the practice and answer Blue Eel's questions. Blue Eel keeps their words with the name they signed in with, and the other experts see both. Nothing about a learner is part of a note or an answer."
                 }
-                p { style: "margin: 0;",
+                p { class: "eel-plain",
                     "The admin can let an agent, an AI assistant that works on Blue Eel, read the notes and answers for one hour at a time to write to-dos. It sees a label such as expert-1, never a name, an email or an account, and it can't change anything. The words stay stored in Blue Eel. An agent never sees a learner's practice this way."
                 }
-                p { style: "margin: 0;", "{EXPERTS_KEPT}" }
+                p { class: "eel-plain", "{EXPERTS_KEPT}" }
             }
-            section { style: SECTION, "aria-labelledby": "privacy-messages",
-                h2 { id: "privacy-messages", style: "margin: 0; font-size: 1.2rem;", "What you send us" }
-                p { style: "margin: 0;", "{FEEDBACK_KEPT}" }
-                p { style: "margin: 0;", "{HELP_KEPT}" }
+            section { class: "eel-card eel-card-2", "aria-labelledby": "privacy-messages",
+                h2 { id: "privacy-messages", class: "eel-heading eel-heading-4", "What you send us" }
+                p { class: "eel-plain", "{FEEDBACK_KEPT}" }
+                p { class: "eel-plain", "{HELP_KEPT}" }
             }
-            section { style: SECTION, "aria-labelledby": "privacy-choices",
-                h2 { id: "privacy-choices", style: "margin: 0; font-size: 1.2rem;", "Privacy choices" }
-                p { style: "margin: 0;",
+            section { class: "eel-card eel-card-2", "aria-labelledby": "privacy-choices",
+                h2 { id: "privacy-choices", class: "eel-heading eel-heading-4", "Privacy choices" }
+                p { class: "eel-plain",
                     "Every grown-up with an account can save a copy of what Blue Eel keeps about them, and delete it, on "
                     Link { to: Route::YourAccount {}, class: "text-link", "Your account" }
                     ": the whole jimhillr account, or only what Blue Eel keeps. No form and no waiting for us. A guardian can also save or delete one learner's data on "
                     Link { to: Route::Data {}, class: "text-link", "Data" }
                     "."
                 }
-                p { style: "margin: 0;",
+                p { class: "eel-plain",
                     "Delete your account and everything is hidden at once. You can sign in for 90 days and keep it, or erase it straight away. {AT_ONCE}"
                 }
-                p { style: "margin: 0;", "{STAYS}" }
+                p { class: "eel-plain", "{STAYS}" }
             }
-            section { style: SECTION, "aria-labelledby": "privacy-help",
-                h2 { id: "privacy-help", style: "margin: 0; font-size: 1.2rem;", "Questions" }
-                p { style: "margin: 0;",
+            section { class: "eel-card eel-card-2", "aria-labelledby": "privacy-help",
+                h2 { id: "privacy-help", class: "eel-heading eel-heading-4", "Questions" }
+                p { class: "eel-plain",
                     "To ask about your data, use Contact Us on the "
                     a { href: CONTACT, class: "text-link", "Spark Hill website" }
                     "."

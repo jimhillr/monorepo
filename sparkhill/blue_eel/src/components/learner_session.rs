@@ -21,9 +21,6 @@ use dioxus::document::eval;
 use dioxus::prelude::*;
 use sparkhill_tracing::avatars::avatar;
 
-const BUTTON_STYLE: &str = "background-color: #0E7A80; color: white; border: none; padding: 10px 14px; border-radius: 8px; font-size: 1rem; cursor: pointer;";
-const QUIET_BUTTON_STYLE: &str = "background: white; color: #0E7A80; border: 2px solid #0E7A80; padding: 8px 12px; border-radius: 8px; font-size: 0.95rem; cursor: pointer;";
-
 /// The session's state, shared by the shell, the bar and the settings
 /// panel.
 #[derive(Clone, Copy)]
@@ -405,11 +402,10 @@ pub fn SessionBar() -> Element {
                     div {
                         class: "signed-out-notice",
                         role: "status",
-                        style: "display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 8px 16px 0; padding: 8px 12px; background: #DFF1F4; color: #072A40; border-radius: 8px;",
                         span { "You were signed out when the page reloaded." }
                         button {
                             r#type: "button",
-                            style: BUTTON_STYLE,
+                            class: "eel-button eel-button-inline",
                             onclick: move |_| {
                                 let here = router.as_ref().map_or_else(|| "/".to_owned(), dioxus::router::RouterContext::full_route_string);
                                 sign_in(problem, &here);
@@ -418,14 +414,14 @@ pub fn SessionBar() -> Element {
                         }
                         button {
                             r#type: "button",
-                            style: QUIET_BUTTON_STYLE,
+                            class: "eel-button-quiet eel-button-inline",
                             onclick: move |_| reloaded.set(false),
                             "Carry on as a guest"
                         }
                     }
                 }
                 if let Some(words) = problem() {
-                    p { class: "session-problem", role: "status", style: "margin: 8px 16px 0; color: #9B1C1C;", "{words}" }
+                    p { class: "session-problem", role: "status", "{words}" }
                 }
             },
             Phase::Unlocked { session, .. } => rsx! {
@@ -433,13 +429,12 @@ pub fn SessionBar() -> Element {
                     class: "session-bar session-unlocked",
                     role: "region",
                     "aria-label": "Learner session",
-                    style: "display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 8px 16px; background: #FFF4D6; color: #072A40; border-bottom: 2px solid #B7791F;",
                     Picture { name: session.avatar.clone() }
-                    span { style: "font-weight: 600;", if session.school { "Teacher features are on" } else { "Guardian features are on" } }
+                    span { class: "eel-strong", if session.school { "Teacher features are on" } else { "Guardian features are on" } }
                     span { class: "session-time", role: "timer", "{session.nickname}: {session::time_left(session.ends_at, clock())}" }
-                    div { style: "flex: 1;" }
-                    button { r#type: "button", style: QUIET_BUTTON_STYLE, onclick: lock, "Lock and hand back" }
-                    button { r#type: "button", style: BUTTON_STYLE, onclick: end_now, "End session now" }
+                    div { class: "eel-space" }
+                    button { r#type: "button", class: "eel-button-quiet eel-button-inline", onclick: lock, "Lock and hand back" }
+                    button { r#type: "button", class: "eel-button eel-button-inline", onclick: end_now, "End session now" }
                 }
             },
         }
@@ -467,14 +462,12 @@ pub fn LearnerHeader() -> Element {
             class: "learner-header",
             role: "region",
             "aria-label": "Learner session",
-            style: "display: flex; align-items: center; gap: 10px; color: white;",
             if let Some(left) = left {
-                span { class: "session-time", role: "timer", style: "font-weight: 600; white-space: nowrap;", "{left}" }
+                span { class: "session-time", role: "timer", "{left}" }
             }
             button {
                 r#type: "button",
                 class: "grown-up",
-                style: "background: white; color: #0E7A80; border: none; padding: 6px 12px; border-radius: 8px; font-size: 0.95rem; font-weight: 600; cursor: pointer; white-space: nowrap;",
                 onclick: move |_| sign_in(state.problem, back),
                 "Grown-up"
             }
@@ -484,7 +477,8 @@ pub fn LearnerHeader() -> Element {
 
 /// A learner's picture, drawn from its name: one of the animals in the
 /// jimhillr icon set (`sparkhill_tracing::avatars`), `size` pixels square
-/// (`.learner-picture` in `public/assets/app.css`). It is an image named
+/// (`.learner-picture` in `public/assets/app.css`, with a class for each
+/// size used, which `tests/styles.rs` checks). It is an image named
 /// for the animal, unless `decorative`, where words beside it already say
 /// whose it is. An unknown name draws nothing.
 #[component]
@@ -499,8 +493,7 @@ pub fn Picture(
     let label = (!decorative).then_some(picture.label);
     rsx! {
         span {
-            class: "learner-picture",
-            style: "width: {size}px; height: {size}px;",
+            class: "learner-picture learner-picture-{size}",
             dangerous_inner_html: svg(picture.icon, label),
         }
     }
