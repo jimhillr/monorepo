@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-28T21:52:57.667736005Z",
+  "generated_at": "2026-12-28T21:53:20.867344211Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 25,
-    "percent": 13.0,
-    "musts_percent": 20.4,
-    "judged_percent": 16.5,
+    "percent": 13.1,
+    "musts_percent": 20.9,
+    "judged_percent": 16.8,
     "warn_below": 80.0,
     "warning": true
   },
@@ -1149,11 +1149,11 @@
       "musts_in_production": 10,
       "coverage": {
         "requirements": 27,
-        "met": 17,
-        "percent": 63.0,
-        "musts_met": 7,
-        "musts_percent": 70.0,
-        "warning": true
+        "met": 18,
+        "percent": 66.7,
+        "musts_met": 8,
+        "musts_percent": 80.0,
+        "warning": false
       },
       "requirements": [
         {
@@ -1247,7 +1247,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-28 20:33:20.581786352 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-28 21:51:21.186978669 UTC"
           ]
         },
         {
@@ -1262,7 +1262,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-28 20:33:20.581786352 UTC"
+            "live-archive-index failed in cd at 2026-12-28 21:51:21.186978669 UTC"
           ]
         },
         {
@@ -1320,10 +1320,7 @@
           "requirement": "BEAR-022",
           "title": "One menu on every page",
           "priority": "must",
-          "verdict": "not-met",
-          "reasons": [
-            "menu-in-the-app failed in cd at 2026-12-28 20:33:20.581786352 UTC"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "BEAR-023",
