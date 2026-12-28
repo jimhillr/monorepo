@@ -8,8 +8,7 @@
   whole season." And: "I truly believe this can be handled in O(n) time with
   linear programming or divide and conquer algorithms."
 - Extends: [decision 0027](../decisions/0027-a-pick-is-proven-from-stated-axioms.md)
-- To-dos: [merge positions that are alike](../../issues/provable-8-merge-alike-positions.md),
-  [the limit on strength of victory](../../issues/provable-6-limit-on-strength-of-victory.md),
+- To-dos: [the limit on strength of victory](../../issues/provable-6-limit-on-strength-of-victory.md),
   then [tables that are a proof](../../issues/provable-7-exact-tables-from-week-1.md)
   and [the rules among rivals in them](../../issues/provable-9-rules-among-rivals-in-the-tables.md)
 
@@ -345,8 +344,8 @@ it, together.
    below.
 2. **Built.** The exact tree in every week, one curve for the whole season, and
    its answers in the guide file (`proven`).
-3. [Merge positions that are alike](../../issues/provable-8-merge-alike-positions.md),
-   as above, in the exact tree.
+3. **Built.** Positions that are alike are merged, as above, beside the exact
+   tree (`clinch/src/side/merge.rs`).
 4. [A proven limit on strength of victory](../../issues/provable-6-limit-on-strength-of-victory.md):
    how often this game itself turns that tie around, from the number of games
    left. The tree uses it to settle games without adding up every sum, and the

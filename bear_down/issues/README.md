@@ -103,8 +103,9 @@ reads. `provable-2` is done: `bear_down_clinch::side` proves a side exactly, in 
 week, whenever that takes little enough work, and the guide file has the
 answers (`proven`). It is one method for every week, with no
 simulation: the current week first, then back toward week 1
-([the plan](../docs/plans/2026-12-picks-from-week-one.md)). Work
-`provable-8`, `provable-6` and `provable-7`, in that order. They prove more games
+([the plan](../docs/plans/2026-12-picks-from-week-one.md)). `provable-8` is done:
+positions that can't be told apart are added up once (`clinch/src/side/merge.rs`).
+Work `provable-6`, then `provable-7`. They prove more games
 earlier in the season.
 `provable-3` can go beside them, then `provable-4`.
 The curve is refitted once a year
