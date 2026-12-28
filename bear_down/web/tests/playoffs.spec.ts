@@ -27,7 +27,7 @@ test(
   async ({ page }, info) => {
     await serve(page, wildCard);
     await page.goto('/');
-    await expect(page.locator('p.week')).toHaveText('Wild card round, 2020 season');
+    await expect(page.locator('.week-picker option:checked')).toHaveText('Wild card round (now)');
     await expect(page.locator('li.game')).toHaveCount(6);
     await expect(page.getByRole('button', { name: 'Bears Super Bowl' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'NFC North' })).toBeVisible();

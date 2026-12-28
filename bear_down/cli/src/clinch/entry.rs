@@ -128,8 +128,9 @@ pub struct RivalEntry {
     pub number: u32,
 }
 
-/// `team`'s section, or `None` while nothing is certain or close.
-pub fn section(field: &Field, team: Team) -> Option<Clinch> {
+/// `team`'s section, or `None` while nothing is certain or close. The sides are
+/// of the games in `week`, or in the week being played.
+pub fn section(field: &Field, team: Team, week: Option<u8>) -> Option<Clinch> {
     let playoffs = needs(field, team, Goal::Playoffs);
     let close = field.games_left(team) <= MOST_GAMES_LEFT;
     let (goals, open) = match playoffs.state {
@@ -158,7 +159,17 @@ pub fn section(field: &Field, team: Team) -> Option<Clinch> {
     } else {
         rule
     };
-    let games = games(field, team, &open);
+    let games = match week {
+        Some(_) => games(
+            &Field {
+                week,
+                ..field.clone()
+            },
+            team,
+            &open,
+        ),
+        None => games(field, team, &open),
+    };
     Some(Clinch {
         helps: games.moves.iter().filter_map(Move::help).collect(),
         moves: games.moves,

@@ -4,12 +4,25 @@
 
 pub use bear_down_core::cries::{place_title, words};
 
+use bear_down_core::nav::Place;
+
 use crate::data::ArchiveWeek;
 
-/// The tab's title for a past week of `team`'s guide, the week first, as
-/// `place_title` puts the place: "Week 11, 2026 season: Bear Down".
-pub fn week_title(week: ArchiveWeek, team: &str) -> String {
-    format!("{}: {}", week.label(), words(team))
+/// The tab's title at `place` for a picked `week`, past or to come, the week
+/// first, as `place_title` puts the place: "Week 11, 2026 season: Bear Down",
+/// and "Schedule, week 17, 2026 season: Bear Down" elsewhere.
+pub fn week_title(place: Place, week: ArchiveWeek, team: &str) -> String {
+    if place == Place::Picks {
+        format!("{}: {}", week.label(), words(team))
+    } else {
+        format!(
+            "{}, week {}, {} season: {}",
+            place.label(),
+            week.week,
+            week.season,
+            words(team)
+        )
+    }
 }
 
 #[cfg(test)]
@@ -24,9 +37,12 @@ mod tests {
             season: 2026,
             week: 11,
         };
-        assert_eq!(week_title(week, "CHI"), "Week 11, 2026 season: Bear Down");
         assert_eq!(
-            week_title(week, "KC"),
+            week_title(Place::Picks, week, "CHI"),
+            "Week 11, 2026 season: Bear Down"
+        );
+        assert_eq!(
+            week_title(Place::Picks, week, "KC"),
             "Week 11, 2026 season: Chiefs Kingdom"
         );
     }

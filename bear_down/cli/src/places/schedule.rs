@@ -75,10 +75,10 @@ pub fn body(guide: &Guide) -> String {
         html,
         "<h2 id=\"week-ahead-title\">{}</h2><p class=\"explain\">{}</p>",
         escape(&words::heading(&when(guide))),
-        escape(&schedule_words::explain(&format!(
-            "the {}' Super Bowl chances",
-            nickname(&guide.team)
-        ))),
+        escape(&schedule_words::explain(
+            &format!("the {}' Super Bowl chances", nickname(&guide.team)),
+            words::EXPLAIN
+        )),
     );
     if rows.is_empty() {
         let _ = write!(html, "<p class=\"status\">{}</p>", escape(words::NO_GAMES));

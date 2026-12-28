@@ -11,12 +11,10 @@ use bear_down_core::words::schedule as words;
 use crate::pick_words::{CAN_MATTER, NoSide};
 
 /// The sentence under the heading: what the picks are for, as in "the
-/// Bears' Super Bowl chances", and where their numbers are.
-pub fn explain(goal: &str) -> String {
-    format!(
-        "Each pick is about {goal}; the numbers are on the Picks page. {}",
-        words::EXPLAIN
-    )
+/// Bears' Super Bowl chances", and where their numbers are, then `more`
+/// about the week: [`words::EXPLAIN`] for the one being played.
+pub fn explain(goal: &str, more: &str) -> String {
+    format!("Each pick is about {goal}; the numbers are on the Picks page. {more}")
 }
 
 /// The pill on a game, and whether it holds a pick: the side `by_rules`
@@ -65,7 +63,7 @@ mod tests {
         assert_eq!(proven(NoSide::CannotMatter, Some("KC")), "Doesn't matter");
         assert_eq!(proven(NoSide::CanMatter, None), "Can matter");
         assert_eq!(proven(NoSide::CanMatter, Some("KC")), "Root for the Chiefs");
-        let line = explain("the Bears' Super Bowl chances");
+        let line = explain("the Bears' Super Bowl chances", words::EXPLAIN);
         assert!(!line.contains('%'), "{line}");
     }
 }

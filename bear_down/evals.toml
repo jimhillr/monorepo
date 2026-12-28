@@ -432,7 +432,15 @@ requirement = "BEAR-014"
 stages = ["ci", "cd"]
 kind = "playwright"
 grep = "Past weeks"
-description = "The Past weeks picker shows a past week without feedback, says it was rebuilt, and goes back to this week; the week is in the address, so a link opens on it and Back returns."
+description = "The week bar shows a past week without feedback, says it was rebuilt, and goes back to this week; the week is in every page's address, so a link opens on it and Back returns."
+
+[[eval]]
+id = "past-weeks-have-finals"
+requirement = "BEAR-014"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_past_guide_gains_the_final_scores_once"
+description = "A past week's guide carries each game's final score, whether it was just rebuilt, kept or copied from the live site."
 
 [[eval]]
 id = "live-archive-index"
@@ -1632,3 +1640,48 @@ p99_ms = 250
 status = [202, 429]
 warn_until = "2026-12-31"
 description = "A ranking opened, added to the day's count in D1, then 429 past 30 a minute."
+
+# BEAR-025: One picked week for every page
+
+[[eval]]
+id = "picked-week-stays"
+requirement = "BEAR-025"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_picked_week_stays_from_place_to_place"
+description = "Picks, Schedule and Watch show the one picked week, which stays from page to page."
+
+[[eval]]
+id = "week-to-come-says-it-can-change"
+requirement = "BEAR-025"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_week_to_come_shows_its_picks_and_says_they_can_change"
+description = "A week still to come shows which games matter from the results so far, says the picks can change, and takes no feedback."
+
+[[eval]]
+id = "weeks-to-come-are-written"
+requirement = "BEAR-025"
+stages = ["ci"]
+kind = "cargo"
+filter = "writes_each_week_to_come_with_this_weeks_games_left_open"
+description = "The build writes every team's guide for each week still to come while this week's games are open, and an index naming the weeks."
+
+[[eval]]
+id = "weeks-to-come-page"
+requirement = "BEAR-025"
+stages = ["ci", "cd"]
+kind = "playwright"
+grep = "Weeks still to come"
+description = "Next week opens from the week bar on Picks, Schedule and Watch, and from a link."
+
+[[eval]]
+id = "live-ahead-index"
+requirement = "BEAR-025"
+stages = ["cd"]
+kind = "http"
+path = "/ahead/index.json"
+deploy = "cloudflare"
+# Empty from the last week on, and in the playoffs.
+body_contains = "\"weeks\":"
+description = "The deployed site lists the weeks still to come."

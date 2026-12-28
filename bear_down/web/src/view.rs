@@ -5,7 +5,9 @@
 //! share and the browser's Back button goes to the one before. The rooting
 //! guide of a team other than the Bears is at `/teams/<team>`, a page the
 //! deploy writes with that team's guide. Older `?view=` and `/?team=`
-//! links still open their place and team.
+//! links still open their place and team. The picked week (`?week=2026-17`,
+//! BEAR-025) is in the address of every place, and stays when the fan goes
+//! from one to another.
 
 use dioxus::prelude::*;
 
@@ -33,13 +35,9 @@ pub fn from_address(path: &str, search: &str) -> Place {
     }
 }
 
-/// The past week an address names on the rooting guide (`?week=2026-11`,
-/// BEAR-014). `None` for this week: no week, one that isn't a week, or
-/// another place, which has no past weeks.
-pub fn week_from_address(path: &str, search: &str) -> Option<ArchiveWeek> {
-    if from_address(path, search) != Place::Picks {
-        return None;
-    }
+/// The week an address names (`?week=2026-11`, BEAR-025), the same at every
+/// place. `None` for this week: no week, or one that isn't a week.
+pub fn week_from_address(search: &str) -> Option<ArchiveWeek> {
     search
         .trim_start_matches('?')
         .split('&')
@@ -48,7 +46,7 @@ pub fn week_from_address(path: &str, search: &str) -> Option<ArchiveWeek> {
 }
 
 /// The address of `place` for `team`'s fan (`None` names no team), showing
-/// the past `week` if there is one: its path, with `search`'s other
+/// the picked `week` if there is one: its path, with `search`'s other
 /// parameters, such as `arm=`, kept and an older link's `view=` dropped.
 /// Another team's rooting guide is at a path of its own; the other places
 /// name the team as `?team=`.
@@ -110,7 +108,7 @@ fn team_named() -> Option<&'static str> {
 pub fn initial() -> Place {
     let search = search();
     let place = from_address(&pathname(), &search);
-    let week = week_from_address(&pathname(), &search);
+    let week = week_from_address(&search);
     let own = address(&search, place, team_named(), week);
     if format!("{}{search}", pathname()) != own
         && let Some(history) = web_sys::window().and_then(|window| window.history().ok())
@@ -120,16 +118,32 @@ pub fn initial() -> Place {
     place
 }
 
-/// The past week the page opens on, or `None` for this week's guide.
+/// The picked week the page opens on, or `None` for this week's guide.
 pub fn initial_week() -> Option<ArchiveWeek> {
-    week_from_address(&pathname(), &search())
+    week_from_address(&search())
 }
 
 /// The link to `place` from where the page is now: its address, with the
-/// query's other parameters kept but a past week, which a place in the menu
-/// always leaves.
+/// picked week and the query's other parameters kept.
 pub fn href(place: Place) -> String {
-    address(&search(), place, team_named(), None)
+    let search = search();
+    address(&search, place, team_named(), week_from_address(&search))
+}
+
+/// The link to a page outside the app, such as the standings, which keeps
+/// the picked `week` for the way back (`cli/src/fan_team.js`).
+pub fn page_href(place: Place, team: &str, week: Option<ArchiveWeek>) -> String {
+    let href = place.href(Some(team));
+    let Some(week) = week.map(ArchiveWeek::value) else {
+        return href;
+    };
+    let (path, section) = href
+        .split_once('#')
+        .map_or((href.as_str(), String::new()), |(path, section)| {
+            (path, format!("#{section}"))
+        });
+    let joiner = if path.contains('?') { '&' } else { '?' };
+    format!("{path}{joiner}week={week}{section}")
 }
 
 /// Puts `address` in the address bar as a new history entry, unless the
@@ -154,14 +168,19 @@ pub fn show(mut view: Signal<Place>, place: Place) {
     window.scroll_to_with_x_and_y(0.0, 0.0);
 }
 
-/// Shows the past `week`, or this week's guide for `None`, puts it in the
-/// address as a new history entry, so it can be shared and Back returns
-/// (BEAR-014), and goes to the top of the page.
+/// Shows `week`, or the one being played for `None`, at the place the page
+/// is on, puts it in the address as a new history entry, so it can be
+/// shared and Back returns, and goes to the top of the page.
 pub fn show_week(mut showing: Signal<Option<ArchiveWeek>>, week: Option<ArchiveWeek>) {
     if let Some(window) = crate::window() {
         go_to(
             &window,
-            &address(&search(), Place::Picks, team_named(), week),
+            &address(
+                &search(),
+                from_address(&pathname(), &search()),
+                team_named(),
+                week,
+            ),
         );
         window.scroll_to_with_x_and_y(0.0, 0.0);
     }
@@ -176,7 +195,7 @@ fn set_if_new<T: PartialEq + 'static>(mut signal: Signal<T>, value: T) {
 }
 
 /// Follows the browser's Back and Forward buttons: shows the place, the
-/// past week and the team the address names after each move through the
+/// picked week and the team the address names after each move through the
 /// history.
 pub fn follow_history(
     view: Signal<Place>,
@@ -205,8 +224,8 @@ pub fn follow_history(
 pub fn SiteNav(
     view: Signal<Place>,
     team: String,
-    /// A past week being shown; picking a place goes back to this week.
-    showing: Signal<Option<ArchiveWeek>>,
+    /// The picked week, which every place keeps.
+    week: Option<ArchiveWeek>,
 ) -> Element {
     let current = view();
     rsx! {
@@ -220,13 +239,12 @@ pub fn SiteNav(
                                 aria_current: if place == current { "page" },
                                 onclick: move |event: MouseEvent| {
                                     event.prevent_default();
-                                    showing.set(None);
                                     show(view, place);
                                 },
                                 "{place.label()}"
                             }
                         } else {
-                            a { href: "{place.href(Some(&team))}", "{place.label()}" }
+                            a { href: "{page_href(place, &team, week)}", "{place.label()}" }
                         }
                     }
                 }
@@ -267,8 +285,6 @@ mod tests {
         assert_eq!(to("?view=schedule&arm=b", Place::Watch), "/watch?arm=b");
         assert_eq!(to("", Place::How), "/how-it-works");
         assert_eq!(to("", Place::Picks), "/");
-        // A place in the menu leaves a past week.
-        assert_eq!(to("?week=2026-11&team=KC", Place::Picks), "/teams/KC");
         assert_eq!(to("?team=KC&arm=b", Place::Picks), "/teams/KC?arm=b");
         assert_eq!(to("?team=KC&arm=b", Place::Watch), "/watch?arm=b&team=KC");
         // The Bears' guide is the front page, named only over a star.
@@ -276,7 +292,7 @@ mod tests {
     }
 
     #[test]
-    fn a_past_week_is_in_the_address_and_opens_from_it() {
+    fn the_picked_week_is_in_every_places_address_and_opens_from_it() {
         let week = |week| ArchiveWeek { season: 2026, week };
         let picks = |search, week| address(search, Place::Picks, teams::from_query(search), week);
         assert_eq!(picks("", Some(week(7))), "/?week=2026-07");
@@ -286,18 +302,39 @@ mod tests {
         );
         assert_eq!(picks("?team=KC&week=2026-07", None), "/teams/KC");
 
-        let opens = |search| week_from_address("/", search);
+        assert_eq!(
+            address("?team=KC", Place::Schedule, Some("KC"), Some(week(17))),
+            "/schedule?team=KC&week=2026-17"
+        );
+
+        let opens = week_from_address;
         assert_eq!(opens("?team=KC&week=2026-11"), Some(week(11)));
         assert_eq!(opens("?week=2026-7"), Some(week(7)));
         for search in ["", "?week=", "?week=11", "?week=2026-0", "?week=soon"] {
             assert_eq!(opens(search), None, "{search}");
         }
+        assert_eq!(opens("?view=watch&week=2026-11"), Some(week(11)));
+    }
+
+    #[test]
+    fn a_page_outside_the_app_keeps_the_week_for_the_way_back() {
+        let week = Some(ArchiveWeek {
+            season: 2026,
+            week: 17,
+        });
+        let to = |place, team| page_href(place, team, week);
         assert_eq!(
-            week_from_address("/teams/KC", "?week=2026-11"),
-            Some(week(11))
+            to(Place::Standings, "DET"),
+            "/standings?team=DET&week=2026-17"
         );
-        // Only the rooting guide has past weeks.
-        assert_eq!(week_from_address("/schedule", "?week=2026-11"), None);
-        assert_eq!(opens("?view=watch&week=2026-11"), None);
+        assert_eq!(
+            to(Place::Injuries, "DET"),
+            "/injuries?team=DET&week=2026-17#det"
+        );
+        assert_eq!(to(Place::Stats, "DET"), "/stats/DET?week=2026-17");
+        assert_eq!(
+            page_href(Place::Stats, "DET", None),
+            Place::Stats.href(Some("DET"))
+        );
     }
 }

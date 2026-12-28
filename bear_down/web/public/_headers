@@ -48,6 +48,9 @@
 /archive/*
   Cache-Control: public, max-age=0, must-revalidate
 
+/ahead/*
+  Cache-Control: public, max-age=0, must-revalidate
+
 /version.json
   Cache-Control: public, max-age=0, must-revalidate
 

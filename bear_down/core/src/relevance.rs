@@ -75,6 +75,19 @@ pub fn relevance(
     standings: &Standings,
     focus: Team,
 ) -> Result<Vec<Relevance>, Error> {
+    relevance_in(season, standings, focus, None)
+}
+
+/// [`relevance`] for the games left in regular-season week `number`, which
+/// may be still to come; `None` is the current week.
+///
+/// Fails for unknown teams.
+pub fn relevance_in(
+    season: &Season<'_>,
+    standings: &Standings,
+    focus: Team,
+    number: Option<u8>,
+) -> Result<Vec<Relevance>, Error> {
     let race = Race::new(season, standings);
     let team = |game: &Game, abbr: &str| {
         Team::from_abbr(abbr).ok_or_else(|| Error::unknown_team(&game.id, abbr))
@@ -86,7 +99,11 @@ pub fn relevance(
         opponents[home.index()].push(away);
         opponents[away.index()].push(home);
     }
-    let Some(week) = season.current_week() else {
+    let week = match number {
+        Some(number) => season.week(number),
+        None => season.current_week(),
+    };
+    let Some(week) = week else {
         return Ok(Vec::new());
     };
     if week.games().iter().any(|game| game.game_type.is_playoff()) {

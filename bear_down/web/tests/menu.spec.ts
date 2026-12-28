@@ -117,6 +117,14 @@ test.describe('one menu on every page', { tag: '@req:BEAR-022' }, () => {
     await appReady(page);
     await expect(page.getByLabel('Your team')).toHaveValue('DET');
 
+    // The picked week comes along in the menu, for the way back (BEAR-025).
+    await page.goto('/standings?team=DET&week=2026-17');
+    expect((await hrefs()).slice(1, 8)).toEqual([
+      '/teams/DET?week=2026-17', '/schedule?team=DET&week=2026-17', '/watch?team=DET&week=2026-17',
+      '/standings?team=DET&week=2026-17', '/injuries?team=DET&week=2026-17#det', '/stats/DET?week=2026-17',
+      '/how-it-works?team=DET&week=2026-17',
+    ]);
+
     // No team, or one that isn't a team, leaves the plain links.
     for (const search of ['', '?team=XYZ']) {
       await Object.getPrototypeOf(page).goto.call(page, `/standings${search}`);

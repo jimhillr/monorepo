@@ -5,18 +5,20 @@
 //! its top, and the link to it from the team's own game in the rooting
 //! guide.
 
-use bear_down_core::words::schedule::matchup;
+use bear_down_core::words::schedule::{matchup, score_line};
 use bear_down_core::words::watch as words;
+use bear_down_core::words::week as week_words;
 use design_system_dioxus::{Icon, IconName};
 use dioxus::prelude::*;
 
+use crate::data::Rooting;
 use crate::kickoff;
 use crate::teams;
 use crate::view::{self, Place};
 use crate::watch::{
     ChannelSource, Fewer, Market, Offer, Plan, Watch, channel_source, cross_line, dollars,
-    fewer_line, flex_game_line, flex_line, game_line, misses_line, plan, plan_deals, price,
-    robust_line, runner_up_line, save_in_market, step,
+    fewer_line, flex_game_line, flex_line, game_line, guide_line, misses_line, plan, plan_deals,
+    price, robust_line, runner_up_line, save_in_market, step,
 };
 
 /// The page-wide choices the views share, from `App`.
@@ -79,12 +81,43 @@ pub fn WatchLink(prefs: Prefs, text: String) -> Element {
     }
 }
 
+/// The team's own game in another picked `week`, whose guide is `guide`:
+/// when it is and who shows it, its final score, or that there is none.
+/// `watch` is the live plan, which knows the channel of every game left.
+pub fn week_line(
+    guide: &Rooting,
+    week: u8,
+    watch: Option<&Watch>,
+    in_market: bool,
+) -> Option<String> {
+    let Some(game) = guide.games.iter().find(|game| guide.own(game)) else {
+        return Some(week_words::bye(week, teams::nickname(&guide.team)));
+    };
+    Some(match game.final_score {
+        Some(score) => week_words::own_final(
+            week,
+            &score_line(&game.away, score.away, &game.home, score.home),
+        ),
+        None => week_words::own_game(
+            week,
+            &matchup(&game.away, &game.home),
+            &kickoff::game_label(&game.id, &game.gameday, game.gametime.as_deref()),
+            watch
+                .and_then(|watch| guide_line(watch, &game.id, in_market))
+                .as_deref(),
+        ),
+    })
+}
+
 /// The watch plan for the fan's answer.
 #[component]
 pub fn WatchView(
     prefs: Prefs,
     watch: Option<Watch>,
     team: String,
+    /// The team's game in another picked week ([`week_line`]).
+    #[props(default)]
+    game: Option<String>,
     /// The sponsor page, for a quiet note under the prices.
     sponsor: Option<String>,
 ) -> Element {
@@ -100,6 +133,9 @@ pub fn WatchView(
         return rsx! {
             section { class: "watch", id: "watch",
                 h2 { "{words::heading(&nick)}" }
+                if let Some(line) = game {
+                    p { class: "watch-week", role: "status", "{line}" }
+                }
                 p { class: "status", "{words::NOT_READY}" }
             }
         };
@@ -163,6 +199,9 @@ pub fn WatchView(
             div { class: "watch-head",
                 h2 { id: "watch-title", "{words::heading(&nick)}" }
                 {picker}
+            }
+            if let Some(line) = game {
+                p { class: "watch-week", role: "status", "{line}" }
             }
             p { class: "explain", "{explain}" }
             if plan.games.is_empty() {

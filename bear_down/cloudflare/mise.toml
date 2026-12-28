@@ -73,7 +73,8 @@ fi
 # downloads nflverse games.csv itself) for the Bears into rooting.json and
 # for every other team into teams/<team>.json (decision 0011), rebuild every
 # past week for every team into archive/ (the archive plan's phase 3,
-# decision 0011), write what in the watch data is out of date into
+# decision 0011), write every week still to come into ahead/ (BEAR-025),
+# write what in the watch data is out of date into
 # watch-freshness.json (`bear_down freshness`), score the published record
 # into record.json (`bear_down record score`, BEAR-016), write the Bears'
 # guide into the bundled index.html as plain HTML, the schedule, watch plan
@@ -127,6 +128,9 @@ fi
 if [ "$reused_odds" -eq 0 ]; then
   "$cli" --out "$site/rooting.json" --teams-dir "$site/teams" --archive "$site/archive" "${keep[@]}"
 fi
+# Every week still to come, for every team, from the results so far
+# (BEAR-025): about half a minute a week, so the most at the start of a season.
+"$cli" ahead --dir "$site/ahead"
 "$cli" freshness --out "$site/watch-freshness.json"
 # The published record (BEAR-016, decision 0016): every build the site
 # showed, which the live Worker keeps in Bear Down's own D1 database, read

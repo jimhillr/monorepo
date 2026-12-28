@@ -19,6 +19,7 @@ use crate::kickoff;
 use crate::live::{Feed, Score};
 use crate::pick_words::NoSide;
 use crate::schedule_words;
+use crate::week_bar::Span;
 use crate::week_final::{FinalGame, Played};
 
 /// Its own styles, loaded only when the schedule view shows, so the
@@ -53,21 +54,21 @@ pub enum Row<'a> {
 }
 
 impl Row<'_> {
-    fn id(&self) -> &str {
+    pub fn id(&self) -> &str {
         match self {
             Row::Upcoming(game) => &game.id,
             Row::Final(game) => &game.id,
         }
     }
 
-    fn gameday(&self) -> &str {
+    pub fn gameday(&self) -> &str {
         match self {
             Row::Upcoming(game) => &game.gameday,
             Row::Final(game) => &game.gameday,
         }
     }
 
-    fn gametime(&self) -> Option<&str> {
+    pub fn gametime(&self) -> Option<&str> {
         match self {
             Row::Upcoming(game) => game.gametime.as_deref(),
             Row::Final(game) => game.gametime.as_deref(),
@@ -158,10 +159,15 @@ pub fn stage(game: &Game, score: Option<&Score>, now_ms: f64) -> kickoff::Status
     }
 }
 
-/// The week ahead: the menu's Schedule.
+/// The week's games: the menu's Schedule, for the picked week.
 #[component]
 pub fn WeekAhead(
+    /// The week's guide, a past week's with its finals
+    /// ([`Rooting::with_finals`]).
     rooting: Rooting,
+    /// Where the week is in the season.
+    #[props(default = Span::Now)]
+    span: Span,
     /// The goal tab picked in the guide, one this guide offers (`App`).
     goal: Goal,
     /// The page's "doesn't matter" line for this browser's A/B arm.
@@ -174,22 +180,30 @@ pub fn WeekAhead(
     clock: Signal<f64>,
 ) -> Element {
     let now = now.max(clock());
-    let feed = live_feed.read();
+    let playing = span == Span::Now;
+    let feed = live_feed.read().clone().filter(|_| playing);
     let live_status = feed.as_ref().and_then(|f| f.status(now));
-    let no_score = live_status
-        .is_none()
+    let no_score = (playing && live_status.is_none())
         .then(|| crate::no_score(&rooting.games, feed.as_ref(), now))
         .flatten();
     let rows = kickoff_order(&rooting.games, &rooting.played);
     let days = by_day(&rows);
     let built = kickoff::moment_label(&rooting.generated_at);
     let built_ms = crate::live::rfc3339_ms(&rooting.generated_at).unwrap_or(f64::NAN);
-    let stale = is_stale(built_ms, now);
+    // A past week never changes.
+    let stale = span != Span::Past && is_stale(built_ms, now);
+    let more = match (span, rooting.week) {
+        (Span::Past, _) => words::EXPLAIN_PAST.to_string(),
+        (Span::Ahead, Some(week)) => bear_down_core::words::week::ahead_note(week),
+        _ => words::EXPLAIN.to_string(),
+    };
+    let explain =
+        schedule_words::explain(&goal.chances(crate::teams::nickname(&rooting.team)), &more);
     rsx! {
         document::Stylesheet { href: STYLE }
         section { class: "week-ahead", id: "week-ahead", aria_labelledby: "week-ahead-title",
             h2 { id: "week-ahead-title", "{words::heading(&rooting.when())}" }
-            p { class: "explain", {schedule_words::explain(&goal.chances(crate::teams::nickname(&rooting.team)))} }
+            p { class: "explain", "{explain}" }
             if days.is_empty() {
                 p { class: "status", "{words::NO_GAMES}" }
             }
@@ -224,7 +238,7 @@ pub fn WeekAhead(
                                 }
                             },
                             Row::Final(game) => rsx! {
-                                FinalGame { key: "{game.id}", game: game.clone(), team: rooting.team.clone() }
+                                FinalGame { key: "{game.id}", game: game.clone(), team: rooting.team.clone(), past: span == Span::Past }
                             },
                         }
                     }

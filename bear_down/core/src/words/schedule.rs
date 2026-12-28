@@ -12,6 +12,11 @@ use crate::names::nickname;
 /// The sentence under the heading.
 pub const EXPLAIN: &str = "Tap a finished game for what we said before it.";
 
+/// The same for a past week, whose picks are worked out again with today's
+/// model.
+pub const EXPLAIN_PAST: &str =
+    "Tap a game for what today's model says of it from the results before that week.";
+
 /// What the section says when the week has no games.
 pub const NO_GAMES: &str = "No games this week.";
 
@@ -27,9 +32,11 @@ pub const PLAYED: &str = "Played";
 /// The pill on a game that is over but not yet in the guide.
 pub const UPDATING: &str = "Played, updating soon";
 
-/// The heading: "Schedule: Week 16".
+/// The heading: "Schedule: Week 16", from the guide's own ("Week 16, 2026
+/// season"), on one line of a phone.
 pub fn heading(when: &str) -> String {
-    format!("Schedule: {when}")
+    let week = when.split_once(", ").map_or(when, |(week, _)| week);
+    format!("Schedule: {week}")
 }
 
 /// The small print at the foot of the section.
@@ -261,6 +268,20 @@ pub fn said_before(root_for: Option<&str>, swing: f64, tier: &str) -> String {
         ),
         None if tier == "none" => "We said it couldn't matter.".to_string(),
         None => "We said it didn't matter.".to_string(),
+    }
+}
+
+/// What today's model makes of a past week's game, whose guide is worked out
+/// again from the results before that week.
+pub fn model_said(root_for: Option<&str>, swing: f64, tier: &str) -> String {
+    match root_for {
+        Some(team) => format!(
+            "Root for the {}: {} Super Bowl odds.",
+            nickname(team),
+            gain(swing)
+        ),
+        None if tier == "none" => "It couldn't matter.".to_string(),
+        None => "It didn't matter.".to_string(),
     }
 }
 

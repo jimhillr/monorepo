@@ -8,11 +8,11 @@
 //! changes, so a game-day rebuild only simulates the week a final just
 //! completed (step 2 of `docs/retros/2026-12-22-fast-guide-refresh.md`). What was
 //! certain before each week is worked out again for every guide, kept ones
-//! included ([`certain`]). The formats are in `docs/rooting-json.md`.
+//! included ([`certain`]), and each game's final score is put beside what the
+//! guide said of it ([`scores`]). The formats are in `docs/rooting-json.md`.
 
 mod certain;
-
-pub use certain::fill as fill_certain;
+mod scores;
 
 use std::path::Path;
 use std::sync::Mutex;
@@ -109,31 +109,42 @@ pub fn write(
             dir.display()
         );
     }
-    on_every_core(&todo, |&week| {
-        write_week(dir, schedule, week, teams, &guides)
-    })?;
-    certain::fill(dir, schedule, &weeks, teams)?;
+    on_every_core(todo, |week| write_week(dir, schedule, week, teams, &guides))?;
+    fill(dir, schedule, &weeks, teams)?;
+    write_index(dir, &weeks)?;
+    Ok(weeks)
+}
+
+/// Puts what doesn't come from a simulation into the past guides already in
+/// `dir`, whoever wrote them: what was certain before each week, and the
+/// final scores.
+pub fn fill(dir: &Path, schedule: &Schedule, weeks: &[Week], teams: &[Team]) -> anyhow::Result<()> {
+    certain::fill(dir, schedule, weeks, teams)?;
+    scores::fill(dir, schedule, weeks, teams)
+}
+
+/// Writes `dir/index.json`, which lists `weeks`.
+pub fn write_index(dir: &Path, weeks: &[Week]) -> anyhow::Result<()> {
     let index = Index {
-        weeks: weeks.clone(),
+        weeks: weeks.to_vec(),
     };
     let json = serde_json::to_string_pretty(&index)?;
     let path = dir.join("index.json");
-    std::fs::write(&path, json + "\n")
-        .with_context(|| format!("couldn't write {}", path.display()))?;
-    Ok(weeks)
+    std::fs::write(&path, json + "\n").with_context(|| format!("couldn't write {}", path.display()))
 }
 
 /// Does `work` on each of `items`, as many at once as there are cores, and
 /// returns the first error once every worker has stopped.
-fn on_every_core<T: Sync>(
-    items: &[T],
-    work: impl Fn(&T) -> anyhow::Result<()> + Sync,
+pub fn on_every_core<T: Send>(
+    items: Vec<T>,
+    work: impl Fn(T) -> anyhow::Result<()> + Sync,
 ) -> anyhow::Result<()> {
-    let queue = Mutex::new(items.iter());
-    let next = || queue.lock().ok().and_then(|mut queue| queue.next());
     let workers = std::thread::available_parallelism().map_or(1, usize::from);
+    let workers = workers.min(items.len());
+    let queue = Mutex::new(items.into_iter());
+    let next = || queue.lock().ok().and_then(|mut queue| queue.next());
     let results: Vec<anyhow::Result<()>> = std::thread::scope(|scope| {
-        let handles: Vec<_> = (0..workers.min(items.len()))
+        let handles: Vec<_> = (0..workers)
             .map(|_| {
                 scope.spawn(|| {
                     while let Some(item) = next() {

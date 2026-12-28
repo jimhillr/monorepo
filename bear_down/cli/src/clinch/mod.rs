@@ -85,7 +85,16 @@ impl Clinch {
 pub fn section(season: &Season<'_>, team: Team) -> Option<Clinch> {
     let field = Field::new(season).ok()?;
     field.week?;
-    entry::section(&field, team)
+    entry::section(&field, team, None)
+}
+
+/// [`section`] for a guide of regular-season `week`, which is still to come:
+/// what is certain and still needed is what it is today, and the sides are
+/// those of that week's games, over every way the games before it can end.
+pub fn section_ahead(season: &Season<'_>, team: Team, week: u8) -> Option<Clinch> {
+    let field = Field::new(season).ok()?;
+    field.week?;
+    entry::section(&field, team, Some(week))
 }
 
 /// Puts `team`'s section into a stored guide, worked out again from

@@ -8,6 +8,7 @@ pub mod how;
 pub mod schedule;
 pub mod settled;
 pub mod watch;
+pub mod week;
 
 /// A chance or a change in one as a percent, with as many places as it
 /// needs to show: "62%", "1.2%", "0.19%", "<0.001%". Only a certain chance
@@ -49,6 +50,11 @@ pub fn gain(swing: f64) -> String {
 /// (decision 0021, part 4: 15 words or fewer).
 pub fn purpose(nickname: &str) -> String {
     format!("Who to root for this week to help the {nickname}.")
+}
+
+/// The same for a week still to come.
+pub fn purpose_ahead(nickname: &str, week: u8) -> String {
+    format!("Who to root for in week {week} to help the {nickname}.")
 }
 
 #[cfg(test)]

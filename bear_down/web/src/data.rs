@@ -131,6 +131,18 @@ pub struct Game {
     /// and in older files and archived weeks.
     #[serde(default)]
     pub tv: Option<crate::week_ahead::Tv>,
+    /// How it ended, in a past week's guide only
+    /// (`cli/src/archive/scores.rs`); missing from archives built before
+    /// they had it.
+    #[serde(default)]
+    pub final_score: Option<FinalScore>,
+}
+
+/// A past week's final score.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+pub struct FinalScore {
+    pub away: u16,
+    pub home: u16,
 }
 
 /// One goal's odds conditioned on a game's result.
@@ -270,6 +282,34 @@ impl Goal {
 impl Rooting {
     pub fn parse(json: &str) -> Result<Self, String> {
         serde_json::from_str(json).map_err(|e| format!("rooting.json is not valid: {e}"))
+    }
+
+    /// A past week's guide with its finished games among [`Self::played`], as
+    /// Schedule shows them, each with the verdict from before the week.
+    pub fn with_finals(mut self) -> Self {
+        let (over, open): (Vec<Game>, Vec<Game>) = std::mem::take(&mut self.games)
+            .into_iter()
+            .partition(|game| game.final_score.is_some());
+        self.games = open;
+        self.played.extend(over.into_iter().filter_map(|game| {
+            let score = game.final_score?;
+            Some(crate::week_final::Played {
+                id: game.id,
+                gameday: game.gameday,
+                gametime: game.gametime,
+                away: game.away,
+                home: game.home,
+                away_score: score.away,
+                home_score: score.home,
+                champion: crate::week_final::Verdict {
+                    root_for: game.champion.root_for,
+                    tier: game.champion.tier,
+                    swing: game.champion.swing,
+                },
+                tv: game.tv,
+            })
+        }));
+        self
     }
 
     /// The week's games, biggest swing for `goal` first. Ties keep schedule
@@ -412,14 +452,15 @@ pub fn signed_percent(change: f64) -> String {
 }
 
 /// `archive/index.json`: the past weeks whose guides the site has rebuilt
-/// ([archive plan](../../docs/plans/2026-11-archive.md)). Each week's guide
-/// is `archive/<season>-week-<nn>.json`, in the `rooting.json` format.
+/// ([archive plan](../../docs/plans/2026-11-archive.md)), and
+/// `ahead/index.json`, the weeks still to come. Each week's guide
+/// is `<season>-week-<nn>.json` beside it, in the `rooting.json` format.
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 pub struct ArchiveIndex {
     pub weeks: Vec<ArchiveWeek>,
 }
 
-/// One past week in the archive.
+/// One week of a season.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct ArchiveWeek {
     pub season: u16,
@@ -428,21 +469,7 @@ pub struct ArchiveWeek {
 
 impl ArchiveIndex {
     pub fn parse(json: &str) -> Result<Self, String> {
-        serde_json::from_str(json).map_err(|e| format!("archive/index.json is not valid: {e}"))
-    }
-
-    /// The weeks to offer, newest first, once each, leaving out `current`
-    /// (the week the live guide shows).
-    pub fn newest_first(&self, current: Option<ArchiveWeek>) -> Vec<ArchiveWeek> {
-        let mut weeks: Vec<ArchiveWeek> = self
-            .weeks
-            .iter()
-            .copied()
-            .filter(|week| Some(*week) != current)
-            .collect();
-        weeks.sort_unstable_by(|a, b| b.cmp(a));
-        weeks.dedup();
-        weeks
+        serde_json::from_str(json).map_err(|e| format!("the list of weeks is not valid: {e}"))
     }
 }
 
@@ -451,11 +478,21 @@ impl ArchiveWeek {
     /// Bears, as before every team had one, and
     /// `/archive/teams/DET/2026-week-07.json` for every other team.
     pub fn path(self, team: &str) -> String {
+        self.path_in("archive", team)
+    }
+
+    /// `team`'s guide for a week still to come, as [`Self::path`]:
+    /// `/ahead/2026-week-17.json`.
+    pub fn ahead_path(self, team: &str) -> String {
+        self.path_in("ahead", team)
+    }
+
+    fn path_in(self, folder: &str, team: &str) -> String {
         let file = format!("{}-week-{:02}.json", self.season, self.week);
         if team == bear_down_core::BEARS {
-            format!("/archive/{file}")
+            format!("/{folder}/{file}")
         } else {
-            format!("/archive/teams/{team}/{file}")
+            format!("/{folder}/teams/{team}/{file}")
         }
     }
 
@@ -798,23 +835,6 @@ mod tests {
     }
 
     #[test]
-    fn archive_weeks_are_offered_newest_first_without_the_current_one() {
-        let index = match ArchiveIndex::parse(
-            r#"{"weeks":[{"season":2026,"week":2},{"season":2026,"week":11},{"season":2025,"week":18},{"season":2026,"week":2},{"season":2026,"week":12}]}"#,
-        ) {
-            Ok(index) => index,
-            Err(error) => panic!("index should parse: {error}"),
-        };
-        let week = |season, week| ArchiveWeek { season, week };
-        assert_eq!(
-            index.newest_first(Some(week(2026, 12))),
-            vec![week(2026, 11), week(2026, 2), week(2025, 18)]
-        );
-        assert_eq!(index.newest_first(None).len(), 4);
-        assert!(ArchiveIndex::parse("<!doctype html>").is_err());
-    }
-
-    #[test]
     fn archive_weeks_name_their_files_and_picker_values() {
         let week = ArchiveWeek {
             season: 2026,
@@ -822,6 +842,8 @@ mod tests {
         };
         assert_eq!(week.path("CHI"), "/archive/2026-week-07.json");
         assert_eq!(week.path("DET"), "/archive/teams/DET/2026-week-07.json");
+        assert_eq!(week.ahead_path("CHI"), "/ahead/2026-week-07.json");
+        assert_eq!(week.ahead_path("DET"), "/ahead/teams/DET/2026-week-07.json");
         assert_eq!(week.value(), "2026-07");
         assert_eq!(week.label(), "Week 7, 2026 season");
         assert_eq!(ArchiveWeek::from_value("2026-07"), Some(week));

@@ -68,7 +68,7 @@ with every explanation written for that team.
   can tell your tabs and bookmarks apart.
 - The **NFC North** button and the "all four NFC North teams" odds appear
   only for the Bears, Lions, Packers and Vikings.
-- **Past weeks** and the "I disagree" button are on every team's guide.
+- Every week of the season and the "I disagree" button are on every team's guide.
 
 ## How to find your way around this guide
 

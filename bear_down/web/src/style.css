@@ -203,6 +203,57 @@ main {
   color: var(--ds-color-text);
 }
 
+/* The week bar (BEAR-025), in the same spot on Picks, Schedule and Watch.
+ * The picker keeps one width, so its weeks arriving moves nothing. */
+.week-bar {
+  align-items: center;
+  display: flex;
+  gap: var(--ds-space-1);
+  margin-bottom: var(--ds-space-2);
+  min-height: max(var(--ds-target-min), 40px);
+}
+.week-step {
+  align-items: center;
+  background: none;
+  border: 0;
+  border-radius: var(--ds-radius-pill);
+  color: var(--ds-color-text);
+  cursor: pointer;
+  display: flex;
+  flex: none;
+  font-size: var(--ds-text-lg);
+  height: max(var(--ds-target-min), 40px);
+  justify-content: center;
+  padding: 0;
+  width: max(var(--ds-target-min), 40px);
+}
+.week-step:disabled { color: var(--ds-color-text-muted); cursor: default; opacity: 0.5; }
+.week-picker {
+  appearance: auto;
+  background: var(--ds-color-surface-raised);
+  border: var(--ds-border-width) solid var(--ds-color-border-strong);
+  border-radius: var(--ds-radius-pill);
+  color: var(--ds-color-text);
+  cursor: pointer;
+  flex: 0 1 10rem;
+  font: inherit;
+  font-weight: var(--ds-weight-strong);
+  min-height: max(var(--ds-target-min), 40px);
+  min-width: 0;
+  padding: 0 var(--ds-space-3);
+}
+.week-picker:disabled { opacity: 1; }
+.week-status {
+  color: var(--ds-color-text-muted);
+  font-size: var(--ds-text-sm);
+  margin-left: auto;
+  text-align: right;
+  white-space: nowrap;
+}
+@media (min-width: 48rem) {
+  .week-status { margin-left: var(--ds-space-2); }
+}
+
 /* Game-day hero scoreboard (.ds-hero sets the deep navy band, radius-xl and shadow). */
 .bears {
   background-image: radial-gradient(
@@ -255,38 +306,6 @@ main {
   justify-content: space-between;
   margin-bottom: var(--ds-space-4);
 }
-.bears .week {
-  color: var(--ds-color-on-hero);
-  margin: 0;
-  opacity: 0.85;
-}
-/* The week's name and the Past weeks picker beside it (decision 0021,
- * part 3). The row is as tall with or without the picker, so the archive
- * arriving after the guide moves nothing. */
-.week-row {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ds-space-1) var(--ds-space-3);
-  min-height: max(var(--ds-target-min), 36px);
-}
-.past-weeks {
-  appearance: auto;
-  background: color-mix(in srgb, var(--ds-color-on-hero) 10%, transparent);
-  border: var(--ds-border-width) solid color-mix(in srgb, var(--ds-color-on-hero) 30%, transparent);
-  border-radius: var(--ds-radius-pill);
-  color: var(--ds-color-on-hero);
-  cursor: pointer;
-  font: inherit;
-  font-size: var(--ds-text-xs);
-  font-weight: var(--ds-weight-strong);
-  min-height: max(var(--ds-target-min), 36px);
-  padding: 0 var(--ds-space-2);
-  /* The week's name is beside it, so a long past week can be cut short. */
-  text-overflow: ellipsis;
-  width: 7.5rem;
-}
-.past-weeks option { background: var(--ds-color-surface-raised); color: var(--ds-color-text); }
 .bears h2 {
   color: var(--ds-color-on-hero);
   font-family: var(--ds-font-display);
@@ -685,7 +704,7 @@ main {
 .disagree .feedback-actions button:disabled { cursor: not-allowed; opacity: 0.6; }
 .disagree .feedback-actions .feedback-cancel { border-color: transparent; }
 
-/* Archive note, past-weeks card and footers. */
+/* Archive note and footers. */
 .archived {
   background: var(--ds-color-surface);
   border: var(--ds-border-width) solid var(--ds-color-border);
@@ -796,6 +815,8 @@ footer p { margin: var(--ds-space-1) 0; }
 .watch h2 { margin: 0 0 var(--ds-space-2); }
 .watch h3 { font-size: var(--ds-text-base); margin: var(--ds-space-4) 0 var(--ds-space-2); }
 .watch .market { font-size: var(--ds-text-sm); margin: var(--ds-space-3) 0; }
+/* The picked week's own game, when it is not the week being played. */
+.watch-week { font-weight: var(--ds-weight-strong); margin: var(--ds-space-2) 0; }
 .watch-total { margin: var(--ds-space-3) 0; }
 .watch-total .ds-stat { color: var(--ds-color-accent); margin-right: var(--ds-space-1); }
 .watch-plan, .watch-prices, .watch-deals { margin: 0; padding-left: var(--ds-space-5); }

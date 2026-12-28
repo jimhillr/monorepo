@@ -191,16 +191,15 @@ net is, including when the net is close to zero.
 - Why: a fan wants to check what the page said about a week that's been
   played, and how the picks look with today's model
   ([archive plan](plans/2026-11-archive.md)).
-- Accept: every team's guide offers **Past weeks** (the Bears' only until
-  2026-12-13, [decision 0011](decisions/0011-any-team.md)), listing every played
-  regular-season week of the current season, newest first. Picking one
+- Accept: the week bar (BEAR-025) offers every played regular-season week
+  of the current season, for every team (the Bears' only until
+  2026-12-13, [decision 0011](decisions/0011-any-team.md)). Picking one
   shows that week's guide, rebuilt from the results known before it, with
   what was certain then for that team (BEAR-024, from the results before the
   week alone; nothing shows for a week before anything was certain or close),
   with a note that says so and a way back to this week; a past week sends
-  no votes or telemetry. The week is in the page's address (`?week=2026-11`),
-  so it can be shared or bookmarked, and the browser's Back button returns
-  to what was showing before. The deployed site serves `/archive/index.json`
+  no votes or telemetry. Schedule shows its final scores, each with whether
+  the result was good or bad for the team. The deployed site serves `/archive/index.json`
   naming those weeks and a guide file for each week and team.
 
 ## BEAR-015: Live scores say how old they are
@@ -286,7 +285,7 @@ net is, including when the net is close to zero.
   [decision 0018](decisions/0018-what-a-fan-needs-beyond-the-guide.md)
   on 2026-12-13, the week ahead among them.
 - Accept: the menu's Schedule (`/schedule`) shows every game of
-  the guide's week in kickoff order and grouped by day. A finished game
+  the picked week (BEAR-025) in kickoff order and grouped by day. A finished game
   shows its final score and whether the result was good or bad for the
   fan's team by our verdict before the week began, collapsed, opening
   onto that verdict in the past tense (Jim, 2026-12-14). A game still to
@@ -468,3 +467,29 @@ net is, including when the net is close to zero.
   that can only move strength of victory, where that can decide a goal, has a
   side too, after the games that count, and says it is a tiebreaker. Once a playoff spot is clinched, the playoff odds and the ranking
   by them are gone.
+
+## BEAR-025: One picked week for every page
+
+- Priority: must
+- Why: Jim, 2026-12-28: "a key feature is missing for bear down..future
+  week's schedules. We should probably just have a week picked that gets
+  used by every page and shows the status of that week including future
+  week's. I wanted to know what games mattered next week given the current
+  state despite this week not being over."
+- Accept: Picks, Schedule and Watch carry the same one-row week bar in the
+  same spot, with every regular-season week of the season: the played ones,
+  the one being played, marked "(now)", and those still to come. It says
+  how far the picked week has come ("Starts Dec 31", "14 of 16
+  played", "Final"). The picked week is in the address of every page
+  (`?week=2026-17`), stays when the fan changes page or team, opens from a
+  link, and the browser's Back button returns to the one before. A week
+  still to come shows its whole schedule and which games matter from the
+  results so far, with the games before it that aren't played yet counted
+  as open, and says so. What the rules prove of its games (BEAR-024) holds
+  over every way those earlier games can end. It has no live scores and
+  takes no feedback. Watch keeps its plan for every game left and names the
+  team's own game in the picked week. The deployed site serves
+  `/ahead/index.json` naming the weeks to come and a guide file for each
+  week and team. Standings, Injuries and Stats show today's, and keep the
+  picked week for the way back, until
+  [they follow it too](../issues/picked-week-on-the-static-pages.md).

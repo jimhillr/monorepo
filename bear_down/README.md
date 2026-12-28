@@ -56,6 +56,8 @@ simulation of each week, and `--archive-keep` keeps the weeks already in
 `<dir>` and rebuilds only the missing ones. What was certain before each past
 week is worked out again every time, kept weeks included. The deploy builds it into the
 bundled site's `archive/` (`web/dist/public/archive/`).
+`bear_down ahead --dir <dir>` writes the same for every week still to come,
+from the results so far (BEAR-025); the deploy builds it into `ahead/`.
 The decisions are recorded in [docs/decisions](docs/decisions/README.md) and
 the remaining work to build v1 is listed in [issues/](issues/).
 

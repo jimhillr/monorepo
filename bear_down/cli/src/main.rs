@@ -29,6 +29,7 @@
 //! (`docs/decisions/0011-any-team.md`); with `--archive` too, their past
 //! weeks go to `<archive>/teams/<team>/`. `--archive-keep` leaves the past
 //! weeks already in the archive folder and rebuilds only the missing ones.
+//! `bear_down ahead --dir <dir>` writes the weeks still to come ([`ahead`]).
 
 use std::path::Path;
 use std::process::ExitCode;
@@ -38,6 +39,7 @@ use anyhow::{Context, bail};
 
 use bear_down_core::{Schedule, Team};
 
+mod ahead;
 mod archive;
 mod backtest;
 mod banner;
@@ -194,6 +196,7 @@ fn main() -> ExitCode {
     tls::install();
     let mut args = std::env::args().skip(1).peekable();
     let result = match args.peek().map(String::as_str) {
+        Some("ahead") => ahead::parse_args(args.skip(1)).and_then(|args| ahead::run(&args)),
         Some("backtest") => {
             backtest::parse_args(args.skip(1)).and_then(|args| backtest::run(&args))
         }

@@ -33,7 +33,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use crate::elo::{Ratings, win_probability};
 use crate::games::Outcome;
 use crate::games::{Date, Game, GameType, Kickoff, Season};
-use crate::relevance::{Relevance, relevance};
+use crate::relevance::{Relevance, relevance_in};
 use crate::standings::{Conference, Procedure, Record, Standings, Step, Team, wild_cards};
 use crate::{Error, NFC_NORTH};
 
@@ -121,6 +121,10 @@ pub struct SimConfig {
     /// Whether to measure this week.s games. Off, only every team.s odds
     /// are simulated, which is far quicker: the backtest uses it.
     pub swings: bool,
+    /// The regular-season week whose games to measure, for a week still to
+    /// come: the games before it that aren't played yet are simulated like
+    /// the ones after it. `None` is the current week.
+    pub week: Option<u8>,
 }
 
 impl SimConfig {
@@ -133,6 +137,7 @@ impl SimConfig {
             seed: (u64::from(season) << 8) | u64::from(week),
             focus: Team::BEARS,
             swings: true,
+            week: None,
         }
     }
 }
@@ -402,7 +407,8 @@ pub struct ChannelImpact {
 pub struct Simulation {
     /// The season simulated.
     pub season: u16,
-    /// The current week: the first with a game left, if any.
+    /// The week measured: the current one (the first with a game left, if
+    /// any), or the one [`SimConfig::week`] asked for.
     pub week: Option<u8>,
     /// The playoff round the current week is, or `None` in the regular
     /// season and once the season is over.
@@ -661,7 +667,7 @@ pub fn simulate(
         .ok_or(Error::NoTeams)
 }
 
-/// Simulates the rest of `season` once and measures this week's games on
+/// Simulates the rest of `season` once and measures one week's games on
 /// each of `teams`: one [`Simulation`] per team, in order, each the same as
 /// [`simulate`] gives with that team as `config.focus` (`config.focus`
 /// itself is ignored). The seasons are shared, so this costs about as much
@@ -724,8 +730,11 @@ pub fn simulate_each(
         }
     }
 
-    // The current week's games to measure.
-    let week = season.current_week();
+    // The games to measure: the current week's, or the week's asked for.
+    let week = match config.week {
+        Some(number) => season.week(number),
+        None => season.current_week(),
+    };
     let week_number = week.map(|week| week.number);
     let mut tracked = Vec::new();
     for (index, game) in season
@@ -895,7 +904,7 @@ pub fn simulate_each(
     let pair_cap = runs.saturating_mul(MAX_PAIR_FACTOR);
     let links = teams
         .iter()
-        .map(|&focus| relevance(season, &base, focus))
+        .map(|&focus| relevance_in(season, &base, focus, config.week))
         .collect::<Result<Vec<_>, Error>>()?;
     let measure = |tracked: &Tracked<'_>| -> Result<Vec<GameImpact>, Error> {
         let mut counts = teams
@@ -1393,6 +1402,7 @@ mod tests {
             seed: 7,
             focus: team(focus),
             swings: true,
+            week: None,
         }
     }
 

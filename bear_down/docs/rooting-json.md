@@ -356,8 +356,8 @@ The site also serves past weeks' guides for the archive
   week, which `--team <team>` would write.
 - `archive/index.json`: the weeks there are, as
   `{"weeks": [{"season": 2026, "week": 7}, ...]}`. Order doesn't matter.
-  The page reads it (`ArchiveIndex` in `web/src/data.rs`), lists the weeks
-  newest first without the current one, and shows no picker when the file
+  The page reads it (`ArchiveIndex` in `web/src/data.rs`) and offers the
+  weeks in its week bar (BEAR-025), none when the file
   is missing or isn't valid.
 - `archive/published.json`: what the site published for each past
   regular-season week the [record](#the-record) holds, so a rebuilt week can
@@ -383,9 +383,27 @@ has games left, so it is never there, and playoff rounds are left out.
 Every one of those files, kept and copied ones included, gets its `clinch`
 worked out again on each deploy from the results before its week
 (`cli/src/archive/certain.rs`): about 7 seconds for 15 weeks and 25 to 39 for
-a whole season, on 4 cores.
+a whole season, on 4 cores. Each of their `games` also gets `final_score`,
+`{"away": 20, "home": 27}` (`cli/src/archive/scores.rs`), which is only in
+the archive's guides.
 `bear_down record score --published <site>/archive/published.json`, the
 same run that scores the record, writes `published.json` (`cli/src/record/published.rs`).
+
+## The weeks to come
+
+Every week still to come has a guide for each team too (BEAR-025), in this
+same format, at the archive's paths under `ahead/`: `ahead/2026-week-17.json`,
+`ahead/teams/DET/2026-week-17.json` and `ahead/index.json`. Their `week` is
+the week to come, and their results are today's: `focus`, `latest_game`
+and the goals in `clinch` are as in the live guide. `games` are that week's,
+measured with the games before it that aren't played yet simulated like the
+rest, and the `clinch` moves are what holds over every way those can end.
+They have no `played`, `banner` or `watch`.
+
+`bear_down ahead --dir <site>/ahead` (`cli/src/ahead.rs`) writes them on
+every deploy, about half a minute a week for all 32 teams on 4 cores. The
+index is empty from the season's last week on. Between deploys they stay as
+they were; the page says a week's picks are from the results so far.
 
 ## Running the CLI
 

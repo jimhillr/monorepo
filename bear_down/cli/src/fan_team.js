@@ -1,7 +1,8 @@
 
-// Keeps the fan's team on the static pages (decision 0021, part 1): a page
-// opened as /standings?team=DET points its links at the Lions again. The
-// team is only ever in the address: nothing is stored or sent, and with
+// Keeps the fan's team and picked week on the static pages (decision 0021,
+// part 1; BEAR-025): a page opened as /standings?team=DET&week=2026-17
+// points its links at the Lions, and the app's own at week 17, again. Both
+// are only ever in the address: nothing is stored or sent, and with
 // script off the links stay the plain ones. The menu follows the same rules
 // as `Place::href` (core/src/nav.rs; a test in chrome.rs keeps TEAMS and
 // the addresses in step). Links in the page's own text keep what they point
@@ -10,8 +11,20 @@
   var TEAMS = "ARI ATL BAL BUF CAR CHI CIN CLE DAL DEN DET GB HOU IND JAX KC LV LAC LA MIA MIN NE NO NYG NYJ PHI PIT SF SEA TB TEN WAS";
   var asked = /[?&]team=([a-z]+)(&|$)/i.exec(window.location.search);
   var team = asked && asked[1].toUpperCase();
-  if (!team || TEAMS.split(" ").indexOf(team) < 0) return;
+  if (TEAMS.split(" ").indexOf(team) < 0) team = null;
+  var picked = /[?&]week=(\d{4}-\d{1,2})(&|$)/.exec(window.location.search);
+  var week = picked && picked[1];
+  if (!team && !week) return;
   function keep(link) {
+    if (team) keepTeam(link);
+    if (week && link.closest(".site-nav")) keepWeek(link);
+  }
+  function keepWeek(link) {
+    var parts = link.getAttribute("href").split("#");
+    link.setAttribute("href", parts[0] + (parts[0].indexOf("?") < 0 ? "?" : "&") +
+      "week=" + week + (parts[1] ? "#" + parts[1] : ""));
+  }
+  function keepTeam(link) {
     var parts = link.getAttribute("href").split("#");
     var path = parts[0].split("?")[0];
     var hash = parts[1] ? "#" + parts[1] : "";

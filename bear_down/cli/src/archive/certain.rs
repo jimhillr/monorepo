@@ -27,12 +27,13 @@ pub fn fill(dir: &Path, schedule: &Schedule, weeks: &[Week], teams: &[Team]) -> 
         .iter()
         .flat_map(|(week, before)| teams.iter().map(move |&team| (*week, before, team)))
         .collect();
-    on_every_core(&guides, |&(week, before, team)| {
+    let count = guides.len();
+    on_every_core(guides, |(week, before, team)| {
         fill_one(&dir.join(week.path(team, first)), before, team)
     })?;
     eprintln!(
         "bear_down: what was certain in {} past guides, in {:.1} s",
-        guides.len(),
+        count,
         started.elapsed().as_secs_f64()
     );
     Ok(())

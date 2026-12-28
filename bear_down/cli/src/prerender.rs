@@ -16,6 +16,7 @@ use bear_down_core::gameday::{self, Fixture, Header, Schedule};
 use bear_down_core::names::{name, nickname};
 use bear_down_core::nav::{self, Place};
 use bear_down_core::words::costs_playoffs::TradeOff;
+use bear_down_core::words::week;
 use bear_down_core::{Setting, Tier, cries, kickoff, lean_line};
 use design_system_icons::{IconName, svg};
 
@@ -65,9 +66,46 @@ pub fn shell(guide: &Guide, place: Place, body: &str) -> String {
     html += SKIP_LINK;
     html += &masthead(guide, place);
     html += "<div id=\"prerender-content\" tabindex=\"-1\"></div>\n<main>\n";
+    if place != Place::How {
+        html += &week_bar(guide);
+    }
     html += body;
     html += "</main>\n</div>\n";
     html
+}
+
+/// The week bar (`WeekBar` in `web/src/week_bar.rs`) for the week being
+/// played, disabled until the app runs, which knows the other weeks.
+fn week_bar(guide: &Guide) -> String {
+    let first = guide
+        .played
+        .iter()
+        .map(|game| (&game.id, &game.gameday, &game.gametime))
+        .chain(
+            guide
+                .games
+                .iter()
+                .map(|game| (&game.id, &game.gameday, &game.gametime)),
+        )
+        .min_by_key(|(_, day, time)| (*day, time.is_none(), *time))
+        .map_or_else(String::new, |(id, day, time)| {
+            kickoff::day_label(id, day, time.as_deref())
+        });
+    let total = guide.played.len() + guide.games.len();
+    let arrow = |label, icon| {
+        format!(
+            "<button type=\"button\" class=\"week-step\" aria-label=\"{label}\" disabled>{}</button>",
+            svg(icon, None)
+        )
+    };
+    format!(
+        "<div class=\"week-bar\">{}<select class=\"week-picker\" aria-label=\"{}\" disabled><option>{}</option></select>{}<span class=\"ds-num week-status\">{}</span></div>\n",
+        arrow(week::NO_EARLIER, IconName::ChevronLeft),
+        week::PICKER,
+        escape(&week::now_option(&when(guide))),
+        arrow(week::NO_LATER, IconName::ChevronRight),
+        escape(&week::status(guide.played.len(), total, &first)),
+    )
 }
 
 /// When the guide was built, the page's clock for anything that depends on
@@ -163,8 +201,7 @@ fn scoreboard(guide: &Guide, now: f64) -> String {
     };
     let _ = writeln!(
         html,
-        "<div class=\"hero-body\"><div class=\"hero-head\"><div><div class=\"week-row\"><p class=\"ds-eyebrow week\">{}</p></div><h2>{} <span class=\"ds-num record\">{record}</span></h2>{purpose}</div></div>",
-        escape(&when(guide)),
+        "<div class=\"hero-body\"><div class=\"hero-head\"><div><h2>{} <span class=\"ds-num record\">{record}</span></h2>{purpose}</div></div>",
         escape(name(&guide.team)),
         purpose = purpose(guide),
     );
@@ -749,7 +786,7 @@ mod tests {
         assert!(html.contains("<a href=\"/stats/CHI\">Stats</a>"));
         assert!(html.contains("<a href=\"/injuries#chi\">Injuries</a>"));
         assert!(html.contains("<a href=\"/how-it-works\">How it works</a>"));
-        assert!(html.contains("<p class=\"ds-eyebrow week\">Week 12, 2026 season</p>"));
+        assert!(html.contains("<option>Week 12 (now)</option>"));
         assert!(html.contains("<h2>Chicago Bears <span class=\"ds-num record\">9-2</span></h2>"));
         assert!(html.contains("<dt>Make the playoffs</dt><dd class=\"ds-num ds-stat\">97%</dd>"));
         assert!(html.contains("All four NFC North teams in the divisional round"));
@@ -848,7 +885,7 @@ mod tests {
         assert!(html.contains(
             "<footer><div class=\"footer-line\"><details class=\"footer-more\"><summary>Updated "
         ));
-        assert!(html.contains("<p class=\"ds-eyebrow week\">Week 12, 2026 season</p></div>"));
+        assert!(html.contains("<option>Week 12 (now)</option>"));
     }
 
     #[test]

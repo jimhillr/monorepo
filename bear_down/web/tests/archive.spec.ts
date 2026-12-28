@@ -3,10 +3,11 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
- * The archive of past weeks (docs/plans/2026-11-archive.md, phase 2). The
- * deploy builds archive/ (phase 3), so these tests stub it with this
- * week's sample guide relabelled as earlier weeks, and stub what fans
- * send, to check that a past week sends nothing. The words for each case
+ * The picked week (BEAR-025): past weeks from the archive
+ * (docs/plans/2026-11-archive.md) and weeks still to come. The deploy
+ * builds archive/ and ahead/, so these tests stub them with this
+ * week's sample guide relabelled, and stub what fans
+ * send, to check that another week sends nothing. The words for each case
  * (a week that fails to load, no archive, "We said then") are checked on the
  * pretend device (`src/screens/past_weeks.rs`, E2E-001); this needs the
  * browser to load the files and for the address.
@@ -21,6 +22,11 @@ function pastWeek(season: number, week: number) {
 
 function weekLabel(entry: ArchiveEntry): string {
   return `Week ${entry.week}, ${entry.season} season`;
+}
+
+/** The week in the picker, whose season is the one being played. */
+function weekName(entry: ArchiveEntry): string {
+  return `Week ${entry.week}`;
 }
 
 async function stubArchive(page: Page, weeks: ArchiveEntry[]): Promise<void> {
@@ -45,7 +51,18 @@ async function stubPublished(page: Page, week: ArchiveEntry): Promise<void> {
   await page.route('**/archive/published.json', (route) => route.fulfill({ json: { weeks: [said] } }));
 }
 
-const picker = (page: Page) => page.getByLabel('See what the guide says about an earlier week');
+/** The guide of `week` in `/ahead`, for a week still to come. */
+async function stubAhead(page: Page, weeks: ArchiveEntry[]): Promise<void> {
+  await page.route('**/ahead/index.json', (route) => route.fulfill({ json: { weeks } }));
+  await page.route(/\/ahead\/(\d{4})-week-(\d\d)\.json$/, (route) => {
+    const match = /\/ahead\/(\d{4})-week-(\d\d)\.json$/.exec(route.request().url());
+    return route.fulfill({ json: { ...pastWeek(Number(match?.[1]), Number(match?.[2])), played: [] } });
+  });
+}
+
+const picker = (page: Page) => page.getByLabel('Week to show on every page');
+/** The week the bar shows. */
+const shown = (page: Page) => picker(page).locator('option:checked');
 
 test.describe('Past weeks @req:BEAR-014', () => {
   test('the picker shows a past week without feedback, and goes back', { tag: '@smoke' }, async ({ page, request }, info) => {
@@ -68,16 +85,20 @@ test.describe('Past weeks @req:BEAR-014', () => {
     if (currentWeek !== null) {
       await expect.poll(() => events.length).toBe(1);
     }
-    const currentHeading = (await page.locator('.bears .week').textContent()) ?? '';
+    const currentWeekName = (await shown(page).textContent()) ?? '';
 
-    // Newest first, without this week, which the live guide shows.
-    await expect(picker(page).locator('option')).toHaveText(['This week', weekLabel(past1), weekLabel(past2)]);
+    // In order, with this week, which the live guide shows, once.
+    const offered = picker(page).locator('option');
+    await expect(offered.filter({ hasText: '(now)' })).toHaveCount(1);
+    await expect(offered.nth(0)).toHaveText(weekName(past2));
+    await expect(offered.nth(1)).toHaveText(weekName(past1));
+    await expect(offered.nth(2)).toHaveText(currentWeekName);
     await info.attach('picker-phone', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
 
-    await picker(page).selectOption({ label: weekLabel(past1) });
+    await picker(page).selectOption({ label: weekName(past1) });
     await expect(page.getByRole('note')).toContainText(`You're looking at ${weekLabel(past1)}, rebuilt with today's model`);
     await expect(page.getByRole('note')).toContainText('We said then: Bears: 41% to make the playoffs');
-    await expect(page.locator('.bears .week')).toHaveText(weekLabel(past1));
+    await expect(shown(page)).toHaveText(weekName(past1));
     await expect(page.locator('li.game').first()).toBeVisible();
     await expect(page.locator('li.game .disagree')).toHaveCount(0);
     await expect(page.locator('.banner')).toHaveCount(0);
@@ -89,12 +110,12 @@ test.describe('Past weeks @req:BEAR-014', () => {
     await info.attach('past-week-phone', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
 
     // Another week replaces it; the record has nothing for that one.
-    await picker(page).selectOption({ label: weekLabel(past2) });
-    await expect(page.locator('.bears .week')).toHaveText(weekLabel(past2));
+    await picker(page).selectOption({ label: weekName(past2) });
+    await expect(shown(page)).toHaveText(weekName(past2));
     await expect(page.locator('.said-then')).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Back to this week' }).click();
-    await expect(page.locator('.bears .week')).toHaveText(currentHeading);
+    await expect(shown(page)).toHaveText(currentWeekName);
     if (currentWeek !== null) {
       await expect(page.locator('li.game .disagree[role="group"]').first()).toBeAttached();
     }
@@ -108,46 +129,48 @@ test.describe('Past weeks @req:BEAR-014', () => {
   // The weeks and the guide are stubbed, so this one needs no live week.
   const week11: ArchiveEntry = { season: 2025, week: 11 };
   const week10: ArchiveEntry = { season: 2025, week: 10 };
-  const shown = (page: Page) => page.locator('.bears .week');
 
   test('a past week is in the address: Back returns, and a link or a reload opens on it', async ({ page }) => {
     await stubArchive(page, [week10, week11]);
     await page.goto('/?arm=a');
     const thisWeek = (await shown(page).textContent()) ?? '';
-    await picker(page).selectOption({ label: weekLabel(week11) });
+    await picker(page).selectOption({ label: weekName(week11) });
     await expect(page).toHaveURL(/\/\?arm=a&week=2025-11$/);
     await expect(page).toHaveTitle('Week 11, 2025 season: Bear Down');
-    await picker(page).selectOption({ label: weekLabel(week10) });
+    await picker(page).selectOption({ label: weekName(week10) });
     await expect(page).toHaveURL(/\/\?arm=a&week=2025-10$/);
 
     await page.goBack();
-    await expect(shown(page)).toHaveText(weekLabel(week11));
+    await expect(shown(page)).toHaveText(weekName(week11));
     await expect(picker(page)).toHaveValue('2025-11');
     await page.goBack();
     await expect(page).toHaveURL(/\/\?arm=a$/);
     await expect(shown(page)).toHaveText(thisWeek);
     await expect(page.getByRole('note')).toHaveCount(0);
     await page.goForward();
-    await expect(shown(page)).toHaveText(weekLabel(week11));
+    await expect(shown(page)).toHaveText(weekName(week11));
 
     await page.reload();
-    await expect(shown(page)).toHaveText(weekLabel(week11));
+    await expect(shown(page)).toHaveText(weekName(week11));
     await expect(picker(page)).toHaveValue('2025-11');
     await page.getByRole('button', { name: 'Back to this week' }).click();
     await expect(page).toHaveURL(/\/\?arm=a$/);
     await expect(shown(page)).toHaveText(thisWeek);
 
-    // The menu leaves a past week too, and Back returns to it.
+    // The menu keeps the picked week, in the address of every place.
     await page.goBack();
-    await expect(shown(page)).toHaveText(weekLabel(week11));
+    await expect(shown(page)).toHaveText(weekName(week11));
     const menu = page.getByRole('navigation', { name: 'Site menu' });
     await menu.getByRole('link', { name: 'Schedule' }).click();
-    await expect(page).toHaveURL(/\/schedule\?arm=a$/);
-    await page.goBack();
-    await expect(shown(page)).toHaveText(weekLabel(week11));
+    await expect(page).toHaveURL(/\/schedule\?arm=a&week=2025-11$/);
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText('Schedule: Week 11');
+    await menu.getByRole('link', { name: 'Watch' }).click();
+    await expect(page).toHaveURL(/\/watch\?arm=a&week=2025-11$/);
+    await expect(shown(page)).toHaveText(weekName(week11));
+    await expect(menu.getByRole('link', { name: 'Standings' })).toHaveAttribute('href', /[?&]week=2025-11$/);
     await menu.getByRole('link', { name: 'Picks' }).click();
-    await expect(page).toHaveURL(/\/\?arm=a$/);
-    await expect(shown(page)).toHaveText(thisWeek);
+    await expect(page).toHaveURL(/\/\?arm=a&week=2025-11$/);
+    await expect(shown(page)).toHaveText(weekName(week11));
   });
 
   test('a link to a team\'s past week opens on both, and Back brings the team back', async ({ page }) => {
@@ -161,31 +184,28 @@ test.describe('Past weeks @req:BEAR-014', () => {
     const team = page.locator('.bears h2');
     await page.goto('/?team=KC&week=2025-11');
     await expect(team).toContainText('Kansas City Chiefs');
-    await expect(shown(page)).toHaveText(weekLabel(week11));
+    await expect(shown(page)).toHaveText(weekName(week11));
     await page.getByRole('button', { name: 'Back to this week' }).click();
     await page.getByLabel('Your team').selectOption({ label: 'Detroit Lions' });
     await expect(page).toHaveURL(/\/teams\/DET$/);
-    await picker(page).selectOption({ label: weekLabel(week11) });
+    await picker(page).selectOption({ label: weekName(week11) });
     await expect(page).toHaveURL(/\/teams\/DET\?week=2025-11$/);
     await expect(team).toContainText('Detroit Lions');
-    // Picking a team on a past week goes back to this week.
+    // Picking a team keeps the week.
     await page.getByLabel('Your team').selectOption({ label: 'Kansas City Chiefs' });
-    await expect(page).toHaveURL(/\/teams\/KC$/);
-    await expect(page.getByRole('note')).toHaveCount(0);
+    await expect(page).toHaveURL(/\/teams\/KC\?week=2025-11$/);
+    await expect(shown(page)).toHaveText(weekName(week11));
+    await expect(team).toContainText('Kansas City Chiefs');
     await page.goBack();
     await expect(page).toHaveURL(/\/teams\/DET$/);
     await expect(team).toContainText('Detroit Lions');
-    await page.goBack();
-    await expect(page.getByLabel('Your team')).toHaveValue('KC');
-    await expect(team).toContainText('Kansas City Chiefs');
-    await expect(shown(page)).toHaveText(weekLabel(week11));
   });
 
   test('a link to a week the archive doesn\'t have says so, and one that names no week opens this week', async ({ page }) => {
     await stubArchive(page, [week11]);
     await page.goto('/?week=2024-05');
     await expect(page.locator('.status.error')).toHaveText(
-      "Couldn't load the guide for Week 5, 2024 season. It isn't one of this season's past weeks.");
+      "Couldn't load the guide for Week 5, 2024 season. It isn't one of this season's weeks.");
     await page.getByRole('button', { name: 'Back to this week' }).click();
     await expect(page).toHaveURL(/\/$/);
     await expect(page.locator('li.game').first()).toBeVisible();
@@ -194,5 +214,40 @@ test.describe('Past weeks @req:BEAR-014', () => {
     await expect(page).toHaveURL(/\/$/);
     await expect(page.locator('li.game').first()).toBeVisible();
     await expect(page.getByRole('note')).toHaveCount(0);
+  });
+});
+
+test.describe('Weeks still to come @req:BEAR-025', () => {
+  // The sample guide's own season and week, whatever the site is on.
+  const next: ArchiveEntry = { season: sample.season, week: sample.week + 1 };
+  const name = weekName(next);
+
+  test('next week shows on every page as things stand, and a link opens on it', async ({ page }, info) => {
+    await page.route('**/rooting.json', (route) => route.fulfill({ json: sample }));
+    await stubArchive(page, []);
+    await stubAhead(page, [next]);
+    await page.goto('/');
+    await page.getByRole('button', { name: `Go to week ${next.week}` }).click();
+    await expect(shown(page)).toHaveText(name);
+    await expect(page).toHaveURL(new RegExp(`/\\?week=${next.season}-${next.week}$`));
+    await expect(page.locator('.ahead-note')).toContainText(`Games before week ${next.week} are still to be played`);
+    await expect(page.locator('li.game').first()).toBeVisible();
+    // Nothing to give feedback on until it is played.
+    await expect(page.locator('li.game .disagree')).toHaveCount(0);
+    await info.attach('next-week', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
+
+    const menu = page.getByRole('navigation', { name: 'Site menu' });
+    await menu.getByRole('link', { name: 'Schedule' }).click();
+    await expect(shown(page)).toHaveText(name);
+    await expect(page.locator('.week-game').first()).toBeVisible();
+    await menu.getByRole('link', { name: 'Watch' }).click();
+    await expect(page.locator('.watch-week')).toContainText(`${name}: `);
+
+    await page.reload();
+    await expect(shown(page)).toHaveText(name);
+    await expect(page).toHaveTitle(`Watch, week ${next.week}, ${next.season} season: Bear Down`);
+    await page.getByRole('button', { name: /^Go to week \d+ \(now\)$/ }).click();
+    await expect(page).toHaveURL(/\/watch$/);
+    await expect(page.locator('.watch-week')).toHaveCount(0);
   });
 });

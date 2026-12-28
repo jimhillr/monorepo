@@ -197,6 +197,7 @@ The page opens on the Chicago Bears. Another team's guide is at `/teams/KC` (any
 ## Optional
 
 - [Past weeks]({SITE_URL}/archive/index.json): the Bears' guides for this season's played weeks, rebuilt with today's model
+- [Weeks to come]({SITE_URL}/ahead/index.json): the Bears' guides for the rest of the season's weeks, from the results so far
 - [User guide]({SITE_URL}{HELP}): getting started, picking a team, what is stored and sent, and getting help; its other pages are [the rooting guide]({SITE_URL}{HELP}/rooting-guide) (reading the picks, telling us a verdict is wrong, how fresh and accurate the odds are), [watching the games]({SITE_URL}{HELP}/watching), [standings, injuries and stats]({SITE_URL}{HELP}/standings-injuries-stats) and [how we pick a side]({SITE_URL}{HELP}/how-we-pick) (a proposal, not how the picks work today)
 "
     )

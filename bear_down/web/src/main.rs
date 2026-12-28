@@ -36,6 +36,7 @@ mod visits;
 mod watch;
 mod watch_view;
 mod week_ahead;
+mod week_bar;
 mod week_final;
 
 use data::{
@@ -56,6 +57,7 @@ use feedback_dioxus::{Asking, FeedbackForm};
 use live_poll::Miss;
 use pick_words::NoSide;
 use view::Place;
+use week_bar::{Span, WeekBar, Weeks};
 
 /// The page's own styles, linked as a file so the CSP needs no
 /// `'unsafe-inline'` styles. `dx bundle` also links it from `index.html`'s
@@ -174,20 +176,12 @@ fn App() -> Element {
         in_market: use_signal(watch::saved_in_market),
         view: use_signal(view::initial),
     };
-    // The past week being shown, or `None` for this week's guide.
+    // The picked week, or `None` for the one being played (BEAR-025).
     let showing = use_signal(view::initial_week);
     use_hook(move || view::follow_history(prefs.view, showing, team));
     let place = (prefs.view)();
     // The picked team's colors (decision 0012) and rallying cry (decision 0014).
     use_effect(move || set_team_colors(&team()));
-    // The title names the place or the past week too, so tabs and history
-    // differ (WEB-101).
-    use_effect(move || {
-        set_title(&match showing() {
-            Some(week) => cries::week_title(week, &team()),
-            None => cries::place_title((prefs.view)(), &team()),
-        });
-    });
     // The build's copy at first paint, then the odds API's guide when its
     // key is newer (decision 0019 point 6, `odds.rs`), then any newer one a
     // final brings in while the page is open (`refresh_odds`).
@@ -224,92 +218,110 @@ fn App() -> Element {
     use_future(move || poll_live(live_feed));
     use_future(move || tick_clock(live_feed, clock));
     use_future(move || refresh_odds(live_feed, team, rooting, refreshed));
-    let archive = use_resource(load_archive);
-    // The picked team's guide for the past week being shown.
-    let past = use_resource(move || async move {
-        let team = team();
-        match showing() {
-            Some(week) => {
-                let guide = fetch_text(&week.path(&team))
-                    .await
-                    .and_then(|t| Rooting::parse(&t));
-                Some((week, team, guide))
-            }
-            None => None,
-        }
+    let archive = use_resource(|| load_weeks("/archive/index.json"));
+    let ahead = use_resource(|| load_weeks("/ahead/index.json"));
+    // The live guide's own week, once it is in (`None` inside in the
+    // playoffs): it says which weeks are over and which are to come.
+    let now_week = use_memo(move || {
+        let shown = rooting.read();
+        let guide = shown.as_ref()?.guide.as_ref().ok()?;
+        Some(guide.archive_week())
     });
-    let current = rooting
-        .read()
-        .as_ref()
-        .and_then(|s| s.guide.as_ref().ok())
-        .and_then(Rooting::archive_week);
-    // Every team's past guides are in the archive, for the same weeks
-    // (decision 0011).
-    let weeks = archive
-        .read()
-        .as_ref()
-        .and_then(|index| index.as_ref().ok())
-        .map(|index| index.newest_first(current))
-        .unwrap_or_default();
-    let body = match showing().filter(|_| place == Place::Picks) {
-        // How it works needs no guide: it reads the record itself.
-        None if place == Place::How => rsx! { accuracy::Accuracy {} },
-        None => {
-            let shown = rooting.read().clone();
-            // In the footer, under what is already on screen, so nothing moves.
-            let stale = shown
+    // The picked week and where it is in the season. The week being played
+    // is the live guide's, whatever the address says.
+    let picked = use_memo(move || {
+        let week = showing()?;
+        let span = week_bar::span_of(week, now_week()?);
+        (span != Span::Now).then_some((week, span))
+    });
+    // The title names the place and the picked week too, so tabs and history
+    // differ (WEB-101).
+    use_effect(move || {
+        let place = (prefs.view)();
+        set_title(&match picked().filter(|_| place != Place::How) {
+            Some((week, _)) => cries::week_title(place, week, &team()),
+            None => cries::place_title(place, &team()),
+        });
+    });
+    // The picked team's guide for the picked week, unless it is the live one.
+    let other = use_resource(move || async move {
+        let (team, (week, span)) = (team(), picked()?);
+        let path = if span == Span::Ahead {
+            week.ahead_path(&team)
+        } else {
+            week.path(&team)
+        };
+        let guide = fetch_text(&path)
+            .await
+            .and_then(|text| Rooting::parse(&text));
+        Some((week, team, guide))
+    });
+    let index = |list: &Resource<Result<ArchiveIndex, String>>| {
+        list.read()
+            .as_ref()
+            .and_then(|index| index.as_ref().ok())
+            .cloned()
+    };
+    // Every team's guides are there for the same weeks (decision 0011).
+    let weeks = Weeks::new(
+        now_week().flatten(),
+        index(&archive).as_ref(),
+        index(&ahead).as_ref(),
+    );
+    // The picked week's guide, `None` while it loads.
+    let chosen = picked().map(|(week, span)| {
+        // Until the picked team's own guide for the week is in, it is
+        // loading. A link can name a week the site doesn't have, such as
+        // last season's.
+        let list = if span == Span::Ahead {
+            &ahead
+        } else {
+            &archive
+        };
+        let missing = matches!(&*list.read(), Some(Ok(index)) if !index.weeks.contains(&week));
+        let guide = if missing {
+            Some(Err("It isn't one of this season's weeks.".to_string()))
+        } else {
+            other
+                .read()
                 .as_ref()
-                .and_then(|s| s.stale_since.as_deref())
-                .map(|at| odds::stale_note(at, js_sys::Date::now()))
-                .or_else(|| {
-                    // Odds made on a live final nflverse doesn't have yet.
-                    shown
-                        .as_ref()
-                        .and_then(|s| s.guide.as_ref().ok())
-                        .and_then(odds::provisional_note)
-                });
-            let guide = match shown.map(|s| s.guide) {
-                None => rsx! { p { class: "status", "Loading this week's games…" } },
-                Some(Err(e)) => rsx! {
-                    p { class: "status error", "Couldn't load this week's rooting guide. {e}" }
-                },
-                Some(Ok(r)) if place == Place::Schedule => rsx! {
-                    week_ahead::WeekAhead { key: "{r.team}", goal: r.offered(goal()), rooting: r.clone(), line: current_arm().line(), now: js_sys::Date::now(), live_feed, clock }
-                },
-                Some(Ok(r)) if place == Place::Watch => rsx! {
-                    watch_view::WatchView { key: "{r.team}", prefs, watch: r.watch.clone(), team: r.team.clone(), sponsor: SPONSOR_URL.map(str::to_string) }
-                },
-                Some(Ok(r)) => {
-                    rsx! { Guide { key: "{r.team}", rooting: r.clone(), archived: false, arm: current_arm(), prefs, goal, live_feed, clock, weeks: weeks.clone(), showing, stale: stale.clone() } }
-                }
-            };
+                .and_then(Option::as_ref)
+                .filter(|(loaded, whose, _)| *loaded == week && *whose == team())
+                .map(|(_, _, guide)| guide.clone())
+        };
+        Chosen { week, span, guide }
+    });
+    let shown = rooting.read().clone();
+    // In the footer, under what is already on screen, so nothing moves.
+    let stale = shown
+        .as_ref()
+        .and_then(|s| s.stale_since.as_deref())
+        .map(|at| odds::stale_note(at, js_sys::Date::now()))
+        .or_else(|| {
+            // Odds made on a live final nflverse doesn't have yet.
+            shown
+                .as_ref()
+                .and_then(|s| s.guide.as_ref().ok())
+                .and_then(odds::provisional_note)
+        })
+        // It is about the live guide.
+        .filter(|_| chosen.is_none());
+    let body = match shown.map(|s| s.guide) {
+        // How it works needs no guide: it reads the record itself.
+        _ if place == Place::How => rsx! { accuracy::Accuracy {} },
+        None => rsx! { p { class: "status", "Loading this week's games…" } },
+        Some(Err(e)) => rsx! {
+            p { class: "status error", "Couldn't load this week's rooting guide. {e}" }
+        },
+        Some(Ok(live)) => {
             // Only the rooting guide has a footer for the note: elsewhere
             // it goes under the view.
-            let below = if place == Place::Picks { None } else { stale };
+            let below = stale.clone().filter(|_| place != Place::Picks);
             rsx! {
-                {guide}
+                PickedWeek { live, chosen, weeks, now: js_sys::Date::now(), arm: current_arm(), prefs, goal, live_feed, clock, showing, stale }
                 if let Some(note) = below {
                     p { class: "status odds-stale", role: "status", "{note}" }
                 }
-            }
-        }
-        Some(week) => {
-            // Until the picked team's own guide for the week is in, it is
-            // loading. A link can name a week the archive doesn't have,
-            // such as last season's.
-            let missing =
-                matches!(&*archive.read(), Some(Ok(index)) if !index.weeks.contains(&week));
-            let loaded = if missing {
-                Some(Err("It isn't one of this season's past weeks.".to_string()))
-            } else {
-                past.read()
-                    .as_ref()
-                    .and_then(Option::as_ref)
-                    .filter(|(loaded, whose, _)| *loaded == week && *whose == team())
-                    .map(|(_, _, guide)| guide.clone())
-            };
-            rsx! {
-                PastWeek { week, team: team(), loaded, arm: current_arm(), prefs, goal, live_feed, clock, weeks: weeks.clone(), showing }
             }
         }
     };
@@ -329,11 +341,11 @@ fn App() -> Element {
             div { class: "masthead-inner",
                 // The team opens the row, where the crest was, and its star
                 // sits with the scheme toggle (Jim, 2026-12-20).
-                TeamPicker { team, showing }
+                TeamPicker { team }
                 Brand { team: team() }
                 // The one menu, the same on every page (decision 0021): in
                 // this row on a wide screen, a row of its own below that.
-                view::SiteNav { view: prefs.view, team: team(), showing }
+                view::SiteNav { view: prefs.view, team: team(), week: showing() }
                 div { class: "masthead-actions",
                     TeamStar { team }
                     SchemeToggle { default_theme: "bears" }
@@ -489,7 +501,7 @@ fn set_starred_team(team: Option<&str>) {
 /// "Your team": a picker of all 32 teams. Choosing one loads its guide and
 /// puts it in the address, so the link opens on that team (decision 0011).
 #[component]
-fn TeamPicker(team: Signal<String>, showing: Signal<Option<ArchiveWeek>>) -> Element {
+fn TeamPicker(team: Signal<String>) -> Element {
     let selected = team();
     rsx! {
         label { class: "team-picker",
@@ -502,7 +514,6 @@ fn TeamPicker(team: Signal<String>, showing: Signal<Option<ArchiveWeek>>) -> Ele
                 onchange: move |event| {
                     let Some(picked) = teams::known(&event.value()) else { return };
                     set_address(picked);
-                    showing.set(None);
                     team.set(picked.to_string());
                 },
                 for abbr in teams::ALL {
@@ -554,8 +565,7 @@ fn TeamStar(team: Signal<String>) -> Element {
 
 /// Puts `team` in the address bar (`/teams/DET`, nothing for the Bears unless
 /// a star would open another team) without reloading, keeping any other
-/// query parameter such as `?arm=` but a past week: picking a team goes back
-/// to this week.
+/// query parameter such as `?arm=` and the picked week.
 fn set_address(team: &str) {
     let Some(window) = window() else {
         return;
@@ -567,72 +577,105 @@ fn set_address(team: &str) {
         &search,
         place,
         teams::to_name(team, starred.as_deref()),
-        None,
+        view::week_from_address(&search),
     );
     if let Ok(history) = window.history() {
         let _ = history.replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(&address));
     }
 }
 
-/// "Past weeks": a picker of the archive's weeks beside the week's name in
-/// the scoreboard, where a fan looks for them (decision 0021, part 3).
-/// Choosing one shows its guide in place of this week's, from the top of
-/// the page.
-#[component]
-fn WeekPicker(weeks: Vec<ArchiveWeek>, showing: Signal<Option<ArchiveWeek>>) -> Element {
-    let selected = showing().map(ArchiveWeek::value).unwrap_or_default();
-    rsx! {
-        select {
-            class: "past-weeks",
-            aria_label: "See what the guide says about an earlier week",
-            value: "{selected}",
-            onchange: move |event| {
-                view::show_week(showing, ArchiveWeek::from_value(&event.value()));
-            },
-            option { value: "", selected: selected.is_empty(), "This week" }
-            for week in weeks {
-                option {
-                    key: "{week.value()}",
-                    value: "{week.value()}",
-                    selected: selected == week.value(),
-                    "{week.label()}"
-                }
-            }
-        }
-    }
+/// A picked week that isn't the one being played.
+#[derive(Clone, Debug, PartialEq)]
+struct Chosen {
+    week: ArchiveWeek,
+    span: Span,
+    /// The team's guide for it, `None` while it loads.
+    guide: Option<Result<Rooting, String>>,
 }
 
-/// A past week in place of this week's guide: the note that says so, the
-/// way back, and the week's guide, `None` while it loads.
+/// Picks, Schedule or Watch for the picked week, under the week bar.
 #[component]
-fn PastWeek(
-    week: ArchiveWeek,
-    team: String,
-    loaded: Option<Result<Rooting, String>>,
+fn PickedWeek(
+    /// The guide of the week being played.
+    live: Rooting,
+    /// Another week, when one is picked.
+    chosen: Option<Chosen>,
+    weeks: Weeks,
+    /// When the app drew this, in ms since the epoch.
+    now: f64,
     arm: Arm,
     prefs: watch_view::Prefs,
     goal: Signal<Goal>,
     live_feed: Signal<Option<live::Feed>>,
     clock: Signal<f64>,
-    weeks: Vec<ArchiveWeek>,
     showing: Signal<Option<ArchiveWeek>>,
+    /// Says how old the live guide is when the odds API couldn't be read.
+    #[props(default)]
+    stale: Option<String>,
 ) -> Element {
-    let label = week.label();
-    let guide = match loaded {
-        Some(Ok(r)) => rsx! {
-            Guide { key: "{r.team}-{label}", rooting: r, archived: true, arm, prefs, goal, live_feed, clock, weeks, showing }
-        },
+    let place = (prefs.view)();
+    let span = chosen.as_ref().map_or(Span::Now, |chosen| chosen.span);
+    let guide = match &chosen {
+        None => Some(Ok(live.clone())),
+        Some(chosen) => chosen.guide.clone(),
+    };
+    let status = match &guide {
+        Some(Ok(guide)) => week_bar::status(&guide.clone().with_finals()),
+        _ => String::new(),
+    };
+    let label = chosen
+        .as_ref()
+        .map(|chosen| chosen.week.label())
+        .unwrap_or_default();
+    let past = chosen
+        .as_ref()
+        .filter(|_| span == Span::Past && place == Place::Picks)
+        .map(|chosen| chosen.week);
+    let team = live.team.clone();
+    let body = match guide {
+        // The plan is for every game left, whatever the week.
+        _ if place == Place::Watch => {
+            let game = chosen.as_ref().and_then(|chosen| {
+                let guide = chosen.guide.as_ref()?.as_ref().ok()?;
+                watch_view::week_line(
+                    guide,
+                    chosen.week.week,
+                    live.watch.as_ref(),
+                    (prefs.in_market)(),
+                )
+            });
+            rsx! {
+                watch_view::WatchView { key: "{live.team}", prefs, watch: live.watch.clone(), team: live.team.clone(), game, sponsor: SPONSOR_URL.map(str::to_string) }
+            }
+        }
+        None => rsx! { p { class: "status", "Loading {label}…" } },
         Some(Err(e)) => rsx! {
             p { class: "status error", "Couldn't load the guide for {label}. {e}" }
         },
-        None => rsx! { p { class: "status", "Loading {label}…" } },
+        Some(Ok(r)) if place == Place::Schedule => {
+            let key = format!("{}-{:?}", r.team, r.week);
+            rsx! {
+                week_ahead::WeekAhead { key: "{key}", goal: r.offered(goal()), rooting: r.with_finals(), span, line: arm.line(), now, live_feed, clock }
+            }
+        }
+        Some(Ok(r)) => {
+            // The live guide keeps its key when a new week begins, so the
+            // fan's place on the page stays.
+            let key = format!("{}-{}", r.team, label);
+            rsx! {
+                Guide { key: "{key}", rooting: r, span, arm, prefs, goal, live_feed, clock, stale }
+            }
+        }
     };
     rsx! {
-        div { class: "archived", role: "note",
-            said_then::ArchivedNote { week, team }
-            button { class: "back", onclick: move |_| view::show_week(showing, None), "Back to this week" }
+        WeekBar { weeks, now_when: live.when(), status, picked: chosen.map(|chosen| chosen.week), showing }
+        if let Some(week) = past {
+            div { class: "archived", role: "note",
+                said_then::ArchivedNote { week, team }
+                button { class: "back", onclick: move |_| view::show_week(showing, None), "Back to this week" }
+            }
         }
-        {guide}
+        {body}
     }
 }
 
@@ -641,10 +684,10 @@ async fn load(team: String) -> Result<Rooting, String> {
     Rooting::parse(&fetch_text(&teams::guide_path(&team)).await?)
 }
 
-/// Fetches and parses `/archive/index.json`. Until the deploy builds the
-/// archive there is none, and the page shows no picker.
-async fn load_archive() -> Result<ArchiveIndex, String> {
-    ArchiveIndex::parse(&fetch_text("/archive/index.json").await?)
+/// Fetches and parses the list of weeks at `path`. Until the deploy builds
+/// them there is none, and the week bar offers no such weeks.
+async fn load_weeks(path: &str) -> Result<ArchiveIndex, String> {
+    ArchiveIndex::parse(&fetch_text(path).await?)
 }
 
 /// Fetches a file from the same origin as text, skipping the browser cache
@@ -925,26 +968,21 @@ async fn sleep_ms(ms: u32) {
     let _ = wasm_bindgen_futures::JsFuture::from(promise).await;
 }
 
-/// A week's guide. `archived` is a past week from the archive: it has no
-/// banner and takes no feedback, and reports no exposures, since feedback on
-/// old weeks would mix into the A/B test's results. Feedback and exposures
+/// A week's guide. One that isn't being played (`span`) has no banner and no
+/// live scores, takes no feedback and reports no exposures, since feedback
+/// on other weeks would mix into the A/B test's results. Feedback and exposures
 /// name the team
 /// whose guide showed, so each team's results stay apart (decision 0011). The
 /// NFC North goal is only for an NFC North team.
 #[component]
 fn Guide(
     rooting: Rooting,
-    archived: bool,
+    span: Span,
     prefs: watch_view::Prefs,
     /// The goal tab picked, shared with the week ahead (`App`).
     goal: Signal<Goal>,
     live_feed: Signal<Option<live::Feed>>,
     clock: Signal<f64>,
-    /// The archive's past weeks, newest first, for the picker beside the
-    /// week's name; empty without an archive.
-    weeks: Vec<ArchiveWeek>,
-    /// The past week being shown, or `None` for this week's guide.
-    showing: Signal<Option<ArchiveWeek>>,
     /// This page load's A/B arm (`current_arm`), the same everywhere on the page.
     arm: Arm,
     /// Says how old the guide is when the odds API couldn't be read (`odds.rs`).
@@ -960,11 +998,12 @@ fn Guide(
     // The season's finals, read once a game is on: the playoff picture and
     // each game's "What if" seed (picture.rs).
     let results = picture::use_results(live_feed);
+    let (playing, archived) = (span == Span::Now, span == Span::Past);
     // One exposure per arm, week and tab in each visit.
     let season = rooting.season;
-    // The week feedback and exposures are for; none for a past week. Every
+    // The week feedback and exposures are for; none for another week. Every
     // team's guide takes feedback, each kept apart by its team.
-    let week_now = rooting.week.filter(|_| !archived);
+    let week_now = rooting.week.filter(|_| playing);
     let team_now = rooting.team.clone();
     use_effect(move || {
         // The tab on screen, not one picked on a guide that offered more.
@@ -985,23 +1024,28 @@ fn Guide(
         }
     });
     let odds = &rooting.focus.odds;
-    let week = rooting.when();
     let goals = rooting.goals();
     let record = rooting.focus.record.display();
     let name = teams::name(&rooting.team).to_string();
+    let purpose = match rooting.week.filter(|_| !playing) {
+        Some(week) => bear_down_core::words::purpose_ahead(&nick, week),
+        None => bear_down_core::words::purpose(&nick),
+    };
+    let ahead_note = rooting
+        .week
+        .filter(|_| span == Span::Ahead)
+        .map(bear_down_core::words::week::ahead_note);
     let mut games = rooting.ranked(goal_now);
     let inside = (prefs.in_market)();
     let live_watch = rooting.watch.as_ref().filter(|_| !archived);
     // The page's clock: the time it loaded, moved on while a game is on.
     let now = clock();
-    // Gameday hype, a recent win or the next game; none on a past week.
-    let header = (!archived)
-        .then(|| gameday::header(&rooting, now))
-        .flatten();
-    // Live scores only on this week's guide, never on a past week's.
-    let feed = live_feed.read().clone().filter(|_| !archived);
+    // Gameday hype, a recent win or the next game; none on another week.
+    let header = playing.then(|| gameday::header(&rooting, now)).flatten();
+    // Live scores only on the week being played.
+    let feed = live_feed.read().clone().filter(|_| playing);
     let live_status = feed.as_ref().and_then(|f| f.status(now));
-    let no_score = (!archived && live_status.is_none())
+    let no_score = (playing && live_status.is_none())
         .then(|| no_score(&rooting.games, feed.as_ref(), now))
         .flatten();
     // The team's odds moved by the games on now: an estimate beside the
@@ -1026,7 +1070,10 @@ fn Guide(
     });
     let scores: Vec<Option<live::Score>> = games
         .iter()
-        .map(|g| feed.as_ref().and_then(|f| f.score(&g.id, now)))
+        .map(|g| match g.final_score {
+            Some(score) => Some(past_final(g, score)),
+            None => feed.as_ref().and_then(|f| f.score(&g.id, now)),
+        })
         .collect();
     // The team's own game in the header, while it is on or just final.
     let own_score = rooting
@@ -1155,19 +1202,13 @@ fn Guide(
                     div { class: "hero-body",
                         div { class: "hero-head",
                             div {
-                                div { class: "week-row",
-                                    p { class: "ds-eyebrow week", "{week}" }
-                                    if !weeks.is_empty() {
-                                        WeekPicker { weeks: weeks.clone(), showing }
-                                    }
-                                }
                                 h2 {
                                     "{name} "
                                     span { class: "ds-num record", "{record}" }
                                 }
                                 // What the page is for, unless there is nothing to pick.
                                 if !archived && !no_games && !rooting.eliminated() {
-                                    p { class: "purpose", {bear_down_core::words::purpose(&nick)} }
+                                    p { class: "purpose", {purpose} }
                                 }
                             }
                         }
@@ -1209,7 +1250,7 @@ fn Guide(
                     }
                 }
                 // The playoff picture if the scores hold, while games are on.
-                if !archived && rooting.round.is_none() {
+                if playing && rooting.round.is_none() {
                     picture::LivePicture { team: rooting.team.clone(), season: rooting.season, live_feed, clock, results }
                 }
 
@@ -1244,6 +1285,9 @@ fn Guide(
                                 }
                             }
                         }
+                    }
+                    if let Some(note) = ahead_note {
+                        p { class: "explain ahead-note", "{note}" }
                     }
                     p { class: "explain",
                         {pick_words::order(&goal_now.chances(&nick), counting)}
@@ -1329,6 +1373,18 @@ fn Guide(
                 }
             }
         }
+    }
+}
+
+/// A past week's final score, on its game's card.
+fn past_final(game: &Game, score: data::FinalScore) -> live::Score {
+    use bear_down_core::words::schedule as words;
+
+    live::Score {
+        line: words::score_line(&game.away, score.away, &game.home, score.home),
+        detail: words::FINAL.to_string(),
+        on: false,
+        delayed: false,
     }
 }
 

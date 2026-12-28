@@ -96,12 +96,16 @@ test.describe('Generated files on the deployed site', () => {
     await stubFans(page);
     await page.goto('/?arm=a');
     await expect(page.locator('li.game').first()).toBeVisible();
-    const picker = page.getByLabel('See what the guide says about an earlier week');
-    await picker.selectOption({ index: 1 });
+    const picker = page.getByLabel('Week to show on every page');
+    await picker.selectOption(`${newest.season}-${String(newest.week).padStart(2, '0')}`);
     await expect(page.getByRole('note')).toContainText("You're looking at");
     await expect(page.locator('li.game')).toHaveCount(week.games.length);
     // What was certain then, once something was (decision 0028).
     await expect(page.getByRole('heading', { name: "What's certain" })).toHaveCount(week.clinch ? 1 : 0);
+
+    // Schedule has that week's final scores (BEAR-018).
+    await page.getByRole('navigation', { name: 'Site menu' }).getByRole('link', { name: 'Schedule' }).click();
+    await expect(page.locator('.week-game.final')).toHaveCount(week.games.length);
 
     // Every other team has the same weeks in archive/teams/<team>/.
     for (const team of TEAMS.filter((t) => t !== 'CHI')) {

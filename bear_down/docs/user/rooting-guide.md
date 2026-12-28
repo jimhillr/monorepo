@@ -372,21 +372,30 @@ browser keeps it, so scores show sooner the next time you visit from the
 same network. Moving to another network needs a new check. If the check can't run, the cards
 show kickoff times without live scores.
 
-## How to look back at a past week
+## How to see another week
 
-Beside the week's name at the top, the week picker (it says **This week**)
-lets you pick an earlier week of the season
-(it appears once the site has some to show). Choose one and the page shows
-that week's guide in the same layout, from the results known before that
-week: what was certain for your team then, its odds and which games to root
-for. **What's certain** shows for the weeks when your team had clinched
-something, was out, or had few enough games left to count down, usually from
-about week 15. Picking another
-team goes back to this week, with that team's past weeks in the picker. A note at the top
-says which week you're looking at, and **Back to this week** (or **This
-week** in the picker) returns to the current guide. The week is in the page's
+The row at the top of **Picks**, **Schedule** and **Watch** is the week the
+page shows. Use the arrows to go a week back or ahead, or tap the week to
+choose any week of the season; the one being played says **(now)**. Beside
+it is how far that week has come, such as **14 of 16 played**. The week
+stays as you go from page to page or pick another team. It is in the page's
 address, so you can bookmark it or send it to a friend, and your browser's
-Back button goes back to what you were looking at before.
+Back button goes back to what you were looking at before. Standings,
+Injuries and Stats always show the latest.
+
+**A week still to come** shows its whole schedule and which games matter for
+your team, from the results so far. The games before it that aren't played
+yet can go either way, so its picks can change until then. **Watch** says
+when your team plays that week and who shows it.
+
+**A past week** shows what was known before it: what was certain for your
+team then, its odds and which games to root for. **Schedule** has every
+final score and whether it was good or bad for your team.
+**What's certain** shows for the weeks when your team had clinched
+something, was out, or had few enough games left to count down, usually from
+about week 15. A note on **Picks**
+says which week you're looking at, and **Back to this week** returns to the
+current guide.
 
 A past week is rebuilt with today's model each time the site is rebuilt, so it can differ a
 little from what the page said that week, for example after an

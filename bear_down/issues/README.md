@@ -44,6 +44,13 @@ Down's own live Worker (it folds in the old game-day trigger, Jim
 2026-12-14), needs phases 1 and 2, and waits for Jim's call on Workers
 Paid. Selling the odds is the "Paid live API" epic.
 
+## Any week
+
+Goal (Jim, 2026-12-28): one picked week that every page uses, past,
+current or still to come (BEAR-025). Picks, Schedule and Watch follow it.
+What is left is [the static pages](picked-week-on-the-static-pages.md) and
+[fresh weeks to come between deploys](weeks-to-come-between-deploys.md).
+
 ## Redesign
 
 Goal (Jim, 2026-12-20): a much cleaner, more refined site that is easy

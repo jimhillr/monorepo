@@ -52,25 +52,25 @@ fn an_nfc_north_team_keeps_that_goal_and_another_falls_back_to_the_super_bowl() 
     assert!(!text(one(&html, "odds")).contains(all_four));
 }
 
-/// Picking a team goes back to this week, so a past week is always the
-/// picked team's own (its file is `ArchiveWeek::path`).
+/// Picking a team keeps the week (BEAR-025), in the picked team's own guide
+/// (its file is `ArchiveWeek::path`).
 #[test]
-fn every_team_has_past_weeks_and_picking_a_team_goes_back_to_this_week() {
+fn every_team_has_every_week_and_picking_a_team_keeps_it() {
     let weeks = [ArchiveWeek {
         season: 2026,
         week: 11,
     }];
     let mut screen = browsing("CHI", &weeks, None);
     screen.pick(PICKER, "GB");
-    screen.pick("See what the guide says about an earlier week", "2026-11");
+    screen.pick(bear_down_core::words::week::PICKER, "2026-11");
     assert!(team_shown(&screen).starts_with("Green Bay Packers"));
-    assert_eq!(week_shown(&screen), "Week 11, 2026 season");
+    assert_eq!(week_shown(&screen), "Week 11");
     assert_eq!(by_class(&screen.html(), "archived").len(), 1);
 
     screen.pick(PICKER, "CHI");
     assert!(team_shown(&screen).starts_with("Chicago Bears"));
-    assert_eq!(week_shown(&screen), "Week 12, 2026 season");
-    assert!(by_class(&screen.html(), "archived").is_empty());
+    assert_eq!(week_shown(&screen), "Week 11");
+    assert_eq!(by_class(&screen.html(), "archived").len(), 1);
 }
 
 /// The heading is the picked team's cry; the tab's title is

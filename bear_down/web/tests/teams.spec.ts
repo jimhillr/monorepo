@@ -110,11 +110,13 @@ test.describe('Any team', { tag: '@req:BEAR-012' }, () => {
     await page.goto('/?team=kc');
     await expect(page.locator('.bears h2')).toContainText('Kansas City Chiefs');
     await expect(page).toHaveURL(/\/teams\/KC$/);
-    await page.getByLabel('See what the guide says about an earlier week').selectOption({ label: 'Week 11, 2025 season' });
-    await expect(page.locator('.bears .week')).toHaveText('Week 11, 2025 season');
+    await page.getByLabel('Week to show on every page').selectOption({ label: 'Week 11' });
+    await expect(page.locator('.archived')).toContainText('Week 11, 2025 season');
     expect(past).toEqual(['/archive/teams/KC/2025-week-11.json']);
 
-    // Back to the Bears: no team in the link, and feedback comes back.
+    // Back to the Bears and this week: no team in the link, and feedback
+    // comes back.
+    await page.getByRole('button', { name: 'Back to this week' }).click();
     await picker(page).selectOption({ label: 'Chicago Bears' });
     await expect(page.locator('.bears h2')).toContainText('Chicago Bears');
     await expect(page).toHaveURL(/\/$/);

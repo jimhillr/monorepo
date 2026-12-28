@@ -72,7 +72,14 @@ pub fn said_before(game: &Played) -> String {
 /// A finished game: the score and what it meant, opening onto what we
 /// said before it.
 #[component]
-pub fn FinalGame(game: Played, team: String) -> Element {
+pub fn FinalGame(
+    game: Played,
+    team: String,
+    /// A past week's, whose verdict is today's model's, not what the page
+    /// said then.
+    #[props(default)]
+    past: bool,
+) -> Element {
     let nick = teams::nickname(&team).to_string();
     let own = game.away == team || game.home == team;
     let outcome = game.outcome();
@@ -81,6 +88,15 @@ pub fn FinalGame(game: Played, team: String) -> Element {
         Outcome::Good => "ds-pill week-matters week-good",
         Outcome::Bad => "ds-pill week-matters week-bad",
         Outcome::Tie | Outcome::NoMatter => "ds-pill week-matters",
+    };
+    let said = if past {
+        words::model_said(
+            game.champion.root_for.as_deref(),
+            game.champion.swing,
+            &game.champion.tier,
+        )
+    } else {
+        said_before(&game)
     };
     let tv = tv_label(game.tv.as_ref());
     let source = tv_source(game.tv.as_ref());
@@ -93,7 +109,9 @@ pub fn FinalGame(game: Played, team: String) -> Element {
                     span { class: "{pill}", "{label}" }
                 }
                 div { class: "week-before",
-                    p { "{said_before(&game)}" }
+                    p { "{said}" }
+                    // The archive's guides don't list channels.
+                    if !past || game.tv.is_some() {
                     p { class: "week-tv",
                         "{words::was_on(&tv)}"
                         if let Some((text, url)) = source {
@@ -106,6 +124,7 @@ pub fn FinalGame(game: Played, team: String) -> Element {
                                 ")"
                             }
                         }
+                    }
                     }
                 }
             }

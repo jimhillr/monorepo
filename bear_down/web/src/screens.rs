@@ -60,18 +60,15 @@ fn GuideAt(rooting: Rooting, arm: Arm, now: f64, feed: Option<Feed>) -> Element 
     let goal = use_signal(Goal::default);
     let live_feed = use_signal(|| feed.clone());
     let clock = use_signal(|| now);
-    let showing = use_signal(|| None);
     rsx! {
         Guide {
             rooting: rooting.clone(),
-            archived: false,
+            span: crate::Span::Now,
             arm,
             prefs,
             goal,
             live_feed,
             clock,
-            weeks: Vec::new(),
-            showing,
         }
     }
 }
@@ -396,10 +393,7 @@ fn after_the_wild_card_round_only_the_super_bowl_goal_is_left() {
     let mut later: Value = serde_json::from_str(WILD_CARD).unwrap_or_else(|e| panic!("{e}"));
     later["round"] = json!("divisional");
     let screen = guide(&later, Arm::A, BEFORE_THE_WEEK, None);
-    assert_eq!(
-        text(one(&screen.html(), "week")),
-        "Divisional round, 2020 season"
-    );
+    assert_eq!(rooting(&later).when(), "Divisional round, 2020 season");
     screen.assert_role("button", "Bears Super Bowl");
     assert!(!screen.has_role("button", "NFC North"));
     assert!(!screen.has_role("button", "Make the playoffs"));
@@ -1044,9 +1038,8 @@ fn links(html: &str) -> Vec<(String, String, Option<String>)> {
 #[component]
 fn MenuAt(place: Place, team: String) -> Element {
     let view = use_signal(|| place);
-    let showing = use_signal(|| None);
     rsx! {
-        crate::view::SiteNav { view, team: team.clone(), showing }
+        crate::view::SiteNav { view, team: team.clone(), week: None }
     }
 }
 

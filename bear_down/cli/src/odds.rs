@@ -247,8 +247,8 @@ fn copy_archive(from: &str, dir: &Path, games: &str) -> anyhow::Result<()> {
         copied_weeks += 1;
     }
     // The live site's files can be from before past weeks said what was
-    // certain, or in an older build's words.
-    crate::archive::fill_certain(dir, &schedule, &weeks, &teams)?;
+    // certain, or in an older build's words, and have no final scores.
+    crate::archive::fill(dir, &schedule, &weeks, &teams)?;
     let index = serde_json::json!({ "weeks": weeks });
     let index_path = dir.join("index.json");
     std::fs::write(&index_path, serde_json::to_string_pretty(&index)? + "\n")
