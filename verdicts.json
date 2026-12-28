@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-28T21:53:20.867344211Z",
+  "generated_at": "2026-12-28T22:27:44.945261669Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 25,
@@ -1148,9 +1148,9 @@
       "musts": 10,
       "musts_in_production": 10,
       "coverage": {
-        "requirements": 27,
-        "met": 18,
-        "percent": 66.7,
+        "requirements": 26,
+        "met": 17,
+        "percent": 65.4,
         "musts_met": 8,
         "musts_percent": 80.0,
         "warning": false
@@ -1218,12 +1218,6 @@
           ]
         },
         {
-          "requirement": "BEAR-009",
-          "title": "NFC North mode",
-          "priority": "could",
-          "verdict": "met"
-        },
-        {
           "requirement": "BEAR-010",
           "title": "Fans can say when a verdict looks wrong",
           "priority": "should",
@@ -1247,7 +1241,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-28 21:51:21.186978669 UTC"
+            "live-guide-for-another-team failed 6 of its last 7 cd runs"
           ]
         },
         {
@@ -1262,7 +1256,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-28 21:51:21.186978669 UTC"
+            "live-archive-index failed 6 of its last 7 cd runs"
           ]
         },
         {
