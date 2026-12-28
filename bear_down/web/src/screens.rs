@@ -301,18 +301,35 @@ fn picks_says_no_percentage_until_a_tap() {
     let html = guide(&sample(), Arm::A, BEFORE_THE_WEEK, None).html();
     assert!(text(one(&html, "estimates")).starts_with("Our estimates"));
     let sea = card(&html, "2026_12_SEA_SF");
-    assert_eq!(
-        text(one(sea, "meta")),
-        "Sun, Nov 29 \u{b7} 4:25 PM ET \u{b7} 49ers favored"
-    );
+    assert_eq!(text(one(sea, "meta")), "Sun, Nov 29 \u{b7} 4:25 PM ET");
     // The reason is on the card, so it isn't said again under it.
     let reason = "The 49ers (9-1) compete with the Bears (9-2) for NFC playoff spots and seeding.";
     assert_eq!(text(one(sea, "reason")), reason);
     assert!(!text(one(sea, "why-disclosure")).contains(reason));
-    assert_eq!(
-        text(by_class(sea, "numbers")[0]),
-        "49ers 59% to win (betting line)"
-    );
+}
+
+/// No betting line, favorite or win chance, this week, on a past week or
+/// once a game is over (decision 0028).
+#[test]
+fn no_page_shows_a_betting_line_a_favorite_or_a_win_chance() {
+    let pages = [
+        guide(&sample(), Arm::A, BEFORE_THE_WEEK, None).html(),
+        guide(&sample(), Arm::A, SUNDAY_EVENING, None).html(),
+        schedule(&week_ahead(), BEFORE_THE_WEEK),
+        schedule(&partly_played(), BEFORE_THE_WEEK),
+    ];
+    for page in &pages {
+        let words = text(page);
+        for gone in [
+            "favored",
+            "avorite",
+            "% to win",
+            "betting line",
+            "The line was",
+        ] {
+            assert!(!words.contains(gone), "{gone}: {words}");
+        }
+    }
 }
 
 /// A game that is over has no pick, so it has no trade-off either.
@@ -348,8 +365,8 @@ fn a_lean_says_it_is_a_lean_and_why() {
 fn games_show_their_kickoff_in_eastern_time() {
     let html = guide(&sample(), Arm::A, BEFORE_THE_WEEK, None).html();
     let meta = |id| text(one(card(&html, id), "meta"));
-    assert!(meta("2026_12_SEA_SF").starts_with("Sun, Nov 29 · 4:25 PM ET · "));
-    assert!(meta("2026_12_KC_BUF").starts_with("Thu, Nov 26 · 8:20 PM ET · "));
+    assert!(meta("2026_12_SEA_SF").starts_with("Sun, Nov 29 · 4:25 PM ET"));
+    assert!(meta("2026_12_KC_BUF").starts_with("Thu, Nov 26 · 8:20 PM ET"));
     assert!(by_class(&html, "live").is_empty());
     assert!(by_class(&html, "game played").is_empty());
 }
@@ -386,21 +403,6 @@ fn after_the_wild_card_round_only_the_super_bowl_goal_is_left() {
     screen.assert_role("button", "Bears Super Bowl");
     assert!(!screen.has_role("button", "NFC North"));
     assert!(!screen.has_role("button", "Make the playoffs"));
-}
-
-/// An older guide without `odds_source` still shows the win chance, with
-/// no source (BEAR-007).
-#[test]
-fn an_older_guide_without_a_source_still_shows_the_win_chance() {
-    let mut old = sample();
-    for game in old["games"].as_array_mut().into_iter().flatten() {
-        if let Some(game) = game.as_object_mut() {
-            game.remove("odds_source");
-        }
-    }
-    let html = guide(&old, Arm::A, BEFORE_THE_WEEK, None).html();
-    let first = text(by_class(&html, "numbers")[0]);
-    assert!(first.ends_with("% to win"), "{first}");
 }
 
 /// Arm B's lower line makes more small games picks, never fewer.
@@ -769,10 +771,7 @@ fn the_week_ahead_lists_every_game_in_kickoff_order() {
         .find(|r| attr(r, "data-game") == Some(first_id.as_str()))
         .unwrap_or_else(|| panic!("no row for {first_id}"));
     let words = text(first);
-    assert!(
-        words.contains(" favored") && !words.contains('%'),
-        "{words}"
-    );
+    assert!(!words.contains('%'), "{words}");
     let tv = one(first, "week-tv");
     assert!(
         text(tv).contains("TV: Prime Video (checked Sat, Dec 5, source)"),
@@ -912,14 +911,6 @@ fn finished_games_show_the_final_score_and_whether_it_was_good_or_bad() {
     assert!(good.contains("<details") && !good.contains("open=\"true\""));
     let words = text(good);
     assert!(words.contains("We rooted for the"), "{words}");
-    assert!(
-        words.contains("The line was ") && words.contains(" by 3.5."),
-        "{words}"
-    );
-    assert!(
-        words.contains("We had the ") && words.contains("% to win."),
-        "{words}"
-    );
     let bad = row(&id(1));
     assert!(summary(bad).contains("Bad for the Bears"));
     assert!(summary(bad).contains("24, "));
@@ -956,11 +947,10 @@ fn week_row(html: &str, id: &str) -> [String; 4] {
 #[test]
 fn the_schedule_knows_a_game_is_on_or_over_by_the_clock() {
     let html = schedule(&sample(), SUNDAY_EVENING);
-    let [time, teams, pill, all] = week_row(&html, "2026_12_SEA_SF");
+    let [time, teams, pill, _] = week_row(&html, "2026_12_SEA_SF");
     assert_eq!(time, "In progress");
     assert_eq!(teams, "Seahawks at 49ers");
     assert!(pill.starts_with("Root for the Seahawks"), "{pill}");
-    assert!(all.contains("were favored"), "{all}");
     let [time, teams, pill, all] = week_row(&html, "2026_12_NO_CIN");
     assert_eq!(time, "Played");
     assert_eq!(teams, "Saints at Bengals");
@@ -970,9 +960,8 @@ fn the_schedule_knows_a_game_is_on_or_over_by_the_clock() {
         "{all}"
     );
     // Sunday night's game hasn't started.
-    let [time, _, _, all] = week_row(&html, "2026_12_LV_CLE");
+    let [time, ..] = week_row(&html, "2026_12_LV_CLE");
     assert!(time.ends_with(" PM ET"), "{time}");
-    assert!(!all.contains("were favored"), "{all}");
 }
 
 /// With them, the score and the game clock, then the final.

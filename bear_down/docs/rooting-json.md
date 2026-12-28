@@ -54,9 +54,9 @@ lists the whole week at one placeholder slot (its `gameday` is then the
 Sunday, and the page says "Jan 9 or 10, time not set"). Guides written
 before `gametime` was added don't have it. `odds_source` says where
 `home_win_probability` comes from: `line` (the betting line in nflverse's
-`spread_line`) or `elo` (Elo ratings, for a game with no line yet), and the
-page shows it beside the win chance (BEAR-007). Guides written before it was
-added don't have it, and the page then shows the chance alone.
+`spread_line`) or `elo` (Elo ratings, for a game with no line yet). Guides
+written before it was added don't have it. The page shows neither the
+chance nor its source ([decision 0028](decisions/0028-only-what-can-be-checked.md)).
 
 The swing objects:
 
@@ -211,14 +211,13 @@ first. The Rust types are in `cli/src/watch.rs`.
 
 The menu's Schedule is the week ahead ([decision 0018](decisions/0018-what-a-fan-needs-beyond-the-guide.md)):
 every game in `games` in kickoff order, grouped by day, with its time,
-betting line, win chance, where to watch and how much it matters to the
+where to watch and how much it matters to the
 guide's team on the Super Bowl goal. Two optional fields on each game
 carry what the swings don't (`cli/src/week_ahead.rs`):
 
 - `spread_line`: nflverse's betting line, the home team's expected
-  margin (negative when the away team is favored). The page shows it as
-  "Line: Chiefs by 3.5", only as the input to our win chance (decision
-  0018 leaves out odds to bet on). Missing when nflverse has none.
+  margin (negative when the away team is favored). The page
+  doesn't show it (decision 0028); only the live estimates read it. Missing when nflverse has none.
 - `tv`: who shows the game. `outlets` are the national or regional
   outlets as data file codes (never `LOCAL`; empty when not set yet, as
   for week 18 before week 17 and for playoff games until the season file
@@ -371,7 +370,7 @@ The site also serves past weeks' guides for the archive
   the record started and playoff rounds aren't there; without the record
   (a PR's build, or D1 not answering) the file is `{"weeks":[]}`. The page
   reads it in `web/src/said_then.rs` and, for a week it lists, shows the
-  team's odds and each game's win chance then, naming the model; any other
+  team's odds then, naming the model (not each game's chance, decision 0028); any other
   week keeps the "rebuilt with today's model" note alone.
 
 `bear_down --teams-dir <site>/teams --archive <site>/archive` writes them

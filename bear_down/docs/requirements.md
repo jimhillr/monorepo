@@ -87,13 +87,15 @@ net is, including when the net is close to zero.
   simulations where the game changed the Bears' seed, and the share of
   those simulations is shown.
 
-## BEAR-007: Win chances use the best available odds
+## BEAR-007: Estimates use the best available odds, and no game shows them
 
 - Priority: should
-- Why: Jim, 2026-11-26: the model leaned too heavily on Elo.
+- Why: Jim, 2026-11-26: the model leaned too heavily on Elo. Jim,
+  2026-12-27: "I just want the verifiable results in the app."
 - Accept: games with a betting line use it; only games without one use Elo.
-  Each card names the favorite in words, and the chance behind its tap says
-  which it came from.
+  That feeds the picks until they are proven, and stays out of sight: no
+  page names a favorite, a betting line or a game's chance of winning, open
+  or closed ([decision 0028](decisions/0028-only-what-can-be-checked.md)).
 
 ## BEAR-008: The page says how fresh it is
 
@@ -256,8 +258,7 @@ net is, including when the net is close to zero.
   under 0.131 and the base rate's (`season_odds_do_not_get_worse`).
   A past week in the archive, rebuilt with today's model, also shows what
   the page published that week when the record holds it: the team's season
-  odds and each game's last win chance, with the model version that made
-  each.
+  odds, with the model version that made them.
 
 ## BEAR-017: A pick that rests on an assumption says so
 
@@ -287,8 +288,7 @@ net is, including when the net is close to zero.
   shows its final score and whether the result was good or bad for the
   fan's team by our verdict before the week began, collapsed, opening
   onto that verdict in the past tense (Jim, 2026-12-14). A game still to
-  come shows its kickoff time, the favorite in words, with the betting
-  line when nflverse has one ("Bears favored by 7"), who shows it (with
+  come shows its kickoff time, who shows it (with
   where that comes from: the date we checked it and a link, or the Sunday
   afternoon rule), and who to root for or why nobody, on the goal tab
   picked in the guide (the Super Bowl until the fan picks another), the

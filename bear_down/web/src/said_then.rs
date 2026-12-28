@@ -1,8 +1,9 @@
 //! "We said then" on a past week (BEAR-016,
 //! [archive plan](../../docs/plans/2026-11-archive.md)): a past week's guide
 //! is rebuilt with today's model, so beside it the page shows what the
-//! site published that week, from the record: the team's season odds and
-//! each game's win chance, with the model version that made them. The
+//! site published that week, from the record: the team's season odds, with
+//! the model version that made them. The file's win chance for each game
+//! isn't shown (decision 0028). The
 //! deploy writes `archive/published.json` (`bear_down record score
 //! --published`); its format is in `docs/rooting-json.md`, "The archive".
 //! Weeks from before the record started aren't in it and keep the note
@@ -31,23 +32,12 @@ pub struct Week {
     pub published_at: String,
     pub model: Option<String>,
     pub teams: BTreeMap<String, SeasonOdds>,
-    pub games: Vec<Game>,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
 pub struct SeasonOdds {
     pub playoffs: f64,
     pub champion: f64,
-}
-
-/// A game's last published win chance before it was played.
-#[derive(Clone, Debug, Deserialize, PartialEq)]
-pub struct Game {
-    pub id: String,
-    pub away: String,
-    pub home: String,
-    pub home_win_probability: f64,
-    pub model: Option<String>,
 }
 
 impl Published {
@@ -91,33 +81,6 @@ impl Week {
             percent(odds.champion)
         ))
     }
-
-    /// Each game from the favorite's side, "Packers 62% to beat the
-    /// Bears", naming the model when a later build's differs from the
-    /// week's.
-    pub fn game_lines(&self) -> Vec<String> {
-        self.games
-            .iter()
-            .map(|game| {
-                let (favorite, other, chance) = if game.home_win_probability >= 0.5 {
-                    (&game.home, &game.away, game.home_win_probability)
-                } else {
-                    (&game.away, &game.home, 1.0 - game.home_win_probability)
-                };
-                let model = if game.model == self.model {
-                    String::new()
-                } else {
-                    format!(" ({})", model_name(game.model.as_deref()))
-                };
-                format!(
-                    "{} {} to beat the {}{model}",
-                    nickname(favorite),
-                    percent(chance),
-                    nickname(other)
-                )
-            })
-            .collect()
-    }
 }
 
 /// The note above a past week's guide, with what the page said then once
@@ -160,16 +123,6 @@ pub fn Note(week: ArchiveWeek, team: String, published: Option<Published>) -> El
                         }
                         span { class: "said-then-stamp", "{said.stamp()}" }
                     }
-                    if !said.games.is_empty() {
-                        details {
-                            summary { "Each game's win chance then ({said.games.len()})" }
-                            ul {
-                                for line in said.game_lines() {
-                                    li { "{line}" }
-                                }
-                            }
-                        }
-                    }
                 }
             }
         }
@@ -206,13 +159,6 @@ mod tests {
         assert_eq!(
             week.stamp(),
             "Published Tue, Dec 8 · 1:00 AM ET by model 2026-12-05."
-        );
-        assert_eq!(
-            week.game_lines(),
-            [
-                "Packers 62% to beat the Bears",
-                "Lions 70% to beat the Vikings (model 2026-12-10)",
-            ]
         );
     }
 

@@ -25,11 +25,7 @@ pub struct Played {
     pub home: String,
     pub away_score: u16,
     pub home_score: u16,
-    /// The home team's chance before the week began.
-    pub home_win_probability: f64,
     pub champion: Verdict,
-    #[serde(default)]
-    pub spread_line: Option<f64>,
     #[serde(default)]
     pub tv: Option<Tv>,
 }
@@ -73,11 +69,6 @@ pub fn said_before(game: &Played) -> String {
     )
 }
 
-/// "We had the Bills 59% to win."
-pub fn chance_before(game: &Played) -> String {
-    words::chance_before(game.home_win_probability, &game.home, &game.away)
-}
-
 /// A finished game: the score and what it meant, opening onto what we
 /// said before it.
 #[component]
@@ -91,7 +82,6 @@ pub fn FinalGame(game: Played, team: String) -> Element {
         Outcome::Bad => "ds-pill week-matters week-bad",
         Outcome::Tie | Outcome::NoMatter => "ds-pill week-matters",
     };
-    let line = words::line_label(game.spread_line, &game.home, &game.away);
     let tv = tv_label(game.tv.as_ref());
     let source = tv_source(game.tv.as_ref());
     rsx! {
@@ -104,12 +94,6 @@ pub fn FinalGame(game: Played, team: String) -> Element {
                 }
                 div { class: "week-before",
                     p { "{said_before(&game)}" }
-                    p { class: "meta",
-                        if let Some(text) = line {
-                            "{words::line_was(&text)}"
-                        }
-                        "{chance_before(&game)}"
-                    }
                     p { class: "week-tv",
                         "{words::was_on(&tv)}"
                         if let Some((text, url)) = source {
@@ -142,13 +126,11 @@ mod tests {
             home: "BUF".to_string(),
             away_score,
             home_score,
-            home_win_probability: 0.59,
             champion: Verdict {
                 root_for: root.map(str::to_string),
                 tier: tier.to_string(),
                 swing: -0.0019,
             },
-            spread_line: Some(-3.5),
             tv: None,
         }
     }
@@ -197,10 +179,6 @@ mod tests {
         assert_eq!(
             said_before(&game(27, 20, None, "none")),
             "We said it couldn't matter."
-        );
-        assert_eq!(
-            chance_before(&game(27, 20, None, "none")),
-            "We had the Bills 59% to win."
         );
     }
 }

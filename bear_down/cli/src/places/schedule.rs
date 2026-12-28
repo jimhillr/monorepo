@@ -1,6 +1,6 @@
 //! Schedule (BEAR-018, decision 0021) as the app first draws it, for
 //! `schedule.html`: every game of the week in kickoff order, with its
-//! time, favorite, channel and who to root for, finished games as their
+//! time, channel and who to root for, finished games as their
 //! score with what we said before them. The words are `schedule_words` and
 //! `bear_down_core::words::schedule`, shared with `WeekAhead` in
 //! `web/src/week_ahead.rs` and `FinalGame` in `web/src/week_final.rs`;
@@ -122,7 +122,7 @@ fn upcoming(game: &GameEntry, guide: &Guide, now: f64) -> String {
     let status = kickoff::status(&game.gameday, game.gametime.as_deref(), now);
     let own = game.away == team || game.home == team;
     let mut html = format!(
-        "<li class=\"{}\" data-game=\"{}\"><span class=\"ds-num week-time\">{}</span><span class=\"teams\">{}</span><span class=\"ds-num meta\">{}</span><span class=\"week-tv\">{}{}</span>",
+        "<li class=\"{}\" data-game=\"{}\"><span class=\"ds-num week-time\">{}</span><span class=\"teams\">{}</span><span class=\"week-tv\">{}{}</span>",
         if own { "week-game own" } else { "week-game" },
         escape(&game.id),
         escape(&words::clock_label(
@@ -131,13 +131,6 @@ fn upcoming(game: &GameEntry, guide: &Guide, now: f64) -> String {
             game.gametime.as_deref()
         )),
         escape(&words::matchup(&game.away, &game.home)),
-        escape(&schedule_words::favorite(
-            status,
-            game.spread_line,
-            game.home_win_probability,
-            &game.home,
-            &game.away
-        )),
         escape(&words::on_tv(status, &tv_label(game.tv.as_ref()))),
         source(game.tv.as_ref()),
     );
@@ -186,7 +179,7 @@ fn finished(game: &PlayedEntry, team: &str) -> String {
         &game.champion.tier,
     );
     let mut html = format!(
-        "<li class=\"{}\" data-game=\"{}\"><details class=\"week-final\"><summary><span class=\"ds-num week-time\">{}</span><span class=\"ds-num teams\">{}</span><span class=\"{pill}\">{}</span></summary><div class=\"week-before\"><p>{}</p><p class=\"meta\">",
+        "<li class=\"{}\" data-game=\"{}\"><details class=\"week-final\"><summary><span class=\"ds-num week-time\">{}</span><span class=\"ds-num teams\">{}</span><span class=\"{pill}\">{}</span></summary><div class=\"week-before\"><p>{}</p>",
         if own {
             "week-game final own"
         } else {
@@ -203,17 +196,9 @@ fn finished(game: &PlayedEntry, team: &str) -> String {
         escape(&label),
         escape(&said),
     );
-    if let Some(line) = words::line_label(game.spread_line, &game.home, &game.away) {
-        html += &escape(&words::line_was(&line));
-    }
     let _ = write!(
         html,
-        "{}</p><p class=\"week-tv\">{}{}</p></div></details></li>",
-        escape(&words::chance_before(
-            game.home_win_probability,
-            &game.home,
-            &game.away
-        )),
+        "<p class=\"week-tv\">{}{}</p></div></details></li>",
         escape(&words::was_on(&tv_label(game.tv.as_ref()))),
         source(game.tv.as_ref()),
     );
@@ -343,7 +328,9 @@ mod tests {
         let html = body(&guide);
         assert!(html.contains("<span class=\"ds-num teams\">Chiefs 27, Bills 20</span><span class=\"ds-pill week-matters week-good\">Good for the Bears</span>"));
         assert!(html.contains("<p>We rooted for the Chiefs: +1.2% Super Bowl odds.</p>"));
-        assert!(html.contains("The line was Chiefs by 3.5. We had the Bills 59% to win.</p>"));
+        for gone in ["The line was", "to win", "favored"] {
+            assert!(!html.contains(gone), "{gone}: {html}");
+        }
         assert!(html.contains("Was on not listed</p>"));
         played.away_score = 10;
         assert!(finished(&played, "CHI").contains("Bad for the Bears"));

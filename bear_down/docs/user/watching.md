@@ -77,13 +77,10 @@ day, so you don't need another site to follow your week.
 
 - A finished game shows **Final**, the score and whether the result was
   good or bad for your team. Tap it to see what we said before it: who
-  we rooted for, the line, our win chance and where it was on.
+  we rooted for and where it was on.
 
 - Each game shows its kickoff time (US Eastern), or "Time not set"
-  until the league sets it, and who is expected to win, such as "Chiefs
-  favored by 3.5": the points are the betting line. Without a line yet it
-  says "Chiefs favored", from our ratings, or "No favorite" when it is
-  about even.
+  until the league sets it.
 - **TV** names who shows it. "In some markets" means a Sunday afternoon
   CBS or FOX game that only some areas get. Beside it, Bear Down says
   where that comes from: the date we checked it and a link, or the
@@ -99,7 +96,7 @@ day, so you don't need another site to follow your week.
   to root for, or that it doesn't matter. A game that counts toward a
   magic number takes the side that helps, as on Picks. The numbers are on
   Picks, under **Why it matters**. Your team's own game has a colored edge.
-- The small print names the sources (nflverse for the schedule and
-  lines; the win chances and picks are ours) and when the page was
+- The small print names the sources (nflverse for the schedule;
+  the picks are ours) and when the page was
   built. If it hasn't been rebuilt for more than a day, it says so,
   since kickoff times and channels can change.

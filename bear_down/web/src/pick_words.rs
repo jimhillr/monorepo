@@ -1,18 +1,14 @@
 //! What a card on Picks says in words, before any number (decision 0024,
-//! point 5): the favorite, the reason and how the games are ordered. The
+//! point 5): the reason and how the games are ordered, never a betting line,
+//! a favorite or a win chance (decision 0028). The
 //! app (`main.rs`, `settled.rs`) and the prerendered page
 //! (`cli/src/prerender.rs`, `cli/src/settled.rs`) both compile this file,
 //! so they can't come to say different things.
 
-use bear_down_core::kickoff::Status;
 use bear_down_core::names::nickname;
 
 /// The one closed line under what is certain that holds the odds.
 pub const ESTIMATES: &str = "Our estimates";
-
-/// What opens the win chance on the card of a team that is out, which has
-/// no "Why it matters".
-pub const CHANCE: &str = "Win chance";
 
 /// What is proven of a game without a side by the rules.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -38,23 +34,6 @@ impl NoSide {
 /// The pill on a game that the rules prove can matter without giving it a
 /// side, where the odds make no pick.
 pub const CAN_MATTER: &str = "Can matter";
-
-/// How near even a game is before it has no favorite.
-const EVEN: f64 = 0.01;
-
-/// Who is expected to win: "49ers favored", in the past tense once the game
-/// has kicked off, since the chance was for before it.
-pub fn favorite(status: Status, home_win_probability: f64, home: &str, away: &str) -> String {
-    let edge = home_win_probability - 0.5;
-    if edge.abs() < EVEN {
-        return "No favorite".to_string();
-    }
-    let team = nickname(if edge > 0.0 { home } else { away });
-    match status {
-        Status::Upcoming => format!("{team} favored"),
-        Status::InProgress | Status::Played => format!("{team} were favored"),
-    }
-}
 
 /// The line over the games: how they are ordered. `goal` is what they are
 /// ranked for, as in "the Bears' Super Bowl chances", and `counting` is
@@ -183,16 +162,6 @@ mod tests {
 
     fn lines(why: &[&str]) -> Vec<String> {
         why.iter().map(ToString::to_string).collect()
-    }
-
-    #[test]
-    fn the_favorite_is_named_without_a_number() {
-        let say = |status, p| favorite(status, p, "SF", "SEA");
-        assert_eq!(say(Status::Upcoming, 0.59), "49ers favored");
-        assert_eq!(say(Status::Upcoming, 0.3), "Seahawks favored");
-        assert_eq!(say(Status::Upcoming, 0.505), "No favorite");
-        assert_eq!(say(Status::InProgress, 0.59), "49ers were favored");
-        assert_eq!(say(Status::Played, 0.3), "Seahawks were favored");
     }
 
     #[test]

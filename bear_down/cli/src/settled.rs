@@ -11,9 +11,8 @@ use bear_down_core::words::schedule::{matchup, pick_label};
 use bear_down_core::words::settled as words;
 
 use crate::clinch::Goal;
-use crate::pick_words;
-use crate::prerender::{escape, percent, source_label, watch_line};
-use crate::rooting::{GameEntry, Guide};
+use crate::prerender::{escape, watch_line};
+use crate::rooting::Guide;
 
 /// Whether the guide's team can no longer make the playoffs or, in them,
 /// has been knocked out: by the rules where the guide says so, and only then
@@ -32,8 +31,6 @@ struct OwnGame<'a> {
     matchup: String,
     gameday: &'a str,
     gametime: Option<&'a str>,
-    /// The week's own entry, which has its win chance.
-    entry: Option<&'a GameEntry>,
 }
 
 /// This week's own game while the guide lists it, then the next one in the
@@ -52,7 +49,6 @@ fn own_game(guide: &Guide, now: f64) -> Option<OwnGame<'_>> {
             matchup: matchup(&g.away, &g.home),
             gameday: &g.gameday,
             gametime: g.gametime.as_deref(),
-            entry: Some(g),
         });
     this_week.or_else(|| {
         let games = &guide.watch.as_ref()?.in_market.games;
@@ -64,7 +60,6 @@ fn own_game(guide: &Guide, now: f64) -> Option<OwnGame<'_>> {
                 matchup: matchup(&g.away, &g.home),
                 gameday: &g.gameday,
                 gametime: g.gametime.as_deref(),
-                entry: None,
             })
     })
 }
@@ -97,11 +92,7 @@ pub fn body(guide: &Guide, now: f64) -> String {
 fn card(guide: &Guide, game: &OwnGame<'_>, now: f64) -> String {
     let status = kickoff::status(game.gameday, game.gametime, now);
     let played = status == Status::Played;
-    let mut meta = kickoff::game_label(game.id, game.gameday, game.gametime);
-    if let Some(g) = game.entry {
-        let favorite = pick_words::favorite(status, g.home_win_probability, &g.home, &g.away);
-        meta = format!("{meta} \u{b7} {favorite}");
-    }
+    let meta = kickoff::game_label(game.id, game.gameday, game.gametime);
     let mut html = format!(
         "<li class=\"{}\" data-game=\"{}\"><div class=\"game-main\"><div class=\"matchup\"><div class=\"teams\"><h3 class=\"game-name\">{}</h3>",
         if played {
@@ -139,19 +130,6 @@ fn card(guide: &Guide, game: &OwnGame<'_>, now: f64) -> String {
         );
     }
     html += "</div></div>";
-    if let Some(g) = game.entry {
-        let chance = words::chance_line(
-            nickname(&g.home),
-            &percent(g.home_win_probability),
-            source_label(&g.odds_source),
-        );
-        let _ = write!(
-            html,
-            "<details class=\"why-disclosure\"><summary>{}</summary><p class=\"ds-num numbers\">{}</p></details>",
-            pick_words::CHANCE,
-            escape(&chance)
-        );
-    }
     html += "</li>\n";
     html
 }

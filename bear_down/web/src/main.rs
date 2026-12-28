@@ -15,7 +15,6 @@ use bear_down_core::Tier;
 use bear_down_core::kickoff;
 use bear_down_core::nav::keep_team;
 use bear_down_core::words::costs_playoffs::TradeOff;
-use bear_down_core::words::settled::chance_line;
 mod kept;
 mod live;
 mod live_odds;
@@ -1429,12 +1428,6 @@ fn GameRow(
     let home = teams::nickname(&game.home);
     let nick = teams::nickname(&team).to_string();
     let matchup_label = format!("{away} at {home}");
-    let favorite = pick_words::favorite(status, game.home_win_probability, &game.home, &game.away);
-    let chance = chance_line(
-        home,
-        &percent(game.home_win_probability),
-        game.odds_source_label(),
-    );
     let no_side = no_side.filter(|_| status != kickoff::Status::Played);
     // A game that can't change the seed is no pick, whatever the odds say.
     // The team's own game keeps them: the page is about it.
@@ -1587,7 +1580,7 @@ fn GameRow(
                             }
                         }
                     }
-                    span { class: "ds-num meta", "{when} · {favorite}" }
+                    span { class: "ds-num meta", "{when}" }
                     if let Some(stake) = stake {
                         span { class: "ds-num meta at-stake", "{percent(stake)} {goal.odds_label()} still at stake" }
                     }
@@ -1652,7 +1645,6 @@ fn GameRow(
                 if let Some(line) = proven {
                     p { class: "proven", "{line}" }
                 }
-                p { class: "ds-num numbers", "{chance}" }
                 if let Some(impact) = impact {
                     p { class: "ds-num numbers",
                         span { class: "impact", "{impact}" }

@@ -45,7 +45,7 @@ pub fn render(guide: &Guide, place: Place, record: Option<&Report>) -> String {
 fn description(place: Place) -> &'static str {
     match place {
         Place::Schedule => {
-            "Every NFL game this week in kickoff order, with its channel, betting line, win chance and how much it matters to your team."
+            "Every NFL game this week in kickoff order, with its channel and who to root for."
         }
         Place::Watch => {
             "The cheapest way to watch your team's remaining NFL games at home, and when to subscribe and cancel."

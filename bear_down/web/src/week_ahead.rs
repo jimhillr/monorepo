@@ -264,13 +264,6 @@ fn WeekGame(
         |score| score.line.clone(),
     );
     let delayed = score.as_ref().is_some_and(|score| score.delayed);
-    let favorite = schedule_words::favorite(
-        stage,
-        game.spread_line,
-        game.home_win_probability,
-        &game.home,
-        &game.away,
-    );
     let tv = words::on_tv(stage, &tv_label(game.tv.as_ref()));
     let source = tv_source(game.tv.as_ref());
     // No pick on a game that is over, as on its card in the guide.
@@ -289,7 +282,6 @@ fn WeekGame(
                     span { class: "ds-pill delayed", "Delayed" }
                 }
             }
-            span { class: "ds-num meta", "{favorite}" }
             span { class: "week-tv",
                 "{tv}"
                 if let Some((text, url)) = source {
@@ -345,13 +337,11 @@ mod tests {
             home: "BUF".to_string(),
             away_score: 27,
             home_score: 20,
-            home_win_probability: 0.5,
             champion: crate::week_final::Verdict {
                 root_for: None,
                 tier: "none".to_string(),
                 swing: 0.0,
             },
-            spread_line: None,
             tv: None,
         }];
         let ordered = kickoff_order(&games, &finished);

@@ -182,7 +182,7 @@ The page opens on the Chicago Bears. Another team's guide is at `/teams/KC` (any
 ## Pages
 
 - [Another team's guide]({SITE_URL}/teams/KC): the same rooting guide for any team, by nflverse abbreviation (KC is the Chiefs)
-- [Schedule]({SITE_URL}{schedule}): every game of the week in kickoff order, with its channel, betting line, our win chance and how much it matters to the Bears
+- [Schedule]({SITE_URL}{schedule}): every game of the week in kickoff order, with its channel and who a Bears fan should root for
 - [Watch]({SITE_URL}{watch}): the cheapest way to watch the Bears' remaining games at home, with when to subscribe and cancel
 - [How it works]({SITE_URL}{how}): what the model uses and can't see, and its published record scored against what happened.{accuracy}
 

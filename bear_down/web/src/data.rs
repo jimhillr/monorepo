@@ -117,16 +117,14 @@ pub struct Game {
     pub gametime: Option<String>,
     pub away: String,
     pub home: String,
+    /// Only the live estimates read it; no page shows it (decision 0028).
     pub home_win_probability: f64,
-    /// `line` (the betting line) or `elo` (Elo ratings); absent in guides
-    /// written before BEAR-007 showed it.
-    #[serde(default)]
-    pub odds_source: Option<String>,
     pub champion: Swing,
     pub playoffs: Swing,
     pub nfc_north: Swing,
-    /// The betting line as the home team's expected margin, for the week
-    /// ahead (decision 0018). Missing when there is none, and in older files.
+    /// The betting line as the home team's expected margin. Only the live
+    /// estimates read it; no page shows it (decision 0028). Missing when
+    /// there is none, and in older files.
     #[serde(default)]
     pub spread_line: Option<f64>,
     /// Who shows the game. Missing when no broadcast file covers the season,
@@ -160,18 +158,6 @@ pub struct Swing {
     /// The plain-language explanation of the verdict. Missing in older files.
     #[serde(default)]
     pub why: Vec<String>,
-}
-
-impl Game {
-    /// Where the win chance comes from, as the page says it (BEAR-007), or
-    /// `None` for an older guide that doesn't say.
-    pub fn odds_source_label(&self) -> Option<&'static str> {
-        match self.odds_source.as_deref() {
-            Some("line") => Some("betting line"),
-            Some("elo") => Some("Elo, no line yet"),
-            _ => None,
-        }
-    }
 }
 
 impl Swing {
@@ -615,19 +601,6 @@ mod tests {
         let mut closed = game(0.0, 0.0);
         closed.champion.tier = "none".to_string();
         assert_eq!(closed.champion.verdict_at(&closed, 0.0), (None, Tier::None));
-    }
-
-    #[test]
-    fn each_game_says_where_its_win_chance_comes_from() {
-        let mut game = match Rooting::parse(SAMPLE) {
-            Ok(rooting) => rooting.games[0].clone(),
-            Err(error) => panic!("sample should parse: {error}"),
-        };
-        assert_eq!(game.odds_source_label(), Some("betting line"));
-        game.odds_source = Some("elo".to_string());
-        assert_eq!(game.odds_source_label(), Some("Elo, no line yet"));
-        game.odds_source = None;
-        assert_eq!(game.odds_source_label(), None);
     }
 
     #[test]

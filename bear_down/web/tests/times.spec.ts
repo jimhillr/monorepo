@@ -8,9 +8,9 @@ import { test, expect, stubFans, type Page } from './app';
  * What the page shows in the other cases is checked on the pretend device
  * (`src/screens.rs`, E2E-001); these need the browser.
  */
-/** "Sun, Dec 6 · 1:00 PM ET · ", or "Sun, Dec 6 · " when nflverse has no time yet. */
+/** "Sun, Dec 6 · 1:00 PM ET", or "Sun, Dec 6" when nflverse has no time yet. */
 const kickoff =
-  /^(Sun|Mon|Tue|Wed|Thu|Fri|Sat), (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{1,2}( · \d{1,2}:\d{2} (AM|PM) ET)? · /;
+  /^(Sun|Mon|Tue|Wed|Thu|Fri|Sat), (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{1,2}( · \d{1,2}:\d{2} (AM|PM) ET)?( · |$)/;
 
 test('every game on the page shows its kickoff in Eastern time', { tag: '@smoke' }, async ({ page }) => {
   // Runs against whatever week the deployed guide lists, so it names no game.

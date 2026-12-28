@@ -149,18 +149,7 @@ fn a_recorded_week_shows_the_odds_published_then_with_their_model() {
         ),
         "{words}"
     );
-    assert!(
-        said.contains("<details>"),
-        "each game starts closed: {said}"
-    );
-    assert!(
-        words.ends_with(
-            "Each game's win chance then (2)\
-             Packers 62% to beat the Bears\
-             Lions 70% to beat the Vikings (model 2026-11-19)"
-        ),
-        "{words}"
-    );
+    assert!(!words.contains("to beat the"), "{words}");
 }
 
 #[test]

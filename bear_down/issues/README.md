@@ -76,7 +76,7 @@ disagrees
 ([decision 0025](../docs/decisions/0025-a-scenario-for-every-magic-number.md)).
 `scenarios-1` is done: `clinch.moves` in the guide holds each game's side and
 what every result does. `scenarios-2` and `scenarios-3` gave way to
-[provable picks](#provable-picks); `scenarios-4` waits for its list.
+[provable picks](#provable-picks); `scenarios-4` waits for nothing.
 `scenarios-6` is done: each row has every way to
 clinch ([clinch/README.md](../clinch/README.md#every-way-to-clinch)).
 [rules-first-live-games](rules-first-live-games.md), which reads
@@ -95,6 +95,15 @@ nothing.
 The fans' page is on the site as a
 proposal ([How we pick a side](../docs/user/how-we-pick.md)); `provable-5`
 finishes it when the picks work this way.
+
+## Only what can be checked
+
+Goal (Jim, 2026-12-27): "I just want the verifiable results in the app", in
+every week and for every team
+([decision 0028](../docs/decisions/0028-only-what-can-be-checked.md)). The
+record has the order. `scenarios-4`, `rules-first-live-games` and
+`verifiable-1` can run side by side now; `verifiable-2` to `verifiable-4` wait
+for the picks to be proven (`provable-4`).
 
 ## Exact clinching
 

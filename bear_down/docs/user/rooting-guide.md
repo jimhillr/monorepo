@@ -6,14 +6,12 @@ are, and how to tell us a verdict is wrong. Back to the
 
 ## How to read this week's rooting list
 
-![This week's rooting list on a phone: the Seahawks at 49ers game first, with 49ers favored, Root for the Seattle Seahawks and the reason in words, then the Falcons at Vikings game](phone-rooting-list.png)
+![This week's rooting list on a phone: the Seahawks at 49ers game first, Root for the Seattle Seahawks and the reason in words, then the Falcons at Vikings game](phone-rooting-list.png)
 
 Each game in the list shows:
 
 - **The matchup**, written "away team at home team", with the day and
-  kickoff time in US Eastern time ("Sun, Nov 29 · 4:25 PM ET") and who is
-  expected to win ("49ers favored", or "No favorite" when it is about
-  even). A game that
+  kickoff time in US Eastern time ("Sun, Nov 29 · 4:25 PM ET"). A game that
   has kicked off says **In progress**; about four hours after kickoff it
   says **Played, updating soon** instead of a pick and moves
   into the **games played** line under the list, because
@@ -38,9 +36,6 @@ Each game in the list shows:
 
 - **Why it matters**, one tap away on every game, has the numbers and the
   other reasons:
-  - The home team's chance of winning. It comes from the betting line when
-    the game has one ("(betting line)") and from team ratings built from
-    past results otherwise ("(Elo, no line yet)").
   - How much the pick helps, such as "+0.19% Super Bowl odds": the
     difference in the Bears' chance between the two results of the game.
     On the Super Bowl list it also gives the change in playoff odds. A
@@ -65,7 +60,7 @@ A game with no pick says one of:
 
 If your team has been eliminated, no game can change its odds, so the page
 says so and shows your team's own game instead of a ranking: when it is (or
-"time not set" until the league picks one), who is likely to win, where to
+"time not set" until the league picks one), where to
 watch it and, while it is on, the score. Once it is played, the next one takes
 its place. **See every game this week** opens the Schedule. The footer says when the page was last updated; tap the time to see
 how many seasons it simulated and the latest game it includes.

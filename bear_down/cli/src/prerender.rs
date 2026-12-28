@@ -16,7 +16,6 @@ use bear_down_core::gameday::{self, Fixture, Header, Schedule};
 use bear_down_core::names::{name, nickname};
 use bear_down_core::nav::{self, Place};
 use bear_down_core::words::costs_playoffs::TradeOff;
-use bear_down_core::words::settled::chance_line;
 use bear_down_core::{Setting, Tier, cries, kickoff, lean_line};
 use design_system_icons::{IconName, svg};
 
@@ -408,7 +407,6 @@ fn card(guide: &Guide, game: &GameEntry, rank: usize, now: f64) -> String {
     let when = kickoff::game_label(&game.id, &game.gameday, game.gametime.as_deref());
     let status = kickoff::status(&game.gameday, game.gametime.as_deref(), now);
     let played = status == kickoff::Status::Played;
-    let favorite = pick_words::favorite(status, game.home_win_probability, &game.home, &game.away);
     // What the rules say about a game makes the pick, and a firm one,
     // whatever the odds say (decision 0024). Only "clinches" and "out of
     // reach" are proven; the line's words keep the two apart.
@@ -437,9 +435,8 @@ fn card(guide: &Guide, game: &GameEntry, rank: usize, now: f64) -> String {
     }
     let _ = write!(
         html,
-        "</div><span class=\"ds-num meta\">{} \u{b7} {}</span>",
-        escape(&when),
-        escape(&favorite)
+        "</div><span class=\"ds-num meta\">{}</span>",
+        escape(&when)
     );
     if let Some(line) = watch_line(guide, &game.id) {
         let _ = write!(
@@ -507,8 +504,6 @@ fn reasons(s: &SwingEntry, certain: bool) -> Vec<String> {
 
 /// A card's numbers, which "Why it matters" opens.
 struct Numbers {
-    /// "49ers 59% to win (betting line)".
-    chance: String,
     /// What is proven of the side the rules take.
     proven: Option<String>,
     /// The side the odds take when the rules take the other one.
@@ -530,11 +525,6 @@ fn numbers(guide: &Guide, game: &GameEntry, pick: Option<&str>) -> Numbers {
         format!("{sign}{}", percent(gain.abs()))
     };
     Numbers {
-        chance: chance_line(
-            nickname(&game.home),
-            &percent(game.home_win_probability),
-            source_label(&game.odds_source),
-        ),
         proven: pick
             .and(by_rules(guide, game))
             .and_then(|side| side.proven.clone()),
@@ -546,15 +536,6 @@ fn numbers(guide: &Guide, game: &GameEntry, pick: Option<&str>) -> Numbers {
             .filter(|_| game.playoffs.root_for.is_some())
             .map(|team| format!("{} playoff odds", signed(team, game.playoffs.swing))),
         trade_off: trade_off(guide, game, pick.filter(|_| pick == root)),
-    }
-}
-
-/// Where a win chance comes from (BEAR-007).
-pub(crate) fn source_label(source: &str) -> Option<&'static str> {
-    match source {
-        "line" => Some("betting line"),
-        "elo" => Some("Elo, no line yet"),
-        _ => None,
     }
 }
 
@@ -590,11 +571,6 @@ fn why_and_feedback(guide: &Guide, game: &GameEntry, numbers: &Numbers, why: &[S
     if let Some(line) = &numbers.proven {
         let _ = write!(html, "<p class=\"proven\">{}</p>", escape(line));
     }
-    let _ = write!(
-        html,
-        "<p class=\"ds-num numbers\">{}</p>",
-        escape(&numbers.chance)
-    );
     if let Some(impact) = &numbers.impact {
         let _ = write!(
             html,
@@ -817,14 +793,13 @@ mod tests {
             .unwrap_or_default();
         assert!(!face.contains('%'), "{face}");
         for words in [
-            "Sun, Nov 29 \u{b7} 4:25 PM ET \u{b7} 49ers favored</span>",
+            "Sun, Nov 29 \u{b7} 4:25 PM ET</span>",
             "Root for the Seattle Seahawks</span></div></div><p class=\"reason\">The 49ers (9-1) compete",
             "<p class=\"trade-off\">A trade-off: it helps the Bears' Super Bowl chances but hurts",
         ] {
             assert!(face.contains(words), "{face}");
         }
         for number in [
-            "49ers 59% to win (betting line)</p>",
             "<span class=\"impact\">+1.5% Super Bowl odds</span>",
             "<span class=\"impact secondary\">\u{2212}1.4% playoff odds</span>",
             "A trade-off: a Seahawks win lowers the Bears' playoff odds to ",
@@ -1021,8 +996,8 @@ mod tests {
         );
         assert_eq!(html.matches("<li class=\"game").count(), 1);
         assert!(html.contains("<li class=\"game top-pick\" data-game=\"2026_12_PHI_DAL\">"));
-        assert!(html.contains("Eagles at Cowboys</h3></div><span class=\"ds-num meta\">Thu, Nov 26 \u{b7} 4:30 PM ET \u{b7} Cowboys favored</span>"), "{html}");
-        assert!(html.contains("<summary>Win chance</summary><p class=\"ds-num numbers\">Cowboys 74% to win (betting line)</p>"), "{html}");
+        assert!(html.contains("Eagles at Cowboys</h3></div><span class=\"ds-num meta\">Thu, Nov 26 \u{b7} 4:30 PM ET</span>"), "{html}");
+        assert!(!html.contains("why-disclosure"), "{html}");
         assert!(html.contains("data-tone=\"accent\">Root for the Philadelphia Eagles</span>"));
         assert!(html.contains("<a href=\"/schedule?team=PHI\">See every game this week</a>"));
         // Nothing to rank, so no goal tabs and no ranking line.
