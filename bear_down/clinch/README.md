@@ -168,8 +168,23 @@ the branch, on records alone, because the game can't change the seed any more
 everything up again in whole numbers, rounded against the side at each step
 ([`sum.rs`](src/side/sum.rs)). A branch that ends early counts against the
 side, so running out of time can lose a side and never make a wrong one.
-Trusted here: `check`, `level`, `position`, `sum`, `total`, `worth` and
-`odds`, and what they take from `core`, `rules` and `margin`.
+Trusted here: `check`, `level`, `position`, `sum`, `total`, `worth`, `merge`
+and `odds`, and what they take from `core`, `rules` and `margin`.
+
+When the tree runs out of time, the same sum is added up another way
+([`merge.rs`](src/side/merge.rs)). The games are gone through in one fixed
+order, and two ways to the same game that can't be told apart by anything that
+still counts are one position, added up once. What still counts is written
+out for each position: the records of the teams that can still finish level
+with ours, their wins over each other and over the opponents they share, and,
+only for teams that can still tie all the way to strength of victory, what
+that strength is made of. Positions are matched by a 128-bit hash of that
+list. The ends that come down to strength are added up exactly, likeliest
+first, and an end not reached yet has its ties left open, which counts against
+the side. So this too can lose a side and never make a wrong one. Its proof is
+one step, the work allowed, and the checker adds the whole sum up again. That
+the list holds everything that counts is trusted, and tested: on every finish
+of small seasons, and against the tree wherever both finish.
 
 It works in any week. The caller says how much work a search may take, and a
 question that needs more ends as "ran out of time": early in a season that is
@@ -180,13 +195,20 @@ isn't tried, so a question far from an answer is given up in a moment. With 32
 games left that settled every game for all 32 teams in the trials on 2018,
 2020, 2023 and 2024, in 0.2 to 4 seconds a season on four cores with a limit of
 a million, and 1,887 of the 1,920 games had a proven side or can't matter. 2021
-took 17 seconds with a limit of 20 million. With 48 games left, half the games
-of the same five seasons, 44% (2023) to all (2024) were settled at a million. No week number decides anything. A curve
+took 17 seconds with a limit of 20 million. With 48 games left and a limit of
+three million, every game was settled in 2024 (18 seconds), all but 1 of 480 in
+2018 (5 minutes) and all but 27 in 2020 (10 minutes); of half the games, 198 of
+240 in 2023 and 183 of 240 in 2021 (9 and 12 minutes). The tree alone settled
+105 and 115 of those at a million. With 64 games left, 2024, about half were
+settled at a million. Before week 1 every question is given up, in 2 seconds
+for all 480: the merged sum isn't tried when the teams that can finish level
+with ours have more than 64 games left, since it never fits. No week number
+decides anything. A curve
 file for another season proves nothing.
 
 Nothing on the site or in the guide file reads it yet. It was checked against
 brute force: 7,778 answers in the last weeks of 23 seasons (2002 to 2025
-without 2022), cut to six games left, agree with every finish played out. A smaller set of these runs with the tests.
+without 2022), cut to six games left, agree with every finish played out. With the merged sum the same holds for 19,585 answers, down to nine games left, and both ways agree on all 3,119 answers that both finish in seven weeks of five seasons. A smaller set of these runs with the tests.
 
 ## Every way to clinch
 

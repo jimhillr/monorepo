@@ -6,8 +6,10 @@ use bear_down_core::{Outcome, Schedule, Score, Season, Standings, Team, Tiebreak
 use crate::curve::{YEARLY, Yearly};
 use crate::field::Field;
 use crate::rules::{played, seed_range, unsettled};
+use crate::side::merge;
 use crate::side::search::search;
 use crate::side::sum::{Chance, SURE, WORTH, least};
+use crate::side::total::Total;
 use crate::side::worth::{COLUMNS, ON_THE_CURVE, Worth, roads};
 use crate::side::{Answer, MOST_WORK, Odds, Refusal, Side, Step, check, side};
 
@@ -397,6 +399,53 @@ fn swing(finishes: &[Played], field: &Field, odds: &Odds, game: usize, h: f64) -
     sums
 }
 
+/// What `total` says is true of `finishes`: never above the true swing,
+/// "never worse" just when no finish is, and no swing worth having missed.
+fn holds(
+    context: &str,
+    total: &Total,
+    finishes: &[Played],
+    field: &Field,
+    odds: &Odds,
+    game: usize,
+) {
+    let mut truth = [f64::INFINITY; 2];
+    for (end, h) in [0.5133, 0.5929].into_iter().enumerate() {
+        let true_swing = swing(finishes, field, odds, game, h);
+        for (place, case) in [&total.home, &total.away].into_iter().enumerate() {
+            let least = value(case.least[[0, COLUMNS - 1][end]]);
+            assert!(
+                least <= true_swing[place] + 1e-8,
+                "{context}: {least} is above {}",
+                true_swing[place]
+            );
+            truth[place] = truth[place].min(true_swing[place]);
+        }
+    }
+    let never_worse = [
+        finishes.iter().all(|f| f.home.1 <= f.away.0),
+        finishes.iter().all(|f| f.away.1 <= f.home.0),
+    ];
+    for (place, case) in [&total.home, &total.away].into_iter().enumerate() {
+        assert!(never_worse[place] || !case.never_worse, "{context}");
+        assert!(never_worse[place] == case.never_worse, "{context}: missed");
+        if case.can_be_better {
+            let better = |f: &&Played| {
+                let (won, lost) = [(f.home, f.away), (f.away, f.home)][place];
+                won.1 < lost.0 && f.results.iter().filter(|&&r| r == Outcome::Tie).count() == 1
+            };
+            assert!(finishes.iter().any(|f| better(&f)), "{context}");
+        }
+        if truth[place] > 1e-4 {
+            assert!(
+                case.proven(),
+                "{context}: a swing of {} is missed",
+                truth[place]
+            );
+        }
+    }
+}
+
 /// For the ends of real seasons with a few games left: what the checker says
 /// is never above the true swing, whatever the home rate, it says
 /// "every finish" and "can't matter" just when every finish does, and it
@@ -433,42 +482,20 @@ fn every_answer_is_true_in_every_finish_of_a_small_field() {
             let total = check(&field, &odds, ours, game, &proof)
                 .unwrap_or_else(|error| panic!("{context}: {error}"));
 
-            let mut truth = [f64::INFINITY; 2];
-            for (end, h) in [0.5133, 0.5929].into_iter().enumerate() {
-                let true_swing = swing(&finishes, &field, &odds, game, h);
-                for (place, case) in [&total.home, &total.away].into_iter().enumerate() {
-                    let least = value(case.least[[0, COLUMNS - 1][end]]);
-                    assert!(
-                        least <= true_swing[place] + 1e-8,
-                        "{context}: {least} is above {}",
-                        true_swing[place]
-                    );
-                    truth[place] = truth[place].min(true_swing[place]);
-                }
-            }
-            let never_worse = [
-                finishes.iter().all(|f| f.home.1 <= f.away.0),
-                finishes.iter().all(|f| f.away.1 <= f.home.0),
-            ];
-            for (place, case) in [&total.home, &total.away].into_iter().enumerate() {
-                assert!(never_worse[place] || !case.never_worse, "{context}");
-                assert!(never_worse[place] == case.never_worse, "{context}: missed");
-                if case.can_be_better {
-                    let better = |f: &&Played| {
-                        let (won, lost) = [(f.home, f.away), (f.away, f.home)][place];
-                        won.1 < lost.0
-                            && f.results.iter().filter(|&&r| r == Outcome::Tie).count() == 1
-                    };
-                    assert!(finishes.iter().any(|f| better(&f)), "{context}");
-                }
-                if truth[place] > 1e-4 {
-                    assert!(
-                        case.proven(),
-                        "{context}: a swing of {} is missed",
-                        truth[place]
-                    );
-                }
-            }
+            holds(&context, &total, &finishes, &field, &odds, game);
+            // The merged sum says the same, and adds every end up here.
+            let Some(merged) = merge::total(&field, &odds, ours, game, MOST_WORK) else {
+                panic!("{context}: too many positions");
+            };
+            holds(&context, &merged.total, &finishes, &field, &odds, game);
+            assert!(merged.exact, "{context}");
+            let sides = [total, merged.total].map(|total| total.side().map(|(side, _)| side));
+            assert_eq!(sides[0], sides[1], "{context}");
+            assert_eq!(
+                total.cannot_matter(),
+                merged.total.cannot_matter(),
+                "{context}"
+            );
             let sort = match answer {
                 Answer::CannotMatter => 0,
                 Answer::RootFor(side) if side.every_finish => 1,
@@ -564,4 +591,74 @@ fn a_close_game_is_settled_by_going_on_to_less_likely_branches() {
         matches!(answer, Answer::RootFor(side) if side.swing > 0),
         "{answer:?}"
     );
+}
+
+/// On the real games left before Sunday of week 16 of 2026, the merged sum
+/// and the tree say the same about every game of the Bears and the Bills.
+#[test]
+fn the_merged_sum_agrees_with_the_tree() {
+    let field = before_sunday();
+    let odds = odds(&field);
+    let mut merged_positions = 0;
+    for ours in [team("CHI"), team("BUF")] {
+        for game in 0..field.left.len() {
+            if field.left[game].week != 16 || field.left[game].has(ours) {
+                continue;
+            }
+            let context = format!("{ours}, {}", field.left[game].id);
+            let Some(found) = search(&field, &odds, ours, game, 0.0, 4 * MOST_WORK) else {
+                continue;
+            };
+            let tree = check(&field, &odds, ours, game, &found.proof)
+                .unwrap_or_else(|error| panic!("{context}: {error}"));
+            let Some(merged) = merge::total(&field, &odds, ours, game, 4 * MOST_WORK) else {
+                panic!("{context}: too many positions");
+            };
+            merged_positions += 1;
+            let sides = [tree, merged.total].map(|total| total.side().map(|(side, _)| side));
+            assert_eq!(sides[0], sides[1], "{context}");
+            assert_eq!(
+                tree.cannot_matter(),
+                merged.total.cannot_matter(),
+                "{context}"
+            );
+            if merged.exact {
+                // Both add up every finish; only the rounding differs.
+                for (one, other) in [
+                    (tree.home, merged.total.home),
+                    (tree.away, merged.total.away),
+                ] {
+                    assert!((one.swing() - other.swing()).abs() < 1 << 12, "{context}");
+                    assert_eq!(one.never_worse, other.never_worse, "{context}");
+                    assert_eq!(one.can_be_better, other.can_be_better, "{context}");
+                }
+            }
+        }
+    }
+    assert!(merged_positions >= 10);
+}
+
+/// The merged sum is a proof of one step, and the checker adds it up again.
+#[test]
+fn a_merged_sum_is_checked_by_adding_it_up_again() {
+    let field = before_sunday();
+    let odds = odds(&field);
+    let (ours, game) = (team("CHI"), index(&field, "2026_16_NYG_DET"));
+    let allowed = u32::try_from(MOST_WORK).unwrap_or(u32::MAX);
+    let whole = check(&field, &odds, ours, game, &[Step::Merged(allowed)]);
+    let Some(merged) = merge::total(&field, &odds, ours, game, MOST_WORK) else {
+        panic!("too many positions");
+    };
+    assert_eq!(whole, Ok(merged.total));
+    assert!(merged.total.away.proven() || merged.total.home.proven());
+    let too_few = check(&field, &odds, ours, game, &[Step::Merged(3)]);
+    assert_eq!(too_few, Err(Refusal::TooMuch));
+    let not_alone = check(
+        &field,
+        &odds,
+        ours,
+        game,
+        &[Step::Merged(allowed), Step::Records],
+    );
+    assert_eq!(not_alone, Err(Refusal::TooMuch));
 }

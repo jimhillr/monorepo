@@ -99,7 +99,7 @@ impl Hunt<'_> {
         }
         let Some(game) = self.next(races) else {
             let most = level::MOST_SETS.min(self.most.saturating_sub(self.work));
-            if let Some((_, sets)) = level::total(&mut self.position, self.odds, most) {
+            if let Some((_, sets)) = level::total(&mut self.position, self.odds, most, true) {
                 self.work += sets;
                 self.proof.push(Step::Level);
                 return;

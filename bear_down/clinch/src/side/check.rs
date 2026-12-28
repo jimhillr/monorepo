@@ -7,6 +7,7 @@ use bear_down_core::Team;
 
 use crate::field::Field;
 use crate::side::level;
+use crate::side::merge;
 use crate::side::odds::Odds;
 use crate::side::position::{Position, RESULTS};
 use crate::side::total::Total;
@@ -26,6 +27,9 @@ pub enum Step {
     OutOfReach,
     /// Only strength of victory and of schedule are open: add them up.
     Level,
+    /// The whole proof in one step: the sum of [`crate::side::merge`] with
+    /// at most this much work.
+    Merged(u32),
 }
 
 /// Why a proof proves nothing.
@@ -47,6 +51,9 @@ pub enum Refusal {
     /// A team that can finish level still has a game open there, or there is
     /// too much to add up.
     NotLevel,
+    /// The merged sum has more positions than it allows, or isn't the
+    /// whole proof.
+    TooMuch,
 }
 
 impl std::fmt::Display for Refusal {
@@ -59,6 +66,7 @@ impl std::fmt::Display for Refusal {
             Refusal::CannotSplit(game) => write!(f, "it can't split on game {game}"),
             Refusal::WithinReach => write!(f, "the game can still change the seed"),
             Refusal::NotLevel => write!(f, "more than strength is still open"),
+            Refusal::TooMuch => write!(f, "the merged sum is too much work or not alone"),
         }
     }
 }
@@ -80,6 +88,11 @@ pub fn check(
     }
     if field.left[game].has(team) {
         return Err(Refusal::OwnGame);
+    }
+    if let &[Step::Merged(most)] = proof {
+        let most = usize::try_from(most).unwrap_or(usize::MAX);
+        let merged = merge::total(field, odds, team, game, most);
+        return merged.map(|merged| merged.total).ok_or(Refusal::TooMuch);
     }
     let mut steps = proof.iter();
     let mut position = Position::new(field, team, game);
@@ -105,7 +118,8 @@ fn walk(
         }
         Step::OutOfReach if position.is_out_of_reach(races()) => Ok(Total::same(&odds.worth)),
         Step::OutOfReach => Err(Refusal::WithinReach),
-        Step::Level => level::total(position, odds, level::MOST_SETS)
+        Step::Merged(_) => Err(Refusal::TooMuch),
+        Step::Level => level::total(position, odds, level::MOST_SETS, true)
             .map(|(total, _)| total)
             .ok_or(Refusal::NotLevel),
         &Step::Split(place) => {

@@ -36,13 +36,42 @@ enum End {
     Tied(Vec<(Team, Team)>, Vec<Margin>),
 }
 
+/// What the steps before strength leave of `position`, with every tie that
+/// goes on to strength of victory open: it may go to any team still in it.
+/// `None` when a team near ours still has a game open.
+pub(crate) fn rows(position: &Position<'_>, odds: &Odds) -> Option<Total> {
+    let races = RESULTS.map(|outcome| position.race(outcome));
+    for race in races {
+        if race.seeds.0 != race.seeds.1 && !position.is_level(race) {
+            return None;
+        }
+    }
+    let [home, away] = [0, 1].map(|side| open_seeds(position, races[side], RESULTS[side]));
+    Some(Total::of(&odds.worth, home, away))
+}
+
+/// The seeds our team can end on after `outcome`, strength left open.
+fn open_seeds(position: &Position<'_>, race: Race, outcome: Outcome) -> Seeds {
+    if race.seeds.0 == race.seeds.1 {
+        return race.seeds;
+    }
+    let standings = standings(position, outcome);
+    let wild_cards = position.field.wild_cards;
+    seed_range(&standings, position.team, wild_cards, &|tie| {
+        unsettled(tie, false)
+    })
+}
+
 /// The total over every finish of `position` and how many sets of margins it
 /// took, or `None` when a team near ours still has a game open or it would
-/// take more than `most`.
+/// take more than `most`. Without `schedule`, strength of schedule isn't
+/// added up: a tie level on strength of victory stays open, which is less
+/// work and never says more.
 pub(crate) fn total(
     position: &mut Position<'_>,
     odds: &Odds,
     most: usize,
+    schedule: bool,
 ) -> Option<(Total, usize)> {
     let races = RESULTS.map(|outcome| position.race(outcome));
     for race in races {
@@ -64,7 +93,7 @@ pub(crate) fn total(
             .list(races[0].near)
             .chain([position.team])
             .any(|team| game.has(team));
-    Sums::new(position, odds, ends, alike).total(most)
+    Sums::new(position, odds, ends, alike, schedule).total(most)
 }
 
 /// The standings when the game ends `outcome` and those without a result
@@ -162,6 +191,8 @@ struct Sums<'a, 'b> {
     ends: [End; 2],
     /// Whether equal readings of the margins mean equal seeds.
     alike: bool,
+    /// Whether strength of schedule is added up too.
+    schedule: bool,
     /// The games that move a margin: those that move strength of victory
     /// first, and the biggest moves first.
     games: Vec<usize>,
@@ -185,6 +216,7 @@ impl<'a, 'b> Sums<'a, 'b> {
         odds: &'b Odds,
         ends: [End; 2],
         alike: bool,
+        schedule: bool,
     ) -> Sums<'a, 'b> {
         let field = position.field;
         // Each margin, with the result of the game it is after.
@@ -230,7 +262,7 @@ impl<'a, 'b> Sums<'a, 'b> {
             };
             match (apart(0), apart(1)) {
                 (Some(victory), _) if victory > 0 => games.push((false, -victory, game)),
-                (_, Some(schedule)) if schedule > 0 => games.push((true, -schedule, game)),
+                (_, Some(apart)) if apart > 0 && schedule => games.push((true, -apart, game)),
                 _ => start
                     .iter_mut()
                     .zip(home)
@@ -262,6 +294,7 @@ impl<'a, 'b> Sums<'a, 'b> {
             odds,
             ends,
             alike,
+            schedule,
             games,
             start,
             terms,
@@ -282,7 +315,8 @@ impl<'a, 'b> Sums<'a, 'b> {
     /// Over the games from place `next` on, with the margins at `now`.
     fn from(&mut self, next: usize, mut now: Vec<i64>) -> Option<Total> {
         let sides = self.settle(next, &mut now);
-        if let Some(total) = self.read(&now, &sides) {
+        let last = next == self.games.len();
+        if let Some(total) = self.read(&now, &sides, last) {
             return Some(total);
         }
         let key = (next, now);
@@ -326,6 +360,11 @@ impl<'a, 'b> Sums<'a, 'b> {
                 let low = (pair[place] + rest[place].0).signum();
                 let high = (pair[place] + rest[place].1).signum();
                 let mut side = (low == high).then_some(low);
+                if place == 1 && !self.schedule && !matches!(sides.last(), Some(Some(-1 | 1))) {
+                    pair[1] = 0;
+                    sides.push(None);
+                    continue;
+                }
                 if place == 1 && matches!(sides.last(), Some(Some(-1 | 1))) {
                     pair[1] = 0;
                     side = Some(0);
@@ -339,19 +378,24 @@ impl<'a, 'b> Sums<'a, 'b> {
     }
 
     /// The total, once the sides that are known settle it.
-    fn read(&mut self, now: &[i64], sides: &[Side]) -> Option<Total> {
+    fn read(&mut self, now: &[i64], sides: &[Side], last: bool) -> Option<Total> {
         let first = match &self.ends[0] {
             End::Settled(_) => 0,
             End::Tied(_, margins) => margins.len(),
         };
         // The games still to come move both alike.
-        if self.alike && now[..first] == now[first..] {
+        // Without strength of schedule its margins aren't kept, so equal
+        // readings say nothing while one of them can still count.
+        let read = self.schedule || !sides.contains(&None);
+        if self.alike && read && now[..first] == now[first..] {
             return Some(Total::same(&self.odds.worth));
         }
         let home = self.seeds_with(0, &sides[..first]);
         let away = self.seeds_with(1, &sides[first..]);
         let known = home.0 == home.1 && away.0 == away.1;
-        (known || !sides.contains(&None)).then(|| Total::of(&self.odds.worth, home, away))
+        // After the last game a side still unknown is a tie on strength of
+        // victory whose strength of schedule wasn't added up: it stays open.
+        (known || last || !sides.contains(&None)).then(|| Total::of(&self.odds.worth, home, away))
     }
 
     /// The seeds our team can still end on after `RESULTS[side]` with the

@@ -98,6 +98,11 @@ impl<'a> Position<'a> {
         self.low[team.index()] == self.high[team.index()]
     }
 
+    /// The half wins `team` has for sure, the game left out.
+    pub fn least(&self, team: Team) -> u32 {
+        self.low[team.index()]
+    }
+
     /// The most half wins `team` can end on, the game left out.
     pub fn most(&self, team: Team) -> u32 {
         self.high[team.index()]

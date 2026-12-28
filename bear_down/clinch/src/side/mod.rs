@@ -12,6 +12,8 @@
 //! - `position`: the seeds the results so far leave.
 //! - `level`: the sum once only strength of victory and of schedule are open.
 //! - [`check`]: the checker, which adds a proof up again. No search.
+//! - `merge`: the same sum with equal positions added up once, for the
+//!   games the tree is too much work for.
 //! - `search`: finds the proof. Not trusted.
 
 use bear_down_core::{Outcome, Team};
@@ -21,6 +23,7 @@ use crate::tally;
 
 pub mod check;
 mod level;
+mod merge;
 pub mod odds;
 mod position;
 mod search;
@@ -120,6 +123,17 @@ pub fn side(
         best = (answer, found.proof);
         if !(found.cut && go_on) {
             break;
+        }
+    }
+    // The tree goes through every order of results by itself. Where that is
+    // too much, equal positions are added up once.
+    let allowed = u32::try_from(most).unwrap_or(u32::MAX);
+    if best.0 == Answer::OutOfTime
+        && let Some(merged) = merge::total(field, odds, team, game, allowed as usize)
+    {
+        let answer = read(field, game, &merged.total, !merged.exact);
+        if answer != Answer::OutOfTime {
+            return (answer, vec![Step::Merged(allowed)]);
         }
     }
     best
