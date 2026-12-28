@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-28T18:03:40.125312976Z",
+  "generated_at": "2026-12-28T18:07:18.905948833Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 25,
@@ -1343,6 +1343,11 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
+            "static-pages-follow-the-week has no ci results yet",
+            "static-pages-follow-the-week has no cd results yet",
+            "week-of-injuries has no ci results yet",
+            "week-of-standings has no ci results yet",
+            "week-of-stats has no ci results yet",
             "weeks-to-come-page has no cd results yet"
           ]
         },
