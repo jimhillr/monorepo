@@ -663,29 +663,65 @@ fn test_evals_run_after_ci_and_publish_their_results() {
     );
 }
 
+/// The rust-cache steps of a job in mise-projects.yml.
+fn rust_caches(job: &str) -> Vec<(usize, serde_yaml::Value)> {
+    mise_projects_steps(job)
+        .into_iter()
+        .enumerate()
+        .filter(|(_, s)| {
+            s["uses"]
+                .as_str()
+                .is_some_and(|u| u.starts_with("Swatinem/rust-cache@"))
+        })
+        .collect()
+}
+
+/// Each project's own cache once held a copy of evals/'s build, about
+/// 100 MB in about 90 caches, which filled the 10 GB pool (2026-12-27).
 #[test]
-fn test_rust_caches_include_the_evals_cli() {
-    for job in ["plan", "project"] {
-        let steps = mise_projects_steps(job);
-        let cache = steps
-            .iter()
-            .find(|s| {
-                s["uses"]
-                    .as_str()
-                    .is_some_and(|u| u.starts_with("Swatinem/rust-cache@"))
-            })
-            .unwrap_or_else(|| panic!("job {job} has no rust-cache step"));
-        let workspaces = cache["with"]["workspaces"].as_str().unwrap_or_default();
-        assert!(
-            workspaces.lines().any(|l| l.trim() == "evals"),
-            "job {job} should cache evals/ (got {workspaces:?})"
-        );
-        assert_eq!(
-            cache["with"]["save-if"].as_str(),
-            Some("${{ github.ref == 'refs/heads/main' }}"),
-            "job {job} should save its cache from main only"
-        );
+fn test_one_cache_holds_the_evals_cli_and_projects_only_restore_it() {
+    let plan = rust_caches("plan");
+    let project = rust_caches("project");
+    assert_eq!((plan.len(), project.len()), (1, 2));
+
+    let saved = &plan[0].1["with"];
+    let shared = &project[0].1["with"];
+    assert_eq!(
+        saved["save-if"].as_str(),
+        Some("${{ github.ref == 'refs/heads/main' }}")
+    );
+    assert_eq!(
+        shared["save-if"].as_bool(),
+        Some(false),
+        "a project only restores"
+    );
+    for key in ["workspaces", "shared-key"] {
+        assert_eq!(saved[key], shared[key], "a different {key} never restores");
     }
+    assert!(
+        saved["workspaces"]
+            .as_str()
+            .unwrap_or_default()
+            .lines()
+            .any(|l| l == "evals")
+    );
+
+    let own = &project[1].1["with"];
+    assert_eq!(own["workspaces"].as_str(), Some("${{ matrix.project }}"));
+    assert_eq!(own["save-if"], saved["save-if"], "saved from main only");
+
+    let mise = mise_projects_steps("project")
+        .iter()
+        .position(|s| {
+            s["uses"]
+                .as_str()
+                .is_some_and(|u| u.starts_with("jdx/mise-action@"))
+        })
+        .expect("the project job runs mise-action");
+    assert!(
+        project[0].0 < mise,
+        "mise-action exports RUST* variables, which change the cache key"
+    );
 }
 
 #[test]

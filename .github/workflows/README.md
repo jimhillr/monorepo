@@ -42,7 +42,8 @@ Called by the three workflows below.
    Deploy runs also list every project marked `# deploy-on-every-push`
    (pane, whose snapshot reads the whole repo).
 2. **ci (&lt;project&gt;)** runs once per project: installs the project's tools
-   with `jdx/mise-action`, restores the Rust cache, runs `mise run ci`, and
+   with `jdx/mise-action`, restores the project's Rust cache and
+   the admin CLIs' shared one (saved once, by the plan job), runs `mise run ci`, and
    then `mise run evals` (stage `ci` eval results in the job summary and a
    14-day artifact), and, when the `deploy` input is true, `mise run
    release` in a step with no secrets, then `mise run deploy`, which only
@@ -362,7 +363,7 @@ API shows (Pages projects, Workers, Cron Triggers, D1 databases and storage,
 R2 buckets, the busiest day's Workers requests and D1 rows, repo
 visibility, Actions cache and artifacts), rates each green, yellow or red,
 writes a table to the run summary and the `free-tier-usage` JSON artifact,
-warns on yellow and fails on red (see "Usage check" in
+warns on yellow and fails on red, naming the ten biggest groups of caches (see "Usage check" in
 [standards/docs/free-tiers.md](../../standards/docs/free-tiers.md#usage-check)).
 It only reads.
 

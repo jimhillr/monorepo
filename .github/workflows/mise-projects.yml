@@ -434,19 +434,34 @@ jobs:
             *) exit "$status" ;;
           esac
 
+      # The evals CLI `mise run evals` builds, and the cost CLI its cost
+      # evals build, from the audit cache the plan job saves. Restored only:
+      # when each project's own cache kept evals/ too, that was a 100 MB copy
+      # per project in the 10 GB pool. Before mise-action, whose RUST*
+      # variables would change the cache's key, and before the project's own
+      # cache, whose files win.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: ${{ steps.turn.outputs.skip != 'true' }}
+        with:
+          workspaces: |
+            evals
+            cost
+            chores
+            risk
+          shared-key: audit
+          save-if: false
+
       - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
         if: ${{ steps.turn.outputs.skip != 'true' }}
         with:
           working_directory: ${{ matrix.project }}
           cache_save: ${{ github.ref == 'refs/heads/main' }}
 
-      # evals/ is cached too: `mise run evals` builds the evals CLI there.
+      # Only the project's own build (the evals CLI's is restored above).
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         if: ${{ steps.turn.outputs.skip != 'true' }}
         with:
-          workspaces: |
-            ${{ matrix.project }}
-            evals
+          workspaces: ${{ matrix.project }}
           key: ${{ matrix.project }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
 

@@ -69,6 +69,21 @@ jobs:
           FREE_TIERS_JSON: ${{ runner.temp }}/free-tier-usage.json
         run: bash standards/scripts/free-tiers.sh usage
 
+      # What fills an over-budget cache, in the failed job's log: keys
+      # without their hashes, the ten biggest groups per ref.
+      - name: Biggest caches
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh cache list --limit 5000 --json key,ref,sizeInBytes --jq '
+            map(.family = (.key | sub("(-[0-9a-f]{8,})+$"; "")))
+            | group_by([.family, .ref])
+            | map([(map(.sizeInBytes) | add / 1048576 | round), length, .[0].ref, .[0].family])
+            | sort_by(-.[0]) | .[:10][]
+            | "\(.[0]) MB in \(.[1]): \(.[3]) (\(.[2]))"'
+
       # The same table as JSON, for pane's Money page to read from the
       # latest run (pane/issues, Phase 7 order 340). Kept even when an item
       # is over its budget, which is when it matters most.
