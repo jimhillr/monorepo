@@ -13,7 +13,7 @@ flowchart LR
   accTitle: How a job runner run flows
   accDescr: A bound Worker or a Cron Trigger calls the job runner Worker, whose one Runner Durable Object starts the Container, which fetches the commit read-only from the forge; the Runner keeps the log and result in R2.
   caller["Bound Worker<br/>(job engine, later CI and deploys)"] -- "POST /run<br/>service binding" --> worker["Job runner Worker<br/>jhr-sv-p1-7fmhtn6d"]
-  cron["Cron Triggers<br/>self-test, workflow audit, eval results, infra drift"] --> worker
+  cron["Cron Triggers<br/>self-test, workflow audit, live checks, eval results, infra drift"] --> worker
   worker --> runner["Runner Durable Object<br/>one run at a time"]
   pane["pane<br/>Run now"] -- "POST /start/&lt;job&gt;<br/>service binding" --> worker
   runner -- "start, POST /run, destroy" --> container["job-runner Container<br/>jhr-cp-p1-2ecdx1a4"]
@@ -45,12 +45,13 @@ The answer, also kept at `runs/<id>/result.json`:
   names its branch (`main` for most), its checkout depth, its Container
   instance type, its timeout, the inputs it takes and the file it makes, if
   any. Anything else is refused (`400`) before a Container
-  starts, and refused again inside the Container. Today there are four:
+  starts, and refused again inside the Container. Today there are five:
   `git-log`, the dry run, prints the commit the way `git log -1` does;
   `zizmor` audits every GitHub Actions workflow (SEC-005) and exits with
   [zizmor's code](https://docs.zizmor.sh/usage/#exit-codes);
-  `eval-results` makes the eval results pane shows, from the
-  `evals-results` branch; and `infra-drift` compares one `infra` stack's live
+  `evals-observe` runs every live site's evals; `eval-results` makes the
+  eval results pane shows, from them, the `evals-results` branch and the
+  requirements on `main`; and `infra-drift` compares one `infra` stack's live
   settings with its state, using OpenTofu.
 - **One run at a time.** A second call while a step runs gets `409`. The
   jobs below ask again for up to 10 minutes.
@@ -78,10 +79,18 @@ The answer, also kept at `runs/<id>/result.json`:
   severity, where the log is, and why if it couldn't finish. Pane's
   Threats: workflows light reads it. To see the findings, run
   `bash standards/scripts/workflows-check.sh --all`.
+- **Live checks.** Every day at 09:25 UTC it runs `evals-observe`: every
+  project's `http` evals of what is live, so a site that rarely deploys
+  still has fresh evidence
+  ([evals.md](../../standards/docs/evals.md#stages)). It keeps the last 8
+  days of results in `reports/evals-observe.jsonl` and then makes the eval
+  results again. A site that fails its evals is a result; the step itself
+  fails, and keeps nothing, only when not one check passes.
 - **Eval results.** Every 6 hours, at 5 past, it runs `eval-results` on the
-  newest commit of `evals-results` and writes `reports/requirements.json`
+  newest commit of `evals-results`, works out every verdict again with the
+  live checks in it, and writes `reports/requirements.json`
   ([container/src/eval_results.rs](container/src/eval_results.rs)): the
-  same data pane's build puts in its snapshot. Pane shows it when it is
+  data pane's build puts in its snapshot, plus the live checks. Pane shows it when it is
   newer, so new results need no rebuild of pane. Only a run that passed
   replaces the file, so a failed one leaves the last good results.
 - **Infra drift.** Every Monday at 15:43 UTC it runs `infra-drift` for each
@@ -115,7 +124,7 @@ the transport as a credential, never in a URL, and cuts it out of the log.
 1. Add a variant to `Step` in [src/step.rs](src/step.rs) with its name,
    branch, depth, instance type, timeout, inputs and output file.
 2. Run it in [container/src/steps.rs](container/src/steps.rs). A step that
-   needs a tool (zizmor, OpenTofu, gitleaks) adds that one static binary to
+   needs a tool (evals, zizmor, OpenTofu, gitleaks) adds that one static binary to
    [container/Dockerfile](container/Dockerfile), from its own build stage or
    a `COPY --from=` of its own image pinned by digest (IMG-001 to IMG-003;
    check that the image's binary is static), and runs it with a

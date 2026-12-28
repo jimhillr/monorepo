@@ -59,6 +59,7 @@ fn ask(stack: Stack) -> ContainerAsk {
                 .collect(),
             rulesets: (stack == Stack::Github).then(|| ruleset("2026-12-20T01:00:00-08:00")),
         }),
+        earlier: None,
     }
 }
 

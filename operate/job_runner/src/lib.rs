@@ -9,8 +9,8 @@
 //! allow-list in [`step`]. The exit code and the log go to R2 under
 //! `runs/<id>/` ([`run`]). Cron Triggers run a step: daily
 //! on `main`, the dry-run step as a self-test and zizmor over every workflow,
-//! whose report pane reads ([`workflow_audit`]); and every 6 hours, the eval
-//! results pane shows; and weekly, `OpenTofu`'s drift check of each `infra`
+//! whose report pane reads ([`workflow_audit`]), and every live site's evals;
+//! every 6 hours, the eval results pane shows; and weekly, `OpenTofu`'s drift check of each `infra`
 //! stack ([`infra_drift`]). A bound Worker starts the workflow audit or the
 //! drift check by hand with `POST /start/<job>` ([`start`]).
 //!
@@ -69,6 +69,9 @@ pub enum Scheduled {
     WorkflowAudit,
     /// The eval results pane shows, kept at [`step::EVAL_RESULTS_KEY`].
     EvalResults,
+    /// Every live site's evals, kept at [`step::OBSERVED_KEY`], then the
+    /// eval results with them.
+    EvalsObserve,
     /// `OpenTofu`'s drift check of every `infra` stack, its report at
     /// [`infra_drift::REPORT_KEY`].
     InfraDrift,
@@ -81,6 +84,7 @@ pub fn job_for_cron(cron: &str) -> Option<Scheduled> {
         "15 6 * * *" => Some(Scheduled::SelfTest),
         "35 10 * * *" => Some(Scheduled::WorkflowAudit),
         "5 */6 * * *" => Some(Scheduled::EvalResults),
+        "25 9 * * *" => Some(Scheduled::EvalsObserve),
         "43 15 * * MON" => Some(Scheduled::InfraDrift),
         _ => None,
     }
@@ -176,6 +180,7 @@ mod tests {
                 Some(Scheduled::SelfTest),
                 Some(Scheduled::WorkflowAudit),
                 Some(Scheduled::EvalResults),
+                Some(Scheduled::EvalsObserve),
                 Some(Scheduled::InfraDrift)
             ]
         );
@@ -196,7 +201,13 @@ mod tests {
         let v: serde_json::Value = serde_json::from_str(&body).unwrap_or_default();
         assert_eq!(
             v["steps"],
-            serde_json::json!(["git-log", "zizmor", "eval-results", "infra-drift"])
+            serde_json::json!([
+                "git-log",
+                "zizmor",
+                "eval-results",
+                "evals-observe",
+                "infra-drift"
+            ])
         );
     }
 }

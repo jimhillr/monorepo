@@ -222,6 +222,17 @@ impl Eval {
         self.stages.iter().any(|s| s.is_production())
     }
 
+    /// The stage whose runs a result from `stage` counts among, or `None`
+    /// when this eval doesn't run in it. The daily production check
+    /// (`evals observe`) checks a `cd` eval again with nothing deployed, so
+    /// its `observe` result joins the eval's `cd` runs.
+    pub fn run_stage(&self, stage: Stage) -> Option<Stage> {
+        if self.stages.contains(&stage) {
+            return Some(stage);
+        }
+        (stage == Stage::Observe && self.stages.contains(&Stage::Cd)).then_some(Stage::Cd)
+    }
+
     /// How tests are matched to this eval for the kinds that read test
     /// reports, with the documented defaults filled in.
     pub fn test_selector(&self) -> Option<String> {

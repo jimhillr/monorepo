@@ -1,5 +1,5 @@
 # The image's build context is the repository's root (see the Dockerfile).
-# Send only the three crates' manifests and sources; never target/, build
+# Send only these projects' manifests and sources; never target/, build
 # output, .env files or .git (IMG-006).
 *
 !operate/job_runner/Cargo.toml
@@ -10,6 +10,12 @@
 !operate/job_runner/container/src
 !infra/plan_rules/Cargo.toml
 !infra/plan_rules/src
+!evals/Cargo.toml
+!evals/Cargo.lock
+!evals/cli/Cargo.toml
+!evals/cli/src
+!evals/model/Cargo.toml
+!evals/model/src
 **/target
 **/.env*
 **/.git

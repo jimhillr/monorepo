@@ -1,21 +1,28 @@
 //! The eval-results step: the file pane shows as each project's
-//! Requirements (`pane_model::requirements::Requirements`), made from the
-//! `evals-results` branch without rebuilding pane.
+//! Requirements (`pane_model::requirements::Requirements`), made without
+//! rebuilding pane from the results on the `evals-results` branch, the live
+//! checks the evals-observe step kept, and the requirements on `main`.
 //!
-//! It is the branch's `verdicts.json` with an `evals` list added to each
-//! requirement: every eval and stage with its newest [`HISTORY`] runs from
-//! `results/**/*.jsonl`, newest first. `pane/snapshot/src/evals.rs` makes
-//! the same from a checkout when pane is built. Everything else in
-//! `verdicts.json` passes through as it is.
+//! It is what `evals verdicts --json` says now ([`crate::evals`]) with an
+//! `evals` list added to each requirement: every eval and stage with its
+//! newest [`HISTORY`] runs, newest first. `pane/snapshot/src/evals.rs` makes
+//! the same from the branch's `verdicts.json` when pane is built, without
+//! the live checks.
 
 use std::collections::BTreeMap;
+use std::path::Path;
 
 use gix::ObjectId;
 use gix::bstr::ByteSlice;
 use operate_job_runner::run::MAX_OUTPUT;
 use serde_json::{Map, Value};
 
-const VERDICTS: &str = "verdicts.json";
+use crate::evals;
+
+/// What the errors call `evals verdicts`' answer.
+const VERDICTS: &str = "the verdicts";
+/// What the errors call the live checks.
+const OBSERVED: &str = "the live checks";
 const RESULTS: &str = "results/";
 /// Runs kept per eval and stage, as `pane_model::requirements::HISTORY`.
 const HISTORY: usize = 10;
@@ -25,15 +32,25 @@ const RUN_FIELDS: [&str; 5] = ["status", "at", "commit", "evidence", "note"];
 /// (project, requirement), then (eval, stage), then its runs.
 type Runs = BTreeMap<(String, String), BTreeMap<(String, String), Vec<Value>>>;
 
-/// The file for the commit `id` of the branch, and a line on what it holds.
+/// The file for the commit `branch` of the results and `main` of the
+/// requirements, with the live checks in `observed`, and a line on what it
+/// holds. `program` is the `evals` command, and its files go under `dir`.
 ///
 /// # Errors
 ///
-/// When the commit has no `verdicts.json`, a file can't be read or doesn't
-/// parse (named, so bad data never shows as missing), or the result is over
+/// When `evals verdicts` fails, a file can't be read or doesn't parse
+/// (named, so bad data never shows as missing), or the result is over
 /// [`MAX_OUTPUT`].
-pub fn run(repo: &gix::Repository, id: ObjectId) -> Result<(String, String), String> {
-    let (verdicts, results) = read(repo, id)?;
+pub fn run(
+    (repo, id): (&gix::Repository, ObjectId),
+    main: (&gix::Repository, ObjectId),
+    observed: &str,
+    dir: &Path,
+    program: &Path,
+) -> Result<(String, String), String> {
+    let mut results = read(repo, id)?;
+    let verdicts = evals::verdicts(main, &results, observed, dir, program)?;
+    results.push((OBSERVED.to_string(), observed.to_string()));
     let made = merge(&verdicts, &results)?;
     if made.len() > MAX_OUTPUT {
         return Err(format!(
@@ -43,14 +60,14 @@ pub fn run(repo: &gix::Repository, id: ObjectId) -> Result<(String, String), Str
     }
     let said = format!(
         "eval-results: {} results file(s), {} bytes for pane\n",
-        results.len(),
+        results.len() - 1,
         made.len()
     );
     Ok((made, said))
 }
 
-/// `verdicts.json` and every results file's path and text.
-fn read(repo: &gix::Repository, id: ObjectId) -> Result<(String, Vec<(String, String)>), String> {
+/// Every results file's path and text.
+fn read(repo: &gix::Repository, id: ObjectId) -> Result<Vec<(String, String)>, String> {
     let files = repo
         .find_commit(id)
         .map_err(|e| format!("reading {id}: {e}"))?
@@ -60,7 +77,6 @@ fn read(repo: &gix::Repository, id: ObjectId) -> Result<(String, Vec<(String, St
         .breadthfirst
         .files()
         .map_err(|e| format!("listing {id}'s files: {e}"))?;
-    let mut verdicts = None;
     let mut results = Vec::new();
     for file in files.into_iter().filter(|f| f.mode.is_blob()) {
         let path = file.filepath.to_str_lossy().into_owned();
@@ -68,7 +84,7 @@ fn read(repo: &gix::Repository, id: ObjectId) -> Result<(String, Vec<(String, St
             && std::path::Path::new(&path)
                 .extension()
                 .is_some_and(|x| x == "jsonl");
-        if path != VERDICTS && !is_result {
+        if !is_result {
             continue;
         }
         let mut blob = repo
@@ -76,16 +92,9 @@ fn read(repo: &gix::Repository, id: ObjectId) -> Result<(String, Vec<(String, St
             .map_err(|e| format!("reading {path}: {e}"))?;
         let text =
             String::from_utf8(blob.take_data()).map_err(|_| format!("{path} isn't UTF-8"))?;
-        if is_result {
-            results.push((path, text));
-        } else {
-            verdicts = Some(text);
-        }
+        results.push((path, text));
     }
-    Ok((
-        verdicts.ok_or_else(|| format!("{id} has no {VERDICTS}"))?,
-        results,
-    ))
+    Ok(results)
 }
 
 /// Adds each requirement's runs to the verdicts. Runs of a requirement the
@@ -223,7 +232,7 @@ mod tests {
     }
 
     #[test]
-    fn reads_only_the_verdicts_and_results_of_the_commit() {
+    fn reads_only_the_results_of_the_commit() {
         let dir = std::env::temp_dir().join(format!("job-runner-ev-{}", std::process::id()));
         let _ = clean(&dir);
         let repo = gix::init_bare(&dir).unwrap();
@@ -248,16 +257,16 @@ mod tests {
         };
         let run_line = line("PANE-001", "ci", "2026-12-01T00:00:00Z");
         let id = commit(&[
-            (VERDICTS, VERDICTS_JSON),
+            ("verdicts.json", "{oops"),
             ("results/pane/2026-12.jsonl", &run_line),
             ("results/pane/notes.md", "{oops"),
             ("other/2026-12.jsonl", "{oops"),
         ]);
-        let (made, said) = run(&repo, id).unwrap();
-        assert!(made.contains("https://e/1"));
-        assert!(said.contains("1 results file(s)"), "{said}");
-        let none = commit(&[("README.md", "x")]);
-        assert!(run(&repo, none).unwrap_err().contains("no verdicts.json"));
+        let results = read(&repo, id).unwrap();
+        assert_eq!(
+            results,
+            [("results/pane/2026-12.jsonl".to_string(), run_line)]
+        );
         let _ = clean(&dir);
     }
 

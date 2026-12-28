@@ -1,6 +1,6 @@
 ---
 kind: todo
-priority: backlog
+priority: priority
 tags: [agent-generated]
 epic: "Evals roadmap / Phase 2: Cover every project"
 order: 20

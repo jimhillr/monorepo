@@ -8,7 +8,7 @@ added: 2026-12-26
 blocked_by: [evals/issues/production-evidence-without-a-deploy.md]
 ---
 
-Keep and prove every promise in infra's [requirements](../docs/requirements.md). infra deploys nothing, so it stays red until the daily check this waits for runs. INFR-004 and INFR-005 are ready for it: their `observe` evals passed by hand on 2026-12-26. EVL-004 warns about the other four musts: INFR-001, 002, 003 and 006.
+Keep and prove every promise in infra's [requirements](../docs/requirements.md). infra deploys nothing. INFR-004 and INFR-005 are checked live every day by the job runner's `evals-observe` step. EVL-004 warns about the other four musts: INFR-001, 002, 003 and 006.
 
 **Not kept yet**, each with its own to-do:
 

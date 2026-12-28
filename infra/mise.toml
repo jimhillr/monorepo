@@ -28,7 +28,8 @@ run = [
   "cargo fmt --all --check",
   "cargo clippy -- -D warnings",
   "cargo build",
-  "cargo test",
+  # Saved for the evals step, or no `cargo` eval here ever gets a result.
+  "bash \"$(git rev-parse --show-toplevel)/standards/scripts/evals.sh\" report cargo-test cargo test",
   "bash tests/tofu_sh.test.sh",
   "cargo run --quiet -- scopes --check",
   "bash tests/env_gate_sh.test.sh",

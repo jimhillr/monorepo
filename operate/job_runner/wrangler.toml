@@ -19,7 +19,7 @@ preview_urls = false
 [build]
 command = "cargo install -q worker-build --version 0.9.0 --locked && worker-build --release"
 
-# Four jobs (src/lib.rs, job_for_cron), about 4 vCPU-minutes a month for
+# Five jobs (src/lib.rs, job_for_cron), about 4 vCPU-minutes a month for
 # each daily run on `basic` (docs/cost.toml):
 # - "15 6 * * *": the self-test, the dry-run step (git-log), its result kept
 #   at runs/self-test.json
@@ -27,10 +27,12 @@ command = "cargo install -q worker-build --version 0.9.0 --locked && worker-buil
 #   Actions workflow, its report at reports/workflow-audit.json for pane
 # - "5 */6 * * *": the eval results from the evals-results branch, at
 #   reports/requirements.json for pane
+# - "25 9 * * *": every live site's evals, kept at
+#   reports/evals-observe.jsonl, then the eval results with them
 # - "43 15 * * MON": the infra drift check, OpenTofu's refresh-only plan of
 #   each stack in infra/out, its report at reports/infra-drift.json for pane
 [triggers]
-crons = ["15 6 * * *", "35 10 * * *", "5 */6 * * *", "43 15 * * MON"]
+crons = ["15 6 * * *", "35 10 * * *", "5 */6 * * *", "25 9 * * *", "43 15 * * MON"]
 
 # Worker logs carry only run ids, steps and exit codes; a step's log goes
 # to R2, never here.

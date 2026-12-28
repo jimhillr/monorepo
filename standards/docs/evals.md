@@ -178,12 +178,25 @@ stage.
 | `ci` | Every PR, push to `main` and nightly CI | The build in the runner |
 | `cd` | Right after each production deploy | The deployed site or released binary |
 | `chaos` | Nightly, after that night's `cd` evals passed | Production, with a fault injected |
-| `observe` | Daily, and one hour after each deploy | Observability data over the eval's `window` |
+| `observe` | Daily, on our [job runner](../../operate/job_runner/README.md) | Every live site and public Worker, through its `http` evals, those in `cd` too; later, observability data over the eval's `window` |
 | `judge` | Weekly | Production and the latest UAT report |
 | `human` | When Jim rates in pane, or answers a due human check | His own use, or the dashboard itself |
 
 `cd`, `chaos` and `observe` are the **production stages**. Every `must`
 requirement needs at least one eval in a production stage.
+
+**The daily check needs no `observe` in the file.** It runs every `http`
+eval in `cd` or `observe`, so a site that hasn't deployed for two days
+stays green while it works. Its result counts beside the eval's `cd` runs
+but is stored as `observe`: only a new `cd` run ends Jim's "not met"
+rating. An eval with a `path` reads the address from `DEPLOY_URL` in its
+project's `mise.toml`; give it `deploy` when the project has several. Run
+it by hand with `evals observe` ([evals/README.md](../../evals/README.md)).
+
+The results stay in our own storage, so today only pane's Eval coverage
+light counts them. The README badges, `verdicts.json` and triage read the
+`evals-results` branch and don't
+([to-do](../../operate/issues/jobs-evals-triage.md)).
 
 ### Projects with no deploy
 
@@ -195,9 +208,9 @@ A check counts when it looks at that copy, doing real work, and could fail:
 | Kind of project | Production | How it is checked |
 | --- | --- | --- |
 | Command | The released binary, or the install its user guide gives | Daily, on real input ([to-do](../../evals/issues/trycmd-cd-and-script-kind.md)) |
-| Private Worker | The deployed Worker's real work, not its health page | Daily, from its own report ([to-do](../../evals/issues/production-evidence-without-a-deploy.md)) |
+| Private Worker | The deployed Worker's real work, not its health page | Daily, from its own report ([to-do](../../evals/issues/private-worker-report-evals.md)) |
 | Library | A live product built with it | `used-by`: that product's own live check |
-| Rules and tooling | `main` as it is, or the live systems the rules are about | Daily, on the real thing (the same to-do) |
+| Rules and tooling | `main` as it is, or the live systems the rules are about | Daily, on the real thing ([to-do](../../evals/issues/production-evidence-without-a-deploy.md)) |
 
 A `ci` pass is never production evidence, whatever the project. One that
 nothing uses yet has nothing to prove: it stays at 0% until it ships. Never

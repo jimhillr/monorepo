@@ -6,6 +6,7 @@ use std::time::{Duration, Instant};
 
 use chrono::{DateTime, Utc};
 use evals_model::{Kind, ResultStatus};
+use ureq::tls::{RootCerts, TlsConfig};
 
 /// The largest body read, so a wrong URL can't fill the runner's memory.
 const MAX_BODY: u64 = 20 * 1024 * 1024;
@@ -53,6 +54,11 @@ impl Client {
                 .max_redirects_will_error(false)
                 .timeout_global(Some(TIMEOUT))
                 .user_agent(USER_AGENT)
+                .tls_config(
+                    TlsConfig::builder()
+                        .root_certs(RootCerts::PlatformVerifier)
+                        .build(),
+                )
                 .build()
                 .new_agent()
         };

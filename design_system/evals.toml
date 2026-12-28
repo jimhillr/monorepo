@@ -125,6 +125,7 @@ requirement = "DSGN-003"
 stages = ["cd"]
 kind = "http"
 path = "/theme.js"
+deploy = "preview"
 body_contains = "localStorage"
 
 # DSGN-004: Apps, games and tools get the same values
@@ -172,6 +173,7 @@ requirement = "DSGN-005"
 stages = ["cd"]
 kind = "http"
 path = "/"
+deploy = "preview"
 body_contains = "data-theme=\"gamey\""
 description = "The live page has the panels, not just a shell (gamey is the last standard theme)."
 
@@ -181,6 +183,7 @@ requirement = "DSGN-005"
 stages = ["cd"]
 kind = "http"
 path = "/"
+deploy = "preview"
 header = "content-security-policy: default-src 'none'"
 
 # DSGN-007: People can see whether an app will keep running, untracked

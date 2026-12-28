@@ -27,7 +27,7 @@ pub fn with_used_by(root: &Path, results: &[EvalResult]) -> Result<Vec<EvalResul
                 continue;
             };
             let theirs = results.iter().filter(|r| {
-                r.project == *project && r.eval == *named && eval.stages.contains(&r.stage)
+                r.project == *project && r.eval == *named && eval.run_stage(r.stage).is_some()
             });
             all.extend(theirs.map(|r| EvalResult {
                 project: library.clone(),

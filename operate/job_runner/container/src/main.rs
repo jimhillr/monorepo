@@ -13,6 +13,7 @@
 
 mod checkout;
 mod eval_results;
+mod evals;
 mod http;
 mod infra_drift;
 mod steps;
@@ -84,6 +85,7 @@ fn once(source: &str, sha: &str, step: &str) -> ExitCode {
         source: source.to_string(),
         token: None,
         tofu: None,
+        earlier: None,
     };
     let answer = steps::answer(&ask, Path::new(steps::WORK));
     print!("{}", answer.log);

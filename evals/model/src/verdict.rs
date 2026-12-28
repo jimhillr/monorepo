@@ -201,8 +201,13 @@ pub fn verdict(
             runs.insert((eval.id.as_str(), *stage), Vec::new());
         }
     }
+    // The run a result counts among (`Eval::run_stage`), if any.
+    let run_of = |result: &EvalResult| {
+        let eval = evals.iter().find(|e| e.id == result.eval)?;
+        Some((eval.id.as_str(), eval.run_stage(result.stage)?))
+    };
     for result in &results {
-        if let Some(list) = runs.get_mut(&(result.eval.as_str(), result.stage)) {
+        if let Some(list) = run_of(result).and_then(|run| runs.get_mut(&run)) {
             list.push(result);
         }
     }
@@ -212,7 +217,7 @@ pub fn verdict(
     let newest_production = results
         .iter()
         .rev()
-        .find(|r| r.stage.is_production() && runs.contains_key(&(r.eval.as_str(), r.stage)));
+        .find(|r| r.stage.is_production() && run_of(r).is_some_and(|run| runs.contains_key(&run)));
 
     // Not met.
     let mut failures = Vec::new();
@@ -459,6 +464,43 @@ mod tests {
         let report = run(Priority::Must, &layout_evals(), &green_results());
         assert_eq!(report.verdict, Verdict::Met, "{report:?}");
         assert!(report.reasons.is_empty());
+    }
+
+    /// A site nobody deployed for a week, checked again this morning.
+    #[test]
+    fn a_daily_check_of_a_cd_eval_keeps_it_fresh_and_can_fail_it() {
+        let deployed = result("layout", Stage::Cd, ResultStatus::Pass, 7 * 24);
+        let mut results = vec![green_results().remove(0), deployed];
+        let stale = run(Priority::Must, &layout_evals(), &results);
+        assert_eq!(stale.verdict, Verdict::AtRisk, "{stale:?}");
+
+        results.push(result("layout", Stage::Observe, ResultStatus::Pass, 3));
+        let fresh = run(Priority::Must, &layout_evals(), &results);
+        assert_eq!(fresh.verdict, Verdict::Met, "{fresh:?}");
+
+        results.push(result("layout", Stage::Observe, ResultStatus::Fail, 2));
+        let broken = run(Priority::Must, &layout_evals(), &results);
+        assert_eq!(broken.verdict, Verdict::NotMet, "{broken:?}");
+    }
+
+    /// Only a deploy can answer Jim's "not met", not a daily check of the
+    /// same site.
+    #[test]
+    fn a_daily_check_does_not_end_jims_rating() {
+        let mut results = green_results();
+        results.push(result("human", Stage::Human, ResultStatus::Fail, 3));
+        results.push(result("layout", Stage::Observe, ResultStatus::Pass, 2));
+        let report = run(Priority::Must, &layout_evals(), &results);
+        assert_eq!(report.verdict, Verdict::NotMet, "{report:?}");
+    }
+
+    /// A `ci` eval is never proven by a daily check of production.
+    #[test]
+    fn a_daily_check_counts_only_for_an_eval_that_runs_in_production() {
+        let evals = [eval("layout", &[Stage::Ci], playwright())];
+        let results = [result("layout", Stage::Observe, ResultStatus::Pass, 2)];
+        let report = run(Priority::Must, &evals, &results);
+        assert_eq!(report.verdict, Verdict::Unknown, "{report:?}");
     }
 
     #[test]

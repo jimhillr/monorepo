@@ -5,16 +5,17 @@ summary = "Two private Workers on Cloudflare Workers Paid: the job engine (`jimh
 [[service]]
 blip = "Cloudflare Workers"
 plan = "free"
-why = "Private Cron Worker (`jimhillr-operate-jobs`, operate decision 0003 simplified to native Cron Triggers under the account's Workers Paid plan). The job runner (`operate/job_runner`), private, with one Durable Object and the job runner Container on `basic` (1/4 vCPU, 1 GiB, 4 GB), started six times a day by its self-test, its workflow audit and the eval results for pane, and on `standard-1` (1/2 vCPU, 4 GiB, 8 GB) three times each Monday by the infra drift check, and later by the job engine's Linux steps (operate/docs/plans/2026-12-off-github-actions.md)."
+why = "Private Cron Worker (`jimhillr-operate-jobs`, operate decision 0003 simplified to native Cron Triggers under the account's Workers Paid plan). The job runner (`operate/job_runner`), private, with one Durable Object and the job runner Container on `basic` (1/4 vCPU, 1 GiB, 4 GB), started eight times a day by its self-test, its workflow audit, the daily check of every live site and the eval results for pane, and on `standard-1` (1/2 vCPU, 4 GiB, 8 GB) three times each Monday by the infra drift check, and later by the job engine's Linux steps (operate/docs/plans/2026-12-off-github-actions.md)."
 
 [service.usage]
 workers = 2
-cron_triggers = 7
+cron_triggers = 8
 # The job runner Container: at most one instance, destroyed after each
-# step. Now six runs a day of about 30 seconds each with start-up: the
-# self-test (git-log on main), the workflow audit (zizmor on main) and,
-# every 6 hours, the eval results for pane. 6 x 30 days x 30 s at 1/4 vCPU,
-# 1 GiB and 4 GB.
+# step. Now seven runs a day of about 30 seconds each with start-up: the
+# self-test (git-log on main), the workflow audit (zizmor on main) and, every
+# 6 hours and once more after the live checks, the eval results for pane. One
+# more of about a minute is the live checks themselves (evals-observe; 8
+# minutes at its limit). 30 days x 4.5 minutes at 1/4 vCPU, 1 GiB and 4 GB.
 # The infra drift check adds 3 runs a week of about 2 minutes each (OpenTofu
 # downloads a provider and reads the live settings) at 1/2 vCPU, 4 GiB and
 # 8 GB: 13 runs x 2 min a month. At its 4-minute limit it would be twice that.
@@ -25,14 +26,14 @@ cron_triggers = 7
 # about $0.15, or $0.75 if every run also went to its time limit.
 # Each Linux-step job that moves onto it adds its own.
 container_instances = 1
-container_vcpu_minutes_per_month = 69
-container_memory_gib_hours_per_month = 9
-container_disk_gb_hours_per_month = 19
+container_vcpu_minutes_per_month = 81
+container_memory_gib_hours_per_month = 10
+container_disk_gb_hours_per_month = 22
 
 [[service]]
 blip = "Cloudflare R2"
 plan = "free"
-why = "Writes scheduled job JSON reports under `reports/<job>.json` (30-day retention, decision 0047) and the job runner's run logs and results under `runs/` (a few KB a run) and pane's eval results (one file, about 1.5 MB, replaced every 6 hours) in `jhr-os-p1-qkefkb4y`. The nightly database backups, built but not on yet, go to `jhr-os-p1-3c432btt`, about 86 copies of each database: well under 1 GB now, and the job's report turns yellow when they head past 1 GB (reliability decision 0004 has 5x and 100x)."
+why = "Writes scheduled job JSON reports under `reports/<job>.json` (30-day retention, decision 0047) and the job runner's run logs and results under `runs/` (a few KB a run) and pane's eval results (one file, about 1.5 MB, replaced every 6 hours) and 8 days of live checks (one file, under 1 MB) in `jhr-os-p1-qkefkb4y`. The nightly database backups, built but not on yet, go to `jhr-os-p1-3c432btt`, about 86 copies of each database: well under 1 GB now, and the job's report turns yellow when they head past 1 GB (reliability decision 0004 has 5x and 100x)."
 
 [[service]]
 blip = "PostHog"

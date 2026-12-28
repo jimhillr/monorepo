@@ -15,6 +15,10 @@ pub const EVAL_RESULTS_BRANCH: &str = "evals-results";
 /// Where the [`Step::EvalResults`] file is kept in R2, for pane.
 pub const EVAL_RESULTS_KEY: &str = "reports/requirements.json";
 
+/// Where the [`Step::EvalsObserve`] results are kept in R2: one JSON line for
+/// each live check of the last 8 days.
+pub const OBSERVED_KEY: &str = "reports/evals-observe.jsonl";
+
 /// One step the runner can run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Step {
@@ -26,11 +30,16 @@ pub enum Step {
     /// the rules and severity of standards/scripts/workflows-check.sh. It
     /// exits with zizmor's own code ([`crate::workflow_audit`]).
     Zizmor,
-    /// The eval results pane shows: `verdicts.json` with each eval's newest
-    /// runs, from the `evals-results` branch, kept for pane at
-    /// [`EVAL_RESULTS_KEY`]. It replaces a rebuild of pane
+    /// The eval results pane shows: every requirement's verdict with each
+    /// eval's newest runs, from the `evals-results` branch, the live checks
+    /// of [`Step::EvalsObserve`] and the requirements on `main`, kept for
+    /// pane at [`EVAL_RESULTS_KEY`]. It replaces a rebuild of pane
     /// (`pane-redeploy.yml`).
     EvalResults,
+    /// The daily production check: every project's `http` evals on `main`,
+    /// asked of what is live now, deployed today or not
+    /// (evals/docs/decisions/0001-what-counts-as-production.md).
+    EvalsObserve,
     /// The weekly drift check of one `infra` stack: `OpenTofu`'s refresh-only
     /// plan, read by `infra/plan_rules` ([`crate::infra_drift`]).
     InfraDrift,
@@ -38,10 +47,11 @@ pub enum Step {
 
 impl Step {
     /// Every step, for the tests and `/infoz`.
-    pub const ALL: [Step; 4] = [
+    pub const ALL: [Step; 5] = [
         Step::GitLog,
         Step::Zizmor,
         Step::EvalResults,
+        Step::EvalsObserve,
         Step::InfraDrift,
     ];
 
@@ -58,6 +68,7 @@ impl Step {
             Step::GitLog => "git-log",
             Step::Zizmor => "zizmor",
             Step::EvalResults => "eval-results",
+            Step::EvalsObserve => "evals-observe",
             Step::InfraDrift => "infra-drift",
         }
     }
@@ -67,7 +78,7 @@ impl Step {
     #[must_use]
     pub fn branch(self) -> &'static str {
         match self {
-            Step::GitLog | Step::Zizmor | Step::InfraDrift => MAIN,
+            Step::GitLog | Step::Zizmor | Step::EvalsObserve | Step::InfraDrift => MAIN,
             Step::EvalResults => EVAL_RESULTS_BRANCH,
         }
     }
@@ -79,7 +90,7 @@ impl Step {
     #[must_use]
     pub fn holds_credentials(self) -> bool {
         match self {
-            Step::GitLog | Step::Zizmor | Step::EvalResults => false,
+            Step::GitLog | Step::Zizmor | Step::EvalResults | Step::EvalsObserve => false,
             Step::InfraDrift => true,
         }
     }
@@ -91,6 +102,17 @@ impl Step {
         match self {
             Step::GitLog | Step::Zizmor | Step::InfraDrift => None,
             Step::EvalResults => Some(EVAL_RESULTS_KEY),
+            Step::EvalsObserve => Some(OBSERVED_KEY),
+        }
+    }
+
+    /// The R2 key of a file an earlier run made that the step reads, if any.
+    /// The Worker hands it over in the ask.
+    #[must_use]
+    pub fn reads_key(self) -> Option<&'static str> {
+        match self {
+            Step::GitLog | Step::Zizmor | Step::InfraDrift => None,
+            Step::EvalResults | Step::EvalsObserve => Some(OBSERVED_KEY),
         }
     }
 
@@ -99,7 +121,11 @@ impl Step {
     #[must_use]
     pub fn depth(self) -> Option<u32> {
         match self {
-            Step::GitLog | Step::Zizmor | Step::EvalResults | Step::InfraDrift => Some(1),
+            Step::GitLog
+            | Step::Zizmor
+            | Step::EvalResults
+            | Step::EvalsObserve
+            | Step::InfraDrift => Some(1),
         }
     }
 
@@ -112,7 +138,7 @@ impl Step {
     #[must_use]
     pub fn instance(self) -> &'static str {
         match self {
-            Step::GitLog | Step::Zizmor | Step::EvalResults => "basic",
+            Step::GitLog | Step::Zizmor | Step::EvalResults | Step::EvalsObserve => "basic",
             Step::InfraDrift => "standard-1",
         }
     }
@@ -122,10 +148,13 @@ impl Step {
     #[must_use]
     pub fn timeout_secs(self) -> u64 {
         match self {
-            Step::GitLog | Step::Zizmor | Step::EvalResults => 120,
-            // Three stacks, one after another, inside a Cron Trigger's 15
-            // minutes.
-            Step::InfraDrift => 240,
+            Step::GitLog | Step::Zizmor => 120,
+            // Two checkouts; and three stacks, one after another, inside a
+            // Cron Trigger's 15 minutes.
+            Step::EvalResults | Step::InfraDrift => 240,
+            // Under a minute with every site up. One that hangs costs about
+            // two minutes before the step gives up on it.
+            Step::EvalsObserve => 480,
         }
     }
 
@@ -133,7 +162,7 @@ impl Step {
     #[must_use]
     pub fn inputs(self) -> &'static [&'static str] {
         match self {
-            Step::GitLog | Step::Zizmor | Step::EvalResults => &[],
+            Step::GitLog | Step::Zizmor | Step::EvalResults | Step::EvalsObserve => &[],
             Step::InfraDrift => &[STACK],
         }
     }

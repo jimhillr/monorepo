@@ -1,6 +1,6 @@
 ---
 kind: todo
-priority: backlog
+priority: priority
 tags: [agent-generated]
 epic: "Evals roadmap / Phase 4: Stress and judgment"
 order: 60

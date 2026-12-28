@@ -6,6 +6,8 @@
 
 # The zizmor version in the Dockerfile is the one this script pins:
 # affected-by: ../../../standards/scripts/workflows-check.sh
+# The image carries the evals command, so its format and main's agree.
+# affected-by: ../../../evals
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy" }

@@ -119,6 +119,28 @@ work. These are `priority` issues.
 
 ### Next
 
+#### What raises coverage most, 2026-12-28
+
+16.8% on 2026-12-28, the mean of all 45 projects (on hold included). A
+project is worth 2.2 points at 100%. Points are the most each step can add;
+the order also weighs effort and what is blocked.
+
+| Do | Work | Points |
+| --- | --- | --- |
+| 1 | [Check rules and tooling daily](../issues/production-evidence-without-a-deploy.md). It adds little alone, but the requirements of about nine projects, and most of forge, infra and secrets, wait for it | 20 or more, with 6 and 7 |
+| 2 | [Load results never stored](../issues/load-results-never-stored.md): six musts | 0.9 |
+| 3 | [jimhillr's requirements](../../jimhillr/issues/write-requirements.md) and [live evals](../../jimhillr/issues/www-evals-and-web-checks.md): the site is already live | 2.2 |
+| 4 | Requirements for libraries live products use, proven by `used-by`: [product_db](../../product_db/issues/write-requirements.md) and [pay](../../pay/issues/write-requirements.md) | 4.4 |
+| 5 | [The `metric` kind](../issues/metric-eval-kind.md), its panic count first: Controlled Chaos's only must waits for it | 2.2 |
+| 6 | Production proof for [forge](../../forge/issues/requirements-production-proof.md), [secrets](../../secrets/issues/requirements-production-proof.md) and [infra](../../infra/issues/requirements-production-proof.md), after 1 | 4.9 |
+| 7 | Requirements for tooling: standards, chores, cost, risk, iam, performance, evals, genai and deploy (`<project>/issues/write-requirements.md`), after 1 | up to 20 |
+| 8 | [Private Workers' reports](../issues/private-worker-report-evals.md): operate | 1.5 |
+| 9 | [The agent judge](../issues/agent-judge.md): four Blue Eel musts and one of Cahokia's | 0.9 |
+| 10 | Live checks behind a sign-in: [access](../../access/issues/prove-only-counts-leave-live.md) and [auth_sdk](../../auth_sdk/issues/access-ui-production-eval.md) | 4.4 |
+
+Not listed: the projects nothing uses yet, which stay at 0% until they ship,
+and homer, whose key has too few free requests a month to spend on checks.
+
 #### Phase 2: Cover every project
 
 Every project states its promises and checks each must in
@@ -130,7 +152,7 @@ Requirement PRs need Jim's approval, so these land at his pace.
 | --- | --- | --- |
 | 10 | Requirements for [evals](../issues/write-requirements.md), [auth_sdk](../../auth_sdk/issues/write-requirements.md), [cost](../../cost/issues/write-requirements.md), [risk](../../risk/issues/write-requirements.md), [chores](../../chores/issues/write-requirements.md), [psy_ents](../../psy_ents/issues/write-requirements.md), [athenaeum](../../athenaeum/issues/write-requirements.md) and [bogan](../../bogan/issues/write-requirements.md) | S each |
 | 10 to 90 | Requirements for the other projects with none, one `issues/write-requirements.md` in each, on-hold starcraft last | S each |
-| 20 | [A daily production check on our job runner](../issues/production-evidence-without-a-deploy.md) for rules, tooling and private Workers, as [decision 0001](decisions/0001-what-counts-as-production.md) says; libraries have the `used-by` kind | M |
+| 20 | The daily check on our job runner for [rules and tooling](../issues/production-evidence-without-a-deploy.md) and [private Workers](../issues/private-worker-report-evals.md) (live sites are done), as [decision 0001](decisions/0001-what-counts-as-production.md) says; libraries have the `used-by` kind | M |
 | 60 | [Make EVL-004 an error](../issues/evl-004-an-error.md) | S |
 | 70 | [`trycmd` against release binaries, and the `script` kind](../issues/trycmd-cd-and-script-kind.md) | M |
 | 80 | [design_system DSGN-002 production eval](../../design_system/issues/dsgn-002-production-eval.md) | S |

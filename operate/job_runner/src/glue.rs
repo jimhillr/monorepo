@@ -98,6 +98,7 @@ pub async fn scheduled(event: ScheduledEvent, env: Env, _ctx: ScheduleContext) {
         Some(Scheduled::SelfTest) => self_test(&env).await,
         Some(Scheduled::WorkflowAudit) => start_workflow_audit(&env).await,
         Some(Scheduled::EvalResults) => eval_results(&env).await,
+        Some(Scheduled::EvalsObserve) => evals_observe(&env).await,
         Some(Scheduled::InfraDrift) => infra_drift(&env).await,
         None => console_log!("job runner: unmapped cron {}", event.cron()),
     }
@@ -218,6 +219,22 @@ async fn eval_results(env: &Env) {
         ),
         Err(e) => console_log!("job runner eval results: {e}"),
     }
+}
+
+/// The daily check of everything live, then the eval results for pane with
+/// it. A run that fails leaves the earlier checks, which stop counting after
+/// 2 days, so pane says when this stops.
+async fn evals_observe(env: &Env) {
+    match run_newest(env, Step::EvalsObserve).await {
+        Ok(result) => console_log!(
+            "job runner live evals {}: exit {}, passed {}",
+            result.id,
+            result.exit_code,
+            result.passed()
+        ),
+        Err(e) => console_log!("job runner live evals: {e}"),
+    }
+    eval_results(env).await;
 }
 
 /// The weekly infra drift check: each stack in turn, and one report for
@@ -444,6 +461,22 @@ impl Runner {
         tofu_glue::gather(&self.env, request.stack()?).await
     }
 
+    /// The file an earlier run made that `step` reads. One that can't be
+    /// read is an error, never "none yet": the step would drop its history.
+    async fn earlier(&self, step: Step) -> std::result::Result<Option<String>, String> {
+        let Some(key) = step.reads_key() else {
+            return Ok(None);
+        };
+        let read = async {
+            let object = self.env.bucket("ARTIFACTS")?.get(key).execute().await?;
+            match object.as_ref().and_then(worker::Object::body) {
+                Some(body) => body.text().await.map(Some),
+                None => Ok(None),
+            }
+        };
+        read.await.map_err(|e| format!("reading {key}: {e}"))
+    }
+
     async fn run(&self, request: &RunRequest, step: Step) -> RunResult {
         let started = now_ms();
         let id = run::run_id(started, step, &request.sha);
@@ -454,6 +487,10 @@ impl Runner {
             }
         } else {
             (None, None)
+        };
+        let (earlier, unread) = match self.earlier(step).await {
+            Ok(earlier) => (earlier, None),
+            Err(why) => (None, Some(why)),
         };
         let ask = ContainerAsk {
             id: id.clone(),
@@ -466,8 +503,9 @@ impl Runner {
             // operate/issues/job-runner-read-token.md, before the flip.
             token: None,
             tofu,
+            earlier,
         };
-        let (answer, error) = match untold.map_or_else(|| ask.check(), Err) {
+        let (answer, error) = match untold.or(unread).map_or_else(|| ask.check(), Err) {
             Err(e) => (None, Some(e)),
             Ok(_) => match ask_container(&self.state, step, &ask).await {
                 Ok(answer) => (Some(answer), None),

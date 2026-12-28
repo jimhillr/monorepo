@@ -79,6 +79,10 @@ cargo run -p evals_cli -- human-checks answer claude-connectors --not-ok "GitHub
 # verdicts.json (standards/scripts/evals.sh store does the git part).
 cargo run -p evals_cli -- store --results evals-results.jsonl --dir ../evals-results
 
+# Every live check, once, as the job runner does daily: each project's
+# `http` evals in `cd` or `observe`, appended to the last days' results.
+cargo run -p evals_cli -- observe --commit "$(git rev-parse HEAD)" --out observed.jsonl
+
 # File the work the verdicts call for: a FIX or TODO issue file for each
 # requirement that is not green and has no open issue (--write writes them,
 # at most --limit). standards/scripts/evals.sh triage runs it daily.
@@ -92,6 +96,9 @@ cargo run -p evals_cli -- drill --dir ../evals-results --project cookbook --eval
 # Every requirement's current verdict, from a checkout of that branch
 # (standards/scripts/evals.sh verdicts fetches it for you).
 cargo run -p evals_cli -- verdicts --dir ../evals-results --project cookbook
+
+# The same with the daily live checks counted, as pane shows them.
+cargo run -p evals_cli -- verdicts --dir ../evals-results --observed observed.jsonl
 ```
 
 Each result says `pass`, `fail`, `error` (an eval matched no test, or an

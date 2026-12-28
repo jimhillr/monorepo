@@ -6,12 +6,12 @@
 # gitleaks next) adds that one static binary here, from its own build stage
 # or a COPY --from of its own pinned image.
 # Build from the repository's root, so the Worker crate's step allow-list and
-# infra's plan rules are in the context:
+# infra's plan rules and the evals command are in the context:
 #
 #   docker buildx build --platform linux/amd64 -f operate/job_runner/container/Dockerfile .
 #
-# Dockerfile.dockerignore beside this file keeps the context to the three
-# crates' sources (IMG-006).
+# Dockerfile.dockerignore beside this file keeps the context to those
+# projects' sources (IMG-006).
 
 # Build stage: the toolchain lives here and never ships (IMG-003). Alpine's
 # Rust image is musl already, so the binary is static (IMG-004).
@@ -27,6 +27,19 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/src/operate/job_runner/container/target \
     cargo build --release --locked --bin job-runner \
     && cp target/release/job-runner /job-runner
+
+# The two eval steps' tool: the evals command from the same commit, so it
+# reads the evals.toml format main has (mise.toml redeploys on a change).
+# Its own registry cache: this stage builds beside the first one, and two
+# cargos unpacking into one cache break each other.
+FROM mirror.gcr.io/library/rust:1-alpine@sha256:1906bb6dd3d6de828a5b0707f06fb35c1f1de4e79c3bceb0193df54e7caa6d32 AS evals
+WORKDIR /src
+COPY evals evals
+WORKDIR /src/evals
+RUN --mount=type=cache,id=evals-registry,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/src/evals/target \
+    cargo build --release --locked --bin evals \
+    && install -m 0755 -s target/release/evals /evals
 
 # The zizmor step's tool: the static musl binary its makers publish on PyPI,
 # pinned by checksum. Their container image holds a glibc binary, which
@@ -52,6 +65,7 @@ RUN mkdir /unpacked && tar -xzf /tofu.tar.gz -C /unpacked tofu && install -m 075
 # non-root user (IMG-005). Only the binaries ship; checkouts go to /tmp.
 FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
 COPY --from=build /job-runner /job-runner
+COPY --from=evals /evals /evals
 COPY --from=zizmor /zizmor /zizmor
 COPY --from=tofu /tofu /tofu
 USER 65532:65532

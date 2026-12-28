@@ -16,6 +16,7 @@ use chrono::{DateTime, Utc};
 use evals_model::{EvalResult, EvalsFile, Kind, ResultStatus, Stage, Verdict, parse_evals};
 
 use crate::check;
+use crate::observe::deploy_urls;
 use crate::run::{self, HttpRunner, Reports, RunContext};
 use crate::store;
 use crate::triage;
@@ -246,31 +247,10 @@ fn verdict_of(drill: &Drill, results: &[EvalResult], requirement: &str) -> Resul
         .ok_or_else(|| anyhow!("{requirement} has no verdict in {}", drill.project))
 }
 
-/// The `DEPLOY_URL` in a `mise.toml` of the project (its own or a
-/// sub-project's, such as `cookbook/cloudflare`).
+/// The first `DEPLOY_URL` of the project (its own or a sub-project's, such
+/// as `cookbook/cloudflare`).
 pub fn deploy_url(root: &Path, project: &str) -> Result<Option<String>> {
-    let dir = root.join(project);
-    let mut files = vec![dir.join("mise.toml")];
-    for entry in fs::read_dir(&dir).with_context(|| format!("reading {}", dir.display()))? {
-        let path = entry?.path().join("mise.toml");
-        if path.is_file() {
-            files.push(path);
-        }
-    }
-    for file in files {
-        let Ok(text) = fs::read_to_string(&file) else {
-            continue;
-        };
-        // A plain `DEPLOY_URL = "..."` line, as every project's [env] has.
-        let url = text.lines().find_map(|line| {
-            let (key, value) = line.split_once('=')?;
-            (key.trim() == "DEPLOY_URL").then(|| value.trim().trim_matches('"').to_string())
-        });
-        if url.is_some() {
-            return Ok(url);
-        }
-    }
-    Ok(None)
+    Ok(deploy_urls(root, project)?.into_values().next())
 }
 
 fn code(text: &str) -> String {

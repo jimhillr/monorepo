@@ -1,0 +1,150 @@
+use super::*;
+
+/// A repository with one commit holding `files`, in a fresh folder.
+fn commit(name: &str, files: &[(&str, &str)]) -> (PathBuf, gix::Repository, ObjectId) {
+    let dir = std::env::temp_dir().join(format!("job-runner-ev-{name}-{}", std::process::id()));
+    clean(&dir);
+    let repo = gix::init_bare(dir.join("repo")).unwrap();
+    let mut editor = repo.edit_tree(repo.empty_tree().id).unwrap();
+    for (path, text) in files {
+        let blob = repo.write_blob(text).unwrap();
+        editor
+            .upsert(*path, gix::object::tree::EntryKind::Blob, blob)
+            .unwrap();
+    }
+    let tree = editor.write().unwrap();
+    let who = gix::actor::SignatureRef {
+        name: "Test".into(),
+        email: "test@example.com".into(),
+        time: "0 +0000",
+    };
+    let none = Vec::<ObjectId>::new();
+    let id = repo
+        .commit_as(who, who, "refs/heads/run", "files", tree, none)
+        .unwrap()
+        .detach();
+    (dir, repo, id)
+}
+
+#[expect(clippy::disallowed_methods, reason = "deletes the test's folder")]
+fn clean(dir: &Path) {
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// A stand-in for `evals`: runs `body` in the run's folder.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "writes a throwaway script under the temp folder"
+)]
+fn stand_in(dir: &Path, body: &str) -> PathBuf {
+    use std::os::unix::fs::PermissionsExt as _;
+    let path = dir.join("fake-evals");
+    std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).unwrap();
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    path
+}
+
+const FILES: &[(&str, &str)] = &[
+    ("pane/evals.toml", "x"),
+    ("pane/mise.toml", "x"),
+    ("pane/src/main.rs", "x"),
+    ("pane/docs/requirements.md", "x"),
+];
+
+#[test]
+fn observe_keeps_earlier_results_and_adds_the_new_ones() {
+    let (dir, repo, id) = commit("observe", FILES);
+    let program = stand_in(
+        &dir,
+        "/bin/cat earlier.jsonl >observed.jsonl; echo new >>observed.jsonl; echo \"$@\"; \
+         /usr/bin/find main -type f",
+    );
+    let (made, said) = observe(&repo, id, Some("old\n"), &dir.join("files"), &program).unwrap();
+    assert_eq!(made, "old\nnew\n");
+    assert!(said.contains(&format!("observe --root main --commit {id}")));
+    assert!(said.contains("main/pane/docs/requirements.md"));
+    assert!(
+        !said.contains("main.rs"),
+        "only the files evals reads: {said}"
+    );
+    clean(&dir);
+}
+
+#[test]
+fn a_first_run_starts_from_no_results() {
+    let (dir, repo, id) = commit("first", FILES);
+    let program = stand_in(&dir, "/bin/cat earlier.jsonl >observed.jsonl");
+    let (made, _) = observe(&repo, id, None, &dir.join("files"), &program).unwrap();
+    assert_eq!(made, "");
+    clean(&dir);
+}
+
+#[test]
+fn a_failed_observe_is_an_error_with_its_reason() {
+    let (dir, repo, id) = commit("fails", FILES);
+    let program = stand_in(
+        &dir,
+        "echo x >observed.jsonl; echo 'no live check passed' >&2; exit 1",
+    );
+    let why = observe(&repo, id, None, &dir.join("files"), &program).unwrap_err();
+    assert!(why.contains("no live check passed"), "{why}");
+    // One that writes nothing, and one that isn't there.
+    let silent = stand_in(&dir, "exit 0");
+    let why = observe(&repo, id, None, &dir.join("none"), &silent).unwrap_err();
+    assert!(why.contains("reading observed.jsonl"), "{why}");
+    let gone = dir.join("not-there");
+    let why = observe(&repo, id, None, &dir.join("gone"), &gone).unwrap_err();
+    assert!(why.contains("starting"), "{why}");
+    clean(&dir);
+}
+
+#[test]
+fn a_file_too_big_for_the_next_run_is_refused() {
+    let (dir, repo, id) = commit("big", FILES);
+    let program = stand_in(
+        &dir,
+        &format!(
+            "/usr/bin/head -c {} /dev/zero >observed.jsonl",
+            MAX_EARLIER + 1
+        ),
+    );
+    let why = observe(&repo, id, None, &dir.join("files"), &program).unwrap_err();
+    assert!(why.contains("over the"), "{why}");
+    clean(&dir);
+}
+
+#[test]
+fn a_commit_without_evals_is_an_error() {
+    let (dir, repo, id) = commit("empty", &[("README.md", "x")]);
+    let program = stand_in(&dir, "exit 0");
+    let why = observe(&repo, id, None, &dir.join("files"), &program).unwrap_err();
+    assert!(why.contains("has no evals"), "{why}");
+    clean(&dir);
+}
+
+#[test]
+fn verdicts_read_the_branch_and_the_live_checks() {
+    let (dir, repo, id) = commit("verdicts", FILES);
+    let program = stand_in(
+        &dir,
+        "echo \"$@\"; /bin/cat branch/results/pane/2026-12.jsonl observed.jsonl",
+    );
+    let results = [("results/pane/2026-12.jsonl".into(), "stored\n".into())];
+    let files = dir.join("files");
+    let said = verdicts((&repo, id), &results, "live\n", &files, &program).unwrap();
+    assert_eq!(
+        said,
+        "verdicts --root main --dir branch --observed observed.jsonl --json\nstored\nlive\n"
+    );
+    let fails = stand_in(&dir, "echo 'bad line 3' >&2; exit 1");
+    let why = verdicts((&repo, id), &results, "", &files, &fails).unwrap_err();
+    assert!(why.contains("bad line 3"), "{why}");
+    clean(&dir);
+}
+
+#[test]
+fn a_path_out_of_the_folder_is_refused() {
+    for path in ["../x", "/etc/x", "a/../../x"] {
+        assert!(inside(Path::new("/tmp/run"), path).is_err(), "{path}");
+    }
+}

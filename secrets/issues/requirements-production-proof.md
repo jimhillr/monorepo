@@ -26,4 +26,4 @@ Keep and prove every promise in secrets' [requirements](../docs/requirements.md)
 - **SECR-008:** [relay-eval](relay-eval.md), run daily with a sign-in that may only do this, and a push with the minted token that must be refused.
 - **SECR-010:** the revoke test checks that a sign-in is marked ended; also check that its tokens then fail.
 
-SECR-001 and SECR-009 go stale too: a verdict is met only on a result under 2 days old (`fresh_days` in [verdicts.toml](../../evals/verdicts.toml)), and `service` can go days without a deploy. Run them daily as well. Part of the [evals roadmap](../../evals/docs/roadmap.md).
+SECR-001's and SECR-009's `http` evals run daily on the job runner, so they no longer go stale between deploys. Part of the [evals roadmap](../../evals/docs/roadmap.md).

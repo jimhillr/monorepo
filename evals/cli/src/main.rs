@@ -8,6 +8,7 @@ mod http;
 mod human_checks;
 mod landed;
 mod load;
+mod observe;
 mod publish;
 mod reports;
 mod run;
@@ -109,6 +110,24 @@ enum Command {
         #[arg(long, requires = "load_url")]
         worker: Option<String>,
     },
+    /// The daily production check: make the requests of every project's
+    /// `http` evals against what is live now, deployed today or not. The
+    /// job runner runs it (operate/job_runner). A failed eval is a result,
+    /// not a failed run.
+    Observe {
+        /// The commit the evals are read from.
+        #[arg(long)]
+        commit: String,
+        /// The file an earlier run wrote. Its last days are kept.
+        #[arg(long)]
+        earlier: Option<PathBuf>,
+        /// The JSONL file to write, replaced.
+        #[arg(long)]
+        out: PathBuf,
+        /// Repo root. Defaults as for `check`.
+        #[arg(long)]
+        root: Option<PathBuf>,
+    },
     /// A stand-in upstream for a load run (PERF-107): answers every request
     /// on 127.0.0.1 with one JSON file until it is stopped.
     Stub {
@@ -181,6 +200,9 @@ enum Command {
         /// The checkout of the `evals-results` branch.
         #[arg(long)]
         dir: PathBuf,
+        /// More results to count, as `evals observe` writes them.
+        #[arg(long)]
+        observed: Option<PathBuf>,
         /// Only this top-level project, such as `cookbook`.
         #[arg(long)]
         project: Option<String>,
@@ -598,15 +620,64 @@ fn dispatch(cli: Cli) -> Result<ExitCode> {
             );
             Ok(ExitCode::SUCCESS)
         }
+        Command::Observe {
+            commit,
+            earlier,
+            out,
+            root,
+        } => {
+            let root = resolve_root(root)?;
+            let earlier = read_results_file(earlier.as_deref())?;
+            let now = chrono::Utc::now();
+            let client = http::Client::new();
+            // Two tries: nothing was just deployed, so only a lost request
+            // needs a second one.
+            let retry = http::Retry {
+                attempts: 2,
+                ..http::Retry::default()
+            };
+            let (results, notes) = observe::run(&root, &commit, now, &client, retry)?;
+            for note in notes {
+                println!("note: {note}");
+            }
+            let missed: Vec<_> = results
+                .iter()
+                .filter(|r| r.status != ResultStatus::Pass)
+                .collect();
+            for r in &missed {
+                println!(
+                    "{} {} ({}): {}",
+                    r.project,
+                    r.eval,
+                    r.requirement,
+                    r.note.as_deref().unwrap_or_default()
+                );
+            }
+            println!(
+                "evals observe: {} live check(s), {} didn't pass",
+                results.len(),
+                missed.len()
+            );
+            // Not one pass means the fault is here, not in every site.
+            if missed.len() == results.len() {
+                bail!("no live check passed, so nothing is recorded");
+            }
+            let kept = observe::keep(earlier, results, now);
+            fs::write(&out, publish::to_jsonl(&kept)?)
+                .with_context(|| format!("writing {}", out.display()))?;
+            Ok(ExitCode::SUCCESS)
+        }
         Command::Verdicts {
             dir,
+            observed,
             project,
             json,
             root,
             now,
         } => {
             let root = resolve_root(root)?;
-            let all = store::read_results(&dir)?;
+            let mut all = store::read_results(&dir)?;
+            all.extend(read_results_file(observed.as_deref())?);
             let verdicts = store::compute(
                 &root,
                 &all,
@@ -714,6 +785,15 @@ fn resolve_root(root: Option<PathBuf>) -> Result<PathBuf> {
     let cwd = std::env::current_dir().context("reading the current directory")?;
     check::find_root(&cwd)
         .ok_or_else(|| anyhow!("no {} above {}; pass --root", check::NAMING, cwd.display()))
+}
+
+/// The results in a JSONL file, or none when no path was given.
+fn read_results_file(path: Option<&Path>) -> Result<Vec<evals_model::EvalResult>> {
+    let Some(path) = path else {
+        return Ok(Vec::new());
+    };
+    let text = fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
+    publish::parse_results(&text).with_context(|| path.display().to_string())
 }
 
 /// Reads every file, or returns `None` when no paths were given.

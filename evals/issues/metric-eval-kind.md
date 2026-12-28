@@ -1,6 +1,6 @@
 ---
 kind: todo
-priority: backlog
+priority: priority
 tags: [agent-generated]
 epic: "Evals roadmap / Phase 3: Deeper evidence"
 order: 10

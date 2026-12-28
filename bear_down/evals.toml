@@ -352,10 +352,8 @@ stages = ["cd"]
 kind = "http"
 path = "/teams/KC.json"
 deploy = "cloudflare"
-# The CLI writes pretty JSON, but `dx bundle` minifies JSON assets, so the
-# live file has `"team":"KC"` with no space (28,099 bytes live; the
-# committed rooting.json shrinks from 42,239 to 30,280 bytes minified).
-body_contains = "\"team\":\"KC\""
+# The odds run writes this file between deploys, as pretty JSON.
+body_contains = "\"team\": \"KC\""
 
 [[eval]]
 id = "live-generated-files"
@@ -449,9 +447,10 @@ stages = ["cd"]
 kind = "http"
 path = "/archive/index.json"
 deploy = "cloudflare"
-# Minified by `dx bundle`, so no space after the colon. Before week 2 of a
-# season no week has been played, and this eval fails until one has.
-body_contains = "\"weeks\":[{\"season\":"
+# Pretty JSON, written between deploys; only a week has a `season`. Before
+# week 2 of a season no week has been played, and this eval fails until one
+# has.
+body_contains = "\"season\": "
 
 # BEAR-015: Live scores say how old they are
 

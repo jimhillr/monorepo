@@ -32,6 +32,11 @@ pub const MAX_REQUEST: usize = 16 * 1024;
 /// for an `OpenTofu` step its state, whose quotes are escaped once more.
 pub const MAX_ASK: usize = 2 * crate::tofu::MAX_STATE + 256 * 1024;
 
+/// The most bytes of an earlier run's file handed to a step
+/// ([`Step::reads_key`]). Eight days of live checks were about 330 KB in
+/// December 2026.
+pub const MAX_EARLIER: usize = crate::tofu::MAX_STATE;
+
 /// The most inputs a request may carry, and the longest one.
 const MAX_INPUTS: usize = 16;
 const MAX_INPUT_BYTES: usize = 1024;
@@ -130,6 +135,10 @@ pub struct ContainerAsk {
     /// What an `OpenTofu` step needs besides the checkout, only for one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tofu: Option<TofuAsk>,
+    /// The file at the step's [`Step::reads_key`], or `None` before the first
+    /// run that makes it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub earlier: Option<String>,
 }
 
 // Hand-written so a token never reaches a log through `{:?}`.
@@ -143,6 +152,7 @@ impl fmt::Debug for ContainerAsk {
             .field("source", &self.source)
             .field("token", &self.token.as_ref().map(|_| "<redacted>"))
             .field("tofu", &self.tofu)
+            .field("earlier", &self.earlier.as_ref().map(String::len))
             .finish()
     }
 }
@@ -166,6 +176,14 @@ impl ContainerAsk {
             (None, Step::InfraDrift) => return Err("no state or credentials".to_string()),
             (Some(_), _) => return Err(format!("{} takes no credentials", step.name())),
             (None, _) => {}
+        }
+        if let Some(earlier) = &self.earlier {
+            if step.reads_key().is_none() {
+                return Err(format!("{} reads no earlier file", step.name()));
+            }
+            if earlier.len() > MAX_EARLIER {
+                return Err(format!("the earlier file is over {MAX_EARLIER} bytes"));
+            }
         }
         if !is_run_id(&self.id) {
             return Err(format!("{:?} is not a run id", self.id));
@@ -472,6 +490,7 @@ mod tests {
             source: "https://github.com/jimhillr/monorepo.git".into(),
             token: Some("ghs_secret123".into()),
             tofu: None,
+            earlier: None,
         };
         assert!(!format!("{ask:?}").contains("ghs_secret123"));
         assert_eq!(ask.check(), Ok(Step::GitLog));
@@ -490,6 +509,7 @@ mod tests {
             source: "https://github.com/jimhillr/monorepo.git".into(),
             token: None,
             tofu: Some(crate::tofu::tests::ask(stack)),
+            earlier: None,
         }
     }
 
@@ -523,6 +543,27 @@ mod tests {
         log.step = "git-log".into();
         log.inputs.clear();
         assert!(log.check().unwrap_err().contains("takes no credentials"));
+    }
+
+    #[test]
+    fn only_a_step_that_reads_an_earlier_file_gets_one() {
+        let mut ask = ContainerAsk {
+            id: run_id(0, Step::EvalsObserve, MAIN),
+            step: "evals-observe".into(),
+            sha: MAIN.into(),
+            inputs: BTreeMap::new(),
+            source: "https://github.com/jimhillr/monorepo.git".into(),
+            token: None,
+            tofu: None,
+            earlier: Some("{}\n".into()),
+        };
+        assert_eq!(ask.check(), Ok(Step::EvalsObserve));
+        ask.earlier = Some("x".repeat(MAX_EARLIER + 1));
+        assert!(ask.check().unwrap_err().contains("is over"));
+        ask.step = "zizmor".into();
+        assert!(ask.check().unwrap_err().contains("reads no earlier file"));
+        ask.earlier = None;
+        assert_eq!(ask.check(), Ok(Step::Zizmor));
     }
 
     #[test]

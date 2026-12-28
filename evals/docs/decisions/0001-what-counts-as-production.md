@@ -63,10 +63,13 @@ For every kind:
 
 - **Libraries need nothing new**: the product's check already runs. The
   `used-by` eval kind reads its result.
-- **The other three need a daily run.** It goes on our own job runner, not a
-  GitHub schedule. The runner is
-  [proven live](../../../operate/job_runner/README.md) (2026-12-27), so what
-  it waits for is [release binaries off GitHub](../../../forge/issues/prebuilt-binaries-off-github.md).
+- **The other three need a daily run.** It goes on our own
+  [job runner](../../../operate/job_runner/README.md), not a GitHub
+  schedule. Live sites and public Workers are checked there every day
+  (2026-12-28). [Rules and tooling](../../issues/production-evidence-without-a-deploy.md)
+  and [private Workers](../../issues/private-worker-report-evals.md) are
+  next; commands also wait for
+  [release binaries off GitHub](../../../forge/issues/prebuilt-binaries-off-github.md).
 
 ## Options considered
 

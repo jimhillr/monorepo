@@ -9,7 +9,7 @@ use std::time::Duration;
 use operate_job_runner::run::{self, ContainerAnswer, ContainerAsk, NOT_RUN, TIMED_OUT};
 use operate_job_runner::step::Step;
 
-use crate::{checkout, eval_results, infra_drift, zizmor};
+use crate::{checkout, eval_results, evals, infra_drift, zizmor};
 
 /// Where runs' folders go: the one writable place on a read-only root
 /// (IMG-005).
@@ -95,12 +95,12 @@ fn run_step(step: Step, ask: &ContainerAsk, dir: &Path) -> ContainerAnswer {
         },
         Step::Zizmor => zizmor::run(&repo, id, &dir.join("files"), Path::new(zizmor::PROGRAM))
             .unwrap_or_else(|e| (NOT_RUN, format!("job-runner: zizmor didn't run: {e}\n"))),
-        Step::EvalResults => match eval_results::run(&repo, id) {
+        Step::EvalResults | Step::EvalsObserve => match make(step, ask, (&repo, id), dir) {
             Ok((made, said)) => {
                 output = Some(made);
                 (0, said)
             }
-            Err(e) => (1, format!("job-runner: eval-results failed: {e}\n")),
+            Err(e) => (1, format!("job-runner: {} failed: {e}\n", step.name())),
         },
         Step::InfraDrift => {
             match infra_drift::run(
@@ -130,6 +130,32 @@ fn run_step(step: Step, ask: &ContainerAsk, dir: &Path) -> ContainerAnswer {
     }
 }
 
+/// The file one of the two eval steps makes, and what it said. The verdicts
+/// need the requirements on `main` as well as the results' own branch.
+fn make(
+    step: Step,
+    ask: &ContainerAsk,
+    (repo, id): (&gix::Repository, gix::ObjectId),
+    dir: &Path,
+) -> Result<(String, String), String> {
+    let program = Path::new(evals::PROGRAM);
+    let earlier = ask.earlier.as_deref();
+    let files = dir.join("files");
+    if step == Step::EvalsObserve {
+        return evals::observe(repo, id, earlier, &files, program);
+    }
+    let (main, main_id) = checkout::fetch(
+        &ask.source,
+        run::MAIN,
+        step.depth(),
+        ask.token.as_deref(),
+        &dir.join("main"),
+    )
+    .map_err(|e| format!("checking out {}: {e}", run::MAIN))?;
+    let earlier = earlier.unwrap_or_default();
+    eval_results::run((repo, id), (&main, main_id), earlier, &files, program)
+}
+
 fn repo_dir(dir: &Path) -> PathBuf {
     dir.join("repo")
 }
@@ -157,6 +183,7 @@ mod tests {
             source: source.to_string(),
             token: Some("tok_secret".to_string()),
             tofu: None,
+            earlier: None,
         }
     }
 
