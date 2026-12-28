@@ -2,7 +2,7 @@
 
 use bear_down_core::Outcome;
 
-use crate::side::sum::{Chance, step};
+use crate::side::sum::{Chance, least};
 use crate::side::worth::{COLUMNS, ON_THE_CURVE, Rates, Worth};
 
 /// The best and the worst seed a team can end on. One past the last seed is
@@ -17,7 +17,7 @@ pub struct Case {
     pub least: Rates,
     /// No finish has a worse seed with this side winning.
     pub never_worse: bool,
-    /// Some finish without a tied game has a better one, however ties that
+    /// Some finish has a better one, however ties that
     /// come down to points go.
     pub can_be_better: bool,
 }
@@ -85,17 +85,14 @@ impl Total {
         Total::of(worth, (1, 1), (1, 1))
     }
 
-    /// The total over one more game, from the totals after each of its
-    /// results in the order of [`crate::rules::OUTCOMES`].
-    pub(crate) fn over(after: &[Total; 3], home: Chance) -> Total {
+    /// The total over one more game, from the totals after a home win and
+    /// after an away win.
+    pub(crate) fn over(after: &[Total; 2], home: Chance) -> Total {
         let case = |side: fn(&Total) -> &Case| {
-            let [won, lost, tied] = [side(&after[0]), side(&after[1]), side(&after[2])];
+            let [won, lost] = [side(&after[0]), side(&after[1])];
             Case {
-                least: std::array::from_fn(|rate| {
-                    step(won.least[rate], lost.least[rate], tied.least[rate], home)
-                }),
-                never_worse: won.never_worse && lost.never_worse && tied.never_worse,
-                // Theorem 2 asks for a finish without a tie.
+                least: std::array::from_fn(|rate| least(won.least[rate], lost.least[rate], home)),
+                never_worse: won.never_worse && lost.never_worse,
                 can_be_better: won.can_be_better || lost.can_be_better,
             }
         };

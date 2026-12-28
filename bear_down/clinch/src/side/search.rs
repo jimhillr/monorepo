@@ -11,12 +11,11 @@ use std::cmp::Reverse;
 use bear_down_core::Team;
 
 use crate::field::Field;
-use crate::rules::OUTCOMES;
 use crate::side::check::Step;
 use crate::side::level;
 use crate::side::odds::Odds;
 use crate::side::position::{Position, RESULTS, Race};
-use crate::side::sum::{Chance, SURE};
+use crate::side::sum::SURE;
 
 /// A proof.
 #[derive(Debug, Clone)]
@@ -24,6 +23,8 @@ pub(crate) struct Found {
     pub proof: Vec<Step>,
     /// Whether a branch ended early.
     pub cut: bool,
+    /// How likely the branches that did are, together.
+    pub left_out: f64,
     /// How much work it took.
     pub work: usize,
 }
@@ -46,10 +47,12 @@ pub(crate) fn search(
         most,
         work: 0,
         was_cut: false,
+        left_out: 0.0,
     };
     hunt.below(1.0);
     (hunt.work < most).then_some(Found {
         cut: hunt.was_cut,
+        left_out: hunt.left_out,
         work: hunt.work,
         proof: hunt.proof,
     })
@@ -65,6 +68,7 @@ struct Hunt<'a> {
     most: usize,
     work: usize,
     was_cut: bool,
+    left_out: f64,
 }
 
 #[allow(clippy::cast_precision_loss)]
@@ -89,6 +93,7 @@ impl Hunt<'_> {
         }
         if chance < self.cut || self.work >= self.most {
             self.was_cut = true;
+            self.left_out += chance;
             self.proof.push(Step::Records);
             return;
         }
@@ -101,18 +106,15 @@ impl Hunt<'_> {
             }
             self.work += most;
             self.was_cut = true;
+            self.left_out += chance;
             self.proof.push(Step::Records);
             return;
         };
         self.proof
             .push(Step::Split(u16::try_from(game).unwrap_or(u16::MAX)));
         let home = self.odds.home[game];
-        let chances = [
-            likely(home.high),
-            1.0 - likely(home.low),
-            likely(Chance::TIE.high),
-        ];
-        for (outcome, likely) in OUTCOMES.into_iter().zip(chances) {
+        let chances = [likely(home.high), 1.0 - likely(home.low)];
+        for (outcome, likely) in RESULTS.into_iter().zip(chances) {
             self.position.give(game, outcome);
             self.below(chance * likely);
             self.position.take_back(game);

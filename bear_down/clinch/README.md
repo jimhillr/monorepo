@@ -142,9 +142,14 @@ point 3) and fixed until the next one
 When a game can help or hurt depending on the others, [`side`](src/side/mod.rs)
 adds it all up: what each seed is worth on the road to the Super Bowl, times
 how likely each finish is on the curve. A side is proven when that total stays
-above zero over the whole range of home rates and of ties
+above zero over the whole range of home rates
 ([decision 0027](../docs/decisions/0027-a-pick-is-proven-from-stated-axioms.md),
-[the proof](../docs/user/how-we-pick-proof.md)). The answer is one of:
+[the proof](../docs/user/how-we-pick-proof.md)). No game
+still to play is taken to end in a tie, only a win or a loss (Jim, 2026-12-28).
+That is an assumption, and it holds for these sides alone: the clinching
+answers above still count ties
+([to-do](../issues/ties-in-the-clinching-answers.md)). Games that have already
+ended in a tie count here as they do in the standings. The answer is one of:
 
 | Answer | Means |
 | --- | --- |
@@ -170,15 +175,18 @@ It works in any week. The caller says how much work a search may take, and a
 question that needs more ends as "ran out of time": early in a season that is
 every game, near the end hardly any. Each search leaves out branches less
 likely than some chance, and the next one goes further, down to leaving out
-nothing. With 32 games left that settled every game for all 32 teams in the
-trials on 2018, 2020, 2023 and 2024, in 4 to 82 seconds a season on four cores
-with a limit of a million. No week number decides anything. A curve
+nothing. When a search has left out more than half of all chance the next one
+isn't tried, so a question far from an answer is given up in a moment. With 32
+games left that settled every game for all 32 teams in the trials on 2018,
+2020, 2023 and 2024, in 0.2 to 4 seconds a season on four cores with a limit of
+a million, and 1,887 of the 1,920 games had a proven side or can't matter. 2021
+took 17 seconds with a limit of 20 million. With 48 games left, half the games
+of the same five seasons, 44% (2023) to all (2024) were settled at a million. No week number decides anything. A curve
 file for another season proves nothing.
 
 Nothing on the site or in the guide file reads it yet. It was checked against
-brute force: 7,782 answers in the last weeks of 23 seasons (2002 to 2025
-without 2022), cut to six games left, agree with every finish played out, ties
-included. A smaller set of these runs with the tests.
+brute force: 7,778 answers in the last weeks of 23 seasons (2002 to 2025
+without 2022), cut to six games left, agree with every finish played out. A smaller set of these runs with the tests.
 
 ## Every way to clinch
 

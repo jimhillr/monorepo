@@ -2,7 +2,8 @@
 //! Bowl, proven from the axioms of
 //! [decision 0027](../../../docs/decisions/0027-a-pick-is-proven-from-stated-axioms.md)
 //! by adding up every finish. It works in any week and stops on how much work
-//! it takes, never on the week. No ratings, no betting lines and no simulation.
+//! it takes, never on the week. A game still to play ends in a win or a loss,
+//! never a tie; ties already played count in the records. No ratings, no betting lines and no simulation.
 //!
 //! - [`worth`]: what each seed is worth.
 //! - [`odds`]: that and each game's chance, from the yearly curve.
@@ -69,6 +70,11 @@ const CUTS: [f64; 6] = [1e-4, 1e-5, 1e-6, 1e-8, 1e-10, 0.0];
 /// order of the games on a page reads it.
 const CLOSE: f64 = 1e-6;
 
+/// A search that leaves out more than this chance is far from an answer: the
+/// next one, which costs several times as much, isn't tried. Early in a season
+/// that is every game. It can lose an answer and never makes a wrong one.
+const HOPELESS: f64 = 0.5;
+
 /// Enough work for one search, counted in steps and sets of margins.
 pub const MOST_WORK: usize = 250_000;
 
@@ -108,7 +114,7 @@ pub fn side(
         };
         let go_on = match answer {
             Answer::CannotMatter | Answer::NotProven => false,
-            Answer::OutOfTime => true,
+            Answer::OutOfTime => found.left_out < HOPELESS,
             Answer::RootFor(_) => cut > CLOSE || could_be_more && found.work <= most / 8,
         };
         best = (answer, found.proof);

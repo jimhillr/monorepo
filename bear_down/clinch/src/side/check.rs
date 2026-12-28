@@ -6,7 +6,6 @@
 use bear_down_core::Team;
 
 use crate::field::Field;
-use crate::rules::OUTCOMES;
 use crate::side::level;
 use crate::side::odds::Odds;
 use crate::side::position::{Position, RESULTS};
@@ -14,10 +13,10 @@ use crate::side::total::Total;
 
 /// One step of a proof about one game. The steps of a tree follow each other
 /// from its top: after a [`Step::Split`] come the steps below a home win,
-/// then those below an away win, then those below a tie.
+/// then those below an away win. No game still to play is a tie (axiom 4).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Step {
-    /// Go through every result of this game, by its place in
+    /// Go through both results of this game, by its place in
     /// [`Field::left`].
     Split(u16),
     /// Records alone: the best and the worst seed they leave. True of any
@@ -120,8 +119,8 @@ fn walk(
                 position.take_back(game);
                 total
             };
-            let [home, away, tie] = OUTCOMES;
-            let after = [below(home)?, below(away)?, below(tie)?];
+            let [home, away] = RESULTS;
+            let after = [below(home)?, below(away)?];
             Ok(Total::over(&after, odds.home[game]))
         }
     }

@@ -19,12 +19,6 @@ pub struct Chance {
 }
 
 impl Chance {
-    /// Any chance of a tie the axioms allow: 0 to 1 in 100.
-    pub const TIE: Chance = Chance {
-        low: 0,
-        high: SURE / 100 + 1,
-    };
-
     /// `chance` between the two whole numbers of parts around it, or `None`
     /// when it isn't a chance strictly between 0 and 1.
     #[must_use]
@@ -51,11 +45,4 @@ pub fn least(first: i64, second: i64, chance: Chance) -> i64 {
     };
     // Shifting right rounds down, below zero too.
     ((second << CHANCE_BITS) + end * (first - second)) >> CHANCE_BITS
-}
-
-/// `L` of a node from its three children's: the home team wins the game with
-/// `home`, if it isn't tied.
-#[must_use]
-pub fn step(home_win: i64, away_win: i64, tie: i64, home: Chance) -> i64 {
-    least(tie, least(home_win, away_win, home), Chance::TIE)
 }

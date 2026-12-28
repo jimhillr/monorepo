@@ -138,4 +138,6 @@ answers more exact without changing their shape.
 What each game this week can do to a goal is proven (the main part of
 `exact-4`). Its to-do keeps what is left, tight magic numbers, and `exact-12`
 settles more games in time. Nothing waits for either.
+[ties-in-the-clinching-answers](ties-in-the-clinching-answers.md) counts fewer
+of the ties still to come, for later.
 `exact-9` is done: a tie that can't change the goal no longer holds it back.

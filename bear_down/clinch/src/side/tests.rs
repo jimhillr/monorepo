@@ -5,9 +5,9 @@ use bear_down_core::{Outcome, Schedule, Score, Season, Standings, Team, Tiebreak
 
 use crate::curve::{YEARLY, Yearly};
 use crate::field::Field;
-use crate::rules::{OUTCOMES, played, seed_range, unsettled};
+use crate::rules::{played, seed_range, unsettled};
 use crate::side::search::search;
-use crate::side::sum::{Chance, SURE, WORTH, least, step};
+use crate::side::sum::{Chance, SURE, WORTH, least};
 use crate::side::worth::{COLUMNS, ON_THE_CURVE, Worth, roads};
 use crate::side::{Answer, MOST_WORK, Odds, Refusal, Side, Step, check, side};
 
@@ -256,13 +256,12 @@ fn a_home_rate_that_breaks_the_order_of_seeds_is_refused() {
 }
 
 #[test]
-fn a_step_takes_the_worse_end_of_the_ties() {
-    let even = Chance::around(0.5).unwrap_or(Chance::TIE);
-    // A tie as good as the average changes nothing.
-    assert_eq!(step(1000, 1000, 1000, even), 1000);
-    // A better tie may never happen; a worse one does 1 time in 100.
-    assert_eq!(step(1000, 1000, 1_000_000, even), 1000);
-    assert_eq!(step(1000, 1000, -99_000, even), -1);
+fn a_step_takes_the_worse_end_of_the_chance_and_rounds_down() {
+    let [low, high] = [SURE / 4, SURE / 2];
+    let range = Chance { low, high };
+    assert_eq!(least(1000, 0, range), 250);
+    assert_eq!(least(0, 1000, range), 500);
+    let even = Chance { low: high, high };
     // Rounded down on both sides of zero.
     assert_eq!(least(1, 0, even), 0);
     assert_eq!(least(-1, 0, even), -1);
@@ -287,11 +286,6 @@ impl Dice {
         self.0 ^= self.0 << 17;
         self.0 % sides
     }
-
-    /// A number from 0 to 1.
-    fn part(&mut self) -> f64 {
-        f64::from(u32::try_from(self.roll(1_000_001)).unwrap_or(0)) / 1_000_000.0
-    }
 }
 
 /// `year` before `week` with all but `keep` of its games drawn. The games of
@@ -311,7 +305,7 @@ fn small(full: &Schedule, year: u16, week: u8, near: Team, keep: usize, dice: &m
         };
         let game = (0..field.left.len())
             .max_by_key(|&game| far(field.left[game].home) + far(field.left[game].away));
-        let result = OUTCOMES[usize::from(dice.roll(2) == 1)];
+        let result = [Outcome::HomeWin, Outcome::AwayWin][usize::from(dice.roll(2) == 1)];
         field = field.after(game.unwrap_or(0), result);
     }
     field
@@ -341,15 +335,15 @@ struct Played {
 /// Every finish of the other games of `field` for `team`.
 fn every_finish(field: &Field, team: Team, game: usize) -> Vec<Played> {
     let others = field.left.len() - 1;
-    (0..3_usize.pow(u32::try_from(others).unwrap_or(0)))
+    (0..1_usize << others)
         .map(|mut code| {
             let mut results = Vec::new();
             for index in 0..field.left.len() {
                 results.push(if index == game {
                     Outcome::Tie
                 } else {
-                    let result = OUTCOMES[code % 3];
-                    code /= 3;
+                    let result = [Outcome::HomeWin, Outcome::AwayWin][code % 2];
+                    code /= 2;
                     result
                 });
             }
@@ -377,15 +371,8 @@ fn every_finish(field: &Field, team: Team, game: usize) -> Vec<Played> {
 }
 
 /// The least a home win is worth more than an away win, over `finishes` with
-/// this home rate and these chances of a tie.
-fn swing(
-    finishes: &[Played],
-    field: &Field,
-    odds: &Odds,
-    game: usize,
-    h: f64,
-    ties: &[f64],
-) -> [f64; 2] {
+/// this home rate.
+fn swing(finishes: &[Played], field: &Field, odds: &Odds, game: usize, h: f64) -> [f64; 2] {
     let seeds = 4 + field.wild_cards;
     let mut worth: Vec<f64> = roads(seeds).iter().map(|road| at(road, h)).collect();
     worth.push(0.0);
@@ -399,9 +386,9 @@ fn swing(
             #[allow(clippy::cast_precision_loss)]
             let home = odds.home[index].low as f64 / SURE as f64;
             chance *= match result {
-                Outcome::HomeWin => (1.0 - ties[index]) * home,
-                Outcome::AwayWin => (1.0 - ties[index]) * (1.0 - home),
-                Outcome::Tie => ties[index],
+                Outcome::HomeWin => home,
+                Outcome::AwayWin => 1.0 - home,
+                Outcome::Tie => 0.0,
             };
         }
         sums[0] += chance * (worth[finish.home.1 - 1] - worth[finish.away.0 - 1]);
@@ -411,9 +398,9 @@ fn swing(
 }
 
 /// For the ends of real seasons with a few games left: what the checker says
-/// is never above the true swing, whatever the home rate and the chances of a
-/// tie, it says "every finish" and "can't matter" just when every finish
-/// does, and it misses no swing worth having.
+/// is never above the true swing, whatever the home rate, it says
+/// "every finish" and "can't matter" just when every finish does, and it
+/// misses no swing worth having.
 #[test]
 fn every_answer_is_true_in_every_finish_of_a_small_field() {
     let full = parse(SEASONS);
@@ -447,18 +434,10 @@ fn every_answer_is_true_in_every_finish_of_a_small_field() {
                 .unwrap_or_else(|error| panic!("{context}: {error}"));
 
             let mut truth = [f64::INFINITY; 2];
-            for round in 0..12 {
-                let h = [0.5133, 0.5929][round % 2];
-                let ties: Vec<f64> = (0..keep)
-                    .map(|_| match round / 2 {
-                        0 => 0.0,
-                        1 => 0.01,
-                        _ => dice.part() / 100.0,
-                    })
-                    .collect();
-                let true_swing = swing(&finishes, &field, &odds, game, h, &ties);
+            for (end, h) in [0.5133, 0.5929].into_iter().enumerate() {
+                let true_swing = swing(&finishes, &field, &odds, game, h);
                 for (place, case) in [&total.home, &total.away].into_iter().enumerate() {
-                    let least = value(case.least[[0, COLUMNS - 1][round % 2]]);
+                    let least = value(case.least[[0, COLUMNS - 1][end]]);
                     assert!(
                         least <= true_swing[place] + 1e-8,
                         "{context}: {least} is above {}",
@@ -563,8 +542,8 @@ fn a_broken_proof_is_refused() {
     let own_game = check(&field, &odds, ours, bears_own, &proof);
     assert_eq!(own_game, Err(Refusal::OwnGame));
 }
-/// The Texans' side in Steelers at Seahawks, before week 17 of 2023, is too
-/// close for a tree that leaves out branches under one in a million.
+/// The Texans' side in Chargers at Broncos, before week 17 of 2023, is too
+/// close for a tree that leaves out branches under one in a hundred thousand.
 #[test]
 fn a_close_game_is_settled_by_going_on_to_less_likely_branches() {
     let full = parse(SEASONS);
@@ -574,8 +553,8 @@ fn a_close_game_is_settled_by_going_on_to_less_likely_branches() {
     };
     let field = field(&then, 2023);
     let odds = odds_after(&field, last.as_ref());
-    let (texans, game) = (team("HOU"), index(&field, "2023_17_PIT_SEA"));
-    let Some(short) = search(&field, &odds, texans, game, 1e-6, MOST_WORK) else {
+    let (texans, game) = (team("HOU"), index(&field, "2023_17_LAC_DEN"));
+    let Some(short) = search(&field, &odds, texans, game, 1e-5, MOST_WORK) else {
         panic!("it should be little enough work");
     };
     let total = check(&field, &odds, texans, game, &short.proof);

@@ -13,14 +13,15 @@ use std::collections::HashMap;
 use bear_down_core::{Outcome, Record, Standings, Step, Team, Tiebreak};
 
 use crate::margin::{Margin, Strength};
-use crate::rules::{OUTCOMES, seed_range, unsettled};
+use crate::rules::{seed_range, unsettled};
 use crate::side::odds::Odds;
 use crate::side::position::{Position, RESULTS, Race};
 use crate::side::total::{Seeds, Total};
 
 /// How many different sets of margins one position may come to. More than
-/// that is refused.
-pub(crate) const MOST_SETS: usize = 50_000;
+/// that is refused. The search stops far earlier unless it is given that much
+/// work.
+pub(crate) const MOST_SETS: usize = 5_000_000;
 
 /// Where a margin is put once it can't come back to zero: how far it is no
 /// longer counts. Far more than the games left can move one.
@@ -166,8 +167,8 @@ struct Sums<'a, 'b> {
     games: Vec<usize>,
     /// Where the margins stand before those games.
     start: Vec<i64>,
-    /// For each game, what each of [`OUTCOMES`] adds to each margin.
-    terms: Vec<[Vec<i64>; 3]>,
+    /// For each game, what each of [`RESULTS`] adds to each margin.
+    terms: Vec<[Vec<i64>; 2]>,
     /// Before each game and after the last, the least and the most the rest
     /// can still add to each margin.
     rest: Vec<Vec<(i64, i64)>>,
@@ -238,9 +239,9 @@ impl<'a, 'b> Sums<'a, 'b> {
         }
         games.sort_unstable();
         let games: Vec<usize> = games.into_iter().map(|(_, _, game)| game).collect();
-        let terms: Vec<[Vec<i64>; 3]> = games
+        let terms: Vec<[Vec<i64>; 2]> = games
             .iter()
-            .map(|&game| OUTCOMES.map(|outcome| add(game, outcome)))
+            .map(|&game| RESULTS.map(|outcome| add(game, outcome)))
             .collect();
         let mut rest = vec![vec![(0, 0); margins.len()]];
         for terms in terms.iter().rev() {
@@ -248,8 +249,8 @@ impl<'a, 'b> Sums<'a, 'b> {
             let before = (0..margins.len()).map(|margin| {
                 let of = |result: usize| terms[result][margin];
                 (
-                    after[margin].0 + of(0).min(of(1)).min(of(2)),
-                    after[margin].1 + of(0).max(of(1)).max(of(2)),
+                    after[margin].0 + of(0).min(of(1)),
+                    after[margin].1 + of(0).max(of(1)),
                 )
             });
             let before = before.collect();
@@ -292,8 +293,8 @@ impl<'a, 'b> Sums<'a, 'b> {
             return None;
         }
         let game = self.games[next];
-        let mut after = [None; 3];
-        for (place, outcome) in OUTCOMES.into_iter().enumerate() {
+        let mut after = [None; 2];
+        for (place, outcome) in RESULTS.into_iter().enumerate() {
             let terms = &self.terms[next][place];
             let then = key.1.iter().zip(terms).map(|(now, term)| now + term);
             let then = then.collect();
@@ -301,10 +302,10 @@ impl<'a, 'b> Sums<'a, 'b> {
             after[place] = self.from(next + 1, then);
             self.position.results[game] = None;
         }
-        let [Some(home), Some(away), Some(tie)] = after else {
+        let [Some(home), Some(away)] = after else {
             return None;
         };
-        let total = Total::over(&[home, away, tie], self.odds.home[game]);
+        let total = Total::over(&[home, away], self.odds.home[game]);
         self.known.insert(key, total);
         Some(total)
     }

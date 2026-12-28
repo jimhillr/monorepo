@@ -14,8 +14,7 @@ use crate::field::DIVISION_SEEDS;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Odds {
     pub worth: Worth,
-    /// The home team's chance in each game of [`Field::left`], if it isn't
-    /// tied.
+    /// The home team's chance in each game of [`Field::left`].
     pub home: Vec<Chance>,
 }
 
