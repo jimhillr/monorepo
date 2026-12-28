@@ -10,6 +10,9 @@ one commit, built fresh on every deploy and never committed.
 cargo run -p pane_snapshot -- --out snapshot.json
 ```
 
+A second binary, `check_decks DIR`, fails when a built review deck has a
+script that pane's headers don't allow (`src/decks.rs`).
+
 | Flag | Default |
 | --- | --- |
 | `--repo DIR` | The git top level of the current directory |

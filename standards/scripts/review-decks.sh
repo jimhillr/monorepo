@@ -3,6 +3,10 @@
 # Marp CLI, into build/reviews/<folder>/ (deck.html, deck.pdf and the deck's
 # images). See docs/reviews/README.md.
 #
+# A deck can use only the HTML that docs/reviews/marp.json lists; Marp turns
+# any other tag, such as a script, into text. Never pass --html, which lets
+# everything through: pane serves the decks from its own origin.
+#
 #   review-decks.sh [OUT_DIR]
 #
 # Needs Node (npx) and a Chrome or Chromium for the PDF; set CHROME_PATH if
@@ -21,6 +25,12 @@ cd "$(git rev-parse --show-toplevel)"
 marp_version="4.5.1"
 out="${1:-build/reviews}"
 
+# marp ARGS...: the pinned Marp CLI, with only the HTML the config lists.
+marp() {
+  npx --yes "@marp-team/marp-cli@$marp_version" --no-stdin --config docs/reviews/marp.json \
+    --allow-local-files "$@"
+}
+
 shopt -s nullglob
 decks=(docs/reviews/*/deck.md)
 if [ "${#decks[@]}" -eq 0 ]; then
@@ -37,10 +47,8 @@ for deck in "${decks[@]}"; do
   if [ "${#demos[@]}" -gt 0 ] && { [ "${REVIEW_DEMOS:-}" = all ] || [[ " ${REVIEW_DEMOS:-} " == *" $folder "* ]]; }; then
     node docs/reviews/demo-recorder/src/record.ts --out "$out/$folder/demos" "${demos[@]}"
   fi
-  for format in html pdf; do
-    npx --yes "@marp-team/marp-cli@$marp_version" --no-stdin --html --allow-local-files \
-      "--$format" "$out/$folder/deck.md" -o "$out/$folder/deck.$format"
-  done
+  marp "$out/$folder/deck.md" -o "$out/$folder/deck.html"
+  marp --pdf "$out/$folder/deck.md" -o "$out/$folder/deck.pdf"
   rm "$out/$folder/deck.md"
   echo "Built $deck"
 done

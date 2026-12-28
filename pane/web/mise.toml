@@ -51,7 +51,12 @@ description = "Build the review decks in docs/reviews/ to HTML and PDF into publ
 # site serves them under /reviews/<folder>/. Needs Node (npx, for the Marp
 # CLI) and a Chrome or Chromium for the PDF (set CHROME_PATH if Marp can't
 # find one). dev skips it, so the Playwright tests need neither.
-run = "bash \"$(git rev-parse --show-toplevel)/standards/scripts/review-decks.sh\" \"{{config_root}}/public/reviews\""
+# check_decks then fails if a deck has a script that public/_headers doesn't
+# allow, such as after a Marp update.
+run = [
+  "bash \"$(git rev-parse --show-toplevel)/standards/scripts/review-decks.sh\" \"{{config_root}}/public/reviews\"",
+  "cargo run --quiet --package pane_snapshot --bin check_decks -- \"{{config_root}}/public/reviews\"",
+]
 
 [tasks.release]
 description = "Build the repo snapshot and review decks into public/, then the release bundle into dist/"

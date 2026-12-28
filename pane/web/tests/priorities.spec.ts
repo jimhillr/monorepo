@@ -86,3 +86,16 @@ test('the Priorities page reads the real file @smoke', async ({ page }) => {
   await expect(page.getByTestId('product-priorities')).toBeVisible();
   await expect(page.getByTestId('other-priorities')).toBeVisible();
 });
+
+test('the request is copied to the clipboard', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await servePriorities(page);
+  await page.goto('/priorities');
+
+  await page.getByLabel('Status of game').selectOption('active');
+  await page.getByTestId('copy-request').click();
+  await expect(page.getByRole('status')).toHaveText('Copied. Paste it in the project chat.');
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toContain('game: hold -> active');
+});

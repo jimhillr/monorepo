@@ -1,5 +1,5 @@
 # pane: threat model. Format and rules: standards/docs/security.md
-reviewed = "2026-12-24"
+reviewed = "2026-12-28"
 summary = "Jim's dashboard of the repo, a Worker (jimhillr-pane) with run_worker_first = true enforcing fail-closed Cloudflare Access across static assets and /api/* (RS256 JWKS, Cf-Access-Jwt-Assertion header or CF_Authorization cookie) with only GET/HEAD /version.json bypassed for deploy verification and POST /api/reports, which checks a GitHub Actions OIDC token instead."
 
 [[surface]]
@@ -102,7 +102,7 @@ surface = "site"
 id = "PANE-T2"
 stride = "elevation-of-privilege"
 what = "Script injected into the page (XSS) or the site framed by another (clickjacking)."
-mitigation = "Security headers from web/public/_headers (CSP with no inline script, nosniff, no-referrer, HSTS, frame-ancestors 'self'), and Dioxus escaping rendered text. The one raw-HTML spot, the deliverable view, renders repo Markdown through web/src/markdown.rs, which turns any raw HTML in it into escaped text."
+mitigation = "Security headers from web/public/_headers (CSP with no inline script and no eval, nosniff, no-referrer, HSTS, frame-ancestors 'self'), and Dioxus escaping rendered text. The one raw-HTML spot, the deliverable view, renders repo Markdown through web/src/markdown.rs, which turns any raw HTML in it into escaped text."
 surface = "site"
 covers = ["raw-html"]
 

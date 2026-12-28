@@ -1,0 +1,5 @@
+id = "PANE-T8"
+stride = "elevation-of-privilege"
+what = "A review deck, which agents write and pane serves from its own origin, runs a script as pane in Jim's Access session, for example to approve something for him."
+mitigation = "Decks are built without raw HTML (docs/reviews/marp.json lists the few tags allowed), so a script tag becomes text. On /reviews/* the CSP in web/public/_headers runs only Marp's own two scripts, by hash, and allows no connection or form; the slides are sandboxed by the header and the frame, so they open no window. check_decks (pane/snapshot) fails the release on any other script."
+surface = "site"

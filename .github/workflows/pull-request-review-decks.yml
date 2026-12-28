@@ -12,6 +12,7 @@ name: Review decks
     paths:
       - 'docs/reviews/**'
       - 'standards/scripts/review-decks.sh'
+      - 'pane/web/public/_headers'
       - '.github/workflows/pull-request-review-decks.yml'
   workflow_dispatch:
     inputs:
@@ -94,6 +95,11 @@ jobs:
           REVIEW_DEMOS: ${{ steps.demos.outputs.list }}
           DEMO_PYTHON: ${{ github.workspace }}/docs/reviews/demo-recorder/.venv/bin/python
         run: bash standards/scripts/review-decks.sh build/reviews
+
+      # Pane serves the decks and runs only the scripts its headers list, so a
+      # Marp update that changes them fails here, not in pane's release.
+      - name: Check deck scripts
+        run: cargo run --quiet --manifest-path pane/Cargo.toml --package pane_snapshot --bin check_decks -- build/reviews
 
       - name: Upload decks
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

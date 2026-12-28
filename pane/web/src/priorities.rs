@@ -162,8 +162,7 @@ fn Editor(
                             r#type: "button",
                             "data-testid": "copy-request",
                             onclick: move |_| {
-                                let text = serde_json::to_string(&request).unwrap_or_default();
-                                document::eval(&format!("navigator.clipboard?.writeText({text})"));
+                                crate::browser::copy(&request);
                                 copied.set(true);
                             },
                             "Copy the request"

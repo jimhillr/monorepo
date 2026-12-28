@@ -14,6 +14,7 @@ mod acknowledge;
 mod address;
 mod approve;
 mod backlog;
+mod browser;
 mod job_reports;
 mod markdown;
 mod money;
@@ -126,7 +127,6 @@ fn App() -> Element {
     let scope = address::use_scope_from_address();
     use_context_provider(|| scope);
     rsx! {
-        document::Title { "Pane" }
         // The jimhillr favicon system (pane/docs/favicon.toml); public/ also
         // serves /favicon.ico for browsers without SVG icons.
         document::Link { rel: "icon", href: "/favicon.svg", r#type: "image/svg+xml" }
@@ -1198,7 +1198,7 @@ fn Scorecard(rows: Vec<ScorecardRow>) -> Element {
     }
 }
 
-/// The deck's slides in the page.
+/// The deck's slides in the page: the frame's id and class.
 const DECK_FRAME: &str = "deck-frame";
 
 /// One review deck: its slides in the page, with full screen, the PDF and
@@ -1233,9 +1233,7 @@ fn ReviewPage(folder: String) -> Element {
                         button {
                             r#type: "button",
                             onclick: move |_| {
-                                document::eval(&format!(
-                                    "document.querySelector('.{DECK_FRAME}')?.requestFullscreen?.()"
-                                ));
+                                browser::full_screen(DECK_FRAME);
                             },
                             "Full screen"
                         }
@@ -1246,18 +1244,19 @@ fn ReviewPage(folder: String) -> Element {
                         a { href: "{github}", "deck.md on GitHub" }
                     }
                     iframe {
+                        id: DECK_FRAME,
                         class: DECK_FRAME,
                         "data-testid": "deck",
                         title: "{review.project} deep review slides",
                         src: "{slides}",
+                        // public/_headers says why the slides keep our origin.
+                        "sandbox": "allow-scripts allow-same-origin",
                         allow: "fullscreen",
                         allowfullscreen: true,
                         // Give the slides the keyboard, so the arrow keys move
                         // between slides straight away.
                         onload: move |_| {
-                            document::eval(&format!(
-                                "document.querySelector('.{DECK_FRAME}')?.contentWindow?.focus()"
-                            ));
+                            browser::focus_frame(DECK_FRAME);
                         },
                     }
                     p { class: "muted",

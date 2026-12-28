@@ -2,8 +2,8 @@
 # Tests standards/scripts/review-decks.sh, which builds docs/reviews/*/deck.md
 # to HTML and PDF (npx is a stub that writes the -o file): each deck lands in
 # OUT_DIR/<folder>/ with deck.html, deck.pdf and its images but not deck.md,
-# an absolute OUT_DIR outside the repo works (pane's release passes one), a
-# stale deck is cleared, and a repo with no decks builds nothing.
+# Marp gets the HTML allowlist and never --html, an absolute OUT_DIR outside
+# the repo works (pane's release passes one), a stale deck is cleared, and a repo with no decks builds nothing.
 # Run from anywhere:
 #   bash standards/tests/review-decks.test.sh
 set -uo pipefail
@@ -55,6 +55,8 @@ done
 [ ! -e "$dest/2026-01-01-old" ] || fail "build: stale deck kept"
 [ ! -e "$dest/README.md" ] || fail "build: README.md copied"
 grep -q -- "--pdf" "$work/calls" || fail "build: no PDF run" "$(cat "$work/calls")"
+! grep -q -- "--html" "$work/calls" || fail "build: --html lets a deck's scripts through" "$(cat "$work/calls")"
+grep -q -- "--config docs/reviews/marp.json" "$work/calls" || fail "build: no HTML allowlist" "$(cat "$work/calls")"
 
 # No decks: says so and leaves the output alone.
 rm -rf "$repo/docs/reviews/2026-11-25-cookbook"

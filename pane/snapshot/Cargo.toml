@@ -2,6 +2,7 @@
 name = "pane_snapshot"
 version = "0.1.0"
 edition = "2024"
+default-run = "pane_snapshot"
 
 [lints]
 workspace = true
@@ -10,6 +11,8 @@ workspace = true
 pane_model = { path = "../model" }
 cost_model = { path = "../../cost/model" }
 toml = "1.0"
+base64 = "0.22"
+sha2 = "0.10"
 serde = { workspace = true }
 serde_json = { workspace = true }
 

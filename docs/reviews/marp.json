@@ -1,0 +1,7 @@
+{
+  "html": {
+    "br": [],
+    "track": ["default", "kind", "label", "src", "srclang"],
+    "video": ["controls", "height", "poster", "preload", "src", "width"]
+  }
+}

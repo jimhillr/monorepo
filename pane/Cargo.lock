@@ -2144,10 +2144,12 @@ dependencies = [
 name = "pane_snapshot"
 version = "0.1.0"
 dependencies = [
+ "base64",
  "cost_model",
  "pane_model",
  "serde",
  "serde_json",
+ "sha2",
  "toml",
 ]
 

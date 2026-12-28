@@ -177,6 +177,10 @@ review deck in [`docs/reviews/`](../../docs/reviews) to HTML and PDF with
 `public/reviews/<folder>/` (`deck.html`, `deck.pdf` and the deck's images),
 so the site serves them under `/reviews/<folder>/`. That step needs Node and a
 Chrome or Chromium (set `CHROME_PATH` if Marp can't find one); `dev` skips it.
+It ends with [`check_decks`](../snapshot/src/decks.rs), which fails when a
+deck has a script `public/_headers` doesn't allow: decks run only Marp's own
+two scripts, listed by hash. After a Marp update, put the hash it prints in
+`public/_headers`.
 `public/` is gitignored, so neither the snapshot nor the decks are ever
 committed. The deck page embeds `/reviews/<folder>/deck.html` (Marp's own
 slideshow) in an iframe; its route is `/review/<folder>`, not

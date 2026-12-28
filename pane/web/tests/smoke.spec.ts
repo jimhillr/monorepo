@@ -317,6 +317,7 @@ test('the reviews page lists the rotation and opens a deck as slides @smoke @req
   await expect(page.getByTestId('review-signoffs').getByRole('heading', { level: 2 })).toHaveText('Sign-offs');
   const deck = page.getByTestId('deck');
   await expect(deck).toHaveAttribute('src', /^\/reviews\/[^/]+\/deck\.html$/);
+  await expect(deck).toHaveAttribute('sandbox', 'allow-scripts allow-same-origin');
   await expect(page.frameLocator('[data-testid="deck"]').locator('section').first()).toBeVisible();
   await expect(page.getByRole('link', { name: 'Download PDF' })).toHaveAttribute(
     'href',

@@ -89,6 +89,9 @@ style: |
   Scorecard), rated exactly Good, Fair or Poor.
 - Use `<!-- _class: lead -->` for section divider slides.
 - Images: `![w:900](screenshot-name.png)`, stored next to `deck.md`.
+- HTML: only the tags and attributes in [`marp.json`](marp.json), `<br>` and
+  the demo `<video>`. Any other tag, such as `<script>`, shows as text,
+  because pane serves the decks from its own address.
 - Diagrams: text in a fenced code block or a table (Marp doesn't render
   Mermaid).
 - Speaker notes, for detail that doesn't fit on the slide, go in an HTML
