@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-28T23:18:00.017571164Z",
+  "generated_at": "2026-12-28T23:20:02.600652687Z",
   "coverage": {
     "projects": 45,
-    "projects_with_requirements": 26,
-    "percent": 15.3,
-    "musts_percent": 23.3,
-    "judged_percent": 19.0,
+    "projects_with_requirements": 25,
+    "percent": 13.1,
+    "musts_percent": 20.9,
+    "judged_percent": 16.8,
     "warn_below": 80.0,
     "warning": true
   },
@@ -2392,78 +2392,16 @@
     },
     {
       "project": "jimhillr",
-      "musts": 6,
-      "musts_in_production": 6,
+      "musts": 0,
+      "musts_in_production": 0,
       "coverage": {
-        "requirements": 10,
-        "met": 10,
-        "percent": 100.0,
-        "musts_met": 6,
-        "musts_percent": 100.0,
-        "warning": false
+        "requirements": 0,
+        "met": 0,
+        "percent": 0.0,
+        "musts_met": 0,
+        "warning": true
       },
-      "requirements": [
-        {
-          "requirement": "JIMH-001",
-          "title": "Every app is on the page, with its true stage",
-          "priority": "must",
-          "verdict": "met"
-        },
-        {
-          "requirement": "JIMH-002",
-          "title": "Every link on the site works",
-          "priority": "must",
-          "verdict": "met"
-        },
-        {
-          "requirement": "JIMH-003",
-          "title": "The site doesn't track anyone",
-          "priority": "must",
-          "verdict": "met"
-        },
-        {
-          "requirement": "JIMH-004",
-          "title": "The site never sends people to GitHub or GitLab",
-          "priority": "must",
-          "verdict": "met"
-        },
-        {
-          "requirement": "JIMH-005",
-          "title": "Nobody is asked for money before sponsoring works",
-          "priority": "must",
-          "verdict": "met"
-        },
-        {
-          "requirement": "JIMH-006",
-          "title": "Anyone can report a security problem",
-          "priority": "must",
-          "verdict": "met"
-        },
-        {
-          "requirement": "JIMH-007",
-          "title": "Search engines and AI agents can read the site",
-          "priority": "should",
-          "verdict": "met"
-        },
-        {
-          "requirement": "JIMH-008",
-          "title": "jimhillr.com brings people to the site",
-          "priority": "should",
-          "verdict": "met"
-        },
-        {
-          "requirement": "JIMH-009",
-          "title": "The page opens fast, even on a slow phone",
-          "priority": "should",
-          "verdict": "met"
-        },
-        {
-          "requirement": "JIMH-010",
-          "title": "The site says which version it is and that it is healthy",
-          "priority": "should",
-          "verdict": "met"
-        }
-      ]
+      "requirements": []
     },
     {
       "project": "luggage",
