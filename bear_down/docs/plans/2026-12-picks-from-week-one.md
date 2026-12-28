@@ -1,14 +1,13 @@
 # Plan: proven picks from week 1
 
-- Status: proposed (2026-12-27), for Jim's review
+- Status: step 1 is built (2026-12-27), step 2 is next
 - Asked for by Jim, 2026-12-27: "I think our algorithm is not good enough if
   we can't do week one. That is the fun of the app that we have picks for the
   whole season." And: "I truly believe this can be handled in O(n) time with
   linear programming or divide and conquer algorithms."
 - Extends: [decision 0027](../decisions/0027-a-pick-is-proven-from-stated-axioms.md),
   whose trial stopped three weeks before the end
-- To-dos: [exact swings](../../issues/early-weeks-exact-swings.md) and
-  [the real tiebreakers](../../issues/early-weeks-real-tiebreakers.md)
+- To-do: [the real tiebreakers](../../issues/early-weeks-real-tiebreakers.md)
 
 ## Summary
 
@@ -138,9 +137,11 @@ sides are left in place of 141 and 209.
 
 ## Steps
 
-1. [Exact swings](../../issues/early-weeks-exact-swings.md): the trial's
-   method in `bear_down/clinch`, starting from last season's record. Its
-   output says it rests on the coin toss.
+1. **Built.** The trial's method is [`swing`](../../clinch/src/swing/mod.rs)
+   in `bear_down/clinch`, starting from last season's record. Its output says
+   it rests on the coin toss, and it refuses week 15 and later.
+   `bear_down swings --week 1` prints it. [What the build
+   found](#what-the-build-found) is below.
 2. [The real tiebreakers](../../issues/early-weeks-real-tiebreakers.md): carry
    both results of the game together, with the real rules for ties of three or
    more, then common games, then the limit for strength of victory. It must
@@ -151,6 +152,22 @@ sides are left in place of 141 and 209.
 Weeks 15 and 16 have no safe method before step 2. In 2023 and 2024, 96 to 187
 of the 256 to 320 conference sides there would hold in the same estimate, with
 common games worked out.
+
+## What the build found
+
+- **It adds up.** In three made-up seasons with eight games left, every seed
+  of every team and every swing agrees with a plain listing of all 256
+  finishes to 12 decimals.
+- **Week 1 of 2026 has 210 sides of 0.02 points or more, not 209.** The trial
+  gave the Rams a home edge against the 49ers at a neutral site. Leaving it
+  out, as the curve says to, moves three small sides across the line. No side
+  turned around.
+- **A game that already ended tied counts as a coin toss too**, as in the
+  trial: half the time each team won it. 2026 has one before week 15, Giants at Commanders in
+  week 5. Step 2 has to count it as the half win it is.
+- **Time and memory**, all 32 teams on four cores: 3 minutes 5
+  seconds before week 1 of 2026, 28 seconds before week 6, 12 before week 10
+  and 5 before week 14. Week 1 takes 2.5 GB of memory.
 
 ## Cost at scale
 

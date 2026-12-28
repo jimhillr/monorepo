@@ -33,6 +33,8 @@
 //!   the same way.
 //! - [`curve`]: how likely each game left is to go either way, from the
 //!   records alone. No published answer reads it yet.
+//! - [`swing`]: what each game of an early week does to every team's seeds.
+//!   An estimate, not a proof, and no published answer reads it.
 //! - [`verify`]: runs the search, checks it and keeps what verified.
 //! - [`tally`]: how much was verified and what was dropped.
 //!
@@ -67,6 +69,7 @@ pub mod strength;
 pub mod strength_range;
 #[cfg(test)]
 mod strength_range_tests;
+pub mod swing;
 pub mod tally;
 #[cfg(test)]
 mod tests;

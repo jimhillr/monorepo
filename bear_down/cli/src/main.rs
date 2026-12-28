@@ -14,7 +14,9 @@
 //! keeps a computation's odds in D1 and checks the current key; see
 //! `odds.rs`. `bear_down compute serve` answers the odds Container's
 //! `POST /compute`; see `compute/mod.rs`. `bear_down curve` fits the yearly
-//! win chances; see `curve/mod.rs`. Every HTTPS call is post-quantum;
+//! win chances; see `curve/mod.rs`. `bear_down swings` prints
+//! what each game of an early week does to every team's seeds; see
+//! `swings.rs`. Every HTTPS call is post-quantum;
 //! see `tls.rs`.
 //!
 //! Usage: `bear_down [--games <path or URL>] [--out <path>] [--simulations <n>]
@@ -73,6 +75,7 @@ mod stale;
 mod standings;
 mod stats;
 mod stats_page;
+mod swings;
 mod team_pages;
 mod tls;
 mod watch;
@@ -208,6 +211,7 @@ fn main() -> ExitCode {
         Some("odds") => odds::parse_args(args.skip(1)).and_then(|args| odds::run(&args)),
         Some("compute") => compute::parse_args(args.skip(1)).and_then(|args| compute::run(&args)),
         Some("curve") => curve::parse_args(args.skip(1)).and_then(|args| curve::run(&args)),
+        Some("swings") => swings::parse_args(args.skip(1)).and_then(|args| swings::run(&args)),
         Some("record") => record::parse_args(args.skip(1)).and_then(|args| record::run(&args)),
         Some("live-snapshots") => {
             live_snapshots::parse_args(args.skip(1)).and_then(|args| live_snapshots::run(&args))
