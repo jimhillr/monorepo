@@ -64,9 +64,9 @@ For every kind:
 - **Libraries need nothing new**: the product's check already runs. The
   `used-by` eval kind reads its result.
 - **The other three need a daily run.** It goes on our own job runner, not a
-  GitHub schedule, and waits for the parts that are moving:
-  [the runner proven live](../../../operate/issues/job-runner-container.md)
-  and [release binaries off GitHub](../../../forge/issues/prebuilt-binaries-off-github.md).
+  GitHub schedule. The runner is
+  [proven live](../../../operate/job_runner/README.md) (2026-12-27), so what
+  it waits for is [release binaries off GitHub](../../../forge/issues/prebuilt-binaries-off-github.md).
 
 ## Options considered
 

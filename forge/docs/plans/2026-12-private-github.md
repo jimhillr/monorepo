@@ -211,7 +211,8 @@ as written; this is the checklist that gets us through them.
 
 ### The critical path
 
-1. **A Linux step on Cloudflare Containers** ([job-runner-container](../../../operate/issues/job-runner-container.md)).
+1. **A Linux step on Cloudflare Containers** ([operate/job_runner](../../../operate/job_runner/README.md)):
+   done, and seen working live 2026-12-27.
    Jim chose Container steps for jobs that need an OS (2026-12-20). Almost
    everything left needs one: gitleaks, OpenTofu, cargo builds of our
    tools, the release builds behind every deploy, and the PR checks. One
@@ -277,15 +278,15 @@ A bundle is used only when it was built from the same files that landed.
 | all-public-surfaces | Job, HTTP | [jobs-public-surfaces](../../../operate/issues/jobs-public-surfaces.md) | Jim approves the Infra Mint run |
 | all-retire-resources | Job, HTTP | [jobs-retire-resources](../../../operate/issues/jobs-retire-resources.md) | Jim approves the Infra Mint run |
 | all-dependency-audit | Job | Done (#1878); delete the leftover manual workflow with the jobs below | none |
-| all-security-scans | Job, gitleaks | [jobs-security-scans](../../../operate/issues/jobs-security-scans.md): HTTP parts after the three HTTP jobs, gitleaks on the runner | job-runner-container |
-| infra-drift | Job, OpenTofu | [jobs-infra-drift](../../../operate/issues/jobs-infra-drift.md) | job-runner-container |
+| all-security-scans | Job, gitleaks | [jobs-security-scans](../../../operate/issues/jobs-security-scans.md): HTTP parts after the three HTTP jobs, gitleaks on the runner | None: the runner works live |
+| infra-drift | Job, OpenTofu | [jobs-infra-drift](../../../operate/issues/jobs-infra-drift.md) | None: the runner works live |
 | telemetry-feedback-export, evals-triage | Job, git write | [jobs-feedback-export](../../../operate/issues/jobs-feedback-export.md), [jobs-evals-triage](../../../operate/issues/jobs-evals-triage.md) | relay write route ([relay phase 2](../../issues/relay-worker-phase-2-build.md)) |
 | bear-down-gameday | Product compute | [retire-gameday-workflow](../../../bear_down/issues/retire-gameday-workflow.md) | first Sunday with the odds Container on (2026-12-27) |
 | nightly-downloads | Game builds | [downloads to R2](../issues/forge-phase-1-downloads-to-r2.md) clears the last [private-ready](../../../standards/private-ready-baseline.toml) entries; the macOS build needs a decision (no macOS on Containers, and private macOS minutes count 10x) | Jim, later |
-| tools-chores, tools-clis | Tool releases | [prebuilt-binaries-off-github](../../issues/prebuilt-binaries-off-github.md) | job-runner-container |
-| pull-request-ci, mise-projects, infra-plan, pull-request-review-decks, evals-fire-drill, all-licenses, nightly-ci, nightly-coverage | CI | [Containers seat](../../issues/private-github-containers-seat.md), with [phase 2](../../issues/private-github-phase-2-cheaper-ci.md) cuts to keep its bill small | job-runner-container, Jim's spending choice |
+| tools-chores, tools-clis | Tool releases | [prebuilt-binaries-off-github](../../issues/prebuilt-binaries-off-github.md) | None: the runner works live |
+| pull-request-ci, mise-projects, infra-plan, pull-request-review-decks, evals-fire-drill, all-licenses, nightly-ci, nightly-coverage | CI | [Containers seat](../../issues/private-github-containers-seat.md), with [phase 2](../../issues/private-github-phase-2-cheaper-ci.md) cuts to keep its bill small | Jim's spending choice |
 | pane-redeploy | Deploy | [Delete it](../../issues/deploys-1-delete-pane-redeploy.md): the job runner refreshes pane's eval results every 6 hours, so pane needs no rebuild for them | one live run |
-| push-main, weekly-cd, tofu-state-deploy, evals-store, infra-apply, infra-mint | Deploy | [phase 5](../../issues/private-github-phase-5-deploys-off-runners.md), split one workflow per to-do once the runner exists | job-runner-container |
+| push-main, weekly-cd, tofu-state-deploy, evals-store, infra-apply, infra-mint | Deploy | [phase 5](../../issues/private-github-phase-5-deploys-off-runners.md), split one workflow per to-do once the runner exists | None: the runner works live |
 | all-delete-branches, all-prune-actions-storage | GitHub housekeeping | Delete with the last workflow that uses the Actions cache (phase 7) | none |
 
 ### Other blockers to a private repository
@@ -301,7 +302,7 @@ A bundle is used only when it was built from the same files that landed.
 
 ### Run in parallel now (no shared files)
 
-1. job-runner-container (`operate/job_runner/`, new): critical path.
+1. The job runner (`operate/job_runner/`): critical path, done.
 2. The three HTTP jobs one after another (jobs-free-tier-usage,
    jobs-public-surfaces, jobs-retire-resources: their Rust is on main;
    each binds its own key, one per workload, then turns on its cron)

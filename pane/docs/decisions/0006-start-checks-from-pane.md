@@ -93,7 +93,9 @@ Jim, 2026-12-27, about red lights that waited for Sunday's scheduled runs:
    D). The page asks every 5 seconds, then reads the lights again.
 3. **Three times a day for each runner check,** because Container time past
    the included allowance costs money. One runs at a time, and a cron and a
-   run by hand wait for each other instead of failing.
+   run by hand wait for each other instead of failing. The daily workflow
+   audit starts this same way, outside the three, so a broken start turns a
+   light red before anybody presses the button.
 4. **A check still on GitHub gets a link, Run on GitHub,** to the page where
    a person presses Run workflow as themselves, with one sentence on what
    the run does (`by_hand` in `standards/repo-health.toml`). Pane still holds

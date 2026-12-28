@@ -21,7 +21,7 @@ use crate::infra_drift::{self, InfraDrift, StackDrift};
 use crate::run::{
     self, ContainerAnswer, ContainerAsk, NOT_RUN, RunRequest, RunResult, SELF_TEST_KEY,
 };
-use crate::start::{self, Ledger, Startable};
+use crate::start::{self, By, Ledger, Said, Startable};
 use crate::step::Step;
 use crate::tofu::{STACK, Stack, TofuAsk};
 use crate::tofu_glue;
@@ -84,8 +84,8 @@ pub async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response
             }
             ask_runner(&env, &body).await
         }
-        Route::Start(job) => ask_starter(&env, Method::Post, job).await,
-        Route::Started(job) => ask_starter(&env, Method::Get, job).await,
+        Route::Start(job) => ask_starter(&env, Method::Post, By::Person, job).await,
+        Route::Started(job) => ask_starter(&env, Method::Get, By::Person, job).await,
         Route::WrongMethod => json_error(405, "wrong method"),
         Route::NotFound => json_error(404, "not found"),
     }
@@ -96,7 +96,7 @@ pub async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response
 pub async fn scheduled(event: ScheduledEvent, env: Env, _ctx: ScheduleContext) {
     match crate::job_for_cron(&event.cron()) {
         Some(Scheduled::SelfTest) => self_test(&env).await,
-        Some(Scheduled::WorkflowAudit) => workflow_audit(&env).await,
+        Some(Scheduled::WorkflowAudit) => start_workflow_audit(&env).await,
         Some(Scheduled::EvalResults) => eval_results(&env).await,
         Some(Scheduled::InfraDrift) => infra_drift(&env).await,
         None => console_log!("job runner: unmapped cron {}", event.cron()),
@@ -164,6 +164,31 @@ async fn self_test(env: &Env) {
         }
         Err(e) => console_log!("job runner self-test: {e}"),
     }
+}
+
+/// The daily workflow audit starts the way a press on pane's Run now does, so
+/// a broken start is seen without a press: no report, and pane's light turns
+/// red. A start that is refused says why in the report.
+async fn start_workflow_audit(env: &Env) {
+    let job = Startable::WorkflowAudit;
+    let mut tries = 1;
+    let refused = loop {
+        match ask_starter(env, Method::Post, By::Schedule, job).await {
+            Ok(res) if res.status_code() == 202 => return,
+            Ok(res) if res.status_code() == 409 && tries < BUSY_TRIES => {}
+            Ok(mut res) => {
+                let status = res.status_code();
+                let why = res.json::<Said>().await.ok().and_then(|said| said.error);
+                break why.unwrap_or_else(|| format!("the starter answered HTTP {status}"));
+            }
+            Err(e) => break format!("the starter didn't answer: {e}"),
+        }
+        tries += 1;
+        Delay::from(BUSY_WAIT).await;
+    };
+    console_log!("job runner workflow audit: not started: {refused}");
+    let report = WorkflowAudit::not_run(run::rfc3339(now_ms()), refused);
+    keep_json(env, REPORT_KEY, &report).await;
 }
 
 /// The daily workflow audit: zizmor over every workflow, and its report for
@@ -251,12 +276,12 @@ async fn ask_runner(env: &Env, body: &str) -> Result<Response> {
 /// Asks the one starter to start `job`, or whether it is still running. It
 /// is a second `Runner`, so its alarm outlives the caller while the first
 /// one runs the steps. It never starts a Container of its own.
-async fn ask_starter(env: &Env, method: Method, job: Startable) -> Result<Response> {
+async fn ask_starter(env: &Env, method: Method, by: By, job: Startable) -> Result<Response> {
     let stub = env
         .durable_object("RUNNER")?
         .id_from_name("starter")?
         .get_stub()?;
-    let url = format!("https://starter{}{}", start::START_PREFIX, job.name());
+    let url = format!("https://starter{}{}", by.prefix(), job.name());
     stub.fetch_with_request(Request::new(&url, method)?).await
 }
 
@@ -376,22 +401,22 @@ impl Runner {
         self.state.storage().put(LEDGER, text).await
     }
 
-    /// The starter's half of `/start/<job>`.
-    async fn started(&self, start: bool, job: Startable) -> Result<Response> {
+    /// The starter's half of `/start/<job>` and `/scheduled/<job>`.
+    async fn started(&self, start: bool, by: By, job: Startable) -> Result<Response> {
         let mut ledger = self.ledger().await?;
         if !start {
             return Response::from_json(&ledger.said(job, now_ms()));
         }
-        let (status, said, run) = ledger.start(job, now_ms());
+        let (status, said, run) = ledger.start(job, by, now_ms());
         if run {
             self.keep_ledger(&ledger).await?;
             self.state.storage().set_alarm(0).await?;
-            console_log!("job runner: {} started by hand", job.name());
+            console_log!("job runner: {} started, by {by:?}", job.name());
         }
         Ok(Response::from_json(&said)?.with_status(status))
     }
 
-    /// Runs the check the starter was asked for, as its cron would.
+    /// Runs the check the starter was asked for.
     async fn run_started(&self) -> Result<()> {
         let mut ledger = self.ledger().await?;
         let taken = ledger.take();
@@ -530,10 +555,10 @@ impl DurableObject for Runner {
 
     /// Internal only, reached through the `RUNNER` binding: `POST /run`
     /// with a [`RunRequest`] runs it and answers its [`RunResult`]. The
-    /// starter answers `/start/<job>`.
+    /// starter answers `/start/<job>` and `/scheduled/<job>`.
     async fn fetch(&self, mut req: Request) -> Result<Response> {
-        if let Some(job) = Startable::at(&req.path()) {
-            return self.started(req.method() == Method::Post, job).await;
+        if let Some((job, by)) = Startable::asked(&req.path()) {
+            return self.started(req.method() == Method::Post, by, job).await;
         }
         if req.path() != "/run" || req.method() != Method::Post {
             return json_error(404, "not found");
@@ -568,7 +593,7 @@ impl DurableObject for Runner {
     /// would only find the run already taken.
     async fn alarm(&self) -> Result<Response> {
         if let Err(e) = self.run_started().await {
-            console_log!("job runner: a check started by hand failed: {e}");
+            console_log!("job runner: the starter's check failed: {e}");
         }
         Response::ok("done")
     }

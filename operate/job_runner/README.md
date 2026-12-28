@@ -67,10 +67,13 @@ The answer, also kept at `runs/<id>/result.json`:
   ([pane decision 0006](../../pane/docs/decisions/0006-start-checks-from-pane.md)).
   It is a second `Runner` instance, the starter, whose alarm
   ([alarms.toml](alarms.toml)) does the work.
+  The daily workflow audit starts through it too, without using up a
+  person's three, so a start that breaks is noticed within 2 days
+  without anybody pressing the button.
 - **Self-test.** Every day at 06:15 UTC the Worker runs `git-log` on `main`
   and also writes the result to `runs/self-test.json`.
-- **Workflow audit.** Every day at 10:35 UTC it runs `zizmor` on `main` and
-  writes `reports/workflow-audit.json`
+- **Workflow audit.** Every day at 10:35 UTC it asks the starter to run
+  `zizmor` on `main`, which writes `reports/workflow-audit.json`
   ([src/workflow_audit.rs](src/workflow_audit.rs)): the worst finding's
   severity, where the log is, and why if it couldn't finish. Pane's
   Threats: workflows light reads it. To see the findings, run

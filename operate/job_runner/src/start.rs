@@ -2,6 +2,9 @@
 //! another Worker may start, how often, and what it is told. A check here
 //! takes minutes, longer than a caller can wait, so `POST /start/<job>`
 //! answers at once and `GET /start/<job>` says whether it is still going.
+//! The daily workflow audit starts the same way (`POST /scheduled/<job>`, from
+//! its cron only), so a start that breaks turns pane's light red without
+//! anybody pressing it.
 //!
 //! The one starter (a second instance of the `Runner` Durable Object) keeps
 //! a [`Ledger`] in its storage and runs the check from its alarm, with the
@@ -16,13 +19,36 @@ use crate::{infra_drift, workflow_audit};
 /// `/start/<job>`.
 pub const START_PREFIX: &str = "/start/";
 
-/// How many times a day (UTC) a check may be started by hand. Container
+/// `/scheduled/<job>`: the starter's path for a cron. The Worker's own routes
+/// don't have it, so no caller can start a check uncounted.
+pub const SCHEDULED_PREFIX: &str = "/scheduled/";
+
+/// How many times a day (UTC) a person may start a check. Container
 /// time past the included allowance costs money (`docs/cost.toml`).
 pub const MOST_A_DAY: u32 = 3;
 
 /// A check still marked as going after this long has died: its alarm gets
 /// 15 minutes.
 pub const DEAD_AFTER_MS: u64 = 20 * 60 * 1000;
+
+/// Who asks for a check.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum By {
+    /// Somebody pressing Run now: at most [`MOST_A_DAY`].
+    Person,
+    /// The check's own cron, which doesn't use up a person's starts.
+    Schedule,
+}
+
+impl By {
+    #[must_use]
+    pub fn prefix(self) -> &'static str {
+        match self {
+            Self::Person => START_PREFIX,
+            Self::Schedule => SCHEDULED_PREFIX,
+        }
+    }
+}
 
 /// A check that may be started by hand: only those that change nothing but
 /// their own report.
@@ -57,7 +83,19 @@ impl Startable {
     /// The check a `/start/<job>` path names.
     #[must_use]
     pub fn at(path: &str) -> Option<Self> {
-        let name = path.strip_prefix(START_PREFIX)?;
+        Self::under(START_PREFIX, path)
+    }
+
+    /// The check the starter is asked for, and by whom.
+    #[must_use]
+    pub fn asked(path: &str) -> Option<(Self, By)> {
+        [By::Person, By::Schedule]
+            .into_iter()
+            .find_map(|by| Some((Self::under(by.prefix(), path)?, by)))
+    }
+
+    fn under(prefix: &str, path: &str) -> Option<Self> {
+        let name = path.strip_prefix(prefix)?;
         Self::ALL.into_iter().find(|job| job.name() == name)
     }
 }
@@ -77,10 +115,10 @@ struct Going {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Ledger {
     going: Option<Going>,
-    /// Why the last run started by hand failed; `None` when it reported.
+    /// Why the starter's last run failed; `None` when it reported.
     #[serde(default)]
     ended: BTreeMap<Startable, Option<String>>,
-    /// The day `started` counts, in days since 1970.
+    /// The day `started` counts people's starts of, in days since 1970.
     #[serde(default)]
     day: u64,
     #[serde(default)]
@@ -108,7 +146,7 @@ impl Ledger {
 
     /// Asks to start `job`: the status and answer, and whether an alarm must
     /// run it now. Asking again while it runs only says it is running.
-    pub fn start(&mut self, job: Startable, now_ms: u64) -> (u16, Said, bool) {
+    pub fn start(&mut self, job: Startable, by: By, now_ms: u64) -> (u16, Said, bool) {
         let refused = |status, why: String| {
             let said = Said {
                 job: job.name().to_string(),
@@ -126,27 +164,33 @@ impl Ledger {
             }
             return (202, self.said(job, now_ms), false);
         }
-        let today = now_ms / 86_400_000;
-        if self.day != today {
-            self.day = today;
-            self.started.clear();
+        if by == By::Person
+            && let Err(why) = self.count(job, now_ms / 86_400_000)
+        {
+            return refused(429, why);
         }
-        let count = self.started.entry(job).or_default();
-        if *count >= MOST_A_DAY {
-            return refused(
-                429,
-                format!(
-                    "it was already started {MOST_A_DAY} times today; it can start again after midnight UTC"
-                ),
-            );
-        }
-        *count += 1;
         self.going = Some(Going {
             job,
             since_ms: now_ms,
             taken: false,
         });
         (202, self.said(job, now_ms), true)
+    }
+
+    /// Counts one start of `job` by a person, or says why it is one too many.
+    fn count(&mut self, job: Startable, today: u64) -> Result<(), String> {
+        if self.day != today {
+            self.day = today;
+            self.started.clear();
+        }
+        let count = self.started.entry(job).or_default();
+        if *count >= MOST_A_DAY {
+            return Err(format!(
+                "it was already started {MOST_A_DAY} times today; it can start again after midnight UTC"
+            ));
+        }
+        *count += 1;
+        Ok(())
     }
 
     /// The alarm takes the run to do and when it was asked for; `None` when
@@ -199,6 +243,7 @@ pub fn unreported(asked_ms: u64, written_ms: Option<u64>) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use By::{Person, Schedule};
     use Startable::{InfraDrift, WorkflowAudit};
 
     const NOW: u64 = 1_798_350_000_000;
@@ -223,46 +268,86 @@ mod tests {
     fn a_run_starts_once_and_says_when_it_is_done() {
         let mut ledger = Ledger::default();
         assert!(!ledger.said(InfraDrift, NOW).running);
-        let (status, said, run) = ledger.start(InfraDrift, NOW);
+        let (status, said, run) = ledger.start(InfraDrift, Person, NOW);
         assert_eq!((status, said.running, run), (202, true, true));
         // A second tap follows the same run.
-        let (status, said, run) = ledger.start(InfraDrift, NOW + 1);
+        let (status, said, run) = ledger.start(InfraDrift, Person, NOW + 1);
         assert_eq!((status, said.running, run), (202, true, false));
         // The other check waits its turn.
-        let (status, said, run) = ledger.start(WorkflowAudit, NOW + 1);
+        let (status, said, run) = ledger.start(WorkflowAudit, Person, NOW + 1);
         assert_eq!((status, said.running, run), (409, false, false));
         assert_eq!(ledger.take(), Some((InfraDrift, NOW)));
         ledger.finish(InfraDrift, None);
         assert_eq!(ledger.said(InfraDrift, NOW + 2).error, None);
         assert!(!ledger.said(InfraDrift, NOW + 2).running);
-        assert!(ledger.start(WorkflowAudit, NOW + 2).2);
+        assert!(ledger.start(WorkflowAudit, Person, NOW + 2).2);
     }
 
     #[test]
     fn a_check_starts_three_times_a_day() {
         let mut ledger = Ledger::default();
         for _ in 0..MOST_A_DAY {
-            assert!(ledger.start(InfraDrift, NOW).2);
+            assert!(ledger.start(InfraDrift, Person, NOW).2);
             ledger.finish(InfraDrift, None);
         }
-        let (status, said, run) = ledger.start(InfraDrift, NOW);
+        let (status, said, run) = ledger.start(InfraDrift, Person, NOW);
         assert_eq!((status, run), (429, false));
         assert!(said.error.is_some());
-        assert!(ledger.start(WorkflowAudit, NOW).2, "each has its own count");
+        assert!(
+            ledger.start(WorkflowAudit, Person, NOW).2,
+            "each has its own count"
+        );
         ledger.finish(WorkflowAudit, None);
-        assert!(ledger.start(InfraDrift, NOW + 86_400_000).2);
+        assert!(ledger.start(InfraDrift, Person, NOW + 86_400_000).2);
+    }
+
+    #[test]
+    fn a_schedule_leaves_a_person_all_three_starts() {
+        let mut ledger = Ledger::default();
+        for by in [Schedule, Person, Schedule, Person, Person, Schedule] {
+            assert!(ledger.start(WorkflowAudit, by, NOW).2, "{by:?}");
+            assert_eq!(ledger.take(), Some((WorkflowAudit, NOW)));
+            ledger.finish(WorkflowAudit, None);
+        }
+        assert_eq!(ledger.start(WorkflowAudit, Person, NOW).0, 429);
+    }
+
+    #[test]
+    fn a_schedule_waits_for_a_check_a_person_started() {
+        let mut ledger = Ledger::default();
+        ledger.start(InfraDrift, Person, NOW);
+        assert_eq!(ledger.start(WorkflowAudit, Schedule, NOW).0, 409);
+        ledger.finish(InfraDrift, None);
+        // The same check pressed just before its cron: one run does for both.
+        ledger.start(WorkflowAudit, Person, NOW);
+        let (status, _, run) = ledger.start(WorkflowAudit, Schedule, NOW);
+        assert_eq!((status, run), (202, false));
+    }
+
+    #[test]
+    fn only_the_starter_knows_the_schedules_path() {
+        for job in Startable::ALL {
+            for by in [Person, Schedule] {
+                let path = format!("{}{}", by.prefix(), job.name());
+                assert_eq!(Startable::asked(&path), Some((job, by)));
+            }
+            let path = format!("/scheduled/{}", job.name());
+            assert_eq!(Startable::at(&path), None);
+            assert_eq!(crate::route("POST", &path), crate::Route::NotFound);
+        }
+        assert_eq!(Startable::asked("/run"), None);
     }
 
     #[test]
     fn a_run_that_died_says_so_and_is_not_run_again() {
         let mut ledger = Ledger::default();
-        ledger.start(InfraDrift, NOW);
+        ledger.start(InfraDrift, Person, NOW);
         assert!(ledger.take().is_some());
         // Its alarm never came back, and isn't retried.
         let later = NOW + DEAD_AFTER_MS;
         let said = ledger.said(InfraDrift, later);
         assert!(!said.running && said.error.is_some());
-        assert!(ledger.start(InfraDrift, later).2);
+        assert!(ledger.start(InfraDrift, Person, later).2);
         // Cloudflare retries an alarm that died.
         assert!(ledger.take().is_some());
         assert_eq!(ledger.take(), None);
@@ -273,10 +358,10 @@ mod tests {
     #[test]
     fn a_failure_is_kept_until_the_next_run() {
         let mut ledger = Ledger::default();
-        ledger.start(InfraDrift, NOW);
+        ledger.start(InfraDrift, Person, NOW);
         ledger.finish(InfraDrift, unreported(NOW, Some(NOW - 1)));
         assert!(ledger.said(InfraDrift, NOW).error.is_some());
-        assert_eq!(ledger.start(InfraDrift, NOW).1.error, None);
+        assert_eq!(ledger.start(InfraDrift, Person, NOW).1.error, None);
         assert_eq!(unreported(NOW, Some(NOW)), None);
         assert!(unreported(NOW, None).is_some());
     }
@@ -284,9 +369,9 @@ mod tests {
     #[test]
     fn the_ledger_round_trips_through_storage() -> Result<(), serde_json::Error> {
         let mut ledger = Ledger::default();
-        ledger.start(InfraDrift, NOW);
+        ledger.start(InfraDrift, Person, NOW);
         ledger.finish(InfraDrift, Some("x".into()));
-        ledger.start(WorkflowAudit, NOW);
+        ledger.start(WorkflowAudit, Person, NOW);
         let text = serde_json::to_string(&ledger)?;
         assert_eq!(serde_json::from_str::<Ledger>(&text)?, ledger);
         Ok(())

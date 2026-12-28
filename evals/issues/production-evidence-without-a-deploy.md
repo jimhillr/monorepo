@@ -5,12 +5,11 @@ tags: [agent-generated]
 epic: "Evals roadmap / Phase 2: Cover every project"
 order: 20
 added: 2026-12-26
-blocked_by: [operate/issues/job-runner-container.md]
 ---
 
 Run production checks every day for the projects no deploy checks: rules and tooling (standards, iam, infra, performance, reliability) and private Workers (operate, auth_sdk's account service). What counts for each is [evals decision 0001](../docs/decisions/0001-what-counts-as-production.md). Libraries are done (the `used-by` eval kind), and commands are [their own to-do](trycmd-cd-and-script-kind.md).
 
-It runs on our own [job runner](../../operate/job_runner/README.md), never a forge schedule, so it waits until that is seen working live.
+It runs on our own [job runner](../../operate/job_runner/README.md), never a forge schedule. That runner works live: its daily workflow audit reports to pane.
 
 1. Add an `observe` step to the job runner that checks out `main` and runs `evals run --stage observe` for every project whose `evals.toml` lists that stage. No step takes a command as text, so a rule check is a named one: its own eval kind naming a check in an allow-list in code (a `chores` or `cost` check to begin with), not a shell string.
 2. For a private Worker, read the report it keeps in R2 about its real work and fail when it is late, missing or says the work wasn't done. The event hub's daily report covers OPER-001 and OPER-002 if it says what was delivered and parked. A health answer alone proves nothing.
