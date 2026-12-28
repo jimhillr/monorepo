@@ -1,13 +1,12 @@
 use std::time::Duration;
 
-use openidconnect::core::CoreIdTokenClaims;
 use web_sys::UrlSearchParams;
 
 use crate::flow::{self, OidcClient, PendingLogin, SignedIn};
 use crate::page_cache;
 use crate::provider::{
     AccessToken, AppState, AuthError, AuthProvider, CsrfTokenState, CsrfTokenWrapper, NonceWrapper,
-    PkceVerifierWrapper, ProviderConfig,
+    PkceVerifierWrapper, ProviderConfig, User,
 };
 use crate::redirect::{logout_url, safe_return_path, strip_authorization_response};
 
@@ -20,7 +19,7 @@ pub struct WebAuthProvider {
     client_id: String,
     access_token: Option<AccessToken>,
     id_token: Option<String>,
-    id_token_claims: Option<CoreIdTokenClaims>,
+    user: Option<User>,
     return_to: Option<String>,
 }
 
@@ -80,8 +79,8 @@ impl WebAuthProvider {
                 (None, None)
             };
 
-        let (access_token, id_token, id_token_claims) = match signed_in {
-            Some(s) => (Some(s.access_token), Some(s.id_token), Some(s.claims)),
+        let (access_token, id_token, user) = match signed_in {
+            Some(s) => (Some(s.access_token), Some(s.id_token), Some(s.user)),
             None => (None, None, None),
         };
         Ok(WebAuthProvider {
@@ -90,7 +89,7 @@ impl WebAuthProvider {
             client_id: config.client_id,
             access_token,
             id_token,
-            id_token_claims,
+            user,
             return_to,
         })
     }
@@ -199,7 +198,7 @@ impl AuthProvider for WebAuthProvider {
     }
 
     fn user(&self) -> Option<crate::provider::User> {
-        self.id_token_claims.as_ref().map(flow::user_from_claims)
+        self.user.clone()
     }
 
     fn access_token(&self) -> Option<crate::provider::AccessToken> {

@@ -3,8 +3,10 @@
 extern crate self as auth_sdk;
 
 pub mod auth0;
+mod discovery;
 pub mod flags;
 pub mod flow;
+mod id_token;
 pub mod provider;
 pub mod redirect;
 

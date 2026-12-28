@@ -12,6 +12,7 @@ const TENANT = 'https://account.jimhillr.com';
 const CORS = { 'access-control-allow-origin': '*' };
 
 const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+const { privateKey: strangersKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const base64url = (value: string | Buffer) => Buffer.from(value).toString('base64url');
 
 function jwt(claims: object, key: KeyObject): string {
@@ -26,11 +27,20 @@ export interface PretendAuth0 {
   accessToken: string;
   /** The API each sign-in asked for, in order (`null` for none). */
   audiences: (string | null)[];
+  /** Claims to put in the ID token instead of the good ones. */
+  claims: object;
+  /** Signs the ID token with a key the tenant does not publish. */
+  forged: boolean;
 }
 
 /** Signs `sub`, called `name`, in whenever the page asks the tenant to. */
 export async function pretendAuth0(page: Page, sub: string, name: string): Promise<PretendAuth0> {
-  const tenant: PretendAuth0 = { accessToken: 'made-up-access-token', audiences: [] };
+  const tenant: PretendAuth0 = {
+    accessToken: 'made-up-access-token',
+    audiences: [],
+    claims: {},
+    forged: false,
+  };
   let asked = new URLSearchParams();
   const json = (route: Route, body: object) => route.fulfill({ json: body, headers: CORS });
 
@@ -79,10 +89,11 @@ export async function pretendAuth0(page: Page, sub: string, name: string): Promi
           nonce: asked.get('nonce'),
           iat: now,
           exp: now + 3600,
+          ...tenant.claims,
         };
         return json(route, {
           access_token: tenant.accessToken,
-          id_token: jwt(claims, privateKey),
+          id_token: jwt(claims, tenant.forged ? strangersKey : privateKey),
           token_type: 'Bearer',
           expires_in: 3600,
         });

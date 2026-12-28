@@ -400,7 +400,7 @@ mod tests {
     #[test]
     fn test_auth0_issuer_has_trailing_slash() {
         // Auth0's OIDC discovery returns its issuer with a trailing slash and
-        // openidconnect compares it exactly; the auth_sdk helper adds it.
+        // auth_sdk compares it exactly; its Auth0 helper adds it.
         let urls = auth_sdk::auth0::Auth0Urls::from_domain(auth::AUTH0_DOMAIN).ok();
         assert_eq!(
             urls.as_ref().map(|u| u.issuer.as_str()),

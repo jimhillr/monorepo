@@ -34,7 +34,7 @@ pub fn logout_url(
     post_logout_redirect: &str,
 ) -> Result<String, AuthError> {
     let endpoint = format!("{}/oidc/logout", issuer.trim_end_matches('/'));
-    let url = openidconnect::url::Url::parse_with_params(
+    let url = oauth2::url::Url::parse_with_params(
         &endpoint,
         [
             ("client_id", client_id),

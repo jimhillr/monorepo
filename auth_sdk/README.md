@@ -37,8 +37,8 @@ The auth SDK implements multiple layers of security for OAuth2/OIDC flows:
 - **PKCE (Proof Key for Code Exchange)**: Protects against authorization code interception attacks
 - **CSRF Protection**: Uses state parameter validation to prevent cross-site request forgery
 - **Nonce Validation**: Validates ID token nonce to prevent replay attacks (OIDC). A token response without an ID token is rejected, so this check can't be skipped
+- **ID token check**: `src/id_token.rs` checks the signature (RS256 only), issuer, audience and expiry before anyone counts as signed in ([decision 0010](docs/decisions/0010-our-own-id-token-check.md))
 - **Callback Check**: A native callback must be to the configured redirect URI (scheme, host, port and path), and an `error` response becomes `AuthError::AuthorizationDenied`
-- **ID Token Verification**: Automatically validates ID token signatures and claims (OIDC)
 - **SSRF Protection**: Disables HTTP redirects on non-wasm32 targets to prevent server-side request forgery
 
 ## Configuration
@@ -147,4 +147,4 @@ if choices.is("sponsor", "on") { /* show it */ }
 - [User guide](docs/user/README.md) - for admins giving people access, and developers adding sign-in
 
 - [Native sign-in plan](docs/plans/2026-11-native-sign-in.md) - desktop and mobile sign-in, in phases
-- [OAuth2 vs OpenID Connect Research](docs/oauth2_vs_openidconnect_research.md) - Comprehensive comparison and recommendation for migrating to the `openidconnect` crate
+- [Our own ID token check](docs/decisions/0010-our-own-id-token-check.md) - why `auth_sdk` checks ID tokens itself instead of through the `openidconnect` crate, whose [research](docs/oauth2_vs_openidconnect_research.md) it replaces

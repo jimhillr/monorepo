@@ -109,7 +109,7 @@ impl PkceVerifierWrapper {
     }
 }
 
-/// Internal wrapper for nonce that doesn't expose openidconnect types
+/// Internal wrapper for nonce that doesn't expose how it is made
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct NonceWrapper(pub(crate) String);
 

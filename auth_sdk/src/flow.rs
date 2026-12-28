@@ -7,35 +7,62 @@
 //! `native`.
 //!
 //! Security checks live here once, so no platform can skip one:
-//! PKCE, the `state` (CSRF) check, a required ID token whose nonce, issuer,
-//! audience and signature `openidconnect` validates, and (off wasm32) an HTTP
-//! client that never follows redirects.
+//! PKCE, the `state` (CSRF) check, a required ID token whose signature,
+//! issuer, audience, expiry and nonce `id_token` checks, and (off wasm32) an
+//! HTTP client that never follows redirects.
 
 use std::time::Duration;
 
-use openidconnect::{
-    AuthorizationCode, ClientId, CsrfToken, EndpointMaybeSet, EndpointNotSet, EndpointSet,
-    IssuerUrl, Nonce, OAuth2TokenResponse, PkceCodeChallenge, PkceCodeVerifier, RedirectUrl, Scope,
-    TokenResponse,
-    core::{CoreAuthenticationFlow, CoreClient, CoreIdTokenClaims, CoreProviderMetadata},
+use oauth2::{
+    AuthUrl, AuthorizationCode, Client, ClientId, CsrfToken, EndpointNotSet, EndpointSet,
+    ExtraTokenFields, PkceCodeChallenge, PkceCodeVerifier, RedirectUrl, Scope,
+    StandardRevocableToken, StandardTokenResponse, TokenResponse, TokenUrl,
+    basic::{
+        BasicErrorResponse, BasicRevocationErrorResponse, BasicTokenIntrospectionResponse,
+        BasicTokenType,
+    },
     reqwest,
     url::Url,
 };
+use serde::{Deserialize, Serialize};
 
+use crate::discovery;
+use crate::id_token::{self, Expected, Jwk};
 use crate::provider::{AccessToken, AuthError, ProviderConfig, User};
 
-// The CoreClient with OIDC discovery endpoints configured. Type parameters
-// are endpoint states: auth URL set, device auth, introspection and
-// revocation not set, token URL set (needed by exchange_code), userinfo
-// maybe set.
-pub(crate) type OidcClient = CoreClient<
+/// What OpenID Connect adds to an OAuth 2.0 token response.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct IdTokenField {
+    id_token: Option<String>,
+}
+
+impl ExtraTokenFields for IdTokenField {}
+
+// The type parameters after the token types say which endpoints are set:
+// the authorize and token URLs, and no device, introspection or revocation
+// URL.
+type CodeFlowClient = Client<
+    BasicErrorResponse,
+    StandardTokenResponse<IdTokenField, BasicTokenType>,
+    BasicTokenIntrospectionResponse,
+    StandardRevocableToken,
+    BasicRevocationErrorResponse,
     EndpointSet,
     EndpointNotSet,
     EndpointNotSet,
     EndpointNotSet,
     EndpointSet,
-    EndpointMaybeSet,
 >;
+
+/// A public client of one provider, and what its ID tokens are checked
+/// against.
+#[derive(Clone)]
+pub(crate) struct OidcClient {
+    code_flow: CodeFlowClient,
+    issuer: String,
+    client_id: String,
+    keys: Vec<Jwk>,
+}
 
 /// The scopes every sign-in asks for. `openid` is what makes it OIDC and
 /// returns an ID token; `profile` and `email` fill [`User`].
@@ -67,14 +94,13 @@ impl std::fmt::Debug for PendingLogin {
 
 /// A finished sign-in: the access token and who signed in.
 #[derive(Clone)]
+#[non_exhaustive]
 pub struct SignedIn {
     pub access_token: AccessToken,
     /// The validated ID token as it came, for an API that has to check when
     /// the person signed in (decision 0008). Keep it in memory only.
     pub id_token: String,
     pub user: User,
-    #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
-    pub(crate) claims: CoreIdTokenClaims,
 }
 
 impl std::fmt::Debug for SignedIn {
@@ -122,34 +148,26 @@ pub(crate) async fn discover(config: &ProviderConfig) -> Result<OidcClient, Auth
         AuthError::ConfigError("issuer_url is required".to_string())
     })?;
     tracing::info!("Using OIDC discovery with issuer: {issuer_url}");
-    let issuer = IssuerUrl::new(issuer_url).map_err(|_| AuthError::ParseError)?;
-    let redirect_url =
-        RedirectUrl::new(config.redirect_url.clone()).map_err(|_| AuthError::ParseError)?;
+    let parse_error = |_| AuthError::ParseError;
+    Url::parse(&issuer_url).map_err(parse_error)?;
+    let redirect_url = RedirectUrl::new(config.redirect_url.clone()).map_err(parse_error)?;
 
-    let provider_metadata = CoreProviderMetadata::discover_async(issuer, &http_client()?)
-        .await
-        .map_err(|e| {
-            tracing::error!("Failed to fetch OIDC discovery document: {e}");
-            AuthError::OidcDiscoveryFailed(e.to_string())
-        })?;
-
-    let token_endpoint = provider_metadata
-        .token_endpoint()
-        .ok_or_else(|| {
-            AuthError::OidcDiscoveryFailed(
-                "Provider metadata missing required token_endpoint".to_string(),
-            )
-        })?
-        .clone();
+    let provider = discovery::fetch(&http_client()?, &issuer_url).await?;
+    let bad_endpoint = |e| AuthError::OidcDiscoveryFailed(format!("bad endpoint: {e}"));
+    let auth_url = AuthUrl::new(provider.authorization_endpoint).map_err(bad_endpoint)?;
+    let token_url = TokenUrl::new(provider.token_endpoint).map_err(bad_endpoint)?;
 
     // No client secret: these are public clients, protected by PKCE.
-    Ok(CoreClient::from_provider_metadata(
-        provider_metadata,
-        ClientId::new(config.client_id.clone()),
-        None,
-    )
-    .set_redirect_uri(redirect_url)
-    .set_token_uri(token_endpoint))
+    let code_flow = Client::new(ClientId::new(config.client_id.clone()))
+        .set_auth_uri(auth_url)
+        .set_token_uri(token_url)
+        .set_redirect_uri(redirect_url);
+    Ok(OidcClient {
+        code_flow,
+        issuer: issuer_url,
+        client_id: config.client_id.clone(),
+        keys: provider.keys,
+    })
 }
 
 /// Start a sign-in: the URL to send the user to, and what finishing it needs.
@@ -166,11 +184,12 @@ pub(crate) fn begin(
     max_age: Option<Duration>,
 ) -> (Url, PendingLogin) {
     let (pkce_challenge, pkce_verifier) = PkceCodeChallenge::new_random_sha256();
-    let mut request = client.authorize_url(
-        CoreAuthenticationFlow::AuthorizationCode,
-        CsrfToken::new_random,
-        Nonce::new_random,
-    );
+    // As random as the `state`: 128 bits, fresh for each sign-in.
+    let nonce = CsrfToken::new_random().into_secret();
+    let mut request = client
+        .code_flow
+        .authorize_url(CsrfToken::new_random)
+        .add_extra_param("nonce", nonce.clone());
     for scope in SCOPES {
         request = request.add_scope(Scope::new(scope.to_string()));
     }
@@ -178,15 +197,15 @@ pub(crate) fn begin(
         request = request.add_extra_param("audience", audience.to_string());
     }
     if let Some(max_age) = max_age {
-        request = request.set_max_age(max_age);
+        request = request.add_extra_param("max_age", max_age.as_secs().to_string());
     }
-    let (url, csrf_token, nonce) = request.set_pkce_challenge(pkce_challenge).url();
+    let (url, csrf_token) = request.set_pkce_challenge(pkce_challenge).url();
     (
         url,
         PendingLogin {
             csrf_token: csrf_token.secret().clone(),
             pkce_verifier: pkce_verifier.secret().clone(),
-            nonce: nonce.secret().clone(),
+            nonce,
         },
     )
 }
@@ -202,6 +221,7 @@ pub(crate) async fn finish(
     check_state(&pending.csrf_token, state)?;
 
     let token_response = client
+        .code_flow
         .exchange_code(AuthorizationCode::new(code.to_string()))
         .set_pkce_verifier(PkceCodeVerifier::new(pending.pkce_verifier))
         .request_async(&http_client()?)
@@ -211,21 +231,36 @@ pub(crate) async fn finish(
             AuthError::TokenExchangeError(e.to_string())
         })?;
 
-    let id_token = require_id_token(token_response.id_token())?;
-    let claims = id_token
-        .claims(&client.id_token_verifier(), &Nonce::new(pending.nonce))
-        .map_err(|e| {
-            tracing::error!("ID token validation failed: {e}");
-            AuthError::IdTokenValidationFailed(e.to_string())
-        })?
-        .clone();
+    let id_token = require_id_token(token_response.extra_fields().id_token.clone())?;
+    let expected = Expected {
+        issuer: &client.issuer,
+        client_id: &client.client_id,
+        nonce: &pending.nonce,
+        now: now()?,
+    };
+    let user = id_token::verify(&id_token, &client.keys, &expected).map_err(|refusal| {
+        tracing::error!("ID token validation failed: {refusal}");
+        AuthError::IdTokenValidationFailed(refusal.to_string())
+    })?;
     tracing::info!("Sign-in finished: ID token validated");
 
     Ok(SignedIn {
         access_token: AccessToken::new(token_response.access_token().secret().clone()),
-        id_token: id_token.to_string(),
-        user: user_from_claims(&claims),
-        claims,
+        id_token,
+        user,
+    })
+}
+
+/// The time since the Unix epoch, by the device's clock.
+fn now() -> Result<Duration, AuthError> {
+    #[cfg(not(target_arch = "wasm32"))]
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok();
+    #[cfg(target_arch = "wasm32")]
+    let now = Duration::try_from_secs_f64(js_sys::Date::now() / 1000.0).ok();
+    now.ok_or_else(|| {
+        AuthError::IdTokenValidationFailed("the device's clock is before 1970".to_string())
     })
 }
 
@@ -246,22 +281,6 @@ pub(crate) fn require_id_token<T>(id_token: Option<T>) -> Result<T, AuthError> {
         tracing::error!("No ID token in the token response");
         AuthError::IdTokenValidationFailed("no ID token in the token response".to_string())
     })
-}
-
-/// The standard claims of a validated ID token.
-pub(crate) fn user_from_claims(claims: &CoreIdTokenClaims) -> User {
-    User {
-        sub: claims.subject().to_string(),
-        name: claims
-            .name()
-            .and_then(|n| n.get(None).map(|v| v.as_str().to_string())),
-        email: claims.email().map(|v| v.as_str().to_string()),
-        email_verified: claims.email_verified(),
-        picture: claims
-            .picture()
-            .and_then(|p| p.get(None).map(|v| v.as_str().to_string())),
-        preferred_username: claims.preferred_username().map(|v| v.as_str().to_string()),
-    }
 }
 
 /// The `code` and `state` of an authorization callback URL.
@@ -323,26 +342,6 @@ pub fn parse_callback(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    /// Auth0 sends `updated_at` as an RFC 3339 string, not seconds. Without
-    /// openidconnect's `accept-rfc3339-timestamps` feature every Auth0
-    /// sign-in that asks for `profile` failed after the token exchange.
-    #[test]
-    fn auth0_id_token_claims_with_a_string_updated_at_parse() {
-        let claims: CoreIdTokenClaims = serde_json::from_value(serde_json::json!({
-            "iss": "https://dev-jdadpn4pckxevrv5.us.auth0.com/",
-            "aud": "client",
-            "sub": "auth0|abc",
-            "iat": 1_765_580_000,
-            "exp": 1_765_616_000,
-            "nonce": "n",
-            "name": "Jim",
-            "updated_at": "2026-12-12T23:01:00.123Z",
-        }))
-        .expect("Auth0 claims parse");
-        assert_eq!(user_from_claims(&claims).sub, "auth0|abc");
-        assert!(claims.updated_at().is_some());
-    }
 
     const REDIRECT: &str = "http://127.0.0.1:53682/callback";
 

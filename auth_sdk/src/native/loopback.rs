@@ -457,15 +457,14 @@ mod tests {
             timeout: Duration::from_secs(5),
         };
         sign_in_with(config(issuer), &loopback, |authorize_url| {
-            let url =
-                openidconnect::url::Url::parse(authorize_url).map_err(|_| AuthError::ParseError)?;
+            let url = oauth2::url::Url::parse(authorize_url).map_err(|_| AuthError::ParseError)?;
             let param = |name: &str| {
                 url.query_pairs()
                     .find(|(k, _)| k == name)
                     .map(|(_, v)| v.into_owned())
                     .unwrap_or_default()
             };
-            let redirect = openidconnect::url::Url::parse(&param("redirect_uri"))
+            let redirect = oauth2::url::Url::parse(&param("redirect_uri"))
                 .map_err(|_| AuthError::ParseError)?;
             let port = redirect.port().unwrap_or_default();
             let state = state.map_or_else(|| param("state"), str::to_string);

@@ -1,6 +1,6 @@
 //! Auth0 endpoint URLs built from one tenant domain.
 //!
-//! Auth0 publishes its OIDC issuer with a trailing slash, and `openidconnect`
+//! Auth0 publishes its OIDC issuer with a trailing slash, and discovery
 //! compares the configured issuer to it as an exact string, so an issuer
 //! without the slash fails discovery on every page load. Apps used to keep
 //! the issuer, authorize and token URLs as three hand-written constants,

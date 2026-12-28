@@ -1,5 +1,5 @@
 # auth_sdk: threat model. Format and rules: standards/docs/security.md
-reviewed = "2026-12-23"
+reviewed = "2026-12-27"
 summary = "Rust library for OAuth2 and OpenID Connect sign-in, used by cahokia and cookbook in the browser, with a native (desktop and mobile) client in progress. The library holds no secrets; apps pass in their public client id. The account service (account_worker/) is a private Worker that holds one Auth0 key."
 
 [[surface]]
@@ -29,13 +29,13 @@ setting = "rotate-infra-mint-quarterly"
 id = "AUTH-T1"
 stride = "spoofing"
 what = "An intercepted authorization code or forged callback signs someone in as another user."
-mitigation = "PKCE, a random state checked on return (CSRF), and the ID token's nonce, issuer and audience validated through openidconnect. A token response without an ID token is rejected, so the nonce check can't be skipped. All of it lives once in src/flow.rs, shared by web and native, and is tested natively."
+mitigation = "PKCE, a random state checked on return (CSRF), and the ID token's nonce, issuer and audience checked by src/id_token.rs, with its signature and expiry (decision 0010). A token response without an ID token is rejected, so the nonce check can't be skipped. All of it lives once in src/flow.rs, shared by web and native, and is tested natively."
 
 [[threat]]
 id = "AUTH-T2"
 stride = "information-disclosure"
-what = "A vulnerable crypto dependency leaks keys (RUSTSEC-2023-0071 in rsa, through openidconnect)."
-mitigation = "We only verify Auth0 tokens with a public key, which that attack doesn't touch; the advisory is tracked in auth_sdk/issues/threat-check-advisories-openidconnect.md."
+what = "A vulnerable crypto dependency leaks keys, as rsa 0.9 could (RUSTSEC-2023-0071)."
+mitigation = "The library is on rsa 0.10, which has the fix, and only checks Auth0 tokens with a public key, so it holds no private key to leak. The daily dependency check reports new advisories (SEC-003)."
 
 [[threat]]
 id = "AUTH-T3"

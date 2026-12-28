@@ -1,5 +1,7 @@
 # OAuth2 vs OpenID Connect Crate Research
 
+**Superseded 2026-12-27** by [decision 0010](decisions/0010-our-own-id-token-check.md): `openidconnect` still needs a vulnerable `rsa`, so we dropped it.
+
 **Date:** 2025-12-29  
 **Author:** GitHub Copilot Agent  
 **Related Issue:** Research openidconnect crate to see if it is a better choice compared with oauth2 crate
