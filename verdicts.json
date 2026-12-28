@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-27T23:55:35.555658074Z",
+  "generated_at": "2026-12-28T00:17:01.859575298Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 25,
-    "percent": 13.1,
-    "musts_percent": 20.2,
-    "judged_percent": 16.8,
+    "percent": 13.0,
+    "musts_percent": 19.6,
+    "judged_percent": 16.5,
     "warn_below": 80.0,
     "warning": true
   },
@@ -71,10 +71,10 @@
     },
     {
       "project": "auth_sdk",
-      "musts": 7,
+      "musts": 8,
       "musts_in_production": 0,
       "coverage": {
-        "requirements": 10,
+        "requirements": 11,
         "met": 0,
         "percent": 0.0,
         "musts_met": 0,
@@ -170,6 +170,15 @@
           "verdict": "unknown",
           "reasons": [
             "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "AUTH-011",
+          "title": "Nobody's email is kept once their request is answered",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
           ]
         }
       ]
@@ -1140,11 +1149,11 @@
       "musts_in_production": 8,
       "coverage": {
         "requirements": 24,
-        "met": 16,
-        "percent": 66.7,
-        "musts_met": 7,
-        "musts_percent": 87.5,
-        "warning": false
+        "met": 15,
+        "percent": 62.5,
+        "musts_met": 6,
+        "musts_percent": 75.0,
+        "warning": true
       },
       "requirements": [
         {
@@ -1329,7 +1338,11 @@
           "requirement": "BEAR-024",
           "title": "What is certain comes before any odds",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "clinch-every-last-week has no ci results yet",
+            "clinch-seasons-played-forward has no ci results yet"
+          ]
         }
       ]
     },
