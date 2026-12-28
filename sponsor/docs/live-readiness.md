@@ -36,7 +36,7 @@ gates are in [threat.md](threat.md).
 | PH-401 musts green in production for 14 days | Not met | Needs PH-302 first |
 | PH-402 watched by operate with paging | Not met | [watch-for-abuse.md](../issues/watch-for-abuse.md), after operate's watchdog |
 | PH-403 backups inventory and export | Met | No store holds anything about a person; the funnel counts are Analytics Engine, tier 4 "accept the loss" in the [backups inventory](../../reliability/docs/backups/inventory.md) |
-| PH-404 no open FIX, quality at the ratchet | Not met | Two form bugs found on 2026-12-28, each a FIX in [issues/](../issues/) once that audit is harvested: a typed "Other" amount is ignored, so the form sends $10 (`typed-amount-is-the-amount`), and a form mistake resets the amount and the monthly choice (`form-error-keeps-choices`). [quality.toml](quality.toml) baseline is 0 |
+| PH-404 no open FIX, quality at the ratchet | Met | No FIX in [issues/](../issues/) or the code since the two form bugs were fixed (checked 2026-12-28); [quality.toml](quality.toml) baseline is 0 |
 | PH-405 WEB rules pass on production | Not met | [page-review.md](../issues/page-review.md) |
 | PH-406 a rollback done or rehearsed | Not met | [rehearse-rollback.md](../issues/rehearse-rollback.md) |
 | PH-407 in-app feedback and support inbox on our endpoint | Not met | [feedback-and-support.md](../issues/feedback-and-support.md) |
