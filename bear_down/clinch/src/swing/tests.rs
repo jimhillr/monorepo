@@ -344,9 +344,11 @@ fn the_wrong_season_week_or_shape_is_refused() {
         };
         swings(&season(&schedule, year), None, yearly).err()
     };
-    // Before week 15 the last week it takes is still to play.
-    assert_eq!(refused(&mut yearly, 2024, 15), Some(Refusal::TooLate));
-    assert_eq!(refused(&mut yearly, 2024, 18), Some(Refusal::TooLate));
+    yearly.seasons.to = 2023;
+    assert_eq!(
+        swings(&year(2024), None, &yearly),
+        Err(Refusal::NothingLeft)
+    );
     // Bills at Bengals was never played.
     assert_eq!(refused(&mut yearly, 2022, 5), Some(Refusal::Shape));
     // Two wild cards.

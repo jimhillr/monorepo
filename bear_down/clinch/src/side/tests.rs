@@ -88,6 +88,12 @@ fn root_for(field: &Field, abbr: &str, id: &str) -> Side {
     }
 }
 
+/// The home rates of `yearly-curve/curve.toml` as the sums use them, in whole
+/// ten-thousandths: the range rounded outward, and the curve's own.
+const LOW: f64 = 0.5157;
+const HIGH: f64 = 0.5836;
+const USUAL: f64 = 0.5708;
+
 /// A swing in hundredths of a point of title chance.
 fn hundredths(side: Side) -> i64 {
     side.swing * 10_000 / WORTH
@@ -115,7 +121,7 @@ fn giants_over_lions_holds_on_the_curve() {
     let field = before_sunday();
     let bears = root_for(&field, "CHI", "2026_16_NYG_DET");
     assert_eq!((bears.team, bears.every_finish), (team("NYG"), false));
-    assert_eq!(hundredths(bears), 28);
+    assert_eq!(hundredths(bears), 29);
     let vikings = root_for(&field, "MIN", "2026_16_NYG_DET");
     assert_eq!((vikings.team, vikings.every_finish), (team("NYG"), false));
     assert_eq!(hundredths(vikings), 1);
@@ -210,7 +216,7 @@ fn at(road: &[i64], h: f64) -> f64 {
 #[test]
 fn one_team_of_two_equal_conferences_wins() {
     for seeds in [6, 7] {
-        for h in [0.5133, 0.55, 0.5929] {
+        for h in [LOW, 0.55, HIGH] {
             let all: f64 = roads(seeds).iter().map(|road| at(road, h)).sum();
             assert!((all - 0.5).abs() < 1e-12, "{seeds} seeds at {h}");
         }
@@ -238,11 +244,11 @@ fn the_columns_add_up_to_the_road() {
                         weight * value(columns[usize::try_from(j).unwrap_or(0)])
                     })
                     .sum();
-                let h = 0.5133 + t * (0.5929 - 0.5133);
+                let h = LOW + t * (HIGH - LOW);
                 assert!((sum - at(road, h)).abs() < 1e-8, "seed {}", place + 1);
             }
             let curve = value(columns[ON_THE_CURVE]);
-            assert!((curve - at(road, 0.5678)).abs() < 1e-8);
+            assert!((curve - at(road, USUAL)).abs() < 1e-8);
         }
     }
 }
@@ -410,7 +416,7 @@ fn holds(
     game: usize,
 ) {
     let mut truth = [f64::INFINITY; 2];
-    for (end, h) in [0.5133, 0.5929].into_iter().enumerate() {
+    for (end, h) in [LOW, HIGH].into_iter().enumerate() {
         let true_swing = swing(finishes, field, odds, game, h);
         for (place, case) in [&total.home, &total.away].into_iter().enumerate() {
             let least = value(case.least[[0, COLUMNS - 1][end]]);

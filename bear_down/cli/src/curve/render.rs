@@ -14,20 +14,22 @@ pub fn render(yearly: &Yearly) -> String {
 # point 3. The games behind it are in games.csv, next to this file.
 #
 # chance the home team wins = 1 / (1 + e^-(home_edge + slope x gap))
-# At a neutral site, home_edge is left out.
+# At a neutral site, home_edge is left out. gap = home rating - away rating,
+# and a team's rating is (wins + games x start) / (games played + games), with
+# start = 0.5 + kept x (last season's win percentage - 0.5).
 
 [seasons]
 from = {}
 to = {}
 
-# Regular-season games. The curves leave out ties and neutral sites.
+# Regular-season games. The curve leaves out ties and neutral sites.
 [counts]
 played = {}
 ties = {}
 neutral = {}
 
 # How often the home team wins between even teams: from the lowest end of the
-# 95% ranges of the two late curves below to the highest.
+# 95% ranges of the two curves below to the highest.
 [home_range]
 low = {:.6}
 high = {:.6}
@@ -40,38 +42,16 @@ high = {:.6}
         yearly.home_range.low,
         yearly.home_range.high,
     );
-    curve(
-        &mut text,
-        "Week 10 on. gap = home win percentage - away win percentage.",
-        "late",
-        &yearly.late,
-    );
-    curve(
-        &mut text,
-        "The same for the last five seasons, for home_range only.",
-        "late_last_five",
-        &yearly.late_last_five,
-    );
-    text.push_str(
-        "
-# The whole season. gap = home rating - away rating, and a team's rating is
-# (wins + games x start) / (games played + games), with
-# start = 0.5 + kept x (last season's win percentage - 0.5).
-",
-    );
-    let season = &yearly.whole_season;
     let _ = write!(
         text,
-        "\n[whole_season.opening]\ngames = {:.1}\nkept = {:.1}\n",
-        season.opening.games, season.opening.kept
+        "\n# How last season's record counts.\n[opening]\ngames = {:.1}\nkept = {:.1}\n",
+        yearly.opening.games, yearly.opening.kept
     );
-    numbers(&mut text, "whole_season.curve", &season.curve);
+    text.push_str("\n# Every week, all the seasons.");
+    numbers(&mut text, "curve", &yearly.curve);
+    text.push_str("\n# The same for the last five seasons, for home_range only.");
+    numbers(&mut text, "last_five", &yearly.last_five);
     text
-}
-
-fn curve(text: &mut String, comment: &str, name: &str, curve: &Curve) {
-    let _ = write!(text, "\n# {comment}");
-    numbers(text, name, curve);
 }
 
 fn numbers(text: &mut String, name: &str, curve: &Curve) {

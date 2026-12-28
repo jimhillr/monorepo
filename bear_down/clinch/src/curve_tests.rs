@@ -29,10 +29,11 @@ fn percent(chance: f64) -> f64 {
 #[test]
 fn close_records_are_close() {
     let yearly = yearly();
-    let (better, worse) = (record(7, 6), record(6, 7));
-    let at = |home, away, site| percent(yearly.late_chance(home, away, site));
+    let even = record(8, 8);
+    let (better, worse) = (form(record(7, 6), even), form(record(6, 7), even));
+    let at = |home, away, site| percent(yearly.season_chance(home, away, site));
     assert_eq!(at(better, worse, Site::Home), 61.0);
-    assert_eq!(at(worse, better, Site::Home), 52.0);
+    assert_eq!(at(worse, better, Site::Home), 53.0);
     assert_eq!(at(better, better, Site::Home), 57.0);
     assert_eq!(at(better, better, Site::Neutral), 50.0);
 }
@@ -62,7 +63,7 @@ fn week_one_starts_from_last_seasons_record() {
 
 #[test]
 fn a_team_new_to_the_league_starts_even() {
-    let opening = yearly().whole_season.opening;
+    let opening = yearly().opening;
     let new = Form::default();
     assert_eq!(opening.rating(new), 0.5);
     assert_eq!(opening.rating(form(Record::default(), record(8, 8))), 0.5);
@@ -70,7 +71,7 @@ fn a_team_new_to_the_league_starts_even() {
 
 #[test]
 fn this_seasons_games_take_over() {
-    let opening = yearly().whole_season.opening;
+    let opening = yearly().opening;
     let last = record(2, 15);
     let ratings: Vec<f64> = [0, 4, 8, 16]
         .map(|wins| opening.rating(form(record(wins, 0), last)))

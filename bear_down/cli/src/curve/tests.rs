@@ -4,7 +4,7 @@ use bear_down_core::{Record, Team};
 use super::before::{Before, each};
 use super::fit::{Sample, fit};
 use super::games::{Played, last_finished, read};
-use super::{Args, LAST_SEASON, build, late_gap, opened_gap, parse_args, samples};
+use super::{Args, LAST_SEASON, build, opened_gap, parse_args, samples};
 
 /// The committed games the committed curve was fitted to.
 const GAMES: &str = include_str!("../../../data/yearly-curve/games.csv");
@@ -43,24 +43,14 @@ fn the_curve_has_the_decisions_numbers() {
     let yearly = yearly();
     assert_eq!((yearly.seasons.from, yearly.seasons.to), (2001, 2025));
     assert_eq!((yearly.counts.played, yearly.counts.ties), (6471, 15));
-    assert_eq!(yearly.late.games, 3143);
-    close(yearly.late.home_edge, 0.273, 0.0005);
-    close(yearly.late.home_edge_error, 0.038, 0.0005);
-    close(yearly.late.slope, 2.498, 0.0005);
-    close(yearly.late.slope_error, 0.143, 0.0005);
-    close(yearly.home_range.low, 0.513, 0.0005);
-    close(yearly.home_range.high, 0.593, 0.0005);
-}
-
-/// The whole-season formula in the plan for picks from week 1.
-#[test]
-fn the_whole_season_curve_has_the_plans_numbers() {
-    let curve = yearly().whole_season.curve;
+    let curve = yearly.curve;
     assert_eq!(curve.games, 6391);
     close(curve.home_edge, 0.285, 0.0005);
     close(curve.home_edge_error, 0.027, 0.0005);
     close(curve.slope, 4.126, 0.0005);
     close(curve.slope_error, 0.180, 0.0005);
+    close(yearly.home_range.low, 0.516, 0.0005);
+    close(yearly.home_range.high, 0.584, 0.0005);
 }
 
 #[test]
@@ -235,13 +225,16 @@ fn likelihood(said: &[(f64, bool)]) -> f64 {
 #[test]
 fn yearly_curve_holds_on_seasons_it_was_not_fitted_to() {
     let games = games(GAMES);
-    let late = held_out(&games, late_gap);
+    // From week 10 on, records say the most and picks matter the most.
+    let late = held_out(&games, |game| {
+        (game.game.week >= 10).then(|| opened_gap(LAST_SEASON, game))
+    });
     assert_eq!(late.len(), 1890);
     let worst = worst_tenth(&late);
-    assert!(worst < 4.0, "off by {worst} points");
+    assert!(worst < 5.0, "off by {worst} points");
     let whole = held_out(&games, |game| Some(opened_gap(LAST_SEASON, game)));
     let worst = worst_tenth(&whole);
-    assert!(worst < 5.0, "the whole season is off by {worst} points");
+    assert!(worst < 5.0, "every week is off by {worst} points");
 }
 
 /// Every pair is judged only on seasons its curve wasn't fitted to. About 2

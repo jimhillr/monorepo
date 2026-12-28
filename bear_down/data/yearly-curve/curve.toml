@@ -4,54 +4,45 @@
 # point 3. The games behind it are in games.csv, next to this file.
 #
 # chance the home team wins = 1 / (1 + e^-(home_edge + slope x gap))
-# At a neutral site, home_edge is left out.
+# At a neutral site, home_edge is left out. gap = home rating - away rating,
+# and a team's rating is (wins + games x start) / (games played + games), with
+# start = 0.5 + kept x (last season's win percentage - 0.5).
 
 [seasons]
 from = 2001
 to = 2025
 
-# Regular-season games. The curves leave out ties and neutral sites.
+# Regular-season games. The curve leaves out ties and neutral sites.
 [counts]
 played = 6471
 ties = 15
 neutral = 65
 
 # How often the home team wins between even teams: from the lowest end of the
-# 95% ranges of the two late curves below to the highest.
+# 95% ranges of the two curves below to the highest.
 [home_range]
-low = 0.513361
-high = 0.592833
+low = 0.515797
+high = 0.583546
 
-# Week 10 on. gap = home win percentage - away win percentage.
-[late]
-games = 3143
-home_wins = 1754
-home_edge = 0.272884
-home_edge_error = 0.038185
-slope = 2.498318
-slope_error = 0.143416
-
-# The same for the last five seasons, for home_range only.
-[late_last_five]
-games = 669
-home_wins = 367
-home_edge = 0.214573
-home_edge_error = 0.082202
-slope = 2.562559
-slope_error = 0.323249
-
-# The whole season. gap = home rating - away rating, and a team's rating is
-# (wins + games x start) / (games played + games), with
-# start = 0.5 + kept x (last season's win percentage - 0.5).
-
-[whole_season.opening]
+# How last season's record counts.
+[opening]
 games = 10.0
 kept = 0.4
 
-[whole_season.curve]
+# Every week, all the seasons.
+[curve]
 games = 6391
 home_wins = 3589
 home_edge = 0.285306
 home_edge_error = 0.026553
 slope = 4.125543
 slope_error = 0.180380
+
+# The same for the last five seasons, for home_range only.
+[last_five]
+games = 1329
+home_wins = 717
+home_edge = 0.176138
+home_edge_error = 0.057616
+slope = 4.020050
+slope_error = 0.394793

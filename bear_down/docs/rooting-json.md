@@ -42,6 +42,25 @@ line for each of `ways` saying when they do (empty where they can't),
 `strength_of_schedule`, lists like `strength` for the ways that are sure to end
 level, whose `strength` is empty.
 
+`proven`, for the current week, has the sides proven to give the
+team the better chance of winning the Super Bowl
+([decision 0027](decisions/0027-a-pick-is-proven-from-stated-axioms.md)). No
+page reads it yet, and nothing else in the file depends on it. Each of this
+week's games without the team in them is in one of four lists. `sides`, from
+the biggest swing to the smallest, has `id`, `root_for`, `by` (`every_finish`
+when that win never gives the worse seed, whatever else happens, or `curve`
+when it rests on the yearly win chances) and `swing`: at least how much the
+win adds to the chance of winning the Super Bowl, in billionths, so 3,000,000
+is 0.30 points. It is there for the order and can be zero or below for a side
+right in every finish. `cannot_matter`, `not_proven` (the stated assumptions
+don't settle a side) and `out_of_time` (the search stopped before it knew)
+hold ids, and are left out when empty. Early in a season nearly every game is
+in `out_of_time`. The answers of the odds API
+don't have `proven`: the site's build adds it. `cannot_matter` can name games that
+`clinch.cannot_matter` leaves out, since the two are separate proofs. `proven`
+is missing when the yearly win chances aren't fitted for the season, and the
+build's log then says so.
+
 Each game has `id`, `gameday`, `gametime`, `away`, `home`,
 `home_win_probability`, `odds_source` and one swing object per goal.
 `gametime` is the kickoff, `HH:MM` in US Eastern time as nflverse lists it,

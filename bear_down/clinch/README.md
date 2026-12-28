@@ -280,13 +280,19 @@ clinching answers, and one more for each fact that was dropped:
 bear_down: clinch: 365 facts verified (105741 steps, 33263 splits, biggest 34581), 173 finishes verified, 0 open without a finish, 0 dropped
 ```
 
+A second line counts the sides, and a game that ran out of time is in it:
+
+```text
+bear_down: clinch: 13 sides proven (10 right in every finish, 3 on the curve), 47 games can't matter, 0 not proven, 0 ran out of time
+```
+
 ## The early weeks
 
 [`swing`](src/swing/mod.rs) works out what each game of a week does to every
-team's seeds in any week before week 15, by divide and conquer
+team's seeds in any week, by divide and conquer
 ([the plan](../docs/plans/2026-12-picks-from-week-one.md)). **It is an
 estimate, not a proof**: a tie that gets past conference record counts as a
 coin toss, until
-[the real tiebreakers](../issues/early-weeks-real-tiebreakers.md) are in. No
-page reads it. `cargo run --release -p bear_down_cli -- swings --week 1`
-prints it, with what it rests on first.
+[the exact tables](../issues/provable-7-exact-tables-from-week-1.md) are in. No
+page reads it, and no side rests on it.
+`cargo run --release -p bear_down_cli -- swings --week 1` prints it, with what it rests on first.

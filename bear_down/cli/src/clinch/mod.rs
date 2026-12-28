@@ -48,6 +48,12 @@ pub fn report() {
         return;
     }
     eprintln!("bear_down: {}", tally.line());
+    if let Some(line) = tally.sides_line() {
+        eprintln!("bear_down: {line}");
+    }
+    if let Some(why) = &tally.no_sides {
+        eprintln!("bear_down: clinch: no side proven, {why}");
+    }
     for dropped in &tally.dropped {
         eprintln!("bear_down: clinch: {dropped}");
     }

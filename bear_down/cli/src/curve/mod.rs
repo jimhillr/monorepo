@@ -13,9 +13,7 @@
 use std::path::Path;
 
 use anyhow::{Context as _, bail};
-use bear_down_clinch::curve::{
-    Counts, Curve, HomeRange, Opening, Seasons, WholeSeason, Yearly, logistic,
-};
+use bear_down_clinch::curve::{Counts, Curve, HomeRange, Opening, Seasons, Yearly, logistic};
 use bear_down_core::Outcome;
 
 use before::Before;
@@ -33,8 +31,6 @@ mod tests;
 const SEASONS: u16 = 25;
 /// The seasons the home range also looks at alone.
 const RECENT: u16 = 5;
-/// The first week whose records say enough for the late curve.
-const LATE: u8 = 10;
 /// How last season's record counts (Jim, 2026-12-27: week 1 starts from it,
 /// toned down). Fitted on earlier seasons only, no other pair in the tests'
 /// grid predicts the next season clearly better.
@@ -94,7 +90,7 @@ struct Files {
     curve: String,
 }
 
-/// Fits the curves to the last finished seasons in `csv`.
+/// Fits the curve to the last finished seasons in `csv`.
 fn build(csv: &str) -> anyhow::Result<Files> {
     let games = games::last_finished(games::read(csv)?, SEASONS)?;
     let yearly = fit_all(&games)?;
@@ -116,23 +112,18 @@ fn fit_all(games: &[Played]) -> anyhow::Result<Yearly> {
         to: last.game.season,
     };
     let recent = seasons.to.saturating_sub(RECENT - 1);
-    let late = fit::fit(&samples(&before, late_gap))?;
-    let late_last_five = fit::fit(&samples(&before, |game| {
-        late_gap(game).filter(|_| game.game.season >= recent)
-    }))?;
-    let whole = fit::fit(&samples(&before, |game| {
-        Some(opened_gap(LAST_SEASON, game))
+    let gap = |game: &Before<'_>| opened_gap(LAST_SEASON, game);
+    let curve = fit::fit(&samples(&before, |game| Some(gap(game))))?;
+    let last_five = fit::fit(&samples(&before, |game| {
+        (game.game.season >= recent).then(|| gap(game))
     }))?;
     Ok(Yearly {
         seasons,
         counts: counts(&before)?,
-        home_range: home_range(&[late, late_last_five]),
-        late,
-        late_last_five,
-        whole_season: WholeSeason {
-            opening: LAST_SEASON,
-            curve: whole,
-        },
+        home_range: home_range(&[curve, last_five]),
+        opening: LAST_SEASON,
+        curve,
+        last_five,
     })
 }
 
@@ -150,12 +141,7 @@ fn samples(before: &[Before<'_>], gap: impl Fn(&Before<'_>) -> Option<f64>) -> V
         .collect()
 }
 
-/// The gap between the two win percentages, from week 10 on.
-fn late_gap(before: &Before<'_>) -> Option<f64> {
-    (before.game.week >= LATE).then(|| before.home.now.pct() - before.away.now.pct())
-}
-
-/// The gap with the starting record counted in, in any week.
+/// The gap between the two ratings.
 fn opened_gap(opening: Opening, before: &Before<'_>) -> f64 {
     opening.rating(before.home) - opening.rating(before.away)
 }

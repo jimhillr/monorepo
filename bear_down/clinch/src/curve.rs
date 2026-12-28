@@ -7,16 +7,14 @@
 //! to the last 25 finished seasons and fixed for a whole season. This module
 //! only reads it.
 //!
-//! There are two curves. [`Yearly::late_chance`] is the decision's: it reads
-//! the gap between two win percentages and is fitted from week 10 on, when a
-//! record says something. [`Yearly::season_chance`] works in any week: each
-//! team starts from last season's record, pulled toward even, and this
-//! season's games then outweigh it (Jim, 2026-12-27).
+//! One curve holds for every week, [`Yearly::season_chance`]: each team
+//! starts from last season's record, pulled toward even, and this season's
+//! games then outweigh it (Jim, 2026-12-27).
 
 use bear_down_core::Record;
 use serde::Deserialize;
 
-/// The committed file with this season's curves.
+/// The committed file with this season's curve.
 pub const YEARLY: &str = include_str!("../../data/yearly-curve/curve.toml");
 
 /// Where a game is played.
@@ -91,14 +89,6 @@ impl Opening {
     }
 }
 
-/// The curve for the whole season.
-#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct WholeSeason {
-    pub opening: Opening,
-    pub curve: Curve,
-}
-
 /// The seasons a file was fitted to, first and last.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -133,12 +123,11 @@ pub struct Yearly {
     pub seasons: Seasons,
     pub counts: Counts,
     pub home_range: HomeRange,
-    /// Week 10 on, all the seasons.
-    pub late: Curve,
-    /// Week 10 on, the last five seasons: for the home range only.
-    pub late_last_five: Curve,
-    /// Every week, all the seasons.
-    pub whole_season: WholeSeason,
+    pub opening: Opening,
+    /// All the seasons.
+    pub curve: Curve,
+    /// The last five seasons: for the home range only.
+    pub last_five: Curve,
 }
 
 impl Yearly {
@@ -158,16 +147,10 @@ impl Yearly {
         self.seasons.to.checked_add(1) == Some(season)
     }
 
-    /// The home team's chance on the curve fitted from week 10 on.
-    #[must_use]
-    pub fn late_chance(&self, home: Record, away: Record, site: Site) -> f64 {
-        self.late.chance(home.pct() - away.pct(), site)
-    }
-
     /// The home team's chance in any week.
     #[must_use]
     pub fn season_chance(&self, home: Form, away: Form, site: Site) -> f64 {
-        let WholeSeason { opening, curve } = self.whole_season;
-        curve.chance(opening.rating(home) - opening.rating(away), site)
+        let gap = self.opening.rating(home) - self.opening.rating(away);
+        self.curve.chance(gap, site)
     }
 }

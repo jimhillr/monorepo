@@ -31,6 +31,9 @@ NFL's rules, with a certificate (0026); and a side proven from the stated
 axioms (0027). A number that comes from a simulation, a rating or a betting
 line is an estimate, and leaves.
 
+*(2026-12-28.)* That includes a side from played-out seasons, however many.
+Jim: "the goal would be a fully provable algorithm with zero simulation."
+
 ### 2. Picks never go away
 
 A pick needs an estimate until the new method covers the season from week 1.
@@ -82,7 +85,8 @@ right in every finish, for games between other teams.
 
 Weeks 1 to 4 weren't measured. So a faster search for "never hurts" can't
 give early picks: such sides don't exist. They have to come from 0027's kind of
-proof, where a side is better on the curve. That is why points 3 and 4 are
+proof, where a side is better on the curve. How far that reaches now is in
+[0027, point 10](0027-a-pick-is-proven-from-stated-axioms.md#10-the-same-method-in-every-week). That is why points 3 and 4 are
 apart.
 
 ## Alternatives

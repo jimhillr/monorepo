@@ -79,6 +79,10 @@ pub struct Guide {
     /// anything is certain or close, and in older files.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub clinch: Option<crate::clinch::Clinch>,
+    /// The sides of this week's games proven from the axioms of decision
+    /// 0027. No page reads it yet. Missing in the playoffs and older files.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub proven: Option<crate::proven::Proven>,
 }
 
 /// The latest played game.
@@ -275,6 +279,7 @@ impl Guide {
             played: Vec::new(),
             watch: None,
             clinch: None,
+            proven: None,
         }
     }
 }

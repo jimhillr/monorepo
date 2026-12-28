@@ -1,4 +1,4 @@
-//! What every game is worth to every team in any week before the last four,
+//! What every game is worth to every team in any week,
 //! by divide and conquer
 //! ([the plan](../../../docs/plans/2026-12-picks-from-week-one.md)).
 //!
@@ -20,8 +20,9 @@
 //! its swing.
 //!
 //! The team we work out seeds for is compared with each rival on its own,
-//! by head to head and conference record. That is where the real rules for
-//! ties of three or more will come in, in [`division`].
+//! by head to head and conference record. The real rules for ties of three
+//! or more, and common games, are the next step toward a proof here.
+//! A side rests on [`crate::side`], never on this.
 
 use std::collections::BTreeMap;
 
@@ -45,10 +46,6 @@ use seeds::Between;
 
 /// What the numbers rest on. Anything that shows them shows this.
 pub const BASIS: &str = "An estimate, not a proof: teams are compared two at a time, and a tie that gets past head to head, division record and conference record counts as a coin toss. So does a game that already ended tied.";
-
-/// The first week it is refused for: from here on the coin toss gave wrong
-/// sides in past seasons.
-pub const TOO_LATE: u8 = 15;
 
 /// The playoff seeds in a conference.
 pub const SEEDS: usize = 7;
@@ -88,8 +85,8 @@ pub enum Refusal {
     /// The schedule doesn't have the league's shape: a game was never
     /// played, as in 2022, or the season has two wild cards.
     Shape,
-    /// Week 15 or later, or nothing is left.
-    TooLate,
+    /// Every game has a result.
+    NothingLeft,
 }
 
 impl std::fmt::Display for Refusal {
@@ -97,7 +94,7 @@ impl std::fmt::Display for Refusal {
         f.write_str(match self {
             Refusal::AnotherSeason => "the yearly win chances are for another season",
             Refusal::Shape => "the schedule doesn't have the league's shape",
-            Refusal::TooLate => "ties are too close to a coin toss from week 15 on",
+            Refusal::NothingLeft => "every game has a result",
         })
     }
 }
@@ -150,8 +147,7 @@ pub fn swings(
         .filter(|game| !game.is_played())
         .map(|game| game.week)
         .min()
-        .filter(|&week| week < TOO_LATE)
-        .ok_or(Refusal::TooLate)?;
+        .ok_or(Refusal::NothingLeft)?;
     if wild_cards(season.year) + 4 != SEEDS {
         return Err(Refusal::Shape);
     }

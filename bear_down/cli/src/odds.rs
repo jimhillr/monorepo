@@ -186,6 +186,7 @@ fn export(answer: &Path, out: &Path, teams_dir: &Path, games: &str) -> anyhow::R
         .inspect_err(|e| eprintln!("bear_down: magic numbers not worked out again: {e:#}"))
         .ok();
     let season = schedule.as_ref().and_then(|s| s.latest_season());
+    let last = season.and_then(|season| schedule.as_ref()?.season(season.year - 1));
     for row in computation.rows() {
         let mut value: serde_json::Value = serde_json::from_str(&row.guide)
             .with_context(|| format!("invalid guide JSON for {}", row.team))?;
@@ -193,6 +194,7 @@ fn export(answer: &Path, out: &Path, teams_dir: &Path, games: &str) -> anyhow::R
             (&schedule, &season, Team::from_abbr(&row.team))
         {
             crate::clinch::refresh(&mut value, season, team)?;
+            crate::proven::refresh(&mut value, season, last.as_ref(), team)?;
             value["banner"] = serde_json::to_value(crate::banner::of(schedule, team))?;
         }
         let pretty = serde_json::to_string_pretty(&value)? + "\n";

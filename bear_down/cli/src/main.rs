@@ -65,6 +65,7 @@ mod page;
 mod pick_words;
 mod places;
 mod prerender;
+mod proven;
 mod record;
 mod rooting;
 mod schedule;
@@ -315,7 +316,13 @@ fn write_guide(
     out: &str,
     flex: Option<&watch::FlexInputs>,
 ) -> anyhow::Result<()> {
-    let guide = finish_guide(schedule, guide, team, flex)?;
+    let mut guide = finish_guide(schedule, guide, team, flex)?;
+    // Not in the odds computation, which has to be quick after a final. The
+    // release step adds it to those guides.
+    if let Some(season) = schedule.latest_season() {
+        let last = schedule.season(season.year - 1);
+        guide.proven = proven::proven(&season, last.as_ref(), team);
+    }
     let json = to_json(&guide)?;
     std::fs::write(out, json).with_context(|| format!("couldn't write {out}"))?;
     eprintln!(

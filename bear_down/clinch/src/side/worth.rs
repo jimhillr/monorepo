@@ -136,7 +136,7 @@ impl Worth {
         let [low, high, curve] = [
             parts(yearly.home_range.low).floor(),
             parts(yearly.home_range.high).ceil(),
-            parts(logistic(yearly.late.home_edge)).round(),
+            parts(logistic(yearly.curve.home_edge)).round(),
         ]
         .map(|rate| rate as i128);
         let range = 0 < low && low <= high && high < PARTS;
