@@ -30,9 +30,9 @@ failures make an eval flaky, how fresh a production result must be) are in
 ## Commands
 
 ```bash
-# Check every project's requirements.md and evals.toml (EVL-001 to EVL-009;
+# Check every project's requirements.md and evals.toml (EVL-001 to EVL-010;
 # EVL-005 checks that every Playwright config tags its user agent).
-cargo run -p evals_cli -- check            # exit 1 only on a file that can't be read (EVL-009)
+cargo run -p evals_cli -- check            # exit 1 on a file that can't be read (EVL-009) or a broken rule (EVL-010)
 cargo run -p evals_cli -- check --strict   # exit 1 on any finding, warnings too
 
 # Turn saved test reports into one result per eval (cargo, trycmd and
@@ -80,8 +80,10 @@ cargo run -p evals_cli -- human-checks answer claude-connectors --not-ok "GitHub
 cargo run -p evals_cli -- store --results evals-results.jsonl --dir ../evals-results
 
 # Every live check, once, as the job runner does daily: each project's
-# `http` evals in `cd` or `observe`, appended to the last days' results.
-cargo run -p evals_cli -- observe --commit "$(git rev-parse HEAD)" --out observed.jsonl
+# `http` evals in `cd` or `observe`, and the rule each `rule` eval names,
+# appended to the last days' results. `--log` is a folder with main's newest
+# commits, one `git cat-file commit` a file, for the landing-record rule.
+cargo run -p evals_cli -- observe --commit "$(git rev-parse HEAD)" --log log --out observed.jsonl
 
 # File the work the verdicts call for: a FIX or TODO issue file for each
 # requirement that is not green and has no open issue (--write writes them,

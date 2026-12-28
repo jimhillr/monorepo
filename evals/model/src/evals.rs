@@ -16,6 +16,7 @@ use serde::{Deserialize, Serialize};
 use crate::ParseError;
 use crate::ids::{is_kebab_case, parse_requirement_id, snake_case_id};
 use crate::load::{self, Load};
+use crate::rule::Rule;
 
 /// When an eval runs. See the Stages table in `standards/docs/evals.md`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
@@ -143,6 +144,8 @@ pub enum Kind {
         /// The `id` of its eval.
         eval: String,
     },
+    /// A rule about the repo itself holds on `main` as it is.
+    Rule { rule: Rule },
     /// The project's cost analysis holds: `cost check` finds nothing that
     /// can fail in its `docs/cost.toml` (stage `ci`), and its actual usage
     /// stays within what that file expects (stage `observe`).
@@ -163,6 +166,7 @@ impl Kind {
             Kind::Judge { .. } => "judge",
             Kind::HumanCheck { .. } => "human-check",
             Kind::UsedBy { .. } => "used-by",
+            Kind::Rule { .. } => "rule",
             Kind::Cost {} => "cost",
         }
     }
@@ -193,6 +197,7 @@ impl Kind {
             "judge" => &["rubric"],
             "human-check" => &["setting"],
             "used-by" => &["project", "eval"],
+            "rule" => &["rule"],
             "cost" => &[],
             _ => return None,
         })
@@ -331,7 +336,7 @@ fn check_keys(table: &toml::Table) -> Vec<ParseError> {
             .unwrap_or_default();
         let Some(kind_fields) = Kind::fields(kind) else {
             errors.push(ParseError::whole_file(format!(
-                "eval `{name}`: unknown kind `{kind}`; expected cargo, playwright, trycmd, script, http, load, metric, fault, judge, human-check, used-by or cost"
+                "eval `{name}`: unknown kind `{kind}`; expected cargo, playwright, trycmd, script, http, load, metric, fault, judge, human-check, used-by, rule or cost"
             )));
             continue;
         };
@@ -387,6 +392,12 @@ fn check_eval(eval: &Eval, prefix: &str) -> Vec<String> {
     if matches!(eval.kind, Kind::UsedBy { .. }) && !eval.stages.iter().all(|s| s.is_production()) {
         problems.push(
             "a used-by eval runs in the product's cd, chaos or observe stages only: a ci pass is not production evidence"
+                .into(),
+        );
+    }
+    if matches!(eval.kind, Kind::Rule { .. }) && eval.stages != [Stage::Observe] {
+        problems.push(
+            "a rule eval runs in the observe stage only: it checks main as it is, once a day"
                 .into(),
         );
     }
@@ -518,7 +529,11 @@ fn check_eval(eval: &Eval, prefix: &str) -> Vec<String> {
                 problems.push(format!("eval `{eval}` is not a kebab-case eval id"));
             }
         }
-        Kind::Cargo { .. } | Kind::Playwright { .. } | Kind::Trycmd { .. } | Kind::Cost {} => {}
+        Kind::Cargo { .. }
+        | Kind::Playwright { .. }
+        | Kind::Trycmd { .. }
+        | Kind::Rule { .. }
+        | Kind::Cost {} => {}
     }
     problems
 }
@@ -837,6 +852,29 @@ body_contains = "Cookbook"
             errors(&one_eval("stages = [\"ci\"]\nkind = \"cost\"\nmax = 0")),
             vec!["eval `e`: `max` is not a field of a cost eval"]
         );
+    }
+
+    #[test]
+    fn checks_rule_evals() {
+        let rule = |stages: &str, rule: &str| {
+            one_eval(&format!(
+                "stages = [{stages}]\nkind = \"rule\"\nrule = \"{rule}\""
+            ))
+        };
+        for want in [Rule::BackupInventory, Rule::LandingRecord] {
+            let file = parse_evals(&rule("\"observe\"", want.name())).map_err(|e| format!("{e:?}"));
+            assert!(
+                matches!(&file, Ok(f) if f.evals[0].kind == Kind::Rule { rule: want }),
+                "{file:?}"
+            );
+        }
+        // Only a name on the list, never a command.
+        let found = errors(&rule("\"observe\"", "cost check --strict"));
+        assert!(found[0].contains("unknown variant"), "{found:?}");
+        for stages in ["\"ci\"", "\"observe\", \"cd\""] {
+            let found = errors(&rule(stages, "landing-record"));
+            assert!(found[0].contains("observe stage only"), "{found:?}");
+        }
     }
 
     #[test]

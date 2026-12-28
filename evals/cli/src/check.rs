@@ -27,7 +27,7 @@ pub const UNREADABLE: &str = "EVL-009";
 /// `error[EVL-009] ...` when it is an error.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Finding {
-    /// `EVL-001` to `EVL-009`, or `None` for a prefix that doesn't match
+    /// `EVL-001` to `EVL-010`, or `None` for a prefix that doesn't match
     /// and an answer to an unknown setting.
     pub code: Option<&'static str>,
     pub path: String,
@@ -36,9 +36,10 @@ pub struct Finding {
 }
 
 impl Finding {
-    /// Errors fail `evals check`, and so the audit; the rest only warn.
+    /// Errors fail `evals check`, and so the audit; the rest only warn. A
+    /// broken rule is one because `main` would be red as soon as it landed.
     pub fn is_error(&self) -> bool {
-        self.code == Some(UNREADABLE)
+        matches!(self.code, Some(UNREADABLE | "EVL-010"))
     }
 }
 
@@ -373,6 +374,7 @@ pub fn check_repo(root: &Path) -> Result<Vec<Finding>> {
             &settings,
         ));
         findings.extend(crate::used_by::check(root, &project)?);
+        findings.extend(crate::rules::findings(root, &project)?);
     }
     Ok(findings)
 }
@@ -531,7 +533,7 @@ pub fn top_level_dirs(root: &Path) -> Result<Vec<String>> {
 }
 
 /// Directories never searched for tests.
-const SKIP_DIRS: [&str; 5] = [
+pub(crate) const SKIP_DIRS: [&str; 5] = [
     "target",
     "node_modules",
     "dist",

@@ -12,6 +12,7 @@ mod ids;
 mod load;
 mod requirements;
 mod results;
+mod rule;
 mod settings;
 mod verdict;
 
@@ -24,6 +25,7 @@ pub use load::{
 };
 pub use requirements::{Priority, Requirement, Status, parse_requirements};
 pub use results::{By, EvalResult, ResultStatus};
+pub use rule::Rule;
 pub use settings::{
     DueCheck, DueReason, Setting, SettingCheck, due_checks, human_issue_file,
     human_issue_file_name, human_issue_line, latest_check, parse_every, parse_settings,

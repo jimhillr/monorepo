@@ -49,7 +49,7 @@ The answer, also kept at `runs/<id>/result.json`:
   `git-log`, the dry run, prints the commit the way `git log -1` does;
   `zizmor` audits every GitHub Actions workflow (SEC-005) and exits with
   [zizmor's code](https://docs.zizmor.sh/usage/#exit-codes);
-  `evals-observe` runs every live site's evals; `eval-results` makes the
+  `evals-observe` runs every live site's evals and checks the rules on `main`; `eval-results` makes the
   eval results pane shows, from them, the `evals-results` branch and the
   requirements on `main`; and `infra-drift` compares one `infra` stack's live
   settings with its state, using OpenTofu.
@@ -81,11 +81,12 @@ The answer, also kept at `runs/<id>/result.json`:
   `bash standards/scripts/workflows-check.sh --all`.
 - **Live checks.** Every day at 09:25 UTC it runs `evals-observe`: every
   project's `http` evals of what is live, so a site that rarely deploys
-  still has fresh evidence
+  still has fresh evidence, and the rule each `rule` eval names, on `main`'s
+  files and its newest 150 commits
   ([evals.md](../../standards/docs/evals.md#stages)). It keeps the last 8
   days of results in `reports/evals-observe.jsonl` and then makes the eval
   results again. A site that fails its evals is a result; the step itself
-  fails, and keeps nothing, only when not one check passes.
+  fails, and keeps nothing, only when not one site's check passes.
 - **Eval results.** Every 6 hours, at 5 past, it runs `eval-results` on the
   newest commit of `evals-results`, works out every verdict again with the
   live checks in it, and writes `reports/requirements.json`

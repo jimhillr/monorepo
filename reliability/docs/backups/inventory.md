@@ -3,6 +3,9 @@
 Every place in the repo's architecture where losing data would hurt, its
 recovery tier and how it comes back. The tiers and targets are in
 [reliability decision 0003](../decisions/0003-backups-and-disaster-recovery.md).
+Every D1 database and KV namespace has its own row, with its name in
+backquotes under What: the audit fails without one (EVL-010), and the job
+runner checks `main` every day (RELY-004).
 A PR that adds a stateful resource (a D1 database, a KV namespace, a data
 branch, a new vendor that keeps user data) adds its row here.
 
@@ -30,7 +33,12 @@ branch, a new vendor that keeps user data) adds its row here.
 | What | Owner | Tier | Backup | Restore |
 | --- | --- | --- | --- | --- |
 | D1 `jimhillr-tofu-state` (OpenTofu state, already encrypted) | tofu_state | 1 | 10 versions per stack in the Worker; Time Travel 30 days; nightly copy to R2, [built, not on yet](../issues/backups-turn-on.md) ([decision 0004](../decisions/0004-backups-in-r2-with-a-key-nobody-holds.md)) | Roll back a version (tofu_state README), Time Travel, or [load a nightly copy](../runbooks/disaster-recovery.md#b-d1-data-is-wrong-or-deleted) |
-| Product D1 data: `jimhillr-blue-eel`, and every other D1 database bound in a `wrangler.toml` (once on, the job lists the live ones each night, so a new one is covered from its first night) | each product | 1 | Time Travel 30 days; nightly copy to R2, without people who asked to be deleted, [built, not on yet](../issues/backups-turn-on.md) ([decision 0004](../decisions/0004-backups-in-r2-with-a-key-nobody-holds.md)). The second seat is still missing ([to-do](../issues/backups-second-seat.md)) | Time Travel, or [load a nightly copy](../runbooks/disaster-recovery.md#b-d1-data-is-wrong-or-deleted), then replay the deletes |
+| D1 `jimhillr-blue-eel` (Blue Eel's accounts, learners and their practice) | sparkhill | 1 | Time Travel 30 days; nightly copy to R2 of every live database, without people who asked to be deleted, [built, not on yet](../issues/backups-turn-on.md) ([decision 0004](../decisions/0004-backups-in-r2-with-a-key-nobody-holds.md)). The second seat is still missing ([to-do](../issues/backups-second-seat.md)) | Time Travel, or [load a nightly copy](../runbooks/disaster-recovery.md#b-d1-data-is-wrong-or-deleted), then replay the deletes |
+| D1 `jimhillr-bear-down` (Bear Down's fan feedback, odds and record of picks) | bear_down | 1 | As `jimhillr-blue-eel` | As `jimhillr-blue-eel` |
+| D1 `jhr-db-p1-ay1mg3fm` (account records: who is being deleted, and what each product has done) | auth_sdk | 1 | As `jimhillr-blue-eel` | As `jimhillr-blue-eel` |
+| D1 `jhr-db-p1-cpmpfs0h` (the privacy inbox: requests sent to `privacy@`) | design_system | 1 | As `jimhillr-blue-eel` | As `jimhillr-blue-eel` |
+| D1 `jhr-db-p1-1c5nk0j4` (pane: the health reports jobs push) | pane | 1 | As `jimhillr-blue-eel` | As `jimhillr-blue-eel`, or wait for each job's next report |
+| D1 `jimhillr-gate` (the gate's phase 0 trial, run only with `wrangler dev`, never deployed) | forge | 4 | None: a local file | Run the trial again |
 | Pages projects, Workers, routes, bindings | each project | 2 | The repo (`wrangler.toml`, deploy workflows) and the `cloudflare` stack | Weekly CD and `infra-apply` |
 | Analytics Engine (telemetry events), Workers Logs | telemetry, observability | 4 | None | Accept the loss |
 | R2 `jhr-os-p1-3c432btt` (empty until the nightly copies are on: dailies locked 30 days, Sundays' locked 350) | operate | 1 | It is the backup. Same account as the originals, so a second seat is needed ([decision 0004](../decisions/0004-backups-in-r2-with-a-key-nobody-holds.md)) | - |

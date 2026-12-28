@@ -19,4 +19,4 @@ Base them on what Jim has already chosen in [decision 0001](../docs/decisions/00
 
 Open the PR on its own, labeled `needs-human`: Jim approves requirements. The evals are [add-evals](add-evals.md).
 
-Writing them doesn't move the figure by itself: nothing here deploys to a `DEPLOY_URL`, so they can't turn green until [production evidence without a deploy](../../evals/issues/production-evidence-without-a-deploy.md) lands.
+Writing them doesn't move the figure by itself: nothing here deploys to a `DEPLOY_URL`. A promise about the repo turns green through a [`rule` eval](../../standards/docs/evals.md#rule-evals), which checks `main` every day; one about a command waits for [release binaries checked daily](../../evals/issues/trycmd-cd-and-script-kind.md).

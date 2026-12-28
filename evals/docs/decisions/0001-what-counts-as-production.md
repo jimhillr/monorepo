@@ -66,9 +66,10 @@ For every kind:
 - **The other three need a daily run.** It goes on our own
   [job runner](../../../operate/job_runner/README.md), not a GitHub
   schedule. Live sites and public Workers are checked there every day
-  (2026-12-28). [Rules and tooling](../../issues/production-evidence-without-a-deploy.md)
-  and [private Workers](../../issues/private-worker-report-evals.md) are
-  next; commands also wait for
+  (2026-12-28), and so are rules, on `main` itself, through the
+  [`rule` eval kind](../../../standards/docs/evals.md#rule-evals).
+  [Private Workers](../../issues/private-worker-report-evals.md) are next;
+  commands also wait for
   [release binaries off GitHub](../../../forge/issues/prebuilt-binaries-off-github.md).
 
 ## Options considered

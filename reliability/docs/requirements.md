@@ -7,8 +7,10 @@ and the rules are in
 from [decision 0003](decisions/0003-backups-and-disaster-recovery.md).
 
 Drafted by an agent on 2026-11-28 with the decision record, for Jim's
-approval. No evals yet: the gate's SHA check and the monthly
-restore drill (phase 2) are how they are checked.
+approval. RELY-004 is checked every day ([evals.toml](../evals.toml)); the
+gate's SHA check and the monthly restore drill (phase 2) are how the others
+are checked, and [a to-do](../issues/rely-musts-production-proof.md) is to
+make those evals.
 
 ## RELY-001: The repo, with the cookbook, survives losing any one forge account
 

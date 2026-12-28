@@ -11,6 +11,7 @@ mod load;
 mod observe;
 mod publish;
 mod reports;
+mod rules;
 mod run;
 mod store;
 mod stub;
@@ -39,8 +40,9 @@ struct Cli {
 #[derive(Subcommand)]
 enum Command {
     /// Validate every project's docs/requirements.md and evals.toml
-    /// (EVL-001 to EVL-009). Exits with status 1 when a file doesn't
-    /// parse (EVL-009); other findings are warnings.
+    /// (EVL-001 to EVL-010). Exits with status 1 when a file doesn't
+    /// parse (EVL-009) or a rule a `rule` eval names doesn't hold
+    /// (EVL-010); other findings are warnings.
     Check {
         /// Repo root. Defaults to the nearest directory above the current
         /// one that holds standards/docs/naming.md.
@@ -111,8 +113,9 @@ enum Command {
         worker: Option<String>,
     },
     /// The daily production check: make the requests of every project's
-    /// `http` evals against what is live now, deployed today or not. The
-    /// job runner runs it (operate/job_runner). A failed eval is a result,
+    /// `http` evals against what is live now, deployed today or not, and
+    /// check the rules their `rule` evals name on this checkout. The job
+    /// runner runs it (operate/job_runner). A failed eval is a result,
     /// not a failed run.
     Observe {
         /// The commit the evals are read from.
@@ -121,6 +124,11 @@ enum Command {
         /// The file an earlier run wrote. Its last days are kept.
         #[arg(long)]
         earlier: Option<PathBuf>,
+        /// A folder with the newest commits of `main`, one raw commit
+        /// object (`git cat-file commit`) a file, for the rules that read
+        /// them.
+        #[arg(long)]
+        log: Option<PathBuf>,
         /// The JSONL file to write, replaced.
         #[arg(long)]
         out: PathBuf,
@@ -623,6 +631,7 @@ fn dispatch(cli: Cli) -> Result<ExitCode> {
         Command::Observe {
             commit,
             earlier,
+            log,
             out,
             root,
         } => {
@@ -636,7 +645,8 @@ fn dispatch(cli: Cli) -> Result<ExitCode> {
                 attempts: 2,
                 ..http::Retry::default()
             };
-            let (results, notes) = observe::run(&root, &commit, now, &client, retry)?;
+            let (results, notes) =
+                observe::run(&root, log.as_deref(), &commit, now, &client, retry)?;
             for note in notes {
                 println!("note: {note}");
             }
@@ -658,8 +668,9 @@ fn dispatch(cli: Cli) -> Result<ExitCode> {
                 results.len(),
                 missed.len()
             );
-            // Not one pass means the fault is here, not in every site.
-            if missed.len() == results.len() {
+            // Not one site passed: the fault is here, not in every site.
+            let mut sites = results.iter().filter(|r| r.kind == "http");
+            if sites.all(|r| r.status != ResultStatus::Pass) {
                 bail!("no live check passed, so nothing is recorded");
             }
             let kept = observe::keep(earlier, results, now);

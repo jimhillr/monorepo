@@ -3,8 +3,7 @@
 #
 # The `cargo` evals name tests in src. The `http` evals send no credentials
 # to the live sites. Nothing here deploys, so they are in stage `observe`,
-# which nothing runs yet: they count once the daily production check does
-# (evals/issues/production-evidence-without-a-deploy.md). INFR-001, 002, 003
+# which the job runner runs every day. INFR-001, 002, 003
 # and 006 have no production eval, because no answer a stranger can get
 # would prove them: issues/requirements-production-proof.md.
 

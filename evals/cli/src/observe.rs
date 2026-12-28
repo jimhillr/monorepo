@@ -9,6 +9,9 @@
 //! nothing was deployed: a `cd` result says there was a deploy, which ends
 //! Jim's "not met" rating. The verdict reads it beside the eval's `cd` runs
 //! ([`Eval::run_stage`]).
+//!
+//! It also checks the rule each `rule` eval names (`rules.rs`), on the files
+//! and commits it is given.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -23,7 +26,8 @@ use evals_model::{Eval, EvalResult, EvalsFile, Kind, Stage, parse_evals};
 use crate::check::{EVALS, read_optional, top_level_dirs};
 use crate::http::{Fetch, Response, Retry};
 use crate::load::OhaCli;
-use crate::run::{HttpRunner, Reports, RunContext, collect};
+use crate::rules;
+use crate::run::{HttpRunner, Reports, RunContext, collect, result};
 
 /// How long results are kept in the file. The verdicts look at the last 7
 /// runs of an eval (`flaky_window` in evals/verdicts.toml), one a day here.
@@ -42,15 +46,21 @@ struct Ask {
     ctx: RunContext,
 }
 
-/// Every live `http` eval's result, and a note for each one with no address.
+/// Every live `http` eval's result, then every `rule` eval's, and a note for
+/// each eval with no address. `log` is where the commits a rule reads are.
 pub fn run(
     root: &Path,
+    log: Option<&Path>,
     commit: &str,
     at: DateTime<Utc>,
     fetch: &(dyn Fetch + Sync),
     retry: Retry,
 ) -> Result<(Vec<EvalResult>, Vec<String>)> {
-    let (asks, mut notes) = plan(root, commit, at)?;
+    let Plan {
+        asks,
+        rules,
+        mut notes,
+    } = plan(root, commit, at)?;
     let fetch = Patient {
         fetch,
         silent: Mutex::default(),
@@ -90,12 +100,28 @@ pub fn run(
         results.extend(found);
         notes.extend(said);
     }
+    results.extend(rules.iter().filter_map(|(eval, ctx)| {
+        let Kind::Rule { rule } = eval.kind else {
+            return None;
+        };
+        let (status, note) = rules::run(rule, root, log);
+        Some(result(eval, ctx, eval.kind.name(), status, note))
+    }));
     Ok((results, notes))
 }
 
-/// What to ask, in the projects' order.
-fn plan(root: &Path, commit: &str, at: DateTime<Utc>) -> Result<(Vec<Ask>, Vec<String>)> {
+/// What to check, in the projects' order.
+#[derive(Default)]
+struct Plan {
+    asks: Vec<Ask>,
+    /// The `rule` evals.
+    rules: Vec<(Eval, RunContext)>,
+    notes: Vec<String>,
+}
+
+fn plan(root: &Path, commit: &str, at: DateTime<Utc>) -> Result<Plan> {
     let mut asks = Vec::new();
+    let mut rules = Vec::new();
     let mut notes = Vec::new();
     for project in top_level_dirs(root)? {
         let Some(text) = read_optional(&root.join(&project).join(EVALS))? else {
@@ -107,7 +133,24 @@ fn plan(root: &Path, commit: &str, at: DateTime<Utc>) -> Result<(Vec<Ask>, Vec<S
             continue;
         };
         let sites = deploy_urls(root, &project)?;
+        let ctx = |deploy_url| RunContext {
+            project: project.clone(),
+            stage: Stage::Observe,
+            commit: commit.to_string(),
+            run: None,
+            evidence: None,
+            at,
+            partial: true,
+            deploy_url,
+            deployer: None,
+            load_url: None,
+            worker: None,
+        };
         for eval in file.evals {
+            if matches!(eval.kind, Kind::Rule { .. }) {
+                rules.push((eval, ctx(None)));
+                continue;
+            }
             let Kind::Http { path, deploy, .. } = &eval.kind else {
                 continue;
             };
@@ -123,19 +166,7 @@ fn plan(root: &Path, commit: &str, at: DateTime<Utc>) -> Result<(Vec<Ask>, Vec<S
                 }
             };
             asks.push(Ask {
-                ctx: RunContext {
-                    project: project.clone(),
-                    stage: Stage::Observe,
-                    commit: commit.to_string(),
-                    run: None,
-                    evidence: None,
-                    at,
-                    partial: true,
-                    deploy_url: site,
-                    deployer: None,
-                    load_url: None,
-                    worker: None,
-                },
+                ctx: ctx(site),
                 file: EvalsFile {
                     prefix: file.prefix.clone(),
                     evals: vec![Eval {
@@ -146,7 +177,7 @@ fn plan(root: &Path, commit: &str, at: DateTime<Utc>) -> Result<(Vec<Ask>, Vec<S
             });
         }
     }
-    Ok((asks, notes))
+    Ok(Plan { asks, rules, notes })
 }
 
 /// Stops asking a site after [`GIVE_UP_AFTER`] requests with no answer at
@@ -292,7 +323,8 @@ mod tests {
             attempts: 1,
             ..Retry::default()
         };
-        run(root, "abc", "2026-12-28T09:25:00Z".parse()?, live, retry)
+        let at = "2026-12-28T09:25:00Z".parse()?;
+        run(root, None, "abc", at, live, retry)
     }
 
     fn write(root: &Path, path: &str, text: &str) -> Result<()> {
@@ -355,6 +387,42 @@ mod tests {
         let (results, _) = check(dir.path(), &Live::new("an error page"))?;
         assert_eq!(results.len(), 2);
         assert!(results.iter().all(|r| r.status == ResultStatus::Fail));
+        Ok(())
+    }
+
+    /// A rule is checked beside the sites, and one that breaks fails.
+    #[test]
+    fn a_rule_is_checked_on_the_files_themselves() -> Result<()> {
+        let dir = repo(&[eval("page", "[\"cd\"]", "path = \"/leek\"")])?;
+        let rule = "prefix = \"RELY\"\n[[eval]]\nid = \"listed\"\nrequirement = \"RELY-004\"\n\
+                    stages = [\"observe\"]\nkind = \"rule\"\nrule = \"backup-inventory\"\n";
+        write(dir.path(), "reliability/evals.toml", rule)?;
+        write(dir.path(), "infra/src/stacks/zones.rs", "")?;
+        let database = "[[d1_databases]]\ndatabase_name = \"recipes\"\n";
+        write(dir.path(), "cookbook/site/wrangler.toml", database)?;
+        let inventory = "reliability/docs/backups/inventory.md";
+        for (row, status) in [
+            (
+                "| D1 `recipes` | cookbook | 1 | nightly | copy |",
+                ResultStatus::Pass,
+            ),
+            (
+                "| D1 `menus` | cookbook | 1 | nightly | copy |",
+                ResultStatus::Fail,
+            ),
+        ] {
+            write(dir.path(), inventory, row)?;
+            let (results, _) = check(dir.path(), &Live::new("leek"))?;
+            let [page, listed] = results.as_slice() else {
+                panic!("{results:?}");
+            };
+            assert_eq!(page.status, ResultStatus::Pass);
+            assert_eq!((listed.eval.as_str(), listed.status), ("listed", status));
+            assert_eq!(
+                (listed.project.as_str(), listed.kind.as_str(), listed.stage),
+                ("reliability", "rule", Stage::Observe)
+            );
+        }
         Ok(())
     }
 

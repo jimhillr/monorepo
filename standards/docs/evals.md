@@ -165,6 +165,7 @@ Each kind adds its own fields. The engine doesn't run `cargo`, `playwright`,
 | `judge` | An agent grades the live product | `rubric`: what passes and what fails, in plain words | Declared inline |
 | `human-check` | Jim checks a setting made by hand | `setting`: an `id` in `standards/settings.toml` (see [Human checks](#human-checks)) | Declared inline, `stages = ["human"]` |
 | `used-by` | A library's promise, by a live product built with it (see [Projects with no deploy](#projects-with-no-deploy)) | `project` and `eval`: the product, and the `id` of its eval | Declared inline, with production stages the named eval runs in; nothing runs for it |
+| `rule` | A rule about the repo itself, on `main` as it is (see [Rule evals](#rule-evals)) | `rule`: a name on the list in code | Declared inline, `stages = ["observe"]` only |
 | `cost` | The project's cost analysis holds (see [Cost evals](#cost-evals)) | None | Declared inline, stages `ci` and/or `observe` only |
 
 A `human` eval (Jim's rating in pane) exists implicitly for every
@@ -178,7 +179,7 @@ stage.
 | `ci` | Every PR, push to `main` and nightly CI | The build in the runner |
 | `cd` | Right after each production deploy | The deployed site or released binary |
 | `chaos` | Nightly, after that night's `cd` evals passed | Production, with a fault injected |
-| `observe` | Daily, on our [job runner](../../operate/job_runner/README.md) | Every live site and public Worker, through its `http` evals, those in `cd` too; later, observability data over the eval's `window` |
+| `observe` | Daily, on our [job runner](../../operate/job_runner/README.md) | Every live site and public Worker, through its `http` evals, those in `cd` too, and `main` itself, through its `rule` evals; later, observability data over the eval's `window` |
 | `judge` | Weekly | Production and the latest UAT report |
 | `human` | When Jim rates in pane, or answers a due human check | His own use, or the dashboard itself |
 
@@ -210,7 +211,7 @@ A check counts when it looks at that copy, doing real work, and could fail:
 | Command | The released binary, or the install its user guide gives | Daily, on real input ([to-do](../../evals/issues/trycmd-cd-and-script-kind.md)) |
 | Private Worker | The deployed Worker's real work, not its health page | Daily, from its own report ([to-do](../../evals/issues/private-worker-report-evals.md)) |
 | Library | A live product built with it | `used-by`: that product's own live check |
-| Rules and tooling | `main` as it is, or the live systems the rules are about | Daily, on the real thing ([to-do](../../evals/issues/production-evidence-without-a-deploy.md)) |
+| Rules and tooling | `main` as it is, or the live systems the rules are about | `rule`: daily, on the real thing |
 
 A `ci` pass is never production evidence, whatever the project. One that
 nothing uses yet has nothing to prove: it stays at 0% until it ships. Never
@@ -232,6 +233,38 @@ description = "On the live site, typing and Cancel send nothing; Send makes one 
 
 The product's stored results count as they are, failures and age included,
 so a product that breaks turns the library's requirement red too.
+
+### Rule evals
+
+A `rule` eval proves a promise about the repo itself, by checking `main` as
+it is every day on our job runner:
+
+```toml
+[[eval]]
+id = "every-database-has-a-recovery-tier"
+requirement = "RELY-004"
+stages = ["observe"]
+kind = "rule"
+rule = "backup-inventory"
+```
+
+| Rule | Holds when |
+| --- | --- |
+| `backup-inventory` | Every D1 database and KV namespace a `wrangler.toml` names has its own row, with a tier, in the [backup inventory](../../reliability/docs/backups/inventory.md) |
+| `landing-record` | Each of the newest 150 commits on `main` names its pull request, who approved it and when, and the roles that counted; is signed; and has an agent as its author when an agent wrote it |
+
+- **The names are a list in code** (`evals/model/src/rule.rs`), never a
+  command. To add one, add its name there and a module in
+  `evals/cli/src/rules/`, with a test for each way it can fail. A rule that
+  reads files the job runner doesn't write out yet adds them to
+  `is_rule_file` in `operate/job_runner/container/src/evals.rs`.
+- **It needs no credentials.** A rule reads only the checkout and its newest
+  commits.
+- **Seeing nothing is never a pass.** A rule that finds nothing to check, or
+  can't read a file, is an `error`.
+- **A change that breaks one fails before it lands** (EVL-010), when the
+  rule reads only files. `landing-record` reads commits the gate writes, so
+  only the daily run can check it.
 
 ### Cost evals
 
@@ -264,7 +297,8 @@ kind = "cost"
 `docs/requirements.md`. `mise run //:audit` runs it through
 `chores evals-check` once any project has one of those files
 (so it builds nothing before then), and so do the git hooks and PR CI.
-A file that can't be read (EVL-009) is an error and fails the audit.
+A file that can't be read (EVL-009) or a rule that doesn't hold (EVL-010) is
+an error and fails the audit.
 Until Phase 4 of the plan the other findings are warnings and never fail it
 (`--strict` makes the command itself fail); then EVL-004 becomes an error,
 and the rest follow once every shipping project has its files.
@@ -280,6 +314,7 @@ and the rest follow once every shipping project has its files.
 | EVL-007 | A `used-by` eval names a project or eval that doesn't exist, one that doesn't run in the stages it lists, another `used-by` eval, or a product whose `Cargo.toml` files don't depend on the library. |
 | EVL-008 | A project (a top-level folder with a `mise.toml`) has no active requirement. One is the bare minimum for any project (Jim, 2026-12-26). |
 | EVL-009 | **Error.** A file that can't be read: a `requirements.md` with a heading that isn't `<PREFIX>-<nnn>: <title>`, a missing or unknown field or an unknown priority; an `evals.toml` with a missing field or an unknown stage or kind; or a bad `standards/settings.toml` entry or answer line. |
+| EVL-010 | **Error.** The rule a `rule` eval names doesn't hold on this tree, so its requirement would turn red once the change lands. |
 
 For EVL-003 a test matches when a Rust `fn` name in the project starts with
 the eval's `filter`, a `.ts` or `.js` file contains its `grep`, or a file

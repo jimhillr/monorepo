@@ -5,7 +5,6 @@ tags: [agent-generated]
 epic: "Evals roadmap / Phase 2: Cover every project"
 order: 20
 added: 2026-12-26
-blocked_by: [evals/issues/production-evidence-without-a-deploy.md]
 ---
 
 Keep and prove every promise in secrets' [requirements](../docs/requirements.md). Only SECR-001 and SECR-009 have production evals, run after each deploy of `service`. EVL-004 warns about the other five musts: SECR-002, 003, 006, 007 and 008.
@@ -17,7 +16,7 @@ Keep and prove every promise in secrets' [requirements](../docs/requirements.md)
 - **SECR-012:** the record is only a log line kept a few days ([mint-in-pane-1-change-log](mint-in-pane-1-change-log.md)).
 - **SECR-013:** nobody has answered the three settings checks, so it reads at risk. The GitLab one asks for a 30-day token, which the live one isn't ([gitlab-agt-token-expiry-recorded](gitlab-agt-token-expiry-recorded.md)), and `rotate-github-agt-app-key` leaves out the App's Workflows write ([settings-checks-match-declared-scopes](settings-checks-match-declared-scopes.md) is the place to fix it).
 
-**Kept as far as we can tell, but not proven.** What would prove each, as daily checks on our job runner, once the to-do this waits for lands:
+**Kept as far as we can tell, but not proven.** What would prove each, as daily checks on our job runner:
 
 - **SECR-002:** the check for missing sign-in settings is in `read_access_policy` (`service/src/glue_sessions.rs`), which no test covers. Move it into `src/access.rs` and test it first; production proof is a start-up report that names each setting as set or missing, never its value.
 - **SECR-005:** add `docs/cost.toml` ([service-evals-threat-cost](../docs/issues/service-evals-threat-cost.md)), then a `cost` eval.

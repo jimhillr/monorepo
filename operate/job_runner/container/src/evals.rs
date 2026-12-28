@@ -1,5 +1,5 @@
 //! The `evals` command (evals/cli), for the two steps that need it: the
-//! daily check of everything live (`evals observe`) and the verdicts pane
+//! daily check of everything live and of the rules on `main` (`evals observe`) and the verdicts pane
 //! shows (`evals verdicts`). The rules stay in that project; this only
 //! writes the files it reads out of the bare checkout and runs it.
 //!
@@ -12,12 +12,14 @@ use std::path::{Component, Path, PathBuf};
 use gix::ObjectId;
 use gix::bstr::ByteSlice;
 use operate_job_runner::run::MAX_EARLIER;
+use operate_job_runner::step::NEWEST_COMMITS;
 
 /// Where the image keeps it (`Dockerfile`).
 pub const PROGRAM: &str = "/evals";
 
 const EARLIER: &str = "earlier.jsonl";
 const OBSERVED: &str = "observed.jsonl";
+const LOG: &str = "log";
 
 /// The live checks: the results file, with `earlier` runs' last days kept,
 /// and what the command printed.
@@ -39,7 +41,10 @@ pub fn observe(
     program: &Path,
 ) -> Result<(String, String), String> {
     let root = dir.join("main");
-    write_out(repo, id, &root, is_eval_file)?;
+    write_out(repo, id, &root, |path| {
+        is_eval_file(path) || is_rule_file(path)
+    })?;
+    write_log(repo, id, &dir.join(LOG))?;
     write(&dir.join(EARLIER), earlier.unwrap_or_default().as_bytes())?;
     let commit = id.to_string();
     let args = [
@@ -50,6 +55,8 @@ pub fn observe(
         &commit,
         "--earlier",
         EARLIER,
+        "--log",
+        LOG,
         "--out",
         OBSERVED,
     ];
@@ -108,6 +115,29 @@ fn is_eval_file(path: &str) -> bool {
             | ["evals", "verdicts.toml"]
             | ["standards", "settings.toml" | "settings-checks.jsonl"]
     )
+}
+
+/// The files the rules read (`evals/cli/src/rules/`): every Worker's settings,
+/// the backup inventory and the infra stacks.
+fn is_rule_file(path: &str) -> bool {
+    path == "reliability/docs/backups/inventory.md"
+        || path.starts_with("infra/src/stacks/")
+        || path.ends_with("/wrangler.toml")
+}
+
+/// Writes `main`'s newest commits under `dir`, each as git keeps it, in a file
+/// named by its id. The gate lands one commit at a time, so the first parents
+/// are all of them; the walk ends where the shallow checkout does.
+fn write_log(repo: &gix::Repository, id: ObjectId, dir: &Path) -> Result<(), String> {
+    let mut next = Some(id);
+    for _ in 0..NEWEST_COMMITS {
+        let Some(commit) = next.and_then(|id| repo.find_commit(id).ok()) else {
+            break;
+        };
+        write(&dir.join(commit.id.to_string()), &commit.data)?;
+        next = commit.parent_ids().next().map(gix::Id::detach);
+    }
+    Ok(())
 }
 
 /// Writes the commit's files that `wanted` picks under `dir`. Regular files

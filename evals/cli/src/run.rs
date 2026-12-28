@@ -133,6 +133,8 @@ pub fn collect(
             Kind::Cost {} if ctx.stage == Stage::Ci => continue,
             // The product it names runs the check; `store` reads its results.
             Kind::UsedBy { .. } => continue,
+            // `evals observe` checks the rule itself.
+            Kind::Rule { .. } => continue,
             other => {
                 notes.push(format!(
                     "eval `{}`: {} evals aren't collected yet",
@@ -180,7 +182,7 @@ pub fn failed_musts<'a>(
         .collect()
 }
 
-fn result(
+pub fn result(
     eval: &Eval,
     ctx: &RunContext,
     kind: &str,

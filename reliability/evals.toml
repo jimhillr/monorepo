@@ -1,0 +1,18 @@
+# How each requirement in docs/requirements.md is checked.
+# Format: standards/docs/evals.md.
+#
+# RELY-001, 002 and 003 have no eval yet, so EVL-004 warns about each: the
+# two forges' matching mains, the nightly copies (not on yet) and the restore
+# drill would prove them (issues/rely-musts-production-proof.md).
+
+prefix = "RELY"
+
+# RELY-004: Every stateful resource has a recovery plan
+
+[[eval]]
+id = "every-database-has-a-recovery-tier"
+requirement = "RELY-004"
+stages = ["observe"]
+kind = "rule"
+rule = "backup-inventory"
+description = "On main, every D1 database and KV namespace a wrangler.toml names has its own row with a tier; one made in an infra stack fails until the check can read it."

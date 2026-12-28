@@ -4,7 +4,7 @@
 # The `cargo` evals name tests in merger, ci/gate, reviewer, lfs,
 # lfs_worker and src (the conformance tool); each part's CI job reports its
 # own share. The `http` evals run after a deploy of the Worker in `deploy`,
-# send no credentials and must be refused. FORG-001, 002, 003 and 005 have
+# send no credentials and must be refused. The `rule` eval reads main itself. FORG-001, 002, 003 and 005 have
 # no production eval, because no answer a stranger can get would prove them:
 # issues/requirements-production-proof.md.
 
@@ -404,6 +404,14 @@ requirement = "FORG-009"
 stages = ["ci"]
 kind = "cargo"
 filter = "a_signed_landing_is_the_same_commit_with_a_signature"
+
+[[eval]]
+id = "new-landings-name-their-approver"
+requirement = "FORG-009"
+stages = ["observe"]
+kind = "rule"
+rule = "landing-record"
+description = "Each of the newest 150 commits on main names its pull request, who approved it and when, and the roles that counted; is signed; and has an agent as its author when an agent wrote it. Whether each forge shows the signature as verified isn't checked."
 
 # FORG-010: forge stays inside each forge's limits
 

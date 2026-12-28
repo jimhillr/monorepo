@@ -5,7 +5,6 @@ tags: [agent-generated]
 epic: "Evals roadmap / Phase 2: Cover every project"
 order: 20
 added: 2026-12-26
-blocked_by: [evals/issues/production-evidence-without-a-deploy.md]
 ---
 
 Keep and prove every promise in infra's [requirements](../docs/requirements.md). infra deploys nothing. INFR-004 and INFR-005 are checked live every day by the job runner's `evals-observe` step. EVL-004 warns about the other four musts: INFR-001, 002, 003 and 006.

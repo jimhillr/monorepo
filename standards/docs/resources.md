@@ -35,6 +35,10 @@ Words used here:
    | Git branch | `main`, or the head of an open PR |
    | Anything else that must exist | A `[[keep]]` entry in `standards/resources.toml` |
 
+   A D1 database or KV namespace also needs its own row, with a recovery
+   tier, in the [backup inventory](../../reliability/docs/backups/inventory.md);
+   the audit fails without one (EVL-010).
+
 2. **Renaming or removing a resource retires the old one in the same PR.**
    Add a `[[retired]]` entry to `standards/resources.toml` for every
    resource the PR stops claiming, or a `[[keep]]` entry if it stays on

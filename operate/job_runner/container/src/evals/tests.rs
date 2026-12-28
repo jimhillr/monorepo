@@ -1,6 +1,6 @@
 use super::*;
 
-/// A repository with one commit holding `files`, in a fresh folder.
+/// A repository with two commits, the newest holding `files`, in a fresh folder.
 fn commit(name: &str, files: &[(&str, &str)]) -> (PathBuf, gix::Repository, ObjectId) {
     let dir = std::env::temp_dir().join(format!("job-runner-ev-{name}-{}", std::process::id()));
     clean(&dir);
@@ -18,9 +18,13 @@ fn commit(name: &str, files: &[(&str, &str)]) -> (PathBuf, gix::Repository, Obje
         email: "test@example.com".into(),
         time: "0 +0000",
     };
+    let empty = repo.empty_tree().id;
     let none = Vec::<ObjectId>::new();
+    let first = repo
+        .commit_as(who, who, "refs/heads/run", "first", empty, none)
+        .unwrap();
     let id = repo
-        .commit_as(who, who, "refs/heads/run", "files", tree, none)
+        .commit_as(who, who, "refs/heads/run", "files", tree, [first])
         .unwrap()
         .detach();
     (dir, repo, id)
@@ -49,6 +53,9 @@ const FILES: &[(&str, &str)] = &[
     ("pane/mise.toml", "x"),
     ("pane/src/main.rs", "x"),
     ("pane/docs/requirements.md", "x"),
+    ("pane/api/v1/wrangler.toml", "x"),
+    ("reliability/docs/backups/inventory.md", "x"),
+    ("infra/src/stacks/zones.rs", "x"),
 ];
 
 #[test]
@@ -57,12 +64,25 @@ fn observe_keeps_earlier_results_and_adds_the_new_ones() {
     let program = stand_in(
         &dir,
         "/bin/cat earlier.jsonl >observed.jsonl; echo new >>observed.jsonl; echo \"$@\"; \
-         /usr/bin/find main -type f",
+         /usr/bin/find main -type f; /bin/cat log/*",
     );
     let (made, said) = observe(&repo, id, Some("old\n"), &dir.join("files"), &program).unwrap();
     assert_eq!(made, "old\nnew\n");
     assert!(said.contains(&format!("observe --root main --commit {id}")));
     assert!(said.contains("main/pane/docs/requirements.md"));
+    for path in [
+        "pane/api/v1/wrangler.toml",
+        "reliability/docs/backups/inventory.md",
+        "infra/src/stacks/zones.rs",
+    ] {
+        assert!(said.contains(path), "the rules read {path}: {said}");
+    }
+    // Both commits, as git keeps them.
+    assert_eq!(said.matches("author Test <test@example.com>").count(), 2);
+    assert!(
+        said.contains("--log log") && said.contains("\n\nfirst"),
+        "{said}"
+    );
     assert!(
         !said.contains("main.rs"),
         "only the files evals reads: {said}"

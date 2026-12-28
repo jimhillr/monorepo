@@ -19,6 +19,11 @@ pub const EVAL_RESULTS_KEY: &str = "reports/requirements.json";
 /// each live check of the last 8 days.
 pub const OBSERVED_KEY: &str = "reports/evals-observe.jsonl";
 
+/// How many of `main`'s newest commits [`Step::EvalsObserve`] checks out and
+/// hands to `evals`, whose `landing-record` rule reads them. The busiest day
+/// so far landed 131 (2026-12-24), so none goes unread.
+pub const NEWEST_COMMITS: u32 = 150;
+
 /// One step the runner can run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Step {
@@ -37,7 +42,8 @@ pub enum Step {
     /// (`pane-redeploy.yml`).
     EvalResults,
     /// The daily production check: every project's `http` evals on `main`,
-    /// asked of what is live now, deployed today or not
+    /// asked of what is live now, deployed today or not, and the rules its
+    /// `rule` evals name, checked on `main` itself
     /// (evals/docs/decisions/0001-what-counts-as-production.md).
     EvalsObserve,
     /// The weekly drift check of one `infra` stack: `OpenTofu`'s refresh-only
@@ -117,15 +123,13 @@ impl Step {
     }
 
     /// How many commits of history the checkout fetches: `git log -1`
-    /// needs one, and the others read only today's files. A step that reads all of history (gitleaks) will say `None`.
+    /// needs one, the live checks read [`NEWEST_COMMITS`], and the others
+    /// read only today's files. A step that reads all of history (gitleaks) will say `None`.
     #[must_use]
     pub fn depth(self) -> Option<u32> {
         match self {
-            Step::GitLog
-            | Step::Zizmor
-            | Step::EvalResults
-            | Step::EvalsObserve
-            | Step::InfraDrift => Some(1),
+            Step::GitLog | Step::Zizmor | Step::EvalResults | Step::InfraDrift => Some(1),
+            Step::EvalsObserve => Some(NEWEST_COMMITS),
         }
     }
 
