@@ -107,7 +107,73 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+    use std::path::{Path, PathBuf};
+
     use super::*;
+
+    /// The folders of every crate `manifest` names by path, and of every
+    /// crate those name, leaving out the ones `Cargo.lock` doesn't hold: an
+    /// optional crate nobody turns on, which Cargo never reads.
+    fn crates_named_by_path(manifest: &Path, found: &mut BTreeSet<PathBuf>) -> anyhow::Result<()> {
+        let folder = manifest.parent().context("a manifest is in a folder")?;
+        let text = std::fs::read_to_string(manifest)?;
+        let name = text.lines().find(|line| line.starts_with("name = "));
+        let used = name.is_none_or(|name| {
+            let lock = include_str!("../../../Cargo.lock");
+            lock.lines().any(|line| line == name)
+        });
+        if !used || !found.insert(folder.to_path_buf()) {
+            return Ok(());
+        }
+        for line in text.lines().filter(|line| !line.starts_with('#')) {
+            let path = line
+                .split_once("path = \"")
+                .and_then(|(_, rest)| rest.split_once('"'));
+            let Some((path, _)) = path else { continue };
+            // A `[[bin]]` or `[lib]` names a file by path, not a crate.
+            if let Ok(named) = folder.join(path).join("Cargo.toml").canonicalize() {
+                crates_named_by_path(&named, found)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Cargo reads the manifest of every crate in the workspace, whichever
+    /// one it builds, so the container's build fails when one is left out
+    /// (it did on 2026-12-28, for the admin page's sign-in crate).
+    #[test]
+    fn the_containers_build_gets_every_folder_the_workspace_reads() -> anyhow::Result<()> {
+        let bear_down = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .canonicalize()?;
+        let root = bear_down.parent().context("the repository's root")?;
+        let mut found = BTreeSet::new();
+        crates_named_by_path(&bear_down.join("Cargo.toml"), &mut found)?;
+        let workspace = std::fs::read_to_string(bear_down.join("Cargo.toml"))?;
+        let members = workspace
+            .lines()
+            .find_map(|line| line.strip_prefix("members = "))
+            .context("the workspace's members on one line")?;
+        for member in members.split('"').skip(1).step_by(2) {
+            crates_named_by_path(&bear_down.join(member).join("Cargo.toml"), &mut found)?;
+        }
+        let needed: BTreeSet<&str> = found
+            .iter()
+            .filter_map(|folder| folder.strip_prefix(root).ok()?.iter().next()?.to_str())
+            .collect();
+        assert!(needed.contains("design_system"), "{needed:?}");
+        let sent: BTreeSet<&str> = include_str!("../../Dockerfile.dockerignore")
+            .lines()
+            .filter_map(|line| line.strip_prefix('!'))
+            .collect();
+        let missing: Vec<_> = needed.difference(&sent).collect();
+        assert!(
+            missing.is_empty(),
+            "add to Dockerfile.dockerignore: {missing:?}"
+        );
+        Ok(())
+    }
 
     fn args(list: &[&str]) -> Result<Args, String> {
         parse_args(list.iter().map(|arg| arg.to_string())).map_err(|error| format!("{error:#}"))
