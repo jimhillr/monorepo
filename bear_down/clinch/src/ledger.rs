@@ -22,6 +22,9 @@ pub struct Reading {
     /// behind is then no longer in the way, so only the losses needed on
     /// top of it count.
     pub win_out: bool,
+    /// The team the goal is for. Its own game moves the number against
+    /// every rival.
+    team: Team,
 }
 
 impl Reading {
@@ -29,16 +32,24 @@ impl Reading {
         Reading {
             choices: needs.goal.seed(field.wild_cards) > DIVISION_SEEDS,
             win_out: needs.wins.is_none() && only_by_winning_out(field, team, needs.goal),
+            team,
         }
     }
 
     /// The bigger of the two playing teams' numbers and their sum, or the
-    /// smallest number where one rival is enough. `None` when the search has
-    /// no numbers, which says nothing about how far the goal is.
+    /// smallest number where one rival is enough. In the team's own game it
+    /// is the goal's magic number, the one the page shows: the result takes
+    /// from the number against every rival, and those rivals aren't the two
+    /// playing. `None` when the search has no numbers, which says nothing
+    /// about how far the goal is.
     fn numbers(self, needs: &Needs, playing: [Team; 2]) -> Option<(u32, u32)> {
         if self.choices {
             let least = needs.rivals.iter().map(|&(_, number)| number).min();
             return least.map(|number| (number, 0));
+        }
+        if playing.contains(&self.team) {
+            let shown = needs.rivals.iter().map(|&(_, number)| number).max();
+            return shown.map(|number| (number, 0));
         }
         let list = if self.win_out && needs.wins.is_none() {
             &needs.help
@@ -72,6 +83,19 @@ impl Reading {
                 _ => Ordering::Equal,
             }
         })
+    }
+
+    /// Whether a tie leaves the goal as close as the `best` result does. A
+    /// tie that leaves no numbers where the best result leaves some says
+    /// nothing, so it doesn't.
+    pub fn as_much(self, tie: &Needs, best: &Needs, playing: [Team; 2]) -> bool {
+        match self.compare(tie, best, playing) {
+            Ordering::Less => true,
+            Ordering::Equal => {
+                self.numbers(tie, playing).is_some() || self.numbers(best, playing).is_none()
+            }
+            Ordering::Greater => false,
+        }
     }
 
     /// Whether `loser`'s loss is on the way to the goal in `before`, so that a

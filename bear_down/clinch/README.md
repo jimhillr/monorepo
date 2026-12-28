@@ -89,7 +89,10 @@ out again after each result of a game (a home win, an away win, a tie) and
 take the side with the closer answer
 ([decision 0025](../docs/decisions/0025-a-scenario-for-every-magic-number.md)).
 They read verified answers only, so what a result clinches or puts out of
-reach is proven. Which of two open answers is closer is an order Jim chose,
+reach is proven. In a game between two other teams the numbers against
+those two are compared; in the team's own game, where no rival plays and
+every number moves, the goal's magic number is. "Or a tie" is said only when
+the tie's answer is no further off than the win's. Which of two open answers is closer is an order Jim chose,
 not a proof. [`strength.rs`](src/strength.rs) counts what a game does to
 strength of victory against one rival, for every finish that has the two
 level, and shows a finish that comes down to it.

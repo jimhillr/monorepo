@@ -777,3 +777,58 @@ fn rewrite_the_apps_fixtures() {
         }
     }
 }
+
+/// Week 16 of 2026 as played, all but Giants at Lions on Monday night.
+const BEFORE_MONDAY: [(&str, u16, u16); 15] = [
+    ("2026_16_HOU_PHI", 17, 13),
+    BEARS_WIN,
+    ("2026_16_BUF_DEN", 24, 20),
+    ("2026_16_LA_SEA", 13, 20),
+    ("2026_16_CIN_IND", 41, 23),
+    ("2026_16_WAS_MIN", 17, 10),
+    ("2026_16_TB_ATL", 26, 9),
+    ("2026_16_CLE_BAL", 20, 23),
+    ("2026_16_LAC_MIA", 22, 20),
+    ("2026_16_ARI_NO", 16, 41),
+    ("2026_16_NE_NYJ", 0, 34),
+    ("2026_16_CAR_PIT", 16, 6),
+    ("2026_16_TEN_LV", 10, 16),
+    ("2026_16_SF_KC", 9, 20),
+    ("2026_16_JAX_DAL", 30, 24),
+];
+
+/// The live audit of 2026-12-28: the card said "A Lions win or a tie counts
+/// toward the NFC No. 1 seed.", though a tie left that number at 4 as a loss
+/// did, and it left out the NFC North, which a win or a tie took to 3.
+#[test]
+fn a_teams_own_game_says_what_it_does_to_every_number() {
+    let clinch = clinch(&late_2026(&BEFORE_MONDAY), "DET");
+    let [card] = clinch.moves.as_slice() else {
+        panic!("one game is left this week: {:?}", clinch.moves);
+    };
+    assert_eq!(card.id, "2026_16_NYG_DET");
+    assert_eq!(
+        card.line,
+        "A Lions win or a tie counts toward the NFC North. \
+         A Lions win counts toward the NFC No. 1 seed."
+    );
+    for scenario in &card.scenarios {
+        let values = [
+            &scenario.if_home_wins,
+            &scenario.if_away_wins,
+            &scenario.if_tied,
+        ]
+        .map(|ledger| ledger.as_ref().map(|ledger| ledger.value.as_str()));
+        let tie_counts = card.line.contains(match scenario.goal.as_str() {
+            "division" => "or a tie counts toward the NFC North.",
+            _ => "or a tie counts toward the NFC No. 1 seed.",
+        });
+        assert_eq!(values[0], Some("Magic number 3"), "{}", scenario.goal);
+        assert_eq!(values[1], Some("Magic number 4"), "{}", scenario.goal);
+        assert_eq!(tie_counts, values[2] == values[0], "{}", scenario.goal);
+        // Its own game moves the number against every rival, so every one left is there.
+        let rivals = scenario.if_home_wins.as_ref().map(|l| l.rivals.len());
+        assert!(rivals > Some(0), "{}: {rivals:?}", scenario.goal);
+    }
+    assert_eq!(card.scenarios.len(), 2);
+}

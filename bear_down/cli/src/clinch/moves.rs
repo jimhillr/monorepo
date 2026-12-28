@@ -68,7 +68,8 @@ pub struct Scenario {
 pub struct Ledger {
     /// "Clinched", "Magic number 2", "Needs help" or "Out of reach".
     pub value: String,
-    /// The numbers against the two teams playing, where they have one.
+    /// The numbers against the two teams playing, where they have one; in
+    /// the team's own game, against every rival.
     pub rivals: Vec<RivalEntry>,
 }
 
@@ -133,7 +134,7 @@ pub(super) fn games(field: &Field, team: Team, open: &[Needs]) -> Games {
                         rivals: needs
                             .rivals
                             .iter()
-                            .filter(|&&(rival, _)| game.has(rival))
+                            .filter(|&&(rival, _)| game.has(rival) || game.has(team))
                             .map(|&(rival, number)| RivalEntry {
                                 team: rival.abbr().to_string(),
                                 number,

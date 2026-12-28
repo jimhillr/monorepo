@@ -124,7 +124,10 @@ A game this week that counts toward a number says so on its card, such as
 "A Vikings loss counts toward the NFC North", and always has a team to
 root for, even when it hardly moves the odds. Where our estimates lean to
 the other team, the standings still make the pick, and **Why it matters**
-says so. When a tie would do as much, the card says "or a tie".
+says so. When a tie would do as much, the card says "or a tie". A team's own game
+counts toward every goal whose magic number its win makes smaller, so one
+card can say "A Lions win or a tie counts toward the NFC North. A Lions win
+counts toward the NFC No. 1 seed."
 
 From the last three games on, we also try to prove what each game can do,
 over every way the season can end:

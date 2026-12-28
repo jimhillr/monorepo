@@ -325,7 +325,7 @@ fn by_ledger(
         by: By::Ledger,
         // Only where the result itself moved the ledger.
         or_tie: reading.compare(best, worst, playing) == Ordering::Less
-            && reading.compare(tie, best, playing) != Ordering::Greater,
+            && reading.as_much(tie, best, playing),
         clinches: best.state == State::Clinched,
         or_out: worst.state == State::Out,
         proof: None,
