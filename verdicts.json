@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-28T01:11:19.626703698Z",
+  "generated_at": "2026-12-28T02:52:18.950039758Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 25,
-    "percent": 13.1,
-    "musts_percent": 19.6,
-    "judged_percent": 16.5,
+    "percent": 13.2,
+    "musts_percent": 20.1,
+    "judged_percent": 16.8,
     "warn_below": 80.0,
     "warning": true
   },
@@ -1149,11 +1149,11 @@
       "musts_in_production": 8,
       "coverage": {
         "requirements": 24,
-        "met": 16,
-        "percent": 66.7,
-        "musts_met": 6,
-        "musts_percent": 75.0,
-        "warning": true
+        "met": 17,
+        "percent": 70.8,
+        "musts_met": 7,
+        "musts_percent": 87.5,
+        "warning": false
       },
       "requirements": [
         {
@@ -1247,7 +1247,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed in cd at 2026-12-28 01:10:15.286763925 UTC"
+            "live-guide-for-another-team failed in cd at 2026-12-28 02:51:08.357705090 UTC"
           ]
         },
         {
@@ -1262,7 +1262,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed in cd at 2026-12-28 01:10:15.286763925 UTC"
+            "live-archive-index failed in cd at 2026-12-28 02:51:08.357705090 UTC"
           ]
         },
         {
@@ -1335,11 +1335,7 @@
           "requirement": "BEAR-024",
           "title": "What is certain comes before any odds",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "clinch-every-last-week has no ci results yet",
-            "clinch-seasons-played-forward has no ci results yet"
-          ]
+          "verdict": "met"
         }
       ]
     },
