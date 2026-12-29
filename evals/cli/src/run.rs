@@ -222,11 +222,12 @@ fn matching<'a>(eval: &Eval, cases: &'a [TestCase]) -> Vec<&'a TestCase> {
 }
 
 /// True if a report was given and at least one of its tests is the eval's.
-fn has_match(eval: &Eval, cases: Option<&[TestCase]>) -> bool {
+pub fn has_match(eval: &Eval, cases: Option<&[TestCase]>) -> bool {
     cases.is_some_and(|cases| !matching(eval, cases).is_empty())
 }
 
-fn judge(eval: &Eval, cases: Option<&[TestCase]>, kind: &str) -> (ResultStatus, String) {
+/// One eval's status and note, from the tests in its report.
+pub fn judge(eval: &Eval, cases: Option<&[TestCase]>, kind: &str) -> (ResultStatus, String) {
     let selector = eval.test_selector().unwrap_or_default();
     let Some(cases) = cases else {
         return (ResultStatus::Skip, format!("no {kind} report"));

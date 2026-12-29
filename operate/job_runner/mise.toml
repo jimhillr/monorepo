@@ -1,6 +1,11 @@
 # operate/job_runner: cloudflare-worker project. Standard tasks: ci, fix, build, test, dev, release, deploy.
 # Run with: mise run <task>
-# The Container binary is its own project in container/.
+# The Container binary is its own project in container/. What its image
+# carries redeploys this Worker: the evals command, and the sites' Rust live
+# tests, or the daily check would test old promises.
+# affected-by: ../../evals
+# affected-by: ../../jimhillr/www
+# affected-by: ../../psy_ents/site
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }

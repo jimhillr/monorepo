@@ -42,7 +42,8 @@ pub enum Step {
     /// (`pane-redeploy.yml`).
     EvalResults,
     /// The daily production check: every project's `http` evals on `main`,
-    /// asked of what is live now, deployed today or not, and the rules its
+    /// asked of what is live now, deployed today or not, the sites' Rust live
+    /// tests, and the rules its
     /// `rule` evals name, checked on `main` itself
     /// (evals/docs/decisions/0001-what-counts-as-production.md).
     EvalsObserve,
@@ -156,8 +157,9 @@ impl Step {
             // Two checkouts; and three stacks, one after another, inside a
             // Cron Trigger's 15 minutes.
             Step::EvalResults | Step::InfraDrift => 240,
-            // Under a minute with every site up. One that hangs costs about
-            // two minutes before the step gives up on it.
+            // About a minute with every site up. One that hangs costs about
+            // two minutes before the step gives up on it, and at most three
+            // more in its live tests.
             Step::EvalsObserve => 480,
         }
     }

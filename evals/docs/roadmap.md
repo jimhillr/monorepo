@@ -128,7 +128,7 @@ the order also weighs effort and what is blocked.
 | Do | Work | Points |
 | --- | --- | --- |
 | Done | Check rules and tooling daily: the [`rule` kind](../../standards/docs/evals.md#rule-evals), with two rules, for RELY-004 and FORG-009. Both are `should`s of projects with musts, which the light goes by, so it doesn't move: forge goes from 0% to 10% of its requirements, reliability to 25%. Items 6 and 7 waited for it | 0 |
-| 1 | [Run Rust live tests daily](../issues/daily-live-tests-in-rust.md): five of jimhillr's six musts stop counting two days after each deploy, first on 2026-12-30 | keeps 1.8 |
+| Done | [Run Rust live tests daily](../../standards/docs/evals.md#stages): without it, five of jimhillr's six musts stop counting two days after each deploy. Other sites whose promises a plain request can't check can use the same way | keeps 1.8 |
 | 2 | [Load results never stored](../issues/load-results-never-stored.md): six musts | 0.9 |
 | 3 | [jimhillr's requirements](../../jimhillr/docs/requirements.md) are written and checked after each deploy; [Lighthouse](../../jimhillr/issues/www-evals-and-web-checks.md) is left | 2.2 |
 | 4 | Requirements for libraries live products use, proven by `used-by`: [product_db](../../product_db/issues/write-requirements.md) and [pay](../../pay/issues/write-requirements.md) | 4.4 |

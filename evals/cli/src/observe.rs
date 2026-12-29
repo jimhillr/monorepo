@@ -10,8 +10,9 @@
 //! Jim's "not met" rating. The verdict reads it beside the eval's `cd` runs
 //! ([`Eval::run_stage`]).
 //!
-//! It also checks the rule each `rule` eval names (`rules.rs`), on the files
-//! and commits it is given.
+//! It also repeats the Rust live tests a deploy runs (`live_tests.rs`), and
+//! checks the rule each `rule` eval names (`rules.rs`), on the files and
+//! commits it is given.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -25,6 +26,7 @@ use evals_model::{Eval, EvalResult, EvalsFile, Kind, Stage, parse_evals};
 
 use crate::check::{EVALS, read_optional, top_level_dirs};
 use crate::http::{Fetch, Response, Retry};
+use crate::live_tests::{self, Programs};
 use crate::load::OhaCli;
 use crate::rules;
 use crate::run::{HttpRunner, Reports, RunContext, collect, result};
@@ -46,11 +48,13 @@ struct Ask {
     ctx: RunContext,
 }
 
-/// Every live `http` eval's result, then every `rule` eval's, and a note for
-/// each eval with no address. `log` is where the commits a rule reads are.
+/// Every live `http` eval's result, then the live tests' and every `rule`
+/// eval's, and a note for each eval with no address. `log` is where the
+/// commits a rule reads are, and `programs` the built live tests.
 pub fn run(
     root: &Path,
     log: Option<&Path>,
+    programs: Option<Programs>,
     commit: &str,
     at: DateTime<Utc>,
     fetch: &(dyn Fetch + Sync),
@@ -59,6 +63,7 @@ pub fn run(
     let Plan {
         asks,
         rules,
+        tested,
         mut notes,
     } = plan(root, commit, at)?;
     let fetch = Patient {
@@ -100,6 +105,22 @@ pub fn run(
         results.extend(found);
         notes.extend(said);
     }
+    // All at the same time: a hung site takes its tests' whole time limit.
+    let live = std::thread::scope(|scope| {
+        let threads: Vec<_> = tested
+            .iter()
+            .map(|(evals, ctx)| scope.spawn(|| live_tests::run(root, evals, ctx, programs)))
+            .collect();
+        threads
+            .into_iter()
+            .map(|t| t.join().unwrap_or_else(|p| std::panic::resume_unwind(p)))
+            .collect::<Vec<_>>()
+    });
+    for live in live {
+        let (found, said) = live?;
+        results.extend(found);
+        notes.extend(said);
+    }
     results.extend(rules.iter().filter_map(|(eval, ctx)| {
         let Kind::Rule { rule } = eval.kind else {
             return None;
@@ -116,12 +137,15 @@ struct Plan {
     asks: Vec<Ask>,
     /// The `rule` evals.
     rules: Vec<(Eval, RunContext)>,
+    /// Each project's evals, for the ones its live tests answer.
+    tested: Vec<(Vec<Eval>, RunContext)>,
     notes: Vec<String>,
 }
 
 fn plan(root: &Path, commit: &str, at: DateTime<Utc>) -> Result<Plan> {
     let mut asks = Vec::new();
     let mut rules = Vec::new();
+    let mut tested = Vec::new();
     let mut notes = Vec::new();
     for project in top_level_dirs(root)? {
         let Some(text) = read_optional(&root.join(&project).join(EVALS))? else {
@@ -146,6 +170,9 @@ fn plan(root: &Path, commit: &str, at: DateTime<Utc>) -> Result<Plan> {
             load_url: None,
             worker: None,
         };
+        if live_tests::has_any(root, &project)? {
+            tested.push((file.evals.clone(), ctx(None)));
+        }
         for eval in file.evals {
             if matches!(eval.kind, Kind::Rule { .. }) {
                 rules.push((eval, ctx(None)));
@@ -177,7 +204,12 @@ fn plan(root: &Path, commit: &str, at: DateTime<Utc>) -> Result<Plan> {
             });
         }
     }
-    Ok(Plan { asks, rules, notes })
+    Ok(Plan {
+        asks,
+        rules,
+        tested,
+        notes,
+    })
 }
 
 /// Stops asking a site after [`GIVE_UP_AFTER`] requests with no answer at
@@ -243,10 +275,14 @@ fn site<'a>(
     }
 }
 
-/// Each live address of a project: the `DEPLOY_URL` in its own `mise.toml`
-/// (under an empty name) and in its sub-projects', such as
-/// `cookbook/cloudflare`.
+/// Each live address of a project: its `DEPLOY_URL`s ([`env_lines`]).
 pub fn deploy_urls(root: &Path, project: &str) -> Result<BTreeMap<String, String>> {
+    env_lines(root, project, "DEPLOY_URL")
+}
+
+/// The `name` setting in a project's own `mise.toml` (under an empty name)
+/// and in its sub-projects', such as `cookbook/cloudflare`.
+pub fn env_lines(root: &Path, project: &str, name: &str) -> Result<BTreeMap<String, String>> {
     let dir = root.join(project);
     let mut files = vec![(String::new(), dir.join("mise.toml"))];
     for entry in fs::read_dir(&dir).with_context(|| format!("reading {}", dir.display()))? {
@@ -254,21 +290,21 @@ pub fn deploy_urls(root: &Path, project: &str) -> Result<BTreeMap<String, String
         let name = entry.file_name().to_string_lossy().into_owned();
         files.push((name, entry.path().join("mise.toml")));
     }
-    let mut urls = BTreeMap::new();
-    for (name, file) in files {
+    let mut found = BTreeMap::new();
+    for (sub, file) in files {
         let Ok(text) = fs::read_to_string(&file) else {
             continue;
         };
-        // A plain `DEPLOY_URL = "..."` line, as every project's [env] has.
-        let url = text.lines().find_map(|line| {
+        // A plain `NAME = "..."` line, as every project's [env] has.
+        let value = text.lines().find_map(|line| {
             let (key, value) = line.split_once('=')?;
-            (key.trim() == "DEPLOY_URL").then(|| value.trim().trim_matches('"').to_string())
+            (key.trim() == name).then(|| value.trim().trim_matches('"').to_string())
         });
-        if let Some(url) = url {
-            urls.insert(name, url);
+        if let Some(value) = value {
+            found.insert(sub, value);
         }
     }
-    Ok(urls)
+    Ok(found)
 }
 
 #[cfg(test)]
@@ -324,7 +360,7 @@ mod tests {
             ..Retry::default()
         };
         let at = "2026-12-28T09:25:00Z".parse()?;
-        run(root, None, "abc", at, live, retry)
+        run(root, None, None, "abc", at, live, retry)
     }
 
     fn write(root: &Path, path: &str, text: &str) -> Result<()> {

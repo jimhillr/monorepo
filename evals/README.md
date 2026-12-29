@@ -83,6 +83,8 @@ cargo run -p evals_cli -- store --results evals-results.jsonl --dir ../evals-res
 # `http` evals in `cd` or `observe`, and the rule each `rule` eval names,
 # appended to the last days' results. `--log` is a folder with main's newest
 # commits, one `git cat-file commit` a file, for the landing-record rule.
+# `--live-tests` is a folder with the sites' built Rust live tests; without
+# it their evals get no result.
 cargo run -p evals_cli -- observe --commit "$(git rev-parse HEAD)" --log log --out observed.jsonl
 
 # File the work the verdicts call for: a FIX or TODO issue file for each

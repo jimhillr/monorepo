@@ -1,7 +1,8 @@
 //! Check the live site after a deploy: the `cd` evals of PSYE-001 and
 //! PSYE-003 (`../docs/requirements.md`). Ignored, because they need the
 //! deployed site; the `cd evals` step runs them (`LIVE_TESTS_DIR` in
-//! `../mise.toml`). By hand:
+//! `../mise.toml`), and so does the job runner every day, on that day's
+//! checkout, which it names in `REPO_ROOT`. By hand:
 //!
 //! ```bash
 //! BASE_URL=https://psy-ents.jimhillr.com cargo test --test live -- --ignored
@@ -9,6 +10,8 @@
 
 #![allow(clippy::expect_used, clippy::unwrap_used)]
 
+use std::path::{Path, PathBuf};
+use std::sync::LazyLock;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use psy_ents_site::SITE_URL;
@@ -20,21 +23,25 @@ const USER_AGENT: &str = "jimhillr-evals/0.1 (synthetic check)";
 /// A fresh deploy can take a moment to reach every edge.
 const TRIES: u32 = 4;
 
-/// The status, the content type and the body at `path`.
-#[expect(
-    clippy::disallowed_methods,
-    clippy::disallowed_types,
-    reason = "reads our own live site, at BASE_URL"
-)]
-fn get(path: &str) -> (u16, String, Vec<u8>) {
-    let base = std::env::var("BASE_URL").unwrap_or_else(|_| SITE_URL.to_string());
-    let agent = ureq::Agent::config_builder()
+/// One for every request, so 600 pictures don't make 600 connections.
+#[expect(clippy::disallowed_types, reason = "reads our own live site")]
+static AGENT: LazyLock<ureq::Agent> = LazyLock::new(|| {
+    ureq::Agent::config_builder()
         .http_status_as_error(false)
         .timeout_global(Some(Duration::from_secs(30)))
         .user_agent(USER_AGENT)
         .build()
-        .new_agent();
-    let mut reply = agent
+        .new_agent()
+});
+
+/// The status, the content type and the body at `path`.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "reads our own live site, at BASE_URL"
+)]
+fn get(path: &str) -> (u16, String, Vec<u8>) {
+    let base = std::env::var("BASE_URL").unwrap_or_else(|_| SITE_URL.to_string());
+    let mut reply = AGENT
         .get(format!("{}{path}", base.trim_end_matches('/')))
         .header("x-jimhillr-synthetic", "1")
         .call()
@@ -56,11 +63,19 @@ fn until_good(path: &str, good: impl Fn(&(u16, String, Vec<u8>)) -> bool) {
     }
 }
 
+/// This crate's folder in the checkout the site should match.
+#[expect(clippy::disallowed_methods, reason = "REPO_ROOT names a folder")]
+fn site() -> PathBuf {
+    std::env::var_os("REPO_ROOT").map_or_else(
+        || PathBuf::from(env!("CARGO_MANIFEST_DIR")),
+        |repo| Path::new(&repo).join("psy_ents/site"),
+    )
+}
+
 #[test]
 #[ignore = "needs the deployed site"]
 fn psye_001_live_every_picture_of_every_book_answers() {
-    let site = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-    for book in books::load(site).unwrap() {
+    for book in books::load(&site()).unwrap() {
         until_good(&book.path(), |(status, _, body)| {
             let html = String::from_utf8_lossy(body);
             *status == 200 && html.contains(&book.picture(1))

@@ -179,7 +179,7 @@ stage.
 | `ci` | Every PR, push to `main` and nightly CI | The build in the runner |
 | `cd` | Right after each production deploy | The deployed site or released binary |
 | `chaos` | Nightly, after that night's `cd` evals passed | Production, with a fault injected |
-| `observe` | Daily, on our [job runner](../../operate/job_runner/README.md) | Every live site and public Worker, through its `http` evals, those in `cd` too, and `main` itself, through its `rule` evals; later, observability data over the eval's `window` |
+| `observe` | Daily, on our [job runner](../../operate/job_runner/README.md) | Every live site and public Worker, through its `http` evals and Rust live tests, those in `cd` too, and `main` itself, through its `rule` evals; later, observability data over the eval's `window` |
 | `judge` | Weekly | Production and the latest UAT report |
 | `human` | When Jim rates in pane, or answers a due human check | His own use, or the dashboard itself |
 
@@ -187,7 +187,8 @@ stage.
 requirement needs at least one eval in a production stage.
 
 **The daily check needs no `observe` in the file.** It runs every `http`
-eval in `cd` or `observe`, so a site that hasn't deployed for two days
+eval in `cd` or `observe`, and the Rust live tests of a project that sets
+`LIVE_TESTS_DIR` (below), so a site that hasn't deployed for two days
 stays green while it works. Its result counts beside the eval's `cd` runs
 but is stored as `observe`: only a new `cd` run ends Jim's "not met"
 rating. An eval with a `path` reads the address from `DEPLOY_URL` in its
@@ -395,7 +396,13 @@ any Rust live tests, then `evals.sh run` with `EVALS_STAGE=cd`:
    instead (`jimhillr/www_worker` sets `"../www"`): the step runs the
    `#[ignore]`d tests in that project's `tests/live.rs` with `BASE_URL` set,
    and `cargo` evals of stage `cd` read the results from
-   `cd/cargo-test.log`.
+   `cd/cargo-test.log`. The job runner repeats them every day on `main`'s
+   files, which the tests find through `REPO_ROOT`. It has no toolchain, so
+   its image carries them built: a new site adds its folder to the `live-tests`
+   stage of [its Dockerfile](../../operate/job_runner/container/Dockerfile)
+   and to `affected-by` in both `mise.toml` files, and a test there fails
+   without them. A test that isn't in the image is an `error`; one that isn't
+   done after 3 minutes fails.
 2. Each `http` eval of the top-level project makes its request against the
    live site, `path` joined to `DEPLOY_URL`. Redirects are followed unless
    the eval expects a 3xx `status`. A miss is tried again, up to 3 times 5

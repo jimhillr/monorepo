@@ -17,6 +17,10 @@ use operate_job_runner::step::NEWEST_COMMITS;
 /// Where the image keeps it (`Dockerfile`).
 pub const PROGRAM: &str = "/evals";
 
+/// Where the image keeps the sites' built Rust live tests (`Dockerfile`),
+/// which `evals observe` runs.
+const LIVE_TESTS: &str = "/live-tests";
+
 const EARLIER: &str = "earlier.jsonl";
 const OBSERVED: &str = "observed.jsonl";
 const LOG: &str = "log";
@@ -42,7 +46,7 @@ pub fn observe(
 ) -> Result<(String, String), String> {
     let root = dir.join("main");
     write_out(repo, id, &root, |path| {
-        is_eval_file(path) || is_rule_file(path)
+        is_eval_file(path) || is_rule_file(path) || is_live_test_file(path)
     })?;
     write_log(repo, id, &dir.join(LOG))?;
     write(&dir.join(EARLIER), earlier.unwrap_or_default().as_bytes())?;
@@ -57,6 +61,8 @@ pub fn observe(
         EARLIER,
         "--log",
         LOG,
+        "--live-tests",
+        LIVE_TESTS,
         "--out",
         OBSERVED,
     ];
@@ -123,6 +129,22 @@ fn is_rule_file(path: &str) -> bool {
     path == "reliability/docs/backups/inventory.md"
         || path.starts_with("infra/src/stacks/")
         || path.ends_with("/wrangler.toml")
+}
+
+/// The files the live tests read: what each product says about itself, which
+/// www.jimhillr.com must show (`jimhillr/www/src/catalog.rs`), and the books
+/// on the Psy-Ents site (`psy_ents/site/src/books.rs`), whose picture packs
+/// are small Git LFS pointers here.
+fn is_live_test_file(path: &str) -> bool {
+    let parts: Vec<&str> = path.split('/').collect();
+    matches!(
+        parts.as_slice(),
+        [_, "docs", "project.toml" | "public.toml"]
+            | ["sponsor", "apps.toml"]
+            | ["psy_ents", "site", "books.toml"]
+            | ["psy_ents", "site", "books", _]
+            | ["psy_ents", _, "manuscripts", "books.json"]
+    )
 }
 
 /// Writes `main`'s newest commits under `dir`, each as git keeps it, in a file

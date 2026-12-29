@@ -7,6 +7,7 @@ mod drill;
 mod http;
 mod human_checks;
 mod landed;
+mod live_tests;
 mod load;
 mod observe;
 mod publish;
@@ -129,6 +130,11 @@ enum Command {
         /// them.
         #[arg(long)]
         log: Option<PathBuf>,
+        /// A folder with each project's built Rust live tests, named after
+        /// their folder (`jimhillr-www`). Without it their evals are left
+        /// out.
+        #[arg(long)]
+        live_tests: Option<PathBuf>,
         /// The JSONL file to write, replaced.
         #[arg(long)]
         out: PathBuf,
@@ -632,6 +638,7 @@ fn dispatch(cli: Cli) -> Result<ExitCode> {
             commit,
             earlier,
             log,
+            live_tests,
             out,
             root,
         } => {
@@ -645,8 +652,13 @@ fn dispatch(cli: Cli) -> Result<ExitCode> {
                 attempts: 2,
                 ..http::Retry::default()
             };
+            let programs = live_tests.as_deref().map(|dir| live_tests::Programs {
+                dir,
+                limit: live_tests::TIME_LIMIT,
+            });
+            let log = log.as_deref();
             let (results, notes) =
-                observe::run(&root, log.as_deref(), &commit, now, &client, retry)?;
+                observe::run(&root, log, programs, &commit, now, &client, retry)?;
             for note in notes {
                 println!("note: {note}");
             }

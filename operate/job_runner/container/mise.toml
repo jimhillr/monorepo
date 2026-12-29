@@ -8,6 +8,9 @@
 # affected-by: ../../../standards/scripts/workflows-check.sh
 # The image carries the evals command, so its format and main's agree.
 # affected-by: ../../../evals
+# It carries the sites' Rust live tests, so a changed promise is checked:
+# affected-by: ../../../jimhillr/www
+# affected-by: ../../../psy_ents/site
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy" }

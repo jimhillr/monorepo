@@ -80,7 +80,8 @@ The answer, also kept at `runs/<id>/result.json`:
   Threats: workflows light reads it. To see the findings, run
   `bash standards/scripts/workflows-check.sh --all`.
 - **Live checks.** Every day at 09:25 UTC it runs `evals-observe`: every
-  project's `http` evals of what is live, so a site that rarely deploys
+  project's `http` evals of what is live and each site's Rust live tests,
+  built into the image, so a site that rarely deploys
   still has fresh evidence, and the rule each `rule` eval names, on `main`'s
   files and its newest 150 commits
   ([evals.md](../../standards/docs/evals.md#stages)). It keeps the last 8

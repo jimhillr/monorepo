@@ -9,6 +9,10 @@
 //! ```bash
 //! BASE_URL=https://www.jimhillr.com cargo test --test live -- --ignored
 //! ```
+//!
+//! Between deploys the job runner runs them every day, built into its image
+//! (`operate/job_runner/container/Dockerfile`), on that day's checkout, which
+//! it names in `REPO_ROOT`.
 
 #![allow(clippy::expect_used, clippy::unwrap_used)]
 
@@ -121,7 +125,10 @@ fn eventually(check: impl Fn() -> Check) {
 }
 
 fn listings() -> Vec<Listing> {
-    let repo: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let repo = std::env::var_os("REPO_ROOT").map_or_else(
+        || Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."),
+        PathBuf::from,
+    );
     catalog::load(&repo).expect("catalog loads")
 }
 

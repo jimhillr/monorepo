@@ -6,7 +6,8 @@
 # gitleaks next) adds that one static binary here, from its own build stage
 # or a COPY --from of its own pinned image.
 # Build from the repository's root, so the Worker crate's step allow-list and
-# infra's plan rules and the evals command are in the context:
+# infra's plan rules, the evals command and the sites' live tests are in the
+# context:
 #
 #   docker buildx build --platform linux/amd64 -f operate/job_runner/container/Dockerfile .
 #
@@ -41,6 +42,26 @@ RUN --mount=type=cache,id=evals-registry,target=/usr/local/cargo/registry \
     cargo build --release --locked --bin evals \
     && install -m 0755 -s target/release/evals /evals
 
+# The live checks' other programs: each site's Rust live tests (its
+# LIVE_TESTS_DIR in mise.toml), built from the same commit and named after
+# their folder, as `evals observe --live-tests` looks them up. A test in
+# src/evals/tests.rs fails when a site's are missing here. Cargo says where it
+# put the program; when it built none, install has nothing to copy and fails.
+FROM mirror.gcr.io/library/rust:1-alpine@sha256:1906bb6dd3d6de828a5b0707f06fb35c1f1de4e79c3bceb0193df54e7caa6d32 AS live-tests
+WORKDIR /src
+COPY auth_sdk/edge_flags auth_sdk/edge_flags
+COPY jimhillr jimhillr
+COPY psy_ents psy_ents
+ENV CARGO_TARGET_DIR=/target
+RUN --mount=type=cache,id=live-tests-registry,target=/usr/local/cargo/registry \
+    --mount=type=cache,id=live-tests-target,target=/target \
+    for crate in jimhillr/www psy_ents/site; do \
+        program=$(cargo test --manifest-path "$crate/Cargo.toml" --release --locked --test live --no-run \
+            --message-format=json-render-diagnostics \
+            | sed -n 's|.*"executable":"\([^"]*/live-[^"]*\)".*|\1|p') \
+        && install -D -m 0755 -s "$program" "/live-tests/$(echo "$crate" | tr / -)" || exit 1; \
+    done
+
 # The zizmor step's tool: the static musl binary its makers publish on PyPI,
 # pinned by checksum. Their container image holds a glibc binary, which
 # distroless static can't run, and compiling the crate adds minutes to every
@@ -66,6 +87,7 @@ RUN mkdir /unpacked && tar -xzf /tofu.tar.gz -C /unpacked tofu && install -m 075
 FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
 COPY --from=build /job-runner /job-runner
 COPY --from=evals /evals /evals
+COPY --from=live-tests /live-tests /live-tests
 COPY --from=zizmor /zizmor /zizmor
 COPY --from=tofu /tofu /tofu
 USER 65532:65532

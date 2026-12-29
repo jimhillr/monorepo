@@ -56,6 +56,12 @@ const FILES: &[(&str, &str)] = &[
     ("pane/api/v1/wrangler.toml", "x"),
     ("reliability/docs/backups/inventory.md", "x"),
     ("infra/src/stacks/zones.rs", "x"),
+    ("pane/docs/project.toml", "x"),
+    ("pane/docs/public.toml", "x"),
+    ("sponsor/apps.toml", "x"),
+    ("psy_ents/site/books.toml", "x"),
+    ("psy_ents/site/books/kite.zip", "x"),
+    ("psy_ents/v4/manuscripts/books.json", "x"),
 ];
 
 #[test]
@@ -74,9 +80,16 @@ fn observe_keeps_earlier_results_and_adds_the_new_ones() {
         "pane/api/v1/wrangler.toml",
         "reliability/docs/backups/inventory.md",
         "infra/src/stacks/zones.rs",
+        "pane/docs/project.toml",
+        "pane/docs/public.toml",
+        "sponsor/apps.toml",
+        "psy_ents/site/books.toml",
+        "psy_ents/site/books/kite.zip",
+        "psy_ents/v4/manuscripts/books.json",
     ] {
-        assert!(said.contains(path), "the rules read {path}: {said}");
+        assert!(said.contains(path), "a check reads {path}: {said}");
     }
+    assert!(said.contains("--live-tests /live-tests"), "{said}");
     // Both commits, as git keeps them.
     assert_eq!(said.matches("author Test <test@example.com>").count(), 2);
     assert!(
@@ -166,5 +179,59 @@ fn verdicts_read_the_branch_and_the_live_checks() {
 fn a_path_out_of_the_folder_is_refused() {
     for path in ["../x", "/etc/x", "a/../../x"] {
         assert!(inside(Path::new("/tmp/run"), path).is_err(), "{path}");
+    }
+}
+
+/// Every site with Rust live tests has them in the image, and a change to
+/// them builds a new one. Without this the daily check would find no program,
+/// or an old one.
+#[test]
+#[expect(clippy::disallowed_methods, reason = "reads the repo's own files")]
+fn the_image_carries_every_sites_live_tests() {
+    let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
+    let read = |path: &str| std::fs::read_to_string(repo.join(path)).unwrap();
+    let dockerfile = read("operate/job_runner/container/Dockerfile");
+    let built = dockerfile
+        .lines()
+        .find_map(|l| l.trim().strip_prefix("for crate in ")?.split_once(';'))
+        .map(|(crates, _)| crates.split(' ').collect::<Vec<_>>())
+        .unwrap();
+    let watched = [
+        ("operate/job_runner/mise.toml", "../.."),
+        ("operate/job_runner/container/mise.toml", "../../.."),
+    ];
+    let mut sites = Vec::new();
+    for project in std::fs::read_dir(&repo).unwrap().flatten() {
+        let Ok(subs) = std::fs::read_dir(project.path()) else {
+            continue;
+        };
+        for sub in subs.flatten() {
+            let settings = std::fs::read_to_string(sub.path().join("mise.toml"));
+            let Some(folder) = settings.unwrap_or_default().lines().find_map(|line| {
+                let folder = line.strip_prefix("LIVE_TESTS_DIR = \"")?;
+                Some(folder.trim_end_matches('"').to_string())
+            }) else {
+                continue;
+            };
+            // `../www` beside the sub-project, or `.` for its own.
+            let sub = sub.file_name().to_string_lossy().into_owned();
+            let folder = folder.strip_prefix("../").unwrap_or(&sub);
+            sites.push(format!(
+                "{}/{folder}",
+                project.file_name().to_string_lossy()
+            ));
+        }
+    }
+    sites.sort();
+    assert_eq!(
+        built, sites,
+        "the Dockerfile builds every site's live tests"
+    );
+    for (file, up) in watched {
+        let settings = read(file);
+        for site in &sites {
+            let line = format!("# affected-by: {up}/{site}\n");
+            assert!(settings.contains(&line), "{file} has no {line}");
+        }
     }
 }
