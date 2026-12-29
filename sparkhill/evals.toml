@@ -745,6 +745,32 @@ grep = "@eval:ask-for-help-private-link"
 description = "Ask for help sends exactly the preview on Send, shows the private link and keeps it under Your questions; the link's page reads the request and shows the answer (FDBK-010)."
 
 [[eval]]
+id = "privacy-questions-go-to-ask-for-help"
+requirement = "SPRK-011"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_page_sends_questions_to_ask_for_help"
+description = "The privacy page sends questions to Ask for help and names the subject to pick."
+
+[[eval]]
+id = "privacy-page-stays-in-blue-eel"
+requirement = "SPRK-011"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_page_links_only_to_blue_eel"
+description = "The privacy page links to no other site."
+
+[[eval]]
+id = "privacy-questions-live"
+requirement = "SPRK-011"
+stages = ["cd"]
+kind = "http"
+deploy = "blue_eel_manage_worker"
+path = "/privacy"
+body_contains = "To ask about your data, press "
+description = "The live privacy page says where to ask about your data, before any script runs."
+
+[[eval]]
 id = "help-desk-accessible"
 requirement = "SPRK-011"
 stages = ["ci"]

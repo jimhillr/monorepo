@@ -8,8 +8,8 @@
 //! notices are compiled in from `../docs/privacy/learner-notice.toml` and
 //! `school-notice.toml` (`build.rs`), and release
 //! prerenders the page (`src/prerender.rs`), so it reads the same with no
-//! script and links nowhere off Blue Eel's origin but the Spark Hill
-//! website's contact page.
+//! script and links nowhere off Blue Eel's origin: questions about privacy
+//! go to Ask for help (standards decision 0055 item 4).
 
 use crate::Route;
 use crate::components::my_learners::NoticeList;
@@ -20,9 +20,6 @@ use crate::schools::{HOW_LONG, KEPT, NEVER, SEES};
 use dioxus::prelude::*;
 
 include!(concat!(env!("OUT_DIR"), "/notice.rs"));
-
-/// Where Spark Hill takes questions about Blue Eel.
-pub const CONTACT: &str = "https://sparkhill.jimhillr.com";
 
 /// What stays after an account is erased (PRIV-304), and how long a backup
 /// can hold it (PRIV-403).
@@ -148,9 +145,9 @@ pub fn Privacy() -> Element {
             section { class: "eel-card eel-card-2", "aria-labelledby": "privacy-help",
                 h2 { id: "privacy-help", class: "eel-heading eel-heading-4", "Questions" }
                 p { class: "eel-plain",
-                    "To ask about your data, use Contact Us on the "
-                    a { href: CONTACT, class: "text-link", "Spark Hill website" }
-                    "."
+                    "To ask about your data, press "
+                    Link { to: Route::AskForHelp {}, class: "text-link", "Ask for help" }
+                    " and pick Privacy and my data. You don't sign in or give an email or a name: you get a private link where the answer appears. Please don't write a learner's name."
                 }
                 Link { to: Route::Home {}, class: "text-link", "Back to Blue Eel" }
             }
@@ -234,13 +231,29 @@ mod tests {
     }
 
     #[test]
-    fn the_page_links_only_to_blue_eel_and_spark_hill() {
+    fn the_page_sends_questions_to_ask_for_help() {
+        let html = crate::prerender::markup("/privacy");
+        let (_, questions) = html
+            .split_once(">Questions</h2>")
+            .expect("the Questions card");
+        assert!(questions.contains("href=\"/ask\""));
+        let subjects = crate::help_desk::subjects();
+        let subject = subjects
+            .iter()
+            .find(|topic| topic.id == "privacy")
+            .expect("Ask for help's privacy subject");
+        assert!(text(questions).contains(&format!("pick {}.", subject.label)));
+    }
+
+    #[test]
+    fn the_page_links_only_to_blue_eel() {
         // Skip to content (`#content`) stays on the page.
         let page = crate::prerender::markup("/privacy");
         for link in page.split("href=\"").skip(1) {
             let to = link.split('"').next().unwrap_or_default();
+            // `//host` is another site, though it starts with a slash.
             assert!(
-                to.starts_with('/') || to.starts_with('#') || to == CONTACT,
+                (to.starts_with('/') && !to.starts_with("//")) || to.starts_with('#'),
                 "the privacy page links to {to}"
             );
         }

@@ -805,6 +805,10 @@ learner's practice with an expert sends, and how long what you send us is
 kept. The **Sign in** page links to
 it too.
 
+To ask about your data, press **Ask for help** in the left bar and pick
+**Privacy and my data**. You don't sign in or give an email or a name, and
+the answer comes on a [private link](#getting-help).
+
 When that notice changes, **My learners** and **My class** open with **What
 Blue Eel keeps has changed**: what is new, the whole list, and **Agree and
 continue**. Until you agree, you can't add a learner, invite, start a
@@ -868,5 +872,4 @@ what will be sent: what you picked and typed (email addresses and phone
 numbers are removed), the address of the page you came from and Blue
 Eel's version. Nothing is sent until you press **Send**, and it goes only
 to Blue Eel, never to anyone else. It is kept for about 2 years, so there
-is time to use it, then deleted. You can also use **Contact Us** on the
-[Spark Hill website](website.md#getting-help).
+is time to use it, then deleted.

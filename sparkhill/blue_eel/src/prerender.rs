@@ -344,7 +344,7 @@ mod tests {
                 ">Privacy</h1>",
                 "What we keep when you add a learner",
                 "Sharing practice with an expert",
-                "href=\"https://sparkhill.jimhillr.com\"",
+                "To ask about your data, press ",
             ],
             &[">Tell Blue Eel what you think</h1>", ">Send feedback</h2>"],
             &[
