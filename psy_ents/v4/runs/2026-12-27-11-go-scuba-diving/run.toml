@@ -17,7 +17,9 @@ sha256 = "f50d569fac3e1bb48ee1cba97734f2314988b0c68d62ec9ff81987eb0d9281f5"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "dd9a64d6346d56af4adc714c521b9563cbd47ee43b0544eed246c242ffa78e08"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-02"
@@ -35,7 +37,9 @@ sha256 = "822a6b8b48555c00cb6a29383bf910771ec952d1ce6145d59aeaca7cc490b05d"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "3df65612a0d0037688ad085d9570511cd0ff9d35a4c5a0e48eba847c79efff73"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-03"
@@ -43,35 +47,52 @@ flow = "whole"
 prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Gus, Reed. The second picture is their character sheets, in rows from the top left: Gus, Reed. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Gus floats in the water with his arms and legs wide and loose, like an astronaut, happy, with mask, breathing tube, tank and fins. The framed picture shows an astronaut in a white spacesuit in the same pose, in black space with stars. The reed character does the same inside a clear purple bubble. Two small red mittens hang on the coral. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
 
 [[item.inputs]]
-path = "target/psy-ents/batches/r9/2026-12-27-11-go-scuba-diving-whole/03-spread-03/upload.png"
+path = "target/psy-ents/batches/r9/2026-12-27-11-go-scuba-diving-whole-2/01-spread-03/upload.png"
 sha256 = "85d51085fe5c32d874871afaa1e68109fbee69fa8b091c39f39ad999777a1258"
 
 [[item.inputs]]
-path = "target/psy-ents/batches/r9/2026-12-27-11-go-scuba-diving-whole/sheets/gus-reed.png"
+path = "target/psy-ents/batches/r9/2026-12-27-11-go-scuba-diving-whole-2/sheets/gus-reed.png"
 sha256 = "fdcfb748791a35e33912133c74109816c3b77bd3db3e1b8758bb7584e0e81248"
 
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "refused"
+note = "Flow reached its limit: only the drawing itself came back, no picture."
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "pass"
+result_sha256 = "e8a949115ce93e6e1bcca2938de5c38876d09ab68a97c25777242db417d8c243"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-04"
 flow = "whole"
-prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Gus, Kelp. The second picture is their character sheets, in rows from the top left: Gus, Kelp. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Gus floats upright deep down and holds both hands near his ears, eyes wide; mask, breathing tube, tank and fins. The kelp character in a clear purple bubble holds its head too, eyes closed. The red boat is small, far above. Leave the water around Gus plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Gus, Kelp. The second picture is their character sheets, in rows from the top left: Gus, Kelp. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Gus floats upright deep down and holds both hands near his ears, eyes wide; mask, breathing tube, tank and fins. The kelp character in a clear purple bubble holds its head too, eyes closed. The red boat is small, far above. Leave the water around Gus plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere. Fix what went wrong last time: Ana was painted; the diver is Gus, a boy with short curly brown hair, a blue top and orange fins."
 
 [[item.inputs]]
-path = "target/psy-ents/batches/r9/2026-12-27-11-go-scuba-diving-whole/04-spread-04/upload.png"
+path = "target/psy-ents/batches/r9/2026-12-27-11-go-scuba-diving-whole-2/02-spread-04/upload.png"
 sha256 = "30783c064d7d244d307d3734a96f08c39399a206c837b553d513d92c6f47ecae"
 
 [[item.inputs]]
-path = "target/psy-ents/batches/r9/2026-12-27-11-go-scuba-diving-whole/sheets/gus-kelp.png"
+path = "target/psy-ents/batches/r9/2026-12-27-11-go-scuba-diving-whole-2/sheets/gus-kelp.png"
 sha256 = "fed62697dc156fbffb2dd88aa4bbce15274f28b9ab5a0ec2558e7c75b8f01593"
 
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "fail"
+result_sha256 = "0ea3ecb5ae64ff2e1051bef67c1c930011cd692f4a46600e4f725ff86c3ed047"
+note = "Ana was painted; the diver is Gus, a boy with short curly brown hair, a blue top and orange fins"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "pass"
+result_sha256 = "2767a24e6340d8e66cbb5816c3ac9a2c4f29743b43e00f6c4d0dea00752fb84d"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-05"
@@ -79,17 +100,32 @@ flow = "whole"
 prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Lin. The second picture is their character sheets, in rows from the top left: Lin. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Very close: Lin's wrist and hand with a big round dial on it like a watch. The dial has a green mark at the left, a red mark at the right and one black needle that points to the green; paint no numbers. The hand is a natural hand at the end of a pink sleeve. The round lens shows a small red button on a gray plate with two arrows pressing on it, and the small tree character beside it. A small red crab in a tiny purple hat walks on the sand. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
 
 [[item.inputs]]
-path = "target/psy-ents/batches/r9/2026-12-27-11-go-scuba-diving-whole/05-spread-05/upload.png"
+path = "target/psy-ents/batches/r9/2026-12-27-11-go-scuba-diving-whole-2/03-spread-05/upload.png"
 sha256 = "c494eb30e60221f20fb6fd038a1acf33a1309d215ec98280de147ba908355ad0"
 
 [[item.inputs]]
-path = "../v4/cast/11-go-scuba-diving/lin.png"
+path = "target/psy-ents/batches/r9/2026-12-27-11-go-scuba-diving-whole/sheets/lin.png"
 sha256 = "f4cab5bed4007b54830f673c8fa0e034d356b8266200735a57424216f12afa47"
 
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "refused"
+note = "Flow reached its limit: only the drawing itself came back, no picture."
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "fail"
+result_sha256 = "bb1d8905b45f86d86af3c7f4ab94e257773bef9c5f24d46d1e166ce4f3ecffe4"
+note = "Pip's trunk was brown; it is pale birch"
+
+[[item.try]]
+number = 3
+seat = "person-flow"
+verdict = "pass"
+result_sha256 = "0b6d7727e07cb58d5da73f9671c54ed78740936cc719e0d2a9f3a0a60e99ef5a"
+note = "Mended here: Pip's trunk is pale birch again. Looked at beside its drawing."
 
 [[item]]
 id = "spread-06"
@@ -107,7 +143,9 @@ sha256 = "80ef4d8501623bc5528e71f40c7d12345ca5778817259b011b5d747eda889058"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "0ebe4727ba75a0ceddeb185b02f0474c9ba86d42dd30edee6a5465a7cba43daa"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-07"
@@ -125,7 +163,9 @@ sha256 = "2aa41f17309f608fbe0ecca39744e7a647575270906b624b56d228669ce834c3"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "cd9b6ef177f0cb1f75d24dc49840939317f3240215cdbbd98b38300c14d25e3b"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-08"
@@ -143,7 +183,9 @@ sha256 = "a93276c52b1cf40c58e6e5d9fec1eca9abb09e5e07b73c30cdaae29688fd5631"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "83d656ac9fd8a8f51a0f9b017501d62d10a7fd3b4a1af8a7e2d9238bbde52228"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-09"
@@ -157,7 +199,9 @@ sha256 = "c2c189d9a4ed5a034256e91305bd573058d59bed17c6ef640bf6e7581a3d5f5b"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "de3f885ac47dfb98884ddb4c26736435fda0bbbd29d7ef673a1be9f3da1f4d93"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-10"
@@ -175,7 +219,9 @@ sha256 = "9d10f2dff02bd1801ce4b11b29b1dc84e9baa03c9afa3ba1e5f075dd1bf411bb"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "dd24d9e410e2aaa42688fe2a6f5ccca6f127b5b618d7f4249826b5e6af94ef0f"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-11"
@@ -193,43 +239,63 @@ sha256 = "a93276c52b1cf40c58e6e5d9fec1eca9abb09e5e07b73c30cdaae29688fd5631"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "400eddb37798d6d0f2198138a23b7314c66d6c5edabffbd37a8036a39e1b4531"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-12"
 flow = "whole"
-prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Ana, Lin, Gus, Mr Rowan, Kelp, Reed, Pip. The second picture is their character sheets, in rows from the top left: Ana, Lin, Gus, Mr Rowan, Kelp, Reed, Pip. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A very large, gentle green sea turtle swims across the picture. Lin swims at the left with mask, tank and fins and holds a pale plastic bag in one hand, reaching up to give it to Ana, whose arm in a green sleeve comes down from the red boat by the ladder. Gus swims below at the right, level in the water, and looks up. The four tree characters cheer in one clear purple bubble. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Ana, Lin, Gus, Mr Rowan, Kelp, Reed, Pip. The second picture is their character sheets, in rows from the top left: Ana, Lin, Gus, Mr Rowan, Kelp, Reed, Pip. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A very large, gentle green sea turtle swims across the picture. Lin swims at the left with mask, tank and fins and holds a pale plastic bag in one hand, reaching up to give it to Ana, whose arm in a green sleeve comes down from the red boat by the ladder. Gus swims below at the right, level in the water, and looks up. The four tree characters cheer in one clear purple bubble. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere. Fix what went wrong last time: Lin had both hands behind her head and the bag drifted alone; Lin holds the plastic bag by its handles in one raised hand, her other arm loose at her side, and Ana's arm has Ana's own brown skin."
 
 [[item.inputs]]
-path = "target/psy-ents/batches/r9/2026-12-27-11-go-scuba-diving-whole/12-spread-12/upload.png"
+path = "target/psy-ents/batches/r9/2026-12-27-11-go-scuba-diving-whole-2/04-spread-12/upload.png"
 sha256 = "40dc51bce372bc652e462617e6091dd27d01ea2201a3db61de526e6a2b192b8f"
 
 [[item.inputs]]
-path = "target/psy-ents/batches/r9/2026-12-27-11-go-scuba-diving-whole/sheets/ana-lin-gus-mr-rowan-kelp-reed-pip.png"
+path = "target/psy-ents/batches/r9/2026-12-27-11-go-scuba-diving-whole-2/sheets/ana-lin-gus-mr-rowan-kelp-reed-pip.png"
 sha256 = "f50d569fac3e1bb48ee1cba97734f2314988b0c68d62ec9ff81987eb0d9281f5"
 
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "fail"
+result_sha256 = "4e3731f93375746ce2019e6622c8a5371bcae5ef948bfe61129256576b9eb0c8"
+note = "Lin had both hands behind her head and the bag drifted alone; Lin holds the plastic bag by its handles in one raised hand, her other arm loose at her side, and Ana's arm has Ana's own brown skin"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "pass"
+result_sha256 = "e07701add021127ef1508b8f9108214bf0a346bd295613a51fa78e82fb48efb7"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "cover-front"
 flow = "whole"
-prompt = "Repaint the first attached picture as the front cover of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Lin, Mr Rowan, Kelp, Reed, Pip. The second picture is their character sheets, in rows from the top left: Lin, Mr Rowan, Kelp, Reed, Pip. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Lin swims with mask, breathing tube, tank and fins, level in the water, arms loose, looking at us. The four tree characters are together in one clear purple bubble. Leave the water in the whole top half plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+prompt = "Repaint the first attached picture as the front cover of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Lin, Mr Rowan, Kelp, Reed, Pip. The second picture is their character sheets, in rows from the top left: Lin, Mr Rowan, Kelp, Reed, Pip. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Lin swims with mask, breathing tube, tank and fins, level in the water, arms loose, looking at us. The four tree characters are together in one clear purple bubble. Leave the water in the whole top half plain. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere. Fix what went wrong last time: Lin had both hands behind her head and a snorkel; stretch one arm out in front of her and let the other trail at her side, both hands away from her head, with the breathing tube going from her mouth to the tank and no snorkel."
 
 [[item.inputs]]
-path = "target/psy-ents/batches/r9/2026-12-27-11-go-scuba-diving-whole/13-cover-front/upload.png"
+path = "target/psy-ents/batches/r9/2026-12-27-11-go-scuba-diving-whole-2/05-cover-front/upload.png"
 sha256 = "8584901900ef5d742685ac24d5ffba83eba8dce16c87bb1433e002de749ea260"
 
 [[item.inputs]]
-path = "target/psy-ents/batches/r9/2026-12-27-11-go-scuba-diving-whole/sheets/lin-mr-rowan-kelp-reed-pip.png"
+path = "target/psy-ents/batches/r9/2026-12-27-11-go-scuba-diving-whole-2/sheets/lin-mr-rowan-kelp-reed-pip.png"
 sha256 = "822a6b8b48555c00cb6a29383bf910771ec952d1ce6145d59aeaca7cc490b05d"
 
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "fail"
+result_sha256 = "bafea28e3c566a18ae2b04dcdd56a78dbe2f9ee8a4aa15c1cbe35fb2b6524b42"
+note = "Lin had both hands behind her head and a snorkel; stretch one arm out in front of her and let the other trail at her side, both hands away from her head, with the breathing tube going from her mouth to the tank and no snorkel"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "pass"
+result_sha256 = "b446f26a2a8949dd0007fc897d7a45ead0fb6e509d56931cb3200777ff84854a"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "cover-back"
@@ -247,4 +313,6 @@ sha256 = "a93276c52b1cf40c58e6e5d9fec1eca9abb09e5e07b73c30cdaae29688fd5631"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "91e73b1a2b71d031a72fc7ee9210b89a14155fc3f4a0dcaa87d28deee5dd6b80"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."

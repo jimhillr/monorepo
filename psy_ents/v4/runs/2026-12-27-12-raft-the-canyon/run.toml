@@ -7,17 +7,25 @@ flow = "whole"
 prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Maple, Fern, Reed, Mom, Ty, Ida. The second picture is their character sheets, in rows from the top left: Maple, Fern, Reed, Mom, Ty, Ida. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A yellow raft floats on a calm green river between tall, striped red canyon walls. Ida and Ty sit in it in red life jackets and helmets, relaxed; Mom kneels at the front with one paddle in both hands. The three tree characters and a blue bag are at the back. A flock of twelve tiny birds flies in the sky: keep all twelve. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
 
 [[item.inputs]]
-path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole/01-spread-01/upload.png"
+path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole-2/01-spread-01/upload.png"
 sha256 = "f12624aeadbccaf5e7d596f6887f54dd05ea8041e4c348f36886721140aa80f5"
 
 [[item.inputs]]
-path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole/sheets/maple-fern-reed-mom-ty-ida.png"
+path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole-2/sheets/maple-fern-reed-mom-ty-ida.png"
 sha256 = "aaf1ed3782670a1d1d1455e51e832bc7e5f493d150e0717794517cb0fb23044f"
 
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "refused"
+note = "Flow reached its limit: only the drawing itself came back, no picture."
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "pass"
+result_sha256 = "099e47312e7d0d6b27c206d036ba160573e982668f6b227d08c307b181d973d1"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-02"
@@ -35,25 +43,36 @@ sha256 = "0638c6bc4d7393516ffe9478fcdf8a88933dd70a937f00ab59c6411e52190c66"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "1eff3fe5db3f36a3259a336cdcd256be7b6f9d16d6a762a9d2a11db16ac8308d"
+note = "Overturned: Reed hangs in the same place, only clearer under the water."
 
 [[item]]
 id = "spread-03"
 flow = "whole"
-prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Maple, Fern, Reed, Mom, Ty, Ida. The second picture is their character sheets, in rows from the top left: Maple, Fern, Reed, Mom, Ty, Ida. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The raft bumps against a big, smooth, round boulder. Mom kneels at the front and pushes off the boulder with the paddle, both hands on it. The teal fern character has its arms up and its eyes closed. A small snail with a tiny flag sits on the blue bag in the raft. The framed picture shows a rough, pointed rock that becomes a smooth, round one. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Maple, Fern, Reed, Mom, Ty, Ida. The second picture is their character sheets, in rows from the top left: Maple, Fern, Reed, Mom, Ty, Ida. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The raft bumps against a big, smooth, round boulder. Mom kneels at the front and pushes off the boulder with the paddle, both hands on it. The teal fern character has its arms up and its eyes closed. A small snail with a tiny flag sits on the blue bag in the raft. The framed picture shows a rough, pointed rock that becomes a smooth, round one. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere. Fix what went wrong last time: a girl in a straw hat, a row of pebbles and an otter cloud were added, and the framed picture was wrong; paint nobody on the boulder and no pebbles, keep the plain white cloud, and in the frame paint the rough pointed rock, the arrow with two blue drops above it, and the smooth round rock."
 
 [[item.inputs]]
-path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole/03-spread-03/upload.png"
+path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole-2/02-spread-03/upload.png"
 sha256 = "9d01608d5a36829fa9f89137817b3dfe05ecbe5af12bb9c67eb042fc02476d69"
 
 [[item.inputs]]
-path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole/sheets/maple-fern-reed-mom-ty-ida.png"
+path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole-2/sheets/maple-fern-reed-mom-ty-ida.png"
 sha256 = "aaf1ed3782670a1d1d1455e51e832bc7e5f493d150e0717794517cb0fb23044f"
 
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "fail"
+result_sha256 = "38fd9b8dc3b0e1b437416a48cde75056b997a21c2a65643b4462645399325201"
+note = "a girl in a straw hat, a row of pebbles and an otter cloud were added, and the framed picture was wrong; paint nobody on the boulder and no pebbles, keep the plain white cloud, and in the frame paint the rough pointed rock, the arrow with two blue drops above it, and the smooth round rock"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "pass"
+result_sha256 = "7f9a285ec1960034deedab8e05744d9af521094af0fb9495113098f8e05995e0"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-04"
@@ -61,17 +80,25 @@ flow = "whole"
 prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Mom, Ida, Maple. The second picture is their character sheets, in rows from the top left: Mom, Ida, Maple. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The raft lies on a sandbar. Mom crouches behind it and presses a gray patch onto its side with both hands. Ida stands at its left end and holds it still, leaning on it. The maple character has one foot stuck on another gray patch and pulls, arms waving. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
 
 [[item.inputs]]
-path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole/04-spread-04/upload.png"
+path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole-2/03-spread-04/upload.png"
 sha256 = "82980272651fd5ccf367c9351c593bd16db0b908f39cba09435365548b374d80"
 
 [[item.inputs]]
-path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole/sheets/mom-ida-maple.png"
+path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole-2/sheets/mom-ida-maple.png"
 sha256 = "92c54921e82cc830b23f5f5986c5eb2257bd88ce2af84700e89ecc191c214b65"
 
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "refused"
+note = "Flow reached its limit: only the drawing itself came back, no picture."
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "pass"
+result_sha256 = "b196268793fb79d3d02bb9d897e7dece06390e8938baea98e24c723bb55b9def"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-05"
@@ -89,7 +116,9 @@ sha256 = "d0878f3b8f555cc97b58a8adc132565e335baf38e09acc4e2cabd1d9bb81b2c8"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "228f58229245580a4745b17907ee8b8a6f06d59eda41744527d9d0b6b3676ea1"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-06"
@@ -107,25 +136,36 @@ sha256 = "987aad91a30b05941f65ed36e91d0eee1c38b0503908278684587f5e8626a977"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "ed99d934ceba734df2c8fbd009911351e546a3dac2c87cd1560a36d858a3c795"
+note = "Overturned: the jar, the hand and Reed are in the same places; the fingers go behind the jar."
 
 [[item]]
 id = "spread-07"
 flow = "whole"
-prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Ty, Fern. The second picture is their character sheets, in rows from the top left: Ty, Fern. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Ty's open hand, very large, palm up, a natural hand with four fingers and a thumb, holds one speckled pebble. The round lens shows the pebble very close: tight grains of pink, black and white. The teal fern character sits on the tip of the thumb. A small tree stump on the sand has a tiny red door in it. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Ty, Fern. The second picture is their character sheets, in rows from the top left: Ty, Fern. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Ty's open hand, very large, palm up, a natural hand with four fingers and a thumb, holds one speckled pebble. The round lens shows the pebble very close: tight grains of pink, black and white. The teal fern character sits on the tip of the thumb. A small tree stump on the sand has a tiny red door in it. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere. Fix what went wrong last time: the hand was pale; it is Ty's, so paint it in Ty's own brown skin, a little lighter on the palm."
 
 [[item.inputs]]
-path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole/07-spread-07/upload.png"
+path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole-2/04-spread-07/upload.png"
 sha256 = "8d9a43402172923e122a8cc639acf2c98877efc7fa2b37348d9bd7a0b66088c0"
 
 [[item.inputs]]
-path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole/sheets/ty-fern.png"
+path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole-2/sheets/ty-fern.png"
 sha256 = "249f616d467d09e6d03cb822707814e23962cf375770a68e7e06d7289d89cf1a"
 
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "fail"
+result_sha256 = "4b9752fe32173aac12c128a1f8b8be61dae7f4782f6cdf2f1b926ae66ab1cc2c"
+note = "the hand was pale; it is Ty's, so paint it in Ty's own brown skin, a little lighter on the palm"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "pass"
+result_sha256 = "d9a45dfe674306130a896e7457df4467ffee22fcaed373440268d5f801a10f4d"
+note = "Overturned: the hand is in the same place, in Ty's own brown skin."
 
 [[item]]
 id = "spread-08"
@@ -133,17 +173,25 @@ flow = "whole"
 prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Ida, Fern, Reed, Maple. The second picture is their character sheets, in rows from the top left: Ida, Fern, Reed, Maple. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. A big gray stone lies split open on the sand, full of bright purple crystals with flat, smooth sides. Ida crouches beside it, hands on her knees, amazed. The three tree characters stand at the right and look in. A squirrel hugs an acorn. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
 
 [[item.inputs]]
-path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole/08-spread-08/upload.png"
+path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole-2/05-spread-08/upload.png"
 sha256 = "13e363bb9ffc1d4bef69c1b526c519706cac1b7fa31a84f7d98eb2495b6b4f5e"
 
 [[item.inputs]]
-path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole/sheets/ida-fern-reed-maple.png"
+path = "target/psy-ents/batches/r9/2026-12-27-12-raft-the-canyon-whole-2/sheets/ida-fern-reed-maple.png"
 sha256 = "a9b915b40ac29ef077f70683f66cedab09e7251a01c78037ee25457b6cc3dca0"
 
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "refused"
+note = "Flow reached its limit: only the drawing itself came back, no picture."
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "pass"
+result_sha256 = "6f35ce13ade3b383d5a6889d06de79ecd8fe691a8302b88654e87703bf1f409b"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-09"
@@ -161,7 +209,9 @@ sha256 = "d0878f3b8f555cc97b58a8adc132565e335baf38e09acc4e2cabd1d9bb81b2c8"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "3ad20bd751c0ddf2b18c7eafa3d79e558e4d004c759205f1c34835fc35bb70f3"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-10"
@@ -179,7 +229,9 @@ sha256 = "aaf1ed3782670a1d1d1455e51e832bc7e5f493d150e0717794517cb0fb23044f"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "1760e1115cbd708f79d13d51f17fef82f5033207f432b93315c5babc8eb84663"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-11"
@@ -197,7 +249,9 @@ sha256 = "1b3ac944f7e347720625aa0a36d01e4d15d6ef0cd1bd7464b44e4ee0dae402a9"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "7d29256abb56cc59f9d36042072180b2334cee753aada91474578cfc7d3308d3"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-12"
@@ -215,7 +269,9 @@ sha256 = "faf62871e6e4228de11ce1172cffa8cf5cfd48147191187fcf11900c61081c94"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "17a0c43a702f579a254e6d6e9d74b974eda33e5a976618b71f9436be7d2aeebd"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "cover-front"
@@ -233,7 +289,9 @@ sha256 = "aaf1ed3782670a1d1d1455e51e832bc7e5f493d150e0717794517cb0fb23044f"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "0ee39082f984bcdc352620a59a1e5b9e8aabc91162ed7ef0827b7881a9526a98"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "cover-back"
@@ -251,4 +309,6 @@ sha256 = "6570cd78d2330e3aeefc4f3cdf943d6a38dc122a338598ce24e9a3cf1df43396"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "3c006ea0ba49dc2d7ac63763034fa55beed2d43df993428ee820d84fe9ed4782"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."

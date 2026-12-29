@@ -209,6 +209,7 @@ pub fn prompt_for_all(items: &[BatchItem], keys: usize) -> Option<String> {
         "This project has {count} drawings of the pages of {from} and {sheets} character sheets. I call each by its name.\n\n\
          {names}\n\n\
          Make {count} new images, one from each drawing in the list below, in the wide 16:9 shape. Each is a separate image: never put two drawings in one. For each, edit the drawing I name, and attach only the character sheets I name beside it as references. Name each new image after its drawing with -painted added, such as {first}-painted.\n\n\
+         Every new image is a fresh painting: a copy of a drawing doesn't count. When one is finished, compare it with its own drawing. It has the same people and things in it, nobody extra, and nothing from another page. If not, make it again.\n\n\
          For every image: repaint the drawing as a page of {STYLE}. {LIVELY} Draw only the characters named for it, each exactly as on their sheet, once. {LOOSE} {ROOM} Add no arrows or marks that aren't in the drawing. {NO_WORDS}\n\n\
          {list}"
     ))

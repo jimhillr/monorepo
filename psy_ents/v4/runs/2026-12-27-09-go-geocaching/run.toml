@@ -17,7 +17,9 @@ sha256 = "3757c28282281ee4db287d4adb8e42a202c11f94f044be4f7a733ee912aab42c"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "508c2edece98fe8675233e19599a58a018f1c2bef9c35f0851d9637f48b02c5d"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-02"
@@ -35,7 +37,9 @@ sha256 = "ce33a63014a160b6dd4d4599d4614e0cf2d1bca0fe0b94bf5146fd90bbbb937b"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "f4bcc7fb8065bfee788d69f522158ef9915781109e8f5edbb79b39c7513e92b4"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-03"
@@ -53,7 +57,9 @@ sha256 = "d9408ee2974a11288e81b3be17fdde62b7928958bf970bfb6880a5494dd50148"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "b60d03aeae76cc10a62b08d1add8ec4439adbc0da7241ccf772528543f5ceacc"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-04"
@@ -71,7 +77,9 @@ sha256 = "9112e957a6262e3f564cda18f03feec372bc71ba2d079a45fd72886c0d385ebc"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "9eb2b5677fcfc11637c65e88f4d1b822e817328d50e6b6d2121e164999b5b8e6"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-05"
@@ -89,43 +97,70 @@ sha256 = "6b1320f58bfba9cb2df686e4ea1db48b046bda409470a09b64815ef89943c2f3"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "0af875059f3714ba3477a3873baa8d5ffe9cde3feca4043ec775962d9b02f444"
+note = "Overturned: the same people in the same places; they jump, as the note asks."
 
 [[item]]
 id = "spread-06"
 flow = "whole"
-prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Kai, Twig. The second picture is their character sheets, in rows from the top left: Kai, Twig. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The flat top of a very big tree stump with twelve clear rings, one inside the other: keep exactly twelve. Kai's hand comes in from the right with one finger out and touches a ring; it is a natural hand. The green leafy character sits in the smallest ring. A squirrel hugs an acorn at the left. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Kai, Twig. The second picture is their character sheets, in rows from the top left: Kai, Twig. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. The flat top of a very big tree stump with twelve clear rings, one inside the other: keep exactly twelve. Kai's hand comes in from the right with one finger out and touches a ring; it is a natural hand. The green leafy character sits in the smallest ring. A squirrel hugs an acorn at the left. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere. Fix what went wrong last time: the stump had about sixteen rings; draw only the twelve ring lines of the drawing, each one clear, with plain pale wood between them and no other lines or bands."
 
 [[item.inputs]]
-path = "target/psy-ents/batches/r9/2026-12-27-09-go-geocaching-whole/06-spread-06/upload.png"
+path = "target/psy-ents/batches/r9/2026-12-27-09-go-geocaching-whole-2/01-spread-06/upload.png"
 sha256 = "f37bf814063cc3b95fa28023c97b748ce7557dede8d11603a693734598e7741a"
 
 [[item.inputs]]
-path = "target/psy-ents/batches/r9/2026-12-27-09-go-geocaching-whole/sheets/kai-twig.png"
+path = "target/psy-ents/batches/r9/2026-12-27-09-go-geocaching-whole-2/sheets/kai-twig.png"
 sha256 = "6a299f5bc25a64c44d86c06aee69d6d1e00fe96f27a4eaf10ec5b257dda633ca"
 
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "fail"
+result_sha256 = "462e9d2b69c139e9e98f9d1dfd40f063a0d3296eae9e9131b33a847f4cdb6690"
+note = "the stump had about sixteen rings; draw only the twelve ring lines of the drawing, each one clear, with plain pale wood between them and no other lines or bands"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "pass"
+result_sha256 = "17ad41693538f2956339820fb73a2eaedb9de680ea42042509c8f06d907a04c5"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-07"
 flow = "whole"
-prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Jo, Kai, Twig. The second picture is their character sheets, in rows from the top left: Jo, Kai, Twig. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Jo's hand holds up a big brass compass, seen close, in a natural grip: thumb on the left, four fingers on the right. Its needle points straight up with the red end on top. Leave the compass face blank, with no letters. Kai stands behind and thinks, and the green leafy character sits by his ear and listens. The framed picture shows the Earth with yellow curved lines that go from pole to pole on both sides. A small red mitten hangs on a twig. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Jo, Kai, Twig. The second picture is their character sheets, in rows from the top left: Jo, Kai, Twig. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Jo's hand holds up a big brass compass, seen close, in a natural grip: thumb on the left, four fingers on the right. Its needle points straight up with the red end on top. Leave the compass face blank, with no letters. Kai stands behind and thinks, and the green leafy character sits by his ear and listens. The framed picture shows the Earth with yellow curved lines that go from pole to pole on both sides. A small red mitten hangs on a twig. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere. Fix what went wrong last time: the big hand was tan; it is Jo's, so paint it in Jo's own light skin."
 
 [[item.inputs]]
-path = "target/psy-ents/batches/r9/2026-12-27-09-go-geocaching-whole/07-spread-07/upload.png"
+path = "target/psy-ents/batches/r9/2026-12-27-09-go-geocaching-whole-2/02-spread-07/upload.png"
 sha256 = "a567fc43c1f745d966b94651acc18ec68c10ecfc38a087a65861e0ffc565ddc2"
 
 [[item.inputs]]
-path = "target/psy-ents/batches/r9/2026-12-27-09-go-geocaching-whole/sheets/jo-kai-twig.png"
+path = "target/psy-ents/batches/r9/2026-12-27-09-go-geocaching-whole-2/sheets/jo-kai-twig.png"
 sha256 = "e6940bc9e51ab6efbca5099bf4d24bc5de62f18491eab04e7dbd3345fbc33de6"
 
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "fail"
+result_sha256 = "3195cdbf1e8340d3c4954b7fd965e96b21b32cf71a608ff5e1e6f7083e10d1a2"
+note = "the big hand was tan; it is Jo's, so paint it in Jo's own light skin"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "fail"
+result_sha256 = "aab09db24ba745e4e45658795f573f88830d17e3b021b8f0ed92958921a2f867"
+note = "small arrowheads were added to the field lines, pointing the wrong way"
+
+[[item.try]]
+number = 3
+seat = "person-flow"
+verdict = "pass"
+result_sha256 = "6d827c0264342746036d73764395ab2de949d9ebf1cea0543f9b5bf46af061c1"
+note = "Mended here: the inside of the framed picture is from try 1. Looked at beside its drawing."
 
 [[item]]
 id = "spread-08"
@@ -133,17 +168,25 @@ flow = "whole"
 prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Moss, Jo. The second picture is their character sheets, in rows from the top left: Moss, Jo. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Nine smooth pebbles in one row on a big flat rock, in this order from left to right: black, white, white, black, black, white, black, white, black. Jo crouches beside them, delighted. The mossy character holds up one more white pebble, unsure. The framed picture has one black pebble above one white pebble at its left; leave the rest of it blank. The small white cloud between the framed picture and the pale wash area has the shape of an otter on its back: keep its shape. Keep the science inset (the round lens or the side panel) and everything in it exactly where it is, arrows too. Add no other arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
 
 [[item.inputs]]
-path = "target/psy-ents/batches/r9/2026-12-27-09-go-geocaching-whole/08-spread-08/upload.png"
+path = "target/psy-ents/batches/r9/2026-12-27-09-go-geocaching-whole-2/03-spread-08/upload.png"
 sha256 = "77683b95b13839e2c87ec032cfe65c1d1917a11dfb2e9a557b19d47355c9a194"
 
 [[item.inputs]]
-path = "target/psy-ents/batches/r9/2026-12-27-09-go-geocaching-whole/sheets/moss-jo.png"
+path = "target/psy-ents/batches/r9/2026-12-27-09-go-geocaching-whole-2/sheets/moss-jo.png"
 sha256 = "e2967b5ca81feca84ea7c125a96a712ec518e2be8e3cc984dc217be2d247e4fb"
 
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "refused"
+note = "Flow reached its limit: only the drawing itself came back, no picture."
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "pass"
+result_sha256 = "5fca6eeecbff0f19d8cb0bb005f3f4a7e1714eae612d2df8882074c97d3e61a1"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-09"
@@ -151,17 +194,25 @@ flow = "whole"
 prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Maple, Jo, Kai, Mom. The second picture is their character sheets, in rows from the top left: Maple, Jo, Kai, Mom. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Night. One star is very bright, and thin dotted arcs around it show how the other stars turn. The maple character flies high in the sky. Jo, Kai and Mom walk along the path toward the star, small, looking up, mid-step. A tiny orange tent is far away. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
 
 [[item.inputs]]
-path = "target/psy-ents/batches/r9/2026-12-27-09-go-geocaching-whole/09-spread-09/upload.png"
+path = "target/psy-ents/batches/r9/2026-12-27-09-go-geocaching-whole-2/04-spread-09/upload.png"
 sha256 = "9117dcced2dedc5a3ef4506baf759c190b932e3bcd141f53ada36fccaf69089c"
 
 [[item.inputs]]
-path = "target/psy-ents/batches/r9/2026-12-27-09-go-geocaching-whole/sheets/maple-jo-kai-mom.png"
+path = "target/psy-ents/batches/r9/2026-12-27-09-go-geocaching-whole-2/sheets/maple-jo-kai-mom.png"
 sha256 = "c569ae00ef74bbdf2e0c52d1d0be413dc813f042a3997b14fd0feb9bc947222d"
 
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "refused"
+note = "Flow reached its limit: only the drawing itself came back, no picture."
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "pass"
+result_sha256 = "39b969ce8593294aac324c4186030623bb2bbdc88e8f08b95886062ecf50e772"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-10"
@@ -179,7 +230,9 @@ sha256 = "e9b18229d76db4c1d8724e0a8249af781ec74fe3e1821e6eaadf90edafd43097"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "c1ef891d3370163541005f40fb43bae9603853a8128997f29da76068cec5f7a3"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-11"
@@ -197,7 +250,9 @@ sha256 = "c5305aae2040b31605d56daa68cff63912c417528dca599f8ceed6903c98cae6"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "737882a0d5d7dfb80d050fe2a9a5da661d3468551cf3865ddb005e211de3f006"
+note = "Overturned: everything is in its place; only the light and the fossil have more detail."
 
 [[item]]
 id = "spread-12"
@@ -205,17 +260,25 @@ flow = "whole"
 prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Jo, Kai, Mom, Maple, Moss, Twig. The second picture is their character sheets, in rows from the top left: Jo, Kai, Mom, Maple, Moss, Twig. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Night. Jo sits on the hollow log, leans down and slides the clear box into its end. Kai writes in a small notebook in his hands. Mom claps, her hands together in front of her, happy. The three tree characters wave at the right. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
 
 [[item.inputs]]
-path = "target/psy-ents/batches/r9/2026-12-27-09-go-geocaching-whole/12-spread-12/upload.png"
+path = "target/psy-ents/batches/r9/2026-12-27-09-go-geocaching-whole-2/05-spread-12/upload.png"
 sha256 = "0e4c271172c2d07b0ab258a294019e150cdba22bdf5dae4a876c77446a764a61"
 
 [[item.inputs]]
-path = "target/psy-ents/batches/r9/2026-12-27-09-go-geocaching-whole/sheets/jo-kai-mom-maple-moss-twig.png"
+path = "target/psy-ents/batches/r9/2026-12-27-09-go-geocaching-whole-2/sheets/jo-kai-mom-maple-moss-twig.png"
 sha256 = "a82beb204c736367d0fae66a9e007f292b80041ba3d7afde2b43af8204396272"
 
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "refused"
+note = "Flow reached its limit: only the drawing itself came back, no picture."
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "pass"
+result_sha256 = "585e60cae2fed9d8a584c4d713c3449af6b99520120f59fb74b7274728e63bce"
+note = "Overturned: Jo sits on the log and slides the box in, as the note asks."
 
 [[item]]
 id = "cover-front"
@@ -233,7 +296,9 @@ sha256 = "e43ad89aa01008bf320ceb2723b6a156517c632954e9a9ba7ecc8ba757d059f1"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "e6a56b034eb668b4e60f8b9998ff850504093382daa6999d6e258c8d8a384803"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "cover-back"
@@ -251,4 +316,6 @@ sha256 = "4aff599dd5df3a2e324cf86cddae40c959b2c06123bbcf264575bec0d16d92cf"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "00d2e1a8a9e4cfa2e83abbe1e7b943a0cb76cd9bdf22f67d6682f7eab481c0ec"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
