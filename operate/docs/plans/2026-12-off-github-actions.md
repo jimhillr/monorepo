@@ -110,7 +110,7 @@ Planned elsewhere, which this plan follows rather than repeats:
 | all-prune-actions-storage | daily 06:30 | GitHub housekeeping | Stays (PR 1701) | none |
 | all-free-tier-usage | daily 07:00 | Job, HTTP only | Job engine; its CI minutes check stays, as `all-ci-minutes` | done 2026-12-29 |
 | all-public-surfaces | Mon 14:20 + push | Job, HTTP only | Job engine | done 2026-12-29 |
-| all-retire-resources | Mon 16:00 | Job, HTTP only | Job engine | [jobs-retire-resources](../../issues/jobs-retire-resources.md) |
+| all-retire-resources | Mon 06:17 | Job, HTTP only | Job engine; old Pages deployments done 2026-12-29, approved deletions and branches left | [jobs-retire-resources](../../issues/jobs-retire-resources.md) |
 | telemetry-feedback-export | Tue 14:00 | Job, HTTP + git write | Retired 2026-12-29: Bear Down keeps its own feedback | none |
 | evals-triage | daily 12:30 | Job, git write | Job engine | [jobs-evals-triage](../../issues/jobs-evals-triage.md) |
 | all-dependency-audit | daily 10:30 | Job | Job engine, OSV over HTTP | [jobs-dependency-audit](../../issues/jobs-dependency-audit.md) |

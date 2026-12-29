@@ -1,4 +1,4 @@
-//! `chores retire-temporary`: which temporary resources the weekly
+//! `chores retire-temporary`: which branches the weekly
 //! `all-retire-resources.yml` run deletes ("Part 5: temporary resources" in
 //! standards/docs/plans/2026-11-resource-cleanup.md, "Temporary resources"
 //! in standards/docs/resources.md).
@@ -9,14 +9,13 @@
 //!
 //! | Resource | Deleted when |
 //! | --- | --- |
-//! | Pages preview deployment | older than 14 days, unless it is the newest one of a branch with an open PR |
-//! | Pages production deployment | older than 30 days and not the project's current deployment |
 //! | Branch | its newest PR closed more than 7 days ago, and no PR on it is open |
 //!
 //! Never deleted: the default branch, `claims` (live claims, genai decision
 //! 0003), `evals-results` (the eval engine's
 //! data branch), a branch with no PR (the sweep lists it and the digest
-//! asks Jim), and anything whose date can't be read.
+//! asks Jim), and anything whose date can't be read. Old Pages deployments
+//! are the job engine's (`operate/job_engine/src/retire.rs`).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -27,11 +26,6 @@ use serde::{Deserialize, Serialize};
 
 use crate::new_issue;
 
-/// Days a preview deployment lives.
-pub const PREVIEW_DAYS: i64 = 14;
-/// Days a non-current production deployment lives (rollback is a redeploy
-/// from git).
-pub const PRODUCTION_DAYS: i64 = 30;
 /// Days a branch stays after its PR closed, so it can still be reopened
 /// from the branch.
 pub const BRANCH_DAYS: i64 = 7;
@@ -43,8 +37,6 @@ pub const NEVER_DELETE: &[&str] = &["evals-results", "claims"];
 pub struct Live {
     #[serde(default = "main_branch")]
     pub default_branch: String,
-    #[serde(default)]
-    pub pages: Vec<PagesProject>,
     #[serde(default)]
     pub branches: Vec<String>,
     #[serde(default)]
@@ -59,20 +51,16 @@ impl Default for Live {
     fn default() -> Self {
         Live {
             default_branch: main_branch(),
-            pages: Vec::new(),
             branches: Vec::new(),
             pulls: Vec::new(),
         }
     }
 }
 
-/// One Pages project and its deployments.
+/// One Pages project and its deployments (`chores retire-approved`).
 #[derive(Debug, Default, Deserialize)]
 pub struct PagesProject {
     pub name: String,
-    /// The id of the current production deployment.
-    #[serde(default)]
-    pub canonical: String,
     #[serde(default)]
     pub deployments: Vec<Deployment>,
 }
@@ -84,8 +72,6 @@ pub struct Deployment {
     /// `production` or `preview`.
     #[serde(default)]
     pub environment: String,
-    #[serde(default)]
-    pub branch: String,
     /// RFC 3339, such as `2026-11-20T12:34:56.789Z`.
     #[serde(default)]
     pub created_on: String,
@@ -103,16 +89,6 @@ pub struct Pull {
     pub closed_at: Option<String>,
 }
 
-/// One deployment to delete.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct DeleteDeployment {
-    pub project: String,
-    pub id: String,
-    pub environment: String,
-    pub branch: String,
-    pub age_days: i64,
-}
-
 /// One branch to delete.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct DeleteBranch {
@@ -125,10 +101,7 @@ pub struct DeleteBranch {
 #[derive(Debug, Default, Serialize)]
 pub struct Plan {
     pub today: String,
-    pub deployments: Vec<DeleteDeployment>,
     pub branches: Vec<DeleteBranch>,
-    /// Deployments looked at and kept.
-    pub kept_deployments: usize,
     /// Branches with no PR: listed, never deleted here.
     pub no_pr: Vec<String>,
     /// Anything skipped because a date couldn't be read.
@@ -169,52 +142,8 @@ pub fn plan(live: &Live, today: &str) -> Result<Plan> {
         today: today.to_string(),
         ..Plan::default()
     };
-    for project in &live.pages {
-        plan_pages(project, &open, now, &mut out);
-    }
     plan_branches(live, &open, now, &mut out);
     Ok(out)
-}
-
-fn plan_pages(project: &PagesProject, open: &BTreeSet<&str>, now: i64, out: &mut Plan) {
-    // The newest preview of each branch with an open PR stays, so the PR's
-    // preview link keeps working however long it is open.
-    let mut newest: BTreeMap<&str, (&str, &str)> = BTreeMap::new();
-    for d in &project.deployments {
-        if d.environment != "production" && open.contains(d.branch.as_str()) {
-            let entry = newest
-                .entry(d.branch.as_str())
-                .or_insert((d.created_on.as_str(), d.id.as_str()));
-            if d.created_on.as_str() > entry.0 {
-                *entry = (d.created_on.as_str(), d.id.as_str());
-            }
-        }
-    }
-    let kept: BTreeSet<&str> = newest.values().map(|(_, id)| *id).collect();
-    for d in &project.deployments {
-        let Some(created) = day_number(&d.created_on) else {
-            out.unreadable
-                .push(format!("pages {} deployment {}", project.name, d.id));
-            continue;
-        };
-        let age = now - created;
-        let delete = if d.environment == "production" {
-            d.id != project.canonical && !project.canonical.is_empty() && age > PRODUCTION_DAYS
-        } else {
-            !kept.contains(d.id.as_str()) && age > PREVIEW_DAYS
-        };
-        if delete {
-            out.deployments.push(DeleteDeployment {
-                project: project.name.clone(),
-                id: d.id.clone(),
-                environment: d.environment.clone(),
-                branch: d.branch.clone(),
-                age_days: age,
-            });
-        } else {
-            out.kept_deployments += 1;
-        }
-    }
 }
 
 fn plan_branches(live: &Live, open: &BTreeSet<&str>, now: i64, out: &mut Plan) {
@@ -258,12 +187,6 @@ pub fn render(plan: &Plan) -> String {
     let _ = writeln!(s, "### Temporary resources ({})\n", plan.today);
     let _ = writeln!(
         s,
-        "- Pages deployments to delete: {} (kept {})",
-        plan.deployments.len(),
-        plan.kept_deployments
-    );
-    let _ = writeln!(
-        s,
         "- Branches of closed PRs to delete: {}",
         plan.branches.len()
     );
@@ -278,16 +201,6 @@ pub fn render(plan: &Plan) -> String {
             "- Skipped, date unreadable: {}",
             plan.unreadable.join(", ")
         );
-    }
-    if !plan.deployments.is_empty() {
-        s.push_str("\n| Project | Deployment | Environment | Branch | Age (days) |\n| --- | --- | --- | --- | --- |\n");
-        for d in &plan.deployments {
-            let _ = writeln!(
-                s,
-                "| {} | `{}` | {} | `{}` | {} |",
-                d.project, d.id, d.environment, d.branch, d.age_days
-            );
-        }
     }
     if !plan.branches.is_empty() {
         s.push_str("\n| Branch | PR | Closed (days ago) |\n| --- | --- | --- |\n");
@@ -318,15 +231,6 @@ pub fn run(live: &Path, today: Option<&str>, json: Option<&Path>) -> Result<Plan
 mod tests {
     use super::*;
 
-    fn dep(id: &str, env: &str, branch: &str, created: &str) -> Deployment {
-        Deployment {
-            id: id.into(),
-            environment: env.into(),
-            branch: branch.into(),
-            created_on: created.into(),
-        }
-    }
-
     fn pull(number: u64, head: &str, state: &str, closed: Option<&str>) -> Pull {
         Pull {
             number,
@@ -334,10 +238,6 @@ mod tests {
             state: state.into(),
             closed_at: closed.map(Into::into),
         }
-    }
-
-    fn ids(plan: &Plan) -> Vec<&str> {
-        plan.deployments.iter().map(|d| d.id.as_str()).collect()
     }
 
     fn branches(plan: &Plan) -> Vec<&str> {
@@ -367,95 +267,15 @@ mod tests {
     }
 
     #[test]
-    fn previews_older_than_14_days_go() {
-        let live = Live {
-            pages: vec![PagesProject {
-                name: "jimhillr-cookbook".into(),
-                canonical: "prod".into(),
-                deployments: vec![
-                    dep("old", "preview", "gone-branch", "2026-11-13T10:00:00Z"),
-                    dep("edge", "preview", "gone-branch", "2026-11-14T10:00:00Z"),
-                    dep("new", "preview", "gone-branch", "2026-11-27T10:00:00Z"),
-                ],
-            }],
-            ..Live::default()
-        };
-        let plan = plan(&live, "2026-11-28").unwrap();
-        // 15 days goes; exactly 14 stays.
-        assert_eq!(ids(&plan), ["old"]);
-        assert_eq!(plan.kept_deployments, 2);
-        assert_eq!(plan.deployments[0].age_days, 15);
-    }
-
-    #[test]
-    fn the_newest_preview_of_an_open_pr_stays_however_old() {
-        let live = Live {
-            pages: vec![PagesProject {
-                name: "jimhillr-pane".into(),
-                canonical: "prod".into(),
-                deployments: vec![
-                    dep("first", "preview", "long-pr", "2026-10-01T10:00:00Z"),
-                    dep("latest", "preview", "long-pr", "2026-10-20T10:00:00Z"),
-                    dep("closed", "preview", "done-pr", "2026-10-20T10:00:00Z"),
-                ],
-            }],
-            pulls: vec![
-                pull(10, "long-pr", "open", None),
-                pull(9, "done-pr", "closed", Some("2026-10-21T00:00:00Z")),
-            ],
-            ..Live::default()
-        };
-        let plan = plan(&live, "2026-11-28").unwrap();
-        assert_eq!(ids(&plan), ["first", "closed"]);
-    }
-
-    #[test]
-    fn production_keeps_the_current_one_and_30_days() {
-        let live = Live {
-            pages: vec![PagesProject {
-                name: "jimhillr-bear-down".into(),
-                canonical: "current".into(),
-                deployments: vec![
-                    dep("current", "production", "main", "2026-01-01T00:00:00Z"),
-                    dep("rollback", "production", "main", "2026-10-29T00:00:00Z"),
-                    dep("ancient", "production", "main", "2026-10-28T00:00:00Z"),
-                ],
-            }],
-            ..Live::default()
-        };
-        let plan = plan(&live, "2026-11-28").unwrap();
-        assert_eq!(ids(&plan), ["ancient"]);
-    }
-
-    #[test]
-    fn production_is_left_alone_without_a_current_deployment() {
-        let live = Live {
-            pages: vec![PagesProject {
-                name: "x".into(),
-                canonical: String::new(),
-                deployments: vec![dep("a", "production", "main", "2025-01-01")],
-            }],
-            ..Live::default()
-        };
-        assert!(plan(&live, "2026-11-28").unwrap().deployments.is_empty());
-    }
-
-    #[test]
     fn unreadable_dates_are_kept_and_reported() {
         let live = Live {
-            pages: vec![PagesProject {
-                name: "x".into(),
-                canonical: "c".into(),
-                deployments: vec![dep("a", "preview", "b", "")],
-            }],
             branches: vec!["b".into()],
             pulls: vec![pull(3, "b", "closed", None)],
             ..Live::default()
         };
         let plan = plan(&live, "2026-11-28").unwrap();
-        assert!(plan.deployments.is_empty());
         assert!(plan.branches.is_empty());
-        assert_eq!(plan.unreadable.len(), 2);
+        assert_eq!(plan.unreadable, ["branch b (PR #3)"]);
     }
 
     #[test]
@@ -523,18 +343,11 @@ mod tests {
     #[test]
     fn render_lists_what_goes() {
         let live = Live {
-            pages: vec![PagesProject {
-                name: "jimhillr-cookbook".into(),
-                canonical: "c".into(),
-                deployments: vec![dep("abc", "preview", "feat", "2026-10-01")],
-            }],
             branches: vec!["feat".into()],
             pulls: vec![pull(42, "feat", "closed", Some("2026-10-02"))],
             ..Live::default()
         };
         let text = render(&plan(&live, "2026-11-28").unwrap());
-        assert!(text.contains("Pages deployments to delete: 1 (kept 0)"));
-        assert!(text.contains("| jimhillr-cookbook | `abc` | preview | `feat` | 58 |"));
         assert!(text.contains("| `feat` | #42 | 57 |"));
     }
 

@@ -76,6 +76,7 @@ flowchart LR
 | Security advisories, workflow scan, infra drift | Job engine, job runner | The 2026-12-27 amendment |
 | Licenses | Job runner, since 2026-12-29 | Its move |
 | Public surfaces | Job engine, since 2026-12-29 | Its move |
+| Old Pages deployments | Job engine, since 2026-12-29 | Nothing: it deletes, so it has a light and no button (decision point 4) |
 | Security scans | GitHub | [Their move](../../../operate/issues/jobs-security-scans.md) |
 | Pull request checks, weekly CI, coverage | GitHub | The [Containers CI seat](../../../forge/issues/private-github-containers-seat.md), which Jim chose to keep off until there is cash flow (2026-12-23) |
 
@@ -86,8 +87,8 @@ Jim, 2026-12-27, about red lights that waited for Sunday's scheduled runs:
 > If waiting until sunday is the concern, we should add a button to
 > restart the run now into pane
 
-1. **Every light one of our own jobs gives has Run now**, on the Health
-   page: advisories (job engine), workflows, infra drift and, since 2026-12-29, licenses
+1. **Every light one of our own jobs gives has Run now**, except a job that
+   deletes, on the Health page: advisories (job engine), workflows, infra drift and, since 2026-12-29, licenses
    (job runner), free tiers and public surfaces (job engine).
 2. **The job runner answers at once.** Its checks take minutes, so
    `POST /start/<job>` keeps the ask in a Durable Object whose alarm runs

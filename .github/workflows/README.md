@@ -417,15 +417,12 @@ The workflow never deletes the default branch or `evals-results`, and skips any 
 
 ## all-retire-resources.yml
 
-Deletes temporary resources every Monday at 6:17 AM UTC, hours before the
-resource sweep, following "Temporary resources" in
-[standards/docs/resources.md](../../standards/docs/resources.md#temporary-resources):
-
-- Pages preview deployments older than 14 days, except the newest one of each
-  branch with an open PR.
-- Pages production deployments older than 30 days, never the current one.
-- Branches whose newest PR closed more than 7 days ago, through
-  `all-delete-branches.yml`.
+Every Monday at 6:17 AM UTC, hours before the resource sweep, deletes the
+branches whose newest PR closed more than 7 days ago, through
+`all-delete-branches.yml` ("Temporary resources" in
+[standards/docs/resources.md](../../standards/docs/resources.md#temporary-resources)).
+Old Pages deployments are deleted by our own
+[job engine](../../operate/job_engine/README.md).
 
 It also deletes approved `[[retired]]` entries in
 [standards/resources.toml](../../standards/resources.toml) past their
@@ -449,7 +446,7 @@ costs a few Actions minutes a week.
 ### Permissions
 
 - `contents: read` - Check out `chores`
-- `pull-requests: read` - List PRs to match branches and previews
+- `pull-requests: read` - List PRs to match branches
 - `contents: write` (branches job only) - Passed to `all-delete-branches.yml`
 
 Tests: `jimhillr/workflow_tests/tests/retire_resources_workflow_tests.rs`

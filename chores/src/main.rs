@@ -276,15 +276,12 @@ enum Command {
         #[arg(long)]
         json: Option<PathBuf>,
     },
-    /// Which temporary resources to delete ("Temporary resources" in
-    /// standards/docs/resources.md): Pages previews older than 14 days
-    /// (keeping the newest of each open PR's branch), non-current production
-    /// deployments older than 30 days, and branches 7 days after their PR
-    /// closed. Reads the live list the `all-retire-resources.yml` workflow
+    /// Which branches to delete ("Temporary resources" in
+    /// standards/docs/resources.md): those whose PR closed more than 7 days
+    /// ago. Reads the live list the `all-retire-resources.yml` workflow
     /// writes, prints the run summary and never deletes anything itself.
     RetireTemporary {
-        /// The live list as JSON: `default_branch`, `pages` (name,
-        /// canonical, deployments), `branches` and `pulls`.
+        /// The live list as JSON: `default_branch`, `branches` and `pulls`.
         #[arg(long)]
         live: PathBuf,
         /// Also write the plan as JSON to this file.

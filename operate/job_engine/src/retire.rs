@@ -1,20 +1,16 @@
-//! Pure-Rust Cloudflare Pages temporary deployment retirement
-//! (`operate/issues/jobs-retire-resources.md`, `standards/docs/resources.md`).
+//! The daily cleanup of old Cloudflare Pages deployments ("Temporary
+//! resources" in `standards/docs/resources.md`). They are rebuilt from git, so
+//! nobody is asked. Pane's **Temporary resources** light reads the report.
 //!
-//! Ports the Cloudflare Pages deployment cleanup from
-//! `.github/workflows/all-retire-resources.yml` and `chores/src/retire.rs`
-//! into zero-shell Rust so `jimhillr-operate-jobs` runs it natively (branch
-//! deletion stays on GitHub Actions' `all-delete-branches.yml` per PR #1701 so
-//! the job engine holds zero GitHub write credentials).
+//! - A preview deployment goes after 14 days. Pull requests make none, so no
+//!   open one needs its preview kept.
+//! - A production deployment goes after 30 days, never the project's current
+//!   one, and none at all when Cloudflare names no current one.
+//! - One whose date can't be read stays, and the report says so.
 //!
-//! Rules (zero data loss, zero downtime):
-//! - Production deployments older than 30 days are deleted, **never** the
-//!   project's `canonical` deployment.
-//! - Preview deployments older than 14 days are deleted, keeping the newest
-//!   preview deployment of any branch in `open_branches`.
-//! - Any deployment with an unreadable `created_on` date is skipped.
-
-use std::collections::{BTreeMap, BTreeSet};
+//! Retired resources Jim approved for deletion, and branches, are still
+//! `.github/workflows/all-retire-resources.yml`
+//! (`operate/issues/jobs-retire-resources.md`).
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -23,17 +19,24 @@ use serde_json::Value;
 pub const PREVIEW_DAYS: i64 = 14;
 /// Days a non-current Pages production deployment is kept.
 pub const PRODUCTION_DAYS: i64 = 30;
+/// The most deployments one run deletes, to stay well inside Cloudflare's
+/// 1,200 API calls in 5 minutes. The next day's run takes the rest.
+pub const MOST_DELETES: usize = 500;
+/// Pages of 25 deployments read for one project. Cloudflare lists the newest
+/// first, so a list cut short hides the oldest, and is an error.
+pub const DEPLOYMENT_PAGES: u32 = 100;
 
 /// One Cloudflare Pages project and its deployments.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PagesProject {
     pub name: String,
+    /// The id of the current production deployment.
     pub canonical: String,
     pub deployments: Vec<Deployment>,
 }
 
 /// One Cloudflare Pages deployment.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Deployment {
     pub id: String,
     pub environment: String,
@@ -41,9 +44,9 @@ pub struct Deployment {
     pub created_on: String,
 }
 
-/// One deployment planned for deletion.
+/// One deployment to delete, or deleted.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct DeleteDeployment {
+pub struct OldDeployment {
     pub project: String,
     pub id: String,
     pub environment: String,
@@ -51,29 +54,52 @@ pub struct DeleteDeployment {
     pub age_days: i64,
 }
 
-/// Version-1 `retire-resources.json` report persisted at `GET /v1/records/retire-resources`.
+/// What the rules say about the deployments that were read.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Plan {
+    /// The oldest first.
+    pub delete: Vec<OldDeployment>,
+    pub kept: usize,
+    /// What the rules couldn't decide, and so left alone.
+    pub errors: Vec<String>,
+}
+
+/// `retire-resources.json`, version 2.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RetireReport {
     pub version: u32,
     pub taken_at: String,
-    pub today: String,
-    pub planned: Vec<DeleteDeployment>,
-    pub deleted: u32,
-    pub failed: u32,
-    pub kept: u32,
-    pub unreadable: Vec<String>,
+    /// Pages projects whose deployments were all read.
+    pub projects: usize,
+    pub deleted: Vec<OldDeployment>,
+    pub kept: usize,
+    /// What couldn't be read, decided or deleted.
+    pub errors: Vec<String>,
 }
 
 impl RetireReport {
-    /// One-line summary for `RunRecord.summary`.
+    /// The report of a run that read nothing.
+    #[must_use]
+    pub fn failed(taken_at: String, why: String) -> Self {
+        Self {
+            version: 2,
+            taken_at,
+            projects: 0,
+            deleted: Vec::new(),
+            kept: 0,
+            errors: vec![why],
+        }
+    }
+
+    /// One line for the log.
     #[must_use]
     pub fn summary(&self) -> String {
         format!(
-            "retire-resources: {} planned, {} deleted, {} failed, {} kept",
-            self.planned.len(),
-            self.deleted,
-            self.failed,
-            self.kept
+            "retire-resources: {} projects, {} deleted, {} kept, {} errors",
+            self.projects,
+            self.deleted.len(),
+            self.kept,
+            self.errors.len()
         )
     }
 }
@@ -148,130 +174,182 @@ pub fn parse_deployments_page(body: &str) -> Result<Vec<Deployment>, String> {
         .collect())
 }
 
-/// Plans which Cloudflare Pages deployments to delete as of `today` (`YYYY-MM-DD`).
-/// Returns `(planned_deletes, kept_count, unreadable_items)`.
+/// An error without the address it starts with, so the light reads plainly.
 #[must_use]
-pub fn plan_pages_deletions(
-    projects: &[PagesProject],
-    open_branches: &BTreeSet<String>,
-    today: &str,
-) -> (Vec<DeleteDeployment>, u32, Vec<String>) {
-    let Some(today_day) = day_number(today) else {
-        return (Vec::new(), 0, vec![format!("invalid today date: {today}")]);
+pub fn cause(error: &str) -> &str {
+    error
+        .strip_prefix("GET ")
+        .or_else(|| error.strip_prefix("DELETE "))
+        .and_then(|rest| rest.split_once(": "))
+        .map_or(error, |(_, why)| why)
+}
+
+/// Which deployments go as of `today` (`YYYY-MM-DD`).
+#[must_use]
+pub fn plan(projects: &[PagesProject], today: &str) -> Plan {
+    let mut out = Plan::default();
+    let Some(now) = day_number(today) else {
+        out.errors.push(format!("{today:?} is not a date"));
+        return out;
     };
-
-    let mut deletes = Vec::new();
-    let mut kept = 0u32;
-    let mut unreadable = Vec::new();
-
     for project in projects {
-        // Track the newest preview deployment id for each branch in `open_branches`.
-        let mut newest_open: BTreeMap<&str, (&str, &str)> = BTreeMap::new();
-        for dep in &project.deployments {
-            if dep.environment == "preview" && open_branches.contains(&dep.branch) {
-                let entry = newest_open
-                    .entry(dep.branch.as_str())
-                    .or_insert((dep.created_on.as_str(), dep.id.as_str()));
-                if dep.created_on.as_str() > entry.0 {
-                    *entry = (dep.created_on.as_str(), dep.id.as_str());
-                }
-            }
+        if project.canonical.is_empty()
+            && project
+                .deployments
+                .iter()
+                .any(|d| d.environment == "production")
+        {
+            out.errors.push(format!(
+                "{}: Cloudflare names no current deployment, so every production one stays",
+                project.name
+            ));
         }
-        let protected_previews: BTreeSet<&str> = newest_open.values().map(|(_, id)| *id).collect();
-
-        for dep in &project.deployments {
-            let Some(created_day) = day_number(&dep.created_on) else {
-                unreadable.push(format!(
-                    "{}/{}: unreadable created_on `{}`",
-                    project.name, dep.id, dep.created_on
+        for d in &project.deployments {
+            let Some(created) = day_number(&d.created_on) else {
+                out.errors.push(format!(
+                    "{}: deployment {} has no readable date",
+                    project.name, d.id
                 ));
                 continue;
             };
-            let age = today_day - created_day;
-            let should_delete = match dep.environment.as_str() {
-                "production" => dep.id != project.canonical && age > PRODUCTION_DAYS,
-                "preview" => !protected_previews.contains(dep.id.as_str()) && age > PREVIEW_DAYS,
+            let age_days = now - created;
+            let old = match d.environment.as_str() {
+                "production" => {
+                    !project.canonical.is_empty()
+                        && d.id != project.canonical
+                        && age_days > PRODUCTION_DAYS
+                }
+                "preview" => d.id != project.canonical && age_days > PREVIEW_DAYS,
                 _ => false,
             };
-            if should_delete {
-                deletes.push(DeleteDeployment {
+            if old {
+                out.delete.push(OldDeployment {
                     project: project.name.clone(),
-                    id: dep.id.clone(),
-                    environment: dep.environment.clone(),
-                    branch: dep.branch.clone(),
-                    age_days: age,
+                    id: d.id.clone(),
+                    environment: d.environment.clone(),
+                    branch: d.branch.clone(),
+                    age_days,
                 });
             } else {
-                kept = kept.saturating_add(1);
+                out.kept += 1;
             }
         }
     }
-
-    (deletes, kept, unreadable)
+    out.delete.sort_by_key(|d| std::cmp::Reverse(d.age_days));
+    if out.delete.len() > MOST_DELETES {
+        let left = out.delete.len() - MOST_DELETES;
+        out.errors.push(format!(
+            "{left} more old deployments are left for the next run"
+        ));
+        out.delete.truncate(MOST_DELETES);
+        out.kept += left;
+    }
+    out
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    fn dep(id: &str, environment: &str, created_on: &str) -> Deployment {
+        Deployment {
+            id: id.into(),
+            environment: environment.into(),
+            branch: "main".into(),
+            created_on: created_on.into(),
+        }
+    }
+
+    fn site(canonical: &str, deployments: Vec<Deployment>) -> PagesProject {
+        PagesProject {
+            name: "site".into(),
+            canonical: canonical.into(),
+            deployments,
+        }
+    }
+
+    fn ids(plan: &Plan) -> Vec<&str> {
+        plan.delete.iter().map(|d| d.id.as_str()).collect()
+    }
+
     #[test]
     fn day_number_computes_exact_differences() {
         let a = day_number("2026-12-01T00:00:00Z").unwrap();
         let b = day_number("2026-12-21T16:00:00Z").unwrap();
         assert_eq!(b - a, 20);
-        assert_eq!(day_number("not-a-date"), None);
+        assert_eq!(
+            day_number("2028-03-01").unwrap() - day_number("2028-02-28").unwrap(),
+            2
+        );
+        for bad in ["not-a-date", "", "2026-13-01", "2026-12-é1"] {
+            assert_eq!(day_number(bad), None, "{bad}");
+        }
     }
 
     #[test]
-    fn keeps_canonical_production_and_newest_open_preview() {
-        let projects = vec![PagesProject {
-            name: "jimhillr-www".into(),
-            canonical: "prod-live".into(),
-            deployments: vec![
-                Deployment {
-                    id: "prod-live".into(),
-                    environment: "production".into(),
-                    branch: "main".into(),
-                    created_on: "2026-01-01T00:00:00Z".into(),
-                },
-                Deployment {
-                    id: "prod-old".into(),
-                    environment: "production".into(),
-                    branch: "main".into(),
-                    created_on: "2026-11-01T00:00:00Z".into(),
-                },
-                Deployment {
-                    id: "prev-open-newest".into(),
-                    environment: "preview".into(),
-                    branch: "feat-a".into(),
-                    created_on: "2026-11-10T00:00:00Z".into(),
-                },
-                Deployment {
-                    id: "prev-open-older".into(),
-                    environment: "preview".into(),
-                    branch: "feat-a".into(),
-                    created_on: "2026-11-01T00:00:00Z".into(),
-                },
-                Deployment {
-                    id: "prev-closed-old".into(),
-                    environment: "preview".into(),
-                    branch: "feat-closed".into(),
-                    created_on: "2026-11-15T00:00:00Z".into(),
-                },
-                Deployment {
-                    id: "prev-recent".into(),
-                    environment: "preview".into(),
-                    branch: "feat-new".into(),
-                    created_on: "2026-12-15T00:00:00Z".into(),
-                },
+    fn an_error_is_said_without_its_address() {
+        assert_eq!(cause("DELETE https://x/a?b=1: HTTP 403"), "HTTP 403");
+        assert_eq!(cause("invalid JSON: eof"), "invalid JSON: eof");
+    }
+
+    #[test]
+    fn old_deployments_go_and_the_current_one_stays_however_old() {
+        let live = site(
+            "current",
+            vec![
+                dep("current", "production", "2026-01-01T00:00:00Z"),
+                dep("30-days", "production", "2026-11-21T00:00:00Z"),
+                dep("31-days", "production", "2026-11-20T23:59:59Z"),
+                dep("14-days", "preview", "2026-12-07T00:00:00Z"),
+                dep("15-days", "preview", "2026-12-06T23:59:59Z"),
+                dep("new-kind", "other", "2026-01-01T00:00:00Z"),
             ],
-        }];
-        let open = BTreeSet::from(["feat-a".to_string()]);
-        let (deletes, kept, unreadable) = plan_pages_deletions(&projects, &open, "2026-12-21");
-        assert!(unreadable.is_empty());
-        assert_eq!(kept, 3); // prod-live, prev-open-newest, prev-recent
-        let ids: Vec<&str> = deletes.iter().map(|d| d.id.as_str()).collect();
-        assert_eq!(ids, vec!["prod-old", "prev-open-older", "prev-closed-old"]);
+        );
+        let plan = plan(&[live], "2026-12-21");
+        assert_eq!(ids(&plan), ["31-days", "15-days"]);
+        assert_eq!(plan.delete[0].age_days, 31);
+        assert_eq!(plan.kept, 4);
+        assert!(plan.errors.is_empty());
+    }
+
+    #[test]
+    fn production_stays_when_no_deployment_is_named_as_current() {
+        let live = site(
+            "",
+            vec![
+                dep("live?", "production", "2026-01-01"),
+                dep("preview", "preview", "2026-01-01"),
+            ],
+        );
+        let found = plan(&[live], "2026-12-21");
+        assert_eq!(ids(&found), ["preview"]);
+        assert_eq!(found.errors.len(), 1);
+        // A project nobody has deployed yet has nothing to name.
+        assert_eq!(plan(&[site("", vec![])], "2026-12-21"), Plan::default());
+    }
+
+    #[test]
+    fn a_date_that_cannot_be_read_deletes_nothing() {
+        let live = || site("c", vec![dep("a", "preview", "")]);
+        let undated = plan(&[live()], "2026-12-21");
+        assert!(undated.delete.is_empty());
+        assert_eq!(undated.errors, ["site: deployment a has no readable date"]);
+        let lost = plan(&[live()], "soon");
+        assert!(lost.delete.is_empty() && lost.errors.len() == 1);
+    }
+
+    #[test]
+    fn one_run_deletes_only_so_many_the_oldest_first_and_says_so() {
+        let mut deployments = vec![dep("newer", "preview", "2026-11-02"); 3];
+        deployments.extend(vec![dep("older", "preview", "2026-11-01"); MOST_DELETES]);
+        let plan = plan(&[site("c", deployments)], "2026-12-21");
+        assert_eq!(plan.delete.len(), MOST_DELETES);
+        assert!(plan.delete.iter().all(|d| d.id == "older"));
+        assert_eq!(plan.kept, 3);
+        assert_eq!(
+            plan.errors,
+            ["3 more old deployments are left for the next run"]
+        );
     }
 
     #[test]

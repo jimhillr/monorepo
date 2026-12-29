@@ -34,6 +34,14 @@ what = "Someone who reaches the run route starts a job that deletes things, or s
 mitigation = "The Worker has no public address, so only a Worker bound to it by a reviewed PR can call it. Pane, the only one, lets through only a person signed in through Access and only JSON requests. The job names are a list in code (src/run.rs STARTABLE) of jobs that only read and write their own report; retire-resources, the one job that deletes, is not on it, and a test holds that. A job whose report is under a minute old isn't run again."
 
 [[threat]]
+id = "OP-013"
+stride = "denial-of-service"
+surface = "job-engine"
+covers = ["cloudflare-worker"]
+what = "The daily cleanup (retire-resources) deletes a deployment people are using, so a site goes down."
+mitigation = "It deletes only Pages deployments, by age, and never the one Cloudflare names as current; when Cloudflare names none it deletes no production deployment. A project it can't read whole, or a deployment with no readable date, is left alone and turns the light red. At most 500 go in a run. No request can start it, only its cron (OP-008). A deployment is a build of a commit on main, so a deploy brings it back; it holds no user data (operate/job_engine/src/retire.rs)."
+
+[[threat]]
 id = "OP-009"
 stride = "information-disclosure"
 surface = "job-engine"

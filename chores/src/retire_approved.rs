@@ -664,14 +664,12 @@ mod tests {
     fn project(name: &str, prod: &[&str]) -> PagesProject {
         PagesProject {
             name: name.into(),
-            canonical: String::new(),
             deployments: prod
                 .iter()
                 .enumerate()
                 .map(|(i, c)| Deployment {
                     id: format!("d{i}"),
                     environment: "production".into(),
-                    branch: "main".into(),
                     created_on: (*c).into(),
                 })
                 .collect(),
@@ -1058,7 +1056,6 @@ mod tests {
         proj.deployments.push(Deployment {
             id: "p".into(),
             environment: "preview".into(),
-            branch: "x".into(),
             created_on: "2026-12-06T00:00:00Z".into(),
         });
         let p = run_plan(

@@ -58,4 +58,5 @@ redeploy. The scheduled quarterly run rolls all four.
   "unset (Infra Mint writes it)" error. For free-tier-usage and
   billing-check, the **Free tiers** light on pane goes
   red if either token can't read, and the Money page shows the report.
-  For public-surfaces, the **Threats: public surfaces** light says so.
+  For public-surfaces, the **Threats: public surfaces** light says so, and
+  for retire-resources, the **Temporary resources** light.

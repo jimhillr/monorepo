@@ -311,7 +311,7 @@ A bundle is used only when it was built from the same files that landed.
 | --- | --- | --- | --- |
 | all-free-tier-usage | Job, HTTP | Done 2026-12-29: on the [job engine](../../../operate/job_engine/README.md). Its CI minutes check is now all-ci-minutes, which goes with the last CI on GitHub | none |
 | all-public-surfaces | Job, HTTP | Done 2026-12-29: on the [job engine](../../../operate/job_engine/README.md) | none |
-| all-retire-resources | Job, HTTP | [jobs-retire-resources](../../../operate/issues/jobs-retire-resources.md) | Jim approves the Infra Mint run |
+| all-retire-resources | Job, HTTP | Old Pages deployments done 2026-12-29, on the [job engine](../../../operate/job_engine/README.md); the rest in [jobs-retire-resources](../../../operate/issues/jobs-retire-resources.md) | Jim decides on a token that can delete Workers and Containers |
 | all-dependency-audit | Job | Done (#1878); delete the leftover manual workflow with the jobs below | none |
 | all-security-scans | Job, gitleaks | [jobs-security-scans](../../../operate/issues/jobs-security-scans.md): HTTP parts after the three HTTP jobs, gitleaks on the runner | None: the runner works live |
 | infra-drift | Job, OpenTofu | Done 2026-12-28: [runs on the job runner](../../../operate/docs/runbooks/infra-drift.md) | none |
@@ -343,8 +343,8 @@ A bundle is used only when it was built from the same files that landed.
 
 1. The job runner (`operate/job_runner/`): critical path, done.
 2. The HTTP jobs one after another (free-tier-usage and
-   public-surfaces are done; jobs-retire-resources: its Rust is on main;
-   it binds its own key, then turns on its cron)
+   public-surfaces are done; of jobs-retire-resources, old Pages
+   deployments are done, approved deletions and branches are left)
    (`operate/job_engine/`, `infra/docs/secrets.toml`).
 3. agent-github-token-read-only (`secrets/service/`).
 4. security-txt-every-origin (`risk/`, each site's static folder).

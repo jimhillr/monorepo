@@ -200,15 +200,16 @@ too; today no retired resource has one.
 ## Temporary resources
 
 These are rebuilt from git, so automation deletes them without asking and
-lists what it deleted in the run summary. The weekly
-`all-retire-resources.yml` workflow deletes Pages deployments and closed
-PRs' branches (rules in `chores retire-temporary`, branches through
-`all-delete-branches.yml`); run it by hand from the Actions tab for a dry
-run:
+lists what it deleted. Our own [job engine](../../operate/job_engine/README.md)
+deletes Pages deployments every day at 06:50 UTC, and pane's **Temporary
+resources** light says how many. The weekly `all-retire-resources.yml`
+workflow deletes closed PRs' branches (rules in `chores retire-temporary`,
+through `all-delete-branches.yml`); run it by hand from the Actions tab for a
+dry run:
 
 | Resource | Rule |
 | --- | --- |
-| Pages preview deployments | Non-production deployments older than 14 days go, keeping the newest one per branch with an open PR. Production deployments other than the current one go after 30 days. |
+| Pages preview deployments | Previews go after 14 days (pull requests make none, so none is kept for an open one). Production deployments other than the current one go after 30 days. |
 | A trial's own `s1` resources | A trial that makes a throwaway Worker or database (`s1`, made-up data) deletes it at the end of the same run, and touches only names that are `s1` resource IDs and that it made itself. |
 | Actions caches of a PR | None: only runs on `main` save caches (`save-if` and `cache_save` in the workflows). |
 | Superseded and idle Actions caches | Daily, `all-prune-actions-storage.yml` keeps only the newest `v0-rust-` cache of each family and `release-` cache of each project on each ref, and deletes any cache not restored for 3 days, then those restored longest ago until 80% of the budget is left, so the pool stays under its budget and current caches aren't evicted. |

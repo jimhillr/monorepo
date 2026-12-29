@@ -250,7 +250,7 @@ area = "Secrets and live threats"
 runs = "Weekly"
 checks = "gitleaks over the full git history (SEC-001), GitHub security settings, the live threat check, and the resource sweep"
 red = "gitleaks found a secret in history, private vulnerability reporting is off, or the live threat check found a deployment that doesn't match its threat model"
-by_hand = "It scans the history and the live sites and changes nothing. Run Temporary resources first when something is due to be deleted, or this stays red."
+by_hand = "It scans the history and the live sites and changes nothing. Run Retired resources first when something is due to be deleted, or this stays red."
 [[domain.row.badge]]
 alt = "Security scans"
 image = "https://github.com/jimhillr/monorepo/actions/workflows/all-security-scans.yml/badge.svg"
@@ -298,9 +298,16 @@ link = "https://github.com/jimhillr/monorepo/actions/workflows/infra-mint.yml"
 
 [[domain.row]]
 area = "Temporary resources"
+runs = "Daily"
+checks = "Deletes Pages previews older than 14 days and production deployments older than 30, never the current one ([resources.md](standards/docs/resources.md#temporary-resources)). Runs on our own [job engine](operate/job_engine/README.md)"
+red = "the cleanup couldn't read or delete something, so old deployments pile up (the light says what), or it didn't run"
+job = ["retire-resources"]
+
+[[domain.row]]
+area = "Retired resources"
 runs = "Weekly"
-checks = "Deletes Pages previews older than 14 days, old production deployments and branches 7 days after their PR closed ([resources.md](standards/docs/resources.md#temporary-resources))"
-red = "the weekly cleanup failed, so old previews, deployments or branches pile up toward their free-tier limits"
+checks = "Deletes the projects, Workers and Containers Jim approved for deletion, once they are due, and branches 7 days after their PR closed ([resources.md](standards/docs/resources.md#safe-deletion-order))"
+red = "something due to be deleted is still live, or branches of closed PRs pile up. The run's summary names it"
 by_hand = "As offered, it only reports. Clear \"Only report what would be deleted\" and it deletes for good what is already due."
 [[domain.row.badge]]
 alt = "All Retire Resources"

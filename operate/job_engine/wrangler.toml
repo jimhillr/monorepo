@@ -19,9 +19,11 @@ enabled = true
 # - "30 10 * * *": dependency-audit (daily OSV lockfile audit, no credentials)
 # - "40 6 * * *": free-tier-usage (daily, CLOUDFLARE_USAGE_READ_TOKEN)
 # - "45 6 * * *": billing-check (daily, CLOUDFLARE_BILLING_READ_TOKEN)
+# - "50 6 * * *": retire-resources (daily, deletes old Pages deployments:
+#   src/retire.rs; CLOUDFLARE_RETIRE_TOKEN)
 # - "20 14 * * *": public-surfaces (weekly, and the day after what is exposed changes:
 #   src/public_surfaces.rs `due`; CLOUDFLARE_SURFACES_READ_TOKEN)
-crons = ["30 10 * * *", "40 6 * * *", "45 6 * * *", "20 14 * * *"]
+crons = ["30 10 * * *", "40 6 * * *", "45 6 * * *", "50 6 * * *", "20 14 * * *"]
 
 [[r2_buckets]]
 binding = "ARTIFACTS"

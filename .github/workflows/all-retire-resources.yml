@@ -1,13 +1,10 @@
 name: All Retire Resources
 
-# Deletes temporary resources ("Temporary resources" in
-# standards/docs/resources.md): rebuilt from git, so no one is asked.
-# - Pages preview deployments older than 14 days, keeping the newest one of
-#   each branch with an open PR.
-# - Pages production deployments older than 30 days, never the current one.
-# - Branches 7 days after their PR closed, through all-delete-branches.yml,
-#   so the manual workflow and this one share the same guards (default
-#   branch, evals-results, open PRs).
+# Deletes branches 7 days after their PR closed ("Temporary resources" in
+# standards/docs/resources.md), through all-delete-branches.yml, so the
+# manual workflow and this one share the same guards (default branch,
+# evals-results, open PRs). Old Pages deployments are the job engine's
+# (operate/job_engine/src/retire.rs).
 # Branches with no PR are never deleted here: the sweep lists them and the
 # digest asks Jim. The rules are `chores retire-temporary`
 # (chores/src/retire.rs); this workflow only lists and deletes.
@@ -58,7 +55,7 @@ env:
 
 jobs:
   temporary:
-    name: Temporary resources
+    name: Retired resources
     runs-on: ubuntu-24.04
     # The Cloudflare deploy token is a secret of `production` only, which
     # only main may use; deployment: false keeps this read off the
@@ -109,7 +106,7 @@ jobs:
             page=1
             while :; do
               body=$(cf "$api?per_page=10&page=$page")
-              jq -c '.result[] | {name, canonical: (.canonical_deployment.id // "")}' <<<"$body" >>"$out/projects.jsonl"
+              jq -c '.result[] | {name}' <<<"$body" >>"$out/projects.jsonl"
               [ "$(jq '.result | length' <<<"$body")" -eq 10 ] || break
               page=$((page + 1))
             done
@@ -119,7 +116,7 @@ jobs:
               page=1
               while :; do
                 body=$(cf "$api/$name/deployments?per_page=25&page=$page")
-                jq -c '.result[] | {id, environment, branch: (.deployment_trigger.metadata.branch // ""), created_on}' <<<"$body" >>"$out/deployments.jsonl"
+                jq -c '.result[] | {id, environment, created_on}' <<<"$body" >>"$out/deployments.jsonl"
                 [ "$(jq '.result | length' <<<"$body")" -eq 25 ] || break
                 page=$((page + 1))
               done
@@ -199,41 +196,6 @@ jobs:
             echo "branches=$(jq -r '[.branches[].name] | join(" ")' "$out/plan.json")"
             echo "dry-run=$DRY_RUN"
           } >>"$GITHUB_OUTPUT"
-
-      - name: Delete Pages deployments
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          DRY_RUN: ${{ steps.plan.outputs.dry-run }}
-        run: |
-          set -euo pipefail
-          plan="$RUNNER_TEMP/retire/plan.json"
-          api="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID:-}/pages/projects"
-          deleted=0; failed=0
-          while IFS=$'\t' read -r project id environment; do
-            [ -n "$id" ] || continue
-            if [ "$DRY_RUN" = "true" ]; then
-              echo "Would delete: $project $environment deployment $id"
-              deleted=$((deleted + 1)); continue
-            fi
-            # force=true also removes a closed branch's alias URL; the
-            # newest preview of an open PR's branch is never in the plan.
-            if curl -fsS -X DELETE -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-                "$api/$project/deployments/$id?force=true" >/dev/null; then
-              echo "Deleted: $project $environment deployment $id"
-              deleted=$((deleted + 1))
-            else
-              echo "::error::Failed to delete $project deployment $id"
-              failed=$((failed + 1))
-            fi
-          done < <(jq -r '.deployments[] | [.project, .id, .environment] | @tsv' "$plan")
-          verb=$([ "$DRY_RUN" = "true" ] && echo "Would delete" || echo "Deleted")
-          {
-            echo "### Pages deployments"
-            echo "- $verb: $deleted"
-            echo "- Failed: $failed"
-          } >>"$GITHUB_STEP_SUMMARY"
-          [ "$failed" -eq 0 ]
 
       - name: Plan approved deletions
         run: |

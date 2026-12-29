@@ -10,9 +10,13 @@ reached only over a service binding.
   `job_for_cron` in [`src/lib.rs`](src/lib.rs) maps each cron to its job;
   a job whose cron isn't in `wrangler.toml` is built but off.
 - **Jobs:** `dependency-audit` (daily 10:30 UTC), `free-tier-usage` (daily
-  06:40), `billing-check` (daily 06:45) and `public-surfaces` (weekly) are
-  on. `retire-resources` is built and off, with a
-  [to-do](../issues/jobs-retire-resources.md).
+  06:40), `billing-check` (daily 06:45), `retire-resources` (daily 06:50)
+  and `public-surfaces` (weekly).
+- **Cleanup:** `retire-resources` deletes old Pages deployments for good
+  ([rules](../../standards/docs/resources.md#temporary-resources)), at most
+  500 a run, never a project's current one. It is the only job that deletes,
+  so it has a light on pane and no **Run now**. Retired projects, Workers and
+  Containers are [still to move](../issues/jobs-retire-resources.md).
 - **Public surfaces:** compares the live account with the code
   ([rules](../../standards/docs/security.md#public-surfaces)). Its cron
   fires daily at 14:20 UTC, and it runs when its last report is a week old,

@@ -114,9 +114,8 @@ c human-ids --write  # give tasks written by hand their ID (ISS-005)
 ```
 
 ```bash
-# Which temporary resources to delete (Pages previews over 14 days, old
-# production deployments, branches 7 days after their PR closed), from the
-# live list all-retire-resources.yml writes. Prints the run summary; never
+# Which branches to delete (7 days after their PR closed), from the live list
+# all-retire-resources.yml writes. Prints the run summary; never
 # deletes anything itself.
 c retire-temporary --live live.json --json plan.json
 
@@ -370,7 +369,7 @@ project with no baseline yet, saying how to write one.
 | `ci-reuse` | none (the `plan` job of `mise-projects.yml`, on pull requests) | Running a project's checks again on every push of a pull request when nothing it depends on changed |
 | `main-deploy` | none (the `decide` job in Push Main CI/CD) | Running the full `ci` again on main for every project a landed PR already checked, about 6,900 billed minutes a week |
 | `deploy-envs` | none (the `plan` job of `mise-projects.yml`) | Every deploy job holding the one account-wide Cloudflare token (iam decision 0002) |
-| `retire-temporary` | none (the `All Retire Resources` workflow) | Deciding by hand which previews and branches are old enough to delete |
+| `retire-temporary` | none (the `All Retire Resources` workflow) | Deciding by hand which branches are old enough to delete |
 | `retire-approved` | none (the `All Retire Resources` workflow) | A person deleting each retired Pages project, Containers application or Worker in the dashboard by following a runbook |
 | `user-docs` | `mise run //:audit` (any skill's hooks) | A bash check, and a reviewer noticing a project has no user guide |
 | `plans-check` | `mise run //:audit` (any skill's hooks) | A reviewer noticing a plan in `standards/` that belongs to one project |

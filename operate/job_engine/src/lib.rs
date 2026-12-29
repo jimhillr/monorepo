@@ -28,7 +28,7 @@ pub fn job_for_cron(cron: &str) -> Option<&'static str> {
         "45 6 * * *" => Some("billing-check"),
         "10 8 * * *" => Some(backup::JOB),
         "20 14 * * *" => Some("public-surfaces"),
-        "0 16 * * MON" => Some("retire-resources"),
+        "50 6 * * *" => Some("retire-resources"),
         _ => None,
     }
 }
@@ -112,7 +112,8 @@ mod tests {
             !live.is_empty() && live.iter().all(Option::is_some),
             "{live:?}"
         );
-        for job in run::STARTABLE {
+        // The cleanup has a light but no button: it deletes.
+        for job in run::STARTABLE.into_iter().chain(["retire-resources"]) {
             assert!(live.contains(&Some(job)), "{job} has no live cron");
         }
     }
@@ -133,7 +134,7 @@ mod tests {
         assert_eq!(job_for_cron("45 6 * * *"), Some("billing-check"));
         assert_eq!(job_for_cron("10 8 * * *"), Some("database-backup"));
         assert_eq!(job_for_cron("20 14 * * *"), Some("public-surfaces"));
-        assert_eq!(job_for_cron("0 16 * * MON"), Some("retire-resources"));
+        assert_eq!(job_for_cron("50 6 * * *"), Some("retire-resources"));
         assert_eq!(job_for_cron("0 0 * * *"), None);
     }
 

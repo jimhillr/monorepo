@@ -9,8 +9,8 @@
 //! Something found is amber when the check only warns for now (SEC-003 to
 //! SEC-005, standards/docs/security.md), and red for infra drift, a setting
 //! someone changed outside the code, for something public that the code or a
-//! threat model doesn't know, for a license we don't allow, and for a free
-//! allowance or a bill at its budget.
+//! threat model doesn't know, for a license we don't allow, for a free
+//! allowance or a bill at its budget, and for a cleanup that left something.
 
 use std::collections::BTreeSet;
 
@@ -41,6 +41,11 @@ pub const LIVE_CHECKS: &str = "evals-observe";
 /// (`operate/job_engine/src/public_surfaces.rs`).
 pub const PUBLIC_SURFACES: &str = "public-surfaces";
 
+/// The daily cleanup of old Pages deployments
+/// (`operate/job_engine/src/retire.rs`). It deletes, so it has a light and no
+/// **Run now** (pane decision 0006).
+pub const RETIRE_RESOURCES: &str = "retire-resources";
+
 /// The jobs a row may name. A slice, not a counted array: two pull requests that
 /// each add a job would merge cleanly and leave the count wrong.
 pub const JOBS: &[&str] = &[
@@ -49,6 +54,7 @@ pub const JOBS: &[&str] = &[
     INFRA_DRIFT,
     LICENSES,
     PUBLIC_SURFACES,
+    RETIRE_RESOURCES,
     USAGE,
     BILLING,
     LIVE_CHECKS,
@@ -121,6 +127,16 @@ struct PublicSurfaces {
     errors: Vec<String>,
 }
 
+/// `retire-resources.json`, version 2, without what each deployment was.
+#[derive(Deserialize)]
+struct Retired {
+    taken_at: String,
+    projects: usize,
+    deleted: Vec<serde::de::IgnoredAny>,
+    kept: usize,
+    errors: Vec<String>,
+}
+
 /// What `job`'s report says, from what the bucket answered: the report,
 /// `None` before the job's first one, or why it couldn't be read.
 #[must_use]
@@ -136,6 +152,7 @@ pub fn lookup(job: &str, answer: Result<Option<String>, String>) -> Lookup {
         INFRA_DRIFT => serde_json::from_str(&text).map(|r| drift(&r)),
         LICENSES => serde_json::from_str(&text).map(|r| licenses(&r)),
         PUBLIC_SURFACES => serde_json::from_str(&text).map(|r| public_surfaces(&r)),
+        RETIRE_RESOURCES => serde_json::from_str(&text).map(|r| retired(&r)),
         USAGE => serde_json::from_str(&text).map(|r| usage(&r)),
         BILLING => serde_json::from_str(&text).map(|r| billing(&r)),
         LIVE_CHECKS => serde_json::from_str(&text).map(|r| live_checks(&r)),
@@ -339,6 +356,38 @@ fn public_surfaces(report: &PublicSurfaces) -> Lookup {
         (Health::Green, well.to_owned())
     } else {
         (Health::Red, said.join("; "))
+    };
+    Lookup::Reported {
+        light,
+        reason,
+        at: report.taken_at.clone(),
+    }
+}
+
+/// Red when something old may have stayed: it couldn't be read or deleted.
+fn retired(report: &Retired) -> Lookup {
+    let (deleted, kept) = (report.deleted.len(), report.kept);
+    let (light, reason) = if let Some(why) = report.errors.first() {
+        let more = match report.errors.len() - 1 {
+            0 => String::new(),
+            n => format!("; {n} more"),
+        };
+        (
+            Health::Red,
+            format!("couldn't clean up everything: {why}{more}"),
+        )
+    } else if report.projects == 0 {
+        (Health::Red, "found no Pages projects to look at".to_owned())
+    } else {
+        let what = if deleted == 1 {
+            "deployment"
+        } else {
+            "deployments"
+        };
+        (
+            Health::Green,
+            format!("deleted {deleted} old {what} and kept {kept}"),
+        )
     };
     Lookup::Reported {
         light,
@@ -555,6 +604,38 @@ mod tests {
                 Health::Red,
                 "public without the code or a threat model saying so: Worker `x` is deployed; couldn't check everything: Workers: HTTP 503"
             )
+        );
+    }
+
+    #[test]
+    fn a_cleanup_that_missed_something_is_red() {
+        let report = |projects: usize, deleted: &str, errors: &str| {
+            said(
+                RETIRE_RESOURCES,
+                &format!(
+                    r#"{{"version":2,"taken_at":"AT","projects":{projects},"deleted":[{deleted}],"kept":7,"errors":[{errors}]}}"#
+                ),
+            )
+        };
+        let old = r#"{"project":"p","id":"d","environment":"preview","branch":"b","age_days":15}"#;
+        assert_eq!(
+            report(8, "", ""),
+            reported(Health::Green, "deleted 0 old deployments and kept 7")
+        );
+        assert_eq!(
+            report(8, old, ""),
+            reported(Health::Green, "deleted 1 old deployment and kept 7")
+        );
+        assert_eq!(
+            report(8, old, r#""HTTP 403","x","y""#),
+            reported(
+                Health::Red,
+                "couldn't clean up everything: HTTP 403; 2 more"
+            )
+        );
+        assert_eq!(
+            report(0, "", ""),
+            reported(Health::Red, "found no Pages projects to look at")
         );
     }
 

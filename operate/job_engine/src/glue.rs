@@ -6,8 +6,6 @@
 //! handler is reached only over a service binding and starts one of the jobs
 //! in `run::STARTABLE` (pane decision 0006).
 
-use std::collections::BTreeSet;
-
 use risk_model::LivePages;
 use worker::{
     Context, Env, Fetch, Headers, Method, Request, RequestInit, Response, ScheduleContext,
@@ -20,7 +18,7 @@ use crate::billing::{self, BillingReport, VendorBudget};
 use crate::free_tiers::{self, CloudflareSnapshot, Limits, UsageReport};
 use crate::osv::{self, DependencyAuditReport};
 use crate::public_surfaces::{self, PublicSurfacesReport, Reads};
-use crate::retire::{self, PagesProject, RetireReport};
+use crate::retire::{self, Deployment, PagesProject, RetireReport};
 use crate::run::{self, Answer, Ask, Stored};
 
 const CF_API: &str = "https://api.cloudflare.com/client/v4";
@@ -363,82 +361,108 @@ async fn run_public_surfaces(env: &Env) {
     }
 }
 
-async fn run_retire_resources(env: &Env) {
-    let (token, account) = match job_cloudflare(env, "retire-resources").await {
-        Ok(found) => found,
-        Err(e) => {
-            console_error!("retire-resources: {e}");
-            return;
-        }
-    };
-    let mut projects = Vec::new();
-    for page in 1..=25u32 {
-        let url = format!("{CF_API}/accounts/{account}/pages/projects?per_page=10&page={page}");
-        match cf_get(&token, &url)
+/// Every deployment of one Pages project.
+async fn pages_deployments(token: &str, project_url: &str) -> Result<Vec<Deployment>, String> {
+    let mut found = Vec::new();
+    for page in 1..=retire::DEPLOYMENT_PAGES {
+        let url = format!("{project_url}/deployments?per_page=25&page={page}");
+        let batch = cf_get(token, &url)
             .await
-            .and_then(|b| retire::parse_pages_projects_page(&b))
-        {
-            Ok(batch) => {
-                let count = batch.len();
-                for (name, canonical) in batch {
-                    let mut deployments = Vec::new();
-                    for dp in 1..=20u32 {
-                        let durl = format!(
-                            "{CF_API}/accounts/{account}/pages/projects/{name}/deployments?per_page=25&page={dp}"
-                        );
-                        match cf_get(&token, &durl)
-                            .await
-                            .and_then(|b| retire::parse_deployments_page(&b))
-                        {
-                            Ok(dbatch) => {
-                                let dcount = dbatch.len();
-                                deployments.extend(dbatch);
-                                if dcount < 25 {
-                                    break;
-                                }
-                            }
-                            Err(_) => break,
-                        }
-                    }
-                    projects.push(PagesProject {
-                        name,
-                        canonical,
-                        deployments,
-                    });
-                }
-                if count < 10 {
-                    break;
-                }
-            }
-            Err(_) => break,
+            .and_then(|b| retire::parse_deployments_page(&b))?;
+        let last = batch.len() < 25;
+        found.extend(batch);
+        if last {
+            return Ok(found);
         }
     }
-    let iso = iso_utc_from_ms(now_ms());
-    let today = iso.get(..10).unwrap_or("1970-01-01").to_string();
-    let (planned, kept, unreadable) =
-        retire::plan_pages_deletions(&projects, &BTreeSet::new(), &today);
-    let mut deleted = 0u32;
-    let mut failed = 0u32;
-    for dep in &planned {
+    Err(format!("more than {} deployments", found.len()))
+}
+
+/// Every Pages project's name and current deployment.
+async fn pages_projects(token: &str, projects_url: &str) -> Result<Vec<(String, String)>, String> {
+    let mut found = Vec::new();
+    for page in 1..=25u32 {
+        // Cloudflare lists at most 10 a page; more is a 400.
+        let url = format!("{projects_url}?per_page=10&page={page}");
+        let batch = cf_get(token, &url)
+            .await
+            .and_then(|b| retire::parse_pages_projects_page(&b))?;
+        let last = batch.len() < 10;
+        found.extend(batch);
+        if last {
+            return Ok(found);
+        }
+    }
+    Err(format!("more than {} Pages projects", found.len()))
+}
+
+/// Reads every project, then deletes what the rules say. A project that
+/// can't be read whole is left alone, and the report says so.
+async fn retire_deployments(
+    token: &str,
+    projects_url: &str,
+    taken_at: String,
+) -> Result<RetireReport, String> {
+    let mut projects = Vec::new();
+    let mut errors = Vec::new();
+    for (name, canonical) in pages_projects(token, projects_url).await? {
+        match pages_deployments(token, &format!("{projects_url}/{name}")).await {
+            Ok(deployments) => projects.push(PagesProject {
+                name,
+                canonical,
+                deployments,
+            }),
+            Err(e) => errors.push(format!("{name}: not read: {}", retire::cause(&e))),
+        }
+    }
+    let today = taken_at.get(..10).unwrap_or_default();
+    let plan = retire::plan(&projects, today);
+    errors.extend(plan.errors);
+    let mut deleted = Vec::new();
+    for old in plan.delete {
+        // force=true also removes a closed branch's alias address.
         let url = format!(
-            "{CF_API}/accounts/{account}/pages/projects/{}/deployments/{}?force=true",
-            dep.project, dep.id
+            "{projects_url}/{}/deployments/{}?force=true",
+            old.project, old.id
         );
-        match cf_delete(&token, &url).await {
-            Ok(()) => deleted = deleted.saturating_add(1),
-            Err(_) => failed = failed.saturating_add(1),
+        match cf_delete(token, &url).await {
+            Ok(()) => deleted.push(old),
+            Err(e) => errors.push(format!(
+                "{}: deployment {} not deleted: {}",
+                old.project,
+                old.id,
+                retire::cause(&e)
+            )),
         }
     }
-    let report = RetireReport {
-        version: 1,
-        taken_at: iso_utc_from_ms(now_ms()),
-        today,
-        planned,
+    Ok(RetireReport {
+        version: 2,
+        taken_at,
+        projects: projects.len(),
         deleted,
-        failed,
-        kept,
-        unreadable,
+        kept: plan.kept,
+        errors,
+    })
+}
+
+async fn run_retire_resources(env: &Env) {
+    let taken_at = iso_utc_from_ms(now_ms());
+    let report = match job_cloudflare(env, "retire-resources").await {
+        Ok((token, account)) => {
+            let url = format!("{CF_API}/accounts/{account}/pages/projects");
+            let mut report = retire_deployments(&token, &url, taken_at.clone())
+                .await
+                .unwrap_or_else(|e| RetireReport::failed(taken_at, e));
+            for e in &mut report.errors {
+                *e = crate::hide_account(e, &account);
+            }
+            report
+        }
+        Err(e) => RetireReport::failed(taken_at, e),
     };
+    for e in &report.errors {
+        console_error!("retire-resources: {e}");
+    }
     console_log!("{}", report.summary());
     if let Ok(json) = serde_json::to_string(&report) {
         write_report(env, "retire-resources", json).await;
