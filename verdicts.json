@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-29T15:27:23.309894439Z",
+  "generated_at": "2026-12-29T15:42:49.695074332Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 27,
-    "percent": 17.8,
+    "percent": 17.9,
     "musts_percent": 25.4,
     "judged_percent": 21.2,
     "warn_below": 80.0,
@@ -1149,8 +1149,8 @@
       "musts_in_production": 10,
       "coverage": {
         "requirements": 27,
-        "met": 17,
-        "percent": 63.0,
+        "met": 19,
+        "percent": 70.4,
         "musts_met": 8,
         "musts_percent": 80.0,
         "warning": false
@@ -1239,10 +1239,7 @@
           "requirement": "BEAR-012",
           "title": "A fan can pick any team",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "live-guide-for-another-team failed 2 of its last 7 cd runs"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "BEAR-013",
@@ -1254,10 +1251,7 @@
           "requirement": "BEAR-014",
           "title": "A fan can look back at past weeks",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "live-archive-index failed 2 of its last 7 cd runs"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "BEAR-015",
