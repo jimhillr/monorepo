@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-29T06:35:53.343782801Z",
+  "generated_at": "2026-12-29T06:43:55.084939675Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 27,
@@ -3579,9 +3579,9 @@
           "requirement": "SPRK-005",
           "title": "Each learner's progress is kept on their device",
           "priority": "must",
-          "verdict": "not-met",
+          "verdict": "at-risk",
           "reasons": [
-            "begin-opens-the-learners-level failed in cd at 2026-12-29 06:27:08.580177229 UTC"
+            "progress-judged has no judge results yet"
           ]
         },
         {
