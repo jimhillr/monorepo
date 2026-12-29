@@ -139,6 +139,7 @@ fn args(from: Option<std::path::PathBuf>, out: Option<std::path::PathBuf>) -> su
         repo: Vec::new(),
         days: 3,
         month: false,
+        trend: None,
         from,
         out,
         top: 5,
@@ -204,6 +205,22 @@ fn a_check_without_a_budgets_file_is_an_error() {
     let err =
         super::run_with(t.path(), &args(Some(saved), None), &super::Curl, &no_token).unwrap_err();
     assert!(err.to_string().contains("ci-budgets.toml"), "{err}");
+}
+
+#[test]
+fn a_trend_reads_a_folder_and_needs_no_token_or_budgets() {
+    let t = tempfile::tempdir().unwrap();
+    super::write_jsonl(
+        &t.path().join("day.jsonl"),
+        &[job("Nightly CI", "all", 60, 1.0)],
+    )
+    .unwrap();
+    for json in [false, true] {
+        let mut a = args(None, None);
+        a.trend = Some(t.path().to_path_buf());
+        a.json = json;
+        assert!(super::run_with(t.path(), &a, &super::Curl, &no_token).unwrap());
+    }
 }
 
 #[test]

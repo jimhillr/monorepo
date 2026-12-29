@@ -1387,6 +1387,8 @@ fn test_ci_minutes_reads_only_and_compiles_nothing() {
     assert!(steps.contains("forge minutes"));
     assert!(steps.contains("--check"));
     assert!(!steps.contains("cargo "), "no cargo build in the daily job");
+    // The day-to-day trend, from the files this job keeps.
+    assert!(steps.contains("--trend"));
 }
 
 /// The runway bar's health job (cost/docs/health.md) runs after usage and

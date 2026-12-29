@@ -85,6 +85,7 @@ fn run(pages: Vec<Vec<Value>>) -> (bool, Vec<String>) {
     std::fs::create_dir(t.path().join("forge")).unwrap();
     std::fs::write(t.path().join(super::BUDGETS), BUDGET).unwrap();
     let args = Args {
+        trend: None,
         repo: Vec::new(),
         days: 7,
         month: true,

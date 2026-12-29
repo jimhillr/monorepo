@@ -255,6 +255,9 @@ mod tests {
     #[test]
     fn reads_finished_plan_jobs_only() {
         let job = |name: &str, status: &str, conclusion: Option<&str>| Job {
+            steps: Vec::new(),
+            started_at: None,
+            completed_at: None,
             id: 1,
             name: name.into(),
             status: status.into(),

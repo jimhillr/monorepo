@@ -201,6 +201,41 @@ answers once, faster, from the same command they run themselves.
 - **Jim** keeps reviewing on either forge from his phone. Nothing in his
   flow moves, and pane shows the queue without reading GitHub anonymously.
 
+## Status (2026-12-29)
+
+Jim, 2026-12-29 02:21 UTC: "I would like to continue trying to make our
+GitHub repo private. Can we keep moving on that?" The [map of 2026-12-23](#where-we-are-2026-12-23)
+stays the checklist; this is where each phase stands.
+
+| Phase | State | Next free step |
+| --- | --- | --- |
+| 1. Bots off runners | Done | none |
+| 2. Cheaper CI | Under way: billed minutes a landing went from 147 to 81 by Dec 24 ([trend](../research/2026-12-ci-minutes.md#how-the-minutes-are-trending)) | Prebuilt CLIs in the audit ([ci-minutes-prebuilt-clis](../../issues/ci-minutes-prebuilt-clis.md)), then jobs on the CI image ([ci-shared-container-image](../../issues/ci-shared-container-image.md)) |
+| 3. Schedules off runners | Dependency audit, infra drift, live checks and eval results run on our job runner; downloads are on R2. The other Repo health checks still run on GitHub | Licenses, then the `jobs-*` to-dos |
+| 4. Runner seats | The job runner works live; the CI seat on it isn't built | [Containers seat](../../issues/private-github-containers-seat.md), built and off |
+| 5. Deploys off runners | Lease and landing events built, not switched on | [deploys-1](../../issues/deploys-1-delete-pane-redeploy.md) and [deploys-2](../../issues/deploys-2-keep-the-checked-bundle.md) side by side |
+| 6. Public dependencies | Session tokens are read only, the gate restores stray commits. Two blockers were missing, below | [job-runner-read-token](../../../operate/issues/job-runner-read-token.md), [private-github-attestations](../../issues/private-github-attestations.md) |
+| 7. Flip | Waits for 2 to 6 and Jim | none |
+
+**Two things this plan had missed**, both because GitHub Free gives them to
+public repositories only (search results of GitHub's docs, 2026-12-29; read
+the pages again before the flip):
+
+- **Environments and their secrets**
+  ([docs](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments)).
+  Every deploy reads its Cloudflare token from a `production` or
+  `deploy-<project>` environment that only `main` can use, and Infra Apply and
+  Infra Mint wait for Jim's approval on one. Private, all of them stop. Moving
+  the tokens to plain repository secrets would hand them to any branch, so we
+  don't. **Phase 5 has to finish before the flip**, on whatever runner the PR
+  checks use.
+- **Artifact attestations**
+  ([docs](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations)).
+  The PR checks run our prebuilt `chores`, `risk` and `cost` only when an
+  attestation names the workflow on `main` that built them. Private, that
+  check fails and every push compiles them again
+  ([to-do](../../issues/private-github-attestations.md)).
+
 ## Where we are (2026-12-23)
 
 Jim, 2026-12-23 05:07 UTC: "continue the migration off of github action
@@ -298,6 +333,8 @@ A bundle is used only when it was built from the same files that landed.
 | No `security.txt` on our origins (private vulnerability reporting goes away) | [security-txt-every-origin](../../../risk/issues/security-txt-every-origin.md) |
 | Controlled Chaos evals read GitHub Releases (PRV-001, PRV-002 baseline) | [downloads to R2](../issues/forge-phase-1-downloads-to-r2.md) |
 | GitLab must refuse every `main` write but the gate's | [forge-only-gate-writes-main](../issues/forge-only-gate-writes-main.md), proven by the drill in [phase 6](../../issues/private-github-phase-6-public-dependencies.md) |
+| Environments and their secrets need a paid plan on a private repository (every deploy, Infra Apply and Infra Mint) | [phase 5](../../issues/private-github-phase-5-deploys-off-runners.md) finished before the flip |
+| Artifact attestations are public-only on GitHub Free (the prebuilt CLIs in the PR checks) | [private-github-attestations](../../issues/private-github-attestations.md) |
 | README badges read Actions; they break once private and vanish with the workflows | Pane badges (pane decision 0002); [phase 7](../../issues/private-github-phase-7-flip.md) |
 | Already cleared | Pane's anonymous reads (PRV-001 baseline has no pane entry), apps link to GitHub (#1711), the gate restores stray `main` commits (`forge/merger/src/coord.rs`), the relay refuses `main` and tags (`secrets/service/src/git_relay.rs`) |
 

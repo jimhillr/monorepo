@@ -14,6 +14,9 @@ mod stats;
 #[cfg(test)]
 mod tests;
 mod time;
+mod trend;
+#[cfg(test)]
+mod trend_tests;
 
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
@@ -65,6 +68,11 @@ pub struct Args {
     /// more MR fits. Exits 1 when none does.
     #[arg(long, conflicts_with_all = ["repo", "days", "from", "out", "check"])]
     month: bool,
+    /// How minutes move from day to day instead, from a folder of daily job
+    /// files (`--out`): per day, per pull request and per landing, and the
+    /// jobs that use the most. Asks no forge.
+    #[arg(long, value_name = "DIR", conflicts_with_all = ["repo", "days", "month", "from", "out", "check"])]
+    trend: Option<PathBuf>,
     /// Read jobs from this JSON Lines file (from an earlier --out) instead
     /// of the forges.
     #[arg(long, conflicts_with = "repo")]
@@ -98,6 +106,15 @@ pub fn run_with(
 ) -> Result<bool> {
     if args.days < 1 {
         bail!("--days must be at least 1");
+    }
+    if let Some(dir) = &args.trend {
+        let trends = trend::trends(&trend::read_dir(dir)?);
+        if args.json {
+            println!("{}", serde_json::to_string_pretty(&trends)?);
+        } else {
+            print!("{}", trend::render(&trends, args.top));
+        }
+        return Ok(true);
     }
     let today = time::today();
     if args.month {

@@ -257,6 +257,29 @@ jobs:
           if-no-files-found: ignore
           # RES-003: a month of daily files is enough for the trend.
           retention-days: 35
+      # Minutes per day, per pull request and per landing, and the jobs that
+      # use the most (Jim, 2026-12-29: "We should track how the minutes are
+      # trending"), from the daily files the step above kept. About 35 small
+      # downloads, one at a time. It checks nothing, so it can't go red for
+      # a missing old file.
+      - name: Minutes trend
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          days="$RUNNER_TEMP/ci-days"
+          mkdir -p "$days"
+          api="repos/$GITHUB_REPOSITORY/actions/artifacts"
+          for id in $(gh api "$api?name=ci-minutes&per_page=40" \
+              --jq '.artifacts[] | select(.expired | not) | .id'); do
+            if gh api "$api/$id/zip" > "$RUNNER_TEMP/day.zip"; then
+              unzip -p "$RUNNER_TEMP/day.zip" ci-jobs.jsonl > "$days/$id.jsonl"
+            fi
+          done
+          "$RUNNER_TEMP/chores/chores-x86_64-linux" forge minutes --trend "$days" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
 
   # Runway bar health (design_system decision 0004, cost/docs/health.md):
   # the ledger's runway (`cost money`, which needs the full history), then

@@ -221,6 +221,33 @@ pub fn read_runs(v: &Value, branch: &str) -> Vec<Run> {
         .unwrap_or_default()
 }
 
+/// One step of a job that took at least a second.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct StepTime {
+    pub name: String,
+    pub started_at: String,
+    pub completed_at: String,
+}
+
+/// The steps that ran for a second or more, so a session can see what makes
+/// a job slow. GitHub gives whole seconds, so a quicker one starts and ends
+/// at the same time.
+fn step_times(job: &Value) -> Vec<StepTime> {
+    let steps = job["steps"].as_array().map_or(&[][..], Vec::as_slice);
+    steps
+        .iter()
+        .filter_map(|s| {
+            let started_at = s["started_at"].as_str()?;
+            let completed_at = s["completed_at"].as_str()?;
+            (started_at != completed_at).then(|| StepTime {
+                name: s["name"].as_str().unwrap_or_default().to_string(),
+                started_at: started_at.to_string(),
+                completed_at: completed_at.to_string(),
+            })
+        })
+        .collect()
+}
+
 /// One job of a run.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Job {
@@ -228,9 +255,15 @@ pub struct Job {
     pub name: String,
     pub status: String,
     pub conclusion: Option<String>,
+    /// When it got a runner and when it ended, so a session can see how long
+    /// a job takes; `None` before that.
+    pub started_at: Option<String>,
+    pub completed_at: Option<String>,
     pub url: String,
     /// The steps that failed, by number and name.
     pub failed_steps: Vec<String>,
+    /// How long each step took.
+    pub steps: Vec<StepTime>,
 }
 
 impl Job {
@@ -273,8 +306,11 @@ pub fn read_jobs(v: &Value) -> Vec<Job> {
                 name: j["name"].as_str().unwrap_or_default().to_string(),
                 status: j["status"].as_str().unwrap_or_default().to_string(),
                 conclusion: j["conclusion"].as_str().map(str::to_string),
+                started_at: j["started_at"].as_str().map(str::to_string),
+                completed_at: j["completed_at"].as_str().map(str::to_string),
                 url: j["html_url"].as_str().unwrap_or_default().to_string(),
                 failed_steps,
+                steps: step_times(j),
             })
         })
         .collect()
@@ -487,9 +523,12 @@ mod tests {
     fn reads_jobs_and_their_failed_steps() {
         let v = json!({"jobs": [
             {"id": 10, "name": "audit", "status": "completed", "conclusion": "failure",
+             "started_at": "2026-12-22T10:00:00Z", "completed_at": "2026-12-22T10:03:20Z",
              "html_url": "u10", "steps": [
-                {"number": 1, "name": "Set up", "conclusion": "success"},
-                {"number": 4, "name": "mise run //:audit", "conclusion": "failure"},
+                {"number": 1, "name": "Set up", "conclusion": "success",
+                 "started_at": "2026-12-22T10:00:00Z", "completed_at": "2026-12-22T10:00:00Z"},
+                {"number": 4, "name": "mise run //:audit", "conclusion": "failure",
+                 "started_at": "2026-12-22T10:00:01Z", "completed_at": "2026-12-22T10:03:19Z"},
                 {"number": 5, "name": "Post", "conclusion": "skipped"}]},
             {"id": 11, "name": "deploy", "status": "completed", "conclusion": "skipped",
              "html_url": "u11", "steps": []}
@@ -498,6 +537,16 @@ mod tests {
         assert_eq!(jobs.len(), 2);
         assert_eq!(jobs[0].failed_steps, ["4. mise run //:audit"]);
         assert!(jobs[0].failed());
+        assert_eq!(jobs[0].started_at.as_deref(), Some("2026-12-22T10:00:00Z"));
+        assert_eq!(
+            jobs[0].completed_at.as_deref(),
+            Some("2026-12-22T10:03:20Z")
+        );
+        assert_eq!(jobs[1].started_at, None);
+        // Neither the step under a second nor the skipped one.
+        assert_eq!(jobs[0].steps.len(), 1);
+        assert_eq!(jobs[0].steps[0].name, "mise run //:audit");
+        assert_eq!(jobs[0].steps[0].completed_at, "2026-12-22T10:03:19Z");
         assert!(!jobs[1].failed());
         assert_eq!(log_jobs(&jobs).len(), 1);
         let many: Vec<Job> = (0..5).map(|_| jobs[0].clone()).collect();

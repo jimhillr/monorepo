@@ -21,6 +21,43 @@ measures what we run today, and its quick cuts are issue files in
 estimated about 6,000 billable minutes a day from 16 hours on 2026-12-06;
 a full week averages about 4,100.
 
+## How the minutes are trending
+
+Jim, 2026-12-29: "Optimizing the runtime will be a big part of it. We should
+track how the minutes are trending not total them for a month since we have
+made many improvements." So read this section, not the monthly projections
+below it. Billed minutes of single UTC days, from the logs of the daily CI
+minutes check (it printed them only on days a budget was over), beside the
+commits that landed on `main` that day:
+
+| Day | Billed min | Pull Request CI | Landings | Billed min a landing | Workflow runs a landing |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Nov 29 to Dec 5, daily average | 4,070 | 1,305 | 28 | 147 | 23 |
+| Dec 12 | 8,587 | 3,813 | 91 | 94 | 24 |
+| Dec 14 | 5,334 | 2,624 | 42 | 127 | 25 |
+| Dec 15 | 5,255 | 2,013 | 40 | 131 | 23 |
+| Dec 22 | 6,109 | 3,482 | 64 | 95 | 8 |
+| Dec 23 | 16,453 | 9,308 | 105 | 157 | 12 |
+| Dec 24 | 10,554 | 4,916 | 131 | 81 | 7 |
+| Dec 27 | under 6,000 | under 3,000 | 40 | not known | 6 |
+
+- **Runs a landing fell by about three quarters** (23 to 6) once the label,
+  summary and scan jobs left Actions (between Dec 15 and 21).
+- **Minutes a landing fell by about 45%** by Dec 24 (147 to 81), but not
+  steadily: Dec 23 was the worst day of all, probably because changes to
+  shared code build most projects on every push. Reuse of a pull request's own
+  passes landed late on Dec 24, so no full day here shows it yet.
+- **One job got slower.** Pull Request CI's p90 job was 358 seconds on
+  Dec 27, against 200 to 250 on Dec 18 to 20.
+- **Runtime cuts alone don't reach a private repository's 2,000 minutes a
+  month.** That is about 66 a day, so at 40 landings a day each could use
+  under 2 billed minutes. Cuts make our own runner cheap; the checks still
+  have to leave GitHub's.
+
+From now on the daily job prints the trend (`chores forge minutes --trend`):
+minutes a day, a pull request and a landing, and the jobs that use the most
+over the newest 7 days.
+
 ## Where the minutes go
 
 | Workflow | Runs a week | Billed min a week | Note |
