@@ -435,6 +435,17 @@ repo, rather than in any one agent tool's settings.
   prerendered at build time into static pages the app serves on its own
   origin, written for its users rather than copied from internal docs.
   Gaps are issue files in the owning project.
+- **Static files first; rendering on a server is the last resort (Jim,
+  2026-12-29).** "I want us to optimize everything as much as possible and
+  use ssr as a last resort. Without ssr we can use static cdn a lot more
+  which is far less expensive at scale." Pages are prerendered at build
+  time and served as static files. Live data reaches a page by one small
+  request to our own API (PERF-304 in
+  [performance/docs/rules.md](performance/docs/rules.md)), and no visitor
+  check comes before that first answer
+  ([cost decision 0007](cost/docs/decisions/0007-first-answer-before-the-visitor-check.md)).
+  Propose rendering a page per request only after those are done and
+  measured, and ask Jim first.
 - **GitHub is only a forge (Jim, 2026-12-06).** "In general I'd like to
   reduce our dependence on GitHub as much as possible and only use it as
   a forge." Use GitHub for git hosting, review and CI, as one of our two
