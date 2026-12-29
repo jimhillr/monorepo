@@ -22,7 +22,6 @@ branch, a new vendor that keeps user data) adds its row here.
 | What | Owner | Tier | Backup | Restore |
 | --- | --- | --- | --- | --- |
 | `jimhillr/monorepo`, `main` and every branch: code, docs, issues, and the cookbook content (`cookbook/content/`, the product) | all | 0 | The gate lands main with the same SHA on GitHub and GitLab; branches are pushed to both; later the self-hosted host and its locked `forgejo dump` archives | From the other forge into a new repository, then [disaster-recovery.md](../runbooks/disaster-recovery.md) |
-| `feedback-data` branch (fan feedback up to 2026-12-19; nothing writes it now) | telemetry, bear_down | 0 | On both forges | From the other forge |
 | `evals-results`, `coverage-results` branches | evals | 4 | None needed | Rerun the nightly workflows |
 | Repo settings, rulesets, environments, labels | infra | 2 | The `github` IaC stack; by-hand ones in `standards/settings.toml` | `infra-apply`, then the settings runbooks |
 | GitHub secrets and variables | infra | 3 | Never backed up | Bootstrap credentials by hand, then Infra Mint ([infra-credentials-environment.md](../../../standards/docs/runbooks/infra-credentials-environment.md)) |

@@ -54,8 +54,9 @@ Phase 1 builds only the model, so most are checked by later phases.
 
 - Priority: should
 - Why: Feedback nobody reads is worse than none.
-- Accept: each week's aggregates are on the `feedback-data` branch within
-  8 days, and each actionable item has an issue file within 8 more.
+- Accept: each week's aggregates are in the product's own database, never
+  in a Git branch, and on pane's Feedback page within 8 days, and each
+  actionable item has an issue file within 8 more.
 
 ## FDBK-007: Any of our web apps can embed it in a few lines
 

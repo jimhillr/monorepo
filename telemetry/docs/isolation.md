@@ -64,9 +64,8 @@ a while, keeping a redirect from `telemetry.jimhillr.com` (SUB-006 in
    the first write.
 5. Update `DEPLOY_URL` in `mise.toml`, and tell each user project to point
    its client at the new URL.
-6. Export any events still needed from the old dataset (bear_down's up to
-   2026-12-19 are on the `feedback-data` branch; Analytics Engine keeps data
-   for 3 months), then retire the old Worker in
+6. Export any events still needed from the old dataset (Analytics
+   Engine keeps data for 3 months), then retire the old Worker in
    `standards/resources.toml`.
 
 Cost after separating: $0 (Workers Free: 100,000 requests a day;

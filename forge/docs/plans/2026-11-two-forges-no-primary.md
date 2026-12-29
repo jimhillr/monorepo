@@ -100,7 +100,7 @@ A push to `main` arrives on both forges, so both would start the deploy workflow
 
 Each scheduled workflow (13 today: nightly CI, CD, coverage, downloads, CodeQL, dependency audit, free-tier usage, infra drift and others) becomes a `chores` command with no forge-specific steps (decision 0001). Its schedule moves from each forge's own cron into the coordinator's schedule table. At the due time the coordinator takes a lease on `(job, time slot)` and dispatches it to the first healthy runner. Moving a job out to a separate service (a Worker, or a container on Flux later) just means pointing its entry at that service. The forges' own cron triggers are removed, so a job never runs twice.
 
-Data branches (`evals-results`, `coverage-results`, `feedback-data`, `evals-triage`) are pushed by their jobs to both forges, as the gate pushes main. Moving that data to R2 later would be simpler still.
+Data branches (`evals-results`, `coverage-results`, `evals-triage`) are pushed by their jobs to both forges, as the gate pushes main. Moving that data to R2 later would be simpler still.
 
 ## Failures and split brain
 

@@ -218,10 +218,10 @@ the management app, so it is fully infrastructure as code.
 
 ### From feedback to work
 
-- Raw text stays private, in the product's tenant tables. The repo gets
-  only aggregates: a weekly workflow writes per-product counts, topics
-  and average ratings to the `feedback-data` branch as JSON Lines, for
-  pane and the evals (files before databases, for what can be public).
+- Raw text stays private, in the product's tenant tables. A weekly
+  job adds up each product's counts, topics and average ratings in the
+  same database, for pane and the evals. Nothing goes to a Git branch
+  (Jim, 2026-12-29).
 - A weekly triage step reads new feedback through the product's agent
   read API, with a 1-hour read-only grant the product's admin approves
   ([feedback decision 0001](../../../feedback/docs/decisions/0001-two-kinds-of-feedback-and-the-agent-read-api.md),
@@ -287,8 +287,8 @@ product"):
   refuses writes politely and never asks for more.
 - **Moving out needs no export step**: the database is already the
   product's, and moves with `wrangler d1 export` and import.
-- **Warehouse later, files now.** Cross-product reporting reads the
-  weekly aggregate files on the `feedback-data` branch. A real warehouse
+- **Warehouse later.** Cross-product reporting reads each product's
+  weekly aggregates from its own database. A real warehouse
   (Cloudflare's Basin Catalog, the R2 Iceberg tables) needs a payment
   card on the account, so it is ruled out by the free-tier rule until Jim
   decides otherwise.
@@ -331,9 +331,10 @@ approve (prefix `FDBK`):
 - **FDBK-005: Help works offline.** Should. Accept: the help panel shows
   the product's user guide with the network off.
 - **FDBK-006: Feedback becomes work.** Should. Why: feedback nobody reads
-  is worse than none. Accept: each week's aggregates are on the
-  `feedback-data` branch within 8 days, and each actionable item has an
-  issue file within 8 more.
+  is worse than none. Accept: each week's aggregates are in the
+  product's own database, never in a Git branch, and on pane's Feedback
+  page within 8 days, and each actionable item has an issue file within 8
+  more.
 - **FDBK-007: Any of our web apps can embed it in a few lines.** Should.
   Accept: a Dioxus 0.6 and a Dioxus 0.7 app each add help, support and
   feedback with one dependency and under 20 lines of UI code, plus

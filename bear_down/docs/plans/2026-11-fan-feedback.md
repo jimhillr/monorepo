@@ -153,7 +153,8 @@ Each is one PR:
    branch is in the repo, like `evals-results`. BEAR-010 and its evals
    follow in their own requirement PR, which Jim approves.
    Retired 2026-12-29: feedback has gone to Bear Down's own database since
-   2026-12-24, so the export had nothing new to read.
+   2026-12-24, so the export had nothing new to read. Its `feedback-data` branch was
+   deleted the same day (Jim).
 6. After the decision point, a retro in this file and, if arm B wins, a
    BEAR-005 change for Jim.
 

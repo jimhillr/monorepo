@@ -621,7 +621,7 @@ What gives first as it grows, and what we would do then: per-account **Workers s
 - **No ad-hoc free-form queries for agents:** Agents cannot run arbitrary SQL or regex searches over logs. If a debugging session needs a new metric slice, an agent adds a typed template in a PR (or Jim inspects the Cloudflare Dashboard directly).
 - **Compile-time friction on boundary structs:** Banning `serde_json::Value` (`PII-001`) and requiring `#[serde(deny_unknown_fields)]` plus `data_privacy` / `secrecy` wrappers adds small upfront struct boilerplate—intentionally trading a few lines of Rust for compile-time privacy guarantees.
 - **Potential temporary delay on `worker-logs` if Cloudflare's `Read` token quirk persists:** Under Decision 4 (Option B), `worker-logs` stays disabled rather than elevating `CF_OBS_TOKEN` to `Write`; `analytics-summary` and `/healthz`/`/infoz` still ship immediately, and Decision 4 can be revisited after implementation completes.
-- **7-day log retention on Workers Free:** Cloudflare Workers Logs retain 7 days on Free; longer operational trends rely on Workers Analytics Engine (90-day retention) or committed repo exports (`feedback-data`).
+- **7-day log retention on Workers Free:** Cloudflare Workers Logs retain 7 days on Free; longer operational trends rely on Workers Analytics Engine (90-day retention).
 
 ---
 

@@ -163,16 +163,14 @@ Nothing the page sends goes there any more: since 2026-12-24 fan feedback
 and exposures go to Bear Down's own live Worker and database
 (`live/src/fans.rs`). What the page sent before then is still in the
 `jimhillr-telemetry` Worker's `telemetry` Analytics Engine dataset for its
-90 days, and its votes and visits up to 2026-12-19 are files on the
-`feedback-data` branch. The weekly export that wrote them was retired on
-2026-12-29. The [weekly summary to-do](../issues/user-feedback-phase-7-arm-summary.md)
-writes the next ones from our own tables and ends this sharing.
+90 days. The weekly export that copied it into a Git branch was retired,
+and the branch deleted, on 2026-12-29. The [weekly summary to-do](../issues/user-feedback-phase-7-arm-summary.md)
+reads our own tables and ends this sharing.
 
 #### Migration guide
 
-1. Copy Bear Down's rows from the `feedback-data` branch into the new repo;
-   events still in the old dataset (kept 3 months) stay behind
-   unless somebody reads them out first.
+1. Nothing to move: feedback is in Bear Down's own database, and events
+   still in the old dataset expire within 3 months.
 
 Cost after separating: $0. Verify: sending feedback from the page answers
 202.
