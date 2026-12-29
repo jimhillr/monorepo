@@ -1,0 +1,15 @@
+# Who The Psy-Ents is to the people who read it: the one place its name,
+# address, mail and look are written down
+# (standards/docs/product-identity.md, standards decision 0055 item 2).
+name = "The Psy-Ents"
+site_host = "psy-ents.jimhillr.com"
+mail_domain = "jimhillr.com"
+# The site has its own look for now (site/assets/style.css), taken from the
+# books; a design_system theme of its own is a to-do
+# (issues/psy-ents-theme.md).
+theme = "jimhillr"
+operator_line = "The Psy-Ents is made by Jim Hill."
+
+[addresses]
+privacy = "privacy@jimhillr.com"
+security = "security@jimhillr.com"

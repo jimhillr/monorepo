@@ -1,0 +1,28 @@
+[package]
+name = "psy_ents_reader"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "The Psy-Ents flip book: turns the page's own pictures into a book you can flip."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+
+[lints.rust]
+# deny, not forbid: `#[wasm_bindgen(start)]` writes its own export.
+unsafe_code = "deny"
+
+[dependencies]
+# Pinned together: the mise tool wasm-bindgen-cli must be the same version.
+wasm-bindgen = "=0.2.130"
+js-sys = "=0.3.107"
+web-sys = { version = "=0.3.107", features = [
+  "CssStyleDeclaration", "Document", "DomRect", "DomTokenList", "Element",
+  "Event", "EventTarget", "History", "HtmlElement",
+  "HtmlInputElement", "KeyboardEvent", "Location", "MediaQueryList",
+  "NodeList", "Performance", "PointerEvent", "Window",
+] }

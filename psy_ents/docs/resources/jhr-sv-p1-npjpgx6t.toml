@@ -1,0 +1,7 @@
+# Resource record (standards/docs/name-mutability.md, NAM-203).
+id = "jhr-sv-p1-npjpgx6t"
+type = "sv"
+lifecycle = "p1"
+purpose = "The Psy-Ents website (psy_ents/site): the Pages project that serves every book as a flip book on psy-ents.jimhillr.com."
+created = "2026-12-28"
+bound_in = ["psy_ents/site/wrangler.toml", "infra/src/stacks/mod.rs"]

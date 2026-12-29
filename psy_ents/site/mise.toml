@@ -1,0 +1,81 @@
+# psy_ents/site: The Psy-Ents website, a cloudflare-pages project.
+# Standard tasks: ci, fix, build, test, dev, release, deploy.
+# Run with: mise run <task>
+# The words come from each book's edition, the icon from the favicon system:
+# affected-by: ../v3/manuscripts/books.json
+# affected-by: ../v4/manuscripts/books.json
+# affected-by: ../docs/favicon.svg
+# affected-by: ../docs/product.toml
+# Every deploy copies risk/docs/security.txt to /.well-known/ (THR-014):
+# affected-by: ../../risk/docs/security.txt
+
+[tools]
+rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }
+cargo-binstall = "latest"
+"cargo:wasm-bindgen-cli" = "0.2.130" # must match wasm-bindgen in Cargo.lock
+node = "24"
+"npm:wrangler" = "4"
+
+[env]
+# Production URL. CI shows it on the GitHub deployment and checks its
+# /version.json after each deploy from main.
+DEPLOY_URL = "https://psy-ents.jimhillr.com"
+# After each deploy, tests/live.rs checks the live site (PSYE evals).
+LIVE_TESTS_DIR = "."
+
+[task_config]
+includes = ["../../standards/tasks/cloudflare-pages.toml"]
+
+# The site and the flip book (reader/) are one workspace, so every check
+# covers both.
+[tasks.lint]
+run = "cargo clippy --workspace --all-targets -- -D warnings"
+
+[tasks.test]
+run = "cargo test --workspace"
+
+[tasks.ci]
+description = "Everything CI checks; makes no artifacts (test reports go in target/evals-reports)"
+depends = ["ci:deps"]
+run = [
+  "cargo fmt --all --check",
+  "cargo clippy --workspace --all-targets -- -D warnings",
+  "cargo clippy -p psy_ents_reader --target wasm32-unknown-unknown -- -D warnings",
+  "bash \"$(git rev-parse --show-toplevel)/standards/scripts/evals.sh\" report cargo-test cargo test --workspace",
+]
+
+[tasks.reader]
+description = "Build the flip book into target/reader"
+run = '''
+cargo build --release --locked -p psy_ents_reader --target wasm32-unknown-unknown
+wasm-bindgen --target web --no-typescript --remove-name-section --remove-producers-section --out-dir target/reader --out-name reader "${CARGO_TARGET_DIR:-target}/wasm32-unknown-unknown/release/psy_ents_reader.wasm"
+'''
+
+# A book whose picture pack is only its Git LFS pointer, as in CI, is built
+# without its pictures; deploy:data brings them.
+[tasks.release]
+description = "Build the flip book and prerender the site into dist/"
+depends = ["reader"]
+run = '''
+run=${GITHUB_RUN_ID:+$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID}
+cargo build --release --locked
+"${CARGO_TARGET_DIR:-target}/release/psy-ents-site" build --commit "$(git rev-parse HEAD)" --deployed-at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --run "$run"
+'''
+
+# Runs only the binary `release` built: the token is in the environment here
+# (SEC-008). The bucket is the LFS store's, named once in its own project.
+[tasks."deploy:data"]
+description = "Bring the books' pictures from the Git LFS store into dist/ (psy_ents decision 0003)"
+run = '''
+bucket=$(sed -n 's/^bucket_name *= *"\(.*\)"/\1/p' ../../forge/lfs_worker/wrangler.toml)
+"${CARGO_TARGET_DIR:-target}/release/psy-ents-site" pictures --bucket "$bucket"
+'''
+
+[tasks.pack]
+description = "Cut a book's booklet PDF into its page pictures: mise run pack -- <slug> <booklet.pdf> (needs poppler and ImageMagick)"
+run = "cargo run --release --locked -- pack"
+
+[tasks.dev]
+description = "Build the site and serve dist/ on port 8080 (run `git lfs pull --include 'psy_ents/site/books/*'` first for the pictures)"
+depends = ["release"]
+run = "npx --yes wrangler pages dev dist --port 8080"

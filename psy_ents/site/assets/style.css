@@ -1,0 +1,169 @@
+/* The Psy-Ents site. The books' own look: their lettering (Young Serif for
+   titles, Fredoka for words), their cream verse panels, and their orange for
+   science and purple for pretend. */
+@font-face { font-family: "Young Serif"; src: url("/fonts/YoungSerif-Regular.ttf") format("truetype"); font-display: swap; }
+@font-face { font-family: Fredoka; src: url("/fonts/Fredoka-Medium.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: Fredoka; src: url("/fonts/Fredoka-Bold.ttf") format("truetype"); font-weight: 700; font-display: swap; }
+
+:root {
+  --forest: #173d2a;
+  --forest-deep: #0f2b1d;
+  --leaf: #d9efc8;
+  --meadow: #f1f8ea;
+  --panel: #fff8e7;
+  --bark: #4a2c17;
+  --ink: #2b2a26;
+  --soft: #5b5a50;
+  --science: #b93a0a;
+  --pretend: #6d28d9;
+  --gutter: clamp(1rem, 4vw, 2.5rem);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--meadow); color: var(--ink); font: 400 1.125rem/1.6 Fredoka, "Trebuchet MS", sans-serif; }
+h1, h2, .brand { font-family: "Young Serif", Georgia, serif; font-weight: 400; color: var(--bark); line-height: 1.15; text-wrap: balance; }
+h2 { font-size: clamp(1.6rem, 5vw, 2.25rem); margin: 0 0 0.75rem; }
+h3 { font-size: 1.125rem; line-height: 1.3; margin: 0.75rem 0 0; }
+p { margin: 0 0 1rem; max-width: 62ch; }
+a { color: var(--forest); }
+img { display: block; max-width: 100%; height: auto; }
+.science { color: var(--science); font-weight: 700; }
+.pretend { color: var(--pretend); font-weight: 700; }
+:focus-visible { outline: 3px solid var(--pretend); outline-offset: 3px; border-radius: 6px; }
+
+.skip { position: absolute; top: -6rem; left: 1rem; z-index: 9; padding: 0.75rem 1rem; background: #fff; border-radius: 8px; }
+.skip:focus { top: 0.75rem; }
+
+.top { display: flex; align-items: center; gap: 0.5rem 1.5rem; padding: 0.5rem var(--gutter); }
+.brand { display: inline-flex; align-items: center; gap: 0.6rem; min-height: 48px; margin-right: auto; font-size: 1.25rem; text-decoration: none; white-space: nowrap; }
+.brand img { border-radius: 9px; }
+.top nav { display: flex; gap: 0.25rem; }
+.top nav a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 0.6rem; text-decoration: none; }
+.top nav a:hover { text-decoration: underline; }
+
+.button { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0.5rem 1.5rem; border-radius: 26px; background: var(--forest); color: #fff; font-weight: 700; text-decoration: none; }
+.button:hover { background: var(--forest-deep); }
+.quiet { display: inline-flex; align-items: center; min-height: 52px; padding: 0 0.75rem; }
+
+/* Home */
+.hero { display: grid; gap: 2rem; align-items: center; padding: 1.5rem var(--gutter) 3.5rem; max-width: 76rem; margin: 0 auto; }
+.hero h1 { font-size: clamp(2.75rem, 13vw, 5rem); margin: 0 0 1rem; }
+.lede { font-size: 1.25rem; line-height: 1.5; max-width: 34ch; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1.5rem 0 0; }
+.fan { display: grid; justify-items: center; padding: 1rem 0; }
+.fan img { grid-area: 1 / 1; width: min(62vw, 22rem); border-radius: 6px 12px 12px 6px; box-shadow: 0 10px 24px rgb(23 61 42 / 0.28); }
+.fan img:nth-child(1) { z-index: 3; }
+.fan img:nth-child(2) { z-index: 2; transform: translateX(18%) rotate(7deg) scale(0.94); }
+.fan img:nth-child(3) { z-index: 1; transform: translateX(-18%) rotate(-7deg) scale(0.94); }
+
+.about { background: var(--panel); }
+.about, .books, .made { padding: 3.5rem max(var(--gutter), calc((100vw - 71rem) / 2)); }
+.legend { display: grid; gap: 1.25rem 2.5rem; margin: 2rem 0 0; }
+.legend dt { font-size: 1.25rem; font-weight: 700; }
+.legend dd { margin: 0; max-width: 40ch; }
+
+.shelf { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 100%), 1fr)); gap: 2rem 1.25rem; margin: 2rem 0 0; padding: 0; }
+.shelf a { color: var(--bark); text-decoration: none; }
+.shelf a:hover h3 { text-decoration: underline; }
+.shelf img { width: 100%; border-radius: 4px 10px 10px 4px; box-shadow: 0 4px 12px rgb(23 61 42 / 0.22); }
+.shelf p { margin: 0.25rem 0 0; font-size: 1rem; line-height: 1.4; color: var(--soft); }
+.made { background: var(--leaf); }
+
+.plain { padding: 1.5rem var(--gutter) 4rem; max-width: 48rem; margin: 0 auto; }
+.plain h1 { font-size: clamp(2rem, 8vw, 3rem); margin: 0 0 1.5rem; }
+.plain h2 { font-size: 1.4rem; margin-top: 2rem; }
+
+.bottom { padding: 2rem var(--gutter); background: var(--forest-deep); color: #e6f2dc; text-align: center; }
+.bottom p { margin: 0 auto 0.25rem; }
+.bottom nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.25rem; margin-top: 0.75rem; }
+.bottom a { display: inline-flex; align-items: center; min-height: 48px; color: inherit; }
+.bottom :focus-visible, .reader :focus-visible { outline-color: #ffd166; }
+
+/* A book */
+.book-head { padding: 0.5rem var(--gutter) 1.25rem; text-align: center; }
+.book-head h1 { font-size: clamp(1.75rem, 7vw, 2.75rem); margin: 0 0 0.25rem; }
+.book-head p { margin: 0 auto; text-wrap: balance; }
+
+/* Without the flip book: a strip of pages to swipe through, then the words. */
+.reader { background: var(--forest); color: #f4faee; padding: 1.25rem 0; }
+.pages { list-style: none; display: flex; gap: 0.75rem; margin: 0; padding: 0 var(--gutter); overflow-x: auto; scroll-snap-type: x mandatory; }
+.page { flex: 0 0 min(84vw, 30rem); scroll-snap-align: center; }
+.page img { width: 100%; border-radius: 6px; background: var(--panel); }
+.controls { display: none; }
+.words { max-width: 34rem; margin: 1.25rem auto 0; padding: 0 var(--gutter); }
+.verse { margin-bottom: 1rem; padding: 1rem 0.5rem; border-radius: 14px; background: var(--panel); color: var(--ink); text-align: center; font-size: clamp(0.95rem, 3.9vw, 1.2rem); }
+.verse p { margin: 0 auto; }
+
+/* While the flip book loads, only the cover shows. */
+.soon .reader:not(.flip) .pages { justify-content: center; }
+.soon .reader:not(.flip) .page { flex-basis: min(100vw - 1.5rem, 30rem, 100svh - 12rem); }
+.soon .reader:not(.flip) .page:not(:first-child), .soon .reader:not(.flip) .words { display: none; }
+
+/* The flip book. --page is one page's side. */
+/* A page in the air may rise above the
+   band, never widen the page. */
+.reader.flip { --page: min(100vw - 1.5rem, 100svh - 12rem); overflow-x: clip; position: relative; z-index: 1; }
+.reader.flip.spread { --page: clamp(12rem, 100svh - 18.5rem, min((100vw - 2rem) / 2, 42rem)); }
+.flip .stage { display: grid; place-items: center; }
+.flip .pages { display: block; position: relative; width: var(--page); height: var(--page); padding: 0; overflow: visible; perspective: calc(var(--page) * 5); touch-action: pan-y pinch-zoom; cursor: pointer; user-select: none; -webkit-user-select: none; }
+.flip.spread .pages { width: calc(var(--page) * 2); }
+/* reader/ shows a page once it is a turn or two away, which loads it. */
+.flip .page { display: none; position: absolute; top: 0; width: var(--page); height: 100%; visibility: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.flip .page img { width: 100%; height: 100%; pointer-events: none; }
+.flip .page.on { visibility: visible; z-index: 1; box-shadow: 0 8px 22px rgb(0 0 0 / 0.35); }
+.flip .page.turning { z-index: 2; box-shadow: none; will-change: transform; }
+.flip .left { left: 0; transform-origin: right center; }
+.flip .right { right: 0; transform-origin: left center; }
+.flip .left, .flip .left img { border-radius: 8px 0 0 8px; }
+.flip .right, .flip .right img { border-radius: 0 8px 8px 0; }
+.flip.single .page, .flip.single .page img { border-radius: 8px; }
+/* The fold's shadow, and the shade a page picks up as it lifts. */
+.flip .page::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg, rgb(0 0 0 / 0.2), transparent 7%), rgb(0 0 0 / var(--shade, 0)); }
+.flip .left::after { background: linear-gradient(270deg, rgb(0 0 0 / 0.2), transparent 7%), rgb(0 0 0 / var(--shade, 0)); }
+.flip.single .page::after { background: rgb(0 0 0 / var(--shade, 0)); }
+
+.flip .controls { display: flex; align-items: center; justify-content: center; gap: 0.75rem; max-width: 44rem; margin: 0.75rem auto 0; padding: 0 1rem; }
+.controls button { display: inline-flex; align-items: center; justify-content: center; flex: none; min-width: 52px; min-height: 52px; border: 0; border-radius: 26px; background: var(--leaf); color: var(--forest-deep); font: inherit; font-weight: 700; cursor: pointer; }
+@media (hover: hover) { .controls button:hover { background: #fff; } }
+.controls button[aria-disabled="true"] { opacity: 0.35; cursor: default; }
+.controls button[hidden] { display: none; }
+.controls .full { padding: 0 1.1rem; }
+.place { flex: 1; min-width: 0; text-align: center; }
+.counter { margin: 0 auto; font-size: 1rem; line-height: 1.3; }
+.slider { display: block; width: 100%; height: 32px; margin: 0; accent-color: var(--leaf); cursor: pointer; }
+.flip .words { margin-top: 1rem; min-height: 1px; }
+.flip .verse { margin: 0; }
+@media (max-width: 34rem) {
+  .flip .controls { flex-wrap: wrap; }
+  .controls .turn-back { order: 1; }
+  .controls .place { order: 2; }
+  .controls .turn-next { order: 3; }
+  .controls .full { order: 4; flex: 1 0 100%; }
+}
+
+/* A phone on its side: the book gets the whole height. */
+@media (max-height: 34rem) and (orientation: landscape) {
+  .reader { padding: 0.5rem 0; }
+  .reader.flip.spread { --page: min((100vw - 2rem) / 2, 100svh - 5rem); }
+  .flip .controls { margin-top: 0.4rem; }
+}
+
+.reader:fullscreen { display: grid; align-content: center; padding: 0.5rem; }
+.reader:fullscreen .words { display: none; }
+.reader.flip.spread:fullscreen { --page: min(50vw - 0.75rem, 100svh - 5.5rem); }
+
+.after { display: grid; gap: 2.5rem; padding: 3rem var(--gutter); max-width: 60rem; margin: 0 auto; }
+.word-list { list-style: none; display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; margin: 0; padding: 0; color: var(--science); font-weight: 700; font-size: 1.25rem; }
+.next-book { display: flex; align-items: center; gap: 1.25rem; align-self: start; padding: 1rem; border-radius: 16px; background: var(--leaf); color: var(--bark); font-weight: 700; font-size: 1.25rem; line-height: 1.3; text-decoration: none; }
+.next-book:hover { background: #cbe7b5; }
+.next-book img { flex: none; width: 6.5rem; border-radius: 4px 8px 8px 4px; }
+.next-book small { display: block; font-weight: 400; font-size: 1rem; color: var(--soft); }
+
+@media (min-width: 50rem) {
+  .hero { grid-template-columns: 1.05fr 1fr; padding-bottom: 5rem; }
+  .legend { grid-template-columns: repeat(3, 1fr); }
+  .after { grid-template-columns: 1.5fr 1fr; }
+  .shelf { grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

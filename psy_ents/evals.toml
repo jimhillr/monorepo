@@ -1,0 +1,137 @@
+# How each requirement in docs/requirements.md is checked.
+# Format: standards/docs/evals.md. The `ci` evals name tests in site/; the
+# `cd` ones run against the live site after each deploy of site/, the `cargo` ones from site/tests/live.rs.
+
+prefix = "PSYE"
+
+# PSYE-001: Anyone can read the newest version of every book
+
+[[eval]]
+id = "every-book-has-its-pages"
+requirement = "PSYE-001"
+stages = ["ci"]
+kind = "cargo"
+filter = "every_book_is_on_the_shelf_and_has_its_own_page"
+
+[[eval]]
+id = "a-turn-shows-the-right-pages"
+requirement = "PSYE-001"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_turn_starts_and_ends_lying_still"
+
+[[eval]]
+id = "live-every-picture-answers"
+requirement = "PSYE-001"
+stages = ["cd"]
+kind = "cargo"
+filter = "psye_001_live"
+description = "Every book's page and all of its page pictures answer on the live site."
+
+# PSYE-002: A book reads without the flip book
+
+[[eval]]
+id = "every-verse-in-the-html"
+requirement = "PSYE-002"
+stages = ["ci"]
+kind = "cargo"
+filter = "every_verse_is_in_the_page_without_javascript"
+
+[[eval]]
+id = "live-verse-in-the-html"
+requirement = "PSYE-002"
+stages = ["cd"]
+kind = "http"
+path = "/books/climbing"
+body_contains = "Deep in the woods where tall trees grow,"
+
+# PSYE-003: Every page names the copyright for the current year
+
+[[eval]]
+id = "every-page-has-copyright"
+requirement = "PSYE-003"
+stages = ["ci"]
+kind = "cargo"
+filter = "every_page_has_this_years_copyright"
+
+[[eval]]
+id = "live-copyright-this-year"
+requirement = "PSYE-003"
+stages = ["cd"]
+kind = "cargo"
+filter = "psye_003_live"
+
+# PSYE-004: The site collects nothing about its readers
+
+[[eval]]
+id = "nothing-collected"
+requirement = "PSYE-004"
+stages = ["ci"]
+kind = "cargo"
+filter = "nothing_is_collected_and_no_other_company_is_loaded"
+
+[[eval]]
+id = "live-csp-own-files-only"
+requirement = "PSYE-004"
+stages = ["cd"]
+kind = "http"
+path = "/books/climbing"
+header = "content-security-policy: default-src 'none'"
+body_contains = "href=\"/privacy\""
+
+[[eval]]
+id = "live-privacy-page"
+requirement = "PSYE-004"
+stages = ["cd"]
+kind = "http"
+path = "/privacy"
+body_contains = "What we collect"
+
+# PSYE-005: The site says how the books are made
+
+[[eval]]
+id = "live-says-ai-helped"
+requirement = "PSYE-005"
+stages = ["cd"]
+kind = "http"
+path = "/"
+body_contains = "AI tools help make them."
+
+# PSYE-006: The site meets the web standard
+
+[[eval]]
+id = "pages-meet-web-standard"
+requirement = "PSYE-006"
+stages = ["ci"]
+kind = "cargo"
+filter = "pages_meet_the_web_standard"
+
+[[eval]]
+id = "no-forge-links"
+requirement = "PSYE-006"
+stages = ["ci"]
+kind = "cargo"
+filter = "pages_never_link_to_a_forge"
+
+[[eval]]
+id = "status-files-written"
+requirement = "PSYE-006"
+stages = ["ci"]
+kind = "cargo"
+filter = "status_files_are_written"
+
+[[eval]]
+id = "live-readyz"
+requirement = "PSYE-006"
+stages = ["cd"]
+kind = "http"
+path = "/readyz"
+body_contains = "ok"
+
+[[eval]]
+id = "live-llms-txt"
+requirement = "PSYE-006"
+stages = ["cd"]
+kind = "http"
+path = "/llms.txt"
+body_contains = "# The Psy-Ents"

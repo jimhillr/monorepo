@@ -2,10 +2,13 @@
 # decide who may approve a change here (standards/docs/planes.md).
 name = "psy_ents"
 plane = "product"
-kind = "tooling"
+kind = "app"
 # Off the public jimhillr site (jimhillr/www/README.md): Jim, 2026-12-08,
 # "Let's move psy_ents and my_lang out of the marketing site".
 showcase = false
+# On Jim's personal page only (me/README.md): Jim, 2026-12-28, "link to it from
+# my personal page". Its card is docs/public.toml.
+profile = true
 # SDLC phase (standards/docs/product-lifecycle.md): planned, building, preview,
 # live, promoted, on-hold or retired. It moves only through its phase gate.
 phase = "building"

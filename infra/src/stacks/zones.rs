@@ -254,6 +254,14 @@ pub fn zones() -> Vec<Zone> {
                 target: Target::Pages("controlled_chaos"),
                 existing_record: None,
             },
+            // The Psy-Ents, every book as a flip book (SUB-001). Jim,
+            // 2026-12-28: "Can we make a website for psy ents and link to it
+            // from my personal page?"
+            Host {
+                label: "psy-ents",
+                target: Target::Pages("psy_ents"),
+                existing_record: None,
+            },
             // Game downloads (standards decision 0047, forge phase 1): the
             // jimhillr-artifacts bucket, read-only, so players and the
             // CHAOS-008 evals never need GitHub Releases once the repository

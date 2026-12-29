@@ -228,6 +228,20 @@
         "type": "CNAME",
         "zone_id": "45326438cef725f2b5eb0e816b5504a8"
       },
+      "jimhillr_com_psy_ents": {
+        "comment": "Managed by infra (cloudflare stack)",
+        "content": "jhr-sv-p1-npjpgx6t.pages.dev",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "psy-ents.jimhillr.com",
+        "proxied": true,
+        "ttl": 1.0,
+        "type": "CNAME",
+        "zone_id": "45326438cef725f2b5eb0e816b5504a8"
+      },
       "jimhillr_com_sparkhill": {
         "comment": "Managed by infra (cloudflare stack)",
         "content": "jimhillr-sparkhill.pages.dev",
@@ -404,6 +418,16 @@
         },
         "name": "me.jimhillr.com",
         "project_name": "jimhillr-me"
+      },
+      "jimhillr_com_psy_ents": {
+        "account_id": "${var.cloudflare_account_id}",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "psy-ents.jimhillr.com",
+        "project_name": "jhr-sv-p1-npjpgx6t"
       },
       "jimhillr_com_sparkhill": {
         "account_id": "${var.cloudflare_account_id}",

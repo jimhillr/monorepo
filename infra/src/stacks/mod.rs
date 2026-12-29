@@ -63,6 +63,11 @@ pub fn web_apps() -> Vec<WebApp> {
         // pane is not here: it is a Worker with static assets on
         // workers.dev (pane/cloudflare), where Web Analytics can't be
         // auto-installed, and it sits behind Cloudflare Access for one person.
+        // Jim, 2026-12-28: "Can we make a website for psy ents". A children's
+        // site: no Web Analytics (psy_ents/docs/threat.toml).
+        WebApp::new("psy_ents")
+            .pages_project_id("jhr-sv-p1-npjpgx6t")
+            .at_host("psy-ents.jimhillr.com"),
         // Jim, 2026-12-13: "move everything", Blue Eel first.
         WebApp::new("sparkhill")
             .web_analytics()

@@ -48,13 +48,6 @@ impl WebApp {
     /// config line NAM-204 allows it in, and its `pages.dev` host, origins
     /// and Auth0 callback URLs follow it. A test checks it is a well-formed
     /// `sv` resource ID.
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "no web app has a resource-ID Pages project yet; the first new one (NAM-202) uses it"
-        )
-    )]
     pub fn pages_project_id(mut self, id: &str) -> Self {
         self.pages_project = id.to_string();
         self

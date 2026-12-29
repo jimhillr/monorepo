@@ -7,7 +7,10 @@ creatures (ents) who learn about science on their wild adventures. The name
 is a play on words: "Psy Ents" sounds like "science", and the ents are
 psychic ("psy").
 
-Each story is a [Marp](https://marp.app/) slide deck, one deck per story:
+People read the twenty finished books at <https://psy-ents.jimhillr.com>, a
+flip book for each: [site/](site/README.md).
+
+Each early story is a [Marp](https://marp.app/) slide deck, one deck per story:
 
 - [The Psy Ents](The%20Psy%20Ents.md)
 - [The Psy Ents Go Climbing](The%20Psy%20Ents%20Go%20Climbing.md)
