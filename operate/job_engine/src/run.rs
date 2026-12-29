@@ -10,7 +10,12 @@ pub const RUN_PREFIX: &str = "/run";
 /// The jobs that may be started by hand: those that only read and write
 /// their own report, and are switched on. `retire-resources` deletes things,
 /// so it is never here.
-pub const STARTABLE: [&str; 3] = ["dependency-audit", "free-tier-usage", "billing-check"];
+pub const STARTABLE: [&str; 4] = [
+    "dependency-audit",
+    "free-tier-usage",
+    "billing-check",
+    "public-surfaces",
+];
 
 /// How long after a report before the job may be started again, so repeated
 /// taps don't spend the vendors' API limits.
@@ -100,7 +105,7 @@ mod tests {
         assert_eq!(ask("GET", "/run/billing-check"), Ask::WrongMethod);
         for bad in [
             "/run/retire-resources",
-            "/run/public-surfaces",
+            "/run/database-backup",
             "/run/",
             "/run",
             "/running/billing-check",

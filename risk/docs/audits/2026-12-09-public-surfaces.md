@@ -7,10 +7,10 @@ standards." Then: "Don't just do the task, create a process to have it run
 and be a part of our badges / dashboard."
 
 The inventory itself is generated, never committed: `threat surfaces`
-prints it from the IaC and the threat models, and the weekly
-[All Public Surfaces](../../../.github/workflows/all-public-surfaces.yml)
-run compares it with the Cloudflare account, with its badge on the README
-and pane's Health page. The rules are under
+prints it from the IaC and the threat models, and a weekly
+run compares it with the Cloudflare account, with its light on
+pane's Health page (a GitHub workflow until 2026-12-29, since then on our
+[job engine](../../../operate/job_engine/README.md)). The rules are under
 [Public surfaces](../../../standards/docs/security.md#public-surfaces).
 This file is the record of the first audit: what was checked, against
 what, and where each finding went.

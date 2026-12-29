@@ -12,7 +12,7 @@
 
 use serde::Deserialize;
 
-use crate::job_lights::{DEPENDENCY_AUDIT, INFRA_DRIFT, LICENSES, WORKFLOW_AUDIT};
+use crate::job_lights::{DEPENDENCY_AUDIT, INFRA_DRIFT, LICENSES, PUBLIC_SURFACES, WORKFLOW_AUDIT};
 use crate::job_reports::{BILLING, USAGE};
 use crate::lights::workflow_file;
 use crate::repo_health::Row;
@@ -30,10 +30,11 @@ pub enum Runs {
 }
 
 /// Every job **Run now** can start: only checks that change nothing.
-pub const STARTABLE: [(&str, Runs); 6] = [
+pub const STARTABLE: [(&str, Runs); 7] = [
     (USAGE, Runs::Engine),
     (BILLING, Runs::Engine),
     (DEPENDENCY_AUDIT, Runs::Engine),
+    (PUBLIC_SURFACES, Runs::Engine),
     (WORKFLOW_AUDIT, Runs::Runner),
     (INFRA_DRIFT, Runs::Runner),
     (LICENSES, Runs::Runner),

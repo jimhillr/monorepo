@@ -88,16 +88,11 @@ enum Command {
     /// The public surfaces inventory: every host the IaC makes public (each
     /// wrangler.toml, the infra stacks), the threat model surface and
     /// endpoints that claim it, and the domains held, as Markdown (or JSON).
-    /// With --live, compares an export of the account too. THR-012 and
-    /// THR-013 are listed; --strict exits 1 on any finding.
+    /// THR-012 and THR-013 are listed; --strict exits 1 on any finding.
     Surfaces {
         /// Repo root, as for `check`.
         #[arg(long)]
         root: Option<PathBuf>,
-        /// JSON: `{"subdomain", "workers": [{"name", "workers_dev", "previews"}],
-        /// "pages": [{"name", "domains"}], "access": [{"name", "domain"}] or null}`.
-        #[arg(long)]
-        live: Option<PathBuf>,
         /// Print JSON instead of Markdown.
         #[arg(long)]
         json: bool,
@@ -178,22 +173,15 @@ fn run(cli: Cli) -> Result<ExitCode> {
                 ExitCode::SUCCESS
             })
         }
-        Command::Surfaces {
-            root,
-            live,
-            json,
-            strict,
-        } => {
+        Command::Surfaces { root, json, strict } => {
             let root = find_root(root)?;
-            let live = live.as_deref().map(surfaces::read_live).transpose()?;
-            let inventory = surfaces::load(&root, live.as_ref())?;
+            let inventory = surfaces::load(&root)?;
             if json {
                 println!("{}", serde_json::to_string_pretty(&inventory)?);
             } else {
                 print!("{}", surfaces::render(&inventory));
             }
-            let failed = surfaces::failures(&inventory) > 0;
-            Ok(if strict && failed {
+            Ok(if strict && !inventory.findings.is_empty() {
                 ExitCode::FAILURE
             } else {
                 ExitCode::SUCCESS

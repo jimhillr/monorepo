@@ -150,8 +150,9 @@ pub struct Domain {
     pub serves: String,
 }
 
-/// An export of the account (`threat-live.sh surfaces` writes it).
-#[derive(Debug, Clone, Default, Deserialize)]
+/// What is live on the account. The job engine reads it
+/// (`operate/job_engine/src/public_surfaces.rs`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 pub struct LiveAccount {
     /// The account's `workers.dev` subdomain.
     #[serde(default)]
@@ -165,21 +166,21 @@ pub struct LiveAccount {
     pub access: Option<Vec<LiveAccessApp>>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct LiveWorker {
     pub name: String,
     pub workers_dev: bool,
     pub previews: bool,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct LivePages {
     pub name: String,
     #[serde(default)]
     pub domains: Vec<String>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct LiveAccessApp {
     pub name: String,
     pub domain: String,

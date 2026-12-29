@@ -8,6 +8,7 @@
 
 use std::collections::BTreeSet;
 
+use risk_model::LivePages;
 use worker::{
     Context, Env, Fetch, Headers, Method, Request, RequestInit, Response, ScheduleContext,
     ScheduledEvent, console_error, console_log, event,
@@ -18,7 +19,7 @@ use crate::backup::{self, BackupReport, Database, DatabaseResult, Manifest};
 use crate::billing::{self, BillingReport, VendorBudget};
 use crate::free_tiers::{self, CloudflareSnapshot, Limits, UsageReport};
 use crate::osv::{self, DependencyAuditReport};
-use crate::public_surfaces::{self, LiveAccount};
+use crate::public_surfaces::{self, PublicSurfacesReport, Reads};
 use crate::retire::{self, PagesProject, RetireReport};
 use crate::run::{self, Answer, Ask, Stored};
 
@@ -293,64 +294,69 @@ async fn run_billing_check(env: &Env) {
     }
 }
 
-async fn run_public_surfaces(env: &Env) {
-    let (token, account) = match job_cloudflare(env, "public-surfaces").await {
-        Ok(found) => found,
-        Err(e) => {
-            console_error!("public-surfaces: {e}");
-            return;
-        }
-    };
-    let mut live = LiveAccount::default();
-    if let Ok(sub) = cf_get(
-        &token,
-        &format!("{CF_API}/accounts/{account}/workers/subdomain"),
-    )
-    .await
-    .and_then(|b| public_surfaces::parse_workers_subdomain(&b))
-    {
-        live.subdomain = sub;
-    }
-    if let Ok(names) = cf_get(
-        &token,
-        &format!("{CF_API}/accounts/{account}/workers/scripts"),
-    )
-    .await
-    .and_then(|b| free_tiers::parse_workers_list(&b))
-    {
-        for name in &names {
-            let url = format!("{CF_API}/accounts/{account}/workers/scripts/{name}/subdomain");
-            if let Ok(w) = cf_get(&token, &url)
-                .await
-                .and_then(|b| public_surfaces::parse_worker_subdomain(name, &b))
-            {
-                live.workers.push(w);
-            }
-        }
-    }
-    for page in 1..=25u32 {
-        let url = format!("{CF_API}/accounts/{account}/pages/projects?per_page=10&page={page}");
-        match cf_get(&token, &url)
-            .await
-            .and_then(|b| public_surfaces::parse_pages_projects_page(&b))
-        {
-            Ok(batch) => {
-                let count = batch.len();
-                live.pages.extend(batch);
-                if count < 10 {
-                    break;
-                }
-            }
-            Err(_) => break,
-        }
-    }
-    if let Ok(apps) = cf_get(&token, &format!("{CF_API}/accounts/{account}/access/apps"))
+/// Every Worker's `workers.dev` and preview URL settings.
+async fn live_workers(token: &str, base: &str, reads: &mut Reads) {
+    let names = cf_get(token, &format!("{base}/workers/scripts"))
         .await
-        .and_then(|b| public_surfaces::parse_access_apps(&b))
-    {
-        live.access = Some(apps);
+        .and_then(|b| free_tiers::parse_workers_list(&b));
+    for name in reads.keep("Workers", names).unwrap_or_default() {
+        let url = format!("{base}/workers/scripts/{name}/subdomain");
+        let worker = cf_get(token, &url)
+            .await
+            .and_then(|b| public_surfaces::parse_worker_subdomain(&name, &b));
+        let worker = reads.keep(&format!("Worker {name}"), worker);
+        reads.live.workers.extend(worker);
     }
-    let report = public_surfaces::evaluate_live_account(live, iso_utc_from_ms(now_ms()));
+}
+
+/// Every Pages project and its domains.
+async fn live_pages(token: &str, base: &str) -> Result<Vec<LivePages>, String> {
+    let mut projects = Vec::new();
+    for page in 1..=25u32 {
+        let url = format!("{base}/pages/projects?per_page=10&page={page}");
+        let batch = public_surfaces::parse_pages_projects_page(&cf_get(token, &url).await?)?;
+        let last = batch.len() < 10;
+        projects.extend(batch);
+        if last {
+            break;
+        }
+    }
+    Ok(projects)
+}
+
+/// What is live on the account. A read that fails leaves its part out and
+/// its reason in `errors`; the others still run.
+async fn read_surfaces(token: &str, account: &str) -> Reads {
+    let base = format!("{CF_API}/accounts/{account}");
+    let mut reads = Reads::default();
+    let subdomain = cf_get(token, &format!("{base}/workers/subdomain"))
+        .await
+        .and_then(|b| public_surfaces::parse_workers_subdomain(&b));
+    reads.live.subdomain = reads.keep("workers.dev subdomain", subdomain).flatten();
+    live_workers(token, &base, &mut reads).await;
+    let pages = live_pages(token, &base).await;
+    reads.live.pages = reads.keep("Pages projects", pages).unwrap_or_default();
+    let access = cf_get(token, &format!("{base}/access/apps"))
+        .await
+        .and_then(|b| public_surfaces::parse_access_apps(&b));
+    reads.live.access = reads.keep("Access applications", access);
+    for e in &mut reads.errors {
+        *e = crate::hide_account(e, account);
+    }
+    reads
+}
+
+async fn run_public_surfaces(env: &Env) {
+    let taken_at = iso_utc_from_ms(now_ms());
+    let report = match job_cloudflare(env, "public-surfaces").await {
+        Ok((token, account)) => {
+            PublicSurfacesReport::new(taken_at, read_surfaces(&token, &account).await)
+        }
+        Err(e) => PublicSurfacesReport::failed(taken_at, e),
+    };
+    for e in &report.errors {
+        console_error!("public-surfaces: {e}");
+    }
     console_log!("{}", report.summary());
     if let Ok(json) = serde_json::to_string(&report) {
         write_report(env, "public-surfaces", json).await;
@@ -556,9 +562,37 @@ async fn run_job(env: &Env, job: Option<&str>) -> bool {
     true
 }
 
+/// The public surfaces check's last report and when it was written, in
+/// milliseconds; `None` before its first.
+async fn last_surfaces(env: &Env) -> worker::Result<Option<(String, u64)>> {
+    let bucket = env.bucket("ARTIFACTS")?;
+    let found = bucket.get("reports/public-surfaces.json").execute().await?;
+    let Some(object) = found else {
+        return Ok(None);
+    };
+    let text = match object.body() {
+        Some(body) => body.text().await?,
+        None => String::new(),
+    };
+    Ok(Some((text, object.uploaded().as_millis())))
+}
+
+/// Whether the public surfaces check should run today. It should when its
+/// last report can't be read.
+async fn public_surfaces_due(env: &Env) -> bool {
+    let last = last_surfaces(env).await.unwrap_or_default();
+    let last = last.as_ref().map(|(text, at_ms)| (text.as_str(), *at_ms));
+    public_surfaces::due(last, worker::Date::now().as_millis())
+}
+
 #[event(scheduled)]
 pub async fn scheduled(event: ScheduledEvent, env: Env, _ctx: ScheduleContext) {
-    if !run_job(&env, crate::job_for_cron(&event.cron())).await {
+    let job = crate::job_for_cron(&event.cron());
+    if job == Some("public-surfaces") && !public_surfaces_due(&env).await {
+        console_log!("public-surfaces: not due");
+        return;
+    }
+    if !run_job(&env, job).await {
         console_error!("operate-jobs: unmapped cron `{}`", event.cron());
     }
 }

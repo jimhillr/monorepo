@@ -524,22 +524,24 @@ from the threat models, and the domain names held
 THR-013 also run in `threat check`, so the audit warns on a change that
 opens something without claiming it.
 
-**The weekly run.** [All Public Surfaces](../../.github/workflows/all-public-surfaces.yml)
-runs `threat-live.sh surfaces` every Monday (Jim, 2026-12-09: "More like
-once a week") and on each push to `main` that
-changes a `wrangler.toml`, a threat model, the `infra` output or a domain
-file. With the read-only Cloudflare token it also reads each Worker's
+**The weekly run.** The `public-surfaces` job of our own
+[job engine](../../operate/job_engine/README.md) compares the live account
+with that inventory once a week (Jim, 2026-12-09: "More like once a week"),
+the day after a change on `main` to a `wrangler.toml`, a threat model, the
+`infra` output or a domain file, and whenever someone presses **Run now** on
+pane. With its own read-only Cloudflare token it reads each Worker's
 workers.dev and preview URL settings, each Pages project's domains and the
-Access applications, and fails on a live Worker or Pages project no
-`wrangler.toml` defines (a warning when `standards/resources.toml` keeps or
-retires it), a Worker with workers.dev or preview URLs on that its
-`wrangler.toml` turns off or leaves to the default, a custom domain no IaC
-defines, and an Access application no `infra` stack defines (rule 8). The
-inventory goes to the run summary and the `public-surfaces` artifact; its
-badge is the "Threats: public surfaces" row of the repo health table, so it
-shows in the README and on pane's Health page. A red run is fixed in the
-owning project like any audit finding, and an audit of what the surfaces
-expose is recorded in `risk/docs/audits/`
+Access applications. It finds a live Worker or Pages project no
+`wrangler.toml` defines (only a warning in the report when
+`standards/resources.toml` keeps or retires it), a Worker with workers.dev
+or preview URLs on that its `wrangler.toml` turns off or leaves to the
+default, a custom domain no IaC defines, and an Access application no
+`infra` stack defines (rule 8), besides THR-012 and THR-013. The inventory
+and what it found go to `reports/public-surfaces.json` in operate's private
+bucket, and the "Threats: public surfaces" light on pane's Health page is
+red and names the first few findings, or says what couldn't be read. A
+finding is fixed in the owning project like any audit finding, and an audit
+of what the surfaces expose is recorded in `risk/docs/audits/`
 ([first audit](../../risk/docs/audits/2026-12-09-public-surfaces.md)).
 
 ## GitHub security settings

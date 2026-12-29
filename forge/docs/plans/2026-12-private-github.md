@@ -310,7 +310,7 @@ A bundle is used only when it was built from the same files that landed.
 | Workflow | Kind | Next step | Needs |
 | --- | --- | --- | --- |
 | all-free-tier-usage | Job, HTTP | Done 2026-12-29: on the [job engine](../../../operate/job_engine/README.md). Its CI minutes check is now all-ci-minutes, which goes with the last CI on GitHub | none |
-| all-public-surfaces | Job, HTTP | [jobs-public-surfaces](../../../operate/issues/jobs-public-surfaces.md) | Jim approves the Infra Mint run |
+| all-public-surfaces | Job, HTTP | Done 2026-12-29: on the [job engine](../../../operate/job_engine/README.md) | none |
 | all-retire-resources | Job, HTTP | [jobs-retire-resources](../../../operate/issues/jobs-retire-resources.md) | Jim approves the Infra Mint run |
 | all-dependency-audit | Job | Done (#1878); delete the leftover manual workflow with the jobs below | none |
 | all-security-scans | Job, gitleaks | [jobs-security-scans](../../../operate/issues/jobs-security-scans.md): HTTP parts after the three HTTP jobs, gitleaks on the runner | None: the runner works live |
@@ -342,9 +342,9 @@ A bundle is used only when it was built from the same files that landed.
 ### Run in parallel now (no shared files)
 
 1. The job runner (`operate/job_runner/`): critical path, done.
-2. The HTTP jobs one after another (free-tier-usage is done;
-   jobs-public-surfaces, jobs-retire-resources: their Rust is on main;
-   each binds its own key, one per workload, then turns on its cron)
+2. The HTTP jobs one after another (free-tier-usage and
+   public-surfaces are done; jobs-retire-resources: its Rust is on main;
+   it binds its own key, then turns on its cron)
    (`operate/job_engine/`, `infra/docs/secrets.toml`).
 3. agent-github-token-read-only (`secrets/service/`).
 4. security-txt-every-origin (`risk/`, each site's static folder).

@@ -27,8 +27,8 @@ pub fn job_for_cron(cron: &str) -> Option<&'static str> {
         "40 6 * * *" => Some("free-tier-usage"),
         "45 6 * * *" => Some("billing-check"),
         "10 8 * * *" => Some(backup::JOB),
-        "20 14 * * 1" => Some("public-surfaces"),
-        "0 16 * * 1" => Some("retire-resources"),
+        "20 14 * * *" => Some("public-surfaces"),
+        "0 16 * * MON" => Some("retire-resources"),
         _ => None,
     }
 }
@@ -94,7 +94,7 @@ mod tests {
     use super::*;
 
     /// A cron in `wrangler.toml` that maps to no job would fire and do
-    /// nothing, and the two daily cost jobs must stay switched on.
+    /// nothing, and every job with a light on pane must stay switched on.
     #[test]
     fn every_live_cron_runs_a_job() {
         let toml = include_str!("../wrangler.toml");
@@ -112,7 +112,7 @@ mod tests {
             !live.is_empty() && live.iter().all(Option::is_some),
             "{live:?}"
         );
-        for job in ["dependency-audit", "free-tier-usage", "billing-check"] {
+        for job in run::STARTABLE {
             assert!(live.contains(&Some(job)), "{job} has no live cron");
         }
     }
@@ -132,8 +132,8 @@ mod tests {
         assert_eq!(job_for_cron("40 6 * * *"), Some("free-tier-usage"));
         assert_eq!(job_for_cron("45 6 * * *"), Some("billing-check"));
         assert_eq!(job_for_cron("10 8 * * *"), Some("database-backup"));
-        assert_eq!(job_for_cron("20 14 * * 1"), Some("public-surfaces"));
-        assert_eq!(job_for_cron("0 16 * * 1"), Some("retire-resources"));
+        assert_eq!(job_for_cron("20 14 * * *"), Some("public-surfaces"));
+        assert_eq!(job_for_cron("0 16 * * MON"), Some("retire-resources"));
         assert_eq!(job_for_cron("0 0 * * *"), None);
     }
 

@@ -75,7 +75,7 @@ behind it. Triage can't fix this one: it asks Jim, with the runbook.
 | Threats: Dependabot | Dependabot's schedule | Dependabot couldn't update a manifest |
 | Free tiers | Daily | a free allowance or Cloudflare's bill is at its limit, or a check couldn't read something or didn't run. The light names it |
 | Secrets and live threats | Weekly | gitleaks found a secret in history, private vulnerability reporting is off, or the live threat check found a deployment that doesn't match its threat model |
-| Threats: public surfaces | Weekly, and on a push to `main` that changes what is exposed | a public host no threat model claims, a Worker that leaves workers.dev or preview URLs to Cloudflare's open defaults, or a live Worker, Pages domain or Access application the IaC doesn't define. The run summary has the inventory |
+| Threats: public surfaces | Weekly, and within a day of a change on `main` to what is exposed | a public host no threat model claims, a Worker that leaves workers.dev or preview URLs to Cloudflare's open defaults, or a live Worker, Pages domain or Access application the IaC doesn't define (the light names the first few), or the check couldn't read something or didn't run |
 
 ### Infrastructure
 

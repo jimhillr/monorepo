@@ -20,7 +20,7 @@ Keep and prove every promise in infra's [requirements](../docs/requirements.md).
 - **INFR-001:** fail when anything the code marks as holding data is gone from the live settings.
 - **INFR-002:** run the IAC-002 rule on each stack's real state, not only on plans.
 - **INFR-003:** check that the live `infra-credentials` environment still waits for Jim and runs only from `main` (`scripts/env-gate.sh` does this inside an apply), and that he approved the newest credential apply. That script and the check that the applied plan is the one he saw are tested only in shell, which no eval reads: port them to Rust with the workflows.
-- **INFR-004:** the live evals show the walls we know of. That no other exists is in the [public surfaces report](../../operate/issues/jobs-public-surfaces.md), which names an Access application made by hand.
+- **INFR-004:** the live evals show the walls we know of. That no other exists is in the public surfaces report of our [job engine](../../operate/job_engine/README.md), which names an Access application made by hand.
 - **INFR-005:** the evals cover the redirect. Add a check that TLS 1.1 is refused, and a unit test of `TLS_SETTINGS` in `src/stacks/zones.rs`, which has none. A site added to `zones()` needs its own eval.
 - **INFR-006:** the live evals show that Auth0 refuses a preview or localhost for Cookbook and Cahokia. Compare every app's whole live list of return addresses with the code.
 - **INFR-008:** Cloudflare's own usage charges for the month, from the billing check.

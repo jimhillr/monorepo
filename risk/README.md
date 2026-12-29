@@ -27,8 +27,8 @@ are THR-xxx (the `risk-rename-*` issue files in [issues/](../issues/)).
 
 | Crate | Job |
 | --- | --- |
-| `model` (`risk_model`) | Serde types for `docs/threat.toml`, the files in `docs/risks/` joined to it (`ModelText`), the PR security summary (`summarize`), the live check (`check_live`), the public surfaces inventory (`inventory`) and the rules (THR-001 to THR-015) as pure functions. THR-004 (drift) reads the matches of the cost check's shared detectors through `cost_model`, so one engine reads each project's files for both checks. No I/O, so pane, the eval engine and the deep review can use the same rules. |
-| `cli` (`risk_cli`) | The `risk` binary (`check`, `summary` for PR CI's security summary, `live` for the weekly live check, and `surfaces` for the weekly public surfaces inventory). It reads each project's file, the setting ids in `standards/settings.toml`, the workflows in `.github/workflows/` and each surface's `headers` file, and runs the detectors in `standards/radar/detectors.toml` over each project's tracked files for THR-004. |
+| `model` (`risk_model`) | Serde types for `docs/threat.toml`, the files in `docs/risks/` joined to it (`ModelText`), the PR security summary (`summarize`), the live check (`check_live`), the public surfaces inventory (`inventory_of`, which our job engine also runs against the live account) and the rules (THR-001 to THR-015) as pure functions. THR-004 (drift) reads the matches of the cost check's shared detectors through `cost_model`, so one engine reads each project's files for both checks. No I/O, so pane, the eval engine and the deep review can use the same rules. |
+| `cli` (`risk_cli`) | The `risk` binary (`check`, `summary` for PR CI's security summary, `live` for the weekly live check, and `surfaces` for the public surfaces inventory). It reads each project's file, the setting ids in `standards/settings.toml`, the workflows in `.github/workflows/` and each surface's `headers` file, and runs the detectors in `standards/radar/detectors.toml` over each project's tracked files for THR-004. |
 
 ```bash
 # Check every project's docs/threat.toml and docs/risks/. Warnings, exit 0,
@@ -41,7 +41,7 @@ cargo run -p risk_cli -- check --projects cookbook,pane
 cargo run -p risk_cli -- check --strict
 # The PR security summary against a base branch, and the labels to set.
 cargo run -p risk_cli -- summary --base origin/main --labels labels.txt
-# The public surfaces inventory (Markdown; --json, --live account.json, --strict).
+# The public surfaces inventory (Markdown; --json, --strict).
 cargo run -p risk_cli -- surfaces
 ```
 

@@ -8,8 +8,9 @@
 //! ([`crate::lights::run_light`]), or one that says it couldn't finish.
 //! Something found is amber when the check only warns for now (SEC-003 to
 //! SEC-005, standards/docs/security.md), and red for infra drift, a setting
-//! someone changed outside the code, for a license we don't allow, and for a
-//! free allowance or a bill at its budget.
+//! someone changed outside the code, for something public that the code or a
+//! threat model doesn't know, for a license we don't allow, and for a free
+//! allowance or a bill at its budget.
 
 use std::collections::BTreeSet;
 
@@ -32,12 +33,17 @@ pub const INFRA_DRIFT: &str = "infra-drift";
 /// (`operate/job_runner/src/licenses.rs`).
 pub const LICENSES: &str = "licenses";
 
+/// The live account against the code and the threat models
+/// (`operate/job_engine/src/public_surfaces.rs`).
+pub const PUBLIC_SURFACES: &str = "public-surfaces";
+
 /// The jobs a row may name.
-pub const JOBS: [&str; 6] = [
+pub const JOBS: [&str; 7] = [
     DEPENDENCY_AUDIT,
     WORKFLOW_AUDIT,
     INFRA_DRIFT,
     LICENSES,
+    PUBLIC_SURFACES,
     USAGE,
     BILLING,
 ];
@@ -90,6 +96,14 @@ struct Licenses {
     error: Option<String>,
 }
 
+/// `public-surfaces.json`, version 2, without the inventory.
+#[derive(Deserialize)]
+struct PublicSurfaces {
+    taken_at: String,
+    findings: Vec<String>,
+    errors: Vec<String>,
+}
+
 /// What `job`'s report says, from what the bucket answered: the report,
 /// `None` before the job's first one, or why it couldn't be read.
 #[must_use]
@@ -104,6 +118,7 @@ pub fn lookup(job: &str, answer: Result<Option<String>, String>) -> Lookup {
         WORKFLOW_AUDIT => serde_json::from_str(&text).map(|r| workflows(&r)),
         INFRA_DRIFT => serde_json::from_str(&text).map(|r| drift(&r)),
         LICENSES => serde_json::from_str(&text).map(|r| licenses(&r)),
+        PUBLIC_SURFACES => serde_json::from_str(&text).map(|r| public_surfaces(&r)),
         USAGE => serde_json::from_str(&text).map(|r| usage(&r)),
         BILLING => serde_json::from_str(&text).map(|r| billing(&r)),
         _ => return Lookup::NoAnswer(format!("pane doesn't know the job {job}")),
@@ -281,6 +296,31 @@ fn licenses(report: &Licenses) -> Lookup {
                 named(report.problems.iter())
             ),
         )
+    };
+    Lookup::Reported {
+        light,
+        reason,
+        at: report.taken_at.clone(),
+    }
+}
+
+/// A finding comes first: it is one whatever else couldn't be read.
+fn public_surfaces(report: &PublicSurfaces) -> Lookup {
+    let mut said = Vec::new();
+    if !report.findings.is_empty() {
+        said.push(format!(
+            "public without the code or a threat model saying so: {}",
+            named(report.findings.iter())
+        ));
+    }
+    if let Some(why) = report.errors.first() {
+        said.push(format!("couldn't check everything: {why}"));
+    }
+    let (light, reason) = if said.is_empty() {
+        let well = "everything public is in the code and a threat model";
+        (Health::Green, well.to_owned())
+    } else {
+        (Health::Red, said.join("; "))
     };
     Lookup::Reported {
         light,
@@ -471,6 +511,32 @@ mod tests {
         assert_eq!(
             report("", r#""exit 1""#),
             reported(Health::Red, "couldn't check the licenses: exit 1")
+        );
+    }
+
+    #[test]
+    fn something_public_that_nothing_claims_or_a_read_that_failed_is_red() {
+        let report = |findings: &str, errors: &str| {
+            said(
+                PUBLIC_SURFACES,
+                &format!(
+                    r#"{{"version":2,"taken_at":"AT","findings":[{findings}],"warnings":["kept"],"errors":[{errors}],"hosts":[]}}"#
+                ),
+            )
+        };
+        assert_eq!(
+            report("", ""),
+            reported(
+                Health::Green,
+                "everything public is in the code and a threat model"
+            )
+        );
+        assert_eq!(
+            report(r#""Worker `x` is deployed""#, r#""Workers: HTTP 503""#),
+            reported(
+                Health::Red,
+                "public without the code or a threat model saying so: Worker `x` is deployed; couldn't check everything: Workers: HTTP 503"
+            )
         );
     }
 

@@ -23,7 +23,7 @@ stride = "information-disclosure"
 surface = "job-engine"
 covers = ["cloudflare-r2"]
 what = "Job reports written to R2 (`jhr-os-p1-qkefkb4y`) could be exposed if the bucket were made public."
-mitigation = "The R2 bucket has no public domain or r2.dev access and holds only internal operational summaries (zero secrets or user PII), with 30-day lifecycle expiration (decision 0047)."
+mitigation = "The R2 bucket has no public domain or r2.dev access and holds only internal operational summaries (zero secrets or user PII; the public surfaces report lists our public hosts and what claims them, which the public repo already shows), with 30-day lifecycle expiration (decision 0047)."
 
 [[threat]]
 id = "OP-008"

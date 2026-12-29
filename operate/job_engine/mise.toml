@@ -3,6 +3,12 @@
 # src/backup/tests.rs backs up and restores every product's real tables:
 # affected-by: ../../*/migrations/*.sql
 # affected-by: ../../*/wrangler.toml
+# build.rs builds in every file the public surfaces inventory reads:
+# affected-by: ../../*/docs/threat.toml
+# affected-by: ../../*/docs/risks/*.toml
+# affected-by: ../../infra/out
+# affected-by: ../../infra/docs/domains
+# affected-by: ../../standards/resources.toml
 
 [tools]
 rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }

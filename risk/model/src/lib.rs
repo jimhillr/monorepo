@@ -14,6 +14,7 @@ mod endpoints;
 mod entries;
 mod finding;
 mod live;
+mod repo_files;
 mod rules;
 pub mod security_txt;
 mod summary;
@@ -28,6 +29,7 @@ pub use live::{
     Account, LiveFinding, Model, Orphan, PagesProject, Probe, Target, check_live, render_live,
     targets,
 };
+pub use repo_files::{inventory_of, inventory_reads};
 pub use rules::{
     Context, REQUIRED_HEADERS, REVIEW_MAX_DAYS, THREAT_FILE, Workflow, check_project,
     parse_setting_ids, workflow_secrets,

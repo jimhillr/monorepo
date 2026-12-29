@@ -1,7 +1,8 @@
-//! Collects deduplicated third-party `(ecosystem, name, version)` tuples from
-//! the monorepo's `Cargo.lock` and `package-lock.json` files at build time so
-//! `operate/job_engine` can audit every dependency via `api.osv.dev` without
-//! holding any GitHub token or cloning git at runtime.
+//! Builds in what the jobs need from the monorepo's files, so they hold no
+//! forge token and clone nothing at runtime: the deduplicated third-party
+//! `(ecosystem, name, version)` tuples of every `Cargo.lock` and
+//! `package-lock.json` (`src/osv.rs`), and every file the public surfaces
+//! inventory reads (`src/public_surfaces.rs`).
 
 use std::collections::BTreeSet;
 use std::env;
@@ -29,6 +30,49 @@ fn main() {
         tsv.push('\n');
     }
     let _ = fs::write(out_dir.join("packages.tsv"), tsv);
+
+    let mut files = Vec::new();
+    surface_files(repo_root, "", &mut files);
+    files.sort();
+    let mut rust = String::from("pub static FILES: &[(&str, &str)] = &[\n");
+    for path in &files {
+        let full = repo_root.join(path);
+        println!("cargo:rerun-if-changed={}", full.display());
+        let full = full.display().to_string();
+        rust.push_str(&format!("    ({path:?}, include_str!({full:?})),\n"));
+    }
+    rust.push_str("];\n");
+    let _ = fs::write(out_dir.join("surface_files.rs"), rust);
+}
+
+/// Folders of build output and installed packages, never the repo's files.
+fn generated(name: &str) -> bool {
+    matches!(
+        name,
+        ".git" | "target" | "node_modules" | "dist" | "build" | ".wrangler"
+    )
+}
+
+/// The repo-relative path of every file the public surfaces inventory reads.
+fn surface_files(root: &Path, dir: &str, out: &mut Vec<String>) {
+    let Ok(entries) = fs::read_dir(root.join(dir)) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let path = if dir.is_empty() {
+            name.clone()
+        } else {
+            format!("{dir}/{name}")
+        };
+        match entry.file_type() {
+            Ok(t) if t.is_dir() && !generated(&name) && !name.starts_with('.') => {
+                surface_files(root, &path, out);
+            }
+            Ok(t) if t.is_file() && risk_model::inventory_reads(&path) => out.push(path),
+            _ => {}
+        }
+    }
 }
 
 fn walk(dir: &Path, depth: usize, out: &mut BTreeSet<(String, String, String)>) {
@@ -45,10 +89,7 @@ fn walk(dir: &Path, depth: usize, out: &mut BTreeSet<(String, String, String)>) 
             continue;
         };
         if path.is_dir() {
-            if matches!(
-                name_str,
-                ".git" | "target" | "node_modules" | "dist" | "build" | ".wrangler"
-            ) {
+            if generated(name_str) {
                 continue;
             }
             walk(&path, depth + 1, out);

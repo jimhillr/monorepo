@@ -181,7 +181,7 @@ pub fn check(root: &Path, selected: Option<&[String]>, today: Date) -> Result<Re
         }
     }
     // THR-012 and THR-013, from the public surfaces inventory.
-    let inventory = crate::surfaces::load(root, None)?;
+    let inventory = crate::surfaces::load(root)?;
     findings.extend(
         inventory
             .findings

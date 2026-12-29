@@ -52,7 +52,6 @@ name: Pane report
       - Evals Triage
       - All CI Minutes
       - All Security Scans
-      - All Public Surfaces
       - Infra Apply
       - Infra Mint
       - All Retire Resources
@@ -85,7 +84,7 @@ env:
     bear-down-gameday.yml nightly-coverage.yml weekly-verification.yml
     evals-triage.yml
     all-ci-minutes.yml
-    all-security-scans.yml all-public-surfaces.yml infra-apply.yml
+    all-security-scans.yml infra-apply.yml
     infra-mint.yml all-retire-resources.yml
     all-prune-actions-storage.yml
 

@@ -10,9 +10,14 @@ reached only over a service binding.
   `job_for_cron` in [`src/lib.rs`](src/lib.rs) maps each cron to its job;
   a job whose cron isn't in `wrangler.toml` is built but off.
 - **Jobs:** `dependency-audit` (daily 10:30 UTC), `free-tier-usage` (daily
-  06:40) and `billing-check` (daily 06:45) are on. `public-surfaces` and
-  `retire-resources` are built and off, each with a to-do in
-  [operate/issues](../issues/).
+  06:40), `billing-check` (daily 06:45) and `public-surfaces` (weekly) are
+  on. `retire-resources` is built and off, with a
+  [to-do](../issues/jobs-retire-resources.md).
+- **Public surfaces:** compares the live account with the code
+  ([rules](../../standards/docs/security.md#public-surfaces)). Its cron
+  fires daily at 14:20 UTC, and it runs when its last report is a week old,
+  couldn't read everything, or was made from other files. `build.rs` builds
+  the files in, so a change to one redeploys this Worker.
 - **By hand:** a bound Worker sends `POST /run/<job>` for a job in
   `STARTABLE` ([`src/run.rs`](src/run.rs)); pane's **Run now** buttons do
   ([pane decision 0006](../../pane/docs/decisions/0006-start-checks-from-pane.md)).
@@ -20,10 +25,10 @@ reached only over a service binding.
   can be started, `429` it ran under a minute ago, `500` no new report. Only
   a job that changes nothing goes on that list.
 - **Reports:** each run writes `reports/<job>.json` to the private R2 bucket
-  [`jhr-os-p1-qkefkb4y`](../docs/resources/jhr-os-p1-qkefkb4y.toml). A run
-  of the two cost jobs that can't read something still writes its report
-  and says why. Pane's Money page shows both, and its Threats: advisories
-  light reads `dependency-audit`
+  [`jhr-os-p1-qkefkb4y`](../docs/resources/jhr-os-p1-qkefkb4y.toml). A job
+  that can't read something still writes its report and says why. Pane's
+  Money page shows the two cost jobs, and its Health page has a light for
+  each
   ([`job_lights.rs`](../../pane/model/src/job_lights.rs)).
 - **Tokens:** each job has its own, written by Infra Mint
   ([runbook](../docs/runbooks/job-engine-credentials.md)).
