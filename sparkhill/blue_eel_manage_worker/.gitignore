@@ -1,6 +1,8 @@
 # Cloudflare Workers/Pages
 .dev.vars
 .wrangler/
+# wrangler.toml without [build], for ../blue_eel/e2e/manage-worker.ts
+.wrangler.e2e.toml
 wrangler.toml.backup
 
 # Node modules (if using npm for wrangler)

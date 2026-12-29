@@ -113,9 +113,10 @@ mise's version service. Follow these steps there; each one is safe to repeat.
      The task also skips tests tagged `@network`, which need a service the
      sandbox can't reach (cahokia's Auth0 sign-in); tag any such test that
      way. PR CI runs every browser and every test.
-     Blue Eel's tests build and start a Worker each, too much for four at
-     once on 4 cores: set `PLAYWRIGHT_WORKERS=1` or `2` there, which also
-     gives each test CI's one retry and time limit.
+     Blue Eel runs four tests at once, which 4 free cores manage since its
+     API Worker is built once a run (2026-12-29). On a smaller or busy
+     machine set `PLAYWRIGHT_WORKERS=1` or `2`, which also gives each test
+     CI's one retry and time limit.
 
    With nothing usable, outside CI (when `CI` is unset) the task skips the
    tests with "Playwright tests not checked here; PR CI runs them" instead of

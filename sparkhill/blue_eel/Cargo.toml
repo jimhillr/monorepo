@@ -101,9 +101,14 @@ codegen-units = 1
 panic = "abort"
 strip = "debuginfo"
 
+# No debug info: it was 148 of the test page's 157 MB, which every one of the
+# browser tests loads again, and made the build twice as slow. Panics still
+# name their file and line.
 [profile.wasm-dev]
 inherits = "dev"
 opt-level = 1
+debug = false
+strip = "debuginfo"
 
 [profile.server-dev]
 inherits = "dev"

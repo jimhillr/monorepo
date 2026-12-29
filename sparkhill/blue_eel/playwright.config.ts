@@ -1,3 +1,4 @@
+import { availableParallelism } from 'node:os';
 import { defineConfig, devices } from '@playwright/test';
 
 /**
@@ -30,8 +31,10 @@ function device(name: keyof typeof devices) {
 }
 
 /* A machine too small for four tests at once sets PLAYWRIGHT_WORKERS, and
-   gets CI's retry and time limit too (standards/docs/git-hooks.md). */
-const workers = Number(process.env.PLAYWRIGHT_WORKERS) || (process.env.CI ? 2 : 4);
+   gets CI's retry and time limit too (standards/docs/git-hooks.md). CI runs
+   one test per core: 4 on GitHub's runner for a public repository, 2 on a
+   private one's. */
+const workers = Number(process.env.PLAYWRIGHT_WORKERS) || (process.env.CI ? Math.min(4, availableParallelism()) : 4);
 const slow = !!process.env.CI || !!process.env.PLAYWRIGHT_WORKERS;
 
 export default defineConfig({
@@ -48,10 +51,9 @@ export default defineConfig({
   /* The unoptimised dev build loads slowly on CI runners, and the level
      tests trace several letters. */
   timeout: slow ? 90 * 1000 : 60 * 1000,
-  /* A tab that loads the 147 MB debug build again and again takes 4 times as
-     long for one load in about 20 (3.3 s against 0.8 s on an idle machine,
-     never in a fresh tab), and over 5 s on a busy one. A live site is the
-     small release build, so it keeps the default 5 s. */
+  /* A page of the unoptimised dev build can take several seconds to draw
+     while other tests keep the machine busy. A live site is the small
+     release build, so it keeps the default 5 s. */
   expect: { timeout: liveURL ? 5_000 : 15_000 },
   workers,
   reporter: 'list',

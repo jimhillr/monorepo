@@ -1,6 +1,6 @@
 import { execFileSync, spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import { closeSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { createServer } from 'node:net';
+import { closeSync, cpSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer, type AddressInfo, type Server } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -9,8 +9,10 @@ import { join, resolve } from 'node:path';
  * for the end-to-end guardian and expert tests. Set up the way its own
  * tests/e2e.rs does: built with worker-build, a stand-in assets folder, the
  * admin's relationship, and a local D1 with `migrations/` applied and one
- * appointed domain expert. Learner sharing (sparkhill decision 0006 item
- * 5) is turned on, for this run only, for Blue Eel's dev origin.
+ * appointed domain expert. The build and that first D1 are made once a run
+ * ({@link prepare}) and every Worker starts from them. Learner sharing
+ * (sparkhill decision 0006 item 5) is turned on, for this run only, for
+ * Blue Eel's dev origin.
  */
 
 /** The Worker's project folder, whose wrangler.toml and migrations are used. */
@@ -45,15 +47,18 @@ export function missingTools(): string[] {
   );
 }
 
-async function freePort(): Promise<number> {
-  return new Promise((done, fail) => {
-    const server = createServer();
-    server.once('error', fail);
-    server.listen(0, '127.0.0.1', () => {
-      const address = server.address();
-      server.close(() => (typeof address === 'object' && address ? done(address.port) : fail(new Error('no port'))));
+/** Two free ports, held together until both are known, so they differ. */
+async function freePorts(): Promise<[number, number]> {
+  const hold = () =>
+    new Promise<Server>((done, fail) => {
+      const server = createServer();
+      server.once('error', fail);
+      server.listen(0, '127.0.0.1', () => done(server));
     });
-  });
+  const servers = [await hold(), await hold()];
+  const [port, inspector] = servers.map((server) => (server.address() as AddressInfo).port);
+  await Promise.all(servers.map((server) => new Promise((done) => server.close(done))));
+  return [port, inspector];
 }
 
 function run(command: string, args: string[]): void {
@@ -63,25 +68,51 @@ function run(command: string, args: string[]): void {
   }
 }
 
+/** `wrangler.toml` without `[build]`, beside it so its relative paths hold; git ignores it. */
+const CONFIG = '.wrangler.e2e.toml';
+
+/** Where this run keeps what its Workers share: global-setup.ts makes it, and removes it at the end. */
+let shared = process.env.BLUE_EEL_E2E_SHARED;
+
 /**
- * Runs `worker-build` with the Worker's folder to itself: the sharing and
- * guardian tests run in parallel workers, and two builds writing the same
- * `build/` folder at once could leave it half written.
+ * Builds the Worker and its first D1, once a run: about a dozen spec files
+ * each start a Worker, in parallel workers, and a build takes half a minute
+ * even when nothing changed (wasm-opt runs again). The first to ask makes
+ * them while the others wait. Returns the D1 folder to copy.
+ *
+ * `wrangler dev` runs `[build]` itself, so the Workers are served from
+ * {@link CONFIG}, which has none: no second build, and none rewriting
+ * `build/` under a Worker that is already serving it.
  */
-async function build(): Promise<void> {
-  const lock = join(tmpdir(), 'blue-eel-api-worker-build.lock');
+async function prepare(): Promise<string> {
+  shared ??= mkdtempSync(join(tmpdir(), 'blue-eel-e2e-shared-'));
+  const state = join(shared, 'state');
+  const lock = join(shared, 'lock');
   const deadline = Date.now() + 15 * 60 * 1000;
   for (;;) {
+    // Renamed into place when whole, so it exists only once all is ready.
+    if (existsSync(state)) return state;
     try {
       closeSync(openSync(lock, 'wx'));
       break;
     } catch {
       if (Date.now() > deadline) throw new Error(`${lock} was held for 15 minutes`);
-      await new Promise((r) => setTimeout(r, 1000));
+      await new Promise((r) => setTimeout(r, 500));
     }
   }
   try {
+    if (existsSync(state)) return state;
     run('worker-build', ['--release']);
+    const config = readFileSync(join(WORKER_DIR, 'wrangler.toml'), 'utf8');
+    const served = config.replace(/^\[build\]\n(?:(?!\[).*\n)*/m, '');
+    if (served === config) throw new Error('wrangler.toml has no [build] to leave out');
+    writeFileSync(join(WORKER_DIR, CONFIG), served);
+    const making = join(shared, 'making');
+    rmSync(making, { recursive: true, force: true });
+    run('wrangler', ['d1', 'migrations', 'apply', 'DB', '--config', CONFIG, '--local', '--persist-to', making]);
+    run('wrangler', ['d1', 'execute', 'DB', '--config', CONFIG, '--local', '--persist-to', making, '--command', EXPERT]);
+    renameSync(making, state);
+    return state;
   } finally {
     rmSync(lock, { force: true });
   }
@@ -96,8 +127,8 @@ export class ManageWorker {
   ) {}
 
   /**
-   * Builds and starts the Worker for `learnerOrigin`, with `vars` set on
-   * top of `wrangler.toml`'s (learner sharing on, unless they say otherwise).
+   * Starts the Worker for `learnerOrigin`, with `vars` set on top of
+   * `wrangler.toml`'s (learner sharing on, unless they say otherwise).
    * `admin` is the admin's user ID, such as a stand-in tenant's `test|jim`.
    */
   static async start(
@@ -114,11 +145,11 @@ export class ManageWorker {
     writeFileSync(envFile, `AUTHZ_RELATIONSHIPS="${relationships(admin)}"\n`);
     const state = join(dir, 'state');
 
-    await build();
-    run('wrangler', ['d1', 'migrations', 'apply', 'DB', '--local', '--persist-to', state]);
-    run('wrangler', ['d1', 'execute', 'DB', '--local', '--persist-to', state, '--command', EXPERT]);
+    cpSync(await prepare(), state, { recursive: true });
 
-    const port = await freePort();
+    // Without a port of its own for the inspector, two Workers starting at
+    // once both pick wrangler's default, and one of them stops.
+    const [port, inspector] = await freePorts();
     const log = join(dir, 'wrangler.log');
     writeFileSync(log, '');
     const child = spawn(
@@ -127,7 +158,7 @@ export class ManageWorker {
         '-c',
         'exec wrangler "$@" >>"$LOG" 2>&1',
         'wrangler',
-        'dev', '--ip', '127.0.0.1', '--port', String(port),
+        'dev', '--config', CONFIG, '--ip', '127.0.0.1', '--port', String(port), '--inspector-port', String(inspector),
         '--persist-to', state,
         '--assets', assets,
         '--env-file', envFile,
@@ -137,7 +168,7 @@ export class ManageWorker {
     );
     const worker = new ManageWorker(`http://127.0.0.1:${port}`, dir, child);
     const deadline = Date.now() + 120_000;
-    while (Date.now() < deadline) {
+    while (Date.now() < deadline && child.exitCode === null) {
       try {
         if ((await fetch(`${worker.origin}/api/health`)).status === 200) return worker;
       } catch {
@@ -147,7 +178,7 @@ export class ManageWorker {
     }
     const text = worker.log();
     await worker.stop();
-    throw new Error(`wrangler dev did not start within 2 minutes; its log:\n${text}`);
+    throw new Error(`wrangler dev stopped, or did not start within 2 minutes; its log:\n${text}`);
   }
 
   /** What `wrangler dev` printed. */
@@ -163,7 +194,7 @@ export class ManageWorker {
   query(sql: string): Record<string, unknown>[] {
     const out = execFileSync(
       'wrangler',
-      ['d1', 'execute', 'DB', '--local', '--persist-to', join(this.dir, 'state'), '--json', '--command', sql],
+      ['d1', 'execute', 'DB', '--config', CONFIG, '--local', '--persist-to', join(this.dir, 'state'), '--json', '--command', sql],
       { cwd: WORKER_DIR, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
     );
     return JSON.parse(out)[0].results;
@@ -175,7 +206,7 @@ export class ManageWorker {
     writeFileSync(file, sql);
     execFileSync(
       'wrangler',
-      ['d1', 'execute', 'DB', '--local', '--persist-to', join(this.dir, 'state'), '--file', file],
+      ['d1', 'execute', 'DB', '--config', CONFIG, '--local', '--persist-to', join(this.dir, 'state'), '--file', file],
       { cwd: WORKER_DIR, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
     );
   }
