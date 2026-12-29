@@ -286,6 +286,46 @@ test('a tablet handed back before the account is read shows nothing of the adult
   await expect(page).toHaveURL(/\/$/);
 });
 
+/** The learner has the letters in front of them, ready to start. */
+async function onPractice(page: Page) {
+  await expect(page).toHaveURL(/\/letter$/);
+  await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeVisible();
+  await expect(page.locator('.practice-canvas')).toBeVisible();
+}
+
+test('Back during a session keeps the learner on their practice', async ({ page }) => {
+  await mock(page);
+  await page.goto('/session');
+  await page.getByRole('main').getByRole('button', { name: 'Sign in', exact: true }).click();
+  const form = page.getByRole('region', { name: 'Start a session' });
+  await expect(form).toBeVisible();
+  // The grown-up looks around before handing the tablet over.
+  await goToView(page, /Data/);
+  await goToView(page, /My learners/);
+  await goToView(page, /Start a session/);
+  await form.getByRole('radio', { name: 'Robin', exact: true }).check();
+  await form.getByRole('button', { name: 'Start', exact: true }).click();
+  await onPractice(page);
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await trace(page);
+  await expect(page.locator('main b')).toHaveText('c');
+
+  // Each Back would open one of the grown-up's pages.
+  for (let back = 0; back < 3; back += 1) {
+    await page.goBack();
+    await onPractice(page);
+    await expect(chip(page)).toContainText('Robin');
+  }
+  // They carry on at the letter they had reached.
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(page.locator('main b')).toHaveText('c');
+
+  // An address typed or kept from before does the same.
+  await page.goto('/learners');
+  await onPractice(page);
+  await expect(chip(page)).toContainText('Robin');
+});
+
 test('Back during a session never opens the adult\'s account', async ({ page }) => {
   await mock(page);
   await page.goto('/account');
@@ -298,8 +338,9 @@ test('Back during a session never opens the adult\'s account', async ({ page }) 
   await form.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page).toHaveURL(/\/letter$/);
   await page.goBack();
+  await onPractice(page);
   await page.goBack();
-  await expect(page).toHaveURL(/\/account$/);
+  await onPractice(page);
   await expect(chip(page)).toContainText('Robin');
   await expect(page.locator('body')).not.toContainText('pat@example.com');
   await expect(page.getByRole('button', { name: /Delete/ })).toHaveCount(0);

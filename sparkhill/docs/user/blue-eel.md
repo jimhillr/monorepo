@@ -589,6 +589,8 @@ them, so two learners sharing a tablet never mix. The session's Sequence
 and Technique are for that session only: when it ends, the tablet goes
 back to the ones saved in Practice settings.
 
+- **If the learner presses Back**, they stay on their practice: the pages
+  you had open don't show again until you sign in with **Grown-up**.
 - **To change something mid-session**, press **Grown-up** and sign in
   again. **My learners** opens with everything your account has, and the
   session goes on; press **Lock and hand back** to give the learner their

@@ -26,6 +26,7 @@ mod look;
 mod modes;
 #[cfg(feature = "native")]
 mod native;
+mod only_practice;
 mod pages;
 mod parts;
 mod patterns;
@@ -396,6 +397,9 @@ fn Shell() -> Element {
         }
     }));
     let locked = (session.phase)().locked();
+    // While a learner practices, Back never leaves them on a page of the
+    // grown-up's (src/only_practice.rs).
+    let astray = only_practice::use_only_practice(&(session.phase)(), use_route::<Route>());
     // The runway bar (src/health.rs) is behind its flag, and never shows to
     // a learner in a session: the explainer and its link are for grown-ups,
     // and a session has no way out of practice (decision 0007 item 5).
@@ -601,7 +605,7 @@ fn Shell() -> Element {
                         SignInStopped { stopped }
                     } else if let learner_session::Phase::Picking { token, class } = (session.phase)() {
                         GrownUpsPart { part: Part::ClassPictures { token, class } }
-                    } else {
+                    } else if !astray {
                         // A new page when a persona starts or stops, so
                         // none keeps what it read as the other account.
                         for on in [components::persona_bar::on_now(session)] {

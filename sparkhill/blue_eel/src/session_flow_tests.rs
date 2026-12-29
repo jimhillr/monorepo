@@ -1067,3 +1067,38 @@ fn a_deleted_account_opens_nothing() {
     assert!(!html.contains(">Signed in</span>"), "{html}");
     assert!(!html.contains("Delete only my Blue Eel data"), "{html}");
 }
+
+/// Every page Back can reach while a learner practices opens their
+/// practice, and nothing of the grown-up's.
+#[test]
+fn a_learner_in_a_session_only_ever_sees_practice() {
+    let robin = robin(NOW + 600);
+    let kept = (crate::way_back::load_js(), "/word".to_owned());
+    for page in [
+        "/session",
+        "/learners",
+        "/welcome",
+        "/data",
+        "/class",
+        "/account",
+        "/help",
+    ] {
+        let screen = app_at(
+            page,
+            &[boot(Some(&robin), None, false), clock(), kept.clone()],
+        );
+        let html = screen.html();
+        assert_has(
+            &html,
+            &["class=\"practice\"", ">Robin</span>", "learner-header"],
+        );
+        assert!(!html.contains("eel-page"), "{page}: {html}");
+    }
+    // The end of the course is the learner's own page.
+    let html = app_at(
+        "/congratulations",
+        &[boot(Some(&robin), None, false), clock(), kept],
+    )
+    .html();
+    assert_has(&html, &["You have graduated!"]);
+}
