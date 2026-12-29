@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-29T22:36:35.608798005Z",
+  "generated_at": "2026-12-29T23:13:33.329156555Z",
   "coverage": {
     "projects": 45,
-    "projects_with_requirements": 27,
+    "projects_with_requirements": 29,
     "percent": 15.8,
-    "musts_percent": 22.5,
+    "musts_percent": 21.4,
     "judged_percent": 19.1,
     "warn_below": 80.0,
     "warning": true
@@ -3167,16 +3167,110 @@
     },
     {
       "project": "pay",
-      "musts": 0,
-      "musts_in_production": 0,
+      "musts": 6,
+      "musts_in_production": 1,
       "coverage": {
-        "requirements": 0,
+        "requirements": 10,
         "met": 0,
         "percent": 0.0,
         "musts_met": 0,
+        "musts_percent": 0.0,
         "warning": true
       },
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "PAY-001",
+          "title": "Data meant for a site is never open to anyone else",
+          "priority": "must",
+          "verdict": "at-risk",
+          "reasons": [
+            "another-sites-check-is-refused has no ci results yet",
+            "only-the-sites-own-pages-ask has no ci results yet",
+            "the-refusal-says-why has no ci results yet"
+          ]
+        },
+        {
+          "requirement": "PAY-002",
+          "title": "A site pass can't be passed on, changed or kept",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "PAY-003",
+          "title": "A key is never shown",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "PAY-004",
+          "title": "Money is exact to the cent",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "PAY-005",
+          "title": "Every payment keeps the app and the link it came from",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "PAY-006",
+          "title": "A visitor's address is never kept",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "PAY-007",
+          "title": "One visitor can't use up everyone's share",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "PAY-008",
+          "title": "A checkout we shouldn't take never starts",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "PAY-009",
+          "title": "A refund or dispute is tied to its payment",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "PAY-010",
+          "title": "We can change payment vendor without changing the apps",
+          "priority": "could",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        }
+      ]
     },
     {
       "project": "performance",
@@ -3193,16 +3287,90 @@
     },
     {
       "project": "product_db",
-      "musts": 0,
-      "musts_in_production": 0,
+      "musts": 5,
+      "musts_in_production": 1,
       "coverage": {
-        "requirements": 0,
+        "requirements": 8,
         "met": 0,
         "percent": 0.0,
         "musts_met": 0,
+        "musts_percent": 0.0,
         "warning": true
       },
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "PRDB-001",
+          "title": "Nothing a person types can change a query",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "PRDB-002",
+          "title": "A change is kept whole or not at all",
+          "priority": "must",
+          "verdict": "at-risk",
+          "reasons": [
+            "a-refused-batch-keeps-nothing has no ci results yet"
+          ]
+        },
+        {
+          "requirement": "PRDB-003",
+          "title": "One product can't use up every product's writes",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "PRDB-004",
+          "title": "A deleted person's data is hidden at once, then erased",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "PRDB-005",
+          "title": "A product reaches only its own database",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "PRDB-006",
+          "title": "Made-up rows and real rows never mix",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "PRDB-007",
+          "title": "The live tables are the ones the product declared",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "PRDB-008",
+          "title": "We see a product nearing its limit before people do",
+          "priority": "could",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        }
+      ]
     },
     {
       "project": "psy_ents",
