@@ -65,9 +65,32 @@ jobs:
         with:
           persist-credentials: false
 
+      # The same step as in mise-projects.yml, which says why, so this
+      # restores the mise caches it saves.
+      - name: Find the tool set
+        id: toolset
+        shell: bash
+        working-directory: .
+        env:
+          PROJECT: ${{ matrix.project }}
+        run: |
+          dir=$PROJECT
+          tools=$(while :; do
+            if [ -f "$dir/mise.toml" ]; then cat "$dir/mise.toml"; echo; fi
+            [ "$dir" != . ] || break
+            dir=$(dirname "$dir")
+          done | awk '/^\[/ { tools = /^\[tools\]/; next }
+            tools && /=/ && !/^[[:space:]]*#/ {
+              sub(/[[:space:]]+#.*$/, ""); name = $0; sub(/[[:space:]]*=.*/, "", name)
+              if (!seen[name]++) print }' | LC_ALL=C sort)
+          printf '%s\n' "$tools"
+          echo "key=$(printf '%s' "$tools" | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+
       - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
         with:
           working_directory: ${{ matrix.project }}
+          cache_key: mise-tools-{{platform}}-p{{cache_period}}-${{ steps.toolset.outputs.key }}
+          cache_save: false  # mise-projects.yml saves it
 
       - name: mise run ci:deps
         run: mise run ci:deps

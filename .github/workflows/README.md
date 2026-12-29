@@ -42,7 +42,8 @@ Called by the three workflows below.
    Deploy runs also list every project marked `# deploy-on-every-push`
    (pane, whose snapshot reads the whole repo).
 2. **ci (&lt;project&gt;)** runs once per project: installs the project's tools
-   with `jdx/mise-action`, restores the project's Rust cache and
+   with `jdx/mise-action` (cached once per set of tools, so projects with
+   the same `[tools]` share an entry), restores the project's Rust cache and
    the admin CLIs' shared one (saved once, by the plan job), runs `mise run ci`, and
    then `mise run evals` (stage `ci` eval results in the job summary and a
    14-day artifact), and, when the `deploy` input is true, `mise run
@@ -460,6 +461,9 @@ On each ref it keeps only the newest `v0-rust-` cache of a family (the key
 without its environment and lockfile hashes) and the newest `release-` cache
 of a project, deletes any cache not
 restored for 3 days, and deletes `smoke-*` artifacts older than 2 days.
+Then, while the caches left are over 80% of their budget, it deletes the one
+restored longest ago. It fails, which turns pane's Actions storage light red,
+when caches or artifacts are still over budget after that.
 Without it main's superseded caches filled the 10 GB pool, GitHub evicted
 current caches, and builds ran cold. A manual run is a dry run unless
 `dry_run` is false; the summary lists what was (or would be) deleted and the

@@ -86,7 +86,7 @@ behind it. Triage can't fix this one: it asks Jim, with the runbook.
 | Infra mint | Quarterly, after Jim approves | a rotation run failed, so a minted password or token may be past its rotation date |
 | Temporary resources | Weekly | the weekly cleanup failed, so old previews, deployments or branches pile up toward their free-tier limits |
 | CI minutes | Daily | a workflow or job ran over its minutes budget yesterday. The run's summary names it |
-| Actions storage | Daily | the daily prune failed, so Actions caches and artifacts pile up past their budgets |
+| Actions storage | Daily | Actions caches or artifacts are still over their budgets after the daily prune, or the prune failed. The run's log lists the biggest groups of caches |
 
 ### Data
 
