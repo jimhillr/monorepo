@@ -52,6 +52,7 @@ jobs:
           echo "::error::no chores release that main recorded; see Tools CLIs"
           exit 1
       - name: Minutes against budgets
+        id: budgets
         env:
           GH_TOKEN: ${{ github.token }}
           JOBS: ${{ runner.temp }}/ci-jobs.jsonl
@@ -61,7 +62,7 @@ jobs:
           "$RUNNER_TEMP/tools/chores" forge minutes --repo github --days 1 \
             --threads 4 --check --out "$JOBS" > "$RUNNER_TEMP/minutes.md" || status=$?
           cat "$RUNNER_TEMP/minutes.md" >> "$GITHUB_STEP_SUMMARY"
-          exit "$status"
+          echo "status=$status" >> "$GITHUB_OUTPUT"
       - name: Keep the jobs as JSON Lines
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -75,7 +76,8 @@ jobs:
       # use the most (Jim, 2026-12-29: "We should track how the minutes are
       # trending"), from the daily files the step above kept. About 35 small
       # downloads, one at a time. It checks nothing, so it can't go red for
-      # a missing old file.
+      # a missing old file. It runs before the step that fails the job, because
+      # secret management serves a failed job's log only up to its last error.
       - name: Minutes trend
         if: always()
         continue-on-error: true
@@ -94,3 +96,8 @@ jobs:
           done
           "$RUNNER_TEMP/tools/chores" forge minutes --trend "$days" \
             | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Stop when over a budget
+        if: always() && steps.budgets.outputs.status != '0'
+        run: |
+          echo "::error::the minutes check did not pass; see Minutes against budgets"
+          exit 1

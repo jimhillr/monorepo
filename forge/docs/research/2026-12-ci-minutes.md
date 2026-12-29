@@ -48,7 +48,12 @@ commits that landed on `main` that day:
   shared code build most projects on every push. Reuse of a pull request's own
   passes landed late on Dec 24, so no full day here shows it yet.
 - **One job got slower.** Pull Request CI's p90 job was 358 seconds on
-  Dec 27, against 200 to 250 on Dec 18 to 20.
+  Dec 27, against 200 to 250 on Dec 18 to 20. It was 316 on Dec 28 (budget
+  300).
+- **First cut of the new push, Dec 29:** the audit runs prebuilt CLIs, so the
+  `plan` job every pull request run starts with went from 128 to 59 seconds.
+  The largest job left was Blue Eel's: 31 minutes a run, 22% of the billed
+  minutes in 32 pull request runs sampled Dec 28 and 29.
 - **Runtime cuts alone don't reach a private repository's 2,000 minutes a
   month.** That is about 66 a day, so at 40 landings a day each could use
   under 2 billed minutes. Cuts make our own runner cheap; the checks still

@@ -1209,6 +1209,28 @@ fn test_ci_minutes_reads_only_and_compiles_nothing() {
     assert!(!steps.contains("cargo "), "no cargo build in the daily job");
     // The day-to-day trend, from the files this job keeps.
     assert!(steps.contains("--trend"));
+    // The job goes red only after the trend: secret management serves a failed
+    // job's log up to its last error, so a trend printed later is lost.
+    let names: Vec<&str> = job["steps"]
+        .as_sequence()
+        .into_iter()
+        .flatten()
+        .filter_map(|step| step["name"].as_str())
+        .collect();
+    assert_eq!(
+        names.last_chunk(),
+        Some(&["Minutes trend", "Stop when over a budget"])
+    );
+    let stop = job["steps"].as_sequence().and_then(|steps| steps.last());
+    assert!(
+        stop.and_then(|step| step["if"].as_str())
+            .is_some_and(|when| when.contains("steps.budgets.outputs.status != '0'")),
+        "over budget still fails the job"
+    );
+    assert!(
+        steps.contains("status=$status"),
+        "the check hands its result over"
+    );
 }
 
 #[test]

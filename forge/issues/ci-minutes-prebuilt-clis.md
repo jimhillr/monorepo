@@ -18,9 +18,8 @@ Done 2026-12-23: pull-request-ci.yml's PR checks (Security summary 44 s, Cost su
 
 Done 2026-12-29: the audit in a pull request's `plan` job. `tools-clis.yml` publishes every CLI in [tools.lock](../ci/tools.lock) (`chores`, `cost`, `evals`, `risk`, `royalty`), the [prebuilt-clis action](../../.github/actions/prebuilt-clis/action.yml) fetches and verifies them, and `JIMHILLR_TOOLS_DIR` makes the audit run them. With all five there, the job also skips restoring the audit's Rust cache. `resources.sh` and `security-check.sh` no longer repeat a search for every name. Measured in a four-core cloud sandbox on one change to two Bear Down projects, starting as CI does (dependencies cached, our own crates and all of `royalty` to build): the audit took 87 s before and 23 s after, with the same findings. Fetching the CLIs is not in that number.
 
-Next, in order:
+On GitHub the `plan` job went from 128 s (average of 8 pull request runs before) to 59 s (3 runs after), and its Audit standards step from 64 s to 24 s. When a CLI still has to be built the job took 87 and 119 s.
 
-1. **Confirm on GitHub.** Once `chores creds runs --run <id>` shows step times, compare the `plan` job's steps on pull request runs before and after 2026-12-29, and write the numbers here.
-2. **Project jobs.** Each one restores the audit's cache and compiles the evals CLI (and `cost_cli` for cost evals) to report its results, once per changed project. On pull requests, fetch `evals` and `cost` with the same action, have `evals.sh` read `JIMHILLR_TOOLS_DIR`, and restore the cache only for a project whose own tasks build an admin CLI (`standards`, `bear_down/live`). Deploy jobs keep building from source.
+Next: **Project jobs.** Each one restores the audit's cache and compiles the evals CLI (and `cost_cli` for cost evals) to report its results, once per changed project. On pull requests, fetch `evals` and `cost` with the same action, have `evals.sh` read `JIMHILLR_TOOLS_DIR`, and restore the cache only for a project whose own tasks build an admin CLI (`standards`, `bear_down/live`). Deploy jobs keep building from source.
 
 Done 2026-12-29: one release of `chores`. All Licenses and the CI minutes check use the action too, and `tools-chores.yml` is gone.
