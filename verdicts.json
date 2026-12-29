@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-29T02:23:45.854902405Z",
+  "generated_at": "2026-12-29T02:51:10.278544855Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 27,
-    "percent": 17.5,
+    "percent": 17.7,
     "musts_percent": 25.1,
     "judged_percent": 21.2,
     "warn_below": 80.0,
@@ -1241,7 +1241,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed 5 of its last 7 cd runs"
+            "live-guide-for-another-team failed 4 of its last 7 cd runs"
           ]
         },
         {
@@ -1256,7 +1256,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed 5 of its last 7 cd runs"
+            "live-archive-index failed 4 of its last 7 cd runs"
           ]
         },
         {
@@ -1860,9 +1860,9 @@
       "musts": 2,
       "musts_in_production": 1,
       "coverage": {
-        "requirements": 8,
-        "met": 2,
-        "percent": 25.0,
+        "requirements": 9,
+        "met": 3,
+        "percent": 33.3,
         "musts_met": 1,
         "musts_percent": 50.0,
         "warning": true
@@ -1933,6 +1933,12 @@
           "requirement": "DSGN-008",
           "title": "An app can mark the season without getting in the way",
           "priority": "could",
+          "verdict": "met"
+        },
+        {
+          "requirement": "DSGN-009",
+          "title": "Every site and product can show a copyright line that stays current",
+          "priority": "should",
           "verdict": "met"
         }
       ]
