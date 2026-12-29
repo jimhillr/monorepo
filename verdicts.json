@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-29T03:00:07.957931949Z",
+  "generated_at": "2026-12-29T03:03:16.567741884Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 27,
@@ -3616,9 +3616,10 @@
           "requirement": "SPRK-011",
           "title": "A grown-up can get help, ask for support and send feedback",
           "priority": "should",
-          "verdict": "unknown",
+          "verdict": "at-risk",
           "reasons": [
-            "no production-stage results yet"
+            "privacy-page-stays-in-blue-eel has no ci results yet",
+            "privacy-questions-go-to-ask-for-help has no ci results yet"
           ]
         },
         {
