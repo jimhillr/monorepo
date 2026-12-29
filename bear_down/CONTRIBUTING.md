@@ -31,3 +31,9 @@ Decisions that shape the project go in `docs/decisions/` as numbered files
 (`NNNN-short-title.md`) with Context, Decision and Consequences sections. To
 change a decision, add a new record that supersedes the old one and mark the
 old one `Superseded by NNNN` instead of rewriting it.
+
+## Changing how the picks are made
+
+Read "Changing how the picks are made" in [AGENTS.md](AGENTS.md) first. A
+change to the picks is a change to one set of axioms, lemmas and proofs, and
+is judged by what it does to the whole method (Jim, 2026-12-29).
