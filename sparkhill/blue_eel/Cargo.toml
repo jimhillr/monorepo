@@ -63,7 +63,7 @@ js-sys = "0.3.107"
 # which its authors offer for a smaller wasm (about 30 KB compressed,
 # SPRK-013). `url` in Dioxus's router brings it, and every address Blue Eel
 # opens is ASCII.
-idna_adapter = "=1.0.0"
+idna_adapter = "=1.2.2"
 
 # Reads the learner notice for the privacy page and compiles the user guide
 # for the help page (build.rs), on the build machine only.
