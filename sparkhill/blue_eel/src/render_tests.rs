@@ -10,6 +10,7 @@ use crate::technique::Technique;
 use crate::test_device::{Screen, app_at, assert_has};
 use crate::tracing_check::{Measure, Reason, Verdict};
 use dioxus::prelude::*;
+use sparkhill_tracing::letters::{Letters, letter};
 
 /// The whole app (header, menu and the page) at `path`, for a new learner.
 fn page(path: &str) -> String {
@@ -90,6 +91,44 @@ fn home_greets_a_new_learner_and_begins_with_letters() {
     let letter = page("/letter");
     assert!(!letter.contains("class=\"brand\" aria-current"));
     assert!(letter.contains("<a href=\"/letter\" class=\"menu-item\" aria-current=\"page\""));
+}
+
+#[test]
+fn home_draws_the_first_letter_as_the_practice_screen_does() {
+    let html = page("/");
+    let shape = letter(Letters::default(), 'b').unwrap_or_else(|| panic!("no b"));
+    for stroke in crate::strokes::strokes(shape) {
+        assert_has(
+            &html,
+            &[&format!("class=\"guide-letter\" d=\"{}\"", stroke.d)],
+        );
+    }
+    // The cap, mean, base and beard lines, and no letter from a font.
+    let picture = html.split("class=\"guide-lines\"").nth(1);
+    let picture = picture.and_then(|rest| rest.split("</svg>").next());
+    let picture = picture.unwrap_or_else(|| panic!("no picture"));
+    assert_eq!(picture.matches("<line").count(), 4);
+    assert!(!picture.contains("<text"));
+    // It is the letter the practice opens with.
+    assert_eq!(crate::state::DEFAULT_LETTER_SEQUENCES[0][0], "b");
+    // The canvas's own colors.
+    let css = include_str!("../public/assets/app.css");
+    for (part, rule) in [
+        ("paper", ".shell .guide-lines {"),
+        ("lines", ".guide-lines line {"),
+        ("eel", ".guide-lines .guide-letter {"),
+    ] {
+        let color = crate::canvas_js::CANVAS_JS
+            .split(&format!("{part}: '#"))
+            .nth(1)
+            .and_then(|rest| rest.get(..6))
+            .unwrap_or_else(|| panic!("no {part} in canvas.js"));
+        assert!(
+            css.lines()
+                .any(|line| line.starts_with(rule) && line.contains(&format!("#{color}"))),
+            "{rule} should use the canvas's {part}, #{color}"
+        );
+    }
 }
 
 #[test]

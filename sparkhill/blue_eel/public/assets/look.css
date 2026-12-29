@@ -148,6 +148,19 @@
   stroke: var(--ds-color-text);
 }
 
+/* The home page's letter, in the tracing canvas's tokens (src/canvas.js). */
+:root[data-blueeel-look] .guide-lines {
+  background: var(--ds-color-surface);
+}
+
+:root[data-blueeel-look] .guide-lines line {
+  stroke: var(--ds-color-text);
+}
+
+:root[data-blueeel-look] .guide-lines .guide-letter {
+  stroke: var(--ds-color-info);
+}
+
 /* The practice page: the card, the buttons' row and the tracing paper. */
 :root[data-blueeel-look] .practice-card {
   background-color: var(--ds-color-hero);

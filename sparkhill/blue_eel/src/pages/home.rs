@@ -15,8 +15,10 @@ use crate::learner_session as session;
 use crate::place::{self, Place};
 use crate::progress;
 use crate::settings::{self, Settings};
+use crate::strokes::{number, strokes};
 use dioxus::document::eval;
 use dioxus::prelude::*;
+use sparkhill_tracing::letters::{Letter, Letters, letter};
 
 /// The main button's words on a device whose learner hasn't practiced.
 pub const TRY_A_LETTER: &str = "Try a letter";
@@ -98,29 +100,57 @@ pub fn Home() -> Element {
     }
 }
 
-/// A letter b on the guide lines a learner traces on, drawn here so the
-/// page needs no image file.
+/// The first letter a learner practices, as the practice screen draws it:
+/// its strokes from the app's own letter shapes, in the lettering version a
+/// new learner starts with, on the four guide lines. Drawn here, so the page
+/// needs no image file. The colors are `.guide-lines` in
+/// `public/assets/app.css`, the canvas's own (`canvas.js`).
 #[component]
 fn GuideLines() -> Element {
+    let shape = letter(Letters::default(), FIRST_LETTER);
     rsx! {
         svg {
-            view_box: "0 0 300 120",
+            view_box: shape.map(view_box),
             class: "guide-lines",
             role: "img",
-            "aria-label": "The letter b on the guide lines",
-            line { x1: "0", y1: "50", x2: "300", y2: "50", stroke: "#9CC3CF", stroke_width: "1.5", stroke_dasharray: "5 4" }
-            line { x1: "0", y1: "72", x2: "300", y2: "72", stroke: "#93A8B3", stroke_width: "1.5" }
-            line { x1: "0", y1: "96", x2: "300", y2: "96", stroke: "#072A40", stroke_width: "2" }
-            text {
-                x: "150",
-                y: "96",
-                text_anchor: "middle",
-                font_size: "96",
-                font_style: "italic",
-                font_family: "Georgia, 'Times New Roman', serif",
-                fill: "#0E7A80",
-                "b"
+            "aria-label": "The letter {FIRST_LETTER} on the guide lines",
+            for (y, class) in GUIDES {
+                line { class, x1: "-{LINE_REACH}", x2: "{LINE_REACH}", y1: "{y}", y2: "{y}" }
+            }
+            for stroke in shape.map(strokes).unwrap_or_default() {
+                path { class: "guide-letter", d: "{stroke.d}" }
             }
         }
     }
+}
+
+/// The letter the practice opens with.
+const FIRST_LETTER: char = 'b';
+
+/// The practice screen's guide lines in line units: cap, mean (dashed),
+/// base and beard.
+const GUIDES: [(u8, &str); 4] = [
+    (0, "guide-strong"),
+    (50, "guide-mean"),
+    (100, "guide-strong"),
+    (150, "guide-beard"),
+];
+
+/// How far the lines run each way, in line units: past the picture's edges
+/// however wide it is, as on the practice screen.
+const LINE_REACH: u16 = 2000;
+
+/// The part of the page the picture shows, in line units: the canvas's
+/// height (ten units past the cap and beard lines, `canvas.js`), with the
+/// letter in the middle.
+fn view_box(shape: &Letter) -> String {
+    const WIDTH: f64 = 425.0;
+    let xs = shape.strokes.iter().flatten().flatten().map(|p| p.0);
+    let (min, max) = xs.fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), x| {
+        (lo.min(x), hi.max(x))
+    });
+    format!(
+        "{} -10 {WIDTH} 170",
+        number(f64::midpoint(min, max) - WIDTH / 2.0)
+    )
 }

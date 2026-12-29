@@ -91,3 +91,26 @@ test('the design system look follows dark mode, canvas included', async ({ page 
   await expect.poll(async () => (await canvasColors(page)).paper).toBe('rgb(249, 247, 240)');
   await expect.poll(async () => (await canvasColors(page)).line).toBe('rgb(7, 42, 64)');
 });
+
+/** The home page's letter: its paper, its top guide line and its strokes. */
+const letterColors = (page: Page) =>
+  page.evaluate(() => {
+    const picture = document.querySelector('.guide-lines');
+    const line = picture?.querySelector('line');
+    const letter = picture?.querySelector('.guide-letter');
+    if (!picture || !line || !letter) return [];
+    return [getComputedStyle(picture).backgroundColor, getComputedStyle(line).stroke, getComputedStyle(letter).stroke];
+  });
+
+test('the home page draws its letter in the colors of the practice canvas, dark mode included', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/');
+  // The classic look: the canvas's paper, guide lines and demonstration.
+  await expect.poll(() => letterColors(page)).toEqual(['rgb(249, 247, 240)', 'rgb(7, 42, 64)', 'rgb(24, 183, 190)']);
+
+  await page.goto('/letter');
+  await pickLook(page, 'design-system');
+  await page.goto('/');
+  // The dark theme's surface, #16212c, text, #e8f1f7, and info, #539ac9.
+  await expect.poll(() => letterColors(page)).toEqual(['rgb(22, 33, 44)', 'rgb(232, 241, 247)', 'rgb(83, 154, 201)']);
+});

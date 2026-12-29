@@ -50,6 +50,7 @@ mod setup;
 mod setup_flow_tests;
 mod share;
 mod state;
+mod strokes;
 mod technique;
 #[cfg(test)]
 mod test_device;

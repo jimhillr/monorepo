@@ -5,9 +5,9 @@
 //! strokes one after another, the order and direction Blue Eel's
 //! demonstration plays (`.glyph-play` in `assets/manage.css`).
 
+use crate::strokes::{number, strokes};
 use dioxus::prelude::*;
 use sparkhill_tracing::letters::{Letter, Letters, letter};
-use std::fmt::Write as _;
 
 /// The guide lines in line units: cap, mean (dashed), base and beard
 /// (dotted), as Blue Eel and the contact sheets draw them.
@@ -23,43 +23,6 @@ const MARGIN: f64 = 14.0;
 
 /// The strokes the stylesheet staggers; later ones start with the last.
 pub const STAGGERED: usize = 6;
-
-/// One stroke, ready to draw.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Stroke {
-    /// The SVG path data, in line units.
-    pub d: String,
-    /// Where it starts.
-    pub start: (f64, f64),
-}
-
-/// `v` to one decimal place, without a trailing `.0`.
-fn number(v: f64) -> String {
-    let rounded = (v * 10.0).round() / 10.0;
-    let text = format!("{rounded:.1}");
-    let text = text.strip_suffix(".0").unwrap_or(&text).to_string();
-    if text == "-0" { "0".into() } else { text }
-}
-
-/// Each stroke of `letter` as path data, in writing order.
-#[must_use]
-pub fn strokes(letter: &Letter) -> Vec<Stroke> {
-    letter
-        .strokes
-        .iter()
-        .filter_map(|segments| {
-            let start = segments.first()?[0];
-            let mut d = format!("M {} {}", number(start.0), number(start.1));
-            for seg in segments {
-                d.push_str(" C");
-                for p in &seg[1..] {
-                    let _ = write!(d, " {} {}", number(p.0), number(p.1));
-                }
-            }
-            Some(Stroke { d, start })
-        })
-        .collect()
-}
 
 /// The area that holds `letter` and its guide lines, in line units: from
 /// the cap line to the beard line, as wide as its ink.
@@ -200,24 +163,6 @@ mod tests {
     }
 
     #[test]
-    fn a_stroke_starts_where_its_first_segment_does() {
-        let shape = a(LetterSet::Traced);
-        let first = &strokes(shape)[0];
-        let start = shape.strokes[0][0][0];
-        assert_eq!(first.start, start);
-        assert!(
-            first
-                .d
-                .starts_with(&format!("M {} {}", number(start.0), number(start.1)))
-        );
-        assert_eq!(
-            first.d.matches(" C").count(),
-            shape.strokes[0].len(),
-            "one C per segment"
-        );
-    }
-
-    #[test]
     fn the_view_box_holds_the_ink_and_the_guide_lines() {
         let shape = a(LetterSet::Ideal);
         let Frame {
@@ -237,12 +182,5 @@ mod tests {
         assert_eq!(stroke_class(0), "glyph-stroke glyph-stroke-1");
         assert_eq!(stroke_class(STAGGERED - 1), "glyph-stroke glyph-stroke-6");
         assert_eq!(stroke_class(20), "glyph-stroke glyph-stroke-6");
-    }
-
-    #[test]
-    fn numbers_are_short() {
-        assert_eq!(number(12.0), "12");
-        assert_eq!(number(12.34), "12.3");
-        assert_eq!(number(-0.01), "0");
     }
 }

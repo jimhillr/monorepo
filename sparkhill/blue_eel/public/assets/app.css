@@ -512,6 +512,12 @@ body { margin: 0; }
 .shell .session-ended { margin: 0; padding: 10px 14px; border-radius: 10px; background: #FFF4D6; border: 2px solid #B7791F; color: var(--eel-text); } /* ds-allow-raw-colour: the classic look's notice */
 .shell .landing-what { margin: 0; font-size: 1.15rem; color: var(--eel-text); }
 .shell .guide-lines { width: 100%; height: auto; max-height: 220px; background: #F9F7F0; border: 2px solid var(--eel-edge); border-radius: 12px; box-sizing: border-box; } /* ds-allow-raw-colour: the classic look's tracing paper */
+/* The practice canvas's lines and demonstration (src/canvas.js), at its
+   proportions, in line units. */
+.guide-lines line { stroke: #072A40; stroke-width: 1.5; } /* ds-allow-raw-colour: the canvas's guide lines */
+.guide-lines .guide-strong { stroke-width: 3; }
+.guide-lines .guide-mean { stroke-dasharray: 17 12; }
+.guide-lines .guide-letter { fill: none; stroke: #18B7BE; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; } /* ds-allow-raw-colour: the canvas's demonstration */
 /* `:root` and `a` so its weight and height win over look.css's buttons. */
 :root .shell a.btn-begin { display: flex; align-items: center; justify-content: center; min-height: 52px; box-sizing: border-box; background-color: var(--eel-action); color: var(--eel-paper); padding: 12px 32px; border-radius: 10px; font-size: 1.25rem; font-weight: 700; text-decoration: none; }
 .shell .grown-ups { color: var(--eel-text); width: 100%; }
