@@ -3,10 +3,10 @@ import { trace } from './trace';
 
 /**
  * The visitor's journey (sparkhill decision 0008 item 12): someone who
- * has never been here lands on the home page, sees what Blue Eel does and
- * what an account adds for grown-ups, and gets from **Try a letter** to a
- * first "Great job!" with no account, on a phone and on a tablet, with no
- * request leaving the site (SPRK-001, SPRK-006).
+ * has never been here lands on the home page, sees who Blue Eel is for,
+ * what it does and what an account adds for grown-ups, and gets from
+ * **Try a letter** to a first "Great job!" with no account, on a phone and
+ * on a tablet, with no request leaving the site (SPRK-001, SPRK-006).
  */
 
 /** Hosts only `dx serve` itself asks for (its dev-build toast's font); see privacy.spec.ts. */
@@ -31,7 +31,7 @@ for (const device of DEVICES) {
       await page.goto('/');
       await expect(page.getByRole('heading', { name: 'Blue Eel', exact: true })).toBeVisible();
       await expect(page.getByText('Writing made simple!')).toBeVisible();
-      await expect(page.getByText('Watch a letter being written, then trace it')).toBeVisible();
+      await expect(page.getByText('For children learning to write, including those with dyslexia. Watch a letter being written')).toBeVisible();
       await expect(page.getByRole('img', { name: 'The letter b on the guide lines' })).toBeVisible();
       // What an account adds is there for a grown-up, below the button.
       const grownUps = page.getByRole('region', { name: 'For grown-ups: what an account adds' });

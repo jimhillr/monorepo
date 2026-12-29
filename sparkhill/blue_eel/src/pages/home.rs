@@ -1,10 +1,10 @@
 //! The landing page (sparkhill decision 0008 item 1): for someone who has
-//! never been here. It says what Blue Eel does, shows a letter on the
-//! guide lines, and its main button is **Try a letter** (one tap to the
-//! first letter, no account, SPRK-001), or **Carry on** with the level
-//! this device's learner reached. Under it, **For grown-ups** says what an
-//! account adds (`components/grown_ups.rs`). It is prerendered and public,
-//! and reads only this device: nothing about the visitor is sent
+//! never been here. It says who Blue Eel is for and what it does, shows a
+//! letter on the guide lines, and its main button is **Try a letter** (one
+//! tap to the first letter, no account, SPRK-001), or **Carry on** with the
+//! level this device's learner reached. Under it, **For grown-ups** says
+//! what an account adds (`components/grown_ups.rs`). It is prerendered and
+//! public, and reads only this device: nothing about the visitor is sent
 //! (SPRK-006).
 
 use crate::Route;
@@ -21,8 +21,8 @@ use dioxus::prelude::*;
 /// The main button's words on a device whose learner hasn't practiced.
 pub const TRY_A_LETTER: &str = "Try a letter";
 
-/// What the app does, in one sentence.
-pub const WHAT_IT_DOES: &str = "Watch a letter being written, then trace it with a finger. Blue Eel says when it is right, and moves on from letters to words to capitals.";
+/// Who the app is for and what it does, in two short sentences.
+pub const WHAT_IT_DOES: &str = "For children learning to write, including those with dyslexia. Watch a letter being written, trace it, then move on to words and capitals.";
 
 #[component]
 pub fn Home() -> Element {
@@ -89,7 +89,7 @@ pub fn Home() -> Element {
                         span { class: "eel-soft", "Picks up where this device left off." }
                     }
                 }
-                p { class: "eel-plain eel-soft eel-soft-2", "Free. No account needed. Nothing leaves this device." }
+                p { class: "eel-plain eel-soft eel-soft-2", "Free. No account needed. Practice stays on this device unless a grown-up shares it." }
             }
             div { class: "landing-grown-ups",
                 ForGrownUps { heading: Some("For grown-ups: what an account adds") }

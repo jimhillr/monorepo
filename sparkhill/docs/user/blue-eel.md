@@ -16,9 +16,9 @@ progress is kept under their own name.
 
 1. Open <https://blue-eel.jimhillr.com> in a browser. Nothing
    needs installing and learners never sign in.
-2. The home page says **Blue Eel**, "Writing made simple!" and what the
-   app does, shows a letter on the guide lines, and has a **Try a
-   letter** button. Press **Try a letter** to start on the letters,
+2. The home page says **Blue Eel**, "Writing made simple!", who the app
+   is for and what it does, shows a letter on the guide lines, and has a
+   **Try a letter** button. Press **Try a letter** to start on the letters,
    beginning with **b**. On a device where the learner has practiced
    before, the button says **Carry on** with the level they reached
    (letters, words or capitals) and goes straight back to it.

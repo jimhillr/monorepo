@@ -102,7 +102,7 @@ one `h1` on every page, and no sideways scroll at 393 px or 1280 px.
   [nobody can reach it](../../issues/blue-eel-ask-panel-nobody-can-reach.md).
 - [Pinch zoom](../../issues/blue-eel-pinch-zoom-off-the-writing-area.md),
   [focus on a new page](../../issues/blue-eel-new-page-takes-focus.md) and
-  the [landing page's words](../../issues/blue-eel-landing-says-who-it-is-for.md)
+  the landing page's words (fixed on 2026-12-29)
   come from the 2026-12-24 runs, harvested together with this one.
 
 ## Not checked

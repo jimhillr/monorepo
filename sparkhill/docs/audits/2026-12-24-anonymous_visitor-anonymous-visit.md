@@ -38,8 +38,8 @@ without a press. No page showed anything from behind sign-in.
 In the order a newcomer would hit them.
 
 1. **The home page doesn't say who it is for.** Children are never
-   mentioned.
-   [blue-eel-landing-says-who-it-is-for](../../issues/blue-eel-landing-says-who-it-is-for.md)
+   mentioned. Fixed on 2026-12-29: the sentence under the title says it is
+   for children learning to write, including those with dyslexia.
 2. **The first letter shown isn't ours:** an italic Georgia b, not the
    shape the app teaches.
    [blue-eel-landing-letter-is-ours](../../issues/blue-eel-landing-letter-is-ours.md)

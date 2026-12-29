@@ -35,10 +35,10 @@ load it since 2026-11-27; the gaps that turned up are in
   tracing with no account, no setup and nothing to read.
 - Accept: the home page is a landing page
   ([decision 0008](decisions/0008-journeys-by-actor.md) item 1): it shows
-  "Blue Eel", "Writing made simple!", one sentence on what the app does
-  and a letter on the guide lines, and its first button is **Try a
-  letter**, which opens the letter level, whose first letter is b; on a
-  device whose learner has practiced it is **Carry on** with the level
+  "Blue Eel", "Writing made simple!", one or two sentences on who the app
+  is for and what it does, and a letter on the guide lines, and its first
+  button is **Try a letter**, which opens the letter level, whose first letter is b;
+  on a device whose learner has practiced it is **Carry on** with the level
   reached instead (SPRK-005). No sign-in or download is needed; what an
   account adds for grown-ups sits below the button and never stands in
   the way. The learner's name is optional, in Practice settings

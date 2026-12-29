@@ -65,11 +65,11 @@ fn home_greets_a_new_learner_and_begins_with_letters() {
         &[
             ">Blue Eel</h1>",
             ">Writing made simple!</h2>",
-            "Watch a letter being written, then trace it with a finger.",
+            "For children learning to write, including those with dyslexia. Watch a letter being written, trace it",
             "aria-label=\"The letter b on the guide lines\"",
             "<a href=\"/letter\" class=\"btn-begin\"",
             ">Try a letter</a>",
-            "Free. No account needed. Nothing leaves this device.",
+            "Free. No account needed. Practice stays on this device unless a grown-up shares it.",
             ">For grown-ups: what an account adds</h2>",
             ">Parents and guardians</strong>",
             ">Educators</strong>",
