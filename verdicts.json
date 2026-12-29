@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-29T03:03:16.567741884Z",
+  "generated_at": "2026-12-29T03:35:03.027970404Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 27,
@@ -1265,6 +1265,9 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
+            "live-first-forged-pass-under-load has no ci results yet",
+            "live-first-score-waits-for-nothing has no ci results yet",
+            "live-first-with-a-token-under-load has no ci results yet",
             "live-health-under-load has no ci results yet",
             "live-old-address-closed-under-load has no ci results yet",
             "live-pass-refused-under-load has no ci results yet",
