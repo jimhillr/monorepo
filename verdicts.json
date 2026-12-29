@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-29T20:21:00.455215617Z",
+  "generated_at": "2026-12-29T21:10:33.602557515Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 27,
-    "percent": 15.7,
-    "musts_percent": 22.0,
-    "judged_percent": 18.9,
+    "percent": 15.8,
+    "musts_percent": 22.5,
+    "judged_percent": 19.1,
     "warn_below": 80.0,
     "warning": true
   },
@@ -1149,21 +1149,18 @@
       "musts_in_production": 10,
       "coverage": {
         "requirements": 28,
-        "met": 17,
-        "percent": 60.7,
-        "musts_met": 7,
-        "musts_percent": 70.0,
-        "warning": true
+        "met": 19,
+        "percent": 67.9,
+        "musts_met": 8,
+        "musts_percent": 80.0,
+        "warning": false
       },
       "requirements": [
         {
           "requirement": "BEAR-001",
           "title": "Every game this week gets a verdict",
           "priority": "must",
-          "verdict": "not-met",
-          "reasons": [
-            "guide-page-verdicts failed in cd at 2026-12-29 20:20:02.512147304 UTC"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "BEAR-002",
@@ -1208,9 +1205,16 @@
           "requirement": "BEAR-008",
           "title": "The page says how fresh it is",
           "priority": "must",
-          "verdict": "not-met",
+          "verdict": "at-risk",
           "reasons": [
-            "guide-page-freshness failed in cd at 2026-12-29 20:20:02.512147304 UTC"
+            "live-info-under-load has no ci results yet",
+            "live-odds-at-forged-pass-under-load has no ci results yet",
+            "live-odds-at-with-a-pass-under-load has no ci results yet",
+            "live-odds-current-forged-pass-under-load has no ci results yet",
+            "live-odds-current-with-a-pass-under-load has no ci results yet",
+            "live-site-odds-forged-pass-under-load has no ci results yet",
+            "live-site-odds-with-a-pass-under-load has no ci results yet",
+            "live-visit-counted-under-load has no ci results yet"
           ]
         },
         {
@@ -1247,10 +1251,7 @@
           "requirement": "BEAR-014",
           "title": "A fan can look back at past weeks",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "past-weeks-page failed in cd at 2026-12-29 20:20:02.512147304 UTC"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "BEAR-015",
