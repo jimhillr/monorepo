@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-29T15:56:45.456637333Z",
+  "generated_at": "2026-12-29T20:21:00.455215617Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 27,
-    "percent": 17.9,
-    "musts_percent": 25.4,
-    "judged_percent": 21.2,
+    "percent": 15.7,
+    "musts_percent": 22.0,
+    "judged_percent": 18.9,
     "warn_below": 80.0,
     "warning": true
   },
@@ -1148,19 +1148,22 @@
       "musts": 10,
       "musts_in_production": 10,
       "coverage": {
-        "requirements": 27,
-        "met": 19,
-        "percent": 70.4,
-        "musts_met": 8,
-        "musts_percent": 80.0,
-        "warning": false
+        "requirements": 28,
+        "met": 17,
+        "percent": 60.7,
+        "musts_met": 7,
+        "musts_percent": 70.0,
+        "warning": true
       },
       "requirements": [
         {
           "requirement": "BEAR-001",
           "title": "Every game this week gets a verdict",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "not-met",
+          "reasons": [
+            "guide-page-verdicts failed in cd at 2026-12-29 20:20:02.512147304 UTC"
+          ]
         },
         {
           "requirement": "BEAR-002",
@@ -1205,16 +1208,9 @@
           "requirement": "BEAR-008",
           "title": "The page says how fresh it is",
           "priority": "must",
-          "verdict": "at-risk",
+          "verdict": "not-met",
           "reasons": [
-            "live-info-under-load has no ci results yet",
-            "live-odds-at-forged-pass-under-load has no ci results yet",
-            "live-odds-at-with-a-pass-under-load has no ci results yet",
-            "live-odds-current-forged-pass-under-load has no ci results yet",
-            "live-odds-current-with-a-pass-under-load has no ci results yet",
-            "live-site-odds-forged-pass-under-load has no ci results yet",
-            "live-site-odds-with-a-pass-under-load has no ci results yet",
-            "live-visit-counted-under-load has no ci results yet"
+            "guide-page-freshness failed in cd at 2026-12-29 20:20:02.512147304 UTC"
           ]
         },
         {
@@ -1251,7 +1247,10 @@
           "requirement": "BEAR-014",
           "title": "A fan can look back at past weeks",
           "priority": "should",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "past-weeks-page failed in cd at 2026-12-29 20:20:02.512147304 UTC"
+          ]
         },
         {
           "requirement": "BEAR-015",
@@ -1354,6 +1353,15 @@
         {
           "requirement": "BEAR-028",
           "title": "Every game links to its play by play",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "BEAR-029",
+          "title": "The best free way to listen to every game",
           "priority": "should",
           "verdict": "unknown",
           "reasons": [
@@ -3538,10 +3546,10 @@
       "musts_in_production": 15,
       "coverage": {
         "requirements": 33,
-        "met": 14,
-        "percent": 42.4,
-        "musts_met": 6,
-        "musts_percent": 35.3,
+        "met": 10,
+        "percent": 30.3,
+        "musts_met": 3,
+        "musts_percent": 17.6,
         "warning": true
       },
       "requirements": [
@@ -3696,13 +3704,19 @@
           "requirement": "SPRK-019",
           "title": "A family can see what Spark Hill offers and who teaches",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "no production result in the last 2 days"
+          ]
         },
         {
           "requirement": "SPRK-020",
           "title": "A family can get in touch from any page",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "no production result in the last 2 days"
+          ]
         },
         {
           "requirement": "SPRK-021",
@@ -3717,13 +3731,19 @@
           "requirement": "SPRK-022",
           "title": "A wrong address says so and leads home",
           "priority": "should",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "no production result in the last 2 days"
+          ]
         },
         {
           "requirement": "SPRK-023",
           "title": "The website keeps its visitors' browsers safe",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "no production result in the last 2 days"
+          ]
         },
         {
           "requirement": "SPRK-024",
@@ -3873,10 +3893,10 @@
       "musts_in_production": 3,
       "coverage": {
         "requirements": 5,
-        "met": 4,
-        "percent": 80.0,
-        "musts_met": 3,
-        "musts_percent": 75.0,
+        "met": 0,
+        "percent": 0.0,
+        "musts_met": 0,
+        "musts_percent": 0.0,
         "warning": true
       },
       "requirements": [
@@ -3884,19 +3904,28 @@
           "requirement": "TELE-001",
           "title": "Apps can send events from any page",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "no production result in the last 2 days"
+          ]
         },
         {
           "requirement": "TELE-002",
           "title": "Bad events are refused and nothing unexpected is stored",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "no production result in the last 2 days"
+          ]
         },
         {
           "requirement": "TELE-003",
           "title": "Opted-out page traffic and test traffic are never stored",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "no production result in the last 2 days"
+          ]
         },
         {
           "requirement": "TELE-004",
@@ -3911,7 +3940,10 @@
           "requirement": "TELE-005",
           "title": "Every response carries the security headers",
           "priority": "should",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "no production result in the last 2 days"
+          ]
         }
       ]
     },
