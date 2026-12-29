@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-29T04:12:12.308938057Z",
+  "generated_at": "2026-12-29T04:13:26.120481632Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 27,
-    "percent": 17.7,
-    "musts_percent": 25.1,
+    "percent": 17.8,
+    "musts_percent": 25.0,
     "judged_percent": 21.2,
     "warn_below": 80.0,
     "warning": true
@@ -3525,14 +3525,14 @@
     },
     {
       "project": "sparkhill",
-      "musts": 16,
+      "musts": 17,
       "musts_in_production": 15,
       "coverage": {
-        "requirements": 32,
-        "met": 12,
-        "percent": 37.5,
+        "requirements": 33,
+        "met": 13,
+        "percent": 39.4,
         "musts_met": 6,
-        "musts_percent": 37.5,
+        "musts_percent": 35.3,
         "warning": true
       },
       "requirements": [
@@ -3618,11 +3618,7 @@
           "requirement": "SPRK-011",
           "title": "A grown-up can get help, ask for support and send feedback",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "privacy-page-stays-in-blue-eel has no ci results yet",
-            "privacy-questions-go-to-ask-for-help has no ci results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "SPRK-012",
@@ -3799,6 +3795,15 @@
           "verdict": "at-risk",
           "reasons": [
             "api-schools-under-load has no ci results yet"
+          ]
+        },
+        {
+          "requirement": "SPRK-035",
+          "title": "The native app works like the website",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
           ]
         }
       ]
