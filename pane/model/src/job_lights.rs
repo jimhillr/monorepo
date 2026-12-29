@@ -17,7 +17,8 @@ use std::collections::BTreeSet;
 use serde::Deserialize;
 
 use crate::Health;
-use crate::job_reports::{BILLING, BillingReport, USAGE, UsageReport, row_light};
+use crate::eval_checks::live_checks;
+use crate::job_reports::{BILLING, BillingReport, REQUIREMENTS, USAGE, UsageReport, row_light};
 use crate::lights::Lookup;
 
 /// Every package in every lockfile against the OSV database
@@ -32,6 +33,9 @@ pub const INFRA_DRIFT: &str = "infra-drift";
 /// Every dependency's license against `standards/licenses.toml`
 /// (`operate/job_runner/src/licenses.rs`).
 pub const LICENSES: &str = "licenses";
+/// Every live site's evals and the repo's rules, daily
+/// (`operate/job_runner`, `evals-observe`).
+pub const LIVE_CHECKS: &str = "evals-observe";
 
 /// The live account against the code and the threat models
 /// (`operate/job_engine/src/public_surfaces.rs`).
@@ -46,7 +50,19 @@ pub const JOBS: [&str; 7] = [
     PUBLIC_SURFACES,
     USAGE,
     BILLING,
+    LIVE_CHECKS,
 ];
+
+/// The report `job`'s light reads, `reports/<this>.json`. The live checks keep
+/// no summary of their own: their results are in the eval results.
+#[must_use]
+pub fn report_name(job: &str) -> &str {
+    if job == LIVE_CHECKS {
+        REQUIREMENTS
+    } else {
+        job
+    }
+}
 
 /// How many packages or resources a reason names before it says how many more there are.
 const NAMED: usize = 3;
@@ -121,6 +137,7 @@ pub fn lookup(job: &str, answer: Result<Option<String>, String>) -> Lookup {
         PUBLIC_SURFACES => serde_json::from_str(&text).map(|r| public_surfaces(&r)),
         USAGE => serde_json::from_str(&text).map(|r| usage(&r)),
         BILLING => serde_json::from_str(&text).map(|r| billing(&r)),
+        LIVE_CHECKS => serde_json::from_str(&text).map(|r| live_checks(&r)),
         _ => return Lookup::NoAnswer(format!("pane doesn't know the job {job}")),
     };
     read.unwrap_or_else(|e| Lookup::NoAnswer(format!("{job}'s report can't be read: {e}")))
@@ -163,7 +180,7 @@ fn dependencies(report: &DependencyAudit) -> Lookup {
 }
 
 /// The first few names, then how many more there are.
-fn named<'a>(names: impl ExactSizeIterator<Item = &'a String>) -> String {
+pub(crate) fn named<'a>(names: impl ExactSizeIterator<Item = &'a String>) -> String {
     let more = names.len().saturating_sub(NAMED);
     let mut said: Vec<String> = names.take(NAMED).cloned().collect();
     if more > 0 {

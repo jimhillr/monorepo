@@ -95,7 +95,8 @@ The answer, also kept at `runs/<id>/result.json`:
   ([evals.md](../../standards/docs/evals.md#stages)). It keeps the last 8
   days of results in `reports/evals-observe.jsonl` and then makes the eval
   results again. A site that fails its evals is a result; the step itself
-  fails, and keeps nothing, only when not one site's check passes.
+  fails, and keeps nothing, only when not one site's check passes. Pane's Live
+  checks light goes red when the newest results are 2 days old.
 - **Eval results.** Every 6 hours, at 5 past, it runs `eval-results` on the
   newest commit of `evals-results`, works out every verdict again with the
   live checks in it, and writes `reports/requirements.json`

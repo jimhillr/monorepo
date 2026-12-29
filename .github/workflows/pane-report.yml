@@ -21,7 +21,8 @@
 #   dozens), unless main no longer has the lockfile or the package versions
 #   that try was about: GitHub never tries those again. Eval coverage is the
 #   figure and colour of its badge, from verdicts.json on the evals-results
-#   branch.
+#   branch; pane shows it only when our job runner's own figure, which counts
+#   the daily live checks too, is over 2 days old.
 #
 # The job proves who it is with its GitHub Actions OIDC token, for the
 # audience jimhillr-pane. Pane takes a report only from this file on main

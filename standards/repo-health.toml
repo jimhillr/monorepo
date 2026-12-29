@@ -174,6 +174,14 @@ image = "https://raw.githubusercontent.com/jimhillr/monorepo/evals-results/badge
 link = "https://github.com/jimhillr/monorepo/blob/evals-results/verdicts.json"
 
 [[domain.row]]
+area = "Live checks"
+runs = "Daily"
+checks = "Every live site and public Worker, asked what its evals ask, and the repo's own rules, on our [job runner](operate/job_runner/README.md) ([evals.md](standards/docs/evals.md#stages)). Pane's Eval coverage counts the results for 2 days"
+red = "No report: the checks have had no good run for 2 days, so look at the job runner, not at a site. Yellow means a live check failed, and the light names it: fix what it checks"
+pane = "/projects"
+job = ["evals-observe"]
+
+[[domain.row]]
 area = "Eval triage"
 runs = "Daily"
 checks = "Files a `FIX` or `TODO` issue for each requirement that is not green and has no open issue, on the `evals-triage` branch for PR triage to open ([evals.md](standards/docs/evals.md#triage))"

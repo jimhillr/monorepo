@@ -195,10 +195,14 @@ rating. An eval with a `path` reads the address from `DEPLOY_URL` in its
 project's `mise.toml`; give it `deploy` when the project has several. Run
 it by hand with `evals observe` ([evals/README.md](../../evals/README.md)).
 
-The results stay in our own storage, so today only pane's Eval coverage
-light counts them. The README badges, `verdicts.json` and triage read the
-`evals-results` branch and don't
-([to-do](../../operate/issues/jobs-evals-triage.md)).
+The results stay in our own storage, so only pane counts them: in its Eval
+coverage light and on its project pages, from the figure the job runner works
+out again every 6 hours. The README badges, `verdicts.json` and triage read
+the `evals-results` branch and don't
+([to-do](../../operate/issues/jobs-evals-triage.md)), so a badge can show
+less than pane. Pane's **Live checks** light turns red, No report, when the
+daily check has had no good run for 2 days, and its results then stop
+counting.
 
 ### Projects with no deploy
 

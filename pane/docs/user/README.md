@@ -214,7 +214,12 @@ wrote says "Not written down".
   light says what is wrong and what to do, in the product's own words.
   **Eval coverage**, under Quality, says how much of what our projects must
   do is proven in production: green from 80%, yellow from 60%, red below. Red
-  isn't a broken job, it is proof still to write.
+  isn't a broken job, it is proof still to write. It counts the daily checks
+  of our live sites, so it can be higher than the README's badge, and it can
+  be 6 hours behind a change.
+  **Live checks**, under Quality, is about those daily checks: yellow names a
+  check that failed, and red (No report) means they have had no good run for
+  2 days.
   **Google search audit**, under Quality, says when somebody last read
   Google's reports on our sites: yellow from 60 days, red (No report) from
   90 ([what to do](../../../standards/docs/runbooks/google-search-audit.md)).

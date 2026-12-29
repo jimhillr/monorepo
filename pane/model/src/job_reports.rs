@@ -24,7 +24,7 @@ pub const READABLE: [&str; 3] = [USAGE, BILLING, REQUIREMENTS];
 
 /// Both jobs run daily; a report is late after two days, as for the
 /// repo health lights.
-const LATE: u64 = 2 * 24 * 60 * 60;
+pub(crate) const LATE: u64 = 2 * 24 * 60 * 60;
 
 /// `free-tier-usage.json`, version 2.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]

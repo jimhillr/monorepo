@@ -8,6 +8,7 @@
 use std::fmt;
 
 pub mod backlog;
+pub mod eval_checks;
 pub mod health;
 pub mod job_lights;
 pub mod job_reports;

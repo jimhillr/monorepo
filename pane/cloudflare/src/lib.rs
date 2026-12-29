@@ -32,6 +32,7 @@ mod worker_glue {
     use auth_sdk_edge_flags::webcrypto;
     use futures_util::future::{Either, select};
     use js_sys::{Array, Function, Object, Promise, Reflect, Uint8Array};
+    use pane_model::eval_checks;
     use pane_model::job_runs::{self, Runs};
     use pane_model::lights::{self, Lookup, Report};
     use pane_model::privacy;
@@ -460,8 +461,13 @@ mod worker_glue {
         };
         let deletions = deletions::lookup(ask_account_service(env).await);
         let mut jobs = Vec::new();
+        let mut evals = Ok(None);
         for job in pane_model::job_lights::JOBS {
-            let said = read_job_report(env, job).await.map_err(|e| e.to_string());
+            let name = pane_model::job_lights::report_name(job);
+            let said = read_job_report(env, name).await.map_err(|e| e.to_string());
+            if name == pane_model::job_reports::REQUIREMENTS {
+                evals.clone_from(&said);
+            }
             jobs.push((job, pane_model::job_lights::lookup(job, said)));
         }
         let mut products = Vec::new();
@@ -470,12 +476,16 @@ mod worker_glue {
             products.push((address, said));
         }
         let job = |asked: &str| jobs.iter().find(|(job, _)| *job == asked);
-        let lookup = |asked: &str| match &read {
+        let posted = |asked: &str| match &read {
             _ if asked == deletions::SERVICE => deletions.clone(),
             _ if let Some((_, said)) = job(asked) => said.clone(),
             _ if let Some((_, said)) = products.iter().find(|(at, _)| at == asked) => said.clone(),
             Err(why) => Lookup::Failed(why.clone()),
             Ok(rows) => Lookup::Found(rows.iter().find(|r| r.workflow == asked).map(|r| r.run())),
+        };
+        let lookup = |asked: &str| match posted(asked) {
+            said if asked == lights::EVALS => eval_checks::coverage(said, &evals, now),
+            said => said,
         };
         Ok(lights::report(&health, &lookup, now))
     }
