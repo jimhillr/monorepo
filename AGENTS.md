@@ -323,6 +323,11 @@ repo, rather than in any one agent tool's settings.
   test: moving `blue-eel.jimhillr.com` to its own domain should be a small
   change. Design and the to-dos that get there:
   [decision 0055](standards/docs/decisions/0055-each-product-stands-on-its-own.md).
+- **A copyright line everywhere (Jim, 2026-12-28).** "We should have a
+  copyright mention on every one of our sites and products." It shows the
+  current year, read when the page is, never typed in: `SiteFooter` has it,
+  and everything else uses `design_system_copyright`. Rules:
+  [standards/docs/copyright.md](standards/docs/copyright.md) (COPY rules).
 - **Planes and kinds (Jim, 2026-11-28).** Every project is in one plane
   (dev, shared or product) and has one kind (app, service, library or
   tooling), both set in its `docs/project.toml`;

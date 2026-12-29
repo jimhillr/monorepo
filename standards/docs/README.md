@@ -15,6 +15,7 @@ This directory contains development standards and guidelines for the monorepo.
 - [Agreements](./agreements.md) - One live version of anything people agree to: the version kept in the product's database, everyone asked again when it changes (AGR rules)
 - [Project isolation](./project-isolation.md) - Every project independent; shared live resources documented with migration guides
 - [Product identity](./product-identity.md) - Each product's name, address, mail and look in one file, `docs/product.toml`, read at build time (ISO-006 to ISO-009)
+- [Copyright line](./copyright.md) - Every site and product shows who holds the copyright, with a year that stays current (COPY rules)
 - [Cost](./cost.md) - Each project's cost analysis (`docs/cost.toml`), the cost check and how an expense is approved
 - [Evals](./evals.md) - Product requirements (`docs/requirements.md`) and the evals that check them (`evals.toml`)
 - [Money](./money.md) - The financial ledger's monthly statements and the runway, written by `cost money`

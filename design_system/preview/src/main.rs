@@ -116,6 +116,17 @@ fn page(ds: &DesignSystem, themes: &[(String, String, Vec<Resolved>)], app_css: 
     )
 }
 
+/// `html` with the copyright line at its foot. The year is the one the site
+/// is built in.
+fn with_footer(html: &str) -> String {
+    let line = design_system_copyright::html(design_system_copyright::this_year());
+    html.replacen(
+        "</main>\n",
+        &format!("</main>\n<footer>\n<p>{line}</p>\n</footer>\n"),
+        1,
+    )
+}
+
 fn fonts_css(dir: &Path) -> Result<String, String> {
     let mut out = String::new();
     let mut files: Vec<String> = fs::read_dir(dir)
@@ -177,13 +188,14 @@ fn build(dir: &Path, out: &Path) -> Result<usize, String> {
         fs::write(out.join(name), text).map_err(|e| format!("{name}: {e}"))
     };
     fs::create_dir_all(out.join("fonts")).map_err(|e| format!("{}: {e}", out.display()))?;
-    write("index.html", &html)?;
+    let write_page = |name: &str, html: &str| write(name, &with_footer(html));
+    write_page("index.html", &html)?;
     let head = format!(
         "<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<link rel=\"stylesheet\" href=\"fonts.css\">\n<link rel=\"stylesheet\" href=\"tokens.css\">\n<link rel=\"stylesheet\" href=\"base.css\">\n<style>{PAGE_CSS}</style>\n"
     );
-    write("icons.html", &icons::sheet(&head))?;
-    write("runway.html", &runway::sheet(&head))?;
-    write("seasons.html", &seasons::sheet(&head))?;
+    write_page("icons.html", &icons::sheet(&head))?;
+    write_page("runway.html", &runway::sheet(&head))?;
+    write_page("seasons.html", &seasons::sheet(&head))?;
     write("fonts.css", &fonts_css(&fonts)?)?;
     for (from, to) in [
         ("dist/tokens.css", "tokens.css"),
@@ -277,6 +289,15 @@ mod tests {
             "Strict-Transport-Security:",
         ] {
             assert!(headers.contains(name), "{name}");
+        }
+    }
+
+    #[test]
+    fn every_page_ends_with_this_years_copyright() {
+        let line = design_system_copyright::html(design_system_copyright::this_year());
+        for sheet in [icons::sheet(""), runway::sheet(""), seasons::sheet("")] {
+            let html = with_footer(&sheet);
+            assert!(html.contains(&format!("<p>{line}</p>\n</footer>\n</body>")));
         }
     }
 

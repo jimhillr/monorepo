@@ -9,6 +9,7 @@ license.workspace = true
 workspace = true
 
 [dependencies]
+design_system_copyright = { workspace = true }
 design_system_model = { workspace = true }
 design_system_health = { workspace = true }
 design_system_icons = { workspace = true }

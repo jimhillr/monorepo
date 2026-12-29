@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["model", "cli", "palette", "dioxus", "preview", "privacy", "favicon", "favicons", "icons", "health", "pretend_device", "i18n", "i18n_build", "seasons"]
+members = ["model", "cli", "palette", "dioxus", "preview", "privacy", "favicon", "favicons", "icons", "health", "pretend_device", "i18n", "i18n_build", "seasons", "copyright"]
 
 [workspace.package]
 version = "0.1.0"
@@ -15,6 +15,7 @@ expect_used = "warn"
 unsafe_code = "forbid"
 
 [workspace.dependencies]
+design_system_copyright = { path = "copyright" }
 design_system_model = { path = "model" }
 design_system_favicon = { path = "favicon" }
 design_system_health = { path = "health" }

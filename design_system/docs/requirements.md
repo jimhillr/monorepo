@@ -102,3 +102,14 @@ use the tokens check their own pages.
   at rest from the start with reduced motion; it is hidden from screen
   readers and gone in accessible mode; it reads only the device's date and
   asks for, stores and sends nothing; a page built ahead shows no season.
+
+## DSGN-009: Every site and product can show a copyright line that stays current
+
+- Priority: should
+- Why: Jim, 2026-12-28: "we should have a copyright mention on every one of
+  our sites and products", for "the current year".
+- Accept: `SiteFooter` ends with the copyright line, and `Copyright` puts
+  it anywhere else; the year is read from the clock when the line is drawn,
+  so it changes on New Year's Day without a release; a Worker can bring the
+  year of a page built ahead up to date (`with_year`); the holder's name is
+  written in one place; and the preview site shows the line.

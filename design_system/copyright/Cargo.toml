@@ -1,0 +1,9 @@
+[package]
+name = "design_system_copyright"
+description = "The copyright line every site and product shows, with a year that stays current by itself (standards/docs/copyright.md). No dependencies."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true

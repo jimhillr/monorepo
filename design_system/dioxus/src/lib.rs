@@ -31,6 +31,8 @@ pub use consent_ask::{ConsentAsk, consent_asks};
 mod consent_ui;
 pub use consent_ui::{ConsentProvider, ConsentScript, PrivacyChoices, use_consent};
 pub use design_system_privacy::Purpose;
+mod copyright;
+pub use copyright::Copyright;
 mod footer;
 mod icons;
 mod scheme;

@@ -692,9 +692,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "design_system_copyright"
+version = "0.1.0"
+
+[[package]]
 name = "design_system_dioxus"
 version = "0.1.0"
 dependencies = [
+ "design_system_copyright",
  "design_system_health",
  "design_system_i18n",
  "design_system_icons",

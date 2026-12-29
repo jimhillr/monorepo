@@ -75,8 +75,10 @@ before first paint, also inline `design_system_dioxus::head_script(...)` in
 the app's `index.html`.
 
 Every app ends its page with the standard `SiteFooter`: a labelled list of
-links (About, Privacy, Help, Source, or any `FooterLink::new`) and "{app}
-by jimhillr". Privacy is required (decision 0001); link `/privacy` once the
+links (About, Privacy, Help, Source, or any `FooterLink::new`), "{app}
+by jimhillr" and the copyright line with the current year. An app with a
+footer of its own puts `Copyright {}` in it, and a page without Dioxus uses
+`design_system_copyright` ([the rules](../standards/docs/copyright.md)). Privacy is required (decision 0001); link `/privacy` once the
 app serves one. Appearance controls don't belong in it: accessible mode
 and reduced motion follow the device, and an app that wants a light/dark
 switch puts the one-tap `SchemeToggle` in its header (Jim, 2026-12-05). It
@@ -412,13 +414,14 @@ js/theme.js          applies the saved theme choice; inline it in <head>
 model/               design_system_model: parse, resolve, contrast maths
 cli/                 design_system_cli: render and check
 palette/             design_system_palette: the values as Rust constants (generated)
-dioxus/              design_system_dioxus: Stylesheets, ThemePicker, SchemeToggle, SiteFooter, AccountButton, PersonaBanner, ConsentProvider, RunwayBar, SeasonalTouch, use_theme for Dioxus 0.7
+dioxus/              design_system_dioxus: Stylesheets, ThemePicker, SchemeToggle, SiteFooter, Copyright, AccountButton, PersonaBanner, ConsentProvider, RunwayBar, SeasonalTouch, use_theme for Dioxus 0.7
 i18n/                design_system_i18n: translated text, falling back to en-US, with message ids and arguments checked at compile time; the shared components' words are in locales/en-US/ (docs/i18n.md)
 i18n_build/          design_system_i18n_build: the build script half, one Rust constant per message
 privacy/             design_system_privacy: the standard privacy page as static HTML, from docs/privacy/policy.md and an app's docs/privacy.toml
 privacy_inbox/       the Email Worker behind privacy@jimhillr.com: keeps each request, answers at once, lists open ones to pane (its own project, decision 0005)
 health/              design_system_health: runway bar levels, words, no-JavaScript HTML, thresholds, modes, the health API's answer and its reader, and the 503/429 answers (no dependencies)
 seasons/             design_system_seasons: which season or special day a date is in, and its shape (no dependencies)
+copyright/           design_system_copyright: the copyright line, its holder and a year that stays current, for apps, Workers and pages built ahead (no dependencies)
 dioxus/assets/       tokens.css and base.css (generated copies of dist/), linked in the browser
 dioxus/assets/design-system-fonts/
                      Atkinson Hyperlegible and Press Start 2P (SIL OFL), latin subsets, and fonts.css

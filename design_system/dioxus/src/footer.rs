@@ -19,8 +19,9 @@
 //!
 //! Appearance is not here: the scheme follows the device (or a one-tap
 //! toggle in the header) and accessible mode follows the device's contrast
-//! setting, so the footer holds only links.
+//! setting, so the footer holds only links and the copyright line.
 
+use crate::Copyright;
 use design_system_i18n::{Label, msg, tr, use_i18n};
 use dioxus::prelude::*;
 
@@ -80,8 +81,8 @@ impl FooterLink {
 }
 
 /// The footer: the app's links in a labelled list, then "{app} by
-/// jimhillr". Anything the app passes as children (such as when its data
-/// was updated) goes above the links.
+/// jimhillr" and the [`Copyright`] line. Anything the app passes as children
+/// (such as when its data was updated) goes above the links.
 #[component]
 pub fn SiteFooter(
     app: String,
@@ -106,7 +107,11 @@ pub fn SiteFooter(
                     }
                 }
             }
-            p { class: "ds-site-footer-by", {by} }
+            p { class: "ds-site-footer-by",
+                {by}
+                " · "
+                Copyright {}
+            }
         }
     }
 }
