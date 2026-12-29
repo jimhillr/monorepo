@@ -1,7 +1,7 @@
 # 0009. Blue Eel gets native apps, built from the web app's own code
 
-- Status: Accepted (Jim, 2026-12-25: "Approve as written"); item 3 changed
-  2026-12-29 at Jim's ask
+- Status: Accepted (Jim, 2026-12-25: "Approve as written"); items 3 and 4
+  changed 2026-12-29 at Jim's ask
 - Date: 2026-12-24
 - Deciders: Jim
 - Asked by: Jim, 2026-12-24: "Yes let's design and roadmap launching iOS
@@ -73,6 +73,18 @@ Choose **B**. Each item is a default, so Jim can answer "yes to all".
    The file is left out of iCloud and Google backups: a learner's name in
    a cloud backup would break SPRK-006. The cost is that a lost tablet
    loses its progress, and progress on the website doesn't move over.
+
+   **Only the store differs; the logic is one Rust module** (Jim,
+   2026-12-29: "Why not just use a small sqlite? ... research a pattern
+   that is more consistent. We want as much shared logic as possible."; he
+   chose this over SQLite). Everything that decides what is kept (carrying
+   over a guest's practice, forgetting a learner, settings during a
+   session, the learners a device knows, putting a place back) is written
+   once in Rust and used by the website and the app. Under it is a store
+   with four calls: get, set, remove and list the keys. On the website the
+   store is `localStorage`; in the app it is the file. `device.js` keeps
+   only those four calls, and one set of cases tests the logic. See
+   [Why not SQLite](#why-not-sqlite).
 5. **Fingers and pens.** Today's touch and palm rules carry over and are
    checked on a real iPad with Apple Pencil and a real Android tablet with
    a pen before release. The canvas stays; Bevy is still the experts' call.
@@ -129,7 +141,7 @@ and a platform reason.
 | --- | --- | --- |
 | Sign-in replaces the page | Sign-in opens the system's own browser, then comes back to the app | The [native sign-in plan](../../../auth_sdk/docs/plans/2026-11-native-sign-in.md): an app must not see the password |
 | The page calls the API Worker and sends Ask for help and Send feedback to its own address | The app's Rust code sends the same requests to the same addresses | The window has no web address of its own, and its policy names no website |
-| Settings and progress are in `localStorage` | They are in a file in the app's own folder | Item 4 |
+| Settings and progress are in `localStorage` | They are in a file in the app's own folder; the code that decides what is kept is the same | Item 4 |
 | Links out open a tab | They open the system's browser | A window has no tabs |
 | Invitation, claim, setup and private help links open Blue Eel | They open the website, until the app can take them over | Needs each store's app identifier first |
 | Grown-ups' pages open with a press | In an app from a store, a grown-up answers a short question first | Apple's Kids category (1.3) asks for a parental gate before links out |
@@ -138,6 +150,35 @@ and a platform reason.
 
 Without a connection, practice, Practice settings, Help and Privacy work.
 Everything else needs one, and says so.
+
+## Why not SQLite
+
+Jim asked on 2026-12-29 whether a small SQLite database in both the
+website and the app would be more consistent than a file beside
+`localStorage`. What Blue Eel keeps is a small flat set of text keys. The
+part that was written twice was the logic over them, in JavaScript for the
+website and in Rust for the app, and a different store would not have
+removed that.
+
+Measured 2026-12-29 with `rusqlite` 0.44 and `sqlite-wasm-rs` 0.7.1, built
+as the release builds (`opt-level = "z"`, `wasm-opt -Oz`), database in
+memory only:
+
+| | Money | Effort | First visit | Two tabs | Saved progress | Against |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Shared Rust logic, thin store** | $0 | 1 thread | About today's 570 KB | As today | Untouched | Two small stores to keep |
+| The same, with a SQLite file in the app | $0 | 1 thread, more on each tablet build | The same | As today | Untouched | C code to build for iPad and Android; no more logic shared |
+| SQLite in both | $0 | About 3 threads | Adds 465 KB compressed, about 300 to 365 KB with search, sessions and JSON left out; SPRK-013's limit is 600 KB | One at a time | Copied over on a first load | Below |
+
+SQLite in the browser also needs a worker. The only store `sqlite-wasm-vfs`
+0.3.1 has that lasts is the browser's private file system, which
+"requires a secure context and a dedicated worker", and "concurrent
+connections to the same database and WAL are not supported". Blue Eel's
+content security policy has `worker-src 'none'`. SQLite's own store over
+`localStorage` (kvvfs) belongs to its JavaScript build, not a Rust one.
+
+The store is four calls, so the app's file can become a SQLite file later
+without touching the logic, if what is kept ever needs queries.
 
 ## What the stores ask of an app for children
 
