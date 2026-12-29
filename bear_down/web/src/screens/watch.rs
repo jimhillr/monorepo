@@ -280,3 +280,76 @@ fn an_older_guide_without_a_watch_section_shows_no_links_to_it() {
     assert_eq!(by_class(&html, "watch-link").len(), 1);
     assert_eq!(by_class(&html, "watch-on").len(), 1);
 }
+
+/// Listening is beside watching (BEAR-029): free for every game in market,
+/// and out of market only where a free stream is open to all.
+#[test]
+fn listening_for_free_sits_beside_the_plan_and_under_each_game() {
+    let mut watch = watch();
+    // Guides have no time for week 18 until the league sets it.
+    for plan in ["in_market", "out_of_market"] {
+        let last = watch[plan]["games"]
+            .as_array_mut()
+            .and_then(|games| games.last_mut())
+            .unwrap_or_else(|| panic!("{plan} has no games"));
+        last["gametime"] = Value::Null;
+    }
+    let mut screen = plan(&watch, None);
+    let html = screen.html();
+    let games = items(&html, "watch-games").len();
+    assert_eq!(
+        text(one(&html, "watch-listen-total")),
+        format!("$0.00 for {games} of {games} games")
+    );
+    assert!(
+        text(one(&html, "watch-listen-how"))
+            .contains("your local station carries every Bears game, free on any radio")
+    );
+    let line = |html: &str, matchup: &str| {
+        let games = items(html, "watch-games");
+        let game = games
+            .iter()
+            .find(|game| text(game).contains(matchup))
+            .unwrap_or_else(|| panic!("no {matchup}"));
+        by_class(game, "watch-listen-game").first().map(|line| {
+            let [(_, href, _)] = &links(line)[..] else {
+                panic!("one link: {line}");
+            };
+            (text(line), href.clone())
+        })
+    };
+    let radio = (
+        "Listen free: ESPN Chicago 1000 AM, on any radio".to_string(),
+        "https://www.chicagobears.com/watch-live-games/ways-to-watch".to_string(),
+    );
+    assert_eq!(line(&html, "Jaguars at Bears"), Some(radio.clone()));
+    // Its time isn't set, but the local station has it anyway.
+    assert_eq!(line(&html, "Bears at Vikings"), Some(radio));
+
+    screen.pick(MARKET, "out");
+    let html = screen.html();
+    // Christmas is a national game.
+    assert_eq!(
+        line(&html, "Packers at Bears"),
+        Some((
+            "Listen free: Westwood One, on a phone or computer".to_string(),
+            "https://www.westwoodonesports.com/".to_string()
+        ))
+    );
+    // Neither team opens its stream on a Sunday afternoon.
+    assert_eq!(
+        line(&html, "Jaguars at Bears").map(|(words, _)| words),
+        Some("Listen: no free stream out of market. NFL+ has it, paid".to_string())
+    );
+    assert_eq!(line(&html, "Bears at Vikings"), None);
+    let block = text(one(&html, "watch-listen"));
+    assert!(
+        block.contains("1 game counts once its time is set."),
+        "{block}"
+    );
+    // What the rest would cost, to weigh against the plan's total.
+    assert!(
+        block.contains("NFL+ has the radio call of every game: $6.99 a month"),
+        "{block}"
+    );
+}

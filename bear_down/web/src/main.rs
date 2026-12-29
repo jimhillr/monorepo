@@ -666,7 +666,7 @@ fn PickedWeek(
         Some(Ok(r)) if place == Place::Schedule => {
             let key = format!("{}-{:?}", r.team, r.week);
             rsx! {
-                week_ahead::WeekAhead { key: "{key}", rooting: r.with_finals(), span, line: arm.line(), now, live_feed, clock }
+                week_ahead::WeekAhead { key: "{key}", rooting: r.with_finals(), in_market: (prefs.in_market)(), span, line: arm.line(), now, live_feed, clock }
             }
         }
         Some(Ok(r)) => {
@@ -1620,6 +1620,14 @@ fn GameRow(
         })
         .flatten();
     let played = status == kickoff::Status::Played;
+    let listen = game_links::listen_way(
+        &game.gameday,
+        game.gametime.as_deref(),
+        (&game.away, &game.home),
+        &team,
+        (prefs.in_market)(),
+        now,
+    );
     let card_class = match (pick.is_some() && !played, rank <= 2) {
         _ if played => "game played",
         (false, _) => "game neutral",
@@ -1656,7 +1664,7 @@ fn GameRow(
                             watch_view::WatchLink { prefs, text: "Watch plan".to_string() }
                         }
                     }
-                    game_links::GameLinks { id: game.id.clone(), team: team.clone() }
+                    game_links::GameLinks { id: game.id.clone(), team: team.clone(), listen }
                 }
                 div { class: "pick",
                     match pick.filter(|_| !played) {

@@ -8,7 +8,7 @@ whole week's schedule. Back to the [user guide](README.md).
 Bear Down works out the cheapest way to watch your team's remaining
 regular-season games at home, without an antenna.
 
-![The watch plan on a phone: Watch the Bears, In market, $37.97 for 5 of 6 games, then each game with its channel and service](phone-watch-plan.png)
+![The watch plan on a phone: Watch the Bears, In market, $19.99 for 1 of 2 games, Or just listen, $0.00 for 2 of 2 games, then each game with its channel, service and radio station](phone-watch-plan.png)
 
 1. Open **Watch** in the menu. At its top, pick **In market** if your
    local CBS and FOX stations are your team's, or **Out of market** if you
@@ -63,7 +63,16 @@ regular-season games at home, without an antenna.
    get a deal depends on you (a new subscriber, a member somewhere), so it
    is never taken off the total. The links are plain links: no affiliate
    codes and no tracking.
-5. **Picks** in the menu returns to this week's games, and so does your
+5. **Or just listen**, under the total, says how many of the same games you
+   can hear for free. In market that is every game, on your local station.
+   Out of market it is the national games (nights, holidays and most
+   Saturdays) on Westwood One, and the Sunday afternoon games where a team
+   lets everyone listen on a computer. The league keeps those streams off
+   phones outside a team's home area. Under each game, **Listen free** links
+   to the station or stream and says what it works on. When a game has no
+   free stream where you are, it says so, and the page gives the price of
+   NFL+, which has every game's radio call.
+6. **Picks** in the menu returns to this week's games, and so does your
    browser's Back button. The watch plan has its own link
    ([bear-down.jimhillr.com/watch](https://bear-down.jimhillr.com/watch)),
    so you can share it.

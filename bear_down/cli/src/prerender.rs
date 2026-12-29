@@ -508,7 +508,17 @@ fn card(guide: &Guide, game: &GameEntry, rank: usize, now: f64) -> String {
             Place::Watch.href(Some(&guide.team))
         );
     }
-    html += &game_links::row(&game.id, &guide.team);
+    html += &game_links::row(
+        &game.id,
+        &guide.team,
+        &game_links::listen(
+            &game.gameday,
+            game.gametime.as_deref(),
+            (&game.away, &game.home),
+            &guide.team,
+            now,
+        ),
+    );
     html += "</div><div class=\"pick\">";
     html += &match &proven {
         Some(card) => pill(false, card.pick.is_some(), &card.pill),

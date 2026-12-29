@@ -32,6 +32,8 @@ struct OwnGame<'a> {
     matchup: String,
     gameday: &'a str,
     gametime: Option<&'a str>,
+    away: &'a str,
+    home: &'a str,
 }
 
 /// This week's own game while the guide lists it, then the next one in the
@@ -50,6 +52,8 @@ fn own_game(guide: &Guide, now: f64) -> Option<OwnGame<'_>> {
             matchup: matchup(&g.away, &g.home),
             gameday: &g.gameday,
             gametime: g.gametime.as_deref(),
+            away: &g.away,
+            home: &g.home,
         });
     this_week.or_else(|| {
         let games = &guide.watch.as_ref()?.in_market.games;
@@ -61,6 +65,8 @@ fn own_game(guide: &Guide, now: f64) -> Option<OwnGame<'_>> {
                 matchup: matchup(&g.away, &g.home),
                 gameday: &g.gameday,
                 gametime: g.gametime.as_deref(),
+                away: &g.away,
+                home: &g.home,
             })
     })
 }
@@ -121,7 +127,17 @@ fn card(guide: &Guide, game: &OwnGame<'_>, now: f64) -> String {
             Place::Watch.href(Some(&guide.team))
         );
     }
-    html += &game_links::row(game.id, &guide.team);
+    html += &game_links::row(
+        game.id,
+        &guide.team,
+        &game_links::listen(
+            game.gameday,
+            game.gametime,
+            (game.away, game.home),
+            &guide.team,
+            now,
+        ),
+    );
     html += "</div><div class=\"pick\">";
     if played {
         html += "<span class=\"ds-pill root\">Played, updating soon</span>";

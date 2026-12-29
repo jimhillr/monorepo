@@ -11,9 +11,10 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, bail};
+use bear_down_core::listen;
 use bear_down_core::watch::{
-    BROADCASTS_2026, DEALS, Freshness, MAX_PRICE_AGE_DAYS, SERVICES, SeasonFile, freshness,
-    from_day_number, parse_deals, parse_offers, stale_deals,
+    BROADCASTS_2026, DEALS, Freshness, MAX_PRICE_AGE_DAYS, Offer, Period, SERVICES, SeasonFile,
+    freshness, from_day_number, parse_deals, parse_offers, stale_deals,
 };
 use bear_down_core::{Date, Season};
 use serde::Serialize;
@@ -109,8 +110,9 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
 /// The file for `season` on `today`, from the committed data.
 pub fn build(season: &Season, today: Date) -> anyhow::Result<File> {
     let file = SeasonFile::parse(BROADCASTS_2026).map_err(anyhow::Error::msg)?;
-    let offers = parse_offers(SERVICES).map_err(anyhow::Error::msg)?;
+    let mut offers = parse_offers(SERVICES).map_err(anyhow::Error::msg)?;
     let deals = parse_deals(DEALS, &offers).map_err(anyhow::Error::msg)?;
+    offers.push(nfl_plus());
     let Freshness {
         in_season,
         stale_offers,
@@ -148,6 +150,23 @@ pub fn build(season: &Season, today: Date) -> anyhow::Result<File> {
         games_without_outlet,
         kickoffs_to_check,
     })
+}
+
+/// NFL+, the paid way to listen (BEAR-029), as an offer whose price ages
+/// like the others. It isn't in `services.toml` because no plan buys it.
+fn nfl_plus() -> Offer {
+    Offer {
+        id: "nfl-plus".to_string(),
+        name: "NFL+".to_string(),
+        carries: Vec::new(),
+        out_of_market_sundays: false,
+        price_cents: listen::NFL_PLUS_CENTS,
+        period: Period::Month,
+        source: listen::NFL_PLUS_SOURCE.to_string(),
+        vendor_page: true,
+        checked: listen::CHECKED.to_string(),
+        note: String::new(),
+    }
 }
 
 /// Compact, so the evals can look for `"stale_offers":[]`.
@@ -198,6 +217,13 @@ mod tests {
         assert!(json.starts_with("{\"format\":\"bear-down-watch-freshness/1\""));
         assert!(json.contains("\"in_season\":true"));
         assert!(json.contains("\"games_without_outlet\":[\"2026_15_LA_SF\"]"));
+        // The price of listening ages with the others (BEAR-029).
+        assert!(!json.contains("nfl-plus"));
+        let json = to_json(&build(
+            &season,
+            "2027-02-13".parse().map_err(anyhow::Error::msg)?,
+        )?)?;
+        assert!(json.contains("{\"id\":\"nfl-plus\",\"checked\":\"2026-12-29\",\"age_days\":46}"));
         // Out of season both lists are empty, which is what the evals pass on.
         let json = to_json(&build(
             &season,

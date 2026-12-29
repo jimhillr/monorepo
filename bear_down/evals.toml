@@ -1828,3 +1828,45 @@ stages = ["ci"]
 kind = "cargo"
 filter = "play_by_play_"
 description = "The link goes to the picked team's site for its own games, the home team's for the rest, and NFL.com where no club page is known."
+
+# BEAR-029: The best free way to listen to every game
+
+[[eval]]
+id = "listen-every-team-has-a-station"
+requirement = "BEAR-029"
+stages = ["ci"]
+kind = "cargo"
+filter = "every_team_has_a_station_and_a_secure_page"
+description = "All 32 teams have a radio station and an https page."
+
+[[eval]]
+id = "listen-national-games-free-anywhere"
+requirement = "BEAR-029"
+stages = ["ci"]
+kind = "cargo"
+filter = "listening_to_a_national_game_is_free_anywhere"
+description = "A game outside Sunday afternoon is on Westwood One, free anywhere in the US."
+
+[[eval]]
+id = "listen-sunday-afternoon-open-streams-only"
+requirement = "BEAR-029"
+stages = ["ci"]
+kind = "cargo"
+filter = "listening_on_a_sunday_afternoon_takes_a_stream_open_to_all"
+description = "On a Sunday afternoon out of market only a stream open to everyone counts as free."
+
+[[eval]]
+id = "listen-beside-the-watch-plan"
+requirement = "BEAR-029"
+stages = ["ci"]
+kind = "cargo"
+filter = "listening_for_free_sits_beside_the_plan_and_under_each_game"
+description = "Watch shows what listening costs beside the plan, and a line with a link under each game, in and out of market."
+
+[[eval]]
+id = "listen-link-on-every-game"
+requirement = "BEAR-029"
+stages = ["ci"]
+kind = "cargo"
+filter = "every_game_not_over_links_to_a_free_way_to_listen"
+description = "Every game on Picks and Schedule that isn't over links to the best free way to listen; finished games don't."

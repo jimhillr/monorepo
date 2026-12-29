@@ -10,7 +10,9 @@
 use std::fmt::Write as _;
 
 use bear_down_core::kickoff;
+use bear_down_core::listen::{self, Way};
 use bear_down_core::names::nickname;
+use bear_down_core::words::listen as listen_words;
 use bear_down_core::words::schedule::matchup;
 use bear_down_core::words::watch::{self as words, ChannelSource, dollars};
 use design_system_icons::{IconName, svg};
@@ -61,6 +63,21 @@ pub fn body(guide: &Guide) -> String {
         dollars(plan.total_cents),
         escape(&words::total_tail(counted, plan.games.len()))
     );
+    let ways: Vec<Option<Way>> = plan
+        .games
+        .iter()
+        .map(|game| {
+            listen::best(
+                &game.gameday,
+                game.gametime.as_deref(),
+                &game.away,
+                &game.home,
+                &guide.team,
+                true,
+            )
+        })
+        .collect();
+    html += &or_listen(&ways, &guide.team);
     let used: Vec<&OfferEntry> = offers
         .iter()
         .filter(|offer| plan.subscriptions.iter().any(|s| s.offer == offer.id))
@@ -95,10 +112,10 @@ pub fn body(guide: &Guide) -> String {
         "<div class=\"watch-columns\"><div class=\"watch-schedule\"><h3>{}</h3><ul class=\"watch-games\">",
         escape(words::GAMES_HEADING)
     );
-    for game in &plan.games {
+    for (game, way) in plan.games.iter().zip(ways) {
         let _ = write!(
             html,
-            "<li><span class=\"watch-when\">{}</span><span class=\"teams\">{}</span><span class=\"meta\">{}</span>{}</li>",
+            "<li><span class=\"watch-when\">{}</span><span class=\"teams\">{}</span><span class=\"meta\">{}</span>{}{}</li>",
             escape(&kickoff::game_label(
                 &game.id,
                 &game.gameday,
@@ -114,7 +131,8 @@ pub fn body(guide: &Guide) -> String {
                 &game.outlets,
                 true
             )),
-            channel_source(game)
+            channel_source(game),
+            listen_line(way)
         );
     }
     html += "</ul>";
@@ -125,7 +143,11 @@ pub fn body(guide: &Guide) -> String {
             escape(words::WEEK_18_UNKNOWN)
         );
     }
-    html += "</div>";
+    let _ = write!(
+        html,
+        "<p class=\"privacy\">{}</p></div>",
+        escape(&listen_words::checked_line())
+    );
     if !plan.subscriptions.is_empty() {
         let _ = write!(
             html,
@@ -183,6 +205,41 @@ pub fn body(guide: &Guide) -> String {
     );
     html += "</div></div></section>\n";
     html
+}
+
+/// Listening beside watching, under the total (`WatchView`'s
+/// `watch-listen`, BEAR-029), from the best free way to hear each game.
+fn or_listen(ways: &[Option<Way>], team: &str) -> String {
+    let known: Vec<Way> = ways.iter().copied().flatten().collect();
+    // In market no game is without a free way, so there is no paid line.
+    let total = listen_words::total(&known, ways.len()).map_or_else(
+        || escape(listen_words::NONE_FREE),
+        |(price, tail)| {
+            format!(
+                "<span class=\"ds-num ds-stat\">{price}</span>{}",
+                escape(&tail)
+            )
+        },
+    );
+    format!(
+        "<div class=\"watch-listen\"><h3>{}</h3><p class=\"watch-listen-total\">{total}</p><p class=\"watch-listen-how\">{}</p></div>",
+        escape(listen_words::HEADING),
+        escape(&listen_words::how(&known, true, team))
+    )
+}
+
+/// How to hear one game for free, or nothing when it isn't known.
+fn listen_line(way: Option<Way>) -> String {
+    way.and_then(listen_words::game_line)
+        .map_or_else(String::new, |line| {
+            format!(
+                "<span class=\"meta watch-listen-game\">{}<a href=\"{}\" rel=\"noopener\">{}</a>{}</span>",
+                escape(line.before),
+                escape(line.url),
+                escape(line.link),
+                escape(line.after)
+            )
+        })
 }
 
 /// What flexes could do to the plan, under its total (`WatchView`'s
@@ -462,6 +519,16 @@ mod tests {
         assert_eq!(
             html.matches("<span class=\"watch-when\">").count(),
             watch.in_market.games.len()
+        );
+        // Listening sits beside it, free for every game in market.
+        let games = watch.in_market.games.len();
+        assert!(html.contains(&format!(
+            "<h3>Or just listen</h3><p class=\"watch-listen-total\"><span class=\"ds-num ds-stat\">$0.00</span> for {games} of {games} games</p>"
+        )));
+        assert_eq!(
+            html.matches("Listen free: <a href=\"https://www.chicagobears.com/")
+                .count(),
+            games
         );
     }
 

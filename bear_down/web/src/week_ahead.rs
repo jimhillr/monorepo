@@ -15,7 +15,7 @@ use dioxus::prelude::*;
 use serde::Deserialize;
 
 use crate::data::{Game, Rooting};
-use crate::game_links::GameLinks;
+use crate::game_links::{GameLinks, listen_way};
 use crate::kickoff;
 use crate::live::{Feed, Score};
 use crate::pick_words::NoSide;
@@ -169,6 +169,9 @@ pub fn WeekAhead(
     /// Where the week is in the season.
     #[props(default = Span::Now)]
     span: Span,
+    /// Whether the fan is in the team's home market, for how to listen.
+    #[props(default = true)]
+    in_market: bool,
     /// The page's "doesn't matter" line for this browser's A/B arm.
     line: f64,
     /// When the app drew this, in ms since the epoch.
@@ -231,6 +234,7 @@ pub fn WeekAhead(
                                     by_rules: rooting.by_rules(&game.id).map(|help| help.root_for.clone()),
                                     answer: rooting.answer(game),
                                     no_side: rooting.no_side(game).filter(|_| !rooting.own(game)),
+                                    in_market,
                                     now,
                                     score: feed.as_ref().and_then(|f| f.score(&game.id, now)),
                                 }
@@ -269,10 +273,17 @@ fn WeekGame(
     by_rules: Option<String>,
     /// What the rules prove of it when they take no side.
     no_side: Option<NoSide>,
+    in_market: bool,
     now: f64,
     score: Option<Score>,
 ) -> Element {
     let stage = stage(&game, score.as_ref(), now);
+    let listen = (stage != kickoff::Status::Played)
+        .then_some((game.away.as_str(), game.home.as_str()))
+        .and_then(|sides| {
+            let time = game.gametime.as_deref();
+            listen_way(&game.gameday, time, sides, &team, in_market, now)
+        });
     let own = game.away == team || game.home == team;
     let time = score.as_ref().map_or_else(
         || words::clock_label(stage, &game.gameday, game.gametime.as_deref()),
@@ -316,7 +327,7 @@ fn WeekGame(
                     }
                 }
             }
-            GameLinks { id: game.id.clone(), team: team.clone() }
+            GameLinks { id: game.id.clone(), team: team.clone(), listen }
             span { class: if pick { "ds-pill week-matters pick" } else { "ds-pill week-matters" }, "{matters}" }
         }
     }

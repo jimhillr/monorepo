@@ -8,8 +8,8 @@ fn links(html: &str) -> Vec<String> {
     by_class(html, "game-links")
         .into_iter()
         .map(|row| {
-            assert_eq!(text(row), "Play by play");
-            let at = row.find("<a").unwrap_or_else(|| panic!("no link: {row}"));
+            assert!(text(row).ends_with("Play by play"), "{row}");
+            let at = row.rfind("<a").unwrap_or_else(|| panic!("no link: {row}"));
             attr(&row[at..], "href").unwrap_or_default().to_string()
         })
         .collect()
@@ -49,4 +49,38 @@ fn a_teams_own_game_links_to_its_own_play_by_play() {
     json["banner"] = Value::Null;
     let html = guide(&json, Arm::A, BEFORE_THE_WEEK, None).html();
     assert_eq!(links(&html), [own]);
+}
+
+/// The best free way to listen (BEAR-029), before the play by play, until
+/// the game is over.
+#[test]
+fn every_game_not_over_links_to_a_free_way_to_listen() {
+    let listen = |html: &str| -> Vec<(String, String)> {
+        by_class(html, "listen-link")
+            .into_iter()
+            .map(|link| {
+                let url = attr(link, "href").unwrap_or_default().to_string();
+                (text(link), url)
+            })
+            .collect()
+    };
+    let json = sample();
+    let timed = json["games"].as_array().map_or(0, |games| {
+        games
+            .iter()
+            .filter(|game| game["gametime"].is_string())
+            .count()
+    });
+    assert!(timed > 0);
+    let picks = guide(&json, Arm::A, BEFORE_THE_WEEK, None).html();
+    assert!(listen(&picks).len() >= timed);
+    let week = schedule(&json, BEFORE_THE_WEEK);
+    assert_eq!(listen(&week).len(), listen(&picks).len());
+    for (label, url) in listen(&picks) {
+        assert!(label.starts_with("Listen free"), "{label}");
+        assert!(url.starts_with("https://"), "{url}");
+    }
+    // Finished games have nothing left to hear.
+    let some = schedule(&partly_played(), BEFORE_THE_WEEK);
+    assert!(listen(&some).len() < listen(&week).len());
 }

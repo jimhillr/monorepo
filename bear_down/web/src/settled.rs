@@ -9,7 +9,7 @@ use bear_down_core::words::settled as words;
 use dioxus::prelude::*;
 
 use crate::data::Rooting;
-use crate::game_links::GameLinks;
+use crate::game_links::{GameLinks, listen_way};
 use crate::live::Score;
 use crate::view::{self, Place};
 use crate::{teams, watch, watch_view};
@@ -22,6 +22,8 @@ pub struct OwnGame {
     pub matchup: String,
     gameday: String,
     gametime: Option<String>,
+    away: String,
+    home: String,
 }
 
 /// The game to show at `now_ms`: this week's while the guide lists it, then
@@ -41,6 +43,8 @@ pub fn own_game(rooting: &Rooting, now_ms: f64) -> Option<OwnGame> {
             matchup: matchup(&g.away, &g.home),
             gameday: g.gameday.clone(),
             gametime: g.gametime.clone(),
+            away: g.away.clone(),
+            home: g.home.clone(),
         });
     this_week.or_else(|| {
         let games = &rooting.watch.as_ref()?.in_market.games;
@@ -52,6 +56,8 @@ pub fn own_game(rooting: &Rooting, now_ms: f64) -> Option<OwnGame> {
                 matchup: matchup(&g.away, &g.home),
                 gameday: g.gameday.clone(),
                 gametime: g.gametime.clone(),
+                away: g.away.clone(),
+                home: g.home.clone(),
             })
     })
 }
@@ -117,6 +123,18 @@ fn OwnCard(
         .filter(|_| live)
         .and_then(|plan| watch::guide_line(plan, &game.id, (prefs.in_market)()));
     let pick = pick_label(teams::name(&rooting.team), false);
+    let listen = (!played)
+        .then_some((game.away.as_str(), game.home.as_str()))
+        .and_then(|sides| {
+            listen_way(
+                &game.gameday,
+                game.gametime.as_deref(),
+                sides,
+                &rooting.team,
+                (prefs.in_market)(),
+                now,
+            )
+        });
     rsx! {
         li {
             class: if played { "game played" } else { "game top-pick" },
@@ -145,7 +163,7 @@ fn OwnCard(
                             watch_view::WatchLink { prefs, text: "Watch plan".to_string() }
                         }
                     }
-                    GameLinks { id: game.id.clone(), team: rooting.team.clone() }
+                    GameLinks { id: game.id.clone(), team: rooting.team.clone(), listen }
                 }
                 div { class: "pick",
                     if played {

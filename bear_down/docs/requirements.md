@@ -558,3 +558,26 @@ net is, including when the net is close to zero.
   the game's page on NFL.com. A screen reader hears which game each link is
   for. We only link: no code of ours reads those sites
   ([decision 0015](decisions/0015-live-data-apart-from-the-simulation.md)).
+
+## BEAR-029: The best free way to listen to every game
+
+- Priority: should
+- Why: Jim, 2026-12-29: "We should also add a link to the best possible way
+  to listen for free. Radio whatnot. Include that into the watch tab somehow
+  too so that folks can evaluate if they just want to watch or listen."
+- Accept: **Watch** sets listening beside the plan: $0.00 and how many of
+  the games left a fan can hear for free, next to what the plan costs and
+  shows, following the in-market or out-of-market choice. Under each game a
+  line links to the best free way to hear it and says what it works on: in
+  market, the team's own station; out of market, Westwood One for a national
+  game, or on a Sunday afternoon a team's stream that is open to everyone on
+  a computer (the fan's team's first). A game with neither says it has no
+  free stream out of market and is not counted, and the page says what NFL+,
+  which has every game's radio call, costs, with a dated source. A game
+  without a time isn't counted out of market until the league sets one. Only free, legal sources
+  are called free, every link goes to the station's or team's own page, and
+  none is an affiliate link or tracked. On Picks and Schedule each game
+  that isn't over has the same link beside its play by play, with its limit in
+  its words ("Listen free on a computer"). The stations are in
+  [core/src/listen.rs](../core/src/listen.rs), with the day they were checked
+  on the page.

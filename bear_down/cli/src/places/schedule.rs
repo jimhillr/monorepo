@@ -150,7 +150,17 @@ fn upcoming(game: &GameEntry, guide: &Guide, now: f64) -> String {
     let _ = write!(
         html,
         "{}<span class=\"{}\">{}</span></li>",
-        game_links::row(&game.id, team),
+        game_links::row(
+            &game.id,
+            team,
+            &game_links::listen(
+                &game.gameday,
+                game.gametime.as_deref(),
+                (&game.away, &game.home),
+                team,
+                now
+            )
+        ),
         if pick {
             "ds-pill week-matters pick"
         } else {
@@ -222,7 +232,7 @@ fn finished(game: &PlayedEntry, guide: &Guide) -> String {
         "<p class=\"week-tv\">{}{}</p>{}</div></details></li>",
         escape(&words::was_on(&tv_label(game.tv.as_ref()))),
         source(game.tv.as_ref()),
-        game_links::row(&game.id, team),
+        game_links::row(&game.id, team, ""),
     );
     html
 }

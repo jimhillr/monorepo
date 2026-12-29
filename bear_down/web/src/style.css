@@ -814,6 +814,16 @@ footer p { margin: var(--ds-space-1) 0; }
 .watch-week { font-weight: var(--ds-weight-strong); margin: var(--ds-space-2) 0; }
 .watch-total { margin: var(--ds-space-3) 0; }
 .watch-total .ds-stat { color: var(--ds-color-accent); margin-right: var(--ds-space-1); }
+/* Listening instead (BEAR-029), beside the plan's total. */
+.watch-listen {
+  border-left: 3px solid var(--ds-color-border-strong);
+  margin: 0 0 var(--ds-space-3);
+  padding-left: var(--ds-space-3);
+}
+.watch .watch-listen h3 { margin: 0; }
+.watch-listen p { margin: 0; }
+.watch-listen .ds-stat { margin-right: var(--ds-space-1); }
+.watch-listen-how { font-size: var(--ds-text-sm); }
 .watch-plan, .watch-prices, .watch-deals { margin: 0; padding-left: var(--ds-space-5); }
 .watch-plan li, .watch-prices li, .watch-deals li { margin: var(--ds-space-1) 0; }
 .watch-prices { font-size: var(--ds-text-sm); }

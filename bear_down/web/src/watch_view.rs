@@ -5,6 +5,8 @@
 //! its top, and the link to it from the team's own game in the rooting
 //! guide.
 
+use bear_down_core::listen::{self, Way};
+use bear_down_core::words::listen as listen_words;
 use bear_down_core::words::schedule::{matchup, score_line};
 use bear_down_core::words::watch as words;
 use bear_down_core::words::week as week_words;
@@ -193,6 +195,24 @@ pub fn WatchView(
     let robust = plan.flex.as_ref().and_then(|flex| flex.robust.clone());
     let robust_text = robust_line(&plan);
     let explain = words::explain(inside.then_some(watch.market.name.as_str()));
+    // Listening instead (BEAR-029): the best free way to hear each game.
+    let ways: Vec<Option<Way>> = plan
+        .games
+        .iter()
+        .map(|game| {
+            listen::best(
+                &game.gameday,
+                game.gametime.as_deref(),
+                &game.away,
+                &game.home,
+                &team,
+                inside,
+            )
+        })
+        .collect();
+    let known: Vec<Way> = ways.iter().copied().flatten().collect();
+    let listen_total = listen_words::total(&known, plan.games.len());
+    let listen_paid = listen_words::paid(&known);
 
     rsx! {
         section { class: "watch", id: "watch", aria_labelledby: "watch-title",
@@ -210,6 +230,25 @@ pub fn WatchView(
                 p { class: "watch-total",
                     span { class: "ds-num ds-stat", "{dollars(plan.total_cents)}" }
                     "{words::total_tail(counted, plan.games.len())}"
+                }
+                div { class: "watch-listen",
+                    h3 { "{listen_words::HEADING}" }
+                    if let Some((price, tail)) = listen_total {
+                        p { class: "watch-listen-total",
+                            span { class: "ds-num ds-stat", "{price}" }
+                            "{tail}"
+                        }
+                    } else {
+                        p { class: "watch-listen-total", "{listen_words::NONE_FREE}" }
+                    }
+                    p { class: "watch-listen-how", "{listen_words::how(&known, inside, &team)}" }
+                    if let Some(text) = listen_paid {
+                        p { class: "watch-listen-how",
+                            "{text} ("
+                            a { href: "{listen::NFL_PLUS_SOURCE}", rel: "noopener", "source" }
+                            ")"
+                        }
+                    }
                 }
                 if let Some(text) = flex_text {
                     div { class: "watch-flex",
@@ -280,7 +319,7 @@ pub fn WatchView(
                     div { class: "watch-schedule",
                         h3 { "{words::GAMES_HEADING}" }
                         ul { class: "watch-games",
-                            for game in plan.games.iter() {
+                            for (game, way) in plan.games.iter().zip(ways) {
                                 li { key: "{game.id}",
                                     span { class: "watch-when", "{kickoff::game_label(&game.id, &game.gameday, game.gametime.as_deref())}" }
                                     span { class: "teams", "{matchup(&game.away, &game.home)}" }
@@ -301,12 +340,20 @@ pub fn WatchView(
                                         },
                                         None => rsx! {},
                                     }
+                                    if let Some(line) = way.and_then(listen_words::game_line) {
+                                        span { class: "meta watch-listen-game",
+                                            "{line.before}"
+                                            a { href: "{line.url}", rel: "noopener", "{line.link}" }
+                                            "{line.after}"
+                                        }
+                                    }
                                 }
                             }
                         }
                         if unknown {
                             p { class: "status", "{words::WEEK_18_UNKNOWN}" }
                         }
+                        p { class: "privacy", "{listen_words::checked_line()}" }
                     }
                     if !plan.subscriptions.is_empty() {
                         div { class: "watch-steps",

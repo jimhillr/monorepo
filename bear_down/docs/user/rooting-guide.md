@@ -22,6 +22,12 @@ Each game in the list shows:
   for the others. Where we don't know that team's page, and in the
   playoffs, it opens the game on NFL.com. The same link is on **Schedule**;
   open a finished game there to find it.
+- **Listen free** opens the best free way to hear a game that isn't over:
+  your team's own station when you're in its home market, Westwood One for
+  the national games, or a team's stream that works for everyone on a
+  computer. When it is free only near one team's home, the link says so.
+  **Watch** compares listening with what it costs to watch
+  ([Watching the games](watching.md)).
 - **The verdict:** "Root for the Packers", for example, and under it the
   reason in words. Now and then the two goals disagree: a pick that helps
   the Super Bowl chances can hurt the playoff chances, and then the card
