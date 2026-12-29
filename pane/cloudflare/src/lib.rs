@@ -462,7 +462,7 @@ mod worker_glue {
         let deletions = deletions::lookup(ask_account_service(env).await);
         let mut jobs = Vec::new();
         let mut evals = Ok(None);
-        for job in pane_model::job_lights::JOBS {
+        for &job in pane_model::job_lights::JOBS {
             let name = pane_model::job_lights::report_name(job);
             let said = read_job_report(env, name).await.map_err(|e| e.to_string());
             if name == pane_model::job_reports::REQUIREMENTS {

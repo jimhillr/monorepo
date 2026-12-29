@@ -41,8 +41,9 @@ pub const LIVE_CHECKS: &str = "evals-observe";
 /// (`operate/job_engine/src/public_surfaces.rs`).
 pub const PUBLIC_SURFACES: &str = "public-surfaces";
 
-/// The jobs a row may name.
-pub const JOBS: [&str; 7] = [
+/// The jobs a row may name. A slice, not a counted array: two pull requests that
+/// each add a job would merge cleanly and leave the count wrong.
+pub const JOBS: &[&str] = &[
     DEPENDENCY_AUDIT,
     WORKFLOW_AUDIT,
     INFRA_DRIFT,
@@ -632,7 +633,7 @@ mod tests {
 
     #[test]
     fn no_report_is_no_answer_and_an_unreadable_bucket_is_a_failure() {
-        for job in JOBS {
+        for &job in JOBS {
             for answer in [None, Some("{}".to_owned()), Some("<html>".to_owned())] {
                 assert!(matches!(lookup(job, Ok(answer)), Lookup::NoAnswer(_)));
             }
