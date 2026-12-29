@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-29T04:35:53.897755086Z",
+  "generated_at": "2026-12-29T06:26:45.960834168Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 27,
@@ -1241,7 +1241,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed 3 of its last 7 cd runs"
+            "live-guide-for-another-team failed 2 of its last 7 cd runs"
           ]
         },
         {
@@ -1256,7 +1256,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed 3 of its last 7 cd runs"
+            "live-archive-index failed 2 of its last 7 cd runs"
           ]
         },
         {
