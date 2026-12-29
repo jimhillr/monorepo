@@ -8,7 +8,8 @@
 //! expert agreement (`../docs/privacy/expert-agreement.toml`) goes to the
 //! page an expert accepts it on (`src/experts/agreement.rs`). It also
 //! compiles in the user guide (`../docs/user`) for the help page
-//! (`src/pages/help.rs`); a broken link in it fails the build.
+//! (`src/pages/help.rs`); a broken link in it fails the build. The native
+//! app's servers (`src/native/servers.rs`) come from `../docs/product.toml`.
 
 use std::fmt::Write as _;
 use std::path::Path;
@@ -17,6 +18,23 @@ use std::{env, fs};
 const NOTICE: &str = "../docs/privacy/learner-notice.toml";
 const EXPERT_AGREEMENT: &str = "../docs/privacy/expert-agreement.toml";
 const SCHOOL_NOTICE: &str = "../docs/privacy/school-notice.toml";
+
+/// The site and the API Worker the native app may ask, as Rust constants.
+fn servers() -> String {
+    const PRODUCT: &str = "../docs/product.toml";
+    println!("cargo::rerun-if-changed={PRODUCT}");
+    let text = fs::read_to_string(PRODUCT).unwrap_or_else(|e| panic!("{PRODUCT}: {e}"));
+    let product =
+        jimhillr_model::Product::parse(&text).unwrap_or_else(|e| panic!("{PRODUCT}: {e}"));
+    let api = product
+        .api_origin()
+        .unwrap_or_else(|| panic!("{PRODUCT}: no api_host"));
+    format!(
+        "/// Blue Eel's website.\npub const SITE: &str = {:?};\n\
+         /// Its API Worker.\nconst API: &str = {api:?};\n",
+        product.site_origin()
+    )
+}
 
 #[derive(serde::Deserialize)]
 struct Notice {
@@ -149,5 +167,7 @@ fn main() {
     fs::write(Path::new(&dir).join("notice.rs"), out).unwrap_or_else(|e| panic!("notice.rs: {e}"));
     fs::write(Path::new(&dir).join("invitations.rs"), words)
         .unwrap_or_else(|e| panic!("invitations.rs: {e}"));
+    fs::write(Path::new(&dir).join("servers.rs"), servers())
+        .unwrap_or_else(|e| panic!("servers.rs: {e}"));
     feedback_help::build::embed("../docs/user");
 }

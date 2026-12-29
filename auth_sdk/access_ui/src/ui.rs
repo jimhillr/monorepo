@@ -42,6 +42,8 @@ mod tests;
 pub use account::{
     AccountGate, DeleteAccount, DeleteAccountView, Gate, KeepAccountView, SignIn, Step,
 };
+#[cfg(not(target_arch = "wasm32"))]
+pub use client::app;
 pub use flags::{
     FlagsAdmin, FlagsView, PersonaSwitcher, PersonaSwitcherView, PersonasAdmin, PersonasView,
     stop_persona,

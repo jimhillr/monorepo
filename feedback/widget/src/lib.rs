@@ -2,8 +2,9 @@
 //! ([plan](../../../standards/docs/plans/2026-11-user-feedback.md#how-it-is-built)):
 //! what the person picked and typed ([`Form`]), the exact body the preview
 //! shows and Send sends ([`Form::preview`]), one send per 30 seconds
-//! ([`Throttle`]) and, in a browser, the one same-origin request
-//! ([`send`]).
+//! ([`Throttle`]) and the one request ([`send`]): same-origin in a
+//! browser, and to the same path of the product's site in an app that
+//! isn't one (`app`).
 //!
 //! [`support`] is the same for Ask for help and the private link that
 //! shows the answer (FDBK-010).
@@ -13,11 +14,17 @@
 
 use feedback_model::{About, Error, UserFeedback};
 
+#[cfg(not(target_arch = "wasm32"))]
+pub mod app;
 #[cfg(target_arch = "wasm32")]
 mod browser;
+mod sends;
 
+#[cfg(not(target_arch = "wasm32"))]
+pub use app::now_ms;
 #[cfg(target_arch = "wasm32")]
-pub use browser::{ask, keep, link_in_page, now_ms, open, page_path, saved, send};
+pub use browser::{keep, link_in_page, now_ms, page_path, saved};
+pub use sends::{ask, open, send};
 
 pub mod support;
 

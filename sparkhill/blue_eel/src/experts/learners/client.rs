@@ -1,5 +1,5 @@
 //! Calls to the Worker's learners and guardian routes. In the browser it uses reqwest
-//! (fetch); natively there is no Worker to call, so the page says why.
+//! (fetch); the native app sends them itself (`src/native/servers.rs`).
 
 use serde::de::DeserializeOwned;
 
@@ -63,8 +63,11 @@ async fn send(url: &str, token: &str, body: Option<String>) -> Result<(u16, Stri
     Ok((status, body))
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(feature = "native")]
+use crate::native::servers::call as send;
+
+#[cfg(not(any(target_arch = "wasm32", feature = "native")))]
 #[allow(clippy::unused_async)] // The same signature as in the browser.
 async fn send(_url: &str, _token: &str, _body: Option<String>) -> Result<(u16, String), String> {
-    Err("This page works only in a browser.".to_owned())
+    Err("This page isn't in a browser or the app.".to_owned())
 }

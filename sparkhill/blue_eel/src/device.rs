@@ -13,8 +13,8 @@
 //! code. In the browser `WebDevice` runs each call in order and answers
 //! with what the last returned, and in the native app's window
 //! `NativeDevice` (`device/native.rs`) does the same. Both answer the calls
-//! about what is kept on the device in Rust (`kept.rs`), and the app may
-//! answer more there (`../native/answers.rs`); anything else is refused,
+//! about what is kept on the device in Rust (`kept.rs`), and the app answers
+//! some more there (`../native/answers.rs`); anything else is refused,
 //! never run.
 
 use serde::Serialize;

@@ -9,7 +9,8 @@
 //! - [`AgentAccess`] shows the admin what an agent asks to read, with
 //!   Approve and Deny, and every live grant with Revoke.
 //!
-//! They call only the app's own origin, with the staff member's access
+//! They call only the app's own origin (or, in an app that isn't in a
+//! browser, its own site through `feedback_dioxus::app`), with the staff member's access
 //! token, and only when the page opens or staff press a button. The
 //! `...View` components draw with no I/O, so they are tested with
 //! server-side rendering.
@@ -17,6 +18,8 @@
 use dioxus::prelude::*;
 use feedback_dioxus::FEEDBACK_CSS;
 pub use feedback_dioxus::Topic;
+#[cfg(not(target_arch = "wasm32"))]
+use feedback_dioxus::app;
 use feedback_model::MAX_QUESTION;
 
 use crate::wire::{
@@ -411,17 +414,32 @@ async fn send<T: serde::de::DeserializeOwned>(path: &str, body: &str, token: &st
     browser::call(path, token, Some(body)).await
 }
 
-/// Off the web there is no app to call.
+/// Off the web the app sends it, to the same path of its own site.
 #[cfg(not(target_arch = "wasm32"))]
-#[allow(clippy::unused_async)]
-async fn load<T>(_path: &str, _token: &str) -> Answer<T> {
-    Answer::Failed("not in a browser".to_owned())
+async fn load<T: serde::de::DeserializeOwned>(path: &str, token: &str) -> Answer<T> {
+    in_the_app(path, token, None).await
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-#[allow(clippy::unused_async)]
-async fn send<T>(_path: &str, _body: &str, _token: &str) -> Answer<T> {
-    Answer::Failed("not in a browser".to_owned())
+async fn send<T: serde::de::DeserializeOwned>(path: &str, body: &str, token: &str) -> Answer<T> {
+    in_the_app(path, token, Some(body.to_owned())).await
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+async fn in_the_app<T: serde::de::DeserializeOwned>(
+    path: &str,
+    token: &str,
+    body: Option<String>,
+) -> Answer<T> {
+    let request = app::Request {
+        path: path.to_owned(),
+        body,
+        token: Some(token.to_owned()),
+    };
+    match app::send(request).await {
+        Ok((status, text)) => Answer::from_status(status, &text),
+        Err(why) => Answer::Failed(why),
+    }
 }
 
 #[cfg(test)]

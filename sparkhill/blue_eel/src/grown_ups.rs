@@ -22,7 +22,7 @@ use crate::pages::sharing::Learners as Sharing;
 use crate::pages::start_session::SessionForm;
 use auth_sdk_access_ui::ui::SignIn;
 use dioxus::prelude::*;
-use feedback_dioxus::{AskForHelp, FeedbackForm, MyRequests, SupportLink};
+use feedback_dioxus::{AskForHelp, Created, FeedbackForm, MyRequests, SupportLink};
 
 /// What the grown-ups' part draws.
 #[derive(Clone, Debug, PartialEq)]
@@ -120,8 +120,17 @@ fn draw(part: Part) -> Element {
             AskForHelp { desk: desk(), page }
             MyRequests {}
         },
-        Part::SupportLink => rsx! { SupportLink { desk: desk() } },
+        Part::SupportLink => rsx! { SupportLink { desk: desk(), link: private_link() } },
     }
+}
+
+/// The private link this page was opened with, or nothing for the one in
+/// the page's own address.
+fn private_link() -> Option<Created> {
+    #[cfg(feature = "native")]
+    return crate::native::links::private_link();
+    #[cfg(not(feature = "native"))]
+    None
 }
 
 /// The part, fetched from its own wasm file on first use.

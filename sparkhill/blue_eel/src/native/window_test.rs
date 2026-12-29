@@ -19,10 +19,21 @@ use std::future::Future;
 use std::path::Path;
 use std::process::{Command, Stdio};
 use std::rc::Rc;
+use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
+
+mod servers;
 
 /// How long each thing on screen may take to appear.
 const PATIENCE: Duration = Duration::from_secs(60);
+
+/// Held while a window is open. Two at once slow each other down, and a
+/// letter traced too coarsely is rightly not passed.
+static ONE_WINDOW: Mutex<()> = Mutex::new(());
+
+fn one_window() -> MutexGuard<'static, ()> {
+    ONE_WINDOW.lock().unwrap_or_else(PoisonError::into_inner)
+}
 
 #[test]
 fn practicing_in_the_window_makes_no_network_request() {
@@ -47,6 +58,7 @@ fn practicing_in_the_window_makes_no_network_request() {
 /// says why when it fails or reaches for the network.
 fn open(home: &Path, test: &str) -> Result<(), String> {
     let trace = home.join("network.txt");
+    let _alone = one_window();
     let run = Command::new("xvfb-run")
         .args(["-a", "-s", "-screen 0 1024x768x24"])
         // Every process the app starts, the web view's own included.
@@ -332,10 +344,12 @@ impl Page {
         self.wait_for("Great job!").await
     }
 
-    /// Clicks the button or link named `name`, once it is there and ready.
+    /// Clicks the button or link named `name`, once it is there, ready and
+    /// still: a page's styles can arrive after it does and move it.
     async fn press(&self, name: &str) -> Result<(), String> {
         let find = format!(
-            "const named = [...document.querySelectorAll('main button, main a, .rail a')].find((e) => \
+            "if ([...document.querySelectorAll('link[rel=stylesheet]')].some((l) => !l.sheet)) return null; \
+             const named = [...document.querySelectorAll('main button, main a, .rail a')].find((e) => \
              !e.disabled && (e.getAttribute('aria-label') || e.innerText).trim().split('\\n')[0] === {name:?}); \
              if (!named) return null; \
              named.scrollIntoView({{ block: 'center' }}); \
@@ -343,9 +357,12 @@ impl Page {
              return {{ x: box.x + box.width / 2, y: box.y + box.height / 2 }};"
         );
         let started = Instant::now();
+        let mut last = None;
         loop {
-            if let Some(at) = self.run::<Option<Point>>(&find).await? {
-                return self.mouse(&[at], true).await;
+            let at = self.run::<Option<Point>>(&find).await?;
+            match at {
+                Some(at) if last == Some((at.x, at.y)) => return self.mouse(&[at], true).await,
+                at => last = at.map(|at| (at.x, at.y)),
             }
             if started.elapsed() > PATIENCE {
                 return Err(format!("never could press {name:?}"));

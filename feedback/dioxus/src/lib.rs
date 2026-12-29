@@ -20,7 +20,10 @@
 //! (FDBK-004).
 
 use dioxus::prelude::*;
-pub use feedback_model::About;
+pub use feedback_model::{About, Created};
+/// How an app that isn't in a browser sends and keeps for these forms.
+#[cfg(not(target_arch = "wasm32"))]
+pub use feedback_widget::app;
 pub use feedback_widget::{Form, Product, Sent, Topic};
 pub use help::{HELP_CSS, HelpLink, HelpPanel, SEARCH_LABEL, contents};
 
@@ -113,7 +116,7 @@ pub fn FeedbackForm(
             let start = start.clone();
             status.set(Status::Sending);
             spawn(async move {
-                let sent = send(&body).await;
+                let sent = feedback_widget::send(&body).await;
                 if sent.is_sent() {
                     form.set(start());
                 }
@@ -299,16 +302,4 @@ fn current_page() -> String {
 #[cfg(not(target_arch = "wasm32"))]
 fn current_page() -> String {
     "/".to_owned()
-}
-
-#[cfg(target_arch = "wasm32")]
-async fn send(body: &str) -> Sent {
-    feedback_widget::send(body).await
-}
-
-/// Off the web there is no page to send from.
-#[cfg(not(target_arch = "wasm32"))]
-#[allow(clippy::unused_async)]
-async fn send(_body: &str) -> Sent {
-    Sent::Failed("not in a browser".to_owned())
 }

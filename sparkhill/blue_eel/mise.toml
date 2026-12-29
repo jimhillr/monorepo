@@ -16,6 +16,9 @@
 # feedback libraries.
 # affected-by: ../docs/user
 # affected-by: ../../feedback
+# The native app's servers (build.rs) come from the product's identity.
+# affected-by: ../docs/product.toml
+# affected-by: ../../jimhillr/model
 # A test (src/components/sign_in_stopped.rs) reads the sentence the
 # Post-Login Action refuses an unconfirmed email with.
 # affected-by: ../../infra/src/stacks/auth0.rs

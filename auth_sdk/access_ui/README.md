@@ -46,7 +46,7 @@ own origin, and never to a forge. The admin's guide is
 | Feature | What it adds | Who turns it on |
 | --- | --- | --- |
 | (none) | `wire`: the JSON both halves exchange on `/api/access`, and every sentence a person reads | Both |
-| `ui` | `ui::PeopleAndAccess` (loads and sends), `ui::PeopleAndAccessView` (draws, no I/O), `ui::NoAccess` and `ui::NoAccessView` (the "no access" page and its button), `ui::BecomeAdmin` and `ui::BecomeAdminView` (the owner's way back in, on that page), `ui::WaitingNotice`, `ui::AdminChangesNotice`, `ui::FlagsAdmin`, `ui::PersonasAdmin` and `ui::PersonaSwitcher` (each with a view that does no I/O), and `ui::ACCESS_CSS` | The management app's browser build |
+| `ui` | `ui::PeopleAndAccess` (loads and sends), `ui::PeopleAndAccessView` (draws, no I/O), `ui::NoAccess` and `ui::NoAccessView` (the "no access" page and its button), `ui::BecomeAdmin` and `ui::BecomeAdminView` (the owner's way back in, on that page), `ui::WaitingNotice`, `ui::AdminChangesNotice`, `ui::FlagsAdmin`, `ui::PersonasAdmin` and `ui::PersonaSwitcher` (each with a view that does no I/O), and `ui::ACCESS_CSS`. An app that isn't in a browser gives its own way to send, once (`ui::app::send_with`) | The management app's browser build |
 | `server` | `server::handle`, `server::handle_request`, `server::handle_owner`, `server::waiting`, `server::admin_changes`, `server::handle_flags`, `server::handle_personas` and `server::active_persona`, on `auth_sdk_authz`'s `access` and `flags` | The management Worker |
 
 ### In the Worker

@@ -298,9 +298,13 @@ fn App() -> Element {
             Rc::new(device::WebDevice) as Rc<dyn dioxus::document::Document>
         );
         #[cfg(feature = "native")]
-        dioxus::core::provide_root_context(Rc::new(device::NativeDevice(
-            dioxus::document::document(),
-        )) as Rc<dyn dioxus::document::Document>);
+        {
+            let window = dioxus::document::document();
+            dioxus::core::provide_root_context(native::links::Window(window.clone()));
+            dioxus::core::provide_root_context(
+                Rc::new(device::NativeDevice(window)) as Rc<dyn dioxus::document::Document>
+            );
+        }
         let history = dioxus::history::history();
         dioxus::history::provide_history_context(Rc::new(query_history::QueryKeeping(history)));
     });
@@ -338,6 +342,8 @@ fn shell_class(letters: Option<modes::Letters>) -> String {
 /// because `Link` needs a parent router.
 #[component]
 fn Shell() -> Element {
+    #[cfg(feature = "native")]
+    native::links::use_links();
     let mut menu_open = use_signal(|| false);
     // The menu button, so closing the drawer gives focus back to it
     // (SPRK-010).

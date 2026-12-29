@@ -383,16 +383,26 @@ bench for the tablet apps, and nobody is offered it yet.
 - **Its content security policy** (`src/native/page.rs`) is the web app's,
   tested against it, with what a Dioxus window can't do without: inline
   scripts and `eval`, which Dioxus uses itself. It names no website at all.
+- **Its requests** (`src/native/servers.rs`) are sent from Rust, since the
+  window has no web address and its policy names no website. They go to
+  the addresses the website uses and nowhere else: Blue Eel's site and API
+  Worker, from [`product.toml`](../docs/product.toml), and the sign-in.
+  They carry no cookie, no origin and no referrer, follow no redirect, and
+  use TLS 1.3 with post-quantum key exchange. `src/native/answers.rs`
+  answers `device.js`'s `api.call` with them, and Send feedback, Ask for
+  help and the experts' pages use them too.
+- **Links** (`src/native/links.rs`): one of Blue Eel's pages opens in the
+  window, and anything else, or a page the website opens in a new tab, in
+  the system's browser. A link to send someone names the website.
 - **It is the website's app** ([SPRK-035](../docs/requirements.md)): the
   same pages and components, with no page of its own. Only what the
   decision's [table](../docs/decisions/0009-native-apps.md#what-differs-and-why)
   lists may differ, and the code for it stays in `src/native/` and
   `src/device/native.rs`.
 
-Not working yet: signing in, and everything else that needs the network.
-[native-1-reach-the-api](../issues/native-1-reach-the-api.md) and
-[native-1-sign-in](../issues/native-1-sign-in.md) bring them.
-The Bevy practice screen is left out while it is on trial.
+Not working yet: signing in, and the pages behind it, which
+[native-1-sign-in](../issues/native-1-sign-in.md) brings. The Bevy practice
+screen is left out while it is on trial.
 
 ## Testing
 
@@ -434,8 +444,12 @@ store's cases of `src/kept/cases.json` on `device.js` there too, then opens
 a second window, which has to carry on where the first stopped. It fails if the
 page's policy refused anything, or if `strace` sees the app or its web view
 reach for any address but this device, a name lookup included: a learner
-without an account needs no connection. Without WebKit or those three tools
-it skips itself outside CI and says so.
+without an account needs no connection. `src/native/window_test/servers.rs`
+does the rest: with no connection, an invitation, Send feedback and Ask for
+help each say so while practice carries on; then, against the real API
+Worker under `wrangler dev`, each works, and a pressed link opens in the
+window or the system's browser. A test never reaches the live servers.
+Without WebKit or a tool it needs, each skips itself outside CI and says so.
 
 `e2e/guardian-worker.spec.ts` runs a guardian end to end (sparkhill
 decision 0006) against the real API Worker: it builds

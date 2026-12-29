@@ -1,5 +1,6 @@
-//! Calls to the app's Worker. In the browser it uses reqwest (fetch);
-//! natively there is no Worker to call, so the page shows why.
+//! Calls to the app's Worker. In the browser it uses reqwest (fetch); an
+//! app that isn't in one gives its own way to send ([`app::send_with`]).
+//! Without either (a prerender) the page shows why.
 
 use serde::de::DeserializeOwned;
 
@@ -68,6 +69,10 @@ fn read_any<T: DeserializeOwned>(status: u16, body: &str) -> Result<T, String> {
 
 const UNEXPECTED: &str = "The app's server didn't answer as expected. Try again in a minute.";
 
+const UNREACHABLE: &str = "The app's server can't be reached. Check your connection.";
+
+#[cfg(not(target_arch = "wasm32"))]
+pub mod app;
 #[cfg(test)]
 pub(super) mod pretend_worker;
 
@@ -96,7 +101,7 @@ async fn send(url: &str, token: &str, body: Option<String>) -> Result<(u16, Stri
         .bearer_auth(token)
         .send()
         .await
-        .map_err(|_| "The app's server can't be reached. Check your connection.".to_owned())?;
+        .map_err(|_| UNREACHABLE.to_owned())?;
     let status = response.status().as_u16();
     let body = response.text().await.unwrap_or_default();
     Ok((status, body))
@@ -109,10 +114,7 @@ async fn send(url: &str, token: &str, body: Option<String>) -> Result<(u16, Stri
 }
 
 #[cfg(all(not(target_arch = "wasm32"), not(test)))]
-#[allow(clippy::unused_async)] // The same signature as in the browser.
-async fn send(_url: &str, _token: &str, _body: Option<String>) -> Result<(u16, String), String> {
-    Err("This page talks to the app's server only in a browser.".to_owned())
-}
+use app::send;
 
 /// `GET` one of the flags routes, or `POST` `action` there, and read the
 /// page it answers. `forbidden` is what a 403 means on that page.

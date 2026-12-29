@@ -55,9 +55,9 @@ pub fn AskForHelp(
                 .map_or_default(|id| desk.subject_label(id).to_owned());
             status.set(AskStatus::Sending);
             spawn(async move {
-                let asked = send_ask(&body).await;
+                let asked = feedback_widget::ask(&body).await;
                 if let Asked::Created(link) = &asked {
-                    remember(link, &subject);
+                    remember(link, &subject).await;
                     ask.set(Ask::default());
                 }
                 status.set(AskStatus::Done(asked));
@@ -202,7 +202,7 @@ pub fn SupportLink(desk: Helpdesk, link: Option<Created>) -> Element {
     let first = link.clone();
     use_hook(move || {
         if let Some(link) = first {
-            spawn(async move { opened.set(Some(send_open(&link, None).await)) });
+            spawn(async move { opened.set(Some(feedback_widget::open(&link, None).await)) });
         }
     });
 
@@ -213,7 +213,7 @@ pub fn SupportLink(desk: Helpdesk, link: Option<Created>) -> Element {
             let text = reply.peek().clone();
             sending.set(true);
             spawn(async move {
-                let answer = send_open(&link, Some(&text)).await;
+                let answer = feedback_widget::open(&link, Some(&text)).await;
                 match answer {
                     Opened::Thread(_) => {
                         reply.set(String::new());
@@ -329,15 +329,17 @@ pub fn SupportThreadView(
 /// the list is drawn (when Help opens). Asks the site nothing.
 #[component]
 pub fn MyRequests() -> Element {
-    let mut saved = use_signal(read_saved);
+    let mut saved = use_signal(saved_at_first);
+    #[cfg(not(target_arch = "wasm32"))]
+    use_future(move || async move { saved.set(read_saved().await) });
     rsx! {
         MyRequestsView {
             saved: saved(),
             on_forget: move |id: String| {
                 let mut next = saved.peek().clone();
                 next.forget(&id);
-                keep_saved(&next);
-                saved.set(next);
+                saved.set(next.clone());
+                spawn(async move { keep_saved(&next).await });
             },
         }
     }
@@ -383,15 +385,15 @@ fn ask_status_text(status: &AskStatus) -> String {
     }
 }
 
-fn remember(link: &Created, subject: &str) {
-    let mut saved = read_saved();
+async fn remember(link: &Created, subject: &str) {
+    let mut saved = read_saved().await;
     saved.add(SavedLink {
         id: link.id.clone(),
         secret: link.secret.clone(),
         subject: subject.to_owned(),
         asked_at: utc_from_ms(now()),
     });
-    keep_saved(&saved);
+    keep_saved(&saved).await;
 }
 
 fn current_page() -> String {
@@ -408,50 +410,40 @@ fn link_in_page() -> Option<Created> {
     None
 }
 
-fn read_saved() -> Saved {
-    #[cfg(target_arch = "wasm32")]
-    return feedback_widget::saved();
-    #[cfg(not(target_arch = "wasm32"))]
+/// The private links to draw first: a browser reads them at once.
+#[cfg(target_arch = "wasm32")]
+fn saved_at_first() -> Saved {
+    feedback_widget::saved()
+}
+
+/// Off the web the app reads them a moment later ([`MyRequests`]).
+#[cfg(not(target_arch = "wasm32"))]
+fn saved_at_first() -> Saved {
     Saved::default()
 }
 
-fn keep_saved(saved: &Saved) {
-    #[cfg(target_arch = "wasm32")]
+#[cfg(target_arch = "wasm32")]
+#[allow(clippy::unused_async)] // The same signature as in an app.
+async fn read_saved() -> Saved {
+    feedback_widget::saved()
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+use feedback_widget::app::saved as read_saved;
+
+#[cfg(target_arch = "wasm32")]
+#[allow(clippy::unused_async)] // The same signature as in an app.
+async fn keep_saved(saved: &Saved) {
     let _ = feedback_widget::keep(saved);
-    #[cfg(not(target_arch = "wasm32"))]
-    let _ = saved;
 }
 
+#[cfg(not(target_arch = "wasm32"))]
+use feedback_widget::app::keep as keep_saved;
+
+/// Now, in milliseconds since 1970, which fit an i64 exactly.
+#[allow(clippy::cast_possible_truncation)]
 fn now() -> i64 {
-    #[cfg(target_arch = "wasm32")]
-    // Milliseconds since 1970 fit an i64 exactly.
-    #[allow(clippy::cast_possible_truncation)]
-    return feedback_widget::now_ms() as i64;
-    #[cfg(not(target_arch = "wasm32"))]
-    0
-}
-
-#[cfg(target_arch = "wasm32")]
-async fn send_ask(body: &str) -> Asked {
-    feedback_widget::ask(body).await
-}
-
-/// Off the web there is no page to send from.
-#[cfg(not(target_arch = "wasm32"))]
-#[allow(clippy::unused_async)]
-async fn send_ask(_body: &str) -> Asked {
-    Asked::Failed("not in a browser".to_owned())
-}
-
-#[cfg(target_arch = "wasm32")]
-async fn send_open(link: &Created, text: Option<&str>) -> Opened {
-    feedback_widget::open(link, text).await
-}
-
-#[cfg(not(target_arch = "wasm32"))]
-#[allow(clippy::unused_async)]
-async fn send_open(_link: &Created, _text: Option<&str>) -> Opened {
-    Opened::Failed("not in a browser".to_owned())
+    feedback_widget::now_ms() as i64
 }
 
 #[cfg(test)]

@@ -28,3 +28,32 @@ window.blueEelRun = async (channel, steps) => {
     setTimeout(() => channel, KEEP_MS);
   }
 };
+
+// The links pressed before the app above asked for them.
+const waiting = [];
+let press = (link) => waiting.push(link);
+
+/**
+ * Hands each link pressed in the window, from the first, to `to` as
+ * `[address, whether the website opens it in a new tab]` (`links.rs`).
+ */
+window.blueEelLinks = (to) => {
+  press = to;
+  waiting.splice(0).forEach(to);
+};
+
+// The app above has had its chance to answer the press by the time it gets
+// here. A link within the page and a download stay the window's own.
+for (const kind of ['click', 'auxclick']) {
+  // Dioxus would hand every link, a page of the app's included, to the
+  // system's browser as it is written.
+  window.addEventListener(kind, () => { window.interpreter.intercept_link_redirects = false; }, true);
+  window.addEventListener(kind, (event) => {
+    const link = event.target instanceof Element && event.target.closest('a[href]');
+    if (!link || event.defaultPrevented || event.button === 2) return;
+    const href = link.getAttribute('href');
+    if (link.hasAttribute('download') || href.startsWith('#')) return;
+    event.preventDefault();
+    press([href, link.target === '_blank']);
+  });
+}

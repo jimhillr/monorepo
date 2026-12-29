@@ -6,7 +6,9 @@
 pub mod answers;
 mod files;
 pub mod kept_file;
+pub mod links;
 mod page;
+pub mod servers;
 #[cfg(test)]
 mod window_test;
 
@@ -15,6 +17,7 @@ use dioxus::prelude::*;
 
 /// Opens `app` in Blue Eel's window; returns once it is closed.
 pub fn launch(app: fn() -> Element) {
+    servers::serve_the_shared_pages();
     LaunchBuilder::desktop().with_cfg(config()).launch(app);
 }
 
