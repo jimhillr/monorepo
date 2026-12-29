@@ -1383,7 +1383,7 @@ fn test_ci_minutes_reads_only_and_compiles_nothing() {
     assert_eq!(job["permissions"]["contents"].as_str(), Some("read"));
     assert_eq!(job["permissions"]["actions"].as_str(), Some("read"));
     let steps = serde_yaml::to_string(&job["steps"]).unwrap_or_default();
-    assert!(steps.contains("gh release download"));
+    assert!(steps.contains("./.github/actions/prebuilt-clis"));
     assert!(steps.contains("forge minutes"));
     assert!(steps.contains("--check"));
     assert!(!steps.contains("cargo "), "no cargo build in the daily job");

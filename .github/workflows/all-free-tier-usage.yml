@@ -215,28 +215,22 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read  # the prebuilt chores release
-      actions: read  # workflow runs and their jobs
-      attestations: read  # the prebuilt chores release's provenance
+      actions: read  # workflow runs, their jobs and the prebuilt chores' record
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Get chores, prebuilt
-        env:
-          GH_TOKEN: ${{ github.token }}
-          CHORES_SIGNER: https://github.com/jimhillr/monorepo/.github/workflows/tools-chores.yml@refs/heads/main
+        id: tools
+        uses: ./.github/actions/prebuilt-clis
+        with:
+          tools: chores
+          token: ${{ github.token }}
+      - name: Stop without a verified chores
+        if: steps.tools.outputs.missing != ''
         run: |
-          set -euo pipefail
-          tag="chores-$(git rev-parse HEAD:chores)"
-          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/chores" \
-            --pattern chores-x86_64-linux
-          # Run it only when its attestation says tools-chores.yml on main
-          # built those bytes; a .sha256 in the same release proves nothing
-          # (forge decision 0006 amendment).
-          gh attestation verify "$RUNNER_TEMP/chores/chores-x86_64-linux" \
-            --repo "$GITHUB_REPOSITORY" --cert-identity "$CHORES_SIGNER" \
-            --source-ref refs/heads/main --deny-self-hosted-runners
-          chmod +x "$RUNNER_TEMP/chores/chores-x86_64-linux"
+          echo "::error::no chores release that main recorded; see Tools CLIs"
+          exit 1
       - name: Minutes against budgets
         env:
           GH_TOKEN: ${{ github.token }}
@@ -244,7 +238,7 @@ jobs:
         run: |
           set -euo pipefail
           status=0
-          "$RUNNER_TEMP/chores/chores-x86_64-linux" forge minutes --repo github --days 1 \
+          "$RUNNER_TEMP/tools/chores" forge minutes --repo github --days 1 \
             --threads 4 --check --out "$JOBS" > "$RUNNER_TEMP/minutes.md" || status=$?
           cat "$RUNNER_TEMP/minutes.md" >> "$GITHUB_STEP_SUMMARY"
           exit "$status"
@@ -278,7 +272,7 @@ jobs:
               unzip -p "$RUNNER_TEMP/day.zip" ci-jobs.jsonl > "$days/$id.jsonl"
             fi
           done
-          "$RUNNER_TEMP/chores/chores-x86_64-linux" forge minutes --trend "$days" \
+          "$RUNNER_TEMP/tools/chores" forge minutes --trend "$days" \
             | tee -a "$GITHUB_STEP_SUMMARY"
 
   # Runway bar health (design_system decision 0004, cost/docs/health.md):

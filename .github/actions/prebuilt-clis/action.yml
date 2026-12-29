@@ -1,14 +1,19 @@
 # Fetch our admin CLIs as main built them, so a pull request compiles only a
 # CLI it edits (forge/issues/ci-minutes-prebuilt-clis.md). Each is the
-# release `<tool>-<key>` that tools-clis.yml publishes. One runs only once
-# its attestation names that workflow on main (forge decision 0006
-# amendment); a checksum beside it would prove nothing. A CLI with no
-# release, or one that fails the check, is left out and named in `missing`:
-# the caller builds it, and never treats it as a pass.
+# release `<tool>-<key>` that tools-clis.yml publishes.
 #
-# Only for read-only jobs on pull requests: a job that holds a deploy or
-# write key builds from main's source instead. The calling job needs
-# `attestations: read`.
+# Anyone who can write a release can swap its files, so a CLI runs only when
+# its sha256 is one tools-clis.yml recorded on main (forge decision 0006
+# amendment, 2026-12-29). The record is a workflow artifact of the run that
+# built it, and only a job inside a run can add an artifact to that run: a
+# pull request, a fork or a token that writes releases can't. A record
+# counts only when its run is tools-clis.yml, started by a push to main or
+# by hand on main, at a commit main has. A CLI with no release, or one that
+# fails the check, is left out and named in `missing`: the caller builds it,
+# and never treats it as a pass.
+#
+# Only for read-only jobs: a job that holds a deploy or write key builds
+# from main's source instead. The calling job needs `actions: read`.
 name: Get prebuilt CLIs
 description: Download and verify the prebuilt chores, cost, evals, risk and royalty CLIs
 
@@ -17,7 +22,7 @@ inputs:
     description: The CLIs to fetch, space separated (names in forge/ci/tools.lock)
     required: true
   token:
-    description: A token that reads releases and attestations
+    description: A token that reads releases, workflow runs and their artifacts
     required: true
 
 outputs:
@@ -36,10 +41,12 @@ runs:
       env:
         GH_TOKEN: ${{ inputs.token }}
         TOOLS: ${{ inputs.tools }}
-        SIGNER: https://github.com/jimhillr/monorepo/.github/workflows/tools-clis.yml@refs/heads/main
       run: |
         dir="${RUNNER_TEMP:?}/tools"
         mkdir -p "$dir"
+        repo="repos/$GITHUB_REPOSITORY"
+        # The full ref, so a tag named main can't stand in for the branch.
+        main=$(gh api "$repo/git/ref/heads/main" --jq .object.sha) || main=""
         # The same key as `chores tools key`, with nothing to compile.
         tool_key() {
           sed -n "/^name = \"$1\"\$/,/^\[\[tool\]\]/s/^paths = \[\(.*\)\]\$/\1/p" forge/ci/tools.lock \
@@ -47,20 +54,51 @@ runs:
             | while IFS= read -r p; do echo "$p $(git rev-parse "HEAD:$p")"; done \
             | LC_ALL=C sort | sha256sum | cut -d' ' -f1
         }
+        # Whether a run is tools-clis.yml on main, at a commit main has.
+        trusted_run() { # run id
+          local sha status
+          sha=$(gh api "$repo/actions/runs/$1" --jq '
+            select((.path | sub("@.*$"; "")) == ".github/workflows/tools-clis.yml")
+            | select(.event == "push" or .event == "workflow_dispatch")
+            | select(.head_branch == "main" and .head_repository.id == .repository.id)
+            | .head_sha') || return 1
+          [ -n "$sha" ] && [ -n "$main" ] || return 1
+          status=$(gh api "$repo/compare/$sha...$main?per_page=1" --jq .status) || return 1
+          [ "$status" = ahead ] || [ "$status" = identical ]
+        }
+        # Whether main recorded this sha256 for this release. Two runs may
+        # each have built one key, so any of the newest records will do.
+        recorded() { # tag, sha256
+          local found id run
+          found=$(gh api "$repo/actions/artifacts?name=$1&per_page=100" --jq '
+            [.artifacts[] | select(.expired | not)
+              | select(.workflow_run.head_branch == "main")
+              | select(.workflow_run.head_repository_id == .workflow_run.repository_id)][:3][]
+            | "\(.id) \(.workflow_run.id)"') || return 1
+          while read -r id run; do
+            [ -n "$id" ] || continue
+            trusted_run "$run" || continue
+            gh api "$repo/actions/artifacts/$id/zip" > "$dir/$1.zip" || continue
+            [ "$(unzip -p "$dir/$1.zip" sha256)" = "$2" ] && return 0
+          done <<< "$found"
+          return 1
+        }
         # Downloaded to its own name, and renamed only once it is verified.
         get() { # tool
-          local asset="$1-x86_64-linux" tag
+          local asset="$1-x86_64-linux" tag sum
           tag="$1-$(tool_key "$1")"
-          if gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$dir" \
-              --pattern "$asset" 2>/dev/null \
-            && gh attestation verify "$dir/$asset" \
-              --repo "$GITHUB_REPOSITORY" --cert-identity "$SIGNER" \
-              --source-ref refs/heads/main --deny-self-hosted-runners >/dev/null; then
+          if ! gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$dir" \
+              --pattern "$asset" 2>/dev/null; then
+            echo "$1: no release $tag"
+            return 0
+          fi
+          sum=$(sha256sum "$dir/$asset" | cut -d' ' -f1)
+          if recorded "$tag" "$sum"; then
             chmod +x "$dir/$asset"
             mv "$dir/$asset" "$dir/$1"
             echo "$1: release $tag"
           else
-            echo "$1: no attested release $tag"
+            echo "::warning::$1: refused release $tag, main has no record of sha256 $sum"
           fi
         }
         for tool in $TOOLS; do get "$tool" & done

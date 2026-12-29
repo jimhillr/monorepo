@@ -37,7 +37,7 @@ name: All Licenses
 
 permissions:
   contents: read
-  attestations: read  # the prebuilt chores release's provenance
+  actions: read  # the prebuilt chores' record
 
 concurrency:
   group: licenses-${{ github.event.pull_request.number }}
@@ -62,37 +62,29 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Get chores, prebuilt
+        id: tools
+        uses: ./.github/actions/prebuilt-clis
+        with:
+          tools: chores
+          token: ${{ github.token }}
+
       # The admin CLIs' build that main saves (the audit cache in
       # mise-projects.yml), used when no prebuilt chores matches.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: steps.tools.outputs.missing != ''
         with:
           workspaces: chores
           shared-key: audit
           save-if: false
 
-      - name: Get chores, prebuilt or built
-        env:
-          GH_TOKEN: ${{ github.token }}
-          CHORES_SIGNER: https://github.com/jimhillr/monorepo/.github/workflows/tools-chores.yml@refs/heads/main
+      - name: Build the chores this change edits
+        if: steps.tools.outputs.missing != ''
         run: |
           set -euo pipefail
-          tag="chores-$(git rev-parse HEAD:chores)"
-          # Run a release only when its attestation says tools-chores.yml on
-          # main built those bytes; the .sha256 in the same release proves
-          # nothing (forge decision 0006 amendment). Otherwise build it.
-          if gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/chores" \
-              --pattern chores-x86_64-linux 2>/dev/null \
-            && gh attestation verify "$RUNNER_TEMP/chores/chores-x86_64-linux" \
-              --repo "$GITHUB_REPOSITORY" --cert-identity "$CHORES_SIGNER" \
-              --source-ref refs/heads/main --deny-self-hosted-runners; then
-            mv "$RUNNER_TEMP/chores/chores-x86_64-linux" "$RUNNER_TEMP/chores/chores"
-          else
-            rm -f "$RUNNER_TEMP/chores/chores-x86_64-linux"
-            cargo build --release --locked --manifest-path chores/Cargo.toml
-            mkdir -p "$RUNNER_TEMP/chores"
-            cp chores/target/release/chores "$RUNNER_TEMP/chores/chores"
-          fi
-          chmod +x "$RUNNER_TEMP/chores/chores"
+          cargo build --release --locked --manifest-path chores/Cargo.toml
+          mkdir -p "$RUNNER_TEMP/tools"
+          cp chores/target/release/chores "$RUNNER_TEMP/tools/chores"
 
       - name: Check licenses
         env:
@@ -104,8 +96,8 @@ jobs:
           scope=()
           [ -n "$BASE_SHA" ] && scope=(--base "$BASE_SHA")
           status=0
-          "$RUNNER_TEMP/chores/chores" licenses "${scope[@]}" --summary > "$OUT/summary.md" || status=$?
-          "$RUNNER_TEMP/chores/chores" licenses "${scope[@]}" --json > "$OUT/licenses.json" || true
+          "$RUNNER_TEMP/tools/chores" licenses "${scope[@]}" --summary > "$OUT/summary.md" || status=$?
+          "$RUNNER_TEMP/tools/chores" licenses "${scope[@]}" --json > "$OUT/licenses.json" || true
           cat "$OUT/summary.md" >> "$GITHUB_STEP_SUMMARY"
           [ "$status" -eq 0 ] || echo "::error::license audit: a dependency or asset breaks standards/licenses.toml; see the run summary"
           exit "$status"

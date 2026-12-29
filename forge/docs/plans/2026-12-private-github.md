@@ -214,7 +214,7 @@ stays the checklist; this is where each phase stands.
 | 3. Schedules off runners | Dependency audit, infra drift, live checks and eval results run on our job runner; downloads are on R2. The other Repo health checks still run on GitHub | Licenses, then the `jobs-*` to-dos |
 | 4. Runner seats | The job runner works live; the CI seat on it isn't built | [Containers seat](../../issues/private-github-containers-seat.md), built and off |
 | 5. Deploys off runners | Lease and landing events built, not switched on | [deploys-1](../../issues/deploys-1-delete-pane-redeploy.md) and [deploys-2](../../issues/deploys-2-keep-the-checked-bundle.md) side by side |
-| 6. Public dependencies | Session tokens are read only, the gate restores stray commits. Two blockers were missing, below | [job-runner-read-token](../../../operate/issues/job-runner-read-token.md), [private-github-attestations](../../issues/private-github-attestations.md) |
+| 6. Public dependencies | Session tokens are read only, the gate restores stray commits. Two blockers were missing, below | [job-runner-read-token](../../../operate/issues/job-runner-read-token.md) |
 | 7. Flip | Waits for 2 to 6 and Jim | none |
 
 **Two things this plan had missed**, both because GitHub Free gives them to
@@ -231,10 +231,10 @@ the pages again before the flip):
   checks use.
 - **Artifact attestations**
   ([docs](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations)).
-  The PR checks run our prebuilt `chores`, `risk` and `cost` only when an
-  attestation names the workflow on `main` that built them. Private, that
-  check fails and every push compiles them again
-  ([to-do](../../issues/private-github-attestations.md)).
+  Nothing uses them since 2026-12-29: a job runs a prebuilt CLI only when
+  `tools-clis.yml` on `main` recorded its sha256 in its own run, which works
+  the same on a private repository
+  ([decision 0006](../decisions/0006-prebuilt-ci-tools.md)).
 
 ## Where we are (2026-12-23)
 
@@ -319,7 +319,7 @@ A bundle is used only when it was built from the same files that landed.
 | evals-triage | Job, git write | [jobs-evals-triage](../../../operate/issues/jobs-evals-triage.md) | relay write route ([relay phase 2](../../issues/relay-worker-phase-2-build.md)) |
 | bear-down-gameday | Product compute | [retire-gameday-workflow](../../../bear_down/issues/retire-gameday-workflow.md) | first Sunday with the odds Container on (2026-12-27) |
 | nightly-downloads | Game builds | [downloads to R2](../issues/forge-phase-1-downloads-to-r2.md) clears the last [private-ready](../../../standards/private-ready-baseline.toml) entries; the macOS build needs a decision (no macOS on Containers, and private macOS minutes count 10x) | Jim, later |
-| tools-chores, tools-clis | Tool releases | [prebuilt-binaries-off-github](../../issues/prebuilt-binaries-off-github.md) | None: the runner works live |
+| tools-clis | Tool releases | [prebuilt-binaries-off-github](../../issues/prebuilt-binaries-off-github.md) | None: the runner works live |
 | all-licenses, on `main` | Job, crates.io | Done 2026-12-29: runs daily on the [job runner](../../../operate/job_runner/README.md). Its pull request half is CI, next row | none |
 | pull-request-ci, mise-projects, infra-plan, pull-request-review-decks, evals-fire-drill, all-licenses, nightly-ci, nightly-coverage | CI | [Containers seat](../../issues/private-github-containers-seat.md), with [phase 2](../../issues/private-github-phase-2-cheaper-ci.md) cuts to keep its bill small | Jim's spending choice |
 | pane-redeploy | Deploy | [Delete it](../../issues/deploys-1-delete-pane-redeploy.md): the job runner refreshes pane's eval results every 6 hours, so pane needs no rebuild for them | one live run |
@@ -335,7 +335,7 @@ A bundle is used only when it was built from the same files that landed.
 | Controlled Chaos evals read GitHub Releases (PRV-001, PRV-002 baseline) | [downloads to R2](../issues/forge-phase-1-downloads-to-r2.md) |
 | GitLab must refuse every `main` write but the gate's | [forge-only-gate-writes-main](../issues/forge-only-gate-writes-main.md), proven by the drill in [phase 6](../../issues/private-github-phase-6-public-dependencies.md) |
 | Environments and their secrets need a paid plan on a private repository (every deploy, Infra Apply and Infra Mint) | [phase 5](../../issues/private-github-phase-5-deploys-off-runners.md) finished before the flip |
-| Artifact attestations are public-only on GitHub Free (the prebuilt CLIs in the PR checks) | [private-github-attestations](../../issues/private-github-attestations.md) |
+| Artifact attestations are public-only on GitHub Free | Done 2026-12-29: a sha256 recorded in the build's own run replaces them ([decision 0006](../decisions/0006-prebuilt-ci-tools.md)) |
 | README badges read Actions; they break once private and vanish with the workflows | Pane badges (pane decision 0002); [phase 7](../../issues/private-github-phase-7-flip.md) |
 | Already cleared | Pane's anonymous reads (PRV-001 baseline has no pane entry), apps link to GitHub (#1711), the gate restores stray `main` commits (`forge/merger/src/coord.rs`), the relay refuses `main` and tags (`secrets/service/src/git_relay.rs`) |
 

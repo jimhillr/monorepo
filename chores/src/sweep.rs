@@ -578,7 +578,9 @@ fn claimed_by(r: &LiveResource, claims: &Claims) -> Option<String> {
 }
 
 /// The workflow that publishes a prebuilt tool release, if `name` is one.
-/// `tools-chores.yml` tags `chores` by its git tree, `chores-<tree sha>`;
+/// `tools-chores.yml`, retired 2026-12-29, tagged `chores` by its git tree,
+/// `chores-<tree sha>`; those releases wait for
+/// chores/issues/prune-old-prebuilt-chores-releases.md.
 /// `tools-clis.yml` tags every CLI in `forge/ci/tools.lock` by its version
 /// key, `<tool>-<sha256>` (`chores tools key`). Jobs download the one
 /// matching their commit.

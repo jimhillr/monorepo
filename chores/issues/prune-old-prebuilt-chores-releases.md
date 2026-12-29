@@ -3,9 +3,6 @@ kind: todo
 priority: backlog
 tags: [agent-generated]
 added: 2026-12-08
-replaced_by: [forge/issues/prebuilt-binaries-off-github.md]
 ---
 
-`tools-chores.yml` publishes a `chores-<tree>` release for every version of `chores/` and nothing removes them (18 on 2026-12-08). The resource sweep now counts them as claimed by that workflow (`is_tool_release` in [sweep.rs](../src/sweep.rs)). Have the weekly retire workflow delete the ones older than 14 days whose tree is not `HEAD:chores` on main, so the list stays short, and list what it deleted in its run summary.
-
-Replaced by [prebuilt binaries off GitHub](../../forge/issues/prebuilt-binaries-off-github.md), which retires these releases.
+`tools-chores.yml` published a `chores-<tree>` release for every version of `chores/` (18 on 2026-12-08) and was retired on 2026-12-29, when every job moved to the `<tool>-<key>` releases of [tools-clis.yml](../../.github/workflows/tools-clis.yml). Nothing reads the old ones, and the resource sweep still counts them as claimed (`tool_release_workflow` in [sweep.rs](../src/sweep.rs)). Have the weekly retire workflow delete them, drop that claim, and delete the `<tool>-<key>` releases older than 14 days whose key isn't main's current one, listing what it deleted in its run summary. The newer releases go away for good with [prebuilt binaries off GitHub](../../forge/issues/prebuilt-binaries-off-github.md).

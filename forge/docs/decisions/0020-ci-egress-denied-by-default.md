@@ -52,7 +52,6 @@ it for real; anything not listed here shows up there):
 | Infra | `registry.opentofu.org`, `api.cloudflare.com` | infra plan, apply, drift, mint; tofu state deploy |
 | Deploys and smoke checks | `api.cloudflare.com`, `*.jimhillr.com`, `*.jim-hill-r.workers.dev`, `*.pages.dev` | push-main, weekly CD, public surfaces, pane redeploy, Bear Down gameday |
 | Our broker | `jimhillr-secrets.jim-hill-r.workers.dev`, `secrets.jimhillr.com` | Jobs that mint tokens |
-| Provenance | Sigstore (`fulcio.sigstore.dev`, `rekor.sigstore.dev`, `tuf-repo-cdn.sigstore.dev`) | tools-chores, licenses, free-tier usage |
 | Vendor billing reads | `us.posthog.com`, `api.github.com`, `api.cloudflare.com` | `all-free-tier-usage.yml` only |
 | Product data | `api.balldontlie.io` and the data sources Bear Down's refresh reads | Bear Down data deploys |
 

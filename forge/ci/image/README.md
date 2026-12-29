@@ -24,7 +24,7 @@ that. Tools live under `/opt` (`MISE_DATA_DIR=/opt/mise`,
 `CARGO_HOME` or `MISE_DATA_DIR` at its own cache folder, or it hides them.
 
 The shared CLIs (`chores`, `risk`, `cost`) are **not** in the image: they
-change several times a day, and jobs fetch them by attestation in seconds
+change several times a day, and jobs fetch them, checked, in seconds
 (the decision's amendment says why).
 
 ## Where it is published
@@ -32,18 +32,13 @@ change several times a day, and jobs fetch them by attestation in seconds
 `.github/workflows/tools-ci-image.yml` builds it on main whenever this
 folder changes, checks the tools answer from a project folder with no
 network, and publishes `ghcr.io/jimhillr/jimhillr-ci:<key>` with BuildKit's
-SBOM and provenance and a GitHub attestation. The key is
+SBOM and provenance. The key is
 `git rev-parse HEAD:forge/ci/image`, so the same folder never builds twice.
 The run's summary prints the `image:key@sha256:...` reference to pin.
 
-The attestation is stored on GitHub, not in the registry. Check it before
-pinning a digest:
-
-```sh
-gh attestation verify oci://ghcr.io/jimhillr/jimhillr-ci@sha256:... \
-  --repo jimhillr/monorepo --source-ref refs/heads/main --deny-self-hosted-runners \
-  --cert-identity https://github.com/jimhillr/monorepo/.github/workflows/tools-ci-image.yml@refs/heads/main
-```
+Before pinning a digest, check that the run that printed it is
+`tools-ci-image.yml` on `main`. The pull request that pins it is the review,
+and a digest can't be swapped afterwards.
 
 Jobs use it by digest, never by tag. Switching `checks.yml`, the GitHub
 workflows and the hooks over is

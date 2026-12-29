@@ -386,7 +386,7 @@ project with no baseline yet, saying how to write one.
 | `royalty-check` | `mise run //:audit` (any skill's hooks) | `standards/scripts/royalty-check.sh`, which passed when the royalty CLI didn't build |
 | `pqc-deps` | `mise run //:audit` (any skill's hooks) | The Rust Foundation's `cargo tree \| grep` one-liners, which need every crate downloaded and a person to run them |
 | `secret-builds` | `mise run //:audit` (any skill's hooks) | Nothing: every Worker deploy compiled its dependencies with the Cloudflare token set until 2026-12-19 |
-| `tools` | none yet (the tool store's publish job and read-only jobs, forge/docs/issues/ci-speed-phase-1-chores-tools.md) | Compiling every shared CLI on every run, or trusting a GitHub release and its classical attestation |
+| `tools` | none yet (the tool store's publish job and read-only jobs, forge/docs/issues/ci-speed-phase-1-chores-tools.md) | Compiling every shared CLI on every run, or trusting a GitHub release alone |
 | `name-mutability`, `resource-id` | `mise run //:audit` (any skill's hooks) | Nothing: a new D1 database or Pages project could tie a project name to a resource that can't be renamed |
 | `effects` | `mise run //:audit` and the Security summary in PR CI | Nothing: a PR could add a call home, a file write or a read of a secret that only a reviewer reading every line would catch |
 | `licenses` | `mise run //:audit` (`--offline`) and All Licenses (PR); our job runner checks `main` daily with the same rules (`license_rules/`) | Nothing: dependency licenses were never checked, and cargo-deny's license check failed on our own unlicensed crates |
@@ -399,13 +399,12 @@ project with no baseline yet, saying how to write one.
 
 ## Prebuilt binary
 
-`tools-chores.yml` builds `chores` on main for each new tree of this folder,
-attests it and publishes it as the `chores-<tree>` release. A job may run
-that binary only after `gh attestation verify` accepts
-`tools-chores.yml@refs/heads/main` as its signer, and no job that can write
-main runs `chores` at all. Pull request CI instead gets `chores` from
-`tools-clis.yml`, whose `chores-<key>` release also covers the libraries
-`chores` is built from ([the action](../.github/actions/prebuilt-clis/action.yml)).
+`tools-clis.yml` builds `chores` on main for each new version of this folder
+or a library it is built from, records the binary's sha256 as an artifact of
+that run and publishes the binary as the `chores-<key>` release. A job may
+run it only through [the prebuilt-clis action](../.github/actions/prebuilt-clis/action.yml),
+which refuses a binary whose sha256 that workflow didn't record on main, and
+no job that can write main runs `chores` at all.
 The gate lands in the merger Worker
 ([forge decision 0006 amendment](../forge/docs/decisions/0006-prebuilt-ci-tools.md)).
 

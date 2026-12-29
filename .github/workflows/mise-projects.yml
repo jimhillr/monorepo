@@ -126,12 +126,11 @@ env:
 jobs:
   plan:
     runs-on: ubuntu-24.04  # Playwright 1.57 has no browser builds for 26.04 yet
-    # Every caller grants all three: a called workflow that asks for more than its
+    # Every caller grants both: a called workflow that asks for more than its
     # caller has doesn't start (jimhillr/workflow_tests checks the callers).
     permissions:
       contents: read
-      actions: read  # earlier runs of this pull request and their jobs
-      attestations: read  # check the prebuilt CLIs (forge decision 0006 amendment)
+      actions: read  # earlier runs of this pull request, and the prebuilt CLIs' records
     outputs:
       affected: ${{ steps.affected.outputs.projects }}
       reused: ${{ steps.reuse.outputs.reused || '[]' }}

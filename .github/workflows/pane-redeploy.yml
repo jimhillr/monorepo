@@ -43,7 +43,6 @@ jobs:
     permissions:
       contents: read
       actions: read  # mise-projects.yml's plan job declares it
-      attestations: read  # and this one
     with:
       project: pane/cloudflare
       deploy: true

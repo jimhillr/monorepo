@@ -2,17 +2,16 @@
 # `royalty`) once for each version that lands on main, and publish each as a GitHub release asset
 # named by its version key, so pull request CI downloads them instead of
 # compiling them on every push (forge/issues/ci-minutes-prebuilt-clis.md).
-# tools-chores.yml still publishes `chores` by the tree of chores/ alone for
-# the jobs that read it that way; this key also covers its path dependencies.
 #
 # The key is `chores tools key <tool>`: a hash of the git trees of the tool's source paths in
 # forge/ci/tools.lock, so a commit that touches none of them finds the same
 # binary. The release tag is `<tool>-<key>`.
 #
-# Each build is attested (actions/attest-build-provenance), and a job that
-# downloads one runs `gh attestation verify` with this workflow on main as
-# the only signer it accepts (forge decision 0006 amendment). No job that can
-# write main runs these tools.
+# Each build's sha256 is recorded as an artifact of this run, named by the
+# release tag. Only a job inside a run can add an artifact to it, so a job
+# that downloads a CLI accepts only a sha256 recorded by this workflow on main
+# (.github/actions/prebuilt-clis, forge decision 0006 amendment). No key is
+# involved, and no job that can write main runs these tools.
 name: Tools CLIs
 
 'on':
@@ -46,8 +45,7 @@ name: Tools CLIs
 
 permissions:
   contents: write  # the release
-  id-token: write  # the Sigstore certificate for the attestation
-  attestations: write  # store the attestation on GitHub
+  actions: read  # the record of an earlier build
 
 concurrency:
   group: tools-clis-${{ github.sha }}
@@ -62,7 +60,7 @@ env:
 
 jobs:
   build:
-    # Only main's code is ever attested by main's identity; a dispatch on
+    # Only main's code is ever built and recorded here; a dispatch on
     # another branch does nothing.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -75,7 +73,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Skip when this version is already released
+      - name: Skip when this version is already released and recorded
         id: tree
         env:
           GH_TOKEN: ${{ github.token }}
@@ -93,7 +91,15 @@ jobs:
           }
           tag="$TOOL-$(tool_key "$TOOL")"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+          # A record expires after 90 days, so a CLI that didn't change since is
+          # built again once its record has under 30 days left.
+          record=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$tag&per_page=100" --jq '
+            [.artifacts[] | select(.expired | not)
+              | select(.workflow_run.head_branch == "main")
+              | select(.workflow_run.head_repository_id == .workflow_run.repository_id)
+              | select((.expires_at | fromdateiso8601) > now + 30 * 86400)] | length')
+          if [ "$record" -gt 0 ] \
+            && gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             echo "have=1" >> "$GITHUB_OUTPUT"
           fi
       - name: Build
@@ -106,14 +112,21 @@ jobs:
           cargo build --release --locked --manifest-path "$TOOL/Cargo.toml" --bin "$TOOL"
           mkdir -p out
           cp "$TOOL/target/release/$TOOL" "out/$TOOL-x86_64-linux"
-      # The attestation, not a .sha256 beside it, is what a job checks: it
-      # proves this workflow on main built these exact bytes, which a
-      # replaced release asset can't (forge decision 0006 amendment).
-      - name: Attest
+          sha256sum "out/$TOOL-x86_64-linux" | cut -d' ' -f1 > out/sha256
+      # The record, not a .sha256 beside the binary, is what a job checks:
+      # whoever can replace a release's files can't add an artifact to this
+      # run (forge decision 0006 amendment).
+      - name: Record the sha256
         if: steps.tree.outputs.have != '1'
-        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          subject-path: out/${{ matrix.tool }}-x86_64-linux
+          name: ${{ steps.tree.outputs.tag }}
+          path: out/sha256
+          if-no-files-found: error
+          overwrite: true
+          # RES-003: 65 bytes that jobs check for as long as this version is
+          # current; 90 days is the most GitHub keeps on a public repository.
+          retention-days: 90
       - name: Publish
         if: steps.tree.outputs.have != '1'
         env:
@@ -122,6 +135,12 @@ jobs:
           TOOL: ${{ matrix.tool }}
         run: |
           set -euo pipefail
+          # A release whose record ran out gets the new build's bytes.
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$TAG" "out/$TOOL-x86_64-linux" \
+              --repo "$GITHUB_REPOSITORY" --clobber
+            exit 0
+          fi
           gh release create "$TAG" "out/$TOOL-x86_64-linux" \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "$TAG" --notes "$TOOL built from main $GITHUB_SHA (key ${TAG#"$TOOL"-})." \

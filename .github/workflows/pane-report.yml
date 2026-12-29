@@ -80,7 +80,7 @@ env:
   # Every workflow file the lights read, for the backfill.
   WORKFLOWS: >-
     push-main.yml nightly-ci.yml weekly-cd.yml nightly-downloads.yml
-    tofu-state-deploy.yml pane-redeploy.yml tools-chores.yml tools-clis.yml
+    tofu-state-deploy.yml pane-redeploy.yml tools-clis.yml
     tools-ci-image.yml
     bear-down-gameday.yml nightly-coverage.yml weekly-verification.yml
     evals-triage.yml

@@ -40,7 +40,6 @@ jobs:
     permissions:
       contents: read
       actions: read  # mise-projects.yml's plan job declares it
-      attestations: read  # and this one
     with:
       base: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
       changed_only: true
@@ -62,7 +61,7 @@ jobs:
       contents: read
       issues: write         # create the labels the first time
       pull-requests: write  # set labels on the PR
-      attestations: read    # check the prebuilt CLIs (forge decision 0006 amendment)
+      actions: read         # the prebuilt CLIs' records (forge decision 0006 amendment)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -75,7 +74,7 @@ jobs:
           cache_save: false  # only this PR could read it (mise-projects.yml)
 
       # The chores, risk and cost CLIs as main built them, each checked
-      # against its attestation; one with no release is built below.
+      # against main's record of it; one that has none is built below.
       - name: Get prebuilt CLIs
         id: tools
         if: github.event_name == 'pull_request'

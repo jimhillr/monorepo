@@ -22,4 +22,5 @@ Next, in order:
 
 1. **Confirm on GitHub.** Once `chores creds runs --run <id>` shows step times, compare the `plan` job's steps on pull request runs before and after 2026-12-29, and write the numbers here.
 2. **Project jobs.** Each one restores the audit's cache and compiles the evals CLI (and `cost_cli` for cost evals) to report its results, once per changed project. On pull requests, fetch `evals` and `cost` with the same action, have `evals.sh` read `JIMHILLR_TOOLS_DIR`, and restore the cache only for a project whose own tasks build an admin CLI (`standards`, `bear_down/live`). Deploy jobs keep building from source.
-3. **One release of `chores`.** Move all-licenses.yml and all-free-tier-usage.yml to the action, then delete `tools-chores.yml`: its tag covers only the tree of `chores/`, so a change to a library `chores` uses doesn't make a new one.
+
+Done 2026-12-29: one release of `chores`. All Licenses and the CI minutes check use the action too, and `tools-chores.yml` is gone.
