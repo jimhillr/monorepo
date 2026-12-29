@@ -28,6 +28,12 @@ access = "site-only"
 sources = ["balldontlie"]
 
 [[endpoint]]
+path = "/v1/live/first"
+access = "site-only"
+sources = ["balldontlie"]
+notes = "The same file with the pass to go on with and each card's words, for a page that has just opened: one POST with the site passes it keeps, or a Turnstile token (PERF-304, cost decision 0006 amendment 2026-12-29). 403 site_only without either."
+
+[[endpoint]]
 path = "/v1/live/socket"
 access = "site-only"
 sources = ["balldontlie"]

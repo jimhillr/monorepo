@@ -125,6 +125,10 @@
 /pages.js
   Cache-Control: public, max-age=0, must-revalidate
 
+# Asks for the first live score before the app is here (src/early.rs).
+/first-score.js
+  Cache-Control: public, max-age=0, must-revalidate
+
 # Shows the static pages' "not updated since" note once its time passes.
 /stale.js
   Cache-Control: public, max-age=0, must-revalidate

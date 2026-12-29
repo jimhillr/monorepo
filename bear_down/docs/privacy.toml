@@ -67,9 +67,9 @@ why = "Only if you agree to measurement: a mark that you opened Picks this visit
 key = "bear_down.pass"
 kind = "local_storage"
 purpose = "necessary"
-lifetime = "The pass works for 12 hours at most; it stays until a newer one replaces it or you clear this site's data"
+lifetime = "A pass works for 12 hours at most; it stays until newer ones replace it or you clear this site's data"
 leaves_device = true
-why = "The pass for live scores and odds, kept so your next visits show scores sooner and Turnstile needn't run each time. It holds a random number for rate limits and a scrambled code of your IP address, and is sent only to our scoreboard service."
+why = "The passes for live scores and odds, one for each of the last three networks you used, kept so your next visits show scores sooner and Turnstile needn't run each time. Each holds a random number for rate limits and a scrambled code of your IP address there, and is sent only to our scoreboard service."
 
 [[stored]]
 key = "bear_down.scores"

@@ -32,6 +32,7 @@ use crate::verifier::Verifier;
 
 mod ask;
 mod fans;
+mod first;
 mod injuries;
 mod odds;
 mod oddsmaker;
@@ -193,18 +194,12 @@ async fn checked_token(
 }
 
 /// Asks the Durable Object at `path`, with a checked pass's id when there is
-/// one, and relays its answer and status with the page's CORS headers.
+/// one.
 #[expect(
     clippy::disallowed_methods,
     reason = "builds a request to the scoreboard Durable Object (no network)"
 )]
-async fn from_board(
-    req: &Request,
-    env: &Env,
-    path: &str,
-    pass: Option<&Pass>,
-    cache: &str,
-) -> Result<Response> {
+async fn ask_board(req: &Request, env: &Env, path: &str, pass: Option<&Pass>) -> Result<Response> {
     let h = Headers::new();
     if let Some(p) = pass {
         h.set(PASS_ID_HEADER, &p.id)?;
@@ -215,7 +210,19 @@ async fn from_board(
     let mut init = RequestInit::new();
     init.with_headers(h);
     let inner_req = Request::new_with_init(&format!("https://scoreboard{path}"), &init)?;
-    let mut inner = scoreboard_stub(env)?.fetch_with_request(inner_req).await?;
+    scoreboard_stub(env)?.fetch_with_request(inner_req).await
+}
+
+/// [`ask_board`], with its answer and status relayed with the page's CORS
+/// headers.
+async fn from_board(
+    req: &Request,
+    env: &Env,
+    path: &str,
+    pass: Option<&Pass>,
+    cache: &str,
+) -> Result<Response> {
+    let mut inner = ask_board(req, env, path, pass).await?;
     let status = inner.status_code();
     let body = inner.text().await?;
     let cache = if status == 200 { cache } else { "no-store" };
@@ -229,25 +236,8 @@ struct PassAsk {
     token: String,
 }
 
-/// `POST /v1/pass`: the page's Turnstile token in, a site pass out. The
-/// `Origin` check is a first filter only; Turnstile's answer is the guard.
-#[expect(
-    clippy::disallowed_methods,
-    reason = "verifies a Turnstile token with Cloudflare siteverify (src/verifier.rs)"
-)]
+/// `POST /v1/pass`: the page's Turnstile token in, a site pass out.
 async fn mint_pass(mut req: Request, env: &Env) -> Result<Response> {
-    let turnstile_seat = Verifier::of(
-        &var(env, "ALLOWED_ORIGIN"),
-        &var(env, "JIMHILLR_PERF"),
-        &var(env, "SITEVERIFY_STUB"),
-    );
-    let origin = req.headers().get("Origin")?;
-    if !turnstile_seat.sent_from_the_site(origin.as_deref()) {
-        return site_only(&req, env);
-    }
-    let Ok(secret) = env.secret(TURNSTILE_SECRET).map(|s| s.to_string()) else {
-        return json_status(answer::pass_unavailable(), 503, &req, env);
-    };
     let body = req.text().await.unwrap_or_default();
     let token = (body.len() <= MAX_PASS_BODY)
         .then(|| serde_json::from_str::<PassAsk>(&body).ok())
@@ -257,12 +247,38 @@ async fn mint_pass(mut req: Request, env: &Env) -> Result<Response> {
     let Some(token) = token else {
         return site_only(&req, env);
     };
+    if let Some(refusal) = refused_by_turnstile(&token, &req, env).await? {
+        return Ok(refusal);
+    }
+    from_board(&req, env, "/pass", None, "no-store").await
+}
+
+/// Why no pass may be made for `token`, or `None` when Turnstile says a
+/// browser on the site just earned it. The `Origin` check is a first filter
+/// only; Turnstile's answer is the guard.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "verifies a Turnstile token with Cloudflare siteverify (src/verifier.rs)"
+)]
+async fn refused_by_turnstile(token: &str, req: &Request, env: &Env) -> Result<Option<Response>> {
+    let turnstile_seat = Verifier::of(
+        &var(env, "ALLOWED_ORIGIN"),
+        &var(env, "JIMHILLR_PERF"),
+        &var(env, "SITEVERIFY_STUB"),
+    );
+    let origin = req.headers().get("Origin")?;
+    if !turnstile_seat.sent_from_the_site(origin.as_deref()) {
+        return site_only(req, env).map(Some);
+    }
+    let Ok(secret) = env.secret(TURNSTILE_SECRET).map(|s| s.to_string()) else {
+        return json_status(answer::pass_unavailable(), 503, req, env).map(Some);
+    };
     let h = Headers::new();
     h.set("Content-Type", "application/json")?;
     let mut init = RequestInit::new();
     init.with_method(worker::Method::Post)
         .with_headers(h)
-        .with_body(Some(turnstile::request_body(&secret, &token).into()));
+        .with_body(Some(turnstile::request_body(&secret, token).into()));
     let verified = match Request::new_with_init(&turnstile_seat.url, &init) {
         Ok(r) => match Fetch::Request(r).send().await {
             Ok(mut res) => res.text().await.ok(),
@@ -273,12 +289,12 @@ async fn mint_pass(mut req: Request, env: &Env) -> Result<Response> {
     let Some(verified) = verified else {
         // Turnstile unreachable: the page shows what it can without scores.
         console_log!("turnstile siteverify unreachable");
-        return json_status(answer::pass_unavailable(), 503, &req, env);
+        return json_status(answer::pass_unavailable(), 503, req, env).map(Some);
     };
     if turnstile::check(&verified, &turnstile_seat.site_host).is_err() {
-        return site_only(&req, env);
+        return site_only(req, env).map(Some);
     }
-    from_board(&req, env, "/pass", None, "no-store").await
+    Ok(None)
 }
 
 /// [`mint_pass`], or `503 pass_unavailable` when it takes too long, so a
@@ -325,6 +341,7 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
         Route::Standings => oddsmaker::kept(&req, &env, "/standings").await,
         Route::Results => oddsmaker::kept(&req, &env, "/results").await,
         Route::Pass => pass_in_time(req, &env).await,
+        Route::First => first::serve(req, &env).await,
         Route::Staff(page) => staff::page(req, &env, page).await,
         Route::CallerFlags => staff::caller(&req, &env).await,
         Route::Preflight => {
@@ -464,14 +481,41 @@ impl Scoreboard {
         Ok(keys)
     }
 
-    async fn mint(&self, client: &Client, now: u64) -> Result<Response> {
+    async fn mint(&self, client: &Client, now: u64) -> Result<(String, Pass)> {
         let keys = self.keys(now).await?;
         let key = keys
             .signing(now)
             .ok_or_else(|| worker::Error::RustError("no pass key".into()))?;
         let aud = var(&self.env, "PASS_AUDIENCE");
-        let (token, minted) = pass::mint(&key, &aud, client, now, random::<16>()?);
-        Response::ok(answer::pass(&token, &minted))
+        Ok(pass::mint(&key, &aud, client, now, random::<16>()?))
+    }
+
+    /// The file for one request by `client`, counted against its share and
+    /// the day's cap; `None` when it asks too fast.
+    async fn file_for(&self, client: &Client, now: u64) -> Result<Option<File>> {
+        let share = self.clients(now)?.serve(client, now);
+        let allowance = match share {
+            Share::Serve => self.count(now).await?,
+            Share::SlowDown => return Ok(None),
+            Share::DayDone => Allowance::Paused {
+                until_midnight: crate::time::until_midnight(now),
+            },
+        };
+        let seat = seat_named(&self.env, "SOURCE");
+        let stored: File = match (self.load(BOARD).await?, &seat) {
+            (Some(file), Some(_)) => file,
+            (_, Some(s)) => File::empty(FeedState::Idle, s.seat()),
+            (_, None) => File::empty(FeedState::NoSource, "none"),
+        };
+        // The first request after a deploy (or a lost alarm) starts the poller.
+        if seat.is_some() && self.state.storage().get_alarm().await?.is_none() {
+            self.state.storage().set_alarm(0).await?;
+        }
+        let mut out = board::serve(&stored, allowance, now);
+        if out.state != FeedState::Paused {
+            out.push = crate::push::offer(push::mode(&self.env), &out.games, now);
+        }
+        Ok(Some(out))
     }
 
     /// `429 slow_down` when the checked pass the request names is past its
@@ -592,7 +636,8 @@ impl DurableObject for Scoreboard {
     /// Worker above, which has already checked the pass. `/keys` answers the
     /// pass keys for that check; `/reply_check` counts what the adapter
     /// understood, for the admin; `/pass` mints a site pass bound to the
-    /// client; `/check` counts a call by a pass without touching the
+    /// client, and `/first` does that and answers the file with it
+    /// (`glue/first.rs`); `/check` counts a call by a pass without touching the
     /// scoreboard's budget (used by `/v1/odds/`); `/socket` opens a
     /// pushed connection (`glue/push.rs`); `/serve` counts one request
     /// against the pass, the client and the day's cap, and answers the file. A client past its share of the day (`src/clients.rs`) costs
@@ -615,11 +660,22 @@ impl DurableObject for Scoreboard {
             return Response::from_json(&check.tally);
         }
         let client = Client::of(req.headers().get(CLIENT_HEADER)?.as_deref());
-        if path == "/pass" {
+        if path == "/pass" || path == "/first" {
             if !self.clients(now)?.mint(&client, now) {
                 return slow_down();
             }
-            return self.mint(&client, now).await;
+            let (token, minted) = self.mint(&client, now).await?;
+            if path == "/pass" {
+                return Response::ok(answer::pass(&token, &minted));
+            }
+            let Some(file) = self.file_for(&client, now).await? else {
+                return slow_down();
+            };
+            let kept = crate::first::Kept {
+                pass: token,
+                expires_at: minted.exp,
+            };
+            return Response::from_json(&crate::first::First::new(kept, file));
         }
         if let Some(refusal) = self.too_fast(&req, now)? {
             return Ok(refusal);
@@ -630,29 +686,10 @@ impl DurableObject for Scoreboard {
         if path == "/check" {
             return Response::ok("ok");
         }
-        let share = self.clients(now)?.serve(&client, now);
-        let allowance = match share {
-            Share::Serve => self.count(now).await?,
-            Share::SlowDown => return slow_down(),
-            Share::DayDone => Allowance::Paused {
-                until_midnight: crate::time::until_midnight(now),
-            },
-        };
-        let seat = seat_named(&self.env, "SOURCE");
-        let stored: File = match (self.load(BOARD).await?, &seat) {
-            (Some(file), Some(_)) => file,
-            (_, Some(s)) => File::empty(FeedState::Idle, s.seat()),
-            (_, None) => File::empty(FeedState::NoSource, "none"),
-        };
-        // The first request after a deploy (or a lost alarm) starts the poller.
-        if seat.is_some() && self.state.storage().get_alarm().await?.is_none() {
-            self.state.storage().set_alarm(0).await?;
+        match self.file_for(&client, now).await? {
+            Some(file) => Response::from_json(&file),
+            None => slow_down(),
         }
-        let mut out = board::serve(&stored, allowance, now);
-        if out.state != FeedState::Paused {
-            out.push = crate::push::offer(push::mode(&self.env), &out.games, now);
-        }
-        Response::from_json(&out)
     }
 
     async fn alarm(&self) -> Result<Response> {

@@ -52,7 +52,7 @@ fn body(starts: bool) -> String {
 fn send(starts: bool) {
     let saved = crate::local_storage().and_then(|s| s.get_item(CONSENT_KEY).ok().flatten());
     if !signals_no() && !refused(saved.as_deref(), js_sys::Date::now()) {
-        crate::post(VISIT_PATH, &body(starts));
+        crate::quiet::send(VISIT_PATH, body(starts));
     }
 }
 

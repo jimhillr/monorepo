@@ -74,6 +74,7 @@ operate pages only when requests actually fail.
 | PERF-205 | Account quotas keep headroom | Metric |
 | PERF-301 | Key interactions are timed in Playwright | Playwright |
 | PERF-302 | Timed flows also run on a slow phone | Playwright |
+| PERF-304 | The first payload waits for nothing optional | Playwright, review |
 | PERF-401 | Slow upstreams time out within a budget | Load eval with a fault |
 | PERF-402 | No retry storms | Load eval with a fault |
 | PERF-403 | Readable when slow, for one user in production | Chaos (`fault` eval) |
@@ -201,6 +202,37 @@ token, so it spends no Workers requests.
   requirement's slow-phone time (by default twice the normal one). This is
   the same throttling as the `slow-3g` chaos fault, so a flow is timed the
   same way in CI and in chaos.
+- **PERF-304: the first payload waits for nothing optional.** The one small
+  answer from our own API that a fan opened the page for (a score, a
+  balance, today's list) reaches the screen before anything we could do
+  without (Jim, 2026-12-29: "Not being able to fetch a small score payload
+  from our API is a bit problem. We need to establish this pattern and have
+  it non blocking on telemetry and such."). In a page that has one:
+  1. **One request, one trip.** The page asks one route for all the first
+     view needs, sign-in or pass included, in a request that needs no CORS
+     preflight (a `POST` with a `text/plain` body, or the page's own
+     origin). The connection is opened in the HTML (`preconnect`).
+  2. **Asked before the app.** A small script of our own, first in the
+     `<head>`, `async` with `fetchpriority="high"`, asks as the page opens
+     and writes the answer into the prerendered page (WEB-306). The app
+     takes that answer over and never asks twice.
+  3. **Optional work waits.** Telemetry, visit counts, consent, flags,
+     experiments and analytics start once the answer is in or has failed,
+     or after 10 seconds. They are sent when the fan leaves first, so
+     nothing is lost.
+  4. **Only a security check may come first**, and it runs only when what
+     the browser holds doesn't work. It starts from the same script.
+  5. **On screen within 2.5 seconds on the slow phone** of PERF-302 (1.6
+     Mbps, 150 ms, 4x CPU) for a returning visitor.
+
+  A Playwright test holds back the app and every telemetry route, and
+  passes only when the answer still shows, for one request and no
+  preflight; a second one times it. Bear Down's live score is the example
+  to copy:
+  [the script](../../bear_down/web/public/first-score.js),
+  [the route](../../bear_down/live/src/first.rs),
+  [the queue for telemetry](../../bear_down/web/src/quiet.rs) and
+  [the tests](../../bear_down/web/tests/first-score.spec.ts).
 
 ## PERF-4xx: speed under failure (chaos)
 

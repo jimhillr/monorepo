@@ -109,7 +109,7 @@ There are no cookies and no sign-in, except on
 [the page for the people who run Bear Down](#for-the-people-who-run-bear-down).
 Your browser keeps a few things for
 itself, on this device only; none of them is sent anywhere, except the
-pass for live scores, which goes only to our scoreboard service:
+passes for live scores, which go only to our scoreboard service:
 
 - **The team you starred**, so the page opens on it (`bear_down.star` in
   `localStorage`). Unstar it to remove it.
@@ -131,10 +131,11 @@ pass for live scores, which goes only to our scoreboard service:
   visit (`bear_down.seen.…` in
   `sessionStorage`, which your browser clears when you close the tab). It
   is never made when Do Not Track or Global Privacy Control is on.
-- **A pass for live scores and the latest odds**, kept so your next visits
-  show scores sooner (`bear_down.pass` in `localStorage`). It works for 12
-  hours at most, and stays until a newer one replaces it or you clear this
-  site's data.
+- **A pass for live scores and the latest odds**, one for each of the last
+  three networks you used (your Wi-Fi and your mobile data, say), kept so
+  your next visits show scores sooner (`bear_down.pass` in `localStorage`).
+  A pass works for 12 hours at most, and stays until newer ones replace it
+  or you clear this site's data.
 - **The last live scores and odds the page read**, so a reload shows them
   right away without asking again each time (`bear_down.scores` and
   `bear_down.odds` in `sessionStorage`, which your browser clears when you
@@ -169,7 +170,7 @@ Cloudflare Turnstile whenever it needs a new pass for them. Turnstile looks at s
 your browser to tell it from a script. Our service doesn't pass your IP
 address on when it checks the answer. The pass lasts 12 hours and holds a random number for rate limits and a scrambled
 code of your IP address, so it works only from where it was given; if you
-move from Wi-Fi to mobile data, the page gets a new one at once. Our service counts
+move from Wi-Fi to mobile data, the page uses the one it kept from there or gets a new one at once. Our service counts
 each address's requests for one day, also as a scrambled code and in memory
 only, so no one can use up live scores for everyone. If scores are sent to your
 page over one open connection, the pass's code stays with that connection

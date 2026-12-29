@@ -12,6 +12,7 @@ pub mod gameday;
 pub mod games;
 pub mod kickoff;
 pub mod live_chance;
+pub mod live_words;
 pub mod market;
 pub mod names;
 pub mod nav;

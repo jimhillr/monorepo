@@ -503,7 +503,9 @@ repo, rather than in any one agent tool's settings.
   startup and query plans are checked offline. Never point load at
   anything Cloudflare runs for us, previews included (PERF-201). A PR that
   adds a Worker route adds its load eval, and loosening a budget needs the
-  `performance-reviewer`.
+  `performance-reviewer`. The small answer a page is opened for comes
+  first, in one request, and telemetry waits for it (PERF-304; Jim,
+  2026-12-29: "have it non blocking on telemetry and such").
 - **Every deploy says what it is (Jim, 2026-11-29).** "All deployments
   should include the deployed sha and time of deploy somewhere in the
   app/service so that agents can introspect a live app/service when

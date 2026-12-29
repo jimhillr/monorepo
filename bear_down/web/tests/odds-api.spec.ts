@@ -47,6 +47,8 @@ type Answer = { guide: object } | { status: number };
 async function stubWorker(page: Page, answer: Answer): Promise<(string | null)[]> {
   const passed: (string | null)[] = [];
   const preflight = { ...cors, 'access-control-allow-headers': 'Content-Type, Authorization', 'access-control-allow-methods': 'GET, HEAD, POST' };
+  // No first score either: the app gets the pass itself.
+  await page.route('**/v1/live/first', (route) => route.fulfill({ status: 403, headers: cors }));
   await page.route('**/v1/pass', (route) =>
     route.request().method() === 'OPTIONS'
       ? route.fulfill({ status: 204, headers: preflight })
@@ -224,6 +226,8 @@ test.describe('Odds refresh while the page is open', { tag: '@req:BEAR-008' }, (
     await page.clock.install();
     await routeSite(page, base);
     const preflight = { ...cors, 'access-control-allow-headers': 'Content-Type, Authorization', 'access-control-allow-methods': 'GET, HEAD, POST' };
+    // No first score either: the app gets the pass itself.
+    await page.route('**/v1/live/first', (route) => route.fulfill({ status: 403, headers: cors }));
     await page.route('**/v1/pass', (route) =>
       route.request().method() === 'OPTIONS'
         ? route.fulfill({ status: 204, headers: preflight })

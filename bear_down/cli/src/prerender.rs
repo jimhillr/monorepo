@@ -444,6 +444,14 @@ fn by_odds<'a>(guide: &Guide, game: &'a GameEntry) -> Option<&'a str> {
     root.filter(|_| !settled)
 }
 
+/// When the game kicks off, in milliseconds since 1970, for
+/// `web/public/first-score.js`: it runs the visitor check before the app has
+/// started only while a game is on.
+pub(crate) fn kickoff_attr(gameday: &str, gametime: Option<&str>) -> String {
+    kickoff::kickoff_ms(gameday, gametime)
+        .map_or_else(String::new, |at| format!(" data-kickoff=\"{at:.0}\""))
+}
+
 /// One game's card, as `GameRow` draws it for the Super Bowl goal.
 fn card(guide: &Guide, game: &GameEntry, rank: usize, now: f64) -> String {
     let s = &game.champion;
@@ -477,8 +485,9 @@ fn card(guide: &Guide, game: &GameEntry, rank: usize, now: f64) -> String {
         (true, false) => "game",
     };
     let mut html = format!(
-        "<li class=\"{class}\" data-game=\"{}\"><div class=\"game-main\"><div class=\"matchup\"><div class=\"teams\"><span class=\"ds-num ds-eyebrow rank-badge\">#{rank}</span><h3 class=\"game-name\">{} at {}</h3>",
+        "<li class=\"{class}\" data-game=\"{}\"{}><div class=\"game-main\"><div class=\"matchup\"><div class=\"teams\"><span class=\"ds-num ds-eyebrow rank-badge\">#{rank}</span><h3 class=\"game-name\">{} at {}</h3>",
         escape(&game.id),
+        kickoff_attr(&game.gameday, game.gametime.as_deref()),
         escape(away),
         escape(home),
     );
@@ -1115,7 +1124,11 @@ mod tests {
             "{html}"
         );
         assert_eq!(html.matches("<li class=\"game").count(), 1);
-        assert!(html.contains("<li class=\"game top-pick\" data-game=\"2026_12_PHI_DAL\">"));
+        assert!(
+            html.contains(
+                "<li class=\"game top-pick\" data-game=\"2026_12_PHI_DAL\" data-kickoff=\""
+            )
+        );
         assert!(html.contains("Eagles at Cowboys</h3></div><span class=\"ds-num meta\">Thu, Nov 26 \u{b7} 4:30 PM ET</span>"), "{html}");
         assert!(!html.contains("why-disclosure"), "{html}");
         assert!(html.contains("data-tone=\"accent\">Root for the Philadelphia Eagles</span>"));

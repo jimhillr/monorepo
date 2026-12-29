@@ -18,6 +18,7 @@ pub mod clients;
 pub mod crosscheck;
 pub mod deadline;
 pub mod fans;
+pub mod first;
 pub mod format;
 pub mod gate;
 pub mod injuries;

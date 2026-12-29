@@ -6,11 +6,14 @@
 //! (`odds.rs`). No cookie. The browser keeps the pass in `localStorage`
 //! ([`live::PASS_KEY`]), so a later visit from the same network shows scores
 //! without running Turnstile again, about 5 seconds sooner on a weak phone
-//! (2026-12-25). Tabs share it: only a tab on screen asks, and one whose
+//! (2026-12-25). It keeps one
+//! for each of the last few networks, since a pass works only from the one
+//! that got it. Tabs share them: only a tab on screen asks, and one whose
 //! pass is out of calls gets a new one ([`replaces`]). Turnstile's script loads only when
 //! the page first needs a new pass. The rules (who uses a pass, when to renew)
 //! are in `live.rs`. The scores and the odds both want a pass the moment the
-//! page opens, so they share one request for it ([`pass`]).
+//! page opens, so they share one request for it ([`pass`]). The page's first
+//! ask comes before the app and brings its own pass (`early.rs`).
 
 use std::cell::{Cell, RefCell};
 
@@ -19,17 +22,18 @@ use wasm_bindgen::closure::Closure;
 use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::{JsFuture, future_to_promise};
 
-use crate::live::{self, Pass};
+use crate::early;
+use crate::live::{self, Pass, Passes};
 use crate::live_poll::Miss;
 use crate::local_storage;
 
-const SCRIPT: &str = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+pub const SCRIPT: &str = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 /// Give up on Turnstile after this long: a phone on a weak signal can take
 /// more than 15 seconds to load it and answer.
-const TOKEN_TIMEOUT_MS: i32 = 30_000;
+pub const TOKEN_TIMEOUT_MS: i32 = 30_000;
 /// Give up on our own service after this long. Without a limit, one request
 /// that never ends would stop every later ask until a reload.
-const ANSWER_TIMEOUT_MS: i32 = 10_000;
+pub const ANSWER_TIMEOUT_MS: i32 = 10_000;
 /// Keeps the widget's holder out of sight but laid out. Chromium slows the
 /// timers of a frame in a `display: none` element, and a check that waits on
 /// them can hang with no token and no error.
@@ -56,6 +60,9 @@ pub fn waits_for(what: &'static str) {
 
 /// The code for a read that has had no answer yet, such as "waiting check".
 pub fn waiting() -> String {
+    if let Some(what) = early::waits() {
+        return format!("waiting {what}");
+    }
     WAITING
         .with(|w| format!("waiting {}", w.get()))
         .trim_end()
@@ -91,10 +98,9 @@ impl From<&str> for Miss {
 /// Forgets `refused`, after the Worker refused it. A newer pass, asked for
 /// since by this page or another tab, stays.
 pub fn forget(refused: &str) {
-    if stored().is_some_and(|p| p.pass == refused)
-        && let Some(storage) = local_storage()
-    {
-        let _ = storage.remove_item(live::PASS_KEY);
+    let all = stored();
+    if all.0.iter().any(|p| p.pass == refused) {
+        store(&all.without(refused));
     }
     PASS.with(|p| p.borrow_mut().take_if(|p| p.pass == refused));
 }
@@ -118,53 +124,101 @@ fn kept() -> Option<String> {
     if let Some(pass) = PASS.with(|p| p.borrow().clone()).filter(|p| p.fresh(now)) {
         return Some(pass.pass);
     }
-    let pass = stored().filter(|p| p.fresh(now))?;
+    let pass = stored().0.into_iter().next()?;
     TAKEN_OVER.with(|t| *t.borrow_mut() = Some(pass.pass.clone()));
     PASS.with(|p| *p.borrow_mut() = Some(pass.clone()));
     Some(pass.pass)
 }
 
-/// The pass this browser keeps, fresh or not.
-fn stored() -> Option<Pass> {
-    let text = local_storage()?.get_item(live::PASS_KEY).ok().flatten()?;
-    Pass::parse(&text).ok()
+/// The fresh passes this browser keeps, the one used last first.
+fn stored() -> Passes {
+    local_storage()
+        .and_then(|s| s.get_item(live::PASS_KEY).ok().flatten())
+        .map_or_else(Passes::default, |text| {
+            Passes::parse(&text, js_sys::Date::now())
+        })
 }
 
-/// Keeps `pass` for later visits. Without storage each page load gets one of
-/// its own.
-fn store(pass: &Pass) {
+/// Keeps `passes` for later visits. Without storage each page load gets one
+/// of its own.
+fn store(passes: &Passes) {
     if let Some(storage) = local_storage() {
-        let _ = storage.set_item(live::PASS_KEY, &pass.to_text());
+        let _ = if passes.0.is_empty() {
+            storage.remove_item(live::PASS_KEY)
+        } else {
+            storage.set_item(live::PASS_KEY, &passes.to_text())
+        };
     }
 }
 
-/// A fresh pass: the one in memory, the one in storage, or a new one. Callers that ask while a
+/// Goes on with `pass`, which the page's first answer brought ([`early`]).
+pub fn use_now(pass: Pass) {
+    // One this browser had already may be in use by other tabs.
+    if stored().0.contains(&pass) {
+        TAKEN_OVER.with(|t| *t.borrow_mut() = Some(pass.pass.clone()));
+    }
+    PASS.with(|p| *p.borrow_mut() = Some(pass));
+}
+
+/// A fresh pass: the one in memory, the one in storage, or a new one. While
+/// the page's first ask is under way ([`early`]) it waits for the pass that
+/// brings.
+pub async fn pass() -> Result<String, Miss> {
+    early::settled().await?;
+    match kept() {
+        Some(pass) => Ok(pass),
+        None => asked(None).await,
+    }
+}
+
+/// Another pass, after `miss` on `used` ([`replaces`]). One that was refused
+/// is kept for when the fan is back on its network, and those from other
+/// networks are tried before Turnstile runs.
+pub async fn renewed(used: &str, miss: &Miss) -> Result<String, Miss> {
+    let newer = PASS.with(|p| p.borrow().clone()).filter(|p| p.pass != used);
+    if let Some(newer) = newer {
+        return Ok(newer.pass);
+    }
+    if *miss == Miss::SlowDown {
+        forget(used);
+    }
+    asked(Some(used.to_string())).await
+}
+
+/// Gets a pass other than `refused`. Callers that ask while a
 /// request is under way wait for that one, so opening the page runs
 /// Turnstile once and spends one of the client's passes for the hour.
-pub async fn pass() -> Result<String, Miss> {
-    if let Some(pass) = kept() {
-        return Ok(pass);
-    }
+async fn asked(refused: Option<String>) -> Result<String, Miss> {
     let asking = ASKING.with(|a| {
         a.borrow_mut()
-            .get_or_insert_with(|| future_to_promise(ask()))
+            .get_or_insert_with(|| future_to_promise(ask(refused)))
             .clone()
     });
     JsFuture::from(asking).await.map_err(js)?;
-    kept().ok_or_else(|| {
-        MISSED
-            .with(|m| m.borrow().clone())
-            .unwrap_or_else(|| "no site pass".into())
-    })
+    PASS.with(|p| p.borrow().clone())
+        .map(|p| p.pass)
+        .ok_or_else(|| {
+            MISSED
+                .with(|m| m.borrow().clone())
+                .unwrap_or_else(|| "no site pass".into())
+        })
 }
 
 /// Gets a new pass and keeps it, or keeps why there is none. It never
 /// rejects, so a caller that stops waiting leaves no error behind.
-async fn ask() -> Result<JsValue, JsValue> {
-    let new = async { mint(&token().await?).await }.await;
+async fn ask(refused: Option<String>) -> Result<JsValue, JsValue> {
+    let new = async {
+        if let Some(refused) = refused
+            && let Some(pass) = from_another_network(&refused).await
+        {
+            return Ok(pass);
+        }
+        mint(&token().await?).await
+    }
+    .await;
     let (pass, missed) = match new {
         Ok(p) => {
-            store(&p);
+            store(&stored().with(&p));
             (Some(p), None)
         }
         Err(e) => (None, Some(e)),
@@ -173,6 +227,35 @@ async fn ask() -> Result<JsValue, JsValue> {
     MISSED.with(|m| *m.borrow_mut() = missed);
     ASKING.with(|a| a.borrow_mut().take());
     Ok(JsValue::UNDEFINED)
+}
+
+/// The one of the other passes this browser keeps that works from here: the
+/// fan went from Wi-Fi to mobile data, or back.
+async fn from_another_network(refused: &str) -> Option<Pass> {
+    let others: Vec<String> = stored()
+        .without(refused)
+        .0
+        .into_iter()
+        .map(|p| p.pass)
+        .collect();
+    if others.is_empty() {
+        return None;
+    }
+    waits_for("pass");
+    let init = web_sys::RequestInit::new();
+    init.set_method("POST");
+    init.set_mode(web_sys::RequestMode::Cors);
+    init.set_credentials(web_sys::RequestCredentials::Omit);
+    init.set_cache(web_sys::RequestCache::NoStore);
+    // As text/plain, so the browser sends no preflight first.
+    let body = serde_json::json!({ "passes": others }).to_string();
+    init.set_body(&JsValue::from_str(&body));
+    let asked = web_sys::window()?.fetch_with_str_and_init(live::FIRST_URL, &init);
+    let response: web_sys::Response = answered(asked).await.ok()?.dyn_into().ok()?;
+    let text = answered(response.text().ok()?).await.ok()?.as_string()?;
+    let answer: serde_json::Value = serde_json::from_str(&text).ok()?;
+    let pass = answer.get("pass").filter(|_| response.ok())?;
+    Pass::parse(&pass.to_string()).ok()
 }
 
 /// Trades a Turnstile token for a pass.
@@ -211,7 +294,10 @@ async fn mint(token: &str) -> Result<Pass, Miss> {
 
 /// Loads Turnstile's script once.
 async fn load() -> Result<(), String> {
-    if LOADED.with(|l| *l.borrow()) {
+    // The page's first ask may have loaded it ([`early`]).
+    let there =
+        web_sys::window().is_some_and(|w| Reflect::has(&w, &"turnstile".into()).unwrap_or(false));
+    if there || LOADED.with(|l| *l.borrow()) {
         return Ok(());
     }
     waits_for("check script");

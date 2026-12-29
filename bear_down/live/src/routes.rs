@@ -38,6 +38,9 @@ pub enum Route<'a> {
     Socket,
     /// `POST /v1/pass`: a Turnstile token in, a 12-hour site pass out.
     Pass,
+    /// `POST /v1/live/first`: kept passes or a Turnstile token in, a pass
+    /// and the scores out (`src/first.rs`).
+    First,
     /// `/api/feedback` on the site's own host: the shared feedback form
     /// (`src/fans.rs`), which checks the method itself.
     Feedback,
@@ -141,6 +144,7 @@ pub fn route<'a>(method: &str, path: &'a str) -> Route<'a> {
             | "/live/scoreboard.json"
             | "/v1/live/scoreboard.json"
             | "/v1/live/socket"
+            | crate::first::PATH
             | "/v1/pass"
             | staff::CALLER_FLAGS_PATH
             | "/livez"
@@ -156,11 +160,13 @@ pub fn route<'a>(method: &str, path: &'a str) -> Route<'a> {
             "OPTIONS",
             "/live/scoreboard.json"
             | "/v1/live/scoreboard.json"
+            | crate::first::PATH
             | "/v1/pass"
             | staff::CALLER_FLAGS_PATH,
         ) => Route::Preflight,
         ("GET" | "HEAD", "/v1/live/scoreboard.json") => Route::PassedScoreboard,
         ("GET", "/v1/live/socket") => Route::Socket,
+        ("POST", crate::first::PATH) => Route::First,
         ("POST", "/v1/pass") => Route::Pass,
         ("GET", staff::CALLER_FLAGS_PATH) => Route::CallerFlags,
         ("GET" | "HEAD", "/live/scoreboard.json") => Route::Scoreboard,
@@ -226,6 +232,9 @@ mod tests {
         assert_eq!(route("GET", "/v1/live/samples.json"), Route::NotFound);
         assert_eq!(route("GET", "/v1/live/socket"), Route::Socket);
         assert_eq!(route("POST", "/v1/live/socket"), Route::MethodNotAllowed);
+        assert_eq!(route("POST", "/v1/live/first"), Route::First);
+        assert_eq!(route("GET", "/v1/live/first"), Route::MethodNotAllowed);
+        assert_eq!(route("OPTIONS", "/v1/live/first"), Route::Preflight);
         assert_eq!(route("POST", "/v1/pass"), Route::Pass);
         assert_eq!(route("GET", "/v1/pass"), Route::MethodNotAllowed);
         assert_eq!(route("OPTIONS", "/v1/pass"), Route::Preflight);

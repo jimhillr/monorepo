@@ -16,6 +16,7 @@ use bear_down_core::Tier;
 use bear_down_core::kickoff;
 use bear_down_core::nav::keep_team;
 use bear_down_core::words::costs_playoffs::TradeOff;
+mod early;
 mod kept;
 mod live;
 mod live_odds;
@@ -25,6 +26,7 @@ mod odds;
 mod pick_words;
 mod picture;
 mod proven_picks;
+mod quiet;
 mod said_then;
 mod schedule_words;
 #[cfg(test)]
@@ -221,6 +223,7 @@ fn App() -> Element {
     let live_feed = use_signal(|| None::<live::Feed>);
     let clock = use_signal(js_sys::Date::now);
     use_future(move || poll_live(live_feed));
+    use_future(quiet::open_in_time);
     use_future(move || tick_clock(live_feed, clock));
     use_future(move || refresh_odds(live_feed, team, rooting, refreshed));
     let archive = use_resource(|| load_weeks("/archive/index.json"));
@@ -775,6 +778,7 @@ async fn poll_live(mut feed: Signal<Option<live::Feed>>) {
     if let Some(last) = kept::scores() {
         let wait = last.wait_seconds(js_sys::Date::now());
         feed.set(Some(last.feed));
+        quiet::open();
         pace = live_poll::Pace::resumed();
         live_poll::rest(wait).await;
     }
@@ -804,6 +808,7 @@ async fn poll_live(mut feed: Signal<Option<live::Feed>>) {
         });
         let ask = fetch_live().await;
         slow.cancel();
+        quiet::open();
         let ask = ask.map(|f| {
             let hint = f.next_poll_seconds();
             line.on_file(f.pushes(live_socket::trying()));
@@ -886,9 +891,13 @@ async fn refresh_odds(
 /// the page then gets a new pass and reads again at once, so the scores keep
 /// their pace. The same goes for a pass from the browser's storage that has
 /// no calls left this minute ([`sitepass::replaces`]). Once only, so a pass that never works isn't asked for in a
-/// loop. No cookies or credentials: nothing about the fan goes to
+/// loop. The page's very first read was already asked for, before the app
+/// was here ([`early`]). No cookies or credentials: nothing about the fan goes to
 /// the live Worker.
 async fn fetch_live() -> Result<live::Feed, Miss> {
+    if let Some(first) = early::take().await {
+        return first;
+    }
     let pass = site_pass().await?;
     let read = read_live(live::LIVE_URL, pass.as_deref()).await;
     let (Err(miss), Some(used)) = (&read, &pass) else {
@@ -897,8 +906,7 @@ async fn fetch_live() -> Result<live::Feed, Miss> {
     if !sitepass::replaces(miss, used) {
         return read;
     }
-    sitepass::forget(used);
-    let fresh = sitepass::pass().await?;
+    let fresh = sitepass::renewed(used, miss).await?;
     let again = read_live(live::LIVE_URL, Some(&fresh)).await;
     if matches!(again, Err(Miss::Refused)) {
         sitepass::forget(&fresh);
@@ -1010,7 +1018,7 @@ fn Guide(
         if let Some(week) = week_now.filter(|_| measured) {
             let key = exposure_key(&team_now, arm, season, week);
             if mark_once(session_storage(), &key) {
-                post(EXPOSURE_PATH, &exposure(&team_now, arm, season, week));
+                quiet::send(EXPOSURE_PATH, exposure(&team_now, arm, season, week));
             }
         }
     });

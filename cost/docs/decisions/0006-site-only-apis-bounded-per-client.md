@@ -364,3 +364,30 @@ each visit. Now the first visit of the day on a network pays for it.
   check ended about 2 seconds sooner, but the app started about 2 seconds
   later.
 - **Cost.** $0 now, at 5x and at 100x: fewer passes are asked for.
+
+## Amendment 2026-12-29: a pass per network, and the first score in one trip
+
+Jim, 2026-12-29: "The eager live scores are still pretty slow on bear down.
+Not being able to fetch a small score payload from our API is a bit problem.
+We need to establish this pattern and have it non blocking on telemetry and
+such."
+
+**Why.** Our API answers in under 0.1 seconds. The wait was in the page: on a
+phone at 1.6 Mbps, 150 ms and a quarter of the processor, the app took about
+4.2 seconds to start, sent its visit count first, and only then asked for
+scores, in up to four trips. And a phone that went between Wi-Fi and mobile
+data lost its pass, so it paid for the check again each time.
+
+- **The browser keeps three passes**, one for each of its last networks. A
+  refused pass stays for when the fan is back.
+- **`POST /v1/live/first`** takes those passes, or a Turnstile token, and
+  answers the pass to use with the scores. It is what `POST /v1/pass` and
+  `GET /v1/live/scoreboard.json` do, in one request.
+- **What it gives a script.** Nothing more. Each pass still works only from
+  the address that got it, inside the same limits a pass and a client, and no
+  one gets a score without one. So a first visit on a new network still waits
+  for the check.
+- **The check starts before the app** when a game is on. The amendment above
+  left that out because the app started later for it; the score no longer
+  waits for the app.
+- **Cost.** $0 now, at 5x and at 100x: fewer requests and fewer checks.

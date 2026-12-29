@@ -1,8 +1,9 @@
 # `bear-down-live/1`
 
 The file Bear Down's live Worker ([bear_down/live](../live/README.md))
-serves at `GET /v1/live/scoreboard.json` and sends over
-`GET /v1/live/socket` after every poll (both to a site pass only), and the
+serves at `GET /v1/live/scoreboard.json`, sends over
+`GET /v1/live/socket` after every poll and puts in the `scores` of
+`POST /v1/live/first` (all to a site pass only), and the
 only shape the page reads for live scores ([decision 0015](decisions/0015-live-data-apart-from-the-simulation.md)).
 Every source's reply is turned into it, so the page never sees a vendor's
 format. The Rust types are in

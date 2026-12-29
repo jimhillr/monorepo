@@ -6,21 +6,19 @@
 
 use bear_down_core::kickoff::ms_label;
 pub use bear_down_core::kickoff::rfc3339_ms;
+use bear_down_core::live_words;
 use serde::{Deserialize, Serialize};
 
-use crate::teams;
-
-/// The live Worker (`bear_down/live`) on Bear Down's API host (cost
-/// decision 0005, point 9).
-/// `public/_headers` allows this origin in `connect-src`; a test keeps the
-/// two in step.
-#[cfg(test)]
-pub const LIVE_ORIGIN: &str = "https://api.bear-down.jimhillr.com";
-/// The scoreboard, for a site pass only (cost decision 0005). The old open
+/// The live Worker's (`bear_down/live`) scoreboard on Bear Down's API host
+/// (cost decision 0005, point 9). `public/_headers` allows this origin in
+/// `connect-src`; a test keeps the two in step. It is for a site pass only (cost decision 0005). The old open
 /// address, `/live/scoreboard.json`, is closed (`LEGACY_OPEN` off).
 pub const LIVE_URL: &str = "https://api.bear-down.jimhillr.com/v1/live/scoreboard.json";
 /// The same file, pushed after every poll of the source (`live_socket.rs`).
 pub const SOCKET_URL: &str = "wss://api.bear-down.jimhillr.com/v1/live/socket";
+/// A pass and the scores in one answer, for a page that has just opened
+/// (`public/first-score.js`) and one whose network changed (`sitepass.rs`).
+pub const FIRST_URL: &str = "https://api.bear-down.jimhillr.com/v1/live/first";
 /// Where the page trades a Turnstile token for a site pass.
 pub const PASS_URL: &str = "https://api.bear-down.jimhillr.com/v1/pass";
 /// The site the Turnstile widget and the pass are for.
@@ -29,7 +27,7 @@ pub const SITE_HOST: &str = "bear-down.jimhillr.com";
 /// (`infra/docs/secrets.toml`, `bear-down-turnstile`).
 pub const TURNSTILE_SITEKEY: &str = "0x4AAAAAAGuA2jodMc4VC_w8";
 /// Ask for a new pass this long before the old one expires.
-const PASS_MARGIN_SECONDS: f64 = 60.0;
+pub const PASS_MARGIN_SECONDS: f64 = 60.0;
 
 /// Whether the page on `host` reads scores with a site pass: only on the
 /// site itself, where the widget works. Elsewhere (a local build, a
@@ -38,7 +36,12 @@ pub fn uses_pass(host: &str) -> bool {
     host == SITE_HOST && !TURNSTILE_SITEKEY.is_empty()
 }
 
-/// The `localStorage` key this browser keeps its pass under
+/// The most passes this browser keeps: a pass works only from the network
+/// that got it, so a phone has one for home and one for the road. The Worker
+/// looks at no more (`live/src/first.rs`).
+pub const MOST_PASSES: usize = 3;
+
+/// The `localStorage` key this browser keeps its passes under
 /// (`sitepass.rs`).
 pub const PASS_KEY: &str = "bear_down.pass";
 
@@ -56,21 +59,60 @@ impl Pass {
     pub fn parse(text: &str) -> Result<Pass, String> {
         let p: Pass =
             serde_json::from_str(text).map_err(|e| format!("site pass unreadable: {e}"))?;
-        if p.pass.starts_with("v1.") {
+        if p.is_one() {
             Ok(p)
         } else {
             Err("not a site pass".to_string())
         }
     }
 
-    /// The pass as [`Pass::parse`] reads it on a later visit.
-    pub fn to_text(&self) -> String {
-        serde_json::to_string(self).unwrap_or_default()
+    /// Whether it looks like a pass.
+    pub fn is_one(&self) -> bool {
+        self.pass.starts_with("v1.")
     }
 
     /// Whether it is good for another minute at `now_ms`.
     pub fn fresh(&self, now_ms: f64) -> bool {
         now_ms / 1000.0 + PASS_MARGIN_SECONDS < self.expires_at
+    }
+}
+
+/// The passes this browser keeps, the one used last first.
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[serde(transparent)]
+pub struct Passes(pub Vec<Pass>);
+
+impl Passes {
+    /// Reads what the browser keeps: a list, or the one pass an older page
+    /// kept alone. Those no longer fresh at `now_ms` are left out.
+    pub fn parse(text: &str, now_ms: f64) -> Self {
+        let list: Vec<Pass> = serde_json::from_str(text)
+            .or_else(|_| serde_json::from_str(text).map(|one| vec![one]))
+            .unwrap_or_default();
+        Self(
+            list.into_iter()
+                .filter(|p| p.is_one() && p.fresh(now_ms))
+                .collect(),
+        )
+    }
+
+    /// The list as [`Passes::parse`] reads it on a later visit.
+    pub fn to_text(&self) -> String {
+        serde_json::to_string(self).unwrap_or_default()
+    }
+
+    /// With `pass` first, as the one used last, and no more than
+    /// [`MOST_PASSES`].
+    pub fn with(mut self, pass: &Pass) -> Self {
+        self.0.retain(|p| p.pass != pass.pass);
+        self.0.insert(0, pass.clone());
+        self.0.truncate(MOST_PASSES);
+        self
+    }
+
+    pub fn without(mut self, pass: &str) -> Self {
+        self.0.retain(|p| p.pass != pass);
+        self
     }
 }
 
@@ -125,11 +167,16 @@ impl Feed {
     pub fn parse(text: &str) -> Result<Feed, String> {
         let feed: Feed =
             serde_json::from_str(text).map_err(|e| format!("live scores unreadable: {e}"))?;
-        if feed.format == "bear-down-live/1" {
+        if feed.is_known() {
             Ok(feed)
         } else {
             Err(format!("live scores in an unknown format: {}", feed.format))
         }
+    }
+
+    /// Whether it is in the format this page reads.
+    pub fn is_known(&self) -> bool {
+        self.format == "bear-down-live/1"
     }
 
     /// Seconds until the page asks again, within the page's own bounds.
@@ -209,14 +256,8 @@ impl Feed {
             return None;
         }
         let game = self.games.iter().find(|g| g.id == id)?;
-        let line = game.line()?;
-        let detail = match game.state.as_str() {
-            "final" if game.final_check == "disputed" => "Final, being checked".to_string(),
-            "final" => game.final_label().to_string(),
-            "halftime" => "Halftime".to_string(),
-            "in_progress" => game.period_clock(),
-            _ => return None,
-        };
+        let detail = live_words::detail(&game.state, game.period, &game.clock, &game.final_check)?;
+        let line = live_words::line(&game.away, game.away_score, &game.home, game.home_score);
         // A score being played must be fresh (the plan's trust rules); a
         // final doesn't age.
         let on = game.is_on();
@@ -246,42 +287,6 @@ impl Feed {
 impl LiveGame {
     pub fn is_on(&self) -> bool {
         matches!(self.state.as_str(), "in_progress" | "halftime")
-    }
-
-    /// "Lions 17, Vikings 14", away first as the cards list them.
-    fn line(&self) -> Option<String> {
-        matches!(self.state.as_str(), "in_progress" | "halftime" | "final").then(|| {
-            format!(
-                "{} {}, {} {}",
-                teams::nickname(&self.away),
-                self.away_score,
-                teams::nickname(&self.home),
-                self.home_score
-            )
-        })
-    }
-
-    /// "Q3 4:12", "OT 2:00", or the quarter alone when the clock is stopped.
-    fn period_clock(&self) -> String {
-        let period = match self.period {
-            0 => return "Kicked off".to_string(),
-            1..=4 => format!("Q{}", self.period),
-            5 => "OT".to_string(),
-            n => format!("{}OT", n - 4),
-        };
-        if self.clock.is_empty() {
-            period
-        } else {
-            format!("{period} {}", self.clock)
-        }
-    }
-
-    fn final_label(&self) -> &'static str {
-        if self.period > 4 {
-            "Final (OT)"
-        } else {
-            "Final"
-        }
     }
 }
 
@@ -534,7 +539,7 @@ mod tests {
                     .find_map(|d| d.strip_prefix("connect-src "))
             })
             .expect("_headers has a connect-src");
-        let origin = LIVE_ORIGIN;
+        let origin = LIVE_URL.strip_suffix("/v1/live/scoreboard.json").unwrap();
         assert!(connect.split(' ').any(|s| s == origin), "{connect}");
         // `https:` in a CSP does not cover `wss:`.
         let socket = SOCKET_URL.strip_suffix("/v1/live/socket").unwrap();
@@ -543,7 +548,7 @@ mod tests {
 
     #[test]
     fn only_the_site_itself_uses_a_pass() {
-        assert!(uses_pass("bear-down.jimhillr.com"));
+        assert!(uses_pass(SITE_HOST));
         assert!(!uses_pass("localhost"));
         assert!(!uses_pass("jimhillr-bear-down.pages.dev"));
     }
@@ -561,13 +566,36 @@ mod tests {
     #[test]
     fn a_kept_pass_reads_back_the_same_and_is_used_only_while_fresh() -> Result<(), String> {
         let p = Pass::parse(r#"{"pass":"v1.a.b","expires_at":1000}"#)?;
-        let left = p.to_text();
-        assert_eq!(Pass::parse(&left), Ok(p.clone()));
-        assert!(p.fresh(939_000.0));
-        assert!(!p.fresh(940_000.0));
-        assert!(Pass::parse("").is_err());
-        assert!(Pass::parse(r#"{"pass":"x","expires_at":1000}"#).is_err());
+        let left = Passes::default().with(&p).to_text();
+        assert_eq!(Passes::parse(&left, 939_000.0).0, [p]);
+        assert!(Passes::parse(&left, 940_000.0).0.is_empty());
+        for bad in ["", r#"[{"pass":"x","expires_at":1000}]"#] {
+            assert!(Passes::parse(bad, 0.0).0.is_empty(), "{bad}");
+        }
+        // An older page kept one alone.
+        let one = r#"{"pass":"v1.a.b","expires_at":1000}"#;
+        assert_eq!(Passes::parse(one, 0.0).0.len(), 1);
         Ok(())
+    }
+
+    /// Home Wi-Fi, mobile data and back: each network's pass stays.
+    #[test]
+    fn keeps_a_pass_for_each_of_the_last_few_networks() {
+        let pass = |name: &str| Pass {
+            pass: format!("v1.{name}"),
+            expires_at: 1000.0,
+        };
+        let names = |passes: &Passes| {
+            let all: Vec<String> = passes.0.iter().map(|p| p.pass.clone()).collect();
+            all.join(" ")
+        };
+        let two = Passes::default().with(&pass("home")).with(&pass("road"));
+        assert_eq!(names(&two), "v1.road v1.home");
+        let back = two.with(&pass("home"));
+        assert_eq!(names(&back), "v1.home v1.road");
+        let full = back.with(&pass("work")).with(&pass("cafe"));
+        assert_eq!(names(&full), "v1.cafe v1.work v1.home");
+        assert_eq!(names(&full.without("v1.work")), "v1.cafe v1.home");
     }
 
     /// The Turnstile script and its frame load under the CSP.
@@ -615,15 +643,5 @@ mod tests {
         assert!(line(Some(&feed), None).ends_with("(Code: not listed)"));
         // Nothing is on by the clock, so there is nothing to explain.
         assert_eq!(no_score(None, Some("offline"), &[], now), None);
-    }
-
-    #[test]
-    fn overtime_reads_as_ot() {
-        let mut game = fixture().games[1].clone();
-        game.period = 5;
-        game.clock = "2:00".to_string();
-        assert_eq!(game.period_clock(), "OT 2:00");
-        game.state = "final".to_string();
-        assert_eq!(game.final_label(), "Final (OT)");
     }
 }

@@ -16,7 +16,7 @@ use bear_down_core::{Setting, Tier, kickoff, lean_line};
 
 use crate::clinch::Move;
 use crate::pick_words::NoSide;
-use crate::prerender::{answer, by_rules, escape, no_side, now_ms, when};
+use crate::prerender::{answer, by_rules, escape, kickoff_attr, no_side, now_ms, when};
 use crate::rooting::{GameEntry, Guide, SwingEntry};
 use crate::schedule_words;
 use crate::week_ahead::{PlayedEntry, Tv};
@@ -122,9 +122,10 @@ fn upcoming(game: &GameEntry, guide: &Guide, now: f64) -> String {
     let status = kickoff::status(&game.gameday, game.gametime.as_deref(), now);
     let own = game.away == team || game.home == team;
     let mut html = format!(
-        "<li class=\"{}\" data-game=\"{}\"><span class=\"ds-num week-time\">{}</span><span class=\"teams\">{}</span><span class=\"week-tv\">{}{}</span>",
+        "<li class=\"{}\" data-game=\"{}\"{}><span class=\"ds-num week-time\">{}</span><span class=\"teams\">{}</span><span class=\"week-tv\">{}{}</span>",
         if own { "week-game own" } else { "week-game" },
         escape(&game.id),
+        kickoff_attr(&game.gameday, game.gametime.as_deref()),
         escape(&words::clock_label(
             status,
             &game.gameday,

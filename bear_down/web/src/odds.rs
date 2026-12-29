@@ -254,9 +254,8 @@ async fn ask(team: &str) -> Result<(u16, String), String> {
         429 => Some(Miss::SlowDown),
         _ => None,
     };
-    if miss.is_some_and(|m| sitepass::replaces(&m, &pass)) {
-        sitepass::forget(&pass);
-        pass = sitepass::pass().await.map_err(no_pass)?;
+    if let Some(miss) = miss.filter(|m| sitepass::replaces(m, &pass)) {
+        pass = sitepass::renewed(&pass, &miss).await.map_err(no_pass)?;
         (status, text) = read(&url(team), &pass).await?;
     }
     if status == 403 {

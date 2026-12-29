@@ -11,7 +11,7 @@ use bear_down_core::words::schedule::{matchup, pick_label};
 use bear_down_core::words::settled as words;
 
 use crate::clinch::Goal;
-use crate::prerender::{escape, watch_line};
+use crate::prerender::{escape, kickoff_attr, watch_line};
 use crate::rooting::Guide;
 
 /// Whether the guide's team can no longer make the playoffs or, in them,
@@ -94,13 +94,14 @@ fn card(guide: &Guide, game: &OwnGame<'_>, now: f64) -> String {
     let played = status == Status::Played;
     let meta = kickoff::game_label(game.id, game.gameday, game.gametime);
     let mut html = format!(
-        "<li class=\"{}\" data-game=\"{}\"><div class=\"game-main\"><div class=\"matchup\"><div class=\"teams\"><h3 class=\"game-name\">{}</h3>",
+        "<li class=\"{}\" data-game=\"{}\"{}><div class=\"game-main\"><div class=\"matchup\"><div class=\"teams\"><h3 class=\"game-name\">{}</h3>",
         if played {
             "game played"
         } else {
             "game top-pick"
         },
         escape(game.id),
+        kickoff_attr(game.gameday, game.gametime),
         escape(&game.matchup),
     );
     if status == Status::InProgress {

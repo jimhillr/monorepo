@@ -103,6 +103,7 @@ fn html_and_nightly_json_revalidate() {
         "/injuries/*",
         "/injuries.json",
         "/newer.js",
+        "/first-score.js",
         "/stats",
         "/stats/*",
         "/stats.json",

@@ -30,6 +30,13 @@ without it the file says `no_source`. What's left is in
 - **`GET /v1/live/scoreboard.json`** serves that file with when it was
   fetched, from which source, and `next_poll_seconds`, to Bear Down's own
   page only (see [Who may read it](#who-may-read-it)).
+- **`POST /v1/live/first`** answers a page that has just opened in one
+  trip (PERF-304, `src/first.rs`): it sends the site passes it keeps, or a
+  Turnstile token, as `text/plain` so the browser asks no permission first,
+  and gets `pass` (the one to go on with), `cards` (each game's score in
+  the words its card shows) and `scores` (the file). A small script in the
+  page asks before the app has loaded (`web/public/first-score.js`). The
+  checks and limits are those of the two routes it stands for.
 - **`GET /v1/live/socket`** pushes that file over a WebSocket after every
   poll, so a visit costs a few requests instead of 240 an hour
   ([cost decision 0006](../../cost/docs/decisions/0006-site-only-apis-bounded-per-client.md)
@@ -241,8 +248,8 @@ are for Bear Down's page only, never sold by 402
    Anything else gets `403 {"error":"site_only"}` from the Worker, with no
    Durable Object request. A new key signs nothing for its first two
    minutes, so every copy has it by then (`src/gate.rs`). A fan who changes
-   network gets one `403`, and the page fetches a new pass and reads again
-   at once.
+   network gets one `403`, and the page goes on at once with the pass it
+   kept from that network, or a new one. It keeps three.
 
 Without the Turnstile secret, `/v1/pass` answers `503 pass_unavailable`
 and the page shows kickoff times without live scores.

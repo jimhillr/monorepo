@@ -468,6 +468,13 @@ kind = "playwright"
 description = "Against a stubbed live Worker, the game cards show score, quarter and clock, with their age and source."
 
 [[eval]]
+id = "live-first-score-waits-for-nothing"
+requirement = "BEAR-015"
+stages = ["ci"]
+kind = "playwright"
+description = "PERF-304: the first score is on the built page for one request with no preflight, while the app and all telemetry are held back, and within 2.5 seconds on a slow phone; the app takes it over with nothing moving."
+
+[[eval]]
 id = "live-score-delayed-on-the-cards"
 requirement = "BEAR-015"
 stages = ["ci"]
@@ -1424,6 +1431,22 @@ warn_until = "2026-12-30"
 description = "A script with a made-up pass is refused 403 site_only by the Worker itself, quickly: the Scoreboard Durable Object is asked for the pass keys at most once a minute."
 
 [[eval]]
+id = "live-first-forged-pass-under-load"
+requirement = "BEAR-015"
+stages = ["ci"]
+kind = "load"
+worker = "live"
+method = "POST"
+path = "/v1/live/first"
+body = '{"passes":["v1.eyJwZXJmIjp0cnVlfQ.cGVyZg"]}'
+status = 403
+duration = "10s"
+p95_ms = 75
+p99_ms = 150
+warn_until = "2027-01-05"
+description = "A page's first ask with a made-up pass is refused by the Worker itself, like the scoreboard."
+
+[[eval]]
 id = "live-socket-forged-pass-under-load"
 requirement = "BEAR-015"
 stages = ["ci"]
@@ -1518,6 +1541,23 @@ description = "The page's odds route refuses a made-up pass before reading D1."
 # and the 20 and 50 steps time a page or script asking far too fast being
 # told 429. Each result's note counts the answers by status. The WebSocket
 # has no eval with a real pass: oha can't hold one open.
+
+[[eval]]
+id = "live-first-with-a-token-under-load"
+requirement = "BEAR-015"
+stages = ["ci"]
+kind = "load"
+worker = "live"
+method = "POST"
+path = "/v1/live/first"
+header = "Origin: ${PERF_URL}"
+body = '{"token":"perf"}'
+duration = "10s"
+p95_ms = 200
+p99_ms = 300
+status = [200, 429]
+warn_until = "2027-01-05"
+description = "The most a first ask can cost: Turnstile's check (a stand-in on the runner), a new pass and the scores, in one answer."
 
 [[eval]]
 id = "live-scoreboard-with-a-pass-under-load"

@@ -10,13 +10,16 @@
 //! Kept in `sessionStorage`: one tab, gone when it closes, sent nowhere.
 //! The rules are pure and tested natively.
 
+use std::collections::BTreeMap;
+
+use bear_down_core::live_words;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
 use crate::live::{Feed, TAKEN_DOWN_AFTER_SECONDS};
 use crate::session_storage;
 
-const SCORES_KEY: &str = "bear_down.scores";
+pub const SCORES_KEY: &str = "bear_down.scores";
 const ODDS_KEY: &str = "bear_down.odds";
 
 /// After asking for scores, a reload waits out at most this long before it
@@ -38,11 +41,27 @@ pub struct Scores {
     at_ms: f64,
     /// When the page may ask again.
     ask_at_ms: f64,
+    /// The words on each game's card, by nflverse id, so a reload shows them
+    /// before the app is here (`public/first-score.js`).
+    #[serde(default)]
+    cards: BTreeMap<String, String>,
 }
 
 impl Scores {
     fn new(feed: Feed, now_ms: f64) -> Self {
+        let cards = feed
+            .games
+            .iter()
+            .filter_map(|game| {
+                let score = feed.score(&game.id, now_ms)?;
+                Some((
+                    game.id.clone(),
+                    live_words::card(&score.line, &score.detail),
+                ))
+            })
+            .collect();
         Self {
+            cards,
             feed,
             at_ms: now_ms,
             ask_at_ms: now_ms + ASK_EVERY_MS,
