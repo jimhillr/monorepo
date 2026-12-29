@@ -33,13 +33,14 @@ exist nothing can create applications.
    `dev-jdadpn4pckxevrv5.us.auth0.com`; it's in `AUTH0_DOMAIN` in
    `cahokia/web/src/main.rs` and `cookbook/web/src/main.rs`.
 2. Applications > Create Application > Single Page Application, named
-   `Cahokia`. Allowed Callback URLs: `https://jimhillr-cahokia.pages.dev/`,
-   `https://*.jimhillr-cahokia.pages.dev/`, `http://localhost:8080/`.
-   Allowed Web Origins and Allowed Logout URLs: the same without the
+   `Cahokia`. Allowed Callback URLs: `https://cahokia.jimhillr.com/` and
+   `https://jimhillr-cahokia.pages.dev/`, never a wildcard or localhost,
+   which would let a preview or a program on someone's computer collect
+   their sign-in. Allowed Web Origins and Allowed Logout URLs: the same without the
    trailing slash. Its client ID goes in `CLIENT_ID` in
    `cahokia/web/src/main.rs` (it's public).
-3. The same for `Cookbook`, with `jimhillr-cookbook` in place of
-   `jimhillr-cahokia`, and `CLIENT_ID` in `cookbook/web/src/main.rs`.
+3. The same for `Cookbook`, with `cookbook` in place of `cahokia` in both
+   addresses, and `CLIENT_ID` in `cookbook/web/src/main.rs`.
 4. Settings > Subscription: Free, no card.
 
 The URL lists here mirror `infra/out/auth0/main.tf.json`; once the stack
@@ -55,8 +56,7 @@ infra-credentials environment](infra-credentials-environment.md).
 
 ## Verify
 
-Sign in works on `jimhillr-cahokia.pages.dev` and
-`jimhillr-cookbook.pages.dev`. The settings checks `auth0-cahokia-app` and
+Sign in works on `cahokia.jimhillr.com` and `cookbook.jimhillr.com`. The settings checks `auth0-cahokia-app` and
 `auth0-billing` answer "ok".
 
 ## Undo or rotate

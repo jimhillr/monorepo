@@ -29,8 +29,10 @@ To build the release bundle into `dist/`:
 mise run release
 ```
 
-Sign-in only works with the `local.app.cahokia.com:8080` callback URL, so
-point that host name at `127.0.0.1` in your hosts file to try it locally.
+Signing in with a real account works only on the live site: Auth0 sends
+nobody back to localhost, because any program on your computer could be
+listening there. `tests/sign-in.spec.ts` signs in locally against a pretend
+Auth0.
 
 ### Test
 

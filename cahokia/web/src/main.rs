@@ -415,7 +415,7 @@ mod tests {
 
     #[test]
     fn test_redirect_url_matches_auth0_callback_urls() {
-        // These must stay in Auth0's Allowed Callback URLs (issues/human/):
+        // These must stay in Auth0's Allowed Callback URLs (`infra`):
         // the redirect URI is the site root from every page, never the
         // current page URL.
         assert_eq!(
@@ -426,10 +426,6 @@ mod tests {
         assert_eq!(
             redirect_url_for_origin("https://jimhillr-cahokia.pages.dev"),
             "https://jimhillr-cahokia.pages.dev/"
-        );
-        assert_eq!(
-            redirect_url_for_origin("http://localhost:8080"),
-            "http://localhost:8080/"
         );
     }
 

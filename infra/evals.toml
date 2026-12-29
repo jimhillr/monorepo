@@ -298,18 +298,59 @@ kind = "cargo"
 filter = "an_edge_site_gets_a_public_client_for_its_own_callback_only"
 
 [[eval]]
-id = "older-app-addresses-are-listed"
+id = "older-apps-return-to-their-live-sites"
 requirement = "INFR-006"
 stages = ["ci"]
 kind = "cargo"
-filter = "origins_cover_production_previews_and_localhost"
+filter = "origins_are_production_only"
 
 [[eval]]
-id = "preview-addresses-stay-narrow"
+id = "every-app-returns-to-named-sites"
 requirement = "INFR-006"
 stages = ["ci"]
 kind = "cargo"
-filter = "preview_wildcard_is_one_left_most_level"
+filter = "every_sign_in_returns_only_to_named_https_sites"
+description = "No application in the stack lists a wildcard, a preview or localhost."
+
+[[eval]]
+id = "cookbook-preview-refused-live"
+requirement = "INFR-006"
+stages = ["observe"]
+kind = "http"
+url = "https://account.jimhillr.com/authorize?client_id=savzmZnyHcvewGkQX8aaInwPFonC9k2x&response_type=code&redirect_uri=https%3A%2F%2Fmade-up.jimhillr-cookbook.pages.dev%2F"
+status = 403
+body_contains = "Callback URL mismatch"
+description = "Auth0 won't send a Cookbook sign-in to a preview site."
+
+[[eval]]
+id = "cookbook-localhost-refused-live"
+requirement = "INFR-006"
+stages = ["observe"]
+kind = "http"
+url = "https://account.jimhillr.com/authorize?client_id=savzmZnyHcvewGkQX8aaInwPFonC9k2x&response_type=code&redirect_uri=http%3A%2F%2Flocalhost%3A8080%2F"
+status = 403
+body_contains = "Callback URL mismatch"
+description = "Auth0 won't send a Cookbook sign-in to a program on someone's computer."
+
+[[eval]]
+id = "cahokia-preview-refused-live"
+requirement = "INFR-006"
+stages = ["observe"]
+kind = "http"
+url = "https://account.jimhillr.com/authorize?client_id=6CHDECRfCsyYdCFq1hwqKNwCHxxmum3E&response_type=code&redirect_uri=https%3A%2F%2Fmade-up.jimhillr-cahokia.pages.dev%2F"
+status = 403
+body_contains = "Callback URL mismatch"
+description = "Auth0 won't send a Cahokia sign-in to a preview site."
+
+[[eval]]
+id = "cahokia-localhost-refused-live"
+requirement = "INFR-006"
+stages = ["observe"]
+kind = "http"
+url = "https://account.jimhillr.com/authorize?client_id=6CHDECRfCsyYdCFq1hwqKNwCHxxmum3E&response_type=code&redirect_uri=http%3A%2F%2Flocalhost%3A8080%2F"
+status = 403
+body_contains = "Callback URL mismatch"
+description = "Auth0 won't send a Cahokia sign-in to a program on someone's computer."
 
 # INFR-007: A setting changed by hand is noticed within a week
 

@@ -49,7 +49,7 @@ setting = "github-secret-cloudflare-account-id"
 [auth]
 provider = "Auth0"
 flow = "authorization-code-pkce"
-callbacks = ["https://cahokia.jimhillr.com/", "https://jimhillr-cahokia.pages.dev/", "https://*.jimhillr-cahokia.pages.dev/", "http://localhost:8080/"]
+callbacks = ["https://cahokia.jimhillr.com/", "https://jimhillr-cahokia.pages.dev/"]
 setting = "auth0-cahokia-app"
 
 [[threat]]
@@ -70,7 +70,7 @@ surface = "site"
 id = "CAH-T3"
 stride = "spoofing"
 what = "An attacker's site receives a sign-in code by posing as cahokia."
-mitigation = "PKCE, state and nonce checks in auth_sdk, and Auth0 callbacks limited to cahokia.jimhillr.com, our own Pages hosts and localhost (tested in web/src/main.rs)."
+mitigation = "PKCE, state and nonce checks in auth_sdk, and Auth0 callbacks limited to the live site's two addresses, cahokia.jimhillr.com and its old pages.dev one: no preview and no localhost (INFR-006, and web/src/main.rs tests the address the site sends)."
 
 # Family data threats, written ahead of storing families' own trees
 # (CAHO-010 to CAHO-013). They cover every surface, as no surface stores

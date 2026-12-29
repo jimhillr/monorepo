@@ -474,6 +474,39 @@ mod tests {
         Ok(())
     }
 
+    /// INFR-006 over every application in the stack: no wildcard, which a
+    /// preview of an unreviewed branch would match, and nothing but https,
+    /// so no program listening on someone's own computer.
+    #[test]
+    fn every_sign_in_returns_only_to_named_https_sites() -> anyhow::Result<()> {
+        let auth0 = auth0::synth(&web_apps(), &management_apis(), &edge_sign_ins())?;
+        let clients = auth0.json["resource"]["auth0_client"]
+            .as_object()
+            .ok_or_else(|| anyhow::anyhow!("no applications"))?;
+        for (name, client) in clients {
+            for field in ["callbacks", "web_origins", "allowed_logout_urls"] {
+                // A site that signs in at the edge has no web origins.
+                for url in client[field].as_array().into_iter().flatten() {
+                    let url = url.as_str().unwrap_or_default();
+                    assert!(
+                        url.starts_with("https://") && !url.contains('*'),
+                        "{name} {field}: {url}"
+                    );
+                }
+            }
+            assert!(
+                client["callbacks"]
+                    .as_array()
+                    .is_some_and(|c| !c.is_empty()),
+                "{name} has no callback"
+            );
+        }
+        for old in ["cookbook", "cahokia"] {
+            assert!(clients.contains_key(old), "{old} is not checked");
+        }
+        Ok(())
+    }
+
     /// The jimhillr site's Worker takes www.jimhillr.com with a route that
     /// waits for the /preview Access application, whose domain is the one
     /// the Worker's deploy looks the AUD up by.

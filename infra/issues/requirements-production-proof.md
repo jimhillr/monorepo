@@ -7,7 +7,7 @@ order: 20
 added: 2026-12-26
 ---
 
-Keep and prove every promise in infra's [requirements](../docs/requirements.md). infra deploys nothing. INFR-004 and INFR-005 are checked live every day by the job runner's `evals-observe` step. EVL-004 warns about the other four musts: INFR-001, 002, 003 and 006.
+Keep and prove every promise in infra's [requirements](../docs/requirements.md). infra deploys nothing. INFR-004, INFR-005 and part of INFR-006 are checked live every day by the job runner's `evals-observe` step. EVL-004 warns about the other three musts: INFR-001, 002 and 003.
 
 **Not kept yet**, each with its own to-do:
 
@@ -22,7 +22,7 @@ Keep and prove every promise in infra's [requirements](../docs/requirements.md).
 - **INFR-003:** check that the live `infra-credentials` environment still waits for Jim and runs only from `main` (`scripts/env-gate.sh` does this inside an apply), and that he approved the newest credential apply. That script and the check that the applied plan is the one he saw are tested only in shell, which no eval reads: port them to Rust with the workflows.
 - **INFR-004:** the live evals show the walls we know of. That no other exists is in the [public surfaces report](../../operate/issues/jobs-public-surfaces.md), which names an Access application made by hand.
 - **INFR-005:** the evals cover the redirect. Add a check that TLS 1.1 is refused, and a unit test of `TLS_SETTINGS` in `src/stacks/zones.rs`, which has none. A site added to `zones()` needs its own eval.
-- **INFR-006:** compare each Auth0 app's live return addresses with the code.
+- **INFR-006:** the live evals show that Auth0 refuses a preview or localhost for Cookbook and Cahokia. Compare every app's whole live list of return addresses with the code.
 - **INFR-008:** Cloudflare's own usage charges for the month, from the billing check.
 - **INFR-009:** list each live token's permissions and compare them with `docs/secrets.toml`.
 - **INFR-010:** a full plan of `main` that finds nothing to change means everything that landed is live.

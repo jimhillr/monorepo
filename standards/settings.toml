@@ -224,8 +224,8 @@ every = "90d"
 id = "auth0-cahokia-app"
 vendor = "Auth0"
 where = "manage.auth0.com > Applications > the Cahokia application"
-expect = "Type is Single Page Application, and https://jimhillr-cahokia.pages.dev/ and http://localhost:8080/ are in Allowed Callback URLs (without the slash in Allowed Web Origins and Allowed Logout URLs)."
-why = "A dropped callback URL breaks sign-in on Cahokia production."
+expect = "Type is Single Page Application, and Allowed Callback URLs are only https://cahokia.jimhillr.com/ and https://jimhillr-cahokia.pages.dev/ (without the slash in Allowed Web Origins and Allowed Logout URLs): no wildcard and no localhost."
+why = "A dropped callback URL breaks sign-in on Cahokia production, and a wildcard or localhost lets someone else collect a sign-in."
 every = "90d"
 
 [[setting]]

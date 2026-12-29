@@ -81,7 +81,7 @@ setting = "github-secret-cloudflare-account-id"
 [auth]
 provider = "Auth0"
 flow = "authorization-code-pkce"
-callbacks = ["https://cookbook.jimhillr.com/", "https://jimhillr-cookbook.pages.dev/", "https://*.jimhillr-cookbook.pages.dev/", "http://localhost:8080/"]
+callbacks = ["https://cookbook.jimhillr.com/", "https://jimhillr-cookbook.pages.dev/"]
 # Managed by infra (infra/out/auth0/main.tf.json), not by hand.
 
 [[threat]]
@@ -103,7 +103,7 @@ surface = "site"
 id = "COOK-T3"
 stride = "spoofing"
 what = "An attacker's site receives a sign-in code by posing as cookbook."
-mitigation = "PKCE, state and nonce checks in auth_sdk, and Auth0 callbacks limited to our own Pages hosts and localhost."
+mitigation = "PKCE, state and nonce checks in auth_sdk, and Auth0 callbacks limited to the live site's two addresses: no preview and no localhost (INFR-006)."
 
 [[threat]]
 id = "COOK-T4"

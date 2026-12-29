@@ -71,8 +71,8 @@ aren't kept yet, and the ones with no check in production, are in
 - Why: If a sign-in could return to someone else's address, that site
   could take over the person's account.
 - Accept: each app's sign-in can return only to addresses the code lists:
-  that app's own site and, for the older apps, its previews and a
-  developer's own computer; a newer app lists only its live site.
+  that app's own live site, by name; never a preview of a change nobody
+  has reviewed, and never a program on someone's own computer.
 
 ## INFR-007: A setting changed by hand is noticed within a week
 

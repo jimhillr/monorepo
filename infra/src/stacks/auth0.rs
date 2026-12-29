@@ -446,24 +446,16 @@ mod tests {
     }
 
     #[test]
-    fn client_has_every_origin_and_is_a_spa() -> anyhow::Result<()> {
+    fn client_signs_in_on_production_only_and_is_a_spa() -> anyhow::Result<()> {
         let synth = synth(&[cookbook()], &[], &[])?;
         let client = &synth.json["resource"]["auth0_client"]["cookbook"];
         assert_eq!(client["name"], "cookbook");
         assert_eq!(client["app_type"], "spa");
         assert_eq!(
             client["callbacks"],
-            json!([
-                "https://jimhillr-cookbook.pages.dev/",
-                "https://*.jimhillr-cookbook.pages.dev/",
-                "http://localhost:8080/",
-            ])
+            json!(["https://jimhillr-cookbook.pages.dev/",])
         );
-        let origins = json!([
-            "https://jimhillr-cookbook.pages.dev",
-            "https://*.jimhillr-cookbook.pages.dev",
-            "http://localhost:8080",
-        ]);
+        let origins = json!(["https://jimhillr-cookbook.pages.dev",]);
         assert_eq!(client["web_origins"], origins);
         assert_eq!(client["allowed_logout_urls"], origins);
         assert_eq!(client["lifecycle"]["prevent_destroy"], true);

@@ -5,9 +5,6 @@
 //! serializing it, and the typed bindings under them can be swapped (decision
 //! 0007, A1 or A2) without touching them.
 
-/// The port `dx serve` uses for every web app (`web/Dioxus.toml`).
-pub const DEV_PORT: u16 = 8080;
-
 /// A web app served from a Cloudflare Pages project.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WebApp {
@@ -92,27 +89,17 @@ impl WebApp {
         format!("https://{}", self.production_host())
     }
 
-    /// Every preview of this project. Pages previews are
-    /// `<branch or hash>.<pages host>.pages.dev`, one level under the
-    /// project, which is the one left-most wildcard level Auth0 allows.
-    pub fn preview_origin(&self) -> String {
-        format!("https://*.{}", self.pages_host())
-    }
-
-    /// The origin `dx serve` uses.
-    pub fn dev_origin(&self) -> String {
-        format!("http://localhost:{DEV_PORT}")
-    }
-
-    /// Production, the `pages.dev` origin while a moved site still answers
-    /// there, previews and localhost, in that order.
+    /// Where people may sign in: production, then the `pages.dev` origin
+    /// while a moved site still answers there. Never a preview wildcard or
+    /// localhost: a preview is built from a branch nobody has reviewed, and
+    /// any program on someone's computer can listen on a port, so either
+    /// could collect a real person's sign-in. Tests that sign in on
+    /// localhost use a pretend Auth0 (`cookbook/web/tests/pretend-auth0.ts`).
     pub fn origins(&self) -> Vec<String> {
         let mut origins = vec![self.production_origin()];
         if self.custom_host.is_some() {
             origins.push(format!("https://{}", self.pages_host()));
         }
-        origins.push(self.preview_origin());
-        origins.push(self.dev_origin());
         origins
     }
 
@@ -483,11 +470,7 @@ mod tests {
         assert_eq!(app.pages_host(), "jhr-sv-p1-k7m2x9qa.pages.dev");
         assert_eq!(
             app.callback_urls(),
-            vec![
-                "https://jhr-sv-p1-k7m2x9qa.pages.dev/",
-                "https://*.jhr-sv-p1-k7m2x9qa.pages.dev/",
-                "http://localhost:8080/",
-            ]
+            vec!["https://jhr-sv-p1-k7m2x9qa.pages.dev/",]
         );
         let moved = app.at_host("cued.jimhillr.com");
         assert_eq!(
@@ -495,8 +478,6 @@ mod tests {
             vec![
                 "https://cued.jimhillr.com",
                 "https://jhr-sv-p1-k7m2x9qa.pages.dev",
-                "https://*.jhr-sv-p1-k7m2x9qa.pages.dev",
-                "http://localhost:8080",
             ]
         );
     }
@@ -514,14 +495,10 @@ mod tests {
     }
 
     #[test]
-    fn origins_cover_production_previews_and_localhost() {
+    fn origins_are_production_only() {
         assert_eq!(
             WebApp::new("cookbook").origins(),
-            vec![
-                "https://jimhillr-cookbook.pages.dev",
-                "https://*.jimhillr-cookbook.pages.dev",
-                "http://localhost:8080",
-            ]
+            vec!["https://jimhillr-cookbook.pages.dev",]
         );
     }
 
@@ -529,11 +506,7 @@ mod tests {
     fn callback_urls_are_origins_with_a_trailing_slash() {
         assert_eq!(
             WebApp::new("cookbook").callback_urls(),
-            vec![
-                "https://jimhillr-cookbook.pages.dev/",
-                "https://*.jimhillr-cookbook.pages.dev/",
-                "http://localhost:8080/",
-            ]
+            vec!["https://jimhillr-cookbook.pages.dev/",]
         );
     }
 
@@ -547,18 +520,8 @@ mod tests {
             vec![
                 "https://cookbook.jimhillr.com",
                 "https://jimhillr-cookbook.pages.dev",
-                "https://*.jimhillr-cookbook.pages.dev",
-                "http://localhost:8080",
             ]
         );
-    }
-
-    #[test]
-    fn preview_wildcard_is_one_left_most_level() {
-        let preview = WebApp::new("cookbook").preview_origin();
-        let host = preview.trim_start_matches("https://");
-        assert_eq!(host.matches('*').count(), 1);
-        assert!(host.starts_with("*."));
     }
 
     #[test]
