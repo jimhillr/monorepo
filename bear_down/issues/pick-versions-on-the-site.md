@@ -4,7 +4,6 @@ priority: priority
 tags: [agent-generated]
 epic: Provable picks
 order: 41
-blocked_by: [bear_down/issues/provable-4-the-list-on-picks.md]
 added: 2026-12-28
 ---
 

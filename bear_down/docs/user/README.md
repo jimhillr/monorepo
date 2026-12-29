@@ -80,7 +80,7 @@ getting help. The rest of the guide is a page for each part of the site:
   team's games, and the week ahead with every game's channel.
 - [Standings, injuries and stats](standings-injuries-stats.md): the
   playoff seeding and divisions, who is hurt, and team and player stats.
-- [How we pick a side](how-we-pick.md): a proposal for a new way to pick
+- [How we pick a side](how-we-pick.md): how we prove
   who to root for, in plain words, with the full math behind a link.
 
 On the site every page of the guide starts with the same contents list.

@@ -1,6 +1,6 @@
 //! The sides proven to give the team the better chance of winning the Super
 //! Bowl ([decision 0027](../../docs/decisions/0027-a-pick-is-proven-from-stated-axioms.md)),
-//! for the guide file. No page reads them yet. The proofs are
+//! for the guide file. Picks and Schedule show them (`web/src/proven_picks.rs`). The proofs are
 //! `bear_down_clinch::side`'s; nothing here is an estimate.
 
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -11,7 +11,8 @@ use bear_down_clinch::side::{Answer, Odds, side, sum::WORTH};
 use bear_down_clinch::version::PROVEN;
 use bear_down_clinch::{Field, tally};
 use bear_down_core::{Season, Standings, Team};
-use serde::{Deserialize, Serialize};
+
+pub use crate::proven_picks::{Proven, ProvenSide};
 
 #[cfg(test)]
 mod tests;
@@ -24,40 +25,6 @@ const FIRST_TRY: usize = 5_000;
 
 /// What `swing` counts.
 const BILLION: i64 = 1_000_000_000;
-
-/// This week's games without the team in them, each in one of the four.
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
-pub struct Proven {
-    /// The version of the picks that gave these answers, like `4.0`.
-    #[serde(default)]
-    pub version: String,
-    /// The proven sides, from the biggest swing to the smallest.
-    pub sides: Vec<ProvenSide>,
-    /// Ids of the games that leave the team's seed the same whoever wins.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub cannot_matter: Vec<String>,
-    /// Ids of the games whose side the stated assumptions don't settle.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub not_proven: Vec<String>,
-    /// Ids of the games the search stopped on before it knew.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub out_of_time: Vec<String>,
-}
-
-/// One proven side.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ProvenSide {
-    /// The nflverse game id.
-    pub id: String,
-    /// The team whose win helps.
-    pub root_for: String,
-    /// `every_finish` when its win never gives the worse seed, whatever else
-    /// happens; `curve` when that rests on the yearly win chances.
-    pub by: String,
-    /// At least how much its win adds to the team's chance of winning the
-    /// Super Bowl on the curve, in billionths. For the order.
-    pub swing: i64,
-}
 
 /// What is proven of `team`'s games this week, in any week of the regular
 /// season. Ratings start from `last` season's records. `None` in the

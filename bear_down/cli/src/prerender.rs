@@ -22,6 +22,7 @@ use design_system_icons::{IconName, svg};
 
 use crate::clinch::{Goal, Move};
 use crate::pick_words::{self, NoSide};
+use crate::proven_picks::{self, Answer, Spot};
 use crate::rooting::{GameEntry, Guide, SwingEntry};
 use crate::settled;
 
@@ -32,15 +33,15 @@ pub fn render(guide: &Guide) -> String {
     body += &scoreboard(guide, now);
     // Nothing to rank for a team that is out (settled.rs).
     if !settled::is_out(guide) {
-        let counting = guide
-            .games
-            .iter()
-            .any(|g| by_rules(guide, g).is_some_and(Move::counts));
-        let _ = writeln!(
-            body,
-            "<p class=\"explain\">{}</p>",
-            escape(&pick_words::order(nickname(&guide.team), counting))
-        );
+        let nick = nickname(&guide.team);
+        let sides = |g: &GameEntry| matches!(answer(guide, g), Some(Answer::Side(_)));
+        let line = if guide.games.iter().any(|g| !is_played(g, now) && sides(g)) {
+            proven_picks::order(nick)
+        } else {
+            let counts = |g: &GameEntry| by_rules(guide, g).is_some_and(Move::counts);
+            pick_words::order(nick, guide.games.iter().any(counts))
+        };
+        let _ = writeln!(body, "<p class=\"explain\">{}</p>", escape(&line));
     }
     body += "</div>\n";
     body += "<h2 class=\"sr-only\">The week's games</h2>\n";
@@ -311,55 +312,66 @@ fn games(guide: &Guide, now: f64) -> String {
         html += "<p class=\"status\">No games this week.</p>\n";
     } else {
         let ranked = ranked(guide);
-        // The picks, then the rest folded into one closed line each, as
-        // the app's `Guide` does (decision 0021, part 3).
-        // Each list ranks its own games.
+        // The picks in their parts (`proven_picks.rs`), then the rest folded
+        // into one closed line each, as the app's `Guide` does (decision
+        // 0021, part 3). Each list ranks its own games.
         let (mut picks, mut quiet, mut played) = (Vec::new(), Vec::new(), Vec::new());
         for game in ranked {
-            let list = if is_played(game, now) {
-                &mut played
-            } else if by_odds(guide, game).is_some()
-                || by_rules(guide, game).is_some()
-                || no_side(guide, game) == Some(NoSide::CanMatter)
-            {
-                &mut picks
-            } else {
-                &mut quiet
+            if is_played(game, now) {
+                played.push(game);
+                continue;
+            }
+            let (spot, down) = match answer(guide, game) {
+                Some(answer) => (answer.spot(tiebreaker_only(guide, game)), answer.down()),
+                None if by_odds(guide, game).is_some()
+                    || by_rules(guide, game).is_some()
+                    || no_side(guide, game) == Some(NoSide::CanMatter) =>
+                {
+                    (Spot::Estimate, 0)
+                }
+                None => (Spot::Quiet, 0),
             };
-            list.push(game);
+            if spot == Spot::Quiet {
+                quiet.push(game);
+            } else {
+                picks.push((spot, down, game));
+            }
         }
-        let cards = |list: &[&GameEntry]| {
+        let cards = |first: usize, list: &[&GameEntry]| {
             list.iter()
                 .enumerate()
-                .map(|(i, game)| card(guide, game, i + 1, now))
+                .map(|(i, game)| card(guide, game, first + i, now))
                 .collect::<String>()
         };
-        let (quiet, quiet_cards) = (quiet.len(), cards(&quiet));
-        let (played, played_cards) = (played.len(), cards(&played));
         // Once every game has been played, they are the page, so they open.
         let played_open = if picks.is_empty() { " open" } else { "" };
-        let picks = cards(&picks);
-        if !picks.is_empty() {
-            let _ = writeln!(html, "<ol class=\"picks\">\n{picks}</ol>");
+        let mut rank = 1;
+        for (heading, list) in proven_picks::parts(picks) {
+            if let Some(heading) = heading {
+                let _ = writeln!(html, "<h2 class=\"part\">{heading}</h2>");
+            }
+            let part = cards(rank, &list);
+            let _ = writeln!(html, "<ol class=\"picks\">\n{part}</ol>");
+            rank += list.len();
         }
-        if quiet > 0 {
-            let label = match quiet {
-                1 => format!("1 game that doesn't matter to the {}", escape(nick)),
-                n => format!("{n} games that don't matter to the {}", escape(nick)),
-            };
+        if !quiet.is_empty() {
+            let proven = quiet.iter().all(|game| cannot_matter(guide, game));
+            let label = escape(&proven_picks::quiet(quiet.len(), nick, proven));
+            let cards = cards(1, &quiet);
             let _ = writeln!(
                 html,
-                "<details class=\"fold fold-quiet\"><summary>{label}</summary><ol>\n{quiet_cards}</ol></details>"
+                "<details class=\"fold fold-quiet\"><summary>{label}</summary><ol>\n{cards}</ol></details>"
             );
         }
-        if played > 0 {
-            let label = match played {
+        if !played.is_empty() {
+            let label = match played.len() {
                 1 => "1 game played".to_string(),
                 n => format!("{n} games played"),
             };
+            let cards = cards(1, &played);
             let _ = writeln!(
                 html,
-                "<details class=\"fold fold-played\"{played_open}><summary>{label}</summary><ol>\n{played_cards}</ol></details>"
+                "<details class=\"fold fold-played\"{played_open}><summary>{label}</summary><ol>\n{cards}</ol></details>"
             );
         }
     }
@@ -400,6 +412,30 @@ pub(crate) fn own(guide: &Guide, game: &GameEntry) -> bool {
     game.home == guide.team || game.away == guide.team
 }
 
+/// What the calculator says of `game`; `None` where the estimates pick.
+pub(crate) fn answer(guide: &Guide, game: &GameEntry) -> Option<Answer> {
+    guide.proven.as_ref()?.answer(&game.id, own(guide, game))
+}
+
+/// Whether the rules take the calculator's side in `game`, but only for
+/// strength of victory.
+fn tiebreaker_only(guide: &Guide, game: &GameEntry) -> bool {
+    match (answer(guide, game), by_rules(guide, game)) {
+        (Some(Answer::Side(side)), Some(rule)) => {
+            side.root_for == rule.root_for && rule.decided_by == "strength"
+        }
+        _ => false,
+    }
+}
+
+/// Whether `game` is proven unable to change the seed.
+fn cannot_matter(guide: &Guide, game: &GameEntry) -> bool {
+    match answer(guide, game) {
+        Some(answer) => answer == Answer::CannotMatter,
+        None => no_side(guide, game) == Some(NoSide::CannotMatter) && !own(guide, game),
+    }
+}
+
 /// The side the odds take in `game`, unless it is proven unable to change
 /// the seed. The team's own game keeps it: the page is about it.
 fn by_odds<'a>(guide: &Guide, game: &'a GameEntry) -> Option<&'a str> {
@@ -415,15 +451,23 @@ fn card(guide: &Guide, game: &GameEntry, rank: usize, now: f64) -> String {
     let when = kickoff::game_label(&game.id, &game.gameday, game.gametime.as_deref());
     let status = kickoff::status(&game.gameday, game.gametime.as_deref(), now);
     let played = status == kickoff::Status::Played;
+    // What the calculator settled stands in place of the odds and the rules
+    // (`proven_picks.rs`).
+    let proven = answer(guide, game).filter(|_| !played).map(|answer| {
+        let rule = by_rules(guide, game).map(|rule| (rule.root_for.as_str(), rule.line.as_str()));
+        answer.card(&guide.team, &game.away, &game.home, rule)
+    });
+    let open = proven.is_none();
     // What the rules say about a game makes the pick, and a firm one,
     // whatever the odds say (decision 0024). Only "clinches" and "out of
     // reach" are proven; the line's words keep the two apart.
-    let certain = by_rules(guide, game).filter(|_| !played);
-    let pick = match certain {
-        Some(help) => Some(help.root_for.as_str()),
-        None => by_odds(guide, game).filter(|_| !played),
+    let certain = by_rules(guide, game).filter(|_| !played && open);
+    let pick = match (&proven, certain) {
+        (Some(card), _) => card.pick.as_deref(),
+        (None, Some(help)) => Some(help.root_for.as_str()),
+        (None, None) => by_odds(guide, game).filter(|_| !played),
     };
-    let no_side = no_side(guide, game).filter(|_| !played);
+    let no_side = no_side(guide, game).filter(|_| !played && open);
     // The team's own game keeps the odds' words.
     let ruled = no_side.filter(|&said| said == NoSide::CanMatter || !own(guide, game));
     let class = match (pick.is_some(), rank <= 2) {
@@ -455,15 +499,23 @@ fn card(guide: &Guide, game: &GameEntry, rank: usize, now: f64) -> String {
         );
     }
     html += "</div><div class=\"pick\">";
-    html += &verdict(s, pick, played, certain.is_some(), ruled);
+    html += &match &proven {
+        Some(card) => pill(false, card.pick.is_some(), &card.pill),
+        None => verdict(s, pick, played, certain.is_some(), ruled),
+    };
     html += "</div></div>";
     // Why, in words: what the rules say, or the guide's first reason without
     // its numbers.
-    let mut why = reasons(s, certain.is_some());
+    let mut why = match &proven {
+        Some(_) => Vec::new(),
+        None => reasons(s, certain.is_some()),
+    };
     if ruled == Some(NoSide::CannotMatter) {
         why.retain(|line| !pick_words::is_lean(line));
     }
-    if let Some(help) = certain {
+    if let Some(card) = &proven {
+        let _ = write!(html, "<p class=\"reason\">{}</p>", escape(&card.line));
+    } else if let Some(help) = certain {
         let _ = write!(html, "<p class=\"certain\">{}</p>", escape(&help.line));
         for note in help.depends.iter().chain(&help.note) {
             let _ = write!(html, "<p class=\"certain-note\">{}</p>", escape(note));
@@ -484,7 +536,13 @@ fn card(guide: &Guide, game: &GameEntry, rank: usize, now: f64) -> String {
     if let Some(line) = line {
         let _ = write!(html, "<p class=\"certain-note\">{}</p>", escape(&line));
     }
-    let numbers = numbers(guide, game, pick);
+    let numbers = match proven {
+        Some(card) => Numbers {
+            proven_side: card.proof,
+            ..Numbers::default()
+        },
+        None => numbers(guide, game, pick),
+    };
     if numbers.trade_off.is_some() {
         let _ = write!(
             html,
@@ -511,7 +569,10 @@ fn reasons(s: &SwingEntry, certain: bool) -> Vec<String> {
 }
 
 /// A card's numbers, which "Why it matters" opens.
+#[derive(Default)]
 struct Numbers {
+    /// What the calculator proved, in place of every number.
+    proven_side: Option<String>,
     /// What is proven of the side the rules take.
     proven: Option<String>,
     /// The side the odds take when the rules take the other one.
@@ -533,6 +594,7 @@ fn numbers(guide: &Guide, game: &GameEntry, pick: Option<&str>) -> Numbers {
         format!("{sign}{}", percent(gain.abs()))
     };
     Numbers {
+        proven_side: None,
         proven: pick
             .and(by_rules(guide, game))
             .and_then(|side| side.proven.clone()),
@@ -574,6 +636,15 @@ fn why_and_feedback(guide: &Guide, game: &GameEntry, numbers: &Numbers, why: &[S
             html,
             "<p class=\"overruled\">{}</p>",
             escape(&pick_words::rules_first(theirs))
+        );
+    }
+    if let Some(line) = &numbers.proven_side {
+        let _ = write!(
+            html,
+            "<p class=\"proven\">{} <a href=\"{}\">{}</a></p>",
+            escape(line),
+            proven_picks::LINK_TO,
+            proven_picks::LINK
         );
     }
     if let Some(line) = &numbers.proven {
@@ -636,7 +707,7 @@ fn verdict(
                 _ => "Doesn't matter",
             }
         };
-        return format!("<span class=\"ds-pill root\">{label}</span>");
+        return pill(false, false, label);
     };
     // A pick whose direction didn't hold under every second opinion is a
     // lean, shown as the page shows it (decision 0017).
@@ -645,15 +716,20 @@ fn verdict(
         .iter()
         .filter_map(|n| Setting::from_name(n))
         .collect();
-    let (class, label) = if !certain && lean_line(&flips).is_some() {
-        ("ds-pill root lean", "Probably the")
+    let lean = !certain && lean_line(&flips).is_some();
+    let label = if lean { "Probably the" } else { "Root for the" };
+    pill(lean, true, &format!("{label} {}", name(team)))
+}
+
+/// A card's pill: a pick or why there is none.
+fn pill(lean: bool, pick: bool, label: &str) -> String {
+    let class = if lean {
+        "ds-pill root lean"
     } else {
-        ("ds-pill root", "Root for the")
+        "ds-pill root"
     };
-    format!(
-        "<span class=\"{class}\" data-tone=\"accent\">{label} {}</span>",
-        escape(name(team))
-    )
+    let tone = if pick { " data-tone=\"accent\"" } else { "" };
+    format!("<span class=\"{class}\"{tone}>{}</span>", escape(label))
 }
 
 /// The channel and service for the team's own game this week, in market.
@@ -905,6 +981,40 @@ mod tests {
         assert!(folded.contains("No result here can change the Bears' seed"));
         assert!(shown.contains(&quiet) && !folded.contains(&quiet));
         assert!(shown.contains("<span class=\"ds-pill root\">Can matter</span>"));
+        Ok(())
+    }
+
+    #[test]
+    fn a_proven_side_shows_whatever_the_odds_say() -> anyhow::Result<()> {
+        let mut guide = sample();
+        let others = |picked: bool| {
+            let games = guide.games.iter().filter(|game| !own(&guide, game));
+            games
+                .filter(|game| game.champion.root_for.is_some() == picked)
+                .map(|game| (game.id.clone(), game.home.clone()))
+                .collect::<Vec<_>>()
+        };
+        let ((quiet, home), estimates) = (others(false)[0].clone(), others(true));
+        let [(either, _), (never, _), (open, _), ..] = &estimates[..] else {
+            anyhow::bail!("the sample has three picks of the odds");
+        };
+        guide.proven = Some(serde_json::from_value(serde_json::json!({
+            "sides": [{"id": quiet, "root_for": home, "by": "curve", "swing": 0}],
+            "not_proven": [either], "cannot_matter": [never], "out_of_time": [open],
+        }))?);
+        let html = games(&guide, 0.0);
+        let at = |what: &str| html.find(what).with_context(|| format!("no {what}"));
+        let (estimate, neither) = (
+            at("<h2 class=\"part\">Our estimates, not proven yet</h2>")?,
+            at("<h2 class=\"part\">Could go either way</h2>")?,
+        );
+        let fold = at("fold-quiet")?;
+        assert!(at(&quiet)? < estimate && at(open)? > estimate);
+        assert!(neither < at(either)? && at(either)? < fold && fold < at(never)?);
+        let card = html.split("<li ").find(|card| card.contains(&quiet));
+        let card = card.context("a card")?;
+        assert!(card.contains(&format!("Root for the {}</span>", name(&home))));
+        assert!(card.contains("href=\"/help/how-we-pick\"") && !card.contains('%'));
         Ok(())
     }
 

@@ -43,8 +43,9 @@ level, whose `strength` is empty.
 
 `proven`, for the current week, has the sides proven to give the
 team the better chance of winning the Super Bowl
-([decision 0027](decisions/0027-a-pick-is-proven-from-stated-axioms.md)). No
-page reads it yet, and nothing else in the file depends on it. `version` is
+([decision 0027](decisions/0027-a-pick-is-proven-from-stated-axioms.md)). Picks
+and Schedule show these in place of the odds and of `clinch.moves`, whose
+`line` stays as the reason when it takes the same side. `version` is
 the version of the picks that gave the answers, like `4.0`
 ([decision 0030](decisions/0030-picks-have-versions-and-a-score.md)). Each of this
 week's games without the team in them is in one of four lists. `sides`, from
@@ -56,8 +57,9 @@ is 0.30 points. It is there for the order and can be zero or below for a side
 right in every finish. `cannot_matter`, `not_proven` (the stated assumptions
 don't settle a side) and `out_of_time` (the search stopped before it knew)
 hold ids, and are left out when empty. Early in a season nearly every game is
-in `out_of_time`. The answers of the odds API
-don't have `proven`: the site's build adds it. `cannot_matter` can name games that
+in `out_of_time`, and the page shows its estimate. The answers of the odds API
+don't have `proven`: the site's build adds it, and until then the page keeps the
+`every_finish` sides and `cannot_matter` of the file before. `cannot_matter` can name games that
 `clinch.cannot_matter` leaves out, since the two are separate proofs. `proven`
 is missing when the yearly win chances aren't fitted for the season, and the
 build's log then says so.

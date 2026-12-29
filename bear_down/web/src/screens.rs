@@ -827,7 +827,7 @@ fn schedule_says_no_percentage_until_a_tap() {
     }
     assert_eq!(
         text(one(&html, "explain")),
-        "Each pick is about the Bears' Super Bowl chances; the numbers are on the Picks page. Tap a finished game for what we said before it."
+        "Each pick is about the Bears' Super Bowl chances; the reasons are on the Picks page. Tap a finished game for what we said before it."
     );
     // The odds root for the Commanders here.
     assert_eq!(week_row(&html, id)[2], "Root for the Cardinals");

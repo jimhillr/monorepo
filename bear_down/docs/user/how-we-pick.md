@@ -1,9 +1,9 @@
 # How we pick a side
 
-> **This is a proposal.** Today's picks on Bear Down don't work this way yet.
-> The How it works page says how they're made now. We'd like to hear what you
-> think before we switch. The examples are from Sunday morning of week 16,
-> 2026.
+> **Bear Down picks this way wherever we can finish the proof.** That is the
+> last weeks of a season for now. Before that, games show our estimates, and
+> the How it works page says how those are made. Tell us if you disagree. The
+> examples are from Sunday morning of week 16, 2026.
 
 On Sunday your team plays one game. The other games still matter to you: who
 should you root for, and why?

@@ -65,6 +65,14 @@ url = "https://jimhillr-bear-down.pages.dev/rooting.json"
 body_contains = "\"root_for\""
 description = "The old pages.dev address still serves the guide after the move to bear-down.jimhillr.com, so old links keep working."
 
+[[eval]]
+id = "proven-side-always-shows"
+requirement = "BEAR-001"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_proven_side_shows_whatever_the_odds_say"
+description = "A proven side is the pick however small, in place of the odds and with no number, and a game not proven yet keeps its estimate under its own heading, in the app and in the prerendered page."
+
 # BEAR-002: A pick says how much it helps
 
 [[eval]]

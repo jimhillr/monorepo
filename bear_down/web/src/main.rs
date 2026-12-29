@@ -6,6 +6,7 @@
 //! the team's Super Bowl odds (decisions 0002, 0011 and 0025).
 
 mod accuracy;
+mod after_final;
 mod clinch;
 mod cries;
 mod data;
@@ -23,6 +24,7 @@ mod live_socket;
 mod odds;
 mod pick_words;
 mod picture;
+mod proven_picks;
 mod said_then;
 mod schedule_words;
 #[cfg(test)]
@@ -55,6 +57,7 @@ use feedback::{
 use feedback_dioxus::{Asking, FeedbackForm};
 use live_poll::Miss;
 use pick_words::NoSide;
+use proven_picks::{Answer, Spot};
 use view::Place;
 use week_bar::{Span, WeekBar, Weeks};
 
@@ -1048,6 +1051,11 @@ fn Guide(
         .filter(|_| !rooting.eliminated())
         .map(|f| live_odds::chances(&rooting, f, now))
         .unwrap_or_default();
+    let over = |game: &Game| fold_of(game, arm, !archived, now) == Fold::Played;
+    let proven_first = games.iter().any(|&game| {
+        let answer = rooting.answer(game).filter(|_| !over(game));
+        matches!(answer, Some(Answer::Side(_)))
+    });
     let by_stake = live_odds::by_stake(&mut games, &chances);
     // What the rules make certain goes before any estimate.
     rooting.rules_first(&mut games);
@@ -1074,29 +1082,50 @@ fn Guide(
     // each: those with no pick and those already played (decision 0021,
     // part 3). Each list ranks its own games.
     let no_side = |game: &Game| rooting.no_side(game);
-    let mut picks = Vec::new();
+    let mut open = Vec::new();
     let mut quiet = Vec::new();
     let mut played = Vec::new();
     for (game, score) in games.into_iter().zip(scores) {
-        let list = match fold_of(game, arm, !archived, now) {
+        let fold = fold_of(game, arm, !archived, now);
+        if let Some(answer) = rooting.answer(game).filter(|_| fold != Fold::Played) {
+            match answer.spot(rooting.tiebreaker_only(game)) {
+                Spot::Quiet => quiet.push((quiet.len() + 1, game, score)),
+                spot => open.push((spot, answer.down(), (game, score))),
+            }
+            continue;
+        }
+        let list = match fold {
             // A game that counts toward a magic number matters, however
             // little the simulated odds move.
-            Fold::Quiet if rooting.by_rules(&game.id).is_some() => &mut picks,
+            Fold::Quiet if rooting.by_rules(&game.id).is_some() => None,
             // What is proven goes before the odds, both ways.
-            Fold::Quiet if no_side(game) == Some(NoSide::CanMatter) => &mut picks,
+            Fold::Quiet if no_side(game) == Some(NoSide::CanMatter) => None,
             Fold::Pick if no_side(game) == Some(NoSide::CannotMatter) && !rooting.own(game) => {
-                &mut quiet
+                Some(&mut quiet)
             }
-            Fold::Pick => &mut picks,
-            Fold::Quiet => &mut quiet,
-            Fold::Played => &mut played,
+            Fold::Pick => None,
+            Fold::Quiet => Some(&mut quiet),
+            Fold::Played => Some(&mut played),
         };
-        list.push((list.len() + 1, game, score));
+        match list {
+            Some(list) => list.push((list.len() + 1, game, score)),
+            None => open.push((Spot::Estimate, 0, (game, score))),
+        }
     }
-    let quiet_label = match quiet.len() {
-        1 => format!("1 game that doesn't matter to the {nick}"),
-        n => format!("{n} games that don't matter to the {nick}"),
-    };
+    // The open list in its parts, ranked as one.
+    let mut ranks = 1..;
+    let picks: Vec<_> = proven_picks::parts(open)
+        .into_iter()
+        .map(|(heading, games)| {
+            let ranked = games.into_iter().zip(ranks.by_ref());
+            let ranked: Vec<_> = ranked
+                .map(|((game, score), rank)| (rank, game, score))
+                .collect();
+            (heading, ranked)
+        })
+        .collect();
+    let settled = quiet.iter().all(|(_, game, _)| rooting.cannot_matter(game));
+    let quiet_label = proven_picks::quiet(quiet.len(), &nick, settled);
     let played_label = match played.len() {
         1 => "1 game played".to_string(),
         n => format!("{n} games played"),
@@ -1150,6 +1179,7 @@ fn Guide(
                 what_if,
                 what_if_picture,
                 watch_on,
+                answer: rooting.answer(game),
                 certain: rooting.by_rules(&game.id).cloned(),
                 no_side: no_side(game),
                 own: rooting.own(game),
@@ -1239,8 +1269,12 @@ fn Guide(
                         p { class: "explain ahead-note", "{note}" }
                     }
                     p { class: "explain",
-                        {pick_words::order(&nick, counting)}
-                        if by_stake {
+                        if proven_first {
+                            {proven_picks::order(&nick)}
+                        } else {
+                            {pick_words::order(&nick, counting)}
+                        }
+                        if by_stake && !proven_first {
                             " A game on now moves up or down by how much it can still change."
                         }
                     }
@@ -1266,9 +1300,12 @@ fn Guide(
                     if let Some(why) = no_score {
                         p { class: "live-status", role: "status", "{why}" }
                     }
-                    if !picks.is_empty() {
+                    for (heading , games) in picks {
+                        if let Some(heading) = heading {
+                            h2 { class: "part", "{heading}" }
+                        }
                         ol { class: "picks",
-                            {picks.into_iter().map(&row)}
+                            {games.into_iter().map(&row)}
                         }
                     }
                     if !quiet.is_empty() {
@@ -1407,6 +1444,9 @@ fn GameRow(
     /// For the team's own game: its channel and the service that shows it,
     /// for the fan's market (BEAR-013).
     watch_on: Option<String>,
+    /// What the calculator says of it, in place of the rules and the odds.
+    #[props(default)]
+    answer: Option<Answer>,
     /// How the game counts toward a magic number (BEAR-024).
     #[props(default)]
     certain: Option<clinch::Move>,
@@ -1429,11 +1469,22 @@ fn GameRow(
     let home = teams::nickname(&game.home);
     let nick = teams::nickname(&team).to_string();
     let matchup_label = format!("{away} at {home}");
-    let no_side = no_side.filter(|_| status != kickoff::Status::Played);
+    // What the calculator settled stands in place of the odds and the rules
+    // (`proven_picks.rs`).
+    let settled_card = answer
+        .filter(|_| status != kickoff::Status::Played)
+        .map(|answer| {
+            let rule = certain
+                .as_ref()
+                .map(|rule| (rule.root_for.as_str(), rule.line.as_str()));
+            answer.card(&team, &game.away, &game.home, rule)
+        });
+    let open = settled_card.is_none();
+    let no_side = no_side.filter(|_| status != kickoff::Status::Played && open);
     // A game that can't change the seed is no pick, whatever the odds say.
     // The team's own game keeps them: the page is about it.
     let settled = no_side == Some(NoSide::CannotMatter) && !own;
-    let (root, tier) = if settled {
+    let (root, tier) = if settled || !open {
         (None, Tier::Negligible)
     } else {
         s.verdict_at(&game, arm.line())
@@ -1446,7 +1497,7 @@ fn GameRow(
     // What the rules say about a game makes the pick, and a firm one,
     // whatever the odds say (decision 0024). Only "clinches" and "out of
     // reach" are proven; the line's words keep the two apart.
-    let certain = certain.filter(|_| status != kickoff::Status::Played);
+    let certain = certain.filter(|_| status != kickoff::Status::Played && open);
     let lean = root
         .as_ref()
         .filter(|_| certain.is_none())
@@ -1467,11 +1518,12 @@ fn GameRow(
         }
         _ => s.why.clone(),
     };
-    let picked = match &certain {
-        Some(help) => Some(help.root_for.clone()),
-        None => root.clone(),
+    let picked = match (&settled_card, &certain) {
+        (Some(card), _) => card.pick.clone(),
+        (None, Some(help)) => Some(help.root_for.clone()),
+        (None, None) => root.clone(),
     };
-    let mut why = why;
+    let mut why = if open { why } else { Vec::new() };
     if certain.is_some() {
         why.retain(|line| !pick_words::is_lean(line));
         if root.is_none() && !why.is_empty() {
@@ -1488,7 +1540,7 @@ fn GameRow(
     // without its numbers. The numbers are under "Why it matters".
     let reason = picked
         .as_deref()
-        .filter(|_| certain.is_none() && status != kickoff::Status::Played)
+        .filter(|_| certain.is_none() && status != kickoff::Status::Played && open)
         .map(|team| {
             let (reason, used) = pick_words::reason(&why, team, &format!("the {nick}"));
             if let Some(at) = used {
@@ -1496,6 +1548,10 @@ fn GameRow(
             }
             reason
         });
+    let reason = match &settled_card {
+        Some(card) => Some(card.line.clone()),
+        None => reason,
+    };
     let pick = picked
         .as_deref()
         .map(|team| pick_label(teams::name(team), lean.is_some()));
@@ -1503,6 +1559,7 @@ fn GameRow(
     // is sent until the fan writes a reason and taps Send.
     let shown = match &pick {
         Some(label) => label.clone(),
+        None if let Some(card) = &settled_card => card.pill.clone(),
         None if no_side == Some(NoSide::CanMatter) => pick_words::CAN_MATTER.to_string(),
         None => no_pick_label(tier).to_string(),
     };
@@ -1537,7 +1594,7 @@ fn GameRow(
         });
     // Where the goals disagree, the card says so and the numbers say why the
     // pick stands. A pick of the rules stands on them.
-    let trade_off = (overruled.is_none() && status != kickoff::Status::Played)
+    let trade_off = (open && overruled.is_none() && status != kickoff::Status::Played)
         .then(|| {
             TradeOff {
                 team: &team,
@@ -1637,6 +1694,12 @@ fn GameRow(
                 summary { {pick_words::why_summary(why.len())} }
                 if let Some(theirs) = overruled {
                     p { class: "overruled", {pick_words::rules_first(&theirs)} }
+                }
+                if let Some(line) = settled_card.and_then(|card| card.proof) {
+                    p { class: "proven",
+                        "{line} "
+                        a { href: proven_picks::LINK_TO, {proven_picks::LINK} }
+                    }
                 }
                 if let Some(line) = proven {
                     p { class: "proven", "{line}" }

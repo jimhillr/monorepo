@@ -450,6 +450,11 @@ main {
   margin: 0;
   padding: 0;
 }
+/* The heading over a part of the open list ("Only for a tiebreaker"). */
+.part {
+  font-size: var(--ds-text-base);
+  margin: var(--ds-space-5) 0 var(--ds-space-2);
+}
 .game {
   background: var(--ds-color-surface-raised);
   border: var(--ds-border-width) solid var(--ds-color-border);

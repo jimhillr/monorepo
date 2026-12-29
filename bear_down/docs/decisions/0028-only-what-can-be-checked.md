@@ -38,7 +38,7 @@ Jim: "the goal would be a fully provable algorithm with zero simulation."
 
 A pick needs an estimate until the new method covers the season from week 1.
 So today's picks, and the odds that explain them, stay until then. They are
-replaced in one step, never by an empty week.
+replaced game by game as the method proves them, never by an empty week.
 
 ### 3. What leaves now
 
@@ -55,7 +55,7 @@ These steps hold whatever the new method turns out to be:
 
 | Step | What |
 | --- | --- |
-| `provable-4` | The list of proven sides replaces today's picks |
+| Done, 2026-12-29 | The proven sides replace the estimated picks, game by game |
 | `provable-5` | The fans' page stops being a proposal |
 | `verifiable-2` | "Our estimates", the swings, leans and "We said then" |
 | `verifiable-3` | The old model's scores on How it works |

@@ -67,7 +67,7 @@ pub static PAGES: [GuidePage; 6] = [
     GuidePage {
         file: "how-we-pick.md",
         title: "How we pick a side",
-        description: "A proposal for how Bear Down picks who to root for: one goal, the Super Bowl, and everything we take for granted.",
+        description: "How Bear Down picks who to root for: one goal, the Super Bowl, and everything we take for granted.",
         markdown: include_str!("../../docs/user/how-we-pick.md"),
     },
     GuidePage {

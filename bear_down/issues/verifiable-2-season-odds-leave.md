@@ -4,7 +4,7 @@ priority: priority
 tags: [agent-generated]
 epic: Only what can be checked
 order: 20
-blocked_by: [bear_down/issues/provable-4-the-list-on-picks.md]
+blocked_by: [bear_down/issues/provable-7-exact-tables-from-week-1.md, bear_down/issues/provable-10-past-weeks-and-finals.md]
 added: 2026-12-27
 ---
 

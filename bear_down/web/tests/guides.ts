@@ -17,12 +17,18 @@ export const TEAMS = [
 
 export type SwingObject = { swing: number; root_for: string | null };
 export type GuideGame = { id: string; home: string; champion: SwingObject; playoffs: SwingObject };
-export type Guide = { generated_at: string; team: string; week?: number | null; games: GuideGame[]; clinch?: { moves?: { id: string; root_for: string }[] } | null };
+/** The calculator's answers (`proven` in docs/rooting-json.md). */
+export type Proven = { sides: { id: string; root_for: string }[]; cannot_matter?: string[]; not_proven?: string[]; out_of_time?: string[] };
+export type Guide = { generated_at: string; team: string; week?: number | null; games: GuideGame[]; clinch?: { moves?: { id: string; root_for: string }[] } | null; proven?: Proven | null };
 
 /** A guide, the page that shows it, and whether it has a pick. */
 export type Picked = { guide: Guide; path: string; picks: boolean };
 
-const hasPick = (guide: Guide) => guide.games.some((g) => g.champion.root_for !== null);
+/** Whether the estimates still say something of `id`: the calculator hasn't settled it. */
+export const estimated = (guide: Guide, id: string) =>
+  !guide.proven || !!guide.proven.out_of_time?.includes(id);
+
+const hasPick = (guide: Guide) => guide.games.some((g) => g.champion.root_for !== null || guide.proven?.sides.some((side) => side.id === g.id));
 
 /**
  * The Bears guide when it has a pick; otherwise, on a live run only, the

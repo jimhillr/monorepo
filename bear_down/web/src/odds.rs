@@ -72,7 +72,7 @@ pub fn choose(
     match copy {
         Some(Ok(copy)) => Some(match fresh {
             Some(api) if newer(copy, api) => Shown {
-                guide: Ok(api.clone()),
+                guide: Ok(api.clone().with_proven_from(copy)),
                 stale_since: None,
             },
             _ => Shown {
@@ -96,7 +96,7 @@ pub fn choose(
 pub fn overlay(shown: Option<Shown>, refreshed: Option<&Rooting>) -> Option<Shown> {
     match (shown, refreshed) {
         (Some(Shown { guide: Ok(now), .. }), Some(r)) if newer(&now, r) => Some(Shown {
-            guide: Ok(r.clone()),
+            guide: Ok(r.clone().with_proven_from(&now)),
             stale_since: None,
         }),
         (shown, _) => shown,

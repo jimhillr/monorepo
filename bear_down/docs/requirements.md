@@ -30,20 +30,28 @@ net is, including when the net is close to zero.
   the games the app finds interesting.
 - Accept: every regular-season game left in the current week appears once,
   with either a team to root for or "doesn't matter", and the Bears' own game
-  is always a pick. A game that counts toward one of the Bears' magic
-  numbers (BEAR-024) always has a team to root for.
+  is always a pick. A side proven to help the Bears
+  ([decision 0027](decisions/0027-a-pick-is-proven-from-stated-axioms.md)) is
+  always shown, however small the help (Jim, 2026-12-28: "No, always pick a
+  side"), and in place of any estimate. A game proven to settle neither way
+  says "Could go either way". A game that isn't proven yet keeps its estimated
+  pick, so no week is empty, and is marked as an estimate wherever the page
+  has proven sides too.
 
 ## BEAR-002: A pick says how much it helps
 
 - Priority: must
 - Why: a 3-point swing and a 0.03-point swing are different kinds of
   important, and fans want to know which games to really care about.
-- Accept: each pick says why in words, with no percentage until a tap. Its
-  **Why it matters** then shows the change in the Bears' Super Bowl odds
+- Accept: each pick says why in words, with no percentage until a tap. A
+  proven pick has none at all: its **Why it matters** says what is proven, with
+  a link to how we pick a side. An estimated pick's shows the change in the Bears' Super Bowl odds
   (and playoff odds) between the two results, signed for the team picked.
   There is one list, with nothing to choose what it is ranked by
   ([decision 0025](decisions/0025-a-scenario-for-every-magic-number.md)).
-  Games that count toward a magic number (BEAR-024) come first, then the
+  The Bears' own game comes first, then the proven picks by how much they
+  help, those that only move a tiebreaker under their own heading. Then come the
+  estimated picks: games that count toward a magic number (BEAR-024), then the
   rest by the size of that change. The Bears' own odds are behind one
   closed line, "Our estimates"
   ([decision 0024](decisions/0024-rules-first-then-ratings-then-odds.md)).
@@ -54,7 +62,7 @@ net is, including when the net is close to zero.
 - Why: Jim, 2026-11-26: the odds change alone isn't enough; the app is meant
   to sort out the tiebreaker, head-to-head, strength-of-schedule and
   seeding effects for its users.
-- Accept: every game, picks and "doesn't matter" alike, lists each channel
+- Accept: every game says in a sentence how it helps. Every estimated game, picks and "doesn't matter" alike, lists each channel
   through which it can affect the Bears (division race, wild-card race,
   seeding, head-to-head, division and conference record, common games,
   strength of victory, strength of schedule, likely playoff and Super Bowl
@@ -65,7 +73,7 @@ net is, including when the net is close to zero.
 - Priority: must
 - Why: Saints at Bengals shows that one result can help through one channel
   and hurt through another; a fan needs to see both and the balance.
-- Accept: when channels pull opposite ways, the explanation names each side,
+- Accept: on an estimated game, when channels pull opposite ways, the explanation names each side,
   which team each favors and its size, then the net and which side wins.
 
 ## BEAR-005: "Doesn't matter" is earned and explained
@@ -73,8 +81,9 @@ net is, including when the net is close to zero.
 - Priority: must
 - Why: Jim, 2026-11-26: each "doesn't matter" should still say how the game
   touches the Bears, or why it can't.
-- Accept: a game is "doesn't matter" only when its net swing on the Bears'
-  Super Bowl odds is confidently under 0.05 points. Its explanation is
+- Accept: a proven game is "doesn't matter" only when no result can change the
+  Bears' seed, and says so. An estimated one is only when its net swing on the
+  Bears' Super Bowl odds is confidently under 0.05 points. Its explanation is
   specific to that game: it says which channels are closed and why (for
   example "neither team is on the Bears' schedule" or "both teams are
   eliminated") and how small the open ones are. No two games share the same
@@ -453,7 +462,9 @@ net is, including when the net is close to zero.
   worked out exactly while games are left, and what rests on points or a
   search cut short counts as open. A game this
   week that counts toward a magic number says so and has a team to root
-  for, the one that helps even where the odds take the other side. The side
+  for, the one that helps even where the odds take the other side. Where the
+  calculator has settled the game (BEAR-001), its answer goes first, and may be
+  the other side or none. The side
   comes from working the numbers out again after a home win, an away win and
   a tie; a tie that does as much is said so. When goals disagree, the side
   is Jim's order in decision 0025, and a note names the other one. A game

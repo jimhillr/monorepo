@@ -1,7 +1,7 @@
 # Nerds here: the full proof
 
-> **This is a proposal**, like [the page it belongs to](how-we-pick.md). The
-> numbers come from a trial. [Section 9](#9-what-the-trial-did-not-cover) lists
+> Bear Down picks this way wherever the proof can be finished, as [the page it
+> belongs to](how-we-pick.md) says. The numbers come from a trial. [Section 9](#9-what-the-trial-did-not-cover) lists
 > where the trial fell short of this text.
 
 This is the math behind [How we pick a side](how-we-pick.md). It should be enough to check us, or to write your own version and

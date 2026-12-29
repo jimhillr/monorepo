@@ -1,5 +1,5 @@
 import { test, expect, stubFans, type Page } from './app';
-import { guideWithAPick, live, TEAMS, type Guide } from './guides';
+import { estimated, guideWithAPick, live, TEAMS, type Guide } from './guides';
 
 /**
  * Checks that read the guides the site really serves, not stubs. The
@@ -37,6 +37,17 @@ test('every pick shows the guide\'s own numbers, with the playoff swing signed f
   for (const game of guide.games) {
     const card = page.locator(`li.game[data-game="${game.id}"]`);
     await expect(card).toHaveCount(1);
+    if (!estimated(guide, game.id)) {
+      // Settled by the calculator, or the team's own game: a proven side is
+      // the pick, and no estimate shows (BEAR-001).
+      const side = guide.proven?.sides.find((s) => s.id === game.id);
+      if (side) {
+        await expect(card.locator('.pick .root')).toHaveText(/^Root for the /);
+        await expect(card.locator('.impact')).toHaveCount(0);
+        checked += 1;
+      }
+      continue;
+    }
     // The rules make the pick where they can (BEAR-024); the numbers are
     // there when the odds have one too, signed for the pick.
     const pick = guide.clinch?.moves?.find((side) => side.id === game.id)?.root_for ?? game.champion.root_for;

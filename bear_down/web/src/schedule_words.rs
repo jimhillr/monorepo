@@ -9,6 +9,7 @@ use bear_down_core::names::nickname;
 use bear_down_core::words::schedule as words;
 
 use crate::pick_words::{CAN_MATTER, NoSide};
+use crate::proven_picks::{Answer, EITHER_WAY};
 
 /// The sentence under the heading: what the picks are for, the Super Bowl
 /// chances of the team whose nickname is `nick`, and where their numbers
@@ -16,11 +17,24 @@ use crate::pick_words::{CAN_MATTER, NoSide};
 /// played.
 pub fn explain(nick: &str, more: &str) -> String {
     format!(
-        "Each pick is about the {nick}' Super Bowl chances; the numbers are on the Picks page. {more}"
+        "Each pick is about the {nick}' Super Bowl chances; the reasons are on the Picks page. {more}"
     )
 }
 
-/// The pill on a game, and whether it holds a pick: the side `by_rules`
+/// The pill on a game the calculator settled, for the guide of `team`, and
+/// whether it holds a pick.
+pub fn proven(answer: &Answer, team: &str) -> (String, bool) {
+    let root = |team: &str| (words::pick_label(nickname(team), false), true);
+    match answer {
+        Answer::Own => root(team),
+        Answer::Side(side) => root(&side.root_for),
+        Answer::EitherWay => (EITHER_WAY.to_string(), false),
+        Answer::CannotMatter => (words::no_pick_label(Tier::Negligible).to_string(), false),
+    }
+}
+
+/// The pill on a game the calculator hasn't settled, and whether it holds a
+/// pick: the side `by_rules`
 /// takes first, then the odds' `root_for`, "Probably" when it is a `lean`,
 /// or why there is none. A game with `no_side` by the rules is no pick when
 /// it can't change the seed, and never "Doesn't matter" when it can.

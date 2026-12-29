@@ -67,6 +67,8 @@ mod pick_words;
 mod places;
 mod prerender;
 mod proven;
+#[path = "../../web/src/proven_picks.rs"]
+mod proven_picks;
 mod record;
 mod rooting;
 mod schedule;

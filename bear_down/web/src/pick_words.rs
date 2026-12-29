@@ -138,7 +138,7 @@ pub fn can_matter(team: &str) -> String {
 }
 
 /// "a Packers win", "an Eagles win".
-fn a_win(team: &str) -> String {
+pub fn a_win(team: &str) -> String {
     let name = nickname(team);
     let article = if name.starts_with(['A', 'E', 'I', 'O', 'U']) {
         "an"
@@ -148,7 +148,7 @@ fn a_win(team: &str) -> String {
     format!("{article} {name} win")
 }
 
-fn capitalized(text: &str) -> String {
+pub fn capitalized(text: &str) -> String {
     let mut chars = text.chars();
     chars
         .next()

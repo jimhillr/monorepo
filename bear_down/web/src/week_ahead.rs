@@ -18,6 +18,7 @@ use crate::data::{Game, Rooting};
 use crate::kickoff;
 use crate::live::{Feed, Score};
 use crate::pick_words::NoSide;
+use crate::proven_picks::Answer;
 use crate::schedule_words;
 use crate::week_bar::Span;
 use crate::week_final::{FinalGame, Played};
@@ -227,6 +228,7 @@ pub fn WeekAhead(
                                     team: rooting.team.clone(),
                                     line,
                                     by_rules: rooting.by_rules(&game.id).map(|help| help.root_for.clone()),
+                                    answer: rooting.answer(game),
                                     no_side: rooting.no_side(game).filter(|_| !rooting.own(game)),
                                     now,
                                     score: feed.as_ref().and_then(|f| f.score(&game.id, now)),
@@ -254,6 +256,8 @@ fn WeekGame(
     game: Game,
     team: String,
     line: f64,
+    /// What the calculator says of it, before the rules and the odds.
+    answer: Option<Answer>,
     /// The team the rules alone say to root for (BEAR-024).
     by_rules: Option<String>,
     /// What the rules prove of it when they take no side.
@@ -277,6 +281,8 @@ fn WeekGame(
     // No pick on a game that is over, as on its card in the guide.
     let (matters, pick) = if stage == kickoff::Status::Played {
         (words::UPDATING.to_string(), false)
+    } else if let Some(answer) = &answer {
+        schedule_words::proven(answer, &team)
     } else {
         matters_label(&game, line, by_rules.as_deref(), no_side)
     };

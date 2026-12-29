@@ -21,6 +21,8 @@ Each game in the list shows:
   reason in words. Now and then the two goals disagree: a pick that helps
   the Super Bowl chances can hurt the playoff chances, and then the card
   says it is a trade-off.
+- **Could go either way** is on a game that can matter where neither result is
+  proven to be better for your team.
 - **Probably the Packers** instead of "Root for the Packers" marks a lean:
   the pick holds with the model as it is, but turns the other way under a
   reasonable change to its assumptions, such as the betting line being off,
@@ -33,8 +35,8 @@ Each game in the list shows:
 
   ![A lean on a phone: Broncos at Steelers says Probably the Pittsburgh Steelers in a dashed outline, and under Why it matters its first reason says the answer changes if teams are further from their ratings than we assume](phone-lean-pick.png)
 
-- **Why it matters**, one tap away on every game, has the numbers and the
-  other reasons:
+- **Why it matters**, one tap away on every game, says what is proven. On an
+  estimated pick it has the numbers and the other reasons:
   - How much the pick helps, such as "+0.19% Super Bowl odds": the
     difference in the Bears' chance between the two results of the game.
     It also gives the change in playoff odds. A
@@ -45,13 +47,23 @@ Each game in the list shows:
     who the Bears might meet in the Super Bowl), which way each effect pulls
     and how big it is, and the net when they pull opposite ways.
 
-Games that count toward a magic number (see below) come first, then the
-rest, the ones that matter most at the top. The games with no pick fold into one line
+Late in the season we can prove most picks, by going through how the rest of
+the season can go ([How we pick a side](how-we-pick.md)). Your team's own game
+comes first, then the proven picks, the ones that help most at the top. **Only
+for a tiebreaker** heads those that can only help in a tie. **Our estimates,
+not proven yet** heads the games we haven't been able to prove. A proven pick
+has no percentages: **Why it matters** says what is proven. Every proven side
+shows, however small the help.
+
+Earlier in the season the whole list is our estimates. Games that count toward
+a magic number (see below) come first, then the rest, the ones that matter most
+at the top. The games with no pick fold into one line
 under them ("9 games that don't matter to the Bears"); tap it to see them.
 A game with no pick says one of:
 
-- **Doesn't matter:** the result changes the Bears' odds by less than about
-  0.05 points either way. Enjoy the game.
+- **Doesn't matter:** no result can change the Bears' seed, or, for an
+  estimate, the result changes the Bears' odds by less than about 0.05 points
+  either way. Enjoy the game.
 - **Too close to call:** there is a tiny edge, but it is too small for the
   simulation to be sure which way it goes.
 - **Can't matter:** neither result can change anything for the Bears this
@@ -120,16 +132,16 @@ Behind the arrow:
   when there are too many ways over the rest of the season to list.
 
 A game this week that counts toward a number says so on its card, such as
-"A Vikings loss counts toward the NFC North", and always has a team to
-root for, even when it hardly moves the odds. Where our estimates lean to
-the other team, the standings still make the pick, and **Why it matters**
+"A Vikings loss counts toward the NFC North". When we haven't proven a side
+yet, it still has a team to root for, even when it hardly moves the odds. Where
+our estimates lean to the other team, the standings still make the pick, and **Why it matters**
 says so. When a tie would do as much, the card says "or a tie". A team's own game
 counts toward every goal whose magic number its win makes smaller, so one
 card can say "A Lions win or a tie counts toward the NFC North. A Lions win
 counts toward the NFC No. 1 seed."
 
 From the last three games on, we also try to prove what each game can do,
-over every way the season can end:
+over every way the season can end. A game without a proven side can still say:
 
 - **Proven: ... never hurts**, under **Why it matters**, means the result we
   root for is never the worse one for that goal.
@@ -340,8 +352,7 @@ simulation replaces it.
 nearly there but could still miss reads **99.6%** or **>99.9%** instead.
 
 Live scores, the live estimate and the seeding if today's scores hold don't
-change the picks: those still come from the simulated seasons and update
-after games finish. Getting the scores sends no cookie and no id. On
+change the picks: those update after games finish. Getting the scores sends no cookie and no id. On
 bear-down.jimhillr.com the page first runs Cloudflare
 Turnstile, an invisible check that the request comes from a real browser on
 our site, and gets a pass that works for 12 hours. Your

@@ -5,6 +5,10 @@
 use bear_down_core::{Setting, Tier, lean_line, tier_against};
 use serde::Deserialize;
 
+use crate::after_final::after_more_results;
+use crate::pick_words::NoSide;
+use crate::proven_picks::{Answer, Proven};
+
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 pub struct Rooting {
     pub generated_at: String,
@@ -53,6 +57,10 @@ pub struct Rooting {
     /// playoffs and early in a season.
     #[serde(default)]
     pub clinch: Option<crate::clinch::Clinch>,
+    /// What the calculator settled of the week's games (decision 0027).
+    /// Missing in older files, in the playoffs and right after a final.
+    #[serde(default)]
+    pub proven: Option<Proven>,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq)]
@@ -290,8 +298,46 @@ impl Rooting {
         self.clinch.as_ref()?.side(id)
     }
 
+    /// What the calculator says of `game`; `None` where the estimates pick.
+    pub fn answer(&self, game: &Game) -> Option<Answer> {
+        self.proven.as_ref()?.answer(&game.id, self.own(game))
+    }
+
+    /// Whether the rules take the calculator's side in `game`, but only for
+    /// strength of victory.
+    pub fn tiebreaker_only(&self, game: &Game) -> bool {
+        match (self.answer(game), self.by_rules(&game.id)) {
+            (Some(Answer::Side(side)), Some(rule)) => {
+                side.root_for == rule.root_for && rule.decided_by == "strength"
+            }
+            _ => false,
+        }
+    }
+
+    /// Whether `game` is proven unable to change the seed.
+    pub fn cannot_matter(&self, game: &Game) -> bool {
+        match self.answer(game) {
+            Some(answer) => answer == Answer::CannotMatter,
+            None => self.no_side(game) == Some(NoSide::CannotMatter) && !self.own(game),
+        }
+    }
+
+    /// This guide, worked out right after a final and so without the
+    /// calculator, with what `before` proved of the same week and still
+    /// holds.
+    pub fn with_proven_from(mut self, before: &Rooting) -> Self {
+        let same = (&self.team, self.season, self.week, &self.round)
+            == (&before.team, before.season, before.week, &before.round);
+        if self.proven.is_none() && same {
+            let left: Vec<&str> = self.games.iter().map(|game| game.id.as_str()).collect();
+            let proven = before.proven.as_ref();
+            self.proven = proven.map(|proven| after_more_results(proven, &left));
+        }
+        self
+    }
+
     /// What the rules prove of game `id` when they take no side in it.
-    pub fn no_side(&self, game: &Game) -> Option<crate::pick_words::NoSide> {
+    pub fn no_side(&self, game: &Game) -> Option<NoSide> {
         self.clinch.as_ref()?.no_side(&game.id)
     }
 

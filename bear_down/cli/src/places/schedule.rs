@@ -16,7 +16,7 @@ use bear_down_core::{Setting, Tier, kickoff, lean_line};
 
 use crate::clinch::Move;
 use crate::pick_words::NoSide;
-use crate::prerender::{by_rules, escape, no_side, now_ms, when};
+use crate::prerender::{answer, by_rules, escape, no_side, now_ms, when};
 use crate::rooting::{GameEntry, Guide, SwingEntry};
 use crate::schedule_words;
 use crate::week_ahead::{PlayedEntry, Tv};
@@ -136,6 +136,8 @@ fn upcoming(game: &GameEntry, guide: &Guide, now: f64) -> String {
     );
     let (matters, pick) = if status == kickoff::Status::Played {
         (words::UPDATING.to_string(), false)
+    } else if let Some(answer) = answer(guide, game) {
+        schedule_words::proven(&answer, team)
     } else {
         matters_label(
             &game.champion,

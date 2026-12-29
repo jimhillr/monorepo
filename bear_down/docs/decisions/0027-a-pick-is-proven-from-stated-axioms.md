@@ -292,14 +292,19 @@ comes first, then back toward week 1**
 ([the plan](../plans/2026-12-picks-from-week-one.md)). Nothing is played out at
 random to fill the gap: a game without a proof is said to have none.
 
-Until the page changes (`provable-4`), the picks on it stay as they are today,
-from estimates.
+Picks and Schedule show the proven answers since 2026-12-29, every proven side
+however small (Jim, 2026-12-28: "No, always pick a side"). A game that ran out
+of time keeps its estimated pick, under "Our estimates, not proven yet" when
+the page has proven sides too, so no week is empty (Jim, the same day).
 
 ### 11. What is built
 
 `bear_down_clinch::side` proves the sides, and the guide file has them for the
 current week in every week (`proven`, [its
-shape](../rooting-json.md)). No page reads them yet. The build says in one line
+shape](../rooting-json.md)). Picks and Schedule read them
+(`web/src/proven_picks.rs`). The odds API's answer right after a final has none:
+until the next build the page keeps what is true in every finish, and shows
+estimates for the rest. The build says in one line
 how many it proved and how many ran out of time. Each game gets a small try
 first. When that settles none of a team's games, one game gets the full amount
 of work, and the rest only if it settles.

@@ -107,12 +107,14 @@ simulation: the current week first, then back toward week 1
 positions that can't be told apart are added up once (`clinch/src/side/merge.rs`).
 Work `provable-6`, then `provable-7`. They prove more games
 earlier in the season.
-`provable-3` can go beside them, then `provable-4`.
+`provable-3` can go beside them. `provable-4` is done: Picks and Schedule show
+the proven sides of the week being played, and a game that isn't proven yet
+keeps its estimated pick under its own heading. `provable-10` does the same for
+past weeks and finished games.
 The curve is refitted once a year
 ([yearly-curve-refit-on-the-job-runner](yearly-curve-refit-on-the-job-runner.md)).
-The fans' page is on the site as a
-proposal ([How we pick a side](../docs/user/how-we-pick.md)); `provable-5`
-finishes it when the picks work this way.
+The fans' page is on the site ([How we pick a
+side](../docs/user/how-we-pick.md)); `provable-5` finishes it.
 
 ## Only what can be checked
 
@@ -120,8 +122,8 @@ Goal (Jim, 2026-12-27): "I just want the verifiable results in the app", in
 every week and for every team
 ([decision 0028](../docs/decisions/0028-only-what-can-be-checked.md)). The
 record has the order. `rules-first-live-games` can start
-now; `verifiable-2` to `verifiable-4` wait for the picks to be proven
-(`provable-4`).
+now; `verifiable-2` to `verifiable-4` wait until the picks are proven in every
+week (`provable-7`).
 
 ## Exact clinching
 

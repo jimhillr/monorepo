@@ -216,3 +216,46 @@ fn the_rules_win_where_the_odds_take_the_other_side() {
             .starts_with("Games that count toward a magic number come first")
     );
 }
+
+#[test]
+fn a_proven_side_shows_whatever_the_odds_say() {
+    let mut json = with(bears());
+    let games = json["games"].as_array().cloned().unwrap_or_default();
+    let others: Vec<&Value> = games
+        .iter()
+        .filter(|game| game["away"] != "CHI" && game["home"] != "CHI")
+        .collect();
+    let picked = |game: &&&Value| !game["champion"]["root_for"].is_null();
+    let id = |game: &Value| game["id"].as_str().unwrap_or_default().to_string();
+    let quiet = *others
+        .iter()
+        .find(|game| !picked(game))
+        .unwrap_or_else(|| panic!("a game with no pick"));
+    let estimates: Vec<String> = others.iter().filter(picked).map(|game| id(game)).collect();
+    let (either, never, open) = (&estimates[0], &estimates[1], &estimates[2]);
+    json["clinch"]["moves"] = json!([]);
+    json["proven"] = json!({
+        "version": "4.0",
+        "sides": [{"id": id(quiet), "root_for": quiet["home"], "by": "every_finish", "swing": 0}],
+        "not_proven": [either], "cannot_matter": [never], "out_of_time": [open],
+    });
+    let html = page(&json);
+    let side = card(&html, &id(quiet));
+    assert!(text(one(side, "pick")).starts_with("Root for the "));
+    assert!(text(one(side, "reason")).ends_with("can only help the Bears' seed."));
+    assert!(text(one(side, "proven")).starts_with("Proven: however the other games go"));
+    assert!(!text(side).contains('%') && by_class(side, "impact").is_empty());
+    assert_eq!(
+        text(one(card(&html, either), "pick")),
+        "Could go either way"
+    );
+    assert!(one(&html, "fold-quiet").contains(never.as_str()));
+    // The one the calculator hasn't settled keeps its numbers.
+    assert_eq!(by_class(card(&html, open), "impact").is_empty(), false);
+    let headings: Vec<String> = by_class(&html, "part").into_iter().map(text).collect();
+    assert_eq!(
+        headings,
+        ["Our estimates, not proven yet", "Could go either way"]
+    );
+    assert!(text(one(&html, "explain")).starts_with("Proven picks come first"));
+}
