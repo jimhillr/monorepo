@@ -51,8 +51,8 @@ one `h1` on every page, and no sideways scroll at 393 px or 1280 px.
 3. **A long nickname makes practice slide sideways, and the time left is
    hard to read.** "Christopher" needs 388 px on a 360 px phone. The time
    left has 3.9 to 1 contrast and needs 4.5; it was the only serious axe
-   result, on every learner session screen. To-do:
-   [header fits and reads](../../issues/blue-eel-learner-header-fits-and-reads.md).
+   result, on every learner session screen. Fixed on 2026-12-29: the name
+   is cut to fit, and a learner's header is a darker teal.
 4. **A child who taps the wrong pictures reads an error meant for
    programmers.** To-do:
    [a learner's words](../../issues/blue-eel-wrong-pictures-in-a-learners-words.md).

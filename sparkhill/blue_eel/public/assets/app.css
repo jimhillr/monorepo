@@ -35,8 +35,10 @@ body { margin: 0; }
 .shell .brand { color: white; text-decoration: none; font-size: 1.4rem; font-weight: 700; white-space: nowrap; } /* ds-allow-raw-colour: as above */
 .shell .eel-space { flex: 1; }
 /* A learner's header (src/components/learner_session.rs): the time left and
-   the Grown-up button. */
-.shell .learner-header { display: flex; align-items: center; gap: 10px; color: white; } /* ds-allow-raw-colour: as above */
+   the Grown-up button, on the practice card's darker teal, so the words read
+   (WCAG 1.4.3). */
+.shell:where(:has(.learner-header)) .app-header { background-color: #11768C; } /* ds-allow-raw-colour: the classic look's practice card */
+.shell .learner-header { display: flex; flex: none; align-items: center; gap: 10px; color: white; } /* ds-allow-raw-colour: as above */
 .shell .learner-header .session-time { font-weight: 600; white-space: nowrap; }
 .shell .grown-up { background: white; color: #0E7A80; border: none; padding: 6px 12px; border-radius: 8px; font-size: 0.95rem; font-weight: 600; cursor: pointer; white-space: nowrap; } /* ds-allow-raw-colour: as above */
 /* The practice page's height counts on this one, so it is set, not grown. */
@@ -152,7 +154,7 @@ body { margin: 0; }
 .shell .actor-circle { width: max(32px, 1.4rem); height: max(32px, 1.4rem); flex: none; border-radius: 50%; background: #F9F7F0; color: #0E7A80; display: grid; place-items: center; font-weight: 700; } /* ds-allow-raw-colour: as above */
 .shell .actor-words { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; min-width: 0; }
 .shell .actor-role { font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
-.shell .actor-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40vw; }
+.shell .actor-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: min(40vw, 100%); }
 .shell .actor-backdrop { position: fixed; inset: 0; z-index: 29; }
 .shell .actor-menu { position: absolute; right: 0; top: calc(100% + 6px); min-width: 220px; background: white; border-radius: 10px; box-shadow: 0 6px 20px rgba(7,42,64,0.25); padding: 6px 0; z-index: 30; } /* ds-allow-raw-colour: as above */
 .shell .actor-menu-item { display: flex; align-items: center; min-height: 44px; box-sizing: border-box; width: 100%; text-align: left; padding: 10px 14px; background: none; border: none; color: #072A40; font: inherit; font-size: 0.95rem; text-decoration: none; cursor: pointer; } /* ds-allow-raw-colour: as above */
@@ -167,6 +169,21 @@ body { margin: 0; }
   .shell .actor-words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .shell:has(.learner-header) { --header-row: max(56px, calc(1.5rem + 56px)); }
   .shell .learner-header { flex-direction: column; gap: 2px; }
+}
+/* A learner's header on a phone: less space around its parts, more for the
+   learner's name. */
+@media (max-width: 26em) {
+  .shell:has(.learner-header) .app-header-row { padding: 0 8px; }
+  .shell:has(.learner-header) .app-header-row > .eel-space { margin-right: -8px; }
+  .shell .learner-header { gap: 6px; }
+  .shell .learner-header .grown-up { padding: 6px 8px; }
+  .shell:has(.learner-header) .actor-chip { gap: 4px; padding-right: 8px; }
+}
+/* On the smallest phones a learner's header has room for their picture but
+   not their name, which a screen reader still says. */
+@media (max-width: 22em) {
+  .shell:has(.learner-header) .actor-chip { padding: 3px; min-width: 44px; justify-content: center; }
+  .shell:has(.learner-header) .actor-words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 /* The practice page fills the screen below the header and main's 16 px
    padding on each side, so it never scrolls (dvh: the space a phone's

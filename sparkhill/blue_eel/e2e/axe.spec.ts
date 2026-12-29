@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { mockExpert, openPracticeNote, signInAsExpert } from './expert';
+import { mock, startSession } from './learner-session';
 import { goToView, openLeftBar, openSettings, settingsPage } from './settings-panel';
 import { expect, test, type Page } from './csp';
 
@@ -7,8 +8,8 @@ import { expect, test, type Page } from './csp';
  * axe finds no serious or critical accessibility problem on any screen
  * (WEB-204 in standards/docs/web.md): home, each practice level before and
  * after Start, the menu, the settings panel, congratulations, privacy, the
- * wrong page, the signed-out guardian views, and an expert's and the
- * admin's views signed in with e2e/expert.ts's mock. Every screen also has
+ * wrong page, the signed-out guardian views, a learner's session, and an
+ * expert's and the admin's views signed in with e2e/expert.ts's mock. Every screen also has
  * one main landmark at the top level, an h1 and headings in order: axe
  * rates those moderate, so they are failed by name.
  */
@@ -95,6 +96,18 @@ test('no serious accessibility problem on the signed-out guardian views @req:SPR
     await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
     await expectAccessible(page, path);
   }
+});
+
+test('no serious accessibility problem in a learner\'s session @req:SPRK-007 @eval:no-serious-axe-findings', async ({ page }) => {
+  // A long nickname on a small phone, where the header is fullest.
+  await page.setViewportSize({ width: 360, height: 740 });
+  await mock(page, ['l-robin'], false, 'Christopher');
+  await startSession(page, '15', 'Christopher');
+  await expect(page.getByRole('timer')).toHaveText('15 minutes left');
+  await expectAccessible(page, 'a learner before Start');
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.getByRole('button', { name: "I'm Ready to Try" })).toBeVisible();
+  await expectAccessible(page, 'a learner after Start');
 });
 
 /** The expert's views in the left bar, each with the h1 it opens on. */
