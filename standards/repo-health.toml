@@ -342,6 +342,7 @@ project = "bear_down"
 runs = "Weekly"
 checks = "bear_down's fan votes and A/B exposures from Analytics Engine to the [`feedback-data`](https://github.com/jimhillr/monorepo/tree/feedback-data) branch, with a summary per arm"
 red = "the weekly export from Analytics Engine to the `feedback-data` branch failed"
+by_hand = "It copies the last 30 days of Bear Down's fan votes to the feedback-data branch, skipping those already there."
 [[domain.row.badge]]
 alt = "Telemetry feedback export"
 image = "https://github.com/jimhillr/monorepo/actions/workflows/telemetry-feedback-export.yml/badge.svg"

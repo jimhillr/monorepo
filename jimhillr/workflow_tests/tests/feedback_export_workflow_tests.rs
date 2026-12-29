@@ -47,3 +47,21 @@ fn test_uses_the_feedback_script_and_never_pushes_itself() {
         "the workflow never pushes itself; feedback.sh store does (SEC-007)"
     );
 }
+
+/// A run must reach back past missed runs: with 8 days, one skipped week
+/// left votes out of the record for good.
+#[test]
+fn test_reads_far_enough_back_to_fill_in_missed_weeks() {
+    let (content, parsed) = load();
+    let days = parsed["on"]["workflow_dispatch"]["inputs"]["days"]["default"]
+        .as_str()
+        .expect("days should have a default");
+    assert!(
+        days.parse::<u32>().expect("days should be a number") >= 28,
+        "should cover three missed weeks, reads {days} days"
+    );
+    assert!(
+        content.contains(&format!("inputs.days || '{days}'")),
+        "a scheduled run should read as many days as one started by hand"
+    );
+}
