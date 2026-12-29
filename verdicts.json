@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-29T22:22:27.863332009Z",
+  "generated_at": "2026-12-29T22:36:35.608798005Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 27,
@@ -1517,9 +1517,9 @@
           "requirement": "CAHO-003",
           "title": "Anyone can sign in from any page",
           "priority": "must",
-          "verdict": "not-met",
+          "verdict": "at-risk",
           "reasons": [
-            "sign-in-config failed in cd at 2026-12-29 22:07:08.984759061 UTC"
+            "setting auth0-cahokia-app has never been checked"
           ]
         },
         {
