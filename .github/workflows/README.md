@@ -15,7 +15,7 @@ from those words when a report is late.
 last changed its `cron:` line on `main`, and stops it, without a word,
 when that account is gone. Five schedules (Evals Triage, Infra Drift,
 which has since moved to our job runner, All Retire Resources, Telemetry
-Feedback Export and Infra Mint) last ran before the `jimhillr-agt` user was deleted on 2026-12-19; every schedule
+Feedback Export, since retired, and Infra Mint) last ran before the `jimhillr-agt` user was deleted on 2026-12-19; every schedule
 whose cron line the gate had landed kept running. A commit that changes the
 cron line starts it again, as the gate's account, so if the gate ever
 moves to a new account, change every `cron:` line once. The lasting
@@ -338,20 +338,6 @@ No Rust cache, so the Actions cache budget is untouched.
 Tests: `jimhillr/workflow_tests/tests/coverage_workflow_tests.rs` and
 `standards/tests/coverage.test.sh`.
 
-## telemetry-feedback-export.yml
-
-**Telemetry Feedback Export** runs Tuesdays at 6:17 AM Pacific (after Monday
-Night Football) and by hand. One job, the only one with `contents: write`,
-reads the last 8 days of bear_down's `feedback` and `exposure` events from
-the telemetry Worker's Analytics Engine dataset (`standards/scripts/feedback.sh
-query`, with `CLOUDFLARE_API_TOKEN`, which has Account Analytics read) and
-commits them to the `feedback-data` data branch with `feedback.sh store`:
-`bear_down/<season>-week-<nn>.jsonl` plus a Markdown summary per A/B arm
-(step 5 of [the fan feedback plan](../../bear_down/docs/plans/2026-11-fan-feedback.md)).
-Its only push is to `feedback-data` (SEC-007).
-
-Tests: `jimhillr/workflow_tests/tests/feedback_export_workflow_tests.rs` and
-`standards/tests/feedback.test.sh`.
 
 ## all-dependency-audit.yml
 

@@ -14,9 +14,7 @@ telemetry is a self-contained Rust Worker. A copy of this folder needs:
 2. **Workflows.** CI and deploys run from the shared
    `.github/workflows/pull-request-ci.yml` and `push-main.yml`; a new repo
    needs one workflow that runs `mise run ci` on pull requests and
-   `mise run deploy` on `main`. The weekly vote export,
-   `telemetry-feedback-export.yml` with `standards/scripts/feedback.sh`,
-   belongs to bear_down's fan feedback and moves with bear_down instead.
+   `mise run deploy` on `main`.
 3. **Secrets.** `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (see the
    Cloudflare account below).
 4. **Badges and evals.** The README's eval coverage badge points at this
@@ -66,9 +64,9 @@ a while, keeping a redirect from `telemetry.jimhillr.com` (SUB-006 in
    the first write.
 5. Update `DEPLOY_URL` in `mise.toml`, and tell each user project to point
    its client at the new URL.
-6. Export any events still needed from the old dataset (the weekly export
-   already copies bear_down's to the `feedback-data` branch; Analytics
-   Engine keeps data for 3 months), then retire the old Worker in
+6. Export any events still needed from the old dataset (bear_down's up to
+   2026-12-19 are on the `feedback-data` branch; Analytics Engine keeps data
+   for 3 months), then retire the old Worker in
    `standards/resources.toml`.
 
 Cost after separating: $0 (Workers Free: 100,000 requests a day;

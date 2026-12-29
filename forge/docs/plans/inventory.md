@@ -95,7 +95,6 @@ Times are UTC, from the crons.
 | `infra-drift.yml` | 15:30 Mondays | `tofu.sh drift` per stack | App token | primary only | 10 | 3 |
 | `all-free-tier-usage.yml` | 15:00 Mondays | usage (`free-tiers.sh`), Billing check (`infra` env), Secret scan full history, **GitHub security settings**, Live threat check | `free-tiers.sh` reads GitHub artifact and cache usage. `billing-check.sh` reads GitHub billing. The security-settings job checks private vulnerability reporting through the API. | Same scripts, with each host's usage behind `chores forge usage`. The settings check becomes part of conformance. | 6, 10 | 1 |
 | `all-retire-resources.yml` | 16:00 Mondays | `chores retire-temporary`, `resources.sh sweep`, calls `all-delete-branches` | Lists branches and PRs with `gh api` | `chores forge branches/prs` | – | 1 |
-| `telemetry-feedback-export.yml` | 14:00 Tuesdays | `feedback.sh query/store` | none beyond `GITHUB_RUN_ID` | as is | – | 1 |
 | `infra-mint.yml` | 14:17 on the 1st of Jan, Apr, Jul, Oct | `mint.sh run` in **`infra-credentials`** and triggers `tofu-state-deploy` with `gh workflow run` | Writes the secrets into GitHub through the infra App | Mints per host. Stays Jim-gated, and stays GitHub-only until phase 4. | 10 | 4 |
 
 ### 1.4 Reusable or manual only (3)
@@ -161,7 +160,7 @@ That's 25 secret names (`GITHUB_TOKEN` not counted) and 4 variables: `TOFU_STATE
 | `standards/scripts/downloads.sh` | releases, plus `gh api -X PATCH` | `chores forge release`, or R2 |
 | `standards/scripts/evals.sh` | `gh api`, run URLs | `chores forge` and neutral run URLs |
 | `standards/scripts/free-tiers.sh`, `billing-check.sh` | GitHub usage and billing | Per-host usage adapters |
-| `standards/scripts/coverage.sh`, `feedback.sh`, `threat-live.sh`, `pr-summary-check.sh` | `GITHUB_STEP_SUMMARY`, `GITHUB_RUN_ID`, `GITHUB_SHA` | A tiny neutral env layer: `CI_SHA`, `CI_RUN_URL`, `CI_SUMMARY` |
+| `standards/scripts/coverage.sh`, `threat-live.sh`, `pr-summary-check.sh` | `GITHUB_STEP_SUMMARY`, `GITHUB_RUN_ID`, `GITHUB_SHA` | A tiny neutral env layer: `CI_SHA`, `CI_RUN_URL`, `CI_SUMMARY` |
 | `infra/scripts/env-gate.sh`, `mint.sh`, `tofu.sh` | environments API, `GITHUB_TOKEN` | Credential tier stays on GitHub. The rest uses the neutral env layer. |
 | `infra/src/stacks/github.rs` | GitHub provider: repo, rulesets, environments, alerts | Add a `gitlab` stack later (provider `gitlabhq/gitlab`). Branch protection on GitLab stays Jim-only. |
 | `pane/model/src/queue.rs`, `acks.rs` | api.github.com PRs and search | Read the gate's API |

@@ -215,7 +215,7 @@ surface = "site"
 id = "BEAR-T6"
 stride = "tampering"
 what = "Spam, links or @-mentions typed into notes get published in the public repo through the weekly summary."
-mitigation = "Note text is never written to the feedback-data branch or its Markdown summary (feedback.sh omits blob9 and summarizes counts only), so nothing a fan types reaches the repo."
+mitigation = "Nothing copies feedback into the repo: the weekly export was retired on 2026-12-29, and it never wrote note text. The summary that replaces it may write only counts (decision 0020 point 5), so nothing a fan types reaches the repo."
 surface = "site"
 
 [[threat]]

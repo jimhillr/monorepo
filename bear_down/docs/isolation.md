@@ -24,11 +24,9 @@ Worker (`live`). A copy of this folder needs:
    so a new repo needs one workflow that runs `mise run ci` on pull requests
    and `mise run deploy` on `main` for each of `bear_down`, `web`,
    `cloudflare` and `live`, plus a nightly deploy of `cloudflare` (the guide
-   is rebuilt from new results each night). Two workflows belong to Bear
-   Down and move with it: `bear-down-gameday.yml` (hourly game-day rebuilds,
-   [decision 0015](decisions/0015-live-data-apart-from-the-simulation.md))
-   and `telemetry-feedback-export.yml` with `standards/scripts/feedback.sh`
-   (the weekly export of fan feedback to the `feedback-data` branch).
+   is rebuilt from new results each night). One workflow belongs to Bear
+   Down and moves with it: `bear-down-gameday.yml` (hourly game-day rebuilds,
+   [decision 0015](decisions/0015-live-data-apart-from-the-simulation.md)).
 4. **Secrets.** `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in the new
    repo (see the Cloudflare account below). The live Worker's
    `BALLDONTLIE_API_KEY` is a Worker secret, not a repo secret: the key's
@@ -165,15 +163,16 @@ Nothing the page sends goes there any more: since 2026-12-24 fan feedback
 and exposures go to Bear Down's own live Worker and database
 (`live/src/fans.rs`). What the page sent before then is still in the
 `jimhillr-telemetry` Worker's `telemetry` Analytics Engine dataset for its
-90 days, and the weekly export copies its counts to the `feedback-data`
-branch. The [weekly summary to-do](../issues/user-feedback-phase-7-arm-summary.md)
-moves the export to our own tables and ends this sharing.
+90 days, and its votes and visits up to 2026-12-19 are files on the
+`feedback-data` branch. The weekly export that wrote them was retired on
+2026-12-29. The [weekly summary to-do](../issues/user-feedback-phase-7-arm-summary.md)
+writes the next ones from our own tables and ends this sharing.
 
 #### Migration guide
 
 1. Copy Bear Down's rows from the `feedback-data` branch into the new repo;
-   events still in the old dataset (kept 3 months) stay behind unless
-   exported first with `telemetry-feedback-export.yml`.
+   events still in the old dataset (kept 3 months) stay behind
+   unless somebody reads them out first.
 
 Cost after separating: $0. Verify: sending feedback from the page answers
 202.

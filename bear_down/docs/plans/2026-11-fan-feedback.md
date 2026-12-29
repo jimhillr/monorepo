@@ -152,6 +152,8 @@ Each is one PR:
    branch, not to `main`, because CI may never write `main` (SEC-007); the
    branch is in the repo, like `evals-results`. BEAR-010 and its evals
    follow in their own requirement PR, which Jim approves.
+   Retired 2026-12-29: feedback has gone to Bear Down's own database since
+   2026-12-24, so the export had nothing new to read.
 6. After the decision point, a retro in this file and, if arm B wins, a
    BEAR-005 change for Jim.
 

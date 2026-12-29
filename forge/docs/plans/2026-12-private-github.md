@@ -280,7 +280,8 @@ A bundle is used only when it was built from the same files that landed.
 | all-dependency-audit | Job | Done (#1878); delete the leftover manual workflow with the jobs below | none |
 | all-security-scans | Job, gitleaks | [jobs-security-scans](../../../operate/issues/jobs-security-scans.md): HTTP parts after the three HTTP jobs, gitleaks on the runner | None: the runner works live |
 | infra-drift | Job, OpenTofu | Done 2026-12-28: [runs on the job runner](../../../operate/docs/runbooks/infra-drift.md) | none |
-| telemetry-feedback-export, evals-triage | Job, git write | [jobs-feedback-export](../../../operate/issues/jobs-feedback-export.md), [jobs-evals-triage](../../../operate/issues/jobs-evals-triage.md) | relay write route ([relay phase 2](../../issues/relay-worker-phase-2-build.md)) |
+| telemetry-feedback-export | Job, git write | Done 2026-12-29: retired, Bear Down keeps its own feedback | none |
+| evals-triage | Job, git write | [jobs-evals-triage](../../../operate/issues/jobs-evals-triage.md) | relay write route ([relay phase 2](../../issues/relay-worker-phase-2-build.md)) |
 | bear-down-gameday | Product compute | [retire-gameday-workflow](../../../bear_down/issues/retire-gameday-workflow.md) | first Sunday with the odds Container on (2026-12-27) |
 | nightly-downloads | Game builds | [downloads to R2](../issues/forge-phase-1-downloads-to-r2.md) clears the last [private-ready](../../../standards/private-ready-baseline.toml) entries; the macOS build needs a decision (no macOS on Containers, and private macOS minutes count 10x) | Jim, later |
 | tools-chores, tools-clis | Tool releases | [prebuilt-binaries-off-github](../../issues/prebuilt-binaries-off-github.md) | None: the runner works live |

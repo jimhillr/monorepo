@@ -111,7 +111,7 @@ Planned elsewhere, which this plan follows rather than repeats:
 | all-free-tier-usage | daily 07:00 | Job, HTTP only | Job engine | [jobs-free-tier-usage](../../issues/jobs-free-tier-usage.md) |
 | all-public-surfaces | Mon 14:20 + push | Job, HTTP only | Job engine | [jobs-public-surfaces](../../issues/jobs-public-surfaces.md) |
 | all-retire-resources | Mon 16:00 | Job, HTTP only | Job engine | [jobs-retire-resources](../../issues/jobs-retire-resources.md) |
-| telemetry-feedback-export | Tue 14:00 | Job, HTTP + git write | Job engine | [jobs-feedback-export](../../issues/jobs-feedback-export.md) |
+| telemetry-feedback-export | Tue 14:00 | Job, HTTP + git write | Retired 2026-12-29: Bear Down keeps its own feedback | none |
 | evals-triage | daily 12:30 | Job, git write | Job engine | [jobs-evals-triage](../../issues/jobs-evals-triage.md) |
 | all-dependency-audit | daily 10:30 | Job | Job engine, OSV over HTTP | [jobs-dependency-audit](../../issues/jobs-dependency-audit.md) |
 | all-security-scans | Mon 15:00 | Job, needs gitleaks + git | Job engine Linux step | [jobs-security-scans](../../issues/jobs-security-scans.md) |

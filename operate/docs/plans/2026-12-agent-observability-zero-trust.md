@@ -563,7 +563,7 @@ chores obs analytics forge-reviewer --template deploys --window 30d
    - **Docs:** [WAE SQL API](https://developers.cloudflare.com/analytics/analytics-engine/sql-api/) · [WAE Limits](https://developers.cloudflare.com/analytics/analytics-engine/limits/)
    - **Token Permission:** Account API Token with `Account Analytics: Read` only.
    - **Sampling accuracy:** Every aggregate SQL template MUST weight by `_sample_interval` (e.g., `SUM(_sample_interval)` instead of `COUNT()`, and `SUM(_sample_interval * double1) / SUM(_sample_interval)` for averages) so counts remain accurate under high-volume WAE sampling.
-   - **Query pattern already proven in repo:** Matches [standards/scripts/feedback.sh](../../../standards/scripts/feedback.sh#L50-L54) (`FORMAT JSON`).
+   - **Query pattern already proven in repo:** The weekly feedback export (retired 2026-12-29) read it this way (`FORMAT JSON`).
 
 ---
 

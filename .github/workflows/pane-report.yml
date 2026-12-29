@@ -58,7 +58,6 @@ name: Pane report
       - Infra Mint
       - All Retire Resources
       - All Prune Actions Storage
-      - Telemetry Feedback Export
     types:
       - completed
     branches:
@@ -89,7 +88,7 @@ env:
     all-licenses.yml all-free-tier-usage.yml
     all-security-scans.yml all-public-surfaces.yml infra-apply.yml
     infra-mint.yml all-retire-resources.yml
-    all-prune-actions-storage.yml telemetry-feedback-export.yml
+    all-prune-actions-storage.yml
 
 jobs:
   report:
