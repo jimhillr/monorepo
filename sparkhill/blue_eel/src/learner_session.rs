@@ -515,7 +515,7 @@ fn encode(value: &str) -> String {
 }
 
 /// The `sessionStorage` and `localStorage` keys `session.boot` and
-/// `session.signOut` in `device.js` use.
+/// `session.signOut` in `kept.rs` and `device.js` use.
 fn keys() -> serde_json::Value {
     serde_json::json!({
         "store": STORAGE_KEY,
@@ -525,7 +525,7 @@ fn keys() -> serde_json::Value {
     })
 }
 
-/// The call that reads the stored session and, on the page load that
+/// The call that reads the stored session (`kept.rs`) and, on the page load that
 /// comes back from Auth0, swaps the code for a token (PKCE) and takes the
 /// code out of the address (`session.boot` in `device.js`). Returns a
 /// [`Boot`] as JSON. Sends nothing unless this tablet started a sign-in.
@@ -916,7 +916,6 @@ mod tests {
         assert!(js.contains(r#""store":"blueeel.learner_session""#));
         assert!(js.contains(r#"post_logout_redirect_uri="]]"#), "{js}");
         let sign_out = device_call("session.signOut");
-        assert!(sign_out.contains("localStorage.removeItem(keys.store)"));
         // The page left behind never comes back signed in (Back button).
         assert!(sign_out.contains("if (event.persisted) location.reload()"));
         assert!(

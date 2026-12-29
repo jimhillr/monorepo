@@ -364,11 +364,22 @@ bench for the tablet apps, and nobody is offered it yet.
   compiled into the program (`src/native/files.rs`), so it loads nothing
   from the network. The design system look's shared sheets are the
   exception: `dx` puts those beside the program.
-- **Device calls** go to those same two JavaScript files.
-  `src/device/native.rs` hands each call to `src/native/run.js`, and
+- **Device calls** go to those same two JavaScript files, except the few
+  the app answers in Rust (`src/native/answers.rs`).
+  `src/device/native.rs` hands the rest to `src/native/run.js`, and
   refuses anything that isn't a call, as on the web. `run.js` also keeps
   each answered call for ten seconds, because Dioxus 0.7 can otherwise
   lose an answer when the page's garbage collector runs first.
+- **Progress and settings** are in a file, `blueeel/kept.json` in the
+  system's place for apps' data (`~/.local/share` on Linux), where the
+  website uses `localStorage`. Every rule about what is kept is one copy
+  of Rust that both use, `src/kept.rs`, over a store that only gets, sets,
+  removes and lists keys: `localStorage` through `device.js` on the
+  website, the file (`src/native/kept_file.rs`) in the app. Each save
+  writes a whole new file and swaps it in, so a crash or a flat battery
+  never loses a learner's place, and only the person signed in to the
+  computer can read it. `src/kept/cases.json` holds the rules' cases.
+  `sessionStorage` stays with the window.
 - **Its content security policy** (`src/native/page.rs`) is the web app's,
   tested against it, with what a Dioxus window can't do without: inline
   scripts and `eval`, which Dioxus uses itself. It names no website at all.
@@ -380,10 +391,8 @@ bench for the tablet apps, and nobody is offered it yet.
 
 Not working yet: signing in, and everything else that needs the network.
 [native-1-reach-the-api](../issues/native-1-reach-the-api.md) and
-[native-1-sign-in](../issues/native-1-sign-in.md) bring them, and
-[native-1-progress-in-a-file](../issues/native-1-progress-in-a-file.md)
-moves progress out of the web view's storage. The Bevy practice screen is
-left out while it is on trial.
+[native-1-sign-in](../issues/native-1-sign-in.md) bring them.
+The Bevy practice screen is left out while it is on trial.
 
 ## Testing
 
@@ -420,7 +429,9 @@ the machine's Chromium and leaves `@network` tests to PR CI.
 `mise run native` runs the Rust tests again in the native app's build, and
 `src/native/window_test.rs` opens the real window on a virtual display
 (`xvfb-run`), practices a letter, a word and a capital with a mouse
-(`xdotool`), and opens Practice settings, Help and Privacy. It fails if the
+(`xdotool`), and opens Practice settings, Help and Privacy. It runs the
+store's cases of `src/kept/cases.json` on `device.js` there too, then opens
+a second window, which has to carry on where the first stopped. It fails if the
 page's policy refused anything, or if `strace` sees the app or its web view
 reach for any address but this device, a name lookup included: a learner
 without an account needs no connection. Without WebKit or those three tools

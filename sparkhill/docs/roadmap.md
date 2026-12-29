@@ -78,7 +78,8 @@ The app is the website's app, with the same pages and the same code (Jim,
 
 Done: the app opens in its own window on Linux, and every pull request
 practices a letter, a word and a capital in it with no network request
-([how](../blue_eel/README.md#the-native-app)).
+([how](../blue_eel/README.md#the-native-app)). Progress and settings are
+kept in a file of the app's own.
 
 A sentence first: prove the app on Linux for free, prove it on tablets
 before paying a store, release the tablets, then the computers.

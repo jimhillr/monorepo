@@ -35,9 +35,8 @@ use crate::guardian_mode::wire::LearnerProfile;
 use crate::learner_session::{Phase, STORAGE_KEY};
 use crate::progress::{LEARNER_KEY, session_learner};
 
-/// Whether `key` holds something of `learner`'s. [`forget_js`] runs the
-/// same test in the browser.
-#[cfg(test)]
+/// Whether `key` holds something of `learner`'s.
+#[cfg(any(target_arch = "wasm32", feature = "native", test))]
 #[must_use]
 pub fn belongs(key: &str, learner: &str) -> bool {
     for prefix in [
@@ -71,7 +70,7 @@ pub fn belongs(key: &str, learner: &str) -> bool {
 
 /// The call that removes every key [`belongs`] to `learner`, and the
 /// saved name when it is theirs, and returns how many keys it removed
-/// (`forget.learner` in `device.js`).
+/// (`forget.learner` in `kept.rs`).
 #[must_use]
 pub fn forget_js(learner: &str) -> String {
     crate::device::call("forget.learner", (learner, LEARNER_KEY))
@@ -173,11 +172,6 @@ mod tests {
             clear_js("ada-id"),
             r#"[["forget.learner","@ada-id","blueeel.learner"]]"#
         );
-        // device.js tests the same keys.
-        let device = include_str!("device.js");
-        assert!(
-            device.contains("['blueeel.place.', 'blueeel.share.', 'blueeel.session_choices.']")
-        );
     }
 
     #[test]
@@ -230,18 +224,5 @@ mod tests {
             js,
             r#"[["forget.learner","O'Brien \"Bo\"","blueeel.learner"]]"#
         );
-    }
-
-    #[test]
-    fn the_saved_name_goes_only_when_it_is_theirs() {
-        // device.js removes the saved name only when it is the learner's.
-        let device = include_str!("device.js");
-        let forget = &device[device.find("'forget.learner'").unwrap_or(0)..];
-        assert!(
-            forget.contains(
-                "if (localStorage.getItem(currentKey) === learner) keys.push(currentKey);"
-            )
-        );
-        assert!(forget_js("Ada").contains(r#""blueeel.learner""#));
     }
 }

@@ -108,15 +108,10 @@ mod tests {
     }
 
     #[test]
-    fn the_learner_scan_reads_only_blue_eel_keys() {
+    fn the_learner_scan_names_the_current_learners_key() {
         assert_eq!(
             known_learners_js(),
             r#"[["setup.knownLearners","blueeel.learner"]]"#
         );
-        let device = include_str!("device.js");
-        let scan = &device[device.find("'setup.knownLearners'").unwrap_or(0)..];
-        let scan = &scan[..scan.find("// The address.").unwrap_or(scan.len())];
-        assert!(scan.contains("blueeel\\.(?:progress|mode)"));
-        assert!(!scan.contains("fetch"));
     }
 }

@@ -2431,3 +2431,11 @@ stages = ["ci"]
 kind = "cargo"
 filter = "practicing_in_the_window_makes_no_network_request"
 description = "In the app's real window, under strace: a letter, a word and a capital are practiced and Practice settings, Help and Privacy opened, on the website's own pages, and neither the app nor its web view connects or sends to any address but this device."
+
+[[eval]]
+id = "native-app-keeps-progress-as-the-website-does"
+requirement = "SPRK-035"
+stages = ["ci"]
+kind = "cargo"
+filter = "every_case_holds"
+description = "One set of rules (blue_eel/src/kept.rs) answers every call that reads or changes a learner's progress, place and settings, for the website and the native app; the app's build runs the same cases on its file."

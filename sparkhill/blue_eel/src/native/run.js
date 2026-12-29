@@ -20,7 +20,9 @@ const KEEP_MS = 10_000;
 window.blueEelRun = async (channel, steps) => {
   try {
     let last = null;
-    for (const [file, name, args] of steps) last = await files[file](name, args);
+    for (const [file, name, args] of steps) {
+      last = await files[file](name, args);
+    }
     return last ?? null;
   } finally {
     setTimeout(() => channel, KEEP_MS);

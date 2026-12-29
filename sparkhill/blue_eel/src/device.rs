@@ -12,8 +12,10 @@
 //! or more of those files' functions and their arguments, built here, never
 //! code. In the browser `WebDevice` runs each call in order and answers
 //! with what the last returned, and in the native app's window
-//! `NativeDevice` (`device/native.rs`) does the same; anything else is
-//! refused, never run.
+//! `NativeDevice` (`device/native.rs`) does the same. Both answer the calls
+//! about what is kept on the device in Rust (`kept.rs`), and the app may
+//! answer more there (`../native/answers.rs`); anything else is refused,
+//! never run.
 
 use serde::Serialize;
 use serde_json::Value;
@@ -125,6 +127,9 @@ fn file_for(name: &str) -> File {
     }
 }
 
+#[cfg(any(target_arch = "wasm32", feature = "native"))]
+mod later;
+
 #[cfg(target_arch = "wasm32")]
 pub use web::WebDevice;
 
@@ -135,15 +140,14 @@ pub use native::NativeDevice;
 
 #[cfg(target_arch = "wasm32")]
 mod web {
+    use super::later::later;
     use super::{File, Value, file_for, steps};
+    use crate::kept::{Store, add, before, work_for};
     use dioxus::document::{
-        Document, Eval, EvalError, Evaluator, LinkProps, MetaProps, ScriptProps, StyleProps,
+        Document, Eval, EvalError, LinkProps, MetaProps, ScriptProps, StyleProps,
     };
-    use dioxus::signals::Owner;
     use dioxus::web::WebDocument;
-    use std::cell::RefCell;
-    use std::rc::Rc;
-    use std::task::{Context, Poll, Waker};
+    use serde_json::json;
     use wasm_bindgen::prelude::*;
     use wasm_bindgen_futures::JsFuture;
 
@@ -171,25 +175,7 @@ mod web {
 
     impl Document for WebDevice {
         fn eval(&self, js: String) -> Eval {
-            let owner = Owner::default();
-            let shared = Rc::new(RefCell::new(Shared::default()));
-            let eval =
-                Eval::new(owner.insert(Box::new(Running(shared.clone())) as Box<dyn Evaluator>));
-            shared.borrow_mut().owner = Some(owner);
-            wasm_bindgen_futures::spawn_local(async move {
-                let result = run(&js).await;
-                let mut s = shared.borrow_mut();
-                s.result = Some(result);
-                if let Some(waker) = s.waker.take() {
-                    waker.wake();
-                } else {
-                    // Nobody is waiting for the answer: let it go.
-                    let owner = s.owner.take();
-                    drop(s);
-                    drop(owner);
-                }
-            });
-            eval
+            later(async move { run(&js).await })
         }
 
         fn set_title(&self, title: String) {
@@ -215,41 +201,32 @@ mod web {
         }
     }
 
-    /// One call's answer, and who waits for it.
-    #[derive(Default)]
-    struct Shared {
-        result: Option<Result<Value, EvalError>>,
-        waker: Option<Waker>,
-        /// Keeps the [`Running`] alive until its answer is read.
-        owner: Option<Owner>,
+    /// The browser's `localStorage`, through `device.js`'s `store.*` calls.
+    struct LocalStorage;
+
+    impl LocalStorage {
+        /// What the call `name` returns with `args`; "" if it can't run.
+        fn call(name: &str, args: &Value) -> String {
+            let answer = js_sys::JSON::parse(&args.to_string()).and_then(|a| run_device(name, &a));
+            answer.ok().and_then(|a| a.as_string()).unwrap_or_default()
+        }
     }
 
-    struct Running(Rc<RefCell<Shared>>);
-
-    impl Evaluator for Running {
-        fn send(&self, _: Value) -> Result<(), EvalError> {
-            Err(EvalError::Unsupported)
+    impl Store for LocalStorage {
+        fn get(&self, key: &str) -> String {
+            Self::call("store.get", &json!(["local", key]))
         }
 
-        fn poll_recv(&mut self, _: &mut Context<'_>) -> Poll<Result<Value, EvalError>> {
-            Poll::Ready(Err(EvalError::Unsupported))
+        fn set(&mut self, key: &str, value: &str) {
+            Self::call("store.write", &json!(["local", [[key, value]]]));
         }
 
-        fn poll_join(&mut self, cx: &mut Context<'_>) -> Poll<Result<Value, EvalError>> {
-            let mut s = self.0.borrow_mut();
-            match s.result.take() {
-                Some(result) => {
-                    // Let go of this evaluator once this poll has returned.
-                    if let Some(owner) = s.owner.take() {
-                        wasm_bindgen_futures::spawn_local(async move { drop(owner) });
-                    }
-                    Poll::Ready(result)
-                }
-                None => {
-                    s.waker = Some(cx.waker().clone());
-                    Poll::Pending
-                }
-            }
+        fn remove(&mut self, key: &str) {
+            Self::call("store.write", &json!(["local", [[key, null]]]));
+        }
+
+        fn keys(&self) -> Vec<String> {
+            serde_json::from_str(&Self::call("store.keys", &json!(["local"]))).unwrap_or_default()
         }
     }
 
@@ -273,6 +250,12 @@ mod web {
                 Value::String(name) => name,
                 _ => continue,
             };
+            let now = js_sys::Date::now() / 1000.0;
+            if let Some(work) = work_for(&name, &parts) {
+                last = work(&mut LocalStorage, now, &parts);
+                continue;
+            }
+            let fields = before(&name).map(|work| work(&mut LocalStorage, now, &parts));
             let args = js_sys::JSON::parse(&Value::Array(parts).to_string())
                 .map_err(|e| EvalError::Communication(format!("{e:?}")))?;
             let answer = match file_for(&name) {
@@ -292,6 +275,7 @@ mod web {
                     .into();
                 serde_json::from_str(&text).map_err(|e| EvalError::Communication(e.to_string()))?
             };
+            last = add(last, fields.unwrap_or_default());
         }
         Ok(last)
     }
@@ -408,10 +392,11 @@ mod tests {
                 .iter()
                 .find(|(f, _)| *f == file_for(&name))
                 .unwrap_or_else(|| panic!("no file for {name}"));
-            let answered = js.contains(&format!("'{name}'("))
+            let answered = crate::kept::work_for(&name, &[Value::from("local")]).is_some()
+                || js.contains(&format!("'{name}'("))
                 || js.contains(&format!("async '{name}'("))
                 || (name == "bevy.use" && js.contains("name !== 'bevy.use'"));
-            assert!(answered, "{name} is called but no file answers it");
+            assert!(answered, "{name} is called but nothing answers it");
         }
     }
 

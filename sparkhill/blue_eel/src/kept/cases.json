@@ -1,0 +1,158 @@
+[
+  {
+    "about": "a key that isn't there reads as nothing",
+    "before": {},
+    "call": ["store.get", "local", "blueeel.learner"],
+    "answer": "",
+    "after": {}
+  },
+  {
+    "about": "a kept value is read back whole",
+    "before": { "blueeel.learner": "O'Brien \"Bo\" é 🐟" },
+    "call": ["store.get", "local", "blueeel.learner"],
+    "answer": "O'Brien \"Bo\" é 🐟",
+    "after": { "blueeel.learner": "O'Brien \"Bo\" é 🐟" }
+  },
+  {
+    "about": "a write sets some keys, removes others and leaves the rest",
+    "before": { "blueeel.sequence": "b c", "blueeel.technique": "chain", "blueeel.role": "learner" },
+    "call": ["store.write", "local", [["blueeel.learner", "Ada"], ["blueeel.sequence", null], ["blueeel.technique", ""], ["blueeel.start-here", null]]],
+    "answer": "ok",
+    "after": { "blueeel.learner": "Ada", "blueeel.technique": "", "blueeel.role": "learner" }
+  },
+  {
+    "about": "a value taken is gone",
+    "before": { "blueeel.role": "guardian", "blueeel.learner": "Ada" },
+    "call": ["store.take", "local", "blueeel.role"],
+    "answer": "guardian",
+    "after": { "blueeel.learner": "Ada" }
+  },
+  {
+    "about": "settings with nothing saved",
+    "before": {},
+    "call": ["settings.load", "blueeel.learner", "blueeel.sequence", "blueeel.technique", "blueeel.learner_session"],
+    "answer": { "student": "", "sequence": "", "technique": "", "session": null },
+    "after": {}
+  },
+  {
+    "about": "a running session's own choices come before the device's",
+    "before": {
+      "blueeel.learner": "Ada",
+      "blueeel.sequence": "b c",
+      "blueeel.technique": "chain",
+      "blueeel.learner_session": { "learner": "l1", "ends_at": 32503680000, "sequence": "", "technique": "random" }
+    },
+    "call": ["settings.load", "blueeel.learner", "blueeel.sequence", "blueeel.technique", "blueeel.learner_session"],
+    "answer": { "student": "Ada", "sequence": "", "technique": "random", "session": "l1" },
+    "after": "before"
+  },
+  {
+    "about": "a running session with no choices of its own uses the device's",
+    "before": { "blueeel.sequence": "b c", "blueeel.learner_session": { "learner": "l1", "ends_at": 32503680000 } },
+    "call": ["settings.load", "blueeel.learner", "blueeel.sequence", "blueeel.technique", "blueeel.learner_session"],
+    "answer": { "student": "", "sequence": "b c", "technique": "", "session": "l1" },
+    "after": "before"
+  },
+  {
+    "about": "a session whose time is up counts for nothing",
+    "before": { "blueeel.sequence": "b c", "blueeel.learner_session": { "learner": "l1", "ends_at": 1, "sequence": "d" } },
+    "call": ["settings.load", "blueeel.learner", "blueeel.sequence", "blueeel.technique", "blueeel.learner_session"],
+    "answer": { "student": "", "sequence": "b c", "technique": "", "session": null },
+    "after": "before"
+  },
+  {
+    "about": "a session that can't be read counts for nothing",
+    "before": { "blueeel.learner": "Ada", "blueeel.learner_session": "{\"learner\":" },
+    "call": ["settings.load", "blueeel.learner", "blueeel.sequence", "blueeel.technique", "blueeel.learner_session"],
+    "answer": { "student": "Ada", "sequence": "", "technique": "", "session": null },
+    "after": "before"
+  },
+  {
+    "about": "choices made in a session are kept with it",
+    "before": { "blueeel.sequence": "b c", "blueeel.learner_session": { "learner": "l1", "ends_at": 5, "nickname": "Robin", "sequence": "d" } },
+    "call": ["settings.saveForSession", "blueeel.learner_session", "e f", "random"],
+    "answer": "ok",
+    "after": { "blueeel.sequence": "b c", "blueeel.learner_session": { "learner": "l1", "ends_at": 5, "nickname": "Robin", "sequence": "e f", "technique": "random" } }
+  },
+  {
+    "about": "with no session there is nothing to keep them with",
+    "before": { "blueeel.sequence": "b c" },
+    "call": ["settings.saveForSession", "blueeel.learner_session", "e f", "random"],
+    "answer": "ok",
+    "after": "before"
+  },
+  {
+    "about": "a place goes back to the technique chosen in Settings",
+    "before": { "blueeel.place.Ada": { "level": "word", "round": "random", "finished": true } },
+    "call": ["place.resetRound", "blueeel.place.Ada"],
+    "answer": "ok",
+    "after": { "blueeel.place.Ada": { "level": "word", "round": null, "finished": false } }
+  },
+  {
+    "about": "a place that isn't there isn't made",
+    "before": {},
+    "call": ["place.resetRound", "blueeel.place.Ada"],
+    "answer": "ok",
+    "after": {}
+  },
+  {
+    "about": "guests with practice are named once each, in order, and sessions aren't guests",
+    "before": {
+      "blueeel.progress.letter.Bo": "1", "blueeel.progress.word.Bo#hi,fun": "1", "blueeel.place.Bo": "1",
+      "blueeel.place.A. O'Brien": "1", "blueeel.place.été": "1", "blueeel.place.ada": "1",
+      "blueeel.progress.letter.@l1": "1", "blueeel.place.@l1": "1",
+      "blueeel.mode.font.Cy": "1", "blueeel.progress.broken": "1", "blueeel.learner": "Di"
+    },
+    "call": ["carry.names", "@"],
+    "answer": ["A. O'Brien", "Bo", "ada", "été"],
+    "after": "before"
+  },
+  {
+    "about": "a guest's practice is copied, never over what the learner has",
+    "before": {
+      "blueeel.progress.letter.Ada": "a1", "blueeel.progress.word.Ada#hi,fun": "a2", "blueeel.place.Ada": "a3",
+      "blueeel.mode.font.Ada": "a4", "blueeel.share.Ada": "a5", "blueeel.progress.letter.Adam": "m1",
+      "blueeel.place.@l1": "theirs"
+    },
+    "call": ["carry.copy", "Ada", "@l1"],
+    "answer": 3,
+    "after": {
+      "blueeel.progress.letter.Ada": "a1", "blueeel.progress.word.Ada#hi,fun": "a2", "blueeel.place.Ada": "a3",
+      "blueeel.mode.font.Ada": "a4", "blueeel.share.Ada": "a5", "blueeel.progress.letter.Adam": "m1",
+      "blueeel.place.@l1": "theirs",
+      "blueeel.progress.letter.@l1": "a1", "blueeel.progress.word.@l1#hi,fun": "a2", "blueeel.mode.font.@l1": "a4"
+    }
+  },
+  {
+    "about": "forgetting a learner removes everything of theirs and nothing of anyone else's",
+    "before": {
+      "blueeel.learner": "Ada", "blueeel.progress.letter.Ada": "1", "blueeel.progress.word.Ada#hi": "1",
+      "blueeel.place.Ada": "1", "blueeel.mode.font.Ada": "1", "blueeel.share.Ada": "1", "blueeel.session_choices.Ada": "1",
+      "blueeel.progress.letter.Adam": "1", "blueeel.place.@Ada": "1", "blueeel.sequence": "Ada"
+    },
+    "call": ["forget.learner", "Ada", "blueeel.learner"],
+    "answer": 7,
+    "after": { "blueeel.progress.letter.Adam": "1", "blueeel.place.@Ada": "1", "blueeel.sequence": "Ada" }
+  },
+  {
+    "about": "the saved name stays when it is someone else's",
+    "before": { "blueeel.learner": "Bo", "blueeel.place.Ada": "1" },
+    "call": ["forget.learner", "Ada", "blueeel.learner"],
+    "answer": 1,
+    "after": { "blueeel.learner": "Bo" }
+  },
+  {
+    "about": "the learners this device knows, the current one first",
+    "before": { "blueeel.learner": "Bo", "blueeel.mode.font.Ada": "1", "blueeel.sequence": "b", "blueeel.progress.broken": "1" },
+    "call": ["setup.knownLearners", "blueeel.learner"],
+    "answer": ["Bo", "Ada"],
+    "after": "before"
+  },
+  {
+    "about": "a learner is known by a place, or by a sequence's progress",
+    "before": { "blueeel.progress.word.A. O'Brien#hi": "1" },
+    "call": ["setup.knownLearners", "blueeel.learner"],
+    "answer": ["", "A. O'Brien"],
+    "after": "before"
+  }
+]

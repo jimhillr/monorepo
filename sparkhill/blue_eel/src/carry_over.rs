@@ -22,9 +22,8 @@ use crate::progress::DEFAULT_LEARNER;
 use crate::progress::{SESSION_LEARNER, session_learner};
 
 /// The guest name a `key` keeps practice for, if it is a guest's progress
-/// or place. Session learners (`@<id>`) aren't guests. [`names_js`] runs
-/// the same test in the browser.
-#[cfg(test)]
+/// or place. Session learners (`@<id>`) aren't guests.
+#[cfg(any(target_arch = "wasm32", feature = "native", test))]
 #[must_use]
 pub fn guest_of(key: &str) -> Option<String> {
     let name = if let Some(name) = key.strip_prefix("blueeel.place.") {
@@ -39,7 +38,7 @@ pub fn guest_of(key: &str) -> Option<String> {
 
 /// The call that returns, as a JSON array, every guest name with
 /// practice on this device, sorted, each once (`carry.names` in
-/// `device.js`).
+/// `kept.rs`).
 #[must_use]
 pub fn names_js() -> String {
     crate::device::call("carry.names", SESSION_LEARNER.to_string())
@@ -66,13 +65,12 @@ pub fn label(name: &str) -> String {
     }
 }
 
-/// The key `key` becomes when `from`'s practice is copied to the learner
-/// with ID `to`, if `key` is one of `from`'s that is copied.
-/// [`copy_js`] runs the same test in the browser.
-#[cfg(test)]
+/// The key `key` becomes when `from`'s practice is copied to `learner` (as
+/// [`session_learner`] names them), if `key` is one of `from`'s that is
+/// copied.
+#[cfg(any(target_arch = "wasm32", feature = "native", test))]
 #[must_use]
-pub fn copied_key(key: &str, from: &str, to: &str) -> Option<String> {
-    let learner = session_learner(to);
+pub fn copied_key(key: &str, from: &str, learner: &str) -> Option<String> {
     if key == format!("blueeel.place.{from}") {
         return Some(format!("blueeel.place.{learner}"));
     }
@@ -97,7 +95,7 @@ pub fn copied_key(key: &str, from: &str, to: &str) -> Option<String> {
 
 /// The call that copies `from`'s practice to the learner with ID `to`,
 /// never over a key they already have, and returns how many keys it
-/// copied (`carry.copy` in `device.js`, which [`copied_key`] mirrors).
+/// copied (`carry.copy` in `kept.rs`).
 #[must_use]
 pub fn copy_js(from: &str, to: &str) -> String {
     crate::device::call("carry.copy", (from, session_learner(to)))
@@ -164,10 +162,10 @@ mod tests {
             ),
         ] {
             assert!(forget::belongs(key, "Ada"), "{key} is Ada's");
-            assert_eq!(copied_key(key, "Ada", "l1").as_deref(), Some(copied));
+            assert_eq!(copied_key(key, "Ada", "@l1").as_deref(), Some(copied));
         }
         assert!(forget::belongs("blueeel.share.Ada", "Ada"));
-        assert_eq!(copied_key("blueeel.share.Ada", "Ada", "l1"), None);
+        assert_eq!(copied_key("blueeel.share.Ada", "Ada", "@l1"), None);
     }
 
     #[test]
@@ -179,19 +177,15 @@ mod tests {
             "blueeel.learner",
             "blueeel.technique",
         ] {
-            assert_eq!(copied_key(key, "Ada", "l1"), None, "{key}");
+            assert_eq!(copied_key(key, "Ada", "@l1"), None, "{key}");
         }
     }
 
     #[test]
-    fn the_scripts_quote_names_and_never_overwrite() {
+    fn the_calls_quote_names() {
         let js = copy_js("O'Brien \"Bo\"", "l1");
         assert_eq!(js, r#"[["carry.copy","O'Brien \"Bo\"","@l1"]]"#);
         assert_eq!(names_js(), r#"[["carry.names","@"]]"#);
-        let device = include_str!("device.js");
-        let copy = &device[device.find("'carry.copy'").unwrap_or(0)..];
-        assert!(copy.contains("if (localStorage.getItem(next) !== null) continue;"));
-        assert!(!copy[..copy.find("'forget.learner'").unwrap_or(copy.len())].contains("fetch"));
     }
 
     #[test]

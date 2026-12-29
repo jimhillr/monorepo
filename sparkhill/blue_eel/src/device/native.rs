@@ -3,10 +3,15 @@
 //! The web build's `WebDevice` calls `device.js` and `canvas.js` through
 //! wasm-bindgen; here the Rust is outside the web view, so each call is
 //! handed to `../native/run.js`, which the window's page loads beside those
-//! same two files. As on the web, only a call is ever handed over: anything
-//! else is refused, never run.
+//! same two files, except the calls the app answers in Rust
+//! (`../native/answers.rs`). As on the web, only a call is ever handed over:
+//! anything else is refused, never run.
 
+use super::later::later;
 use super::{File, file_for, steps};
+use crate::kept::add;
+use crate::native::answers::answer;
+use crate::native::kept_file::Kept;
 use dioxus::document::{Document, Eval, LinkProps, MetaProps, ScriptProps, StyleProps};
 use serde_json::{Value, json};
 use std::rc::Rc;
@@ -20,7 +25,25 @@ pub struct NativeDevice(pub Rc<dyn Document>);
 
 impl Document for NativeDevice {
     fn eval(&self, js: String) -> Eval {
-        self.0.eval(script(&js))
+        let steps = steps(&js);
+        if steps.is_empty() {
+            return self.0.eval(REFUSE.to_owned());
+        }
+        let window = self.0.clone();
+        later(async move {
+            let mut last = Value::Null;
+            for step in steps {
+                last = match answer_here(&step) {
+                    Some(answer) => answer.await,
+                    None => {
+                        let fields = before(&step).unwrap_or_default();
+                        let answer = window.eval(script(&json!([step]).to_string())).await?;
+                        add(answer, fields)
+                    }
+                };
+            }
+            Ok(last)
+        })
     }
 
     fn set_title(&self, title: String) {
@@ -44,6 +67,18 @@ impl Document for NativeDevice {
     }
 }
 
+/// The app's own answer to `step`, or nothing for one of the window's.
+fn answer_here(step: &Value) -> Option<crate::native::answers::Answer> {
+    let (name, args) = step.as_array()?.split_first()?;
+    answer(name.as_str()?, args)
+}
+
+/// What the app's file adds to the window's answer to `step`, if anything.
+fn before(step: &Value) -> Option<Value> {
+    let (name, args) = step.as_array()?.split_first()?;
+    Kept::on_this_device().before(name.as_str()?, args)
+}
+
 /// The script that hands `call` to the window's `blueEelRun`: each step as
 /// its file, its name and its arguments, all as JSON.
 fn script(call: &str) -> String {
@@ -58,8 +93,8 @@ fn script(call: &str) -> String {
     )
 }
 
-/// `[name, args...]` as `[file, name, [args...]]`, or nothing for a call of
-/// the Bevy screen, which the native app doesn't have.
+/// `[name, args...]` as `[file, name, [args...]]`, or nothing for a
+/// call of the Bevy screen, which the native app doesn't have.
 fn hand_over(step: Value) -> Option<Value> {
     let Value::Array(mut parts) = step else {
         return None;

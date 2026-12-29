@@ -3,16 +3,20 @@
 //! learner on a computer does (sparkhill decision 0009 item 1), then opens
 //! its other pages. `strace` watches the whole time, and the test fails if
 //! the app or its web view reaches for the network: a learner without an
-//! account needs no connection (SPRK-035).
+//! account needs no connection (SPRK-035). A second window then finds what
+//! the first one kept in the app's file (`kept_file.rs`).
 //!
 //! The window ends the program it runs in when it closes, so [`practicing_in_the_window_makes_no_network_request`] starts this test
-//! program again for [`in_the_window`] alone.
+//! program again for [`in_the_window`] alone, then for [`opened_again`].
 
 use dioxus::desktop::tao::event_loop::EventLoopBuilder;
 use dioxus::desktop::tao::platform::unix::EventLoopBuilderExtUnix;
 use dioxus::document::{Document, document};
 use dioxus::prelude::*;
 use serde::Deserialize;
+use serde_json::json;
+use std::future::Future;
+use std::path::Path;
 use std::process::{Command, Stdio};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
@@ -34,6 +38,14 @@ fn practicing_in_the_window_makes_no_network_request() {
     // A home of its own, so nothing is kept from or for another run.
     let home = std::env::temp_dir().join(format!("blue-eel-window-{}", std::process::id()));
     std::fs::create_dir_all(&home).expect("a home folder");
+    let worked = open(&home, "in_the_window").and_then(|()| open(&home, "opened_again"));
+    let _ = std::fs::remove_dir_all(&home);
+    worked.unwrap_or_else(|e| panic!("{e}"));
+}
+
+/// Opens the window for `test` with everything it keeps in `home`, and
+/// says why when it fails or reaches for the network.
+fn open(home: &Path, test: &str) -> Result<(), String> {
     let trace = home.join("network.txt");
     let run = Command::new("xvfb-run")
         .args(["-a", "-s", "-screen 0 1024x768x24"])
@@ -42,31 +54,31 @@ fn practicing_in_the_window_makes_no_network_request() {
         .args(["-e", "trace=connect,sendto,sendmsg,sendmmsg", "-o"])
         .arg(&trace)
         .arg(std::env::current_exe().expect("this test program"))
-        .args(["--exact", "native::window_test::in_the_window"])
+        .args(["--exact", &format!("native::window_test::{test}")])
         .args(["--ignored", "--nocapture"])
-        .env("HOME", &home)
+        .env("HOME", home)
         .env("XDG_DATA_HOME", home.join("data"))
         .env("XDG_CACHE_HOME", home.join("cache"))
         .output()
         .expect("xvfb-run");
     let trace = std::fs::read(&trace).unwrap_or_default();
-    let _ = std::fs::remove_dir_all(&home);
     let said = String::from_utf8_lossy(&run.stdout);
-    assert!(
-        run.status.success() && said.contains(PRACTICED),
-        "{said}\n{}",
-        String::from_utf8_lossy(&run.stderr)
-    );
+    if !(run.status.success() && said.contains(WORKED)) {
+        let error = String::from_utf8_lossy(&run.stderr);
+        return Err(format!("{said}\n{error}"));
+    }
     let trace = String::from_utf8_lossy(&trace);
     // Dioxus draws the page over a socket on this device, so a trace
     // without one watched nothing.
-    assert!(trace.lines().any(stays_here), "strace saw no socket");
+    if !trace.lines().any(stays_here) {
+        return Err("strace saw no socket".to_owned());
+    }
     let requests: Vec<&str> = trace.lines().filter(|call| leaves(call)).collect();
-    assert!(
-        requests.is_empty(),
-        "the app reached for the network:\n{}",
-        requests.join("\n")
-    );
+    if !requests.is_empty() {
+        let requests = requests.join("\n");
+        return Err(format!("the app reached for the network:\n{requests}"));
+    }
+    Ok(())
 }
 
 /// Whether `call`, a line of `strace`, is to an internet address.
@@ -108,33 +120,56 @@ fn a_request_or_a_name_lookup_counts_as_the_network() {
     }
 }
 
-/// What [`in_the_window`] says once every page has worked.
-const PRACTICED: &str = "the window: Great job!";
+/// What a window says once everything in it has worked.
+const WORKED: &str = "the window: everything worked";
 
 #[test]
 #[ignore = "practicing_in_the_window_makes_no_network_request starts it on its own display"]
 fn in_the_window() {
+    launch(Practiced);
+}
+
+#[test]
+#[ignore = "practicing_in_the_window_makes_no_network_request starts it after in_the_window"]
+fn opened_again() {
+    launch(OpenedAgain);
+}
+
+fn launch(app: fn() -> Element) {
     // The test harness runs each test on a thread of its own.
     let events = EventLoopBuilder::with_user_event()
         .with_any_thread(true)
         .build();
     LaunchBuilder::desktop()
         .with_cfg(super::config().with_event_loop(events))
-        .launch(Practiced);
+        .launch(app);
 }
 
 /// Blue Eel, with someone practicing in it.
 #[component]
 fn Practiced() -> Element {
+    use_page(|page| async move { practice(&page).await });
+    rsx! { crate::App {} }
+}
+
+/// Blue Eel, opened by the same person after [`Practiced`] closed.
+#[component]
+fn OpenedAgain() -> Element {
+    use_page(|page| async move { carry_on(&page).await });
+    rsx! { crate::App {} }
+}
+
+/// Does `work` in the page once it is open, then ends the program.
+fn use_page<W: Future<Output = Result<(), String>> + 'static>(work: fn(Page) -> W) {
     // Dioxus's own document, before the app puts its own in its place: the
     // test reads the page with it.
     let page = use_hook(|| Page(document()));
     use_future(move || {
         let page = page.clone();
         async move {
-            match practice(&page).await {
+            match work(page.clone()).await {
                 Ok(()) => {
-                    println!("{PRACTICED}");
+                    println!("{WORKED}");
                     std::process::exit(0);
                 }
                 Err(e) => {
@@ -144,7 +179,6 @@ fn Practiced() -> Element {
             }
         }
     });
-    rsx! { crate::App {} }
 }
 
 /// Traces a letter, a word and a capital, then opens the other pages.
@@ -156,6 +190,7 @@ async fn practice(page: &Page) -> Result<(), String> {
     )
     .await?;
     every_call_is_answered(page).await?;
+    the_websites_store_works(page).await?;
     page.press("Try a letter").await?;
     page.practice_one().await?;
     for level in ["Word Practice", "Capital Practice"] {
@@ -188,6 +223,45 @@ async fn practice(page: &Page) -> Result<(), String> {
     let refused: Vec<String> = page.run("return window.refused;").await?;
     if !refused.is_empty() {
         return Err(format!("the page's policy refused {refused:?}"));
+    }
+    let in_the_web_view: usize = page.run("return localStorage.length;").await?;
+    if in_the_web_view > 0 {
+        return Err("the app kept something in the web view".to_owned());
+    }
+    Ok(())
+}
+
+/// The home page offers to go on from what the last window practiced.
+async fn carry_on(page: &Page) -> Result<(), String> {
+    page.press("Carry on with capitals").await?;
+    page.wait_for("Click start").await
+}
+
+/// Runs the cases about the store itself (`../kept/cases.json`) on the
+/// website's, `device.js` with this web view's `localStorage`, and leaves it
+/// empty. The rest are about the rules, which are one copy in Rust.
+async fn the_websites_store_works(page: &Page) -> Result<(), String> {
+    let cases = crate::kept::tests::cases();
+    for case in cases.iter().filter(|c| c.name().starts_with("store.")) {
+        let step = json!([["device", case.name(), case.args()]]);
+        let before = json!(case.before());
+        let (answer, keys, after): (_, String, _) = page
+            .run(&format!(
+                "localStorage.clear(); \
+                 for (const [k, v] of Object.entries({before})) localStorage.setItem(k, v); \
+                 const answer = await window.blueEelRun(dioxus, {step}); \
+                 const keys = await window.blueEelRun(dioxus, [['device', 'store.keys', ['local']]]); \
+                 const after = {{ ...localStorage }}; \
+                 localStorage.clear(); \
+                 return [answer, keys, after];"
+            ))
+            .await?;
+        case.check(&answer, &after)?;
+        let mut keys: Vec<String> = serde_json::from_str(&keys).map_err(|e| e.to_string())?;
+        keys.sort();
+        if !keys.iter().eq(after.keys()) {
+            return Err(format!("{}: the keys were {keys:?}", case.about));
+        }
     }
     Ok(())
 }

@@ -3,7 +3,9 @@
 //! Built with the `native` feature in place of `web`; everything the window
 //! loads is in the program (`native/files.rs`).
 
+pub mod answers;
 mod files;
+pub mod kept_file;
 mod page;
 #[cfg(test)]
 mod window_test;

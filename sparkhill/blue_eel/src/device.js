@@ -14,13 +14,6 @@ function store(area) {
   return area === 'session' ? sessionStorage : localStorage;
 }
 
-/** Every key in `localStorage`. */
-function localKeys() {
-  const keys = [];
-  for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i) || '');
-  return keys;
-}
-
 /** `{status, body}` as JSON for a `fetch`, or status -1 when it failed. */
 async function send(url, init) {
   try {
@@ -55,8 +48,10 @@ function base64url(bytes) {
 }
 
 const calls = {
-  // Storage: `area` is 'local' or 'session'. Every call keeps quiet when
-  // storage is blocked (private windows).
+  // Storage: `area` is 'local' or 'session'. Only reading and writing: the
+  // rules about what localStorage keeps are in Rust (`kept.rs`), which the
+  // native app shares. Every call keeps quiet when storage is blocked
+  // (private windows).
 
   /** The value under `key`, or "". */
   'store.get'(area, key) {
@@ -83,126 +78,9 @@ const calls = {
     } catch (e) { return ''; }
   },
 
-  /** The saved settings (`settings.rs`) as JSON, with a running session's own sequence and technique over the device's. */
-  'settings.load'(learnerKey, sequenceKey, techniqueKey, runningKey) {
-    let student = '', sequence = '', technique = '', session = null;
-    try {
-      student = localStorage.getItem(learnerKey) || '';
-      sequence = localStorage.getItem(sequenceKey) || '';
-      technique = localStorage.getItem(techniqueKey) || '';
-      const running = JSON.parse(localStorage.getItem(runningKey) || 'null');
-      if (running && typeof running.learner === 'string' && running.ends_at * 1000 > Date.now()) {
-        session = running.learner;
-        if (typeof running.sequence === 'string') sequence = running.sequence;
-        if (typeof running.technique === 'string') technique = running.technique;
-      }
-    } catch (e) {}
-    return JSON.stringify({ student, sequence, technique, session });
-  },
-
-  /** Keeps `sequence` and `technique` with the session under `runningKey`, so they go when it does; the device's own stay as they are. */
-  'settings.saveForSession'(runningKey, sequence, technique) {
-    try {
-      const running = JSON.parse(localStorage.getItem(runningKey) || 'null');
-      if (running) localStorage.setItem(runningKey, JSON.stringify({ ...running, sequence, technique }));
-    } catch (e) {}
-    return 'ok';
-  },
-
-  /** Puts the place under `key` back on the technique chosen in Settings (`place.rs`). */
-  'place.resetRound'(key) {
-    try {
-      const p = JSON.parse(localStorage.getItem(key) || 'null');
-      if (p) { p.round = null; p.finished = false; localStorage.setItem(key, JSON.stringify(p)); }
-    } catch (e) {}
-    return 'ok';
-  },
-
-  /** Every guest name with practice on this device, sorted, as JSON (`carry_over.rs`). */
-  'carry.names'(sessionPrefix) {
-    try {
-      const names = new Set();
-      for (const key of localKeys()) {
-        let name = '';
-        if (key.startsWith('blueeel.place.')) {
-          name = key.slice('blueeel.place.'.length);
-        } else if (key.startsWith('blueeel.progress.')) {
-          const rest = key.slice('blueeel.progress.'.length);
-          const dot = rest.indexOf('.');
-          if (dot < 0) continue;
-          name = rest.slice(dot + 1).split('#')[0];
-        }
-        if (name && !name.startsWith(sessionPrefix)) names.add(name);
-      }
-      return JSON.stringify([...names].sort());
-    } catch (e) { return '[]'; }
-  },
-
-  /** Copies `from`'s practice to `to`, never over a key `to` has; returns how many (`carry_over.rs`). */
-  'carry.copy'(from, to) {
-    let copied = 0;
-    try {
-      const target = (key) => {
-        if (key === 'blueeel.place.' + from) return 'blueeel.place.' + to;
-        for (const prefix of ['blueeel.progress.', 'blueeel.mode.']) {
-          if (!key.startsWith(prefix)) continue;
-          const rest = key.slice(prefix.length);
-          const dot = rest.indexOf('.');
-          if (dot < 0) continue;
-          const what = rest.slice(0, dot);
-          const who = rest.slice(dot + 1);
-          if (who === from) return prefix + what + '.' + to;
-          if (prefix === 'blueeel.progress.' && who.startsWith(from + '#')) return prefix + what + '.' + to + who.slice(from.length);
-        }
-        return null;
-      };
-      const pairs = [];
-      for (const key of localKeys()) {
-        const next = target(key);
-        if (next) pairs.push([key, next]);
-      }
-      for (const [key, next] of pairs) {
-        if (localStorage.getItem(next) !== null) continue;
-        localStorage.setItem(next, localStorage.getItem(key));
-        copied++;
-      }
-    } catch (e) {}
-    return String(copied);
-  },
-
-  /** Removes every key of `learner`'s, and the saved name when it is theirs; returns how many (`forget.rs`). */
-  'forget.learner'(learner, currentKey) {
-    let removed = 0;
-    try {
-      const mine = (key) => {
-        if (['blueeel.place.', 'blueeel.share.', 'blueeel.session_choices.'].some((prefix) => key === prefix + learner)) return true;
-        for (const prefix of ['blueeel.progress.', 'blueeel.mode.']) {
-          if (!key.startsWith(prefix)) continue;
-          const rest = key.slice(prefix.length);
-          const dot = rest.indexOf('.');
-          if (dot < 0) continue;
-          const who = rest.slice(dot + 1);
-          if (who === learner || (prefix === 'blueeel.progress.' && who.startsWith(learner + '#'))) return true;
-        }
-        return false;
-      };
-      const keys = localKeys().filter(mine);
-      if (localStorage.getItem(currentKey) === learner) keys.push(currentKey);
-      for (const key of keys) { localStorage.removeItem(key); removed++; }
-    } catch (e) {}
-    return String(removed);
-  },
-
-  /** The names of the learners this device keeps anything for, the current one first, as JSON (`setup.rs`). */
-  'setup.knownLearners'(currentKey) {
-    try {
-      const names = [localStorage.getItem(currentKey) || ''];
-      for (const key of localKeys()) {
-        const m = key.match(/^blueeel\.(?:progress|mode)\.[^.]+\.([^#]+)/) || key.match(/^blueeel\.place\.(.+)$/);
-        if (m) names.push(m[1]);
-      }
-      return JSON.stringify(names);
-    } catch (e) { return '[]'; }
+  /** Every key, as a JSON array. */
+  'store.keys'(area) {
+    try { return JSON.stringify(Object.keys(store(area))); } catch (e) { return '[]'; }
   },
 
   // The address.
@@ -374,16 +252,14 @@ const calls = {
   },
 
   /**
-   * Reads the stored session and, on the page load that comes back from
-   * Auth0, swaps the code for a token (PKCE) and takes the code out of the
-   * address. Returns a `Boot` as JSON. Sends nothing unless this tab
+   * On the page load that comes back from Auth0, swaps the code for a token
+   * (PKCE) and takes the code out of the address. Returns a `Boot` as JSON,
+   * less the stored session, which Rust adds (`kept.rs`). Sends nothing unless this tab
    * started a sign-in. When it didn't finish, `ended` says how, as
    * `auth_sdk` reads it (`wire::sign_in::Ended`); Rust picks the words.
    */
   async 'session.boot'(keys, debug, tokenUrl, client) {
-    const out = { stored: null, token: null, id_token: null, ended: null, dev: false, back: null, reloaded: false };
-    try { out.stored = JSON.parse(localStorage.getItem(keys.store) || 'null'); } catch (e) {}
-    if (debug) { try { out.dev = localStorage.getItem(keys.dev) === 'on'; } catch (e) {} }
+    const out = { token: null, id_token: null, ended: null, back: null, reloaded: false };
     let pending = null;
     let was = false;
     try { pending = JSON.parse(sessionStorage.getItem(keys.pending) || 'null'); sessionStorage.removeItem(keys.pending); } catch (e) {}
@@ -447,7 +323,7 @@ const calls = {
   },
 
   /**
-   * Forgets the session and signs out at Auth0, which sends the browser
+   * Signs out at Auth0, once Rust has forgotten the session (`kept.rs`). It sends the browser
    * back to this site's start. The browser may keep the page it leaves in
    * memory, the adult's token and screens included, and bring it back with
    * the Back button: that page is hidden as it leaves and reloads, signed
@@ -455,7 +331,6 @@ const calls = {
    */
   'session.signOut'(keys, logoutBase) {
     try {
-      localStorage.removeItem(keys.store);
       sessionStorage.removeItem(keys.pending);
       sessionStorage.removeItem(keys.signedIn);
     } catch (e) {}

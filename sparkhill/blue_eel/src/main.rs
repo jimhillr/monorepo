@@ -21,6 +21,8 @@ mod grown_ups;
 mod guardian_mode;
 mod health;
 mod help_desk;
+#[cfg(any(target_arch = "wasm32", feature = "native", test))]
+mod kept;
 mod learner_session;
 mod look;
 mod modes;

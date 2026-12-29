@@ -21,6 +21,19 @@ use dioxus::prelude::*;
 
 include!(concat!(env!("OUT_DIR"), "/notice.rs"));
 
+/// Where the device's part is kept, and what deletes all of it: the browser's
+/// storage, or the native app's file (`src/native/kept_file.rs`).
+const KEPT_IN: &str = if cfg!(feature = "native") {
+    "in this app on this device, in a file only the person signed in to the device can read"
+} else {
+    "in this browser on this device"
+};
+const DELETE_ALL: &str = if cfg!(feature = "native") {
+    "deleting the folder blueeel, where this device keeps its apps' data,"
+} else {
+    "clearing the browser's site data for Blue Eel"
+};
+
 /// What stays after an account is erased (PRIV-304), and how long a backup
 /// can hold it (PRIV-403).
 const STAYS: &str = "Four things stay after that. The history of each learner, which says with \
@@ -83,7 +96,7 @@ pub fn Privacy() -> Element {
             section { class: "eel-card eel-card-2", "aria-labelledby": "privacy-device",
                 h2 { id: "privacy-device", class: "eel-heading eel-heading-4", "On this device" }
                 p { class: "eel-plain",
-                    "A learner's name, settings, progress and tracings stay in this browser on this device. Blue Eel sends none of it anywhere unless a guardian shares a learner's practice with an expert, or a teacher has a learner practice in their class (below). Forget this learner in Practice settings deletes one learner's data; a guardian deletes theirs from this device on Data, with Clear from this tablet or by deleting the learner; clearing the browser's site data for Blue Eel deletes everything."
+                    "A learner's name, settings, progress and tracings stay {KEPT_IN}. Blue Eel sends none of it anywhere unless a guardian shares a learner's practice with an expert, or a teacher has a learner practice in their class (below). Forget this learner in Practice settings deletes one learner's data; a guardian deletes theirs from this device on Data, with Clear from this tablet or by deleting the learner; {DELETE_ALL} deletes everything."
                 }
             }
             section { class: "eel-card eel-card-2", "aria-labelledby": "privacy-guardians",

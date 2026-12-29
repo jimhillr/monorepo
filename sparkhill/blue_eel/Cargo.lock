@@ -379,6 +379,7 @@ dependencies = [
  "design_system_pretend_device",
  "dioxus",
  "dioxus-ssr",
+ "dirs",
  "feedback_dioxus",
  "feedback_help",
  "feedback_manage",
