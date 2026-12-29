@@ -157,8 +157,8 @@ every = "90d"
 [[setting]]
 id = "cloudflare-billing"
 vendor = "Cloudflare"
-where = "jimhillr/monorepo > Actions > All Free Tier Usage > the latest run's summary (dash.cloudflare.com > Manage Account > Billing if it says not checked)"
-expect = "The Billing check shows Cloudflare's charges this month and its subscriptions within the budget in cost/budgets/cloudflare.toml; if it says not checked, the billing page shows this month's charges within that budget and no paid add-on beyond it."
+where = "pane.jimhillr.com > Money > Vendor billing (dash.cloudflare.com > Manage Account > Billing if it says not checked)"
+expect = "Vendor billing shows Cloudflare's charges this month and its subscriptions within the budget in cost/budgets/cloudflare.toml; if it says not checked, the billing page shows this month's charges within that budget and no paid add-on beyond it."
 why = "Cloudflare is a billed vendor (its card is for R2 backups and Workers Paid) held to a budget (cost decision 0002). The daily Billing check proves it with CLOUDFLARE_BILLING_READ_TOKEN, so this is a yearly backstop."
 every = "365d"
 
@@ -294,9 +294,6 @@ expect = "Squarespace bills only the renewals of passionfruit.dev (December 2027
 why = "Squarespace is an approved vendor with no billing API, so only you can check it. Its domains are real money outside the free-tier rule, and bringing them into the cost framework (docs/cost.toml and the radar budget) is cost/issues/cost-tracking-phase-4-domains-as-costs.md (plan: cost/docs/plans/2026-11-cost-tracking.md, Phase 4). See standards/docs/free-tiers.md#billing-checks."
 every = "90d"
 
-# Read-only billing credentials for the weekly Billing check
-# (standards/docs/free-tiers.md#billing-checks).
-
 [[setting]]
 id = "github-email-notifications-off"
 vendor = "GitHub"
@@ -306,11 +303,11 @@ why = "Agent PRs, reviews and Actions runs send a flood of GitHub email that Jim
 every = "180d"
 
 [[setting]]
-id = "rotate-github-billing-read-token"
-vendor = "GitHub"
-where = "github.com/settings/personal-access-tokens > jimhillr-billing-read"
-expect = "The fine-grained token jimhillr-billing-read was regenerated within the last 365 days, has only the Plan account permission (read) and public repositories read-only, and the infra environment secret GITHUB_BILLING_READ_TOKEN has the new value (standards/docs/runbooks/billing-read-credentials.md)."
-why = "The weekly Billing check reads GitHub billing usage with it; it expires after a year, and the check then shows GitHub as failed."
+id = "posthog-billing"
+vendor = "PostHog"
+where = "us.posthog.com > Settings > Organization > Billing"
+expect = "The free plan, no active subscription, no payment method and nothing billed."
+why = "PostHog is free with no card, so it can't bill; adding a card starts pay-as-you-go. Nothing reads its bill by API since 2026-12-29 (cost decision 0002), so this check is what would notice a card."
 every = "365d"
 
 [[setting]]
@@ -326,7 +323,7 @@ id = "rotate-posthog-billing-read-key"
 vendor = "PostHog"
 where = "PostHog > Account settings > Personal API keys > jimhillr-billing-read"
 expect = "Once PostHog exists: the key jimhillr-billing-read has only billing read, was rolled within the last 180 days, and the infra environment secret POSTHOG_BILLING_READ_KEY has the new value (standards/docs/runbooks/posthog-sign-up.md)."
-why = "The weekly Billing check reads PostHog billing with it; billing read covers the whole organization, so it is rolled like the other personal key."
+why = "Nothing uses it since 2026-12-29, but it still works until it is deleted (infra/issues/retire-billing-read-credentials.md), and billing read covers the whole organization."
 every = "180d"
 
 # Second approval for credential changes (decision 0010).

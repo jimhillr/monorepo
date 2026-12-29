@@ -1,4 +1,4 @@
-//! Tests for standards/scripts/free-tiers.sh and the All Free Tier Usage
+//! Tests for standards/scripts/free-tiers.sh and the CI minutes
 //! workflow. Cloudflare and wrangler are replaced by stub scripts on PATH, so
 //! nothing here talks to a real service.
 
@@ -647,14 +647,6 @@ fn test_usage_json_marks_an_item_over_its_budget() {
 }
 
 #[test]
-fn test_usage_workflow_uploads_the_json() {
-    let path = get_workflow_path("all-free-tier-usage.yml");
-    let content = fs::read_to_string(&path).expect("read all-free-tier-usage.yml");
-    assert!(content.contains("FREE_TIERS_JSON:"));
-    assert!(content.contains("name: free-tier-usage"));
-}
-
-#[test]
 fn test_usage_passes_under_budget_and_writes_a_summary() {
     let dir = temp_dir("usage-ok");
     let (out, summary) = run_usage(&dir, 3);
@@ -1023,192 +1015,20 @@ fn test_usage_turns_red_when_the_repo_goes_private() {
     assert!(summary.contains("| GitHub repo private (1 = yes) | 1 | 1 | 1 | - | red |"));
 }
 
+/// The CI minutes check is daily, off the busy start of the hour; the
+/// security scans stay weekly in their own workflow.
 #[test]
-fn test_usage_workflow_only_reads() {
-    let path = get_workflow_path("all-free-tier-usage.yml");
-    let content = fs::read_to_string(&path).expect("read all-free-tier-usage.yml");
-    let yaml: serde_yaml::Value = serde_yaml::from_str(&content).expect("parse workflow");
-    let perms = yaml["permissions"].as_mapping().expect("permissions set");
-    for (_, v) in perms {
-        assert_eq!(
-            v, "read",
-            "the usage workflow must only have read permissions"
-        );
-    }
-    assert!(yaml["on"]["schedule"].is_sequence(), "runs on a schedule");
-    assert!(
-        yaml["on"]["workflow_call"].is_mapping(),
-        "the nightly run can call it"
-    );
-    assert!(content.contains("free-tiers.sh usage"));
-}
-
-/// Runs the "Job engine agrees" step against a stub `curl` that serves
-/// `usage` and `billing` as the job engine's reports in R2 (HTTP 404 for
-/// `None`), beside a run of ours that counted 3 Pages projects.
-fn run_job_engine_step(usage: Option<&str>, billing: Option<&str>) -> Output {
-    let content = fs::read_to_string(get_workflow_path("all-free-tier-usage.yml"))
-        .expect("read all-free-tier-usage.yml");
-    let yaml: serde_yaml::Value = serde_yaml::from_str(&content).expect("parse workflow");
-    let step = yaml["jobs"]["job-engine"]["steps"][1]["run"]
-        .as_str()
-        .expect("the compare step");
-    let dir = temp_dir("job-engine");
-    let served = dir.join("served");
-    fs::create_dir_all(&served).expect("create served");
-    for (job, body) in [("free-tier-usage", usage), ("billing-check", billing)] {
-        if let Some(body) = body {
-            write(&served.join(format!("{job}.json")), body);
-        }
-    }
-    write_exe(
-        &dir.join("bin/curl"),
-        &format!(
-            r#"#!/usr/bin/env bash
-cat >/dev/null
-while [ $# -gt 0 ]; do
-  case "$1" in -o) out=$2; shift ;; https://*) name=${{1##*/}} ;; esac
-  shift
-done
-if [ -f "{0}/$name" ]; then cp "{0}/$name" "$out"; printf 200; else printf 404; fi
-"#,
-            served.display()
-        ),
-    );
-    let ours = dir.join("ours.json");
-    write(&ours, &engine_usage("2026-01-01T00:00:00Z", 3, "[]"));
-    Command::new("bash")
-        .args(["-c", step])
-        .env(
-            "PATH",
-            format!(
-                "{}:{}",
-                dir.join("bin").display(),
-                std::env::var("PATH").unwrap_or_default()
-            ),
-        )
-        .env("RUNNER_TEMP", &dir)
-        .env("OURS", &ours)
-        .env("CLOUDFLARE_API_TOKEN", "test-token")
-        .env("CLOUDFLARE_ACCOUNT_ID", "test-account")
-        .output()
-        .expect("run the step")
-}
-
-/// A usage report with every count the step compares.
-fn engine_usage(taken_at: &str, pages: u32, errors: &str) -> String {
-    format!(
-        r#"{{"version":2,"taken_at":"{taken_at}","errors":{errors},"items":[
-          {{"item":"Cloudflare Pages projects","used":{pages}}},
-          {{"item":"Cloudflare Workers","used":20}},{{"item":"Cron Triggers","used":7}},
-          {{"item":"D1 databases","used":4}},{{"item":"R2 buckets","used":3}}]}}"#
-    )
-}
-
-const ENGINE_BILLING: &str = r#""items":[
-  {"vendor":"Cloudflare","check":"billed 2026-12","status":"green","amount_usd":0,"detail":"ok"},
-  {"vendor":"GitHub","check":"credentials","status":"skipped","amount_usd":null,"detail":"unset"}]}"#;
-
-/// The time now as the Worker writes it, with milliseconds.
-fn engine_now() -> String {
-    let out = Command::new("date")
-        .args(["-u", "+%Y-%m-%dT%H:%M:%S.123Z"])
-        .output()
-        .expect("run date");
-    stdout(&out).trim().to_string()
-}
-
-#[test]
-fn test_job_engine_step_passes_when_both_reports_agree() {
-    let now = engine_now();
-    let billing = format!(r#"{{"taken_at":"{now}",{ENGINE_BILLING}"#);
-    let out = run_job_engine_step(Some(&engine_usage(&now, 3, "[]")), Some(&billing));
-    assert!(out.status.success(), "{}", stdout(&out));
-}
-
-#[test]
-fn test_job_engine_step_fails_on_a_missing_stale_or_different_report() {
-    let now = engine_now();
-    let billing = format!(r#"{{"taken_at":"{now}",{ENGINE_BILLING}"#);
-    let unread = billing.replace(r#""status":"green""#, r#""status":"skipped""#);
-    let old = engine_usage("2026-01-01T00:00:00.000Z", 3, "[]");
-    let other = engine_usage(&now, 4, "[]");
-    let broken = engine_usage(&now, 3, r#"["TOKEN unset"]"#);
-    let good = engine_usage(&now, 3, "[]");
-    for (usage, billing, why) in [
-        (None, Some(&billing), "no free-tier-usage report in R2"),
-        (Some(&good), None, "no billing-check report in R2"),
-        (Some(&old), Some(&billing), "over 26 hours old"),
-        (
-            Some(&other),
-            Some(&billing),
-            "the job engine read 4, this run 3",
-        ),
-        (Some(&broken), Some(&billing), "TOKEN unset"),
-        (Some(&good), Some(&unread), "not read"),
-    ] {
-        let out = run_job_engine_step(usage.map(String::as_str), billing.map(String::as_str));
-        assert!(!out.status.success(), "{why}");
-        assert!(stdout(&out).contains(why), "{why}: {}", stdout(&out));
-    }
-}
-
-/// The usage run is daily (cost tracking phase 1); the security scans stay
-/// weekly in their own workflow, so a daily run can't hide their result.
-#[test]
-fn test_usage_runs_daily_and_the_security_scans_weekly() {
+fn test_ci_minutes_run_daily_and_the_security_scans_weekly() {
     let read = |name: &str| -> serde_yaml::Value {
         let content = fs::read_to_string(get_workflow_path(name)).expect("read workflow");
         serde_yaml::from_str(&content).expect("parse workflow")
     };
-    let usage = read("all-free-tier-usage.yml");
-    assert_eq!(usage["on"]["schedule"][0]["cron"], "0 7 * * *");
-    let jobs: Vec<&str> = usage["jobs"]
-        .as_mapping()
-        .expect("jobs")
-        .keys()
-        .filter_map(|k| k.as_str())
-        .collect();
-    assert_eq!(
-        jobs,
-        ["usage", "billing", "job-engine", "ci-minutes", "health"]
-    );
+    let minutes = read("all-ci-minutes.yml");
+    assert_eq!(minutes["on"]["schedule"][0]["cron"], "10 7 * * *");
     let security = read("all-security-scans.yml");
     assert_eq!(security["on"]["schedule"][0]["cron"], "0 15 * * 1");
     for job in ["secrets-history", "repo-security", "threat-live"] {
         assert!(security["jobs"][job].is_mapping(), "{job} runs weekly");
-    }
-}
-
-#[test]
-fn test_billing_check_runs_only_from_main_in_infra() {
-    // The read-only billing credentials are secrets of the `infra`
-    // environment, which only `main` can use, so no PR branch gets them.
-    let path = get_workflow_path("all-free-tier-usage.yml");
-    let content = fs::read_to_string(&path).expect("read all-free-tier-usage.yml");
-    let yaml: serde_yaml::Value = serde_yaml::from_str(&content).expect("parse workflow");
-    let job = &yaml["jobs"]["billing"];
-    assert_eq!(job["environment"].as_str(), Some("infra"));
-    assert_eq!(job["if"].as_str(), Some("github.ref == 'refs/heads/main'"));
-    let steps = serde_yaml::to_string(&job["steps"]).unwrap_or_default();
-    assert!(steps.contains("billing-check.sh all"));
-    for name in [
-        "CLOUDFLARE_BILLING_READ_TOKEN",
-        "GITHUB_BILLING_READ_TOKEN",
-        "POSTHOG_BILLING_READ_KEY",
-    ] {
-        assert!(steps.contains(name), "billing job gets {name}");
-        for (id, other) in yaml["jobs"].as_mapping().expect("jobs") {
-            if id.as_str() == Some("billing") {
-                continue;
-            }
-            assert!(
-                !serde_yaml::to_string(other)
-                    .unwrap_or_default()
-                    .contains(name),
-                "only the billing job may see {name}"
-            );
-        }
     }
 }
 
@@ -1376,8 +1196,8 @@ fn test_ci_minutes_reads_only_and_compiles_nothing() {
     // The daily CI minutes check (`chores forge minutes`,
     // forge/docs/research/2026-12-ci-minutes.md) uses the prebuilt chores
     // release, so it builds no Rust, and its token can only read.
-    let path = get_workflow_path("all-free-tier-usage.yml");
-    let content = fs::read_to_string(&path).expect("read all-free-tier-usage.yml");
+    let path = get_workflow_path("all-ci-minutes.yml");
+    let content = fs::read_to_string(&path).expect("read all-ci-minutes.yml");
     let yaml: serde_yaml::Value = serde_yaml::from_str(&content).expect("parse workflow");
     let job = &yaml["jobs"]["ci-minutes"];
     assert_eq!(job["permissions"]["contents"].as_str(), Some("read"));
@@ -1389,31 +1209,6 @@ fn test_ci_minutes_reads_only_and_compiles_nothing() {
     assert!(!steps.contains("cargo "), "no cargo build in the daily job");
     // The day-to-day trend, from the files this job keeps.
     assert!(steps.contains("--trend"));
-}
-
-/// The runway bar's health job (cost/docs/health.md) runs after usage and
-/// billing even when they go red, only on main, with the full history
-/// `cost money` needs, and sees no secret.
-#[test]
-fn test_health_runs_after_usage_and_billing_without_secrets() {
-    let content =
-        fs::read_to_string(get_workflow_path("all-free-tier-usage.yml")).expect("read workflow");
-    let yaml: serde_yaml::Value = serde_yaml::from_str(&content).expect("parse workflow");
-    let job = &yaml["jobs"]["health"];
-    assert_eq!(job["needs"][0], "usage");
-    assert_eq!(job["needs"][1], "billing");
-    let cond = job["if"].as_str().unwrap_or_default();
-    assert!(cond.contains("always()") && cond.contains("refs/heads/main"));
-    let job_text = serde_yaml::to_string(job).unwrap_or_default();
-    assert!(job_text.contains("fetch-depth: 0"));
-    assert!(job_text.contains("cost money") && job_text.contains("cost health"));
-    assert!(
-        !job_text.contains("secrets."),
-        "the health job reads no secret"
-    );
-    assert!(job.get("environment").is_none());
-    let billing = serde_yaml::to_string(&yaml["jobs"]["billing"]).unwrap_or_default();
-    assert!(billing.contains("BILLING_JSON"));
 }
 
 #[test]

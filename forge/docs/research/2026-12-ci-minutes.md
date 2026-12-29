@@ -121,7 +121,7 @@ pay a whole minute to do a few API calls:
 ## Steps that still compile tools
 
 Every job below builds a Rust CLI from source (with a cache) instead of
-downloading the prebuilt binary the way `all-free-tier-usage.yml` does with
+downloading the prebuilt binary the way `all-ci-minutes.yml` does with
 `chores` (after checking main's record of it; the gate builds its own, forge
 decision 0006 amendment):
 `pull-request-ci.yml` (threat_cli, cost_cli), `pull-request-human-review.yml`
@@ -157,7 +157,7 @@ Together about 14,000 of 28,500 a week, so half. Getting under GitHub Free's
   every job as JSON Lines and `--from` re-reads them.
 - `forge/ci-budgets.toml` holds a monthly budget per forge and per big
   workflow and a p90 job-time guard. They only go down.
-- The daily "CI minutes" job in `all-free-tier-usage.yml` (no new cron) checks
+- The daily "CI minutes" job in `all-ci-minutes.yml` checks
   yesterday against the budgets, writes the tables to the run summary, fails
   on OVER and keeps the jobs file for 35 days as the trend.
 - Reading the API costs about one call per run, 700 a day here, inside the

@@ -96,7 +96,8 @@ no API that makes the first one.
   for the weekly session review.
 - `POSTHOG_BILLING_READ_KEY`: the billing key from step 7. A secret of the
   `infra` environment (Settings > Environments > infra > Environment
-  secrets), for the weekly billing check.
+  secrets). Nothing reads it since 2026-12-29
+  ([to-do](../../../infra/issues/retire-billing-read-credentials.md)).
 - The project token isn't a secret: reply with it and an agent adds it to
   the sites.
 
@@ -106,9 +107,6 @@ no API that makes the first one.
   their values.
 - After an agent adds the snippet to a production site and you visit it,
   PostHog's Session replay page shows your visit.
-- Once the billing check is live, the weekly **All Free Tier Usage** run's
-  summary shows "PostHog: no active subscription" instead of "not
-  checked".
 
 ## Undo or rotate
 

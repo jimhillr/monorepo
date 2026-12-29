@@ -334,7 +334,11 @@ pub fn check_light(
     let mut run: Option<Run> = None;
     let mut first = true;
     let workflows = row.badge.iter().filter_map(|b| workflow_file(&b.image));
-    let ours = row.service.as_deref().into_iter().chain(row.job.as_deref());
+    let ours = row
+        .service
+        .as_deref()
+        .into_iter()
+        .chain(row.job.iter().map(String::as_str));
     for asked in workflows.chain(ours) {
         let found = lookup(asked);
         let (this, why, this_missing) = run_light(&found, late, now);
@@ -366,7 +370,7 @@ pub fn check_light(
         reason,
         runs: row.runs.clone(),
         red_means: row.red.clone(),
-        source: match (&row.review, &row.service, &row.job) {
+        source: match (&row.review, &row.service, row.job.first()) {
             (Some(_), _, _) => SOURCE_REVIEW.into(),
             (None, Some(_), _) => SOURCE_SERVICE.into(),
             (None, None, Some(_)) => SOURCE_JOB.into(),
@@ -587,7 +591,7 @@ mod tests {
             red: "it broke".into(),
             pane: None,
             service: None,
-            job: None,
+            job: vec![],
             review: None,
             by_hand: None,
             badge: badges,
@@ -906,7 +910,7 @@ mod tests {
     #[test]
     fn a_job_report_gives_its_light_until_it_is_too_old() {
         let mut row = row("Threats: advisories", "Daily", vec![]);
-        row.job = Some("dependency-audit".into());
+        row.job = vec!["dependency-audit".into()];
         let light = |at: &str| {
             let said = Lookup::Reported {
                 light: Health::Amber,
@@ -936,6 +940,32 @@ mod tests {
         );
         let undated = light("");
         assert_eq!((undated.light, undated.missing_data), (Health::Red, true));
+    }
+
+    #[test]
+    fn a_row_with_two_jobs_takes_the_worse_report() {
+        let mut row = row("Free tiers", "Daily", vec![]);
+        row.job = vec!["free-tier-usage".into(), "billing-check".into()];
+        let light = |usage: (Health, &str), billing: (Health, &str)| {
+            let said = |(light, at): (Health, &str)| Lookup::Reported {
+                light,
+                reason: format!("{light:?}"),
+                at: at.into(),
+            };
+            let lookup = |asked: &str| match asked {
+                "free-tier-usage" => said(usage),
+                _ => said(billing),
+            };
+            check_light("Cost", &row, &lookup, now())
+        };
+        let today = "2026-12-22T10:30:03.123Z";
+        let well = (Health::Green, today);
+        assert_eq!(light(well, well).light, Health::Green);
+        assert_eq!(light(well, (Health::Red, today)).light, Health::Red);
+        assert_eq!(light((Health::Amber, today), well).light, Health::Amber);
+        // One job that stopped is red, however well the other one is.
+        let stopped = light(well, (Health::Green, "2026-12-19T10:30:03.123Z"));
+        assert_eq!((stopped.light, stopped.missing_data), (Health::Red, true));
     }
 
     #[test]

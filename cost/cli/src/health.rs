@@ -1,5 +1,5 @@
 //! `cost health`: writes `<out>/<product>/health.json` for every product
-//! from `runway.json`, the All Free Tier Usage and Billing check files and
+//! from `runway.json`, the usage and billing files and
 //! `standards/money/health.toml` (`design_system` decision 0004).
 
 use std::fs;

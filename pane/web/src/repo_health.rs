@@ -261,7 +261,7 @@ fn CheckRow(
     let red = markdown::to_html(&row.red, "README.md", &commit);
     let runs = markdown::to_html(&format!("Runs: {}", row.runs), "README.md", &commit);
     let page = row.pane.as_deref().and_then(pane_page);
-    let starts = row.job.as_deref().and_then(startable);
+    let starts: Vec<_> = row.job.iter().filter_map(|job| startable(job)).collect();
     let on_github = github_page(&row).map(str::to_owned);
     rsx! {
         li { id: "{id}", class: "check", "data-testid": "health-check",
@@ -279,8 +279,8 @@ fn CheckRow(
                 span { "data-testid": "check-project", "{view::project_label(row.project.as_deref())}" }
             }
             div { class: "check-text muted", dangerous_inner_html: "{runs}" }
-            if let Some((job, on)) = starts {
-                RunNow { job, runs: on, what: row.area.clone(), on_done: move |()| reload.restart() }
+            if !starts.is_empty() {
+                RunNow { jobs: starts, what: row.area.clone(), on_done: move |()| reload.restart() }
             }
             if let Some(page) = on_github {
                 RunOnGithub { page, what: row.area.clone(), by_hand: row.by_hand.clone().unwrap_or_default() }

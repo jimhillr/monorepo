@@ -7,7 +7,7 @@ added: 2026-12-09
 
 Give each `billed` vendor with no billing read API an automated check of
 what it actually billed against its budget in [`../budgets/`](../budgets/README.md),
-so it stops showing as **unverified** in the Billing check
+so it is no longer **unverified**
 ([cost decision 0002](../docs/decisions/0002-vendor-budgets.md), Jim,
 2026-12-09: "we have billing automation that tracks what we pay and go red
 if we are over budget for that vendor").
@@ -29,5 +29,4 @@ Candidates, each read-only and never printing card or address details:
 
 Done when every `billed` file names an `api` the Billing check runs, or
 the vendor is back to `free`. Do it in Rust with the port in
-[vendor-billing-automation-in-pane.md](vendor-billing-automation-in-pane.md)
-rather than growing `billing-check.sh`.
+[vendor-billing-automation-in-pane.md](vendor-billing-automation-in-pane.md).

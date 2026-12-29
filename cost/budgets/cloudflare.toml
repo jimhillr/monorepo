@@ -1,5 +1,5 @@
 # Budget for the Cloudflare account (cost decision 0002). One file per
-# vendor; standards/scripts/billing-check.sh reads it line by line, so keep
+# vendor; operate/job_engine reads it line by line, so keep
 # every field on its own line as `name = value`.
 vendor = "Cloudflare"
 mode = "billed"

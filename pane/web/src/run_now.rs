@@ -59,23 +59,48 @@ async fn run(job: &str) -> Result<(), String> {
     }
 }
 
-/// `what` names the check for a screen reader, since every button on the
-/// page says the same.
+/// Starts `jobs` one after the other, the rest too when one fails, and says
+/// whether any of them ran and what went wrong.
+async fn run_all(jobs: &[(&'static str, Runs)]) -> (bool, Option<String>) {
+    let mut ran = false;
+    let mut failed = Vec::new();
+    for (job, _) in jobs {
+        match run(job).await {
+            Ok(()) => ran = true,
+            Err(why) if failed.contains(&why) => {}
+            Err(why) => failed.push(why),
+        }
+    }
+    (ran, (!failed.is_empty()).then(|| failed.join("; ")))
+}
+
+/// Starts every one of `jobs`. `what` names the check for a screen reader,
+/// since every button on the page says the same.
 #[component]
-pub fn RunNow(job: &'static str, runs: Runs, what: String, on_done: EventHandler<()>) -> Element {
+pub fn RunNow(jobs: Vec<(&'static str, Runs)>, what: String, on_done: EventHandler<()>) -> Element {
+    // The slowest of them says how long it takes.
+    let runs = if jobs.iter().any(|(_, runs)| *runs == Runs::Runner) {
+        Runs::Runner
+    } else {
+        Runs::Engine
+    };
     let mut busy = use_signal(|| false);
     let mut error = use_signal(|| None::<String>);
-    let start = move |_| async move {
-        if busy() {
-            return;
+    let start = move |_| {
+        let jobs = jobs.clone();
+        async move {
+            if busy() {
+                return;
+            }
+            busy.set(true);
+            error.set(None);
+            let (ran, failed) = run_all(&jobs).await;
+            if ran {
+                on_done.call(());
+            }
+            error.set(failed);
+            busy.set(false);
         }
-        busy.set(true);
-        error.set(None);
-        match run(job).await {
-            Ok(()) => on_done.call(()),
-            Err(e) => error.set(Some(e)),
-        }
-        busy.set(false);
     };
     rsx! {
         div { class: "run-now", "data-testid": "run-now",

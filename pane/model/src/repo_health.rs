@@ -52,10 +52,11 @@ pub struct Row {
     /// for a check no workflow runs. It has no badge.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub service: Option<String>,
-    /// One of our own jobs whose report pane's Worker reads, such as
-    /// `dependency-audit` ([`crate::job_lights::JOBS`]). It has no badge.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub job: Option<String>,
+    /// Our own jobs whose reports pane's Worker reads, such as
+    /// `dependency-audit` ([`crate::job_lights::JOBS`]). The worst report
+    /// gives the light. It has no badge.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub job: Vec<String>,
     /// The day a person or agent last did this check by hand, for a check no
     /// workflow or service can do. It has no badge.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -133,7 +134,7 @@ mod tests {
             red: "r".into(),
             pane: None,
             service: None,
-            job: None,
+            job: vec![],
             review: None,
             by_hand: None,
             badge: vec![Badge {

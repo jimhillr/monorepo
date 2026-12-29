@@ -115,12 +115,10 @@ enum Command {
         /// money signal would hide it.
         #[arg(long, default_value = "target/money/runway.json")]
         runway: PathBuf,
-        /// The All Free Tier Usage JSON (`free-tiers.sh usage` with
-        /// FREE_TIERS_JSON). Missing means no usage meters.
+        /// The job engine's `free-tier-usage` report. Missing means no usage meters.
         #[arg(long)]
         usage: Option<PathBuf>,
-        /// The Billing check's JSON Lines (`billing-check.sh` with
-        /// BILLING_JSON). Missing means no budget meters.
+        /// JSON Lines, one per amount against a vendor budget. Missing means no budget meters.
         #[arg(long)]
         billing: Option<PathBuf>,
         /// The time to stamp as `as_of`, RFC 3339 or YYYY-MM-DD. Defaults

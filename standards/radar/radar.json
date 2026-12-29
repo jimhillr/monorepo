@@ -715,11 +715,9 @@
     "claude": "Official GitHub MCP server, which has a read-only mode; Claude Code's own GitHub integration.",
     "budget": 0,
     "billing": {
-      "api": [
-        "github"
-      ],
+      "api": [],
       "human": "github-actions-budget",
-      "note": "The billing usage API shows any charge this month. No API shows a personal account's card or Actions budget, so Jim checks those."
+      "note": "No API shows a personal account's card or Actions budget, so Jim checks both. With no card, nothing can bill."
     }
   },
   {
@@ -951,11 +949,9 @@
     "claude": "PostHog MCP connector in the Claude directory.",
     "budget": 0,
     "billing": {
-      "api": [
-        "posthog"
-      ],
-      "human": "",
-      "note": "GET /api/billing/ with a billing:read key shows any subscription or charge. Adding a card is what starts a subscription."
+      "api": [],
+      "human": "posthog-billing",
+      "note": "Adding a card is what starts a subscription, so the settings check confirms the free plan with no card. The daily API read stopped on 2026-12-29 (cost decision 0002)."
     }
   },
   {

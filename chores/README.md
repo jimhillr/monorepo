@@ -378,7 +378,7 @@ project with no baseline yet, saying how to write one.
 | `personas` | `mise run //:audit` (any skill's hooks) | Nothing: a persona naming a flag, level or sample set the app doesn't declare would only fail when the app's Worker loads it |
 | `i18n check`, `i18n strings` | `mise run //:audit` (any skill's hooks) | A translator or user finding a broken plural, a raw `{$name}` or an unreviewed translation in a shipped language, and nothing counting the text still hard-coded |
 | `repo-health` | `mise run //:audit` (any skill's hooks) | Editing the README's badge table by hand and pane showing different checks |
-| `sweep` | none (`resources.sh sweep` in All Free Tier Usage) | Sorting a live inventory against the claims by hand, or a longer embedded script |
+| `sweep` | none (`resources.sh sweep` in All Security Scans) | Sorting a live inventory against the claims by hand, or a longer embedded script |
 | `quality` | `open-pull-request` (the ratchet line of its checklist) | Counting clippy findings by hand, and nothing holding a project's quality from getting worse |
 | `big-files` | `mise run //:audit` (any skill's hooks) | Nothing: a big blob reached main for good, and a 276 MB change (PR 1881) could not fit through the relay or the gate |
 | `conflict-markers` | `mise run //:audit` (any skill's hooks) | Nothing: conflict markers merged into `main` (PRs 881 and 890) broke TOML parsing and docs until someone noticed |
@@ -395,7 +395,7 @@ project with no baseline yet, saying how to write one.
 | `new-issue`, `new-human-task` | `write-issue` | Re-reading the issue and runbook formats, and an audit retry |
 | `human-ids` | `human-issues-digest`, `write-issue` | Numbering human tasks by hand, where two PRs at once pick the same number |
 | `forge mr`, `forge budget` | `open-pull-request` (once GitHub is back through Apps) | Built-in GitHub PR tools, hand-written `curl` calls to the GitLab API with the token in a remote URL, and counting writes by hand |
-| `forge minutes` | none (the CI minutes job in All Free Tier Usage) | Nothing: no one saw that CI bills about 28,500 minutes a week, mostly in one-minute jobs |
+| `forge minutes` | none (now All CI Minutes) | Nothing: no one saw that CI bills about 28,500 minutes a week, mostly in one-minute jobs |
 
 ## Prebuilt binary
 

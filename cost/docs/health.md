@@ -18,8 +18,8 @@ cargo run -p cost_cli -- health --runway target/money/runway.json \
 | Input | From | Gives |
 | --- | --- | --- |
 | `runway.json` (required) | `cost money` ([money.md](money.md#runway)) | The suite's money level, the same for every product. Only money in hand counts: money owed to Jim counts toward `out`, so while he fronts the costs it is `critical`. |
-| Usage JSON (optional) | All Free Tier Usage (`free-tiers.sh usage` with `FREE_TIERS_JSON`) | Capacity meters: Workers requests and D1 rows read and written on the busiest of the last 7 days, and D1 storage, each against its free limit. |
-| Budget lines (optional) | Billing check (`billing-check.sh` with `BILLING_JSON`) | One meter per vendor amount checked against its budget in [cost/budgets/](../budgets/README.md): `<vendor>_billed_<period>` and `<vendor>_committed_<period>`. |
+| Usage JSON (optional) | The job engine's `free-tier-usage` report | Capacity meters: Workers requests and D1 rows read and written on the busiest of the last 7 days, and D1 storage, each against its free limit. |
+| Budget lines (optional) | JSON Lines, one per amount; nothing writes them today ([to-do](../../operate/issues/runway-bar-daily-health.md)) | One meter per vendor amount checked against its budget in [cost/budgets/](../budgets/README.md): `<vendor>_billed_<period>` and `<vendor>_committed_<period>`. |
 | [standards/money/health.toml](../../standards/money/health.toml) | Jim, in a PR | Manual levels, each with a reason and an end date. |
 
 A missing usage or budget file leaves those meters out, so capacity reads
@@ -76,8 +76,7 @@ moment the host refuses a request. The
 
 ## Where it runs
 
-The `health` job of the daily All Free Tier Usage workflow runs
-`cost money` and `cost health` after the usage and billing jobs and keeps
-`target/health/<product>/health.json` and `runway.json` as the run's
-`runway-health` artifact. It moves to the job engine with the rest of that
-workflow ([operate to-do](../../operate/issues/jobs-free-tier-usage.md)).
+In the `plan` job of every deploy run, above. Nothing runs it daily: a daily
+GitHub job did until 2026-12-29, but nothing read its reports. The
+[daily refresh](../../operate/issues/runway-bar-daily-health.md) brings it
+back on the job engine, where each product can read it.

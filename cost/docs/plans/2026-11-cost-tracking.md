@@ -168,7 +168,7 @@ shared badge. The ladder is code (`level()` in `free-tiers.sh`), so
 `limits.toml` gained no fields. The analytics read needed no new
 credential: the deploy token already has Account Analytics Read. R2 read
 is not on it yet, so that row is skipped until
-`cost/issues/cost-tracking-phase-1-r2-read.md` adds it.
+The job engine's own token has it (2026-12-23).
 
 - The usage run moves from weekly to daily (07:00 UTC), on its own workflow
   so the weekly full-history secret scan stays weekly. It writes

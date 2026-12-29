@@ -73,7 +73,7 @@ plus five of ours:
 | `sources` | Repo paths or URLs of the rules, decisions and PRs behind the placement. |
 | `claude` | The Claude Code plugin or MCP server for it, if any (empty when none is known). |
 | `budget` | The most we spend on it a month, in US dollars. `0` means free plans and open source only. |
-| `billing` | Vendors only: how its billing is checked (Jim, 2026-11-27: "the billing check should check every vendor in the tech radar"). `api` names the checks [billing-check.sh](../scripts/billing-check.sh) runs weekly with a read-only credential, `human` is the `standards/settings.toml` id Jim checks (or `""`), and `note` says why. An Adopt or Trial vendor needs at least one of them; one with no account says so in `note`. |
+| `billing` | Vendors only: how its billing is checked (Jim, 2026-11-27: "the billing check should check every vendor in the tech radar"). `api` names what the [job engine](../../operate/job_engine/README.md)'s billing check reads daily with a read-only credential, `human` is the `standards/settings.toml` id Jim checks (or `""`), and `note` says why. An Adopt or Trial vendor needs at least one of them; one with no account says so in `note`. |
 
 To see it as a picture, give the file's raw GitHub URL to the BYOR tool, or
 render it in pane later. The hosted BYOR tool now only accepts its own outer
@@ -92,8 +92,8 @@ which keeps custom names.
   and fields, unique names, exemplar and source paths that exist, a source
   for every Assess blip, a billing check for every approved vendor
   (RAD-007), and tables that match the JSON. A vendor that moves into Trial
-  or Adopt gets its `billing` check in the same PR: an API check in
-  `billing-check.sh` where its API allows, otherwise a settings check.
+  or Adopt gets its `billing` check in the same PR: an API check on
+  the job engine where its API allows, otherwise a settings check.
 - **Refresh it twice a year** (Thoughtworks says at least once a year, twice
   is better): set `isNew` to `"FALSE"` on blips that didn't move, move blips
   whose evaluation finished, and drop Hold blips nobody has needed for a year.
@@ -236,7 +236,7 @@ Total budget: **$125 a month** (Claude Code $125). Everything else is $0: free p
 
 ### Billing checks
 
-How the billing of each vendor is checked: weekly by [billing-check.sh](../scripts/billing-check.sh) through a read-only API, or by Jim through a [settings check](../settings.toml). See [Billing checks](free-tiers.md#billing-checks).
+How the billing of each vendor is checked: daily by the [job engine](../../operate/job_engine/README.md) through a read-only API, or by Jim through a [settings check](../settings.toml). See [Billing checks](free-tiers.md#billing-checks).
 
 | Vendor | Ring | Read-only API check | Jim checks | Why |
 | --- | --- | --- | --- | --- |
@@ -244,7 +244,7 @@ How the billing of each vendor is checked: weekly by [billing-check.sh](../scrip
 | Claude Code | Adopt | - | `claude-code-budget` | claude.ai subscription billing has no API. |
 | Cloudflare DNS | Adopt | cloudflare | `cloudflare-billing` | Same Cloudflare account as Pages; Free zones cost nothing. |
 | Cloudflare Pages | Adopt | cloudflare | `cloudflare-billing` | One Cloudflare account: Billing Read shows its payment methods and subscriptions. Jim's yearly check is a backstop. |
-| GitHub (Actions, Dependabot, CodeQL) | Adopt | github | `github-actions-budget` | The billing usage API shows any charge this month. No API shows a personal account's card or Actions budget, so Jim checks those. |
+| GitHub (Actions, Dependabot, CodeQL) | Adopt | - | `github-actions-budget` | No API shows a personal account's card or Actions budget, so Jim checks both. With no card, nothing can bill. |
 | Squarespace | Adopt | - | `squarespace-billing` | No public API for account billing. Jim pays for several domains there (2026-11-27), which the settings check confirms are the only charges until the cost framework tracks them. |
 | BALLDONTLIE | Trial | - | `balldontlie-free-plan` | No billing API; the free plan takes no card, so the settings check confirms the account stays on Free with no card on file. |
 | Cloudflare D1 | Trial | cloudflare | `cloudflare-billing` | Same account as Pages. D1 Free has no billing. |
@@ -252,7 +252,7 @@ How the billing of each vendor is checked: weekly by [billing-check.sh](../scrip
 | Cloudflare Turnstile | Trial | cloudflare | `cloudflare-billing` | Same account as Pages and Workers; Turnstile's free plan has no charge. The check fails on any Cloudflare charge. |
 | Cloudflare Workers | Trial | cloudflare | `cloudflare-billing` | Same account as Pages. The check fails on Workers Paid. |
 | Porkbun | Trial | - | `porkbun-billing` | No billing read API. Only domain renewals, about $11.81 a year per .com. |
-| PostHog | Trial | posthog | - | GET /api/billing/ with a billing:read key shows any subscription or charge. Adding a card is what starts a subscription. |
+| PostHog | Trial | - | `posthog-billing` | Adding a card is what starts a subscription, so the settings check confirms the free plan with no card. The daily API read stopped on 2026-12-29 (cost decision 0002). |
 | RapidAPI (Zillow data) | Trial | - | `rapidapi-free-plan` | No consumer billing API, and polling the quota header on a schedule would break homer's free-plan rule. |
 | Stripe | Trial | - | `stripe-account-settings` | No fixed fee exists to watch: fees come only out of payments received and are booked from balance transactions by the money run. The settings check confirms no paid product or card on file. |
 | Cloudflare Monitors and Notifications | Assess | - | - | Same Cloudflare account and billing check as Workers; the check fails on a paid plan. |

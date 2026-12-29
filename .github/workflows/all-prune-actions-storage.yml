@@ -29,7 +29,7 @@ name: All Prune Actions Storage
 
 'on':
   schedule:
-    # Every day at 6:30 AM UTC, half an hour before All Free Tier Usage.
+    # Every day at 6:30 AM UTC.
     - cron: '30 6 * * *'
   workflow_dispatch:
     inputs:

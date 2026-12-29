@@ -13,8 +13,7 @@ name: All Security Scans
 # threat models (standards/scripts/threat-live.sh, "Live check" in
 # standards/docs/security.md): unclaimed Pages projects or Workers, sites
 # behind Access that aren't, APIs that answer without a token and public
-# sites missing security headers. Same read-only token as the usage check
-# in all-free-tier-usage.yml. The same job runs the resource sweep first
+# sites missing security headers. It only reads. The same job runs the resource sweep first
 # (standards/scripts/resources.sh sweep, standards/docs/resources.md):
 # every live Pages project, Worker, Cron Trigger, D1, KV, Queue, DNS
 # record, branch, release and Actions cache sorted into claimed, kept,

@@ -8,13 +8,15 @@
 //! ([`crate::lights::run_light`]), or one that says it couldn't finish.
 //! Something found is amber when the check only warns for now (SEC-003 to
 //! SEC-005, standards/docs/security.md), and red for infra drift, a setting
-//! someone changed outside the code, and for a license we don't allow.
+//! someone changed outside the code, for a license we don't allow, and for a
+//! free allowance or a bill at its budget.
 
 use std::collections::BTreeSet;
 
 use serde::Deserialize;
 
 use crate::Health;
+use crate::job_reports::{BILLING, BillingReport, USAGE, UsageReport, row_light};
 use crate::lights::Lookup;
 
 /// Every package in every lockfile against the OSV database
@@ -31,7 +33,14 @@ pub const INFRA_DRIFT: &str = "infra-drift";
 pub const LICENSES: &str = "licenses";
 
 /// The jobs a row may name.
-pub const JOBS: [&str; 4] = [DEPENDENCY_AUDIT, WORKFLOW_AUDIT, INFRA_DRIFT, LICENSES];
+pub const JOBS: [&str; 6] = [
+    DEPENDENCY_AUDIT,
+    WORKFLOW_AUDIT,
+    INFRA_DRIFT,
+    LICENSES,
+    USAGE,
+    BILLING,
+];
 
 /// How many packages or resources a reason names before it says how many more there are.
 const NAMED: usize = 3;
@@ -95,6 +104,8 @@ pub fn lookup(job: &str, answer: Result<Option<String>, String>) -> Lookup {
         WORKFLOW_AUDIT => serde_json::from_str(&text).map(|r| workflows(&r)),
         INFRA_DRIFT => serde_json::from_str(&text).map(|r| drift(&r)),
         LICENSES => serde_json::from_str(&text).map(|r| licenses(&r)),
+        USAGE => serde_json::from_str(&text).map(|r| usage(&r)),
+        BILLING => serde_json::from_str(&text).map(|r| billing(&r)),
         _ => return Lookup::NoAnswer(format!("pane doesn't know the job {job}")),
     };
     read.unwrap_or_else(|e| Lookup::NoAnswer(format!("{job}'s report can't be read: {e}")))
@@ -181,6 +192,77 @@ fn drift(report: &InfraDrift) -> Lookup {
         reason,
         at: report.taken_at.clone(),
     }
+}
+
+/// Red for an item at its budget and for anything the job couldn't read.
+fn usage(report: &UsageReport) -> Lookup {
+    let items = report.items.iter().map(|i| (i.item.clone(), &*i.status));
+    let (light, reason) = metered(
+        items,
+        report.errors.first(),
+        "every free allowance is within our budget",
+    );
+    Lookup::Reported {
+        light,
+        reason,
+        at: report.taken_at.clone(),
+    }
+}
+
+/// Red for a vendor over its budget and for one the job couldn't read.
+fn billing(report: &BillingReport) -> Lookup {
+    let items = report
+        .items
+        .iter()
+        .map(|i| (format!("{} {}", i.vendor, i.check), &*i.status));
+    let (light, reason) = metered(items, None, "every bill read is within its budget");
+    Lookup::Reported {
+        light,
+        reason,
+        at: report.taken_at.clone(),
+    }
+}
+
+/// The light for rows of names and statuses ([`row_light`]), every problem
+/// said in one reason, worst first.
+fn metered<'a>(
+    items: impl Iterator<Item = (String, &'a str)>,
+    error: Option<&String>,
+    well: &str,
+) -> (Health, String) {
+    let (mut red, mut amber, mut unread) = (Vec::new(), Vec::new(), Vec::new());
+    let mut rows = 0;
+    for (name, status) in items {
+        rows += 1;
+        match row_light(status).0 {
+            Health::Red => red.push(name),
+            Health::Amber => amber.push(name),
+            Health::Grey => unread.push(name),
+            Health::Green => {}
+        }
+    }
+    let mut said = Vec::new();
+    if !red.is_empty() {
+        said.push(format!("needs a look: {}", named(red.iter())));
+    }
+    if let Some(why) = error {
+        said.push(format!("couldn't read everything: {why}"));
+    } else if !unread.is_empty() {
+        said.push(format!("couldn't read {}", named(unread.iter())));
+    } else if rows == 0 {
+        said.push("the report has no rows".to_owned());
+    }
+    let light = if !said.is_empty() {
+        Health::Red
+    } else if amber.is_empty() {
+        return (Health::Green, well.to_owned());
+    } else {
+        Health::Amber
+    };
+    if !amber.is_empty() {
+        said.push(format!("close to budget: {}", named(amber.iter())));
+    }
+    (light, said.join("; "))
 }
 
 fn licenses(report: &Licenses) -> Lookup {
@@ -389,6 +471,79 @@ mod tests {
         assert_eq!(
             report("", r#""exit 1""#),
             reported(Health::Red, "couldn't check the licenses: exit 1")
+        );
+    }
+
+    #[test]
+    fn a_free_tier_at_its_budget_or_not_read_is_red() {
+        let report = |statuses: &[(&str, &str)], errors: &str| {
+            let items: Vec<String> = statuses
+                .iter()
+                .map(|(item, status)| {
+                    format!(r#"{{"item":"{item}","used":1,"limit":"5","status":"{status}"}}"#)
+                })
+                .collect();
+            said(
+                USAGE,
+                &format!(
+                    r#"{{"version":2,"taken_at":"AT","items":[{}],"errors":[{errors}]}}"#,
+                    items.join(",")
+                ),
+            )
+        };
+        assert_eq!(
+            report(&[("D1 databases", "green")], ""),
+            reported(Health::Green, "every free allowance is within our budget")
+        );
+        assert_eq!(
+            report(&[("D1 databases", "yellow"), ("R2 buckets", "green")], ""),
+            reported(Health::Amber, "close to budget: D1 databases")
+        );
+        assert_eq!(
+            report(&[("D1 databases", "yellow"), ("R2 buckets", "red")], ""),
+            reported(
+                Health::Red,
+                "needs a look: R2 buckets; close to budget: D1 databases"
+            )
+        );
+        assert_eq!(
+            report(&[("R2 buckets", "skipped")], r#""R2 buckets: HTTP 403""#),
+            reported(
+                Health::Red,
+                "couldn't read everything: R2 buckets: HTTP 403"
+            )
+        );
+        assert_eq!(
+            report(&[], ""),
+            reported(Health::Red, "the report has no rows")
+        );
+    }
+
+    #[test]
+    fn a_bill_over_budget_or_not_read_is_red() {
+        let report = |status: &str| {
+            said(
+                BILLING,
+                &format!(
+                    r#"{{"version":1,"taken_at":"AT","items":[{{"vendor":"Cloudflare","check":"billed 2026-12","status":"{status}","detail":"d"}}]}}"#
+                ),
+            )
+        };
+        assert_eq!(
+            report("green"),
+            reported(Health::Green, "every bill read is within its budget")
+        );
+        assert_eq!(
+            report("yellow"),
+            reported(Health::Amber, "close to budget: Cloudflare billed 2026-12")
+        );
+        assert_eq!(
+            report("red"),
+            reported(Health::Red, "needs a look: Cloudflare billed 2026-12")
+        );
+        assert_eq!(
+            report("skipped"),
+            reported(Health::Red, "couldn't read Cloudflare billed 2026-12")
         );
     }
 

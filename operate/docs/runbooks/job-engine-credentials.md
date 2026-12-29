@@ -23,12 +23,6 @@ Only the retire job can delete anything. Account Settings Read lets a job
 find its one account with `GET /accounts`, so the Worker keeps no account
 id (`operate/job_engine/src/glue.rs`, `job_cloudflare`).
 
-The billing check's GitHub and PostHog reads (`GITHUB_BILLING_READ_TOKEN`,
-`POSTHOG_BILLING_READ_KEY`) are made by a person at those vendors, so
-Infra Mint can't write them. Until the
-[free-tier-usage to-do](../../issues/jobs-free-tier-usage.md) settles them,
-the job's report marks those two vendors "not checked".
-
 ## How a token gets to the Worker
 
 Infra Mint (`infra/src/mint/worker_secrets.rs`) writes each value straight
@@ -62,6 +56,5 @@ redeploy. The scheduled quarterly run rolls all four.
   Variables and Secrets lists the four names as Secrets.
 - Each job's next report in R2 (`reports/<job>.json`) has no
   "unset (Infra Mint writes it)" error. For free-tier-usage and
-  billing-check, pane's Money page shows the report, and the daily
-  "Job engine agrees" job of All Free Tier Usage fails if either token
-  can't read.
+  billing-check, the **Free tiers** light on pane goes
+  red if either token can't read, and the Money page shows the report.

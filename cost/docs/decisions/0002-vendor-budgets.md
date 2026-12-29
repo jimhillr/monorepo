@@ -11,9 +11,9 @@
   budget for that vendor. I suppose we need to set up budgets for vendors
   then")
 - Budgets: [cost/budgets/](../../budgets/README.md), one file per vendor
-- Check: [`standards/scripts/billing-check.sh`](../../../standards/scripts/billing-check.sh),
-  the **Billing check** job of
-  [All Free Tier Usage](../../../.github/workflows/all-free-tier-usage.yml)
+- Amended: 2026-12-29, [only Cloudflare's bill is read daily](#amendment-2026-12-29-only-cloudflares-bill-is-read-daily)
+- Check: the job engine's daily billing check
+  ([`billing.rs`](../../../operate/job_engine/src/billing.rs))
 - Replaces: "Free tiers only" in [cost/AGENTS.md](../../AGENTS.md) and
   rules 1 and 5 of [free-tiers.md](../../../standards/docs/free-tiers.md)
   (Jim, 2026-11-26): "never add a payment method" becomes "never add one
@@ -127,3 +127,30 @@ Total: about $33 a month at most, $30 of it already paid today.
 | Now (9 vendors with budgets) | At most about $33 (budgets); about $30 actual today | Unchanged: Workers Free 100,000 requests a day, account-wide | 1 session now; about 2 for the backlogged no-API automation |
 | 5x (more projects on the same vendors) | Budgets grow only by Jim's PRs; likely Cloudflare to Workers Paid ($5) first | Workers requests and D1 rows; a billed Cloudflare would turn them into money, held by its budget | A budget file per new vendor |
 | 100x | Promoted products have their own accounts and budget files (products are separate companies) | Per product account | Same per vendor; the check is one API call set per vendor |
+
+## Amendment 2026-12-29: only Cloudflare's bill is read daily
+
+Proposed by an agent; Jim decides by approving the pull request that adds
+this section.
+
+The daily check moved from GitHub Actions to our own job engine, where each
+job holds its own minted key. Infra Mint can't make GitHub's or PostHog's:
+a person has to make and roll each one. So the check now reads only
+Cloudflare, our one vendor with a card and a billing API.
+
+- **GitHub** was never read: its token was never made. Its card and $0
+  Actions budget stay a check by hand every 30 days
+  (`github-actions-budget`).
+- **PostHog** was read daily. It is on the free plan with no card, so it
+  can't bill. A yearly check by hand (`posthog-billing`) now confirms that.
+- **What we lose:** a card added to PostHog by mistake could go unnoticed
+  for up to a year instead of a day. Only Jim can add one.
+- **To undo it:** put the read back in `billing.rs` with a key Jim makes.
+  The old PostHog key still exists until
+  [its to-do](../../../infra/issues/retire-billing-read-credentials.md)
+  is done.
+
+| Option | Money | Keys a person makes and rolls |
+| --- | --- | --- |
+| **Read Cloudflare only (chosen)** | $0 | none |
+| Read all three on the job engine | $0 | two, yearly and every 180 days |

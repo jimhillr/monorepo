@@ -78,7 +78,7 @@ fn test_only_the_action_downloads_a_cli() {
             "{name} downloads a release without the prebuilt-clis action's check"
         );
     }
-    for name in ["all-licenses.yml", "all-free-tier-usage.yml"] {
+    for name in ["all-licenses.yml", "all-ci-minutes.yml"] {
         let text = read(name);
         assert!(
             text.contains("uses: ./.github/actions/prebuilt-clis"),

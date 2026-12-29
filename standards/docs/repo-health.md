@@ -73,7 +73,7 @@ behind it. Triage can't fix this one: it asks Jim, with the runbook.
 | Threats: advisories | Daily | the audit couldn't check every package, or No report: it hasn't run for 2 days, so look at the job engine, not at a package. Yellow means a package we use has an advisory, and the light names it: update it, or fix it as a to-do in its project |
 | Threats: workflows | Daily | the audit couldn't run, or No report: it hasn't run for 2 days, so look at the job runner, not at a workflow. Yellow means a workflow has a medium or high finding: `bash standards/scripts/workflows-check.sh --all` lists them ([what to do](security.md#workflows)) |
 | Threats: Dependabot | Dependabot's schedule | Dependabot couldn't update a manifest |
-| Free tiers | Daily | a free allowance went red on the ladder (at our budget, or 80% of a free limit with no budget), an overrun switch is on (the repo went private, an R2 bucket), or the billing check found a payment method, paid plan or charge. Yellow items are warnings in the run summary |
+| Free tiers | Daily | a free allowance or Cloudflare's bill is at its limit, or a check couldn't read something or didn't run. The light names it |
 | Secrets and live threats | Weekly | gitleaks found a secret in history, private vulnerability reporting is off, or the live threat check found a deployment that doesn't match its threat model |
 | Threats: public surfaces | Weekly, and on a push to `main` that changes what is exposed | a public host no threat model claims, a Worker that leaves workers.dev or preview URLs to Cloudflare's open defaults, or a live Worker, Pages domain or Access application the IaC doesn't define. The run summary has the inventory |
 
@@ -85,7 +85,8 @@ behind it. Triage can't fix this one: it asks Jim, with the runbook.
 | Infra drift | Weekly | a live setting differs from OpenTofu state (the light names it), a stack couldn't be checked, or No report: it hasn't run for 2 weeks, so look at the [job runner](../../operate/docs/runbooks/infra-drift.md), not at the settings |
 | Infra mint | Quarterly, after Jim approves | a rotation run failed, so a minted password or token may be past its rotation date |
 | Temporary resources | Weekly | the weekly cleanup failed, so old previews, deployments or branches pile up toward their free-tier limits |
-| Actions storage | Daily | the daily prune failed, so Actions caches and artifacts pile up past their budgets and turn Free tier usage red |
+| CI minutes | Daily | a workflow or job ran over its minutes budget yesterday. The run's summary names it |
+| Actions storage | Daily | the daily prune failed, so Actions caches and artifacts pile up past their budgets |
 
 ### Data
 

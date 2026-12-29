@@ -95,8 +95,7 @@ fn tenth(x: f64) -> f64 {
     (x * 10.0).round() / 10.0
 }
 
-/// The rows of the All Free Tier Usage JSON (`free-tiers.sh usage`, its
-/// `items`) that can stop an app serving, and the meter each becomes.
+/// The rows of the job engine's `free-tier-usage` report (its `items`) that can stop an app serving, and the meter each becomes.
 /// The busiest of the last 7 full days is a whole window already, so its
 /// share is its projection. Counts that only block a deploy (Workers,
 /// Pages projects, buckets) are left out: they never stop a page.
@@ -146,8 +145,7 @@ pub fn usage_meters(usage: &serde_json::Value) -> Vec<Meter> {
     meters
 }
 
-/// One line of the Billing check's JSON Lines (`billing-check.sh` with
-/// `BILLING_JSON` set): an amount against a vendor budget.
+/// One line of the billing JSON Lines: an amount against a vendor budget.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct BillingLine {
     pub vendor: String,
@@ -159,7 +157,7 @@ pub struct BillingLine {
     pub period: String,
 }
 
-/// The vendor budget meters from the Billing check's JSON Lines. Amounts
+/// The vendor budget meters from the billing JSON Lines. Amounts
 /// are not projected: bills arrive as whole invoices, and a committed
 /// price is already the whole period. Lines that don't parse are skipped.
 #[must_use]

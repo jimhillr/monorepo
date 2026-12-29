@@ -1,18 +1,15 @@
-//! Pure-Rust read-only vendor billing check (`operate/issues/jobs-free-tier-usage.md`,
-//! `cost/issues/vendor-billing-automation-in-pane.md`).
+//! The daily, read-only vendor billing check: Cloudflare's payment methods,
+//! subscriptions and bills against its budget. It writes a version-1 JSON
+//! report that pane's Money page and "Free tiers" light read.
 //!
-//! Ports `standards/scripts/billing-check.sh` (Cloudflare, GitHub, PostHog)
-//! into zero-shell Rust so `jimhillr-operate-jobs` runs the daily billing
-//! audit and persists a version-1 JSON report at `GET /v1/records/billing-check`
-//! for `pane`'s Money page.
+//! Every other vendor is checked by hand, through its `standards/settings.toml`
+//! check (cost decision 0002, `cost/issues/vendor-billing-automation-in-pane.md`).
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-/// Embedded vendor budget files from `cost/budgets/` (cost decision 0002).
+/// The embedded budget file from `cost/budgets/` (cost decision 0002).
 pub const CLOUDFLARE_BUDGET_TOML: &str = include_str!("../../../cost/budgets/cloudflare.toml");
-pub const GITHUB_BUDGET_TOML: &str = include_str!("../../../cost/budgets/github.toml");
-pub const POSTHOG_BUDGET_TOML: &str = include_str!("../../../cost/budgets/posthog.toml");
 
 /// Status of one vendor billing check.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -152,7 +149,7 @@ impl BillingReport {
     }
 }
 
-/// Rates `amount` against `budget` using the same rule as `billing-check.sh`:
+/// Rates `amount` against `budget` (cost decision 0002):
 /// red over `budget.usd`, yellow past `alert_usd` (or 80% of `budget.usd` when
 /// unset), green otherwise.
 #[must_use]
@@ -422,121 +419,16 @@ pub fn evaluate_cloudflare(
     items
 }
 
-/// Evaluates GitHub `/users/{user}/settings/billing/usage` response.
-#[must_use]
-pub fn evaluate_github(
-    budget: &VendorBudget,
-    usage_body: Result<&str, &str>,
-    year: u32,
-    month: u32,
-) -> BillingItem {
-    let body = match usage_body {
-        Ok(b) => b,
-        Err(e) => return error_item(budget, "billing-usage", e),
-    };
-    let v: Value = match serde_json::from_str(body) {
-        Ok(v) => v,
-        Err(e) => return error_item(budget, "billing-usage", &format!("invalid JSON: {e}")),
-    };
-    let items_arr = v["usageItems"].as_array();
-    let net: f64 = items_arr
-        .into_iter()
-        .flatten()
-        .filter_map(|i| i["netAmount"].as_f64())
-        .sum();
-    let lines = items_arr.map_or(0, Vec::len);
-
-    if budget.is_billed() {
-        evaluate_against_budget(budget, &format!("net billing usage {year}-{month}"), net)
-    } else if net > 0.0 {
-        error_item(
-            budget,
-            "billing-usage",
-            &format!("${net:.2} billed in {year}-{month} on free budget"),
-        )
-    } else {
-        BillingItem {
-            vendor: budget.vendor.clone(),
-            check: "billing-usage".to_string(),
-            status: BillingStatus::Green,
-            amount_usd: Some(0.0),
-            budget_usd: budget.usd,
-            period: budget.period.clone(),
-            detail: format!("$0.00 net billing usage in {year}-{month} ({lines} usage lines)"),
-        }
-    }
-}
-
-/// Evaluates PostHog `/api/billing/` response.
-#[must_use]
-pub fn evaluate_posthog(budget: &VendorBudget, billing_body: Result<&str, &str>) -> BillingItem {
-    let body = match billing_body {
-        Ok(b) => b,
-        Err(e) => return error_item(budget, "billing", e),
-    };
-    let v: Value = match serde_json::from_str(body) {
-        Ok(v) => v,
-        Err(e) => return error_item(budget, "billing", &format!("invalid JSON: {e}")),
-    };
-    let amount = v["current_total_amount_usd"]
-        .as_f64()
-        .or_else(|| {
-            v["current_total_amount_usd"]
-                .as_str()
-                .and_then(|s| s.parse::<f64>().ok())
-        })
-        .unwrap_or(0.0);
-    let active = v["has_active_subscription"].as_bool().unwrap_or(false);
-
-    if budget.is_billed() {
-        evaluate_against_budget(budget, "billed this period", amount)
-    } else if active {
-        error_item(
-            budget,
-            "billing",
-            "active paid PostHog subscription on free budget",
-        )
-    } else if amount > 0.0 {
-        error_item(
-            budget,
-            "billing",
-            &format!("${amount:.2} billed this period on free budget"),
-        )
-    } else {
-        let plan = v["subscription_level"]
-            .as_str()
-            .or_else(|| v["billing_plan"].as_str())
-            .unwrap_or("free");
-        BillingItem {
-            vendor: budget.vendor.clone(),
-            check: "billing".to_string(),
-            status: BillingStatus::Green,
-            amount_usd: Some(0.0),
-            budget_usd: budget.usd,
-            period: budget.period.clone(),
-            detail: format!("no active subscription, $0.00 this period (plan {plan})"),
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn embedded_budgets_parse_expected_modes_and_caps() {
+    fn the_embedded_budget_parses() {
         let cf = VendorBudget::parse(CLOUDFLARE_BUDGET_TOML, "Cloudflare");
         assert_eq!(cf.mode, "billed");
         assert_eq!(cf.usd, 10.0);
         assert_eq!(cf.alert_usd, Some(5.0));
-
-        let gh = VendorBudget::parse(GITHUB_BUDGET_TOML, "GitHub");
-        assert_eq!(gh.mode, "free");
-        assert_eq!(gh.usd, 0.0);
-
-        let ph = VendorBudget::parse(POSTHOG_BUDGET_TOML, "PostHog");
-        assert_eq!(ph.mode, "free");
-        assert_eq!(ph.usd, 0.0);
     }
 
     #[test]
@@ -569,36 +461,5 @@ mod tests {
             "2026-12",
         );
         assert_eq!(over[2].status, BillingStatus::Red);
-    }
-
-    #[test]
-    fn github_and_posthog_free_budgets_flag_charges_or_paid_plans() {
-        let gh = VendorBudget::parse(GITHUB_BUDGET_TOML, "GitHub");
-        assert_eq!(
-            evaluate_github(&gh, Ok(r#"{"usageItems":[{"netAmount":0}]}"#), 2026, 12).status,
-            BillingStatus::Green
-        );
-        assert_eq!(
-            evaluate_github(&gh, Ok(r#"{"usageItems":[{"netAmount":1.25}]}"#), 2026, 12).status,
-            BillingStatus::Red
-        );
-
-        let ph = VendorBudget::parse(POSTHOG_BUDGET_TOML, "PostHog");
-        assert_eq!(
-            evaluate_posthog(
-                &ph,
-                Ok(r#"{"has_active_subscription":false,"current_total_amount_usd":"0.00","subscription_level":"free"}"#)
-            )
-            .status,
-            BillingStatus::Green
-        );
-        assert_eq!(
-            evaluate_posthog(
-                &ph,
-                Ok(r#"{"has_active_subscription":true,"current_total_amount_usd":"0.00"}"#)
-            )
-            .status,
-            BillingStatus::Red
-        );
     }
 }

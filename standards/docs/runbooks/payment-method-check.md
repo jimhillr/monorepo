@@ -20,21 +20,17 @@ so it is allowed only for a `billed` vendor.
 
 ## Why a person
 
-What a read-only API can show is checked weekly by the **Billing check**
-(`standards/scripts/billing-check.sh`): Cloudflare's payment methods and
-subscriptions and PostHog's subscription (both checked since 2026-11-27),
-and GitHub's charges this month once `GITHUB_BILLING_READ_TOKEN` exists. The
-rest has no API: a personal GitHub account's card and Actions budget, Auth0's
-plan, RapidAPI billing, Squarespace billing and claude.ai billing
-([free-tiers.md](../free-tiers.md#billing-checks)).
+Our job engine reads Cloudflare's payment methods, subscriptions and
+charges every day. The rest needs a person, because no API shows it or it
+isn't worth a standing key: a personal GitHub account's card and Actions
+budget, PostHog's plan, Auth0's plan, RapidAPI billing, Squarespace billing
+and claude.ai billing ([free-tiers.md](../free-tiers.md#billing-checks)).
 
 ## Before you start
 
 - Signed in to GitHub, Auth0, RapidAPI, Squarespace and claude.ai.
-- Open the latest **All Free Tier Usage** run in jimhillr/monorepo >
-  Actions and look at its **Billing check** table. Cloudflare and PostHog
-  are checked there, so do steps 2 and 4 only if it shows one of them as
-  "not checked" or failing.
+- Open pane.jimhillr.com > Money > Vendor billing. Cloudflare is checked
+  there, so do step 2 only if it says "Not checked" or "Needs a look".
 
 ## Steps
 
@@ -42,15 +38,15 @@ plan, RapidAPI billing, Squarespace billing and claude.ai billing
    Budgets and alerts shows an Actions budget of $0 with "Stop usage" on.
 2. Cloudflare, only if not checked: dash.cloudflare.com > Manage Account > Billing shows
    this month's charges within the budget in `cost/budgets/cloudflare.toml`
-   ($5 a month; the card for R2 is expected).
+   (the card is expected).
 3. Auth0: manage.auth0.com > Settings > Subscription shows Free and no
    card.
-4. PostHog, only if not checked and the account exists: Settings >
-   Organization > Billing shows the free plan and no subscription.
+4. PostHog: Settings >
+   Organization > Billing shows the free plan, no card and no subscription.
 5. RapidAPI: rapidapi.com > My Apps > Billing shows the free Zillow plan
    and no card.
 6. Claude: claude.ai > Settings > Billing: Claude Code spend this month is
-   within $25 and no extra usage is on.
+   within the budget in `cost/budgets/claude-code.toml` and no extra usage is on.
 7. Squarespace: account.squarespace.com > Billing shows only your existing
    domain renewals, and no new domain, paid plan or add-on since last time,
    within the budget in `cost/budgets/squarespace.toml` (reply with the

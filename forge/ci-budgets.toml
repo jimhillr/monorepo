@@ -1,5 +1,5 @@
 # CI minute budgets, checked by `chores forge minutes --check` (the daily
-# "CI minutes" job in .github/workflows/all-free-tier-usage.yml).
+# "CI minutes" job in .github/workflows/all-ci-minutes.yml).
 # Minutes are what the forge bills: GitHub rounds each job up to the whole
 # minute and counts macOS at 10x; GitLab counts duration times the runner's
 # cost factor. "monthly" is projected from the days read (one day in CI).

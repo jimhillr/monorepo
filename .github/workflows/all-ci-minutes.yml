@@ -1,0 +1,96 @@
+name: All CI Minutes
+
+# CI minutes: yesterday's GitHub Actions jobs by workflow, job, event and
+# week, checked against forge/ci-budgets.toml (`chores forge minutes`,
+# forge/docs/research/2026-12-ci-minutes.md). Public repos run standard
+# runners free, but a private repo or another forge bills these minutes, so
+# a workflow that grows shows up here within a day. An OVER line fails the
+# job, and with it the "CI minutes" light; WARN lines only show in the
+# summary. Reads only, with the job's own token, and uses the prebuilt
+# chores so it compiles nothing.
+on:
+  schedule:
+    # Every day at 7:10 AM UTC, off the busy start of the hour
+    - cron: '10 7 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-minutes
+  cancel-in-progress: false
+
+# Tool telemetry off in CI: nothing goes to analytics vendors such as
+# PostHog (forge decision 0020, CI egress denied by default).
+env:
+  DO_NOT_TRACK: "1"
+  DISABLE_TELEMETRY: "1"
+  WRANGLER_SEND_METRICS: "false"
+
+jobs:
+  ci-minutes:
+    name: CI minutes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read  # the prebuilt chores release
+      actions: read  # workflow runs, their jobs and the prebuilt chores' record
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Get chores, prebuilt
+        id: tools
+        uses: ./.github/actions/prebuilt-clis
+        with:
+          tools: chores
+          token: ${{ github.token }}
+      - name: Stop without a verified chores
+        if: steps.tools.outputs.missing != ''
+        run: |
+          echo "::error::no chores release that main recorded; see Tools CLIs"
+          exit 1
+      - name: Minutes against budgets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOBS: ${{ runner.temp }}/ci-jobs.jsonl
+        run: |
+          set -euo pipefail
+          status=0
+          "$RUNNER_TEMP/tools/chores" forge minutes --repo github --days 1 \
+            --threads 4 --check --out "$JOBS" > "$RUNNER_TEMP/minutes.md" || status=$?
+          cat "$RUNNER_TEMP/minutes.md" >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+      - name: Keep the jobs as JSON Lines
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ci-minutes
+          path: ${{ runner.temp }}/ci-jobs.jsonl
+          if-no-files-found: ignore
+          # RES-003: a month of daily files is enough for the trend.
+          retention-days: 35
+      # Minutes per day, per pull request and per landing, and the jobs that
+      # use the most (Jim, 2026-12-29: "We should track how the minutes are
+      # trending"), from the daily files the step above kept. About 35 small
+      # downloads, one at a time. It checks nothing, so it can't go red for
+      # a missing old file.
+      - name: Minutes trend
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          days="$RUNNER_TEMP/ci-days"
+          mkdir -p "$days"
+          api="repos/$GITHUB_REPOSITORY/actions/artifacts"
+          for id in $(gh api "$api?name=ci-minutes&per_page=40" \
+              --jq '.artifacts[] | select(.expired | not) | .id'); do
+            if gh api "$api/$id/zip" > "$RUNNER_TEMP/day.zip"; then
+              unzip -p "$RUNNER_TEMP/day.zip" ci-jobs.jsonl > "$days/$id.jsonl"
+            fi
+          done
+          "$RUNNER_TEMP/tools/chores" forge minutes --trend "$days" \
+            | tee -a "$GITHUB_STEP_SUMMARY"

@@ -324,7 +324,7 @@ mod tests {
             red: "r".into(),
             pane: None,
             service: None,
-            job: None,
+            job: vec![],
             review: None,
             by_hand: None,
             badge: vec![],

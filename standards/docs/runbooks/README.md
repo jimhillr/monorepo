@@ -37,7 +37,6 @@ run book in the task."
 | [Let both forges verify the gate's commits](gate-commit-signing.md) | one-time, then on demand (done 2026-12-25, HUM-ZZFW) | none |
 | [Create the read-only infra GitHub App](github-app-infra-read.md) | one-time | `github-app-infra-read.md` |
 | [Delete old Pages projects](delete-old-pages-projects.md) | on demand | `delete-jimhillr-pane-pages-project-after-worker.md` |
-| [Make the billing read credentials](billing-read-credentials.md) | one-time, then yearly | `billing-read-credentials.md` |
 | [Get a free EIN and open a separate free account for project money](open-project-bank-account-and-ein.md) | one-time | `open-project-bank-account-and-ein.md` |
 | [Turn off GitHub email notifications on the jimhillr account](github-email-notifications-off.md) | one-time, checked every 180 days | `github-email-notifications-off.md` |
 | [Assign the cookbook-manager Auth0 role to Jim and his wife](assign-cookbook-manager-role.md) | closed 2026-12-19 without steps 5 and 6 (HUM-624Z) | none |

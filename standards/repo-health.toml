@@ -189,7 +189,7 @@ area = "Licenses"
 runs = "Daily, and on a pull request that changes dependencies"
 checks = "The license audit: every crate and npm package in a tracked lockfile and every vendored font against the allowed licenses in `standards/licenses.toml`, and what each project owes for what it ships (LIC-001 to LIC-007, [licenses.md](standards/docs/licenses.md)). Runs on our [job runner](operate/job_runner/README.md)"
 red = "a dependency or vendored asset carries a license the policy doesn't allow or names none, a font no project claims, or a lockfile that is out of date or can't be read (the light names the first few; `chores licenses` lists them all), or No report: it hasn't run for 2 days"
-job = "licenses"
+job = ["licenses"]
 
 [[domain.row]]
 area = "Google search audit"
@@ -210,14 +210,14 @@ area = "Threats: advisories"
 runs = "Daily"
 checks = "Every package in every `Cargo.lock` and `package-lock.json` (as of the job engine's last deploy, at most a week old) against the OSV advisory database, on our [job engine](operate/job_engine/README.md) (SEC-003, SEC-004)"
 red = "the audit couldn't check every package, or No report: it hasn't run for 2 days, so look at the job engine, not at a package. Yellow means a package we use has an advisory, and the light names it: update it, or fix it as a to-do in its project"
-job = "dependency-audit"
+job = ["dependency-audit"]
 
 [[domain.row]]
 area = "Threats: workflows"
 runs = "Daily"
 checks = "zizmor over every GitHub Actions workflow on `main`, on our [job runner](operate/job_runner/README.md): workflows that run a stranger's code, leak a secret or hold more permission than they need (SEC-005)"
 red = "the audit couldn't run, or No report: it hasn't run for 2 days, so look at the job runner, not at a workflow. Yellow means a workflow has a medium or high finding: `bash standards/scripts/workflows-check.sh --all` lists them ([what to do](standards/docs/security.md#workflows))"
-job = "workflow-audit"
+job = ["workflow-audit"]
 
 [[domain.row]]
 area = "Threats: Dependabot"
@@ -232,14 +232,10 @@ link = "https://github.com/jimhillr/monorepo/actions/workflows/dynamic/dependabo
 [[domain.row]]
 area = "Free tiers"
 runs = "Daily"
-checks = "Live usage against every free-tier limit an API shows, red at our budget (or 80% of a free limit with no budget) or when an overrun switch is on, and the billing check"
-red = "a free allowance went red on the ladder (at our budget, or 80% of a free limit with no budget), an overrun switch is on (the repo went private, an R2 bucket), or the billing check found a payment method, paid plan or charge. Yellow items are warnings in the run summary"
+checks = "Our own [job engine](operate/job_engine/README.md) reads live usage against every Cloudflare free allowance, and Cloudflare's bill against its [budget](cost/budgets/README.md). Red at our budget, or at 80% of a free limit with no budget"
+red = "a free allowance or Cloudflare's bill is at its limit, or a check couldn't read something or didn't run. The light names it"
 pane = "/money"
-by_hand = "It reads each vendor's usage and changes nothing."
-[[domain.row.badge]]
-alt = "Free tier usage"
-image = "https://github.com/jimhillr/monorepo/actions/workflows/all-free-tier-usage.yml/badge.svg"
-link = "https://github.com/jimhillr/monorepo/actions/workflows/all-free-tier-usage.yml"
+job = ["free-tier-usage", "billing-check"]
 
 [[domain.row]]
 area = "Secrets and live threats"
@@ -283,7 +279,7 @@ area = "Infra drift"
 runs = "Weekly"
 checks = "Refresh-only plan of every stack: red when a live setting differs from state. Runs on our [job runner](operate/job_runner/README.md), with read-only credentials"
 red = "a live setting differs from OpenTofu state (the light names it), a stack couldn't be checked, or No report: it hasn't run for 2 weeks, so look at the [job runner](operate/docs/runbooks/infra-drift.md), not at the settings"
-job = "infra-drift"
+job = ["infra-drift"]
 
 [[domain.row]]
 area = "Infra mint"
@@ -308,10 +304,21 @@ image = "https://github.com/jimhillr/monorepo/actions/workflows/all-retire-resou
 link = "https://github.com/jimhillr/monorepo/actions/workflows/all-retire-resources.yml"
 
 [[domain.row]]
+area = "CI minutes"
+runs = "Daily"
+checks = "Yesterday's CI jobs against the [minutes budgets](forge/ci-budgets.toml), and how the minutes are trending"
+red = "a workflow or job ran over its minutes budget yesterday. The run's summary names it"
+by_hand = "It reads yesterday's CI jobs and changes nothing."
+[[domain.row.badge]]
+alt = "CI minutes"
+image = "https://github.com/jimhillr/monorepo/actions/workflows/all-ci-minutes.yml/badge.svg"
+link = "https://github.com/jimhillr/monorepo/actions/workflows/all-ci-minutes.yml"
+
+[[domain.row]]
 area = "Actions storage"
 runs = "Daily"
 checks = "Deletes superseded Rust caches, caches idle for 3 days and smoke-test reports older than 2 days ([resources.md](standards/docs/resources.md#temporary-resources))"
-red = "the daily prune failed, so Actions caches and artifacts pile up past their budgets and turn Free tier usage red"
+red = "the daily prune failed, so Actions caches and artifacts pile up past their budgets"
 [[domain.row.badge]]
 alt = "All Prune Actions Storage"
 image = "https://github.com/jimhillr/monorepo/actions/workflows/all-prune-actions-storage.yml/badge.svg"

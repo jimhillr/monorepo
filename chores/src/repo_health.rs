@@ -59,9 +59,9 @@ pub struct Row {
     /// A service pane asks itself, for a check no workflow runs.
     #[serde(default)]
     pub service: Option<String>,
-    /// One of our own jobs whose report pane reads.
+    /// Our own jobs whose reports pane reads.
     #[serde(default)]
-    pub job: Option<String>,
+    pub job: Vec<String>,
     /// When a check done by hand was last done.
     #[serde(default)]
     pub review: Option<Review>,
@@ -102,7 +102,7 @@ pub fn parse(text: &str) -> Result<RepoHealth> {
             let sources = [
                 !row.badge.is_empty(),
                 row.service.is_some(),
-                row.job.is_some(),
+                !row.job.is_empty(),
                 row.review.is_some(),
             ];
             if sources.iter().filter(|s| **s).count() != 1 {
@@ -376,11 +376,11 @@ link = "https://example.com/b"
     fn a_service_or_job_row_has_no_badge() {
         let row = "[[domain]]\nname = \"D\"\nsummary = \"s\"\n[[domain.row]]\narea = \"A\"\nruns = \"Hourly\"\nchecks = \"c\"\nred = \"r\"\n";
         assert!(parse(row).is_err());
-        for asked in ["service", "job"] {
-            let health = parse(&format!("{row}{asked} = \"a\"\n")).unwrap();
+        for asked in [r#"service = "a""#, r#"job = ["a", "b"]"#] {
+            let health = parse(&format!("{row}{asked}\n")).unwrap();
             assert!(readme_table(&health).contains("| A | On pane | Hourly | c |"));
         }
-        assert!(parse(&format!("{row}service = \"a\"\njob = \"b\"\n")).is_err());
+        assert!(parse(&format!("{row}service = \"a\"\njob = [\"b\"]\n")).is_err());
         assert!(parse(&SAMPLE.replace("pane = ", "service = \"a\"\npane = ")).is_err());
     }
 }

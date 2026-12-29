@@ -50,7 +50,7 @@ Rules the `cost` project owns: vendors, free tiers, the financial ledger and mon
     first project to use one, updates `standards/radar/radar.json` in the
     same PR. Every vendor there says how its billing is checked (Jim,
     2026-11-27: "the billing check should check every vendor in the tech
-    radar"): a read-only API check in `standards/scripts/billing-check.sh`
+    radar"): a read-only API check on the job engine
     where the vendor allows it, otherwise a settings check for Jim; the
     radar check fails an approved vendor with neither (RAD-007).
 - **Free with no card, or billed within a checked budget (Jim, 2026-11-26

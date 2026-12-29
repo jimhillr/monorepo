@@ -242,10 +242,11 @@ its plan or adds usage-based billing.
 
 ## Usage check
 
-`free-tiers.sh usage` answers "how close is each free allowance to running
-out, and is any overrun switch on?" every day (cost tracking phase 1,
-[plan](../../cost/docs/plans/2026-11-cost-tracking.md)). It reads, with the read-only use of
-the deploy token and the workflow's `GITHUB_TOKEN`:
+The [job engine](../../operate/job_engine/README.md) answers "how close is
+each free allowance to running out, and is any overrun switch on?" every day
+at 06:40 UTC (cost tracking phase 1,
+[plan](../../cost/docs/plans/2026-11-cost-tracking.md)), with a token that
+can only read:
 
 | Item | Read from | Budget used for the ladder |
 | --- | --- | --- |
@@ -254,39 +255,39 @@ the deploy token and the workflow's `GITHUB_TOKEN`:
 | D1 databases and storage | `d1/database` (count, summed `file_size`) | free limit (no budget) |
 | R2 buckets | `r2/buckets` (R2 not enabled counts as 0) | 0: any bucket is red, an overrun switch |
 | Workers requests (with Pages Functions), D1 rows read and written | GraphQL analytics, busiest day of the last 7 (daily limits reset at 00:00 UTC) | free limit (no budget) |
-| Repo visibility | `GET /repos/{repo}` | 0: private is red, an overrun switch (Actions minutes would bill) |
-| Actions cache, artifacts | Actions API | `github_cache_bytes`, `github_artifact_bytes` budgets |
 
 Each item gets one level on the plan's ladder:
 
 | Level | Budget set | No budget | What happens |
 | --- | --- | --- | --- |
 | Green | below 80% of budget | below 50% of free | nothing |
-| Yellow | 80% of budget or more | 50% of free or more | a warning in the run; the digest and pane show it |
-| Red | 100% of budget or more (any use at all when the budget is 0) | 80% of free or more | the run fails, so the **Free tiers** badge goes red and PR triage acts on it ([repo health](repo-health.md)) |
+| Yellow | 80% of budget or more | 50% of free or more | the **Free tiers** light on pane goes amber and names it |
+| Red | 100% of budget or more (any use at all when the budget is 0) | 80% of free or more | the **Free tiers** light goes red and names it ([repo health](repo-health.md)) |
 
-A read the token can't make (say R2 without Workers R2 Storage read) is
-`skipped` with a note and never fails the run. The JSON artifact
-(`version: 2`) has `red` and `yellow` counts and, per item, `used`,
-`budget`, `free`, `yellow_at`, `red_at` and `status`.
+A read the token can't make is `skipped`, with the reason in the report's
+`errors`, and turns the light red: a check that didn't happen is never
+green. pane's Money page lists every row, and **Run now** there or on the
+Health page checks again.
+
+GitHub's Actions cache and artifacts aren't read here:
+[all-prune-actions-storage.yml](../../.github/workflows/all-prune-actions-storage.yml)
+keeps them small every day.
 
 ## Guards
 
-All guards live in [`standards/scripts/free-tiers.sh`](../scripts/free-tiers.sh)
-and are tested in `jimhillr/workflow_tests/tests/free_tier_tests.rs`.
+The guards that stop something live in
+[`standards/scripts/free-tiers.sh`](../scripts/free-tiers.sh) and are tested
+in `jimhillr/workflow_tests/tests/free_tier_tests.rs`.
 
 | Guard | When it runs | What it does |
 | --- | --- | --- |
 | `free-tiers.sh check` | Every CI run, as part of `mise run //:audit` | FT-001 only standard runners; FT-002 no workflow uses the RapidAPI key; FT-003 Pages projects and Workers in the repo within budget; FT-004 Cron Triggers within budget; FT-005 no paid-only wrangler settings; FT-007 Container instances (`max_instances`, required, in the resource record for Durable Object scheduling) within budget; FT-006 Pages projects named by a resource ID, `jhr-sv-<lifecycle>-<id>`, or (before it) `jimhillr-<project>` |
 | `free-tiers.sh pages-project` | Before every Cloudflare Pages deploy (`mise run deploy` in a `cloudflare` project) | Creates the Pages project named in `wrangler.toml` only if it is missing, the account is under the Pages budget and the name has the `jimhillr-` prefix; otherwise stops the deploy |
 | `free-tiers.sh worker` | Before every Cloudflare Worker deploy (`mise run deploy` in a project using `standards/tasks/cloudflare-worker.toml`, such as `telemetry`) | Passes if the Worker named in `wrangler.toml` exists or one more stays within the Workers budget; otherwise stops the deploy before `wrangler deploy` can create it |
-| `billing-check.sh all` | Daily, from the **Billing check** job of [All Free Tier Usage](../../.github/workflows/all-free-tier-usage.yml), in the `infra` environment | With read-only billing credentials, holds each vendor to its budget file in [cost/budgets/](../../cost/budgets/README.md): fails on a payment method, paid plan or charge for a `free` vendor, and on billing over budget for a `billed` one (Cloudflare today). See [Billing checks](#billing-checks) |
-| `free-tiers.sh usage` | Daily at 07:00 UTC, from [All Free Tier Usage](../../.github/workflows/all-free-tier-usage.yml), and (planned) first in the nightly run before it deploys | Reads live usage (see [Usage check](#usage-check)), rates each item green, yellow or red, writes a table to the run summary (and, with `FREE_TIERS_JSON` set, the same rows as JSON, kept as the run's `free-tier-usage` artifact for pane), warns on yellow and fails on red |
+| Billing check | Daily at 06:45 UTC, on the [job engine](../../operate/job_engine/README.md) | Holds Cloudflare to its budget file in [cost/budgets/](../../cost/budgets/README.md). See [Billing checks](#billing-checks) |
+| Usage check | Daily at 06:40 UTC, on the job engine | Reads live usage and rates each item green, yellow or red (see [Usage check](#usage-check)) |
 
-`free-tiers.sh` reads its free limits and budgets (`pages_projects`,
-`workers`, `cron_triggers`, `d1_databases`, `d1_storage_bytes`,
-`d1_rows_read_per_day`, `d1_rows_written_per_day`,
-`workers_requests_per_day`, `github_cache_bytes`, `github_artifact_bytes`)
+The script and the job engine read their free limits and budgets
 from [`limits.toml`](../radar/limits.toml). Budgets can be lowered with
 environment variables (`FREE_TIERS_PAGES_PROJECTS_BUDGET`,
 `FREE_TIERS_WORKERS_BUDGET`, `FREE_TIERS_CRON_TRIGGERS_BUDGET`), never
@@ -309,32 +310,26 @@ billing check should check every vendor in the tech radar". Every vendor
 blip in [`radar.json`](../radar/radar.json) has a `billing` entry saying how
 it is checked, and `radar.sh check` fails an Adopt or Trial vendor with no
 check (RAD-007). The table is in the
-[tech radar](tech-radar.md#billing-checks), and each weekly run's summary
-lists every vendor. Where a vendor's API shows billing, a read-only credential checks it daily
-([`billing-check.sh`](../scripts/billing-check.sh), the **Billing check**
-job of All Free Tier Usage). Each credential can read billing but never add
-a card, change a plan or spend, and each is a secret of the `infra`
-environment, which only `main` can use, so no PR branch ever gets one. The
-script prints only counts, plan names and amounts, never card, address or
-billing-portal details. A credential that isn't made yet is a warning, and
-the run summary shows that vendor as "not checked".
+[tech radar](tech-radar.md#billing-checks).
 
-What each check holds a vendor to comes from its budget file in
+**Cloudflare**, our one vendor with a card and a bill an API shows, is read
+every day by the [job engine](../../operate/job_engine/README.md): its
+payment methods, its subscriptions' committed price and this period's
+charges, each held to its budget file in
 [cost/budgets/](../../cost/budgets/README.md)
 ([cost decision 0002](../../cost/docs/decisions/0002-vendor-budgets.md)).
-A `free` vendor (or one with no file) fails on any payment method, paid
-plan or charge. A `billed` vendor may have a card and paid plans, and fails
-when what it actually billed this period, or what its subscriptions
-commit to, is over its budget; 80% of the budget is yellow. The run
-summary lists every budget file, and a `billed` vendor whose billing no
-API reads is shown **unverified** with a warning until
-[it gets automation](../../cost/issues/vendor-budgets-without-billing-api.md).
+Over the budget is red; past `alert_usd` (or 80%) is yellow. The credential,
+`CLOUDFLARE_BILLING_READ_TOKEN`, can read billing but never add a card,
+change a plan or spend, and only that Worker holds it
+([runbook](../../operate/docs/runbooks/job-engine-credentials.md)). The
+report has only counts and amounts, never card or address details. The
+**Free tiers** light and the Money page show it.
 
-| Vendor | What the check proves | Credential | Made by |
-| --- | --- | --- | --- |
-| Cloudflare | Free: no payment method (`GET /accounts/{id}/payment-methods`), and no subscription with a price or on a paid rate plan such as Workers Paid or R2 paid (`GET /accounts/{id}/subscriptions`). Billed (today): this period's charges (`GET /accounts/{id}/billing/history`) and the subscriptions' committed price, each within the budget | `CLOUDFLARE_BILLING_READ_TOKEN`, `jimhillr-billing-read`, Billing Read only | Infra Mint |
-| GitHub | This month's billing usage nets to $0 (`GET /users/{user}/settings/billing/usage`) | `GITHUB_BILLING_READ_TOKEN`, a fine-grained token with only the Plan account permission (read) | Jim, yearly ([runbook](runbooks/billing-read-credentials.md)) |
-| PostHog | No active subscription and $0 this period (`GET /api/billing/`). Adding a card is what starts a PostHog subscription | `POSTHOG_BILLING_READ_KEY`, a personal API key with only `billing:read` | Jim, at sign-up ([runbook](runbooks/posthog-sign-up.md)) |
+**Every other vendor** is checked by hand, through its
+[`standards/settings.toml`](../settings.toml) check. That includes GitHub
+and PostHog since 2026-12-29: both are `free` with no card, so they can't
+bill, and the yearly PostHog and monthly GitHub checks confirm there is
+still none.
 
 What no API shows is tracked for automated collection and explicit
 `no-api` / `unverified` surfacing in pane
@@ -345,6 +340,7 @@ with the [payment method check runbook](runbooks/payment-method-check.md) and
 | Vendor | Why it can't be checked by API |
 | --- | --- |
 | GitHub card and Actions budget | No API shows a personal account's payment method, and the Budgets API is for organizations and enterprises only. |
+| PostHog | An API shows charges, but only with a key a person makes and rolls. With no card nothing can bill, so a yearly check is enough (`posthog-billing`). |
 | Auth0 | The Management API has no plan, subscription or payment endpoint; plans are only on the dashboard. |
 | RapidAPI | No consumer billing API. The Zillow responses' quota headers show the plan, but polling them on a schedule would break homer's free-plan-only rule. |
 | Claude | claude.ai subscription billing has no API. |
@@ -358,14 +354,11 @@ files in the root [issues/human/](../../issues/human/):
 
 - No payment method on the Auth0 or RapidAPI accounts, only the known
   domain renewals billed on Squarespace, no card on GitHub,
-  and GitHub's Actions budget is $0 with "stop usage" on. Cloudflare and
-  PostHog only until the Billing check shows them checked. Claude Code,
+  no card on PostHog, and GitHub's Actions budget is $0 with "stop usage"
+  on. Claude Code,
   Porkbun and Squarespace spend within their budget files until they have
   an automated check.
-- The `CLOUDFLARE_API_TOKEN` secret has no Billing permission. For the
-  usage check it needs Pages read (it already has Pages edit), Workers
-  Scripts read, D1 read (it has D1 edit), Account Analytics read (it has
-  it) and, still to add, Workers R2 Storage read
-  (`cost/issues/cost-tracking-phase-1-r2-read.md`). Infra Mint makes it as `jimhillr-deploy` with Workers
-  Scripts write, which the `telemetry` and `tofu_state` deploys need.
+- The `CLOUDFLARE_API_TOKEN` secret has no Billing permission. Infra Mint
+  makes it as `jimhillr-deploy` with Workers Scripts write, which the
+  `telemetry` and `tofu_state` deploys need.
 - The RapidAPI Zillow plan is the free one, and its monthly quota.

@@ -6,4 +6,4 @@ summary = "Repo docs, shared mise tasks and scripts. Runs the repo-wide workflow
 blip = "GitHub (Actions, Dependabot, CodeQL)"
 plan = "free"
 why = "Repo-wide CI, nightly CI and CD, CodeQL, branch cleanup and the weekly free-tier usage run, all on standard GitHub-hosted runners (free on a public repo)."
-notes = "Cache and artifact use are measured weekly by free-tiers.sh usage, not estimated here."
+notes = "Cache and artifact use are kept small daily by all-prune-actions-storage.yml, not estimated here."

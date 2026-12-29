@@ -23,8 +23,6 @@ use crate::retire::{self, PagesProject, RetireReport};
 use crate::run::{self, Answer, Ask, Stored};
 
 const CF_API: &str = "https://api.cloudflare.com/client/v4";
-const GH_API: &str = "https://api.github.com";
-const DEFAULT_POSTHOG_HOST: &str = "https://us.posthog.com";
 
 fn now_ms() -> i64 {
     worker::Date::now().as_millis() as i64
@@ -256,8 +254,6 @@ async fn run_billing_check(env: &Env) {
     let iso_now = iso_utc_from_ms(now_ms());
     let year_str = iso_now.get(..4).unwrap_or("2026");
     let month_str = iso_now.get(5..7).unwrap_or("01");
-    let year: u32 = year_str.parse().unwrap_or(2026);
-    let month: u32 = month_str.parse().unwrap_or(1);
 
     let cf_budget = VendorBudget::parse(billing::CLOUDFLARE_BUDGET_TOML, "Cloudflare");
     match job_cloudflare(env, "billing-check").await {
@@ -288,56 +284,6 @@ async fn run_billing_check(env: &Env) {
             items.extend(rows);
         }
         Err(e) => items.push(billing::skipped_item(&cf_budget, &e)),
-    }
-
-    let gh_budget = VendorBudget::parse(billing::GITHUB_BUDGET_TOML, "GitHub");
-    match (
-        env.secret("GITHUB_BILLING_READ_TOKEN")
-            .ok()
-            .map(|v| v.to_string()),
-        env.var("GITHUB_BILLING_USER").ok().map(|v| v.to_string()),
-    ) {
-        (Some(tok), Some(user)) => {
-            let url =
-                format!("{GH_API}/users/{user}/settings/billing/usage?year={year}&month={month}");
-            let res = bearer_get(&tok, &url).await;
-            items.push(billing::evaluate_github(
-                &gh_budget,
-                res.as_deref().map_err(String::as_str),
-                year,
-                month,
-            ));
-        }
-        _ => items.push(billing::skipped_item(
-            &gh_budget,
-            "GITHUB_BILLING_READ_TOKEN or GITHUB_BILLING_USER unset",
-        )),
-    }
-
-    let ph_budget = VendorBudget::parse(billing::POSTHOG_BUDGET_TOML, "PostHog");
-    let ph_host = env
-        .var("POSTHOG_API_HOST")
-        .ok()
-        .map(|v| v.to_string())
-        .filter(|s| !s.is_empty())
-        .unwrap_or_else(|| DEFAULT_POSTHOG_HOST.to_string());
-    match env
-        .secret("POSTHOG_BILLING_READ_KEY")
-        .ok()
-        .map(|v| v.to_string())
-    {
-        Some(key) => {
-            let url = format!("{}/api/billing/", ph_host.trim_end_matches('/'));
-            let res = bearer_get(&key, &url).await;
-            items.push(billing::evaluate_posthog(
-                &ph_budget,
-                res.as_deref().map_err(String::as_str),
-            ));
-        }
-        None => items.push(billing::skipped_item(
-            &ph_budget,
-            "POSTHOG_BILLING_READ_KEY unset",
-        )),
     }
 
     let report = BillingReport::from_items(iso_utc_from_ms(now_ms()), items);

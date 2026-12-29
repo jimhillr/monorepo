@@ -350,29 +350,16 @@ runs are on our own engine, each with a light on pane: the advisories on
 the [job engine](../../operate/job_engine/README.md) (OSV over HTTP), and
 zizmor on the [job runner](../../operate/job_runner/README.md).
 
-## all-free-tier-usage.yml
+## all-ci-minutes.yml
 
-Daily (7 AM UTC), by hand, or called from another workflow: runs
-`standards/scripts/free-tiers.sh usage`, which reads every free allowance an
-API shows (Pages projects, Workers, Cron Triggers, D1 databases and storage,
-R2 buckets, the busiest day's Workers requests and D1 rows, repo
-visibility, Actions cache and artifacts), rates each green, yellow or red,
-writes a table to the run summary and the `free-tier-usage` JSON artifact,
-warns on yellow and fails on red, naming the ten biggest groups of caches (see "Usage check" in
-[standards/docs/free-tiers.md](../../standards/docs/free-tiers.md#usage-check)).
-It only reads.
+Daily (7:10 AM UTC) or by hand: `chores forge minutes` checks yesterday's
+jobs against [forge/ci-budgets.toml](../../forge/ci-budgets.toml), fails on
+one over its budget, and prints how the minutes are trending from the daily
+files it keeps for 35 days. It uses the prebuilt `chores` and only reads.
 
-A **Billing check** job runs `standards/scripts/billing-check.sh all` in
-the `infra` environment, from `main` only: read-only billing credentials
-show that Cloudflare, GitHub and PostHog still have no payment method, paid
-plan or charge (see "Billing checks" in
-[free-tiers.md](../../standards/docs/free-tiers.md#billing-checks)).
-
-A **Job engine agrees** job compares this run with the job engine's own
-daily usage and billing reports
-([operate/job_engine](../../operate/job_engine/README.md)), which replace
-this workflow once it has passed
-([to-do](../../operate/issues/jobs-free-tier-usage.md)).
+Free allowances and Cloudflare's bill are read by our own
+[job engine](../../operate/job_engine/README.md), with a light and
+**Run now** on pane.
 
 Tests: `jimhillr/workflow_tests/tests/free_tier_tests.rs`.
 
@@ -383,9 +370,8 @@ runs gitleaks over every commit (`standards/scripts/secrets-check.sh
 history`), so a new rule catches an old commit within a week. **GitHub
 security settings** fails if private vulnerability reporting is off.
 **Live threat check** compares what is deployed on Cloudflare with the
-threat models (`standards/scripts/threat-live.sh`). They were jobs of
-`all-free-tier-usage.yml` until it went daily; they stay weekly here, with
-their own badge.
+threat models (`standards/scripts/threat-live.sh`). They have their
+own badge.
 
 ## all-codeql.yml
 
@@ -468,8 +454,7 @@ and the unit tests in `chores/src/retire.rs` and `chores/src/retire_approved.rs`
 
 ## all-prune-actions-storage.yml
 
-Runs daily at 06:30 UTC, half an hour before
-[all-free-tier-usage.yml](all-free-tier-usage.yml), and keeps Actions
+Runs daily at 06:30 UTC and keeps Actions
 storage inside its budgets (`github_cache_bytes`, `github_artifact_bytes`).
 On each ref it keeps only the newest `v0-rust-` cache of a family (the key
 without its environment and lockfile hashes) and the newest `release-` cache

@@ -238,7 +238,7 @@ mod tests {
                 red: "r".into(),
                 pane: None,
                 service: Some("https://e.x/infoz".into()),
-                job: None,
+                job: vec![],
                 review: None,
                 badge: vec![],
             }],

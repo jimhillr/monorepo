@@ -29,7 +29,7 @@ run waits for your Approve tap.
 - Signed in to dash.cloudflare.com as the account's Super Administrator.
 - An agent has told you the billing check now accepts R2 (the first PR of
   [reliability decision 0004](../../../reliability/docs/decisions/0004-backups-in-r2-with-a-key-nobody-holds.md)).
-  Before that, the weekly Billing check would ask you to remove the card.
+  Before that, the daily Billing check would ask you to remove the card.
 - A card you are happy to keep on the account. Charges are booked as
   owed back to you in the financial ledger if they ever happen.
 
@@ -61,7 +61,7 @@ Infra Mint straight into Cloudflare Secrets Store, and nobody sees it.
 ## Verify
 
 An agent asks the Cloudflare API for `r2/buckets` and gets an empty list
-instead of "enable R2" (error 10042), and the weekly Billing check shows R2
+instead of "enable R2" (error 10042), and the daily Billing check shows R2
 with a payment method and no paid usage.
 
 ## Undo or rotate

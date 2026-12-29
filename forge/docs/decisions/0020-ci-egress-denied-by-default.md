@@ -52,13 +52,11 @@ it for real; anything not listed here shows up there):
 | Infra | `registry.opentofu.org`, `api.cloudflare.com` | infra plan, apply, drift, mint; tofu state deploy |
 | Deploys and smoke checks | `api.cloudflare.com`, `*.jimhillr.com`, `*.jim-hill-r.workers.dev`, `*.pages.dev` | push-main, weekly CD, public surfaces, pane redeploy, Bear Down gameday |
 | Our broker | `jimhillr-secrets.jim-hill-r.workers.dev`, `secrets.jimhillr.com` | Jobs that mint tokens |
-| Vendor billing reads | `us.posthog.com`, `api.github.com`, `api.cloudflare.com` | `all-free-tier-usage.yml` only |
 | Product data | `api.balldontlie.io` and the data sources Bear Down's refresh reads | Bear Down data deploys |
 
-No job needs PostHog's ingestion hosts. The one PostHog call a runner
-makes on purpose is the billing read in `all-free-tier-usage.yml`, which
-is already moving to the job engine
-([jobs-free-tier-usage](../../../operate/issues/jobs-free-tier-usage.md)).
+No job needs any PostHog host. The one PostHog call a runner made on
+purpose, a billing read, stopped on 2026-12-29
+([cost decision 0002](../../../cost/docs/decisions/0002-vendor-budgets.md#amendment-2026-12-29-only-cloudflares-bill-is-read-daily)).
 
 ## Decision
 
@@ -73,10 +71,8 @@ is already moving to the job engine
    says why; the file is on the `minting` review path once enforcement is
    live, like `.gitlab-ci.yml`.
 3. **PostHog is on the `never` list.** `*.posthog.com` and
-   `*.i.posthog.com` are blocked on every runner. The billing read keeps
-   a one-job exception (`us.posthog.com`, `all-free-tier-usage.yml`
-   only) until the job engine takes it over, then the exception is
-   deleted.
+   `*.i.posthog.com` are blocked on every runner. The billing read's
+   one-job exception was deleted on 2026-12-29, when that read stopped.
 4. **Telemetry off in every job, now.** Every workflow and the GitLab
    checks set `DO_NOT_TRACK=1`, `DISABLE_TELEMETRY=1` and
    `WRANGLER_SEND_METRICS=false`. This lands with this decision. The

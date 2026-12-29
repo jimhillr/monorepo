@@ -1,4 +1,4 @@
-//! Pure-Rust Cloudflare free-tier usage evaluator (`operate/issues/jobs-free-tier-usage.md`).
+//! Pure-Rust Cloudflare free-tier usage evaluator (`standards/docs/free-tiers.md`).
 //!
 //! Replaces the Cloudflare portion of `standards/scripts/free-tiers.sh usage`
 //! with a zero-shell, zero-Python library that runs natively inside the

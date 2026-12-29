@@ -11,11 +11,10 @@ is in one of two modes:
   and goes red when it is over `usd`. Yellow past `alert_usd`, or from 80%
   when the file sets none.
 
-`api` names the read-only check in
-[`standards/scripts/billing-check.sh`](../../standards/scripts/billing-check.sh)
-that reads the vendor's billing, or is empty when the vendor has no billing
-API. A `billed` vendor with no `api` is **unverified**: the Billing check
-shows it yellow, Jim's settings check in
+`api` names what the [job engine](../../operate/job_engine/README.md)'s daily
+Billing check reads, or is empty when nothing reads the vendor's bill
+(only Cloudflare's is today). A `billed` vendor with no `api` is
+**unverified**: Jim's settings check in
 [`standards/settings.toml`](../../standards/settings.toml) covers it, and
 [the automation issue](../issues/vendor-budgets-without-billing-api.md) is
 how it gets a real check. A vendor with no file is treated as `free`.
@@ -28,6 +27,3 @@ Fields, each on its own line as `name = value` (the check reads them line by
 line): `vendor`, `mode`, `usd`, `alert_usd` (optional: the check goes
 yellow past it instead of at 80% of `usd`), `period`, `api`, `status`
 (`proposed` or `accepted`), `note`.
-
-The Billing check prints every file as a table in its run summary, so there
-is no hand-kept list of them here.

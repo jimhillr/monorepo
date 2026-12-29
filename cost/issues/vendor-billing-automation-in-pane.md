@@ -19,9 +19,9 @@ For every vendor, collect and report three signals:
 
 ## Automated collector (Rust)
 
-- Port and extend [`standards/scripts/billing-check.sh`](../../standards/scripts/billing-check.sh) into Rust (e.g., a `cost` CLI subcommand in `cost/cli` with shared serde types in `cost/model`, per `QUAL-404` / `QUAL-408`).
-- Run it from the `billing` job of [`.github/workflows/all-free-tier-usage.yml`](../../.github/workflows/all-free-tier-usage.yml) in the `main`-only `infra` environment using read-only billing credentials (note `GITHUB_BILLING_READ_TOKEN` is tracked in [`issues/human/billing-read-credentials.md`](../../issues/human/billing-read-credentials.md)).
-- Emit a structured `vendor-billing.json` artifact (retained at least 8 days, matching `free-tier-usage.json`) containing timestamp, per-vendor entries for all three signals, and an explicit status for each signal:
+- Extend the job engine's billing check ([`billing.rs`](../../operate/job_engine/src/billing.rs)), which reads Cloudflare daily.
+- GitHub and PostHog are checked by hand since 2026-12-29 ([cost decision 0002](../docs/decisions/0002-vendor-budgets.md#amendment-2026-12-29-only-cloudflares-bill-is-read-daily)): report both as `no-api`, not `unverified`.
+- Put in its report timestamp, per-vendor entries for all three signals, and an explicit status for each signal:
   - `verified`: confirmed via a read-only vendor API call (pass or alert/violation).
   - `no-api`: vendor does not expose a read API for this signal (e.g., personal GitHub card/Actions budget, Auth0 plan, RapidAPI billing, Squarespace billing, claude.ai billing).
   - `unverified`: API exists but read-only credential is not yet configured (link the relevant credential setup runbook).
@@ -36,8 +36,7 @@ For every vendor, collect and report three signals:
 
 ## Done when
 
-- Rust billing collector is implemented in `cost` with unit tests covering clean, violation, missing-credential, `no-api`, error, and no-secret/card-leak cases.
-- `all-free-tier-usage.yml` runs the Rust collector and uploads `vendor-billing.json`; `standards/scripts/billing-check.sh` and its entry in [`standards/shell-scripts.toml`](../../standards/shell-scripts.toml) are retired once replaced (keeping `radar.sh` `RAD-007` working).
-- `pane` serves `/api/vendor-billing` and renders all three per-vendor signals with explicit verification states and fallback runbook links on the Money page, covered by tests.
+- The billing check has unit tests covering clean, violation, missing-credential, `no-api`, error, and no-secret/card-leak cases.
+- `pane` renders all three per-vendor signals with explicit verification states and fallback runbook links on the Money page, covered by tests.
 - [`standards/docs/free-tiers.md`](../../standards/docs/free-tiers.md) and [`standards/docs/runbooks/payment-method-check.md`](../../standards/docs/runbooks/payment-method-check.md) are updated to match.
 

@@ -344,11 +344,6 @@ detector = "*"
 why = "The list of settings made by hand names each vendor's dashboard by design; it uses no service itself."
 
 [[exempt]]
-path = "standards/scripts/billing-check.sh"
-detector = "*"
-why = "The billing check reads each radar vendor's billing by design (free, read-only); the vendors are the radar's, not standards'."
-
-[[exempt]]
 path = "cost/"
 detector = "*"
 why = "The cost check's own tests use detector fixtures."

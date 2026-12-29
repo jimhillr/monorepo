@@ -50,7 +50,7 @@ name: Pane report
       - Nightly coverage
       - Weekly verification
       - Evals Triage
-      - All Free Tier Usage
+      - All CI Minutes
       - All Security Scans
       - All Public Surfaces
       - Infra Apply
@@ -84,7 +84,7 @@ env:
     tools-ci-image.yml
     bear-down-gameday.yml nightly-coverage.yml weekly-verification.yml
     evals-triage.yml
-    all-free-tier-usage.yml
+    all-ci-minutes.yml
     all-security-scans.yml all-public-surfaces.yml infra-apply.yml
     infra-mint.yml all-retire-resources.yml
     all-prune-actions-storage.yml

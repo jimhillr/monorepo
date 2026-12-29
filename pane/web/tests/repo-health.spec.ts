@@ -42,7 +42,7 @@ const REPO_HEALTH = {
           checks: 'gitleaks',
           red: 'a secret leaked',
           pane: '/money',
-          badge: [badge('all-free-tier-usage'), badge('extra')],
+          badge: [badge('all-ci-minutes'), badge('extra')],
         },
       ],
     },
@@ -220,7 +220,7 @@ test('Today and Health show the real repo health lights @smoke @req:PANE-014', a
 
 /** Two checks on our own runner and one on GitHub, for Run now. */
 async function serveStartable(page: Page) {
-  const says = { audit: 'a workflow has a finding', drift: "no report yet: infra-drift hasn't run" };
+  const says = { audit: 'a workflow has a finding', drift: "no report yet: infra-drift hasn't run", tiers: 'needs a look: D1 databases' };
   await page.route('**/data/snapshot.json', async (route) => {
     const response = await route.fetch();
     const snapshot = await response.json();
@@ -231,8 +231,9 @@ async function serveStartable(page: Page) {
           name: 'Checks',
           summary: 's',
           row: [
-            row('Advisories', { job: 'dependency-audit' }),
-            row('Drift', { job: 'infra-drift' }),
+            row('Advisories', { job: ['dependency-audit'] }),
+            row('Drift', { job: ['infra-drift'] }),
+            row('Free tiers', { job: ['free-tier-usage', 'billing-check'] }),
             row('Downloads', { by_hand: 'It builds the games.', badge: [badge('nightly-downloads')].map((b) => ({ ...b, image: `${b.link}/badge.svg`, link: `${b.link}?query=branch%3Amain` })) }),
             row('Main CI/CD', { badge: [badge('push-main')] }),
           ],
@@ -249,6 +250,7 @@ async function serveStartable(page: Page) {
         checks: [
           light('advisories', 'Advisories', 'Checks', 'amber', says.audit),
           light('drift', 'Drift', 'Checks', 'red', says.drift, undefined, true),
+          light('free-tiers', 'Free tiers', 'Checks', 'red', says.tiers),
         ],
       },
     }),
@@ -295,6 +297,26 @@ test('Run now on a light says why its check did not run @req:PANE-019', async ({
   const advisories = page.locator('#advisories');
   await advisories.getByRole('button', { name: 'Run Advisories now' }).click();
   await expect(advisories.getByRole('alert')).toHaveText("Couldn't run it: it ran less than a minute ago");
+});
+
+test('Run now on a light with two jobs starts both, and one that fails does not hide the other @req:PANE-019', async ({ page }) => {
+  const says = await serveStartable(page);
+  const asked: string[] = [];
+  await page.route('**/api/jobs/*/run', async (route) => {
+    const job = new URL(route.request().url()).pathname.split('/')[3] ?? '';
+    asked.push(job);
+    const error = 'it ran less than a minute ago';
+    says.tiers = 'every free allowance is within our budget';
+    await (job === 'billing-check' ? route.fulfill({ status: 429, json: { job, error } }) : route.fulfill({ json: { job } }));
+  });
+  await page.goto('/health');
+
+  const tiers = page.locator('#free-tiers');
+  await expect(tiers).toContainText('needs a look: D1 databases');
+  await tiers.getByRole('button', { name: 'Run Free tiers now' }).click();
+  await expect(tiers).toContainText('every free allowance is within our budget');
+  await expect(tiers.getByRole('alert')).toHaveText("Couldn't run it: it ran less than a minute ago");
+  expect(asked).toEqual(['free-tier-usage', 'billing-check']);
 });
 
 test('a check still on GitHub links to where a person starts it @req:PANE-019', async ({ page }) => {
