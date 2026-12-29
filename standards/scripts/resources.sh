@@ -322,8 +322,14 @@ if needles:
             text = read(p, "")
         except (UnicodeDecodeError, OSError):
             continue
+        # Most files hold no retired name: a plain search skips them, so the
+        # patterns run only on a file that can match.
+        lower = text.lower()
+        possible = [(shown, rx) for shown, rx in needles if shown.lower() in lower]
+        if not possible:
+            continue
         for lineno, line in enumerate(text.splitlines(), 1):
-            for shown, rx in needles:
+            for shown, rx in possible:
                 if rx.search(line):
                     err("RES-002", f"{p}:{lineno} mentions retired `{shown}`; point it at the replacement "
                         f"or remove it (standards/docs/resources.md)")

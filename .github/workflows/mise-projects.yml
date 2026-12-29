@@ -126,11 +126,12 @@ env:
 jobs:
   plan:
     runs-on: ubuntu-24.04  # Playwright 1.57 has no browser builds for 26.04 yet
-    # Every caller grants both: a called workflow that asks for more than its
+    # Every caller grants all three: a called workflow that asks for more than its
     # caller has doesn't start (jimhillr/workflow_tests checks the callers).
     permissions:
       contents: read
       actions: read  # earlier runs of this pull request and their jobs
+      attestations: read  # check the prebuilt CLIs (forge decision 0006 amendment)
     outputs:
       affected: ${{ steps.affected.outputs.projects }}
       reused: ${{ steps.reuse.outputs.reused || '[]' }}
@@ -149,13 +150,25 @@ jobs:
           # A PR's caches count toward the 10 GB pool and serve only that PR.
           cache_save: ${{ github.ref == 'refs/heads/main' }}
 
-      # The audit builds the admin CLIs: chores, the evals CLI (`evals
-      # check`), the cost CLI (`cost check`) and the risk CLI (`risk
+      # On a pull request, the audit runs the CLIs main already built and
+      # compiles only one the change edits. Runs on main build from source:
+      # they save the cache below, and some of their jobs hold deploy keys.
+      - name: Get prebuilt CLIs
+        id: tools
+        if: github.event_name == 'pull_request'
+        uses: ./.github/actions/prebuilt-clis
+        with:
+          tools: chores cost evals risk royalty
+          token: ${{ github.token }}
+
+      # Otherwise the audit builds the admin CLIs: chores, the evals CLI
+      # (`evals check`), the cost CLI (`cost check`) and the risk CLI (`risk
       # check`). Cache those builds, saved from main only. The PR summary
       # jobs and the Human review workflow restore the same cache (same
       # shared-key and workspaces), so none of them builds from cold.
       # Admin CLIs in standards/docs/rust.md.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: github.event_name != 'pull_request' || steps.tools.outputs.missing != ''
         with:
           workspaces: |
             evals
@@ -205,6 +218,7 @@ jobs:
           PROJECTS: ${{ steps.affected.outputs.projects }}
           BRANCH: ${{ github.head_ref }}
           CARGO_TARGET_DIR: ${{ github.workspace }}/chores/target
+          TOOLS_DIR: ${{ steps.tools.outputs.dir }}
         run: |
           set -euo pipefail
           api="repos/$GITHUB_REPOSITORY/actions"
@@ -222,7 +236,9 @@ jobs:
             gh api --paginate "$api/runs/$id/jobs?per_page=100" >"$RUNNER_TEMP/jobs-$id.json"
             args+=(--jobs "$RUNNER_TEMP/jobs-$id.json")
           done
-          cargo run --quiet --manifest-path chores/Cargo.toml -- --root "$GITHUB_WORKSPACE" \
+          chores=("$TOOLS_DIR/chores")
+          [ -x "${chores[0]}" ] || chores=(cargo run --quiet --manifest-path chores/Cargo.toml --)
+          "${chores[@]}" --root "$GITHUB_WORKSPACE" \
             ci-reuse --projects "$PROJECTS" --repo "$GITHUB_REPOSITORY" --branch "$BRANCH" \
             --run "$GITHUB_RUN_ID" "${args[@]}" --json "$RUNNER_TEMP/reuse.json" \
             | tee -a "$GITHUB_STEP_SUMMARY"
@@ -243,6 +259,7 @@ jobs:
           AFFECTED_CHANGED_ONLY: ${{ inputs.changed_only && '1' || '' }}
           AFFECTED_WITH_DOCS: '1'
           GITHUB_TOKEN: ${{ github.token }}  # mise's typos download (`chores spelling`)
+          JIMHILLR_TOOLS_DIR: ${{ steps.tools.outputs.dir }}  # empty except on a pull request
         run: |
           if [ -n "$AFFECTED_BASE" ]; then
             COST_PROJECTS=$(mise run --quiet //:affected | jq -r 'join(",")')

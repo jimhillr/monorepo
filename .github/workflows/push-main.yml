@@ -246,6 +246,7 @@ jobs:
     permissions:
       contents: read
       actions: read  # mise-projects.yml's plan job declares it
+      attestations: read  # and this one
     with:
       base: ${{ github.event_name == 'push' && github.event.before || '' }}
       # Only the projects the push changed, as on pull requests: a change

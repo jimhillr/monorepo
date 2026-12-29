@@ -1,8 +1,9 @@
-# Build the shared read-only CLIs (`risk`, `cost`) once for each
-# version that lands on main, and publish each as a GitHub release asset
+# Build the shared read-only CLIs (`chores`, `cost`, `evals`, `risk`,
+# `royalty`) once for each version that lands on main, and publish each as a GitHub release asset
 # named by its version key, so pull request CI downloads them instead of
 # compiling them on every push (forge/issues/ci-minutes-prebuilt-clis.md).
-# `chores` has its own workflow, tools-chores.yml.
+# tools-chores.yml still publishes `chores` by the tree of chores/ alone for
+# the jobs that read it that way; this key also covers its path dependencies.
 #
 # The key is `chores tools key <tool>`: a hash of the git trees of the tool's source paths in
 # forge/ci/tools.lock, so a commit that touches none of them finds the same
@@ -18,13 +19,27 @@ name: Tools CLIs
   push:
     branches:
       - main
+    # Every path in forge/ci/tools.lock (jimhillr/workflow_tests checks).
     paths:
-      - 'risk/**'
+      - 'access/Cargo.toml'
+      - 'access/admin_area/**'
+      - 'auth_sdk/authz/**'
+      - 'chores/**'
       - 'cost/**'
-      - 'evals/Cargo.toml'
-      - 'evals/model/**'
       - 'design_system/Cargo.toml'
+      - 'design_system/favicon/**'
       - 'design_system/health/**'
+      - 'evals/**'
+      - 'feedback/Cargo.toml'
+      - 'feedback/model/**'
+      - 'jimhillr/Cargo.toml'
+      - 'jimhillr/model/**'
+      - 'operate/events/envelope/**'
+      - 'pane/Cargo.toml'
+      - 'pane/model/**'
+      - 'pane/snapshot/**'
+      - 'risk/**'
+      - 'royalty/**'
       - 'forge/ci/tools.lock'
       - '.github/workflows/tools-clis.yml'
   workflow_dispatch:
@@ -55,7 +70,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tool: [risk, cost]
+        tool: [chores, cost, evals, risk, royalty]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -69,8 +84,14 @@ jobs:
           set -euo pipefail
           # Built from main's own source: this job can write releases, so it
           # never runs a downloaded tool (forge decision 0006 amendment).
-          key=$(cargo run --quiet --locked --manifest-path chores/Cargo.toml -- tools key "$TOOL")
-          tag="$TOOL-$key"
+          # The same key as `chores tools key`, with nothing to compile.
+          tool_key() {
+            sed -n "/^name = \"$1\"\$/,/^\[\[tool\]\]/s/^paths = \[\(.*\)\]\$/\1/p" forge/ci/tools.lock \
+              | tr ',' '\n' | tr -d '" ' \
+              | while IFS= read -r p; do echo "$p $(git rev-parse "HEAD:$p")"; done \
+              | LC_ALL=C sort | sha256sum | cut -d' ' -f1
+          }
+          tag="$TOOL-$(tool_key "$TOOL")"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             echo "have=1" >> "$GITHUB_OUTPUT"

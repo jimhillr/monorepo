@@ -54,6 +54,8 @@ else
     /^[[:space:]]*-[[:space:]]*package-ecosystem:/ { eco = $NF; gsub(/["\047]/, "", eco) }
     /^[[:space:]]*directory:/ { dir = $NF; gsub(/["\047]/, "", dir); print eco, dir }
   ' "$dependabot")
+  # Listed once: a git call for each entry took 4 seconds.
+  locks=$(git ls-files -- ':(glob)**/Cargo.lock' ':(glob)**/package-lock.json')
   while read -r eco dir; do
     [ -n "$eco" ] || continue
     rel=${dir#/}
@@ -67,10 +69,12 @@ else
       npm) lock=package-lock.json ;;
       *) continue ;;
     esac
-    git ls-files --error-unmatch -- "$rel/$lock" >/dev/null 2>&1 \
+    path=$rel/$lock
+    grep -qxF -- "${path#./}" <<<"$locks" \
       || err SEC-006 "$dependabot: $eco entry for $dir, which has no tracked $lock (for a Cargo workspace, use the workspace root)"
   done <<<"$entries"
   while IFS= read -r lock; do
+    [ -n "$lock" ] || continue
     d=$(dirname "$lock")
     case "$(basename "$lock")" in
       Cargo.lock) eco=cargo ;;
@@ -80,7 +84,7 @@ else
     [ "$d" = . ] && want="$eco /"
     grep -qxF "$want" <<<"$entries" \
       || err SEC-006 "$lock has no $eco entry in $dependabot; add one for /$d"
-  done < <(git ls-files -- ':(glob)**/Cargo.lock' ':(glob)**/package-lock.json')
+  done <<<"$locks"
   # Every entry waits at least 7 days after a release (cooldown), so a
   # poisoned upstream release isn't bumped and bot-approved the week it ships.
   # Security updates ignore cooldown, so they still open at once.

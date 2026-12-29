@@ -403,7 +403,10 @@ project with no baseline yet, saying how to write one.
 attests it and publishes it as the `chores-<tree>` release. A job may run
 that binary only after `gh attestation verify` accepts
 `tools-chores.yml@refs/heads/main` as its signer, and no job that can write
-main runs `chores` at all: the gate lands in the merger Worker
+main runs `chores` at all. Pull request CI instead gets `chores` from
+`tools-clis.yml`, whose `chores-<key>` release also covers the libraries
+`chores` is built from ([the action](../.github/actions/prebuilt-clis/action.yml)).
+The gate lands in the merger Worker
 ([forge decision 0006 amendment](../forge/docs/decisions/0006-prebuilt-ci-tools.md)).
 
 ## Adding a command

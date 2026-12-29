@@ -40,6 +40,7 @@ jobs:
     permissions:
       contents: read
       actions: read  # mise-projects.yml's plan job declares it
+      attestations: read  # and this one
     with:
       base: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
       changed_only: true
@@ -73,50 +74,15 @@ jobs:
           install: false
           cache_save: false  # only this PR could read it (mise-projects.yml)
 
-      # The chores, risk and cost CLIs as main built them, so a push
-      # compiles only a CLI it edits (forge/issues/ci-minutes-prebuilt-clis.md).
-      # Each is a release per version: chores-<tree of chores/> from
-      # tools-chores.yml, <tool>-<`chores tools key`> from tools-clis.yml.
-      # One runs only once its attestation names that workflow on main
-      # (forge decision 0006 amendment); a .sha256 proves nothing. A CLI
-      # with no release, or one that fails the check, is built below.
+      # The chores, risk and cost CLIs as main built them, each checked
+      # against its attestation; one with no release is built below.
       - name: Get prebuilt CLIs
         id: tools
         if: github.event_name == 'pull_request'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          CHORES_SIGNER: https://github.com/jimhillr/monorepo/.github/workflows/tools-chores.yml@refs/heads/main
-          CLIS_SIGNER: https://github.com/jimhillr/monorepo/.github/workflows/tools-clis.yml@refs/heads/main
-        run: |
-          tools="$RUNNER_TEMP/tools"
-          mkdir -p "$tools"
-          get() { # tool tag signer
-            local asset="$1-x86_64-linux"
-            if gh release download "$2" --repo "$GITHUB_REPOSITORY" --dir "$tools" \
-                --pattern "$asset" 2>/dev/null \
-              && gh attestation verify "$tools/$asset" \
-                --repo "$GITHUB_REPOSITORY" --cert-identity "$3" \
-                --source-ref refs/heads/main --deny-self-hosted-runners; then
-              mv "$tools/$asset" "$tools/$1"
-              chmod +x "$tools/$1"
-              echo "$1: release $2"
-            else
-              rm -f "$tools/$asset"
-              echo "$1: no attested release $2; building it"
-              return 1
-            fi
-          }
-          missing=""
-          if get chores "chores-$(git rev-parse HEAD:chores)" "$CHORES_SIGNER"; then
-            for tool in risk cost; do
-              key=$("$tools/chores" tools key "$tool") \
-                && get "$tool" "$tool-$key" "$CLIS_SIGNER" \
-                || missing="$missing $tool"
-            done
-          else
-            missing="chores risk cost"
-          fi
-          echo "missing=${missing# }" >> "$GITHUB_OUTPUT"
+        uses: ./.github/actions/prebuilt-clis
+        with:
+          tools: chores risk cost
+          token: ${{ github.token }}
 
       # The admin CLIs' build that main saves (the audit cache in
       # mise-projects.yml), only when a CLI has to be built; the workspaces

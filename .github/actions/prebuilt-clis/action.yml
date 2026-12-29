@@ -1,0 +1,74 @@
+# Fetch our admin CLIs as main built them, so a pull request compiles only a
+# CLI it edits (forge/issues/ci-minutes-prebuilt-clis.md). Each is the
+# release `<tool>-<key>` that tools-clis.yml publishes. One runs only once
+# its attestation names that workflow on main (forge decision 0006
+# amendment); a checksum beside it would prove nothing. A CLI with no
+# release, or one that fails the check, is left out and named in `missing`:
+# the caller builds it, and never treats it as a pass.
+#
+# Only for read-only jobs on pull requests: a job that holds a deploy or
+# write key builds from main's source instead. The calling job needs
+# `attestations: read`.
+name: Get prebuilt CLIs
+description: Download and verify the prebuilt chores, cost, evals, risk and royalty CLIs
+
+inputs:
+  tools:
+    description: The CLIs to fetch, space separated (names in forge/ci/tools.lock)
+    required: true
+  token:
+    description: A token that reads releases and attestations
+    required: true
+
+outputs:
+  dir:
+    description: The folder with the CLIs. As JIMHILLR_TOOLS_DIR it makes the audit run them.
+    value: ${{ steps.get.outputs.dir }}
+  missing:
+    description: The CLIs that have to be built, space separated
+    value: ${{ steps.get.outputs.missing }}
+
+runs:
+  using: composite
+  steps:
+    - id: get
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        TOOLS: ${{ inputs.tools }}
+        SIGNER: https://github.com/jimhillr/monorepo/.github/workflows/tools-clis.yml@refs/heads/main
+      run: |
+        dir="${RUNNER_TEMP:?}/tools"
+        mkdir -p "$dir"
+        # The same key as `chores tools key`, with nothing to compile.
+        tool_key() {
+          sed -n "/^name = \"$1\"\$/,/^\[\[tool\]\]/s/^paths = \[\(.*\)\]\$/\1/p" forge/ci/tools.lock \
+            | tr ',' '\n' | tr -d '" ' \
+            | while IFS= read -r p; do echo "$p $(git rev-parse "HEAD:$p")"; done \
+            | LC_ALL=C sort | sha256sum | cut -d' ' -f1
+        }
+        # Downloaded to its own name, and renamed only once it is verified.
+        get() { # tool
+          local asset="$1-x86_64-linux" tag
+          tag="$1-$(tool_key "$1")"
+          if gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$dir" \
+              --pattern "$asset" 2>/dev/null \
+            && gh attestation verify "$dir/$asset" \
+              --repo "$GITHUB_REPOSITORY" --cert-identity "$SIGNER" \
+              --source-ref refs/heads/main --deny-self-hosted-runners >/dev/null; then
+            chmod +x "$dir/$asset"
+            mv "$dir/$asset" "$dir/$1"
+            echo "$1: release $tag"
+          else
+            echo "$1: no attested release $tag"
+          fi
+        }
+        for tool in $TOOLS; do get "$tool" & done
+        wait
+        missing=""
+        for tool in $TOOLS; do
+          [ -x "$dir/$tool" ] || missing="$missing $tool"
+        done
+        echo "to build:${missing:- none}"
+        echo "dir=$dir" >> "$GITHUB_OUTPUT"
+        echo "missing=${missing# }" >> "$GITHUB_OUTPUT"

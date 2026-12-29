@@ -43,6 +43,7 @@ mod planes;
 mod plans;
 mod pqc_deps;
 mod pr_body;
+mod prebuilt;
 mod priorities;
 mod private_ready;
 mod quality;

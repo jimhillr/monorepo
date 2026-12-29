@@ -603,6 +603,92 @@ paths = ["chores", "auth_sdk/authz"]
         Ok(())
     }
 
+    /// The path dependencies `manifest` names, each with its own.
+    fn path_dependencies(manifest: &Path, found: &mut Vec<PathBuf>) -> Result<()> {
+        let folder = manifest.parent().context("a manifest is in a folder")?;
+        let text = std::fs::read_to_string(manifest)
+            .with_context(|| format!("reading {}", manifest.display()))?;
+        let table: toml::Table = toml::from_str(&text)?;
+        let workspace = table.get("workspace").and_then(toml::Value::as_table);
+        let members = workspace.and_then(|w| w.get("members")?.as_array());
+        let mut next: Vec<PathBuf> = members
+            .into_iter()
+            .flatten()
+            .filter_map(|m| Some(folder.join(m.as_str()?)))
+            .collect();
+        for owner in [Some(&table), workspace].into_iter().flatten() {
+            for kind in ["dependencies", "build-dependencies"] {
+                let deps = owner.get(kind).and_then(toml::Value::as_table);
+                for dep in deps.into_iter().flat_map(toml::Table::values) {
+                    if let Some(path) = dep.get("path").and_then(toml::Value::as_str) {
+                        next.push(folder.join(path));
+                    }
+                }
+            }
+        }
+        for dir in next {
+            let dir = dir.canonicalize()?;
+            if !found.contains(&dir) {
+                found.push(dir.clone());
+                path_dependencies(&dir.join("Cargo.toml"), found)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// A path dependency the key doesn't cover would let CI run a CLI built
+    /// before that dependency changed.
+    #[test]
+    fn every_key_covers_the_path_dependencies() -> Result<()> {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .canonicalize()?;
+        let l = Lock::parse(&std::fs::read_to_string(root.join(LOCK_PATH))?)?;
+        for t in &l.tools {
+            let mut found = Vec::new();
+            path_dependencies(&root.join(&t.manifest), &mut found)?;
+            for dir in found {
+                assert!(
+                    t.paths.iter().any(|p| dir.starts_with(root.join(p))),
+                    "tools.lock: {} depends on {}, which its paths leave out",
+                    t.name,
+                    dir.display()
+                );
+            }
+        }
+        Ok(())
+    }
+
+    /// The prebuilt CLIs action computes the key in shell, so a job needs no
+    /// CLI to fetch one. It has to be the same key.
+    #[test]
+    fn the_actions_shell_key_is_this_key() -> Result<()> {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let action =
+            std::fs::read_to_string(root.join(".github/actions/prebuilt-clis/action.yml"))?;
+        let function: String = action
+            .lines()
+            .skip_while(|l| !l.contains("tool_key() {"))
+            .take_while(|l| {
+                l.trim() != "# Downloaded to its own name, and renamed only once it is verified."
+            })
+            .fold(String::new(), |text, l| text + l + "\n");
+        let l = Lock::parse(&std::fs::read_to_string(root.join(LOCK_PATH))?)?;
+        for t in &l.tools {
+            let out = Command::new("bash")
+                .args(["-c", &format!("{function}\ntool_key {}", t.name)])
+                .current_dir(&root)
+                .output()?;
+            assert_eq!(
+                String::from_utf8_lossy(&out.stdout).trim(),
+                key(&root, t, "HEAD")?,
+                "{}",
+                t.name
+            );
+        }
+        Ok(())
+    }
+
     /// tools-clis.yml and pull-request-ci.yml build a CLI with
     /// `cargo build --manifest-path <tool>/Cargo.toml --bin <tool>`.
     #[test]

@@ -2,7 +2,8 @@
 //! `chores land` are gone, since the merger Worker lands every change with
 //! its own code (forge decision 0007). Every job that runs a prebuilt
 //! `chores` does so only once its attestation names tools-chores.yml on
-//! main (forge decision 0006 amendment, adversarial review AR-01). A
+//! main, or tools-clis.yml for the CLIs pull requests fetch (forge decision
+//! 0006 amendment, adversarial review AR-01). A
 //! `.sha256` beside the binary in the same release proves nothing: whoever
 //! can replace one can replace both.
 
@@ -135,17 +136,114 @@ fn test_pull_request_ci_runs_attested_prebuilt_clis() {
             "pull-request-ci.yml compiles a CLI on every push ({compile}); fetch its release"
         );
     }
-    assert!(text.contains(&format!("CHORES_SIGNER: {SIGNER}")));
-    assert!(text.contains(
-        "CLIS_SIGNER: https://github.com/jimhillr/monorepo/.github/workflows/tools-clis.yml@refs/heads/main"
-    ));
-    assert!(text.contains("gh attestation verify"));
-    assert!(text.contains("--source-ref refs/heads/main --deny-self-hosted-runners"));
+    assert!(text.contains("uses: ./.github/actions/prebuilt-clis"));
     assert!(text.contains("attestations: read"));
+}
+
+fn prebuilt_action() -> String {
+    let path = get_repo_root().join(".github/actions/prebuilt-clis/action.yml");
+    fs::read_to_string(&path).unwrap_or_else(|e| panic!("reading {}: {e}", path.display()))
+}
+
+/// The one place pull request jobs fetch a CLI from: a binary gets its
+/// runnable name only after its attestation checks.
+#[test]
+fn test_prebuilt_clis_run_only_once_attested() {
+    let text = prebuilt_action();
+    assert!(text.contains(
+        "SIGNER: https://github.com/jimhillr/monorepo/.github/workflows/tools-clis.yml@refs/heads/main"
+    ));
+    assert!(text.contains("--cert-identity \"$SIGNER\""));
+    assert!(text.contains("--source-ref refs/heads/main --deny-self-hosted-runners"));
+    let verify = text.find("gh attestation verify");
+    let rename = text.find("mv \"$dir/$asset\" \"$dir/$1\"");
+    assert!(
+        matches!((verify, rename), (Some(v), Some(r)) if v < r),
+        "verify a download before it can run"
+    );
     assert!(
         !text.contains("sha256sum -c"),
         "a .sha256 from the same release proves nothing"
     );
+}
+
+/// The audit runs prebuilt CLIs on pull requests only: main's runs build
+/// from source, since some of their jobs hold deploy keys (forge decision
+/// 0006 amendment).
+#[test]
+fn test_the_audit_uses_prebuilt_clis_on_pull_requests_only() {
+    let yaml = parse("mise-projects.yml");
+    let jobs = yaml["jobs"]
+        .as_mapping()
+        .unwrap_or_else(|| panic!("mise-projects.yml has no jobs"));
+    let mut fetches = 0;
+    for (job, body) in jobs {
+        for step in body["steps"].as_sequence().into_iter().flatten() {
+            if step["uses"].as_str() == Some("./.github/actions/prebuilt-clis") {
+                assert_eq!(job.as_str(), Some("plan"), "only the plan job fetches CLIs");
+                assert_eq!(
+                    step["if"].as_str(),
+                    Some("github.event_name == 'pull_request'")
+                );
+                fetches += 1;
+            }
+        }
+    }
+    assert_eq!(fetches, 1);
+    let text = read("mise-projects.yml");
+    assert!(text.contains("JIMHILLR_TOOLS_DIR: ${{ steps.tools.outputs.dir }}"));
+    let audit =
+        fs::read_to_string(get_repo_root().join("standards/scripts/audit.sh")).unwrap_or_default();
+    assert!(audit.contains("JIMHILLR_TOOLS_DIR"));
+}
+
+/// tools-clis.yml publishes every CLI in tools.lock, for each change to one
+/// of its paths, under the key the action asks for.
+#[test]
+fn test_tools_clis_builds_every_locked_cli_when_it_changes() {
+    let lock = fs::read_to_string(get_repo_root().join("forge/ci/tools.lock")).unwrap_or_default();
+    let yaml = parse("tools-clis.yml");
+    let strings = |v: &serde_yaml::Value| -> Vec<String> {
+        v.as_sequence()
+            .into_iter()
+            .flatten()
+            .filter_map(|s| s.as_str().map(str::to_string))
+            .collect()
+    };
+    let built = strings(&yaml["jobs"]["build"]["strategy"]["matrix"]["tool"]);
+    let triggers = strings(&yaml["on"]["push"]["paths"]);
+    for line in lock.lines() {
+        if let Some(name) = line.strip_prefix("name = ") {
+            assert!(
+                built.contains(&name.replace('"', "")),
+                "{name} is not built"
+            );
+        }
+        let Some(paths) = line.strip_prefix("paths = [") else {
+            continue;
+        };
+        for path in paths.trim_end_matches(']').split(", ") {
+            let path = path.replace('"', "");
+            assert!(
+                triggers.iter().any(|t| {
+                    *t == path
+                        || t.strip_suffix("/**")
+                            .is_some_and(|d| path == d || path.starts_with(&format!("{d}/")))
+                }),
+                "a change to {path} starts no build"
+            );
+        }
+    }
+    let key = |text: &str| -> Vec<String> {
+        text.lines()
+            .map(str::trim)
+            .skip_while(|l| *l != "tool_key() {")
+            .take_while(|l| *l != "}")
+            .map(str::to_string)
+            .collect()
+    };
+    assert!(!key(&prebuilt_action()).is_empty());
+    assert_eq!(key(&prebuilt_action()), key(&read("tools-clis.yml")));
 }
 
 /// The CI image's attestation lives on GitHub, where `gh attestation verify`

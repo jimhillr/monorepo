@@ -6,7 +6,7 @@
 [[tool]]
 name = "chores"
 manifest = "chores/Cargo.toml"
-paths = ["chores", "auth_sdk/authz", "cost/Cargo.toml", "cost/model", "design_system/Cargo.toml", "design_system/favicon", "design_system/health", "operate/events/envelope", "pane/Cargo.toml", "pane/model", "pane/snapshot"]
+paths = ["chores", "access/Cargo.toml", "access/admin_area", "auth_sdk/authz", "cost/Cargo.toml", "cost/model", "design_system/Cargo.toml", "design_system/favicon", "design_system/health", "feedback/Cargo.toml", "feedback/model", "jimhillr/Cargo.toml", "jimhillr/model", "operate/events/envelope", "pane/Cargo.toml", "pane/model", "pane/snapshot"]
 
 [[tool]]
 name = "cost"
@@ -14,6 +14,16 @@ manifest = "cost/Cargo.toml"
 paths = ["cost", "design_system/Cargo.toml", "design_system/health", "evals/Cargo.toml", "evals/model"]
 
 [[tool]]
+name = "evals"
+manifest = "evals/Cargo.toml"
+paths = ["evals"]
+
+[[tool]]
 name = "risk"
 manifest = "risk/Cargo.toml"
 paths = ["cost/Cargo.toml", "cost/model", "design_system/Cargo.toml", "design_system/health", "risk"]
+
+[[tool]]
+name = "royalty"
+manifest = "royalty/Cargo.toml"
+paths = ["royalty"]

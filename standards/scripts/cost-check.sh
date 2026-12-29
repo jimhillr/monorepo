@@ -12,7 +12,8 @@
 #       Fail when the limit tables in standards/docs/free-tiers.md don't
 #       match standards/radar/limits.toml. Called by standards CI.
 #
-# The binary is built once into cost/target, so later runs take well under a
+# JIMHILLR_TOOLS_DIR (pull request CI) names a folder with a prebuilt `cost`.
+# Otherwise the binary is built once into cost/target, so later runs take well under a
 # second. Without cargo it prints a warning and exits 0; PR CI checks it.
 # Run from anywhere in the repo.
 set -uo pipefail
@@ -30,7 +31,8 @@ if ! command -v cargo >/dev/null 2>&1; then
   exit 0
 fi
 
-cost=(cargo run --quiet --manifest-path cost/Cargo.toml -p cost_cli --)
+cost=("${JIMHILLR_TOOLS_DIR:-}/cost")
+[ -n "${JIMHILLR_TOOLS_DIR:-}" ] && [ -x "${cost[0]}" ] || cost=(cargo run --quiet --manifest-path cost/Cargo.toml -p cost_cli --)
 
 if [ "$mode" = render-check ]; then
   "${cost[@]}" render --root . --check

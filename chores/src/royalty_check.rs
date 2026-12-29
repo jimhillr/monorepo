@@ -81,9 +81,13 @@ fn projects(root: &Path) -> Result<Vec<String>> {
         .collect())
 }
 
-/// Builds the royalty CLI and returns where cargo put it. Compiler errors
+/// The royalty CLI: pull request CI's prebuilt one, or built here, where
+/// cargo put it. Compiler errors
 /// go straight to our stderr.
 fn build(root: &Path) -> Result<PathBuf> {
+    if let Some(royalty) = crate::prebuilt::find("royalty") {
+        return Ok(royalty);
+    }
     let out = Command::new("cargo")
         .args(["build", "--quiet", "--manifest-path", MANIFEST])
         .args(["-p", "royalty_cli"])

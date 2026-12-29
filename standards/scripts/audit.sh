@@ -120,7 +120,12 @@ done
 # NAM-002, NAM-004 (errors), DOC-*, LIN-* (warnings): per-project checks.
 bash standards/scripts/project-check.sh || errors=$((errors + 1))
 
-chores=(cargo run --quiet --manifest-path chores/Cargo.toml --)
+# JIMHILLR_TOOLS_DIR (pull request CI, .github/actions/prebuilt-clis) holds
+# the CLIs main already built; one that isn't there is compiled.
+chores=("${JIMHILLR_TOOLS_DIR:-}/chores")
+[ -n "${JIMHILLR_TOOLS_DIR:-}" ] && [ -x "${chores[0]}" ] || chores=(cargo run --quiet --manifest-path chores/Cargo.toml --)
+cost=("${JIMHILLR_TOOLS_DIR:-}/cost")
+[ -n "${JIMHILLR_TOOLS_DIR:-}" ] && [ -x "${cost[0]}" ] || cost=(cargo run --quiet --manifest-path cost/Cargo.toml -p cost_cli --)
 if command -v cargo >/dev/null 2>&1; then
   # DOC-005 to DOC-008: every project's user guide (standards/docs/documentation.md#user-docs).
   "${chores[@]}" user-docs || errors=$((errors + 1))
@@ -197,7 +202,7 @@ bash standards/scripts/cost-check.sh
 # category, site-only, monetized or flags, that agrees with its sources
 # and money fields (cost/docs/api.md, cost decision 0005).
 if command -v cargo >/dev/null 2>&1; then
-  cargo run --quiet --manifest-path cost/Cargo.toml -p cost_cli -- api-check --root . || errors=$((errors + 1))
+  "${cost[@]}" api-check --root . || errors=$((errors + 1))
 fi
 
 # THR-*: per-project risk models against the security rules. Warnings

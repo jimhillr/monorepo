@@ -213,7 +213,9 @@ or a commit is gone, the check runs.
 `CI result` fails when an affected project neither ran nor was reused. The
 `plan` job's summary lists each reused project with a link to its run. The
 audit, the secret scan and the PR summaries run on every push, and Nightly
-CI reuses nothing.
+CI reuses nothing. On a pull request the audit runs our CLIs as `main` built
+them and compiles only one the change edits ([forge decision
+0006](../../forge/docs/decisions/0006-prebuilt-ci-tools.md)).
 
 A site built from the whole repo, such as pane (its snapshot reads every
 project), has a `# deploy-on-every-push` line in its `mise.toml`. Push runs

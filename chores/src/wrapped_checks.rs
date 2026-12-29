@@ -20,11 +20,19 @@ use anyhow::{Context, Result};
 pub struct Wrapped {
     /// The name in warnings, such as `evals check`.
     pub label: &'static str,
+    /// The CLI's program name, as in `forge/ci/tools.lock`.
+    pub tool: &'static str,
     /// The arguments to `cargo`.
     pub cargo_args: Vec<String>,
 }
 
-fn cargo_run(manifest: &str, package: &str, label: &'static str, args: &[String]) -> Wrapped {
+fn cargo_run(
+    tool: &'static str,
+    manifest: &str,
+    package: &str,
+    label: &'static str,
+    args: &[String],
+) -> Wrapped {
     let mut cargo_args: Vec<String> = [
         "run",
         "--quiet",
@@ -41,7 +49,25 @@ fn cargo_run(manifest: &str, package: &str, label: &'static str, args: &[String]
     .map(ToString::to_string)
     .collect();
     cargo_args.extend(args.iter().cloned());
-    Wrapped { label, cargo_args }
+    Wrapped {
+        label,
+        tool,
+        cargo_args,
+    }
+}
+
+impl Wrapped {
+    /// What to run: the prebuilt CLI with its own arguments, or cargo.
+    fn command(&self, prebuilt: Option<&Path>) -> Command {
+        let Some(program) = prebuilt else {
+            let mut cargo = Command::new("cargo");
+            cargo.args(&self.cargo_args);
+            return cargo;
+        };
+        let mut cli = Command::new(program);
+        cli.args(self.cargo_args.iter().skip_while(|a| *a != "--").skip(1));
+        cli
+    }
 }
 
 /// The files that turn the evals check on (EVL-*): any project's
@@ -67,6 +93,7 @@ pub fn evals(root: &Path) -> Result<Option<Wrapped>> {
         return Ok(None);
     }
     Ok(Some(cargo_run(
+        "evals",
         "evals/Cargo.toml",
         "evals_cli",
         "evals check",
@@ -91,7 +118,7 @@ pub fn threat(
         Some(p) => vec!["--projects".to_string(), p.to_string()],
         None => args.to_vec(),
     };
-    cargo_run("risk/Cargo.toml", "risk_cli", "risk check", &args)
+    cargo_run("risk", "risk/Cargo.toml", "risk_cli", "risk check", &args)
 }
 
 /// What happened when a wrapped check ran. Only `Failed` can fail the audit.
@@ -119,11 +146,11 @@ pub fn warning(label: &str, outcome: Outcome) -> Option<String> {
     }
 }
 
-/// Run a wrapped check with `cargo` from `root`, its output going straight
-/// to ours.
+/// Run a wrapped check from `root`, prebuilt or with `cargo`, its output
+/// going straight to ours.
 pub fn run(root: &Path, check: &Wrapped) -> Outcome {
-    match Command::new("cargo")
-        .args(&check.cargo_args)
+    match check
+        .command(crate::prebuilt::find(check.tool).as_deref())
         .current_dir(root)
         .status()
     {
@@ -178,6 +205,23 @@ mod tests {
             joined(&check),
             "run --quiet --manifest-path evals/Cargo.toml -p evals_cli -- check --root ."
         );
+    }
+
+    #[test]
+    fn a_prebuilt_cli_gets_the_same_arguments_as_the_built_one() {
+        let check = threat(&[], None, Some("pane,cost"));
+        let args = |c: &Command| {
+            c.get_args()
+                .map(|a| a.to_string_lossy().into_owned())
+                .collect::<Vec<_>>()
+                .join(" ")
+        };
+        let built = check.command(None);
+        assert_eq!(built.get_program(), "cargo");
+        assert!(args(&built).ends_with("-- check --root . --projects pane,cost"));
+        let prebuilt = check.command(Some(Path::new("/tools/risk")));
+        assert_eq!(prebuilt.get_program(), "/tools/risk");
+        assert_eq!(args(&prebuilt), "check --root . --projects pane,cost");
     }
 
     #[test]

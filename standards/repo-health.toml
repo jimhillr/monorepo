@@ -113,8 +113,8 @@ link = "https://github.com/jimhillr/monorepo/actions/workflows/tools-chores.yml"
 
 [[domain.row]]
 area = "Tools CLIs"
-runs = "Push to `main` that changes the `risk` or `cost` CLI (their paths in `forge/ci/tools.lock`)"
-checks = "Builds the `risk` and `cost` CLIs once per version, attests them and publishes each as a release, so pull request CI downloads them, after checking the attestation, instead of building them"
+runs = "Push to `main` that changes the `chores`, `cost`, `evals`, `risk` or `royalty` CLI (their paths in `forge/ci/tools.lock`)"
+checks = "Builds each of those CLIs once per version, attests them and publishes each as a release, so pull request CI downloads them, after checking the attestation, instead of building them"
 red = "a CLI release didn't build, so pull request CI builds that CLI itself (slower, still correct)"
 [[domain.row.badge]]
 alt = "Tools CLIs"

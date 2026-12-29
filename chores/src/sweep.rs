@@ -579,15 +579,15 @@ fn claimed_by(r: &LiveResource, claims: &Claims) -> Option<String> {
 
 /// The workflow that publishes a prebuilt tool release, if `name` is one.
 /// `tools-chores.yml` tags `chores` by its git tree, `chores-<tree sha>`;
-/// `tools-clis.yml` tags the `risk` and `cost` CLIs by their version key,
-/// `<tool>-<sha256>` (`chores tools key`). Jobs download the one
+/// `tools-clis.yml` tags every CLI in `forge/ci/tools.lock` by its version
+/// key, `<tool>-<sha256>` (`chores tools key`). Jobs download the one
 /// matching their commit.
 fn tool_release_workflow(name: &str) -> Option<&'static str> {
     let hex = |s: &str, len: usize| s.len() == len && s.bytes().all(|b| b.is_ascii_hexdigit());
     if name.strip_prefix("chores-").is_some_and(|t| hex(t, 40)) {
         return Some("tools-chores.yml");
     }
-    ["risk-", "cost-"]
+    ["chores-", "cost-", "evals-", "risk-", "royalty-"]
         .iter()
         .any(|p| name.strip_prefix(p).is_some_and(|k| hex(k, 64)))
         .then_some("tools-clis.yml")
@@ -788,11 +788,17 @@ review = "2027-01-01"
         let key = "ab".repeat(32); // a 64-hex version key
         let risk = format!("risk-{key}");
         let cost = format!("cost-{key}");
+        let evals = format!("evals-{key}");
+        let chores = format!("chores-{key}");
+        let royalty = format!("royalty-{key}");
         let short = "risk-0846aa295f0221ec51c2817471a9964059a1c52e";
         let live = Live {
             resources: vec![
                 live("release", &risk),
                 live("release", &cost),
+                live("release", &evals),
+                live("release", &chores),
+                live("release", &royalty),
                 live("release", short),
             ],
             ..Live::default()
@@ -800,6 +806,9 @@ review = "2027-01-01"
         let r = sweep(&live, &claims("", IAC, &[]), "2026-12-23");
         assert_eq!(status(&r, "release", &risk), "claimed");
         assert_eq!(status(&r, "release", &cost), "claimed");
+        for tool in [&evals, &chores, &royalty] {
+            assert_eq!(status(&r, "release", tool), "claimed");
+        }
         assert_eq!(status(&r, "release", short), "orphan");
         assert_eq!(
             tool_release_workflow(&risk),
