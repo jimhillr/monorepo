@@ -1,4 +1,4 @@
-import { test, expect, consent, stubFans, type Page } from './app';
+import { test, expect, consent, COUNTED, stubFans, type Page } from './app';
 import AxeBuilder from '@axe-core/playwright';
 
 /**
@@ -56,7 +56,7 @@ test('Accept turns on the experiment and its measurement', async ({ page }) => {
   await page.reload();
   await expect(page.locator('li.game').first()).toBeVisible();
   await expect.poll(() => page.evaluate(() => localStorage.getItem('bear_down.ab_id'))).toMatch(/^[0-9a-f]{13}$/);
-  await expect.poll(() => events.filter((e) => e.kind === 'exposure').length).toBe(1);
+  await expect.poll(() => events.filter((e) => e.kind === 'exposure').length, COUNTED).toBe(1);
 });
 
 test('Choose starts with nothing ticked and saves only what is ticked', async ({ page }) => {

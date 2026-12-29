@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, consent, stubFans, type Page } from './app';
+import { test, expect, consent, COUNTED, stubFans, type Page } from './app';
 import { pagesHeaders } from './pages-headers';
 
 /**
@@ -28,9 +28,9 @@ test.describe('a visitor who has not answered the privacy question', () => {
   test('is counted once a load, and nothing is kept for it', async ({ page }) => {
     const sent = await visits(page);
     await page.goto('/');
-    await expect.poll(() => sent).toEqual([{ starts: true }]);
+    await expect.poll(() => sent, COUNTED).toEqual([{ starts: true }]);
     await page.reload();
-    await expect.poll(() => sent).toEqual([{ starts: true }, { starts: false }]);
+    await expect.poll(() => sent, COUNTED).toEqual([{ starts: true }, { starts: false }]);
     expect(await kept(page)).toEqual([]);
   });
 
@@ -104,7 +104,7 @@ test.describe('the static pages', () => {
     await page.getByRole('link', { name: 'Money' }).click();
     await expect.poll(() => sent).toEqual([{ starts: true }, { starts: false }]);
     await page.getByRole('link', { name: 'Picks' }).click();
-    await expect.poll(() => sent).toEqual([{ starts: true }, { starts: false }, { starts: false }]);
+    await expect.poll(() => sent, COUNTED).toEqual([{ starts: true }, { starts: false }, { starts: false }]);
     // The app's own menu, back to a static page.
     await page.getByRole('navigation', { name: 'Site menu' }).getByRole('link', { name: 'Standings' }).click();
     await expect(page).toHaveTitle('A static page');

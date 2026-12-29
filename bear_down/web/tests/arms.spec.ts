@@ -1,4 +1,4 @@
-import { test, expect, consent, stubFans, type Page } from './app';
+import { test, expect, consent, COUNTED, stubFans, type Page } from './app';
 
 /**
  * The A/B test of the "doesn't matter" line (fan feedback plan, step 4).
@@ -25,7 +25,7 @@ for (const arm of ['a', 'b']) {
       await expect(
         page.getByText(/^(Latest game included: .+ \(\d{4}-\d{2}-\d{2}\)\.|No games of this season are included yet\.)$/),
       ).toBeVisible();
-      await expect.poll(() => events.filter((e) => e.kind === 'exposure').length).toBe(1);
+      await expect.poll(() => events.filter((e) => e.kind === 'exposure').length, COUNTED).toBe(1);
       expect(events[0]).toMatchObject({ kind: 'exposure', arm, team: 'CHI' });
       expect(events[0]).not.toHaveProperty('tab');
       // UAT: what each arm sees, in the PR's report.
@@ -48,7 +48,7 @@ test('without ?arm= the arm comes from the id kept in this browser', async ({ pa
   });
   const events = await stubFans(page);
   await page.goto('/');
-  await expect.poll(() => events.length).toBe(1);
+  await expect.poll(() => events.length, COUNTED).toBe(1);
   expect(events[0]).toMatchObject({ kind: 'exposure', arm: 'b' });
 });
 

@@ -1,4 +1,4 @@
-import { test, expect, consent, stubFans, type Page } from './app';
+import { test, expect, consent, COUNTED, stubFans, type Page } from './app';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -51,7 +51,7 @@ test.describe('Any team', { tag: '@req:BEAR-012' }, () => {
     await expect(page.locator('.bears h2')).toContainText('Chicago Bears');
     await expect(picker(page)).toHaveValue('CHI');
     await expect(picker(page).locator('option')).toHaveCount(32);
-    await expect.poll(() => events.length).toBe(1);
+    await expect.poll(() => events.length, COUNTED).toBe(1);
 
     await picker(page).selectOption({ label: 'Kansas City Chiefs' });
     await expect(page.locator('.bears h2')).toContainText('Kansas City Chiefs');

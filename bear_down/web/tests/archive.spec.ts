@@ -1,4 +1,4 @@
-import { test, expect, consent, stubFans, type Page } from './app';
+import { test, expect, consent, COUNTED, stubFans, type Page } from './app';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -83,7 +83,7 @@ test.describe('Past weeks @req:BEAR-014', () => {
     await page.goto('/?arm=a');
     await expect(page.locator('li.game').first()).toBeVisible();
     if (currentWeek !== null) {
-      await expect.poll(() => events.length).toBe(1);
+      await expect.poll(() => events.length, COUNTED).toBe(1);
     }
     const currentWeekName = (await shown(page).textContent()) ?? '';
 

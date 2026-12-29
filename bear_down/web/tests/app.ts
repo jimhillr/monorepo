@@ -73,6 +73,21 @@ export async function consent(page: Page, granted: string[]): Promise<void> {
 }
 
 /**
+ * How long to wait for a count (an exposure or a visit) the app sends. The app
+ * holds it until the scores first answer, for up to `LONGEST_MS`
+ * (`src/quiet.rs`, PERF-304), so Playwright's usual 5 seconds is too short
+ * whenever live scores are slow. Read from there, so the two can't drift apart.
+ */
+export const COUNTED = { timeout: longestHeldMs() + 5_000 };
+
+function longestHeldMs(): number {
+  const source = readFileSync(join(__dirname, '../src/quiet.rs'), 'utf8');
+  const ms = /const LONGEST_MS: u32 = ([0-9_]+);/.exec(source)?.[1];
+  if (!ms) throw new Error('LONGEST_MS not found in src/quiet.rs');
+  return Number(ms.replaceAll('_', ''));
+}
+
+/**
  * Answers what fans send, feedback and exposures, as the live Worker does
  * on the site's own origin (`live/src/fans.rs`), so no test reaches it. Each
  * body sent is kept with its route as `kind` (`feedback` or `exposure`). A visit
