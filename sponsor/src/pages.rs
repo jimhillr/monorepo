@@ -78,14 +78,24 @@ impl Look<'_> {
     }
 }
 
+/// Where and when the portal is answering.
+#[derive(Debug, Clone, Copy)]
+pub struct Site<'a> {
+    /// Its own address, such as `https://sponsor.jimhillr.com`.
+    pub origin: &'a str,
+    /// The year now, for the copyright line (COPY-103).
+    pub year: i64,
+}
+
 /// A page's title and description, for its head.
 struct Meta<'a> {
     title: &'a str,
     description: &'a str,
 }
 
-fn page(origin: &str, path: &str, meta: &Meta<'_>, look: Look, main: &str) -> String {
-    let origin = escape(origin.trim_end_matches('/'));
+fn page(site: Site<'_>, path: &str, meta: &Meta<'_>, look: Look, main: &str) -> String {
+    let origin = escape(site.origin.trim_end_matches('/'));
+    let copyright = design_system_copyright::html(site.year);
     let path = escape(path);
     let title = escape(meta.title);
     let description = escape(meta.description);
@@ -113,6 +123,7 @@ fn page(origin: &str, path: &str, meta: &Meta<'_>, look: Look, main: &str) -> St
 <footer class="site-footer">
 <p class="thanks-line">Every one of our apps is free. Sponsors are why.</p>
 <p class="fine">No cookies, no trackers and no JavaScript on this page. <a href="/">Every app you can sponsor</a> <span aria-hidden="true">·</span> <a href="/privacy">Privacy</a></p>
+<p class="fine">{copyright}</p>
 </footer>
 </body>
 </html>
@@ -161,7 +172,7 @@ fn app_hero(app: &App, eyebrow: &str, headline: &str, lede: &str) -> String {
 /// `/`: every app that takes sponsorship. Its links keep the `from=` tag
 /// that brought the person here.
 #[must_use]
-pub fn index(origin: &str, catalog: &Catalog, placement: Placement) -> String {
+pub fn index(site: Site<'_>, catalog: &Catalog, placement: Placement) -> String {
     let from = escape(placement.tag());
     let mut list = String::new();
     for app in &catalog.apps {
@@ -191,7 +202,7 @@ pub fn index(origin: &str, catalog: &Catalog, placement: Placement) -> String {
 {FACTS}"##
     );
     page(
-        origin,
+        site,
         "/",
         &Meta {
             title: "Sponsor our apps",
@@ -207,7 +218,7 @@ pub fn index(origin: &str, catalog: &Catalog, placement: Placement) -> String {
 /// with the reason.
 #[must_use]
 pub fn app(
-    origin: &str,
+    site: Site<'_>,
     app: &App,
     placement: Placement,
     open: Open,
@@ -248,7 +259,7 @@ pub fn app(
         url = escape(&app.url)
     );
     page(
-        origin,
+        site,
         &format!("/{id}"),
         &Meta {
             title: &format!("Sponsor {}", app.name),
@@ -321,7 +332,7 @@ fn form(app: &App, placement: Placement, open: Open, error: Option<&FormError>) 
 
 /// `/<app>/thanks`: after checkout. No upsell, no share buttons.
 #[must_use]
-pub fn thanks(origin: &str, app: &App) -> String {
+pub fn thanks(site: Site<'_>, app: &App) -> String {
     let name = escape(&app.name);
     let mut main = app_hero(
         app,
@@ -335,7 +346,7 @@ pub fn thanks(origin: &str, app: &App) -> String {
         url = escape(&app.url)
     );
     page(
-        origin,
+        site,
         &format!("/{}/thanks", app.id),
         &Meta {
             title: &format!("Thank you for sponsoring {}", app.name),
@@ -348,9 +359,9 @@ pub fn thanks(origin: &str, app: &App) -> String {
 
 /// Any path we don't serve.
 #[must_use]
-pub fn not_found(origin: &str) -> String {
+pub fn not_found(site: Site<'_>) -> String {
     page(
-        origin,
+        site,
         "/",
         &Meta {
             title: "Not found",
@@ -363,7 +374,7 @@ pub fn not_found(origin: &str) -> String {
 
 /// When the seat can't start a checkout right now.
 #[must_use]
-pub fn unavailable(origin: &str, app: &App) -> String {
+pub fn unavailable(site: Site<'_>, app: &App) -> String {
     let name = escape(&app.name);
     let mut main = app_hero(
         app,
@@ -377,7 +388,7 @@ pub fn unavailable(origin: &str, app: &App) -> String {
         id = escape(app.id.as_str())
     );
     page(
-        origin,
+        site,
         &format!("/{}", app.id),
         &Meta {
             title: "Please try again soon",
@@ -411,6 +422,10 @@ mod tests {
     use crate::go::{self, GoError};
 
     const ORIGIN: &str = "https://sponsor.example";
+    const SITE: Site<'static> = Site {
+        origin: ORIGIN,
+        year: 2027,
+    };
     const OPEN: Open = Open {
         taking_payments: true,
         min_cents: 500,
@@ -427,7 +442,7 @@ mod tests {
     /// The page `POST /go` answers a form with a mistake in it.
     fn sent_back(body: &str) -> Result<String, String> {
         match go::parse(body, &Catalog::committed()?, pay_core::Limits::default()) {
-            Err(GoError::Form(e)) => Ok(app(ORIGIN, &e.app, e.placement, OPEN, Some(&e))),
+            Err(GoError::Form(e)) => Ok(app(SITE, &e.app, e.placement, OPEN, Some(&e))),
             other => Err(format!("expected a form error, got {other:?}")),
         }
     }
@@ -478,7 +493,7 @@ mod tests {
 
     #[test]
     fn the_app_page_carries_the_link_tag_into_the_form() -> Result<(), String> {
-        let html = app(ORIGIN, &bear_down()?, Placement::MoneyPage, OPEN, None);
+        let html = app(SITE, &bear_down()?, Placement::MoneyPage, OPEN, None);
         assert!(html.contains(r#"<input type="hidden" name="from" value="money-page">"#));
         assert!(html.contains(r#"<input type="hidden" name="app" value="bear-down">"#));
         assert!(html.contains(r#"value="1000" checked"#));
@@ -501,21 +516,15 @@ mod tests {
             why: "x".to_owned(),
         };
         let mut pages = vec![
-            index(ORIGIN, &catalog, Placement::Banner),
-            not_found(ORIGIN),
-            privacy(ORIGIN, &crate::privacy::Manifest::committed()?),
+            index(SITE, &catalog, Placement::Banner),
+            not_found(SITE),
+            privacy(SITE, &crate::privacy::Manifest::committed()?),
             llms_txt(ORIGIN, &catalog),
         ];
         for a in &catalog.apps {
-            pages.push(app(
-                ORIGIN,
-                a,
-                Placement::Direct,
-                OPEN,
-                Some(&form_error(a)),
-            ));
-            pages.push(thanks(ORIGIN, a));
-            pages.push(unavailable(ORIGIN, a));
+            pages.push(app(SITE, a, Placement::Direct, OPEN, Some(&form_error(a))));
+            pages.push(thanks(SITE, a));
+            pages.push(unavailable(SITE, a));
         }
         for html in pages {
             for banned in [
@@ -537,17 +546,17 @@ mod tests {
     #[test]
     fn app_pages_wear_the_app_look_and_the_index_wears_jimhillr() -> Result<(), String> {
         let catalog = Catalog::committed()?;
-        let home = index(ORIGIN, &catalog, Placement::Banner);
+        let home = index(SITE, &catalog, Placement::Banner);
         assert!(home.contains(r#"data-theme="jimhillr""#));
         assert!(home.contains("ds-sunrise"));
         assert!(home.contains(r#"href="/bear-down?from=banner""#));
         assert!(!home.contains("/themes/"));
-        let bears = app(ORIGIN, &bear_down()?, Placement::Footer, OPEN, None);
+        let bears = app(SITE, &bear_down()?, Placement::Footer, OPEN, None);
         assert!(bears.contains(r#"data-theme="bears""#));
         assert!(bears.contains(r#"<link rel="stylesheet" href="/themes/bear-down.css">"#));
         assert!(bears.contains(r#"src="/icons/bear-down.svg""#));
         let cookbook = catalog.find("cookbook").ok_or("no cookbook")?;
-        let page = app(ORIGIN, cookbook, Placement::Footer, OPEN, None);
+        let page = app(SITE, cookbook, Placement::Footer, OPEN, None);
         assert!(page.contains(r#"data-theme="earthy""#));
         assert!(!page.contains("/themes/"), "earthy is in tokens.css");
         for sheet in ["/tokens.css", "/base.css", "/style.css"] {
@@ -562,7 +571,7 @@ mod tests {
             taking_payments: false,
             ..OPEN
         };
-        let html = app(ORIGIN, &bear_down()?, Placement::Direct, closed, None);
+        let html = app(SITE, &bear_down()?, Placement::Direct, closed, None);
         assert!(!html.contains("<form"));
         assert!(html.contains("opens soon"));
         Ok(())

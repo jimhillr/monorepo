@@ -7,6 +7,7 @@ use auth_sdk_edge_flags::access::{self, AccessPolicy};
 use auth_sdk_edge_flags::flags::{self, Cache};
 use auth_sdk_edge_flags::kv::KvFlags;
 use auth_sdk_edge_flags::webcrypto;
+use design_system_copyright::year_at;
 use worker::{Context, Date, Env, Headers, Request, RequestInit, Response, Result, Url, event};
 
 use crate::edge::{self, FLAGS, VALIDATORS};
@@ -84,7 +85,7 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
     let states = flags::load(store.as_ref(), FLAGS, cache, now_ms).await;
     let previewer = states.any_preview() && previewer(&req, &env).await;
     let html = asset.text().await?;
-    let Ok(body) = edge::page(&html, &states, previewer) else {
+    let Ok(body) = edge::page(&html, &states, previewer, year_at(now_ms / 1000)) else {
         return Response::error("Service unavailable", 503);
     };
     let headers = Headers::new();

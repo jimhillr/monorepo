@@ -223,7 +223,14 @@ fn test_nightly_ci_checks_every_project() {
 fn test_weekly_cd_redeploys_every_deploying_project() {
     let (_, parsed) = load("weekly-cd.yml");
     assert_eq!(parsed["name"].as_str(), Some("Weekly CD"));
-    assert!(!parsed["on"]["schedule"].is_null());
+    let crons: Vec<&str> = parsed["on"]["schedule"]
+        .as_sequence()
+        .into_iter()
+        .flatten()
+        .filter_map(|s| s["cron"].as_str())
+        .collect();
+    // The second is for the copyright year on pages built ahead (COPY-103).
+    assert_eq!(crons, ["30 10 * * 0", "10 8 1 1 *"]);
     let job = calls_mise_projects(&parsed);
     assert_eq!(job["with"]["base"].as_str(), Some(""));
     assert_eq!(job["with"]["deploy"].as_bool(), Some(true));

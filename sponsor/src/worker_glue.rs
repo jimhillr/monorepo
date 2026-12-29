@@ -9,13 +9,13 @@ use pay_core::{
 use pay_gate::client::Client;
 use pay_stripe::StripeSeat;
 use worker::{
-    AnalyticsEngineDataPointBuilder, Context, Env, Fetch, Headers, Method, Request, RequestInit,
-    Response, Result, event,
+    AnalyticsEngineDataPointBuilder, Context, Date, Env, Fetch, Headers, Method, Request,
+    RequestInit, Response, Result, event,
 };
 
 use crate::catalog::{Catalog, Seats};
 use crate::go::{self, GoError, MAX_BODY};
-use crate::pages::{self, Open};
+use crate::pages::{self, Open, Site};
 use crate::privacy::Manifest;
 use crate::routes::{self, Route, SECURITY_HEADERS};
 
@@ -111,6 +111,10 @@ async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
     let origin = env
         .var("PORTAL_ORIGIN")
         .map_or_else(|_| String::new(), |v| v.to_string());
+    let site = Site {
+        origin: &origin,
+        year: design_system_copyright::year_at(Date::now().as_millis() / 1000),
+    };
     let (Ok(catalog), Ok(seats)) = (Catalog::committed(), Seats::committed()) else {
         return text("the portal's catalog is invalid".into(), 500);
     };
@@ -127,19 +131,19 @@ async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
     match routes::route(&method, &req.path()) {
         Route::Index => {
             count(&env, "all", "view", from_tag(&req));
-            html(pages::index(&origin, &catalog, from_tag(&req)), 200)
+            html(pages::index(site, &catalog, from_tag(&req)), 200)
         }
         Route::App(id) => match catalog.find(&id) {
             Some(app) => {
                 let placement = from_tag(&req);
                 count(&env, app.id.as_str(), "view", placement);
-                html(pages::app(&origin, app, placement, open, None), 200)
+                html(pages::app(site, app, placement, open, None), 200)
             }
-            None => html(pages::not_found(&origin), 404),
+            None => html(pages::not_found(site), 404),
         },
         Route::Thanks(id) => match catalog.find(&id) {
-            Some(app) => html(pages::thanks(&origin, app), 200),
-            None => html(pages::not_found(&origin), 404),
+            Some(app) => html(pages::thanks(site, app), 200),
+            None => html(pages::not_found(site), 404),
         },
         Route::Health => text("live\n".into(), 200),
         Route::Ready => {
@@ -148,11 +152,11 @@ async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
         }
         Route::LlmsTxt => text(pages::llms_txt(&origin, &catalog), 200),
         Route::Privacy => match Manifest::committed() {
-            Ok(manifest) => html(pages::privacy(&origin, &manifest), 200),
+            Ok(manifest) => html(pages::privacy(site, &manifest), 200),
             Err(_) => text("the privacy manifest is invalid\n".into(), 500),
         },
         Route::MethodNotAllowed => text("method not allowed\n".into(), 405),
-        Route::NotFound => html(pages::not_found(&origin), 404),
+        Route::NotFound => html(pages::not_found(site), 404),
         Route::Go => {
             let client = Client::sent_by(|name| req.headers().get(name).ok().flatten());
             let limiter = env.rate_limiter("GO_LIMITER")?;
@@ -166,16 +170,13 @@ async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
             let body = String::from_utf8(body).unwrap_or_default();
             let go = match go::parse(&body, &catalog, seats.limits()) {
                 Ok(go) => go,
-                Err(GoError::UnknownApp) => return html(pages::not_found(&origin), 404),
+                Err(GoError::UnknownApp) => return html(pages::not_found(site), 404),
                 Err(GoError::Form(e)) => {
-                    return html(
-                        pages::app(&origin, &e.app, e.placement, open, Some(&e)),
-                        400,
-                    );
+                    return html(pages::app(site, &e.app, e.placement, open, Some(&e)), 400);
                 }
             };
             let Some(key) = key.ok().filter(|_| open.taking_payments) else {
-                return html(pages::app(&origin, &go.app, go.placement, open, None), 503);
+                return html(pages::app(site, &go.app, go.placement, open, None), 503);
             };
             let Ok(request) = go.checkout(&origin, seats.limits()) else {
                 return text("the portal's origin is not https\n".into(), 500);
@@ -191,7 +192,7 @@ async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
                 Err(error) => {
                     // The seat's error names no key and nothing about the person.
                     worker::console_error!("checkout failed for {}: {error}", go.app.id);
-                    html(pages::unavailable(&origin, &go.app), 502)
+                    html(pages::unavailable(site, &go.app), 502)
                 }
             }
         }

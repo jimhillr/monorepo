@@ -173,3 +173,19 @@ requirement = "JIMH-010"
 stages = ["cd"]
 kind = "cargo"
 filter = "jimh_010_live"
+
+# JIMH-011: Every page names the copyright for the current year
+
+[[eval]]
+id = "copyright-follows-the-year-read"
+requirement = "JIMH-011"
+stages = ["ci"]
+kind = "cargo"
+filter = "every_page_has_the_copyright_of_the_year_it_is_read"
+
+[[eval]]
+id = "live-copyright-this-year"
+requirement = "JIMH-011"
+stages = ["cd"]
+kind = "cargo"
+filter = "jimh_011_live"

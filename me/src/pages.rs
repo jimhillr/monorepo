@@ -2,6 +2,7 @@
 //! at build time (WEB-201: every word is in the HTML; the site ships no
 //! JavaScript).
 
+use design_system_copyright::{html, this_year};
 use dioxus::prelude::*;
 
 use crate::apps::App;
@@ -282,6 +283,7 @@ fn Footer(sponsor: bool) -> Element {
                 }
             }
             p { class: "fine", "No cookies, no trackers and no JavaScript on this site." }
+            p { class: "fine", dangerous_inner_html: html(this_year()) }
         }
     }
 }

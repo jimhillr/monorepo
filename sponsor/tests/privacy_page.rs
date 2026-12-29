@@ -6,11 +6,15 @@ use std::error::Error;
 use pay_core::Placement;
 use sponsor::catalog::Catalog;
 use sponsor::html::escape;
-use sponsor::pages::{self, Open};
+use sponsor::pages::{self, Open, Site};
 use sponsor::privacy::Manifest;
 use sponsor::routes::{Route, route};
 
 const ORIGIN: &str = "https://sponsor.example";
+const SITE: Site<'static> = Site {
+    origin: ORIGIN,
+    year: 2027,
+};
 
 #[test]
 fn spon_002_every_page_links_to_what_is_kept() -> Result<(), Box<dyn Error>> {
@@ -21,16 +25,16 @@ fn spon_002_every_page_links_to_what_is_kept() -> Result<(), Box<dyn Error>> {
         min_cents: 500,
         max_cents: 100_000,
     };
-    let privacy = pages::privacy(ORIGIN, &manifest);
+    let privacy = pages::privacy(SITE, &manifest);
     let mut all = vec![
-        pages::index(ORIGIN, &catalog, Placement::Direct),
-        pages::not_found(ORIGIN),
+        pages::index(SITE, &catalog, Placement::Direct),
+        pages::not_found(SITE),
         privacy.clone(),
     ];
     for app in &catalog.apps {
-        all.push(pages::app(ORIGIN, app, Placement::Direct, open, None));
-        all.push(pages::thanks(ORIGIN, app));
-        all.push(pages::unavailable(ORIGIN, app));
+        all.push(pages::app(SITE, app, Placement::Direct, open, None));
+        all.push(pages::thanks(SITE, app));
+        all.push(pages::unavailable(SITE, app));
     }
     for html in &all {
         assert!(html.contains(r#"<a href="/privacy">Privacy</a>"#));

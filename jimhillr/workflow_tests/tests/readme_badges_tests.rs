@@ -86,8 +86,8 @@ fn test_health_badges_point_at_existing_workflows() {
 }
 
 /// How often a cron expression runs, as the health table's `runs` words:
-/// a year in months is quarterly or monthly, a weekday is weekly, anything
-/// else is daily or more often.
+/// one month is yearly, some months quarterly, every month monthly, a weekday
+/// weekly, anything else daily or more often.
 fn cadence(cron: &str) -> &'static str {
     let fields: Vec<&str> = cron.split_whitespace().collect();
     let [_, _, day, month, weekday] = fields[..] else {
@@ -97,6 +97,7 @@ fn cadence(cron: &str) -> &'static str {
         ("*", _, "*") => "daily",
         ("*", _, _) => "weekly",
         (_, "*", _) => "monthly",
+        (_, month, _) if month.parse::<u8>().is_ok() => "yearly",
         _ => "quarterly",
     }
 }
@@ -107,6 +108,7 @@ fn test_cadence_of_a_cron() {
     assert_eq!(cadence("0 10 * * 0"), "weekly");
     assert_eq!(cadence("5 4 1 * *"), "monthly");
     assert_eq!(cadence("23 14 1 1,4,7,10 *"), "quarterly");
+    assert_eq!(cadence("10 8 1 1 *"), "yearly");
 }
 
 /// Pane turns a light red as "No report" when its next report is late for
@@ -147,6 +149,10 @@ fn test_health_rows_say_how_often_their_workflow_runs() {
                 serde_yaml::from_str(&workflow).unwrap_or_else(|e| panic!("parse {file}: {e}"));
             for cron in parsed["on"]["schedule"].as_sequence().into_iter().flatten() {
                 let cron = cron["cron"].as_str().unwrap_or_default();
+                // One more run a year makes no report late (Weekly CD).
+                if cadence(cron) == "yearly" {
+                    continue;
+                }
                 assert!(
                     runs.starts_with(cadence(cron)),
                     "{file} runs {} ({cron}), but its row in standards/repo-health.toml says {runs:?}: fix `runs` and run `chores repo-health --write`",

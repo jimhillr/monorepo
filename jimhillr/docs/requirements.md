@@ -104,3 +104,11 @@ change failure rate, will share this prefix
   version people are seeing (Jim, 2026-11-29).
 - Accept: `/version.json` and `/infoz` name the same deployed commit, and
   `/livez`, `/readyz`, `/startupz` and `/healthz` say the site is well.
+
+## JIMH-011: Every page names the copyright for the current year
+
+- Priority: must
+- Why: Jim, 2026-12-28: "we should have a copyright mention on every one of
+  our sites and products", with "a copyright for the current year".
+- Accept: every page's footer says "© [this year] Jim Hill"; the year
+  changes at New Year with no deploy, and is never typed by hand.

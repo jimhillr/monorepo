@@ -50,6 +50,8 @@ RUN --mount=type=cache,id=evals-registry,target=/usr/local/cargo/registry \
 FROM mirror.gcr.io/library/rust:1-alpine@sha256:1906bb6dd3d6de828a5b0707f06fb35c1f1de4e79c3bceb0193df54e7caa6d32 AS live-tests
 WORKDIR /src
 COPY auth_sdk/edge_flags auth_sdk/edge_flags
+COPY design_system/Cargo.toml design_system/Cargo.toml
+COPY design_system/copyright design_system/copyright
 COPY jimhillr jimhillr
 COPY psy_ents psy_ents
 ENV CARGO_TARGET_DIR=/target

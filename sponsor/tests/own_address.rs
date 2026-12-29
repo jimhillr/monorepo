@@ -5,7 +5,7 @@ use std::error::Error;
 
 use pay_core::Placement;
 use sponsor::catalog::Catalog;
-use sponsor::pages::{self, Open};
+use sponsor::pages::{self, Open, Site};
 
 const OWN: &str = "https://sponsor.jimhillr.com";
 
@@ -30,11 +30,15 @@ fn spon_001_the_deploy_names_its_own_address() -> Result<(), Box<dyn Error>> {
         min_cents: 500,
         max_cents: 100_000,
     };
-    let home = pages::index(&origin, &catalog, Placement::Direct);
+    let site = Site {
+        origin: &origin,
+        year: 2027,
+    };
+    let home = pages::index(site, &catalog, Placement::Direct);
     assert!(home.contains(&format!(r#"<link rel="canonical" href="{OWN}/">"#)));
     let llms = pages::llms_txt(&origin, &catalog);
     for app in &catalog.apps {
-        let page = pages::app(&origin, app, Placement::Direct, open, None);
+        let page = pages::app(site, app, Placement::Direct, open, None);
         let id = &app.id;
         assert!(page.contains(&format!(r#"<link rel="canonical" href="{OWN}/{id}">"#)));
         assert!(llms.contains(&format!("({OWN}/{id})")));

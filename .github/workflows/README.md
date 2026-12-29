@@ -175,7 +175,8 @@ Pacific (weekly, despite its name, since [forge decision 0009](../../forge/docs/
 toolchain or dependency releases show up within a week, even in quiet
 projects. **Weekly CD** runs Sundays at 2:30 AM Pacific in every project that deploys (has
 `DEPLOY_URL` or `DEPLOY_PRIVATE`), running `mise run ci` then `mise run deploy`, so expired
-secrets and broken deploys show up within a week. It needs the same
+secrets and broken deploys show up within a week. It also runs as the new year begins (12:10 AM Pacific on 1 January), so pages built
+ahead show the new copyright year ([COPY-103](../../standards/docs/copyright.md)). It needs the same
 Cloudflare secrets as `push-main.yml`. They are two workflows so the README
 has a separate badge for each.
 

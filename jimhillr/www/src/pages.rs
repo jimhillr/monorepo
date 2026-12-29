@@ -2,6 +2,7 @@
 //! at build time (WEB-201: every word is in the HTML; the site ships no
 //! JavaScript).
 
+use design_system_copyright::{html, this_year};
 use dioxus::prelude::*;
 
 use crate::catalog::{Listing, Stage};
@@ -265,6 +266,7 @@ fn Footer(flagged: bool) -> Element {
                 a { href: ME_URL, "Jim Hill" }
                 ". No cookies, no trackers and no JavaScript on this page."
             }
+            p { class: "fine", dangerous_inner_html: html(this_year()) }
         }
     }
 }

@@ -21,6 +21,7 @@ unsafe_code = "forbid"
 
 [dependencies]
 auth_sdk_edge_flags = { path = "../../auth_sdk/edge_flags" }
+design_system_copyright = { path = "../../design_system/copyright" }
 
 # The Worker glue only builds for wasm, so `cargo test` checks the rules
 # natively without it.

@@ -29,7 +29,7 @@ meets them when work on it resumes, unless its site is live.
 | A Dioxus app with its own footer or menu | `Copyright {}` from `design_system_dioxus` | The person's device |
 | A page a Worker writes | `html(year_at(seconds))` | The Worker's clock |
 | A page built ahead, with a Worker in front | `html(this_year())` in the build, `with_year` in the Worker | The Worker's clock |
-| A page built ahead, with no Worker and no script | `html(this_year())` in the build | The day it was built, so it needs [a rebuild each January](../../deploy/issues/rebuild-static-sites-each-january.md) |
+| A page built ahead, with no Worker and no script | `html(this_year())` in the build | The day it was built. [Weekly CD](../../.github/workflows/weekly-cd.yml) also runs on 1 January, and rebuilds every site that deploys |
 | A game or a native app | `notice(this_year())` | The person's device |
 
 A page built ahead is never the only source of the year where something

@@ -3,7 +3,7 @@
 
 use std::fmt::Write as _;
 
-use super::{Look, Meta, page};
+use super::{Look, Meta, Site, page};
 use crate::html::escape;
 use crate::privacy::Manifest;
 
@@ -16,7 +16,7 @@ const STRIPE_POLICY: &str = "https://stripe.com/privacy";
 
 /// The page.
 #[must_use]
-pub fn privacy(origin: &str, manifest: &Manifest) -> String {
+pub fn privacy(site: Site<'_>, manifest: &Manifest) -> String {
     let mut sent = String::new();
     for item in &manifest.sent {
         let _ = writeln!(
@@ -68,7 +68,7 @@ pub fn privacy(origin: &str, manifest: &Manifest) -> String {
 </div></section>"#
     );
     page(
-        origin,
+        site,
         "/privacy",
         &Meta {
             title: "Privacy · Sponsor our apps",
@@ -83,12 +83,15 @@ pub fn privacy(origin: &str, manifest: &Manifest) -> String {
 mod tests {
     use super::*;
 
-    const ORIGIN: &str = "https://sponsor.example";
+    const SITE: Site<'static> = Site {
+        origin: "https://sponsor.example",
+        year: 2027,
+    };
 
     #[test]
     fn says_what_we_keep_what_stripe_keeps_and_how_to_ask() -> Result<(), String> {
         let manifest = Manifest::committed()?;
-        let html = privacy(ORIGIN, &manifest);
+        let html = privacy(SITE, &manifest);
         for item in &manifest.sent {
             assert!(html.contains(&escape(&item.what)), "{}", item.what);
             assert!(html.contains(&escape(&item.kept)), "{}", item.kept);
@@ -104,7 +107,7 @@ mod tests {
     /// WEB-101: a title of at most 60 characters, a description of 70 to 160.
     #[test]
     fn title_and_description_fit_search_results() -> Result<(), String> {
-        let html = privacy(ORIGIN, &Manifest::committed()?);
+        let html = privacy(SITE, &Manifest::committed()?);
         let between = |from: &str, to: &str| {
             html.split_once(from)
                 .and_then(|(_, rest)| rest.split_once(to))

@@ -87,4 +87,4 @@ Findings, 2026-12-28, not legal advice. This settles what
   its key layout, the deploy fails loudly, and this site's code must follow.
 - Anyone can save the pictures. That is true of any page people can read.
 - The year in the copyright line is the last deploy's. Weekly CD redeploys
-  every Sunday, so it can lag a few days into January.
+  every Sunday and on 1 January, so it can lag by a few hours at New Year.

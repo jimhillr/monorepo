@@ -20,6 +20,9 @@
 !evals/model/src
 !auth_sdk/edge_flags/Cargo.toml
 !auth_sdk/edge_flags/src
+!design_system/Cargo.toml
+!design_system/copyright/Cargo.toml
+!design_system/copyright/src
 !jimhillr/www/Cargo.toml
 !jimhillr/www/Cargo.lock
 !jimhillr/www/src

@@ -1,5 +1,5 @@
 //! Check the live site against what this checkout says it should be: the
-//! `cd` evals of JIMH-001 to JIMH-010 (`../../docs/requirements.md`).
+//! `cd` evals of JIMH-001 to JIMH-011 (`../../docs/requirements.md`).
 //!
 //! Each test is ignored, because it needs the deployed site. The `cd evals`
 //! step of `mise-projects.yml` runs them after every deploy of
@@ -21,6 +21,7 @@ use std::path::{Path, PathBuf};
 use std::thread::sleep;
 use std::time::Duration;
 
+use design_system_copyright::{html, this_year};
 use www::catalog::{self, Listing};
 use www::pages::{self, Page};
 use www::site::TRAINING_CRAWLERS;
@@ -137,7 +138,7 @@ fn listings() -> Vec<Listing> {
 fn expected_home(listings: &[Listing]) -> String {
     let html = pages::document(Page::Home, listings, "");
     let states = edge::States::resolve(edge::FLAGS, &Ok(None));
-    edge::page(&html, &states, false).expect("rewrites")
+    edge::page(&html, &states, false, this_year()).expect("rewrites")
 }
 
 /// Each app card's HTML, in page order.
@@ -403,5 +404,19 @@ fn jimh_010_live_status_files_agree() {
         ensure(!commit.is_empty() && info["commit"] == commit, || {
             format!("/version.json says {commit:?}, /infoz {}", info["commit"])
         })
+    });
+}
+
+#[test]
+#[ignore = "needs the deployed site"]
+fn jimh_011_live_copyright_names_this_year() {
+    eventually(|| {
+        let line = html(this_year());
+        for reply in visitor_pages()? {
+            ensure(reply.body.contains(&line), || {
+                format!("no {line:?} on the page:\n{}", reply.body)
+            })?;
+        }
+        Ok(())
     });
 }

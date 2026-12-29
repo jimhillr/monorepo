@@ -13,6 +13,11 @@ name: Weekly CD
   schedule:
     # Weekly Sunday 2:30 AM Pacific Time (10:30 AM UTC), after Nightly CI (forge decision 0009)
     - cron: '30 10 * * 0'
+    # And as the new year begins in Pacific Time (8:10 AM UTC, 1 January):
+    # a page built ahead shows the copyright year it was built in
+    # (COPY-103, standards/docs/copyright.md), so it can't wait for Sunday,
+    # nor for that day's live checks (9:25 AM UTC, operate/job_runner)
+    - cron: '10 8 1 1 *'
   workflow_dispatch:
 
 permissions:

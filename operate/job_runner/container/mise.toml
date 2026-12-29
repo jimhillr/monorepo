@@ -12,6 +12,7 @@
 # affected-by: ../../../chores/license_rules
 # It carries the sites' Rust live tests, so a changed promise is checked:
 # affected-by: ../../../jimhillr/www
+# affected-by: ../../../design_system/copyright
 # affected-by: ../../../psy_ents/site
 
 [tools]

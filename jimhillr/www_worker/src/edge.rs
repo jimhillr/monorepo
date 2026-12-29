@@ -3,6 +3,7 @@
 
 use auth_sdk_edge_flags::rewrite::RewriteError;
 pub use auth_sdk_edge_flags::{Flag, State, States, StoreError};
+use design_system_copyright::with_year;
 
 /// The sponsor buttons and links. In preview until the sponsor portal
 /// takes live payments (`sponsor/docs/live-readiness.md`), so only Jim
@@ -44,14 +45,21 @@ pub fn is_html(content_type: Option<&str>) -> bool {
     })
 }
 
-/// `html` as a visitor sees it under `states`.
+/// `html` as a visitor sees it under `states`, with its copyright line in
+/// `year` (COPY-103), whenever it was built.
 ///
 /// # Errors
 ///
 /// A [`RewriteError`] when the page can't be rewritten; serve an error,
 /// never the page unchanged.
-pub fn page(html: &str, states: &States, previewer: bool) -> Result<String, RewriteError> {
-    auth_sdk_edge_flags::strip(html, |key| states.shows(key, previewer))
+pub fn page(
+    html: &str,
+    states: &States,
+    previewer: bool,
+    year: i64,
+) -> Result<String, RewriteError> {
+    let shown = auth_sdk_edge_flags::strip(html, |key| states.shows(key, previewer))?;
+    Ok(with_year(&shown, year))
 }
 
 /// `Cache-Control` for a rewritten page: `private` whenever a flag is in
@@ -118,7 +126,7 @@ mod tests {
     }
 
     fn shows_sponsor(states: &States, previewer: bool) -> bool {
-        page(HTML, states, previewer)
+        page(HTML, states, previewer, 2027)
             .unwrap_or_default()
             .contains("Sponsor")
     }
@@ -155,7 +163,19 @@ mod tests {
     #[test]
     fn undeclared_flags_are_always_removed() {
         let states = stored(r#"{"unknown":"on"}"#);
-        assert!(!page(HTML, &states, true).unwrap_or_default().contains("<p"));
+        assert!(
+            !page(HTML, &states, true, 2027)
+                .unwrap_or_default()
+                .contains("<p")
+        );
+    }
+
+    #[test]
+    fn a_page_built_last_year_is_served_with_this_year() {
+        use design_system_copyright::html;
+        let built = format!("<footer>{}</footer>", html(2026));
+        let served = page(&built, &stored("{}"), false, 2027).unwrap_or_default();
+        assert_eq!(served, format!("<footer>{}</footer>", html(2027)));
     }
 
     #[test]

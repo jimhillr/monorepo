@@ -5,6 +5,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use design_system_copyright::{html, this_year};
 use www::catalog::{self, Stage};
 use www::site::{self, Deploy, Paths};
 use www::{Features, SPONSOR_URL};
@@ -278,7 +279,8 @@ fn uses_the_design_systems_jimhillr_theme() {
 fn through_worker(out: &Path, state: &str, previewer: bool) -> String {
     let stored = Ok(Some(format!(r#"{{"sponsor":"{state}"}}"#)));
     let states = www_worker::edge::States::resolve(www_worker::edge::FLAGS, &stored);
-    www_worker::edge::page(&read(out, "index.html"), &states, previewer).expect("rewrites")
+    www_worker::edge::page(&read(out, "index.html"), &states, previewer, this_year())
+        .expect("rewrites")
 }
 
 /// The sponsor buttons stay off the public site until the portal takes
@@ -304,8 +306,26 @@ fn sponsor_buttons_show_only_where_the_flag_allows() {
     // A KV failure falls back to the code default, preview.
     let failed = Err(www_worker::edge::StoreError("KV down".into()));
     let states = www_worker::edge::States::resolve(www_worker::edge::FLAGS, &failed);
-    let html = www_worker::edge::page(&read(&out, "index.html"), &states, false).expect("rewrites");
+    let html = www_worker::edge::page(&read(&out, "index.html"), &states, false, this_year())
+        .expect("rewrites");
     assert_eq!(has_sponsor(&html), 0);
+}
+
+/// Built in one year and read in the next, each page shows the next
+/// (COPY-103): the edge Worker brings the line up to date.
+#[test]
+fn every_page_has_the_copyright_of_the_year_it_is_read() {
+    let out = build("copyright");
+    let states = www_worker::edge::States::resolve(www_worker::edge::FLAGS, &Ok(None));
+    let next = this_year() + 1;
+    for page in ["index.html", "security.html", "404.html"] {
+        let built = read(&out, page);
+        let (_, footer) = built.split_once("<footer").expect("a footer");
+        assert!(footer.contains(&html(this_year())), "{page} as built");
+        let served = www_worker::edge::page(&built, &states, false, next).expect("rewrites");
+        assert!(served.contains(&html(next)), "{page} next year");
+        assert!(!served.contains(&html(this_year())), "{page} next year");
+    }
 }
 
 /// Files the Worker doesn't rewrite never carry a sponsor part.

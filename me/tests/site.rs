@@ -3,6 +3,7 @@
 use std::fs;
 use std::path::PathBuf;
 
+use design_system_copyright::{html, this_year};
 use me::Features;
 use me::site::{self, Deploy, Paths};
 
@@ -255,6 +256,16 @@ fn a_card_naming_a_missing_icon_fails_the_build() {
     };
     let err = site::build(&paths, &Deploy::default());
     assert!(err.is_err_and(|e| e.to_string().contains("missing icon nope")));
+}
+
+#[test]
+fn every_page_has_this_years_copyright() {
+    let out = build("copyright");
+    for page in PAGES {
+        let text = read(&out, page);
+        let (_, footer) = text.split_once("<footer").unwrap_or_default();
+        assert!(footer.contains(&html(this_year())), "{page}");
+    }
 }
 
 #[test]

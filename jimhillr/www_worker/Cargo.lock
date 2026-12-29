@@ -160,6 +160,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "design_system_copyright"
+version = "0.1.0"
+
+[[package]]
 name = "digest"
 version = "0.11.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1111,6 +1115,7 @@ name = "www_worker"
 version = "0.1.0"
 dependencies = [
  "auth_sdk_edge_flags",
+ "design_system_copyright",
  "worker",
 ]
 
