@@ -434,7 +434,8 @@ What it says:
   themselves.
 - **The grid still earns its place**: it is how the method is explained, and
   a list of a team's biggest threats for fans is its rows in order, with no
-  rule of its own.
+  rule of its own. What a row is, and how the 1 seed, the division and a wild
+  card go in one list, is in [its own plan](2026-12-biggest-threats.md).
 
 The sampling program is not in the repo and never will be.
 

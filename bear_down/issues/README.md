@@ -151,3 +151,13 @@ settles more games in time. Nothing waits for either.
 [ties-in-the-clinching-answers](ties-in-the-clinching-answers.md) counts fewer
 of the ties still to come, for later.
 `exact-9` is done: a tie that can't change the goal no longer holds it back.
+
+## Biggest threats
+
+Goal (Jim, 2026-12-29): one list of a team's biggest threats on the site,
+with a way for fans to say where they disagree. A threat to the 1 seed, to
+the division and to a wild card are one number in one unit
+([the plan](../docs/plans/2026-12-biggest-threats.md)). It reads what the
+method already adds up and changes no pick. `threats-1` works out the rows;
+`threats-2`, the list on the site, needs it and starts with a picture for
+Jim.
