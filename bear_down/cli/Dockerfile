@@ -11,7 +11,7 @@
 
 # Build stage: the toolchain lives here and never ships (IMG-003). Alpine's
 # Rust image is musl already, so the binary is static (IMG-004).
-FROM mirror.gcr.io/library/rust:1-alpine@sha256:1906bb6dd3d6de828a5b0707f06fb35c1f1de4e79c3bceb0193df54e7caa6d32 AS build
+FROM mirror.gcr.io/library/rust:1-alpine@sha256:5ae9033c41e3c7a416c4f3bb2599be3c4362c479c87001242cb51f0a7146837d AS build
 # What the binary reports on /infoz; Push Main CI/CD sets them (IMG-007).
 ARG DEPLOY_COMMIT
 ARG DEPLOY_TIME
