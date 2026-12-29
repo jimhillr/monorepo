@@ -1,8 +1,11 @@
 //! Opens the real window on a display of its own (Xvfb) and practices a
-//! letter in it with a real mouse (`xdotool`), as a learner on a computer
-//! does (sparkhill decision 0009 item 1).
+//! letter, a word and a capital in it with a real mouse (`xdotool`), as a
+//! learner on a computer does (sparkhill decision 0009 item 1), then opens
+//! its other pages. `strace` watches the whole time, and the test fails if
+//! the app or its web view reaches for the network: a learner without an
+//! account needs no connection (SPRK-035).
 //!
-//! The window ends the program it runs in when it closes, so [`a_letter_is_practiced_in_the_window`] starts this test
+//! The window ends the program it runs in when it closes, so [`practicing_in_the_window_makes_no_network_request`] starts this test
 //! program again for [`in_the_window`] alone.
 
 use dioxus::desktop::tao::event_loop::EventLoopBuilder;
@@ -18,8 +21,8 @@ use std::time::{Duration, Instant};
 const PATIENCE: Duration = Duration::from_secs(60);
 
 #[test]
-fn a_letter_is_practiced_in_the_window() {
-    let missing: Vec<&str> = ["xvfb-run", "xdotool"]
+fn practicing_in_the_window_makes_no_network_request() {
+    let missing: Vec<&str> = ["xvfb-run", "xdotool", "strace"]
         .into_iter()
         .filter(|tool| Command::new(tool).arg("--help").output().is_err())
         .collect();
@@ -31,8 +34,13 @@ fn a_letter_is_practiced_in_the_window() {
     // A home of its own, so nothing is kept from or for another run.
     let home = std::env::temp_dir().join(format!("blue-eel-window-{}", std::process::id()));
     std::fs::create_dir_all(&home).expect("a home folder");
+    let trace = home.join("network.txt");
     let run = Command::new("xvfb-run")
         .args(["-a", "-s", "-screen 0 1024x768x24"])
+        // Every process the app starts, the web view's own included.
+        .args(["strace", "-f", "-qq", "--seccomp-bpf"])
+        .args(["-e", "trace=connect,sendto,sendmsg,sendmmsg", "-o"])
+        .arg(&trace)
         .arg(std::env::current_exe().expect("this test program"))
         .args(["--exact", "native::window_test::in_the_window"])
         .args(["--ignored", "--nocapture"])
@@ -41,6 +49,7 @@ fn a_letter_is_practiced_in_the_window() {
         .env("XDG_CACHE_HOME", home.join("cache"))
         .output()
         .expect("xvfb-run");
+    let trace = std::fs::read(&trace).unwrap_or_default();
     let _ = std::fs::remove_dir_all(&home);
     let said = String::from_utf8_lossy(&run.stdout);
     assert!(
@@ -48,13 +57,62 @@ fn a_letter_is_practiced_in_the_window() {
         "{said}\n{}",
         String::from_utf8_lossy(&run.stderr)
     );
+    let trace = String::from_utf8_lossy(&trace);
+    // Dioxus draws the page over a socket on this device, so a trace
+    // without one watched nothing.
+    assert!(trace.lines().any(stays_here), "strace saw no socket");
+    let requests: Vec<&str> = trace.lines().filter(|call| leaves(call)).collect();
+    assert!(
+        requests.is_empty(),
+        "the app reached for the network:\n{}",
+        requests.join("\n")
+    );
 }
 
-/// What [`in_the_window`] says once the letter was right.
+/// Whether `call`, a line of `strace`, is to an internet address.
+fn to_an_address(call: &str) -> bool {
+    call.contains("sa_family=AF_INET")
+}
+
+/// Whether `call` is to this device itself. Port 53 isn't: a computer's own
+/// name server passes the question on.
+fn stays_here(call: &str) -> bool {
+    to_an_address(call)
+        && (call.contains("\"127.0.0.1\"") || call.contains("\"::1\""))
+        && !call.contains("htons(53)")
+}
+
+/// Whether `call` reaches for the network: another device's address, or
+/// the system asked to look up a name.
+fn leaves(call: &str) -> bool {
+    (to_an_address(call) && !stays_here(call)) || call.contains("io.systemd.Resolve")
+}
+
+#[test]
+fn a_request_or_a_name_lookup_counts_as_the_network() {
+    for call in [
+        r#"9 connect(5, {sa_family=AF_INET, sin_port=htons(443), sin_addr=inet_addr("192.0.2.1")}, 16) = 0"#,
+        r#"9 connect(5, {sa_family=AF_INET6, sin6_port=htons(443), sin6_flowinfo=htonl(0), inet_pton(AF_INET6, "2001:db8::1", &sin6_addr), sin6_scope_id=0}, 28 <unfinished ...>"#,
+        r#"9 connect(5, {sa_family=AF_INET, sin_port=htons(53), sin_addr=inet_addr("127.0.0.53")}, 16) = 0"#,
+        r#"9 connect(5, {sa_family=AF_INET, sin_port=htons(53), sin_addr=inet_addr("127.0.0.1")}, 16) = 0"#,
+        r#"9 connect(5, {sa_family=AF_UNIX, sun_path="/run/systemd/resolve/io.systemd.Resolve"}, 42) = 0"#,
+    ] {
+        assert!(leaves(call) && !stays_here(call), "{call}");
+    }
+    for call in [
+        r#"9 connect(5, {sa_family=AF_INET, sin_port=htons(40001), sin_addr=inet_addr("127.0.0.1")}, 16) = 0"#,
+        r#"9 connect(5, {sa_family=AF_UNIX, sun_path=@"/tmp/.X11-unix/X99"}, 20) = 0"#,
+        r#"9 sendmsg(5, {msg_name=NULL, msg_namelen=0}, MSG_NOSIGNAL) = 8"#,
+    ] {
+        assert!(!leaves(call), "{call}");
+    }
+}
+
+/// What [`in_the_window`] says once every page has worked.
 const PRACTICED: &str = "the window: Great job!";
 
 #[test]
-#[ignore = "a_letter_is_practiced_in_the_window starts it on its own display"]
+#[ignore = "practicing_in_the_window_makes_no_network_request starts it on its own display"]
 fn in_the_window() {
     // The test harness runs each test on a thread of its own.
     let events = EventLoopBuilder::with_user_event()
@@ -89,7 +147,7 @@ fn Practiced() -> Element {
     rsx! { crate::App {} }
 }
 
-/// Goes from the home page to letter practice and traces b.
+/// Traces a letter, a word and a capital, then opens the other pages.
 async fn practice(page: &Page) -> Result<(), String> {
     page.run::<()>(
         "window.refused = []; \
@@ -99,11 +157,20 @@ async fn practice(page: &Page) -> Result<(), String> {
     .await?;
     every_call_is_answered(page).await?;
     page.press("Try a letter").await?;
-    page.press("Start").await?;
-    page.press("I'm Ready to Try").await?;
-    page.trace().await?;
-    page.press("Done").await?;
-    page.wait_for("Great job!").await?;
+    page.practice_one().await?;
+    for level in ["Word Practice", "Capital Practice"] {
+        page.press(level).await?;
+        page.wait_for("Click start").await?;
+        page.practice_one().await?;
+    }
+    for (name, words) in [
+        ("Practice settings", "Each student's progress"),
+        ("Help", "How to practice a letter"),
+        ("Privacy", "What is never kept"),
+    ] {
+        page.press(name).await?;
+        page.wait_for(words).await?;
+    }
     let styled: String = page
         .run("return getComputedStyle(document.querySelector('.app-header-row')).display;")
         .await?;
@@ -182,11 +249,20 @@ impl Page {
         Ok(())
     }
 
+    /// Traces what this level shows first, until it is right.
+    async fn practice_one(&self) -> Result<(), String> {
+        self.press("Start").await?;
+        self.press("I'm Ready to Try").await?;
+        self.trace().await?;
+        self.press("Done").await?;
+        self.wait_for("Great job!").await
+    }
+
     /// Clicks the button or link named `name`, once it is there and ready.
     async fn press(&self, name: &str) -> Result<(), String> {
         let find = format!(
-            "const named = [...document.querySelectorAll('main button, main a')].find((e) => \
-             !e.disabled && (e.getAttribute('aria-label') || e.innerText).trim() === {name:?}); \
+            "const named = [...document.querySelectorAll('main button, main a, .rail a')].find((e) => \
+             !e.disabled && (e.getAttribute('aria-label') || e.innerText).trim().split('\\n')[0] === {name:?}); \
              if (!named) return null; \
              named.scrollIntoView({{ block: 'center' }}); \
              const box = named.getBoundingClientRect(); \

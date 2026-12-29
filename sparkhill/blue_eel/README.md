@@ -372,12 +372,18 @@ bench for the tablet apps, and nobody is offered it yet.
 - **Its content security policy** (`src/native/page.rs`) is the web app's,
   tested against it, with what a Dioxus window can't do without: inline
   scripts and `eval`, which Dioxus uses itself. It names no website at all.
-- **Left out:** the Bevy practice screen.
+- **It is the website's app** ([SPRK-035](../docs/requirements.md)): the
+  same pages and components, with no page of its own. Only what the
+  decision's [table](../docs/decisions/0009-native-apps.md#what-differs-and-why)
+  lists may differ, and the code for it stays in `src/native/` and
+  `src/device/native.rs`.
 
-Accounts and the other pages that need the network are still there and
-don't work in the window; [native-1-practice-only](../issues/native-1-practice-only.md)
-takes them out, and [native-1-progress-in-a-file](../issues/native-1-progress-in-a-file.md)
-moves progress out of the web view's storage.
+Not working yet: signing in, and everything else that needs the network.
+[native-1-reach-the-api](../issues/native-1-reach-the-api.md) and
+[native-1-sign-in](../issues/native-1-sign-in.md) bring them, and
+[native-1-progress-in-a-file](../issues/native-1-progress-in-a-file.md)
+moves progress out of the web view's storage. The Bevy practice screen is
+left out while it is on trial.
 
 ## Testing
 
@@ -413,10 +419,12 @@ the machine's Chromium and leaves `@network` tests to PR CI.
 
 `mise run native` runs the Rust tests again in the native app's build, and
 `src/native/window_test.rs` opens the real window on a virtual display
-(`xvfb-run`), clicks from the home page to letter practice with a mouse
-(`xdotool`), traces b and waits for "Great job!". It fails if the page's
-policy refused anything. Without WebKit or those two tools it skips itself
-outside CI and says so.
+(`xvfb-run`), practices a letter, a word and a capital with a mouse
+(`xdotool`), and opens Practice settings, Help and Privacy. It fails if the
+page's policy refused anything, or if `strace` sees the app or its web view
+reach for any address but this device, a name lookup included: a learner
+without an account needs no connection. Without WebKit or those three tools
+it skips itself outside CI and says so.
 
 `e2e/guardian-worker.spec.ts` runs a guardian end to end (sparkhill
 decision 0006) against the real API Worker: it builds

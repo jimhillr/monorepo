@@ -44,7 +44,7 @@ description = "Install the web view, a virtual display and a mouse for it on Lin
 run = """
 mise run //:webview:deps
 if [ -n "${CI:-}" ] && command -v apt-get >/dev/null; then
-  sudo apt-get install -y xvfb xdotool
+  sudo apt-get install -y xvfb xdotool strace
 fi
 """
 
@@ -59,10 +59,14 @@ if [ -z "${CI:-}" ] && ! pkg-config --exists webkit2gtk-4.1 2>/dev/null; then
   echo "native: the native app is not checked here (no webkit2gtk-4.1); PR CI checks it" >&2
   exit 0
 fi
+status=0
 native=(--no-default-features --features native)
 cargo clippy "${native[@]}" -- -D warnings
 cargo build "${native[@]}"
-bash "$(git rev-parse --show-toplevel)/standards/scripts/evals.sh" report native-test cargo test "${native[@]}"
+bash "$(git rev-parse --show-toplevel)/standards/scripts/evals.sh" report native-test cargo test "${native[@]}" || status=$?
+# The evals read one cargo log, so they find the window's test in it too.
+cat target/evals-reports/native-test.log >> target/evals-reports/cargo-test.log
+exit "$status"
 '''
 
 [tasks."dev:native"]

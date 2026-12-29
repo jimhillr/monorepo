@@ -13,12 +13,12 @@ cover the **Spark Hill website** (`website`, deployed by `cloudflare` to
 <https://sparkhill.jimhillr.com>), the public page for Spark Hill's reading
 tutoring. An agent drafted those on 2026-12-22 from the site, its README
 and its e2e tests. SPRK-024 to SPRK-026 and
-SPRK-029 to SPRK-034 are Blue Eel again: its questions for the experts,
+SPRK-029 to SPRK-035 are Blue Eel again: its questions for the experts,
 their notes on the practice, the page a new expert starts on, deleting an
 account, what is new since each expert last looked, how often each tracing
 check agrees with them, agents reading what the experts wrote, what a
-guardian controls about their learners, and what happens to a child a
-teacher adds at school.
+guardian controls about their learners, what happens to a child a
+teacher adds at school, and how the native app matches the website.
 
 Drafted by an agent on 2026-11-27 from the web app's README, the "Blue Eel
 parity" epic in [issues/README.md](../issues/README.md), the parity PRs
@@ -397,6 +397,22 @@ load it since 2026-11-27; the gaps that turned up are in
   back. The history names nobody. The lawyer review (HUM-EQXE) of school
   consent and the notice's wording is pending; until it is done the flag
   goes on only for teachers the admin picks.
+
+## SPRK-035: The native app works like the website
+
+- Priority: must
+- Why: Jim, 2026-12-29: "The native app should work exactly like the
+  webapp. It should be basically the same code. Only minor changes for
+  platform reasons." A family or teacher who knows one knows the other, and
+  a fix or a privacy promise reaches both.
+- Accept: the app has every page and feature of the website, for learners,
+  guardians, educators, experts and the admin, behind the same flags, built
+  from the same code. It differs only where
+  [decision 0009](decisions/0009-native-apps.md#what-differs-and-why) lists
+  a platform reason. Every other Blue Eel requirement holds in it too: a
+  learner practicing without an account sends nothing (SPRK-006), and in
+  the app that practice, Practice settings, Help and Privacy need no
+  connection, from the first time it opens.
 
 ## SPRK-018: Search engines and agents can read every page
 

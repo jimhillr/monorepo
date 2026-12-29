@@ -2418,3 +2418,16 @@ path = "/api/agent/feedback"
 status = 401
 body_contains = "ask the admin for access first"
 description = "The live API gives the experts' feedback to nobody without a token the admin approved."
+
+# SPRK-035: The native app works like the website. Its test runs in
+# blue_eel's `mise run native`, on Linux. The app has no production evals
+# until it is released, and evals for its accounts come with
+# issues/native-1-sign-in.md.
+
+[[eval]]
+id = "native-app-practices-with-no-network"
+requirement = "SPRK-035"
+stages = ["ci"]
+kind = "cargo"
+filter = "practicing_in_the_window_makes_no_network_request"
+description = "In the app's real window, under strace: a letter, a word and a capital are practiced and Practice settings, Help and Privacy opened, on the website's own pages, and neither the app nor its web view connects or sends to any address but this device."

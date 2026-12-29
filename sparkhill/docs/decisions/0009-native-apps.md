@@ -1,6 +1,7 @@
 # 0009. Blue Eel gets native apps, built from the web app's own code
 
-- Status: Accepted (Jim, 2026-12-25: "Approve as written")
+- Status: Accepted (Jim, 2026-12-25: "Approve as written"); item 3 changed
+  2026-12-29 at Jim's ask
 - Date: 2026-12-24
 - Deciders: Jim
 - Asked by: Jim, 2026-12-24: "Yes let's design and roadmap launching iOS
@@ -57,12 +58,15 @@ Choose **B**. Each item is a default, so Jim can answer "yes to all".
 2. **Tablets first, then computers.** iPad and Android tablets, then
    Linux, Windows and macOS. Phones keep the web app. Linux is built
    first, but only as the test bench, because agents can run it.
-3. **The first release is practice only, with no account and no network.**
-   Letters, words, capitals, Practice settings and the user guide work
-   with the device offline. Sign-in, sharing, classes, experts' pages, Ask
-   for help and Send feedback stay on the web. So the first release
-   collects nothing, which is the simplest honest answer to every store's
-   questions about children's data. Accounts are phase 4.
+3. **The app is the website's app** (Jim, 2026-12-29: "The native app
+   should work exactly like the webapp. It should be basically the same
+   code. Only minor changes for platform reasons."). It has every page, for
+   learners, guardians, educators, experts and the admin, behind the same
+   flags. The first release has them all. The only differences allowed are
+   the ones in [What differs, and why](#what-differs-and-why). This
+   replaces the first version of this item, a practice-only release with
+   accounts in a fourth phase, chosen so the first app would collect
+   nothing.
 4. **Progress is kept in a file by the app, and stays on the tablet.** The
    app writes what the web keeps in `localStorage` to its own data folder,
    because we found no promise from Apple that web view storage is kept.
@@ -112,9 +116,28 @@ Choose **B**. Each item is a default, so Jim can answer "yes to all".
 11. **Releases are deliberate, not every landing.** A native release is
     cut from a commit on `main`, goes to testers (TestFlight, a Play
     closed test), then to a share of people where the store allows it, then
-    everyone. Old versions stay on tablets for years, so from phase 4 the
-    API Worker must keep answering them.
+    everyone. Old versions stay on tablets for years, so the API Worker
+    must keep answering them.
 12. **No analytics or crash reporter, ever, in any of them** (SPRK-006).
+
+## What differs, and why
+
+Anything not here works as on the website. A new difference needs a row
+and a platform reason.
+
+| On the website | In the app | Why |
+| --- | --- | --- |
+| Sign-in replaces the page | Sign-in opens the system's own browser, then comes back to the app | The [native sign-in plan](../../../auth_sdk/docs/plans/2026-11-native-sign-in.md): an app must not see the password |
+| The page calls the API Worker and sends Ask for help and Send feedback to its own address | The app's Rust code sends the same requests to the same addresses | The window has no web address of its own, and its policy names no website |
+| Settings and progress are in `localStorage` | They are in a file in the app's own folder | Item 4 |
+| Links out open a tab | They open the system's browser | A window has no tabs |
+| Invitation, claim, setup and private help links open Blue Eel | They open the website, until the app can take them over | Needs each store's app identifier first |
+| Grown-ups' pages open with a press | In an app from a store, a grown-up answers a short question first | Apple's Kids category (1.3) asks for a parental gate before links out |
+| Installs from the browser, and is always the newest version | Comes from a store or a download, and can be an old version | Item 11 |
+| The Bevy practice screen can be tried | It can't yet | It is a web build on trial with the experts (HUM-Y5EJ) |
+
+Without a connection, practice, Practice settings, Help and Privacy work.
+Everything else needs one, and says so.
 
 ## What the stores ask of an app for children
 
@@ -124,16 +147,18 @@ blocked from the sandbox, and are read again before anything is submitted.
 
 | Rule | What Blue Eel does |
 | --- | --- |
-| Apple [1.3](https://developer.apple.com/app-store/review/guidelines/#kids-category): no links out, buying or distractions except behind a parental gate; no third-party analytics or ads | The first release has no links out. Phase 4's sign-in sits behind a gate |
+| Apple [1.3](https://developer.apple.com/app-store/review/guidelines/#kids-category): no links out, buying or distractions except behind a parental gate; no third-party analytics or ads | Sign-in, grown-ups' pages and links out sit behind a grown-up check. No analytics or ads (item 12) |
 | Apple 1.3: once in Kids, later updates must keep to its rules | Accepted: they are our rules already |
 | Apple 2.3.8: only the Kids category may say "for kids" | One more reason to be in it |
+| Apple [4.8](https://developer.apple.com/app-store/review/guidelines/#login-services): an app with another company's login must offer one like Sign in with Apple | Doesn't apply while sign-in is only our own account system |
+| Apple 5.1.4: an app that can send a child's personal data needs a privacy policy and must follow children's privacy law; a parental gate is not consent | The privacy page, and decision 0006's consent levels |
 | Apple [4.2](https://developer.apple.com/app-store/review/guidelines/#minimum-functionality): more than "a repackaged website" | Works offline, everything bundled, pen input. The biggest review risk; the reviewer notes say so plainly |
-| Apple 5.1.1(v): apps with accounts must offer deletion inside | None in the first release; phase 4 brings **Delete my account** |
+| Apple 5.1.1(v): apps with accounts must offer deletion inside | **Delete my account** is in the app, as on the website |
 | Apple [upcoming requirements](https://developer.apple.com/news/upcoming-requirements/): built with Xcode 26 or later | The macOS runner pins it |
 | Google Play [Families policy](https://support.google.com/googleplay/android-developer/answer/9893335)*: an app only for children may use only SDKs approved for child-directed services | We add none |
 | Google Play [target level](https://developer.android.com/google/play/requirements/target-sdk): Android 16 (API 36) | Set it: `dx` 0.7.10 defaults to 34 |
 | [Android developer verification](https://developer.android.com/developer-verification): worldwide in 2027, for apps outside Play too | A Play account covers it |
-| COPPA, with [2025 changes](https://www.federalregister.gov/documents/2025/04/22/2025-05904/childrens-online-privacy-protection-rule) due since 2026-04-22 | The first release collects nothing. Phase 4 follows decision 0006 |
+| COPPA, with [2025 changes](https://www.federalregister.gov/documents/2025/04/22/2025-05904/childrens-online-privacy-protection-rule) due since 2026-04-22 | Decision 0006, as on the website: a learner practicing without an account sends nothing. The store's privacy answers list what accounts keep |
 | State app store age laws*: Texas is in force, Utah and Louisiana follow in 2027 | Asked of the lawyer with [HUM-EQXE](../../../issues/human/review-blue-eel-guardian-consent-with-a-lawyer.md) before a listing goes live |
 
 ## Cost at scale
@@ -167,8 +192,11 @@ $8 a month an app (rates from search results*).
   runner, but a real Pencil needs a person.
 - **A yearly fee with an edge.** If the Apple membership lapses, the iPad
   and Mac apps leave the store.
-- **Two places to practice.** Until phase 4, progress in the app and on
-  the website are separate.
+- **Two places to practice.** Without an account, progress in the app and
+  on the website are separate.
+- **More for a store to review.** An app with accounts for children's
+  practice gets closer questions than one that collects nothing, and the
+  privacy answers are longer.
 - **Jim's legal name on a children's app**, unless there is a company.
 - **Dioxus mobile is the least proven part**, which is why phase 2 starts
   with an exit test before any fee is paid.
