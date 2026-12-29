@@ -6,6 +6,8 @@ use std::path::PathBuf;
 use std::process::Command;
 use workflow_tests::*;
 
+const PLATFORMS: [&str; 2] = ["android", "macos"];
+
 fn load() -> (String, serde_yaml::Value) {
     let path = get_workflow_path("nightly-downloads.yml");
     let content = fs::read_to_string(&path)
@@ -44,14 +46,18 @@ fn test_only_the_publish_job_can_write_and_never_on_pull_requests() {
     for (name, job) in jobs {
         let name = name.as_str().unwrap_or_default();
         let write = job["permissions"]["contents"].as_str() == Some("write");
-        assert_eq!(write, name == "publish", "only publish may write ({name})");
+        let publishes = name.starts_with("publish-");
+        assert_eq!(write, publishes, "only publish jobs may write ({name})");
     }
-    let publish = &parsed["jobs"]["publish"];
-    let cond = publish["if"].as_str().unwrap_or_default();
-    assert!(
-        cond.contains("github.event_name != 'pull_request'") && cond.contains("refs/heads/main"),
-        "publish runs only on main, never for a pull request: {cond}"
-    );
+    for platform in PLATFORMS {
+        let publish = &parsed["jobs"][format!("publish-{platform}")];
+        let cond = publish["if"].as_str().unwrap_or_default();
+        assert!(
+            cond.contains("github.event_name != 'pull_request'")
+                && cond.contains("refs/heads/main"),
+            "publish runs only on main, never for a pull request: {cond}"
+        );
+    }
 }
 
 #[test]
@@ -67,8 +73,12 @@ fn test_builds_after_ci_and_publishes_after_builds() {
             })
             .unwrap_or_default()
     };
-    assert!(needs("build").contains(&"ci".to_string()));
-    assert!(needs("publish").contains(&"build".to_string()));
+    // A publish needs its own platform's build only: GitHub drops a macOS job
+    // it finds no runner for, and Android's downloads must go up without it.
+    for platform in PLATFORMS {
+        assert_eq!(needs(platform), ["plan", "ci"]);
+        assert_eq!(needs(&format!("publish-{platform}")), ["plan", platform]);
+    }
     assert!(content.contains("mise run ci"));
     assert!(content.contains("mise run release:${{ matrix.platform }}"));
     assert!(content.contains("mise run --quiet //:downloads"));
@@ -78,18 +88,19 @@ fn test_builds_after_ci_and_publishes_after_builds() {
 #[test]
 fn test_macos_builds_on_a_standard_runner() {
     let (_, parsed) = load();
-    let runs_on = parsed["jobs"]["build"]["runs-on"]
-        .as_str()
-        .unwrap_or_default();
-    assert!(
-        runs_on.contains("'macos-15'") && runs_on.contains("'ubuntu-24.04'"),
-        "standard runners only (free on a public repo): {runs_on}"
-    );
-    let platforms = &parsed["jobs"]["build"]["strategy"]["matrix"]["platform"];
-    assert_eq!(
-        serde_yaml::to_string(platforms).unwrap_or_default().trim(),
-        "- macos\n- android"
-    );
+    let jobs = &parsed["jobs"];
+    for (platform, runner) in [("android", "ubuntu-24.04"), ("macos", "macos-15")] {
+        assert_eq!(
+            jobs[platform]["runs-on"].as_str(),
+            Some(runner),
+            "standard runners only (free on a public repo)"
+        );
+        for job in [platform.to_string(), format!("publish-{platform}")] {
+            let matrix = &jobs[job.as_str()]["strategy"]["matrix"]["platform"];
+            assert_eq!(matrix.as_sequence().map(Vec::len), Some(1), "{job}");
+            assert_eq!(matrix[0].as_str(), Some(platform), "{job}");
+        }
+    }
 }
 
 #[test]
@@ -109,7 +120,8 @@ fn test_signing_secrets_are_not_passed_to_pull_requests() {
 #[test]
 fn test_the_release_key_is_not_set_while_building() {
     let (_, parsed) = load();
-    let job = &parsed["jobs"]["build"];
+    let job = &parsed["jobs"]["android"];
+    assert_eq!(job["steps"], parsed["jobs"]["macos"]["steps"]);
     assert!(job.get("env").is_none());
     let steps = job["steps"].as_sequence().expect("steps");
     let find = |text: &str| {
@@ -310,26 +322,44 @@ fn test_publish_needs_the_r2_bucket() {
 }
 
 #[test]
-fn test_publishes_what_was_built_when_a_platform_is_missing() {
+fn test_each_platform_publishes_its_own_build_or_says_it_is_missing() {
     let (_, parsed) = load();
-    let publish = &parsed["jobs"]["publish"];
-    let cond = publish["if"].as_str().unwrap_or_default();
-    assert!(
-        cond.contains("!cancelled()") && cond.contains("needs.build.result != 'skipped'"),
-        "a failed build must not stop the publish, a failed ci must: {cond}"
-    );
-    let steps = publish["steps"].as_sequence().expect("steps");
+    let jobs = &parsed["jobs"];
+    for platform in PLATFORMS {
+        let publish = &jobs[format!("publish-{platform}")];
+        let cond = publish["if"].as_str().unwrap_or_default();
+        assert!(
+            cond.contains("!cancelled()")
+                && cond.contains(&format!("needs.{platform}.result != 'skipped'")),
+            "one game's failed build must not stop the others, a failed ci must: {cond}"
+        );
+        // Both rewrite one manifest.json, so they never run together.
+        let queue = &publish["concurrency"];
+        assert_eq!(
+            queue["group"].as_str(),
+            Some("publish-${{ matrix.game.tag }}")
+        );
+        assert_eq!(queue["cancel-in-progress"].as_bool(), Some(false));
+        assert_eq!(publish["steps"], jobs["publish-android"]["steps"]);
+    }
+    let steps = jobs["publish-android"]["steps"]
+        .as_sequence()
+        .expect("steps");
+    let pattern = steps
+        .iter()
+        .find_map(|s| s["with"]["pattern"].as_str())
+        .expect("a download step");
+    assert_eq!(pattern, "${{ matrix.game.slug }}-${{ matrix.platform }}");
     let check = steps.last().expect("a last step");
     assert_eq!(check["if"].as_str(), Some("${{ !cancelled() }}"));
     let run = check["run"].as_str().expect("run");
-    let passes = |files: &[&str]| {
-        let dir = temp_dir(&format!("missing-{}", files.len()));
-        for f in files {
-            fs::write(dir.join(f), "build").expect("write build");
-        }
+    let check = |platform: &str| {
+        let dir = temp_dir(&format!("missing-{platform}"));
+        fs::write(dir.join("game-android.apk"), "build").expect("write build");
         let out = Command::new("bash")
             .args(["-e", "-c", run])
             .env("DIR", &dir)
+            .env("PLATFORM", platform)
             .output()
             .expect("run the check");
         fs::remove_dir_all(&dir).expect("remove folder");
@@ -338,11 +368,9 @@ fn test_publishes_what_was_built_when_a_platform_is_missing() {
             String::from_utf8_lossy(&out.stdout).into_owned(),
         )
     };
-    assert!(passes(&["game-android.apk", "game-macos.zip"]).0);
-    let (ok, out) = passes(&["game-android.apk"]);
+    assert!(check("android").0);
+    let (ok, out) = check("macos");
     assert!(!ok && out.contains("no macos build"), "{out}");
-    assert!(!out.contains("no android build"), "{out}");
-    assert!(!passes(&[]).0);
 }
 
 fn temp_dir(case: &str) -> PathBuf {

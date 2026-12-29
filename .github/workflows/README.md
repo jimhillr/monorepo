@@ -200,13 +200,15 @@ game with `RELEASE_TAG` in its `mise.toml` (`mise run //:downloads`). It runs
 `jimhillr-artifacts`, served at `https://artifacts.jimhillr.com/<tag>/`
 (standards decision 0047), with a `<tag>/manifest.json` naming
 the commit and date of each file.
-When one platform has no build, the other is still published, the missing
-one keeps its last build and its own date in the manifest, and the run is red.
+Each platform has its own build and publish job, so one never waits for the
+other: when macOS gets no runner, Android is still published. The missing one
+keeps its last build and its own date in the manifest, and the run is red.
+The YAML anchors in the file keep the two platforms' steps in one place.
 The file names never change, so the download links never change. It then
 mirrors the files to the game's GitHub prerelease, best effort, moving the
 tag to the commit built. Pull requests that change the game or its build run the same builds
 without publishing; `workflow_dispatch` publishes on demand. Only the publish
-job gets `contents: write`. The optional `ANDROID_KEYSTORE_BASE64` and
+jobs get `contents: write`. The optional `ANDROID_KEYSTORE_BASE64` and
 `ANDROID_KEYSTORE_PASSWORD` secrets sign the APK in their own step, after the
 build, so no build code runs while they are set (SEC-009). See "Game builds" in
 `standards/docs/mise.md`.
