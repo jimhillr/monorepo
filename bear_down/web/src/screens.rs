@@ -10,6 +10,7 @@
 //! 2026 week 12 for the Bears.
 
 mod clinch;
+mod game_links;
 mod past_weeks;
 mod settled;
 mod teams;
@@ -807,7 +808,9 @@ fn an_older_guide_without_lines_or_channels_still_shows_the_week() {
     let html = schedule(&sample(), "2026-11-27T00:00:00Z");
     let rows = by_class(&html, "week-game");
     assert_eq!(rows.len(), sample()["games"].as_array().map_or(0, Vec::len));
-    assert!(!text(rows[0]).contains(" by "), "{}", text(rows[0]));
+    // No favorite ("Bears by 3"); the play-by-play link's words are not one.
+    let words = text(rows[0]).replace("Play by play", "");
+    assert!(!words.contains(" by "), "{words}");
     assert_eq!(text(by_class(&html, "week-tv")[0]), "TV: not listed");
 }
 

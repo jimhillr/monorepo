@@ -49,6 +49,7 @@ mod compute;
 mod curve;
 mod download;
 mod freshness;
+mod game_links;
 mod guides;
 mod head;
 mod help;
@@ -65,6 +66,8 @@ mod page;
 #[path = "../../web/src/pick_words.rs"]
 mod pick_words;
 mod places;
+#[path = "../../web/src/play_by_play.rs"]
+mod play_by_play;
 mod prerender;
 mod proven;
 #[path = "../../web/src/proven_picks.rs"]

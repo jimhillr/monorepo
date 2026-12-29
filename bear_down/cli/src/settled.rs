@@ -11,6 +11,7 @@ use bear_down_core::words::schedule::{matchup, pick_label};
 use bear_down_core::words::settled as words;
 
 use crate::clinch::Goal;
+use crate::game_links;
 use crate::prerender::{escape, kickoff_attr, watch_line};
 use crate::rooting::Guide;
 
@@ -120,6 +121,7 @@ fn card(guide: &Guide, game: &OwnGame<'_>, now: f64) -> String {
             Place::Watch.href(Some(&guide.team))
         );
     }
+    html += &game_links::row(game.id, &guide.team);
     html += "</div><div class=\"pick\">";
     if played {
         html += "<span class=\"ds-pill root\">Played, updating soon</span>";

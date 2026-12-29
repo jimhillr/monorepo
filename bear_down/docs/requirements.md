@@ -543,3 +543,18 @@ net is, including when the net is close to zero.
   say when they open, after the regular season they point to Standings,
   and a missing games file never fails the build. The pages link nothing
   off the site and need no script.
+
+## BEAR-028: Every game links to its play by play
+
+- Priority: should
+- Why: Jim, 2026-12-29: "add a link for each game to a live play by play",
+  the home team's website if it has one, otherwise NFL.com; "for any game
+  involving the team selected, send to the selected teams website even if
+  they are away."
+- Accept: every game on Picks and Schedule, before, during and after it,
+  has a **Play by play** link: to the picked team's site for its own games,
+  home or away, and to the home team's for the rest. Where we have not seen
+  the address of a club's page this season, and in the playoffs, it goes to
+  the game's page on NFL.com. A screen reader hears which game each link is
+  for. We only link: no code of ours reads those sites
+  ([decision 0015](decisions/0015-live-data-apart-from-the-simulation.md)).

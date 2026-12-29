@@ -914,6 +914,10 @@ footer p { margin: var(--ds-space-1) 0; }
 }
 .market-help-body p { margin: 0 0 var(--ds-space-2); }
 .watch-on { font-size: var(--ds-text-sm); }
+/* Where to follow a game off this site (game_links.rs), on Picks and
+   Schedule: room enough around each link for a thumb. */
+.game-links { display: flex; flex-wrap: wrap; font-size: var(--ds-text-sm); gap: 0 var(--ds-space-4); }
+.game-links a { padding: var(--ds-space-1) 0; }
 /* In market or out of market, at the top of the watch plan. */
 .watch-market { align-items: center; display: flex; gap: var(--ds-space-2); }
 .watch-head {

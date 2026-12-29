@@ -21,6 +21,7 @@ use bear_down_core::{Setting, Tier, cries, kickoff, lean_line};
 use design_system_icons::{IconName, svg};
 
 use crate::clinch::{Goal, Move};
+use crate::game_links;
 use crate::pick_words::{self, NoSide};
 use crate::proven_picks::{self, Answer, Spot};
 use crate::rooting::{GameEntry, Guide, SwingEntry};
@@ -507,6 +508,7 @@ fn card(guide: &Guide, game: &GameEntry, rank: usize, now: f64) -> String {
             Place::Watch.href(Some(&guide.team))
         );
     }
+    html += &game_links::row(&game.id, &guide.team);
     html += "</div><div class=\"pick\">";
     html += &match &proven {
         Some(card) => pill(false, card.pick.is_some(), &card.pill),

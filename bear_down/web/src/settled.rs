@@ -9,6 +9,7 @@ use bear_down_core::words::settled as words;
 use dioxus::prelude::*;
 
 use crate::data::Rooting;
+use crate::game_links::GameLinks;
 use crate::live::Score;
 use crate::view::{self, Place};
 use crate::{teams, watch, watch_view};
@@ -144,6 +145,7 @@ fn OwnCard(
                             watch_view::WatchLink { prefs, text: "Watch plan".to_string() }
                         }
                     }
+                    GameLinks { id: game.id.clone(), team: rooting.team.clone() }
                 }
                 div { class: "pick",
                     if played {

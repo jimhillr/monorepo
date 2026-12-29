@@ -1810,3 +1810,21 @@ stages = ["cd"]
 kind = "playwright"
 grep = "the admin page asks before it signs anyone in, under its own policy"
 description = "The live admin page shows a Sign in button and starts no sign-in by itself, under a policy with Auth0 in it and Web Analytics out of it."
+
+# BEAR-028: Every game links to its play by play
+
+[[eval]]
+id = "play-by-play-on-every-game"
+requirement = "BEAR-028"
+stages = ["ci"]
+kind = "cargo"
+filter = "every_game_links_to_its_play_by_play"
+description = "Every game on Picks and Schedule, finished ones included, links to its play by play, and the link names its game."
+
+[[eval]]
+id = "play-by-play-own-site"
+requirement = "BEAR-028"
+stages = ["ci"]
+kind = "cargo"
+filter = "play_by_play_"
+description = "The link goes to the picked team's site for its own games, the home team's for the rest, and NFL.com where no club page is known."

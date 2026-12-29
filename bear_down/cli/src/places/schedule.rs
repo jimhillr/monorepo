@@ -15,6 +15,7 @@ use bear_down_core::words::schedule::{self as words, Outcome};
 use bear_down_core::{Setting, Tier, kickoff, lean_line};
 
 use crate::clinch::Move;
+use crate::game_links;
 use crate::pick_words::NoSide;
 use crate::prerender::{answer, by_rules, escape, kickoff_attr, no_side, now_ms, when};
 use crate::rooting::{GameEntry, Guide, SwingEntry};
@@ -148,7 +149,8 @@ fn upcoming(game: &GameEntry, guide: &Guide, now: f64) -> String {
     };
     let _ = write!(
         html,
-        "<span class=\"{}\">{}</span></li>",
+        "{}<span class=\"{}\">{}</span></li>",
+        game_links::row(&game.id, team),
         if pick {
             "ds-pill week-matters pick"
         } else {
@@ -217,9 +219,10 @@ fn finished(game: &PlayedEntry, guide: &Guide) -> String {
     );
     let _ = write!(
         html,
-        "<p class=\"week-tv\">{}{}</p></div></details></li>",
+        "<p class=\"week-tv\">{}{}</p>{}</div></details></li>",
         escape(&words::was_on(&tv_label(game.tv.as_ref()))),
         source(game.tv.as_ref()),
+        game_links::row(&game.id, team),
     );
     html
 }

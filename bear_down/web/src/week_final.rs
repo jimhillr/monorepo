@@ -11,6 +11,7 @@ use serde::Deserialize;
 use bear_down_core::words::schedule as words;
 pub use bear_down_core::words::schedule::{Outcome, outcome_label};
 
+use crate::game_links::GameLinks;
 use crate::proven_picks::Answer;
 use crate::schedule_words;
 use crate::teams;
@@ -140,6 +141,7 @@ pub fn FinalGame(
                         }
                     }
                     }
+                    GameLinks { id: game.id.clone(), team: team.clone() }
                 }
             }
         }

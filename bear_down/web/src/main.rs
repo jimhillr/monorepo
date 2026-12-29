@@ -11,6 +11,7 @@ mod clinch;
 mod cries;
 mod data;
 mod feedback;
+mod game_links;
 mod gameday;
 use bear_down_core::Tier;
 use bear_down_core::kickoff;
@@ -25,6 +26,7 @@ mod live_socket;
 mod odds;
 mod pick_words;
 mod picture;
+mod play_by_play;
 mod proven_picks;
 mod quiet;
 mod said_then;
@@ -1654,6 +1656,7 @@ fn GameRow(
                             watch_view::WatchLink { prefs, text: "Watch plan".to_string() }
                         }
                     }
+                    game_links::GameLinks { id: game.id.clone(), team: team.clone() }
                 }
                 div { class: "pick",
                     match pick.filter(|_| !played) {

@@ -15,6 +15,7 @@ use dioxus::prelude::*;
 use serde::Deserialize;
 
 use crate::data::{Game, Rooting};
+use crate::game_links::GameLinks;
 use crate::kickoff;
 use crate::live::{Feed, Score};
 use crate::pick_words::NoSide;
@@ -315,6 +316,7 @@ fn WeekGame(
                     }
                 }
             }
+            GameLinks { id: game.id.clone(), team: team.clone() }
             span { class: if pick { "ds-pill week-matters pick" } else { "ds-pill week-matters" }, "{matters}" }
         }
     }

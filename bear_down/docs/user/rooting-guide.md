@@ -17,6 +17,11 @@ Each game in the list shows:
   into the **games played** line under the list, because
   rooting for a finished game no longer helps. The next rebuild (usually
   within an hour on a game day) then drops it.
+- **Play by play** opens the game, play by play as it happens, on another
+  site: your team's own for its games, home or away, and the home team's
+  for the others. Where we don't know that team's page, and in the
+  playoffs, it opens the game on NFL.com. The same link is on **Schedule**;
+  open a finished game there to find it.
 - **The verdict:** "Root for the Packers", for example, and under it the
   reason in words. Now and then the two goals disagree: a pick that helps
   the Super Bowl chances can hurt the playoff chances, and then the card
