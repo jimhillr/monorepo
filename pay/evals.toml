@@ -1,0 +1,304 @@
+# How each requirement in docs/requirements.md is checked.
+# Format: standards/docs/evals.md. Every ci eval runs one of this library's own tests.
+# What still needs a check in production: issues/requirements-production-proof.md.
+
+prefix = "PAY"
+
+# PAY-001: Data meant for a site is never open to anyone else
+
+[[eval]]
+id = "live-scores-refuse-a-script"
+requirement = "PAY-001"
+stages = ["cd"]
+kind = "used-by"
+project = "bear_down"
+eval = "live-scoreboard-site-only"
+description = "Bear Down's live Worker refuses a request with no site pass, with pay_gate's 403 site_only answer and no scores."
+
+[[eval]]
+id = "the-refusal-says-why"
+requirement = "PAY-001"
+stages = ["ci"]
+kind = "cargo"
+filter = "site_only_says_why_and_where"
+description = "The refusal says the data is for the product's own site."
+
+[[eval]]
+id = "only-the-sites-own-pages-ask"
+requirement = "PAY-001"
+stages = ["ci"]
+kind = "cargo"
+filter = "only_the_sites_own_origin_passes_the_first_filter"
+description = "A page on another site is refused before anything else."
+
+[[eval]]
+id = "another-sites-check-is-refused"
+requirement = "PAY-001"
+stages = ["ci"]
+kind = "cargo"
+filter = "another_site_or_action_is_refused"
+description = "A person check passed on another site or for another action earns no pass."
+
+# PAY-002: A site pass can't be passed on, changed or kept
+
+[[eval]]
+id = "only-the-client-that-got-it"
+requirement = "PAY-002"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_pass_works_only_for_the_client_that_got_it"
+description = "Another address is refused; another device on the same home network isn't."
+
+[[eval]]
+id = "a-cut-short-client-is-refused"
+requirement = "PAY-002"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_missing_or_short_client_hash_is_refused"
+description = "A pass that doesn't say in full who it was given to is refused."
+
+[[eval]]
+id = "ends-after-12-hours"
+requirement = "PAY-002"
+stages = ["ci"]
+kind = "cargo"
+filter = "it_expires_after_12_hours"
+description = "A pass works until 12 hours are up and not a second longer."
+
+[[eval]]
+id = "never-lasts-longer"
+requirement = "PAY-002"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_pass_minted_ahead_of_our_clock_is_refused_past_the_skew"
+description = "A pass that claims to last longer than one can is refused."
+
+[[eval]]
+id = "only-the-api-it-was-made-for"
+requirement = "PAY-002"
+stages = ["ci"]
+kind = "cargo"
+filter = "another_apis_pass_is_refused"
+description = "Another product's pass is refused."
+
+[[eval]]
+id = "a-changed-pass-is-refused"
+requirement = "PAY-002"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_tampered_payload_or_tag_is_refused"
+description = "A pass with a later end or a changed signature is refused."
+
+[[eval]]
+id = "only-keys-we-use"
+requirement = "PAY-002"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_previous_key_still_checks_and_an_unknown_one_does_not"
+description = "The current and previous keys work, and any other is refused."
+
+[[eval]]
+id = "a-made-up-pass-is-refused"
+requirement = "PAY-002"
+stages = ["ci"]
+kind = "cargo"
+filter = "garbage_is_malformed"
+description = "Text that isn't a pass is refused."
+
+# PAY-003: A key is never shown
+
+[[eval]]
+id = "vendor-keys-never-print"
+requirement = "PAY-003"
+stages = ["ci"]
+kind = "cargo"
+filter = "keys_never_print"
+description = "A vendor key, and the request that carries it, print without it."
+
+[[eval]]
+id = "pass-keys-never-print"
+requirement = "PAY-003"
+stages = ["ci"]
+kind = "cargo"
+filter = "keys_round_trip_and_never_print"
+description = "A pass key prints as Key(..)."
+
+[[eval]]
+id = "vendor-errors-leave-the-key-out"
+requirement = "PAY-003"
+stages = ["ci"]
+kind = "cargo"
+filter = "reports_stripe_errors_without_the_key"
+description = "A Stripe error, and the seat that holds the key, print without it."
+
+# PAY-004: Money is exact to the cent
+
+[[eval]]
+id = "asks-for-the-amount-chosen"
+requirement = "PAY-004"
+stages = ["ci"]
+kind = "cargo"
+filter = "one_time_gift_carries_attribution_to_the_charge"
+description = "Stripe is asked for the chosen amount in cents."
+
+[[eval]]
+id = "keeps-what-the-vendor-reports"
+requirement = "PAY-004"
+stages = ["ci"]
+kind = "cargo"
+filter = "reads_settled_movements_with_attribution"
+description = "Payments, refunds, disputes and payouts keep Stripe's own cents."
+
+[[eval]]
+id = "shows-dollars-and-cents"
+requirement = "PAY-004"
+stages = ["ci"]
+kind = "cargo"
+filter = "displays_dollars_and_cents"
+description = "An amount shows both digits of its cents, and its sign."
+
+[[eval]]
+id = "other-currencies-are-refused"
+requirement = "PAY-004"
+stages = ["ci"]
+kind = "cargo"
+filter = "refuses_other_currencies"
+description = "A payment in euros is an error."
+
+# PAY-005: Every payment keeps the app and the link it came from
+
+[[eval]]
+id = "a-gift-carries-its-app-and-link"
+requirement = "PAY-005"
+stages = ["ci"]
+kind = "cargo"
+filter = "one_time_gift_carries_attribution_to_the_charge"
+description = "A one-time checkout puts both on the payment itself."
+
+[[eval]]
+id = "a-sponsorship-carries-them-every-month"
+requirement = "PAY-005"
+stages = ["ci"]
+kind = "cargo"
+filter = "monthly_sponsorship_is_a_subscription"
+description = "A monthly checkout puts the app on the subscription."
+
+[[eval]]
+id = "settled-payments-come-back-with-them"
+requirement = "PAY-005"
+stages = ["ci"]
+kind = "cargo"
+filter = "reads_settled_movements_with_attribution"
+description = "A settled gift and a settled monthly charge both name their app and link."
+
+[[eval]]
+id = "every-link-is-recorded"
+requirement = "PAY-005"
+stages = ["ci"]
+kind = "cargo"
+filter = "placement_tags_round_trip"
+description = "Each known link keeps its name, and an unknown one becomes other."
+
+# PAY-006: A visitor's address is never kept
+
+[[eval]]
+id = "counts-never-hold-the-address"
+requirement = "PAY-006"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_new_day_drops_every_count_and_the_address_is_never_kept"
+description = "The counts hold no address, and a new day drops them all."
+
+[[eval]]
+id = "a-pass-never-holds-the-address"
+requirement = "PAY-006"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_client_hash_is_keyed_and_shows_no_address"
+description = "A pass holds only a keyed hash, which changes with the key."
+
+[[eval]]
+id = "the-address-never-prints"
+requirement = "PAY-006"
+stages = ["ci"]
+kind = "cargo"
+filter = "it_never_prints_the_address"
+description = "A visitor prints without the address."
+
+[[eval]]
+id = "the-person-check-gets-no-address"
+requirement = "PAY-006"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_request_sends_no_address"
+description = "What we send Cloudflare to check that a person is there has no address in it."
+
+# PAY-007: One visitor can't use up everyone's share
+
+[[eval]]
+id = "too-fast-is-slowed-down"
+requirement = "PAY-007"
+stages = ["ci"]
+kind = "cargo"
+filter = "faster_than_the_limit_is_slowed_down"
+description = "Reads past the minute's limit are told to slow down."
+
+[[eval]]
+id = "a-days-share-and-no-more"
+requirement = "PAY-007"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_client_gets_its_share_a_day_and_no_more"
+description = "One address is refused past its day's share while another is still served."
+
+[[eval]]
+id = "passes-an-hour"
+requirement = "PAY-007"
+stages = ["ci"]
+kind = "cargo"
+filter = "passes_are_limited_per_client_per_hour"
+description = "An address gets only so many passes an hour."
+
+[[eval]]
+id = "connections-an-hour"
+requirement = "PAY-007"
+stages = ["ci"]
+kind = "cargo"
+filter = "connects_are_limited_per_client_per_hour_apart_from_passes"
+description = "And only so many connections, counted apart from passes."
+
+[[eval]]
+id = "a-home-network-counts-once"
+requirement = "PAY-007"
+stages = ["ci"]
+kind = "cargo"
+filter = "ipv6_counts_by_its_64_and_mapped_ipv4_as_ipv4"
+description = "Changing address inside one home network doesn't earn a new share."
+
+# PAY-008: A checkout we shouldn't take never starts
+
+[[eval]]
+id = "amounts-outside-the-limits-are-refused"
+requirement = "PAY-008"
+stages = ["ci"]
+kind = "cargo"
+filter = "refuses_amounts_outside_the_limits"
+description = "Under $5 and over $1,000 are refused."
+
+[[eval]]
+id = "insecure-return-addresses-are-refused"
+requirement = "PAY-008"
+stages = ["ci"]
+kind = "cargo"
+filter = "refuses_plain_http"
+description = "A return address that isn't https is refused."
+
+# PAY-009: A refund or dispute is tied to its payment
+
+[[eval]]
+id = "reversals-name-their-payment"
+requirement = "PAY-009"
+stages = ["ci"]
+kind = "cargo"
+filter = "reads_settled_movements_with_attribution"
+description = "A refund and a dispute each name the payment they reverse."

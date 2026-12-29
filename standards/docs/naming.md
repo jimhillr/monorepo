@@ -83,7 +83,9 @@ row here before a project's first `docs/requirements.md`.
 | my_lang | `LANG` |
 | operate | `OPER` |
 | pane | `PANE` |
+| pay | `PAY` |
 | me | `ME` |
+| product_db | `PRDB` |
 | profiles (removed 2026-12-07; never reuse) | `PROF` |
 | psy_ents | `PSYE` |
 | reliability | `RELY` |

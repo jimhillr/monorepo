@@ -131,7 +131,7 @@ the order also weighs effort and what is blocked.
 | Done | [Run Rust live tests daily](../../standards/docs/evals.md#stages): without it, five of jimhillr's six musts stop counting two days after each deploy. Other sites whose promises a plain request can't check can use the same way | keeps 1.8 |
 | 2 | [Load results never stored](../issues/load-results-never-stored.md): six musts | 0.9 |
 | 3 | [jimhillr's requirements](../../jimhillr/docs/requirements.md) are written and checked after each deploy; [Lighthouse](../../jimhillr/issues/www-evals-and-web-checks.md) is left | 2.2 |
-| 4 | Requirements for libraries live products use, proven by `used-by`: [product_db](../../product_db/issues/write-requirements.md) and [pay](../../pay/issues/write-requirements.md) | 4.4 |
+| 4 | [product_db](../../product_db/docs/requirements.md) and [pay](../../pay/docs/requirements.md) have requirements, one must of each proven by Bear Down (0.5 points). Left: proof for the others ([product_db](../../product_db/issues/requirements-production-proof.md), [pay](../../pay/issues/requirements-production-proof.md)) | 3.9 |
 | 5 | [The `metric` kind](../issues/metric-eval-kind.md), its panic count first: Controlled Chaos's only must waits for it | 2.2 |
 | 6 | Production proof for [forge](../../forge/issues/requirements-production-proof.md), [secrets](../../secrets/issues/requirements-production-proof.md) and [infra](../../infra/issues/requirements-production-proof.md) | 4.9 |
 | 7 | Requirements for tooling: standards, chores, cost, risk, iam, performance, evals, genai and deploy (`<project>/issues/write-requirements.md`) | up to 20 |

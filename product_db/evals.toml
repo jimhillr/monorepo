@@ -1,0 +1,204 @@
+# How each requirement in docs/requirements.md is checked.
+# Format: standards/docs/evals.md. Every ci eval runs one of this library's own tests.
+# What still needs a check in production: issues/requirements-production-proof.md.
+
+prefix = "PRDB"
+
+# PRDB-001: Nothing a person types can change a query
+
+[[eval]]
+id = "typed-text-is-only-ever-a-value"
+requirement = "PRDB-001"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_user_text_is_bound_not_written_into_sql"
+description = "An attack typed into a form is stored and reads back as typed, and changes nothing else."
+
+[[eval]]
+id = "hand-written-queries-are-refused"
+requirement = "PRDB-001"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_hand_written_sql_is_refused"
+description = "A second statement, subquery, join, union, OR, comment, literal, PRAGMA or ATTACH is refused."
+
+[[eval]]
+id = "every-query-passes-the-check"
+requirement = "PRDB-001"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_every_statement_passes_the_check_and_runs"
+description = "Every kind of query the library builds passes the check that runs before it leaves, and runs."
+
+[[eval]]
+id = "undeclared-columns-are-refused"
+requirement = "PRDB-001"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_unknown_columns_are_refused"
+description = "A column the table doesn't declare is refused."
+
+# PRDB-002: A change is kept whole or not at all
+
+[[eval]]
+id = "live-record-is-kept"
+requirement = "PRDB-002"
+stages = ["cd"]
+kind = "used-by"
+project = "bear_down"
+eval = "live-record-keeps-up"
+description = "Bear Down's live Worker writes each build it publishes through product_db, and its next deploy finds that build in the database. Proves that a write is kept, not that a failed one keeps nothing."
+
+[[eval]]
+id = "a-refused-batch-keeps-nothing"
+requirement = "PRDB-002"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_a_batch_too_big_for_the_budget_is_refused_whole"
+description = "Five changes written together, one row past the budget, leave no row."
+
+# PRDB-003: One product can't use up every product's writes
+
+[[eval]]
+id = "writes-stop-at-the-budget"
+requirement = "PRDB-003"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_writes_stop_at_the_budget_and_keep_nothing"
+description = "The write past the budget is refused and changes nothing, and the next day's works."
+
+[[eval]]
+id = "every-row-is-charged"
+requirement = "PRDB-003"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_a_batch_is_charged_for_every_change_and_index"
+description = "A batch is charged for each change, its indexes and the count itself."
+
+[[eval]]
+id = "extra-rows-are-charged"
+requirement = "PRDB-003"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_top_up_counts_extra_rows_up_to_the_budget"
+description = "An update or delete that touched more rows is charged for them afterwards."
+
+[[eval]]
+id = "the-day-is-utc"
+requirement = "PRDB-003"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_days_are_utc_days"
+description = "The budget starts again when D1's does, at midnight UTC."
+
+[[eval]]
+id = "the-budget-is-the-approved-one"
+requirement = "PRDB-003"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_budget_matches_limits_toml"
+description = "The budget is the one in standards/radar/limits.toml."
+
+# PRDB-004: A deleted person's data is hidden at once, then erased
+
+[[eval]]
+id = "hidden-from-every-read-and-restored"
+requirement = "PRDB-004"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_a_soft_deleted_owner_is_invisible_to_every_select"
+description = "Every kind of read leaves the person's rows out, and undo brings each back as it was."
+
+[[eval]]
+id = "erased-on-day-90"
+requirement = "PRDB-004"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_the_sweep_erases_exactly_the_due_owners"
+description = "The sweep erases a person's rows on day 90 and not before, touches nobody else's, and keeps only the random ID, hash and dates."
+
+[[eval]]
+id = "erase-now"
+requirement = "PRDB-004"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_pending_shows_when_the_owner_is_erased"
+description = "Erase now instead makes the person due at once."
+
+[[eval]]
+id = "the-sweep-finishes-the-next-day"
+requirement = "PRDB-004"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_the_sweep_stops_at_the_budget_and_the_limit"
+description = "A sweep that reaches half the budget stops, and the next day's erases the rest."
+
+# PRDB-005: A product reaches only its own database
+
+[[eval]]
+id = "no-query-reaches-another-database"
+requirement = "PRDB-005"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_hand_written_sql_is_refused"
+description = "ATTACH, the one way for a query to open another database, is refused."
+
+# PRDB-006: Made-up rows and real rows never mix
+
+[[eval]]
+id = "reads-only-its-own-kind"
+requirement = "PRDB-006"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_each_scope_reads_only_its_own_rows"
+description = "A made-up session reads only made-up rows, and a real one only real rows."
+
+[[eval]]
+id = "never-changes-the-other-kind"
+requirement = "PRDB-006"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_a_scope_never_changes_or_deletes_the_other_side"
+description = "Updates and deletes leave the other kind's rows alone."
+
+[[eval]]
+id = "never-overwrites-the-other-kind"
+requirement = "PRDB-006"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_a_pinned_upsert_never_updates_the_other_sides_row"
+description = "Saving a row whose key the other kind has leaves that row as it was."
+
+[[eval]]
+id = "only-the-scope-sets-the-kind"
+requirement = "PRDB-006"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_the_column_can_only_be_set_through_the_scope"
+description = "No query can say which kind a row is by itself."
+
+# PRDB-007: The live tables are the ones the product declared
+
+[[eval]]
+id = "the-migration-makes-the-tables"
+requirement = "PRDB-007"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_migration_makes_the_tables_and_usage"
+description = "The migration written from the declared tables makes them."
+
+[[eval]]
+id = "bad-tables-are-refused"
+requirement = "PRDB-007"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_bad_tables_are_refused"
+description = "A table declared wrongly gives an error, not a migration."
+
+[[eval]]
+id = "bad-owned-tables-are-refused"
+requirement = "PRDB-007"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_bad_owned_tables_are_refused"
+description = "So does a table whose owner column can't be found quickly."
