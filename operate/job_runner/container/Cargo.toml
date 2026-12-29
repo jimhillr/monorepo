@@ -35,6 +35,16 @@ gix = { version = "0.91", default-features = false, features = ["blocking-http-t
 # (security rule 6, IMG-004).
 rustls = { version = "0.23.49", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std", "tls12"] }
 
+# The license audit's rules, shared with `chores licenses`.
+license_rules = { path = "../../../chores/license_rules" }
+anyhow = "1.0"
+# Reads each crate's license from crates.io: the HTTP client gix brings, and
+# a .crate file is a gzipped tar.
+reqwest = { version = "0.13.5", default-features = false, features = ["blocking"] }
+flate2 = "1"
+toml = "1"
+tar = { version = "0.4", default-features = false }
+
 [profile.release]
 strip = true
 lto = true

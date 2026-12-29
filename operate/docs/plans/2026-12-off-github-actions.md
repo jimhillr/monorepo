@@ -103,7 +103,7 @@ Planned elsewhere, which this plan follows rather than repeats:
 | infra-plan | PR | CI | Stays | none |
 | pull-request-review-decks | PR | CI | Stays | none |
 | evals-fire-drill | PR, manual | CI | Stays | none |
-| all-licenses | PR + Mon 14:40 | CI | Stays; the PR run covers it | none |
+| all-licenses | PR (was also Mon 14:40) | CI | The PR check stays with CI; the check of `main` runs daily on the job runner | done 2026-12-29 ([licenses.md](../../../standards/docs/licenses.md#the-check)) |
 | nightly-ci | Sun 10:00 | CI | Stays | none |
 | nightly-coverage | Sun 11:30 | CI report | Stays with CI (it compiles every project) | none |
 | all-delete-branches | manual, called | GitHub housekeeping | Stays (PR 1701) | none |

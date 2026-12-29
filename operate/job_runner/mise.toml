@@ -4,6 +4,7 @@
 # carries redeploys this Worker: the evals command, and the sites' Rust live
 # tests, or the daily check would test old promises.
 # affected-by: ../../evals
+# affected-by: ../../chores/license_rules
 # affected-by: ../../jimhillr/www
 # affected-by: ../../psy_ents/site
 

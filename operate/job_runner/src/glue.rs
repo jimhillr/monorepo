@@ -18,6 +18,7 @@ use worker::{
 };
 
 use crate::infra_drift::{self, InfraDrift, StackDrift};
+use crate::licenses::{self, Licenses};
 use crate::run::{
     self, ContainerAnswer, ContainerAsk, NOT_RUN, RunRequest, RunResult, SELF_TEST_KEY,
 };
@@ -97,6 +98,7 @@ pub async fn scheduled(event: ScheduledEvent, env: Env, _ctx: ScheduleContext) {
     match crate::job_for_cron(&event.cron()) {
         Some(Scheduled::SelfTest) => self_test(&env).await,
         Some(Scheduled::WorkflowAudit) => start_workflow_audit(&env).await,
+        Some(Scheduled::Licenses) => licenses(&env).await,
         Some(Scheduled::EvalResults) => eval_results(&env).await,
         Some(Scheduled::EvalsObserve) => evals_observe(&env).await,
         Some(Scheduled::InfraDrift) => infra_drift(&env).await,
@@ -205,6 +207,23 @@ async fn workflow_audit(env: &Env) {
         report.errors.len()
     );
     keep_json(env, REPORT_KEY, &report).await;
+}
+
+/// The daily license audit, and its report for pane, written whether or not
+/// the audit could run.
+async fn licenses(env: &Env) {
+    let run = run_newest(env, Step::Licenses).await;
+    let report = Licenses::from_run(run::rfc3339(now_ms()), run.as_ref().map_err(Clone::clone));
+    console_log!(
+        "job runner licenses: {} problem(s){}",
+        report.problems.len(),
+        if report.error.is_some() {
+            ", couldn't finish"
+        } else {
+            ""
+        }
+    );
+    keep_json(env, licenses::REPORT_KEY, &report).await;
 }
 
 /// The eval results for pane. The Runner keeps the step's file when it
@@ -444,6 +463,7 @@ impl Runner {
         match job {
             Startable::WorkflowAudit => workflow_audit(&self.env).await,
             Startable::InfraDrift => infra_drift(&self.env).await,
+            Startable::Licenses => licenses(&self.env).await,
         }
         let written = self
             .env

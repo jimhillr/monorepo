@@ -3,8 +3,8 @@
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
-use super::Audit;
-use super::policy::Owes;
+use crate::Audit;
+use crate::policy::Owes;
 
 pub fn text(audit: &Audit) -> String {
     let mut out = String::new();

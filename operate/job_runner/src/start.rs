@@ -14,7 +14,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{infra_drift, workflow_audit};
+use crate::{infra_drift, licenses, workflow_audit};
 
 /// `/start/<job>`.
 pub const START_PREFIX: &str = "/start/";
@@ -57,10 +57,11 @@ impl By {
 pub enum Startable {
     WorkflowAudit,
     InfraDrift,
+    Licenses,
 }
 
 impl Startable {
-    pub const ALL: [Self; 2] = [Self::WorkflowAudit, Self::InfraDrift];
+    pub const ALL: [Self; 3] = [Self::WorkflowAudit, Self::InfraDrift, Self::Licenses];
 
     /// The name of its report, which callers use.
     #[must_use]
@@ -68,6 +69,7 @@ impl Startable {
         match self {
             Self::WorkflowAudit => "workflow-audit",
             Self::InfraDrift => "infra-drift",
+            Self::Licenses => "licenses",
         }
     }
 
@@ -77,6 +79,7 @@ impl Startable {
         match self {
             Self::WorkflowAudit => workflow_audit::REPORT_KEY,
             Self::InfraDrift => infra_drift::REPORT_KEY,
+            Self::Licenses => licenses::REPORT_KEY,
         }
     }
 

@@ -13,7 +13,7 @@ flowchart LR
   accTitle: How a job runner run flows
   accDescr: A bound Worker or a Cron Trigger calls the job runner Worker, whose one Runner Durable Object starts the Container, which fetches the commit read-only from the forge; the Runner keeps the log and result in R2.
   caller["Bound Worker<br/>(job engine, later CI and deploys)"] -- "POST /run<br/>service binding" --> worker["Job runner Worker<br/>jhr-sv-p1-7fmhtn6d"]
-  cron["Cron Triggers<br/>self-test, workflow audit, live checks, eval results, infra drift"] --> worker
+  cron["Cron Triggers<br/>self-test, workflow audit, licenses, live checks, eval results, infra drift"] --> worker
   worker --> runner["Runner Durable Object<br/>one run at a time"]
   pane["pane<br/>Run now"] -- "POST /start/&lt;job&gt;<br/>service binding" --> worker
   runner -- "start, POST /run, destroy" --> container["job-runner Container<br/>jhr-cp-p1-2ecdx1a4"]
@@ -45,21 +45,23 @@ The answer, also kept at `runs/<id>/result.json`:
   names its branch (`main` for most), its checkout depth, its Container
   instance type, its timeout, the inputs it takes and the file it makes, if
   any. Anything else is refused (`400`) before a Container
-  starts, and refused again inside the Container. Today there are five:
+  starts, and refused again inside the Container. Today there are six:
   `git-log`, the dry run, prints the commit the way `git log -1` does;
   `zizmor` audits every GitHub Actions workflow (SEC-005) and exits with
   [zizmor's code](https://docs.zizmor.sh/usage/#exit-codes);
   `evals-observe` runs every live site's evals and checks the rules on `main`; `eval-results` makes the
   eval results pane shows, from them, the `evals-results` branch and the
   requirements on `main`; and `infra-drift` compares one `infra` stack's live
-  settings with its state, using OpenTofu.
+  settings with its state, using OpenTofu. `licenses` checks every
+  dependency's license on `main` against `standards/licenses.toml` and exits
+  with `2` when one breaks a rule.
 - **One run at a time.** A second call while a step runs gets `409`. The
   jobs below ask again for up to 10 minutes.
 - **Exit codes.** `0` passed; `124` the step ran past its timeout; `125` it
   never ran (refused, or the checkout failed); anything else is the step's
   own. `error` says why when the Container didn't answer.
-- **Started by hand.** `POST /start/workflow-audit` and
-  `POST /start/infra-drift` run what their cron runs, report included, and
+- **Started by hand.** `POST /start/workflow-audit`,
+  `POST /start/licenses` and `POST /start/infra-drift` run what their cron runs, report included, and
   answer `202` at once, because they take minutes
   ([src/start.rs](src/start.rs)). `GET` on the same path answers
   `{"job": "infra-drift", "running": true}` until it is done, then `error`
@@ -79,6 +81,12 @@ The answer, also kept at `runs/<id>/result.json`:
   severity, where the log is, and why if it couldn't finish. Pane's
   Threats: workflows light reads it. To see the findings, run
   `bash standards/scripts/workflows-check.sh --all`.
+- **Licenses.** Every day at 10:50 UTC it runs `licenses` on `main` and
+  writes `reports/licenses.json` ([src/licenses.rs](src/licenses.rs)): each
+  problem found, where the log is, and why if it couldn't finish. Pane's
+  Licenses light reads it. The rules are
+  [chores/license_rules](../../chores/license_rules/README.md); `chores
+  licenses` finds the same by hand.
 - **Live checks.** Every day at 09:25 UTC it runs `evals-observe`: every
   project's `http` evals of what is live and each site's Rust live tests,
   built into the image, so a site that rarely deploys

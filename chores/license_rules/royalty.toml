@@ -1,0 +1,3 @@
+[project]
+name = "license_rules"
+description = "chores' library of license audit rules: which licenses are allowed, what each one owes, and whether a lockfile is up to date."

@@ -8,7 +8,9 @@ we need to do."
 Every crate, npm package and vendored asset we depend on carries a license
 our policy allows, and we know what each one asks of us when we ship it.
 The policy is [`standards/licenses.toml`](../licenses.toml); `chores
-licenses` checks the repo against it.
+licenses` checks the repo against it. The rules themselves are a small
+library, [chores/license_rules](../../chores/license_rules/README.md), so the
+command and our job runner judge alike.
 
 ## The policy
 
@@ -51,12 +53,25 @@ A project needs this file only when it vendors assets or has an exception
   the issue file that removes the package: while that issue is open the
   finding is a warning, and once it closes the package must be gone.
 
+An approval covers only a package that sits in a lockfile and in nothing we
+build, so the exception also says `never_built = true`, and the audit proves
+it every time (LIC-007; Jim, 2026-12-29, about the NCSA license: "allow it
+but ensure we have proper controls around it's use to make sure we don't
+violate the license"). Such a license asks something of us only when we pass
+the code on, and code we never build is never passed on. The proof is in the
+manifests: every crate that asks for the package does so under
+`cfg(fuzzing)` or for its own tests, none of our own crates asks for it, and
+no file in the repo turns `cfg(fuzzing)` on for a build. Anything the audit
+can't tell counts as built. A license we want in something we ship goes in the
+policy instead, with its notice.
+
 ## The check
 
 `chores licenses` reads:
 
 - **Rust crates** through `cargo metadata --locked` beside each tracked
-  `Cargo.lock` (it downloads crate manifests, so it needs crates.io).
+  `Cargo.lock` (it downloads crate manifests, so it needs crates.io), with
+  every feature on, so an optional dependency counts too.
   Our own path crates are skipped. A crate is *shipped* when the
   workspace reaches it through normal dependencies, not dev or build ones.
 - **npm packages** from the `license` npm writes into each
@@ -70,17 +85,21 @@ many owe a notice, a NOTICE file or source. `--notices <project>` prints
 the third-party notices for one project's shipped packages and assets, the
 input for the notices each app ships.
 
-It runs in three places:
+It runs in four places:
 
 - **`mise run //:audit`** (hooks and PR CI) runs `--offline`: npm, assets
   and the config files, no network.
+- **Every day on `main`**, at 10:50 UTC, on our
+  [job runner](../../operate/job_runner/README.md) (the `licenses` step). It
+  has no cargo, so it takes the crates from each `Cargo.lock`, reads each
+  one's license from its package on crates.io, and works out for itself
+  whether a lockfile is out of date. Its report is the "Licenses" light in
+  pane, with Run now beside it ([repo-health.toml](../repo-health.toml)).
 - **[All Licenses](../../.github/workflows/all-licenses.yml)** runs the
-  whole audit on a pull request that changes a lockfile, a `Cargo.toml`, a
+  audit on a pull request that changes a lockfile, a `Cargo.toml`, a
   font, a `docs/licenses.toml` or the policy
   (only the changed projects' Cargo lockfiles, all of them when the policy
-  changes), on the push to `main`, and weekly (Mondays 14:40 UTC). Its
-  badge is the "Licenses" row in
-  [repo-health.toml](../repo-health.toml), so the README and pane show it.
+  or the rules change).
 - By hand: the command in [AGENTS.md](../../AGENTS.md#dev-commands)
   (`chores licenses`).
 
@@ -97,7 +116,8 @@ component's license from this check.
 | LIC-003 | Every vendored asset is claimed by an `[[asset]]`, and a third-party one names its source and a license file that exists. | Error |
 | LIC-004 | `standards/licenses.toml` and each `docs/licenses.toml` parse, and every exception gives a reason. | Error |
 | LIC-005 | An `[[asset]]` pattern matches a tracked file, and an exception names a package a lockfile still has. | Warning |
-| LIC-006 | Every lockfile can be read (`cargo metadata --locked` succeeds, so the `Cargo.lock` is up to date). | Error |
+| LIC-006 | Every lockfile can be read and matches its manifests (`cargo metadata --locked` succeeds; on the job runner, every dependency a manifest names is in the `Cargo.lock` at a version it accepts). | Error |
+| LIC-007 | A package allowed only by Jim's approval says `never_built = true`, and nothing we build holds it. | Error |
 
 New versions reach the lockfiles these rules read through Dependabot, which
 waits 7 days after a release before it bumps one (`cooldown`, SEC-006 in

@@ -254,7 +254,7 @@ mod tests {
         let answer = exchange(b"GET /infoz HTTP/1.1\r\nHost: c\r\n\r\n");
         assert!(
             answer.contains(
-                r#""steps":["git-log","zizmor","eval-results","evals-observe","infra-drift"]"#
+                r#""steps":["git-log","zizmor","eval-results","evals-observe","licenses","infra-drift"]"#
             ),
             "{answer}"
         );

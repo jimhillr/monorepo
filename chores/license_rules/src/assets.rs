@@ -3,9 +3,8 @@
 //! `docs/licenses.toml`, with an allowed license and, when it owes a
 //! notice, its license text beside it.
 
-use std::path::Path;
-
-use super::policy::{Asset, Owes, Policy};
+use crate::Repo;
+use crate::policy::{Asset, Owes, Policy};
 
 /// `*` matches any run of characters within one path segment.
 pub fn matches(pattern: &str, path: &str) -> bool {
@@ -47,15 +46,15 @@ pub fn claim<'a>(assets: &'a [Asset], rel: &str) -> Option<&'a Asset> {
 /// Problems with one asset entry: its patterns match nothing, or the
 /// license text it owes isn't there.
 pub fn entry_problems(
-    root: &Path,
+    repo: &dyn Repo,
     project: &str,
     asset: &Asset,
-    tracked: &[String],
     owes: Option<Owes>,
 ) -> Vec<(&'static str, String)> {
     let mut out = Vec::new();
     for pattern in &asset.files {
-        let hit = tracked
+        let hit = repo
+            .tracked()
             .iter()
             .filter_map(|t| t.strip_prefix(&format!("{project}/")))
             .any(|rel| matches(pattern, rel));
@@ -78,7 +77,7 @@ pub fn entry_problems(
                     asset.name, asset.license
                 ),
             )),
-            Some(f) if !root.join(project).join(f).is_file() => {
+            Some(f) if !repo.has(&format!("{project}/{f}")) => {
                 out.push((
                     "LIC-003",
                     format!("asset {:?}: license_file {f} doesn't exist", asset.name),

@@ -47,6 +47,9 @@ pub enum Step {
     /// `rule` evals name, checked on `main` itself
     /// (evals/docs/decisions/0001-what-counts-as-production.md).
     EvalsObserve,
+    /// The daily license audit, with the rules `chores licenses` runs on pull
+    /// requests ([`crate::licenses`]).
+    Licenses,
     /// The weekly drift check of one `infra` stack: `OpenTofu`'s refresh-only
     /// plan, read by `infra/plan_rules` ([`crate::infra_drift`]).
     InfraDrift,
@@ -54,11 +57,12 @@ pub enum Step {
 
 impl Step {
     /// Every step, for the tests and `/infoz`.
-    pub const ALL: [Step; 5] = [
+    pub const ALL: [Step; 6] = [
         Step::GitLog,
         Step::Zizmor,
         Step::EvalResults,
         Step::EvalsObserve,
+        Step::Licenses,
         Step::InfraDrift,
     ];
 
@@ -76,6 +80,7 @@ impl Step {
             Step::Zizmor => "zizmor",
             Step::EvalResults => "eval-results",
             Step::EvalsObserve => "evals-observe",
+            Step::Licenses => "licenses",
             Step::InfraDrift => "infra-drift",
         }
     }
@@ -85,7 +90,11 @@ impl Step {
     #[must_use]
     pub fn branch(self) -> &'static str {
         match self {
-            Step::GitLog | Step::Zizmor | Step::EvalsObserve | Step::InfraDrift => MAIN,
+            Step::GitLog
+            | Step::Zizmor
+            | Step::EvalsObserve
+            | Step::Licenses
+            | Step::InfraDrift => MAIN,
             Step::EvalResults => EVAL_RESULTS_BRANCH,
         }
     }
@@ -97,7 +106,11 @@ impl Step {
     #[must_use]
     pub fn holds_credentials(self) -> bool {
         match self {
-            Step::GitLog | Step::Zizmor | Step::EvalResults | Step::EvalsObserve => false,
+            Step::GitLog
+            | Step::Zizmor
+            | Step::EvalResults
+            | Step::EvalsObserve
+            | Step::Licenses => false,
             Step::InfraDrift => true,
         }
     }
@@ -107,7 +120,7 @@ impl Step {
     #[must_use]
     pub fn output_key(self) -> Option<&'static str> {
         match self {
-            Step::GitLog | Step::Zizmor | Step::InfraDrift => None,
+            Step::GitLog | Step::Zizmor | Step::Licenses | Step::InfraDrift => None,
             Step::EvalResults => Some(EVAL_RESULTS_KEY),
             Step::EvalsObserve => Some(OBSERVED_KEY),
         }
@@ -118,7 +131,7 @@ impl Step {
     #[must_use]
     pub fn reads_key(self) -> Option<&'static str> {
         match self {
-            Step::GitLog | Step::Zizmor | Step::InfraDrift => None,
+            Step::GitLog | Step::Zizmor | Step::Licenses | Step::InfraDrift => None,
             Step::EvalResults | Step::EvalsObserve => Some(OBSERVED_KEY),
         }
     }
@@ -129,7 +142,9 @@ impl Step {
     #[must_use]
     pub fn depth(self) -> Option<u32> {
         match self {
-            Step::GitLog | Step::Zizmor | Step::EvalResults | Step::InfraDrift => Some(1),
+            Step::GitLog | Step::Zizmor | Step::EvalResults | Step::Licenses | Step::InfraDrift => {
+                Some(1)
+            }
             Step::EvalsObserve => Some(NEWEST_COMMITS),
         }
     }
@@ -143,7 +158,11 @@ impl Step {
     #[must_use]
     pub fn instance(self) -> &'static str {
         match self {
-            Step::GitLog | Step::Zizmor | Step::EvalResults | Step::EvalsObserve => "basic",
+            Step::GitLog
+            | Step::Zizmor
+            | Step::EvalResults
+            | Step::EvalsObserve
+            | Step::Licenses => "basic",
             Step::InfraDrift => "standard-1",
         }
     }
@@ -157,6 +176,9 @@ impl Step {
             // Two checkouts; and three stacks, one after another, inside a
             // Cron Trigger's 15 minutes.
             Step::EvalResults | Step::InfraDrift => 240,
+            // About 10 seconds, most of it reading each crate's license from
+            // crates.io, which can be slow or refuse for a while.
+            Step::Licenses => 300,
             // About a minute with every site up. One that hangs costs about
             // two minutes before the step gives up on it, and at most three
             // more in its live tests.
@@ -168,7 +190,11 @@ impl Step {
     #[must_use]
     pub fn inputs(self) -> &'static [&'static str] {
         match self {
-            Step::GitLog | Step::Zizmor | Step::EvalResults | Step::EvalsObserve => &[],
+            Step::GitLog
+            | Step::Zizmor
+            | Step::EvalResults
+            | Step::EvalsObserve
+            | Step::Licenses => &[],
             Step::InfraDrift => &[STACK],
         }
     }

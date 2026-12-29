@@ -7,8 +7,8 @@
 //! Red is for a check that didn't happen: no report, an old one
 //! ([`crate::lights::run_light`]), or one that says it couldn't finish.
 //! Something found is amber when the check only warns for now (SEC-003 to
-//! SEC-005, standards/docs/security.md), and red for infra drift: a setting
-//! someone changed outside the code.
+//! SEC-005, standards/docs/security.md), and red for infra drift, a setting
+//! someone changed outside the code, and for a license we don't allow.
 
 use std::collections::BTreeSet;
 
@@ -26,9 +26,12 @@ pub const WORKFLOW_AUDIT: &str = "workflow-audit";
 /// OpenTofu's refresh-only plan of every `infra` stack
 /// (`operate/job_runner/src/infra_drift.rs`).
 pub const INFRA_DRIFT: &str = "infra-drift";
+/// Every dependency's license against `standards/licenses.toml`
+/// (`operate/job_runner/src/licenses.rs`).
+pub const LICENSES: &str = "licenses";
 
 /// The jobs a row may name.
-pub const JOBS: [&str; 3] = [DEPENDENCY_AUDIT, WORKFLOW_AUDIT, INFRA_DRIFT];
+pub const JOBS: [&str; 4] = [DEPENDENCY_AUDIT, WORKFLOW_AUDIT, INFRA_DRIFT, LICENSES];
 
 /// How many packages or resources a reason names before it says how many more there are.
 const NAMED: usize = 3;
@@ -70,6 +73,14 @@ struct StackDrift {
     error: Option<String>,
 }
 
+/// `licenses.json`, version 1.
+#[derive(Deserialize)]
+struct Licenses {
+    taken_at: String,
+    problems: Vec<String>,
+    error: Option<String>,
+}
+
 /// What `job`'s report says, from what the bucket answered: the report,
 /// `None` before the job's first one, or why it couldn't be read.
 #[must_use]
@@ -83,6 +94,7 @@ pub fn lookup(job: &str, answer: Result<Option<String>, String>) -> Lookup {
         DEPENDENCY_AUDIT => serde_json::from_str(&text).map(|r| dependencies(&r)),
         WORKFLOW_AUDIT => serde_json::from_str(&text).map(|r| workflows(&r)),
         INFRA_DRIFT => serde_json::from_str(&text).map(|r| drift(&r)),
+        LICENSES => serde_json::from_str(&text).map(|r| licenses(&r)),
         _ => return Lookup::NoAnswer(format!("pane doesn't know the job {job}")),
     };
     read.unwrap_or_else(|e| Lookup::NoAnswer(format!("{job}'s report can't be read: {e}")))
@@ -163,6 +175,30 @@ fn drift(report: &InfraDrift) -> Lookup {
         (Health::Green, format!("no drift in {stacks} stacks"))
     } else {
         (Health::Red, said.join("; "))
+    };
+    Lookup::Reported {
+        light,
+        reason,
+        at: report.taken_at.clone(),
+    }
+}
+
+fn licenses(report: &Licenses) -> Lookup {
+    let (light, reason) = if let Some(why) = &report.error {
+        (Health::Red, format!("couldn't check the licenses: {why}"))
+    } else if report.problems.is_empty() {
+        (
+            Health::Green,
+            "every dependency's license is allowed".to_owned(),
+        )
+    } else {
+        (
+            Health::Red,
+            format!(
+                "breaks the license rules: {}",
+                named(report.problems.iter())
+            ),
+        )
     };
     Lookup::Reported {
         light,
@@ -326,6 +362,33 @@ mod tests {
         assert_eq!(
             report(""),
             reported(Health::Red, "found no stacks to check")
+        );
+    }
+
+    #[test]
+    fn a_license_problem_or_an_audit_cut_short_is_red() {
+        let report = |problems: &str, error: &str| {
+            said(
+                LICENSES,
+                &format!(
+                    r#"{{"version":1,"taken_at":"AT","commit":"c","problems":[{problems}],"log_key":"l","error":{error}}}"#
+                ),
+            )
+        };
+        assert_eq!(
+            report("", "null"),
+            reported(Health::Green, "every dependency's license is allowed")
+        );
+        assert_eq!(
+            report(r#""LIC-001 a/Cargo.lock: b@1.0.0""#, "null"),
+            reported(
+                Health::Red,
+                "breaks the license rules: LIC-001 a/Cargo.lock: b@1.0.0"
+            )
+        );
+        assert_eq!(
+            report("", r#""exit 1""#),
+            reported(Health::Red, "couldn't check the licenses: exit 1")
         );
     }
 

@@ -7,18 +7,17 @@ name: All Licenses
 #
 # `chores licenses` reads every crate (through `cargo metadata`) and npm
 # package in the tracked lockfiles and every vendored font, and checks each
-# license against standards/licenses.toml (LIC-001 to LIC-006). Red when a
+# license against standards/licenses.toml (LIC-001 to LIC-007). Red when a
 # dependency or asset carries a license the policy doesn't allow, names no
 # license, or a lockfile can't be read. The run summary has the table of
 # what each project owes (notices, NOTICE files, source); the
-# `license-audit` artifact has the JSON. Its badge is the "Licenses" row in
-# standards/repo-health.toml, so README and pane show it. Rules in
-# standards/docs/licenses.md.
+# `license-audit` artifact has the JSON. Rules in standards/docs/licenses.md.
 #
-# On a pull request that changes dependencies it checks only the changed
-# projects' Cargo lockfiles (all of them when the policy changes); weekly
-# and on main it checks everything, so a quiet project's drift shows within
-# a week. Read-only, no secrets.
+# It runs only on a pull request that changes dependencies, and checks only
+# the changed projects' Cargo lockfiles (all of them when the policy or the
+# rules change). Our job runner checks everything on main every day
+# (operate/job_runner, the `licenses` step), and pane's Licenses light and
+# its Run now button come from that. Read-only, no secrets.
 'on':
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
@@ -32,19 +31,16 @@ name: All Licenses
       - '**/*.ttf'
       - '**/*.otf'
       - 'standards/licenses.toml'
+      - 'chores/license_rules/**'
       - 'chores/src/licenses/**'
       - '.github/workflows/all-licenses.yml'
-  schedule:
-    # Mondays at 2:40 PM UTC (6:40 AM Pacific), after All Public Surfaces
-    - cron: '40 14 * * 1'
-  workflow_dispatch:
 
 permissions:
   contents: read
   attestations: read  # the prebuilt chores release's provenance
 
 concurrency:
-  group: licenses-${{ github.event.pull_request.number || github.ref }}
+  group: licenses-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 # Tool telemetry off in CI: nothing goes to analytics vendors such as
@@ -57,7 +53,7 @@ env:
 jobs:
   licenses:
     name: License audit
-    if: github.event_name != 'pull_request' || (github.event.pull_request.draft == false && github.event.sender.login != 'jimhillr-gate[bot]')
+    if: github.event.pull_request.draft == false && github.event.sender.login != 'jimhillr-gate[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

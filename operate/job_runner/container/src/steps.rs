@@ -9,7 +9,7 @@ use std::time::Duration;
 use operate_job_runner::run::{self, ContainerAnswer, ContainerAsk, NOT_RUN, TIMED_OUT};
 use operate_job_runner::step::Step;
 
-use crate::{checkout, eval_results, evals, infra_drift, zizmor};
+use crate::{checkout, eval_results, evals, infra_drift, licenses, zizmor};
 
 /// Where runs' folders go: the one writable place on a read-only root
 /// (IMG-005).
@@ -101,6 +101,13 @@ fn run_step(step: Step, ask: &ContainerAsk, dir: &Path) -> ContainerAnswer {
                 (0, said)
             }
             Err(e) => (1, format!("job-runner: {} failed: {e}\n", step.name())),
+        },
+        Step::Licenses => match licenses::run(&repo, id) {
+            Ok(said) => {
+                found = said.found;
+                (said.exit_code, said.log)
+            }
+            Err(e) => (1, format!("job-runner: licenses failed: {e}\n")),
         },
         Step::InfraDrift => {
             match infra_drift::run(

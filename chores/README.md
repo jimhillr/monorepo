@@ -210,7 +210,7 @@ c effects
 c effects --sync
 c effects --base origin/main --labels /tmp/labels
 
-# LIC-001 to LIC-006: every crate and npm package in a tracked lockfile, and
+# LIC-001 to LIC-007: every crate and npm package in a tracked lockfile, and
 # every vendored font, against standards/licenses.toml; says what we owe
 # for what we ship. Crates need crates.io (cargo metadata), so the audit runs
 # --offline and the All Licenses workflow runs the rest.
@@ -389,7 +389,7 @@ project with no baseline yet, saying how to write one.
 | `tools` | none yet (the tool store's publish job and read-only jobs, forge/docs/issues/ci-speed-phase-1-chores-tools.md) | Compiling every shared CLI on every run, or trusting a GitHub release and its classical attestation |
 | `name-mutability`, `resource-id` | `mise run //:audit` (any skill's hooks) | Nothing: a new D1 database or Pages project could tie a project name to a resource that can't be renamed |
 | `effects` | `mise run //:audit` and the Security summary in PR CI | Nothing: a PR could add a call home, a file write or a read of a secret that only a reviewer reading every line would catch |
-| `licenses` | `mise run //:audit` (`--offline`) and All Licenses (PR, push and weekly) | Nothing: dependency licenses were never checked, and cargo-deny's license check failed on our own unlicensed crates |
+| `licenses` | `mise run //:audit` (`--offline`) and All Licenses (PR); our job runner checks `main` daily with the same rules (`license_rules/`) | Nothing: dependency licenses were never checked, and cargo-deny's license check failed on our own unlicensed crates |
 | `verify` | none (the Weekly verification workflow) | Nothing: the proofs in `auth_sdk/authz` and `pay/core` ran only when someone remembered to |
 | `creds` | none yet (sessions run `creds setup`) | Pasting tokens into remote URLs, where git printed one into a log on 2026-11-28, and one long-lived GitHub user for every write |
 | `new-issue`, `new-human-task` | `write-issue` | Re-reading the issue and runbook formats, and an audit retry |

@@ -1,0 +1,23 @@
+[package]
+name = "license_rules"
+description = "The license audit's rules (LIC-001 to LIC-007), with no I/O: what the policy allows, what a lockfile holds and whether it is up to date, shared by chores and the job runner's Container"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# Its own workspace: the repo has no root Rust workspace (standards/docs/mise.md).
+[workspace]
+
+[lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+anyhow = "1.0"
+semver = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "1"

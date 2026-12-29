@@ -3,5 +3,5 @@
 
 [[alarm]]
 object = "Runner"
-schedule = "at once, when the daily workflow audit cron (10:35 UTC) asks, or when somebody presses Run now in pane for the workflow audit or the infra drift check (at most 3 times a day each)"
+schedule = "at once, when the daily workflow audit cron (10:35 UTC) asks, or when somebody presses Run now in pane for the workflow audit, the license audit or the infra drift check (at most 3 times a day each)"
 code = "src/start.rs"

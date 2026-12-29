@@ -8,6 +8,8 @@
 !operate/job_runner/container/Cargo.toml
 !operate/job_runner/container/Cargo.lock
 !operate/job_runner/container/src
+!chores/license_rules/Cargo.toml
+!chores/license_rules/src
 !infra/plan_rules/Cargo.toml
 !infra/plan_rules/src
 !evals/Cargo.toml

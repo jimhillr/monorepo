@@ -3,10 +3,11 @@
 //! standards/docs/licenses.md.
 
 use std::collections::BTreeMap;
-use std::path::Path;
 
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
+
+use crate::Repo;
 
 /// What a license asks of us when we ship its code or asset, cheapest
 /// first, so an `OR` can take the minimum and an `AND` the maximum.
@@ -53,10 +54,11 @@ pub struct Policy {
 }
 
 impl Policy {
-    pub fn load(root: &Path) -> Result<Self> {
-        let path = root.join("standards/licenses.toml");
-        let text = std::fs::read_to_string(&path)
-            .with_context(|| format!("reading {}", path.display()))?;
+    pub fn load(repo: &dyn Repo) -> Result<Self> {
+        let path = "standards/licenses.toml";
+        let text = repo
+            .read(path)?
+            .with_context(|| format!("reading {path}: no such file"))?;
         Self::parse(&text).context("LIC-004: standards/licenses.toml doesn't parse")
     }
 
@@ -112,6 +114,10 @@ pub struct Exception {
     /// "Jim, YYYY-MM-DD" when `license` isn't allowed by the policy.
     #[serde(default)]
     pub approved: Option<String>,
+    /// Required with `approved`: nothing we build holds the package, so its
+    /// license asks nothing of what we ship. The audit proves it (LIC-007).
+    #[serde(default)]
+    pub never_built: bool,
     /// An issue file (from the project folder) that removes the package.
     /// While it exists, a license the policy doesn't allow is a warning,
     /// not an error; once it is closed, the package must be gone.
@@ -120,13 +126,10 @@ pub struct Exception {
 }
 
 impl ProjectFile {
-    pub fn load(root: &Path, project: &str) -> Result<Self> {
-        let path = root.join(project).join("docs/licenses.toml");
-        if !path.exists() {
+    pub fn load(repo: &dyn Repo, project: &str) -> Result<Self> {
+        let Some(text) = repo.read(&format!("{project}/docs/licenses.toml"))? else {
             return Ok(Self::default());
-        }
-        let text = std::fs::read_to_string(&path)
-            .with_context(|| format!("reading {}", path.display()))?;
+        };
         toml::from_str(&text)
             .with_context(|| format!("LIC-004: {project}/docs/licenses.toml doesn't parse"))
     }

@@ -1,27 +1,14 @@
-//! Where the packages and their licenses come from: `cargo metadata` for a
-//! `Cargo.lock` (it fetches each crate's manifest, so it needs the network
-//! the first time) and the `license` field npm writes into each
-//! `package-lock.json` entry (no network).
+//! The crates in a `Cargo.lock` and their licenses, from `cargo metadata` (it
+//! fetches each crate's manifest, so it needs the network the first time).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::process::Command;
 
 use anyhow::{Context, Result, bail};
-use serde::{Deserialize, Serialize};
-
-/// One third-party package in one lockfile.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct Package {
-    pub ecosystem: &'static str,
-    pub name: String,
-    pub version: String,
-    /// The SPDX expression the package declares, if any.
-    pub license: Option<String>,
-    /// Built into what we ship: reachable from the workspace through
-    /// normal dependencies (cargo), or not `dev` (npm).
-    pub shipped: bool,
-}
+use license_rules::Package;
+use license_rules::built::FUZZING;
+use serde::Deserialize;
 
 #[derive(Deserialize)]
 struct Metadata {
@@ -61,15 +48,36 @@ struct NodeDep {
 #[derive(Deserialize)]
 struct DepKind {
     kind: Option<String>,
+    target: Option<String>,
 }
 
-/// Runs `cargo metadata --locked` beside a lockfile.
+impl NodeDep {
+    /// Whether any of the ways it is asked for counts, by `kind`. One under
+    /// `cfg(fuzzing)` never does.
+    fn counts(&self, kind: impl Fn(Option<&str>) -> bool) -> bool {
+        self.dep_kinds.is_empty()
+            || self
+                .dep_kinds
+                .iter()
+                .any(|k| k.target.as_deref() != Some(FUZZING) && kind(k.kind.as_deref()))
+    }
+}
+
+/// Runs `cargo metadata --locked` beside a lockfile, with every feature on: a
+/// lockfile holds them all, and some of what we ship is built with one that is
+/// off by default (a desktop app).
 pub fn cargo(root: &Path, lockfile: &str) -> Result<Vec<Package>> {
     let path = root.join(lockfile);
     let dir = path.parent().unwrap_or(root);
     let out = Command::new("cargo")
         .current_dir(dir)
-        .args(["metadata", "--format-version", "1", "--locked"])
+        .args([
+            "metadata",
+            "--format-version",
+            "1",
+            "--locked",
+            "--all-features",
+        ])
         .output()
         .context("running cargo metadata")?;
     if !out.status.success() {
@@ -87,6 +95,7 @@ pub fn cargo(root: &Path, lockfile: &str) -> Result<Vec<Package>> {
 pub fn cargo_from_json(json: &str) -> Result<Vec<Package>> {
     let meta: Metadata = serde_json::from_str(json).context("reading cargo metadata output")?;
     let shipped = cargo_shipped(&meta);
+    let mut built_by = built_by(&meta);
     Ok(meta
         .packages
         .into_iter()
@@ -94,11 +103,32 @@ pub fn cargo_from_json(json: &str) -> Result<Vec<Package>> {
         .map(|p| Package {
             ecosystem: "cargo",
             shipped: shipped.contains(&p.id),
+            built_by: built_by.remove(&p.id).unwrap_or_default(),
             name: p.name,
             version: p.version,
             license: p.license,
         })
         .collect())
+}
+
+/// Who builds in each package, by its id (`Package::built_by`).
+fn built_by(meta: &Metadata) -> BTreeMap<String, Vec<String>> {
+    let packages: BTreeMap<&str, &CargoPackage> =
+        meta.packages.iter().map(|p| (p.id.as_str(), p)).collect();
+    let mut out: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for node in meta.resolve.iter().flat_map(|r| &r.nodes) {
+        let by = packages.get(node.id.as_str());
+        let ours = by.is_none_or(|p| p.source.is_none());
+        let name = by.map_or(node.id.as_str(), |p| p.name.as_str());
+        for dep in &node.deps {
+            if ours || dep.counts(|kind| kind != Some("dev")) {
+                out.entry(dep.pkg.clone())
+                    .or_default()
+                    .push(name.to_string());
+            }
+        }
+    }
+    out
 }
 
 /// Packages reachable from the workspace members through normal
@@ -114,7 +144,7 @@ fn cargo_shipped(meta: &Metadata) -> BTreeSet<String> {
             let normal = n
                 .deps
                 .iter()
-                .filter(|d| d.dep_kinds.is_empty() || d.dep_kinds.iter().any(|k| k.kind.is_none()))
+                .filter(|d| d.counts(|kind| kind.is_none()))
                 .map(|d| d.pkg.as_str())
                 .collect();
             (n.id.as_str(), normal)
@@ -128,51 +158,4 @@ fn cargo_shipped(meta: &Metadata) -> BTreeSet<String> {
         }
     }
     seen
-}
-
-#[derive(Deserialize)]
-struct NpmLock {
-    #[serde(default)]
-    packages: BTreeMap<String, NpmEntry>,
-}
-
-#[derive(Deserialize)]
-struct NpmEntry {
-    #[serde(default)]
-    version: Option<String>,
-    #[serde(default)]
-    license: Option<serde_json::Value>,
-    #[serde(default)]
-    dev: bool,
-    #[serde(default)]
-    link: bool,
-}
-
-/// The packages in a `package-lock.json` (v2 or v3), without the root
-/// package and workspace links.
-pub fn npm(json: &str) -> Result<Vec<Package>> {
-    let lock: NpmLock = serde_json::from_str(json).context("reading package-lock.json")?;
-    Ok(lock
-        .packages
-        .into_iter()
-        .filter(|(key, e)| !key.is_empty() && !e.link)
-        .map(|(key, e)| Package {
-            ecosystem: "npm",
-            name: key
-                .rsplit("node_modules/")
-                .next()
-                .unwrap_or(&key)
-                .to_string(),
-            version: e.version.unwrap_or_default(),
-            license: e.license.and_then(|v| match v {
-                serde_json::Value::String(s) => Some(s),
-                // The old `{ "type": "MIT" }` form.
-                serde_json::Value::Object(o) => {
-                    o.get("type").and_then(|t| t.as_str()).map(str::to_string)
-                }
-                _ => None,
-            }),
-            shipped: !e.dev,
-        })
-        .collect())
 }

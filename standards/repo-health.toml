@@ -197,14 +197,10 @@ link = "https://github.com/jimhillr/monorepo/actions/workflows/evals-triage.yml"
 
 [[domain.row]]
 area = "Licenses"
-runs = "Weekly, and on a pull request or push to `main` that changes dependencies"
-checks = "The license audit (`chores licenses`): every crate and npm package in a tracked lockfile and every vendored font against the allowed licenses in `standards/licenses.toml`, and what each project owes for what it ships (LIC-001 to LIC-006, [licenses.md](standards/docs/licenses.md))"
-red = "a dependency or vendored asset carries a license the policy doesn't allow or names none, a font no project claims, or a lockfile that can't be read. The run summary has the table and the findings"
-by_hand = "It checks every dependency's license and changes nothing."
-[[domain.row.badge]]
-alt = "Licenses"
-image = "https://github.com/jimhillr/monorepo/actions/workflows/all-licenses.yml/badge.svg"
-link = "https://github.com/jimhillr/monorepo/actions/workflows/all-licenses.yml"
+runs = "Daily, and on a pull request that changes dependencies"
+checks = "The license audit: every crate and npm package in a tracked lockfile and every vendored font against the allowed licenses in `standards/licenses.toml`, and what each project owes for what it ships (LIC-001 to LIC-007, [licenses.md](standards/docs/licenses.md)). Runs on our [job runner](operate/job_runner/README.md)"
+red = "a dependency or vendored asset carries a license the policy doesn't allow or names none, a font no project claims, or a lockfile that is out of date or can't be read (the light names the first few; `chores licenses` lists them all), or No report: it hasn't run for 2 days"
+job = "licenses"
 
 [[domain.row]]
 area = "Google search audit"

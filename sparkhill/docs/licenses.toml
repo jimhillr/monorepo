@@ -14,3 +14,11 @@ files = ["website/static/fonts/Niramit-Regular.ttf"]
 license = "OFL-1.1"
 source = "https://github.com/cadsondemak/Niramit"
 license_file = "website/static/fonts/Niramit-OFL.txt"
+
+[[exception]]
+package = "libfuzzer-sys"
+version = "0.4.13"
+license = "(MIT OR Apache-2.0) AND NCSA"
+reason = "The image library's AVIF encoder (rav1e) lists it for its own fuzz tests, so it is in the lockfile and in nothing we build. NCSA is a permissive license like MIT and BSD."
+approved = "Jim, 2026-12-29"
+never_built = true

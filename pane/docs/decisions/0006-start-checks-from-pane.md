@@ -74,6 +74,7 @@ flowchart LR
 | --- | --- | --- |
 | Free tiers, vendor billing | Job engine | This PR |
 | Security advisories, workflow scan, infra drift | Job engine, job runner | The 2026-12-27 amendment |
+| Licenses | Job runner, since 2026-12-29 | Its move |
 | Public surfaces | Built in the engine, switched off | [Its move](../../../operate/issues/jobs-public-surfaces.md) |
 | Security scans | GitHub | [Their move](../../../operate/issues/jobs-security-scans.md) |
 | Pull request checks, weekly CI, coverage | GitHub | The [Containers CI seat](../../../forge/issues/private-github-containers-seat.md), which Jim chose to keep off until there is cash flow (2026-12-23) |
@@ -86,7 +87,7 @@ Jim, 2026-12-27, about red lights that waited for Sunday's scheduled runs:
 > restart the run now into pane
 
 1. **Every light one of our own jobs gives has Run now**, on the Health
-   page: advisories (job engine), workflows and infra drift (job runner).
+   page: advisories (job engine), workflows, infra drift and, since 2026-12-29, licenses (job runner).
 2. **The job runner answers at once.** Its checks take minutes, so
    `POST /start/<job>` keeps the ask in a Durable Object whose alarm runs
    the check, and `GET /start/<job>` says whether it is still going (option

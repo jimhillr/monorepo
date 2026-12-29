@@ -8,6 +8,8 @@
 # affected-by: ../../../standards/scripts/workflows-check.sh
 # The image carries the evals command, so its format and main's agree.
 # affected-by: ../../../evals
+# It judges licenses with the same rules as `chores licenses`.
+# affected-by: ../../../chores/license_rules
 # It carries the sites' Rust live tests, so a changed promise is checked:
 # affected-by: ../../../jimhillr/www
 # affected-by: ../../../psy_ents/site

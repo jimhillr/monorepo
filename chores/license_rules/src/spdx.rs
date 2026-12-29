@@ -7,7 +7,7 @@
 //! its parts owe, and `X WITH exception` is allowed when the whole
 //! expression or plain `X` is (an exception only adds permissions).
 
-use super::policy::Owes;
+use crate::policy::Owes;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Expr {

@@ -506,7 +506,7 @@ enum Command {
     /// with `#[expect]`; `--sync` copies the list, `--base` lists the effect
     /// sites a branch adds for the Security summary. Run by `mise run //:audit`.
     Effects(effects::Args),
-    /// LIC-001 to LIC-006: the license audit (standards/docs/licenses.md).
+    /// LIC-001 to LIC-007: the license audit (standards/docs/licenses.md).
     /// Every crate and npm package in a tracked lockfile, and every vendored
     /// asset, carries a license standards/licenses.toml allows; prints what
     /// we owe for what we ship. `--offline` (the audit) skips Cargo

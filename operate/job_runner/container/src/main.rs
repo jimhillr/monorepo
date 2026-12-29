@@ -16,6 +16,7 @@ mod eval_results;
 mod evals;
 mod http;
 mod infra_drift;
+mod licenses;
 mod steps;
 mod zizmor;
 

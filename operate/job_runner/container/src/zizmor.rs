@@ -114,11 +114,14 @@ fn is_workflow(name: &str) -> bool {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     /// A repository with one commit holding `files`, and that commit.
-    fn commit(name: &str, files: &[(&str, &str)]) -> (PathBuf, gix::Repository, ObjectId) {
+    pub(crate) fn commit(
+        name: &str,
+        files: &[(&str, &str)],
+    ) -> (PathBuf, gix::Repository, ObjectId) {
         let dir = std::env::temp_dir().join(format!("job-runner-zz-{name}-{}", std::process::id()));
         let _ = clean(&dir);
         let repo = gix::init_bare(dir.join("repo")).unwrap();
@@ -151,7 +154,7 @@ mod tests {
     }
 
     #[expect(clippy::disallowed_methods, reason = "deletes the test's folder")]
-    fn clean(dir: &Path) -> std::io::Result<()> {
+    pub(crate) fn clean(dir: &Path) -> std::io::Result<()> {
         std::fs::remove_dir_all(dir)
     }
 

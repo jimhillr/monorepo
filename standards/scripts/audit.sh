@@ -53,7 +53,7 @@
 #   ISS-008  A fix whose text names a hazard to users is `user-hazard`, or
 #            says in `not_live` why nobody can be harmed today (same command).
 #   LIC-*    Licenses of npm packages and vendored assets (`chores licenses
-#            --offline`, standards/docs/licenses.md); crates in All Licenses.
+#            --offline`, standards/docs/licenses.md); crates in All Licenses and on our job runner.
 #   SPL-*    Spelling in American English, with typos and each project's
 #            docs/spelling.toml (`chores spelling`, standards/docs/spelling.md).
 #   I18N-*   Fluent files, translations and the text-literal ratchet of
@@ -164,7 +164,7 @@ if command -v cargo >/dev/null 2>&1; then
   "${chores[@]}" authz check || errors=$((errors + 1))
   # PER-001 to PER-005: per-user flags and personas (auth_sdk/authz/README.md).
   "${chores[@]}" personas || errors=$((errors + 1))
-  # LIC-001 to LIC-006: licenses of npm packages and vendored assets against
+  # LIC-001 to LIC-007: licenses of npm packages and vendored assets against
   # standards/licenses.toml (standards/docs/licenses.md). Crates need crates.io,
   # so the All Licenses workflow checks the Cargo lockfiles.
   "${chores[@]}" licenses --offline || errors=$((errors + 1))

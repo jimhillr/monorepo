@@ -36,6 +36,7 @@ config_roots = [
   "cahokia/cloudflare",
   "cahokia/web",
   "chores",
+  "chores/license_rules",
   "controlled_chaos",
   "cookbook",
   "cookbook/cloudflare",
