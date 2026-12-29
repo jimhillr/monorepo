@@ -2,7 +2,8 @@
 
 - Status: steps 1 and 2 are built. Step 3 is next. Rewritten 2026-12-28. Step 5
   was measured the same day and split in two
-  ([what the tables have to work out](#what-the-tables-have-to-work-out))
+  ([what the tables have to work out](#what-the-tables-have-to-work-out)).
+  [Threats by seed](#threats-by-seed) added 2026-12-29
 - Asked for by Jim, 2026-12-27: "I think our algorithm is not good enough if
   we can't do week one. That is the fun of the app that we have picks for the
   whole season." And: "I truly believe this can be handled in O(n) time with
@@ -335,6 +336,107 @@ computer time, and it is [its own to-do](../../issues/provable-9-rules-among-riv
 still moves strength of victory, and the limit on that has to come in a form
 the tables can add up: the chance that a tie gets that far and the game turns
 it, together.
+
+## Threats by seed
+
+Jim, 2026-12-29: "Maybe we [put] threats on one axis and seed on the other
+axis and then from there evaluate threats similar to how we evaluated if we
+should try for number 1 seed or focus on making playoffs with some weighting
+system." And, on week 1: "we should not be focused on SoV as a loss for an nfc
+threat is clearly the better outcome."
+
+The grid is what the method already adds up. It needs no new axiom, and it
+isn't a second kind of pick
+([how a change is judged](../../AGENTS.md#changing-how-the-picks-are-made)).
+
+- **Seeds.** The bracket (axiom 1) says what each seed is worth, so it says
+  what getting over each line between two seeds is worth. With the home team
+  winning 57.1%, in points of title chance: the 1 seed over the 2 seed 8.3,
+  then 1.1 and 0.8, the division (4 over 5) 1.5, then 0.4 and 0.3, and the
+  playoffs (7 over out) 3.9. The title chance is the sum, over the seven
+  lines, of the line's worth times the chance of ending on the good side of
+  it. So how the 1 seed weighs against the playoffs is worked out, and no
+  weight is ours.
+- **Threats.** By [the lemma above](#a-game-counts-only-where-a-team-ends-next-to-ours),
+  a game moves our seed only in a close finish: one of its two teams ends
+  level with ours or one win short. The chance of that, at a line, is how
+  much of a threat the rival is there.
+- **The grid.** Rivals down the side and the seven lines across. A game is
+  worth what one win does to its own two teams' rows. Everything else it
+  does is strength of victory and of schedule, which step 4 limits.
+
+`bear_down swings` prints one row of it for each game: the swing in the
+chance of each seed. For the Bears before week 1 of 2026 (the tables as built,
+so estimates and not proofs), home win less away win:
+
+| Game | Side | Title chance, points | Where the rival threatens most |
+| --- | --- | --- | --- |
+| Patriots at Seahawks | Patriots | 0.158 | Seahawks, the 1 seed |
+| Saints at Lions | Saints | 0.156 | Lions, the division |
+| Falcons at Steelers | Steelers | 0.078 | Falcons, a wild card |
+| Buccaneers at Bengals | Bengals | 0.069 | Buccaneers, a wild card |
+| Commanders at Eagles | Commanders | 0.053 | Eagles, the 1 seed |
+| Cowboys at Giants | Giants | 0.042 | Cowboys, a wild card |
+| Cardinals at Chargers | Chargers | 0.021 | Cardinals, a wild card |
+| Packers at Vikings | Vikings | 0.018 | Packers, the division |
+| 49ers at Rams | Rams | 0.007 | 49ers, the 1 seed |
+| The 6 games between two AFC teams | None | 0.001 or less | Strength of victory and schedule only |
+
+So three rules of thumb Jim gave on 2026-12-29 come out as results, not as
+rules. The AFC team against an NFC team: 4 of 4. Against the bigger threat
+when two NFC teams play: 5 of 5. And the games that only move strength of
+victory are worth at least 7 times less than any other.
+
+### Ordering rivals by threat doesn't make week 1 cheaper
+
+The idea: keep the full tiebreaker detail only for the biggest threats, the
+rivals most likely to end level with us, and count any tie with another team
+in it against the pick. A table could carry that where it can't carry all 15
+rivals ([step 6](../../issues/provable-9-rules-among-rivals-in-the-tables.md)).
+
+Sampled for the Bears in 2026, as [above](#what-the-tables-have-to-work-out):
+80,000 seasons before week 1 and 40,000 before the others, every step before
+strength of victory, games with a team of the conference and not our own.
+**Samples, not proofs.** In brackets, with the same tie carried the same way
+after both results.
+
+| Before week | Games | All 15 rivals in detail | Top 2 | Top 4 | Top 6 | Top 8 | Top 11 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 9 | 5 (7) | 0 | 0 | 0 | 0 | 1 (2) |
+| 5 | 8 | 8 | 1 | 1 | 1 | 1 (2) | 6 (7) |
+| 9 | 11 | 6 (7) | 2 (3) | 5 (6) | 6 | 6 | 6 (7) |
+| 13 | 9 | 6 | 4 (5) | 4 (5) | 6 | 6 | 6 |
+
+The other cut step 6 suggests, by how many rivals are level and not by which,
+does no better early. Working out only the finishes with at most this many
+rivals level with us:
+
+| Before week | Games | Any number | At most 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 9 | 5 (7) | 0 | 0 | 0 | 0 (1) |
+| 5 | 8 | 8 | 1 | 1 | 1 | 3 |
+| 9 | 11 | 6 (7) | 1 (2) | 3 (4) | 5 (6) | 6 |
+| 13 | 9 | 6 | 2 | 4 (5) | 5 (6) | 6 |
+
+What it says:
+
+- **Before week 1 every rival is a threat.** Nobody has played, so any of the
+  15 can end level with us. Before week 1 a close finish has three or more
+  rivals level four times in ten, and five or more about one time in fourteen.
+  Leaving any of them out loses every game.
+- **From the middle of the season six threats are enough**, for a team that is
+  ahead as the Bears were. That is one game more than the tables can carry
+  today (5 before weeks 9 and 13), and those are the weeks the tree is
+  working back toward anyway.
+- **So the order of threats is no short cut to week 1.** As a whole it adds
+  about one game in the middle weeks and nothing early, and it isn't being
+  built. Step 6 still needs a way to carry all 15 rivals' games among
+  themselves.
+- **The grid still earns its place**: it is how the method is explained, and
+  a list of a team's biggest threats for fans is its rows in order, with no
+  rule of its own.
+
+The sampling program is not in the repo and never will be.
 
 ## Steps
 
