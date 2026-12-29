@@ -39,6 +39,14 @@ grep = "@eval:first-try-shows-what-to-do"
 description = "On a phone and a tablet, in both looks, the first letter says to trace from the green dot and press Done, Done shows its word, and it stands out once the learner has drawn and lifted, without moving the canvas."
 
 [[eval]]
+id = "practice-says-the-result"
+requirement = "SPRK-003"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:practice-says-the-result"
+description = "With the keyboard alone but for the drawing, a status region says Try again! after each miss (twice for two in a row), Great job! after a right letter and Amazing! at the end of the level, and the main button keeps the keyboard's place from Start to Go."
+
+[[eval]]
 id = "guardian-journey"
 requirement = "SPRK-033"
 stages = ["ci"]

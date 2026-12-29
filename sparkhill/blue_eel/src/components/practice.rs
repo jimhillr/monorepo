@@ -39,6 +39,10 @@ const CANVAS_ID: &str = "eel-canvas";
 pub fn Practice(state: Signal<AppState>, level: String) -> Element {
     let mut phase = use_signal(|| PracticePhase::Start);
     let mut feedback = use_signal(|| "Have fun!".to_string());
+    // How many times Done was pressed: keys the card's line, so the same
+    // answer twice in a row ("Try again!") is a new line, which a screen
+    // reader says again.
+    let mut answers = use_signal(|| 0_u32);
     let mut canvas_initialized = use_signal(|| false);
     // Where this session's progress is saved, or `None` while practicing
     // `?practice=` only, which is never saved.
@@ -93,6 +97,7 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
     });
 
     let is_complete = state.read().is_complete() && *phase.read() != PracticePhase::Start;
+    let finished = is_complete || *phase.read() == PracticePhase::BatchComplete;
     // A guest (nobody signed in, no learner session) gets one quiet line
     // for the grown-ups when a level ends (sparkhill decision 0008 item
     // 2): never during a letter, and never to a learner (item 11).
@@ -257,9 +262,7 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
         }
     };
 
-    let on_start = move |_| begin(None);
-
-    let on_ready = move |_| {
+    let mut on_ready = move || {
         // User indicates they're ready to try - enable recording
         phase.set(PracticePhase::Drawing);
         let on_dots = technique().draws_on_dots(dots_hidden());
@@ -286,7 +289,7 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
         ]));
     };
 
-    let on_done = move |_| async move {
+    let on_done = move || async move {
         let Some(expr) = state.read().expression.clone() else {
             return;
         };
@@ -337,6 +340,7 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
             last_tracing.set(Some((expr.clone(), technique(), recording)));
         }
         compared.set(judgment.compared);
+        answers += 1;
 
         let mut state_write = state.write();
         state_write.record_attempt(success);
@@ -382,7 +386,7 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
         }
     };
 
-    let on_go = move |_| async move {
+    let on_go = move || async move {
         // A level finished with Tracing starts again with Pattern, then
         // Freeform; after Freeform "Go" opens the next level, back with
         // Tracing (SPRK-004). The round is the learner's own (`place.rs`),
@@ -404,6 +408,20 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
         }
     };
 
+    // The one main button: Start, I'm Ready to Try, Done or Go.
+    let on_main = move |_| match phase() {
+        PracticePhase::Start => {
+            spawn(begin(None));
+        }
+        PracticePhase::Watching => on_ready(),
+        PracticePhase::Drawing => {
+            spawn(on_done());
+        }
+        PracticePhase::BatchComplete => {
+            spawn(on_go());
+        }
+    };
+
     rsx! {
         // Laid out by the `practice` classes in index.html: it fills the
         // screen below the header, with the canvas beside the card and
@@ -417,7 +435,7 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
                 h1 {
                     if *phase.read() == PracticePhase::Start {
                         span { "Welcome!" }
-                    } else if is_complete || *phase.read() == PracticePhase::BatchComplete {
+                    } else if finished {
                         span { "You are ready for the next level!" }
                     } else if let Some(ref expr) = state.read().expression.clone() {
                         span { "Try " }
@@ -426,23 +444,32 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
                 }
                 div {
                     class: "practice-says",
-                    if *phase.read() == PracticePhase::Start {
-                        span { "Click start when you are ready to begin." }
-                    } else if is_complete || *phase.read() == PracticePhase::BatchComplete {
-                        span { "Amazing! " }
-                        if guest {
-                            p {
-                                class: "grown-ups-line",
-                                Link {
-                                    to: Route::GrownUps {},
-                                    "For grown-ups: what a free account adds"
+                    // A screen reader says each change of this line: how the
+                    // tracing went and what to do next. On the page from the
+                    // first paint, so its first change is said too.
+                    div {
+                        role: "status",
+                        if *phase.read() == PracticePhase::Start {
+                            span { "Click start when you are ready to begin." }
+                        } else if finished {
+                            span { "Amazing! " }
+                        } else {
+                            for answer in [answers()] {
+                                span {
+                                    key: "{answer}",
+                                    class: if state.read().history.is_empty() { "practice-how" },
+                                    "{feedback}"
                                 }
                             }
                         }
-                    } else {
-                        span {
-                            class: if state.read().history.is_empty() { "practice-how" },
-                            "{feedback}"
+                    }
+                    if finished && guest {
+                        p {
+                            class: "grown-ups-line",
+                            Link {
+                                to: Route::GrownUps {},
+                                "For grown-ups: what a free account adds"
+                            }
                         }
                     }
                 }
@@ -453,44 +480,34 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
             // and the canvas refits (dropping strokes) when its box changes.
             div {
                 class: "practice-actions",
-                if *phase.read() == PracticePhase::Start {
+                // After Tracing or Pattern the learner draws between the
+                // stroke dots; this small button lets them hide the dots and
+                // try the letter freeform, or bring them back.
+                if *phase.read() == PracticePhase::Drawing && technique() != Technique::Freeform {
                     button {
-                        class: "practice-go",
-                        onclick: on_start,
-                        "Start"
+                        class: "practice-dots",
+                        aria_pressed: if dots_hidden() { "true" } else { "false" },
+                        onclick: on_toggle_dots,
+                        if dots_hidden() { "Show dots" } else { "Hide dots" }
                     }
-                } else if *phase.read() == PracticePhase::Watching {
-                    button {
-                        class: "practice-go",
-                        onclick: on_ready,
-                        "I'm Ready to Try"
-                    }
-                } else if *phase.read() == PracticePhase::Drawing {
-                    // After Tracing or Pattern the learner draws between
-                    // the stroke dots; this small button lets them hide the
-                    // dots and try the letter freeform, or bring them back.
-                    if technique() != Technique::Freeform {
-                        button {
-                            class: "practice-dots",
-                            aria_pressed: if dots_hidden() { "true" } else { "false" },
-                            onclick: on_toggle_dots,
-                            if dots_hidden() { "Show dots" } else { "Hide dots" }
-                        }
-                    }
-                    // Stands out once the learner has drawn and lifted
-                    // (`showDrawn` in canvas.js), so a child who can't
-                    // read sees where to press.
-                    button {
-                        class: "practice-done",
-                        onclick: on_done,
-                        Icon { name: IconName::Check }
-                        span { "Done" }
-                    }
-                } else if is_complete || *phase.read() == PracticePhase::BatchComplete {
-                    button {
-                        class: "practice-go",
-                        onclick: on_go,
-                        "Go"
+                }
+                // One button whose words change, never one swapped for
+                // another: a button that goes away as it is pressed drops the
+                // keyboard's (and a screen reader's) place to the top of the
+                // page. Done stands out once the learner has drawn and lifted
+                // (`showDrawn` in canvas.js), so a child who can't read sees
+                // where to press.
+                button {
+                    class: if *phase.read() == PracticePhase::Drawing { "practice-done" } else { "practice-go" },
+                    onclick: on_main,
+                    match phase() {
+                        PracticePhase::Start => rsx! { "Start" },
+                        PracticePhase::Watching => rsx! { "I'm Ready to Try" },
+                        PracticePhase::Drawing => rsx! {
+                            Icon { name: IconName::Check }
+                            span { "Done" }
+                        },
+                        PracticePhase::BatchComplete => rsx! { "Go" },
                     }
                 }
                 PracticeNoteButton {

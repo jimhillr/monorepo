@@ -39,7 +39,7 @@ come from using the app rather than scanning it.
 
 1. **The result of a tracing is never spoken,** and Start and I'm Ready to
    Try each send the keyboard back to the top of the page.
-   [blue-eel-practice-says-the-result](../../issues/blue-eel-practice-says-the-result.md)
+   Fixed 2026-12-29 (tested in `e2e/practice-says.spec.ts`).
 2. **Nobody can zoom, on any page.** It is on purpose, for tracing, but it
    also covers Help and Privacy, and the writing area already guards itself.
    The to-do allows zoom everywhere else. It rewords SPRK-007, which Jim

@@ -109,6 +109,13 @@ when the device asks for less motion). The tracing check never reads the
 mark. `e2e/first-try.spec.ts` tests it on a phone and a tablet, in both
 looks.
 
+The card's line is a `role="status"` region, on the page from the first
+paint, so a screen reader says each answer. Its text is keyed by how many
+times Done was pressed, so two misses in a row are two announcements.
+Start, I'm Ready to Try, Done and Go are one button whose words change
+(`on_main`), never one swapped for another, so the keyboard keeps its
+place. `e2e/practice-says.spec.ts` tests both.
+
 ### Checking a tracing
 
 When the learner presses Done (the check mark), the canvas hands its recording (the strokes in

@@ -126,6 +126,20 @@ fn only_the_first_letter_says_how_to_begin() {
 }
 
 #[test]
+fn the_card_s_line_is_a_status_region_from_the_first_paint() {
+    let mut screen = practice(&[]);
+    let start = "<div role=\"status\"><span>Click start when you are ready to begin.</span></div>";
+    assert_has(&screen.html(), &[start]);
+    screen.click("Start");
+    screen.click("Ready to Try");
+    screen.click("Done"); // with nothing drawn
+    assert_has(
+        &screen.html(),
+        &["<div role=\"status\"><span>Try again!</span></div>"],
+    );
+}
+
+#[test]
 fn practicing_a_link_s_letters_saves_nothing() {
     let mut screen = practice(&[(
         r#"[["address.search"]]"#.to_string(),

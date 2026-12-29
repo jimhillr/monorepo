@@ -72,6 +72,11 @@ Blue Eel checks the tracing:
   Eel says "Let's watch it again." and shows that letter being written
   again.
 
+A screen reader says each of these answers as it appears. With a keyboard,
+press **Enter** or **Space** on **Start**, **I'm Ready to Try** and
+**Done**: the keyboard stays on the same button as its words change, so
+only the drawing needs a finger, stylus or mouse.
+
 A tracing can sit anywhere across the writing area and can be a little
 wobbly. It must have every stroke, start and end in the right places and
 sit on the right lines, so a letter drawn backwards, too small, or as a
