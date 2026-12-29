@@ -1,5 +1,5 @@
-//! Which edition of each book is on the site (`books.toml`), and the words
-//! of that edition from its manuscripts.
+//! Which editions of each book are on the site (`books.toml`), and the words
+//! of each from its manuscripts.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -8,6 +8,8 @@ use std::path::Path;
 use anyhow::Context as _;
 use serde::Deserialize;
 
+use crate::manuscript::{self, Manuscript, Spread};
+
 /// One book as `books.toml` lists it.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -15,9 +17,10 @@ pub struct Entry {
     pub n: usize,
     /// Its address, `/books/<slug>`, the same for every edition.
     pub slug: String,
-    /// The version folder it comes from, such as `v4`.
-    pub edition: String,
-    /// One sentence for its card.
+    /// The version folders people can read it from, such as `v4`, newest
+    /// first.
+    pub editions: Vec<String>,
+    /// One sentence about the newest edition's story, for its card.
     pub blurb: String,
 }
 
@@ -27,30 +30,15 @@ struct List {
     book: Vec<Entry>,
 }
 
-/// One two-page opening of the story.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-pub struct Spread {
-    /// Its science word; empty on the first and last.
-    pub word: String,
-    /// The verse, with `*science*` and `~pretend power~` marks.
-    pub lines: Vec<String>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-struct Manuscript {
-    n: usize,
-    title: String,
-    /// The part of science it is about, such as `Forces and motion`.
-    sub: String,
-    spreads: Vec<Spread>,
-}
-
-/// A book on the site.
+/// One edition of a book on the site.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Book {
     pub entry: Entry,
+    /// Which of the entry's editions this is.
+    pub edition: String,
     pub title: String,
-    pub topic: String,
+    /// The part of science it is about, where the edition names one.
+    pub topic: Option<String>,
     pub spreads: Vec<Spread>,
     /// The SHA-256 of its picture pack, which names its picture folder, so
     /// browsers can keep pictures forever and a new edition shows at once.
@@ -58,10 +46,33 @@ pub struct Book {
 }
 
 impl Book {
+    /// Whether this is the edition the book opens on.
+    #[must_use]
+    pub fn is_newest(&self) -> bool {
+        self.entry.editions.first() == Some(&self.edition)
+    }
+
     /// Its page's path.
     #[must_use]
     pub fn path(&self) -> String {
-        format!("/books/{}", self.entry.slug)
+        self.entry.path_of(&self.edition)
+    }
+
+    /// Its number, such as `4` for `v4`.
+    #[must_use]
+    pub fn version(&self) -> &str {
+        number(&self.edition)
+    }
+
+    /// One sentence under its title. An older edition can tell another story
+    /// than the blurb, so it says what it is instead.
+    #[must_use]
+    pub fn about(&self) -> String {
+        if self.is_newest() {
+            return self.entry.blurb.clone();
+        }
+        let newest = self.entry.editions.first().map_or("", |e| number(e));
+        format!("This is an older version of the book. The newest is version {newest}.")
     }
 
     /// The folder of its pictures, under the site's root.
@@ -90,10 +101,34 @@ impl Book {
     }
 }
 
+impl Entry {
+    /// The page of one of its editions. The newest has the book's own
+    /// address, so a link to the book always opens the newest.
+    #[must_use]
+    pub fn path_of(&self, edition: &str) -> String {
+        if self
+            .editions
+            .first()
+            .is_some_and(|newest| newest == edition)
+        {
+            format!("/books/{}", self.slug)
+        } else {
+            format!("/books/{}/{edition}", self.slug)
+        }
+    }
+}
+
+/// An edition's number, such as `4` for `v4`.
+#[must_use]
+pub fn number(edition: &str) -> &str {
+    edition.trim_start_matches('v')
+}
+
 /// The entries of `books.toml`.
 ///
 /// # Errors
-/// When the file can't be read, or its numbers don't run from 1.
+/// When the file can't be read, its numbers don't run from 1, or a book's
+/// editions aren't newest first.
 #[expect(clippy::disallowed_methods, reason = "reads books.toml")]
 pub fn entries(site: &Path) -> anyhow::Result<Vec<Entry>> {
     let path = site.join("books.toml");
@@ -101,45 +136,64 @@ pub fn entries(site: &Path) -> anyhow::Result<Vec<Entry>> {
     let list: List = toml::from_str(&text).with_context(|| path.display().to_string())?;
     for (i, entry) in list.book.iter().enumerate() {
         anyhow::ensure!(entry.n == i + 1, "{} is out of order", entry.slug);
+        let numbers: Vec<u32> = entry
+            .editions
+            .iter()
+            .map(|e| number(e).parse())
+            .collect::<Result<_, _>>()
+            .with_context(|| format!("{}: an edition is a v and a number", entry.slug))?;
+        anyhow::ensure!(
+            !numbers.is_empty() && numbers.is_sorted_by(|a, b| a > b),
+            "{}: list its editions newest first",
+            entry.slug
+        );
     }
     Ok(list.book)
 }
 
-/// Every book on the site, with its words and the name of its pictures.
+/// The newest edition of every book.
 ///
 /// # Errors
-/// When a book has no manuscript in its edition, or no picture pack.
-#[expect(clippy::disallowed_methods, reason = "reads the manuscripts")]
+/// As [`load_all`].
 pub fn load(site: &Path) -> anyhow::Result<Vec<Book>> {
+    let mut books = load_all(site)?;
+    books.retain(Book::is_newest);
+    Ok(books)
+}
+
+/// Every edition of every book on the site, with its words and the name of
+/// its pictures: in reading order, each book's newest first.
+///
+/// # Errors
+/// When a book has no manuscript or no picture pack in one of its editions.
+pub fn load_all(site: &Path) -> anyhow::Result<Vec<Book>> {
     let mut editions: BTreeMap<String, Vec<Manuscript>> = BTreeMap::new();
     let mut books = Vec::new();
     for entry in entries(site)? {
-        if !editions.contains_key(&entry.edition) {
-            let path = site
-                .join("..")
-                .join(&entry.edition)
-                .join("manuscripts/books.json");
-            let text = fs::read_to_string(&path).with_context(|| path.display().to_string())?;
-            editions.insert(entry.edition.clone(), serde_json::from_str(&text)?);
+        for edition in &entry.editions {
+            if !editions.contains_key(edition) {
+                let folder = site.join("..").join(edition).join("manuscripts");
+                editions.insert(edition.clone(), manuscript::read(&folder)?);
+            }
+            let words = editions
+                .get(edition)
+                .and_then(|all| all.iter().find(|m| m.n == entry.n))
+                .with_context(|| format!("{} has no {edition} manuscript", entry.slug))?;
+            anyhow::ensure!(
+                words.spreads.len() == crate::pack::SPREADS,
+                "{} {edition} has {} spreads",
+                entry.slug,
+                words.spreads.len()
+            );
+            books.push(Book {
+                title: words.title.clone(),
+                topic: words.sub.clone(),
+                spreads: words.spreads.clone(),
+                pictures: crate::pack::digest(&crate::pack::path(site, edition, &entry.slug))?,
+                edition: edition.clone(),
+                entry: entry.clone(),
+            });
         }
-        let manuscript = editions
-            .get(&entry.edition)
-            .and_then(|all| all.iter().find(|m| m.n == entry.n))
-            .with_context(|| format!("{} has no {} manuscript", entry.slug, entry.edition))?;
-        anyhow::ensure!(
-            manuscript.spreads.len() == crate::pack::SPREADS,
-            "{} has {} spreads",
-            entry.slug,
-            manuscript.spreads.len()
-        );
-        let pack = crate::pack::path(site, &entry.slug);
-        books.push(Book {
-            title: manuscript.title.clone(),
-            topic: manuscript.sub.clone(),
-            spreads: manuscript.spreads.clone(),
-            pictures: crate::pack::digest(&pack)?,
-            entry,
-        });
     }
     Ok(books)
 }

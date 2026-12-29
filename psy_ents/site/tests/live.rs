@@ -15,15 +15,17 @@ use std::sync::LazyLock;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use psy_ents_site::SITE_URL;
-use psy_ents_site::books;
+use psy_ents_site::books::{self, Book};
 use psy_ents_site::pack::PAGES;
 
 /// Marks our own requests (the same marks the evals engine sends).
 const USER_AGENT: &str = "jimhillr-evals/0.1 (synthetic check)";
 /// A fresh deploy can take a moment to reach every edge.
 const TRIES: u32 = 4;
+/// How many books are checked at once.
+const LANES: usize = 6;
 
-/// One for every request, so 600 pictures don't make 600 connections.
+/// One for every request, so 1,500 pictures don't make 1,500 connections.
 #[expect(clippy::disallowed_types, reason = "reads our own live site")]
 static AGENT: LazyLock<ureq::Agent> = LazyLock::new(|| {
     ureq::Agent::config_builder()
@@ -75,17 +77,27 @@ fn site() -> PathBuf {
 #[test]
 #[ignore = "needs the deployed site"]
 fn psye_001_live_every_picture_of_every_book_answers() {
-    for book in books::load(&site()).unwrap() {
-        until_good(&book.path(), |(status, _, body)| {
-            let html = String::from_utf8_lossy(body);
-            *status == 200 && html.contains(&book.picture(1))
-        });
-        let pages = (1..=PAGES).map(|p| book.picture(p));
-        for picture in pages.chain([book.cover()]) {
-            until_good(&picture, |(status, kind, _)| {
-                *status == 200 && kind == "image/webp"
-            });
+    let books = books::load_all(&site()).unwrap();
+    // One after the other, 1,500 pictures would take most of the three
+    // minutes the daily run allows.
+    std::thread::scope(|threads| {
+        for lane in 0..LANES {
+            let mine = books.iter().skip(lane).step_by(LANES);
+            threads.spawn(move || mine.for_each(pictures_answer));
         }
+    });
+}
+
+fn pictures_answer(book: &Book) {
+    until_good(&book.path(), |(status, _, body)| {
+        let html = String::from_utf8_lossy(body);
+        *status == 200 && html.contains(&book.picture(1))
+    });
+    let pages = (1..=PAGES).map(|p| book.picture(p));
+    for picture in pages.chain([book.cover()]) {
+        until_good(&picture, |(status, kind, _)| {
+            *status == 200 && kind == "image/webp"
+        });
     }
 }
 

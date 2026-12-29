@@ -1,129 +1,131 @@
-# The books on the site, in reading order. `edition` is the version whose
-# words and pictures people read: the newest finished one. The words come
-# from ../<edition>/manuscripts/books.json, the pictures from books/<slug>.zip.
+# The books on the site, in reading order. `editions` are the versions people
+# can read, newest first. A book opens on the first one, and its version
+# picker offers the rest. Each edition's words come from
+# ../<edition>/manuscripts/, its pictures from books/<edition>/<slug>.zip.
 #
-# To put a newer version of a book on the site:
-#   1. change its `edition` here;
-#   2. run `mise run pack -- <slug> <its -booklet.pdf>`;
+# To add a newer version of a book:
+#   1. put it first in the book's `editions` here;
+#   2. run `mise run pack -- <slug> <edition> <its -booklet.pdf>`;
 #   3. commit both files.
-# A slug is the book's address and never changes with a version.
+# A slug is the book's address and never changes with a version. `blurb`
+# tells the newest version's story.
 
 [[book]]
 n = 1
 slug = "climbing"
-edition = "v4"
+editions = ["v4", "v3", "v2", "v1"]
 blurb = "Kate climbs a tall rock, Ben holds her rope, and a lost kite needs rescuing."
 
 [[book]]
 n = 2
 slug = "swimming"
-edition = "v4"
+editions = ["v4", "v3", "v2", "v1"]
 blurb = "Sam's little boat drifts off across the bay, so in they swim to fetch it."
 
 [[book]]
 n = 3
 slug = "camping"
-edition = "v4"
+editions = ["v4", "v3", "v2", "v1"]
 blurb = "June is wide awake in the dark, until the night sky turns out to be full of wonders."
 
 [[book]]
 n = 4
 slug = "gardening"
-edition = "v4"
+editions = ["v4", "v3", "v2", "v1"]
 blurb = "Rose plants one seed with Pop and sets out to grow a sunflower taller than she is."
 
 [[book]]
 n = 5
 slug = "storm"
-edition = "v3"
+editions = ["v3", "v2", "v1"]
 blurb = "A picnic, a tall gray cloud, and a family who want to know what the weather will do."
 
 [[book]]
 n = 6
 slug = "biking"
-edition = "v3"
+editions = ["v3", "v2", "v1"]
 blurb = "Bea's squeaky old bike has to make it to the top of Windmill Hill before sunset."
 
 [[book]]
 n = 7
 slug = "treehouse"
-edition = "v3"
+editions = ["v3", "v2", "v1"]
 blurb = "Nell, Cole and Gramps build a lookout in the big oak to watch the birds."
 
 [[book]]
 n = 8
 slug = "cooking"
-edition = "v3"
+editions = ["v3", "v2", "v1"]
 blurb = "Tess and Ray cook a surprise birthday dinner for Gran over the fire."
 
 [[book]]
 n = 9
 slug = "geocaching"
-edition = "v3"
+editions = ["v3", "v2", "v1"]
 blurb = "A small box is hidden somewhere in the park, and Jo and Kai have the clues."
 
 [[book]]
 n = 10
 slug = "sledding"
-edition = "v3"
+editions = ["v3", "v2", "v1"]
 blurb = "Hope and Dean find a baby hare in the snow and help it look for its mother."
 
 [[book]]
 n = 11
 slug = "scuba"
-edition = "v3"
+editions = ["v3", "v2", "v1"]
 blurb = "Lin and Gus dive down to a coral reef to meet a turtle."
 
 [[book]]
 n = 12
 slug = "rafting"
-edition = "v3"
+editions = ["v3", "v2"]
 blurb = "A birthday cake rides ten bends down the river to Dad's camp."
 
 [[book]]
 n = 13
 slug = "decorating"
-edition = "v3"
+editions = ["v3", "v2"]
 blurb = "On the longest night of the year, Noel and Ivy light up the house so Grandma can find it."
 
 [[book]]
 n = 14
 slug = "carnival"
-edition = "v3"
+editions = ["v3", "v2"]
 blurb = "Mina has one ticket left and a wish to ride the big wheel once it's lit."
 
 [[book]]
 n = 15
 slug = "robot"
-edition = "v3"
+editions = ["v3", "v2"]
 blurb = "Ada and Lee build a robot to carry apples across the lawn to Grandpa."
 
 [[book]]
 n = 16
 slug = "yoga"
-edition = "v3"
+editions = ["v3", "v2"]
 blurb = "Ollie can't stop wobbling, and the meadow is full of tiny things to look at."
 
 [[book]]
 n = 17
 slug = "music"
-edition = "v3"
+editions = ["v3"]
 blurb = "Leo's trumpet squeaks, and the concert is tonight."
 
 [[book]]
 n = 18
 slug = "rocket"
-edition = "v3"
+editions = ["v3"]
 blurb = "Zoe and Ravi turn a bottle, tape and card into a rocket for the sky's far end."
 
 [[book]]
 n = 19
 slug = "kite"
-edition = "v3"
+editions = ["v3"]
 blurb = "Two sticks, some paper and some string: will Mia and Eli's kite stay up?"
 
 [[book]]
 n = 20
 slug = "fort"
-edition = "v3"
+editions = ["v3"]
 blurb = "Lena and Omar find a pile of fallen branches just the right size for a fort."

@@ -1,5 +1,5 @@
-//! A book's page pictures travel as one zip, `books/<slug>.zip`, kept in Git
-//! LFS (psy_ents decision 0003). [`make`] cuts the pages out of a booklet
+//! An edition's page pictures travel as one zip, `books/<edition>/<slug>.zip`,
+//! kept in Git LFS (psy_ents decision 0003). [`make`] cuts the pages out of a booklet
 //! PDF; [`fetch`] brings a pack from the LFS store at deploy time and
 //! [`open`] lays its pictures out in the site.
 
@@ -28,11 +28,18 @@ pub const COVER_SIDE: usize = 360;
 const PAGE: f64 = 525.0;
 const LEFT: f64 = 25.0;
 const TOP: f64 = 150.0;
+/// Version 1's sheets hold their pages in the middle, a little lower.
+const TOP_V1: f64 = 162.5;
 
-/// Where a book's pack is kept.
+/// How far down the sheet an edition's pages start.
+fn top(edition: &str) -> f64 {
+    if edition == "v1" { TOP_V1 } else { TOP }
+}
+
+/// Where the pack of one edition of a book is kept.
 #[must_use]
-pub fn path(site: &Path, slug: &str) -> PathBuf {
-    site.join("books").join(format!("{slug}.zip"))
+pub fn path(site: &Path, edition: &str, slug: &str) -> PathBuf {
+    site.join("books").join(edition).join(format!("{slug}.zip"))
 }
 
 /// The files a pack holds.
@@ -116,8 +123,11 @@ fn run(command: &mut process::Command) -> anyhow::Result<()> {
     clippy::disallowed_types,
     reason = "runs pdftoppm and convert in a work folder"
 )]
-pub fn make(booklet: &Path, pack: &Path, work: &Path) -> anyhow::Result<()> {
+pub fn make(edition: &str, booklet: &Path, pack: &Path, work: &Path) -> anyhow::Result<()> {
     fs::create_dir_all(work)?;
+    if let Some(folder) = pack.parent() {
+        fs::create_dir_all(folder)?;
+    }
     let scale = SIDE as f64 / PAGE;
     run(process::Command::new("pdftoppm")
         .args(["-png", "-r", &format!("{:.4}", scale * 100.0)])
@@ -137,7 +147,7 @@ pub fn make(booklet: &Path, pack: &Path, work: &Path) -> anyhow::Result<()> {
                     (1..=PAGES)
                         .skip(lane)
                         .step_by(4)
-                        .try_for_each(|page| cut(page, scale, work))
+                        .try_for_each(|page| cut(page, top(edition), scale, work))
                 })
             })
             .collect();
@@ -154,10 +164,10 @@ pub fn make(booklet: &Path, pack: &Path, work: &Path) -> anyhow::Result<()> {
 }
 
 #[expect(clippy::disallowed_types, reason = "runs convert on one page")]
-fn cut(page: usize, scale: f64, work: &Path) -> anyhow::Result<()> {
+fn cut(page: usize, top: f64, scale: f64, work: &Path) -> anyhow::Result<()> {
     let (side, left) = place(page);
     let x = (if left { LEFT } else { LEFT + PAGE } * scale).round();
-    let y = (TOP * scale).round();
+    let y = (top * scale).round();
     let kept = work.join(format!("{page:02}.webp.png"));
     run(process::Command::new("convert")
         .arg(work.join(format!("side-{side:02}.png")))

@@ -11,6 +11,10 @@ use web_sys::{EventTarget, HtmlElement, KeyboardEvent, PointerEvent, Window};
 use crate::stage::Stage;
 use crate::turn::{self, Direction, Layout};
 
+/// How the version picker names a page. It isn't `#page-`, because the browser
+/// would scroll down to that page, past the title and the picker.
+const FROM_PICKER: &str = "#from-";
+
 /// How long a whole page turn takes, in milliseconds.
 const TURN_MS: f64 = 650.0;
 
@@ -74,6 +78,12 @@ impl Reader {
         self.stage.draw(&self.layout.still(self.view, pages));
         self.stage.settle(self.layout, self.view);
         let page = self.layout.first_page(self.view) + 1;
+        // The cover needs no place: another version opens there anyway.
+        self.stage.point_versions(&if page == 1 {
+            String::new()
+        } else {
+            format!("{FROM_PICKER}{page}")
+        });
         if let Ok(history) = self.window.history() {
             let place = format!("#page-{page}");
             let _ = history.replace_state_with_url(&JsValue::NULL, "", Some(&place));
@@ -380,6 +390,7 @@ pub fn open(stage: Stage) -> Result<(), JsValue> {
     let hash = window.location().hash().unwrap_or_default();
     let page: usize = hash
         .strip_prefix("#page-")
+        .or_else(|| hash.strip_prefix(FROM_PICKER))
         .and_then(|n| n.parse().ok())
         .unwrap_or(1);
     let (book, back) = (stage.book.clone(), stage.back.clone());

@@ -55,17 +55,20 @@ const START: &str = "import start from \"./reader.js\";
 start().catch(() => document.documentElement.classList.remove(\"soon\"));
 ";
 
+/// How many picture packs a deploy brings at once.
+const LANES: usize = 4;
+
 const READER_FILES: [&str; 2] = ["reader.js", "reader_bg.wasm"];
 
 /// Build the site. Pictures whose packs are here are laid out; the deploy's
 /// [`fetch_pictures`] brings the rest. Returns how many books still wait for
-/// their pictures.
+/// their pictures, counting each edition.
 ///
 /// # Errors
 /// When a source file is missing or one can't be written.
 #[expect(clippy::disallowed_methods, reason = "writes the built site")]
 pub fn build(paths: &Paths, deploy: &Deploy) -> anyhow::Result<usize> {
-    let books = books::load(&paths.site)?;
+    let books = books::load_all(&paths.site)?;
     let year = deploy
         .deployed_at
         .get(..4)
@@ -75,7 +78,6 @@ pub fn build(paths: &Paths, deploy: &Deploy) -> anyhow::Result<usize> {
     if paths.out.exists() {
         fs::remove_dir_all(&paths.out)?;
     }
-    fs::create_dir_all(paths.out.join("books"))?;
     copy_dir(&paths.site.join("assets"), &paths.out)?;
     fs::copy(
         paths.site.join("../docs/favicon.svg"),
@@ -83,11 +85,15 @@ pub fn build(paths: &Paths, deploy: &Deploy) -> anyhow::Result<usize> {
     )?;
     let reader = write_reader(&paths.reader, &paths.out)?;
     for (name, body) in files(&books, deploy, &year, &reader) {
-        fs::write(paths.out.join(&name), body).with_context(|| name)?;
+        let path = paths.out.join(&name);
+        if let Some(folder) = path.parent() {
+            fs::create_dir_all(folder)?;
+        }
+        fs::write(&path, body).with_context(|| name)?;
     }
     let mut waiting = 0;
     for book in &books {
-        let zip = pack::path(&paths.site, &book.entry.slug);
+        let zip = pack::path(&paths.site, &book.edition, &book.entry.slug);
         if pack::pointer(&fs::read(&zip)?).is_some() {
             waiting += 1;
         } else {
@@ -112,19 +118,35 @@ fn folder(out: &Path, book: &Book) -> PathBuf {
 pub fn fetch_pictures(site: &Path, out: &Path, bucket: &str) -> anyhow::Result<usize> {
     let work = out.with_extension("packs");
     fs::create_dir_all(&work)?;
-    let mut fetched = 0;
-    for book in books::load(site)? {
-        let zip = pack::path(site, &book.entry.slug);
-        if pack::pointer(&fs::read(&zip)?).is_none() {
-            continue;
+    let mut missing = Vec::new();
+    for book in books::load_all(site)? {
+        let zip = pack::path(site, &book.edition, &book.entry.slug);
+        if pack::pointer(&fs::read(&zip)?).is_some() {
+            missing.push((zip, book));
         }
-        let copy = work.join(format!("{}.zip", book.entry.slug));
-        pack::fetch(bucket, &zip, &copy)?;
-        pack::open(&copy, &folder(out, &book))?;
-        fetched += 1;
     }
+    let bring = |zip: &Path, book: &Book| {
+        let copy = work.join(format!("{}-{}.zip", book.entry.slug, book.edition));
+        pack::fetch(bucket, zip, &copy)?;
+        pack::open(&copy, &folder(out, book))
+    };
+    std::thread::scope(|threads| {
+        let lanes: Vec<_> = (0..LANES)
+            .map(|lane| {
+                let mine = missing.iter().skip(lane).step_by(LANES);
+                threads.spawn(move || {
+                    mine.into_iter()
+                        .try_for_each(|(zip, book)| bring(zip, book))
+                })
+            })
+            .collect();
+        lanes.into_iter().try_for_each(|lane| {
+            lane.join()
+                .map_err(|_| anyhow::anyhow!("a pack did not arrive"))?
+        })
+    })?;
     fs::remove_dir_all(&work)?;
-    Ok(fetched)
+    Ok(missing.len())
 }
 
 /// Copy the flip book into a folder named by its content, so browsers can
@@ -163,16 +185,16 @@ fn write_reader(from: &Path, out: &Path) -> anyhow::Result<String> {
     Ok(format!("/reader/{id}"))
 }
 
-/// Every text file of the site, by its path.
-fn files(books: &[Book], deploy: &Deploy, year: &str, reader: &str) -> Vec<(String, String)> {
-    let mut files = pages(books, year, reader);
+/// Every text file of the site, by its path. The home page, the sitemap and
+/// `llms.txt` list each book once, at its newest edition.
+fn files(all: &[Book], deploy: &Deploy, year: &str, reader: &str) -> Vec<(String, String)> {
+    let newest: Vec<Book> = all.iter().filter(|b| b.is_newest()).cloned().collect();
+    let books = newest.as_slice();
+    let mut files = pages(books, all, year, reader);
     files.push(("index.md".into(), markdown::home(books, year)));
     files.push(("privacy.md".into(), markdown::privacy()));
-    for book in books {
-        files.push((
-            format!("books/{}.md", book.entry.slug),
-            markdown::book(book, year),
-        ));
+    for book in all {
+        files.push((file(book, "md"), markdown::book(book, year)));
     }
     files.push(("robots.txt".into(), robots()));
     files.push(("sitemap.xml".into(), sitemap(books, &deploy.deployed_at)));
@@ -186,7 +208,12 @@ fn files(books: &[Book], deploy: &Deploy, year: &str, reader: &str) -> Vec<(Stri
     files
 }
 
-fn pages(books: &[Book], year: &str, reader: &str) -> Vec<(String, String)> {
+/// The file of a book's page, or of its Markdown copy.
+fn file(book: &Book, kind: &str) -> String {
+    format!("{}.{kind}", book.path().trim_start_matches('/'))
+}
+
+fn pages(books: &[Book], all: &[Book], year: &str, reader: &str) -> Vec<(String, String)> {
     let fine = Fine {
         year: year.to_string(),
     };
@@ -222,11 +249,11 @@ fn pages(books: &[Book], year: &str, reader: &str) -> Vec<(String, String)> {
             .into(),
         ..Head::default()
     };
-    let all = books.to_vec();
+    let shelf = books.to_vec();
     let mut out = vec![
         (
             "index.html".to_string(),
-            shell::document(&home, &fine, &rsx! { HomePage { books: all } }),
+            shell::document(&home, &fine, &rsx! { HomePage { books: shelf } }),
         ),
         (
             "privacy.html".to_string(),
@@ -237,9 +264,13 @@ fn pages(books: &[Book], year: &str, reader: &str) -> Vec<(String, String)> {
             shell::document(&missing, &fine, &rsx! { MissingPage {} }),
         ),
     ];
-    for (book, next) in books.iter().zip(books.iter().cycle().skip(1)) {
+    for book in all {
+        // Books count from 1, so this is the one after it, or the first.
+        let Some(next) = books.get(book.entry.n % books.len()) else {
+            continue;
+        };
         out.push((
-            format!("books/{}.html", book.entry.slug),
+            file(book, "html"),
             shell::document(
                 &book_head(book, year, reader),
                 &fine,
@@ -252,19 +283,34 @@ fn pages(books: &[Book], year: &str, reader: &str) -> Vec<(String, String)> {
 
 fn book_head(book: &Book, year: &str, reader: &str) -> Head {
     let path = book.path();
+    let (title, description) = if book.is_newest() {
+        (
+            book.title.clone(),
+            format!(
+                "{} A rhyming picture book for ages 3 to 5 with ten real science words. Read it free.",
+                book.entry.blurb
+            ),
+        )
+    } else {
+        let version = book.version();
+        (
+            format!("{}, version {version}", book.title),
+            format!(
+                "Version {version} of book {}, {} An older version of a rhyming picture book for ages 3 to 5. Read it free.",
+                book.entry.n, book.title
+            ),
+        )
+    };
     Head {
-        title: format!("{} · {SITE_NAME}", book.title),
-        description: format!(
-            "{} A rhyming picture book for ages 3 to 5 with ten real science words. Read it free.",
-            book.entry.blurb
-        ),
+        title: format!("{title} · {SITE_NAME}"),
+        description,
         json_ld: Some(serde_json::json!({
             "@context": "https://schema.org",
             "@type": "Book",
             "name": book.title,
             "url": format!("{SITE_URL}{path}"),
             "image": format!("{SITE_URL}{}", book.picture(1)),
-            "bookEdition": book.entry.edition,
+            "bookEdition": book.edition,
             "position": book.entry.n,
             "typicalAgeRange": "3-5",
             "inLanguage": "en",
@@ -275,7 +321,8 @@ fn book_head(book: &Book, year: &str, reader: &str) -> Head {
             "isPartOf": {"@type": "BookSeries", "name": SITE_NAME, "url": format!("{SITE_URL}/")},
         })),
         markdown: Some(format!("{path}.md")),
-        path: Some(path),
+        // Search engines are sent to the newest edition.
+        path: Some(format!("/books/{}", book.entry.slug)),
         picture: book.picture(1),
         reader: Some(reader.to_string()),
     }

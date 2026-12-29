@@ -5,7 +5,7 @@
 
 use dioxus::prelude::*;
 
-use crate::books::{Book, Ink, inked};
+use crate::books::{Book, Ink, inked, number};
 use crate::pack::{PAGES, SIDE};
 
 /// What `page` (from 1) is, for its picture's alt text.
@@ -92,20 +92,52 @@ fn arrow(path: &'static str) -> Element {
     }
 }
 
-/// The page of one book; `next` is the book after it.
+/// The version picker: a link to each edition's own page, so nothing of an
+/// older one loads until somebody picks it. `reader/` keeps the links on the
+/// page being read. A book with one edition has no picker.
+#[component]
+fn Versions(book: Book) -> Element {
+    if book.entry.editions.len() < 2 {
+        return rsx! {};
+    }
+    rsx! {
+        nav { class: "versions", "aria-label": "Versions of this book",
+            span { "aria-hidden": "true", "Version" }
+            for (i , edition) in book.entry.editions.iter().enumerate() {
+                a {
+                    href: book.entry.path_of(edition),
+                    "aria-label": if i == 0 { "Version {number(edition)}, the newest" } else { "Version {number(edition)}" },
+                    "aria-current": if *edition == book.edition { "page" },
+                    "{number(edition)}"
+                    if i == 0 {
+                        small { "newest" }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The page of one edition of a book; `next` is the book after it.
 #[component]
 pub fn BookPage(book: Book, next: Book) -> Element {
     rsx! {
         main { id: "main", class: "book",
             div { class: "book-head",
                 h1 { "{book.title}" }
-                p { "{book.entry.blurb}" }
+                p { "{book.about()}" }
+                Versions { book: book.clone() }
             }
             Reader { book: book.clone() }
             div { class: "after",
                 section { class: "find",
                     h2 { "Ten science words" }
-                    p { "This book is about {book.topic.to_lowercase()}. Can you spot each word in orange?" }
+                    p {
+                        if let Some(topic) = &book.topic {
+                            "This book is about {topic.to_lowercase()}. "
+                        }
+                        "Can you spot each word in orange?"
+                    }
                     ul { class: "word-list",
                         for word in book.words() {
                             li { "{word}" }

@@ -36,7 +36,7 @@ fn Shelf(books: Vec<Book>) -> Element {
 /// The books whose pictures are painted: everything after the edition Jim's
 /// drawing kit made alone.
 fn painted(books: &[Book]) -> usize {
-    books.iter().filter(|b| b.entry.edition != "v3").count()
+    books.iter().filter(|b| b.edition != "v3").count()
 }
 
 /// How the books are made, said plainly (psy_ents decision 0003).
@@ -45,7 +45,7 @@ pub fn made(books: &[Book]) -> Vec<String> {
     let painted = painted(books);
     let rest = if painted < books.len() {
         format!(
-            "Books 1 to {painted} have the new paintings so far. The others still show the first drawings, and change here as each one is painted."
+            "Books 1 to {painted} have the new paintings so far. The others still show earlier drawings, and change here as each one is painted."
         )
     } else {
         "Every book has its new paintings.".to_string()
@@ -54,6 +54,7 @@ pub fn made(books: &[Book]) -> Vec<String> {
         "Jim Hill plans each book and decides what stays in it: the adventure, the ten science words, and what's hidden on the pages.".to_string(),
         "AI tools help make them. They helped write the verses and draw every scene. The newest pictures are then painted by an image AI, working from those drawings, and checked page by page.".to_string(),
         rest,
+        "Older versions stay here too. Pick one under a book's title to see how it changed.".to_string(),
     ]
 }
 

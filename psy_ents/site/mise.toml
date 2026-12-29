@@ -1,7 +1,9 @@
 # psy_ents/site: The Psy-Ents website, a cloudflare-pages project.
 # Standard tasks: ci, fix, build, test, dev, release, deploy.
 # Run with: mise run <task>
-# The words come from each book's edition, the icon from the favicon system:
+# The words come from each book's editions, the icon from the favicon system:
+# affected-by: ../v1/manuscripts
+# affected-by: ../v2/manuscripts/books.json
 # affected-by: ../v3/manuscripts/books.json
 # affected-by: ../v4/manuscripts/books.json
 # affected-by: ../docs/favicon.svg
@@ -72,10 +74,10 @@ bucket=$(sed -n 's/^bucket_name *= *"\(.*\)"/\1/p' ../../forge/lfs_worker/wrangl
 '''
 
 [tasks.pack]
-description = "Cut a book's booklet PDF into its page pictures: mise run pack -- <slug> <booklet.pdf> (needs poppler and ImageMagick)"
+description = "Cut an edition's booklet PDF into its page pictures: mise run pack -- <slug> <edition> <booklet.pdf> (needs poppler and ImageMagick)"
 run = "cargo run --release --locked -- pack"
 
 [tasks.dev]
-description = "Build the site and serve dist/ on port 8080 (run `git lfs pull --include 'psy_ents/site/books/*'` first for the pictures)"
+description = "Build the site and serve dist/ on port 8080 (run `git lfs pull --include 'psy_ents/site/books/**'` first for the pictures)"
 depends = ["release"]
 run = "npx --yes wrangler pages dev dist --port 8080"

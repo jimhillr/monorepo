@@ -30,6 +30,15 @@ Every picture runs across two pages. Turn your phone on its side to see
 them together. **Full screen** hides everything but the book, and on most
 Android phones it turns the picture sideways for you.
 
+## How to pick a version
+
+The books get better with every round, and the older versions are kept.
+Books 1 to 16 have more than one: under the title, tap a number next to
+**Version**. The book opens on the newest version, and the one you're on is
+dark green. If you are in the middle of a book, the other version opens on
+the same page. Older versions can tell the story in other words, or teach
+other science words.
+
 ## How to read along
 
 The words on the open pages are repeated under the book in larger type.
@@ -49,7 +58,8 @@ the book opens there.
 - **There is no Full screen button.** Your browser doesn't offer it, as on
   most iPhones. Turn the phone sideways instead.
 - **Some books are painted and others look like cartoons.** The painted
-  ones are the newest versions. The others change as they are painted.
+  ones are the newest versions. The others change as they are painted, and
+  the older versions stay under **Version**.
 
 For anything else, such as a typo or a page that looks wrong, write to
 <privacy@jimhillr.com> and say which book and which page.

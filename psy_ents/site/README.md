@@ -9,9 +9,12 @@ people can read.
 
 ## How it works
 
-- `books.toml` says which edition of each book is on the site.
-- The words come from that edition's `manuscripts/books.json`. The page
-  pictures come from `books/<slug>.zip`, a Git LFS file.
+- `books.toml` says which editions of each book are on the site, newest
+  first. `/books/<slug>` is the newest, and each older one has its own page,
+  such as `/books/climbing/v2`. The version picker links them.
+- The words come from the edition's `manuscripts/` folder. The page pictures
+  come from `books/<edition>/<slug>.zip`, a Git LFS file of about 2 MB.
+  Picking a version loads only that version's pictures.
 - `src/` prerenders every page with Dioxus. Every picture and verse is in
   the HTML, so a book reads without JavaScript.
 - `reader/` is the flip book, compiled to WebAssembly. It makes the same
@@ -21,10 +24,11 @@ people can read.
 
 ## Putting a new version of a book on the site
 
-1. Change the book's `edition` in `books.toml`.
-2. `mise run pack -- <slug> <its -booklet.pdf>`, such as
-   `mise run pack -- storm ../v4/books/storm-psy-ents-booklet.pdf`.
-3. Commit both files. The next deploy shows the new book.
+1. Put it first in the book's `editions` in `books.toml`. The others stay,
+   and people can still pick them.
+2. `mise run pack -- <slug> <edition> <its -booklet.pdf>`, such as
+   `mise run pack -- storm v4 ../v4/books/storm-psy-ents-booklet.pdf`.
+3. Commit both files. The next deploy opens the book on the new version.
 
 ## Tasks
 
@@ -32,6 +36,6 @@ people can read.
 | --- | --- |
 | `mise run ci` | fmt, clippy (the flip book for WebAssembly too) and tests |
 | `mise run dev` | build into `dist/` and serve it on port 8080 |
-| `mise run pack` | cut a booklet PDF into a book's page pictures |
+| `mise run pack` | cut a booklet PDF into an edition's page pictures |
 | `mise run release` | build the flip book and prerender into `dist/` |
 | `mise run deploy` | bring the pictures and upload (CI on `main` only) |

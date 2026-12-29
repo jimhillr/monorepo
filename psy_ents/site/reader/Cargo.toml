@@ -22,7 +22,7 @@ wasm-bindgen = "=0.2.130"
 js-sys = "=0.3.107"
 web-sys = { version = "=0.3.107", features = [
   "CssStyleDeclaration", "Document", "DomRect", "DomTokenList", "Element",
-  "Event", "EventTarget", "History", "HtmlElement",
+  "Event", "EventTarget", "History", "HtmlAnchorElement", "HtmlElement",
   "HtmlInputElement", "KeyboardEvent", "Location", "MediaQueryList",
   "NodeList", "Performance", "PointerEvent", "Window",
 ] }

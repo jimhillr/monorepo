@@ -7,7 +7,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use psy_ents_site::books;
+use psy_ents_site::books::{self, Book};
 use psy_ents_site::pack;
 use psy_ents_site::site::{self, Deploy, Paths};
 use psy_ents_site::{MAIL, SITE_URL};
@@ -50,18 +50,23 @@ impl Built {
 
     /// Every HTML page, by file name.
     fn pages(&self) -> Vec<(String, String)> {
-        let books = books::entries(&root()).unwrap();
+        let books = books::load_all(&root()).unwrap();
         let mut names: Vec<String> = vec![
             "index.html".into(),
             "privacy.html".into(),
             "404.html".into(),
         ];
-        names.extend(books.iter().map(|b| format!("books/{}.html", b.slug)));
+        names.extend(books.iter().map(file));
         names
             .into_iter()
             .map(|n| (n.clone(), self.read(&n)))
             .collect()
     }
+}
+
+/// The file of a book's page.
+fn file(book: &Book) -> String {
+    format!("{}.html", book.path().trim_start_matches('/'))
 }
 
 fn root() -> PathBuf {
@@ -93,9 +98,11 @@ fn every_book_is_on_the_shelf_and_has_its_own_page() {
     assert_eq!(books.len(), 20);
     for book in &books {
         assert!(home.contains(&format!("href=\"{}\"", book.path())));
-        let page = built.read(&format!("books/{}.html", book.entry.slug));
+    }
+    for book in &books::load_all(&root()).unwrap() {
+        let page = built.read(&file(book));
         assert!(page.contains(&format!("<h1>{}</h1>", book.title)));
-        assert_eq!(book.words().len(), 10, "{}", book.title);
+        assert_eq!(book.words().len(), 10, "{} {}", book.title, book.edition);
         for number in 1..=pack::PAGES {
             assert!(page.contains(&book.picture(number)), "page {number}");
         }
@@ -105,8 +112,8 @@ fn every_book_is_on_the_shelf_and_has_its_own_page() {
 #[test]
 fn every_verse_is_in_the_page_without_javascript() {
     let built = Built::new();
-    for book in books::load(&root()).unwrap() {
-        let page = text(&built.read(&format!("books/{}.html", book.entry.slug)));
+    for book in books::load_all(&root()).unwrap() {
+        let page = text(&built.read(&file(&book)));
         for spread in &book.spreads {
             for line in &spread.lines {
                 let line = books::plain(line);
@@ -114,6 +121,47 @@ fn every_verse_is_in_the_page_without_javascript() {
             }
         }
     }
+}
+
+#[test]
+fn a_book_opens_on_its_newest_version_and_offers_the_others() {
+    let built = Built::new();
+    let all = books::load_all(&root()).unwrap();
+    for book in &all {
+        let html = built.read(&file(book));
+        let name = format!("{} {}", book.entry.slug, book.edition);
+        let editions = &book.entry.editions;
+        if editions.len() == 1 {
+            assert!(!html.contains("class=\"versions\""), "{name}");
+            continue;
+        }
+        let picker = html.split_once("class=\"versions\"").unwrap().1;
+        let picker = picker.split_once("</nav>").unwrap().0;
+        assert_eq!(picker.matches("<a ").count(), editions.len(), "{name}");
+        for edition in editions {
+            let link = format!("href=\"{}\"", book.entry.path_of(edition));
+            assert!(picker.contains(&link), "{name}: {link}");
+        }
+        let here = picker
+            .split("<a ")
+            .find(|a| a.contains("aria-current=\"page\""));
+        assert!(here.unwrap().contains(&format!("href=\"{}\"", book.path())));
+        // Only the version on the page is loaded, never the others.
+        for other in all.iter().filter(|b| b.entry == book.entry && *b != book) {
+            assert!(!html.contains(&other.folder()), "{name}");
+        }
+        assert_eq!(html.contains("This is an older version"), !book.is_newest());
+        let newest = format!(
+            "rel=\"canonical\" href=\"{SITE_URL}/books/{}\"",
+            book.entry.slug
+        );
+        assert!(html.contains(&newest), "{name}");
+    }
+    assert!(
+        built
+            .read("books/climbing.html")
+            .contains("class=\"versions\"")
+    );
 }
 
 #[test]

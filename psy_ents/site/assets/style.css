@@ -84,6 +84,14 @@ img { display: block; max-width: 100%; height: auto; }
 .book-head { padding: 0.5rem var(--gutter) 1.25rem; text-align: center; }
 .book-head h1 { font-size: clamp(1.75rem, 7vw, 2.75rem); margin: 0 0 0.25rem; }
 .book-head p { margin: 0 auto; text-wrap: balance; }
+.versions { display: flex; justify-content: center; align-items: center; gap: 0.4rem; margin-top: 0.75rem; }
+.versions span { margin-right: 0.35rem; color: var(--soft); }
+.versions a { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; min-width: 48px; min-height: 48px; padding: 0 0.9rem; border-radius: 24px; background: var(--leaf); color: var(--forest-deep); font-weight: 700; text-decoration: none; }
+.versions a:hover { background: #cbe7b5; }
+.versions a[aria-current] { background: var(--forest); color: #fff; }
+.versions small { font-weight: 400; }
+/* On the narrowest phones the numbers need the whole row. */
+@media (max-width: 23rem) { .versions span { display: none; } }
 
 /* Without the flip book: a strip of pages to swipe through, then the words. */
 .reader { background: var(--forest); color: #f4faee; padding: 1.25rem 0; }

@@ -4,7 +4,7 @@
 //! psy-ents-site build --deployed-at TIME [--out DIR] [--reader DIR]
 //!                     [--commit SHA] [--run URL]
 //! psy-ents-site pictures --bucket NAME [--out DIR]
-//! psy-ents-site pack SLUG BOOKLET.pdf
+//! psy-ents-site pack SLUG EDITION BOOKLET.pdf
 //! ```
 //!
 //! `build` prerenders every page and lays out the pictures that are here.
@@ -23,8 +23,8 @@ fn main() -> anyhow::Result<()> {
     match args.split_first() {
         Some((command, rest)) if command == "build" => build(site, rest),
         Some((command, rest)) if command == "pictures" => pictures(&site, rest),
-        Some((command, [slug, booklet])) if command == "pack" => {
-            make_pack(&site, slug, Path::new(booklet))
+        Some((command, [slug, edition, booklet])) if command == "pack" => {
+            make_pack(&site, slug, edition, Path::new(booklet))
         }
         _ => anyhow::bail!("use build, pictures or pack; see src/main.rs"),
     }
@@ -64,12 +64,14 @@ fn pictures(site: &Path, args: &[String]) -> anyhow::Result<()> {
 }
 
 #[expect(clippy::disallowed_methods, reason = "removes its own work folder")]
-fn make_pack(site: &Path, slug: &str, booklet: &Path) -> anyhow::Result<()> {
-    let known = books::entries(site)?.iter().any(|e| e.slug == slug);
-    anyhow::ensure!(known, "{slug} is not in books.toml");
+fn make_pack(site: &Path, slug: &str, edition: &str, booklet: &Path) -> anyhow::Result<()> {
+    let known = books::entries(site)?
+        .iter()
+        .any(|e| e.slug == slug && e.editions.iter().any(|e| e == edition));
+    anyhow::ensure!(known, "{slug} {edition} is not in books.toml");
     let work = std::env::temp_dir().join(format!("psy-ents-pack-{slug}-{}", std::process::id()));
-    let zip = pack::path(site, slug);
-    pack::make(booklet, &zip, &work)?;
+    let zip = pack::path(site, edition, slug);
+    pack::make(edition, booklet, &zip, &work)?;
     std::fs::remove_dir_all(&work)?;
     println!("psy-ents-site: wrote {}", zip.display());
     Ok(())

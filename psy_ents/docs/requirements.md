@@ -53,3 +53,11 @@ be is still to come ([to-do](../issues/write-requirements.md)).
 - Why: People should find the books, and read them on any device.
 - Accept: the WEB-1xx and WEB-2xx rules pass, the status paths answer, and
   no page links to a code forge.
+
+## PSYE-007: Anyone can pick an older version of a book
+
+- Priority: should
+- Why: Jim, 2026-12-29: "We should probably have a version picker."
+- Accept: a book with more than one version opens on the newest and offers
+  every other one under its title; picking one opens it at the same page,
+  and no older version's pictures load until somebody picks it.

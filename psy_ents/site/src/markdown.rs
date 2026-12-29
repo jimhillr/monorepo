@@ -34,7 +34,7 @@ pub fn book(book: &Book, year: &str) -> String {
     let mut out = format!(
         "# {}\n\n{}\n\nScience words: {}.\n",
         book.title,
-        book.entry.blurb,
+        book.about(),
         book.words().join(", ")
     );
     for (i, spread) in book.spreads.iter().enumerate() {

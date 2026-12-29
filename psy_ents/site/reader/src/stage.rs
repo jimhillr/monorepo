@@ -1,7 +1,7 @@
 //! The parts of the page the book is made of, and drawing one moment on them.
 
 use wasm_bindgen::JsCast;
-use web_sys::{Document, Element, HtmlElement, HtmlInputElement};
+use web_sys::{Document, Element, HtmlAnchorElement, HtmlElement, HtmlInputElement};
 
 use crate::turn::{self, Layout, Scene, Side};
 
@@ -19,6 +19,8 @@ pub struct Stage {
     counter: HtmlElement,
     pages: Vec<HtmlElement>,
     verses: Vec<(usize, HtmlElement)>,
+    /// The version picker's links, outside the book.
+    versions: Vec<HtmlAnchorElement>,
 }
 
 fn all(root: &Element, selector: &str) -> Vec<HtmlElement> {
@@ -43,7 +45,12 @@ impl Stage {
             .into_iter()
             .filter_map(|v| Some((v.get_attribute("data-first")?.parse().ok()?, v)))
             .collect();
+        let versions = document.document_element().map(|page| {
+            let links = all(&page, ".versions a").into_iter();
+            links.filter_map(|a| a.dyn_into().ok()).collect()
+        });
         Some(Self {
+            versions: versions.unwrap_or_default(),
             book: one(".pages")?,
             back: one(".turn-back")?,
             next: one(".turn-next")?,
@@ -121,6 +128,14 @@ impl Stage {
             verse.set_hidden(!here);
         }
         self.load_near(layout, view);
+    }
+
+    /// Point the version picker at `place` in the other versions, so picking
+    /// one opens it on the same page.
+    pub fn point_versions(&self, place: &str) {
+        for link in &self.versions {
+            link.set_hash(place);
+        }
     }
 
     /// Lay out the pages a turn or two away, still unseen. The browser fetches

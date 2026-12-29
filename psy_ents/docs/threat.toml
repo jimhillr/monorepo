@@ -75,7 +75,7 @@ surface = "site"
 id = "PSYE-T4"
 stride = "information-disclosure"
 what = "The deploy publishes some other file from the LFS store, which holds files we may not share."
-mitigation = "The deploy fetches only the objects named by site/books/*.zip, and opens only the 29 fixed picture names in each, which must be WebP."
+mitigation = "The deploy fetches only the objects named by site/books/*/*.zip, and opens only the 29 fixed picture names in each, which must be WebP."
 surface = "site"
 
 [[threat]]

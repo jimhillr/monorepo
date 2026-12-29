@@ -25,9 +25,14 @@ decision 0021), and CI checks out no LFS files.
    45 KB over the wire. It turns the pictures already on the page into a
    book: one page on an upright phone, two facing pages elsewhere. It loads
    only the pages near the one being read.
-3. **"Latest version" is per book.** `site/books.toml` names each book's
-   edition: version 4 for books 1 to 4, version 3 for the rest until they
-   are painted. A new edition is one line there and one new picture pack.
+3. **"Latest version" is per book, and older ones stay.** `site/books.toml`
+   lists each book's editions, newest first: version 4 for books 1 to 4,
+   version 3 for the rest until they are painted. A new edition is one word
+   there and one new picture pack. A picker under the title offers the older
+   ones (Jim, 2026-12-29: "We should probably have a version picker"), each
+   on its own page, such as `/books/climbing/v2`. The book's own address is
+   always the newest, and search engines are sent there. Version 1 has books
+   1 to 11, version 2 books 1 to 16, version 3 all 20.
 4. **A book's pictures are one zip in Git LFS**, cut from its booklet PDF,
    which has the same layout in every version. The deploy reads them from
    the LFS store's bucket with the token it already has, checks each one
@@ -72,9 +77,9 @@ Findings, 2026-12-28, not legal advice. This settles what
 
 | Scale | Money a month | Tightest free limit | Claude Code effort |
 | --- | --- | --- | --- |
-| Now (one site, 20 books) | $0 | One Pages project of the account's 100; about 640 files of 20,000 | A few minutes for each new edition |
-| 5x (five series) | $0 | About 3,000 files a site; LFS storage about 200 MB of R2's 10 GB for each round of new editions | The same for each book |
-| 100x | $0 to $1 | R2 storage after many rounds of editions; Pages serves static files without a request limit | Packing becomes a CI job |
+| Now (one site, 20 books) | $0 | One Pages project of the account's 100; about 1,600 files of 20,000 | A few minutes for each new edition |
+| 5x (five series) | $0 | About 8,000 files a site; LFS storage about 200 MB of R2's 10 GB for each round of new editions | The same for each book |
+| 100x | $0 to $1 | R2 storage after many rounds of editions; Pages serves static files without a request limit | Packing becomes a CI job, and a site near 20,000 files drops its oldest editions |
 
 ## Downsides
 

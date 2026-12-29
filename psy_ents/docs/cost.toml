@@ -1,10 +1,10 @@
 # psy_ents: cost analysis. Format and rules: standards/docs/cost.md
-reviewed = "2026-12-28"
+reviewed = "2026-12-29"
 summary = "Static site on Cloudflare Pages, a writing project and a local admin CLI. $0 a month (Jim runs Flow on his own Google AI Pro plan)."
 
 [[service]]
 blip = "Cloudflare Pages"
 plan = "free"
-why = "Hosts the website (psy_ents/site), deployed by direct upload with `wrangler pages deploy`, so it uses no Pages builds. About 640 files of the 20,000 a site may have."
+why = "Hosts the website (psy_ents/site), deployed by direct upload with `wrangler pages deploy`, so it uses no Pages builds. About 1,600 files of the 20,000 a site may have."
 [service.usage]
 pages_projects = 1

@@ -3,7 +3,7 @@
 ## Getting Started
 
 Run `mise install` in this folder (see the root AGENTS.md "Dev commands"),
-then `git lfs pull --include 'psy_ents/site/books/*'` for the pictures and
+then `git lfs pull --include 'psy_ents/site/books/**'` for the pictures and
 `mise run dev` to serve the site on <http://localhost:8080>. `pack` also
 needs poppler (`pdftoppm`) and ImageMagick (`convert`).
 

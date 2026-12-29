@@ -135,3 +135,20 @@ stages = ["cd"]
 kind = "http"
 path = "/llms.txt"
 body_contains = "# The Psy-Ents"
+
+# PSYE-007: Anyone can pick an older version of a book
+
+[[eval]]
+id = "version-picker-offers-every-version"
+requirement = "PSYE-007"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_book_opens_on_its_newest_version_and_offers_the_others"
+
+[[eval]]
+id = "live-older-version-answers"
+requirement = "PSYE-007"
+stages = ["cd"]
+kind = "http"
+path = "/books/climbing/v1"
+body_contains = "This is an older version of the book."
