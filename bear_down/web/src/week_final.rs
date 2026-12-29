@@ -11,6 +11,8 @@ use serde::Deserialize;
 use bear_down_core::words::schedule as words;
 pub use bear_down_core::words::schedule::{Outcome, outcome_label};
 
+use crate::proven_picks::Answer;
+use crate::schedule_words;
 use crate::teams;
 use crate::week_ahead::{Tv, tv_label, tv_source};
 
@@ -79,17 +81,29 @@ pub fn FinalGame(
     /// said then.
     #[props(default)]
     past: bool,
+    /// What the calculator said of it before the week's first game, in place
+    /// of the estimate (decision 0027).
+    #[props(default)]
+    answer: Option<Answer>,
 ) -> Element {
     let nick = teams::nickname(&team).to_string();
     let own = game.away == team || game.home == team;
-    let outcome = game.outcome();
-    let label = outcome_label(outcome, &game.champion.tier, &nick);
+    let proven = answer.map(|answer| schedule_words::finished(&answer, &team, game.winner(), past));
+    let outcome = proven
+        .as_ref()
+        .map_or_else(|| game.outcome(), |said| said.outcome);
+    let label = match &proven {
+        Some(said) => said.label.clone(),
+        None => outcome_label(outcome, &game.champion.tier, &nick),
+    };
     let pill = match outcome {
         Outcome::Good => "ds-pill week-matters week-good",
         Outcome::Bad => "ds-pill week-matters week-bad",
         Outcome::Tie | Outcome::NoMatter => "ds-pill week-matters",
     };
-    let said = if past {
+    let said = if let Some(said) = proven {
+        said.said
+    } else if past {
         words::model_said(
             game.champion.root_for.as_deref(),
             game.champion.swing,

@@ -77,7 +77,8 @@ day, so you don't need another site to follow your week.
 
 - A finished game shows **Final**, the score and whether the result was
   good or bad for your team. Tap it to see what we said before it: who
-  we rooted for and where it was on.
+  we rooted for and where it was on. Where the side was proven before the
+  week's first game, good or bad goes by that side, the one the page showed.
 
 - Each game shows its kickoff time (US Eastern), or "Time not set"
   until the league sets it.

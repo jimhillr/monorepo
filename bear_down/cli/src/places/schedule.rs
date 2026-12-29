@@ -99,7 +99,7 @@ pub fn body(guide: &Guide) -> String {
         }
         html += &match row {
             Row::Upcoming(game) => upcoming(game, guide, now),
-            Row::Final(game) => finished(game, &guide.team),
+            Row::Final(game) => finished(game, guide),
         };
     }
     if day.is_some() {
@@ -161,7 +161,8 @@ fn upcoming(game: &GameEntry, guide: &Guide, now: f64) -> String {
 
 /// A finished game (`FinalGame`): the score and what it meant, opening
 /// onto what we said before it. Closed, as the app draws it.
-fn finished(game: &PlayedEntry, team: &str) -> String {
+fn finished(game: &PlayedEntry, guide: &Guide) -> String {
+    let team = guide.team.as_str();
     let nick = nickname(team);
     let own = game.away == team || game.home == team;
     let winner = match game.home_score.cmp(&game.away_score) {
@@ -169,18 +170,33 @@ fn finished(game: &PlayedEntry, team: &str) -> String {
         std::cmp::Ordering::Less => Some(game.away.as_str()),
         std::cmp::Ordering::Equal => None,
     };
-    let outcome = Outcome::of(game.champion.root_for.as_deref(), winner);
+    // What the calculator said before the week's first game stands in place
+    // of the estimate of then (`schedule_words.rs`).
+    let proven = guide
+        .proven_before
+        .as_ref()
+        .and_then(|proven| proven.answer(&game.id, own))
+        .map(|answer| schedule_words::finished(&answer, team, winner, false));
+    let outcome = proven.as_ref().map_or_else(
+        || Outcome::of(game.champion.root_for.as_deref(), winner),
+        |said| said.outcome,
+    );
     let pill = match outcome {
         Outcome::Good => "ds-pill week-matters week-good",
         Outcome::Bad => "ds-pill week-matters week-bad",
         Outcome::Tie | Outcome::NoMatter => "ds-pill week-matters",
     };
-    let label = words::outcome_label(outcome, &game.champion.tier, nick);
-    let said = words::said_before(
-        game.champion.root_for.as_deref(),
-        game.champion.swing,
-        &game.champion.tier,
-    );
+    let (label, said) = match proven {
+        Some(said) => (said.label, said.said),
+        None => (
+            words::outcome_label(outcome, &game.champion.tier, nick),
+            words::said_before(
+                game.champion.root_for.as_deref(),
+                game.champion.swing,
+                &game.champion.tier,
+            ),
+        ),
+    };
     let mut html = format!(
         "<li class=\"{}\" data-game=\"{}\"><details class=\"week-final\"><summary><span class=\"ds-num week-time\">{}</span><span class=\"ds-num teams\">{}</span><span class=\"{pill}\">{}</span></summary><div class=\"week-before\"><p>{}</p>",
         if own {
@@ -336,6 +352,52 @@ mod tests {
         }
         assert!(html.contains("Was on not listed</p>"));
         played.away_score = 10;
-        assert!(finished(&played, "CHI").contains("Bad for the Bears"));
+        assert!(finished(&played, &guide).contains("Bad for the Bears"));
+    }
+
+    /// The estimate from before the week took the Chiefs; the calculator had
+    /// proven the Bills' side, and the page had shown that.
+    #[test]
+    fn a_finished_game_is_good_or_bad_for_the_proven_side() {
+        let mut guide = sample();
+        let played: PlayedEntry = serde_json::from_value(serde_json::json!({
+            "id": "2026_13_KC_BUF", "gameday": "2026-11-26", "gametime": "20:20",
+            "away": "KC", "home": "BUF", "away_score": 27, "home_score": 20,
+            "home_win_probability": 0.59, "odds_source": "elo",
+            "champion": {"root_for": "KC", "tier": "matters", "swing": -0.0123},
+            "playoffs": {"root_for": null, "tier": "none", "swing": 0.0}
+        }))
+        .unwrap_or_else(|error| panic!("{error}"));
+        let proven = |lists: serde_json::Value| {
+            serde_json::from_value(lists).unwrap_or_else(|error| panic!("{error}"))
+        };
+        assert!(finished(&played, &guide).contains("Good for the Bears"));
+        guide.proven_before = Some(proven(serde_json::json!({
+            "version": "4.0",
+            "sides": [{"id": "2026_13_KC_BUF", "root_for": "BUF", "by": "curve", "swing": 9}]
+        })));
+        let html = finished(&played, &guide);
+        assert!(html.contains("week-bad\">Bad for the Bears"), "{html}");
+        assert!(
+            html.contains(
+                "<p>We rooted for the Bills: proven, a Bills win gave the Bears the better chance at the Super Bowl.</p>"
+            ),
+            "{html}"
+        );
+        assert!(!html.contains('%'), "{html}");
+        // A game the search left open keeps the estimate of then.
+        guide.proven_before = Some(proven(serde_json::json!({
+            "version": "4.0", "sides": [], "out_of_time": ["2026_13_KC_BUF"]
+        })));
+        assert!(finished(&played, &guide).contains("We rooted for the Chiefs"));
+        guide.proven_before = Some(proven(serde_json::json!({
+            "version": "4.0", "sides": [], "cannot_matter": ["2026_13_KC_BUF"]
+        })));
+        let html = finished(&played, &guide);
+        assert!(html.contains("affect the Bears"), "{html}");
+        assert!(
+            html.contains("no result here could change the Bears"),
+            "{html}"
+        );
     }
 }

@@ -10,7 +10,7 @@ use bear_down_clinch::curve::{YEARLY, Yearly};
 use bear_down_clinch::side::{Answer, Odds, side, sum::WORTH};
 use bear_down_clinch::version::PROVEN;
 use bear_down_clinch::{Field, tally};
-use bear_down_core::{Season, Standings, Team};
+use bear_down_core::{Schedule, Season, Standings, Team};
 
 pub use crate::proven_picks::{Proven, ProvenSide};
 
@@ -53,6 +53,44 @@ pub fn refresh(
         None => fields.remove("proven"),
     };
     Ok(())
+}
+
+/// What was proven of `team`'s games before the first game of the week being
+/// played, for the finished games on Schedule: the page named those sides,
+/// so a result is good or bad for them. `None` until a game of the week has
+/// finished, when [`proven`] is the same thing.
+pub fn before_week(schedule: &Schedule, team: Team) -> Option<Proven> {
+    let season = schedule.latest_season()?;
+    let week = season.current_week()?;
+    if !week.games().iter().any(|game| game.is_played()) {
+        return None;
+    }
+    let before = schedule.as_of(season.year, week.number).ok()?;
+    let season = before.latest_season()?;
+    proven(&season, before.season(season.year - 1).as_ref(), team)
+}
+
+/// Puts [`before_week`] into a stored guide as `proven_before`, or takes it
+/// out when there is nothing to say.
+pub fn refresh_before(
+    guide: &mut serde_json::Value,
+    schedule: &Schedule,
+    team: Team,
+) -> anyhow::Result<()> {
+    let Some(fields) = guide.as_object_mut() else {
+        return Ok(());
+    };
+    match before_week(schedule, team) {
+        Some(proven) => fields.insert("proven_before".to_string(), serde_json::to_value(proven)?),
+        None => fields.remove("proven_before"),
+    };
+    Ok(())
+}
+
+/// Whether a stored guide's `proven` is of the version in use, so it needn't
+/// be worked out again: the results before a past week never change.
+pub fn is_current(guide: &serde_json::Value) -> bool {
+    guide["proven"]["version"].as_str() == Some(PROVEN.to_string().as_str())
 }
 
 /// The same for `field`, on the curve in the file `yearly`.

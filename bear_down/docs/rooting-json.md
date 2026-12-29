@@ -64,6 +64,14 @@ don't have `proven`: the site's build adds it, and until then the page keeps the
 is missing when the yearly win chances aren't fitted for the season, and the
 build's log then says so.
 
+`proven_before` is the same thing from before the week's first game, in the
+same shape, for the games in `played`: the page named those sides, so a
+finished game is good or bad for them and not for the estimate in
+`played[].champion`, which stands only for a game in `out_of_time`. It is
+there once a game of the week has finished, and costs the build as much again
+as `proven`. Right after a final the page keeps the one from the file before,
+or that file's `proven` when the final is the week's first.
+
 Each game has `id`, `gameday`, `gametime`, `away`, `home`,
 `home_win_probability`, `odds_source` and one swing object per goal.
 `gametime` is the kickoff, `HH:MM` in US Eastern time as nflverse lists it,
@@ -265,7 +273,9 @@ from a simulation of the season as it stood just before the week
 onto what we said before it in the past tense. That simulation runs only
 while part of the week is played; if it fails, `played` is left out and
 the guide still ships. Missing when no game has finished, and in older
-files. The section names its sources and build time, and says
+files. Where `proven_before` settles a game, the page goes by it: "Good" or
+"Bad" for the proven side, "Couldn't affect" or "Could have gone either way",
+opening onto what was proven, with no number. The section names its sources and build time, and says
 so when the guide is more than 26 hours old.
 
 ## Example
@@ -408,7 +418,12 @@ has games left, so it is never there, and playoff rounds are left out.
 Every one of those files, kept and copied ones included, gets its `clinch`
 worked out again on each deploy from the results before its week
 (`cli/src/archive/certain.rs`): about 7 seconds for 15 weeks and 25 to 39 for
-a whole season, on 4 cores. Each of their `games` also gets `final_score`,
+a whole season, on 4 cores. Each also gets `proven`, the sides proven from the results before its week
+(decision 0027), which Picks shows for that week and Schedule's finals go by.
+That is 5 seconds for an early week and up to a minute and a half for weeks
+14 to 16, for all 32 teams on 4 cores, so a file whose `proven.version` is
+the version in use keeps it: only a new week, or a new version of the picks,
+is worked out. Each of their `games` also gets `final_score`,
 `{"away": 20, "home": 27}` (`cli/src/archive/scores.rs`), which is only in
 the archive's guides.
 `bear_down record score --published <site>/archive/published.json`, the

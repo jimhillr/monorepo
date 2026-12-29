@@ -330,6 +330,7 @@ fn write_guide(
     if let Some(season) = schedule.latest_season() {
         let last = schedule.season(season.year - 1);
         guide.proven = proven::proven(&season, last.as_ref(), team);
+        guide.proven_before = proven::before_week(schedule, team);
     }
     let json = to_json(&guide)?;
     std::fs::write(out, json).with_context(|| format!("couldn't write {out}"))?;

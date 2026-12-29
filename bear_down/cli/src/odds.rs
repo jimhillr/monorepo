@@ -195,6 +195,7 @@ fn export(answer: &Path, out: &Path, teams_dir: &Path, games: &str) -> anyhow::R
         {
             crate::clinch::refresh(&mut value, season, team)?;
             crate::proven::refresh(&mut value, season, last.as_ref(), team)?;
+            crate::proven::refresh_before(&mut value, schedule, team)?;
             value["banner"] = serde_json::to_value(crate::banner::of(schedule, team))?;
         }
         let pretty = serde_json::to_string_pretty(&value)? + "\n";
@@ -424,11 +425,19 @@ mod tests {
         );
         let schedule = crate::schedule::parse(&std::fs::read_to_string(games)?)?;
         let live = dir.join("live/archive");
+        // The live site's guides have the proven sides of the version in use,
+        // which are kept (`archive/certain.rs` tests the ones that don't).
+        let version = bear_down_clinch::version::PROVEN;
+        let proven = format!(r#","proven":{{"version":"{version}","sides":[]}}}}"#);
+        let proved = |team: Team| {
+            let guide = guide(team.abbr(), "abc");
+            format!("{}{proven}", guide.trim_end_matches('}'))
+        };
         for week in crate::archive::past_weeks(&schedule) {
             for team in Team::all() {
                 let path = live.join(week.path(team, Team::BEARS));
                 std::fs::create_dir_all(path.parent().context("no folder")?)?;
-                std::fs::write(path, guide(team.abbr(), "abc"))?;
+                std::fs::write(path, proved(team))?;
             }
         }
         let archive = dir.join("archive");
@@ -440,7 +449,7 @@ mod tests {
         let dolphins = std::fs::read_to_string(archive.join("teams/MIA/2026-week-14.json"))?;
         assert!(dolphins.contains("Out of reach"), "{dolphins}");
         let bears = std::fs::read_to_string(archive.join("2026-week-01.json"))?;
-        assert_eq!(bears, guide("CHI", "abc"));
+        assert_eq!(bears, proved(Team::BEARS));
         std::fs::remove_dir_all(dir)?;
         Ok(())
     }

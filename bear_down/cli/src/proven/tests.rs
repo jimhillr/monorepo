@@ -5,7 +5,7 @@ use bear_down_clinch::version::PROVEN;
 use bear_down_clinch::{Field, tally};
 use bear_down_core::{Schedule, Score, Team};
 
-use super::{Proven, proven, refresh, with_curve};
+use super::{Proven, before_week, proven, refresh, refresh_before, with_curve};
 
 /// The 2026 season through week 15.
 const WEEK_15: &str = include_str!("../../../core/fixtures/season-2026-week-15.csv");
@@ -124,4 +124,42 @@ fn a_week_out_of_reach_says_so() {
     let others = week.filter(|game| !game.has(bears())).count();
     assert_eq!(proven.out_of_time.len(), others);
     assert!(proven.sides.is_empty());
+}
+
+/// A finished game is good or bad for the side the page named before it.
+#[test]
+fn what_was_proven_before_the_weeks_first_game_covers_its_finished_games() {
+    let Ok(unplayed) = Schedule::parse(WEEK_15) else {
+        panic!("the fixture should parse");
+    };
+    // Nothing of week 16 is played: the guide's `proven` is it.
+    assert_eq!(before_week(&unplayed, bears()), None);
+    let schedule = before_sunday();
+    let Some(before) = before_week(&schedule, bears()) else {
+        panic!("six games of the week are played");
+    };
+    let expected = unplayed
+        .season(2026)
+        .and_then(|season| proven(&season, unplayed.season(2025).as_ref(), bears()));
+    assert_eq!(Some(&before), expected.as_ref());
+    // Every one of them is in a list, the Bears' own game aside.
+    let mut ids: Vec<&str> = before.sides.iter().map(|side| side.id.as_str()).collect();
+    let lists = [
+        &before.cannot_matter,
+        &before.not_proven,
+        &before.out_of_time,
+    ];
+    ids.extend(lists.into_iter().flatten().map(String::as_str));
+    for (id, ..) in &BEFORE_SUNDAY[1..] {
+        assert!(ids.contains(id), "{id}: {ids:?}");
+    }
+    assert!(!ids.contains(&BEFORE_SUNDAY[0].0));
+    let mut guide = serde_json::json!({"team": "CHI", "proven_before": {"sides": []}});
+    for (schedule, said) in [(&schedule, Some(before)), (&unplayed, None)] {
+        if let Err(error) = refresh_before(&mut guide, schedule, bears()) {
+            panic!("{error}");
+        }
+        let kept: Option<Proven> = serde_json::from_value(guide["proven_before"].clone()).ok();
+        assert_eq!(kept, said);
+    }
 }

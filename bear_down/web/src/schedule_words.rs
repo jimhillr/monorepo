@@ -6,9 +6,9 @@
 
 use bear_down_core::Tier;
 use bear_down_core::names::nickname;
-use bear_down_core::words::schedule as words;
+use bear_down_core::words::schedule::{self as words, Outcome};
 
-use crate::pick_words::{CAN_MATTER, NoSide};
+use crate::pick_words::{CAN_MATTER, NoSide, a_win, capitalized};
 use crate::proven_picks::{Answer, EITHER_WAY};
 
 /// The sentence under the heading: what the picks are for, the Super Bowl
@@ -30,6 +30,75 @@ pub fn proven(answer: &Answer, team: &str) -> (String, bool) {
         Answer::Side(side) => root(&side.root_for),
         Answer::EitherWay => (EITHER_WAY.to_string(), false),
         Answer::CannotMatter => (words::no_pick_label(Tier::Negligible).to_string(), false),
+    }
+}
+
+/// A finished game the calculator had settled before its week's first game.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Final {
+    /// Whether the result was good or bad for the team.
+    pub outcome: Outcome,
+    /// The pill: "Good for the Bears".
+    pub label: String,
+    /// What was proven before it, in the past tense.
+    pub said: String,
+}
+
+/// The pill on a finished game whose side wasn't settled.
+pub const WAS_EITHER_WAY: &str = "Could have gone either way";
+
+/// What a finished game says for the guide of `team`, from the `answer` of
+/// before its week's first game, so the result is good or bad for the side
+/// the page named. `winner` is `None` for a tie. In a `past` week the side is
+/// worked out again from the results before it, so nothing says "we".
+pub fn finished(answer: &Answer, team: &str, winner: Option<&str>, past: bool) -> Final {
+    let nick = nickname(team);
+    let rooted = |pick: &str, why: String| {
+        let outcome = Outcome::of(Some(pick), winner);
+        let lead = if past { "Root for" } else { "We rooted for" };
+        Final {
+            outcome,
+            label: words::outcome_label(outcome, "matters", nick),
+            said: format!("{lead} the {}: {why}", nickname(pick)),
+        }
+    };
+    let no_side = |label: String, ours: String, theirs: String| Final {
+        outcome: Outcome::NoMatter,
+        label,
+        said: if past { theirs } else { ours },
+    };
+    match answer {
+        Answer::Own => rooted(team, format!("the {nick}' own game.")),
+        Answer::Side(side) if side.every_finish() => rooted(
+            &side.root_for,
+            format!(
+                "proven, {} could only help the {nick}' seed.",
+                a_win(&side.root_for)
+            ),
+        ),
+        Answer::Side(side) => rooted(
+            &side.root_for,
+            format!(
+                "proven, {} gave the {nick} the better chance at the Super Bowl.",
+                a_win(&side.root_for)
+            ),
+        ),
+        Answer::EitherWay => {
+            let line = format!("neither result was proven better for the {nick}.");
+            no_side(
+                WAS_EITHER_WAY.to_string(),
+                format!("We said it could go either way: {line}"),
+                capitalized(&line),
+            )
+        }
+        Answer::CannotMatter => {
+            let line = format!("no result here could change the {nick}' seed.");
+            no_side(
+                words::outcome_label(Outcome::NoMatter, "none", nick),
+                format!("We said it didn't matter: proven, {line}"),
+                format!("Proven: {line}"),
+            )
+        }
     }
 }
 
@@ -82,5 +151,67 @@ mod tests {
         assert_eq!(proven(NoSide::CanMatter, Some("KC")), "Root for the Chiefs");
         let line = explain("Bears", words::EXPLAIN);
         assert!(!line.contains('%'), "{line}");
+    }
+
+    fn side(by: &str) -> Answer {
+        Answer::Side(crate::proven_picks::ProvenSide {
+            id: "a".to_string(),
+            root_for: "BUF".to_string(),
+            by: by.to_string(),
+            swing: 9,
+        })
+    }
+
+    #[test]
+    fn a_finished_game_is_good_or_bad_for_the_proven_side() {
+        let said = |answer: &Answer, winner, past| finished(answer, "CHI", winner, past);
+        let won = said(&side("curve"), Some("BUF"), false);
+        assert_eq!(won.outcome, Outcome::Good);
+        assert_eq!(won.label, "Good for the Bears");
+        assert_eq!(
+            won.said,
+            "We rooted for the Bills: proven, a Bills win gave the Bears the better chance at the Super Bowl."
+        );
+        let lost = said(&side("every_finish"), Some("KC"), true);
+        assert_eq!(lost.label, "Bad for the Bears");
+        assert_eq!(
+            lost.said,
+            "Root for the Bills: proven, a Bills win could only help the Bears' seed."
+        );
+        assert_eq!(said(&side("curve"), None, false).outcome, Outcome::Tie);
+        let own = finished(&Answer::Own, "CHI", Some("GB"), false);
+        assert_eq!(own.label, "Bad for the Bears");
+        assert_eq!(own.said, "We rooted for the Bears: the Bears' own game.");
+    }
+
+    #[test]
+    fn a_finished_game_without_a_side_is_neither_good_nor_bad() {
+        let said = |answer: &Answer, past| finished(answer, "CHI", Some("KC"), past);
+        let either = said(&Answer::EitherWay, false);
+        assert_eq!(either.outcome, Outcome::NoMatter);
+        assert_eq!(either.label, "Could have gone either way");
+        assert_eq!(
+            either.said,
+            "We said it could go either way: neither result was proven better for the Bears."
+        );
+        assert_eq!(
+            said(&Answer::EitherWay, true).said,
+            "Neither result was proven better for the Bears."
+        );
+        let never = said(&Answer::CannotMatter, false);
+        assert_eq!(never.label, "Couldn't affect the Bears");
+        assert_eq!(
+            never.said,
+            "We said it didn't matter: proven, no result here could change the Bears' seed."
+        );
+        assert_eq!(
+            said(&Answer::CannotMatter, true).said,
+            "Proven: no result here could change the Bears' seed."
+        );
+        // No number anywhere: the swing of a proven side is for the order.
+        for answer in [side("curve"), Answer::EitherWay, Answer::CannotMatter] {
+            let line = said(&answer, false).said;
+            assert!(!line.contains(|c: char| c.is_ascii_digit()), "{line}");
+        }
     }
 }

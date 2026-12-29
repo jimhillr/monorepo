@@ -235,7 +235,13 @@ pub fn WeekAhead(
                                 }
                             },
                             Row::Final(game) => rsx! {
-                                FinalGame { key: "{game.id}", game: game.clone(), team: rooting.team.clone(), past: span == Span::Past }
+                                FinalGame {
+                                    key: "{game.id}",
+                                    game: game.clone(),
+                                    team: rooting.team.clone(),
+                                    past: span == Span::Past,
+                                    answer: rooting.said_before(game),
+                                }
                             },
                         }
                     }

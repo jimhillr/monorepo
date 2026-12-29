@@ -81,6 +81,10 @@ pub struct Guide {
     /// 0027, which Picks and Schedule show. Missing in the playoffs and older files.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub proven: Option<crate::proven::Proven>,
+    /// The same from before the week's first game, for the finished games
+    /// in `played`. Missing until one has finished.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub proven_before: Option<crate::proven::Proven>,
 }
 
 /// The latest played game.
@@ -274,6 +278,7 @@ impl Guide {
             watch: None,
             clinch: None,
             proven: None,
+            proven_before: None,
         }
     }
 }

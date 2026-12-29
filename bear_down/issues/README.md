@@ -109,8 +109,9 @@ Work `provable-6`, then `provable-7`. They prove more games
 earlier in the season.
 `provable-3` can go beside them. `provable-4` is done: Picks and Schedule show
 the proven sides of the week being played, and a game that isn't proven yet
-keeps its estimated pick under its own heading. `provable-10` does the same for
-past weeks and finished games.
+keeps its estimated pick under its own heading. `provable-10` is done: past
+weeks show the sides proven before them, and a finished game is good or bad
+for the proven side.
 The curve is refitted once a year
 ([yearly-curve-refit-on-the-job-runner](yearly-curve-refit-on-the-job-runner.md)).
 The fans' page is on the site ([How we pick a

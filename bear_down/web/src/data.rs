@@ -61,6 +61,11 @@ pub struct Rooting {
     /// Missing in older files, in the playoffs and right after a final.
     #[serde(default)]
     pub proven: Option<Proven>,
+    /// The same from before the week's first game, for the finished games
+    /// in `played`. Missing until a game of the week has finished; a past
+    /// week's `proven` is from before its week already.
+    #[serde(default)]
+    pub proven_before: Option<Proven>,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq)]
@@ -230,6 +235,12 @@ impl Rooting {
     /// A past week's guide with its finished games among [`Self::played`], as
     /// Schedule shows them, each with the verdict from before the week.
     pub fn with_finals(mut self) -> Self {
+        // A past week's guide, the only kind with final scores on its
+        // games, is worked out from the results before it.
+        let past = self.games.iter().any(|game| game.final_score.is_some());
+        if self.proven_before.is_none() && past {
+            self.proven_before = self.proven.clone();
+        }
         let (over, open): (Vec<Game>, Vec<Game>) = std::mem::take(&mut self.games)
             .into_iter()
             .partition(|game| game.final_score.is_some());
@@ -303,6 +314,13 @@ impl Rooting {
         self.proven.as_ref()?.answer(&game.id, self.own(game))
     }
 
+    /// What the calculator said of the finished `game` before its week's
+    /// first game; `None` where the estimate of then is all there is.
+    pub fn said_before(&self, game: &crate::week_final::Played) -> Option<Answer> {
+        let own = game.home == self.team || game.away == self.team;
+        self.proven_before.as_ref()?.answer(&game.id, own)
+    }
+
     /// Whether the rules take the calculator's side in `game`, but only for
     /// strength of victory.
     pub fn tiebreaker_only(&self, game: &Game) -> bool {
@@ -332,6 +350,13 @@ impl Rooting {
             let left: Vec<&str> = self.games.iter().map(|game| game.id.as_str()).collect();
             let proven = before.proven.as_ref();
             self.proven = proven.map(|proven| after_more_results(proven, &left));
+        }
+        // What was proven before the week's first game stays as it was. A
+        // guide from before any final has it as `proven`.
+        if self.proven_before.is_none() && same {
+            let first = before.played.is_empty();
+            let kept = before.proven_before.as_ref();
+            self.proven_before = kept.or(before.proven.as_ref().filter(|_| first)).cloned();
         }
         self
     }
@@ -798,5 +823,53 @@ mod tests {
                 week: 12
             })
         );
+    }
+
+    fn proven_side(id: &str) -> Proven {
+        serde_json::from_value(serde_json::json!({
+            "version": "4.0",
+            "sides": [{"id": id, "root_for": "BUF", "by": "curve", "swing": 9}]
+        }))
+        .unwrap_or_default()
+    }
+
+    /// The estimate and the proven side can differ; the finished game then
+    /// goes by the proven one.
+    #[test]
+    fn a_past_weeks_final_has_the_side_proven_before_its_week() {
+        let mut past = Rooting::parse(SAMPLE).expect("sample parses");
+        let id = past.games[0].id.clone();
+        past.games[0].final_score = Some(FinalScore { away: 27, home: 20 });
+        past.proven = Some(proven_side(&id));
+        let week = past.clone().with_finals();
+        assert_eq!(week.played.len(), 1);
+        let said = week.said_before(&week.played[0]);
+        assert!(
+            matches!(&said, Some(Answer::Side(side)) if side.root_for == "BUF"),
+            "{said:?}"
+        );
+        // A guide without it, or of the week being played, keeps the estimate.
+        past.proven = None;
+        let week = past.clone().with_finals();
+        assert_eq!(week.said_before(&week.played[0]), None);
+        let mut now = Rooting::parse(SAMPLE).expect("sample parses");
+        now.proven = Some(proven_side(&id));
+        assert_eq!(now.with_finals().proven_before, None);
+    }
+
+    #[test]
+    fn a_guide_right_after_a_final_keeps_what_was_proven_before_the_week() {
+        let mut before = Rooting::parse(SAMPLE).expect("sample parses");
+        let id = before.games[0].id.clone();
+        before.proven = Some(proven_side(&id));
+        let api = Rooting::parse(SAMPLE).expect("sample parses");
+        // The week's first final: what the file before proved is from before
+        // the week.
+        let first = api.clone().with_proven_from(&before);
+        assert_eq!(first.proven_before, before.proven);
+        // Later in the week the file before says what was proven then.
+        before.proven_before = Some(proven_side("another"));
+        let later = api.with_proven_from(&before);
+        assert_eq!(later.proven_before, before.proven_before);
     }
 }
