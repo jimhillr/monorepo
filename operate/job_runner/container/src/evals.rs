@@ -133,8 +133,8 @@ fn is_rule_file(path: &str) -> bool {
 
 /// The files the live tests read: what each product says about itself, which
 /// www.jimhillr.com must show (`jimhillr/www/src/catalog.rs`), and the books
-/// on the Psy-Ents site (`psy_ents/site/src/books.rs`), whose picture packs
-/// are small Git LFS pointers here.
+/// on the Psy-Ents site in every edition (`psy_ents/site/src/books.rs`), whose
+/// picture packs are small Git LFS pointers here.
 fn is_live_test_file(path: &str) -> bool {
     let parts: Vec<&str> = path.split('/').collect();
     matches!(
@@ -142,8 +142,8 @@ fn is_live_test_file(path: &str) -> bool {
         [_, "docs", "project.toml" | "public.toml"]
             | ["sponsor", "apps.toml"]
             | ["psy_ents", "site", "books.toml"]
-            | ["psy_ents", "site", "books", _]
-            | ["psy_ents", _, "manuscripts", "books.json"]
+            | ["psy_ents", "site", "books", _, _]
+            | ["psy_ents", _, "manuscripts", _]
     )
 }
 

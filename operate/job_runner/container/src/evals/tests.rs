@@ -60,8 +60,9 @@ const FILES: &[(&str, &str)] = &[
     ("pane/docs/public.toml", "x"),
     ("sponsor/apps.toml", "x"),
     ("psy_ents/site/books.toml", "x"),
-    ("psy_ents/site/books/kite.zip", "x"),
+    ("psy_ents/site/books/v4/kite.zip", "x"),
     ("psy_ents/v4/manuscripts/books.json", "x"),
+    ("psy_ents/v1/manuscripts/01-kite.md", "x"),
 ];
 
 #[test]
@@ -84,8 +85,9 @@ fn observe_keeps_earlier_results_and_adds_the_new_ones() {
         "pane/docs/public.toml",
         "sponsor/apps.toml",
         "psy_ents/site/books.toml",
-        "psy_ents/site/books/kite.zip",
+        "psy_ents/site/books/v4/kite.zip",
         "psy_ents/v4/manuscripts/books.json",
+        "psy_ents/v1/manuscripts/01-kite.md",
     ] {
         assert!(said.contains(path), "a check reads {path}: {said}");
     }
@@ -234,4 +236,36 @@ fn the_image_carries_every_sites_live_tests() {
             assert!(settings.contains(&line), "{file} has no {line}");
         }
     }
+}
+
+/// The daily checkout holds the words and the pictures of every book edition
+/// in the repo, wherever they are kept. Without this, moving them would fail
+/// the Psy-Ents live tests with the site itself fine.
+#[test]
+#[expect(clippy::disallowed_methods, reason = "reads the repo's own files")]
+fn the_daily_checkout_has_every_book() {
+    let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
+    let list = std::fs::read_to_string(repo.join("psy_ents/site/books.toml")).unwrap();
+    let mut folders = vec!["psy_ents/site/books".to_string()];
+    for edition in list
+        .lines()
+        .filter(|l| l.starts_with("editions"))
+        .flat_map(|l| l.split('"').skip(1).step_by(2))
+    {
+        folders.push(format!("psy_ents/{edition}/manuscripts"));
+    }
+    assert!(folders.len() > 1, "books.toml names its editions");
+    let mut packs = 0;
+    while let Some(folder) = folders.pop() {
+        for entry in std::fs::read_dir(repo.join(&folder)).unwrap().flatten() {
+            let path = format!("{folder}/{}", entry.file_name().to_string_lossy());
+            if entry.path().is_dir() {
+                folders.push(path);
+                continue;
+            }
+            assert!(is_live_test_file(&path), "{path}");
+            packs += usize::from(folder.starts_with("psy_ents/site/books/"));
+        }
+    }
+    assert!(packs > 0, "the site has picture packs");
 }
