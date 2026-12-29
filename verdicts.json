@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-29T03:35:03.027970404Z",
+  "generated_at": "2026-12-29T04:06:15.791730981Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 27,
@@ -1241,7 +1241,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-guide-for-another-team failed 4 of its last 7 cd runs"
+            "live-guide-for-another-team failed 3 of its last 7 cd runs"
           ]
         },
         {
@@ -1256,7 +1256,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-archive-index failed 4 of its last 7 cd runs"
+            "live-archive-index failed 3 of its last 7 cd runs"
           ]
         },
         {
@@ -1266,7 +1266,6 @@
           "verdict": "at-risk",
           "reasons": [
             "live-first-forged-pass-under-load has no ci results yet",
-            "live-first-score-waits-for-nothing has no ci results yet",
             "live-first-with-a-token-under-load has no ci results yet",
             "live-health-under-load has no ci results yet",
             "live-old-address-closed-under-load has no ci results yet",
