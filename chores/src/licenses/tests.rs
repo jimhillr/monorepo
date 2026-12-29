@@ -1,3 +1,5 @@
+use license_rules::Repo;
+
 use super::changed_lockfiles;
 use super::sources::cargo_from_json;
 
@@ -22,16 +24,41 @@ fn cargo_ships_only_normal_dependencies_and_skips_our_crates() {
     assert_eq!(shipped, [("lib", true), ("deep", true), ("test", false)]);
 }
 
+/// `a` uses `shared` by path; nothing else does.
+struct Manifests;
+
+impl Repo for Manifests {
+    fn tracked(&self) -> &[String] {
+        &[]
+    }
+
+    fn read(&self, path: &str) -> anyhow::Result<Option<String>> {
+        let deps = match path {
+            "a/Cargo.toml" => "[dependencies]\nshared = { path = \"../shared\" }",
+            "b/x/Cargo.toml" | "shared/Cargo.toml" => "",
+            _ => return Ok(None),
+        };
+        Ok(Some(format!("[package]\nname = \"it\"\n{deps}\n")))
+    }
+
+    fn has(&self, _: &str) -> bool {
+        false
+    }
+}
+
 #[test]
 fn base_picks_changed_projects_or_all_when_the_policy_changes() {
     let locks = vec!["a/Cargo.lock".to_string(), "b/x/Cargo.lock".to_string()];
     let pick = |changed: &[&str]| {
         changed_lockfiles(
+            &Manifests,
             &locks,
             &changed.iter().map(|s| (*s).to_string()).collect::<Vec<_>>(),
         )
     };
     assert_eq!(pick(&["b/x/Cargo.toml"]), ["b/x/Cargo.lock"]);
+    assert_eq!(pick(&["shared/Cargo.toml"]), ["a/Cargo.lock"]);
+    assert_eq!(pick(&["shared/src/lib.rs"]), Vec::<String>::new());
     assert_eq!(pick(&["a/README.md"]), Vec::<String>::new());
     assert_eq!(pick(&["standards/licenses.toml"]).len(), 2);
     assert_eq!(pick(&["chores/license_rules/src/audit.rs"]).len(), 2);

@@ -8,6 +8,7 @@ use std::process::Command;
 use anyhow::{Context, Result, bail};
 use license_rules::Package;
 use license_rules::built::FUZZING;
+use license_rules::lockfile;
 use serde::Deserialize;
 
 #[derive(Deserialize)]
@@ -66,8 +67,8 @@ impl NodeDep {
 /// Runs `cargo metadata --locked` beside a lockfile, with every feature on: a
 /// lockfile holds them all, and some of what we ship is built with one that is
 /// off by default (a desktop app).
-pub fn cargo(root: &Path, lockfile: &str) -> Result<Vec<Package>> {
-    let path = root.join(lockfile);
+pub fn cargo(root: &Path, lock: &str) -> Result<Vec<Package>> {
+    let path = root.join(lock);
     let dir = path.parent().unwrap_or(root);
     let out = Command::new("cargo")
         .current_dir(dir)
@@ -86,6 +87,9 @@ pub fn cargo(root: &Path, lockfile: &str) -> Result<Vec<Package>> {
             .lines()
             .rfind(|l| l.starts_with("error"))
             .unwrap_or("cargo metadata failed");
+        if last.contains("lock file") {
+            bail!("{last}; {}", lockfile::fix(lock));
+        }
         bail!("{last}");
     }
     cargo_from_json(&String::from_utf8_lossy(&out.stdout))

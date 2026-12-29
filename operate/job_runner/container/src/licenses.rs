@@ -11,7 +11,7 @@
 //!   The same file says which crates it asks for only while fuzzing or testing
 //!   (LIC-007).
 //! - **Whether a lockfile is up to date** is worked out from our own
-//!   manifests ([`license_rules::lockfile::stale`]).
+//!   manifests ([`license_rules::lockfile::read`]).
 //!
 //! A license that can't be read fails the step: an audit that missed a crate
 //! never passes.
@@ -25,7 +25,7 @@ use std::time::Duration;
 use anyhow::{Context, Result, anyhow, bail};
 use gix::ObjectId;
 use license_rules::built::left_out;
-use license_rules::lockfile::{Lock, stale};
+use license_rules::lockfile::{self, Lock};
 use license_rules::{Audit, Lockfiles, Package, Repo, report};
 use operate_job_runner::licenses::FOUND;
 
@@ -136,12 +136,7 @@ fn audit(files: &dyn Repo, source: &dyn Licenses) -> Result<Audit> {
 
 /// The crates a lockfile names, once it is known to be up to date.
 fn crates(files: &dyn Repo, path: &str) -> Result<(Lock, Vec<Crate>)> {
-    let text = files.read(path)?.context("it isn't there")?;
-    let lock = Lock::parse(&text)?;
-    let old = stale(files, path, &lock)?;
-    if !old.is_empty() {
-        bail!("the lockfile is out of date: {}", old.join("; "));
-    }
+    let lock = lockfile::read(files, path)?;
     let owned = |(name, version): (&str, &str)| (name.to_string(), version.to_string());
     let crates = lock.crates()?.into_iter().map(owned).collect();
     Ok((lock, crates))

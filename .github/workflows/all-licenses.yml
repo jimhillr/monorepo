@@ -14,8 +14,9 @@ name: All Licenses
 # `license-audit` artifact has the JSON. Rules in standards/docs/licenses.md.
 #
 # It runs only on a pull request that changes dependencies, and checks only
-# the changed projects' Cargo lockfiles (all of them when the policy or the
-# rules change). Our job runner checks everything on main every day
+# the Cargo lockfiles of the changed projects and of the crates that use a
+# changed Cargo.toml by path (all of them when the policy or the rules
+# change). Our job runner checks everything on main every day
 # (operate/job_runner, the `licenses` step), and pane's Licenses light and
 # its Run now button come from that. Read-only, no secrets.
 'on':

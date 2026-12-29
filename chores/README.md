@@ -213,11 +213,12 @@ c effects --base origin/main --labels /tmp/labels
 # LIC-001 to LIC-007: every crate and npm package in a tracked lockfile, and
 # every vendored font, against standards/licenses.toml; says what we owe
 # for what we ship. Crates need crates.io (cargo metadata), so the audit runs
-# --offline and the All Licenses workflow runs the rest.
+# --offline, which checks only that each Cargo.lock matches its manifests, as
+# staged, and the All Licenses workflow runs the rest.
 # Rules: standards/docs/licenses.md.
 c licenses
-c licenses --offline              # npm, assets and config only (the audit)
-c licenses --base origin/main     # only the projects a branch changed
+c licenses --offline              # npm, assets, config, and stale Cargo.lock files (the audit)
+c licenses --base origin/main     # only what a branch changed, and what uses it by path
 c licenses --summary              # Markdown table for a run summary
 c licenses --notices cookbook     # third-party notices for one project
 

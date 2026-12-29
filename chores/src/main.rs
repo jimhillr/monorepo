@@ -509,8 +509,8 @@ enum Command {
     /// LIC-001 to LIC-007: the license audit (standards/docs/licenses.md).
     /// Every crate and npm package in a tracked lockfile, and every vendored
     /// asset, carries a license standards/licenses.toml allows; prints what
-    /// we owe for what we ship. `--offline` (the audit) skips Cargo
-    /// lockfiles; the All Licenses workflow runs it all.
+    /// we owe for what we ship. `--offline` (the audit) checks only that
+    /// Cargo lockfiles are up to date; the All Licenses workflow runs it all.
     Licenses(licenses::Args),
     /// FV-005 and FV-006: the Kani proofs over risk-critical code
     /// (standards/docs/formal-verification.md). `setup` installs the pinned

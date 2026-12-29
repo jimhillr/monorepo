@@ -6,7 +6,8 @@
 //! dependency added, removed or moved to a version the lockfile doesn't have.
 //! It doesn't follow features into other people's crates, so a changed
 //! feature that pulls in another crate is only seen by `cargo metadata
-//! --locked`, which `chores licenses` runs on pull requests.
+//! --locked`, which `chores licenses` runs on pull requests, for the
+//! lockfiles [`folders`] says a change reaches.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -139,6 +140,36 @@ struct Workspace {
     members: BTreeSet<String>,
 }
 
+/// Reads the lockfile at `path`, once it is known to be up to date.
+///
+/// # Errors
+///
+/// When it can't be read, or doesn't match its manifests. The message says
+/// what brings it up to date.
+pub fn read(repo: &dyn Repo, path: &str) -> Result<Lock> {
+    let text = repo.read(path)?.context("it isn't there")?;
+    let lock = Lock::parse(&text)?;
+    let old = stale(repo, path, &lock)?;
+    if !old.is_empty() {
+        bail!(
+            "the lockfile is out of date: {}; {}",
+            old.join("; "),
+            fix(path)
+        );
+    }
+    Ok(lock)
+}
+
+/// How to bring the lockfile at `path` up to date. It leaves the versions of
+/// other people's crates alone.
+#[must_use]
+pub fn fix(path: &str) -> String {
+    format!(
+        "run `cargo update --workspace --manifest-path {}` and commit {path}",
+        join(folder(path), "Cargo.toml")
+    )
+}
+
 /// Every way the lockfile at `path` is out of date, in words. Empty when it
 /// matches.
 ///
@@ -146,8 +177,37 @@ struct Workspace {
 ///
 /// When a manifest can't be read.
 pub fn stale(repo: &dyn Repo, path: &str, lock: &Lock) -> Result<Vec<String>> {
-    let ws = Workspace::load(repo, folder(path))?;
     let mut out = Vec::new();
+    walk(repo, path, &mut |ws, member, own, asked| {
+        compare(ws, member, own, asked, lock, &mut out);
+    })?;
+    out.sort();
+    Ok(out)
+}
+
+/// The folders of every manifest of ours the lockfile at `path` is made from:
+/// its own workspace, the crates it reaches by path, and the workspaces those
+/// take versions from.
+///
+/// # Errors
+///
+/// When a manifest can't be read.
+pub fn folders(repo: &dyn Repo, path: &str) -> Result<BTreeSet<String>> {
+    let mut out = BTreeSet::from([folder(path).to_string()]);
+    walk(repo, path, &mut |ws, _, (dir, _), _| {
+        out.insert(ws.dir.clone());
+        out.insert(dir.to_string());
+    })?;
+    Ok(out)
+}
+
+/// What [`walk`] says of one crate: its workspace, whether it is a member of
+/// the lockfile's own, its folder and manifest, and what it asks for.
+type Visit<'a> = dyn FnMut(&Workspace, bool, (&str, &Table), &[Asked]) + 'a;
+
+/// Visits each of our own crates that the lockfile at `path` holds, once.
+fn walk(repo: &dyn Repo, path: &str, visit: &mut Visit) -> Result<()> {
+    let ws = Workspace::load(repo, folder(path))?;
     let mut seen = BTreeSet::new();
     let mut todo: Vec<String> = ws.members.iter().cloned().collect();
     while let Some(dir) = todo.pop() {
@@ -169,10 +229,9 @@ pub fn stale(repo: &dyn Repo, path: &str, lock: &Lock) -> Result<Vec<String>> {
                 todo.extend(dep.dir.clone());
             }
         }
-        compare(ws, member, (&dir, &manifest), &asked, lock, &mut out);
+        visit(ws, member, (&dir, &manifest), &asked);
     }
-    out.sort();
-    Ok(out)
+    Ok(())
 }
 
 /// What the lockfile has for one of our crates, against its manifest.
@@ -390,7 +449,8 @@ fn strings(value: Option<&Value>) -> impl Iterator<Item = &str> {
 }
 
 /// The folder a path is in, `""` for the repo's root.
-fn folder(path: &str) -> &str {
+#[must_use]
+pub fn folder(path: &str) -> &str {
     path.rsplit_once('/').map_or("", |(dir, _)| dir)
 }
 
@@ -583,6 +643,51 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
         );
         let lock = Lock::parse(&theirs).unwrap();
         assert!(!lock.built_by(&|_, _| skip.clone()).contains_key(&toml));
+    }
+
+    #[test]
+    fn reading_a_stale_lockfile_says_how_to_fix_it() {
+        let files = |app: &str| {
+            Files::new(&[
+                ("app/Cargo.toml", app),
+                ("app/Cargo.lock", LOCK),
+                ("lib/Cargo.toml", LIB),
+            ])
+        };
+        assert!(read(&files(APP), "app/Cargo.lock").is_ok());
+        let gone = APP.replace("serde = \"1.0\"\n", "");
+        let e = read(&files(&gone), "app/Cargo.lock").unwrap_err();
+        assert_eq!(
+            e.to_string(),
+            "the lockfile is out of date: app no longer needs serde; run `cargo update --workspace --manifest-path app/Cargo.toml` and commit app/Cargo.lock"
+        );
+        assert!(read(&files(APP), "lib/Cargo.lock").is_err());
+        assert!(fix("Cargo.lock").contains("--manifest-path Cargo.toml`"));
+    }
+
+    #[test]
+    fn a_lockfile_is_made_from_every_crate_it_reaches_and_their_workspaces() {
+        let app = APP.replace("../lib", "../w/lib");
+        let lib = LIB.replace(
+            "[dependencies]",
+            "[dependencies]\ndeep = { path = \"../../deep\" }",
+        );
+        let crate_named = |name: &str| format!("[package]\nname = \"{name}\"\n");
+        let repo = Files::new(&[
+            ("app/Cargo.toml", &app),
+            (
+                "w/Cargo.toml",
+                "[workspace]\nmembers = [\"lib\", \"other\"]\n",
+            ),
+            ("w/lib/Cargo.toml", &lib),
+            ("w/other/Cargo.toml", &crate_named("other")),
+            ("deep/Cargo.toml", &crate_named("deep")),
+        ]);
+        let found = folders(&repo, "app/Cargo.lock").unwrap();
+        assert_eq!(
+            found.iter().map(String::as_str).collect::<Vec<_>>(),
+            ["app", "deep", "w", "w/lib"]
+        );
     }
 
     #[test]

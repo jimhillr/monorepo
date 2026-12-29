@@ -142,11 +142,9 @@ fn offline_checks_npm_assets_and_project_files() {
         .filter(|f| f.project == "app" && f.what == "docs/licenses.toml")
         .count();
     assert_eq!(asset_problems, 3, "no match, no license_file, no source");
-    assert!(
-        !found
-            .iter()
-            .any(|(c, w, _)| *w == "gone" || *c == "LIC-006")
-    );
+    assert!(!found.iter().any(|(_, w, _)| *w == "gone"));
+    let unread = ("LIC-006", "lib/Cargo.lock", true);
+    assert!(found.contains(&unread), "no manifest: {found:?}");
     let shipped: Vec<(&str, bool)> = a
         .entries
         .iter()
@@ -163,6 +161,80 @@ fn offline_checks_npm_assets_and_project_files() {
     );
 }
 
+/// `app` uses `shared` by path, and both lockfiles are up to date.
+fn crates() -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    git(root, &["init", "-q"]);
+    write(root, "standards/licenses.toml", POLICY);
+    let manifest = |name: &str, rest: &str| {
+        format!("[package]\nname = \"{name}\"\nversion = \"0.1.0\"\nedition = \"2024\"\n{rest}")
+    };
+    let locked = |name: &str, rest: &str| {
+        format!("[[package]]\nname = \"{name}\"\nversion = \"0.1.0\"\n{rest}")
+    };
+    let uses = "[dependencies]\nshared = { path = \"../shared\" }\n";
+    write(root, "app/Cargo.toml", &manifest("app", uses));
+    write(root, "app/src/lib.rs", "");
+    let both = locked("app", "dependencies = [\n \"shared\",\n]\n\n") + &locked("shared", "");
+    write(root, "app/Cargo.lock", &format!("version = 4\n\n{both}"));
+    write(root, "shared/Cargo.toml", &manifest("shared", ""));
+    write(root, "shared/src/lib.rs", "");
+    write(root, "extra/Cargo.toml", &manifest("extra", ""));
+    write(root, "extra/src/lib.rs", "");
+    git(root, &["add", "-A"]);
+    git(root, &["commit", "-q", "-m", "fixture"]);
+    dir
+}
+
+/// Gives `shared` a dependency and leaves `app/Cargo.lock` as it was.
+fn add_to_shared(root: &Path) {
+    let path = root.join("shared/Cargo.toml");
+    let text = fs::read_to_string(&path).unwrap();
+    let more = "[dependencies]\nextra = { path = \"../extra\" }\n";
+    fs::write(path, text + more).unwrap();
+    git(root, &["commit", "-q", "-a", "-m", "add a dependency"]);
+}
+
+#[test]
+fn a_shared_crates_new_dependency_fails_the_lockfile_of_the_crate_that_uses_it() {
+    let dir = crates();
+    let root = dir.path();
+    let offline = Args {
+        offline: true,
+        ..args()
+    };
+    let since = Args {
+        base: Some("HEAD~1".into()),
+        ..args()
+    };
+    assert_eq!(codes(&audit(root, &offline).unwrap()), []);
+    add_to_shared(root);
+    for args in [&offline, &since] {
+        let a = audit(root, args).unwrap();
+        assert_eq!(codes(&a), [("LIC-006", "app/Cargo.lock", true)]);
+        let said = &a.findings[0].message;
+        assert!(
+            said.contains("cargo update --workspace --manifest-path app/Cargo.toml"),
+            "{said}"
+        );
+    }
+
+    // Building with the stale lockfile fixes it on disk only: still stale.
+    let ok = Command::new("cargo")
+        .current_dir(root)
+        .args(["update", "--workspace", "--offline"])
+        .args(["--manifest-path", "app/Cargo.toml"])
+        .output()
+        .unwrap()
+        .status
+        .success();
+    assert!(ok, "cargo update");
+    assert_eq!(audit(root, &offline).unwrap().errors(), 1);
+    git(root, &["add", "-A"]);
+    assert_eq!(audit(root, &offline).unwrap().errors(), 0);
+}
+
 #[test]
 fn renders_text_summary_json_and_notices() {
     let dir = repo();
@@ -175,7 +247,7 @@ fn renders_text_summary_json_and_notices() {
     let text = render(&a, &base).unwrap();
     assert!(text.contains("error[LIC-002] app/package-lock.json: c@3.0.0"));
     assert!(text.contains("warning[LIC-001]"));
-    assert!(text.contains("note: 1 Cargo lockfiles not checked"));
+    assert!(text.contains("note: the licenses in 1 Cargo lockfiles not checked"));
     assert!(text.contains(&format!(
         "licenses: 4 packages and assets checked, {} errors, 2 warnings",
         a.errors()

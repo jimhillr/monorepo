@@ -52,8 +52,9 @@
 #            (`chores priorities --check`, genai/docs/priorities.md).
 #   ISS-008  A fix whose text names a hazard to users is `user-hazard`, or
 #            says in `not_live` why nobody can be harmed today (same command).
-#   LIC-*    Licenses of npm packages and vendored assets (`chores licenses
-#            --offline`, standards/docs/licenses.md); crates in All Licenses and on our job runner.
+#   LIC-*    Licenses of npm packages and vendored assets, and every Cargo.lock
+#            matches its manifests (`chores licenses --offline`,
+#            standards/docs/licenses.md); crates in All Licenses and on our job runner.
 #   SPL-*    Spelling in American English, with typos and each project's
 #            docs/spelling.toml (`chores spelling`, standards/docs/spelling.md).
 #   I18N-*   Fluent files, translations and the text-literal ratchet of
@@ -165,8 +166,9 @@ if command -v cargo >/dev/null 2>&1; then
   # PER-001 to PER-005: per-user flags and personas (auth_sdk/authz/README.md).
   "${chores[@]}" personas || errors=$((errors + 1))
   # LIC-001 to LIC-007: licenses of npm packages and vendored assets against
-  # standards/licenses.toml (standards/docs/licenses.md). Crates need crates.io,
-  # so the All Licenses workflow checks the Cargo lockfiles.
+  # standards/licenses.toml, and every staged Cargo.lock is up to date
+  # (standards/docs/licenses.md). Crates' licenses need crates.io, so the All
+  # Licenses workflow checks those.
   "${chores[@]}" licenses --offline || errors=$((errors + 1))
   # SPL-001 to SPL-004: spelling, American English (standards/docs/spelling.md).
   "${chores[@]}" spelling || errors=$((errors + 1))

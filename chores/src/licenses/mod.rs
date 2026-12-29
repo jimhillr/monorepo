@@ -7,9 +7,10 @@
 //!
 //! The rules are `license_rules`, which the daily audit on the job runner
 //! (`operate/job_runner`) shares. Crate licenses come from `cargo metadata`
-//! here, which needs crates.io the first time; `--offline` skips the Cargo
-//! lockfiles (the audit and hooks use it), and the All Licenses workflow
-//! runs the rest on every PR that changes dependencies.
+//! here, which needs crates.io the first time; `--offline` (the audit and
+//! hooks) leaves them out and checks only that every Cargo lockfile matches
+//! its manifests (LIC-006), and the All Licenses workflow runs the rest on
+//! every PR that changes dependencies.
 
 #[cfg(test)]
 mod run_tests;
@@ -17,23 +18,26 @@ mod sources;
 #[cfg(test)]
 mod tests;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::process::Command;
 
 use anyhow::{Context, Result};
 use license_rules::audit::project_of;
+use license_rules::lockfile;
 use license_rules::{Audit, Lockfiles, Repo, report};
+
+use crate::big_files::contents;
 
 #[derive(Debug, clap::Args)]
 pub struct Args {
-    /// Skip the Cargo lockfiles (they need crates.io); check npm lockfiles,
-    /// assets and the config files only.
+    /// Skip the licenses in Cargo lockfiles (they need crates.io); check only
+    /// that each one is up to date, npm lockfiles, assets and config files.
     #[arg(long)]
     pub offline: bool,
     /// Check only Cargo lockfiles in projects whose dependencies or
-    /// docs/licenses.toml changed since this git ref (all of them when the
-    /// policy changed).
+    /// docs/licenses.toml changed since this git ref, and those that use a
+    /// crate whose manifest did (all of them when the policy changed).
     #[arg(long)]
     pub base: Option<String>,
     /// Print JSON instead of text.
@@ -54,6 +58,44 @@ pub struct Args {
 struct Checkout<'a> {
     root: &'a Path,
     tracked: Vec<String>,
+    /// Each `Cargo.toml` and `Cargo.lock` as staged, not as on disk: building
+    /// `chores` to run this check brings a stale `chores/Cargo.lock` up to
+    /// date on disk, and the one that lands would still be stale.
+    staged: BTreeMap<String, String>,
+}
+
+impl<'a> Checkout<'a> {
+    fn open(root: &'a Path) -> Result<Self> {
+        Ok(Self {
+            root,
+            tracked: git_lines(root, &["ls-files"])?,
+            staged: staged(root)?,
+        })
+    }
+}
+
+/// Every staged `Cargo.toml` and `Cargo.lock`, by path.
+fn staged(root: &Path) -> Result<BTreeMap<String, String>> {
+    let args = ["ls-files", "-s", "--", "*Cargo.toml", "*Cargo.lock"];
+    let lines = git_lines(root, &args)?;
+    // `<mode> <blob> <stage>\t<path>`
+    let blobs: Vec<(&str, &str)> = lines
+        .iter()
+        .filter_map(|line| {
+            let (entry, path) = line.split_once('\t')?;
+            Some((path, entry.split(' ').nth(1)?))
+        })
+        .collect();
+    let held = contents(root, &blobs.iter().map(|(_, id)| *id).collect())?;
+    blobs
+        .into_iter()
+        .map(|(path, id)| {
+            let bytes = held.get(id).with_context(|| format!("git has no {path}"))?;
+            let text =
+                String::from_utf8(bytes.clone()).with_context(|| format!("{path} isn't text"))?;
+            Ok((path.to_string(), text))
+        })
+        .collect()
 }
 
 impl Repo for Checkout<'_> {
@@ -62,6 +104,9 @@ impl Repo for Checkout<'_> {
     }
 
     fn read(&self, path: &str) -> Result<Option<String>> {
+        if let Some(text) = self.staged.get(path) {
+            return Ok(Some(text.clone()));
+        }
         match std::fs::read_to_string(self.root.join(path)) {
             Ok(text) => Ok(Some(text)),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
@@ -87,8 +132,10 @@ fn git_lines(root: &Path, args: &[&str]) -> Result<Vec<String>> {
         .collect())
 }
 
-/// Cargo lockfiles to check under `--base`.
-pub fn changed_lockfiles(lockfiles: &[String], changed: &[String]) -> Vec<String> {
+/// Cargo lockfiles to check under `--base`: those of a project whose
+/// dependencies changed, and those that hold a crate of ours whose manifest
+/// did, whichever project it is in.
+pub fn changed_lockfiles(repo: &dyn Repo, lockfiles: &[String], changed: &[String]) -> Vec<String> {
     let policy_changed = changed.iter().any(|c| {
         c == "standards/licenses.toml"
             || c.starts_with("chores/src/licenses/")
@@ -103,25 +150,39 @@ pub fn changed_lockfiles(lockfiles: &[String], changed: &[String]) -> Vec<String
         })
         .map(|c| project_of(c))
         .collect();
+    let crates: BTreeSet<&str> = changed
+        .iter()
+        .filter(|c| c.rsplit('/').next() == Some("Cargo.toml"))
+        .map(|c| lockfile::folder(c))
+        .collect();
+    // One whose manifests can't be read is checked, so that `cargo` says why.
+    let uses_one = |lock: &str| {
+        !crates.is_empty()
+            && lockfile::folders(repo, lock)
+                .map_or(true, |f| f.iter().any(|d| crates.contains(d.as_str())))
+    };
     lockfiles
         .iter()
-        .filter(|l| policy_changed || projects.contains(project_of(l)))
+        .filter(|l| policy_changed || projects.contains(project_of(l)) || uses_one(l))
         .cloned()
         .collect()
 }
 
 /// The Cargo and npm lockfiles this run checks.
-fn pick_lockfiles(root: &Path, tracked: &[String], args: &Args) -> Result<Lockfiles> {
-    let mut picked = Lockfiles::every(tracked);
+fn pick_lockfiles(repo: &Checkout, args: &Args) -> Result<Lockfiles> {
+    let mut picked = Lockfiles::every(&repo.tracked);
     picked.offline = args.offline;
     if !args.lockfiles.is_empty() {
         picked.all = false;
         picked.cargo.retain(|l| args.lockfiles.contains(l));
         picked.npm.retain(|l| args.lockfiles.contains(l));
     } else if let Some(base) = &args.base {
-        let changed = git_lines(root, &["diff", "--name-only", &format!("{base}...HEAD")])?;
+        let changed = git_lines(
+            repo.root,
+            &["diff", "--name-only", &format!("{base}...HEAD")],
+        )?;
         picked.all = false;
-        picked.cargo = changed_lockfiles(&picked.cargo, &changed);
+        picked.cargo = changed_lockfiles(repo, &picked.cargo, &changed);
     }
     Ok(picked)
 }
@@ -134,9 +195,8 @@ pub fn run(root: &Path, args: &Args) -> Result<bool> {
 
 /// Runs every check `args` asks for, without printing.
 fn audit(root: &Path, args: &Args) -> Result<Audit> {
-    let tracked = git_lines(root, &["ls-files"])?;
-    let lockfiles = pick_lockfiles(root, &tracked, args)?;
-    let repo = Checkout { root, tracked };
+    let repo = Checkout::open(root)?;
+    let lockfiles = pick_lockfiles(&repo, args)?;
     license_rules::audit(&repo, &lockfiles, &mut |lock| sources::cargo(root, lock))
 }
 

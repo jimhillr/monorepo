@@ -62,7 +62,8 @@ fn a_lockfile_behind_its_manifest_is_found() {
     let old = check("lic-old", &newer, &Says(Ok(Some("MIT")))).unwrap();
     assert_eq!(old.found, ["LIC-006 app/Cargo.lock"]);
     assert!(
-        old.log.contains("app needs two, which it lacks"),
+        old.log
+            .contains("app needs two, which it lacks; run `cargo update"),
         "{}",
         old.log
     );

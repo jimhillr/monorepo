@@ -88,7 +88,11 @@ input for the notices each app ships.
 It runs in four places:
 
 - **`mise run //:audit`** (hooks and PR CI) runs `--offline`: npm, assets
-  and the config files, no network.
+  and the config files, no network. It also checks that every `Cargo.lock`
+  in the repo matches its manifests (LIC-006), so a new dependency in a
+  shared crate can't land with the lockfiles of the crates that use it left
+  behind. It reads both as staged, because building a tool to run the check
+  quietly updates that tool's lockfile on disk.
 - **Every day on `main`**, at 10:50 UTC, on our
   [job runner](../../operate/job_runner/README.md) (the `licenses` step). It
   has no cargo, so it takes the crates from each `Cargo.lock`, reads each
@@ -98,8 +102,9 @@ It runs in four places:
 - **[All Licenses](../../.github/workflows/all-licenses.yml)** runs the
   audit on a pull request that changes a lockfile, a `Cargo.toml`, a
   font, a `docs/licenses.toml` or the policy
-  (only the changed projects' Cargo lockfiles, all of them when the policy
-  or the rules change).
+  (only the Cargo lockfiles of the changed projects and of the crates that
+  use a changed `Cargo.toml` by path, all of them when the policy or the
+  rules change).
 - By hand: the command in [AGENTS.md](../../AGENTS.md#dev-commands)
   (`chores licenses`).
 
@@ -116,7 +121,7 @@ component's license from this check.
 | LIC-003 | Every vendored asset is claimed by an `[[asset]]`, and a third-party one names its source and a license file that exists. | Error |
 | LIC-004 | `standards/licenses.toml` and each `docs/licenses.toml` parse, and every exception gives a reason. | Error |
 | LIC-005 | An `[[asset]]` pattern matches a tracked file, and an exception names a package a lockfile still has. | Warning |
-| LIC-006 | Every lockfile can be read and matches its manifests (`cargo metadata --locked` succeeds; on the job runner, every dependency a manifest names is in the `Cargo.lock` at a version it accepts). | Error |
+| LIC-006 | Every lockfile can be read and matches its manifests (`cargo metadata --locked` succeeds; in the audit and on the job runner, every dependency a manifest names is in the `Cargo.lock` at a version it accepts). The error gives the command that updates it. | Error |
 | LIC-007 | A package allowed only by Jim's approval says `never_built = true`, and nothing we build holds it. | Error |
 
 New versions reach the lockfiles these rules read through Dependabot, which

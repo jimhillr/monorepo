@@ -13,6 +13,8 @@ that the Container's image doesn't build all of `chores`.
   read files, with each `Cargo.lock`'s licenses handed in by the caller.
 - `built`: whether anything we build can hold a package, for LIC-007.
 - `lockfile`: the packages a `Cargo.lock` holds, and whether it still matches
-  the manifests it was made from. `chores` asks `cargo` instead, which knows
-  a little more; the Container has no `cargo`.
+  the manifests it was made from. The Container and the audit on every pull
+  request use it, with no `cargo` and no network. Where dependencies change,
+  `chores` also asks `cargo`, which knows a little more, about each lockfile
+  that `folders` says the change reaches.
 - `report`: the audit as text, a Markdown summary and third-party notices.

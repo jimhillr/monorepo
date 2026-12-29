@@ -15,7 +15,7 @@ pub fn text(audit: &Audit) -> String {
     if !audit.skipped.is_empty() {
         let _ = writeln!(
             out,
-            "note: {} Cargo lockfiles not checked (--offline); the All Licenses workflow checks them",
+            "note: the licenses in {} Cargo lockfiles not checked (--offline), only that each is up to date; the All Licenses workflow checks them",
             audit.skipped.len()
         );
     }

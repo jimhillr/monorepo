@@ -428,12 +428,21 @@ fn lfs_paths(root: &Path, paths: &[&str]) -> Result<BTreeSet<String>> {
 
 /// Whether each small blob is an LFS pointer, read in one `git cat-file`.
 fn pointers(root: &Path, ids: &BTreeSet<&str>) -> Result<BTreeSet<String>> {
+    Ok(contents(root, ids)?
+        .into_iter()
+        .filter(|(_, bytes)| is_pointer(bytes))
+        .map(|(id, _)| id)
+        .collect())
+}
+
+/// What each blob holds, by id, read in one `git cat-file`.
+pub fn contents(root: &Path, ids: &BTreeSet<&str>) -> Result<BTreeMap<String, Vec<u8>>> {
     if ids.is_empty() {
-        return Ok(BTreeSet::new());
+        return Ok(BTreeMap::new());
     }
     let input: String = ids.iter().map(|id| format!("{id}\n")).collect();
     let raw = git_stdin(root, &["cat-file", "--batch"], input.as_bytes())?;
-    let mut out = BTreeSet::new();
+    let mut out = BTreeMap::new();
     let mut rest = raw.as_slice();
     while let Some(nl) = rest.iter().position(|&b| b == b'\n') {
         let header = String::from_utf8_lossy(&rest[..nl]).into_owned();
@@ -444,9 +453,7 @@ fn pointers(root: &Path, ids: &BTreeSet<&str>) -> Result<BTreeSet<String>> {
         };
         let size: usize = size.parse().context("git cat-file size")?;
         ensure!(rest.len() > size, "git cat-file --batch: short read");
-        if is_pointer(&rest[..size]) {
-            out.insert(id.to_string());
-        }
+        out.insert(id.to_string(), rest[..size].to_vec());
         rest = &rest[size + 1..];
     }
     Ok(out)

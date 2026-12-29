@@ -7,7 +7,7 @@ use anyhow::{Context as _, Result};
 use serde::Serialize;
 
 use crate::policy::{Exception, Owes, Policy, ProjectFile};
-use crate::{Package, Repo, assets, built, npm, spdx};
+use crate::{Package, Repo, assets, built, lockfile, npm, spdx};
 
 /// One problem.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -72,7 +72,8 @@ pub fn project_of(path: &str) -> &str {
 pub struct Lockfiles {
     pub cargo: Vec<String>,
     pub npm: Vec<String>,
-    /// Leave the `cargo` ones out, and say so.
+    /// Don't read the licenses in the `cargo` ones, and say so. Whether each
+    /// is up to date (LIC-006) is still checked.
     pub offline: bool,
     /// These are every lockfile in the repo, so an exception no package in
     /// them needs is stale.
@@ -160,6 +161,11 @@ pub fn audit(
     let mut seen: BTreeSet<(String, String)> = BTreeSet::new();
     if lockfiles.offline {
         audit.skipped.clone_from(&lockfiles.cargo);
+        for lock in &lockfiles.cargo {
+            if let Err(e) = lockfile::read(repo, lock) {
+                audit.find("LIC-006", project_of(lock), lock, format!("{e:#}"));
+            }
+        }
     } else {
         for lock in &lockfiles.cargo {
             let pkgs =
