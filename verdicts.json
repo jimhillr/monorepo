@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-30T06:57:18.909783384Z",
+  "generated_at": "2026-12-30T07:23:58.711748356Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 29,
@@ -12,17 +12,9 @@
   "piles": {
     "automated": {
       "evals": 1042,
-      "passing": 968,
+      "passing": 976,
       "failing": [],
       "never_run": [
-        "bear_down threats-one-list-biggest-first-under-the-estimate-words",
-        "bear_down threats-rows-carry-schedules-pick",
-        "bear_down threats-app-reads-as-prerendered",
-        "bear_down threats-closed-says-why",
-        "bear_down threats-files-open-with-six-weeks-left",
-        "bear_down threats-missing-file-never-fails-the-build",
-        "bear_down threats-disagreement-is-kept-with-the-order",
-        "bear_down threats-page-in-the-browser",
         "bear_down live-health-under-load",
         "bear_down live-version-under-load",
         "bear_down live-info-under-load",
@@ -1427,9 +1419,9 @@
           "requirement": "BEAR-025",
           "title": "One picked week for every page",
           "priority": "must",
-          "verdict": "at-risk",
+          "verdict": "not-met",
           "reasons": [
-            "weeks-to-come-page has no cd results yet"
+            "static-pages-follow-the-week failed in cd at 2026-12-30 07:22:55.702789514 UTC"
           ]
         },
         {
