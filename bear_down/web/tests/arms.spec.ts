@@ -53,14 +53,28 @@ test('without ?arm= the arm comes from the id kept in this browser', async ({ pa
 });
 
 test('without consent the page keeps no id and reports no exposure', { tag: '@smoke' }, async ({ page }) => {
-  // An id kept before consent was asked for is deleted.
-  await page.addInitScript(() => localStorage.setItem('bear_down.ab_id', '00000000000ab'));
+  // An id kept before consent was asked for is deleted. It is put there
+  // once, in the page itself: the live site's Turnstile opens blank frames
+  // of the same origin, and a script that ran in each of those put the id
+  // back after the page had deleted it.
+  await page.addInitScript(() => {
+    if (window === window.top && window.name !== 'seeded') {
+      window.name = 'seeded';
+      localStorage.setItem('bear_down.ab_id', '00000000000ab');
+    }
+  });
   const events = await stubFans(page);
   await page.goto('/');
   await expect(page.locator('li.game').first()).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('bear_down.ab_id'))).toBeNull();
-  // No mark that Picks was opened.
-  expect(await page.evaluate(() => Object.keys(sessionStorage).filter((k) => k.startsWith('bear_down.')))).toEqual([]);
+  // No mark that Picks was opened. The tab's last scores and odds
+  // (`bear_down.scores`, `bear_down.odds`) need no consent, hold nothing
+  // about the visitor and are never sent (docs/privacy.toml); on the live
+  // site they can be there by now.
+  expect(await page.evaluate(() => Object.keys(sessionStorage).filter((k) => k.startsWith('bear_down.seen')))).toEqual([]);
+  // And nothing else is kept that the privacy page doesn't list as needing no consent.
+  const kept = await page.evaluate(() => [...Object.keys(sessionStorage), ...Object.keys(localStorage)].filter((k) => k.startsWith('bear_down.')));
+  expect(kept.filter((k) => !/^bear_down\.(scores|odds|pass)$/.test(k))).toEqual([]);
   expect(events.filter((e) => e.kind === 'exposure')).toHaveLength(0);
 });
 
