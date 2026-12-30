@@ -32,7 +32,9 @@ pub async fn attention() -> Result<String, JsValue> {
     if switch(&env, "RESTORING") {
         return Err("Blue Eel is being repaired".into());
     }
-    let access = load(&env).ok_or("the access requests could not be read")?;
+    let access = load(&env)
+        .await
+        .ok_or("the access requests could not be read")?;
     let db = ProductDb::open(&env).map_err(|_| "the database could not be opened")?;
     let now = worker::Date::now().as_millis() / 1000;
     let counts = attention::read(&access, &db, now).await?;

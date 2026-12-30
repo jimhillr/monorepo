@@ -39,14 +39,17 @@ Every `/api` route but `/api/health` checks two things
 2. **What they may do.** [`auth_sdk_authz`](../../auth_sdk/authz/README.md)
    checks `tune` and `appoint` on `blue_eel:main` against
    [`../authz/schema.zed`](../authz/schema.zed), compiled in, and the
-   relationships in the `AUTHZ_RELATIONSHIPS` secret, which the deploy
-   opens from the admin's sealed grant
-   ([`../authz/grants/`](../authz/grants/), [runbook](../../standards/docs/runbooks/authz-keys.md)). With no
-   secret nobody gets in; a secret that doesn't match the schema answers
-   `503`, never a quiet yes. The secret holds only the admin; the
-   domain experts the admin appoints on the Experts page come from D1
-   (below), merged with the admin by `auth_sdk_authz::access::Access`. A
-   row it can't read counts as no row, so only the admin is left.
+   admins and domain experts in D1 (below), through
+   `auth_sdk_authz::access::Access`
+   ([admins in the app](../../auth_sdk/authz/README.md#admins-in-the-app)).
+   A row it can't read counts as no row: while D1 is down nobody gets
+   in, the admin included. The first admin's row is made by the first
+   request that finds no admin, from the `AUTHZ_RELATIONSHIPS` secret,
+   which the deploy opens from
+   [`../authz/grants/`](../authz/grants/); after that the secret does
+   nothing ([it goes next](../issues/admin-in-app-2-blue-eel.md)). An
+   admin makes another on the Experts page, only from an adult who
+   accepted the expert agreement (`asks::may_be_admin`).
 
 A token problem answers `401` (sign in again), someone not appointed
 `403`, and keys or relationships it can't read `503`. It logs the reason,
@@ -57,7 +60,7 @@ never the token or who asked.
 | Route | Needs | Answers |
 | --- | --- | --- |
 | `GET /api/health` | nothing | `{"status":"ok"}` |
-| `GET`, `POST /api/me` | signed in | A `POST` sends the token alone as its plain-text body, so the page can ask in one trip before the app is there ([PERF-304](../../performance/docs/rules.md)); every check is the header's. Who this account is ([`src/account.rs`](src/account.rs), sparkhill decision 0008 item 3): `{"sub":"<Auth0 user ID>","email":"<verified email>","roles":[...],"waiting":{...}}`. `roles` lists each of `admin` (which includes the expert's views), `expert`, `guardian` and `educator` the account holds, none for a new account; `waiting` has `expert_requests` (the admin's count of people asking to be experts) and `attention` (the admin's count for each inbox, [`src/attention.rs`](src/attention.rs)) or `my_expert_request` (when they asked, while it waits) |
+| `GET`, `POST /api/me` | signed in | A `POST` sends the token alone as its plain-text body, so the page can ask in one trip before the app is there ([PERF-304](../../performance/docs/rules.md)); every check is the header's. Who this account is ([`src/account.rs`](src/account.rs), sparkhill decision 0008 item 3): `{"sub":"<Auth0 user ID>","email":"<verified email>","roles":[...],"waiting":{...}}`. `roles` lists each of `admin` (which includes the expert's views), `expert`, `guardian` and `educator` the account holds, none for a new account; `waiting` has `expert_requests` (the admin's count of people asking to be experts) and `attention` (the admin's count for each inbox, [`src/attention.rs`](src/attention.rs)) and `admin_changes` (for every admin: who became or stopped being one in the last 14 days) or `my_expert_request` (when they asked, while it waits) |
 | `GET`, `POST /api/account/deletion` | signed in, from Blue Eel's origins | **Delete my account**, **Erase now instead** and **Keep my account** ([`src/closing.rs`](src/closing.rs)), answered by the [account service](../../auth_sdk/account_worker/README.md) over the `ACCOUNT` binding; it calls back on `/api/account/deletion/changed`, which answers 404 to anyone else |
 | `GET`, `POST /api/access` | `appoint` | The Experts page, [`auth_sdk_access_ui`](../../auth_sdk/access_ui/README.md)'s `server::handle` |
 | `GET`, `POST /api/access/request` | signed in | The "no access" page's request, `server::handle_request` |
@@ -107,7 +110,11 @@ The experts, requests and history are the `blue_eel_*` tables in Blue
 Eel's own `jimhillr-blue-eel` D1 database (binding `DB`; one database per
 product, Jim 2026-12-13).
 `migrations/0001_blue_eel_access.sql` is `auth_sdk_authz`'s
-`Sql::new("blue_eel").migration()`, and a test keeps the two equal. The
+`Sql::new("blue_eel").migration()`, and a test keeps the two equal.
+`migrations/0037_blue_eel_admin_in_app.sql` is its `admin_migration()`:
+triggers that stop any change that would leave no admin. So the only
+admin's row stays when they delete their account, names nobody once it is
+erased, and lets nobody in ([`src/closing.rs`](src/closing.rs)). The
 deploy finds or creates the database within the free D1 budget, applies
 `migrations/` and deploys with its ID
 ([`cloudflare-worker-assets.toml`](../../standards/tasks/cloudflare-worker-assets.toml)).
@@ -515,9 +522,9 @@ and a test fails when one isn't.
   ([security rule 12](../../standards/docs/security.md#rules)); the Worker's
   logs name the check that failed. The cacheable `/infoz` comes from the
   deploy's `DEPLOY_*` vars.
-  `/readyz` and `/healthz` check the Auth0 config, that the
-  `AUTHZ_RELATIONSHIPS` secret names an admin and parses, the rate limit
-  bindings and a one-row D1 read (cached 30 seconds). `run_worker_first`
+  `/readyz` and `/healthz` check the Auth0 config, the rate limit
+  bindings and a one-row D1 read that also says whether there is an admin,
+  never who (cached 30 seconds). `run_worker_first`
   lists them so the static assets never answer. `/api/health` stays as
   the legacy alias of `/livez`.
 - **Rate limits** ([`src/guard.rs`](src/guard.rs), threat SPK-T16): 120

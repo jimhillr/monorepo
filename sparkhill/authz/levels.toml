@@ -1,7 +1,7 @@
 # The access levels the Blue Eel admin can give people from the management
 # app's People and access page (auth_sdk decision 0002; sparkhill decision
-# 0002, item 3). Each is a relation on `blue_eel` in schema.zed. The admin
-# is not a level: it is the sealed grant in grants/admin/.
+# 0002, item 3). Each is a relation on `blue_eel` in schema.zed. Admin
+# is built in, so it isn't listed (auth_sdk decision 0006).
 
 [[level]]
 relation = "domain_expert"

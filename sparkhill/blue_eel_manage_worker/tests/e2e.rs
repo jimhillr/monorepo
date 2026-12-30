@@ -194,7 +194,7 @@ fn start(port: u16, dir: PathBuf, issuer: &str, relationships: &str) -> Result<S
         "<!doctype html><title>manage e2e</title>",
     )?;
     // The admin's relationship, as the deploy sets the secret from the
-    // sealed grant; an env file because the value holds colons.
+    // sealed grant, which makes their row; an env file because the value holds colons.
     let env_file = dir.join("authz.env");
     std::fs::write(
         &env_file,
@@ -963,7 +963,7 @@ fn only_the_admins_and_experts_signed_tokens_get_in() -> Result<()> {
             "admin",
             bearer(sign(&dir, "tenant", "k1", &owner)?),
             200,
-            r#""roles":["admin"],"sub":"auth0|owner","waiting":{"attention":{"access":{"open":0},"support":{"open":0}},"expert_requests":0}"#,
+            r#"became the first admin."}],"attention":{"access":{"open":0},"support":{"open":0}},"expert_requests":0}"#,
         ),
         (
             "domain expert",

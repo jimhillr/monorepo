@@ -364,13 +364,44 @@ DELETE FROM blue_eel_tracings WHERE EXISTS (
     AND h.actor = blue_eel_tracings.uploaded_by
     AND h.at >= blue_eel_tracings.at
 );
-DELETE FROM blue_eel_appointments WHERE EXISTS (
+DELETE FROM blue_eel_appointments WHERE relation <> 'admin' AND EXISTS (
   SELECT 1 FROM blue_eel_learner_history h
   WHERE h.event = 'account_deleted'
     AND h.learner_id = ''
     AND h.actor = blue_eel_appointments.sub
     AND h.at >= blue_eel_appointments.appointed_at
 );
+-- An admin who deleted only their Blue Eel data is still one, without an
+-- email address. One whose whole account was erased goes, unless every
+-- admin was: Blue Eel always has one (migration 0037), so the last erased
+-- one's row stays and names nobody.
+UPDATE blue_eel_appointments SET email = '' WHERE relation = 'admin' AND EXISTS (
+  SELECT 1 FROM blue_eel_learner_history h
+  WHERE h.event = 'account_deleted'
+    AND h.learner_id = ''
+    AND h.actor = blue_eel_appointments.sub
+    AND h.at >= blue_eel_appointments.appointed_at
+);
+CREATE TABLE replay_erased_admins AS
+SELECT a.sub, MAX(d.at) AS at
+FROM blue_eel_appointments a
+JOIN blue_eel_learner_history c
+  ON c.event = 'account_closed' AND c.learner_id = '' AND c.actor = a.sub AND c.at >= a.appointed_at
+JOIN blue_eel_learner_history d
+  ON d.event = 'account_deleted' AND d.learner_id = '' AND d.actor = a.sub AND d.at >= c.at
+WHERE a.relation = 'admin' AND NOT EXISTS (
+  SELECT 1 FROM blue_eel_learner_history k
+  WHERE k.event = 'account_kept' AND k.learner_id = '' AND k.actor = a.sub AND k.at > c.at
+)
+GROUP BY a.sub;
+UPDATE blue_eel_appointments SET sub = 'deleted-admin', appointed_by = 'deleted-admin'
+WHERE sub = (SELECT sub FROM replay_erased_admins ORDER BY at DESC, sub LIMIT 1)
+  AND NOT EXISTS (
+    SELECT 1 FROM blue_eel_appointments
+    WHERE relation = 'admin' AND sub NOT IN (SELECT sub FROM replay_erased_admins)
+  );
+DELETE FROM blue_eel_appointments WHERE sub IN (SELECT sub FROM replay_erased_admins);
+DROP TABLE replay_erased_admins;
 DELETE FROM blue_eel_access_requests WHERE EXISTS (
   SELECT 1 FROM blue_eel_learner_history h
   WHERE h.event = 'account_deleted'
@@ -451,10 +482,19 @@ WHERE row ->> 'kind' = 'flag'
   AND sub NOT IN (SELECT owner FROM product_db_deletions WHERE owner IS NOT NULL);
 DELETE FROM blue_eel_parked_access
 WHERE sub NOT IN (SELECT owner FROM product_db_deletions WHERE owner IS NOT NULL);
+-- The last admin whose account is closed keeps their row, which lets
+-- nobody in while the account is closed.
+CREATE TABLE replay_kept_admin AS
+SELECT sub FROM blue_eel_appointments WHERE relation = 'admin'
+ORDER BY sub IN (SELECT owner FROM product_db_deletions WHERE owner IS NOT NULL),
+  (SELECT MAX(requested_at) FROM product_db_deletions WHERE owner = blue_eel_appointments.sub) DESC,
+  sub
+LIMIT 1;
 INSERT OR IGNORE INTO blue_eel_parked_access (id, sub, row)
 SELECT 'appointment-' || sub, sub, json_object('kind', 'appointment', 'relation', relation,
   'email', email, 'appointed_by', appointed_by, 'appointed_at', appointed_at)
-FROM blue_eel_appointments WHERE sub IN (SELECT owner FROM product_db_deletions);
+FROM blue_eel_appointments WHERE sub IN (SELECT owner FROM product_db_deletions)
+  AND sub NOT IN (SELECT sub FROM replay_kept_admin);
 INSERT OR IGNORE INTO blue_eel_parked_access (id, sub, row)
 SELECT 'request-' || sub, sub, json_object('kind', 'request', 'email', email,
   'requested_at', requested_at)
@@ -463,7 +503,9 @@ INSERT OR IGNORE INTO blue_eel_parked_access (id, sub, row)
 SELECT 'flag-' || flag || '-' || sub, sub, json_object('kind', 'flag', 'flag', flag,
   'choice', choice, 'expires_at', expires_at, 'set_by', set_by, 'set_at', set_at, 'why', why)
 FROM blue_eel_flag_users WHERE sub IN (SELECT owner FROM product_db_deletions);
-DELETE FROM blue_eel_appointments WHERE sub IN (SELECT owner FROM product_db_deletions);
+DELETE FROM blue_eel_appointments WHERE sub IN (SELECT owner FROM product_db_deletions)
+  AND sub NOT IN (SELECT sub FROM replay_kept_admin);
+DROP TABLE replay_kept_admin;
 DELETE FROM blue_eel_access_requests WHERE sub IN (SELECT owner FROM product_db_deletions);
 DELETE FROM blue_eel_flag_users WHERE sub IN (SELECT owner FROM product_db_deletions);
 -- When they last opened Questions and Feedback goes with a delete.

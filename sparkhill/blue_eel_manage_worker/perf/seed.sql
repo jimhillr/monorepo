@@ -6,7 +6,7 @@
 -- the local D1 that `wrangler dev --local` uses, never into Cloudflare.
 -- Every person is made up: the signed-in ones are the stand-in tenant's
 -- `test|<name>` accounts (the perf task in ../mise.toml), and the admin,
--- `test|owner`, comes from AUTHZ_RELATIONSHIPS there.
+-- `test|owner`, is made from AUTHZ_RELATIONSHIPS by the first request.
 
 -- 12 appointed experts, the caller past the expert agreement, and 20
 -- people asking to be one.

@@ -104,7 +104,7 @@ pub struct Own {
 }
 
 /// Every note, answer and outcome in `window`, in its agent-safe view.
-/// `is_admin` says whether an account ID is the admin's. Real rows only: a
+/// `is_admin` says whether an account ID is an admin's. Real rows only: a
 /// persona's sample rows (`persona.rs`) are no expert's words.
 ///
 /// # Errors

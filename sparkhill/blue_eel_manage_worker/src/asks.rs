@@ -30,7 +30,7 @@ use crate::access::permissions;
 use crate::agreements::ExpertAgreement;
 use crate::api::{ApiResponse, NOT_APPOINTED};
 use crate::feedback::store::FeedbackDb as Db;
-use crate::guardians::{at, not_saved, seconds};
+use crate::guardians::{adult_of, at, not_saved, seconds};
 use tables::ASKS;
 use wire::{Action, DECLINED_SECS, MAX_NOTE, MyRequest};
 
@@ -45,6 +45,9 @@ pub const LONG_NOTE: &str = "keep the note under 500 characters";
 
 /// What asking for the agreement says to someone not appointed.
 pub const AGREE_FIRST: &str = "accept the expert agreement first; it opens at your next sign-in";
+
+/// What making someone an admin says when they may not be one yet.
+pub const NOT_YET_ADMIN: &str = "an admin has to be an adult who accepted the expert agreement: make them a domain expert first, and ask them to accept it when they sign in";
 
 /// What agreeing to an older agreement says.
 pub const AGREEMENT_CHANGED: &str =
@@ -133,6 +136,19 @@ pub async fn agreed<S: AccessStore, D: Db>(
         return Ok(true);
     }
     Ok(can.tune && row(db, sub).await?.agreed())
+}
+
+/// Whether `sub` may be made an admin: an adult who accepted the expert
+/// agreement as it is now (sparkhill decision 0002 item 3). Accepting it
+/// says they are 18 or older, and nobody whose birth year said they are a
+/// child counts.
+///
+/// # Errors
+///
+/// The database's error.
+pub async fn may_be_admin<D: Db>(db: &D, sub: &str) -> Result<bool, product_db::Error> {
+    let child = adult_of(db, sub).await?.is_some_and(|a| a.blocked != 0);
+    Ok(!child && row(db, sub).await?.agreed())
 }
 
 /// Whether `sub` accepted some version of the expert agreement, so a page
@@ -310,6 +326,27 @@ async fn act<S: AccessStore, D: Db>(
     }
 }
 
+/// Refuses, before the access page acts on `body`, to make someone an
+/// admin who may not be one ([`may_be_admin`]).
+///
+/// # Errors
+///
+/// The refusal to send.
+pub async fn before_admin<D: Db>(db: Option<&D>, body: &str) -> Result<(), ApiResponse> {
+    let Ok(AdminAction::MakeAdmin { sub, .. }) = serde_json::from_str(body) else {
+        return Ok(());
+    };
+    let may = match db {
+        Some(db) => may_be_admin(db, &sub).await.ok(),
+        None => None,
+    };
+    match may {
+        Some(true) => Ok(()),
+        Some(false) => Err(ApiResponse::error(409, NOT_YET_ADMIN)),
+        None => Err(ApiResponse::error(503, crate::api::UNREADABLE)),
+    }
+}
+
 /// After the admin's access page changed something (`body`, a `POST` the
 /// access page answered with a 200): a decline keeps "not this time" for
 /// the person's page, and either answer drops their note. Best effort:
@@ -319,27 +356,32 @@ pub async fn after_admin<D: Db>(db: Option<&D>, body: &str, now: u64) {
     let (Some(db), Ok(action)) = (db, serde_json::from_str::<AdminAction>(body)) else {
         return;
     };
-    let write = match action {
+    let write = match &action {
         AdminAction::Decline { sub } => Insert::row(&ASKS)
-            .value("sub", sub)
+            .value("sub", sub.as_str())
             .value("note", None::<String>)
             .value("declined_at", at(now))
             .or_update(&["note", "declined_at"]),
         AdminAction::Approve { sub, .. } | AdminAction::MakeAdmin { sub, .. } => Insert::row(&ASKS)
-            .value("sub", sub)
+            .value("sub", sub.as_str())
             .value("note", None::<String>)
             .value("declined_at", None::<i64>)
             .or_update(&["note", "declined_at"]),
         // Removing an expert ends every grant they hold (sparkhill decision
         // 0006 item 5) and forgets when they opened the experts' pages.
         AdminAction::Remove { sub } => {
-            crate::whats_new::forget(db, &sub).await;
-            crate::grants::end_for_removed(db, &sub, now).await;
+            crate::whats_new::forget(db, sub).await;
+            crate::grants::end_for_removed(db, sub, now).await;
             return;
         }
         AdminAction::ChangeLevel { .. } | AdminAction::SetLabel { .. } => return,
     };
     let _ = db.write(&[write.into()]).await;
+    // An admin holds no grant (sparkhill decision 0006 item 5), so a new
+    // one's end as a removed expert's do.
+    if let AdminAction::MakeAdmin { sub, .. } = &action {
+        crate::grants::end_for_removed(db, sub, now).await;
+    }
 }
 
 /// The admin's access page as `server::handle` answered it, with each

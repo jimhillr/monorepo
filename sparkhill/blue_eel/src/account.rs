@@ -18,7 +18,7 @@ use crate::experts::whats_new::wire::News;
 use crate::learner_session::Phase;
 use access_admin_area::Attention;
 use auth_sdk_access_ui::ui::SignIn;
-use auth_sdk_access_ui::wire::account as deletion;
+use auth_sdk_access_ui::wire::{HistoryLine, account as deletion};
 use serde::{Deserialize, Deserializer};
 
 /// The Worker's route, the same path as the Worker's `src/account.rs`.
@@ -74,6 +74,10 @@ pub struct Waiting {
     /// **Inbox** page.
     #[serde(default, deserialize_with = "counts")]
     pub attention: Option<Attention>,
+    /// The admin only: who became or stopped being an admin in the last 14
+    /// days, in words.
+    #[serde(default)]
+    pub admin_changes: Vec<HistoryLine>,
     /// Their own request to be an expert, while it waits.
     #[serde(default)]
     pub my_expert_request: Option<u64>,
@@ -309,9 +313,13 @@ pub(crate) mod tests {
     #[test]
     fn the_worker_names_every_role_and_what_waits() {
         let account = parse(
-            r#"{"sub":"auth0|1","email":"ana@example.com","roles":["admin","guardian"],"waiting":{"expert_requests":2}}"#,
+            r#"{"sub":"auth0|1","email":"ana@example.com","roles":["admin","guardian"],"waiting":{"expert_requests":2,"admin_changes":[{"id":1,"at":5,"text":"Ana became an admin."}]}}"#,
         )
         .unwrap();
+        assert_eq!(
+            account.waiting.admin_changes[0].text,
+            "Ana became an admin."
+        );
         assert_eq!(account.roles, vec![Role::Admin, Role::Guardian]);
         assert_eq!(account.waiting.expert_requests, Some(2));
         assert_eq!(account.name(), "ana@example.com");

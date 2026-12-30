@@ -3,20 +3,25 @@
 //! levels (`../authz/levels.toml`) and who holds them. Auth0 holds no Blue
 //! Eel role or permission; it only says who someone is.
 //!
-//! Two sources, merged by `auth_sdk_authz`'s [`Access`] (`auth_sdk` decision
-//! 0002):
+//! Everyone's level is a row in Blue Eel's own `jimhillr-blue-eel` D1
+//! database, one per product (Jim, 2026-12-13) ([`TENANT`],
+//! `../migrations/`), read by `auth_sdk_authz`'s [`Access`]:
 //!
-//! - **The admin**, from the `AUTHZ_RELATIONSHIPS` secret, which the deploy
-//!   opens from the sealed grant in `../authz/grants/`. It holds only
-//!   `blue_eel:main#admin@user:...` lines; anything else fails the whole
-//!   list, so a mistaken secret answers 503 rather than letting anyone in.
-//! - **The domain experts** the admin appoints on the Experts page, from
-//!   Blue Eel's own `jimhillr-blue-eel` D1 database, one per product
-//!   (Jim, 2026-12-13) ([`TENANT`], `../migrations/`). A row that can't be read
-//!   counts as no row, so only the admin is left.
+//! - **The admins** (`auth_sdk` decision 0006). The first row is Jim's,
+//!   made by [`seed`] from the `AUTHZ_RELATIONSHIPS` secret, which the
+//!   deploy opens from the sealed grant in `../authz/grants/`. From then on
+//!   nothing reads that secret's admin, and an admin makes the next one on
+//!   the Experts page. The database refuses to lose the last one
+//!   (`../migrations/0037_blue_eel_admin_in_app.sql`).
+//! - **The domain experts** an admin appoints there. Only one who accepted
+//!   the expert agreement can be made an admin ([`crate::asks::may_be_admin`]).
+//!
+//! A row that can't be read counts as no row, the admins' too.
 
-use auth_sdk_authz::access::{Access, AccessStore};
-use auth_sdk_authz::levels::{APPOINT, Levels};
+use std::collections::BTreeSet;
+
+use auth_sdk_authz::access::{Access, AccessError, AccessStore, StoreError};
+use auth_sdk_authz::levels::{ADMIN, APPOINT, Levels};
 use auth_sdk_authz::{Relationship, Schema};
 
 /// Blue Eel's access schema, compiled in so the Worker and the repo can't
@@ -33,6 +38,11 @@ pub const TENANT: &str = "blue_eel";
 /// The permission to use the app at all: the admin and the domain experts.
 pub const TUNE: &str = "tune";
 
+/// Whether there is an admin, as `has_admin`, 1 or 0: for `/readyz`, which
+/// never says who.
+pub const HAS_ADMIN: &str =
+    "SELECT EXISTS (SELECT 1 FROM blue_eel_appointments WHERE relation = 'admin') AS has_admin";
+
 /// What one person may do in the management app.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Permissions {
@@ -43,24 +53,47 @@ pub struct Permissions {
     pub appoint: bool,
 }
 
-/// Blue Eel's access over `store`, with the admin from `relationships`
-/// (one `SpiceDB` relationship a line, as `chores authz open` prints them;
-/// empty means no admin). `None` when the relationships, schema or levels
-/// don't load, so the Worker answers 503 rather than a quiet "no".
+/// Blue Eel's access over `store`, whose admins are rows there. `None` when
+/// the schema or levels don't load, so the Worker answers 503 rather than a
+/// quiet "no".
 #[must_use]
-pub fn load<S: AccessStore>(relationships: &str, store: S) -> Option<Access<S>> {
+pub fn open<S: AccessStore>(store: S) -> Option<Access<S>> {
     let schema = Schema::parse(SCHEMA).ok()?;
     let levels = Levels::parse(LEVELS, &schema).ok()?;
-    let admins = Relationship::parse_lines(relationships).ok()?;
-    Access::new(schema, levels, admins, store).ok()
+    Access::in_app(schema, levels, store).ok()
 }
 
-/// Whether `relationships` names an admin and parses, for `/readyz`: an
-/// empty secret lets nobody in, and one that doesn't parse answers 503.
-#[must_use]
-pub fn parses(relationships: &str) -> bool {
-    !relationships.trim().is_empty() && Relationship::parse_lines(relationships).is_ok()
+/// Makes the admin in `relationships` (one `SpiceDB` relationship a line,
+/// as `chores authz open` prints them) Blue Eel's first admin row, and says
+/// whether it did. Does nothing once there is an admin, or with none named.
+///
+/// # Errors
+///
+/// [`AccessError::BadSubject`] when `relationships` holds anything but
+/// Blue Eel's admin, or [`AccessError::Store`]. Nobody is an admin because
+/// of the call then.
+pub async fn seed<S: AccessStore>(
+    access: &Access<S>,
+    relationships: &str,
+    now: u64,
+) -> Result<bool, AccessError> {
+    let sealed = Relationship::parse_lines(relationships).map_err(AccessError::BadSubject)?;
+    access.seed_from_sealed(&sealed, now).await
 }
+
+/// The admins' account IDs.
+///
+/// # Errors
+///
+/// The store's: nobody can say who is one then.
+pub async fn admins<S: AccessStore>(access: &Access<S>) -> Result<BTreeSet<String>, StoreError> {
+    let rows = access.store().appointments().await?;
+    let admins = rows.into_iter().filter(|row| row.relation == ADMIN);
+    Ok(admins.map(|row| row.sub).collect())
+}
+
+#[cfg(test)]
+pub(crate) use tests::load;
 
 /// What the Auth0 user `sub` may do. A `sub` that isn't a valid object ID
 /// may do nothing.
@@ -78,6 +111,7 @@ pub(crate) mod tests {
     use std::task::{Context, Poll, Waker};
 
     use auth_sdk_authz::access::{MemoryStore, Sql};
+    use auth_sdk_authz::levels::ADMIN as ADMIN_LEVEL;
 
     use super::*;
 
@@ -94,6 +128,14 @@ pub(crate) mod tests {
             Poll::Ready(out) => out,
             Poll::Pending => panic!("the memory store never waits"),
         }
+    }
+
+    /// Blue Eel's access as it is once the Worker has served one request
+    /// with `relationships` as its secret.
+    pub fn load<S: AccessStore>(relationships: &str, store: S) -> Option<Access<S>> {
+        let access = open(store)?;
+        run(seed(&access, relationships, NOW)).ok()?;
+        Some(access)
     }
 
     /// The admin, plus `auth0|expert` appointed through the store as the
@@ -114,10 +156,20 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn the_status_check_needs_an_admin_that_parses() {
-        assert!(parses(ADMIN));
-        assert!(!parses(""));
-        assert!(!parses("not a relationship"));
+    fn the_secret_makes_the_first_admin_once_and_is_ignored_after() {
+        let access = open(MemoryStore::with_emails()).unwrap();
+        assert!(run(admins(&access)).unwrap().is_empty());
+        assert!(!run(seed(&access, "", NOW)).unwrap());
+        assert!(run(seed(&access, ADMIN, NOW)).unwrap());
+        assert!(!run(seed(&access, ADMIN, NOW)).unwrap());
+        let other = "blue_eel:main#admin@user:auth0|other";
+        assert!(!run(seed(&access, other, NOW)).unwrap());
+        let owner = BTreeSet::from(["auth0|owner".to_owned()]);
+        assert_eq!(run(admins(&access)).unwrap(), owner);
+        let history = run(access.history("auth0|owner")).unwrap();
+        assert_eq!(history.len(), 1);
+        assert_eq!(history[0].reason, "bootstrap");
+        assert_eq!(run(access.store().appointments()).unwrap()[0].email, None);
     }
 
     #[test]
@@ -153,14 +205,14 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn when_the_store_fails_only_the_admin_is_left() {
+    fn when_the_store_fails_nobody_gets_in() {
         let access = with_expert();
         access.store().fail(true);
-        assert!(run(permissions(&access, "auth0|owner")).appoint);
-        assert_eq!(
-            run(permissions(&access, "auth0|expert")),
-            Permissions::default()
-        );
+        for sub in ["auth0|owner", "auth0|expert"] {
+            assert_eq!(run(permissions(&access, sub)), Permissions::default());
+        }
+        assert!(run(admins(&access)).is_err());
+        assert!(run(seed(&access, ADMIN, NOW)).is_err());
     }
 
     #[test]
@@ -175,6 +227,29 @@ pub(crate) mod tests {
         ] {
             assert!(load(bad, MemoryStore::with_emails()).is_none(), "{bad}");
         }
+    }
+
+    #[test]
+    fn the_status_check_sees_an_admin_and_no_other_level() {
+        let db = crate::feedback::tests::Sqlite::new();
+        let add = |sub: &str, relation: &str| {
+            db.batch(&format!(
+                "INSERT INTO blue_eel_appointments (sub, relation, email, appointed_by, appointed_at)
+                 VALUES ('{sub}', '{relation}', '', 'x', 1)"
+            ));
+        };
+        add("auth0|expert", "domain_expert");
+        assert_eq!(db.query_i64(HAS_ADMIN), 0);
+        add("auth0|owner", ADMIN_LEVEL);
+        assert_eq!(db.query_i64(HAS_ADMIN), 1);
+    }
+
+    #[test]
+    fn a_wrong_secret_makes_nobody_an_admin_and_locks_nobody_out() {
+        let access = with_expert();
+        assert!(run(seed(&access, "not a relationship", NOW)).is_err());
+        assert!(run(permissions(&access, "auth0|owner")).appoint);
+        assert_eq!(run(admins(&access)).unwrap().len(), 1);
     }
 
     #[test]
@@ -193,6 +268,11 @@ pub(crate) mod tests {
             include_str!("../migrations/0001_blue_eel_access.sql"),
             Sql::with_emails(TENANT).unwrap().migration(),
             "regenerate migrations/0001_blue_eel_access.sql from Sql::with_emails(\"blue_eel\").migration()"
+        );
+        assert_eq!(
+            include_str!("../migrations/0037_blue_eel_admin_in_app.sql"),
+            Sql::with_emails(TENANT).unwrap().admin_migration(),
+            "regenerate migrations/0037_blue_eel_admin_in_app.sql from Sql::with_emails(\"blue_eel\").admin_migration()"
         );
     }
 }

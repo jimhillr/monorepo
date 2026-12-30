@@ -99,7 +99,13 @@ programs for their own learners.
    ```
 
 3. **Only the owner is a sealed grant; everything else is product data.**
-   The relationships live in two places:
+   Amended 2026-12-30: the admin is product data too. Every admin is a
+   row in Blue Eel's own database, as
+   [auth_sdk decision 0006](../../../auth_sdk/docs/decisions/0006-admin-is-an-in-app-role.md)
+   says for every app. Jim's was made from the sealed grant below, which
+   then goes. An admin makes another on the Experts page, only from an
+   adult who accepted the expert agreement, and Blue Eel always has one.
+   As first decided, the relationships live in two places:
    - `blue_eel:main#admin` is Jim, as one sealed file,
      `sparkhill/authz/grants/admin/owner-1.sealed`, exactly as auth_sdk
      decision 0001 describes: reviewed, in history, and the root every

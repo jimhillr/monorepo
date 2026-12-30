@@ -7,6 +7,7 @@ use feedback_worker::agent::read::{Found, ReadAsk};
 use serde_json::{Value, json};
 
 use super::*;
+use crate::access::admins;
 use crate::access::tests::{ADMIN as GRANT, NOW, run, with_expert};
 use crate::agreements::tests::accepted;
 use crate::feedback::tests::{Sqlite, practice};
@@ -143,7 +144,8 @@ fn everything() -> Sqlite {
 fn page(db: &Sqlite, only: Option<&str>) -> Value {
     let access = with_expert();
     let window = window(only);
-    let own = run(own(db, &window, |sub| access.is_sealed_admin(sub))).unwrap();
+    let admins = run(admins(&access)).unwrap();
+    let own = run(own(db, &window, |sub| admins.contains(sub))).unwrap();
     let mut found = Found::default();
     found.add(own.items, own.cut);
     let ask = ReadAsk {
@@ -380,7 +382,8 @@ fn an_expert_who_hasnt_accepted_the_newest_agreement_is_left_out() {
     let db = everything();
     db.write_sql("UPDATE blue_eel_expert_asks SET agreement = NULL WHERE sub = 'auth0|ben'");
     let access = with_expert();
-    let read = run(own(&db, &window(None), |sub| access.is_sealed_admin(sub))).unwrap();
+    let admins = run(admins(&access)).unwrap();
+    let read = run(own(&db, &window(None), |sub| admins.contains(sub))).unwrap();
     let kinds: Vec<&str> = read.items.iter().map(|i| i.kind.as_str()).collect();
     // Ben's letter note and his reply to Ana's answer are gone.
     assert!(!kinds.contains(&LetterView::KIND), "{kinds:?}");

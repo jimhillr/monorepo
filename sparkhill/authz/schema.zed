@@ -1,6 +1,6 @@
 // Who may do what in Blue Eel (sparkhill decision 0002, item 2), checked by
-// auth_sdk_authz. The admin is the one sealed grant in grants/admin/; domain
-// experts are appointed in the management app; learners and programs are
+// auth_sdk_authz. The admins and the domain experts are rows in Blue Eel's
+// own database, given by an admin in the app (auth_sdk decision 0006); learners and programs are
 // written by the app (programs: blue_eel_manage_worker/src/programs.rs;
 // schools: blue_eel_manage_worker/src/schools.rs).
 definition user {}

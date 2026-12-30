@@ -325,10 +325,18 @@ once you open **Questions** and **Feedback**.
   **Decline**: their next sign-in says **Approved** (then shows them the
   expert agreement) or **Not this time**. Either answer deletes their
   note. A request nobody answers is deleted after 30 days.
-- **People with access** lists you (set in the repo, so it can't be
-  changed here) and every expert. Pick another level to move someone, or
-  **Remove** to take their access away; it stops working on their next
-  click.
+- **People with access** lists every admin and every expert. Pick another
+  level to move someone, or **Remove** to take their access away; it stops
+  working on their next click. The last admin can't be moved or removed:
+  Blue Eel always has one.
+- **Making another admin:** choose **Make admin** beside an expert. They
+  can do everything you can, so the page asks if you are sure. They must
+  be an adult who accepted the expert agreement first, and what learners
+  shared with them as an expert ends. For 14 days, every page says to
+  every admin who became or stopped being one.
+- **Your own account:** as an admin, **Delete only my Blue Eel data** keeps
+  you an admin. **Delete my account** ends it, so make another admin first,
+  or nobody can open these pages.
 - **History** lists every change, newest first.
 - **On a note**, you also get **Mark taken up**, **Mark done in** the
   newest version (just **Mark done** for a note on the practice), and

@@ -74,7 +74,7 @@ async function adminMarksDone(browser: Browser, baseURL: string, note: string) {
   await expect(item).toHaveCount(0);
   await admin.getByRole('button', { name: 'Practice', exact: true }).click();
   await item.getByRole('button', { name: 'Mark done' }).click();
-  await expect(admin.getByRole('status').first()).toContainText('The note is marked done.');
+  await expect(admin.getByRole('status').filter({ hasText: 'The note is marked done.' })).toBeVisible();
   await context.close();
 }
 

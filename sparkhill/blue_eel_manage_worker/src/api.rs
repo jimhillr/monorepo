@@ -2,8 +2,8 @@
 //! so `cargo test` checks them natively on `auth_sdk_authz`'s memory store.
 //! Every route but [`Route::Health`] needs a signed-in adult; the Worker
 //! checks their Auth0 token, then [`crate::access`] decides what they may
-//! do from `../authz/schema.zed`, the admin's sealed grant and the experts
-//! the admin appointed.
+//! do from `../authz/schema.zed` and the admins and experts in Blue Eel's
+//! own database.
 //!
 //! The Experts page's two routes are `auth_sdk_access_ui`'s, shared by
 //! every management app: [`wire::PATH`] for the admin's page and
@@ -427,6 +427,12 @@ pub async fn answer<S: AccessStore, D: FeedbackDb>(
     match call.route {
         Route::Me => crate::account::answer(&user, access, notes, call.now).await,
         Route::Access => {
+            if call.method == "POST"
+                && crate::access::permissions(access, &user.sub).await.appoint
+                && let Err(refused) = asks::before_admin(notes, call.body).await
+            {
+                return refused;
+            }
             let reply = server::handle(access, &user.sub, call.method, call.body, call.now).await;
             if call.method == "POST" && reply.status == 200 {
                 asks::after_admin(notes, call.body, call.now).await;
@@ -733,7 +739,7 @@ mod tests {
         assert_eq!(response.status, 200);
         assert_eq!(
             response.body,
-            r#"{"roles":["admin"],"sub":"auth0|owner","waiting":{"attention":{"access":{"open":1},"support":{"open":0}},"expert_requests":1}}"#
+            r#"{"roles":["admin"],"sub":"auth0|owner","waiting":{"admin_changes":[{"at":1797033600,"id":1,"text":"Admin (access since Dec 12, 2026) became the first admin."}],"attention":{"access":{"open":1},"support":{"open":0}},"expert_requests":1}}"#
         );
     }
 
@@ -778,9 +784,12 @@ mod tests {
         let page = ask(get(Route::Access), "auth0|owner", Some(&access));
         assert_eq!(page.status, 200);
         let page: wire::AccessPage = serde_json::from_str(&page.body).unwrap();
-        assert_eq!(page.people.len(), 1);
-        assert_eq!(page.people[0].email.as_deref(), Some("ana@example.com"));
-        assert_eq!(page.levels[0].name, "Domain expert");
+        // The admin is on the list too, by no email: nobody typed theirs in.
+        let emails: Vec<_> = page.people.iter().map(|p| p.email.as_deref()).collect();
+        assert_eq!(emails.len(), 2);
+        assert!(emails.contains(&Some("ana@example.com")));
+        let levels: Vec<_> = page.levels.iter().map(|l| l.name.as_str()).collect();
+        assert_eq!(levels, ["Admin", "Domain expert", "Tester"]);
         for sub in ["auth0|expert", "auth0|parent"] {
             let refused = ask(get(Route::Access), sub, Some(&access));
             assert_eq!(refused.status, 403, "{sub}");
@@ -800,6 +809,53 @@ mod tests {
         assert_eq!(removed.status, 200, "{}", removed.body);
         let me = me_of(Ok(user("auth0|expert")), &access);
         assert!(me.body.contains(r#""roles":[]"#), "{}", me.body);
+    }
+
+    #[test]
+    fn only_an_adult_who_accepted_the_agreement_is_made_an_admin() {
+        let access = with_expert();
+        let db = Sqlite::new();
+        let promote = |who: &str| {
+            let body = r#"{"action":"make_admin","sub":"auth0|expert"}"#;
+            let post = call(Route::Access, "POST", body);
+            run(answer(post, Ok(user(who)), Some(&access), Some(&db)))
+        };
+        let early = promote("auth0|owner");
+        assert_eq!(early.status, 409, "{}", early.body);
+        assert!(early.body.contains(asks::NOT_YET_ADMIN));
+        crate::agreements::tests::accepted(&db, "auth0|expert");
+        // Someone who can't appoint is told no more than before.
+        assert_eq!(promote("auth0|expert").status, 403);
+        // A child's birth year outweighs the agreement.
+        let blocked = |yes: u8| {
+            db.batch(&format!(
+                "INSERT OR REPLACE INTO blue_eel_adults (sub, guardian, educator, blocked, notice, confirmed_at, consent_method, consent_at)
+                 VALUES ('auth0|expert', 0, 0, {yes}, 1, 5, '', 0)"
+            ));
+        };
+        blocked(1);
+        assert_eq!(promote("auth0|owner").status, 409);
+        blocked(0);
+        db.batch(&format!(
+            "INSERT INTO blue_eel_access_grants (grant_id, learner_id, grantee_sub, email, kind, scopes, approved_by, approved_at, expires_at, notice)
+             VALUES ('g', 'robin', 'auth0|expert', 'ana@example.com', 'expert', 'progress', 'auth0|sam', 5, {}, 1)",
+            NOW + 1_000_000
+        ));
+        let made = promote("auth0|owner");
+        assert_eq!(made.status, 200, "{}", made.body);
+        // An admin holds no grant.
+        assert_eq!(db.count("blue_eel_access_grants"), 0);
+        // Both see it on their next page.
+        for who in ["auth0|owner", "auth0|expert"] {
+            let me = run(answer(
+                get(Route::Me),
+                Ok(user(who)),
+                Some(&access),
+                Some(&db),
+            ));
+            assert!(me.body.contains(r#""roles":["admin"]"#), "{}", me.body);
+            assert!(me.body.contains(r#""admin_changes":["#), "{}", me.body);
+        }
     }
 
     #[test]

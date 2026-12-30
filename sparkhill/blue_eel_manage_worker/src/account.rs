@@ -26,6 +26,7 @@
 
 use access_admin_area::Attention;
 use auth_sdk_access_ui::server;
+use auth_sdk_access_ui::wire::HistoryLine;
 use auth_sdk_authz::access::{Access, AccessStore};
 use auth_sdk_token_check::User;
 use product_db::{Op, Update};
@@ -82,6 +83,11 @@ pub struct Waiting {
     /// it can't be counted, so the page lists the inboxes without numbers.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub attention: Option<Attention>,
+    /// The admin only: who became or stopped being an admin in the last 14
+    /// days, in words, so nobody is made one quietly (`auth_sdk` decision
+    /// 0006 item 2).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub admin_changes: Vec<HistoryLine>,
     /// Their own request to be an expert, while it waits: when they asked
     /// (seconds since the Unix epoch).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -145,6 +151,7 @@ pub async fn answer<S: AccessStore, D: Db>(
         roles.push(Role::Admin);
         waiting.expert_requests = server::waiting(access, &user.sub, now).await;
         waiting.attention = crate::attention::read(access, db, now).await.ok();
+        waiting.admin_changes = server::admin_changes(access, &user.sub, now).await;
     } else if can.tune {
         roles.push(Role::Expert);
         let Ok(agreed) = crate::asks::agreed(access, db, &user.sub).await else {
@@ -199,7 +206,11 @@ async fn refresh_email<S: AccessStore, D: Db>(access: &Access<S>, db: &D, sub: &
     let Ok(Some(row)) = access.store().appointment(sub).await else {
         return;
     };
-    if row.email.is_none_or(|kept| kept == email) {
+    // The first admin's row never held one, and doesn't start to.
+    if row
+        .email
+        .is_none_or(|kept| kept.is_empty() || kept == email)
+    {
         return;
     }
     let refresh = Update::rows(&APPOINTMENTS)

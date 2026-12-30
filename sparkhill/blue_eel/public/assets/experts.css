@@ -37,6 +37,15 @@
   padding: var(--ds-space-5) var(--ds-space-4) var(--ds-space-8);
 }
 
+/* The list's bullets stay inside the notice, and the page starts below it. */
+.manage-main .access-admin-changes {
+  margin-bottom: 1rem;
+}
+
+.manage-main .access-admin-changes ul {
+  padding-left: 1.25rem;
+}
+
 .manage-loading {
   text-align: center;
   color: var(--ds-color-text-muted);

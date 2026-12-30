@@ -47,7 +47,7 @@ url = "https://api.blue-eel.jimhillr.com/api/me"
 access = "auth0"
 data = "personal"
 headers = "sparkhill/blue_eel_cloudflare/_headers"
-notes = "Blue Eel's API Worker jimhillr-blue-eel-api (sparkhill/blue_eel_manage_worker), on its only host, api.blue-eel (SUB-002, cost decision 0005; a Workers custom domain in the jimhillr.com zone, TLS 1.2+, HTTPS only; workers_dev = false). The management app's pages moved into Blue Eel (standards decision 0044) and its hosts were retired on 2026-12-19; its static assets are now Blue Eel itself (user feedback phase 6), also served on blue-eel.jimhillr.com by a Workers route, where the help desk routes (/api/feedback, /api/support, /api/manage/*) answer only same-origin calls. Blue Eel calls /api/* from its own origin: LEARNER_ORIGINS get the CORS headers, any other site's browser a 403, on every route. The experts' token now lives in Blue Eel's memory on Blue Eel's origin, whose CSP was looser than the old app's until 2026-12-27 (SPK-T15), so a script injected into Blue Eel could use a signed-in expert's token: the pages never render HTML from the server, and the token is never stored. Only /api/* runs code (the live check requests /api/me, which must answer 401 without a token). Every route but /api/health needs an Auth0 access token for the blue-eel-manage API, then tune on blue_eel:main in sparkhill/authz/schema.zed (sparkhill decision 0002). The relationships come from the AUTHZ_RELATIONSHIPS secret, opened from the admin's sealed grant by the deploy (standards/docs/runbooks/authz-keys.md); without it nobody gets in. preview_urls = false."
+notes = "Blue Eel's API Worker jimhillr-blue-eel-api (sparkhill/blue_eel_manage_worker), on its only host, api.blue-eel (SUB-002, cost decision 0005; a Workers custom domain in the jimhillr.com zone, TLS 1.2+, HTTPS only; workers_dev = false). The management app's pages moved into Blue Eel (standards decision 0044) and its hosts were retired on 2026-12-19; its static assets are now Blue Eel itself (user feedback phase 6), also served on blue-eel.jimhillr.com by a Workers route, where the help desk routes (/api/feedback, /api/support, /api/manage/*) answer only same-origin calls. Blue Eel calls /api/* from its own origin: LEARNER_ORIGINS get the CORS headers, any other site's browser a 403, on every route. The experts' token now lives in Blue Eel's memory on Blue Eel's origin, whose CSP was looser than the old app's until 2026-12-27 (SPK-T15), so a script injected into Blue Eel could use a signed-in expert's token: the pages never render HTML from the server, and the token is never stored. Only /api/* runs code (the live check requests /api/me, which must answer 401 without a token). Every route but /api/health needs an Auth0 access token for the blue-eel-manage API, then tune on blue_eel:main in sparkhill/authz/schema.zed (sparkhill decision 0002). The admins and experts are rows in Blue Eel's own database (auth_sdk decision 0006); the first admin's row is made from the AUTHZ_RELATIONSHIPS secret, only while there is no admin. With no row nobody gets in. preview_urls = false."
 [[surface.endpoint]]
 path = "/api/health"
 methods = ["GET", "HEAD"]
@@ -241,7 +241,7 @@ notes = "Blue Eel's own pages and files, as on `Blue Eel`'s /*: the Worker's sta
 [[secret]]
 name = "AUTHZ_RELATIONSHIPS"
 where = "worker"
-used_by = ["blue_eel_manage_worker/src/lib.rs (load, and present-or-missing on /readyz)", "standards/tasks/cloudflare-worker-assets.toml deploy, which writes it"]
+used_by = ["blue_eel_manage_worker/src/lib.rs (load: makes the first admin's row, then unused)", "standards/tasks/cloudflare-worker-assets.toml deploy, which writes it"]
 scope = "Blue Eel's opened admin grant (the role and the admin's Auth0 sub), bound as type Secret on jimhillr-blue-eel-api only, opened from sparkhill/authz/grants/ by the deploy and never logged (standards/docs/runbooks/authz-keys.md)"
 setting = "authz-open-keys"
 
@@ -290,14 +290,14 @@ covers = ["raw-html"]
 id = "SPK-T5"
 stride = "elevation-of-privilege"
 what = "Someone appoints themselves, or gets appointed under someone else's email: a signed-in adult posts to the Experts page's routes, or asks for access with an email that isn't theirs."
-mitigation = "Only the admin's sealed grant holds appoint; the secret is refused whole if it holds anything but admin lines, so experts come only from the Experts page. /api/access answers a 403 naming nobody to anyone without appoint before reading the body. Approving needs a stored request and takes its email from it, never from the page. The request's email comes only from the verified email claim of the checked token, never a request body; without the claim no request is recorded. Tests: blue_eel_manage_worker/src/access.rs and api.rs, auth_sdk/access_ui server tests, tests/e2e.rs (asking with and without the claim; the expert's token gets a 403 on the page)."
+mitigation = "Only an admin holds appoint. The first admin's row comes from the deploy's secret, only while there is none, and the secret is refused whole if it holds anything but admin lines; after that admins and experts come only from the Experts page. An admin can make another only from an adult who accepted the expert agreement, and every admin sees the change for 14 days. /api/access answers a 403 naming nobody to anyone without appoint before reading the body. Approving needs a stored request and takes its email from it, never from the page. The request's email comes only from the verified email claim of the checked token, never a request body; without the claim no request is recorded. Tests: blue_eel_manage_worker/src/access.rs and api.rs, auth_sdk/access_ui server tests, tests/e2e.rs (asking with and without the claim; the expert's token gets a 403 on the page)."
 surface = "api"
 
 [[threat]]
 id = "SPK-T6"
 stride = "tampering"
 what = "A broken migration or another Worker changes Blue Eel's appointments, or someone rewrites the history to hide a change."
-mitigation = "The database is Blue Eel's own (one per product), bound only by this Worker. The history is append-only (triggers refuse updates and deletes) and hash-chained, and every change is written with its history row in one batch. Only the deploy token, from main, can run migrations. A test keeps the committed migration equal to auth_sdk_authz's Sql::new(\"blue_eel\").migration()."
+mitigation = "The database is Blue Eel's own (one per product), bound only by this Worker. The history is append-only (triggers refuse updates and deletes) and hash-chained, and every change is written with its history row in one batch. Only the deploy token, from main, can run migrations. Triggers stop any change that would leave no admin. Tests keep the committed migrations equal to auth_sdk_authz's Sql::migration() and Sql::admin_migration()."
 surface = "api"
 covers = ["cloudflare-d1"]
 

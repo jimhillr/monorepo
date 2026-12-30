@@ -145,8 +145,9 @@ impl Sqlite {
             "../../migrations/0030_blue_eel_school_years.sql"
         ))
         .unwrap();
-        db.execute_batch(include_str!(
-            "../../migrations/0031_blue_eel_no_inactivity_warning.sql"
+        db.execute_batch(concat!(
+            include_str!("../../migrations/0031_blue_eel_no_inactivity_warning.sql"),
+            include_str!("../../migrations/0037_blue_eel_admin_in_app.sql"),
         ))
         .unwrap();
         db.execute_batch(include_str!(

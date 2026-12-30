@@ -37,7 +37,8 @@ DEPLOY_URL = "https://blue-eel.jimhillr.com"
 # DEPLOY_URL (standards/scripts/evals.sh smoke).
 SMOKE_DIR = "../blue_eel"
 # The deploy opens ../authz/grants/ into the AUTHZ_RELATIONSHIPS secret
-# (standards/tasks/cloudflare-worker-assets.toml).
+# (standards/tasks/cloudflare-worker-assets.toml), which only makes the
+# first admin. It goes with ../issues/admin-in-app-2-blue-eel.md.
 AUTHZ_PROJECT = "sparkhill"
 
 [task_config]

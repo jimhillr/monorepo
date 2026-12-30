@@ -61,7 +61,7 @@ async function adminCloses(browser: Browser, baseURL: string, question: string, 
   await expect(item).toContainText(answer);
   await item.getByLabel('Outcome, in your own words').fill(outcome);
   await item.getByRole('button', { name: 'Close the question' }).click();
-  await expect(admin.getByRole('status')).toContainText('The question is closed');
+  await expect(admin.getByRole('status').filter({ hasText: 'The question is closed' })).toBeVisible();
   await context.close();
 }
 

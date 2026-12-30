@@ -11,10 +11,14 @@
 //!   programs, their notes and tracings as an expert, and their
 //!   appointment. An account that held nothing but such learners has
 //!   nothing left to undo, so its rows go for good too.
+//!   Blue Eel always has an admin (`auth_sdk` decision 0006 item 3), so
+//!   the only admin's appointment stays where it is. It lets nobody in:
+//!   the account is closed.
 //! - **open**, when they keep their account: the adult's own things come
 //!   back.
 //! - **erase**, 90 days on or after **Erase now instead**: the rest goes,
-//!   and so does what they left as a persona ([`sample::erase`]).
+//!   and so does what they left as a persona ([`sample::erase`]). The only
+//!   admin's appointment stays and names [`NOBODY`].
 //!
 //! While an account is closed, [`closed`] is true and the Worker refuses
 //! every signed-in call it makes. The history keeps that each of the three
@@ -28,8 +32,10 @@ mod tests;
 
 use auth_sdk_account::product::Handler;
 use product_db::deletion::{self, Erase};
-use product_db::{Delete, Error, Insert, Op, Select, Table, Write};
+use product_db::{Delete, Error, Insert, Op, Select, Table, Update, Write};
 use serde::{Deserialize, Serialize};
+
+use auth_sdk_authz::levels::ADMIN;
 
 use crate::api::ApiResponse;
 use crate::feedback::check::id as row_id;
@@ -50,6 +56,10 @@ use tables::{ACCESS_REQUESTS, APPOINTMENTS, FLAG_USERS, OWNED, PARKED};
 
 /// Blue Eel's name in the account service's `PRODUCTS`.
 pub const PRODUCT: &str = "blue_eel";
+
+/// Whose the only admin's appointment is once their account is erased. No
+/// sign-in has this account ID: each has a `|` in it.
+pub const NOBODY: &str = "deleted-admin";
 
 /// The history events this module writes, each with an empty learner ID.
 /// The last erase also writes [`rights::event::ACCOUNT_DELETED`].
@@ -117,6 +127,11 @@ struct RecordId {
 }
 
 #[derive(Deserialize)]
+struct Sub {
+    sub: String,
+}
+
+#[derive(Deserialize)]
 struct LearnerId {
     learner_id: String,
 }
@@ -149,7 +164,8 @@ pub async fn closed<D: Db>(db: &D, sub: &str) -> Result<bool, Error> {
 
 /// What an expert, or anyone who asked to be one, keeps on Blue Eel:
 /// their notes, tracings and answers, their request and appointment, and the flags
-/// the admin chose for them. For a delete of only their Blue Eel data.
+/// the admin chose for them. For a delete of only their Blue Eel data, so
+/// an admin stays one, without the email address on their appointment.
 #[must_use]
 pub fn expert_rows(sub: &str) -> Vec<Write> {
     let mut writes = vec![
@@ -172,15 +188,34 @@ pub fn expert_rows(sub: &str) -> Vec<Write> {
             .filter("sub", Op::Eq, sub)
             .into(),
     ];
-    writes.extend(access_rows(sub));
+    writes.push(
+        Delete::rows(&APPOINTMENTS)
+            .filter("sub", Op::Eq, sub)
+            .filter("relation", Op::Ne, ADMIN)
+            .into(),
+    );
+    writes.push(
+        Update::rows(&APPOINTMENTS)
+            .set("email", "")
+            .filter("sub", Op::Eq, sub)
+            .into(),
+    );
+    writes.extend(other_access_rows(sub));
     writes
 }
 
-/// `sub`'s rows in `auth_sdk`'s access tables, and when they last opened
-/// Questions and Feedback, deleted. The last isn't kept to bring back: what
-/// came in while they were away is new to them.
-fn access_rows(sub: &str) -> Vec<Write> {
-    [&APPOINTMENTS, &ACCESS_REQUESTS, &FLAG_USERS, &OPENED]
+/// `sub`'s appointment, deleted.
+fn appointment(sub: &str) -> Write {
+    Delete::rows(&APPOINTMENTS)
+        .filter("sub", Op::Eq, sub)
+        .into()
+}
+
+/// `sub`'s other rows in `auth_sdk`'s access tables, and when they last
+/// opened Questions and Feedback, deleted. The last isn't kept to bring
+/// back: what came in while they were away is new to them.
+fn other_access_rows(sub: &str) -> Vec<Write> {
+    [&ACCESS_REQUESTS, &FLAG_USERS, &OPENED]
         .into_iter()
         .map(|table| Delete::rows(table).filter("sub", Op::Eq, sub).into())
         .collect()
@@ -201,13 +236,21 @@ impl<D: Db> Closing<'_, D> {
         let (mut writes, learners) = children_rows(&self.db, sub, Leaving::ForNow, self.now)
             .await
             .map_err(|refusal| unreadable(&refusal))?;
-        let parked = self.parked(sub).await?;
-        let only_learners = learners.deleted > 0
+        let only_admin = self.only_admin(sub).await?;
+        let mut parked = self.parked(sub).await?;
+        if only_admin {
+            parked.retain(|row| !matches!(row, Parked::Appointment { .. }));
+        }
+        let only_learners = !only_admin
+            && learners.deleted > 0
             && learners.shared == 0
             && parked.is_empty()
             && !self.has_own(sub).await?;
         writes.push(Delete::rows(&OUTBOX).filter("to_sub", Op::Eq, sub).into());
-        writes.extend(access_rows(sub));
+        if !only_admin {
+            writes.push(appointment(sub));
+        }
+        writes.extend(other_access_rows(sub));
         for (n, row) in parked.iter().enumerate() {
             writes.push(park(sub, n, row)?);
         }
@@ -303,7 +346,17 @@ impl<D: Db> Closing<'_, D> {
         }
         writes.push(Delete::rows(&PARKED).filter("sub", Op::Eq, sub).into());
         writes.push(Delete::rows(&OUTBOX).filter("to_sub", Op::Eq, sub).into());
-        writes.extend(access_rows(sub));
+        writes.push(if self.only_admin(sub).await? {
+            Update::rows(&APPOINTMENTS)
+                .set("sub", NOBODY)
+                .set("email", "")
+                .set("appointed_by", NOBODY)
+                .filter("sub", Op::Eq, sub)
+                .into()
+        } else {
+            appointment(sub)
+        });
+        writes.extend(other_access_rows(sub));
         writes.extend(deletion::erase(&OWNED, &record, sub, self.now * 1000)?);
         let deleted = rights::event::ACCOUNT_DELETED;
         writes.push(history("", sub, deleted, "", self.now));
@@ -343,6 +396,21 @@ impl<D: Db> Closing<'_, D> {
             }
         }
         Ok(false)
+    }
+
+    /// Whether `sub` is an admin and nobody else is. If another admin goes
+    /// at the same moment, migration 0037 stops one of the two writes, and
+    /// the account service asks again.
+    async fn only_admin(&self, sub: &str) -> Result<bool, Error> {
+        let admins: Vec<Sub> = self
+            .db
+            .all(
+                &Select::all(&APPOINTMENTS)
+                    .columns(&["sub"])
+                    .filter("relation", Op::Eq, ADMIN),
+            )
+            .await?;
+        Ok(matches!(admins.as_slice(), [only] if only.sub == sub))
     }
 
     /// `sub`'s rows in `auth_sdk`'s access tables, to park.

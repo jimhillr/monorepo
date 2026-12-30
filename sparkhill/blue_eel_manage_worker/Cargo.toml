@@ -23,9 +23,9 @@ unsafe_code = "forbid"
 # Who the user is: the token rules and the WebCrypto signature check,
 # shared with every management app Worker.
 auth_sdk_token_check = { path = "../../auth_sdk/token_check" }
-# What they may do: ../authz/schema.zed, the admin's sealed grant and the
-# experts the admin appointed (sparkhill decision 0002, auth_sdk decision
-# 0002). `d1` keeps the appointments in D1; it builds nothing extra natively.
+# What they may do: ../authz/schema.zed and the admins and experts in
+# Blue Eel's own database (sparkhill decision 0002, auth_sdk decisions 0002
+# and 0006). `d1` keeps them in D1; it builds nothing extra natively.
 auth_sdk_authz = { path = "../../auth_sdk/authz", features = ["levels", "d1", "seal", "flags"] }
 # Delete my account: the account service's calls, and the shape of what
 # Blue Eel does for them (src/closing.rs, auth_sdk decision 0008).

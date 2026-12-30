@@ -41,6 +41,10 @@
   adding a second role get back the roles their history confirms
   (`blue_eel_manage_worker/migrations/0029_blue_eel_confirmed_roles_kept.sql`),
   one line in the history each. A first answer under 18 stays blocked
+- Amended: 2026-12-30, items 2 and 5: the admin is a person in the app,
+  no longer a sealed grant in the repo
+  ([auth_sdk decision 0006](../../../auth_sdk/docs/decisions/0006-admin-is-an-in-app-role.md)).
+  Blue Eel's admins must still be adults who accepted its agreement.
 - Amended: 2026-12-30, item 2: the age question comes at sign-up, and
   someone under 18 is turned away. Jim: "Can we instead ask for age at
   sign up? And just deny sign up if they are under age?" Until then a
@@ -119,7 +123,7 @@ reaches a learner only through a grant the guardian approved.
 flowchart LR
   accTitle: Who can reach a learner in Blue Eel
   accDescr: The admin appoints experts. A guardian owns learners, signs in on the tablet to pick one, and approves grants to experts and educators. A grant gives one scope for a set time.
-  admin["Admin (sealed grant)"]
+  admin["Admin"]
   expert["Domain expert"]
   guardian["Guardian (verified adult)"]
   coguardian["Second guardian"]
@@ -164,7 +168,7 @@ flowchart LR
 
    | Role | How adulthood is attested or checked |
    | --- | --- |
-   | Admin | Jim, by the sealed grant |
+   | Admin | Jim is the first. Any other was an expert who accepted the expert agreement (item 11), which states they are 18 or over; the app refuses anyone else |
    | Domain expert | The admin vets the person before appointing them, and they accept the expert agreement (item 11), which states they are 18 or over |
    | Educator | Confirms 18 or over and that they teach, on first use; a school educator is also named by the school under its terms (item 10) |
    | Guardian | Confirms 18 or over and that they are the learner's parent or legal guardian, on first use; the verified parental consent method for their level (item 3) is the check, and a stronger method (a card or ID check) proves adulthood too if the legal review requires it |
@@ -271,8 +275,8 @@ flowchart LR
      and modes). A grant may hold any mix.
    - **Who can receive:** experts the admin appointed (decision 0005
      item 3 stays: any other email is refused), and educators who have a
-     jimhillr account with a verified email. The admin's sealed grant
-     never receives one.
+     jimhillr account with a verified email. An admin
+     never receives one, and an expert who becomes an admin loses theirs.
    - **How it starts:** either side asks. A guardian types the person's
      email in Blue Eel's guardian mode (item 13), or an expert or educator gives the
      guardian a request link, or a learner's device asks (decision 0005's

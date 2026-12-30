@@ -14,10 +14,10 @@
 //!    tenant's published keys, the issuer, the audience and its lifetime.
 //!    Blue Eel keeps no role or permission in Auth0, so the policy names
 //!    none.
-//! 2. **What they may do:** [`access`], from `../authz/schema.zed`, the
-//!    admin's sealed grant and the domain experts the admin appointed on
-//!    the Experts page, kept in Blue Eel's own D1 database, `jimhillr-blue-eel`
-//!    (sparkhill decision 0002, `auth_sdk` decision 0002).
+//! 2. **What they may do:** [`access`], from `../authz/schema.zed` and the
+//!    admins and domain experts in Blue Eel's own D1 database,
+//!    `jimhillr-blue-eel` (sparkhill decision 0002, `auth_sdk` decisions
+//!    0002 and 0006).
 //!
 //! This check, not the app's pages, is what keeps everyone else out. The
 //! routes are in [`api`], plain Rust; this file only connects them to the
@@ -64,7 +64,7 @@ mod worker_glue {
         programs, retention, schools, sessions, status, usage,
     };
     use auth_sdk_account::product as account;
-    use auth_sdk_authz::access::{Access, D1Store};
+    use auth_sdk_authz::access::{Access, AccessError, D1Store};
     use auth_sdk_authz::flags::D1FlagStore;
     use auth_sdk_token_check::{Policy, Rejection, User};
     use base64::Engine;
@@ -143,7 +143,11 @@ mod worker_glue {
         } else {
             String::new()
         };
-        let access = if route.needs_user() { load(&env) } else { None };
+        let access = if route.needs_user() {
+            load(&env).await
+        } else {
+            None
+        };
         // Blue Eel's own database, through product_db.
         let db = if route.uses_db() && user.is_ok() {
             open_db(&env)
@@ -266,7 +270,7 @@ mod worker_glue {
         } else {
             String::new()
         };
-        let (Some(access), Some(store)) = (load(env), flag_store(env)) else {
+        let (Some(access), Some(store)) = (load(env).await, flag_store(env)) else {
             return respond(api::ApiResponse::error(503, api::UNREADABLE), &headers);
         };
         let db = open_db(env);
@@ -447,14 +451,16 @@ mod worker_glue {
             feedback_worker::handle_agent_access(req, env, &agent::CONFIG).await?
         } else {
             let own = async |db: &ProductDb, window: &Window| {
-                // Who the admin is comes from the sealed grant. Without it
-                // the admin's words would read as an expert's: refuse.
-                let access = load(env).ok_or_else(|| {
+                // Without knowing who the admins are, their words would read
+                // as an expert's: refuse.
+                let unreadable = || {
                     OwnProblem::Database(product_db::Error::Database {
                         message: api::UNREADABLE.to_owned(),
                     })
-                })?;
-                match agent::own(db, window, |sub| access.is_sealed_admin(sub)).await {
+                };
+                let access = load(env).await.ok_or_else(unreadable)?;
+                let admins = access::admins(&access).await.map_err(|_| unreadable())?;
+                match agent::own(db, window, |sub| admins.contains(sub)).await {
                     Ok(own) => Ok(OwnItems {
                         items: own.items,
                         cut: own.cut,
@@ -486,7 +492,7 @@ mod worker_glue {
                 return respond(api::ApiResponse::refused(rejection), &headers);
             }
         };
-        let Some(access) = load(env) else {
+        let Some(access) = load(env).await else {
             return respond(api::ApiResponse::error(503, api::UNREADABLE), &headers);
         };
         let admin = access::permissions(&access, &user.sub).await.appoint;
@@ -655,7 +661,7 @@ mod worker_glue {
                 return respond(api::ApiResponse::refused(rejection), &headers);
             }
         };
-        let allowed = match load(env) {
+        let allowed = match load(env).await {
             Some(access) => help_desk::is_staff(access::permissions(&access, &user.sub).await),
             None => false,
         };
@@ -796,7 +802,7 @@ mod worker_glue {
             String::new()
         };
         let db = if ready { open_db(env) } else { None };
-        let access = if ready { load(env) } else { None };
+        let access = if ready { load(env).await } else { None };
         let consent = Consent::committed()
             .inspect_err(|e| worker::console_log!("consent.toml: {e}"))
             .ok();
@@ -875,7 +881,7 @@ mod worker_glue {
         } else {
             String::new()
         };
-        let Some(access) = load(env) else {
+        let Some(access) = load(env).await else {
             return respond(api::ApiResponse::error(503, api::UNREADABLE), &headers);
         };
         let answer = flags::admin(&access, store.as_ref(), &user.sub, method, &body, now).await;
@@ -916,7 +922,7 @@ mod worker_glue {
                 return respond(api::ApiResponse::refused(rejection), &headers);
             }
         };
-        let Some(access) = load(env) else {
+        let Some(access) = load(env).await else {
             return respond(api::ApiResponse::error(503, api::UNREADABLE), &headers);
         };
         if !access::permissions(&access, &user.sub).await.appoint {
@@ -1194,16 +1200,12 @@ mod worker_glue {
             component,
             ok,
         };
-        let relationships = env
-            .secret("AUTHZ_RELATIONSHIPS")
-            .map_or_default(|s| s.to_string());
+        // Makes the first admin's row if no request has yet, so a deploy's
+        // own check is enough to move the admin into the app.
+        let _ = load(env).await;
+        let db = d1_state(env).await;
         vec![
             check("config:auth0", "config", policy(env).is_some()),
-            check(
-                "secret:AUTHZ_RELATIONSHIPS",
-                "config",
-                access::parses(&relationships),
-            ),
             check(
                 "binding:rate_limits",
                 "system",
@@ -1215,34 +1217,51 @@ mod worker_glue {
                 .iter()
                 .all(|b| env.rate_limiter(b).is_ok()),
             ),
-            check("d1:read", "datastore", d1_reads(env).await),
+            check("d1:read", "datastore", db.reads),
+            check("d1:admin", "datastore", db.has_admin),
         ]
     }
 
     thread_local! {
         /// The last D1 read's result and when, in seconds: read at most once
         /// every 30 seconds per isolate (deploy decision 0002 point 1).
-        static D1_SEEN: std::cell::Cell<Option<(u64, bool)>> = const { std::cell::Cell::new(None) };
+        static D1_SEEN: std::cell::Cell<Option<(u64, D1State)>> = const { std::cell::Cell::new(None) };
+
+        /// Whether this isolate has seen that Blue Eel has its first admin,
+        /// so only its first request looks.
+        static SEEDED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     }
 
-    /// Whether Blue Eel's database answers a one-row read.
-    async fn d1_reads(env: &Env) -> bool {
+    /// What a one-row read says of Blue Eel's database.
+    #[derive(Clone, Copy, Default)]
+    struct D1State {
+        reads: bool,
+        /// Whether there is an admin; never who.
+        has_admin: bool,
+    }
+
+    /// Asks Blue Eel's database for that one row.
+    async fn d1_state(env: &Env) -> D1State {
         let now = worker::Date::now().as_millis() / 1000;
-        if let Some((at, ok)) = D1_SEEN.get()
+        if let Some((at, state)) = D1_SEEN.get()
             && now.saturating_sub(at) < 30
         {
-            return ok;
+            return state;
         }
-        let ok = match env.d1("DB") {
+        let row = match env.d1("DB") {
             Ok(db) => db
-                .prepare("SELECT 1")
-                .first::<serde_json::Value>(None)
+                .prepare(access::HAS_ADMIN)
+                .first::<i64>(Some("has_admin"))
                 .await
-                .is_ok(),
-            Err(_) => false,
+                .ok(),
+            Err(_) => None,
         };
-        D1_SEEN.set(Some((now, ok)));
-        ok
+        let state = D1State {
+            reads: row.is_some(),
+            has_admin: row.flatten() == Some(1),
+        };
+        D1_SEEN.set(Some((now, state)));
+        state
     }
 
     /// The tenant and API from `[vars]` in `wrangler.toml`. No permission:
@@ -1255,13 +1274,10 @@ mod worker_glue {
         })
     }
 
-    /// The admin from the `AUTHZ_RELATIONSHIPS` secret (none until the
-    /// grant is deployed, which lets nobody in) and the appointed experts
-    /// from the `DB` binding, Blue Eel's own `jimhillr-blue-eel`.
-    pub(super) fn load(env: &Env) -> Option<Access<D1Store>> {
-        let relationships = env
-            .secret("AUTHZ_RELATIONSHIPS")
-            .map_or_default(|s| s.to_string());
+    /// Who may do what, from the `DB` binding, Blue Eel's own
+    /// `jimhillr-blue-eel`. An isolate's first call makes the admin in the
+    /// `AUTHZ_RELATIONSHIPS` secret the first one there, if there is none.
+    pub(super) async fn load(env: &Env) -> Option<Access<D1Store>> {
         let store = env
             .d1("DB")
             .ok()
@@ -1270,11 +1286,30 @@ mod worker_glue {
             worker::console_log!("the DB binding is missing");
             return None;
         };
-        let loaded = access::load(&relationships, store);
-        if loaded.is_none() {
-            worker::console_log!("AUTHZ_RELATIONSHIPS doesn't match ../authz/schema.zed");
+        let Some(access) = access::open(store) else {
+            worker::console_log!("../authz/ doesn't load");
+            return None;
+        };
+        if !SEEDED.get() {
+            let relationships = env
+                .secret("AUTHZ_RELATIONSHIPS")
+                .map_or_default(|s| s.to_string());
+            let now = worker::Date::now().as_millis() / 1000;
+            match access::seed(&access, &relationships, now).await {
+                Ok(made) => {
+                    SEEDED.set(true);
+                    if made {
+                        worker::console_log!("the admin's row was made");
+                    }
+                }
+                // Never the error: it can hold the secret's own words.
+                Err(AccessError::BadSubject(_)) => {
+                    worker::console_log!("AUTHZ_RELATIONSHIPS holds more than Blue Eel's admin");
+                }
+                Err(_) => worker::console_log!("the first admin couldn't be looked up"),
+            }
         }
-        loaded
+        Some(access)
     }
 
     async fn check(req: &Request, env: &Env) -> std::result::Result<User, Rejection> {

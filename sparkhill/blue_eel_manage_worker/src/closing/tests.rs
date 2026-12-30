@@ -418,6 +418,153 @@ fn deleting_only_the_blue_eel_data_takes_an_experts_work_too() {
     assert_eq!(db.count("blue_eel_question_answers"), 1);
 }
 
+/// Sam's account is closed, with a deletion record of its own.
+fn close_sam(db: &Sqlite) {
+    run(Closing::new(db, "record-sam", NOW).close(SAM)).unwrap();
+}
+
+/// `subs` are Blue Eel's admins.
+fn admins(db: &Sqlite, subs: &[&str]) {
+    for sub in subs {
+        db.batch(&format!(
+            "INSERT OR REPLACE INTO blue_eel_appointments (sub, relation, email, appointed_by, appointed_at)
+             VALUES ('{sub}', 'admin', '{sub}@example.com', '{sub}', 5)"
+        ));
+    }
+}
+
+/// The appointments, in the same order whichever was put back last.
+fn appointments(db: &Sqlite) -> String {
+    let rows = db.dump("blue_eel_appointments");
+    let mut rows: Vec<&str> = rows.lines().collect();
+    rows.sort_unstable();
+    rows.join("\n")
+}
+
+#[test]
+fn the_only_admin_stays_one_while_their_account_is_closed() {
+    let db = a_full_house();
+    admins(&db, &[PAT]);
+    let before = appointments(&db);
+    close(&db, PAT);
+    assert!(is_closed(&db, PAT));
+    assert_eq!(appointments(&db), before);
+    open(&db, PAT);
+    assert_eq!(appointments(&db), before);
+}
+
+#[test]
+fn the_only_admins_erased_account_leaves_a_row_that_names_nobody() {
+    for closed_first in [true, false] {
+        let db = a_full_house();
+        admins(&db, &[PAT]);
+        if closed_first {
+            close(&db, PAT);
+        }
+        erase(&db, PAT);
+        assert_eq!(names(&db, PAT), Vec::<&str>::new());
+        assert_eq!(db.count("blue_eel_appointments"), 1);
+        assert!(appointments(&db).contains(NOBODY));
+        // Someone who becomes an admin later goes like anyone else.
+        admins(&db, &[SAM]);
+        close_sam(&db);
+        erase(&db, SAM);
+        assert_eq!(names(&db, SAM), Vec::<&str>::new());
+        assert_eq!(db.count("blue_eel_appointments"), 1);
+    }
+}
+
+#[test]
+fn an_admin_beside_another_goes_like_an_expert() {
+    let db = a_full_house();
+    admins(&db, &[PAT, SAM]);
+    let before = appointments(&db);
+    close(&db, PAT);
+    assert!(!appointments(&db).contains(PAT));
+    // Sam is the only one now, so Sam's row stays.
+    close_sam(&db);
+    assert!(appointments(&db).contains(SAM));
+    open(&db, PAT);
+    assert_eq!(appointments(&db), before);
+}
+
+#[test]
+fn an_admin_who_deletes_only_their_blue_eel_data_is_still_an_admin() {
+    for all in [&[PAT][..], &[PAT, SAM][..]] {
+        let db = a_full_house();
+        admins(&db, all);
+        run(db.write(&expert_rows(PAT))).unwrap();
+        assert_eq!(appointments(&db).lines().count(), all.len());
+        assert!(!appointments(&db).contains("pat@example.com"));
+        assert!(!appointments(&db).contains(&format!("{PAT}@example.com")));
+    }
+}
+
+/// What a restore from before puts back, and what the replay makes of it:
+/// the same admins as there are now, and never none.
+#[test]
+fn a_restore_ends_with_the_same_admins() {
+    type Then = fn(&Sqlite);
+    let cases: [(&str, Then); 6] = [
+        ("the only one closed", |db| {
+            run(db.write(&[Delete::rows(&APPOINTMENTS)
+                .filter("sub", Op::Eq, SAM)
+                .into()]))
+            .unwrap();
+            close(db, PAT);
+        }),
+        ("one of two closed", |db| close(db, PAT)),
+        ("one of two erased", |db| erase(db, PAT)),
+        ("both erased", |db| {
+            erase(db, PAT);
+            close_sam(db);
+            erase(db, SAM);
+        }),
+        ("one closed, then the other", |db| {
+            close_sam(db);
+            run(at(db, NOW + 60).close(PAT)).unwrap();
+        }),
+        ("one closed and kept", |db| {
+            close(db, PAT);
+            open(db, PAT);
+        }),
+    ];
+    for (what, then) in cases {
+        let now = a_full_house();
+        admins(&now, &[PAT, SAM]);
+        then(&now);
+        let restored = a_full_house();
+        admins(&restored, &[PAT, SAM]);
+        if what == "the only one closed" {
+            restored.batch(&format!(
+                "DELETE FROM blue_eel_appointments WHERE sub = '{SAM}'"
+            ));
+        }
+        restore(&restored, &now);
+        assert_eq!(appointments(&restored), appointments(&now), "{what}");
+        assert_eq!(
+            restored.count("blue_eel_parked_access"),
+            now.count("blue_eel_parked_access"),
+            "{what}"
+        );
+    }
+}
+
+#[test]
+fn a_restore_keeps_an_admin_who_deleted_only_their_blue_eel_data() {
+    let now = a_full_house();
+    admins(&now, &[PAT, SAM]);
+    now.batch(&format!(
+        "INSERT INTO blue_eel_learner_history (id, at, learner_id, actor, event, detail)
+         VALUES ('h', {NOW}, '', '{PAT}', 'account_deleted', '')"
+    ));
+    let restored = a_full_house();
+    admins(&restored, &[PAT, SAM]);
+    restore(&restored, &now);
+    assert_eq!(restored.count("blue_eel_appointments"), 2);
+    assert!(!appointments(&restored).contains(&format!("{PAT}@example.com")));
+}
+
 /// What `restore/README.md` does: the newer history and the deletion
 /// records are put back into the restored database, then the replay runs.
 fn restore(before: &Sqlite, now: &Sqlite) {

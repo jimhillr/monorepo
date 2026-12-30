@@ -9,7 +9,7 @@
 //! - `/startupz` passes once the Worker's config parsed (its `config`
 //!   checks).
 //! - `/readyz` and `/healthz` pass when every check does: the config, the
-//!   `AUTHZ_RELATIONSHIPS` secret, the bindings and a one-row D1 read
+//!   bindings and a one-row D1 read, which also finds an admin or not
 //!   (cached 30 seconds per isolate by the glue).
 //! - `/infoz` is what the deploy shipped, the same for every call until
 //!   the next one, so it may be cached.
@@ -66,7 +66,7 @@ pub fn ask(method: &str, path: &str) -> Option<Ask> {
 /// One thing `/readyz` and `/healthz` look at.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Check {
-    /// `component:measurement`, like `secret:AUTHZ_RELATIONSHIPS`. Only the
+    /// `component:measurement`, like `d1:admin`. Only the
     /// log says it.
     pub name: &'static str,
     /// `config`, `datastore` or `system`.

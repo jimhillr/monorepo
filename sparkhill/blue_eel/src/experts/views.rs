@@ -14,6 +14,7 @@ use sparkhill_tracing::letters::{LetterSet, Letters};
 use crate::actor::View;
 use crate::components::page_head::{self, Head};
 use crate::experts::access::{Access, Token};
+use crate::experts::admin_changes::AdminChanges;
 use crate::experts::admin_inbox::InboxPage;
 use crate::experts::agents::AgentsPage;
 use crate::experts::ask::{AgreementFirst, AskToJoin};
@@ -333,6 +334,10 @@ pub fn Workspace(name: String, admin: bool, waiting: usize, token: Token, page: 
         div { class: "manage-main",
             if admin && !page.admin_only() {
                 WaitingNotice { waiting }
+            }
+            // People and access shows the changes itself.
+            if admin && page != Page::Experts {
+                AdminChanges {}
             }
             if admin {
                 AdminNews {}

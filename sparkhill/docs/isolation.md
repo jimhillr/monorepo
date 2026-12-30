@@ -31,17 +31,19 @@ A copy of this folder needs:
    `docs/product.toml` is Blue Eel's name, address and mail in one place
    ([product identity](../../standards/docs/product-identity.md)): start a
    move to another address there.
-4. **Access.** `authz/` (the schema, examples and levels, and later the
-   admin's sealed grant and `recipient.pub`) moves with the folder; the
-   new owner mints a new sealing key and reseals the admin grant
-   (auth_sdk decision 0001 item 5). `chores authz` checks and opens
-   grants: copy it or run it from a pinned build.
+4. **Access.** `authz/` (the schema, examples and levels) moves with the
+   folder, and the admins move with the database: they are rows in it
+   (auth_sdk decision 0006). If the new owner starts with an empty
+   database, their first admin is a one-off insert into
+   `blue_eel_appointments`. Leave `authz/grants/` and
+   `recipient.pub` behind: they only made the first admin here.
+   `chores authz` checks the schema: copy it or run it from a pinned
+   build.
 5. **Infrastructure.** The `blue-eel-manage` Auth0 API and the `Blue Eel` application
    are defined in `infra` (`management_apis()` in
    `infra/src/stacks/mod.rs`); move those definitions to the new owner's
    own IaC or recreate them by hand.
-6. **Secrets.** `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, and
-   later `AUTHZ_OPEN_KEY` for the API Worker's deploy.
+6. **Secrets.** `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 7. **Badges and evals.** `evals.toml` needs the `evals` CLI, and any eval
    badge points at this repo's `evals-results` branch.
 
@@ -113,8 +115,8 @@ out of Auth0.
 4. Export the adults' accounts and import them into the new tenant
    ([auth0-user-export](../../auth_sdk/docs/runbooks/auth0-user-export.md));
    imported people keep their `sub` only if the import keeps the user IDs,
-   otherwise reseal the admin grant and re-appoint each expert by their new
-   `sub`.
+   otherwise change each admin's and expert's `sub` in
+   `blue_eel_appointments` to their new one.
 
 Cost after separating: $0 (free plan). Verify: the admin and an expert
 sign in, are asked for a second factor, and see their pages.

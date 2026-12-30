@@ -88,6 +88,10 @@ test('counts and marks show what came in, and go once it is opened @req:SPRK-030
 
   // The admin hears of the note, on the page they land on and in the bar.
   const admin = await signedIn(browser, baseURL!, 'jim');
+  // The first request made the admin's row, and their pages say so.
+  const changed = admin.getByText('The admins changed in the last 14 days.');
+  await expect(changed).toHaveCount(1);
+  await expect(admin.getByText(/became the first admin/)).toBeVisible();
   await expect(admin.locator('.admin-news')).toHaveText('1 new note since you last looked.');
   await expect(item(admin, 'Feedback')).toHaveText('Feedback 1 new');
   await goToView(admin, /Feedback/);
@@ -103,7 +107,7 @@ test('counts and marks show what came in, and go once it is opened @req:SPRK-030
   const question = admin.locator('.question', { hasText: 'help a young learner or distract them' });
   await question.getByRole('radio', { name: 'Distracts' }).check();
   await question.getByRole('button', { name: 'Send answer' }).click();
-  await expect(admin.getByRole('status')).toContainText('Your answer is saved');
+  await expect(admin.getByRole('status').filter({ hasText: 'Your answer is saved' })).toBeVisible();
   await admin.context().close();
 
   // Ana's next look: counts in the bar, marks in the lists.
