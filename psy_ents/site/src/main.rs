@@ -7,8 +7,8 @@
 //! psy-ents-site pack SLUG EDITION BOOKLET.pdf
 //! ```
 //!
-//! `build` prerenders every page and lays out the pictures that are here.
-//! `pictures` brings the rest from the Git LFS store when deploying.
+//! `build` prerenders every page and lays out the books' files that are here.
+//! `pictures` brings the rest, and the PDFs, from the Git LFS store when deploying.
 //! `pack` cuts a finished book's booklet PDF into its page pictures.
 
 use std::path::{Path, PathBuf};
@@ -49,7 +49,7 @@ fn build(site: PathBuf, args: &[String]) -> anyhow::Result<()> {
     };
     let waiting = site::build(&paths, &deploy)?;
     println!(
-        "psy-ents-site: wrote {}; {waiting} books wait for their pictures",
+        "psy-ents-site: wrote {}; {waiting} picture packs and PDFs still to come",
         paths.out.display()
     );
     Ok(())
@@ -58,8 +58,8 @@ fn build(site: PathBuf, args: &[String]) -> anyhow::Result<()> {
 fn pictures(site: &Path, args: &[String]) -> anyhow::Result<()> {
     let bucket = flag(args, "--bucket").context("--bucket names the LFS store's bucket")?;
     let out = flag(args, "--out").map_or_else(|| site.join("dist"), PathBuf::from);
-    let fetched = site::fetch_pictures(site, &out, &bucket)?;
-    println!("psy-ents-site: fetched the pictures of {fetched} books");
+    let fetched = site::fetch_books(site, &out, &bucket)?;
+    println!("psy-ents-site: fetched {fetched} files of pictures and PDFs");
     Ok(())
 }
 

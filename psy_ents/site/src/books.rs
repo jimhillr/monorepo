@@ -8,6 +8,7 @@ use std::path::Path;
 use anyhow::Context as _;
 use serde::Deserialize;
 
+use crate::downloads::{self, Download};
 use crate::manuscript::{self, Manuscript, Spread};
 
 /// One book as `books.toml` lists it.
@@ -43,6 +44,9 @@ pub struct Book {
     /// The SHA-256 of its picture pack, which names its picture folder, so
     /// browsers can keep pictures forever and a new edition shows at once.
     pub pictures: String,
+    /// The PDFs to keep or print. Only the newest edition offers them, so a
+    /// deploy doesn't bring every PDF there ever was.
+    pub downloads: Vec<Download>,
 }
 
 impl Book {
@@ -165,12 +169,13 @@ pub fn load(site: &Path) -> anyhow::Result<Vec<Book>> {
 /// its pictures: in reading order, each book's newest first.
 ///
 /// # Errors
-/// When a book has no manuscript or no picture pack in one of its editions.
+/// When a book has no manuscript or no picture pack in one of its editions,
+/// or its newest edition has no PDFs.
 pub fn load_all(site: &Path) -> anyhow::Result<Vec<Book>> {
     let mut editions: BTreeMap<String, Vec<Manuscript>> = BTreeMap::new();
     let mut books = Vec::new();
     for entry in entries(site)? {
-        for edition in &entry.editions {
+        for (age, edition) in entry.editions.iter().enumerate() {
             if !editions.contains_key(edition) {
                 let folder = site.join("..").join(edition).join("manuscripts");
                 editions.insert(edition.clone(), manuscript::read(&folder)?);
@@ -190,6 +195,11 @@ pub fn load_all(site: &Path) -> anyhow::Result<Vec<Book>> {
                 topic: words.sub.clone(),
                 spreads: words.spreads.clone(),
                 pictures: crate::pack::digest(&crate::pack::path(site, edition, &entry.slug))?,
+                downloads: if age == 0 {
+                    downloads::find(site, edition, entry.n, &entry.slug)?
+                } else {
+                    Vec::new()
+                },
                 edition: edition.clone(),
                 entry: entry.clone(),
             });

@@ -37,9 +37,15 @@ decision 0021), and CI checks out no LFS files.
    which has the same layout in every version. The deploy reads them from
    the LFS store's bucket with the token it already has, checks each one
    against the SHA-256 in git, and stops if any picture is missing.
-5. **We collect nothing.** The readers are small children: no analytics, no
+5. **The newest edition can be downloaded** (Jim, 2026-12-29: "you can just
+   make them, commit them and have them be downloadable on the website"):
+   a PDF to read and a booklet to print, the book's own files in
+   `<edition>/books/`. They come from the LFS store like the pictures.
+   Older editions have none, so a deploy brings 40 PDFs, not 100.
+   Cloudflare Pages serves no file over 25 MiB, and the build stops at one.
+6. **We collect nothing.** The readers are small children: no analytics, no
    cookies, no sign-in, nothing from another company.
-6. **We say how the books are made**, AI included, on the home page.
+7. **We say how the books are made**, AI included, on the home page.
 
 ## Options for the pictures
 
@@ -77,12 +83,14 @@ Findings, 2026-12-28, not legal advice. This settles what
 
 | Scale | Money a month | Tightest free limit | Claude Code effort |
 | --- | --- | --- | --- |
-| Now (one site, 20 books) | $0 | One Pages project of the account's 100; about 1,600 files of 20,000 | A few minutes for each new edition |
-| 5x (five series) | $0 | About 8,000 files a site; LFS storage about 200 MB of R2's 10 GB for each round of new editions | The same for each book |
+| Now (one site, 20 books) | $0 | One Pages project of the account's 100; about 1,650 files of 20,000; LFS storage about 0.6 GB for a full round of PDFs, of R2's free 10 GB | A few minutes for each new edition |
+| 5x (five series) | $0 | About 8,000 files a site; LFS storage about 3 GB for each round of new editions, so two or three rounds fit in R2's free 10 GB, then about $0.05 a month for each more | The same for each book |
 | 100x | $0 to $1 | R2 storage after many rounds of editions; Pages serves static files without a request limit | Packing becomes a CI job, and a site near 20,000 files drops its oldest editions |
 
 ## Downsides
 
+- Each deploy brings about 0.6 GB of PDFs once all twenty are painted. R2
+  charges nothing for reading them out, but the step takes longer.
 - The deploy step reads a bucket another project owns. If the store changes
   its key layout, the deploy fails loudly, and this site's code must follow.
 - Anyone can save the pictures. That is true of any page people can read.

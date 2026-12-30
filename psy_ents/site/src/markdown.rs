@@ -47,6 +47,19 @@ pub fn book(book: &Book, year: &str) -> String {
             verse.join("  \n")
         );
     }
+    if !book.downloads.is_empty() {
+        out.push_str("\n## Download this book\n\n");
+        for file in &book.downloads {
+            let _ = writeln!(
+                out,
+                "- [{}]({SITE_URL}{}) (PDF, {}): {}",
+                file.kind.title(),
+                file.path,
+                file.size(),
+                file.kind.help()
+            );
+        }
+    }
     let _ = write!(out, "\n{}\n", copyright(year));
     out
 }

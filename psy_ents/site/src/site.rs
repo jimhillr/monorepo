@@ -10,6 +10,7 @@ use sha2::{Digest as _, Sha256};
 
 use crate::book_page::BookPage;
 use crate::books::{self, Book};
+use crate::downloads::Download;
 use crate::pages::{DESCRIPTION, HomePage, MissingPage, PrivacyPage};
 use crate::shell::{self, Fine, Head};
 use crate::{SITE_NAME, SITE_URL, markdown, pack};
@@ -55,14 +56,20 @@ const START: &str = "import start from \"./reader.js\";
 start().catch(() => document.documentElement.classList.remove(\"soon\"));
 ";
 
-/// How many picture packs a deploy brings at once.
+/// How many Git LFS files a deploy brings at once.
 const LANES: usize = 4;
+
+/// A file the build found only the Git LFS pointer of.
+enum Missing {
+    Pictures(PathBuf, Book),
+    Pdf(Download),
+}
 
 const READER_FILES: [&str; 2] = ["reader.js", "reader_bg.wasm"];
 
-/// Build the site. Pictures whose packs are here are laid out; the deploy's
-/// [`fetch_pictures`] brings the rest. Returns how many books still wait for
-/// their pictures, counting each edition.
+/// Build the site. Pictures and PDFs that are here are laid out; the
+/// deploy's [`fetch_books`] brings the rest. Returns how many Git LFS files
+/// the site still waits for.
 ///
 /// # Errors
 /// When a source file is missing or one can't be written.
@@ -99,6 +106,13 @@ pub fn build(paths: &Paths, deploy: &Deploy) -> anyhow::Result<usize> {
         } else {
             pack::open(&zip, &folder(&paths.out, book))?;
         }
+        for file in &book.downloads {
+            if pack::pointer(&fs::read(&file.source)?).is_some() {
+                waiting += 1;
+            } else {
+                fs::copy(&file.source, place(&paths.out, file)?)?;
+            }
+        }
     }
     Ok(waiting)
 }
@@ -107,42 +121,61 @@ fn folder(out: &Path, book: &Book) -> PathBuf {
     out.join(book.folder().trim_start_matches('/'))
 }
 
-/// Bring every picture the build left out from the LFS store's bucket.
-///
-/// # Errors
-/// When a pack can't be read, or isn't the one its pointer names.
+/// Where a PDF goes in the built site, with its folder made.
 #[expect(
     clippy::disallowed_methods,
-    reason = "writes the pictures into the built site"
+    reason = "makes a folder in the built site"
 )]
-pub fn fetch_pictures(site: &Path, out: &Path, bucket: &str) -> anyhow::Result<usize> {
+fn place(out: &Path, file: &Download) -> anyhow::Result<PathBuf> {
+    let path = out.join(file.path.trim_start_matches('/'));
+    if let Some(folder) = path.parent() {
+        fs::create_dir_all(folder)?;
+    }
+    Ok(path)
+}
+
+/// Bring every picture and PDF the build left out from the LFS store's
+/// bucket. Returns how many files came.
+///
+/// # Errors
+/// When a file can't be read, or isn't the one its pointer names.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "writes the books' files into the built site"
+)]
+pub fn fetch_books(site: &Path, out: &Path, bucket: &str) -> anyhow::Result<usize> {
     let work = out.with_extension("packs");
     fs::create_dir_all(&work)?;
     let mut missing = Vec::new();
     for book in books::load_all(site)? {
         let zip = pack::path(site, &book.edition, &book.entry.slug);
         if pack::pointer(&fs::read(&zip)?).is_some() {
-            missing.push((zip, book));
+            missing.push(Missing::Pictures(zip, book.clone()));
+        }
+        for file in book.downloads {
+            if pack::pointer(&fs::read(&file.source)?).is_some() {
+                missing.push(Missing::Pdf(file));
+            }
         }
     }
-    let bring = |zip: &Path, book: &Book| {
-        let copy = work.join(format!("{}-{}.zip", book.entry.slug, book.edition));
-        pack::fetch(bucket, zip, &copy)?;
-        pack::open(&copy, &folder(out, book))
+    let bring = |file: &Missing| match file {
+        Missing::Pictures(zip, book) => {
+            let copy = work.join(format!("{}-{}.zip", book.entry.slug, book.edition));
+            pack::fetch(bucket, zip, &copy)?;
+            pack::open(&copy, &folder(out, book))
+        }
+        Missing::Pdf(file) => pack::fetch(bucket, &file.source, &place(out, file)?),
     };
     std::thread::scope(|threads| {
         let lanes: Vec<_> = (0..LANES)
             .map(|lane| {
                 let mine = missing.iter().skip(lane).step_by(LANES);
-                threads.spawn(move || {
-                    mine.into_iter()
-                        .try_for_each(|(zip, book)| bring(zip, book))
-                })
+                threads.spawn(move || mine.into_iter().try_for_each(bring))
             })
             .collect();
         lanes.into_iter().try_for_each(|lane| {
             lane.join()
-                .map_err(|_| anyhow::anyhow!("a pack did not arrive"))?
+                .map_err(|_| anyhow::anyhow!("a book's file did not arrive"))?
         })
     })?;
     fs::remove_dir_all(&work)?;
@@ -426,7 +459,7 @@ pub fn headers() -> String {
     );
     // Cloudflare joins the values of every rule that matches, so caching is
     // set per folder and never on `/*`. Pages revalidates the rest itself.
-    for folder in ["pictures", "reader"] {
+    for folder in ["pictures", "downloads", "reader"] {
         let _ = write!(
             out,
             "/{folder}/*\n  Cache-Control: public, max-age=31536000, immutable\n\n"

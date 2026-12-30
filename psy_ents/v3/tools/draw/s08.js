@@ -57,7 +57,7 @@ exports.spreads = [
   // 3 ceramic
   () => Y({ y: 400, sun: [1150, 80, 26] }) + flame(960, 670, 1.3) + bigPot(960, 480, 1.0) + wob(900, 250, 3, 50, '#fff', 5) + wob(1010, 230, 3, 50, '#fff', 5) + card(330, 200, 430, 200, kiln()) + E('kelp', 716, 652, 1.3, { look: [4, -2], eyes: 'happy', armR: [56, -44], armL: [30, -50] }),
   // 4 temperature
-  () => Y({ sun: [300, 300, 0.001] }) + (LAYERED ? DA(262, 430, 'hold', 2.7, { look: [3, 2], hands: [[-12, 2], [40, -42]] }) + flame(430, 670, 0.9) + bigPot(430, 560, 0.7) + SC(440, 424, 3.0, K.thermo(0, 0, 1, 0.75)) + `<defs><clipPath id="pf8"><path d="M280 455 Q430 505 580 455 L640 700 L220 700Z"/></clipPath></defs><g clip-path="url(#pf8)">${bigPot(430, 560, 0.7)}</g>` + label(562, 274, '90°', 54, K.SCI)
+  () => Y({ sun: [300, 300, 0.001] }) + (LAYERED ? DA(262, 430, 'hold', 2.7, { look: [3, 2], hands: [[-12, 2], [40, -42]] }) + flame(430, 670, 0.9) + bigPot(430, 560, 0.7) + SC(440, 424, 3.0, K.thermo(0, 0, 1, 0.75)) + `<defs><clipPath id="pf8"><path d="M280 455 Q430 505 580 455 L640 700 L220 700Z"/></clipPath></defs><g clip-path="url(#pf8)">${bigPot(430, 560, 0.7)}</g>` + label(590, 206, '90°', 54, K.SCI)
     + E('pip', 484, 330, 0.6, { noShadow: true, mouth: 'grin', armL: [-30, -60], armR: [30, -50] })
       : flame(430, 670, 0.9) + bigPot(430, 560, 0.7) + DA(190, 430, 'hold', 2.7, { look: [3, 2], hands: [[-10, 4], [34, -30]] }) + SC(520, 400, 3.0, K.thermo(0, 0, 1, 0.75)) + label(640, 250, '90°', 54, K.SCI)
     + E('pip', 560, 300, 0.6, { noShadow: true, mouth: 'grin', armL: [-30, -60], armR: [30, -50] })) + TS(800, 490, 'point', 2.6, { flip: true, hands: [[-12, 4], [34, -26]], look: [-3, -2], mouth: 'o' }),

@@ -165,6 +165,32 @@ fn a_book_opens_on_its_newest_version_and_offers_the_others() {
 }
 
 #[test]
+fn the_newest_version_of_every_book_can_be_downloaded() {
+    let built = Built::new();
+    for book in books::load_all(&root()).unwrap() {
+        let html = built.read(&file(&book));
+        let markdown = built.read(&file(&book).replace(".html", ".md"));
+        let name = format!("{} {}", book.entry.slug, book.edition);
+        let offered = if book.is_newest() { 2 } else { 0 };
+        assert_eq!(book.downloads.len(), offered, "{name}");
+        assert_eq!(
+            html.matches("href=\"/downloads/").count(),
+            offered,
+            "{name}"
+        );
+        for file in &book.downloads {
+            // `load_all` refuses a PDF Pages would not serve.
+            assert!(file.bytes > 1_000_000, "{name}: {}", file.path);
+            assert!(html.contains(&format!("href=\"{}\" download", file.path)));
+            assert!(html.contains(&format!("PDF, {}", file.size())), "{name}");
+            assert!(markdown.contains(&file.path), "{name}");
+        }
+    }
+    let headers = built.read("_headers");
+    assert!(headers.contains("/downloads/*\n  Cache-Control: public, max-age=31536000"));
+}
+
+#[test]
 fn every_page_has_this_years_copyright() {
     for (name, html) in Built::new().pages() {
         // The year comes from the deploy's date, here one in 2031.

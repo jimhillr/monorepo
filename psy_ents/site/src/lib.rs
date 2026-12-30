@@ -1,6 +1,7 @@
 //! The Psy-Ents website: the project's story, and every book as a flip book.
 //!
 //! - [`books`] reads which editions of each book are on the site.
+//! - [`downloads`] finds the PDFs people can keep or print.
 //! - [`manuscript`] reads an edition's words.
 //! - [`pack`] makes and opens the zip that holds a book's page pictures.
 //! - [`pages`] holds the Dioxus components and renders whole documents.
@@ -8,6 +9,7 @@
 
 pub mod book_page;
 pub mod books;
+pub mod downloads;
 pub mod manuscript;
 pub mod markdown;
 pub mod pack;

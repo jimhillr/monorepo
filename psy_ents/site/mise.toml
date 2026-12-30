@@ -6,6 +6,9 @@
 # affected-by: ../v2/manuscripts/books.json
 # affected-by: ../v3/manuscripts/books.json
 # affected-by: ../v4/manuscripts/books.json
+# The PDFs each book's newest edition offers:
+# affected-by: ../v3/books
+# affected-by: ../v4/books
 # affected-by: ../docs/favicon.svg
 # affected-by: ../docs/product.toml
 # Every deploy copies risk/docs/security.txt to /.well-known/ (THR-014):
@@ -54,7 +57,7 @@ wasm-bindgen --target web --no-typescript --remove-name-section --remove-produce
 '''
 
 # A book whose picture pack is only its Git LFS pointer, as in CI, is built
-# without its pictures; deploy:data brings them.
+# without its pictures, and so are the PDFs; deploy:data brings them.
 [tasks.release]
 description = "Build the flip book and prerender the site into dist/"
 depends = ["reader"]
@@ -67,7 +70,7 @@ cargo build --release --locked
 # Runs only the binary `release` built: the token is in the environment here
 # (SEC-008). The bucket is the LFS store's, named once in its own project.
 [tasks."deploy:data"]
-description = "Bring the books' pictures from the Git LFS store into dist/ (psy_ents decision 0003)"
+description = "Bring the books' pictures and PDFs from the Git LFS store into dist/ (psy_ents decision 0003)"
 run = '''
 bucket=$(sed -n 's/^bucket_name *= *"\(.*\)"/\1/p' ../../forge/lfs_worker/wrangler.toml)
 "${CARGO_TARGET_DIR:-target}/release/psy-ents-site" pictures --bucket "$bucket"
@@ -78,6 +81,6 @@ description = "Cut an edition's booklet PDF into its page pictures: mise run pac
 run = "cargo run --release --locked -- pack"
 
 [tasks.dev]
-description = "Build the site and serve dist/ on port 8080 (run `git lfs pull --include 'psy_ents/site/books/**'` first for the pictures)"
+description = "Build the site and serve dist/ on port 8080 (run `git lfs pull --include 'psy_ents/site/books/**,psy_ents/v*/books/**'` first for the pictures and PDFs)"
 depends = ["release"]
 run = "npx --yes wrangler pages dev dist --port 8080"

@@ -5,8 +5,10 @@
 #
 # To add a newer version of a book:
 #   1. put it first in the book's `editions` here;
-#   2. run `mise run pack -- <slug> <edition> <its -booklet.pdf>`;
-#   3. commit both files.
+#   2. put its -spreads.pdf and -booklet.pdf in ../<edition>/books/<book>/,
+#      which are the downloads on its page;
+#   3. run `mise run pack -- <slug> <edition> <its -booklet.pdf>`;
+#   4. commit them all.
 # A slug is the book's address and never changes with a version. `blurb`
 # tells the newest version's story.
 
@@ -37,25 +39,25 @@ blurb = "Rose plants one seed with Pop and sets out to grow a sunflower taller t
 [[book]]
 n = 5
 slug = "storm"
-editions = ["v3", "v2", "v1"]
+editions = ["v4", "v3", "v2", "v1"]
 blurb = "A picnic, a tall gray cloud, and a family who want to know what the weather will do."
 
 [[book]]
 n = 6
 slug = "biking"
-editions = ["v3", "v2", "v1"]
+editions = ["v4", "v3", "v2", "v1"]
 blurb = "Bea's squeaky old bike has to make it to the top of Windmill Hill before sunset."
 
 [[book]]
 n = 7
 slug = "treehouse"
-editions = ["v3", "v2", "v1"]
+editions = ["v4", "v3", "v2", "v1"]
 blurb = "Nell, Cole and Gramps build a lookout in the big oak to watch the birds."
 
 [[book]]
 n = 8
 slug = "cooking"
-editions = ["v3", "v2", "v1"]
+editions = ["v4", "v3", "v2", "v1"]
 blurb = "Tess and Ray cook a surprise birthday dinner for Gran over the fire."
 
 [[book]]

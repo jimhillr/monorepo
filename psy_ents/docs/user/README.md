@@ -45,6 +45,17 @@ The words on the open pages are repeated under the book in larger type.
 Words in orange are real science. Words in purple are pretend powers, just
 for fun.
 
+## How to download or print a book
+
+Under the book, **Download this book** has two PDFs of its newest version:
+
+- **To read on a screen:** two pages at a time, as in the open book.
+- **To print at home:** a booklet on seven sheets of letter paper. Print on
+  both sides and flip on the short edge. Then fold the stack in half and
+  staple it on the fold.
+
+Older versions have no download.
+
 ## How to come back to a page
 
 The page number is in the address. Bookmark it, or send it to someone, and

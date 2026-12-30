@@ -78,10 +78,19 @@ fn sha256(bytes: &[u8]) -> String {
 ///
 /// # Errors
 /// When there is no pack.
-#[expect(clippy::disallowed_methods, reason = "reads the pack or its pointer")]
 pub fn digest(pack: &Path) -> anyhow::Result<String> {
-    let bytes = fs::read(pack).with_context(|| pack.display().to_string())?;
-    Ok(pointer(&bytes).map_or_else(|| sha256(&bytes), |(oid, _)| oid))
+    Ok(identity(pack)?.0)
+}
+
+/// The SHA-256 and size of a Git LFS file, whether it is here or only its
+/// pointer is.
+///
+/// # Errors
+/// When there is no such file.
+#[expect(clippy::disallowed_methods, reason = "reads the file or its pointer")]
+pub fn identity(file: &Path) -> anyhow::Result<(String, u64)> {
+    let bytes = fs::read(file).with_context(|| file.display().to_string())?;
+    Ok(pointer(&bytes).unwrap_or_else(|| (sha256(&bytes), bytes.len() as u64)))
 }
 
 /// Which side of which sheet holds `page` (from 1), and whether it is the
@@ -227,7 +236,7 @@ pub fn open(pack: &Path, folder: &Path) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// Bring `pack` from the LFS store's R2 bucket into `into` and check it is
+/// Bring the Git LFS file `pack` from the store's R2 bucket into `into` and check it is
 /// the one the pointer names. `wrangler` reads the deploy's own token.
 ///
 /// # Errors

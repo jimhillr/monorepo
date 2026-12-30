@@ -118,6 +118,30 @@ fn Versions(book: Book) -> Element {
     }
 }
 
+/// The book as PDFs to keep. An older edition offers none.
+#[component]
+fn Downloads(book: Book) -> Element {
+    if book.downloads.is_empty() {
+        return rsx! {};
+    }
+    rsx! {
+        section { class: "downloads",
+            h2 { "Download this book" }
+            ul {
+                for file in &book.downloads {
+                    li {
+                        a { href: "{file.path}", download: "",
+                            "{file.kind.title()}"
+                            small { "PDF, {file.size()}" }
+                        }
+                        p { "{file.kind.help()}" }
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// The page of one edition of a book; `next` is the book after it.
 #[component]
 pub fn BookPage(book: Book, next: Book) -> Element {
@@ -144,6 +168,7 @@ pub fn BookPage(book: Book, next: Book) -> Element {
                         }
                     }
                 }
+                Downloads { book: book.clone() }
                 a { class: "next-book", href: next.path(),
                     img { src: next.cover(), alt: "", width: "120", height: "120", loading: "lazy" }
                     span { small { "Read next" } "{next.title}" }

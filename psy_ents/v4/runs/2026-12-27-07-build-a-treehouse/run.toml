@@ -17,7 +17,9 @@ sha256 = "9a693c010682351ef05a8888bb57aecb8545eb32c960ddadeb738a154909ec1f"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "4c91f3faf859a230973fe89376508e2c66aaeac613b38e847c5db8004ecd0671"
+note = "Overturned: the same people are in the same places; only the pose is more natural or the figure a little larger."
 
 [[item]]
 id = "spread-02"
@@ -35,7 +37,9 @@ sha256 = "be9fece424917eca71c8eb57fb1782eb79e4e94f0388ebf7fa0133bc7bed7028"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "a19976a3406aef1e3f0268dec5b04c43339b91720eef57f0832a583075fc7100"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-03"
@@ -53,7 +57,9 @@ sha256 = "6bf8a9f990149570f938e8de0d4dce9f8cee74dce05fdba6c0d3e30357c1c861"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "8ef82096c5de218ca2b8732863ff476e879f7cf1e921ee59395805444029f620"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-04"
@@ -71,7 +77,9 @@ sha256 = "4bdc2eed34fa0b22cd9ec384262d580a9acf8ccea3cc495e4134d35e987f3193"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "071babb520bca8b6fecfdf04be65c55f77cd9c83daad04cb7b5c29d69f55be26"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-05"
@@ -89,7 +97,9 @@ sha256 = "9d4eb8b8b012d04f0a9f01e866396df6f118113c705fdeff320d35e24be01886"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "be518574f13a68b2e0e0a2ce18eabd3ce5869fc0702b0d2a4ac919d13b661648"
+note = "Overturned: the same people are in the same places; only the pose is more natural or the figure a little larger."
 
 [[item]]
 id = "spread-06"
@@ -107,7 +117,16 @@ sha256 = "e72e44a5947f6c4f910a6d3dd9cd0b8eade9450e736dc018581d48972aaaee6b"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "fail"
+result_sha256 = "591a77e254a62e5e8a042088b8c16fd22e7c68d39ce0d48adc76a5bd5ca2b5f4"
+note = "a small far-off cook at a fire went missing"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "pass"
+result_sha256 = "c0d0f3124cf648eb37bcd55a2975b0cf6d4663c0a2929180c74db929a53c3e45"
+note = "Mended here: the small far-off cook is back. Looked at beside its drawing."
 
 [[item]]
 id = "spread-07"
@@ -125,7 +144,9 @@ sha256 = "6f9fc1179489cd3a1c2a039491b3b54556f7111cc8a37f23f72a16784f2c7014"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "04695cf4fc4c90d571ee2adb185165e05ec7b8b7fb34ff93835950f15806b7d3"
+note = "Overturned: the same people are in the same places; only the pose is more natural or the figure a little larger."
 
 [[item]]
 id = "spread-08"
@@ -143,7 +164,9 @@ sha256 = "8eaba262455e95af0aad0db27573f9142429691592bf4a95fdb4e4d9e912dbdd"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "2177c358b402e31183815687768b120509b343d10cf8a1d7b0c5f0c8a3e03ff0"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-09"
@@ -161,7 +184,9 @@ sha256 = "056e532ff64860d5aaf2751c24f441966a1d8a9dda6f0f26e6cb2e1e518b54a2"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "f77e7aeb87265f74ce8049f3e10902a463d07d799cc1c35c097ab507ea465564"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-10"
@@ -179,7 +204,9 @@ sha256 = "3cf2014f3b5495c79e723213578cb043b5b06a3031cb2d96c1e13497a1615ecc"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "0a4244fd931c5725cc190a442f43b34d3b9b52b1949fadabd07fdc2e3a6bdf19"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-11"
@@ -197,7 +224,9 @@ sha256 = "614326447ad9f2cef726cc8b090bf1f2300ceffe871ea8c7db567f1871fffaaa"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "28c5ff8009d6e4c443cd1deb0f043b973bbd8289237c8425505fce8154672ef9"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-12"
@@ -215,7 +244,9 @@ sha256 = "0b43622792df4990f50461a812b75502f163600701eb36e2a72c1e3433561713"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "dfc58bc6ebb2be08c3bb1ec0b36093f59768d10888baacacaab67e739dab316c"
+note = "Overturned: the same people are in the same places; only the pose is more natural or the figure a little larger."
 
 [[item]]
 id = "cover-front"
@@ -233,7 +264,9 @@ sha256 = "0cecdec30d383624217578c50b19410b3e34117161306c26e123c31d04a87a97"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "8fa6f703a3fec359f2fba4eee5762077804beccb3a2f75e6b0949991c8e25005"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "cover-back"
@@ -251,4 +284,6 @@ sha256 = "3cf2014f3b5495c79e723213578cb043b5b06a3031cb2d96c1e13497a1615ecc"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "11b7e0b5df6f6f6f48b371a21d4e857c38f6612df8bf6206592d77f1dd826a58"
+note = "Overturned: the same people are in the same places; only the pose is more natural or the figure a little larger."

@@ -76,7 +76,7 @@ fn site() -> PathBuf {
 
 #[test]
 #[ignore = "needs the deployed site"]
-fn psye_001_live_every_picture_of_every_book_answers() {
+fn psye_001_live_every_picture_and_pdf_of_every_book_answers() {
     let books = books::load_all(&site()).unwrap();
     // One after the other, 1,500 pictures would take most of the three
     // minutes the daily run allows.
@@ -98,6 +98,31 @@ fn pictures_answer(book: &Book) {
         until_good(&picture, |(status, kind, _)| {
             *status == 200 && kind == "image/webp"
         });
+    }
+    for file in &book.downloads {
+        until_there(&file.path);
+    }
+}
+
+/// Wait until a PDF answers, without bringing its 14 MB.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "reads our own live site, at BASE_URL"
+)]
+fn until_there(path: &str) {
+    let base = std::env::var("BASE_URL").unwrap_or_else(|_| SITE_URL.to_string());
+    for attempt in 1..=TRIES {
+        let reply = AGENT
+            .head(format!("{}{path}", base.trim_end_matches('/')))
+            .header("x-jimhillr-synthetic", "1")
+            .call()
+            .unwrap_or_else(|e| panic!("{path}: {e}"));
+        let kind = reply.headers().get("content-type");
+        if reply.status() == 200 && kind.is_some_and(|k| k == "application/pdf") {
+            return;
+        }
+        assert!(attempt < TRIES, "{path}: {}", reply.status());
+        std::thread::sleep(Duration::from_secs(5));
     }
 }
 

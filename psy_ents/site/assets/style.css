@@ -163,6 +163,11 @@ img { display: block; max-width: 100%; height: auto; }
 
 .after { display: grid; gap: 2.5rem; padding: 3rem var(--gutter); max-width: 60rem; margin: 0 auto; }
 .word-list { list-style: none; display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; margin: 0; padding: 0; color: var(--science); font-weight: 700; font-size: 1.25rem; }
+.downloads ul { list-style: none; display: grid; gap: 1.25rem; margin: 0; padding: 0; }
+.downloads a { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.6rem; min-height: 48px; padding: 0.7rem 1.2rem; border-radius: 24px; background: var(--forest); color: #fff; font-weight: 700; text-decoration: none; }
+.downloads a:hover { background: var(--forest-deep); }
+.downloads small { font-weight: 400; font-size: 1rem; }
+.downloads p { margin: 0.4rem 0 0; }
 .next-book { display: flex; align-items: center; gap: 1.25rem; align-self: start; padding: 1rem; border-radius: 16px; background: var(--leaf); color: var(--bark); font-weight: 700; font-size: 1.25rem; line-height: 1.3; text-decoration: none; }
 .next-book:hover { background: #cbe7b5; }
 .next-book img { flex: none; width: 6.5rem; border-radius: 4px 8px 8px 4px; }
@@ -172,6 +177,7 @@ img { display: block; max-width: 100%; height: auto; }
   .hero { grid-template-columns: 1.05fr 1fr; padding-bottom: 5rem; }
   .legend { grid-template-columns: repeat(3, 1fr); }
   .after { grid-template-columns: 1.5fr 1fr; }
+  .next-book { grid-column: 2; grid-row: 1; }
   .shelf { grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

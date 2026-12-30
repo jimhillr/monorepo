@@ -17,7 +17,9 @@ sha256 = "d8f2d29e4577b2cbe82d1e0a5720460ddd2b0d47434115faeaa070fee36d2754"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "1f4c0eb917980c1641f0dc6c3b30b8f4667faa449283ea39dd20abeb7b8a1f6f"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-02"
@@ -35,7 +37,9 @@ sha256 = "9766a9ebf3a64bf0d5deb047055bbc7fcadcfd1c78ba306eedf9ffb3360e66ae"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "667255584ab242f26a766c5822ca16b29eba243ad88bcd411a40832f1b5e1e25"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-03"
@@ -53,7 +57,9 @@ sha256 = "b38d103c73c3a783aae585d721096837ad3bfe649e8d30f134eee5beebeb63ec"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "51d6c4c8a8177d3703131750b41698900967d4c6999a44e64c4a87a34733863b"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-04"
@@ -71,7 +77,9 @@ sha256 = "b5d2715320db0a8abe0a5560aa0f5034bd00f873c0371a408c202e42e91fd0e4"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "5ec67209162e487553a6dc0d405f5d3864802032351f1dbd5f032a12c8f8068e"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-05"
@@ -89,25 +97,43 @@ sha256 = "550d2970a4d0fd67fd6ca37dfcf9694dbee4c3e593a8c14da77448ceb80ce99b"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "fail"
+result_sha256 = "479876a4402f310f5497b87a39ee5a780715cf64dfbbc0ad15e13b735189ecb7"
+note = "a small far-off cook at a fire went missing"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "pass"
+result_sha256 = "b1e464b91c05b416a63e9f7154f2598c5e7ae15acbc357638b543d045c29a9df"
+note = "Mended here: the small far-off cook is back. Looked at beside its drawing."
 
 [[item]]
 id = "spread-06"
 flow = "whole"
-prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Maple, Pip. The second picture is their character sheets, in rows from the top left: Maple, Pip. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Inside a gray, misty cloud full of tiny drops of water. The maple character flies with its arms wide, and the smallest tree character rides on its head. The round gap in the cloud shows the green hill far below with a tiny red blanket on it. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Maple, Pip. The second picture is their character sheets, in rows from the top left: Maple, Pip. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. Inside a gray, misty cloud full of tiny drops of water. The maple character flies with its arms wide, and the smallest tree character rides on its head. The round gap in the cloud shows the green hill far below with a tiny red blanket on it. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere. Fix what went wrong last time: the cloud is flat, hard-edged ovals; paint soft, misty, billowing cloud with watercolor edges, and keep the drops, the two characters and the round gap where they are."
 
 [[item.inputs]]
-path = "target/psy-ents/batches/r5/2026-12-27-05-go-storm-chasing-whole/06-spread-06/upload.png"
+path = "target/psy-ents/batches/r5/2026-12-27-05-go-storm-chasing-whole-2/01-spread-06/upload.png"
 sha256 = "e73b692e21256aa045ef908551c8d7c5f051c254bce27f599d9ecb65a4db98c9"
 
 [[item.inputs]]
-path = "target/psy-ents/batches/r5/2026-12-27-05-go-storm-chasing-whole/sheets/maple-pip.png"
+path = "target/psy-ents/batches/r5/2026-12-27-05-go-storm-chasing-whole-2/sheets/maple-pip.png"
 sha256 = "eb2d9b84d7f6e366ea23906b802e771692256d9299493f69d9be1059a44ee95a"
 
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "fail"
+result_sha256 = "af9732b476d489ea7e64a7e2b94a1b348d625b183e7f3ab9917ca2faa548d0b7"
+note = "the cloud is flat, hard-edged ovals; paint soft, misty, billowing cloud with watercolor edges, and keep the drops, the two characters and the round gap where they are"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "pass"
+result_sha256 = "df6eaddeca76e6b265a95d1dccd307357bb991043a3f9cef7224f44ecd1cac0d"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-07"
@@ -125,7 +151,9 @@ sha256 = "f8bec58e938df577b835e8b3b52ee41fba63e59af3f2007249d9f67461f5d332"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "bb30ef0ad3122b7cd4232c1d37a6469aa4a5cbb90dc9635429c54643a247b121"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-08"
@@ -143,25 +171,43 @@ sha256 = "91f75d2fbfa1919e8a9628c1eec49dd7acc71781f1d22b8164eac4c8f6332cf3"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "fail"
+result_sha256 = "6d73f769f1e7230dbab6eca2c0d9c7b2faac245a790ef5da3d7cad2f16204fcf"
+note = "the sun has a face; on every other page it is plain"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "pass"
+result_sha256 = "49a7b5de7622ae06eca86074b81d4f9a61c0978d4a61a55d478f5930b76478f8"
+note = "Mended here: the sun is plain, like the one in book 6. Looked at beside its drawing."
 
 [[item]]
 id = "spread-09"
 flow = "whole"
-prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Dad, May, Jack, Mr Rowan, Pip, Maple, Reed. The second picture is their character sheets, in rows from the top left: Dad, May, Jack, Mr Rowan, Pip, Maple, Reed. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. One big, jagged, bright yellow bolt of lightning drops from the dark cloud, far away. Under the blue canopy Jack, May and Dad kneel close together, amazed and safe, looking at it. The four tree characters sit inside a soft, see-through purple dome beside them. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere."
+prompt = "Repaint the first attached picture as one spread of a soft watercolor children's picture book. Keep the layout: everyone and everything in the same place, at the same size, turned the same way and doing the same thing. But the drawing is only a stiff layout, so draw the people the way real people move: soft elbows and knees, loose shoulders and hands, weight on one leg, and no two arms or legs alike. In this picture: Dad, May, Jack, Mr Rowan, Pip, Maple, Reed. The second picture is their character sheets, in rows from the top left: Dad, May, Jack, Mr Rowan, Pip, Maple, Reed. Draw each character exactly as on it, once. Leave out the things that float around or are held on the sheets: everyone wears and holds only what the drawing shows. One big, jagged, bright yellow bolt of lightning drops from the dark cloud, far away. Under the blue canopy Jack, May and Dad kneel close together, amazed and safe, looking at it. The four tree characters sit inside a soft, see-through purple dome beside them. Add no arrows or marks. Keep the pale wash area soft and quiet with no detail, because the words go there later. A front cover has no wash: keep its top third just as open and calm as in the drawing, with no box or panel, because the title goes there later. Paint no letters, words or labels anywhere. Fix what went wrong last time: May, Jack and Dad still have the stiff, doll-like faces and bodies of the drawing; paint them afresh as real people, like the character sheets, kneeling close together in the same places."
 
 [[item.inputs]]
-path = "target/psy-ents/batches/r5/2026-12-27-05-go-storm-chasing-whole/09-spread-09/upload.png"
+path = "target/psy-ents/batches/r5/2026-12-27-05-go-storm-chasing-whole-2/02-spread-09/upload.png"
 sha256 = "ef8e8ba10ada97ecb604a5591c3ac2dc2a13700cd8cd4b31bb0885cd7d1ef11a"
 
 [[item.inputs]]
-path = "target/psy-ents/batches/r5/2026-12-27-05-go-storm-chasing-whole/sheets/dad-may-jack-mr-rowan-pip-maple-reed.png"
+path = "target/psy-ents/batches/r5/2026-12-27-05-go-storm-chasing-whole-2/sheets/dad-may-jack-mr-rowan-pip-maple-reed.png"
 sha256 = "af7b9f37dfeb099580dcd4e45c5b8abbf48cf0540bbb7d85ce4eb15957322c75"
 
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "fail"
+result_sha256 = "08a50f07d02b467d8a91f25b778438fabdb1559f468a8ff58785a60a4c5be21f"
+note = "May, Jack and Dad still have the stiff, doll-like faces and bodies of the drawing; paint them afresh as real people, like the character sheets, kneeling close together in the same places"
+
+[[item.try]]
+number = 2
+seat = "person-flow"
+verdict = "pass"
+result_sha256 = "590daaeb0f78dcfe257c081b935c1a314195f978bf5bd93a41adaad39b373694"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-10"
@@ -179,7 +225,9 @@ sha256 = "f813fab4ebf3836562cd2199ab4c423048f6b6d8a8f531c57a442a15372b40cb"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "550044917171bcee2e7af2489c0d3ceb9712d4c860e35c72535b021e5221f79f"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-11"
@@ -197,7 +245,9 @@ sha256 = "be9fece424917eca71c8eb57fb1782eb79e4e94f0388ebf7fa0133bc7bed7028"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "6e807c0c28e5ff07d47531aa4cd53b513579fbcf96968579ed54edf40faade1d"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-12"
@@ -215,7 +265,9 @@ sha256 = "d023a881b493a2c64ee193bb4d67bd585eb0fd1163153a9b38d981127bfdeafb"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "703477411d5dd172ad590aa079abfd5d3569e941c57e14380d053916999fa8ce"
+note = "Overturned: they walk home in the same places, with bent knees as the note asks."
 
 [[item]]
 id = "cover-front"
@@ -233,7 +285,9 @@ sha256 = "d490eeb5a404eae51069de04c2a686231af97806f65395e896e57bd805f6b7fa"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "af70810f52e3a9acdae10fbd29613a357f0a7731aff4d4469ceba6bef6749d25"
+note = "Overturned: the same people are in the same places; only the pose is more natural or the figure a little larger."
 
 [[item]]
 id = "cover-back"
@@ -251,4 +305,6 @@ sha256 = "91f75d2fbfa1919e8a9628c1eec49dd7acc71781f1d22b8164eac4c8f6332cf3"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "aab60c13c570012e88bd4a790a90c1ff9353b68846c9f627646245e032ebfb37"
+note = "Overturned: the same people are in the same places; only the pose is more natural or the figure a little larger."
