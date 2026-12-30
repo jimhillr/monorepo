@@ -163,8 +163,8 @@ stages = ["cd"]
 kind = "http"
 deploy = "blue_eel_manage_worker"
 path = "/letter"
-asset_contains = "{\"x\":201.8,\"y\":188.5,\"type\":\"start\"}"
-description = "The live bundle carries the letter patterns the demonstrations draw (the start of a's first stroke, from tracing/src/patterns.json, lettering v0, which never changes)."
+asset_contains = "M 40.2 61.4 C 36.9 55.4 32.2 51 25 50.4"
+description = "The live bundle carries the letters the demonstrations draw (the start of a's first stroke, from tracing/letters/lower-a.svg, lettering v0, which never changes)."
 
 [[eval]]
 id = "demonstrations-judged"

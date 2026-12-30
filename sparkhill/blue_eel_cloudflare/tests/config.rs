@@ -69,7 +69,8 @@ fn release_builds_only_from_the_tracked_lockfiles() {
 fn blue_eel_needs_no_outside_host() {
     // The letter patterns are bundled, so the static site is all it needs.
     let source = read("../tracing/src/patterns.rs");
-    assert!(source.contains("include_str!(\"patterns.json\")"));
+    assert!(source.contains("include_bytes!(concat!(env!(\"OUT_DIR\"), \"/patterns.bin\"))"));
+    assert!(read("../tracing/build.rs").contains("\"src/patterns.json\""));
     assert!(!source.contains("amazonaws"));
 }
 

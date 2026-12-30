@@ -51,7 +51,7 @@ SELECT 'tracing' || i, 'v2', i % 2, char(97 + i % 26), 'Tracing',
 -- Scored already, as a read finds them; the checks version is
 -- sparkhill_tracing::agreement::CHECKS, and a test keeps it current.
 INSERT INTO blue_eel_tracing_scores (tracing_id, checks, points, curves)
-SELECT id, 'd4f00bb5a532d542', 1, label = 'right' FROM blue_eel_tracings;
+SELECT id, '94bfe317d40265c0', 1, label = 'right' FROM blue_eel_tracings;
 
 -- Adults: a guardian, an educator, and 2,000 other families.
 INSERT INTO blue_eel_adults

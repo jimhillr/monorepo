@@ -22,7 +22,7 @@ mod tests {
     use crate::state::{
         DEFAULT_CAPITAL_SEQUENCES, DEFAULT_LETTER_SEQUENCES, DEFAULT_WORD_SEQUENCES,
     };
-    use sparkhill_tracing::patterns::patterns_json;
+    use sparkhill_tracing::patterns::patterns;
 
     #[test]
     fn every_practice_expression_has_patterns() {
@@ -32,7 +32,7 @@ mod tests {
             .chain(DEFAULT_CAPITAL_SEQUENCES)
             .flat_map(|s| s.iter())
         {
-            assert!(patterns_json(expr).is_some(), "no pattern for {expr}");
+            assert!(patterns(expr).is_some(), "no pattern for {expr}");
         }
     }
 

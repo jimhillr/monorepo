@@ -13,7 +13,7 @@ use crate::tracing_check::{Curves, Path, Points, TracingCheck};
 /// changes what it asks). A kept result with another version is scored again,
 /// so any change to a check reaches every tracing. A test fails, naming the
 /// new value, when it is out of date.
-pub const CHECKS: &str = "d4f00bb5a532d542";
+pub const CHECKS: &str = "94bfe317d40265c0";
 
 /// Whether each check passes a tracing.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -46,7 +46,8 @@ mod tests {
 
     /// Every file that decides a verdict. The letter files themselves never
     /// change (`letters/versions.rs`); a new version is a new set.
-    const SOURCES: [&str; 11] = [
+    const SOURCES: [&str; 12] = [
+        include_str!("../build.rs"),
         include_str!("letters/aligned.rs"),
         include_str!("letters/files.rs"),
         include_str!("letters/mod.rs"),

@@ -70,7 +70,8 @@ nothing about how a page looks.
 - `src/letters/`: reads the files; `layout.rs` lays out a letter or word
   for the demonstration (15 units between letters, points evenly spaced).
 - `src/patterns.json` and `src/patterns.rs`: the live app's hand-recorded
-  patterns, which today's `points` check reads.
+  patterns, which today's `points` check reads. `build.rs` packs them for
+  the app, which made its download about 20 KB smaller.
 - `src/tracing_check/`: the `points` and `curves` checks behind one
   `TracingCheck` trait, their reasons and measures, the hint a miss shows
   (`hints.rs`), and `judge`, which applies the `tracing-check` mode
