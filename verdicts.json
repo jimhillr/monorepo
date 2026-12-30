@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-30T06:39:22.350565328Z",
+  "generated_at": "2026-12-30T06:57:18.909783384Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 29,
@@ -11,10 +11,18 @@
   },
   "piles": {
     "automated": {
-      "evals": 1034,
+      "evals": 1042,
       "passing": 968,
       "failing": [],
       "never_run": [
+        "bear_down threats-one-list-biggest-first-under-the-estimate-words",
+        "bear_down threats-rows-carry-schedules-pick",
+        "bear_down threats-app-reads-as-prerendered",
+        "bear_down threats-closed-says-why",
+        "bear_down threats-files-open-with-six-weeks-left",
+        "bear_down threats-missing-file-never-fails-the-build",
+        "bear_down threats-disagreement-is-kept-with-the-order",
+        "bear_down threats-page-in-the-browser",
         "bear_down live-health-under-load",
         "bear_down live-version-under-load",
         "bear_down live-info-under-load",
@@ -1236,9 +1244,9 @@
       "musts": 10,
       "musts_in_production": 10,
       "coverage": {
-        "requirements": 28,
+        "requirements": 29,
         "met": 19,
-        "percent": 67.9,
+        "percent": 65.5,
         "musts_met": 8,
         "musts_percent": 80.0,
         "warning": false
@@ -1451,6 +1459,15 @@
         {
           "requirement": "BEAR-029",
           "title": "The best free way to listen to every game",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "BEAR-030",
+          "title": "A team's biggest threats in one list",
           "priority": "should",
           "verdict": "unknown",
           "reasons": [
