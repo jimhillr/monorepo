@@ -118,6 +118,15 @@ async function prepare(): Promise<string> {
   }
 }
 
+/** The most times a Worker is started, each on new ports, when its port was taken. */
+const STARTS = 3;
+
+/** What `wrangler dev` prints when another program holds one of its ports. */
+const PORT_TAKEN = /Address already in use|EADDRINUSE/i;
+
+/** What `wrangler dev` prints once it serves, up to the address, which it may color. */
+const READY = 'Ready on';
+
 /** A running Worker: its origin, its local D1 and how to stop it. */
 export class ManageWorker {
   private constructor(
@@ -147,6 +156,25 @@ export class ManageWorker {
 
     cpSync(await prepare(), state, { recursive: true });
 
+    const args = [
+      '--persist-to', state,
+      '--assets', assets,
+      '--env-file', envFile,
+      ...Object.entries({ LEARNER_SHARING: 'on', ...vars, LEARNER_ORIGINS: learnerOrigin }).flatMap(([name, value]) => ['--var', `${name}:${value}`]),
+    ];
+    for (let attempt = 1; ; attempt++) {
+      const worker = await ManageWorker.serve(dir, args);
+      if (await worker.answers()) return worker;
+      const text = worker.log();
+      // Something else took a port after freePorts let go of it.
+      if (attempt < STARTS && worker.child.exitCode !== null && PORT_TAKEN.test(text)) continue;
+      await worker.stop();
+      throw new Error(`wrangler dev stopped, or did not start within 2 minutes; its log:\n${text}`);
+    }
+  }
+
+  /** Runs `wrangler dev` with `args` on two free ports, its log in `dir`. */
+  private static async serve(dir: string, args: string[]): Promise<ManageWorker> {
     // Without a port of its own for the inspector, two Workers starting at
     // once both pick wrangler's default, and one of them stops.
     const [port, inspector] = await freePorts();
@@ -159,26 +187,26 @@ export class ManageWorker {
         'exec wrangler "$@" >>"$LOG" 2>&1',
         'wrangler',
         'dev', '--config', CONFIG, '--ip', '127.0.0.1', '--port', String(port), '--inspector-port', String(inspector),
-        '--persist-to', state,
-        '--assets', assets,
-        '--env-file', envFile,
-        ...Object.entries({ LEARNER_SHARING: 'on', ...vars, LEARNER_ORIGINS: learnerOrigin }).flatMap(([name, value]) => ['--var', `${name}:${value}`]),
+        ...args,
       ],
       { cwd: WORKER_DIR, stdio: 'ignore', env: { ...process.env, LOG: log } },
     );
-    const worker = new ManageWorker(`http://127.0.0.1:${port}`, dir, child);
+    return new ManageWorker(`http://127.0.0.1:${port}`, dir, child);
+  }
+
+  /** Whether the Worker answers within 2 minutes; false at once when it stops. */
+  private async answers(): Promise<boolean> {
     const deadline = Date.now() + 120_000;
-    while (Date.now() < deadline && child.exitCode === null) {
+    while (Date.now() < deadline && this.child.exitCode === null) {
       try {
-        if ((await fetch(`${worker.origin}/api/health`)).status === 200) return worker;
+        // Its own log says so too: another test's Worker may answer on a port it took.
+        if ((await fetch(`${this.origin}/api/health`)).status === 200 && this.log().includes(READY)) return true;
       } catch {
         // Not listening yet.
       }
       await new Promise((r) => setTimeout(r, 500));
     }
-    const text = worker.log();
-    await worker.stop();
-    throw new Error(`wrangler dev stopped, or did not start within 2 minutes; its log:\n${text}`);
+    return false;
   }
 
   /** What `wrangler dev` printed. */
