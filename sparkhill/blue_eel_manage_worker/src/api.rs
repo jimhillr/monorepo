@@ -177,6 +177,9 @@ pub enum Route {
     /// runway bar, to anyone signed in, answered by
     /// [`crate::health::answer`].
     ProductHealth,
+    /// `GET` [`crate::usage::USAGE_PATH`]: how much Blue Eel is used, as
+    /// numbers, for the admin, answered by [`crate::usage::answer`].
+    Usage,
     /// `GET` or `POST` [`deletion::PATH`]: **Delete my account**, **Keep my
     /// account** and where a delete stands, passed on to the account
     /// service, which checks the token itself. The one signed-in route a
@@ -213,6 +216,7 @@ impl Route {
                 | Route::Personas
                 | Route::AgentAdmin
                 | Route::ProductHealth
+                | Route::Usage
         )
     }
 
@@ -293,6 +297,7 @@ pub fn route(method: &str, path: &str) -> Route {
         AGENT_ASK_PATH | AGENT_POLL_PATH => Route::AgentAsk,
         AGENT_READ_PATH => Route::AgentRead,
         crate::health::PATH if read => Route::ProductHealth,
+        crate::usage::USAGE_PATH if read => Route::Usage,
         deletion::PATH if read_or_write => Route::Deletion,
         deletion::CHANGED_PATH if method == "POST" => Route::DeletionChanged,
         "/api/me"
@@ -316,6 +321,7 @@ pub fn route(method: &str, path: &str) -> Route {
         | auth_sdk_authz::flags::api::PATH
         | AGENT_ACCESS_PATH
         | crate::health::PATH
+        | crate::usage::USAGE_PATH
             if method == "OPTIONS" =>
         {
             Route::Preflight
@@ -346,6 +352,7 @@ pub fn route(method: &str, path: &str) -> Route {
         | auth_sdk_authz::flags::api::PATH
         | AGENT_ACCESS_PATH
         | crate::health::PATH
+        | crate::usage::USAGE_PATH
         | deletion::PATH
         | session::SESSION_PATH => Route::WrongMethod,
         _ => Route::NotFound,
@@ -394,6 +401,7 @@ pub async fn answer<S: AccessStore, D: FeedbackDb>(
         | Route::AgentAsk
         | Route::AgentRead
         | Route::ProductHealth
+        | Route::Usage
         | Route::Deletion
         | Route::DeletionChanged
         | Route::Join => {
@@ -453,6 +461,7 @@ pub async fn answer<S: AccessStore, D: FeedbackDb>(
         | Route::AgentAsk
         | Route::AgentRead
         | Route::ProductHealth
+        | Route::Usage
         | Route::Deletion
         | Route::DeletionChanged
         | Route::Join => ApiResponse::error(404, "no such API route"),

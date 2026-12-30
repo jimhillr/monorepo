@@ -160,6 +160,7 @@ dependencies = [
  "serde_json",
  "sha2",
  "sparkhill_tracing",
+ "telemetry_visits",
  "toml",
  "wasm-bindgen",
  "wasm-bindgen-futures",
@@ -1143,6 +1144,15 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
+]
+
+[[package]]
+name = "telemetry_visits"
+version = "0.1.0"
+dependencies = [
+ "pay_gate",
+ "serde",
+ "sha2",
 ]
 
 [[package]]

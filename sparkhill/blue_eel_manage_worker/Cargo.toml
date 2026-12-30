@@ -37,6 +37,8 @@ auth_sdk_access_ui = { path = "../../auth_sdk/access_ui", features = ["server"] 
 product_db = { path = "../../product_db", features = ["d1"] }
 # Who a sender is, so every limit (src/guard.rs) counts one the same way.
 pay_gate = { path = "../../pay/gate" }
+# Counts daily visitors and visits with no cookie or ID (src/usage.rs).
+telemetry_visits = { path = "../../telemetry/visits", features = ["count"] }
 # What waits for the admin, as counts only: the shape pane reads over
 # Workers RPC and the app's Inbox shows (src/attention.rs).
 access_admin_area = { path = "../../access/admin_area" }

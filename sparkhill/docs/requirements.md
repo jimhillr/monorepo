@@ -129,14 +129,17 @@ load it since 2026-11-27; the gaps that turned up are in
     session a teacher starts, on the school's consent and after agreeing to
     [the school notice](privacy/school-notice.toml), which letter or word
     each finished tracing was and whether it passed, by the learner's ID,
-    never the drawing and never a name.
+    never the drawing and never a name;
+  - that a page opened, or on a signed-in adult's page that it broke, to
+    the app's own origin and never during a learner's session (SPRK-039).
 
   The security headers let the page connect only to its own origin, the
   API Worker (`api.blue-eel.jimhillr.com`) and the sign-in at
   `account.jimhillr.com`, which only a grown-up signing in uses. Blue Eel
-  sets no cookie (the sign-in keeps its own for the grown-up), runs no third-party script and has no analytics, not
-  even Cloudflare Web Analytics, which could be added as a beacon script
-  (Jim: Blue Eel stays analytics-free; the `infra` stack leaves it off).
+  sets no cookie (the sign-in keeps its own for the grown-up), runs no
+  third-party script and uses no outside analytics, not even Cloudflare Web
+  Analytics, which could be added as a beacon script (the `infra` stack
+  leaves it off).
 
 ## SPRK-007: Blue Eel works and installs like an app on a phone or tablet
 
@@ -684,3 +687,23 @@ load it since 2026-11-27; the gaps that turned up are in
   account ID, nothing about a learner and no uploaded tracing is in any
   answer. Nobody but the admin opens the page. The experts' guide, the
   privacy page and the expert agreement say so.
+
+## SPRK-039: Blue Eel counts its use without following anyone, and never counts a learner's session
+
+- Priority: must
+- Why: we need to know how many people use Blue Eel, to estimate its cost,
+  and when a grown-up's page breaks, but children use it (Jim, 2026-12-30:
+  "we should err on the side of caution for children";
+  [decision 0010](decisions/0010-count-use-without-tracking.md)).
+- Accept: a page that opens, signed in or not, sends one yes or no to its
+  own origin: whether it starts a visit. The server keeps two numbers a
+  day, visitors and visits, and no address, ID or browser name. While an
+  adult is signed in and no learner's session is running, a page that
+  breaks sends its name, the line of code and the version, never what the
+  error said; the server refuses anything else, and keeps counts for 90
+  days. During a learner's session, paused ones included, neither is sent.
+  Do Not Track, Global Privacy Control and **Don't count this browser** on
+  the privacy page stop both. The native app sends neither. How many
+  signed-in adults used Blue Eel in 30 days is counted only once the
+  learner notice says so. Only the admin sees the numbers, on **Usage**,
+  and the privacy page says all of this.

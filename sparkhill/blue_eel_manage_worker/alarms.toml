@@ -1,0 +1,7 @@
+# Blue Eel's Durable Object alarms, read by `chores schedules`
+# (standards/docs/scheduled-tasks/README.md, SCH-004).
+
+[[alarm]]
+object = "Usage"
+schedule = "once, at midnight UTC after a day somebody visited: keeps the day's two numbers, visitors and visits, and deletes its salt and sketch (sparkhill decision 0010)"
+code = "src/usage/object.rs"

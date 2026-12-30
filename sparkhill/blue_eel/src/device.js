@@ -257,6 +257,57 @@ const calls = {
     return 'ok';
   },
 
+  // Blue Eel's own use (`usage.rs`, sparkhill decision 0010).
+
+  /** Once the page has loaded and is idle: how the browser got here, 'navigate', 'reload', 'back_forward', or 'sign_in' when it came back from Auth0. */
+  async 'usage.opened'() {
+    if (document.readyState !== 'complete') await new Promise((done) => addEventListener('load', done, { once: true }));
+    // On the load that comes back from a sign-in, first-answer.js may still be asking who signed in: that goes first, for at most 10 seconds.
+    const first = window.blueEelFirst;
+    if (first) {
+      const answered = Promise.resolve(first.boot).then(() => first.me?.answer).catch(() => {});
+      await Promise.race([answered, new Promise((done) => setTimeout(done, 10000))]);
+    }
+    await new Promise((done) => (window.requestIdleCallback ? requestIdleCallback(done, { timeout: 5000 }) : setTimeout(done, 1000)));
+    const entry = performance.getEntriesByType('navigation')[0];
+    if (!entry) return '';
+    return entry.type === 'navigate' && new URL(entry.name).searchParams.has('state') ? 'sign_in' : entry.type;
+  },
+
+  /** Waits until someone comes back to the page after `away` milliseconds with it hidden. */
+  'usage.back'(away) {
+    return new Promise((done) => {
+      let hidden = document.hidden ? Date.now() : null;
+      const seen = () => {
+        if (document.hidden) hidden = Date.now();
+        else if (hidden !== null && Date.now() - hidden >= away) {
+          document.removeEventListener('visibilitychange', seen);
+          done('back');
+        } else hidden = null;
+      };
+      document.addEventListener('visibilitychange', seen);
+    });
+  },
+
+  /** Waits for a script to fail, and returns the kind of error, such as 'TypeError', never its message. */
+  'usage.error'() {
+    const kinds = ['EvalError', 'RangeError', 'ReferenceError', 'RuntimeError', 'SyntaxError', 'TypeError', 'URIError'];
+    return new Promise((done) => {
+      const failed = (error) => done(error && kinds.includes(error.name) ? error.name : 'Error');
+      addEventListener('error', (event) => { if (event.error) failed(event.error); });
+      addEventListener('unhandledrejection', (event) => failed(event.reason));
+    });
+  },
+
+  /** Posts `body` to `path` on this site, with no cookie and no address of the page, unless the browser asks not to be measured or somebody pressed Don't count this browser on Privacy (`kept` is where that is kept). Nobody waits for it. */
+  'usage.send'(kept, path, body) {
+    let no = '';
+    try { no = store('local').getItem(kept) || ''; } catch (e) {}
+    if (no || navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.globalPrivacyControl === true) return 'no';
+    send(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body, keepalive: true });
+    return 'ok';
+  },
+
   // The API Worker and Auth0 (`learner_session.rs`).
 
   /**

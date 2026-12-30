@@ -57,6 +57,9 @@ mod technique;
 mod test_device;
 #[cfg(test)]
 mod test_worker;
+// The native app uses only the key: it counts nothing.
+#[cfg_attr(not(any(target_arch = "wasm32", test)), allow(dead_code))]
+mod usage;
 mod way_back;
 
 // Blue Eel's letters and checks live in their own crate (../tracing), with
@@ -78,7 +81,7 @@ use dioxus::prelude::*;
 use experts::Experts;
 use experts::routes::{
     AdminInbox, AgentAccess, ContactSheets, Feedback, FeedbackInbox, Flags, Lettering, PracticeLab,
-    Questions, SetupLinks, SharedLearners, StartHere, SupportInbox, Tracings,
+    Questions, SetupLinks, SharedLearners, StartHere, SupportInbox, Tracings, Usage,
 };
 use grown_ups::{GrownUpsPart, Part};
 use health::HealthBar;
@@ -144,6 +147,10 @@ mod routes {
         /// `experts/routes.rs`).
         #[route("/flags")]
         Flags {},
+        /// How much Blue Eel is used, for the admin (sparkhill decision
+        /// 0010, `experts/usage.rs`).
+        #[route("/usage")]
+        Usage {},
         /// The admin's Agent access page (feedback decision 0001 item 4,
         /// `experts/agents.rs`); the fragment is the code in an agent's
         /// approve link.
@@ -277,6 +284,7 @@ impl Route {
             Route::Experts {}
                 | Route::AdminInbox {}
                 | Route::Flags {}
+                | Route::Usage {}
                 | Route::AgentAccess { .. }
                 | Route::StartHere {}
                 | Route::Questions {}
@@ -464,6 +472,9 @@ fn Shell() -> Element {
         }
     }));
     let locked = (session.phase)().locked();
+    // Counts a visit, never a learner's session (src/usage.rs).
+    #[cfg(target_arch = "wasm32")]
+    usage::use_usage(session, &use_route::<Route>());
     // While a learner practices, Back never leaves them on a page of the
     // grown-up's (src/only_practice.rs).
     let astray = only_practice::use_only_practice(&(session.phase)(), use_route::<Route>());

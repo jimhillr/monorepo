@@ -25,6 +25,7 @@ pub const ROUTES: &[(&str, bool)] = &[
     // The admin's home, their Inbox (standards decision 0055 item 8).
     ("admin", false),
     ("flags", false),
+    ("usage", false),
     ("agent-access", false),
     // The admin's inbox (user feedback phase 6).
     ("support-inbox", false),
@@ -158,10 +159,11 @@ pub fn llms() -> String {
     let mut out = String::from(
         "# Blue Eel\n\n\
          > Blue Eel helps children learn to write letters and words by tracing them on a \
-         phone, tablet or computer. It is free, shows no ads and has no analytics. Learners \
+         phone, tablet or computer. It is free, shows no ads and sets no cookies. Learners \
          never sign in: a learner's name, settings, progress and tracings stay on the device, \
-         and nothing leaves it unless a guardian shares that learner's practice with an \
-         expert.\n\n\
+         and none of it leaves unless a guardian shares that learner's practice with an \
+         expert. Blue Eel counts its visits as daily totals, never during a learner's \
+         session.\n\n\
          The home page is where a visitor starts: Try a letter opens the first letter with \
          no account, and a device that has practiced shows Carry on instead. A free account \
          is for the grown-ups: parents and guardians, educators, and Blue Eel's appointed \

@@ -16,6 +16,7 @@
 # feedback libraries.
 # affected-by: ../docs/user
 # affected-by: ../../feedback
+# affected-by: ../../telemetry/visits
 # The native app's servers (build.rs) come from the product's identity.
 # affected-by: ../docs/product.toml
 # affected-by: ../../jimhillr/model

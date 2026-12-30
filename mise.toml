@@ -108,6 +108,7 @@ config_roots = [
   "standards",
   "starcraft",
   "telemetry",
+  "telemetry/visits",
   "tofu_state",
   "unwalled",
 ]

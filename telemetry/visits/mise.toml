@@ -1,0 +1,27 @@
+# telemetry/visits: rust library. Standard tasks: ci, fix, build, test, dev, release, deploy.
+# Run with: mise run <task>
+# affected-by: ../../pay/gate
+
+[tools]
+rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }
+
+[task_config]
+includes = ["../../standards/tasks/rust.toml"]
+
+# A page takes `page` alone and a Worker takes `count`, both for wasm32, so
+# the last steps lint each for wasm32 too.
+[tasks.ci]
+description = "Everything CI checks, plus clippy for wasm32 with and without the server's half"
+depends = ["ci:deps"]
+run = [
+  "cargo fmt --all --check",
+  "cargo clippy --all-targets --all-features -- -D warnings",
+  "cargo build --all-features",
+  "bash \"$(git rev-parse --show-toplevel)/standards/scripts/evals.sh\" report cargo-test cargo test --all-features",
+  "cargo clippy --target wasm32-unknown-unknown -- -D warnings",
+  "cargo clippy --target wasm32-unknown-unknown --features count -- -D warnings",
+]
+
+[tasks.test]
+description = "Run the tests, with every feature"
+run = "cargo test --all-features"

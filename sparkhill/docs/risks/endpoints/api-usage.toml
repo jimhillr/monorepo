@@ -1,0 +1,6 @@
+surface = "api"
+path = "/api/usage"
+methods = ["GET"]
+access = "auth0"
+data = "private"
+notes = "The admin's Usage page (src/usage.rs): visitors and visits a day, how many signed-in adults in 30 days once that is on, and crashes. Numbers, dates and lines of code only, about nobody. The appoint permission, behind ADULT_IP_LIMITER; experts and anyone else get a 403. Read-only. Risk SPK-T39."

@@ -443,7 +443,7 @@ requirement = "SPRK-006"
 stages = ["ci", "cd"]
 kind = "playwright"
 grep = "@eval:no-request-leaves-the-site"
-description = "A session makes requests only to its own site, none naming the learner, and sets no cookies; every script on the page is the app's own, so no analytics beacon is injected. After deploy only with the default check; CI also runs the experts' checks."
+description = "A session makes requests only to its own site, none naming the learner, and sets no cookies; every script on the page is the app's own, so no outside analytics is injected. After deploy only with the default check; CI also runs the experts' checks."
 
 [[eval]]
 id = "no-outside-host-in-source"
@@ -2818,3 +2818,96 @@ stages = ["ci"]
 kind = "cargo"
 filter = "every_case_holds"
 description = "One set of rules (blue_eel/src/kept.rs) answers every call that reads or changes a learner's progress, place and settings, for the website and the native app; the app's build runs the same cases on its file."
+
+# SPRK-039: Blue Eel counts its use without following anyone, and never
+# counts a learner's session
+
+[[eval]]
+id = "use-counted-never-in-a-session"
+requirement = "SPRK-039"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:use-counted-never-in-a-session"
+description = "In the browser: a page load sends one yes or no and keeps nothing; a learner's session, reloads included, sends nothing; Global Privacy Control and Don't count this browser stop it; a signed-in adult's crash sends three facts and not the error's words, and a guest's or a learner's sends nothing."
+
+[[eval]]
+id = "only-an-adults-crash-outside-a-session"
+requirement = "SPRK-039"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_learners_session_sends_nothing"
+description = "The page's own rule: with a learner's session running or paused, neither a visit nor a crash may be sent."
+
+[[eval]]
+id = "crash-report-has-no-room-for-words"
+requirement = "SPRK-039"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_crash_report_has_no_room_for_words"
+description = "The Worker refuses a crash report with a name, a link's code, an error's message or any extra field."
+
+[[eval]]
+id = "adults-wait-for-the-notice"
+requirement = "SPRK-039"
+stages = ["ci"]
+kind = "cargo"
+filter = "adults_wait_for_the_notice"
+description = "Counting signed-in adults can be switched on only once the learner notice says it is done."
+
+[[eval]]
+id = "privacy-page-says-what-is-counted"
+requirement = "SPRK-039"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_page_says_what_is_counted_and_what_a_crash_report_holds"
+
+[[eval]]
+id = "api-visit-under-load"
+requirement = "SPRK-039"
+stages = ["ci"]
+kind = "load"
+worker = "blue_eel_manage_worker"
+method = "POST"
+path = "/api/visit"
+header = "Content-Type: application/json"
+synthetic = false
+body = '{"starts":true}'
+duration = "10s"
+p95_ms = 150
+p99_ms = 250
+warn_until = "2027-01-13"
+status = [202, 429]
+description = "A page that opened, counted in the Usage Durable Object."
+
+[[eval]]
+id = "api-crash-under-load"
+requirement = "SPRK-039"
+stages = ["ci"]
+kind = "load"
+worker = "blue_eel_manage_worker"
+method = "POST"
+path = "/api/crash"
+header = "Content-Type: application/json"
+synthetic = false
+body = '{"page":"sharing","place":"src/grants.rs:88","version":"0.1.0"}'
+duration = "10s"
+p95_ms = 150
+p99_ms = 250
+warn_until = "2027-01-13"
+status = [202, 429]
+description = "A crash report, counted until the day's cap."
+
+[[eval]]
+id = "api-usage-under-load"
+requirement = "SPRK-039"
+stages = ["ci"]
+kind = "load"
+worker = "blue_eel_manage_worker"
+path = "/api/usage"
+header = "Authorization: Bearer ${PERF_TOKEN_OWNER}"
+rate = [1, 5]
+duration = "10s"
+p95_ms = 300
+p99_ms = 500
+warn_until = "2027-01-13"
+description = "The admin's Usage page."

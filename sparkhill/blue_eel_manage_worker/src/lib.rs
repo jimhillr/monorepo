@@ -49,6 +49,7 @@ pub mod sessions;
 pub mod start;
 pub mod status;
 pub mod tracings;
+pub mod usage;
 pub mod whats_new;
 
 #[cfg(target_arch = "wasm32")]
@@ -60,7 +61,7 @@ mod worker_glue {
     use crate::guardians::{consent::Consent, route as guardian};
     use crate::{
         access, agent, api, closing, flags, grants, guard, guardians, health, help_desk, persona,
-        programs, retention, schools, sessions, status,
+        programs, retention, schools, sessions, status, usage,
     };
     use auth_sdk_account::product as account;
     use auth_sdk_authz::access::{Access, D1Store};
@@ -92,6 +93,9 @@ mod worker_glue {
         }
         if let Some(desk) = help_desk::desk(&path) {
             return help_desk_call(desk, req, &env, ip.as_deref()).await;
+        }
+        if let Some(post) = usage::post(&path) {
+            return usage::object::posted(req, &env, post).await;
         }
         if !api::is_api(&path) {
             return page_call(req, &env, &method, &path).await;
@@ -194,6 +198,7 @@ mod worker_glue {
             Route::Flags | Route::CallerFlags => flags_call(req, env, route, method).await,
             Route::Personas => personas_call(req, env, method).await,
             Route::ProductHealth => health_call(&req, env).await,
+            Route::Usage => usage_call(&req, env).await,
             Route::AgentAdmin | Route::AgentAsk | Route::AgentRead => {
                 agent_call(req, env, route).await
             }
@@ -305,6 +310,18 @@ mod worker_glue {
             match feedback_worker::sweep_feedback(&env, None).await {
                 Ok(done) => worker::console_log!("feedback sweep: finished {done}"),
                 Err(e) => worker::console_log!("feedback sweep stopped: {e}"),
+            }
+        }
+        if event.cron() == retention::CRON && usage::totals_at(now) {
+            // The 30 days that ended at midnight, not today's first minutes.
+            let kept = match adults_seen(&env, now - now % retention::DAY - 1).await {
+                Ok(adults) => usage::object::day_over(&env, adults)
+                    .await
+                    .map_err(|e| e.to_string()),
+                Err(e) => Err(e),
+            };
+            if let Err(e) = kept {
+                worker::console_log!("usage totals: {e}");
             }
         }
         if !switch(&env, "GUARDIAN_MAIL") {
@@ -883,6 +900,59 @@ mod worker_glue {
         respond(health::answer(&report, now), &headers)
     }
 
+    /// How much Blue Eel is used ([`usage`]), for the admin's **Usage**
+    /// page: numbers only. From Blue Eel, with the CORS headers.
+    async fn usage_call(req: &Request, env: &Env) -> Result<Response> {
+        let headers = Headers::new();
+        if !same_origin(req)
+            && let Some(refused) = cors(req, env, &headers)?
+        {
+            return Ok(refused);
+        }
+        let user = match check(req, env).await {
+            Ok(user) => user,
+            Err(rejection) => {
+                worker::console_log!("refused the usage page: {}", rejection.reason());
+                return respond(api::ApiResponse::refused(rejection), &headers);
+            }
+        };
+        let Some(access) = load(env) else {
+            return respond(api::ApiResponse::error(503, api::UNREADABLE), &headers);
+        };
+        if !access::permissions(&access, &user.sub).await.appoint {
+            return respond(
+                api::ApiResponse::error(403, "only Blue Eel's admin sees this"),
+                &headers,
+            );
+        }
+        let now = worker::Date::now().as_millis() / 1000;
+        let read = async {
+            let adults = adults_seen(env, now).await?;
+            let counted = usage::object::read(env).await.map_err(|e| e.to_string())?;
+            Ok::<_, String>(usage::answer(&counted, adults))
+        };
+        let answer = match read.await {
+            Ok(answer) => api::ApiResponse::json(200, &answer),
+            Err(e) => {
+                worker::console_log!("usage: {e}");
+                api::ApiResponse::error(503, "try again in a minute")
+            }
+        };
+        respond(answer, &headers)
+    }
+
+    /// How many signed-in adults used Blue Eel in 30 days, on real rows
+    /// only, or `None` while they aren't counted.
+    async fn adults_seen(env: &Env, now: u64) -> std::result::Result<Option<u32>, String> {
+        if !switch(env, usage::ADULTS_SWITCH) {
+            return Ok(None);
+        }
+        let db = open_db(env).ok_or("no database")?;
+        let db = persona::Scoped::new(&db, false);
+        let adults = usage::adults(&db, now).await.map_err(|e| e.to_string())?;
+        Ok(Some(adults))
+    }
+
     /// Blue Eel's flags on the `DB` binding, `None` when it is missing.
     fn flag_store(env: &Env) -> Option<auth_sdk_authz::flags::FlagService<D1FlagStore>> {
         let db = env.d1("DB").ok()?;
@@ -1036,7 +1106,7 @@ mod worker_glue {
 
     /// 32 bytes from the runtime's `crypto.getRandomValues`, or `None` if
     /// it has none (Workers always do).
-    fn random() -> Option<[u8; 32]> {
+    pub(super) fn random() -> Option<[u8; 32]> {
         use worker::js_sys::{Function, Reflect, Uint8Array};
         use worker::wasm_bindgen::JsCast;
         let mut out = [0u8; 32];

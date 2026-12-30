@@ -227,7 +227,10 @@ flowchart LR
     it and it promises to be analytics-free. A crash report is not
     analytics, but that promise is Jim's and the risk reviewer's to
     read. Until they do, Blue Eel relies on items 14 and 15, which run
-    on the server.
+    on the server. **Settled 2026-12-30** by
+    [sparkhill 0010](../../../sparkhill/docs/decisions/0010-count-use-without-tracking.md):
+    from a signed-in adult's page only, never in a learner's session, and
+    never what the error said.
 14. **Every Worker counts its answers per version.** One shared piece
     of code writes a count to Analytics Engine for each response: the
     target, the version ID, the route's name (never the path or its

@@ -37,6 +37,7 @@ pub const PAGES: &[(&str, &str, Head)] = &[
     ("experts.html", "/experts", page_head::EXPERTS),
     ("admin.html", "/admin", page_head::ADMIN_INBOX),
     ("flags.html", "/flags", page_head::FLAGS),
+    ("usage.html", "/usage", page_head::USAGE),
     ("personas.html", "/personas", page_head::PERSONAS),
     (
         "agent-access.html",
@@ -310,6 +311,7 @@ mod tests {
             &[">Experts</h1>", ">Sign in</button>"],
             &[">Inbox</h1>", ">Sign in</button>"],
             &[">Flags</h1>", ">Sign in</button>"],
+            &[">Usage</h1>", ">Sign in</button>"],
             &[">Personas</h1>", ">Sign in</button>"],
             &[">Agent access</h1>", ">Sign in</button>"],
             &[">Start here</h1>", ">Sign in</button>"],

@@ -52,8 +52,8 @@ const WORDS: [(&str, u32, &str); 4] = [
     ),
     (
         "school-notice.toml",
-        3,
-        "27aab43d0e2a9868a1296724bdcaac26c9e26421c6600c7a359824e1c3d687fd",
+        4,
+        "056f18ab0e0cfd10b9e7f17fcb1324e85c0664953d47f35775818dda252b7e28",
     ),
     (
         "consent-form.txt",

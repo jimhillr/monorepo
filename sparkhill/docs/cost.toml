@@ -7,6 +7,7 @@ A learner practicing without an account costs nothing: Blue Eel's pages are stat
 Usage below is an estimate at 1,000 people a month (cost decision 0004's "Now", far past today's preview), with that decision's default profile: 8 visits a month each, 30% signed in. Nothing here is measured. At other sizes, a month:
 - 5x (5,000 people): about 210,000 requests, 15 million D1 rows read and 230,000 written. $0. The first limit is our own: product_db stops Blue Eel at 10,000 rows written a day, and this is about 7,500.
 - 100x (100,000 people): about 4 million requests and 4.5 million rows written, 150,000 a day, 15 times that daily budget, so Jim would have to raise it first. Still inside what Workers Paid includes (10 million requests, 50 million rows written), if no other product used it. About 30,000 people signing in is past Auth0's free 25,000.
+- Counting visits (decision 0010) comes on top: at a guessed 40 page loads a person a month, 200,000 more requests at 5x and 4 million more at 100x, each also one Durable Object request and one row there, not in D1. Workers Paid includes 1 million Durable Object requests a month for all products together, so look at that count before 100x.
 
 Schools are open only to people the admin picks (the school_accounts flag). Each finished tracing in a class writes about 3 rows, so a class of 25 tracing 10 letters writes about 750, and about 13 such lessons a day fill the daily budget. Look at that before the flag goes on for everyone.
 
@@ -29,8 +30,11 @@ workers = 1
 cron_triggers = 1
 # 1,000 people x 30% signed in x 8 visits is 80 signed-in visits a day, at
 # about 10 calls each; the rest is one class's tracings (250), 24 hourly
-# runs, status checks and the experts' pages.
-workers_requests_per_day = 1400
+# runs, status checks and the experts' pages (1,400 together). Each page
+# load also counts one visit (decision 0010): one Worker request, one
+# Durable Object request and one row there, at a guessed 40 loads a month
+# each about 1,300 a day.
+workers_requests_per_day = 2700
 
 [[service]]
 blip = "Cloudflare D1"

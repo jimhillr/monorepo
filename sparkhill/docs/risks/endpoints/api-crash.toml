@@ -1,0 +1,6 @@
+surface = "api"
+path = "/api/crash"
+methods = ["POST"]
+access = "public"
+data = "public"
+notes = "A signed-in adult's page says it broke (src/usage/crash.rs, sparkhill decision 0010). No token, so the report can't say who. The same front door and limit as /api/visit. Takes exactly a page name from a fixed list, a line of code or one of eight error names, and a version; anything else, an error's message included, is a 400. Kept as counts per day for 90 days, at most 20 different crashes and 500 reports a day. Risk SPK-T39."

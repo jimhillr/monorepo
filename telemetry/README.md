@@ -9,6 +9,9 @@ Analytics Engine dataset. It is phase 5 of the
 and step 2 of bear_down's
 [fan feedback plan](../bear_down/docs/plans/2026-11-fan-feedback.md).
 
+[`visits/`](visits/README.md) is a separate library, not part of this
+Worker: how a product counts its own daily visitors and visits.
+
 Production: <https://jimhillr-telemetry.jim-hill-r.workers.dev/event>
 
 ## Sending an event

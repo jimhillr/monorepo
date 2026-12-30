@@ -19,9 +19,8 @@ import { defineConfig, devices } from '@playwright/test';
 const liveURL = process.env.BASE_URL;
 
 /* Every run says who it is in the user agent (standards/docs/evals.md,
-   EVL-005). Blue Eel has no analytics (SPRK-006), so nothing drops them
-   today; it keeps the runs recognizable in Cloudflare's logs, like every
-   other project's, and the telemetry Worker drops their events. */
+   EVL-005). Blue Eel's Worker drops their visits by it (SPRK-039), and it
+   keeps the runs recognizable in Cloudflare's logs. */
 const SYNTHETIC_UA = 'jimhillr-evals/0.1 (synthetic check)';
 
 /** A device preset, with the synthetic user agent added. */

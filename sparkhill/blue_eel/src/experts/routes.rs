@@ -22,6 +22,11 @@ pub fn Flags() -> Element {
     rsx! { ExpertsAt { page: Page::Flags } }
 }
 
+#[component]
+pub fn Usage() -> Element {
+    rsx! { ExpertsAt { page: Page::Usage } }
+}
+
 /// `code` is the one in an agent's approve link, or empty.
 #[component]
 pub fn AgentAccess(code: String) -> Element {

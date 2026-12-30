@@ -39,7 +39,7 @@ pub fn Money() -> Element {
             class: "page money eel-page eel-page-wide eel-page-words",
             h1 { class: "eel-plain eel-teal", "Where the money goes" }
             p { class: "eel-plain",
-                "Blue Eel is free and stays free. It has no ads and no analytics, and we never sell anything about you or your learners."
+                "Blue Eel is free and stays free. It has no ads, and we never sell anything about you or your learners."
             }
             for (title, says) in PARTS {
                 section { key: "{title}", class: "eel-card eel-card-2",

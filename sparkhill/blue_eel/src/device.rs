@@ -131,7 +131,7 @@ fn file_for(name: &str) -> File {
 mod later;
 
 #[cfg(target_arch = "wasm32")]
-pub use web::WebDevice;
+pub use web::{WebDevice, tell};
 
 #[cfg(feature = "native")]
 mod native;
@@ -227,6 +227,15 @@ mod web {
 
         fn keys(&self) -> Vec<String> {
             serde_json::from_str(&Self::call("store.keys", &json!(["local"]))).unwrap_or_default()
+        }
+    }
+
+    /// Runs `device.js`'s call `name` now and doesn't wait for its answer,
+    /// so it works while Blue Eel is stopping on a crash (`../usage.rs`).
+    pub fn tell(name: &str, args: impl serde::Serialize) {
+        let args = json!(args);
+        if let Ok(args) = js_sys::JSON::parse(&args.to_string()) {
+            let _ = run_device(name, &args);
         }
     }
 

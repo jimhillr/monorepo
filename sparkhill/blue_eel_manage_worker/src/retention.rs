@@ -146,7 +146,8 @@ pub async fn seen<D: Db>(db: &D, sub: &str, email: Option<&str>, now: u64) {
 }
 
 /// Records that the adult `sub` signed in, with the email Auth0 verified,
-/// at most once a day unless the email changed.
+/// once each UTC day unless the email changed, so a count of the adults
+/// seen in 30 days is exact ([`crate::usage::adults`]).
 /// `/api/me`, which Blue Eel asks after every sign-in, calls it too, so a
 /// sign-in counts whichever page it opens. Best effort: a failure here
 /// never fails the call.
@@ -164,7 +165,7 @@ pub async fn signed_in<D: Db>(db: &D, sub: &str, email: Option<&str>, now: u64) 
     };
     let email = email.map(|e| e.trim().to_lowercase());
     let fresh = rows.first().is_some_and(|r| {
-        seconds(r.seen_at) + DAY > now && email.as_ref().is_none_or(|e| *e == r.email)
+        seconds(r.seen_at) / DAY == now / DAY && email.as_ref().is_none_or(|e| *e == r.email)
     });
     if fresh {
         return;

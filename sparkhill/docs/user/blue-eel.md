@@ -739,7 +739,8 @@ What Blue Eel keeps on this device, in the browser's storage:
   had a session here, what their last one practiced and how long it was,
   so the next one starts from it. The private links to questions you asked
   with **Ask for help**, listed under **Your questions**, until you remove
-  them there. Once an expert hides **Start here**, that it is hidden. And
+  them there. That this browser isn't counted, once you press **Don't
+  count this browser** on **Privacy**. Once an expert hides **Start here**, that it is hidden. And
   for one day after someone too young asked for an account, when Blue Eel
   may ask again, never the year they gave.
 
@@ -861,6 +862,11 @@ guardians read under **My learners**, item by item), and what sharing a
 learner's practice with an expert sends, and how long what you send us is
 kept. The **Sign in** page links to
 it too.
+
+The page also says **how we count use**: how many visitors and visits
+Blue Eel gets a day, with no cookie and nothing about who, and never during
+a learner's session. To leave your browser out, press **Don't count this
+browser** there.
 
 To ask about your data, press **Ask for help** in the left bar and pick
 **Privacy and my data**. You don't sign in or give an email or a name, and

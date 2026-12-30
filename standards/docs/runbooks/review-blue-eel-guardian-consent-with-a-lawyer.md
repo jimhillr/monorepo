@@ -77,6 +77,12 @@ trust, privacy and safety first).
       region need (GDPR consent age per country, a DPIA, the UK
       Children's Code, an EU or UK representative)?
    8. Review the notice wording once an agent drafts it.
+   9. Since 2026-12-30 Blue Eel counts visits, a child's included, by
+      hashing the address and browser for one UTC day
+      ([decision 0010](../../../sparkhill/docs/decisions/0010-count-use-without-tracking.md)).
+      Is that support for internal operations under COPPA, with the
+      notice the privacy page gives, and what do the UK Children's Code
+      and GDPR need?
 4. Paste the answers (or attach the memo) in a thread and ask an agent to
    write `consent.toml`, the notice and any changes to decision 0006 in a
    PR.

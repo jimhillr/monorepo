@@ -4,7 +4,7 @@
 //! what the color means, that Blue Eel is free and stays free, and links
 //! **Where the money goes** (`pages/money.rs`).
 //!
-//! Blue Eel stays analytics-free (SPRK-006): the bar asks only Blue Eel's
+//! The bar tells nobody anything (SPRK-006): it asks only Blue Eel's
 //! own API, `GET /v1/health` (`../blue_eel_manage_worker/src/health.rs`),
 //! once, with the sign-in and no cookies, gets the same answer as everyone
 //! else, and stores nothing (`e2e/runway.spec.ts`). The strip is gray when

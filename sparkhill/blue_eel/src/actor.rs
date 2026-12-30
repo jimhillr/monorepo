@@ -255,6 +255,7 @@ impl Actor {
                     views: vec![
                         View::AdminInbox,
                         View::Experts,
+                        View::Usage,
                         View::Flags,
                         View::AgentAccess,
                         View::SupportInbox,
@@ -301,6 +302,8 @@ pub enum View {
     Experts,
     /// The admin's per-user flags (auth_sdk decision 0007).
     Flags,
+    /// How much Blue Eel is used (sparkhill decision 0010).
+    Usage,
     /// The admin's Support and Feedback inbox (user feedback phase 6).
     SupportInbox,
     FeedbackInbox,
@@ -362,6 +365,7 @@ impl View {
         View::AdminInbox,
         View::Experts,
         View::Flags,
+        View::Usage,
         View::AgentAccess,
         View::SupportInbox,
         View::FeedbackInbox,
@@ -394,6 +398,7 @@ impl View {
             View::AdminInbox => Route::AdminInbox {},
             View::Experts => Route::Experts {},
             View::Flags => Route::Flags {},
+            View::Usage => Route::Usage {},
             View::SupportInbox => Route::SupportInbox {},
             View::FeedbackInbox => Route::FeedbackInbox {},
             View::Personas => Route::Personas {},
@@ -431,6 +436,7 @@ impl View {
             View::AdminInbox => "Inbox",
             View::Experts => "Experts",
             View::Flags => "Flags",
+            View::Usage => "Usage",
             View::SupportInbox => "Support",
             View::FeedbackInbox => "People's feedback",
             View::Personas => "Personas",
@@ -466,6 +472,7 @@ impl View {
             View::AdminInbox => "What waits for you",
             View::Experts => "Appoint Blue Eel's domain experts",
             View::Flags => "Turn features on for everyone or a few",
+            View::Usage => "How many people use Blue Eel, and what broke",
             View::SupportInbox => "Answer what grown-ups ask",
             View::FeedbackInbox => "Read what people send",
             View::Personas => "See Blue Eel as someone else, on sample data",
@@ -569,10 +576,11 @@ mod tests {
         assert_eq!(Actor::pick(&open, Some("Learner")).role(), "Admin");
         let admin = Actor::pick(&open, None);
         assert_eq!(
-            views(&admin)[..6],
+            views(&admin)[..7],
             [
                 View::AdminInbox,
                 View::Experts,
+                View::Usage,
                 View::Flags,
                 View::AgentAccess,
                 View::SupportInbox,
@@ -581,7 +589,7 @@ mod tests {
         );
         assert_eq!(admin.first_route(), Route::AdminInbox {});
         // Then every expert view, and no practice or settings.
-        assert_eq!(views(&admin)[6..], View::EXPERT);
+        assert_eq!(views(&admin)[7..], View::EXPERT);
         assert!(!views(&admin).contains(&View::Settings));
         assert_eq!(
             views(&Actor::Guardian),

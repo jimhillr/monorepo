@@ -1,0 +1,33 @@
+[package]
+name = "telemetry_visits"
+description = "Counts a site's daily visitors and visits on its own server, with no cookie, no ID and nothing kept about any one visit"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+# Its own workspace: each app and Worker that uses it builds it alone.
+[workspace]
+
+[lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+pedantic = { level = "warn", priority = -1 }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+# The page needs only `page`, which has no dependencies; `count` is the
+# server's half.
+[features]
+default = []
+count = ["dep:pay_gate", "dep:serde", "dep:sha2"]
+
+[dependencies]
+# Who one sender is, so a visitor is counted as every limit counts them.
+pay_gate = { path = "../../pay/gate", optional = true }
+serde = { version = "1", features = ["derive"], optional = true }
+sha2 = { version = "0.11", optional = true }
+
+[dev-dependencies]
+serde_json = "1"

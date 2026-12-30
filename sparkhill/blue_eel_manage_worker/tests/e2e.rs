@@ -8,6 +8,7 @@
 //! only the admin opens the Experts page, and that guardian accounts work
 //! end to end with `GUARDIAN_SIGN_UP` on, including a guardian's data
 //! rights: an export is a zip and a deleted learner's session stops at once.
+//! `e2e/usage.rs` checks the counts of Blue Eel's use.
 //! `e2e/personas.rs` runs the same Worker as each of Blue Eel's personas.
 //!
 //! Ignored by plain `cargo test` because it needs worker-build, wrangler and
@@ -28,6 +29,8 @@ use serde_json::json;
 
 #[path = "e2e/personas.rs"]
 mod personas;
+#[path = "e2e/usage.rs"]
+mod usage;
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
@@ -1044,6 +1047,13 @@ fn only_the_admins_and_experts_signed_tokens_get_in() -> Result<()> {
     wrong_codes(port, &dir, &owner, &accept, &mut failures)?;
     no_device_sharing_and_flags(port, &dir, &owner, &mut failures)?;
     status(port, &mut failures)?;
+    let expert = claims("auth0|expert", AUDIENCE, now + 3600);
+    usage::usage(
+        port,
+        &bearer(sign(&dir, "tenant", "k1", &owner)?),
+        &bearer(sign(&dir, "tenant", "k1", &expert)?),
+        &mut failures,
+    )?;
     assert!(
         failures.is_empty(),
         "{}\n\nwrangler log:\n{}",

@@ -32,6 +32,7 @@ mod sheets;
 mod split;
 pub(crate) mod start;
 mod tracings;
+mod usage;
 mod views;
 pub mod whats_new;
 

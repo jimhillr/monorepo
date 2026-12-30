@@ -1,0 +1,3 @@
+[project]
+name = "telemetry_visits"
+description = "The count of daily visitors and visits that the web apps share, with no cookie and no ID."

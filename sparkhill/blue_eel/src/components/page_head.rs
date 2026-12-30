@@ -132,6 +132,10 @@ pub const FLAGS: Head = Head {
     title: "Flags · Blue Eel experts",
     description: "For Blue Eel's admin: turn a feature on for everyone, for no one, or only for the experts listed, with a reason for each change.",
 };
+pub const USAGE: Head = Head {
+    title: "Usage · Blue Eel experts",
+    description: "For Blue Eel's admin: how many people use it each day and each month, as numbers only, and where a signed-in adult's page broke.",
+};
 pub const PERSONAS: Head = Head {
     title: "Personas · Blue Eel",
     description: "For Blue Eel's admin and testers: see the app as a guardian, a learner, an expert or an educator would, on sample data only.",
@@ -209,6 +213,7 @@ mod tests {
         SETUP_LINKS,
         PRACTICE_LAB,
         FLAGS,
+        USAGE,
         AGENT_ACCESS,
         SETTINGS,
         SIGN_IN,

@@ -48,6 +48,8 @@ export async function mockExpert(page: Page, { admin = false, runwayBar = false,
         ? { sub, email: 'ana@example.com', roles: [admin ? 'admin' : 'expert'], waiting: admin ? { expert_requests: 2, attention: { support: { open: 1 }, access: { open: 2 } } } : {}, runway_bar: runwayBar, seasonal_touches: seasonal }
         : path === '/api/flags'
           ? FLAGS_PAGE
+        : path === '/api/usage'
+          ? USAGE
         : path === '/api/manage/agent-access'
           ? AGENT_ACCESS_PAGE
         : path === '/api/questions'
@@ -103,6 +105,18 @@ const SCORECARD = {
     },
   ],
   waiting: 0,
+};
+
+/** The admin's Usage page: two days counted, and one crash. */
+const USAGE = {
+  today: { date: '2026-12-30', visitors: 31, visits: 40 },
+  last_30_days: { visits: 1210, visitors_at_least: 96, visitors_at_most: 1004 },
+  days: [
+    { date: '2026-12-29', visitors: 96, visits: 118 },
+    { date: '2026-12-28', visitors: 74, visits: 91 },
+  ],
+  adults: { last_30_days: 58, days: [{ date: '2026-12-29', adults: 57 }, { date: '2026-12-28', adults: 55 }] },
+  crashes: [{ date: '2026-12-29', version: '0.1.0', page: 'sharing', place: 'src/grants.rs:88', times: 2 }],
 };
 
 /** The admin's Flags page as the Worker answers it: Blue Eel's one flag, off for everyone. */

@@ -15,9 +15,12 @@ use crate::Route;
 use crate::components::my_learners::NoticeList;
 use crate::components::page_head::{self, PageHead};
 use crate::components::your_account::AT_ONCE;
+use crate::device::{local_get, local_remove, local_set};
 use crate::guardian_mode::wire::NoticeItem;
 use crate::schools::{HOW_LONG, KEPT, NEVER, SEES};
+use crate::usage::NOT_COUNTED;
 use design_system_dioxus::Copyright;
+use dioxus::document::eval;
 use dioxus::prelude::*;
 
 include!(concat!(env!("OUT_DIR"), "/notice.rs"));
@@ -61,6 +64,31 @@ const FEEDBACK_KEPT: &str = "Send feedback keeps what you picked and typed, the 
 const HELP_KEPT: &str = "Ask for help keeps your question and its answers. A question closes 30 \
     days after our answer if you don't reply, and is deleted about 12 months after it closes.";
 
+/// What is counted when a page opens (sparkhill decision 0010). The
+/// website's code (`src/usage.rs`) and the Worker's
+/// (`../blue_eel_manage_worker/src/usage.rs`) do exactly this.
+const COUNTED: &str = "When someone opens Blue Eel's website or comes back to it after half an hour, \
+    the page tells our own server so, and nothing else. We keep two numbers for each day: how many \
+    visitors and how many visits. It uses no cookie and keeps nothing in the browser. To count a \
+    visitor once, the server mixes the internet address and the browser's name with a random number, \
+    keeps only a scrambled tally that nobody can be read from, and deletes it at the end of the day \
+    (midnight UTC). The address is never stored.";
+
+/// When a learner's use is never counted (`usage::counts`).
+const NEVER_COUNTED: &str = "Nothing is counted or sent this way during a learner's session. A \
+    browser that sends Do Not Track or Global Privacy Control isn't counted at all, and neither is \
+    anyone in the app for tablets and computers.";
+
+/// The end of [`NEVER_COUNTED`] on the website: the native app counts
+/// nothing, so it has no button.
+const TO_STOP: &str = " To stop it in this browser, press the button.";
+
+/// What a crash report holds (`usage::crash_body`), and for how long.
+const CRASHES: &str = "If a page breaks while a grown-up is signed in and no learner's session is \
+    running, the page tells our server its name (such as Sharing), the line of our code where it \
+    stopped and Blue Eel's version. It never sends what the error said, what is on the page, or who \
+    is signed in. We keep how often each happened for 90 days.";
+
 /// The notice's items, as the Worker sends them to My learners.
 #[must_use]
 pub fn notice_items() -> Vec<NoticeItem> {
@@ -84,6 +112,34 @@ fn SchoolItems(title: &'static str, items: &'static [&'static str]) -> Element {
     }
 }
 
+/// Stops or starts counting this browser: one word kept in it, which the
+/// page reads before it sends anything (`usage.rs`).
+#[component]
+fn CountedHere() -> Element {
+    let mut stopped = use_signal(|| false);
+    use_future(move || async move {
+        let kept = eval(&local_get(NOT_COUNTED)).join::<String>().await;
+        stopped.set(kept.is_ok_and(|kept| !kept.is_empty()));
+    });
+    let turn = move |_| {
+        let stop = !stopped();
+        eval(&if stop {
+            local_set(NOT_COUNTED, "yes")
+        } else {
+            local_remove(NOT_COUNTED)
+        });
+        stopped.set(stop);
+    };
+    rsx! {
+        p { class: "eel-plain", role: "status",
+            if stopped() { "This browser isn't counted." } else { "This browser is counted." }
+        }
+        button { r#type: "button", class: "eel-button-quiet", onclick: turn,
+            if stopped() { "Count this browser" } else { "Don't count this browser" }
+        }
+    }
+}
+
 #[component]
 pub fn Privacy() -> Element {
     rsx! {
@@ -92,7 +148,7 @@ pub fn Privacy() -> Element {
             class: "page privacy eel-page eel-page-words eel-page-wide",
             h1 { class: "eel-plain eel-teal", "Privacy" }
             p { class: "eel-plain",
-                "Blue Eel is free, shows no ads and has no analytics. This page says what it keeps, where, and for how long."
+                "Blue Eel is free, shows no ads and never follows anyone around. This page says what it keeps, where, and for how long."
             }
             section { class: "eel-card eel-card-2", "aria-labelledby": "privacy-device",
                 h2 { id: "privacy-device", class: "eel-heading eel-heading-4", "On this device" }
@@ -144,6 +200,23 @@ pub fn Privacy() -> Element {
                 h2 { id: "privacy-messages", class: "eel-heading eel-heading-4", "What you send us" }
                 p { class: "eel-plain", "{FEEDBACK_KEPT}" }
                 p { class: "eel-plain", "{HELP_KEPT}" }
+            }
+            section { class: "eel-card eel-card-2", "aria-labelledby": "privacy-counts",
+                h2 { id: "privacy-counts", class: "eel-heading eel-heading-4", "How we count use" }
+                p { class: "eel-plain", "{COUNTED}" }
+                p { class: "eel-plain",
+                    "{NEVER_COUNTED}"
+                    if cfg!(not(feature = "native")) {
+                        "{TO_STOP}"
+                    }
+                }
+                p { class: "eel-plain", "{CRASHES}" }
+                if cfg!(not(feature = "native")) {
+                    CountedHere {}
+                }
+                p { class: "eel-plain",
+                    "Only Blue Eel's admin sees these numbers. We use them to know what Blue Eel costs to run and what to fix, never for ads and never to contact or recognize anyone, and no other company gets them."
+                }
             }
             section { class: "eel-card eel-card-2", "aria-labelledby": "privacy-choices",
                 h2 { id: "privacy-choices", class: "eel-heading eel-heading-4", "Privacy choices" }
@@ -203,6 +276,38 @@ mod tests {
         }
         assert!(page.contains("uploads the consent form the guardian signed"));
         assert!(page.contains(&format!("Notice version {NOTICE_VERSION}.")));
+    }
+
+    /// The words match what the code does (sparkhill decision 0010).
+    #[test]
+    fn the_page_says_what_is_counted_and_what_a_crash_report_holds() {
+        let page = text(&crate::prerender::markup("/privacy"));
+        for says in [COUNTED, NEVER_COUNTED, CRASHES] {
+            assert!(page.contains(says), "missing: {says}");
+        }
+        assert!(!page.contains("no analytics"));
+        assert_eq!(telemetry_visits::page::AWAY_MS, 30 * 60 * 1000);
+        let worker = include_str!("../../../blue_eel_manage_worker/src/usage/crash.rs");
+        assert!(worker.contains("pub const KEEP_DAYS: u64 = 90;"));
+        // Three facts about a crash, and no room for a fourth.
+        let sent: serde_json::Map<String, serde_json::Value> =
+            serde_json::from_str(&crate::usage::crash_body("sharing", "src/grants.rs:88"))
+                .expect("an object");
+        assert_eq!(sent.len(), 3);
+    }
+
+    /// The native app counts nothing, so it offers nothing to stop.
+    #[test]
+    fn a_browser_can_be_left_out_of_the_count() {
+        let html = text(&crate::prerender::markup("/privacy"));
+        let website = cfg!(not(feature = "native"));
+        for words in [">Don't count this browser</button>", TO_STOP] {
+            assert_eq!(html.contains(words), website, "{words}");
+        }
+        // What the button keeps, `usage.send` reads first.
+        let device = include_str!("../device.js");
+        assert!(device.contains("'usage.send'(kept, path, body)"));
+        assert!(device.contains("store('local').getItem(kept)"));
     }
 
     #[test]

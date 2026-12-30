@@ -15,6 +15,7 @@
 # Every deploy copies risk/docs/security.txt to /.well-known/ (THR-014):
 # affected-by: ../../risk/docs/security.txt
 # affected-by: ../../feedback
+# affected-by: ../../telemetry/visits
 # affected-by: ../blue_eel
 # affected-by: ../blue_eel_bevy
 # affected-by: ../blue_eel_cloudflare

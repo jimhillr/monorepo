@@ -107,6 +107,10 @@
   Cache-Control: public, max-age=0, must-revalidate
   X-Robots-Tag: noindex, nofollow
 
+/usage
+  Cache-Control: public, max-age=0, must-revalidate
+  X-Robots-Tag: noindex, nofollow
+
 /personas
   Cache-Control: public, max-age=0, must-revalidate
   X-Robots-Tag: noindex, nofollow

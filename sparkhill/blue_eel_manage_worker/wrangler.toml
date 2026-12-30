@@ -97,6 +97,10 @@ GUARDIAN_SIGN_UP = "on"
 # what waits is dropped after 7 days. Off since Jim, 2026-12-22 ("Land
 # with emails off"); turning it on is a needs-human PR.
 GUARDIAN_MAIL = "off"
+# Counting how many signed-in adults used Blue Eel in 30 days (sparkhill
+# decision 0010, src/usage.rs). "off" until the learner notice says the date
+# of an adult's last sign-in is used for it; a test holds the two together.
+COUNT_ADULTS = "off"
 # How Blue Eel is doing, for the runway bar (src/health.rs): the report
 # `cost health` makes, which the deploy puts here (cost/docs/health.md).
 # Empty means nobody knows, so the bar is gray.
@@ -177,6 +181,28 @@ namespace_id = "1011"
   [ratelimits.simple]
   limit = 30
   period = 60
+
+# One IP address on /api/visit and /api/crash, which need no sign-in: a page
+# sends one visit a load, and a class behind one address opens Blue Eel
+# together (sparkhill decision 0010, src/usage.rs).
+[[ratelimits]]
+name = "USAGE_IP_LIMITER"
+namespace_id = "1014"
+
+  [ratelimits.simple]
+  limit = 60
+  period = 60
+
+# How much Blue Eel is used, as numbers (sparkhill decision 0010,
+# src/usage/object.rs): one object. Its alarm is in alarms.toml.
+[[durable_objects.bindings]]
+name = "USAGE"
+class_name = "Usage"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Usage"]
+
 # Delete my account (src/closing.rs, auth_sdk decision 0008): the account
 # service, which has no public address and calls back over a binding of its
 # own (BLUE_EEL in auth_sdk/account_worker/wrangler.toml). That Worker must

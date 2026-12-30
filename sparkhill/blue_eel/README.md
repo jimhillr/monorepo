@@ -82,6 +82,16 @@ original. `/money` (`src/pages/money.rs`) says
 where the money goes. What each feature does when the free hosting runs
 short is in [`../docs/degradation.toml`](../docs/degradation.toml).
 
+### Counting use
+
+[`src/usage.rs`](src/usage.rs) tells Blue Eel's own server that a page
+opened and, on a signed-in adult's page, that it broke
+([decision 0010](../docs/decisions/0010-count-use-without-tracking.md),
+SPRK-039). It waits until the page is idle and has read whether a learner's
+session is running, and sends nothing while one is. The native app has none
+of it. The admin's **Usage** page (`/usage`,
+[`src/experts/usage.rs`](src/experts/usage.rs)) shows the numbers.
+
 ### Seasonal touch
 
 A few snowflakes, petals, suns or leaves in the header, from the shared
@@ -289,7 +299,7 @@ Learners shared with me (`/shared-learners`),
 Tracings, Feedback, Letters (`/lettering`), Contact sheets, Setup links,
 the Practice lab (`/practice-lab`, `src/experts/lab.rs`, the experts'
 modes that Practice settings used to show everyone) and, for the admin,
-Experts (`/experts`, who may use them), Flags (`/flags`) and Agent access
+Experts (`/experts`, who may use them), Usage (`/usage`, how many people use Blue Eel), Flags (`/flags`) and Agent access
 (`/agent-access#<code>`, `src/experts/agents.rs`: the shared
 `feedback_manage` page where the admin lets an agent read the experts'
 feedback for an hour; `e2e/agent-access.spec.ts` runs it against the real

@@ -1027,3 +1027,18 @@
   opacity: 0.6;
   cursor: progress;
 }
+
+/* The admin's Usage page (src/experts/usage.rs). */
+.usage h2 {
+  margin-top: var(--ds-space-6);
+  font-size: var(--ds-text-lg);
+}
+
+.usage ul {
+  margin: var(--ds-space-2) 0;
+  padding-left: var(--ds-space-5);
+}
+
+.usage th[scope="row"] {
+  white-space: nowrap;
+}

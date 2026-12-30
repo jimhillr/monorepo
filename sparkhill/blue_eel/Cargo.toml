@@ -66,6 +66,8 @@ dirs = { version = "6", optional = true }
 # The experts' pages call the API Worker with it (fetch). The
 # shared access pages already use it.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
+# Whether a page load starts a visit (src/usage.rs). No dependencies.
+telemetry_visits = { path = "../../telemetry/visits" }
 reqwest = { version = "0.13", default-features = false }
 # Blue Eel's own JavaScript files (src/device.rs), loaded as modules
 # instead of run with eval, so the CSP needs no 'unsafe-eval' (SPK-T15).
@@ -89,6 +91,7 @@ serde = { version = "1", features = ["derive"] }
 toml = { version = "1", default-features = false, features = ["parse", "serde", "std"] }
 
 [dev-dependencies]
+telemetry_visits = { path = "../../telemetry/visits" }
 # Runs one of the native app's requests in a test (src/native/servers.rs).
 tokio = { version = "1", features = ["rt", "net", "time"] }
 # Plays Auth0 for a sign-in in the native app's window

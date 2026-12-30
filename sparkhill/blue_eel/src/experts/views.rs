@@ -26,6 +26,7 @@ use crate::experts::setup::SetupPage;
 use crate::experts::sheets::SheetsPage;
 use crate::experts::start::StartPage;
 use crate::experts::tracings::TracingsView;
+use crate::experts::usage::UsagePage;
 use crate::experts::whats_new::wire::View as NewsView;
 use crate::experts::whats_new::{AdminNews, use_opened};
 
@@ -45,6 +46,9 @@ pub enum Page {
     /// Blue Eel's per-user flags (`auth_sdk` decision 0007): the admin
     /// only (`appoint`).
     Flags,
+    /// How much Blue Eel is used (sparkhill decision 0010): the admin only
+    /// (`appoint`).
+    Usage,
     /// What agents ask to read of the experts' feedback (feedback decision
     /// 0001 item 4): the admin only (`appoint`).
     Agents,
@@ -72,6 +76,7 @@ impl Page {
         Page::Admin,
         Page::Experts,
         Page::Flags,
+        Page::Usage,
         Page::Agents,
         Page::Start,
         Page::Questions,
@@ -94,6 +99,7 @@ impl Page {
             Page::Admin => View::AdminInbox,
             Page::Experts => View::Experts,
             Page::Flags => View::Flags,
+            Page::Usage => View::Usage,
             Page::Agents => View::AgentAccess,
             Page::Start => View::StartHere,
             Page::Questions => View::Questions,
@@ -116,6 +122,7 @@ impl Page {
             Page::Admin => page_head::ADMIN_INBOX,
             Page::Experts => page_head::EXPERTS,
             Page::Flags => page_head::FLAGS,
+            Page::Usage => page_head::USAGE,
             Page::Agents => page_head::AGENT_ACCESS,
             Page::Start => page_head::START_HERE,
             Page::Questions => page_head::QUESTIONS,
@@ -139,6 +146,7 @@ impl Page {
             Page::Admin => Route::AdminInbox {},
             Page::Experts => Route::Experts {},
             Page::Flags => Route::Flags {},
+            Page::Usage => Route::Usage {},
             Page::Agents => Route::AgentAccess {
                 code: String::new(),
             },
@@ -163,6 +171,7 @@ impl Page {
             Page::Admin => "Inbox",
             Page::Experts => "Experts",
             Page::Flags => "Flags",
+            Page::Usage => "Usage",
             Page::Agents => "Agent access",
             Page::Start => "Start here",
             Page::Questions => "Questions",
@@ -189,6 +198,9 @@ impl Page {
             }
             Page::Flags => {
                 "Where Blue Eel's admin turns a feature on for everyone, for no one, or only for the experts listed."
+            }
+            Page::Usage => {
+                "Where Blue Eel's admin sees how many people use it, as numbers only, and what broke."
             }
             Page::Agents => {
                 "Where Blue Eel's admin lets an agent read the experts' notes and answers, without names, for one hour."
@@ -223,7 +235,13 @@ impl Page {
     pub fn admin_only(self) -> bool {
         matches!(
             self,
-            Page::Admin | Page::Experts | Page::Flags | Page::Agents | Page::Support | Page::Inbox
+            Page::Admin
+                | Page::Experts
+                | Page::Flags
+                | Page::Usage
+                | Page::Agents
+                | Page::Support
+                | Page::Inbox
         )
     }
 
@@ -336,6 +354,7 @@ pub fn Workspace(name: String, admin: bool, waiting: usize, token: Token, page: 
                 Page::Flags => rsx! {
                     FlagsAdmin { url: crate::experts::api_url(wire::flags::FLAGS_PATH), token: token.0.clone() }
                 },
+                Page::Usage => rsx! { UsagePage { token: token.0.clone() } },
                 Page::Agents => rsx! { AgentsPage { token: token.0.clone() } },
                 // Same origin: the Worker that serves Blue Eel answers them
                 // (user feedback phase 6, ../../blue_eel_manage_worker/src/help_desk.rs).
@@ -514,6 +533,7 @@ mod tests {
         contains(Page::Admin, ">Inbox</h1>");
         contains(Page::Experts, "People and access");
         contains(Page::Flags, ">Flags</h1>");
+        contains(Page::Usage, ">Usage</h1>");
         contains(Page::Agents, ">Agent access</h1>");
         contains(Page::Sheets, "<h1>Contact sheets</h1>");
         contains(Page::Setup, "<h1>Setup links</h1>");

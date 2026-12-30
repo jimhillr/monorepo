@@ -50,6 +50,9 @@ pub struct SessionState {
     /// The sign-in of an account its owner deleted: while it is set the
     /// app shows only Keep my account (`components/your_account.rs`).
     pub closed: Signal<Option<SignIn>>,
+    /// Blue Eel has read what this device keeps, so `phase` says whether a
+    /// learner's session is running (`usage.rs`).
+    pub started: Signal<bool>,
     /// This load came back from a sign-in that is still being finished:
     /// the page says so in place of the signed-out home page.
     pub finishing: Signal<bool>,
@@ -69,6 +72,7 @@ impl SessionState {
             role: Signal::new(None),
             reloaded: Signal::new(false),
             closed: Signal::new(None),
+            started: Signal::new(false),
             finishing: Signal::new(
                 try_consume_context::<CameBack>().is_some_and(|CameBack(came_back)| came_back),
             ),
@@ -428,10 +432,11 @@ pub fn SessionBar() -> Element {
     // Only inside the router: the app always has one, a test may not.
     let router = try_use_context::<dioxus::router::RouterContext>();
     let nav = router.as_ref().map(|_| navigator());
-    let mut finishing = state.finishing;
+    let (mut started, mut finishing) = (state.started, state.finishing);
     use_future(move || async move {
         start_up(state, experts, nav).await;
         finishing.set(false);
+        started.set(true);
     });
     let mut reloaded = state.reloaded;
 

@@ -1,0 +1,6 @@
+surface = "api"
+path = "/api/visit"
+methods = ["POST"]
+access = "public"
+data = "public"
+notes = "A page says it opened (src/usage.rs, sparkhill decision 0010). No token. Only a same-origin POST of JSON from Blue Eel's own pages, at most 60 a minute per IP (USAGE_IP_LIMITER). The body is one yes or no, whether a visit starts; any other field is a 400. Do Not Track, Global Privacy Control, tests and crawlers are answered and dropped. The address and the browser's name are hashed with the day's random salt into a sketch and never stored; two numbers stay when the UTC day ends. Risk SPK-T39."

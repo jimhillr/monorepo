@@ -11,3 +11,4 @@
 | [0007](0007-views-by-role.md) | Blue Eel shows one view per role, navigated from the left | Accepted |
 | [0008](0008-journeys-by-actor.md) | Blue Eel starts as a visitor's app, and one account grows into each role | Accepted |
 | [0009](0009-native-apps.md) | Blue Eel gets native apps, built from the web app's own code | Accepted |
+| [0010](0010-count-use-without-tracking.md) | Blue Eel counts its use without tracking anyone, and never a learner's session | Proposed |

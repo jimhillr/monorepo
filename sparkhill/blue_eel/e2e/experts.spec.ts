@@ -79,7 +79,7 @@ test('the admin starts on Inbox, which says how many wait and opens each inbox',
   const inbox = page.getByRole('main').getByRole('list');
   await expect(inbox.getByRole('listitem').filter({ hasText: 'Support requests' })).toContainText('1 waiting');
   await expect(inbox.getByRole('listitem').filter({ hasText: 'Access requests' })).toContainText('2 waiting');
-  expect(await viewNames(page)).toEqual(['Inbox', 'Experts', 'Flags', 'Agent access', 'Support', "People's feedback", ...EXPERT_VIEWS, 'Help', 'Ask for help', 'Send feedback', 'Privacy', 'Sign out']);
+  expect(await viewNames(page)).toEqual(['Inbox', 'Experts', 'Usage', 'Flags', 'Agent access', 'Support', "People's feedback", ...EXPERT_VIEWS, 'Help', 'Ask for help', 'Send feedback', 'Privacy', 'Sign out']);
 
   // Opening one keeps them signed in, and Back returns to the Inbox.
   await inbox.getByRole('link', { name: /^Access requests/ }).click();
@@ -198,7 +198,7 @@ for (const width of [390, 1280]) {
     test('every expert view fits the screen, and its selects are big enough to tap', async ({ page }) => {
       await page.goto('/');
       await signInAsExpert(page, { admin: true });
-      for (const view of ['Inbox', 'Experts', 'Flags', 'Agent access', ...EXPERT_VIEWS]) {
+      for (const view of ['Inbox', 'Experts', 'Usage', 'Flags', 'Agent access', ...EXPERT_VIEWS]) {
         await goToView(page, new RegExp(`^${view}`));
         // The view draws its heading, or says the (mocked, empty) server failed.
         const main = page.getByRole('main').first();

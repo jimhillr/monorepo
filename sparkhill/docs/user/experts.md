@@ -22,7 +22,7 @@ bar once you sign in; learners, parents and teachers never need them.
    **Admin**), with the email you signed in with, and the left bar lists your views: **Start here**, **Questions**, **Learners shared with
    me**, **Tracings**, **Feedback**, **Letters**, **Contact sheets**,
    **Setup links** and **Practice lab**. The admin has no **Start here**, and
-   gets **Inbox**, **Experts**, **Flags**, **Agent access**, **Support** and
+   gets **Inbox**, **Experts**, **Usage**, **Flags**, **Agent access**, **Support** and
    **People's feedback** above the rest. On a phone the left bar is behind the menu button at the
    top left. Each view has its own address, so Back works and you can
    bookmark one. Your sign-in lasts until you reload the page or sign
@@ -348,9 +348,24 @@ There are two levels, and the page says what each can do:
 - **Tester** only sees Blue Eel as someone else, on sample data: see
   [Personas](#how-to-see-blue-eel-as-someone-else-personas-the-admin-and-testers).
 
+## How to see how many people use Blue Eel (Usage, the admin)
+
+Only the admin has **Usage**, under **Experts** in the left bar. It shows
+numbers, never who:
+
+- **Last 30 days**: visits, visitors as a range, and how many adults signed
+  in (**not counted yet** until the notice guardians agree to says so).
+  Visitors are a range because one day is never matched to another.
+- **Each day**: visitors and visits. A day ends at midnight UTC.
+- **Crashes**: when a signed-in adult's page broke, the page, the line of
+  code, the version and how often, for 90 days.
+
+Nothing is counted during a learner's session, in the native app, or in a
+browser that asks not to be, so the numbers are a little low.
+
 ## How to turn a feature on for a few people (Flags, the admin)
 
-Only the admin has **Flags**, under **Experts** in the left bar. It turns
+Only the admin has **Flags**, under **Usage** in the left bar. It turns
 a feature that is off for everyone on for the experts who should try it
 first. The flags are:
 

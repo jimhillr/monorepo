@@ -136,6 +136,24 @@ sources = []
 notes = "Send feedback: same-origin POST only, 5 a minute per IP; what the grown-up picked and typed, the page path and the build (feedback_worker)."
 
 [[endpoint]]
+path = "/api/visit"
+access = "site-only"
+sources = []
+notes = "A page says it opened: same-origin POST only, 60 a minute per IP; one yes or no, kept as daily totals (decision 0010)."
+
+[[endpoint]]
+path = "/api/crash"
+access = "site-only"
+sources = []
+notes = "A signed-in adult's page says it broke: same-origin POST only, the same limit; a page name, a line of code and the version, kept as counts for 90 days (decision 0010)."
+
+[[endpoint]]
+path = "/api/usage"
+access = "site-only"
+sources = []
+notes = "Sign-in pass, the admin only: the Usage page's numbers (decision 0010)."
+
+[[endpoint]]
 path = "/api/support"
 access = "site-only"
 sources = []
