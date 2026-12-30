@@ -155,16 +155,22 @@ test('the sample guide is in the committed page', async () => {
 });
 
 /**
- * Decision 0021 step 5: Schedule, Watch and How it works each have a page
- * of their own (`schedule.html`, `watch.html`, `how-it-works.html`), the
+ * Decision 0021 step 5: Threats, Schedule, Watch and How it works each
+ * have a page of their own (`threats.html`, `schedule.html`, `watch.html`,
+ * `how-it-works.html`), the
  * bundled index with that place prerendered (cli/src/places). The dev
  * server has no such pages, so these serve the dev index with the
  * committed fixtures in it, which a CLI test keeps the same as what the
- * deploy writes for the sample guide (with the watch plan fixture) and the
- * sample record.
+ * deploy writes for the sample guide (with the watch plan fixture), the
+ * sample record and the sample threats file.
  */
+const threats = readFileSync(join(__dirname, 'fixtures', 'threats-chi.json'), 'utf8');
 const watch = JSON.parse(readFileSync(join(__dirname, 'fixtures', 'watch-chi.json'), 'utf8'));
 const PLACES = [
+  {
+    path: '/threats', file: 'threats.html', label: 'Threats', section: 'section.threats', waitsFor: '**/threats/CHI.json',
+    selectors: ['.masthead-inner', '.site-nav', '#threats-title', '.threat-estimate', '.threat-key', '.threat-list li:nth-child(1)', '.threat-list li:nth-child(2)', '.threat-why', '.disagree-button', '.week-source'],
+  },
   {
     path: '/schedule', file: 'schedule.html', label: 'Schedule', section: 'section.week-ahead', waitsFor: '**/rooting.json',
     selectors: ['.masthead-inner', '.site-nav', '#week-ahead-title', '.week-games li:nth-child(1)', '.week-games li:nth-child(2)', '.week-source'],
@@ -206,6 +212,9 @@ async function servePlace(page: Page, place: (typeof PLACES)[number], sheet = tr
   );
   await page.route('**/rooting.json', (route) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...sample, watch }) }),
+  );
+  await page.route('**/threats/CHI.json', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: threats }),
   );
 }
 

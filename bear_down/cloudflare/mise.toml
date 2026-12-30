@@ -161,9 +161,15 @@ fi
 "$cli" record score --entries target/record-d1.json --out "$site/record.json" \\
   --live "${DEPLOY_URL:-https://bear-down.jimhillr.com}/rooting.json" \\
   --published "$site/archive/published.json"
-# The guide into index.html, and each of the app's other places (schedule,
-# watch, how it works with the record just scored) into a page of its own
-# (decision 0021 step 5).
+# Each team's biggest threats (BEAR-030): /threats/<team>.json, the rows
+# behind the Threats place, before `page` prerenders the Bears' list from
+# theirs. With six weeks of the regular season left or fewer: about 3
+# minutes on four cores before week 13 and half a minute before week 17.
+# Before that the files say when the list opens, in no time.
+"$cli" threats --site "$site"
+# The guide into index.html, and each of the app's other places (threats,
+# schedule, watch, how it works with the record just scored) into a page
+# of its own (decision 0021 step 5).
 "$cli" page --guide "$site/rooting.json" --index "$site/index.html" --site "$site" --record "$site/record.json"
 # The standings page (decision 0018): it links the pages.css and pages.js `page` just
 # wrote, and writes a page that says so when nflverse doesn't answer.

@@ -383,11 +383,11 @@ net is, including when the net is close to zero.
   hard to find things"
   ([decision 0021](decisions/0021-one-menu-and-a-place-for-everything.md)).
 - Accept: every page of the site carries the same menu, with the same
-  seven places in the same order and words (Picks, Schedule, Watch,
-  Standings, Injuries, Stats, How it works), and marks the one being
-  read. Picks, Schedule, Watch and How it works change in place inside
-  the app, each with its own address (`/schedule`, `/watch`,
-  `/how-it-works`) that can be shared and
+  nine places in the same order and words (Picks, Threats, Schedule,
+  Watch, Standings, Matchups, Injuries, Stats, How it works), and marks
+  the one being read. Picks, Threats, Schedule, Watch and How it works
+  change in place inside the app, each with its own address (`/threats`,
+  `/schedule`, `/watch`, `/how-it-works`) that can be shared and
   that the browser's Back button follows; the standings, injuries and
   stats pages, the help page and the money page are static pages that
   carry the same menu and masthead in the app's look (its fonts, colors,
@@ -581,3 +581,41 @@ net is, including when the net is close to zero.
   its words ("Listen free on a computer"). The stations are in
   [core/src/listen.rs](../core/src/listen.rs), with the day they were checked
   on the page.
+
+## BEAR-030: A team's biggest threats in one list
+
+- Priority: should
+- Why: Jim, 2026-12-29: "A list of biggest threats would actually be a
+  cool thing to have in the site for users to provide feedback on as
+  well!" and "there are threats to wildcard, threats to division and
+  threats to #1 seed. I think we can reconcile this all into one list"
+  ([the plan](plans/2026-12-biggest-threats.md)). He saw pictures of the
+  list on 2026-12-30 and chose a page of its own.
+- Accept: **Threats** is in the menu, second, and the site serves
+  `/threats`, a place of the app with the Bears' list prerendered, for
+  any team as `?team=`. The list is the team's rivals in its conference,
+  the biggest threat first: a row is the rival, its total in points of
+  title chance to one decimal (what its wins from here on would cost the
+  team, `bear_down_clinch::swing::rows`), a bar in three parts (the
+  1 seed, the division, a wild card) drawn to the list's biggest row,
+  and the rival's game of the week with the pick Schedule shows for it
+  while the game is still to come. A tap on a row opens one sentence
+  about it and the three parts to two decimals, with this week's game's
+  share. Rows under 0.05 points are counted in one line and not listed,
+  and a rival the team itself plays this week says that game is on
+  Picks. Above the first number the place says the list is an estimate
+  and not a proof, in the words of `swing::BASIS`
+  ([decision 0028](decisions/0028-only-what-can-be-checked.md)'s one
+  exception, approved with the plan), and below it that a pick is a side
+  in a game and the list is why. No side and no clinching answer rests
+  on the list, it names no betting line, and it links nothing off the
+  site. Under the list, "Disagree? Tell us why" opens the shared feedback
+  form, which asks which rival is too high or too low and sends, only on
+  Send, the team, the week and the order shown as codes with what the
+  fan wrote (topic `threats`, no id). The deploy writes each team's rows
+  to `/threats/<team>.json` with six weeks of the regular season left or
+  fewer; before that the place says after which week the list opens,
+  after the regular season that no rival has a game left, and a games
+  file that can't be read never fails the build. The app's list reads
+  the same as the prerendered one, fits a phone without scrolling
+  sideways, and passes axe.

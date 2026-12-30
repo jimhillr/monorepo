@@ -328,7 +328,7 @@ team's seeds in any week, by divide and conquer
 estimate, not a proof**: a tie that gets past conference record counts as a
 coin toss, until
 [the exact tables](../issues/provable-7-exact-tables-from-week-1.md) are in. No
-page reads it, and no side rests on it.
+side rests on it.
 `cargo run --release -p bear_down_cli -- swings --week 1` prints it, with what it rests on first.
 
 [`swing::rows`](src/swing/rivals.rs) reads the same tables by rival and not
@@ -336,6 +336,7 @@ by game: a row for each rival of a team, which is what the rival's wins from
 here on cost the team at each line between two seeds
 ([the plan](../docs/plans/2026-12-biggest-threats.md)). A game's swing is
 split by which of its two teams ends next to ours, and a rival's row is the
-sum of its parts. The same estimate, and no page reads it yet.
+sum of its parts. The same estimate. The Threats place shows it, as an
+estimate (BEAR-030), and no side rests on it.
 `cargo run --release -p bear_down_cli -- threats --team CHI --week 1` prints
 the rows, the biggest first.

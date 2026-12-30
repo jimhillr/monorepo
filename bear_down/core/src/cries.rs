@@ -100,6 +100,7 @@ mod tests {
             "Bear Down: which NFL games to root for this week"
         );
         assert_eq!(place_title(Place::Schedule, "CHI"), "Schedule: Bear Down");
+        assert_eq!(place_title(Place::Threats, "CHI"), "Threats: Bear Down");
         assert_eq!(place_title(Place::Watch, "KC"), "Watch: Chiefs Kingdom");
         assert_eq!(place_title(Place::How, "XYZ"), "How it works: Bear Down");
         for cry in ALL {

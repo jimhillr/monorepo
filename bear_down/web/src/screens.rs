@@ -1,5 +1,6 @@
 //! The guide, the schedule, the menu, the footer, How it works and, in
-//! `screens/`, past weeks, picking a team and the watch plan on the
+//! `screens/`, past weeks, picking a team, the threats list and the watch
+//! plan on the
 //! pretend device
 //! ([`design_system_pretend_device`](../../../design_system/pretend_device/README.md)):
 //! what they show for a guide, a clock, a live scoreboard and a record, with no
@@ -14,6 +15,7 @@ mod game_links;
 mod past_weeks;
 mod settled;
 mod teams;
+mod threats;
 mod watch;
 
 use design_system_pretend_device::Screen;
@@ -1054,7 +1056,7 @@ fn menu(place: Place, team: &str) -> Screen {
     Screen::new(MenuAt, props, &[])
 }
 
-/// The eight places in order, the one being read marked, and the static
+/// The nine places in order, the one being read marked, and the static
 /// pages linked for the fan's team: the standings (BEAR-019), the team's
 /// game in the injury reports (BEAR-020) and its stats (BEAR-021).
 #[test]
@@ -1067,6 +1069,7 @@ fn the_menu_links_every_place_and_the_static_pages_for_the_team() {
         words,
         [
             "Picks",
+            "Threats",
             "Schedule",
             "Watch",
             "Standings",
@@ -1089,6 +1092,7 @@ fn the_menu_links_every_place_and_the_static_pages_for_the_team() {
             .unwrap_or_else(|| panic!("no {place}"))
     };
     assert_eq!(href("Standings"), "/standings");
+    assert_eq!(href("Threats"), "/threats");
     assert_eq!(href("Injuries"), "/injuries#chi");
     assert_eq!(href("Stats"), "/stats/CHI");
     assert_eq!(href("Matchups"), "/matchups/CHI");

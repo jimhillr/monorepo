@@ -3,13 +3,13 @@ import { join } from 'node:path';
 import { test, expect, appReady, type Page } from './app';
 
 /**
- * BEAR-022 (decision 0021): one menu, the same eight places in the same
- * order, on every page. The app's own places (Picks, Schedule, Watch, How
- * it works) change in place and each has a link; Standings, Matchups,
+ * BEAR-022 (decision 0021): one menu, the same nine places in the same
+ * order, on every page. The app's own places (Picks, Threats, Schedule, Watch,
+ * How it works) change in place and each has a link; Standings, Matchups,
  * Injuries and Stats are static pages that carry the same menu, checked on the live
  * site after each deploy (@smoke) and by the CLI's own tests.
  */
-const PLACES = ['Picks', 'Schedule', 'Watch', 'Standings', 'Matchups', 'Injuries', 'Stats', 'How it works'];
+const PLACES = ['Picks', 'Threats', 'Schedule', 'Watch', 'Standings', 'Matchups', 'Injuries', 'Stats', 'How it works'];
 const menu = (page: Page) => page.getByRole('navigation', { name: 'Site menu' });
 const current = (page: Page) => menu(page).locator('a[aria-current="page"]');
 
@@ -108,7 +108,7 @@ test.describe('one menu on every page', { tag: '@req:BEAR-022' }, () => {
     await expect(page).toHaveURL(/\/standings\?team=DET$/);
     expect(await hrefs()).toEqual([
       '/teams/KC', // the pill names its own team
-      '/teams/DET', '/schedule?team=DET', '/watch?team=DET', '/standings?team=DET',
+      '/teams/DET', '/threats?team=DET', '/schedule?team=DET', '/watch?team=DET', '/standings?team=DET',
       '/matchups/DET', '/injuries?team=DET#det', '/stats/DET', '/how-it-works?team=DET',
       '/stats/KC?team=DET', '/rooting.json', '#marks', '/help?team=DET#privacy',
     ]);
@@ -120,7 +120,7 @@ test.describe('one menu on every page', { tag: '@req:BEAR-022' }, () => {
     // No team, or one that isn't a team, leaves the plain links.
     for (const search of ['', '?team=XYZ']) {
       await Object.getPrototypeOf(page).goto.call(page, `/standings${search}`);
-      expect((await hrefs()).slice(1, 8)).toEqual(['/', '/schedule', '/watch', '/standings', '/matchups', '/injuries', '/stats']);
+      expect((await hrefs()).slice(1, 9)).toEqual(['/', '/threats', '/schedule', '/watch', '/standings', '/matchups', '/injuries', '/stats']);
     }
   });
 

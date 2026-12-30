@@ -23,10 +23,12 @@ use serde::Deserialize;
 
 use crate::time;
 
-/// The shared feedback form's product, topics and rate limit.
+/// The shared feedback form's product, topics and rate limit. `verdict` is
+/// a disagreement with a game's pick (BEAR-010), `threats` one with the
+/// order of a team's Threats list (BEAR-030).
 pub const FEEDBACK_CONFIG: Config = Config {
     product: "bear-down",
-    topics: &["verdict"],
+    topics: &["verdict", "threats"],
     limiter: "FEEDBACK_LIMITER",
 };
 

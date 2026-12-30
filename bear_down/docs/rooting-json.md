@@ -445,6 +445,52 @@ every deploy, about half a minute a week for all 32 teams on 4 cores. The
 index is empty from the season's last week on. Between deploys they stay as
 they were; the page says a week's picks are from the results so far.
 
+## The threats files
+
+`/threats/<team>.json` holds a team's biggest threats, which the Threats
+place reads (BEAR-030, `bear_down_core::threats::File`). It is beside the
+guide and not in it, so the guide and the odds stay as they are.
+
+```json
+{
+  "schema": "bear-down-threats/1",
+  "team": "CHI",
+  "built_at": "2026-12-30T05:00:00Z",
+  "state": "open",
+  "season": 2026,
+  "week": 17,
+  "basis": "An estimate, not a proof: ...",
+  "plays": "DET",
+  "rows": [
+    {
+      "rival": "SF",
+      "one_seed": 0.021,
+      "division": 0.0,
+      "wild_card": 0.009,
+      "game": { "id": "2026_17_SF_SEA", "away": "SF", "home": "SEA", "part": 0.012 }
+    }
+  ]
+}
+```
+
+A row is a rival of the team's conference, the biggest total first, and
+its three numbers are chances between 0 and 1 of the title: what the
+rival's wins from here on cost the team at the 1 seed, the division and a
+wild card (`bear_down_clinch::swing::rows`). A number below zero means the
+rival's wins help. `game` is the rival's game of the week with how much of
+the row it is, and is left out when the rival doesn't play or plays the
+team. `plays` is the rival of its conference the team plays this week.
+`basis` is `swing::BASIS`, the words the page shows above the first
+number. `state` is `open` with those fields, or one of three without
+them: `early` with `opens_after_week`, when more than six weeks of the
+regular season are left; `over` after the regular season; `unavailable`
+when the rows couldn't be worked out.
+
+`bear_down threats --site <site>` (`cli/src/threats.rs`) writes all 32 on
+every deploy, before `bear_down page`: about 3 minutes on four cores
+before week 13 and half a minute before week 17. Between deploys they
+stay as they were.
+
 ## Running the CLI
 
 From `bear_down/`:

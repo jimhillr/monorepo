@@ -30,14 +30,35 @@ pub fn takes_feedback(host: &str) -> bool {
     host != "pages.dev" && !host.ends_with(".pages.dev")
 }
 
-/// What the shared form is told about Bear Down. The Worker checks the same
-/// name and topic (`FEEDBACK_CONFIG` in `../../live/src/fans.rs`; a test
-/// keeps them in step). One topic, so the form doesn't ask for it.
+/// What the shared form is told about Bear Down under a game. The Worker
+/// checks the same name and topics (`FEEDBACK_CONFIG` in
+/// `../../live/src/fans.rs`; a test keeps them in step). One topic to a
+/// form, so the form doesn't ask for it.
 pub fn product() -> Product {
     Product {
         name: "bear-down".to_string(),
         build: env!("CARGO_PKG_VERSION").to_string(),
         topics: vec![Topic::new("verdict", "The verdict")],
+    }
+}
+
+/// The same under the Threats list (BEAR-030), whose topic is its own.
+pub fn threats_product() -> Product {
+    Product {
+        topics: vec![Topic::new("threats", "The threats list")],
+        ..product()
+    }
+}
+
+/// What a disagreement with the Threats list says it is about, as short
+/// codes (`bear_down_core::threats::List::item` and `shown`): the team and
+/// week, and the order the list showed. No A/B arm: the list has one
+/// version.
+pub fn threats_about(item: &str, shown: &str) -> About {
+    About {
+        item: item.to_string(),
+        shown: shown.to_string(),
+        variant: None,
     }
 }
 
@@ -250,8 +271,73 @@ mod tests {
         let worker = include_str!("../../live/src/fans.rs");
         let product = product();
         assert!(worker.contains(&format!("product: \"{}\"", product.name)));
-        assert!(worker.contains(&format!("topics: &[\"{}\"]", product.topics[0].id)));
+        assert!(worker.contains(&format!(
+            "topics: &[\"{}\", \"{}\"]",
+            product.topics[0].id,
+            threats_product().topics[0].id
+        )));
         assert!(worker.contains(EXPOSURE_PATH));
+    }
+
+    /// BEAR-030: a disagreement with the Threats list names the team, the
+    /// week and the order shown, and every team's longest list fits the
+    /// shared model's codes.
+    #[test]
+    fn a_disagreement_with_the_threats_names_the_team_week_and_order() {
+        use bear_down_core::threats::{List, Row};
+        let row = |rival: &str| Row {
+            rival: rival.to_string(),
+            one_seed: 0.01,
+            division: 0.0,
+            wild_card: 0.0,
+            game: None,
+        };
+        let list = |rivals: &[&str]| List {
+            season: 2026,
+            week: 17,
+            basis: String::new(),
+            plays: None,
+            rows: rivals.iter().map(|rival| row(rival)).collect(),
+        };
+        let product = threats_product();
+        let form = Form {
+            note: "The Vikings are too low".to_string(),
+            ..Form::for_product(&product)
+        };
+        let short = list(&["SF", "MIN"]);
+        let about = threats_about(&short.item("CHI"), &short.shown());
+        assert_eq!(
+            form.preview_on(&product, "/threats?team=KC", Some(&about))
+                .unwrap_or_default(),
+            format!(
+                r#"{{"product":"bear-down","build":"{}","page":"/threats","topic":"threats","note":"The Vikings are too low","about":{{"item":"CHI.2026_17.threats","shown":"SF-MIN"}}}}"#,
+                env!("CARGO_PKG_VERSION")
+            )
+        );
+        for conference in [&crate::teams::ALL[..16], &crate::teams::ALL[16..]] {
+            for team in conference {
+                // The longest list a team can have: all 15 other teams of
+                // a conference, whichever the names.
+                let rivals: Vec<&str> = crate::teams::ALL
+                    .iter()
+                    .copied()
+                    .filter(|rival| rival != team)
+                    .rev()
+                    .take(15)
+                    .collect();
+                let long = list(&rivals);
+                let about = threats_about(&long.item(team), &long.shown());
+                let form = Form::for_product(&product);
+                assert!(
+                    form.preview_on(&product, "/threats", Some(&about)).is_ok(),
+                    "{team}: {}",
+                    long.shown()
+                );
+            }
+        }
+        let empty = list(&[]);
+        let about = threats_about(&empty.item("CHI"), &empty.shown());
+        assert!(form.preview_on(&product, "/threats", Some(&about)).is_ok());
     }
 
     #[test]

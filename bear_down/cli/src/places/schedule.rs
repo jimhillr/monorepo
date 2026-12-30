@@ -138,14 +138,8 @@ fn upcoming(game: &GameEntry, guide: &Guide, now: f64) -> String {
     );
     let (matters, pick) = if status == kickoff::Status::Played {
         (words::UPDATING.to_string(), false)
-    } else if let Some(answer) = answer(guide, game) {
-        schedule_words::proven(&answer, team)
     } else {
-        matters_label(
-            &game.champion,
-            by_rules(guide, game),
-            no_side(guide, game).filter(|_| !own),
-        )
+        pick(guide, game)
     };
     let _ = write!(
         html,
@@ -169,6 +163,23 @@ fn upcoming(game: &GameEntry, guide: &Guide, now: f64) -> String {
         escape(&matters)
     );
     html
+}
+
+/// The pill on a game still to come, and whether it holds a pick: what
+/// the calculator says of it, or else the rules' side before the odds' own.
+/// The Threats place says the same under a rival's name.
+pub(super) fn pick(guide: &Guide, game: &GameEntry) -> (String, bool) {
+    let team = guide.team.as_str();
+    let own = game.away == team || game.home == team;
+    if let Some(answer) = answer(guide, game) {
+        schedule_words::proven(&answer, team)
+    } else {
+        matters_label(
+            &game.champion,
+            by_rules(guide, game),
+            no_side(guide, game).filter(|_| !own),
+        )
+    }
 }
 
 /// A finished game (`FinalGame`): the score and what it meant, opening

@@ -3,7 +3,8 @@
 //! ([the plan](../../../docs/plans/2026-12-picks-from-week-one.md)).
 //!
 //! **This isn't a proof, and nothing from it may be called one**: see
-//! [`BASIS`]. No page reads it yet.
+//! [`BASIS`]. The Threats place shows its rows by rival, as an estimate
+//! (BEAR-030), and no side rests on it.
 //!
 //! Every game left goes the way of the yearly curve
 //! ([`Yearly::season_chance`]), and the sum over all finishes is worked out

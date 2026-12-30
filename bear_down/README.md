@@ -59,6 +59,9 @@ can still meet in the playoffs, in which round and on which seeds, from
 results and tiebreakers alone (BEAR-027).
 `bear_down ahead --dir <dir>` writes the same for every week still to come,
 from the results so far (BEAR-025); the deploy builds it into `ahead/`.
+`bear_down threats --site <dir>` writes each team's biggest threats to
+`<dir>/threats/<team>.json` (BEAR-030), with six weeks of the regular
+season left or fewer; `--team CHI` prints one team's rows.
 The decisions are recorded in [docs/decisions](docs/decisions/README.md) and
 the remaining work to build v1 is listed in [issues/](issues/).
 

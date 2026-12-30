@@ -1,6 +1,6 @@
 //! A page for each of the app's own places (decision 0021, step 5):
-//! `schedule.html`, `watch.html` and `how-it-works.html`, served at
-//! `/schedule`, `/watch` and `/how-it-works`. Each is the bundled
+//! `threats.html`, `schedule.html`, `watch.html` and `how-it-works.html`,
+//! served at `/threats`, `/schedule`, `/watch` and `/how-it-works`. Each is the bundled
 //! `index.html`, so the same app runs on it, with that place prerendered
 //! in the app's markup instead of the rooting guide, and its own title,
 //! description and canonical address. So each place reads before the app
@@ -9,6 +9,7 @@
 
 mod how;
 mod schedule;
+mod threats;
 mod watch;
 
 use std::path::Path;
@@ -17,6 +18,7 @@ use anyhow::Context;
 use bear_down_core::BEARS;
 use bear_down_core::cries::place_title;
 use bear_down_core::nav::{ITEMS, Place};
+use bear_down_core::threats::File as Threats;
 
 use crate::page::{END, SITE_URL, START};
 use crate::prerender::shell;
@@ -30,9 +32,19 @@ pub fn places() -> impl Iterator<Item = Place> {
     ITEMS.into_iter().filter(|place| place.file().is_some())
 }
 
+/// What a place reads beside the guide: the scored record for How it
+/// works, and the team's threats file for Threats. Either can be missing.
+#[derive(Clone, Copy, Default)]
+pub struct Beside<'a> {
+    pub record: Option<&'a Report>,
+    pub threats: Option<&'a Threats>,
+}
+
 /// `place` as the app first draws it, inside `<div id="prerender">`.
-pub fn render(guide: &Guide, place: Place, record: Option<&Report>) -> String {
+pub fn render(guide: &Guide, place: Place, beside: Beside<'_>) -> String {
+    let record = beside.record;
     let body = match place {
+        Place::Threats => threats::body(guide, beside.threats),
         Place::Schedule => schedule::body(guide),
         Place::Watch => watch::body(guide),
         Place::How => how::body(record),
@@ -44,6 +56,9 @@ pub fn render(guide: &Guide, place: Place, record: Option<&Report>) -> String {
 /// What a search result or a shared link says about `place`.
 fn description(place: Place) -> &'static str {
     match place {
+        Place::Threats => {
+            "Your team's biggest threats in one list: what each rival's wins from here on would cost its Super Bowl chances. An estimate."
+        }
         Place::Schedule => {
             "Every NFL game this week in kickoff order, with its channel and who to root for."
         }
@@ -65,7 +80,7 @@ pub fn page(
     index: &str,
     guide: &Guide,
     place: Place,
-    record: Option<&Report>,
+    beside: Beside<'_>,
     stylesheet: Option<&str>,
 ) -> anyhow::Result<String> {
     let start = index
@@ -78,7 +93,7 @@ pub fn page(
     let mut html = format!(
         "{}{START}\n{}{}",
         &index[..start],
-        render(guide, place, record),
+        render(guide, place, beside),
         &index[end..]
     );
     // The Bears', the default team; the app sets the fan's own (`App`).
@@ -157,6 +172,19 @@ fn bundled_sheet(dir: &Path, stem: &str) -> Option<String> {
     names.pop().map(|name| format!("/assets/{name}"))
 }
 
+/// The guide's team's threats file in `dir`, where `bear_down threats
+/// --site` wrote it before this ran; `None`, said on stderr, when it isn't
+/// there or isn't one. Threats then says the list couldn't be worked out,
+/// and the build goes on.
+fn read_threats(dir: &Path, team: &str) -> Option<Threats> {
+    let path = dir.join(format!("threats/{team}.json"));
+    let read = std::fs::read_to_string(&path)
+        .map_err(|error| error.to_string())
+        .and_then(|json| Threats::parse(&json));
+    read.map_err(|error| eprintln!("bear_down: Threats without {}: {error}", path.display()))
+        .ok()
+}
+
 /// Writes each place's page into `dir`, from the filled `index`.
 pub fn write(
     dir: &Path,
@@ -164,12 +192,17 @@ pub fn write(
     guide: &Guide,
     record: Option<&Report>,
 ) -> anyhow::Result<()> {
+    let threats = read_threats(dir, &guide.team);
+    let beside = Beside {
+        record,
+        threats: threats.as_ref(),
+    };
     for place in places() {
         let sheet = match place {
             Place::Schedule => bundled_sheet(dir, "week_ahead"),
             _ => None,
         };
-        let html = page(index, guide, place, record, sheet.as_deref())?;
+        let html = page(index, guide, place, beside, sheet.as_deref())?;
         let file = place.file().unwrap_or_default();
         let path = dir.join(file);
         std::fs::write(&path, html)
@@ -187,6 +220,11 @@ mod tests {
             .unwrap_or_else(|error| panic!("the sample guide should parse: {error}"))
     }
 
+    fn threats() -> Threats {
+        Threats::parse(include_str!("../../../web/tests/fixtures/threats-chi.json"))
+            .unwrap_or_else(|error| panic!("{error}"))
+    }
+
     fn record() -> Report {
         serde_json::from_str(include_str!("../../../web/public/record.json"))
             .unwrap_or_else(|error| panic!("the sample record should parse: {error}"))
@@ -195,13 +233,17 @@ mod tests {
     #[test]
     fn each_page_is_the_index_with_its_place_prerendered() -> anyhow::Result<()> {
         let index = include_str!("../../../web/index.html");
-        let (guide, record) = (guide(), record());
+        let (guide, record, threats) = (guide(), record(), threats());
+        let beside = Beside {
+            record: Some(&record),
+            threats: Some(&threats),
+        };
         let pages: Vec<(Place, String)> = places()
-            .map(|place| Ok((place, page(index, &guide, place, Some(&record), None)?)))
+            .map(|place| Ok((place, page(index, &guide, place, beside, None)?)))
             .collect::<anyhow::Result<_>>()?;
         assert_eq!(
             pages.iter().map(|(place, _)| *place).collect::<Vec<_>>(),
-            [Place::Schedule, Place::Watch, Place::How]
+            [Place::Threats, Place::Schedule, Place::Watch, Place::How]
         );
         for (place, html) in &pages {
             // The same app runs on it: everything outside the markers and
@@ -223,9 +265,10 @@ mod tests {
                 "{place:?} has the guide's cards"
             );
         }
-        assert!(pages[0].1.contains("id=\"week-ahead\""));
-        assert!(pages[1].1.contains("id=\"watch\""));
-        assert!(pages[2].1.contains("<h3>This season's record</h3>"));
+        assert!(pages[0].1.contains("id=\"threats\""));
+        assert!(pages[1].1.contains("id=\"week-ahead\""));
+        assert!(pages[2].1.contains("id=\"watch\""));
+        assert!(pages[3].1.contains("<h3>This season's record</h3>"));
         Ok(())
     }
 
@@ -251,7 +294,8 @@ mod tests {
         );
         for index in [bundled, &commented] {
             for place in places() {
-                let html = without_comments(&page(index, &guide(), place, None, None)?);
+                let html =
+                    without_comments(&page(index, &guide(), place, Beside::default(), None)?);
                 let (head, _) = html.split_once("</head>").context("no head")?;
                 let title = format!("{}: Bear Down", place.label());
                 let url = format!("{SITE_URL}{}", place.path());
@@ -282,11 +326,15 @@ mod tests {
         guide.watch = Some(serde_json::from_str(include_str!(
             "../../../web/tests/fixtures/watch-chi.json"
         ))?);
-        let record = record();
+        let (record, threats) = (record(), threats());
+        let beside = Beside {
+            record: Some(&record),
+            threats: Some(&threats),
+        };
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../web/tests/fixtures/prerender");
         for place in places() {
             let path = dir.join(place.file().unwrap_or_default());
-            let html = render(&guide, place, Some(&record));
+            let html = render(&guide, place, beside);
             if std::env::var_os("BEAR_DOWN_BLESS").is_some() {
                 std::fs::create_dir_all(&dir)?;
                 std::fs::write(&path, &html)?;
@@ -308,7 +356,7 @@ mod tests {
             index,
             &guide(),
             Place::Schedule,
-            None,
+            Beside::default(),
             Some("/assets/week_ahead-dxh1.css"),
         )?;
         assert!(html.contains(

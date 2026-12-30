@@ -2,7 +2,9 @@
 
 - Status: proposed 2026-12-29, for Jim's review. Jim chose the measure the
   same day ("Yes, write it up") and approved the plan. Step 1, the rows, is
-  built (2026-12-30); the list on the site isn't
+  built (2026-12-30), and so is step 2, the list on the site, as the
+  Threats place (BEAR-030, 2026-12-30). Jim saw three pictures and chose
+  a page of its own, open in full, over a closed line on Picks
 - Asked for by Jim, 2026-12-29: "A list of biggest threats would actually be a
   cool thing to have in the site for users to provide feedback on as well!"
   And: "it is complicated because there are threats to wildcard, threats to
@@ -10,8 +12,9 @@
   list but there is nuance on how we do it."
 - Extends: [decision 0027](../decisions/0027-a-pick-is-proven-from-stated-axioms.md)
   and [threats by seed](2026-12-picks-from-week-one.md#threats-by-seed)
-- To-dos: [the rows for every team in the time a week allows](../../issues/threats-3-rows-for-every-team-in-ten-minutes.md)
-  and [the list on the site](../../issues/threats-2-the-list-on-the-site.md)
+- To-dos: [the rows for every team in the time a week allows](../../issues/threats-3-rows-for-every-team-in-ten-minutes.md),
+  [the list between deploys](../../issues/threats-between-deploys.md) and
+  [the list for the picked week](../../issues/threats-for-the-picked-week.md)
 
 ## Summary
 
@@ -230,16 +233,50 @@ rival, its total, a bar in three parts, and this week's game with the side we
 want. The numbers behind a row are one tap away. Below the list, a "Disagree?
 Tell us why" box asks which rival is too high or too low, and why.
 
-Jim sees a picture before the page is built. Where it goes, how many rivals
-show before a tap and the words are settled with that picture.
+Jim saw three pictures on 2026-12-30 before any page changed, and chose
+"Give it its own Threats page": Picks stays as it is, and the list is a
+place of its own in the menu, second, open in full.
+
+What was built (BEAR-030):
+
+- **Where.** `/threats`, a place of the app like Schedule, prerendered for
+  the Bears. Each team's rows are a static file, `/threats/<team>.json`,
+  which `bear_down threats --site` writes at the deploy. They aren't in
+  the guide, so the odds and the picks are untouched.
+- **When.** All 32 teams, on four cores, 2026: 3 minutes 9 seconds before
+  week 13, 1 minute 37 before week 15, 35 seconds before week 17. So the
+  list is open with six weeks of the regular season left or fewer, and
+  before that the place says after which week it opens. That is a limit
+  of time and not a rule of the method: the rows are the same sum in any
+  week, and [threats-3](../../issues/threats-3-rows-for-every-team-in-ten-minutes.md)
+  moves the opening back toward week 1.
+- **A row.** The rival, the total to one decimal, the bar in three parts
+  drawn to the list's biggest row, and the rival's game of the week. The
+  side named there is the game's pick, the one Schedule shows, and not
+  the row's sign, so the list never gives a second pick. A tap opens a
+  sentence and the parts to two decimals.
+- **Small rows.** Rivals under 0.05 points are counted in one line. Late
+  in a season that is most of them: before week 17 the Bears have two
+  rivals above it.
+- **The team's own game.** The rival a team plays this week often has a
+  row near zero, since the game that counts is the team's own (nuance 4).
+  The place says that game is on Picks.
+- **What it never says.** That no other game can move the seed: the rows
+  leave out strength of victory.
+- **The estimate.** The words of `swing::BASIS` stand above the first
+  number: the one exception to decision 0028 that came with this plan.
+- **Disagree.** The shared feedback form with a topic of its own. It sends
+  the team, the week and the order shown, and no id.
+- **Between deploys** the list stays as it was, and it doesn't follow the
+  week bar yet. Both are to-dos.
 
 ## Steps
 
 1. The rows: the parts of each game in `swing` (`swing::rows`), a
    `bear_down threats` command that prints the rows, the check against the
    swings and against every finish, and the cost. Done 2026-12-30.
-2. [The list on the site](../../issues/threats-2-the-list-on-the-site.md):
-   a picture for Jim, the requirement, the page and the feedback box.
+2. The list on the site: a picture for Jim, the requirement (BEAR-030),
+   the Threats place and the feedback box. Done 2026-12-30.
 3. [The rows for every team in the time a week allows](../../issues/threats-3-rows-for-every-team-in-ten-minutes.md):
    before the list is worked out for all 32 teams in the first half of a
    season.

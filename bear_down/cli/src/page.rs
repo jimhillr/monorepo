@@ -49,8 +49,8 @@ pub struct Args {
     /// The `index.html` to write it into.
     index: String,
     /// Where to write `robots.txt`, `sitemap.xml`, `llms.txt`, the pages of
-    /// the app's own places (`schedule.html`, `watch.html` and
-    /// `how-it-works.html`, `places.rs`), each other team's own page
+    /// the app's own places (`threats.html`, `schedule.html`, `watch.html`
+    /// and `how-it-works.html`, `places.rs`), each other team's own page
     /// (`teams/DET.html`, `team_pages.rs`, from the guides beside it), the money and help pages
     /// (`money.html`, `help.html` and `help/`) and the static pages'
     /// stylesheet and script (`pages.css`, `pages.js`), if anywhere.
@@ -120,7 +120,7 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
         }
         crate::help::write(Path::new(dir))?;
         eprintln!(
-            "bear_down: wrote the schedule, watch and how-it-works pages, {} team pages, robots.txt, sitemap.xml, llms.txt, the money and help pages and their pages.css and pages.js to {dir}",
+            "bear_down: wrote the threats, schedule, watch and how-it-works pages, {} team pages, robots.txt, sitemap.xml, llms.txt, the money and help pages and their pages.css and pages.js to {dir}",
             teams.len()
         );
     }
@@ -169,6 +169,7 @@ pub fn llms(record: Option<&crate::record::report::Report>) -> String {
         .and_then(crate::places::llms_line)
         .map(|line| format!(" {line}"))
         .unwrap_or_default();
+    let threats = Place::Threats.path();
     let schedule = Place::Schedule.path();
     let watch = Place::Watch.path();
     let how = Place::How.path();
@@ -182,6 +183,7 @@ The page opens on the Chicago Bears. Another team's guide is at `/teams/KC` (any
 ## Pages
 
 - [Another team's guide]({SITE_URL}/teams/KC): the same rooting guide for any team, by nflverse abbreviation (KC is the Chiefs)
+- [Threats]({SITE_URL}{threats}): the Bears' rivals in one list, the biggest threat first: what each one's wins from here on would cost the Bears' Super Bowl chances, an estimate, in the last six weeks of the regular season
 - [Schedule]({SITE_URL}{schedule}): every game of the week in kickoff order, with its channel and who a Bears fan should root for
 - [Watch]({SITE_URL}{watch}): the cheapest way to watch the Bears' remaining games at home, with when to subscribe and cancel
 - [How it works]({SITE_URL}{how}): what the model uses and can't see, and its published record scored against what happened.{accuracy}
@@ -190,6 +192,7 @@ The page opens on the Chicago Bears. Another team's guide is at `/teams/KC` (any
 
 - [This week's Bears guide]({SITE_URL}/rooting.json): the record, odds and every game of the week with its swing on each goal and why, as JSON
 - [Another team's guide as JSON]({SITE_URL}/teams/KC.json): the same for any team, by nflverse abbreviation (KC is the Chiefs)
+- [A team's threats]({SITE_URL}/threats/CHI.json): each rival's row behind the Threats page, in chance of winning the Super Bowl by the 1 seed, the division and a wild card, as JSON (`bear-down-threats/1`); any team by nflverse abbreviation
 - [Standings]({SITE_URL}/standings): every division and both conferences' playoff seeding, with the tiebreaker that decides each tie and who has clinched or is eliminated, as HTML; as they stood after a played week at {SITE_URL}/standings/2026-15 (season and week)
 - [Matchups]({SITE_URL}/matchups/CHI): which teams the Bears can still meet in the playoffs, in which round and on which seeds, in the last four weeks of the regular season, as HTML; any team by nflverse abbreviation
 - [Injury reports]({SITE_URL}/injuries): each team's injury report for this week's games (player, position, injury, practice and game status) from nflverse, as HTML; the same as JSON at [injuries.json]({SITE_URL}/injuries.json), and a played week's last reports at {SITE_URL}/injuries/2026-15

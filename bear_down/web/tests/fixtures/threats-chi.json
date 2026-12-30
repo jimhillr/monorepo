@@ -1,0 +1,185 @@
+{
+  "schema": "bear-down-threats/1",
+  "team": "CHI",
+  "built_at": "2026-11-26T23:32:47Z",
+  "state": "open",
+  "season": 2026,
+  "week": 12,
+  "basis": "An estimate, not a proof: teams are compared two at a time, and a tie that gets past head to head, division record and conference record counts as a coin toss. So does a game that already ended tied.",
+  "rows": [
+    {
+      "rival": "SF",
+      "one_seed": 0.043,
+      "division": 0.0,
+      "wild_card": 0.00017,
+      "game": {
+        "id": "2026_12_SEA_SF",
+        "away": "SEA",
+        "home": "SF",
+        "part": 0.00679
+      }
+    },
+    {
+      "rival": "DET",
+      "one_seed": 0.01254,
+      "division": 0.00644,
+      "wild_card": 0.00128
+    },
+    {
+      "rival": "MIN",
+      "one_seed": 0.01036,
+      "division": 0.00557,
+      "wild_card": 0.00383,
+      "game": {
+        "id": "2026_12_ATL_MIN",
+        "away": "ATL",
+        "home": "MIN",
+        "part": 0.00346
+      }
+    },
+    {
+      "rival": "GB",
+      "one_seed": 0.0009,
+      "division": 0.00057,
+      "wild_card": 0.00607,
+      "game": {
+        "id": "2026_12_GB_LA",
+        "away": "GB",
+        "home": "LA",
+        "part": 0.00082
+      }
+    },
+    {
+      "rival": "LA",
+      "one_seed": 0.00049,
+      "division": 0.0,
+      "wild_card": 0.00603,
+      "game": {
+        "id": "2026_12_GB_LA",
+        "away": "GB",
+        "home": "LA",
+        "part": 0.00052
+      }
+    },
+    {
+      "rival": "SEA",
+      "one_seed": -8e-05,
+      "division": 0.0,
+      "wild_card": 0.00502,
+      "game": {
+        "id": "2026_12_SEA_SF",
+        "away": "SEA",
+        "home": "SF",
+        "part": 0.00109
+      }
+    },
+    {
+      "rival": "NYG",
+      "one_seed": 0.00062,
+      "division": 0.0,
+      "wild_card": 0.00024,
+      "game": {
+        "id": "2026_12_NYG_IND",
+        "away": "NYG",
+        "home": "IND",
+        "part": 0.0001
+      }
+    },
+    {
+      "rival": "WAS",
+      "one_seed": 1e-05,
+      "division": 0.0,
+      "wild_card": 0.00036,
+      "game": {
+        "id": "2026_12_WAS_ARI",
+        "away": "WAS",
+        "home": "ARI",
+        "part": 6e-05
+      }
+    },
+    {
+      "rival": "DAL",
+      "one_seed": 0.0,
+      "division": 0.0,
+      "wild_card": 0.0001,
+      "game": {
+        "id": "2026_12_PHI_DAL",
+        "away": "PHI",
+        "home": "DAL",
+        "part": 2e-05
+      }
+    },
+    {
+      "rival": "CAR",
+      "one_seed": 0.0,
+      "division": 0.0,
+      "wild_card": 0.0,
+      "game": {
+        "id": "2026_12_CAR_TB",
+        "away": "CAR",
+        "home": "TB",
+        "part": 0.0
+      }
+    },
+    {
+      "rival": "PHI",
+      "one_seed": 0.0,
+      "division": 0.0,
+      "wild_card": 0.0,
+      "game": {
+        "id": "2026_12_PHI_DAL",
+        "away": "PHI",
+        "home": "DAL",
+        "part": 0.0
+      }
+    },
+    {
+      "rival": "TB",
+      "one_seed": 0.0,
+      "division": 0.0,
+      "wild_card": 0.0,
+      "game": {
+        "id": "2026_12_CAR_TB",
+        "away": "CAR",
+        "home": "TB",
+        "part": 0.0
+      }
+    },
+    {
+      "rival": "NO",
+      "one_seed": 0.0,
+      "division": 0.0,
+      "wild_card": 0.0,
+      "game": {
+        "id": "2026_12_NO_CIN",
+        "away": "NO",
+        "home": "CIN",
+        "part": 0.0
+      }
+    },
+    {
+      "rival": "ATL",
+      "one_seed": 0.0,
+      "division": 0.0,
+      "wild_card": 0.0,
+      "game": {
+        "id": "2026_12_ATL_MIN",
+        "away": "ATL",
+        "home": "MIN",
+        "part": 0.0
+      }
+    },
+    {
+      "rival": "ARI",
+      "one_seed": 0.0,
+      "division": 0.0,
+      "wild_card": 0.0,
+      "game": {
+        "id": "2026_12_WAS_ARI",
+        "away": "WAS",
+        "home": "ARI",
+        "part": 0.0
+      }
+    }
+  ]
+}

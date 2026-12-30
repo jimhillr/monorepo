@@ -26,6 +26,7 @@ pub mod robust;
 pub mod sim;
 pub mod standings;
 pub mod stats;
+pub mod threats;
 pub mod watch;
 pub mod words;
 

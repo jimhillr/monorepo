@@ -1,4 +1,4 @@
-//! The site's one menu (decision 0021): the same eight places, in the same
+//! The site's one menu (decision 0021): the same nine places, in the same
 //! order and words, on every page. The web app draws it from [`ITEMS`];
 //! the prerendered guide and the static pages (standings, matchups, injuries,
 //! stats, help, money) write it with [`html`], so the menu never differs between
@@ -11,6 +11,8 @@ use crate::{BEARS, names};
 pub enum Place {
     /// This week's rooting guide, the page the site opens on.
     Picks,
+    /// The team's rivals in one list, the biggest threat first.
+    Threats,
     /// Every game of the week, in kickoff order.
     Schedule,
     /// The cheapest way to watch the team's remaining games.
@@ -29,8 +31,9 @@ pub enum Place {
 }
 
 /// Every place, in the menu's order.
-pub const ITEMS: [Place; 8] = [
+pub const ITEMS: [Place; 9] = [
     Place::Picks,
+    Place::Threats,
     Place::Schedule,
     Place::Watch,
     Place::Standings,
@@ -46,6 +49,7 @@ impl Place {
     pub fn label(self) -> &'static str {
         match self {
             Self::Picks => "Picks",
+            Self::Threats => "Threats",
             Self::Schedule => "Schedule",
             Self::Watch => "Watch",
             Self::Standings => "Standings",
@@ -62,6 +66,7 @@ impl Place {
     #[must_use]
     pub fn view(self) -> Option<&'static str> {
         match self {
+            Self::Threats => Some("threats"),
             Self::Schedule => Some("schedule"),
             Self::Watch => Some("watch"),
             Self::How => Some("how"),
@@ -74,6 +79,7 @@ impl Place {
     pub fn path(self) -> &'static str {
         match self {
             Self::Picks => "/",
+            Self::Threats => "/threats",
             Self::Schedule => "/schedule",
             Self::Watch => "/watch",
             Self::Standings => "/standings",
@@ -91,6 +97,7 @@ impl Place {
     #[must_use]
     pub fn file(self) -> Option<&'static str> {
         match self {
+            Self::Threats => Some("threats.html"),
             Self::Schedule => Some("schedule.html"),
             Self::Watch => Some("watch.html"),
             Self::How => Some("how-it-works.html"),
@@ -119,7 +126,10 @@ impl Place {
     /// Whether the web app shows the place itself, without loading a page.
     #[must_use]
     pub fn in_app(self) -> bool {
-        matches!(self, Self::Picks | Self::Schedule | Self::Watch | Self::How)
+        matches!(
+            self,
+            Self::Picks | Self::Threats | Self::Schedule | Self::Watch | Self::How
+        )
     }
 
     /// Where the place is, for `team`'s fan: the rooting guide is the
@@ -236,6 +246,7 @@ mod tests {
     fn the_bears_links_are_the_plain_ones() {
         assert_eq!(Place::Picks.href(Some("CHI")), "/");
         assert_eq!(Place::Schedule.href(Some("CHI")), "/schedule");
+        assert_eq!(Place::Threats.href(Some("CHI")), "/threats");
         assert_eq!(Place::Watch.href(None), "/watch");
         assert_eq!(Place::How.href(None), "/how-it-works");
         assert_eq!(Place::Standings.href(Some("CHI")), "/standings");
@@ -251,6 +262,7 @@ mod tests {
     fn another_teams_links_keep_the_team() {
         assert_eq!(Place::Picks.href(Some("DET")), "/teams/DET");
         assert_eq!(Place::Watch.href(Some("DET")), "/watch?team=DET");
+        assert_eq!(Place::Threats.href(Some("DET")), "/threats?team=DET");
         assert_eq!(Place::Stats.href(Some("DET")), "/stats/DET");
         assert_eq!(Place::Matchups.href(Some("DET")), "/matchups/DET");
         assert_eq!(Place::Standings.href(Some("DET")), "/standings?team=DET");
@@ -343,7 +355,13 @@ mod tests {
         let in_app: Vec<Place> = ITEMS.into_iter().filter(|p| p.in_app()).collect();
         assert_eq!(
             in_app,
-            [Place::Picks, Place::Schedule, Place::Watch, Place::How]
+            [
+                Place::Picks,
+                Place::Threats,
+                Place::Schedule,
+                Place::Watch,
+                Place::How
+            ]
         );
     }
 }

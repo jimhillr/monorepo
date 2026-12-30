@@ -205,7 +205,9 @@ toward week 1.
 
 Good. Tell us which number in the list you'd change, or which game we got
 wrong. On **Picks**, open any game, tap **Disagree? Tell us why**, and start
-with "How we pick" and the number.
+with "How we pick" and the number. **Threats** has the same button under its
+list, for a rival you think is too high or too low. That list is an
+estimate, not one of the proofs here, and no pick rests on it.
 
 Past results come from nflverse, a free public NFL data project.
 

@@ -1,5 +1,5 @@
 # bear_down: threat model. Format and rules: standards/docs/security.md
-reviewed = "2026-12-28"
+reviewed = "2026-12-30"
 summary = "Static site of weekly NFL rooting picks, built by a Rust simulator in CI and served from Pages. Fans need no sign-in; /admin, a bundle of its own, signs in Bear Down's own admin (BEAR-T18, BEAR-T20); a live scoreboard Worker (bear_down/live) serves scores from one score source (BALLDONTLIE's free plan, its key a Worker secret), read by the page with no cookies or identifiers; feedback a fan chooses to send ('Disagree? Tell us why') and counts of visits to Picks go to the same Worker on the site's own origin and stay in Bear Down's own D1 database."
 notes = """
 Fan feedback (BEAR-010, docs/plans/2026-11-fan-feedback.md) is the one flow
@@ -9,6 +9,12 @@ the fan taps Send under "Disagree? Tell us why", the shared feedback form's
 body to /api/feedback: the build, the page's path, the team and game,
 the verdict shown, the arm and the reason, at most 500 characters, with
 emails and phone numbers replaced in the browser and again in the Worker.
+The Threats place (BEAR-030) has the same button under its list, with a
+topic of its own (`threats`): it sends the team and week and the order the
+rivals were listed in, as codes the page sets, and no arm. It adds no
+route, table or field. The place itself reads one more static file from
+the site's own origin, /threats/<team>.json, public numbers the deploy
+works out from the schedule.
 The live Worker (live/src/fans.rs) keeps them in Bear Down's own D1
 database: `feedback` holds what the fan typed and the codes the page
 showed, never an address, cookie or id; `exposures` holds only counts a
@@ -211,8 +217,8 @@ surface = "site"
 [[threat]]
 id = "BEAR-T5"
 stride = "tampering"
-what = "Forged feedback, or one fan sending many disagreements from a script, skews the A/B test that decides BEAR-005's line."
-mitigation = "The Worker accepts only known fields and values and rate-limits per IP (BEAR-T16); each send needs a typed reason and a tap; the decision waits for enough feedback per arm and the retro reads the weekly counts, and the line itself only changes through a requirement PR Jim approves."
+what = "Forged feedback, or one fan sending many disagreements from a script, skews the A/B test that decides BEAR-005's line, or what we make of the Threats list (BEAR-030)."
+mitigation = "The Worker accepts only known fields and values and rate-limits per IP (BEAR-T16); each send needs a typed reason and a tap; the decision waits for enough feedback per arm and the retro reads the weekly counts, and the line itself only changes through a requirement PR Jim approves. The Threats list is worked out from results alone: no feedback changes a row, and a change to the method goes to Jim as a proposal first (bear_down/AGENTS.md)."
 surface = "site"
 
 [[threat]]

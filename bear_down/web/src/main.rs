@@ -36,6 +36,7 @@ mod screens;
 mod settled;
 mod sitepass;
 mod teams;
+mod threats;
 mod view;
 mod visits;
 mod watch;
@@ -213,9 +214,10 @@ fn App() -> Element {
     // (`bear_down page`, WEB-201) stays, and hides the app (style.css),
     // until the app has its own guide, then goes in the same frame the
     // app's page appears, so nothing flashes blank or unstyled. How it
-    // works needs the record instead, so `Accuracy` removes it.
+    // works needs the record instead, so `Accuracy` removes it, and
+    // Threats its own file, so `Threats` does.
     use_effect(move || {
-        if rooting.read().is_some() && (prefs.view)() != Place::How {
+        if rooting.read().is_some() && !matches!((prefs.view)(), Place::How | Place::Threats) {
             remove_prerender();
         }
     });
@@ -605,7 +607,8 @@ struct Chosen {
     guide: Option<Result<Rooting, String>>,
 }
 
-/// Picks, Schedule or Watch for the picked week, under the week bar.
+/// Picks, Threats, Schedule or Watch for the picked week, under the week
+/// bar.
 #[component]
 fn PickedWeek(
     /// The guide of the week being played.
@@ -644,6 +647,11 @@ fn PickedWeek(
         .map(|chosen| chosen.week);
     let team = live.team.clone();
     let body = match guide {
+        // The list is for every game left, whatever the week, and its
+        // picks are those of the week being played.
+        _ if place == Place::Threats => rsx! {
+            threats::Threats { key: "{live.team}", rooting: live.clone(), line: arm.line(), now }
+        },
         // The plan is for every game left, whatever the week.
         _ if place == Place::Watch => {
             let game = chosen.as_ref().and_then(|chosen| {

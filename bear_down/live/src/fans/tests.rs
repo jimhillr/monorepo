@@ -105,6 +105,44 @@ fn a_disagreement_is_kept_with_what_the_page_showed() {
     ));
 }
 
+/// BEAR-030: the Threats list's disagreement is its own topic, kept with
+/// the team, the week and the order the page showed, and no A/B arm.
+#[test]
+fn a_disagreement_with_the_threats_is_kept_with_the_order_shown() {
+    let body = r#"{"product":"bear-down","build":"abc1234","page":"/threats","topic":"threats",
+        "note":"The Vikings are too low","about":{"item":"CHI.2026_17.threats",
+        "shown":"SF-MIN"}}"#;
+    let header = |name: &str| (name == "content-type").then(|| "application/json".to_owned());
+    let kept = feedback_worker::check(&FEEDBACK_CONFIG, "POST", SITE, header, body.as_bytes());
+    let Feedback::Keep(feedback) = kept else {
+        panic!("{kept:?}");
+    };
+    let db = database();
+    run(&db, &feedback_worker::insert(&feedback, "row", 1));
+    let row: (String, String, String, String) = db
+        .query_row(
+            "SELECT topic, note, about_item, about_shown FROM feedback",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+        )
+        .unwrap();
+    assert_eq!(
+        row,
+        (
+            "threats".to_owned(),
+            "The Vikings are too low".to_owned(),
+            "CHI.2026_17.threats".to_owned(),
+            "SF-MIN".to_owned()
+        )
+    );
+    // A topic the page doesn't have is refused.
+    let other = body.replace("\"topic\":\"threats\"", "\"topic\":\"rivals\"");
+    assert!(matches!(
+        feedback_worker::check(&FEEDBACK_CONFIG, "POST", SITE, header, other.as_bytes()),
+        Feedback::Refuse { status: 400, .. }
+    ));
+}
+
 #[test]
 fn exposures_are_only_counted_by_day() {
     let Outcome::Count(seen) = send(&[], SEEN) else {

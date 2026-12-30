@@ -1141,6 +1141,64 @@ stages = ["ci"]
 kind = "cargo"
 filter = "a_scenario_that_is_not_what_it_says_is_refused"
 
+# BEAR-030: A team's biggest threats in one list
+
+[[eval]]
+id = "threats-one-list-biggest-first-under-the-estimate-words"
+requirement = "BEAR-030"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_list_is_one_row_a_rival_biggest_first_under_the_estimate_words"
+
+[[eval]]
+id = "threats-rows-carry-schedules-pick"
+requirement = "BEAR-030"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_list_is_one_row_a_rival_biggest_first_with_the_weeks_pick"
+
+[[eval]]
+id = "threats-app-reads-as-prerendered"
+requirement = "BEAR-030"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_app_reads_the_same_as_the_prerendered_page"
+
+[[eval]]
+id = "threats-closed-says-why"
+requirement = "BEAR-030"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_list_that_isnt_open_says_why"
+
+[[eval]]
+id = "threats-files-open-with-six-weeks-left"
+requirement = "BEAR-030"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_files_open_with_six_weeks_left_and_close_after_the_last"
+
+[[eval]]
+id = "threats-missing-file-never-fails-the-build"
+requirement = "BEAR-030"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_missing_games_file_still_writes_every_teams_file"
+
+[[eval]]
+id = "threats-disagreement-is-kept-with-the-order"
+requirement = "BEAR-030"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_disagreement_with_the_threats_is_kept_with_the_order_shown"
+
+[[eval]]
+id = "threats-page-in-the-browser"
+requirement = "BEAR-030"
+stages = ["ci"]
+kind = "playwright"
+description = "The menu opens the list, it fits a phone, passes axe, and Disagree sends exactly what the form shows, only on Send."
+
 # BEAR-022: One menu on every page
 [[eval]]
 id = "menu-places-and-links"
@@ -1148,7 +1206,7 @@ requirement = "BEAR-022"
 stages = ["ci"]
 kind = "cargo"
 filter = "the_menu_lists_every_place_once_and_marks_the_current_one"
-description = "The menu lists the seven places once each, in order, and marks the page being read."
+description = "The menu lists the nine places once each, in order, and marks the page being read."
 
 [[eval]]
 id = "menu-on-static-pages"

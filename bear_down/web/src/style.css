@@ -1136,3 +1136,78 @@ li.game, .watch-games li { max-width: none; }
   margin: 0;
 }
 .what-if-picture { font-weight: var(--ds-weight-strong); margin: var(--ds-space-2) 0 0; }
+
+/* Threats (threats.rs, BEAR-030): a team's rivals in one list, the biggest
+ * threat first. A row is the rival, a bar in three parts and its total,
+ * then its game of the week; the numbers open from the row. */
+.threats { margin-top: var(--ds-space-2); }
+.threats h2 { font-size: var(--ds-text-xl); margin: 0 0 var(--ds-space-2); }
+.threats p { max-width: 68ch; }
+.threats .explain { margin-bottom: var(--ds-space-2); }
+/* On what the numbers rest, before the first of them. */
+.threat-estimate {
+  border-left: 3px solid var(--ds-color-border-strong);
+  color: var(--ds-color-text-muted);
+  font-size: var(--ds-text-sm);
+  margin: 0 0 var(--ds-space-3);
+  padding-left: var(--ds-space-3);
+}
+.threat-key {
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--ds-text-sm);
+  gap: var(--ds-space-1) var(--ds-space-4);
+  list-style: none;
+  margin: 0 0 var(--ds-space-2);
+  padding: 0;
+}
+.threat-key li::before {
+  background: currentColor;
+  border-radius: 2px;
+  content: "";
+  display: inline-block;
+  height: 0.6em;
+  margin-right: var(--ds-space-1);
+  width: 0.6em;
+}
+.threat-key .threat-seed::before { background: var(--ds-color-accent); }
+.threat-key .threat-division::before { background: var(--ds-color-text); }
+.threat-key .threat-wild::before { background: var(--ds-color-border-strong); }
+.threat-bar .threat-seed { fill: var(--ds-color-accent); }
+.threat-bar .threat-division { fill: var(--ds-color-text); }
+.threat-bar .threat-wild { fill: var(--ds-color-border-strong); }
+.threat-list {
+  background: var(--ds-color-surface);
+  border: var(--ds-border-width) solid var(--ds-color-border);
+  border-radius: var(--ds-radius-md);
+  list-style: none;
+  margin: 0 0 var(--ds-space-3);
+  padding: 0 var(--ds-space-4);
+}
+.threat + .threat { border-top: var(--ds-border-width) solid var(--ds-color-border); }
+.threat summary {
+  align-items: center;
+  column-gap: var(--ds-space-3);
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: minmax(5.5em, auto) 1fr auto;
+  list-style: none;
+  min-height: max(var(--ds-target-min), 44px);
+  padding: var(--ds-space-2) 0;
+}
+.threat summary::-webkit-details-marker { display: none; }
+.threat-name { font-weight: var(--ds-weight-strong); }
+.threat-bar { display: block; height: 0.6rem; width: 100%; }
+.threat-total { font-weight: var(--ds-weight-strong); min-width: 2.2em; text-align: right; }
+.threat-game {
+  color: var(--ds-color-text-muted);
+  font-size: var(--ds-text-sm);
+  grid-column: 1 / -1;
+}
+.threat-more { font-size: var(--ds-text-sm); padding-bottom: var(--ds-space-3); }
+.threat-more p { margin: 0 0 var(--ds-space-2); }
+.threat-numbers { border-collapse: collapse; max-width: 22em; width: 100%; }
+.threat-numbers th { font-weight: inherit; padding: 2px 0; text-align: left; }
+.threat-numbers td { padding: 2px 0; text-align: right; }
+.threat-rest, .threat-why { font-size: var(--ds-text-sm); margin: 0 0 var(--ds-space-2); }
+.threat-rest { color: var(--ds-color-text-muted); }

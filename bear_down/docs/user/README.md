@@ -33,7 +33,8 @@ says when the checks run).
    streak or the next playoff round. Other days it shows your team's next game.
 3. Below that is this week's list of games, the most important first.
 4. The menu under the name is the same on every page: **Picks** (this
-   week's games to root for), **Schedule**, **Watch**, **Standings**,
+   week's games to root for), **Threats** (the rivals whose wins cost
+   your team the most), **Schedule**, **Watch**, **Standings**,
    **Matchups**, **Injuries**, **Stats** and **How it works**. On a phone, swipe it
    sideways to reach the last ones.
 
@@ -73,8 +74,8 @@ This page covers getting started, your team, the colors, privacy and
 getting help. The rest of the guide is a page for each part of the site:
 
 - [The rooting guide](rooting-guide.md): how to read this week's list of
-  games and its verdicts, use it in the playoffs, tell us a verdict is
-  wrong, follow a game live, look back at a
+  games and its verdicts, see your team's biggest threats, use it in the
+  playoffs, tell us a verdict is wrong, follow a game live, look back at a
   past week, how fast the odds update and how accurate they are.
 - [Watching the games](watching.md): the cheapest way to watch your
   team's games, and the week ahead with every game's channel.
@@ -241,6 +242,7 @@ another account: sign out and try the right one. The owner of Bear Down sees a
   tiny edges than others. The big games are the same for everyone.
 
 To report a problem or a verdict you disagree with, tap **Disagree? Tell us
-why** on that game and say why. For
+why** on that game and say why. The same button is under the list on
+**Threats**, for a rival you think is too high or too low. For
 anything else, tell the person who shared Bear Down with you, with what you
 saw and on which device.

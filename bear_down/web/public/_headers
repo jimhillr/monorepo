@@ -59,6 +59,14 @@
 /teams/*
   Cache-Control: public, max-age=0, must-revalidate
 
+# The Threats place and each team's rows behind it (`bear_down threats
+# --site`, BEAR-030), rewritten on every deploy.
+/threats
+  Cache-Control: public, max-age=0, must-revalidate
+
+/threats/*
+  Cache-Control: public, max-age=0, must-revalidate
+
 /archive/*
   Cache-Control: public, max-age=0, must-revalidate
 

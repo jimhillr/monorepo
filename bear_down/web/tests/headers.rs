@@ -93,6 +93,8 @@ fn html_and_nightly_json_revalidate() {
         "/admin",
         "/rooting.json",
         "/teams/*",
+        "/threats",
+        "/threats/*",
         "/archive/*",
         "/version.json",
         "/money",

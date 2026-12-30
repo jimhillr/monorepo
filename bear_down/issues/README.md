@@ -162,6 +162,10 @@ with a way for fans to say where they disagree. A threat to the 1 seed, to
 the division and to a wild card are one number in one unit
 ([the plan](../docs/plans/2026-12-biggest-threats.md)). It reads what the
 method already adds up and changes no pick. The rows are built
-(`bear_down threats`). `threats-2`, the list on the site, starts with a
-picture for Jim. `threats-3` brings the rows for all 32 teams inside 10
-minutes a week in the first half of a season, where they take hours today.
+(`bear_down threats`) and the list is on the site as the Threats place
+(BEAR-030), from week 13 on. `threats-3` brings the rows for all 32 teams
+inside 10 minutes a week in the first half of a season, where they take
+hours today, and then opens the list earlier.
+[threats-between-deploys](threats-between-deploys.md) keeps the list up to
+date when a game ends, and [threats-for-the-picked-week](threats-for-the-picked-week.md)
+lets it follow the week bar.

@@ -201,6 +201,46 @@ as **What is a magic number?** Because a number holds for any mix of results,
 a few well-chosen ones can clinch sooner than it says. The ways to clinch on
 the row show those.
 
+## How to see your team's biggest threats
+
+**Threats** in the menu is one list of the other teams in your team's
+conference, the biggest threat first. Picks tells you which side to root
+for in each game. This list is why: whose wins cost your team the most.
+
+1. Tap **Threats**. The list is for the team you follow and the week
+   being played.
+2. Read a row from the left: the rival, a bar, and a number. The number
+   is what that rival's wins from here on would cost your team, in points
+   of title chance. A point is 1 chance in 100 of winning the Super Bowl.
+   The bar is the same number in three parts: the 1 seed, the division
+   and a wild card. So a rival in your division and a rival for a wild
+   card are in one list, in one unit.
+3. Under the rival is its game this week, with the side to root for while
+   that game is still to come. It is the same pick Schedule shows.
+4. Tap a row to open it. It says in a sentence where the threat is, and
+   gives the three parts and this week's game's share to two decimals.
+
+What to know:
+
+- **It is an estimate, not a proof**, and the page says so above the
+  first number. No pick and nothing under What's certain rests on it.
+- **The list opens after week 12**, when six weeks of the regular season
+  are left. Before that, too many games are left to work it out for all
+  32 teams in time, and the page says after which week it opens.
+- **Small rows are counted, not listed.** Rivals under 0.05 points are
+  one line at the end, such as "9 more rivals are under 0.05 points
+  each."
+- **The rival your team plays this week** often has a small row, because
+  the game that counts is your team's own. The page says that game is on
+  Picks.
+- **It updates with each deploy of the site**, at least once a day and
+  after the games, not while a game is on.
+
+To tell us a rival is too high or too low, tap **Disagree? Tell us why**
+under the list. The form asks which rival and why, and shows exactly what
+Send sends: your team, the week, the order the list showed, the page's
+address and what you wrote. Nothing is sent until you tap **Send**.
+
 ## How to use it in the playoffs
 
 Once the regular season ends, the page shows the playoff round ("Wild card
@@ -234,7 +274,9 @@ Here is exactly what the page sends and where it goes:
 
 - **Send** sends the game, the verdict shown, the team whose guide you are
   reading, which version of the page (A or B, and
-  its build number) you saw, the page's address and what you wrote. It
+  its build number) you saw, the page's address and what you wrote. Under
+  the Threats list it sends the week and the order the rivals were listed
+  in, and not a game or a verdict. It
   goes to Bear Down itself, at the same address as the page, and is kept in
   Bear Down's own database on Cloudflare. Nothing else, and no id.
 - **Opening Picks** also tells Bear Down which team and week, and which
