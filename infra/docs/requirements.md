@@ -73,9 +73,9 @@ aren't kept yet, and the ones with no check in production, are in
 - Accept: each app's sign-in can return only to addresses the code lists:
   that app's own live site, by name; never a preview of a change nobody
   has reviewed, and never a program on someone's own computer. The one
-  exception is an app of ours that is installed there: it has a sign-in of
-  its own, which returns only to that same computer, to the fixed
-  addresses the app listens on while someone signs in.
+  exception is a product with an app installed there: its sign-in may also
+  return to that same computer, only to the fixed addresses the app
+  listens on while someone signs in.
 
 ## INFR-007: A setting changed by hand is noticed within a week
 

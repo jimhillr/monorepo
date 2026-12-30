@@ -90,7 +90,7 @@ Each phase is an issue file with the `Native sign-in` epic.
 | 1 | Shared `flow`, `NativeAuthClient`, tests with a fake provider | auth_sdk | done in this PR |
 | 2 | Loopback listener and system browser for desktop | auth_sdk | done: `native::loopback` |
 | 3 | A native Auth0 application for cahokia, through IaC | infra | [native-sign-in-phase-3-auth0-native-app.md](../../../infra/issues/native-sign-in-phase-3-auth0-native-app.md) |
-| 3b | A native Auth0 application for Blue Eel, through IaC | infra, sparkhill | declared (`blue_eel_native`); its client ID: [native-1-client-id.md](../../../sparkhill/issues/native-1-client-id.md) |
+| 3b | Blue Eel's app signs in with the website's Auth0 application, because the free plan's ten are used up | infra, sparkhill | done: `installed_too`; first real sign-in: [native-1-first-real-sign-in.md](../../../sparkhill/issues/native-1-first-real-sign-in.md) |
 | 4 | cahokia desktop Login button signs in | cahokia/desktop | done: `cahokia/desktop/src/auth.rs`, client ID from phase 3 |
 | 5 | cahokia mobile Login with a custom URL scheme | cahokia/mobile | done for iOS: `cahokia/mobile/src/auth.rs`, client ID from phase 3 |
 | 5b | Android hands the callback URL to the app | cahokia/mobile | [native-sign-in-phase-5b-android-callback.md](../../../cahokia/mobile/issues/native-sign-in-phase-5b-android-callback.md) |

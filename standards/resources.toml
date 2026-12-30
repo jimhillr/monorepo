@@ -314,3 +314,12 @@ why = "The Pages project's custom domain for www.jimhillr.com. The Workers route
 retired = "2026-12-25"
 delete_after = "2027-01-01"
 deleted = ""
+
+[[retired]]
+kind = "auth0_client"
+name = "blue_eel_native"
+replaced_by = "blue_eel_product"
+why = "Blue Eel's installed app's own Auth0 application. It never existed: Auth0 refused to create it, because the free plan's ten applications are used up (Infra Apply 52665258924). The app signs in with Blue Eel's own application instead."
+retired = "2026-12-30"
+delete_after = "2027-01-06"
+deleted = "2026-12-30"

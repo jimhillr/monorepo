@@ -551,6 +551,17 @@ source = "https://auth0.com/pricing"
 checked = "2026-11-26"
 
 [[limit]]
+key = "auth0_applications"
+blip = "Auth0"
+item = "Applications"
+free = 10
+scope = "account"
+unit = "applications"
+past = "Creation fails"
+source = "https://auth0.com/docs/troubleshoot/customer-support/operational-policies/entity-limit-policy"
+checked = "2026-12-30"
+
+[[limit]]
 key = "auth0_custom_domains"
 blip = "Auth0"
 item = "Custom domains"

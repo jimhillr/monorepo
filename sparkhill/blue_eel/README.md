@@ -408,10 +408,10 @@ bench for the tablet apps, and nobody is offered it yet.
   pages again in the same window. The token stays in memory, and the
   browser is signed out of Auth0 at once.
 
-Not working yet: the sign-in needs its own Auth0 client ID, which
-[native-1-client-id](../issues/native-1-client-id.md) fills in; until then
-the app offers none. The Bevy practice screen is left out while it is on
-trial.
+It signs in with the website's Auth0 application, whose addresses on the
+device are in the `infra` auth0 stack. Nobody has signed in on the real
+tenant yet ([native-1-first-real-sign-in](../issues/native-1-first-real-sign-in.md)).
+The Bevy practice screen is left out while it is on trial.
 
 `cargo test` opens the app's window on a hidden screen and signs in to a
 pretend tenant, with Blue Eel's real API Worker and account service

@@ -83,7 +83,8 @@ pub const AUTH0_DOMAIN: &str = "https://account.jimhillr.com/";
 
 /// Blue Eel's own Auth0 single-page application, from the `infra` auth0
 /// stack's `blue_eel_product` client (`ManagementApi::product_app`), made by
-/// Infra Apply on 2026-12-14. A public client ID, not a secret.
+/// Infra Apply on 2026-12-14. The native app signs in with it too. A public
+/// client ID, not a secret.
 pub const CLIENT_ID: &str = "n9xLJ1kQfqMVt7KJknTYv0FfMRf67qfE";
 
 /// The API Worker's API, which the guardian's token is for.
@@ -402,8 +403,6 @@ pub fn next(boot: Boot, now: u64) -> Next {
 /// made, or a debug build's own switch.
 #[must_use]
 pub fn available(dev: bool) -> bool {
-    #[cfg(feature = "native")]
-    use crate::native::sign_in::CLIENT_ID;
     (ON && !CLIENT_ID.is_empty()) || (cfg!(debug_assertions) && dev)
 }
 

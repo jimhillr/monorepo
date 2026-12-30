@@ -294,11 +294,18 @@ fn add_management_api(stack: &mut terrars::Stack, api: &ManagementApi) {
         // no refresh tokens, and every sign-in it starts asks for the
         // password again (`prompt=login`). Created, not imported, so applying
         // it is a credential change (decision 0010).
-        let callbacks = app
+        let mut callbacks: Vec<String> = app
             .origins
             .iter()
             .map(|o| format!("{o}{}", app.callback_path))
             .collect();
+        let mut logout_urls = app.origins.clone();
+        if app.installed {
+            // INFR-006's one exception: back to the device itself, where
+            // only the app that started the sign-in can finish it (PKCE).
+            callbacks.extend(NativeApp::callbacks());
+            logout_urls.extend(NativeApp::logout_urls());
+        }
         let client = BuildClient {
             tf_id: format!("{}_product", api.project),
             name: app.name.as_str().into(),
@@ -309,34 +316,9 @@ fn add_management_api(stack: &mut terrars::Stack, api: &ManagementApi) {
         .set_grant_types(strings(vec!["authorization_code".to_string()]))
         .set_callbacks(strings(callbacks))
         .set_web_origins(strings(app.origins.clone()))
-        .set_allowed_logout_urls(strings(app.origins.clone()))
+        .set_allowed_logout_urls(strings(logout_urls))
         .set_prevent_destroy(true);
         output_client_id(stack, &api.project, &client.extract_ref());
-    }
-
-    if let Some(app) = &api.native_app {
-        // The product's native app, an application of its own so the
-        // website's never lists a program on someone's computer (INFR-006).
-        // A public client with PKCE (`native`, for which Auth0 defaults to
-        // no secret), no refresh tokens, and only the addresses the app
-        // itself listens on during a sign-in. Created, not imported, so
-        // applying it is a credential change (decision 0010).
-        let client = BuildClient {
-            tf_id: format!("{}_native", api.project),
-            name: app.name.as_str().into(),
-        }
-        .build(stack)
-        .set_app_type("native")
-        .set_oidc_conformant(true)
-        .set_grant_types(strings(vec!["authorization_code".to_string()]))
-        .set_callbacks(strings(NativeApp::callbacks()))
-        .set_allowed_logout_urls(strings(NativeApp::logout_urls()))
-        .set_prevent_destroy(true);
-        output_client_id(
-            stack,
-            &format!("{}_native", api.project),
-            &client.extract_ref(),
-        );
     }
 }
 
@@ -705,21 +687,20 @@ mod tests {
         Ok(())
     }
 
-    /// Blue Eel's native app signs in back to itself (sparkhill decision
-    /// 0009 item 3), with a client apart from the website's.
+    /// Blue Eel's installed app signs in back to itself (sparkhill decision
+    /// 0009 item 3), with the website's application.
     #[test]
     fn a_native_app_returns_only_to_itself_on_the_device() -> anyhow::Result<()> {
         let api = blue_eel_manage()
             .product_app("Blue Eel", &["https://blue-eel.example.dev/"])
-            .native_app("Blue Eel app");
+            .installed_too();
         let synth = synth(&[], &[api], &[])?;
-        let client = &synth.json["resource"]["auth0_client"]["blue_eel_native"];
-        assert_eq!(client["name"], "Blue Eel app");
-        assert_eq!(client["app_type"], "native");
+        let client = &synth.json["resource"]["auth0_client"]["blue_eel_product"];
         assert_eq!(client["grant_types"], json!(["authorization_code"]));
         assert_eq!(
             client["callbacks"],
             json!([
+                "https://blue-eel.example.dev/",
                 "http://127.0.0.1:53682/callback",
                 "http://127.0.0.1:53683/callback",
                 "http://127.0.0.1:53684/callback",
@@ -728,14 +709,18 @@ mod tests {
         );
         assert_eq!(
             client["allowed_logout_urls"],
-            json!(NativeApp::logout_urls())
+            json!([
+                "https://blue-eel.example.dev",
+                "http://127.0.0.1:53682/signed-in",
+                "http://127.0.0.1:53683/signed-in",
+                "http://127.0.0.1:53684/signed-in",
+                "http://127.0.0.1:53685/signed-in",
+            ])
         );
-        // No web page signs in with it.
-        assert!(client.get("web_origins").is_none());
-        assert_eq!(client["lifecycle"]["prevent_destroy"], true);
+        // No page on the device may call Auth0 with it.
         assert_eq!(
-            synth.json["output"]["blue_eel_native_client_id"]["value"],
-            "${auth0_client.blue_eel_native.client_id}"
+            client["web_origins"],
+            json!(["https://blue-eel.example.dev"])
         );
         // The ports and paths are the ones the app listens on.
         let listener = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))

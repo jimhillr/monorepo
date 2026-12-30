@@ -310,7 +310,7 @@ requirement = "INFR-006"
 stages = ["ci"]
 kind = "cargo"
 filter = "every_sign_in_returns_only_to_named_https_sites"
-description = "No application in the stack lists a wildcard, a preview or localhost, but an installed app's own, which lists only its addresses on the device."
+description = "No application in the stack lists a wildcard, a preview or localhost, but Blue Eel's installed app, at its own addresses on the device."
 
 [[eval]]
 id = "installed-app-returns-to-itself"

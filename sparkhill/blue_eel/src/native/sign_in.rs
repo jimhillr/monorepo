@@ -19,7 +19,7 @@
 use super::answers::Answer;
 use super::kept_file::Kept;
 use crate::kept::add;
-use crate::learner_session::{AUDIENCE, AUTH0_DOMAIN, SCOPE};
+use crate::learner_session::{AUDIENCE, AUTH0_DOMAIN, CLIENT_ID, SCOPE};
 use auth_sdk::native::loopback::{self, LoopbackConfig};
 use auth_sdk::native::{Ask, SignedIn};
 use auth_sdk::provider::{AuthError, ProviderConfig};
@@ -29,12 +29,6 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 use tokio::task::AbortHandle;
-
-/// The app's own Auth0 application, the `infra` auth0 stack's
-/// `blue_eel_native`. A public client ID, not a secret. Empty until Infra
-/// Apply has made it (`sparkhill/issues/native-1-client-id.md`): until then
-/// the app offers no sign-in.
-pub const CLIENT_ID: &str = if cfg!(test) { "blue-eel-app-test" } else { "" };
 
 /// The app's sign-ins, for as long as it is open.
 #[derive(Clone)]
@@ -115,7 +109,8 @@ impl SignIns {
     }
 }
 
-/// Whose sign-in, and where.
+/// Whose sign-in, and where: the website's own Auth0 application, which may
+/// also return to this device (`installed_too` in the `infra` auth0 stack).
 fn config() -> Result<ProviderConfig, AuthError> {
     #[cfg_attr(not(test), allow(unused_mut))]
     let mut config = ProviderConfig::auth0(AUTH0_DOMAIN, CLIENT_ID, "")?;
@@ -124,9 +119,6 @@ fn config() -> Result<ProviderConfig, AuthError> {
     {
         let pretend = std::env::var("BLUE_EEL_TEST_TENANT");
         config.issuer_url = Some(pretend.unwrap_or_else(|_| "http://127.0.0.1:9/".to_owned()));
-    }
-    if config.client_id.is_empty() {
-        return Err(AuthError::ConfigError("no client ID yet".to_owned()));
     }
     Ok(config)
 }

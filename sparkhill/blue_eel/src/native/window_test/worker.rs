@@ -3,8 +3,7 @@
 //! `e2e/manage-worker.ts`), with the pretend tenant in Auth0's place.
 
 use super::*;
-use crate::learner_session::AUDIENCE;
-use crate::native::sign_in::CLIENT_ID;
+use crate::learner_session::{AUDIENCE, CLIENT_ID};
 use auth_sdk_token_check::test_identities::TestTenant;
 use std::net::TcpListener;
 use std::path::PathBuf;
@@ -27,8 +26,8 @@ pub fn api(home: &Path, tenant: &TestTenant) -> Worker {
     Worker::start(home, "api", "../blue_eel_manage_worker", &vars)
 }
 
-/// The account service. It knows the app's own sign-in, as the deployed one
-/// has to. Blocking the account at Auth0 fails here (`.invalid` is nowhere),
+/// The account service, for the one sign-in the website and the app share.
+/// Blocking the account at Auth0 fails here (`.invalid` is nowhere),
 /// which the service tries again later.
 pub fn account_service(home: &Path, tenant: &TestTenant) -> Worker {
     let products = json!([{
