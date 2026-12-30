@@ -1,3 +1,4 @@
+import { answerAge } from './age';
 import { expect, test, type Page } from './csp';
 import { mockAccount } from './account';
 import { goToView } from './settings-panel';
@@ -99,10 +100,11 @@ test('a new account picks guardian, adds a learner and starts their session ther
   await goToView(page, /Sign in/);
   // One button for every grown-up: no role is picked before signing in.
   await expect(page.getByRole('button', { name: /Guardian sign-in|Expert sign-in/ })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Sign in or create an account' }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Sign in', exact: true }).click();
   // A new account is asked what brings it here (sparkhill decision 0008 item 4).
   await expect(page).toHaveURL(/\/welcome$/);
   await expect(page.locator('.actor-role')).toHaveText('Signed in');
+  await answerAge(page, 1980);
   await page.getByRole('button', { name: /I'm a parent or guardian/ }).click();
   await expect(page).toHaveURL(/\/learners$/);
   await expect(page.locator('.actor-role')).toHaveText('Guardian');
@@ -110,7 +112,6 @@ test('a new account picks guardian, adds a learner and starts their session ther
   const view = page.getByRole('region', { name: 'My learners' });
   await expect(view).toContainText('Before you start');
   await expect(view).toContainText('For each learner you add');
-  await view.getByLabel('What year were you born?').fill('1980');
   await view.getByRole('button', { name: 'Agree and continue' }).click();
 
   await view.getByLabel('Nickname').fill('Robin');

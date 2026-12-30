@@ -1,9 +1,10 @@
 //! Sign in (sparkhill decision 0007 item 3, decision 0008 item 3): one
-//! button, **Sign in or create an account**, for every grown-up. Nobody
+//! button, **Sign in**, for every grown-up. Nobody
 //! picks a role before signing in: afterwards the API Worker says which
 //! roles the account holds (`crate::account`), and a new account is asked
 //! what brings it here on the welcome page. Create a free account has a
-//! page of its own (`pages/create_account.rs`), made of the same parts.
+//! page of its own (`pages/create_account.rs`), made of the same parts,
+//! which asks the person's age first.
 
 use crate::Route;
 use crate::components::learner_session::{SessionState, sign_in};
@@ -44,10 +45,14 @@ pub fn SignIn() -> Element {
                     r#type: "button",
                     class: "eel-button eel-button-4",
                     onclick: move |_| sign_in(state.problem, "/"),
-                    "Sign in or create an account"
+                    "Sign in"
                 }
                 p { class: "eel-plain eel-small",
                     "One sign-in for every grown-up, with your jimhillr account. Learners never sign in: they practice on this device as guests, or in a session a guardian starts."
+                }
+                p { class: "eel-plain eel-small",
+                    "No account yet? "
+                    Link { to: Route::CreateAccount {}, class: "text-link", "Create one, free" }
                 }
             }
             Privacy {}

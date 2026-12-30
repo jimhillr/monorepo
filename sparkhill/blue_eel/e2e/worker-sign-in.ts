@@ -76,5 +76,5 @@ export async function connect(
 export async function signIn(page: Page) {
   await page.goto('/');
   await goToView(page, /Sign in/);
-  await page.getByRole('button', { name: 'Sign in or create an account' }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Sign in', exact: true }).click();
 }

@@ -6,7 +6,7 @@
 //! on reentering a password), for the time allotted at which time the
 //! whole session would end and log out automatically."
 //!
-//! 1. A grown-up taps **Sign in or create an account** (the one sign-in of
+//! 1. A grown-up taps **Sign in** (the one sign-in of
 //!    sparkhill decision 0008 item 3) and signs in at Auth0 with their
 //!    jimhillr account. Every sign-in asks for the password or passkey
 //!    afresh (`prompt=login`, `max_age=0`), so an Auth0 session left on the

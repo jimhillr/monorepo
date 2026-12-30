@@ -5,11 +5,24 @@ use dioxus::prelude::*;
 use super::status;
 use super::view::{AgreementView, AskView};
 use super::wire::{Action, MyRequest};
+use crate::components::age::Age;
 
 const DEC_12_2026: u64 = 1_797_033_600;
 
 #[component]
-fn AskHarness(request: Option<Result<MyRequest, String>>, error: Option<String>) -> Element {
+fn AskHarness(
+    request: Option<Result<MyRequest, String>>,
+    error: Option<String>,
+    #[props(default = true)] answered: bool,
+) -> Element {
+    // They said what year they were born on the way here, or didn't.
+    use_context_provider(|| {
+        if answered {
+            Age::born_in(1980)
+        } else {
+            Age::default()
+        }
+    });
     rsx! {
         AskView {
             request,
@@ -32,10 +45,29 @@ fn ask(request: Option<Result<MyRequest, String>>, error: Option<&str>) -> Strin
         AskHarnessProps {
             request,
             error: error.map(str::to_owned),
+            answered: true,
         },
     );
     dom.rebuild_in_place();
     dioxus_ssr::render(&dom).replace("&#39;", "'")
+}
+
+/// Someone whose account was made in another app is asked their age before
+/// they can write about themselves.
+#[test]
+fn the_age_question_comes_before_the_note() {
+    let mut dom = VirtualDom::new_with_props(
+        AskHarness,
+        AskHarnessProps {
+            request: Some(Ok(MyRequest::None)),
+            error: None,
+            answered: false,
+        },
+    );
+    dom.rebuild_in_place();
+    let html = dioxus_ssr::render(&dom);
+    assert!(html.contains("What year were you born?"), "{html}");
+    assert!(!html.contains("<textarea"), "{html}");
 }
 
 #[test]

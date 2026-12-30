@@ -52,7 +52,7 @@ async function mockAdmin(page: Page, persona: string | null): Promise<void> {
 
 async function signIn(page: Page): Promise<void> {
   await goToView(page, /Sign in/);
-  await page.getByRole('button', { name: 'Sign in or create an account' }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page.locator('.actor-chip')).toBeVisible();
 }
 

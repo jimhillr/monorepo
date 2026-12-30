@@ -112,8 +112,10 @@ flowchart TD
    | Review letters and shared practice | No | Expert (appointed) |
 
 3. **One sign-in, and the account says who you are.** `/sign-in` has one
-   button, **Sign in or create an account**, which opens the jimhillr
-   sign-in page (it offers both). There is no Guardian or Expert button
+   button, **Sign in**, which opens the jimhillr sign-in page, and a link
+   to **Create a free account**, which asks the person's age first
+   ([decision 0006](0006-guardian-learner-expert-rights.md) item 2,
+   amended 2026-12-30). There is no Guardian or Expert button
    before signing in. After sign-in the app asks the API Worker once who
    this account is, and the answer lists every role the account holds
    and anything waiting for it (an invitation, a request to approve, an

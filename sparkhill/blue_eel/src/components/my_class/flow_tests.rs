@@ -110,7 +110,7 @@ fn a_guardian_who_also_teaches_isnt_asked_the_year_again() {
 fn a_newcomer_the_worker_turns_down_reads_why() {
     let teach = GuardianAction::ConfirmAdult {
         role: Role::Educator,
-        birth_year: Some(2020),
+        birth_year: Some(1980),
         notice: 3,
     };
     let mut screen = Screen::new(
@@ -121,7 +121,7 @@ fn a_newcomer_the_worker_turns_down_reads_why() {
             refuses(GUARDIAN_PATH, &teach, "you can't sign up right now"),
         ],
     );
-    screen.type_in("birth-year", "2020");
+    screen.type_in("birth-year", "1980");
     screen.submit("Agree and continue");
     screen.assert_role("alert", "You can't sign up right now.");
     screen.assert_role("heading", "Step 1 of 3: About you");

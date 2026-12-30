@@ -5,6 +5,7 @@ use dioxus::prelude::*;
 
 use super::status;
 use super::wire::{Action, MAX_NOTE, MyRequest, PATH};
+use crate::components::age::AgeFirst;
 use crate::experts::access::{Access, Token};
 use crate::experts::agreement::{CHANGED, ExpertAgreement, VERSION};
 use crate::experts::feedback::date;
@@ -62,7 +63,10 @@ pub fn AskView(
                 Some(Err(words)) => rsx! { p { class: "learners-failed", role: "alert", "{words}" } },
                 Some(Ok(request)) => rsx! {
                     State { request: request.clone() }
-                    if matches!(request, MyRequest::None | MyRequest::Declined { .. }) {
+                    if matches!(request, MyRequest::None) {
+                        AgeFirst { AskForm { email, sending, on_ask } }
+                    } else if matches!(request, MyRequest::Declined { .. }) {
+                        // They said their age before they asked the first time.
                         AskForm { email, sending, on_ask }
                     }
                 },

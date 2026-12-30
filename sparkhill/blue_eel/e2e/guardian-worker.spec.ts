@@ -1,3 +1,4 @@
+import { TURNED_AWAY, answerAge } from './age';
 import { expect, test, type Page } from './csp';
 import { goToView } from './settings-panel';
 import { ManageWorker, missingTools } from './manage-worker';
@@ -68,9 +69,11 @@ test.afterAll(async () => {
 /** Plays Auth0 for `name` and sends Blue Eel's calls to the local Worker. */
 const connect = (page: Page, name: string) => connectWorker(page, tenant!, worker!, name, ORIGIN);
 
-/** A new account answers the welcome page's question as a guardian. */
-async function pickGuardian(page: Page) {
+/** A new account of someone born in `year` answers the welcome page's questions as a guardian. */
+async function pickGuardian(page: Page, year: number) {
   await expect(page).toHaveURL(/\/welcome$/);
+  // It was made in another app, so the age question comes first.
+  await answerAge(page, year);
   await page.getByRole('button', { name: /I'm a parent or guardian/ }).click();
   await expect(page).toHaveURL(/\/learners$/);
 }
@@ -79,10 +82,9 @@ test('a new guardian adds a learner and starts their session, and the Worker kee
   const auth = await connect(page, 'guardian');
   await signIn(page);
   // The Worker says a new account holds no role, so the welcome page asks.
-  await pickGuardian(page);
+  await pickGuardian(page, 1980);
   const view = page.getByRole('region', { name: 'My learners' });
   await expect(view).toContainText('Before you start');
-  await view.getByLabel('What year were you born?').fill('1980');
   await view.getByRole('button', { name: 'Agree and continue' }).click();
   await view.getByLabel('Nickname').fill('Robin');
   await view.getByLabel(/Otter/).check();
@@ -131,9 +133,8 @@ test('a new guardian adds a learner and starts their session, and the Worker kee
 test('a guardian on an older notice agrees to the newest before anything new @eval:guardian-newest-notice', async ({ page }) => {
   await connect(page, 'returning');
   await signIn(page);
-  await pickGuardian(page);
+  await pickGuardian(page, 1984);
   const view = page.getByRole('region', { name: 'My learners' });
-  await view.getByLabel('What year were you born?').fill('1984');
   await view.getByRole('button', { name: 'Agree and continue' }).click();
   await view.getByLabel('Nickname').fill('Lou');
   await view.getByLabel(/Owl/).check();
@@ -162,26 +163,32 @@ test('a guardian on an older notice agrees to the newest before anything new @ev
   expect(kept()).toBe(newest);
 });
 
-test('someone who answers as a child adds no learner and stays out @eval:guardian-child-stays-out', async ({ page }) => {
+test('someone under 18 is turned away, and nothing is kept about them @eval:guardian-child-stays-out', async ({ page }) => {
   await connect(page, 'young');
   await signIn(page);
-  await pickGuardian(page);
-  const view = page.getByRole('region', { name: 'My learners' });
-  const thisYear = new Date().getUTCFullYear();
-  await view.getByLabel('What year were you born?').fill(String(thisYear - 10));
-  await view.getByRole('button', { name: 'Agree and continue' }).click();
-  await expect(view.getByLabel('Nickname')).toHaveCount(0);
+  await expect(page).toHaveURL(/\/welcome$/);
+  await answerAge(page, new Date().getUTCFullYear() - 10);
+  await expect(page.getByRole('status').filter({ hasText: TURNED_AWAY })).toBeVisible();
+  await expect(page.getByRole('button', { name: /I'm a parent or guardian/ })).toHaveCount(0);
+  // Their account is a jimhillr one, so they are told where to delete it.
+  await expect(page.getByRole('main').getByRole('link', { name: 'Your account' })).toHaveAttribute('href', '/account');
 
-  expect(worker!.query("SELECT blocked FROM blue_eel_adults WHERE sub = 'test|young'")).toEqual([{ blocked: 1 }]);
+  // Coming back to the page doesn't ask another time.
+  await goToView(page, /^Practice settings/);
+  await page.goBack();
+  await expect(page.getByLabel('What year were you born?')).toHaveCount(0);
+
+  // Blue Eel keeps nothing about them.
+  expect(worker!.query("SELECT sub FROM blue_eel_adults WHERE sub = 'test|young'")).toEqual([]);
+  expect(worker!.query("SELECT event FROM blue_eel_learner_history WHERE actor = 'test|young'")).toEqual([]);
   expect(worker!.query("SELECT learner_id FROM blue_eel_guardians WHERE guardian_sub = 'test|young'")).toEqual([]);
 });
 
 test('a guardian sees, saves, pauses and deletes a learner on Data, and the Worker keeps just that @eval:guardian-data-page', async ({ page }) => {
   await connect(page, 'keeper');
   await signIn(page);
-  await pickGuardian(page);
+  await pickGuardian(page, 1982);
   const view = page.getByRole('region', { name: 'My learners' });
-  await view.getByLabel('What year were you born?').fill('1982');
   await view.getByRole('button', { name: 'Agree and continue' }).click();
   await view.getByLabel('Nickname').fill('Kit');
   await view.getByLabel(/Fox/).check();

@@ -156,7 +156,7 @@ test('an expert makes their follow link on Learners shared with me', async ({ pa
     await route.fulfill(json(200, { notice: 5, waiting: [], given: [], held: [], ...code }));
   });
   await goToView(page, /Sign in/);
-  await page.getByRole('button', { name: 'Sign in or create an account' }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page.locator('.actor-role')).toHaveText('Expert');
   await goToView(page, /Learners shared with me/);
   const held = page.getByRole('region', { name: 'Shared by their guardian' });
@@ -214,7 +214,7 @@ test('an expert uploads the signed consent form, and only then opens the learner
     await route.fulfill(json(200, { notice: 7, waiting: [], given: [], held }));
   });
   await goToView(page, /Sign in/);
-  await page.getByRole('button', { name: 'Sign in or create an account' }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Sign in', exact: true }).click();
   await goToView(page, /Learners shared with me/);
   const card = page.locator('.held-waiting-form');
   await expect(card).toContainText('A guardian wants to share Robin with you: progress and drawings.');

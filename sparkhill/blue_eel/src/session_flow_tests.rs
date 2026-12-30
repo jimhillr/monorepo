@@ -4,6 +4,8 @@
 //! `e2e/learner-session.spec.ts`.
 
 use crate::account;
+use crate::components::age;
+use crate::device;
 use crate::learner_session::{self as session, Session};
 use crate::test_device::{Screen, app_at, assert_has};
 
@@ -78,7 +80,7 @@ fn a_device_with_no_session_is_as_it_always_was() {
     // Sign-in left the settings form (decision 0007 item 3).
     let mut screen = screen;
     screen.click("Practice settings");
-    assert!(!screen.html().contains("Sign in or create an account"));
+    assert!(!screen.html().contains("id=\"sign-in-title\""));
 }
 
 #[test]
@@ -89,7 +91,8 @@ fn the_sign_in_view_has_one_button_for_every_grown_up() {
     assert_has(
         &html,
         &[
-            ">Sign in or create an account</button>",
+            ">Sign in</button>",
+            "href=\"/create-account\"",
             "Parents and guardians",
             "Educators",
             "Reading and handwriting experts",
@@ -99,8 +102,6 @@ fn the_sign_in_view_has_one_button_for_every_grown_up() {
     for gone in ["Guardian sign-in", "Expert sign-in"] {
         assert!(!html.contains(gone), "{gone}: {html}");
     }
-    screen.click("Sign in or create an account");
-    assert!(screen.ran(&session::sign_in_js("/")));
 }
 
 #[test]
@@ -116,14 +117,124 @@ fn create_a_free_account_opens_the_sign_up_form() {
             "Already have one?",
         ],
     );
-    assert!(!html.contains("Sign in or create an account"), "{html}");
-    screen.click("Create an account");
-    assert!(screen.ran(&session::create_account_js("/")));
+    assert!(!html.contains(">Sign in</button>"), "{html}");
+    screen.submit("Create an account");
+    assert_has(&screen.html(), &[age::FOUR_DIGITS]);
+    assert!(!screen.ran_containing("sign_in."), "{:?}", screen.scripts());
+    screen.type_in("birth-year", "1984");
+    screen.submit("Create an account");
+    assert!(screen.ran(&goes_to_sign_up("1984", "/")));
+}
+
+/// The year stays in the tab while the sign-up form is open.
+fn goes_to_sign_up(year: &str, back: &str) -> String {
+    device::then(&[
+        device::tab_set(age::YEAR_KEY, year),
+        session::create_account_js(back),
+    ])
+}
+
+#[test]
+fn someone_under_18_is_turned_away_and_nothing_is_sent() {
+    // The second turns 18 this year, so they may be 17.
+    for year in ["2015", "2009"] {
+        let mut screen = open(&[boot(None, None, false), clock()]);
+        screen.click("Create a free account");
+        screen.type_in("birth-year", year);
+        screen.submit("Create an account");
+        let html = screen.html();
+        assert_has(&html, &["We can&#39;t set up an account for you."]);
+        // No second try, no hint about age, and nobody left for Auth0.
+        for gone in ["birth-year", "18", ">Create an account<", year] {
+            assert!(!main_of(&html).contains(gone), "{gone}: {html}");
+        }
+        assert!(!screen.ran(&goes_to_sign_up(year, "/")));
+        assert!(!screen.ran(&session::create_account_js("/")));
+        // What the device keeps is when to ask again, never the year.
+        let until = (NOW + age::TURNED_AWAY_SECONDS).to_string();
+        assert!(screen.ran(&device::local_set(age::TURNED_AWAY_KEY, &until)));
+        let asked = screen.scripts();
+        assert!(!asked.iter().any(|js| js.contains(year)), "{asked:?}");
+        screen.click("Go practice");
+        assert_has(&screen.html(), &["Writing made simple!"]);
+    }
+}
+
+/// The page's own part of the app.
+fn main_of(html: &str) -> &str {
+    &html[html.find("<main").unwrap()..]
+}
+
+/// The load after someone was turned away, asked again at `until`.
+fn turned_away(until: u64) -> (String, String) {
+    (device::local_get(age::TURNED_AWAY_KEY), until.to_string())
+}
+
+#[test]
+fn a_reload_doesnt_ask_again_until_the_day_is_up() {
+    let answers = |until| [boot(None, None, false), clock(), turned_away(until)];
+    let mut screen = open(&answers(NOW + 60));
+    screen.click("Create a free account");
+    let html = screen.html();
+    assert_has(&html, &["We can&#39;t set up an account for you."]);
+    assert!(!html.contains("birth-year"), "{html}");
+
+    let mut screen = open(&answers(NOW));
+    screen.click("Create a free account");
+    assert_has(&screen.html(), &["What year were you born?"]);
+    assert!(screen.ran(&device::local_remove(age::TURNED_AWAY_KEY)));
+}
+
+#[test]
+fn a_new_account_comes_back_to_the_page_it_was_made_from() {
+    let mut screen = app_at("/sharing", &[boot(None, None, false), clock()]);
+    screen.click("Create one, free");
+    screen.type_in("birth-year", "1984");
+    screen.submit("Create an account");
+    assert!(screen.ran(&goes_to_sign_up("1984", "/sharing")));
+}
+
+#[test]
+fn the_year_given_before_sign_up_isnt_asked_again() {
+    let mut screen = open(&[
+        boot(None, Some(TOKEN), false),
+        clock(),
+        account(&[]),
+        (device::tab_take(age::YEAR_KEY), "1984".to_owned()),
+    ]);
+    assert!(!screen.html().contains("What year were you born?"));
+    screen.click("I teach");
+    assert!(!screen.html().contains("birth-year"));
+}
+
+#[test]
+fn an_account_made_elsewhere_is_asked_the_year_first() {
+    let answers = [boot(None, Some(TOKEN), false), clock(), account(&[])];
+    let mut screen = open(&answers);
+    let html = screen.html();
+    assert_has(&html, &["What year were you born?"]);
+    assert!(!html.contains("I teach"), "{html}");
+    screen.type_in("birth-year", "2015");
+    screen.submit("Continue");
+    let html = screen.html();
+    assert_has(
+        &html,
+        &[
+            "We can&#39;t set up an account for you.",
+            "href=\"/account\"",
+        ],
+    );
+    assert!(!html.contains("I teach"), "{html}");
+    // Nothing was sent: the only calls are the reads every load makes.
+    let sent = |s: &Screen| s.scripts().iter().filter(|js| js.contains("POST")).count();
+    assert_eq!(sent(&screen), 0);
 }
 
 #[test]
 fn a_new_account_is_asked_what_brings_it_here() {
     let mut screen = open(&[boot(None, Some(TOKEN), false), clock(), account(&[])]);
+    screen.type_in("birth-year", "1984");
+    screen.submit("Continue");
     let html = screen.html();
     assert_has(
         &html,

@@ -1120,7 +1120,7 @@ requirement = "SPRK-036"
 stages = ["ci", "cd"]
 kind = "playwright"
 grep = "@eval:sign-in-asks-auth0-in-full"
-description = "Sign in or create an account sends Auth0 Blue Eel's client ID, callback, API and PKCE values, none blank, from the build people use (a release-only build step blanked them on 2026-12-22)."
+description = "Sign in sends Auth0 Blue Eel's client ID, callback, API and PKCE values, none blank, from the build people use (a release-only build step blanked them on 2026-12-22)."
 
 [[eval]]
 id = "sign-in-reaches-the-login-page"
@@ -1128,7 +1128,7 @@ requirement = "SPRK-036"
 stages = ["cd"]
 kind = "playwright"
 grep = "@eval:sign-in-reaches-the-login-page"
-description = "On the live site, Sign in or create an account opens Auth0's login page with its email box, not an error page."
+description = "On the live site, Sign in opens Auth0's login page with its email box, not an error page."
 
 # SPRK-018: Search engines and agents can read every page
 
@@ -1944,12 +1944,12 @@ filter = "the_adult_question_never_keeps_the_year"
 description = "The year of birth is in no answer, no row and no history."
 
 [[eval]]
-id = "guardian-child-blocked-for-good"
+id = "guardian-keeps-nothing-about-a-child"
 requirement = "SPRK-033"
 stages = ["ci"]
 kind = "cargo"
-filter = "an_unsure_answer_keeps_nothing_and_a_child_is_blocked_for_good"
-description = "A first answer under 18 blocks the account from every adult role, in the same words as an unsure answer."
+filter = "someone_under_18_is_turned_away_and_nothing_is_kept"
+description = "The API Worker refuses a year under 18, in the same words as an unsure one, and keeps no row and no history line about them."
 
 [[eval]]
 id = "guardian-sign-up-gates"
@@ -2089,7 +2089,23 @@ requirement = "SPRK-033"
 stages = ["ci"]
 kind = "playwright"
 grep = "@eval:guardian-child-stays-out"
-description = "Against the real API Worker: someone who answers as a child adds no learner, and their account is blocked."
+description = "Against the real API Worker: someone under 18 with an account made in another app is turned away, adds no learner, and nothing is kept about them."
+
+[[eval]]
+id = "under-18-turned-away"
+requirement = "SPRK-033"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:under-18-turned-away"
+description = "Someone under 18 is turned away before the sign-up form, nothing is sent, the year is never kept, and a reload that day changes nothing."
+
+[[eval]]
+id = "what-was-kept-about-children-is-deleted"
+requirement = "SPRK-033"
+stages = ["ci"]
+kind = "cargo"
+filter = "what_was_kept_about_a_blocked_child_is_deleted"
+description = "Migration 0035 deletes what was kept about blocked accounts, and changes nothing about any adult."
 
 [[eval]]
 id = "guardian-pause-reaches-the-tablet"

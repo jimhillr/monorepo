@@ -324,7 +324,7 @@ mod tests {
             &[">Setup links</h1>", ">Sign in</button>"],
             &[">Practice lab</h1>", ">Sign in</button>"],
             &[">Practice settings</h1>", "name=\"student\""],
-            &[">Sign in</h1>", ">Sign in or create an account</button>"],
+            &[">Sign in</h1>", ">Sign in</button>"],
             &[">Create a free account</h1>", ">Create an account</button>"],
             &[">What brings you here?</h1>", ">Sign in</button>"],
             &[">Start a session</h1>", ">Sign in</button>"],

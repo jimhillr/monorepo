@@ -405,7 +405,9 @@ fn SignIn(page: Page, on_sign_in: EventHandler<()>) -> Element {
             button { class: "manage-button", onclick: move |_| on_sign_in.call(()), "Sign in" }
             if page == Page::Experts {
                 p { class: "manage-subtitle",
-                    "Experts are appointed. To ask to join, sign in; no account yet? The same button makes one, free."
+                    "Experts are appointed. To ask to join, sign in, or "
+                    a { href: "/create-account", "create an account, free" }
+                    "."
                 }
             } else if !page.admin_only() {
                 p { class: "manage-subtitle",
@@ -610,7 +612,7 @@ mod tests {
         let signed_out = |page| render_at(Access::SignedOut, page);
         for &page in Page::ALL {
             let html = signed_out(page);
-            let offers = html.contains("makes one, free");
+            let offers = html.contains("href=\"/create-account\"");
             assert_eq!(offers, page == Page::Experts, "{page:?}");
             let asks = html.contains("href=\"/experts\"");
             assert_eq!(asks, !page.admin_only(), "{page:?}");

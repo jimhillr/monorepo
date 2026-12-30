@@ -15,7 +15,7 @@ fn confirmed(db: &Sqlite, sub: &str, at: u64, detail: &str) {
 }
 
 /// Blocks `sub` at `at`, on notice 9, as a year under 18 does.
-fn block(db: &Sqlite, sub: &str, at: u64) {
+pub(super) fn block(db: &Sqlite, sub: &str, at: u64) {
     db.batch(&format!(
         "INSERT OR REPLACE INTO blue_eel_adults (sub, guardian, educator, blocked, notice, confirmed_at, consent_method, consent_at)
            VALUES ('{sub}', 0, 0, 1, 9, {at}, '', 0);
@@ -73,7 +73,7 @@ fn each_account_gets_back_exactly_what_it_confirmed() {
 #[test]
 fn a_first_answer_under_18_stays_blocked() {
     let db = Sqlite::new();
-    assert_eq!(confirm(&db, SAM, "guardian", 2012).0, 403);
+    block(&db, SAM, 5);
     // Confirmed once, then deleted everything, then answered under 18.
     confirmed(&db, PAT, 10, "guardian notice 3");
     db.batch(&format!(

@@ -8,8 +8,8 @@
 use product_db::{Column, Index, Kind, Table};
 
 /// Each adult who answered the adult question (decision 0006 item 2):
-/// which adult roles they confirmed, or that the answer blocked them. The
-/// year they gave is never kept.
+/// which adult roles they confirmed. The year they gave is never kept, and
+/// someone too young gets no row at all.
 pub static ADULTS: Table = Table {
     name: "blue_eel_adults",
     columns: &[
@@ -18,7 +18,8 @@ pub static ADULTS: Table = Table {
         Column::new("guardian", Kind::Integer),
         // 1 when they confirmed they teach.
         Column::new("educator", Kind::Integer),
-        // 1 when their first answer was under 18: no adult role, ever.
+        // Always 0 since 2026-12-30: someone under 18 is turned away and
+        // gets no row (../../issues/blue-eel-drop-the-blocked-column.md).
         Column::new("blocked", Kind::Integer),
         // The learner notice version they were shown.
         Column::new("notice", Kind::Integer),

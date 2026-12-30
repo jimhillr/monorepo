@@ -120,13 +120,16 @@ A learner has no left bar at all.
 Practice needs no account. A grown-up who wants more (a parent or
 guardian, a teacher, or a reading or handwriting expert) signs in once:
 
-1. New here? Press **Create a free account** on the home page, then
-   **Create an account**, which opens the form to sign up. Have an
-   account? Open **Sign in** in the left bar and press **Sign in or
-   create an account**. Either way it is one jimhillr account. Blue Eel
+1. New here? Press **Create a free account** on the home page, type the
+   year you were born, then press **Create an account**, which opens the
+   form to sign up. Accounts are for adults only (see
+   [Why Blue Eel asks what year you were born](#why-blue-eel-asks-what-year-you-were-born)).
+   Have an account? Open **Sign in** in the left bar and press **Sign
+   in**. Either way it is one jimhillr account. Blue Eel
    asks for your passkey or password every time, even if you signed in a
    minute ago, and says **Signing you in…** until it knows who you are.
-2. A new account is asked **What brings you here?**: **I'm a parent or
+2. A new account is asked **What brings you here?** (and the year you
+   were born first, if you made it in another jimhillr app): **I'm a parent or
    guardian** opens **Set up your family** on **My learners**, **I teach** opens **Set
    up your class** on **My class** (see [For teachers](#for-teachers-my-class)), and **I'm a reading or
    handwriting expert** opens the page where you ask to join. **Carry on
@@ -136,6 +139,23 @@ guardian, a teacher, or a reading or handwriting expert) signs in once:
    guardian, **My class** for a teacher, **Learners shared with me** for
    an expert, **Inbox** for the admin. Signing in from a page (**My learners**, say) brings you
    back to that page.
+
+### Why Blue Eel asks what year you were born
+
+Accounts are for people who are 18 or over; learners never need one. Blue
+Eel uses the year once and never keeps it, so check it before you
+continue.
+
+If you are too young, Blue Eel says it can't set up an account for you.
+Your answer isn't sent anywhere. This browser remembers for one day that
+the answer was no, but not the year, and won't ask again until then. You
+can keep practicing for free. If you already have a jimhillr account from
+another app, the page links to **Your account**, where you can delete it.
+
+A parent on the same browser who already has an account can still sign
+in. To make a new one, wait a day or use another device.
+
+### Staying signed in
 
 Blue Eel keeps your sign-in only in the open page, never on the device.
 Reloading the page signs you out, and Blue Eel says so ("You were signed
@@ -166,9 +186,8 @@ middle of the page, with the next step as a button:
 ## For teachers: My class
 
 **My class** is a teacher's home. The first time, **Set up your class**
-asks the year you were born (to check you are an adult; it is never
-kept, and not asked if you already set up your family) and shows what
-Blue Eel keeps, then asks for your first program.
+shows what Blue Eel keeps, then asks for your first program. It asks the
+year you were born only if you haven't said it yet.
 
 - **Make a program**: a name ("Week 1 letters"), the letters and words
   (small letters, capitals or whole words, separated by commas or
@@ -560,7 +579,7 @@ A parent or guardian can add their learners and let one of them
 practice for a set time, all in Blue Eel:
 
 1. Open **Sign in** in the left bar (the round button at the top right
-   offers it too), press **Sign in or create an account** and sign in
+   offers it too), press **Sign in** and sign in
    with your jimhillr account (see
    [How to sign in, or make an account](#how-to-sign-in-or-make-an-account)).
    Blue Eel asks you to sign in (with your passkey, or your password)
@@ -569,9 +588,8 @@ practice for a set time, all in Blue Eel:
    [How to sign in with a passkey](../../auth_sdk/docs/user/README.md#how-to-sign-in-with-a-passkey).
 2. The first time, choose **I'm a parent or guardian**. **My learners**
    opens on **Set up your family**, four steps on one page:
-   1. **About you**: the year you were born, which Blue Eel uses once and
-      never keeps. Check it before you continue: you can't change it
-      afterwards. If you already set up your class, it isn't asked again.
+   1. **About you**: the year you were born, if you haven't said it yet.
+      Blue Eel uses it once and never keeps it.
    2. **What Blue Eel keeps**: read the notice and press **Agree and
       continue**.
    3. **Your first learner**: a nickname and a picture they tap. If
@@ -715,7 +733,9 @@ What Blue Eel keeps on this device, in the browser's storage:
   had a session here, what their last one practiced and how long it was,
   so the next one starts from it. The private links to questions you asked
   with **Ask for help**, listed under **Your questions**, until you remove
-  them there. And, once an expert hides **Start here**, that it is hidden.
+  them there. Once an expert hides **Start here**, that it is hidden. And
+  for one day after someone too young asked for an account, when Blue Eel
+  may ask again, never the year they gave.
 
 Clearing the browser's site data for Blue Eel removes all of it.
 

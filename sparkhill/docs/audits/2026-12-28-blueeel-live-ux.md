@@ -95,8 +95,8 @@ one `h1` on every page, and no sideways scroll at 393 px or 1280 px.
 - Two looks:
   [design system by default](../../issues/blue-eel-design-system-default.md).
 - A paused learner's tablet (fixed on 2026-12-30).
-- An account that answered as a child:
-  [to-do](../../issues/blue-eel-account-that-answered-as-a-child.md).
+- An account that answered as a child (fixed on 2026-12-30: turned away
+  before sign-up, nothing kept).
 - The Ask panel:
   [nobody can reach it](../../issues/blue-eel-ask-panel-nobody-can-reach.md).
 - Pinch zoom (fixed on 2026-12-30),

@@ -10,6 +10,7 @@ use crate::feedback::tests::Sqlite;
 mod kept_roles;
 mod parent_form;
 mod rights;
+mod turned_away;
 
 const PAT: &str = "auth0|pat";
 const SAM: &str = "auth0|sam";
@@ -183,12 +184,11 @@ fn consent_opens_level_0_and_signed_form_sharing_while_the_review_is_pending() {
 fn the_adult_question_never_keeps_the_year() {
     assert_eq!(check::year(NOW), 2026);
     assert_eq!(check::year(0), 1970);
-    assert_eq!(check::answer(2007, NOW), Answer::Adult);
-    assert_eq!(check::answer(2008, NOW), Answer::Unsure);
-    assert_eq!(check::answer(2009, NOW), Answer::Child);
-    assert_eq!(check::answer(2026, NOW), Answer::Child);
-    assert_eq!(check::answer(2030, NOW), Answer::Unsure);
-    assert_eq!(check::answer(1800, NOW), Answer::Unsure);
+    assert!(check::is_adult(2007, NOW));
+    // They turn 18 this year, so they may be 17; the rest are no adults.
+    for year in [2008, 2009, 2026, 2030, 1800] {
+        assert!(!check::is_adult(year, NOW), "{year}");
+    }
 
     let db = Sqlite::new();
     let (status, body) = confirm(&db, PAT, "guardian", 1985);
@@ -202,27 +202,26 @@ fn the_adult_question_never_keeps_the_year() {
 }
 
 #[test]
-fn an_unsure_answer_keeps_nothing_and_a_child_is_blocked_for_good() {
+fn someone_under_18_is_turned_away_and_nothing_is_kept() {
     let db = Sqlite::new();
-    let (status, body) = confirm(&db, PAT, "guardian", 2008);
-    assert_eq!(status, 403);
-    assert!(body.contains(NOT_CONFIRMED));
-    assert_eq!(db.count("blue_eel_adults"), 0);
-    assert_eq!(confirm(&db, PAT, "guardian", 1990).0, 200);
-
-    let (status, child) = confirm(&db, SAM, "guardian", 2012);
-    assert_eq!(status, 403);
-    // The same words as an unsure answer: no hint which year passes.
-    assert_eq!(child, body);
-    assert_eq!(confirm(&db, SAM, "guardian", 1980).0, 403);
-    assert_eq!(confirm(&db, SAM, "educator", 1980).0, 403);
+    let (_, first) = confirm(&db, SAM, "guardian", 2012);
+    for role in ["guardian", "educator"] {
+        // Under 18, maybe 17, and no year at all: the same words, so
+        // nothing hints which year passes.
+        for year in [2012, 2008, 2030, 1800] {
+            let (status, body) = confirm(&db, SAM, role, year);
+            assert_eq!(status, 403);
+            assert!(body.contains(NOT_CONFIRMED));
+            assert_eq!(body, first);
+        }
+    }
+    for table in tables::ALL {
+        assert_eq!(db.count(table.name), 0, "{}", table.name);
+    }
+    assert_eq!(db.count("blue_eel_adult_seen"), 0);
     assert!(get(&db, SAM).adult.is_none());
-    let (status, _) = post(
-        &db,
-        SAM,
-        r#"{"action":"add_learner","nickname":"Robin","avatar":"otter"}"#,
-    );
-    assert_eq!(status, 403);
+    let add = r#"{"action":"add_learner","nickname":"Robin","avatar":"otter"}"#;
+    assert_eq!(post(&db, SAM, add).0, 403);
 }
 
 #[test]
@@ -254,10 +253,10 @@ fn an_adult_adds_the_other_role_without_the_year_again() {
         let adult = get(&db, PAT).adult.unwrap();
         assert!(adult.guardian && adult.educator);
     }
-    // Leaving the year out is no way round a block.
+    // Leaving the year out is no way round the question.
     let db = Sqlite::new();
     assert_eq!(confirm(&db, SAM, "guardian", 2012).0, 403);
-    assert_eq!(confirm_role(&db, SAM, "educator").0, 403);
+    assert_eq!(confirm_role(&db, SAM, "educator").0, 400);
     assert!(get(&db, SAM).adult.is_none());
 }
 

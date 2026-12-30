@@ -140,7 +140,7 @@ const AGENT_ACCESS_PAGE = {
 export async function signInAsExpert(page: Page, { admin = false, runwayBar = false, seasonal = false } = {}): Promise<void> {
   await mockExpert(page, { admin, runwayBar, seasonal });
   await goToView(page, /Sign in/);
-  await page.getByRole('button', { name: 'Sign in or create an account' }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page.locator('.actor-role')).toHaveText(admin ? 'Admin' : 'Expert');
 }
 

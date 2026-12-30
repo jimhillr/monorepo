@@ -1,3 +1,4 @@
+import { TURNED_AWAY, answerAge, createAccount } from './age';
 import { expect, test } from './csp';
 import { goToView } from './settings-panel';
 
@@ -32,11 +33,45 @@ test('Create a free account opens the sign-up form, and Sign in the log-in form 
   await page.goto('/');
   await page.getByRole('link', { name: 'Create a free account' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Create a free account' })).toBeVisible();
-  await page.getByRole('button', { name: 'Create an account' }).click();
+  await answerAge(page, 1984, 'Create an account');
   await expect.poll(() => hints).toEqual(['signup']);
   await page.goto('/sign-in');
-  await page.getByRole('button', { name: 'Sign in or create an account' }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect.poll(() => hints).toEqual(['signup', null]);
+});
+
+test('someone under 18 is turned away before the sign-up form, and a reload changes nothing @eval:under-18-turned-away', async ({ page }) => {
+  let left = 0;
+  await page.route('https://account.jimhillr.com/**', async (route) => {
+    left += 1;
+    await route.fulfill({ status: 200, contentType: 'text/html', body: 'Auth0' });
+  });
+  const year = new Date().getUTCFullYear() - 10;
+  const sent: string[] = [];
+  page.on('request', (r) => sent.push(`${r.url()} ${r.postData() ?? ''}`));
+  await createAccount(page, year);
+  const no = page.getByRole('status').filter({ hasText: TURNED_AWAY });
+  await expect(no).toBeVisible();
+  await expect(page.getByLabel('What year were you born?')).toHaveCount(0);
+  // The same day, neither a reload nor the page again asks another time.
+  await page.reload();
+  await expect(no).toBeVisible();
+  await page.goto('/create-account');
+  await expect(no).toBeVisible();
+  // Nobody reached Auth0, and the year is nowhere: not sent, not kept.
+  expect(left).toBe(0);
+  expect(sent.filter((r) => r.includes(String(year)))).toEqual([]);
+  const kept = await page.evaluate(() => ({ local: { ...localStorage }, tab: { ...sessionStorage } }));
+  expect(Object.keys(kept.local)).toContain('blueeel.age_asked_again_at');
+  expect(JSON.stringify(kept)).not.toContain(`"${year}"`);
+  // Practice is still theirs.
+  await no.getByRole('link', { name: 'Go practice' }).click();
+  await expect(page.getByRole('link', { name: 'Try a letter' })).toBeVisible();
+
+  // A day later they are asked again.
+  await page.evaluate(() => localStorage.setItem('blueeel.age_asked_again_at', '1'));
+  await page.goto('/create-account');
+  await expect(page.getByLabel('What year were you born?')).toBeVisible();
 });
 
 test('the landing page says once that a learner session ended @req:SPRK-001 @eval:begin-opens-the-letter-level', async ({ page }) => {

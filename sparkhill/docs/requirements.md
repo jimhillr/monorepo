@@ -360,9 +360,11 @@ load it since 2026-11-27; the gaps that turned up are in
   ([decision 0006](decisions/0006-guardian-learner-expert-rights.md)).
 - Accept: only an adult becomes a guardian: with a verified email, in a
   country [consent.toml](../authz/consent.toml) lists, after reading the
-  notice and answering the year of birth, which is never kept. A first
-  answer under 18 blocks the account for good, with no hint which year
-  passes. A guardian adds at most ten learners, each a nickname and a
+  notice and answering the year of birth, which is never kept. The year is
+  asked before the sign-up form, or the first time an account made
+  elsewhere is used here. Someone under 18 is turned away for that day,
+  with no hint which year passes, and nothing about them is sent or kept.
+  A guardian adds at most ten learners, each a nickname and a
   picture, and sees only their own. A learner has at most two guardians;
   the second joins only by the first one's invite, and after five wrong
   codes in an hour even the right one waits. On **Data** a guardian sees

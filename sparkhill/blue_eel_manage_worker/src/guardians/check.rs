@@ -95,33 +95,14 @@ pub(crate) fn hex(bytes: &[u8]) -> String {
     })
 }
 
-/// What the adult question's answer means.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Answer {
-    /// 19 or more years before this year: an adult whatever their birthday.
-    Adult,
-    /// Under 18 for sure: an account with no adult role yet is blocked from
-    /// every one; an adult already confirmed isn't given the new role.
-    Child,
-    /// 18 years before this year (they may be 17), or not a year at all:
-    /// not confirmed, nothing kept, and they can answer again.
-    Unsure,
-}
-
-/// The adult question (decision 0006 item 2): `birth_year` at `now`
-/// (seconds since the Unix epoch). Only a year at least 19 years back
-/// confirms an adult, so a 17-year-old born late in the year never passes.
+/// The adult question (decision 0006 item 2): whether someone born in
+/// `birth_year` is an adult at `now` (seconds since the Unix epoch),
+/// whatever their birthday. Only a year at least 19 years back is, so a
+/// 17-year-old born late in the year never passes. Blue Eel asks the same
+/// before it sends anything (`old_enough` in its `src/components/age.rs`).
 #[must_use]
-pub fn answer(birth_year: u16, now: u64) -> Answer {
-    let this_year = year(now);
-    if birth_year < 1900 || i64::from(birth_year) > this_year {
-        return Answer::Unsure;
-    }
-    match this_year - i64::from(birth_year) {
-        19.. => Answer::Adult,
-        18 => Answer::Unsure,
-        _ => Answer::Child,
-    }
+pub fn is_adult(birth_year: u16, now: u64) -> bool {
+    birth_year >= 1900 && year(now) - i64::from(birth_year) >= 19
 }
 
 /// The calendar year (UTC) of `now`, seconds since the Unix epoch.

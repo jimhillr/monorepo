@@ -11,7 +11,7 @@ const AUTH0 = 'https://account.jimhillr.com';
 
 async function startSignIn(page: Page) {
   await page.goto('/sign-in');
-  await page.locator('#main').getByRole('button', { name: 'Sign in or create an account' }).click();
+  await page.locator('#main').getByRole('button', { name: 'Sign in', exact: true }).click();
 }
 
 test('sign-in asks Auth0 for everything it needs @smoke @req:SPRK-036 @eval:sign-in-asks-auth0-in-full', async ({ page, baseURL }) => {

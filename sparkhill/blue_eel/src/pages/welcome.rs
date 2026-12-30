@@ -1,6 +1,8 @@
 //! Welcome (sparkhill decision 0008 item 4): a new account is asked one
 //! question, what brings you here. Three choices, each with one line on
-//! what happens next, and **Carry on as a guest**. The chip's **Add a
+//! what happens next, and **Carry on as a guest**. An account made
+//! anywhere but on Create a free account is asked the person's age first
+//! (`components/age.rs`). The chip's **Add a
 //! role** opens the same page later. A choice starts that role's first
 //! run: a guardian's is Set up your family on My learners
 //! (`components/set_up_family.rs`), an expert's is asking to join on
@@ -9,6 +11,7 @@
 
 use crate::Route;
 use crate::account::Role;
+use crate::components::age::AgeFirst;
 use crate::components::learner_session::SessionState;
 use crate::components::page_head::{self, PageHead};
 use crate::components::sign_in_here::SignInHere;
@@ -91,18 +94,20 @@ pub fn Welcome() -> Element {
             "aria-labelledby": "welcome-title",
             h1 { id: "welcome-title", class: "eel-title", "What brings you here?" }
             if signed_in {
-                p { class: "eel-plain",
-                    "Pick one to start. You can add another later from Add a role, in the menu at the top."
-                }
-                ul { class: "welcome-choices eel-list eel-stack eel-gap-10",
-                    for choice in Choice::ALL {
-                        li {
-                            button {
-                                r#type: "button",
-                                class: "welcome-choice",
-                                onclick: move |_| pick(choice),
-                                span { class: "welcome-choice-name", "{choice.label()}" }
-                                span { class: "eel-note", "{choice.next()}" }
+                AgeFirst {
+                    p { class: "eel-plain",
+                        "Pick one to start. You can add another later from Add a role, in the menu at the top."
+                    }
+                    ul { class: "welcome-choices eel-list eel-stack eel-gap-10",
+                        for choice in Choice::ALL {
+                            li {
+                                button {
+                                    r#type: "button",
+                                    class: "welcome-choice",
+                                    onclick: move |_| pick(choice),
+                                    span { class: "welcome-choice-name", "{choice.label()}" }
+                                    span { class: "eel-note", "{choice.next()}" }
+                                }
                             }
                         }
                     }

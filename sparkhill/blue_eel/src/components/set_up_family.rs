@@ -14,8 +14,8 @@
 //! yet (`my_learners.rs`), and the guardian's home afterwards.
 
 use crate::carry_over;
-use crate::components::learner_data::date;
-use crate::components::learner_session::{Picture, now};
+use crate::components::age::{BirthYear, TurnedAway, use_age};
+use crate::components::learner_session::Picture;
 use crate::components::my_learners::{AddLearner, NoticeList, start};
 use crate::guardian_mode::wire::{GuardianAction, GuardianPage, NoticeItem, Role};
 use dioxus::prelude::*;
@@ -69,9 +69,13 @@ pub fn SetUpFamily(
     on_bring: EventHandler<Option<String>>,
     on_done: EventHandler<()>,
 ) -> Element {
+    let age = use_age();
     let step = Step::of(&page);
     let educator = page.adult.as_ref().is_some_and(|a| a.educator);
     let first = page.learners.first().cloned();
+    if step == Step::AboutYou && !educator && age.turned_away() {
+        return rsx! { TurnedAway {} };
+    }
     rsx! {
         section { class: "set-up-family eel-stack eel-gap-12", "aria-labelledby": "set-up-title",
             h2 { id: "set-up-title", class: "eel-title eel-title-2", "Set up your family" }
@@ -132,67 +136,6 @@ pub fn SetUpFamily(
     }
 }
 
-/// What the question says to an answer that isn't four digits.
-pub const FOUR_DIGITS: &str = "Type the year as four digits.";
-/// What it says to a year nobody using Blue Eel was born in.
-pub const CHECK_THE_YEAR: &str = "Check the year.";
-
-/// The latest year the question takes: this year by the device's clock at
-/// `now`, or the year this was written if the clock is behind it.
-#[must_use]
-pub fn this_year(now: u64) -> u16 {
-    let year = date(now).get(..4).and_then(|y| y.parse().ok());
-    year.unwrap_or(0).max(2026)
-}
-
-/// The year to send from what was `typed`: none for an adult already
-/// `confirmed` in another role, who is asked it only once. Any year from
-/// 1900 to `this_year` is sent, so nothing here hints which one passes.
-///
-/// # Errors
-///
-/// What to tell a newcomer who typed anything else, before it is sent.
-pub fn answered(confirmed: bool, typed: &str, this_year: u16) -> Result<Option<u16>, &'static str> {
-    if confirmed {
-        return Ok(None);
-    }
-    let typed = typed.trim();
-    if typed.len() != 4 || !typed.bytes().all(|b| b.is_ascii_digit()) {
-        return Err(FOUR_DIGITS);
-    }
-    let year: u16 = typed.parse().map_err(|_| FOUR_DIGITS)?;
-    if (1900..=this_year).contains(&year) {
-        Ok(Some(year))
-    } else {
-        Err(CHECK_THE_YEAR)
-    }
-}
-
-/// The neutral adult question's one field, for either role. Its words say
-/// to check the year, whatever it is, and never hint which one passes.
-#[component]
-pub fn BirthYear(year: Signal<String>, wrong: Option<&'static str>) -> Element {
-    rsx! {
-        label { class: "eel-field",
-            "What year were you born?"
-            input {
-                r#type: "text",
-                name: "birth-year",
-                inputmode: "numeric",
-                autocomplete: "off",
-                maxlength: 4,
-                class: "eel-input",
-                value: "{year}",
-                oninput: move |e| year.set(e.value()),
-            }
-        }
-        if let Some(words) = wrong {
-            p { role: "alert", class: "eel-failed", "{words}" }
-        }
-        p { class: "eel-note", "Check it before you continue: you can't change it afterwards. We use it once and never keep it." }
-    }
-}
-
 /// Steps 1 and 2: the neutral adult question (a year of birth with no
 /// hint which answer passes, never kept), then the notice, sent together
 /// with the notice's version. An educator already confirmed they are an
@@ -205,6 +148,7 @@ fn AdultQuestion(
     busy: bool,
     on_action: EventHandler<GuardianAction>,
 ) -> Element {
+    let age = use_age();
     let year = use_signal(String::new);
     let mut wrong = use_signal(|| None::<&'static str>);
     rsx! {
@@ -213,12 +157,12 @@ fn AdultQuestion(
             onsubmit: move |e: FormEvent| {
                 e.prevent_default();
                 spawn(async move {
-                    match answered(educator, &year(), this_year(now().await)) {
+                    match age.answer(educator, &year()).await {
                         Ok(birth_year) => {
                             wrong.set(None);
                             on_action.call(GuardianAction::ConfirmAdult { role: Role::Guardian, birth_year, notice });
                         }
-                        Err(words) => wrong.set(Some(words)),
+                        Err(words) => wrong.set(words),
                     }
                 });
             },
@@ -300,36 +244,5 @@ pub fn BringOver(
                 " Don't bring any over"
             }
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_mistyped_year_is_caught_before_it_is_sent() {
-        for typed in ["", "84", "19845", "19x4", "+198", "last"] {
-            assert_eq!(answered(false, typed, 2026), Err(FOUR_DIGITS), "{typed}");
-        }
-        for typed in ["0084", "1899", "2027", "2084"] {
-            assert_eq!(answered(false, typed, 2026), Err(CHECK_THE_YEAR), "{typed}");
-        }
-    }
-
-    /// Whether a year is old enough is the Worker's to say, so the app never
-    /// hints at it.
-    #[test]
-    fn every_year_from_1900_to_this_one_is_sent() {
-        for year in 1900..=2026 {
-            assert_eq!(answered(false, &format!(" {year} "), 2026), Ok(Some(year)));
-        }
-        assert_eq!(answered(true, "", 2026), Ok(None));
-    }
-
-    #[test]
-    fn this_year_follows_the_device_unless_its_clock_is_behind() {
-        assert_eq!(this_year(1_830_297_600), 2028);
-        assert_eq!(this_year(0), 2026);
     }
 }

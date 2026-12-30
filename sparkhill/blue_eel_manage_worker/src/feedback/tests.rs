@@ -149,6 +149,10 @@ impl Sqlite {
             "../../migrations/0031_blue_eel_no_inactivity_warning.sql"
         ))
         .unwrap();
+        db.execute_batch(include_str!(
+            "../../migrations/0035_blue_eel_forget_turned_away.sql"
+        ))
+        .unwrap();
         Self { db, budget }
     }
 

@@ -98,6 +98,9 @@ pub fn Privacy() -> Element {
                 p { class: "eel-plain",
                     "A learner's name, settings, progress and tracings stay {KEPT_IN}. Blue Eel sends none of it anywhere unless a guardian shares a learner's practice with an expert, or a teacher has a learner practice in their class (below). Forget this learner in Practice settings deletes one learner's data; a guardian deletes theirs from this device on Data, with Clear from this tablet or by deleting the learner; {DELETE_ALL} deletes everything."
                 }
+                p { class: "eel-plain",
+                    "Accounts are for adults, so we ask what year you were born before you make one. We never keep the year. If you're too young, nothing is sent to us: this device only remembers, for one day, not to ask again."
+                }
             }
             section { class: "eel-card eel-card-2", "aria-labelledby": "privacy-guardians",
                 h2 { id: "privacy-guardians", class: "eel-heading eel-heading-4", "If a guardian signs in" }

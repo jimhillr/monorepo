@@ -33,7 +33,7 @@ use crate::agreements;
 use crate::api::ApiResponse;
 use crate::feedback::check::id as row_id;
 use crate::feedback::store::FeedbackDb as Db;
-use check::{Answer, NOT_CONFIRMED};
+use check::NOT_CONFIRMED;
 use consent::Consent;
 use tables::{ADULTS, CODES, GUARDIANS, HISTORY, LEARNERS};
 use wire::{
@@ -73,6 +73,8 @@ pub struct Request<'a> {
 pub(crate) struct AdultRow {
     pub(crate) guardian: i64,
     pub(crate) educator: i64,
+    /// 1 on a row from before 2026-12-30 that blocked someone under 18.
+    /// Nothing writes one now, and migration 0035 deleted those there were.
     pub(crate) blocked: i64,
     /// The learner notice version they agreed to.
     pub(crate) notice: i64,
@@ -283,9 +285,6 @@ pub async fn handle<D: Db, S: Db>(
     let Ok(adult) = adult_of(db, req.sub).await else {
         return unreadable();
     };
-    if adult.as_ref().is_some_and(|a| a.blocked != 0) {
-        return ApiResponse::error(403, NOT_CONFIRMED);
-    }
     if let GuardianAction::ConfirmAdult {
         role,
         birth_year,
@@ -425,6 +424,7 @@ async fn agree_notice<D: Db>(
 /// sends anyway (a page opened before this rule) can refuse the new role
 /// but never takes away the one it has, which would lock a guardian out of
 /// their learners' data for one mistyped digit (decision 0006 item 2).
+/// Someone under 18 is turned away and nothing is kept about them.
 async fn confirm_adult<D: Db>(
     db: &D,
     req: Request<'_>,
@@ -442,62 +442,42 @@ async fn confirm_adult<D: Db>(
         return ApiResponse::error(409, "the notice changed; read it again first");
     }
     let confirmed = adult.is_some_and(|a| a.guardian != 0 || a.educator != 0);
-    let answer = match birth_year {
-        Some(year) => check::answer(year, req.now),
-        None if confirmed => Answer::Adult,
+    let adult_now = match birth_year {
+        Some(year) => check::is_adult(year, req.now),
+        None if confirmed => true,
         None => return ApiResponse::error(400, "say what year you were born"),
     };
-    let writes = match answer {
-        Answer::Unsure => return ApiResponse::error(403, NOT_CONFIRMED),
-        Answer::Child if confirmed => return ApiResponse::error(403, NOT_CONFIRMED),
-        Answer::Child => vec![
-            Insert::row(&ADULTS)
-                .value("sub", req.sub)
-                .value("guardian", 0)
-                .value("educator", 0)
-                .value("blocked", 1)
-                .value("notice", i64::from(notice))
-                .value("confirmed_at", at(req.now))
-                .value("consent_method", "")
-                .value("consent_at", 0)
-                .or_update(&["guardian", "educator", "blocked", "notice", "confirmed_at"])
-                .into(),
-            history("", req.sub, "adult_blocked", "", req.now),
-        ],
-        Answer::Adult => {
-            let guardian = role == Role::Guardian || adult.is_some_and(|a| a.guardian != 0);
-            let educator = role == Role::Educator || adult.is_some_and(|a| a.educator != 0);
-            let role_name = match role {
-                Role::Guardian => "guardian",
-                Role::Educator => "educator",
-            };
-            vec![
-                Insert::row(&ADULTS)
-                    .value("sub", req.sub)
-                    .value("guardian", i64::from(guardian))
-                    .value("educator", i64::from(educator))
-                    .value("blocked", 0)
-                    .value("notice", i64::from(notice))
-                    .value("confirmed_at", at(req.now))
-                    .value("consent_method", "")
-                    .value("consent_at", 0)
-                    .or_update(&["guardian", "educator", "notice", "confirmed_at"])
-                    .into(),
-                history(
-                    "",
-                    req.sub,
-                    "adult_confirmed",
-                    &format!("{role_name} notice {notice}"),
-                    req.now,
-                ),
-            ]
-        }
+    if !adult_now {
+        return ApiResponse::error(403, NOT_CONFIRMED);
+    }
+    let guardian = role == Role::Guardian || adult.is_some_and(|a| a.guardian != 0);
+    let educator = role == Role::Educator || adult.is_some_and(|a| a.educator != 0);
+    let role_name = match role {
+        Role::Guardian => "guardian",
+        Role::Educator => "educator",
     };
+    let writes = vec![
+        Insert::row(&ADULTS)
+            .value("sub", req.sub)
+            .value("guardian", i64::from(guardian))
+            .value("educator", i64::from(educator))
+            .value("blocked", 0)
+            .value("notice", i64::from(notice))
+            .value("confirmed_at", at(req.now))
+            .value("consent_method", "")
+            .value("consent_at", 0)
+            .or_update(&["guardian", "educator", "blocked", "notice", "confirmed_at"])
+            .into(),
+        history(
+            "",
+            req.sub,
+            "adult_confirmed",
+            &format!("{role_name} notice {notice}"),
+            req.now,
+        ),
+    ];
     if let Err(error) = db.write(&writes).await {
         return not_saved(&error);
-    }
-    if answer == Answer::Child {
-        return ApiResponse::error(403, NOT_CONFIRMED);
     }
     answer_page(db, req.sub, open, None).await
 }

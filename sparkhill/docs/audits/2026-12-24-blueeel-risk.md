@@ -74,7 +74,8 @@ Fixed in [PR 2154](https://github.com/jimhillr/monorepo/pull/2154), so it has no
 The account is blocked from adult roles, but its row, its history line
 and the jimhillr account with its email stay, and no document says for how
 long. The lawyer review's list (HUM-EQXE) doesn't ask either.
-Issue: [blue-eel-account-that-answered-as-a-child](../../issues/blue-eel-account-that-answered-as-a-child.md).
+Settled on 2026-12-30: someone under 18 is turned away before sign-up and
+nothing is kept about them ([decision 0006](../decisions/0006-guardian-learner-expert-rights.md) item 2).
 
 ### 5. The threat model misses account deletion
 

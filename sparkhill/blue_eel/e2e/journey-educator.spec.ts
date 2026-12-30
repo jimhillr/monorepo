@@ -1,3 +1,4 @@
+import { createAccount, expectNotAskedAgain } from './age';
 import { expect, test } from './csp';
 import { ManageWorker, missingTools } from './manage-worker';
 import { TestTenant } from './test-tenant';
@@ -45,9 +46,7 @@ test.afterAll(async () => {
 test('a teacher makes an account, sets up their class, makes a program and shares it as a link @eval:educator-journey', async ({ page, context }) => {
   await connect(page, tenant!, worker!, 'teacher', ORIGIN);
 
-  await page.goto('/');
-  await page.getByRole('link', { name: 'Create a free account' }).click();
-  await page.getByRole('button', { name: 'Create an account' }).click();
+  await createAccount(page, 1979);
   await expect(page).toHaveURL(/\/welcome$/);
   await page.getByRole('button', { name: /I teach/ }).click();
   await expect(page).toHaveURL(/\/class$/);
@@ -55,7 +54,7 @@ test('a teacher makes an account, sets up their class, makes a program and share
   // Set up your class: about you first.
   const setUp = page.getByRole('region', { name: 'Set up your class' });
   await expect(setUp).toContainText('Step 1 of 3: About you');
-  await setUp.getByLabel('What year were you born?').fill('1979');
+  await expectNotAskedAgain(page);
   await setUp.getByRole('button', { name: 'Agree and continue' }).click();
 
   // Then make a program, before any family is linked.
@@ -99,12 +98,10 @@ test('a teacher makes an account, sets up their class, makes a program and share
 
 test('a guardian who teaches sets their learner a program and the session starts from it @eval:program-fills-session', async ({ page }) => {
   await connect(page, tenant!, worker!, 'parent', ORIGIN);
-  await page.goto('/');
-  await page.getByRole('link', { name: 'Create a free account' }).click();
-  await page.getByRole('button', { name: 'Create an account' }).click();
+  await createAccount(page, 1984);
   await page.getByRole('button', { name: /I'm a parent or guardian/ }).click();
   const setUp = page.getByRole('region', { name: 'Set up your family' });
-  await setUp.getByLabel('What year were you born?').fill('1984');
+  await expectNotAskedAgain(page);
   await setUp.getByRole('button', { name: 'Agree and continue' }).click();
   await setUp.getByLabel('Nickname').fill('Robin');
   await setUp.getByLabel(/Otter/).check();

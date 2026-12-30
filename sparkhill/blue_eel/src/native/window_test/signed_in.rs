@@ -20,7 +20,8 @@ pub const BROWSED: &str = "browsed.txt";
 /// In it: the system's folder for downloads.
 pub const SAVED: &str = "saved";
 
-const SIGN_IN: &str = "Sign in or create an account";
+/// The page's own button, not the menu's link of the same name.
+const SIGN_IN: &str = "main button.eel-button-4";
 
 #[test]
 #[ignore = "the_window_reaches_the_servers_and_says_when_it_cannot starts it on its own display"]
@@ -62,14 +63,17 @@ async fn sign_in_and_out(page: &Page) -> Result<(), String> {
 
     // They leave the sign-in page without signing in, then try again.
     page.go("/sign-in").await?;
-    page.press(SIGN_IN).await?;
+    page.follow(SIGN_IN).await?;
     page.wait_for("You left before signing in").await?;
     tenant.signs_in("family").map_err(|e| e.to_string())?;
     page.follow(".access-stopped .access-approve").await?;
 
+    // The account is new here, so the age question comes first.
+    page.write("[name=birth-year]", "1984").await?;
+    page.press("Continue").await?;
+
     // Set up your family.
     page.press("I'm a parent or guardian").await?;
-    page.write("[name=birth-year]", "1984").await?;
     page.press("Agree and continue").await?;
     page.write("[name=nickname]", "Robin").await?;
     page.follow(".set-up-family fieldset input[type=radio]")

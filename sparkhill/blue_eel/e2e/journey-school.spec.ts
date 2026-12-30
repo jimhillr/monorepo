@@ -1,3 +1,4 @@
+import { answerAge } from './age';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from './csp';
 import { LEARNER_NOTICE, SCHOOL_NOTICE, ManageWorker, missingTools } from './manage-worker';
@@ -56,8 +57,8 @@ test.afterAll(async () => {
 async function teacher(page: Page, name: string): Promise<void> {
   await connect(page, tenant!, worker!, name, ORIGIN);
   await signIn(page);
+  await answerAge(page, 1979);
   await page.getByRole('button', { name: /I teach/ }).click();
-  await page.getByLabel('What year were you born?').fill('1979');
   await page.getByRole('button', { name: 'Agree and continue' }).click();
   await expect(page.getByRole('region', { name: 'Your schools' })).toBeVisible();
 }

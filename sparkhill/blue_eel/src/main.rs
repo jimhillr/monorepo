@@ -391,6 +391,9 @@ fn Shell() -> Element {
     // it runs, the settings and setup links are hidden. It also holds the
     // signed-in account (src/account.rs).
     let session = use_context_provider(SessionState::new);
+    // Whether someone new is old enough for an account (components/age.rs).
+    let age = use_context_provider(components::age::Age::default);
+    use_future(move || age.load());
     // The role picked from the actor chip, kept on the device
     // (`actor::ROLE_KEY`, decision 0007 item 1).
     let mut chosen_role = session.role;

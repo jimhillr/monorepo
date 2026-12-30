@@ -68,7 +68,7 @@ async function mock(page: Page, start: State = { state: 'open' }): Promise<unkno
 async function signIn(page: Page) {
   await page.goto('/');
   await goToView(page, /Sign in/);
-  await page.getByRole('button', { name: 'Sign in or create an account' }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Sign in', exact: true }).click();
 }
 
 test('a grown-up deletes their account, then keeps it @req:SPRK-029 @eval:delete-account-screens', async ({ page }) => {

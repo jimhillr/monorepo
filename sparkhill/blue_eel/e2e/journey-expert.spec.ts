@@ -1,3 +1,4 @@
+import { createAccount } from './age';
 import { type Browser, type Page } from '@playwright/test';
 import { expect, test } from './csp';
 import { EXPERT_AGREEMENT, ManageWorker, missingTools } from './manage-worker';
@@ -48,9 +49,7 @@ test.afterAll(async () => {
 /** A new account `name` makes an account from the landing page and asks to join with `note`. */
 async function askToJoin(page: Page, name: string, note: string) {
   await connect(page, tenant!, worker!, name, ORIGIN);
-  await page.goto('/');
-  await page.getByRole('link', { name: 'Create a free account' }).click();
-  await page.getByRole('button', { name: 'Create an account' }).click();
+  await createAccount(page, 1975);
   await expect(page).toHaveURL(/\/welcome$/);
   await page.getByRole('button', { name: /I'm a reading or handwriting expert/ }).click();
   await expect(page).toHaveURL(/\/experts$/);

@@ -35,8 +35,9 @@ on the same device.
 
 ### Asking to join
 
-Blue Eel appoints its experts. New to Blue Eel? Sign in (the same button
-makes a free account) and choose **I'm a reading or handwriting
+Blue Eel appoints its experts. New to Blue Eel? Press **Create a free
+account** on the home page, say what year you were born (accounts are for
+adults, and the year is never kept), and choose **I'm a reading or handwriting
 expert** on the welcome page. **Ask to join** opens:
 
 1. Under **About you**, write a line or two on who you are and your work

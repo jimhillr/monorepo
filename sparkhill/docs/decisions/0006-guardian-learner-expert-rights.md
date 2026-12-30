@@ -41,6 +41,13 @@
   adding a second role get back the roles their history confirms
   (`blue_eel_manage_worker/migrations/0029_blue_eel_confirmed_roles_kept.sql`),
   one line in the history each. A first answer under 18 stays blocked
+- Amended: 2026-12-30, item 2: the age question comes at sign-up, and
+  someone under 18 is turned away. Jim: "Can we instead ask for age at
+  sign up? And just deny sign up if they are under age?" Until then a
+  first answer under 18 blocked the account for good, and Blue Eel kept a
+  row and a history line about a child to do it. Now it keeps nothing, and
+  `blue_eel_manage_worker/migrations/0035_blue_eel_forget_turned_away.sql`
+  deleted what it had kept
 - Amended: 2026-12-23, item 7: an adult's **Delete my account** has 90
   days to undo it
   ([risk decision 0004](../../../risk/docs/decisions/0004-self-serve-data-deletion.md)),
@@ -164,12 +171,28 @@ flowchart LR
 
    The confirmation is a neutral question (year of birth, with no hint
    which answer passes). Only "adult confirmed" and the time go in the
-   history (item 9), never the year; a first answer under 18 blocks the
-   account from every adult role. The year is asked once (amended
+   history (item 9), never the year. The year is asked once (amended
    2026-12-24): adding the other role later asks only for the notice, and
    a later answer never takes a confirmed role away. A guardian may invite
    one more guardian with equal rights; either can do anything, and the
    other gets a notice of every grant and delete.
+
+   **When it is asked (amended 2026-12-30).** Before sign-up: **Create a
+   free account** asks it before the form that takes an email. An account
+   made in another jimhillr app, or by the sign-in page's own link, is
+   asked it the first time it is used in Blue Eel, before any role.
+
+   **Someone too young is turned away, and nothing is kept about them.**
+   The answer is checked in the browser, so it never leaves the device.
+   The browser remembers only that it said no, for one day, so that going
+   back and typing another year doesn't work at once (the FTC's advice for
+   a neutral age question). The words are the same for every such answer.
+   Someone who turns 18 this year may still be 17, so they are turned away
+   too. The API Worker checks the year again when a role is confirmed and
+   writes nothing when it says no. Someone who already has a jimhillr
+   account is shown where to delete it. The cost: a grown-up on the same
+   browser waits up to a day to make a new account; one who already has a
+   role isn't asked.
 
 3. **Consent comes in three levels, set per learner and per scope.**
    Each level needs the one before it.

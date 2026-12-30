@@ -398,9 +398,12 @@ pub fn sign_in(problem: Signal<Option<String>>, back: &str) {
 }
 
 /// [`sign_in`] for someone who asked to create an account, which Auth0's
-/// page then opens on. They come back to their account's home.
-pub fn create_account(problem: Signal<Option<String>>) {
-    leave(problem, session::create_account_js("/"));
+/// page then opens on. `year` is when they were born, which passed
+/// (`components/age.rs`): this tab holds it until they are back.
+pub fn create_account(problem: Signal<Option<String>>, year: u16, back: &str) {
+    let hold = crate::device::tab_set(super::age::YEAR_KEY, &year.to_string());
+    let go = session::create_account_js(back);
+    leave(problem, crate::device::then(&[hold, go]));
 }
 
 /// Leaves for Auth0 with `js`.

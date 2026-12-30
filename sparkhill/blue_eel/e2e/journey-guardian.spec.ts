@@ -1,3 +1,4 @@
+import { createAccount, expectNotAskedAgain } from './age';
 import { expect, test } from './csp';
 import { ManageWorker, missingTools } from './manage-worker';
 import { TestTenant } from './test-tenant';
@@ -64,8 +65,7 @@ test('a guest family makes an account, sets up, brings their practice over and s
   // A grown-up makes a free account from the landing page.
   await page.goto('/');
   await expect(page.getByRole('link', { name: 'Carry on with letters' })).toBeVisible();
-  await page.getByRole('link', { name: 'Create a free account' }).click();
-  await page.getByRole('button', { name: 'Create an account' }).click();
+  await createAccount(page, 1984);
   await expect(page).toHaveURL(/\/welcome$/);
   await page.getByRole('button', { name: /I'm a parent or guardian/ }).click();
   await expect(page).toHaveURL(/\/learners$/);
@@ -74,7 +74,7 @@ test('a guest family makes an account, sets up, brings their practice over and s
   const setUp = page.getByRole('region', { name: 'Set up your family' });
   await expect(setUp).toContainText('Step 1 of 4: About you');
   await expect(setUp).toContainText('Step 2 of 4: What Blue Eel keeps');
-  await setUp.getByLabel('What year were you born?').fill('1984');
+  await expectNotAskedAgain(page);
   await setUp.getByRole('button', { name: 'Agree and continue' }).click();
   await expect(setUp).toContainText('Step 1 of 4, about you: done.');
   await setUp.getByLabel('Nickname').fill('Robin');
