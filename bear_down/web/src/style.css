@@ -1071,6 +1071,11 @@ li.game, .watch-games li { max-width: none; }
 @media (min-width: 1100px) {
   .masthead-inner { flex-wrap: nowrap; padding-bottom: 0; padding-top: 0; }
   .brand { flex: 0 1 auto; }
+  /* A short cry stays on one line and keeps its width: before the fonts
+   * arrive it is wider, and squeezed beside nine places it broke in two
+   * and made the masthead 7px taller until they came. */
+  .brand:not(:has(.brand-wordmark-long)) { flex: none; }
+  .brand .brand-wordmark:not(.brand-wordmark-long) { white-space: nowrap; }
   .brand .brand-wordmark { font-size: var(--ds-text-2xl); }
   .brand .brand-wordmark-long { font-size: var(--ds-text-base); max-width: 14rem; }
   .site-nav { border-top: 0; flex: 1 1 auto; margin: 0; order: 0; }

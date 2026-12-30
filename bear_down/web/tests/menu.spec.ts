@@ -87,6 +87,24 @@ test.describe('one menu on every page', { tag: '@req:BEAR-022' }, () => {
     }
   });
 
+  test('the masthead is one row on a wide screen before the fonts arrive', async ({ page }) => {
+    // The fallback font is wider. Beside nine places the cry broke in two,
+    // the masthead grew 7px and the week bar sat lower than on Standings
+    // until the fonts came (the live check after the 2026-12-30 deploy).
+    await page.route(/\.(woff2?|ttf|otf)(\?|$)/, (route) => route.abort());
+    const height = async () => Math.round((await page.locator('header').first().boundingBox())!.height);
+    for (const width of [1100, 1280]) {
+      await page.setViewportSize({ width, height: 720 });
+      for (const team of ['CHI', 'DET', 'SF']) {
+        await page.goto(`/schedule?team=${team}`);
+        await expect(menu(page)).toBeVisible();
+        // The menu's row and the bar's hairline.
+        expect(await height(), `${team} at ${width}px`).toBe(57);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+      }
+    }
+  });
+
   // The dev server has no static pages, so this serves the links `bear_down
   // standings` writes (cli/src/chrome.rs, whose tests pin them) with the real
   // script, read from disk; the @smoke test below walks the live pages.
