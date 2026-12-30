@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-30T08:21:30.915248971Z",
+  "generated_at": "2026-12-30T09:07:37.396524067Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 29,
@@ -1419,9 +1419,10 @@
           "requirement": "BEAR-025",
           "title": "One picked week for every page",
           "priority": "must",
-          "verdict": "not-met",
+          "verdict": "at-risk",
           "reasons": [
-            "static-pages-follow-the-week failed in cd at 2026-12-30 08:20:28.964817583 UTC"
+            "static-pages-follow-the-week failed 2 of its last 7 cd runs",
+            "weeks-to-come-page has no cd results yet"
           ]
         },
         {
