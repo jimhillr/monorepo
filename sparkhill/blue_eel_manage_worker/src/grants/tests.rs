@@ -7,7 +7,7 @@ use super::rules::THEY_AGREE_FIRST;
 use super::wire::{GrantsAction, GrantsPage, Held, Kind, REQUEST_SECONDS, Scope, Waiting};
 use super::*;
 use crate::access::tests::{NOW, run, with_expert};
-use crate::feedback::tests::Sqlite;
+use crate::feedback::tests::{Counted, Sqlite};
 use crate::guardians::consent::{Consent, Notice};
 use crate::guardians::wire::{DataPage, GuardianPage, Invitation, InvitationKind};
 use crate::guardians::{self, join};
@@ -220,6 +220,48 @@ fn the_committed_migration_is_the_tables() {
         let named: Vec<&str> = table.columns.iter().map(|c| c.name).collect();
         assert_eq!(db.columns(table.name), named, "{}", table.name);
     }
+}
+
+/// What `EXPERT` holds with `each` live grants and as many waiting for
+/// their signed form, and how many queries the page took.
+fn held_with(each: usize) -> (Vec<Held>, usize) {
+    let db = Sqlite::new();
+    db.batch(&format!(
+        "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < {each} * 2)
+         INSERT INTO blue_eel_learners (learner_id, nickname, avatar, consent_level, created_by, created_at, paused)
+         SELECT 'l' || i, 'Robin ' || i, 'otter', 2, '{PAT}', {NOW}, 0 FROM n;
+         WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < {each})
+         INSERT INTO blue_eel_access_grants (grant_id, learner_id, grantee_sub, email, kind, scopes, approved_by, approved_at, expires_at, notice)
+         SELECT 'live' || i, 'l' || i, '{EXPERT}', '{ANA}', 'expert', 'progress', '{PAT}', {NOW} - i, {NOW} + {DAY}, 10 FROM n;
+         WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < {each})
+         INSERT INTO blue_eel_grant_requests (request_id, via, learner_id, grantee_sub, email, kind, scopes, asked_by, made_at, expires_at)
+         SELECT 'wait' || i, '{}', 'l' || ({each} + i), '{EXPERT}', '{ANA}', 'expert', 'progress', '{PAT}', {NOW} + i, {NOW} + {DAY} FROM n;",
+        forms::VIA
+    ));
+    let db = Counted::new(&db);
+    let page = run(super::page(&db, EXPERT, NOW, Once::default())).unwrap();
+    (page.held, db.reads.get())
+}
+
+#[test]
+fn an_expert_with_the_most_shares_reads_them_in_a_few_queries() {
+    let (held, reads) = held_with(200);
+    assert!(reads <= 10, "{reads} queries");
+    assert_eq!(held.len(), 400);
+    // Waits first, oldest first, then the live ones, newest first, each
+    // with its own learner.
+    for (n, h) in held.iter().enumerate() {
+        let i = n % 200 + 1;
+        let (id, learner) = if n < 200 {
+            (format!("wait{i}"), 200 + i)
+        } else {
+            (format!("live{i}"), i)
+        };
+        assert_eq!(h.id, id);
+        assert_eq!(h.nickname, format!("Robin {learner}"));
+        assert_eq!(h.waiting_for_form, n < 200);
+    }
+    assert_eq!(held_with(1).1, held_with(20).1, "never a query a share");
 }
 
 #[test]

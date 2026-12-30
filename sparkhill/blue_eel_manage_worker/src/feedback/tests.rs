@@ -1,6 +1,8 @@
 //! The feedback routes on SQLite, the engine D1 runs, through the same
 //! `product_db` statements the Worker sends.
 
+use std::cell::Cell;
+
 use rusqlite::types::Value as Sql;
 use rusqlite::{Connection, params_from_iter};
 use serde::de::DeserializeOwned;
@@ -11,6 +13,32 @@ use super::store::FeedbackDb;
 use super::wire::{Action, FeedbackPage, Input, Note, Practice, Reply, State, Width};
 use super::{Author, handle};
 use crate::access::tests::{NOW, run};
+
+/// Counts the reads that reach the database.
+pub struct Counted<'a> {
+    db: &'a Sqlite,
+    pub reads: Cell<usize>,
+}
+
+impl<'a> Counted<'a> {
+    pub fn new(db: &'a Sqlite) -> Self {
+        Self {
+            db,
+            reads: Cell::new(0),
+        }
+    }
+}
+
+impl FeedbackDb for Counted<'_> {
+    async fn all<T: DeserializeOwned>(&self, query: &Select) -> Result<Vec<T>, Error> {
+        self.reads.set(self.reads.get() + 1);
+        self.db.all(query).await
+    }
+
+    async fn write(&self, writes: &[Write]) -> Result<(), Error> {
+        self.db.write(writes).await
+    }
+}
 
 /// Blue Eel's database in memory, with every migration applied.
 pub struct Sqlite {

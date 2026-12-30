@@ -46,11 +46,13 @@ from the machine. The third is finding 1.
    Fixed the same day by [pull request 2153](https://github.com/jimhillr/monorepo/pull/2153).
 2. **The API's bundle is just over 1 MB** (fix). 1,031 KiB compressed; about
    953 without the function names it still carries.
-   [blue-eel-api-bundle-under-1-mb.md](../../issues/blue-eel-api-bundle-under-1-mb.md)
+   Fixed on 2026-12-30: built for size and without those names, it is about
+   965 KiB.
 3. **The sharing page and a class's progress read one learner at a time**
    (todo). Up to about 400 queries for an expert with many shares. Pull
    request 2106 fixes this on two other pages, and no eval covers these.
-   [blue-eel-grants-and-class-progress-one-read.md](../../issues/blue-eel-grants-and-class-progress-one-read.md)
+   The sharing page was fixed on 2026-12-30, with a load eval. A class's
+   progress goes with schools, which Blue Eel is removing.
 
 ## Smaller notes
 

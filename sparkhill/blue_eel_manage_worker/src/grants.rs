@@ -50,6 +50,8 @@ pub mod tables;
 pub mod take;
 pub mod wire;
 
+use std::collections::HashMap;
+
 use auth_sdk_authz::access::{Access, AccessStore};
 use product_db::{Delete, Insert, Op, Order, Select, Write};
 use serde::Deserialize;
@@ -154,6 +156,7 @@ pub(crate) struct RequestRow {
 
 #[derive(Debug, Deserialize)]
 struct LearnerRow {
+    learner_id: String,
     nickname: String,
     avatar: String,
 }
@@ -382,30 +385,58 @@ async fn grants_on<D: Db>(db: &D, learner: &str, now: u64) -> Result<Vec<GrantRo
     .map_err(|_| unreadable())
 }
 
-async fn learner_row<D: Db>(db: &D, learner: &str) -> Result<Option<LearnerRow>, ApiResponse> {
+/// Each of `learners` that is still there, by ID: a query for each lot of
+/// them, not one a learner.
+async fn learner_rows<D: Db>(
+    db: &D,
+    learners: &[&str],
+) -> Result<HashMap<String, LearnerRow>, ApiResponse> {
     let rows: Vec<LearnerRow> = db
-        .all(
-            &Select::all(&LEARNERS)
-                .columns(&["nickname", "avatar"])
-                .filter("learner_id", Op::Eq, learner)
-                .limit(1),
+        .all_of(
+            &Select::all(&LEARNERS).columns(&["learner_id", "nickname", "avatar"]),
+            "learner_id",
+            learners,
         )
         .await
         .map_err(|_| unreadable())?;
-    Ok(rows.into_iter().next())
+    Ok(rows
+        .into_iter()
+        .map(|row| (row.learner_id.clone(), row))
+        .collect())
 }
 
-/// What a grantee sees of the grant `row`.
-pub(crate) async fn held<D: Db>(db: &D, row: &GrantRow) -> Result<Option<Held>, ApiResponse> {
-    Ok(learner_row(db, &row.learner_id).await?.map(|l| Held {
+/// What a grantee sees of the grant `row` on `learner`.
+fn held_grant(row: &GrantRow, learner: &LearnerRow) -> Held {
+    Held {
         id: row.grant_id.clone(),
-        nickname: l.nickname,
-        avatar: l.avatar,
+        nickname: learner.nickname.clone(),
+        avatar: learner.avatar.clone(),
         kind: kind_of(&row.kind),
         scopes: check::read(&row.scopes),
         expires_at: seconds(row.expires_at),
         waiting_for_form: false,
-    }))
+    }
+}
+
+/// What a grantee sees of the wait `row` for a signed form on `learner`.
+fn held_wait(row: &RequestRow, learner: &LearnerRow) -> Held {
+    Held {
+        id: row.request_id.clone(),
+        nickname: learner.nickname.clone(),
+        avatar: learner.avatar.clone(),
+        kind: kind_of(&row.kind),
+        scopes: check::read(&row.scopes),
+        expires_at: seconds(row.expires_at),
+        waiting_for_form: true,
+    }
+}
+
+/// What a grantee sees of the grant `row`, unless its learner is gone.
+pub(crate) async fn held<D: Db>(db: &D, row: &GrantRow) -> Result<Option<Held>, ApiResponse> {
+    let learners = learner_rows(db, &[&row.learner_id]).await?;
+    Ok(learners
+        .get(&row.learner_id)
+        .map(|learner| held_grant(row, learner)))
 }
 
 /// The grants on `learner` waiting for their signed form at `now`, oldest
@@ -424,10 +455,11 @@ async fn waits_on<D: Db>(db: &D, learner: &str, now: u64) -> Result<Vec<RequestR
     .map_err(|_| unreadable())
 }
 
-/// The grants waiting for `sub` to confirm their signed form at `now`,
-/// as the grantee sees them.
-async fn waits_for<D: Db>(db: &D, sub: &str, now: u64) -> Result<Vec<Held>, ApiResponse> {
-    let rows: Vec<RequestRow> = db
+/// Everything shared with `sub` at `now`, as they see it: the grants
+/// waiting for them to confirm the signed form, oldest first, then the live
+/// ones, newest first.
+async fn held_by<D: Db>(db: &D, sub: &str, now: u64) -> Result<Vec<Held>, ApiResponse> {
+    let waits: Vec<RequestRow> = db
         .all(
             &Select::all(&REQUESTS)
                 .columns(&REQUEST_COLUMNS)
@@ -439,21 +471,30 @@ async fn waits_for<D: Db>(db: &D, sub: &str, now: u64) -> Result<Vec<Held>, ApiR
         )
         .await
         .map_err(|_| unreadable())?;
-    let mut held_list = Vec::with_capacity(rows.len());
-    for row in rows {
-        if let Some(l) = learner_row(db, &row.learner_id).await? {
-            held_list.push(Held {
-                id: row.request_id,
-                nickname: l.nickname,
-                avatar: l.avatar,
-                kind: kind_of(&row.kind),
-                scopes: check::read(&row.scopes),
-                expires_at: seconds(row.expires_at),
-                waiting_for_form: true,
-            });
-        }
-    }
-    Ok(held_list)
+    let grants: Vec<GrantRow> = db
+        .all(
+            &Select::all(&GRANTS)
+                .columns(&GRANT_COLUMNS)
+                .filter("grantee_sub", Op::Eq, sub)
+                .filter("expires_at", Op::Gt, at(now))
+                .order_by("approved_at", Order::Desc)
+                .limit(200),
+        )
+        .await
+        .map_err(|_| unreadable())?;
+    let ids: Vec<&str> = waits
+        .iter()
+        .map(|w| w.learner_id.as_str())
+        .chain(grants.iter().map(|g| g.learner_id.as_str()))
+        .collect();
+    let learners = learner_rows(db, &ids).await?;
+    let waits = waits
+        .iter()
+        .filter_map(|w| Some(held_wait(w, learners.get(&w.learner_id)?)));
+    let grants = grants
+        .iter()
+        .filter_map(|g| Some(held_grant(g, learners.get(&g.learner_id)?)));
+    Ok(waits.chain(grants).collect())
 }
 
 /// How many requests wait for the guardian `sub` at `now`, for `/api/me`'s
@@ -482,8 +523,11 @@ pub async fn waiting_for<D: Db>(db: &D, sub: &str, now: u64) -> Result<usize, pr
 async fn page<D: Db>(db: &D, sub: &str, now: u64, once: Once) -> Result<GrantsPage, ApiResponse> {
     let mut waiting = Vec::new();
     let mut given = Vec::new();
-    for learner in learner_ids(db, sub).await.map_err(|_| unreadable())? {
-        let Some(row) = learner_row(db, &learner).await? else {
+    let mine = learner_ids(db, sub).await.map_err(|_| unreadable())?;
+    let ids: Vec<&str> = mine.iter().map(String::as_str).collect();
+    let learners = learner_rows(db, &ids).await?;
+    for learner in mine {
+        let Some(row) = learners.get(&learner) else {
             continue;
         };
         let asks: Vec<RequestRow> = db
@@ -540,28 +584,11 @@ async fn page<D: Db>(db: &D, sub: &str, now: u64, once: Once) -> Result<GrantsPa
                 }),
         );
     }
-    let mine: Vec<GrantRow> = db
-        .all(
-            &Select::all(&GRANTS)
-                .columns(&GRANT_COLUMNS)
-                .filter("grantee_sub", Op::Eq, sub)
-                .filter("expires_at", Op::Gt, at(now))
-                .order_by("approved_at", Order::Desc)
-                .limit(200),
-        )
-        .await
-        .map_err(|_| unreadable())?;
-    let mut held_list = waits_for(db, sub, now).await?;
-    for row in &mine {
-        if let Some(h) = held(db, row).await? {
-            held_list.push(h);
-        }
-    }
     Ok(GrantsPage {
         notice: Notice::committed().map_or(0, |n| n.version),
         waiting,
         given,
-        held: held_list,
+        held: held_by(db, sub, now).await?,
         code: once.code,
         opened: once.opened,
         practice: once.practice,

@@ -81,12 +81,13 @@ INSERT INTO blue_eel_learners
   (learner_id, nickname, avatar, consent_level, created_by, created_at, paused)
 SELECT 'class' || i, 'Pupil ' || i, 'owl', 0, 'test|educator', 1797033600 + i, 0 FROM n;
 
--- Sharing: the guardian's 3 learners each shared with the expert, one
--- request waiting, and a grant on every other family's learner.
+-- Sharing: the guardian's 3 learners and 97 other families' each shared
+-- with the expert (100 shares), one request waiting, and a grant to
+-- another expert on every other family's learner.
 INSERT INTO blue_eel_access_grants
   (grant_id, learner_id, grantee_sub, email, kind, scopes, approved_by, approved_at, expires_at, notice)
 SELECT 'grant-' || learner_id,
-  learner_id, CASE WHEN learner_id LIKE 'mine%' THEN 'test|expert' ELSE 'perf|expert1' END,
+  learner_id, CASE WHEN learner_id LIKE 'mine%' OR CAST(substr(learner_id, 7) AS INTEGER) BETWEEN 1 AND 97 THEN 'test|expert' ELSE 'perf|expert1' END,
   'expert@test.invalid', 'expert', 'progress,drawings', created_by, created_at,
   CAST(strftime('%s', 'now') AS INTEGER) + 7776000, 10
 FROM blue_eel_learners WHERE learner_id NOT LIKE 'class%';

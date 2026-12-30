@@ -87,7 +87,12 @@ auth_sdk_token_check = { path = "../../auth_sdk/token_check", features = ["test-
 # runs, as product_db's own tests do.
 rusqlite = { version = "0.44", features = ["bundled"] }
 
+# A small bundle, under 1 MB compressed, which also starts sooner
+# (PERF-701, PERF-703). A crash's stack trace has no function names, but the
+# log still says the panic's message, file and line.
 [profile.release]
-opt-level = "s"
+opt-level = "z"
 lto = true
 codegen-units = 1
+panic = "abort"
+strip = true
