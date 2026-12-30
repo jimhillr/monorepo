@@ -5,9 +5,11 @@
 // page the deploy built. The app takes over the answer from
 // window.bearDownFirst (web/src/early.rs), so nothing is asked twice.
 //
-// Nothing optional comes first: no telemetry, no app, no other request. Only
-// a browser with no pass for the network it is on waits for the visitor check
-// (cost decision 0005), and the check starts here too while a game is on.
+// Nothing comes first: no telemetry, no app, no other request, and no visitor
+// check (cost decision 0007). A browser with no pass for the network it is on
+// gets this one answer without, and the app runs the check once it is up. Only
+// an address that has had its few such answers (live/src/clients.rs) is
+// refused, and then the check starts here while a game is on.
 // The path, keys and limits match web/src/live.rs, which a test checks.
 (function () {
   var PATH = "/v1/live/first";
@@ -238,7 +240,7 @@
     );
   }
 
-  // With no pass that works here: the check now if a game is on, or else the
+  // Refused even without a pass: the check now if a game is on, or else the
   // app's own, once it is up, so the check never slows a page with no score.
   function checkIfOn() {
     return parsed().then(function () {
@@ -247,22 +249,21 @@
   }
 
   var kept = passes().slice(0, MOST_PASSES);
-  var asked = kept.length
-    ? ask({
-        passes: kept.map(function (p) {
-          return p.pass;
-        }),
-      }).then(function (answer) {
-        return answer.status === 403 ? checkIfOn() : answer;
-      })
-    : checkIfOn();
+  var asked = ask({
+    passes: kept.map(function (p) {
+      return p.pass;
+    }),
+    unchecked: true,
+  }).then(function (answer) {
+    return answer.status === 403 ? checkIfOn() : answer;
+  });
 
   // Never rejects: the app reads why there is no score.
   first.answer = asked.then(function (answer) {
     if (answer.status !== 200) return answer;
     try {
       var got = JSON.parse(answer.text);
-      keep(got.pass);
+      if (got.pass) keep(got.pass);
       parsed().then(function () {
         paint(got.cards, got.scores);
       });

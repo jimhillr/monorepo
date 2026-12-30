@@ -184,7 +184,7 @@ pub fn WeekAhead(
     let now = now.max(clock());
     let playing = span == Span::Now;
     let feed = live_feed.read().clone().filter(|_| playing);
-    let live_status = feed.as_ref().and_then(|f| f.status(now));
+    let live_status = crate::live_status(feed.as_ref(), now);
     let no_score = (playing && live_status.is_none())
         .then(|| crate::no_score(&rooting.games, feed.as_ref(), now))
         .flatten();

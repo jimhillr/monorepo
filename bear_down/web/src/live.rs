@@ -16,8 +16,9 @@ use serde::{Deserialize, Serialize};
 pub const LIVE_URL: &str = "https://api.bear-down.jimhillr.com/v1/live/scoreboard.json";
 /// The same file, pushed after every poll of the source (`live_socket.rs`).
 pub const SOCKET_URL: &str = "wss://api.bear-down.jimhillr.com/v1/live/socket";
-/// A pass and the scores in one answer, for a page that has just opened
-/// (`public/first-score.js`) and one whose network changed (`sitepass.rs`).
+/// The scores in one answer for a page that has just opened, with the pass
+/// that works here if it has one (`public/first-score.js`), and the pass for
+/// one whose network changed (`sitepass.rs`).
 pub const FIRST_URL: &str = "https://api.bear-down.jimhillr.com/v1/live/first";
 /// Where the page trades a Turnstile token for a site pass.
 pub const PASS_URL: &str = "https://api.bear-down.jimhillr.com/v1/pass";
@@ -250,6 +251,25 @@ impl Feed {
         })
     }
 
+    /// [`Feed::status`] while the asks since fail with `code`: once the scores
+    /// are too old to show it says why they don't come, not that they will
+    /// catch up. A fan whose browser fails the visitor check has the first
+    /// score and then this (cost decision 0007).
+    pub fn status_or_why(&self, now_ms: f64, code: Option<&str>) -> Option<FeedStatus> {
+        let status = self.status(now_ms)?;
+        let hidden = self.has_scores()
+            && self
+                .age_seconds(now_ms)
+                .is_some_and(|age| age > TAKEN_DOWN_AFTER_SECONDS);
+        Some(match code.filter(|_| hidden) {
+            Some(code) => FeedStatus {
+                text: not_reaching(code),
+                delayed: false,
+            },
+            None => status,
+        })
+    }
+
     /// What a game card may say about the game with this nflverse id.
     pub fn score(&self, id: &str, now_ms: f64) -> Option<Score> {
         if !self.has_scores() {
@@ -298,6 +318,10 @@ pub struct FeedStatus {
     pub delayed: bool,
 }
 
+fn not_reaching(code: &str) -> String {
+    format!("Live scores aren't reaching this page. We keep trying. (Code: {code})")
+}
+
 /// The line for a page that has no live score for a game that is on by the
 /// clock: `on` are those games' ids. `None` when every one has its score.
 /// `code` is why the asks fail ([`crate::live_poll::Miss::code`]). After the
@@ -313,9 +337,7 @@ pub fn no_score(
         .iter()
         .find(|id| feed.is_none_or(|f| f.score(id, now_ms).is_none()))?;
     if let Some(code) = code {
-        return Some(format!(
-            "Live scores aren't reaching this page. We keep trying. (Code: {code})"
-        ));
+        return Some(not_reaching(code));
     }
     // A deploy with no score source has only the kickoff clock, by design.
     if feed.is_some_and(|f| f.state == "no_source") {
@@ -473,6 +495,31 @@ mod tests {
         assert!(says(16.0, "updated 16 seconds ago"));
         assert!(says(121.0, "hidden"));
         assert!(feed.score("2026_15_JAX_HOU", now_plus(121.0)).is_some());
+    }
+
+    #[test]
+    fn scores_that_stop_coming_say_why_once_they_are_hidden() {
+        let feed = fixture();
+        let says = |age, code| feed.status_or_why(now_plus(age), code).unwrap();
+        for age in [16.0, 45.0] {
+            let status = feed.status(now_plus(age));
+            assert_eq!(
+                feed.status_or_why(now_plus(age), Some("check 300030")),
+                status
+            );
+        }
+        assert!(says(45.0, Some("check 300030")).delayed);
+        assert!(says(121.0, None).text.contains("hidden until"));
+        assert_eq!(
+            says(121.0, Some("check 300030")).text,
+            "Live scores aren't reaching this page. We keep trying. (Code: check 300030)"
+        );
+        let paused = Feed {
+            state: "paused".to_string(),
+            ..feed.clone()
+        };
+        let line = paused.status_or_why(now_plus(121.0), Some("scores 503"));
+        assert!(line.unwrap().text.contains("paused until"));
     }
 
     #[test]

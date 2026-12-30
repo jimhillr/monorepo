@@ -165,8 +165,9 @@ choices**, or turn on Do Not Track or Global Privacy Control.
 
 Live scores and
 the latest odds come from our own scoreboard service: no cookie, no id,
-and it keeps no log of who asked. To keep them to this site, the page runs
-Cloudflare Turnstile whenever it needs a new pass for them. Turnstile looks at signals from
+and it keeps no log of who asked. The first scores show right away. To keep
+the updates to this site, the page then runs Cloudflare Turnstile whenever it
+needs a new pass for them. Turnstile looks at signals from
 your browser to tell it from a script. Our service doesn't pass your IP
 address on when it checks the answer. The pass lasts 12 hours and holds a random number for rate limits and a scrambled
 code of your IP address, so it works only from where it was given; if you

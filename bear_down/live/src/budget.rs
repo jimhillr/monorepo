@@ -40,6 +40,15 @@ pub enum Allowance {
 }
 
 impl Budget {
+    /// Whether a page with no site pass may still have its first score at
+    /// `now`: until [`SLOW_AFTER_PERCENT`] of the cap is spent (cost decision
+    /// 0007 point 3), so under attack that door closes and only the checked
+    /// one stays.
+    #[must_use]
+    pub fn open_unchecked(&self, now: u64) -> bool {
+        self.day != now / time::DAY || self.served * 100 < DAILY_CAP * SLOW_AFTER_PERCENT
+    }
+
     /// Counts one request at `now` (Unix seconds) and says what it may have.
     /// A paused request is not counted: it is already over the cap.
     pub fn take(&mut self, now: u64) -> Allowance {
@@ -86,6 +95,12 @@ impl Counter {
         }
     }
 
+    /// [`Budget::open_unchecked`] for the count so far.
+    #[must_use]
+    pub fn open_unchecked(&self, now: u64) -> bool {
+        self.budget.open_unchecked(now)
+    }
+
     /// Counts one request at `now` ([`Budget::take`]), and gives the count
     /// to store when a write is due.
     pub fn take(&mut self, now: u64) -> (Allowance, Option<Budget>) {
@@ -130,6 +145,22 @@ mod tests {
         };
         assert_eq!(b.take(NOW), Allowance::Serve { page_poll: 15 });
         assert_eq!(b.take(NOW), Allowance::Serve { page_poll: 60 });
+    }
+
+    #[test]
+    fn the_unchecked_door_closes_at_80_percent_until_the_next_day() {
+        let day = NOW / time::DAY;
+        let served = DAILY_CAP * SLOW_AFTER_PERCENT / 100;
+        let mut b = Budget {
+            day,
+            served: served - 1,
+        };
+        assert!(b.open_unchecked(NOW));
+        assert!(matches!(b.take(NOW), Allowance::Serve { .. }));
+        assert!(!b.open_unchecked(NOW));
+        assert!(!Counter::new(b).open_unchecked(NOW));
+        assert!(b.open_unchecked(NOW + time::DAY));
+        assert!(Budget::default().open_unchecked(NOW));
     }
 
     #[test]

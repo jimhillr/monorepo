@@ -1,6 +1,6 @@
 # Bear Down's API endpoints, each with exactly one access category
 # (cost decision 0005, cost/docs/api.md). Checked by `cost api-check` in
-# the audit (API-001 to API-009).
+# the audit (API-001 to API-009, API-012).
 #
 # The live Worker answers on this host since 2026-12-22 (cost decision
 # 0005 point 9).
@@ -10,10 +10,10 @@ site = "bear-down.jimhillr.com"
 [[source]]
 name = "balldontlie"
 terms = "https://www.balldontlie.io/terms"
-terms_updated = "2026-10-20"
-read = "2026-12-13"
+terms_updated = "2026-12-20"
+read = "2026-12-29"
 api_resale = false
-notes = "Section 6: no substitute sports-data API or feed, whether paid or free. Every endpoint carrying it stays site-only unless Jim signs a written agreement with them."
+notes = "Read in full from Jim's paste of the page. Section 6 now lets us show, cache, distribute and resell the data, even in APIs and feeds that compete with theirs; the ban on a substitute feed (2026-10-20 version) is gone. Not our API key or account (7b), and never as official league data (7f). api_resale stays false, so every endpoint carrying it stays site-only, as our own choice until Jim decides (cost/issues/balldontlie-terms-allow-resale.md)."
 
 [[source]]
 name = "nflverse"
@@ -31,7 +31,10 @@ sources = ["balldontlie"]
 path = "/v1/live/first"
 access = "site-only"
 sources = ["balldontlie"]
-notes = "The same file with the pass to go on with and each card's words, for a page that has just opened: one POST with the site passes it keeps, or a Turnstile token (PERF-304, cost decision 0006 amendment 2026-12-29). 403 site_only without either."
+first_answer = true
+unchecked_per_hour = 12
+unchecked_per_day = 60
+notes = "The same file with each card's words, for a page that has just opened: one POST with the site passes it keeps, and the pass to go on with when one works (PERF-304). With none that works, an address gets 12 answers an hour and 60 a day without a pass (cost decision 0007), only when Origin and Sec-Fetch-Site say our page asked and under 80% of the daily cap; the visitor check runs once the score is on screen. Past that, 403 site_only until the page sends a Turnstile token here."
 
 [[endpoint]]
 path = "/v1/live/socket"
@@ -61,7 +64,7 @@ notes = "Past computation's rooting guide for one team by inputs key, immutable 
 path = "/v1/site/odds/{team}.json"
 access = "site-only"
 sources = ["nflverse", "balldontlie"]
-notes = "The rooting guide our own page shows: the newest provisional computation (bear_down_odds_provisional, made on a final both live sources agree on before nflverse has it, fast-guide-refresh step 4) while it is newer than the current one, else the current one. Site-only forever: a provisional final comes from BALLDONTLIE, whose terms forbid any substitute feed (bear_down decision 0019 point 5)."
+notes = "The rooting guide our own page shows: the newest provisional computation (bear_down_odds_provisional, made on a final both live sources agree on before nflverse has it, fast-guide-refresh step 4) while it is newer than the current one, else the current one. Site-only: a provisional final comes from BALLDONTLIE (bear_down decision 0019 point 5)."
 
 [[endpoint]]
 path = "/v1/flags"

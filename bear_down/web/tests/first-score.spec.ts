@@ -5,7 +5,8 @@ import { pagesHeaders } from './pages-headers';
  * The first score waits for nothing optional (PERF-304, BEAR-015):
  * `public/first-score.js` asks our own API for it as the page opens, in one
  * request, and writes it into the built page. These hold back everything
- * else, the app and the telemetry too, and the score still has to be there.
+ * else, the app, the telemetry and the visitor check too (cost decision
+ * 0007), and the score still has to be there.
  * The page's own host is routed to the dev server; Turnstile and the live
  * Worker are stubbed.
  */
@@ -14,6 +15,7 @@ const SITE = 'https://bear-down.jimhillr.com';
 const FIRST = '**/v1/live/first';
 const SCORE = 'Seahawks 17, 49ers 14 · Q3 4:12';
 const cors = { 'access-control-allow-origin': SITE };
+const preflight = { ...cors, 'access-control-allow-headers': 'Content-Type, Authorization', 'access-control-allow-methods': 'GET, HEAD, POST' };
 const GAME = '2026_12_SEA_SF';
 
 const base = process.env.BASE_URL;
@@ -31,13 +33,17 @@ const scores = {
 const pass = (name: string) => ({ pass: `v1.${name}.dGFn`, expires_at: NOW.getTime() / 1000 + 3600 });
 const answer = (name: string) => ({ pass: pass(name), cards: { [GAME]: SCORE }, scores });
 
-type Ask = { passes?: string[]; token?: string };
-/** What left the page, in order, and what it asked our first-score route. */
-type Seen = { asks: Ask[]; sent: string[]; preflights: number };
+type Ask = { passes?: string[]; token?: string; unchecked?: boolean };
+/** What left the page, in order, what it asked our first-score route, and the passes its later reads sent. */
+type Seen = { asks: Ask[]; sent: string[]; preflights: number; reads: string[] };
+const TURNSTILE = 'https://challenges.cloudflare.com/**';
 
-/** The network the browser is on: only its pass is good. */
-async function open(page: Page, baseURL: string | undefined, network: string): Promise<Seen> {
-  const seen: Seen = { asks: [], sent: [], preflights: 0 };
+/**
+ * The network the browser is on: only its pass is good. Its address still has
+ * first scores without a pass unless `spent`.
+ */
+async function open(page: Page, baseURL: string | undefined, network: string, spent = false): Promise<Seen> {
+  const seen: Seen = { asks: [], sent: [], preflights: 0, reads: [] };
   await page.clock.setFixedTime(NOW);
   await page.route(`${SITE}/**`, async (route: Route) => {
     const url = new URL(route.request().url());
@@ -55,7 +61,22 @@ async function open(page: Page, baseURL: string | undefined, network: string): P
   await page.route('**/v1/site/odds/**', (route) =>
     route.fulfill({ status: 404, contentType: 'application/json', headers: cors, body: '{"error":"not_found"}' }),
   );
-  await page.route('https://challenges.cloudflare.com/**', (route) => {
+  await page.route('**/v1/pass', (route) =>
+    route.request().method() === 'OPTIONS'
+      ? route.fulfill({ status: 204, headers: preflight })
+      : route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(pass(network)) }),
+  );
+  await page.route('**/v1/live/scoreboard.json', (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: preflight });
+    const sent = route.request().headers()['authorization'] ?? '';
+    seen.reads.push(sent);
+    const good = sent === `Bearer ${pass(network).pass}`;
+    return route.fulfill({
+      status: good ? 200 : 403, contentType: 'application/json', headers: cors,
+      body: JSON.stringify(good ? { ...scores, games: [{ ...scores.games[0], away_score: 24 }] } : { error: 'site_only' }),
+    });
+  });
+  await page.route(TURNSTILE, (route) => {
     seen.sent.push('turnstile');
     return route.fulfill({
       status: 200, contentType: 'text/javascript',
@@ -71,9 +92,11 @@ async function open(page: Page, baseURL: string | undefined, network: string): P
     seen.asks.push(ask);
     seen.sent.push('first');
     const good = ask.token !== undefined || (ask.passes ?? []).includes(pass(network).pass);
+    const unchecked = !good && !spent && ask.unchecked === true;
+    const { pass: kept, ...rest } = answer(network);
     return route.fulfill({
-      status: good ? 200 : 403, contentType: 'application/json', headers: cors,
-      body: JSON.stringify(good ? answer(network) : { error: 'site_only' }),
+      status: good || unchecked ? 200 : 403, contentType: 'application/json', headers: cors,
+      body: JSON.stringify(good ? { pass: kept, ...rest } : unchecked ? rest : { error: 'site_only' }),
     });
   });
   return seen;
@@ -112,7 +135,7 @@ test.describe('The first score', { tag: ['@perf', '@req:BEAR-015'] }, () => {
     await expect(score(page, '#prerender')).toHaveClass('ds-num live-score on');
     await expect(page.locator('#prerender .live-status')).toHaveText('Live scores updated 8 seconds ago, from BALLDONTLIE.');
     // No visitor check, no asking for permission first, nothing else at all.
-    expect(seen.asks).toEqual([{ passes: [pass('home').pass] }]);
+    expect(seen.asks).toEqual([{ passes: [pass('home').pass], unchecked: true }]);
     expect(seen.sent).toEqual(['first']);
     expect(seen.preflights).toBe(0);
   });
@@ -172,24 +195,93 @@ test.describe('The first score', { tag: ['@perf', '@req:BEAR-015'] }, () => {
     expect(kept).toEqual([pass('road'), pass('home')]);
   });
 
-  test('on a first visit needs the check and one request, and the app runs no second check', async ({ page, baseURL }) => {
+  test('on a first visit needs no visitor check, before the app or after', async ({ page, baseURL }) => {
     const seen = await open(page, baseURL, 'home');
+    // Turnstile's script never arrives.
+    await never(page, TURNSTILE);
+    const releaseApp = await hold(page, '**/*.wasm');
+    let checks = 0;
+    page.on('request', (request) => {
+      if (request.url().startsWith('https://challenges.cloudflare.com/')) checks += 1;
+    });
+    await page.goto(`${SITE}/`, { waitUntil: 'commit' });
+    await expect(score(page, '#prerender')).toHaveText(SCORE);
+    expect(seen.asks).toEqual([{ passes: [], unchecked: true }]);
+    expect(seen.preflights).toBe(0);
+    // The check waits for the app, whose start it would slow.
+    await page.waitForTimeout(1_000);
+    expect(checks).toBe(0);
+    releaseApp();
+    await expect(score(page, '#main')).toHaveText(SCORE);
+    await expect.poll(() => checks).toBe(1);
+    await expect(score(page, '#main')).toHaveText(SCORE);
+    expect(seen.asks).toHaveLength(1);
+  });
+
+  test('on a new network needs no visitor check, whatever passes the browser keeps', async ({ page, baseURL }) => {
+    const seen = await open(page, baseURL, 'cafe');
+    await keep(page, [pass('home')]);
+    await never(page, TURNSTILE);
+    await never(page, '**/*.wasm');
+    await page.goto(`${SITE}/`, { waitUntil: 'commit' });
+    await expect(score(page, '#prerender')).toHaveText(SCORE);
+    expect(seen.asks).toEqual([{ passes: [pass('home').pass], unchecked: true }]);
+  });
+
+  test('is followed by reads with a pass from the check that ran behind it', async ({ page, baseURL }) => {
+    test.setTimeout(60_000);
+    const seen = await open(page, baseURL, 'home');
+    await page.goto(`${SITE}/`);
+    await expect(score(page, '#main')).toHaveText(SCORE);
+    // The next read is due 15 seconds on, and never goes without a pass.
+    await expect(score(page, '#main')).toHaveText('Seahawks 24, 49ers 14 · Q3 4:12', { timeout: 25_000 });
+    expect(seen.reads).toEqual([`Bearer ${pass('home').pass}`]);
+    expect(seen.asks).toHaveLength(1);
+    expect(seen.sent.filter((what) => what === 'turnstile')).toHaveLength(1);
+  });
+
+  test('ages out and says why when the check behind it fails', async ({ page, baseURL }) => {
+    test.setTimeout(90_000);
+    const seen = await open(page, baseURL, 'home');
+    await page.route(TURNSTILE, (route) =>
+      route.fulfill({
+        status: 200, contentType: 'text/javascript',
+        body: "window.turnstile = { render(el, o) { setTimeout(() => o['error-callback']('110200'), 0); return 'w1'; }, remove() {} };",
+      }),
+    );
+    await page.goto(`${SITE}/`);
+    await expect(score(page, '#main')).toHaveText(SCORE);
+    const line = page.locator('#main .live-status');
+    await page.clock.setFixedTime(new Date(NOW.getTime() + 40_000));
+    // The page looks at the clock every 5 seconds.
+    await expect(line).toHaveText('Delayed Live scores updated 48 seconds ago, from BALLDONTLIE.', { timeout: 10_000 });
+    await expect(score(page, '#main')).toBeVisible();
+    // Two reads have failed by then, 15 seconds apart.
+    await page.waitForTimeout(32_000);
+    await page.clock.setFixedTime(new Date(NOW.getTime() + 130_000));
+    await expect(line).toHaveText("Live scores aren't reaching this page. We keep trying. (Code: check 110200)", { timeout: 10_000 });
+    await expect(score(page, '#main')).toHaveCount(0);
+    expect(seen.reads).toEqual([]);
+  });
+
+  test('past the address\'s few needs the check, and the app runs no second one', async ({ page, baseURL }) => {
+    const seen = await open(page, baseURL, 'home', true);
     const releaseApp = await hold(page, '**/*.wasm');
     await page.goto(`${SITE}/`, { waitUntil: 'commit' });
     await expect(score(page, '#prerender')).toHaveText(SCORE);
-    expect(seen.asks).toEqual([{ token: 'token-api-pass' }]);
+    expect(seen.asks).toEqual([{ passes: [], unchecked: true }, { token: 'token-api-pass' }]);
     releaseApp();
     await expect(score(page, '#main')).toHaveText(SCORE);
     expect(seen.sent.filter((what) => what === 'turnstile')).toHaveLength(1);
   });
 
-  test('a page with no game on asks for no check before the app', async ({ page, baseURL }) => {
-    const seen = await open(page, baseURL, 'home');
+  test('a page with no game on runs no check before the app, even past the few', async ({ page, baseURL }) => {
+    const seen = await open(page, baseURL, 'home', true);
     await page.clock.setFixedTime(new Date('2026-11-28T10:00:00-05:00'));
     await never(page, '**/*.wasm');
     await page.goto(`${SITE}/`, { waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(1_000);
-    expect(seen.sent).toEqual([]);
+    expect(seen.sent).toEqual(['first']);
   });
 
   test('a row of the schedule shows it too', async ({ page, baseURL }) => {
@@ -218,21 +310,23 @@ test.describe('The first score', { tag: ['@perf', '@req:BEAR-015'] }, () => {
    * file waits its turn on the link, and the app's download, at the size we
    * ship, is on it too.
    */
-  test('shows within 2.5 seconds on a slow phone', async ({ page, baseURL, browserName }) => {
-    test.skip(browserName !== 'chromium', 'slows the processor through Chromium');
-    await open(page, baseURL, 'home');
-    await keep(page, [pass('home')]);
-    await slowLink(page, baseURL ?? 'http://localhost:8080');
-    const phone = await page.context().newCDPSession(page);
-    await phone.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-    const from = Date.now();
-    await page.goto(`${SITE}/`, { waitUntil: 'commit' });
-    await score(page, '#prerender').waitFor({ timeout: 20_000 });
-    const at = Date.now() - from;
-    test.info().annotations.push({ type: 'first score, ms', description: String(Math.round(at)) });
-    console.log(`first score on a slow phone: ${Math.round(at)} ms`);
-    expect(at).toBeLessThan(2_500);
-  });
+  for (const visit of ['first visit', 'back again']) {
+    test(`shows within 2.5 seconds on a slow phone, ${visit}`, async ({ page, baseURL, browserName }) => {
+      test.skip(browserName !== 'chromium', 'slows the processor through Chromium');
+      await open(page, baseURL, 'home');
+      if (visit === 'back again') await keep(page, [pass('home')]);
+      await slowLink(page, baseURL ?? 'http://localhost:8080');
+      const phone = await page.context().newCDPSession(page);
+      await phone.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+      const from = Date.now();
+      await page.goto(`${SITE}/`, { waitUntil: 'commit' });
+      await score(page, '#prerender').waitFor({ timeout: 20_000 });
+      const at = Date.now() - from;
+      test.info().annotations.push({ type: 'first score, ms', description: String(Math.round(at)) });
+      console.log(`first score on a slow phone, ${visit}: ${Math.round(at)} ms`);
+      expect(at).toBeLessThan(2_500);
+    });
+  }
 });
 
 const TRIP_MS = 150;

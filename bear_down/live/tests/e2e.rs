@@ -1,4 +1,5 @@
-//! Signing in as Bear Down's admin, against the real Worker: it runs under
+//! Signing in as Bear Down's admin, and a page's first scores without a site
+//! pass, against the real Worker: it runs under
 //! `wrangler dev` with a local D1 that has `migrations/` applied, and a
 //! stand-in Auth0 tenant signs real RS256 tokens for its API, which the
 //! Worker checks as it checks Auth0's. Nothing leaves this machine but the
@@ -175,5 +176,66 @@ fn a_request_nobody_answers_is_deleted_after_30_days() -> Result<()> {
         .sql("SELECT sub FROM bear_down_access_requests")?;
     assert!(left.contains("test|new"), "{left}");
     assert!(!left.contains("test|old"), "{left}");
+    Ok(())
+}
+
+/// Cost decision 0007: our page's first look needs no pass, an address gets
+/// only a few of those, and nothing else answers without one.
+#[test]
+#[ignore = "needs worker-build, wrangler and openssl; mise run ci runs it"]
+fn an_address_gets_a_few_first_scores_without_a_pass() -> Result<()> {
+    let lab = Lab::start("")?;
+    let site = lab.worker.url.as_str();
+    let first = |origin: &str, sent_by: &str, body: &str| -> Result<Response> {
+        let headers = [
+            ("Origin".to_owned(), origin.to_owned()),
+            ("Sec-Fetch-Site".to_owned(), sent_by.to_owned()),
+        ];
+        Ok(request(
+            "POST",
+            &format!("{site}/v1/live/first"),
+            &headers,
+            body,
+        )?)
+    };
+    let nothing = r#"{"passes":[],"unchecked":true}"#;
+    let stale = r#"{"passes":["v1.eyJvbGQiOnRydWV9.b2xk"],"unchecked":true}"#;
+
+    // Not our page, or a page from before it could ask for this.
+    for (origin, sent_by, body) in [
+        ("https://example.com", "same-site", nothing),
+        (site, "cross-site", nothing),
+        (site, "same-site", "{}"),
+        (
+            site,
+            "same-site",
+            r#"{"passes":["v1.eyJvbGQiOnRydWV9.b2xk"]}"#,
+        ),
+    ] {
+        let reply = first(origin, sent_by, body)?;
+        assert_eq!(reply.status, 403, "{origin} {sent_by} {body}");
+    }
+
+    for asked in 1..=12 {
+        // A pass from another network is no worse than none.
+        let body = if asked % 2 == 0 { stale } else { nothing };
+        let reply = first(site, "same-site", body)?;
+        assert_eq!(
+            reply.status,
+            200,
+            "{asked}: {}\n{}",
+            reply.body,
+            lab.worker.log()
+        );
+        let said: Value = serde_json::from_str(&reply.body)?;
+        assert_eq!(said["scores"]["format"], "bear-down-live/1");
+        assert_eq!(said.get("pass"), None, "no pass without the check");
+    }
+    let past = first(site, "same-site", nothing)?;
+    assert_eq!(past.status, 403);
+    assert!(past.body.contains("site_only"), "{}", past.body);
+    // Every other read still needs a pass.
+    let read = format!("{site}/v1/live/scoreboard.json");
+    assert_eq!(request("GET", &read, &[], "")?.status, 403);
     Ok(())
 }

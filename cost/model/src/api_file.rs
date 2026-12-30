@@ -97,6 +97,17 @@ pub struct Endpoint {
     /// Upstream shares of this endpoint's gross. `monetized` only.
     #[serde(default)]
     pub share: Vec<Share>,
+    /// Whether a page opens with this endpoint's answer (PERF-304), so it
+    /// may never wait for a visitor check (cost decision 0007). `site-only`
+    /// only.
+    #[serde(default)]
+    pub first_answer: bool,
+    /// Answers one client may have in an hour without a site pass.
+    #[serde(default)]
+    pub unchecked_per_hour: Option<u32>,
+    /// And in a UTC day.
+    #[serde(default)]
+    pub unchecked_per_day: Option<u32>,
     #[serde(default)]
     pub notes: Option<String>,
 }

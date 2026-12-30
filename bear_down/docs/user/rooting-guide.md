@@ -364,12 +364,15 @@ nearly there but could still miss reads **99.6%** or **>99.9%** instead.
 
 Live scores, the live estimate and the seeding if today's scores hold don't
 change the picks: those update after games finish. Getting the scores sends no cookie and no id. On
-bear-down.jimhillr.com the page first runs Cloudflare
-Turnstile, an invisible check that the request comes from a real browser on
-our site, and gets a pass that works for 12 hours. Your
-browser keeps it, so scores show sooner the next time you visit from the
-same network. Moving to another network needs a new check. If the check can't run, the cards
-show kickoff times without live scores.
+bear-down.jimhillr.com the first scores show right away. Then, behind the
+page, it runs Cloudflare Turnstile, an invisible check that the request comes
+from a real browser on our site, and gets a pass that works for 12 hours. Your
+browser keeps it and uses it for every update. Moving to another network needs
+a new check. If the check can't run, the first scores stay up for 2 minutes,
+then the cards show kickoff times and say why.
+
+If one home or bar opens the page more than 12 times in an hour without a
+pass, the check runs first there, and the first scores take a few seconds.
 
 ## How to see another week
 

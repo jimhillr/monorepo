@@ -472,7 +472,7 @@ id = "live-first-score-waits-for-nothing"
 requirement = "BEAR-015"
 stages = ["ci"]
 kind = "playwright"
-description = "PERF-304: the first score is on the built page for one request with no preflight, while the app and all telemetry are held back, and within 2.5 seconds on a slow phone; the app takes it over with nothing moving."
+description = "PERF-304: the first score is on the built page for one request with no preflight, while the app and all telemetry are held back, with no pass while the visitor check never arrives (cost decision 0007), and within 2.5 seconds on a slow phone, first visit or not; the app takes it over with nothing moving."
 
 [[eval]]
 id = "live-score-delayed-on-the-cards"

@@ -102,7 +102,7 @@ set_by = "Cloudflare"
 purpose = "necessary"
 lifetime = "The pass it earns lasts 12 hours (bear_down.pass)"
 leaves_device = true
-why = "Cloudflare Turnstile runs when the page needs a new pass for live scores and odds, to keep them to this site. It looks at signals from your browser to tell it from a script."
+why = "Cloudflare Turnstile runs when the page needs a new pass for live scores and odds, to keep them to this site. The first scores don't wait for it. It looks at signals from your browser to tell it from a script."
 
 [[stored]]
 key = "auth_app_state"

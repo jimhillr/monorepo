@@ -1,4 +1,4 @@
-//! The API rules (API-001 to API-009) for `docs/api.toml`
+//! The API rules (API-001 to API-009, API-012) for `docs/api.toml`
 //! ([cost/docs/api.md](../../docs/api.md)). Each endpoint declares exactly
 //! one access category; the rules hold the category to its sources and
 //! its money fields.
@@ -54,6 +54,9 @@ pub enum ApiCode {
     /// A `flags` endpoint that names a source, carries money fields or
     /// isn't at `/v1/flags`, or a second `flags` endpoint.
     Api009,
+    /// A `first_answer` endpoint with no allowance for a client that has no
+    /// site pass, or an allowance where there is no first answer.
+    Api012,
 }
 
 impl ApiCode {
@@ -68,6 +71,7 @@ impl ApiCode {
             ApiCode::Api007 => "API-007",
             ApiCode::Api008 => "API-008",
             ApiCode::Api009 => "API-009",
+            ApiCode::Api012 => "API-012",
         }
     }
 }
@@ -203,6 +207,7 @@ fn check_file(file: &ApiFile, today: NaiveDate, add: &mut impl FnMut(ApiCode, St
             Access::SiteOnly => check_site_only(endpoint, add),
             Access::Flags => check_flags(endpoint, add),
         }
+        check_first_answer(endpoint, add);
     }
 }
 
@@ -302,6 +307,38 @@ fn check_flags(endpoint: &Endpoint, add: &mut impl FnMut(ApiCode, String)) {
         add(
             ApiCode::Api009,
             format!("{path} is a flags endpoint, so it takes no price, pay_to or shares"),
+        );
+    }
+}
+
+/// API-012: the first answer on a page never waits for a visitor check, and
+/// nothing else is served without a pass (cost decision 0007).
+fn check_first_answer(endpoint: &Endpoint, add: &mut impl FnMut(ApiCode, String)) {
+    let path = &endpoint.path;
+    let allowance = (endpoint.unchecked_per_hour, endpoint.unchecked_per_day);
+    if !endpoint.first_answer {
+        if allowance != (None, None) {
+            add(
+                ApiCode::Api012,
+                format!(
+                    "{path} has an unchecked allowance but isn't a first_answer; only a page's first answer goes without a site pass"
+                ),
+            );
+        }
+        return;
+    }
+    if endpoint.access != Access::SiteOnly {
+        add(
+            ApiCode::Api012,
+            format!("{path} is a first_answer, so it is site-only"),
+        );
+    }
+    if !matches!(allowance, (Some(hour), Some(day)) if 0 < hour && hour <= day) {
+        add(
+            ApiCode::Api012,
+            format!(
+                "{path} is a first_answer, so it needs unchecked_per_hour and unchecked_per_day, above 0 and the hour's no more than the day's"
+            ),
         );
     }
 }
@@ -456,6 +493,33 @@ mod tests {
                 "[[endpoint]]\npath = \"/v1/a\"\naccess = \"site-only\"\n{PAID}"
             )),
             vec![ApiCode::Api007]
+        );
+    }
+
+    #[test]
+    fn test_a_first_answer_needs_an_allowance_and_nothing_else_has_one() {
+        let endpoint = |access: &str, more: &str| {
+            codes(&format!(
+                "[[endpoint]]\npath = \"/v1/a\"\naccess = \"{access}\"\n{more}"
+            ))
+        };
+        let both = "unchecked_per_hour = 12\nunchecked_per_day = 60\n";
+        let first =
+            |allowance: &str| endpoint("site-only", &format!("first_answer = true\n{allowance}"));
+        assert_eq!(first(both), vec![]);
+        for wrong in [
+            "",
+            "unchecked_per_hour = 12\n",
+            "unchecked_per_day = 60\n",
+            "unchecked_per_hour = 0\nunchecked_per_day = 60\n",
+            "unchecked_per_hour = 61\nunchecked_per_day = 60\n",
+        ] {
+            assert_eq!(first(wrong), vec![ApiCode::Api012], "{wrong}");
+        }
+        assert_eq!(endpoint("site-only", both), vec![ApiCode::Api012]);
+        assert_eq!(
+            endpoint("monetized", &format!("{PAID}first_answer = true\n{both}")),
+            vec![ApiCode::Api012]
         );
     }
 

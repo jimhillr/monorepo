@@ -36,7 +36,16 @@ without it the file says `no_source`. What's left is in
   and gets `pass` (the one to go on with), `cards` (each game's score in
   the words its card shows) and `scores` (the file). A small script in the
   page asks before the app has loaded (`web/public/first-score.js`). The
-  checks and limits are those of the two routes it stands for.
+  checks and limits are those of the two routes it stands for. When none of
+  its passes works and it says `"unchecked": true`, it still gets `cards`
+  and `scores`, without a `pass`, so **the first score never waits for the
+  visitor check**
+  ([cost decision 0007](../../cost/docs/decisions/0007-first-answer-before-the-visitor-check.md)).
+  A client gets 12 of those an hour and 60 a UTC day, only when `Origin` is
+  the site and `Sec-Fetch-Site` is `same-site`, and only under 80% of the
+  daily cap. Past that it is `403 site_only`, and the page runs the check
+  first. The `FIRST_LIMITER` binding refuses an address past 20 a minute
+  before the object is asked.
 - **`GET /v1/live/socket`** pushes that file over a WebSocket after every
   poll, so a visit costs a few requests instead of 240 an hour
   ([cost decision 0006](../../cost/docs/decisions/0006-site-only-apis-bounded-per-client.md)
@@ -65,7 +74,8 @@ without it the file says `no_source`. What's left is in
   minute. One pass gets 6 calls a minute (`src/gate.rs`); one client (an
   IP address, or an IPv6 /64) gets 30 files a minute, 6,000 a UTC day and
   60 new site passes an hour: six screens, a busy home or a small bar, with
-  room for reloads. Too fast gets `429 slow_down`; past its day
+  room for reloads. Its answers without a pass have their own count (above).
+  Too fast gets `429 slow_down`; past its day
   only that client is told `paused` (`src/clients.rs`, counted by
   `pay_gate`'s [limits](../../pay/gate/src/limits.rs)). The Durable Object
   counts a salted hash of the address in memory only, with a new random
@@ -224,12 +234,16 @@ delays from kickoff are in the [format](../docs/live-format.md#when-a-game-start
 
 ## Who may read it
 
-BALLDONTLIE's [terms](https://www.balldontlie.io/terms) (section 6) forbid
-turning their data into a feed others can call, paid or free, so the scores
-are for Bear Down's page only, never sold by 402
-([cost decision 0005](../../cost/docs/decisions/0005-product-api-access-and-endpoint-revenue.md)):
+The scores are for Bear Down's page only, never sold by 402
+([cost decision 0005](../../cost/docs/decisions/0005-product-api-access-and-endpoint-revenue.md)).
+BALLDONTLIE's [terms](https://www.balldontlie.io/terms) (section 6) required
+that until 2026-12-20. They now allow a feed, so it is our own choice until
+Jim decides ([to-do](../../cost/issues/balldontlie-terms-allow-resale.md)).
 
-1. The page runs an invisible Cloudflare Turnstile widget (action
+The first answer on a page needs no pass, a few times per address
+(`POST /v1/live/first`, above). Everything after it does:
+
+1. Once the first score is on screen, the page runs an invisible Cloudflare Turnstile widget (action
    `api-pass`) and posts its token to **`POST /v1/pass`**.
 2. The Worker checks `Origin` (a first filter only), asks Turnstile's
    `siteverify` with the `TURNSTILE_SECRET_KEY` Worker secret and no IP
@@ -252,7 +266,8 @@ are for Bear Down's page only, never sold by 402
    kept from that network, or a new one. It keeps three.
 
 Without the Turnstile secret, `/v1/pass` answers `503 pass_unavailable`
-and the page shows kickoff times without live scores.
+and the page shows its first score until it is 2 minutes old, then kickoff
+times and why.
 The widget, the page, closing the old open address and the move to
 `api.bear-down.jimhillr.com` (2026-12-22) are done.
 

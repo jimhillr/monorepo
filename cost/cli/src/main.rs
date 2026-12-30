@@ -129,7 +129,7 @@ enum Command {
         #[arg(long, default_value = "target/health")]
         out: PathBuf,
     },
-    /// Check every product's docs/api.toml (API-001 to API-009): each
+    /// Check every product's docs/api.toml (API-001 to API-009, API-012): each
     /// endpoint declares one access category, `site-only`, `monetized` or `flags`,
     /// and the category agrees with its sources and money fields. Exits 1
     /// on any finding (cost/docs/api.md).

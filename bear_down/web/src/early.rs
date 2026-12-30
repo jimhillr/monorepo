@@ -2,7 +2,9 @@
 //! (`public/first-score.js`, PERF-304), and the app takes over the answer:
 //! [`take`] gives it once, to the first read of the scores, and
 //! [`settled`] lets anything else that wants a pass wait for the one it
-//! brings, so the visitor check never runs twice.
+//! may bring, so the visitor check never runs twice. An answer that brings
+//! none (cost decision 0007) leaves the check to the app, now that the score
+//! is on screen.
 
 use js_sys::{Promise, Reflect};
 use serde::Deserialize;
@@ -20,7 +22,10 @@ const EARLY: &str = "bearDownFirst";
 /// cards are for the script; the app words the scores itself.
 #[derive(Debug, Deserialize)]
 struct First {
-    pass: Pass,
+    /// None when it was answered without one: the browser had no pass for
+    /// this network.
+    #[serde(default)]
+    pass: Option<Pass>,
     scores: Feed,
 }
 
@@ -79,7 +84,9 @@ pub async fn take() -> Option<Result<Feed, Miss>> {
     let text = get(&answer, "text").as_string().unwrap_or_default();
     let code = get(&answer, "code").as_string();
     Some(understand(status, &text, code).map(|first| {
-        sitepass::use_now(first.pass);
+        if let Some(pass) = first.pass {
+            sitepass::use_now(pass);
+        }
         first.scores
     }))
 }
@@ -89,7 +96,7 @@ fn understand(status: f64, text: &str, code: Option<String>) -> Result<First, Mi
     match status {
         200.0 => {
             let first: First = serde_json::from_str(text).map_err(|_| unreadable())?;
-            if first.scores.is_known() && first.pass.is_one() {
+            if first.scores.is_known() && first.pass.as_ref().is_none_or(Pass::is_one) {
                 Ok(first)
             } else {
                 Err(unreadable())
@@ -113,6 +120,16 @@ mod tests {
         let scores = include_str!("../../live/fixtures/sunday-in-progress.json")
             .replace("bear-down-live/1", format);
         format!(r#"{{"pass":{{"pass":"v1.a.b","expires_at":5}},"cards":{{}},"scores":{scores}}}"#)
+    }
+
+    #[test]
+    fn an_answer_may_bring_no_pass_but_never_a_bad_one() {
+        let answered = text("bear-down-live/1");
+        let without = answered.replace(r#""pass":{"pass":"v1.a.b","expires_at":5},"#, "");
+        let first = understand(200.0, &without, None);
+        assert!(first.is_ok_and(|first| first.pass.is_none() && first.scores.any_on()));
+        let bad = answered.replace("v1.a.b", "x");
+        assert!(understand(200.0, &bad, None).is_err());
     }
 
     #[test]

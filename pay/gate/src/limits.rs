@@ -9,6 +9,11 @@
 //! SHA-256(salt, client), in memory only, with a random salt made each UTC
 //! day and never stored, so yesterday's counts can't be matched to today's
 //! and nothing survives the process that holds them.
+//!
+//! A client may also have a few answers with no pass at all, so the first
+//! answer on a page never waits for a visitor check
+//! ([cost decision 0007](../../../cost/docs/decisions/0007-first-answer-before-the-visitor-check.md)):
+//! [`Clients::unchecked`].
 
 use std::collections::HashMap;
 
@@ -31,9 +36,15 @@ pub struct Limits {
     pub passes_per_hour: u32,
     /// Pushed connections a client may open in an hour (`Clients::connect`).
     pub connects_per_hour: u32,
+    /// Answers without a pass in an hour (`Clients::unchecked`); 0 for an
+    /// API whose every answer needs one.
+    pub unchecked_per_hour: u32,
+    /// Answers without a pass in a UTC day.
+    pub unchecked_per_day: u32,
     /// The most clients counted at once, which bounds the memory. Past it a
-    /// new client is served uncounted: reaching it takes a botnet, not a
-    /// script, and the product's own breaker still holds.
+    /// new client with a pass is served uncounted: reaching it takes a
+    /// botnet, not a script, and the product's own breaker still holds. One
+    /// without a pass is refused.
     pub max_clients: usize,
 }
 
@@ -61,6 +72,10 @@ struct Count {
     connects: u32,
     /// Hours since 1970 that `connects` is for.
     connect_hour: u64,
+    unchecked: u32,
+    /// Hours since 1970 that `unchecked` is for.
+    unchecked_hour: u64,
+    unchecked_today: u32,
 }
 
 /// Every client's counts for one UTC day, in memory only.
@@ -180,6 +195,29 @@ impl Clients {
         c.connects += 1;
         true
     }
+
+    /// Counts one answer to `client` at `now` without a pass; `false` once
+    /// it has had its few for this hour or this UTC day. When the map is
+    /// full a new client is refused, never served uncounted: it still gets
+    /// its answer by the check. Call [`Self::due`] first.
+    pub fn unchecked(&mut self, client: &Client, now: u64) -> bool {
+        let hour = now / HOUR;
+        let limits = self.limits;
+        let Some(c) = self.count(client) else {
+            return false;
+        };
+        if c.unchecked_hour != hour {
+            c.unchecked_hour = hour;
+            c.unchecked = 0;
+        }
+        if c.unchecked >= limits.unchecked_per_hour || c.unchecked_today >= limits.unchecked_per_day
+        {
+            return false;
+        }
+        c.unchecked += 1;
+        c.unchecked_today += 1;
+        true
+    }
 }
 
 #[cfg(test)]
@@ -193,6 +231,8 @@ mod tests {
         reads_per_day: 100,
         passes_per_hour: 3,
         connects_per_hour: 5,
+        unchecked_per_hour: 2,
+        unchecked_per_day: 5,
         max_clients: 50,
     };
 
@@ -261,6 +301,40 @@ mod tests {
         assert!(c.mint(&a(), NOW + 60), "passes have their own count");
         assert!(c.connect(&b(), NOW + 60));
         assert!(c.connect(&a(), NOW + HOUR), "a new hour");
+    }
+
+    #[test]
+    fn answers_without_a_pass_are_few_an_hour_and_a_day() {
+        let mut c = clients();
+        let midnight = NOW - NOW % DAY;
+        let mut had = [0; 24];
+        let mut at = midnight;
+        for hour in &mut had {
+            for _ in 0..60 {
+                *hour += u32::from(c.unchecked(&a(), at));
+                at += MINUTE;
+            }
+        }
+        assert_eq!(had[..4], [2, 2, 1, 0], "two an hour, five a day");
+        assert_eq!(had.iter().sum::<u32>(), LIMITS.unchecked_per_day);
+        let late = midnight + DAY - 1;
+        assert!(c.unchecked(&b(), late), "another client has its own");
+        assert_eq!(c.serve(&a(), late), Share::Serve, "reads count apart");
+        assert!(c.mint(&a(), late), "and so do passes");
+        c.start_day(late + 1, [8; 32]);
+        assert!(c.unchecked(&a(), late + 1), "a new day");
+    }
+
+    #[test]
+    fn past_max_clients_a_new_client_gets_nothing_without_a_pass() {
+        let mut c = clients();
+        assert!(c.unchecked(&a(), NOW));
+        for n in 1..LIMITS.max_clients {
+            let ip = format!("192.0.2.{n}");
+            assert!(c.unchecked(&Client::of(Some(&ip)), NOW));
+        }
+        assert!(!c.unchecked(&b(), NOW), "refused, not served uncounted");
+        assert!(c.unchecked(&a(), NOW), "one already counted goes on");
     }
 
     #[test]

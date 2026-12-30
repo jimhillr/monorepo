@@ -13,7 +13,9 @@
 //! the page first needs a new pass. The rules (who uses a pass, when to renew)
 //! are in `live.rs`. The scores and the odds both want a pass the moment the
 //! page opens, so they share one request for it ([`pass`]). The page's first
-//! ask comes before the app and brings its own pass (`early.rs`).
+//! ask comes before the app and needs none (`early.rs`, cost decision 0007):
+//! with no pass for this network the check starts only now, with the score
+//! already on screen.
 
 use std::cell::{Cell, RefCell};
 

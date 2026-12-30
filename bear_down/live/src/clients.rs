@@ -38,9 +38,18 @@ pub const CLIENT_DAILY_SHARE: u32 = 6_000;
 /// 30 page loads. It stays, for browsers that keep nothing. At 12, until 2026-12-24,
 /// a third screen could lose its scores until the next clock hour.
 pub const PASSES_PER_HOUR: u32 = SCREENS * 5 + 30;
-/// The most clients counted at once, about 5 MB of memory. Past it a new
-/// client is served uncounted: only the daily cap holds it, and reaching
-/// this many addresses takes a botnet, not a script.
+/// First scores one client may have in a clock hour without a site pass, so
+/// that a fan's first visit doesn't wait for the visitor check (cost decision
+/// 0007; Jim, 2026-12-29). A browser needs one per network every 12 hours,
+/// since after it the browser holds a pass: this is [`SCREENS`] screens, each
+/// opened twice.
+pub const UNCHECKED_PER_HOUR: u32 = SCREENS * 2;
+/// And in a UTC day: 1% of what a client with a pass may read.
+pub const UNCHECKED_PER_DAY: u32 = 60;
+/// The most clients counted at once, about 10 MB of memory. Past it a new
+/// client with a pass is served uncounted: only the daily cap holds it, and
+/// reaching this many addresses takes a botnet, not a script. One without a
+/// pass is refused.
 pub const MAX_CLIENTS: usize = 100_000;
 
 /// Bear Down's limits for one client.
@@ -49,6 +58,8 @@ pub const LIMITS: Limits = Limits {
     reads_per_day: CLIENT_DAILY_SHARE,
     passes_per_hour: PASSES_PER_HOUR,
     connects_per_hour: CONNECTS_PER_HOUR,
+    unchecked_per_hour: UNCHECKED_PER_HOUR,
+    unchecked_per_day: UNCHECKED_PER_DAY,
     max_clients: MAX_CLIENTS,
 };
 
@@ -131,6 +142,42 @@ mod tests {
         assert_eq!(refused(LIMITS, u64::from(SCREENS), 4, 60 * 60), 0);
         // Far past what the numbers are for, the limits still bite.
         assert!(refused(LIMITS, 12, 1, 60 * 60) > 0);
+    }
+
+    /// Cost decision 0007: a script that forges our page's headers and never
+    /// passes the check gets 12 scores an hour and 60 a day from one address,
+    /// however fast it asks. That is no feed.
+    #[test]
+    fn an_address_gets_12_first_scores_an_hour_and_60_a_day() {
+        let mut c = clients();
+        let day = NOW - NOW % time::DAY;
+        let script = Client::of(Some("192.0.2.1"));
+        let mut hours = [0; 24];
+        for at in (0..time::DAY).step_by(3) {
+            let hour = usize::try_from(at / 3_600).unwrap();
+            hours[hour] += u32::from(c.unchecked(&script, day + at));
+        }
+        assert_eq!(hours[..6], [12, 12, 12, 12, 12, 0]);
+        assert_eq!(hours.iter().sum::<u32>(), 60);
+        let fan = Client::of(Some("198.51.100.4"));
+        assert!(c.unchecked(&fan, day + time::DAY - 1));
+    }
+
+    /// `docs/api.toml` declares the allowance (API-012).
+    #[test]
+    fn the_api_file_says_the_same() {
+        let file = include_str!("../../docs/api.toml");
+        let endpoint = file
+            .split("[[endpoint]]")
+            .find(|e| e.contains(&format!("path = \"{}\"\n", crate::first::PATH)))
+            .unwrap();
+        for line in [
+            "first_answer = true".to_string(),
+            format!("unchecked_per_hour = {UNCHECKED_PER_HOUR}"),
+            format!("unchecked_per_day = {UNCHECKED_PER_DAY}"),
+        ] {
+            assert!(endpoint.contains(&format!("\n{line}\n")), "{line}");
+        }
     }
 
     /// The audit's attack (risk audit 2026-12-23): a few clients holding

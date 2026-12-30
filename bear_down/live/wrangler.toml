@@ -191,6 +191,17 @@ namespace_id = "1010"
   limit = 30
   period = 60
 
+# First scores asked for without a site pass (src/first.rs), before the
+# Scoreboard object is asked: a little over the 12 an hour it allows an
+# address (src/clients.rs), so a script that keeps asking is turned away here.
+[[ratelimits]]
+name = "FIRST_LIMITER"
+namespace_id = "1013"
+
+  [ratelimits.simple]
+  limit = 20
+  period = 60
+
 # Calls to the admin's routes and /v1/flags (src/staff.rs), counted before
 # any token is read, so a script with made-up tokens is held back.
 [[ratelimits]]

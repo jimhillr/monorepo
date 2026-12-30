@@ -220,14 +220,27 @@ token, so it spends no Workers requests.
      experiments and analytics start once the answer is in or has failed,
      or after 10 seconds. They are sent when the fan leaves first, so
      nothing is lost.
-  4. **Only a security check may come first**, and it runs only when what
-     the browser holds doesn't work. It starts from the same script.
+  4. **A visitor check never comes before the first answer**
+     ([cost decision 0007](../../cost/docs/decisions/0007-first-answer-before-the-visitor-check.md);
+     Jim, 2026-12-29: 4 to 5 seconds of waiting for one is "just
+     unacceptable"). What protects the endpoint depends on what it serves:
+
+     | What the endpoint serves | What protects it | Wait it adds to a page load |
+     | --- | --- | --- |
+     | The same answer for everyone, read by anonymous visitors (scores, odds) | A small unchecked allowance per client for the first answer; a checked pass for everything after | None |
+     | A person's own data | Their sign-in token; no visitor check | None |
+     | A write from an anonymous visitor (a vote, a note, a checkout) | Limits per client; if a check is ever added, it runs while the person fills in the form, never at page load | None |
+     | Data we sell | A paid pass by 402 | None on our own site |
+
+     The check runs once the answer is on screen and the app is up. Only an
+     address past its allowance waits for it.
   5. **On screen within 2.5 seconds on the slow phone** of PERF-302 (1.6
-     Mbps, 150 ms, 4x CPU) for a returning visitor.
+     Mbps, 150 ms, 4x CPU), on a first visit and for a returning visitor.
 
   A Playwright test holds back the app and every telemetry route, and
   passes only when the answer still shows, for one request and no
-  preflight; a second one times it. Bear Down's live score is the example
+  preflight; a second does it in a browser with no pass while the visitor
+  check's script never arrives; a third times it. Bear Down's live score is the example
   to copy:
   [the script](../../bear_down/web/public/first-score.js),
   [the route](../../bear_down/live/src/first.rs),

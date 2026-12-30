@@ -105,6 +105,10 @@ impl Worker {
             ("SOURCE", "none"),
             ("ODDS_SEAT", "off"),
             ("ALLOWED_ORIGIN", &url),
+            // Lets a site on this machine be the site (src/verifier.rs);
+            // nothing answers there, and no test sends a Turnstile token.
+            ("JIMHILLR_PERF", "1"),
+            ("SITEVERIFY_STUB", "http://127.0.0.1:1"),
             ("AUTH0_ISSUER", issuer),
             ("AUTHZ_BOOTSTRAP_ADMIN", owner),
         ] {

@@ -1,6 +1,7 @@
 # cost 0007. The first answer comes before the visitor check, never after it
 
-- Status: Proposed; accepted by Jim's approval of the pull request that adds it
+- Status: Accepted (Jim approved [PR 2401](https://github.com/jimhillr/monorepo/pull/2401)
+  and picked 12 an hour and 60 a day on a decision card, 2026-12-29)
 - Date: 2026-12-29
 - Asked by: Jim (project chat, 2026-12-29 04:22 UTC: "Why are we worried
   about bots in the eager case? Like who cares if a bot queries our cached
@@ -22,7 +23,8 @@
   come first")
 - First case: Bear Down's live scores, `POST /v1/live/first` on
   `api.bear-down.jimhillr.com`
-- To-do: [first-score-before-the-check](../../../bear_down/issues/first-score-before-the-check.md)
+- Built: `POST /v1/live/first` ([live/README.md](../../../bear_down/live/README.md));
+  left: [first-score-timed-live](../../../bear_down/issues/first-score-timed-live.md)
 
 Not legal advice.
 
@@ -51,7 +53,16 @@ sits in front of the one thing the fan opened the page for.
 
 ## What the check is for, read again
 
-**The vendor's terms.** BALLDONTLIE's terms (section 6, last updated
+**Amendment, 2026-12-29: the terms changed.** Jim pasted the live page, last
+updated 2026-12-20. Section 6 now lets us "publish, display, distribute,
+sublicense, sell, or resell Data", including in "sports data APIs and feeds
+that compete with BALLDONTLIE". The ban described below is gone, so this
+decision is allowed with room to spare. Its limits stay as they are: they
+also hold our Cloudflare bill. What the change means for
+[cost 0005](0005-product-api-access-and-endpoint-revenue.md) and the check
+itself is a [to-do](../../issues/balldontlie-terms-allow-resale.md).
+
+**The vendor's terms, as first read.** BALLDONTLIE's terms (section 6, last updated
 2026-10-20) let us use the data in our own site and in the backend APIs that
 support it, and forbid one thing: building or running "a sports-data API or
 equivalent data feed that serves as a substitute" for theirs, offered to

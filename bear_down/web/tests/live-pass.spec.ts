@@ -3,10 +3,11 @@ import { pagesHeaders } from './pages-headers';
 
 /**
  * Live scores with a site pass (cost decision 0005). On
- * bear-down.jimhillr.com the page runs Turnstile's invisible widget, trades
- * its token for a pass and the first scores at the live Worker's
- * `POST /v1/live/first` (first-score.spec.ts), and from then on reads
- * `/v1/live/scoreboard.json` with `Authorization: Bearer`. Without a pass,
+ * bear-down.jimhillr.com the page gets its first scores without one
+ * (first-score.spec.ts). Here the address has had its few such answers, so
+ * the page runs Turnstile's invisible widget, trades its token for a pass and
+ * the first scores at the live Worker's `POST /v1/live/first`, and from then
+ * on reads `/v1/live/scoreboard.json` with `Authorization: Bearer`. Without a pass,
  * or when the Worker refuses it, it shows no live scores: the old open
  * address is closed. The page's own host is routed to the local dev
  * server, with the headers Cloudflare Pages sends; Turnstile and the Worker
@@ -333,7 +334,8 @@ test.describe('Live scores with a site pass', { tag: '@req:BEAR-015' }, () => {
       await taken(page);
       await expect(score(page)).toHaveText('Seahawks 17, 49ers 14 · Q3 4:12');
     }
-    expect([seen.first, seen.passed]).toEqual([[], []]);
+    // The first visit's ask, with no pass; the reloads asked nothing.
+    expect([seen.first, seen.passed]).toEqual([[[]], []]);
     expect(odds).toBe(1);
     expect(seen.tokens).toHaveLength(1);
 
@@ -387,7 +389,8 @@ test.describe('Live scores with a site pass', { tag: '@req:BEAR-015' }, () => {
           answered.push(status);
           return route.fulfill({ status, contentType: 'application/json', headers: cors, body: '{}' });
         }
-        if (ask.token) minted += 1;
+        if (!ask.token) return route.fallback(); // Refused: past the address's few.
+        minted += 1;
         return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: firstAnswer(`v1.p${minted}.dGFn`, fresh()) });
       });
       for (const path of ['**/v1/live/scoreboard.json', '**/v1/site/odds/**']) {

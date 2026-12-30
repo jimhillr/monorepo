@@ -742,6 +742,11 @@ static LIVE_ASKING: GlobalSignal<bool> = Signal::global(|| false);
 /// Why the last asks for live scores got none, for [`live::no_score`].
 static LIVE_MISS: GlobalSignal<Option<String>> = Signal::global(|| None);
 
+/// The line about the live scores as a whole ([`live::Feed::status_or_why`]).
+pub(crate) fn live_status(feed: Option<&live::Feed>, now: f64) -> Option<live::FeedStatus> {
+    feed?.status_or_why(now, LIVE_MISS.read().as_deref())
+}
+
 /// The line that says why no live score is here, while one of this week's
 /// `games` is on by the clock ([`live::no_score`]).
 pub(crate) fn no_score(games: &[Game], feed: Option<&live::Feed>, now: f64) -> Option<String> {
@@ -887,14 +892,14 @@ async fn refresh_odds(
 
 /// Reads the live scores. On the Bear Down site itself the page first gets
 /// a site pass (Turnstile, `sitepass.rs`) and sends it; the Worker answers
-/// nothing without one (cost decision 0005), so with no pass the cards keep
-/// their kickoff times. A pass works only from the address that got it (cost
+/// nothing here without one (cost decision 0005), so with no pass the cards
+/// have only the page's first scores, which age out. A pass works only from the address that got it (cost
 /// decision 0006), so when a fan's network changes the Worker answers 403:
 /// the page then gets a new pass and reads again at once, so the scores keep
 /// their pace. The same goes for a pass from the browser's storage that has
 /// no calls left this minute ([`sitepass::replaces`]). Once only, so a pass that never works isn't asked for in a
 /// loop. The page's very first read was already asked for, before the app
-/// was here ([`early`]). No cookies or credentials: nothing about the fan goes to
+/// was here, and needs no pass ([`early`], cost decision 0007). No cookies or credentials: nothing about the fan goes to
 /// the live Worker.
 async fn fetch_live() -> Result<live::Feed, Miss> {
     if let Some(first) = early::take().await {
@@ -1044,7 +1049,7 @@ fn Guide(
     let header = playing.then(|| gameday::header(&rooting, now)).flatten();
     // Live scores only on the week being played.
     let feed = live_feed.read().clone().filter(|_| playing);
-    let live_status = feed.as_ref().and_then(|f| f.status(now));
+    let live_status = live_status(feed.as_ref(), now);
     let no_score = (playing && live_status.is_none())
         .then(|| no_score(&rooting.games, feed.as_ref(), now))
         .flatten();

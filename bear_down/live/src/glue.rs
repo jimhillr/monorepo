@@ -253,6 +253,15 @@ async fn mint_pass(mut req: Request, env: &Env) -> Result<Response> {
     from_board(&req, env, "/pass", None, "no-store").await
 }
 
+/// Who checks a Turnstile token here, and which `Origin` is the site's.
+fn turnstile_seat(env: &Env) -> Verifier {
+    Verifier::of(
+        &var(env, "ALLOWED_ORIGIN"),
+        &var(env, "JIMHILLR_PERF"),
+        &var(env, "SITEVERIFY_STUB"),
+    )
+}
+
 /// Why no pass may be made for `token`, or `None` when Turnstile says a
 /// browser on the site just earned it. The `Origin` check is a first filter
 /// only; Turnstile's answer is the guard.
@@ -261,11 +270,7 @@ async fn mint_pass(mut req: Request, env: &Env) -> Result<Response> {
     reason = "verifies a Turnstile token with Cloudflare siteverify (src/verifier.rs)"
 )]
 async fn refused_by_turnstile(token: &str, req: &Request, env: &Env) -> Result<Option<Response>> {
-    let turnstile_seat = Verifier::of(
-        &var(env, "ALLOWED_ORIGIN"),
-        &var(env, "JIMHILLR_PERF"),
-        &var(env, "SITEVERIFY_STUB"),
-    );
+    let turnstile_seat = turnstile_seat(env);
     let origin = req.headers().get("Origin")?;
     if !turnstile_seat.sent_from_the_site(origin.as_deref()) {
         return site_only(req, env).map(Some);
@@ -501,6 +506,28 @@ impl Scoreboard {
                 until_midnight: crate::time::until_midnight(now),
             },
         };
+        self.file(allowance, now).await.map(Some)
+    }
+
+    /// The file for a page with no site pass, or `None` when `client` has had
+    /// its few for now, or the day's cap is mostly spent (cost decision 0007
+    /// points 2 and 3). It counts toward the cap like any other.
+    async fn unchecked(&self, client: &Client, now: u64) -> Result<Option<File>> {
+        self.read_count().await?;
+        let open = self
+            .served
+            .borrow()
+            .as_ref()
+            .is_some_and(|c| c.open_unchecked(now));
+        if !open || !self.clients(now)?.unchecked(client, now) {
+            return Ok(None);
+        }
+        let allowance = self.count(now).await?;
+        self.file(allowance, now).await.map(Some)
+    }
+
+    /// The file as one request with `allowance` gets it.
+    async fn file(&self, allowance: Allowance, now: u64) -> Result<File> {
         let seat = seat_named(&self.env, "SOURCE");
         let stored: File = match (self.load(BOARD).await?, &seat) {
             (Some(file), Some(_)) => file,
@@ -515,7 +542,7 @@ impl Scoreboard {
         if out.state != FeedState::Paused {
             out.push = crate::push::offer(push::mode(&self.env), &out.games, now);
         }
-        Ok(Some(out))
+        Ok(out)
     }
 
     /// `429 slow_down` when the checked pass the request names is past its
@@ -527,15 +554,21 @@ impl Scoreboard {
         }
     }
 
-    /// Counts one served read against the day's cap, in memory, and writes
-    /// the count at most once a minute.
-    async fn count(&self, now: u64) -> Result<Allowance> {
+    /// Reads the day's stored count, once.
+    async fn read_count(&self) -> Result<()> {
         if self.served.borrow().is_none() {
             let stored: Budget = self.load(BUDGET).await?.unwrap_or_default();
             self.served
                 .borrow_mut()
                 .get_or_insert_with(|| Counter::new(stored));
         }
+        Ok(())
+    }
+
+    /// Counts one served read against the day's cap, in memory, and writes
+    /// the count at most once a minute.
+    async fn count(&self, now: u64) -> Result<Allowance> {
+        self.read_count().await?;
         let (allowance, write) = self
             .served
             .borrow_mut()
@@ -637,7 +670,8 @@ impl DurableObject for Scoreboard {
     /// pass keys for that check; `/reply_check` counts what the adapter
     /// understood, for the admin; `/pass` mints a site pass bound to the
     /// client, and `/first` does that and answers the file with it
-    /// (`glue/first.rs`); `/check` counts a call by a pass without touching the
+    /// (`glue/first.rs`); `/unchecked` answers the file without a pass, or
+    /// 403 once the client has had its few; `/check` counts a call by a pass without touching the
     /// scoreboard's budget (used by `/v1/odds/`); `/socket` opens a
     /// pushed connection (`glue/push.rs`); `/serve` counts one request
     /// against the pass, the client and the day's cap, and answers the file. A client past its share of the day (`src/clients.rs`) costs
@@ -675,7 +709,13 @@ impl DurableObject for Scoreboard {
                 pass: token,
                 expires_at: minted.exp,
             };
-            return Response::from_json(&crate::first::First::new(kept, file));
+            return Response::from_json(&crate::first::First::new(Some(kept), file));
+        }
+        if path == "/unchecked" {
+            return match self.unchecked(&client, now).await? {
+                Some(file) => Response::from_json(&crate::first::First::new(None, file)),
+                None => Ok(Response::empty()?.with_status(403)),
+            };
         }
         if let Some(refusal) = self.too_fast(&req, now)? {
             return Ok(refusal);
