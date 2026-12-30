@@ -171,8 +171,8 @@ the branch, on records alone, because the game can't change the seed any more
 everything up again in whole numbers, rounded against the side at each step
 ([`sum.rs`](src/side/sum.rs)). A branch that ends early counts against the
 side, so running out of time can lose a side and never make a wrong one.
-Trusted here: `check`, `level`, `position`, `sum`, `total`, `worth`, `merge`
-and `odds`, and what they take from `core`, `rules` and `margin`.
+Trusted here: `check`, `level`, `position`, `spread`, `sum`, `total`,
+`worth`, `merge` and `odds`, and what they take from `core`, `rules` and `margin`.
 
 When the tree runs out of time, the same sum is added up another way
 ([`merge.rs`](src/side/merge.rs)). The games are gone through in one fixed
@@ -183,8 +183,12 @@ with ours, their wins over each other and over the opponents they share, and,
 only for teams that can still tie all the way to strength of victory, what
 that strength is made of. Positions are matched by a 128-bit hash of that
 list. The ends that come down to strength are added up exactly, likeliest
-first, and an end not reached yet has its ties left open, which counts against
-the side. So this too can lose a side and never make a wrong one. Its proof is
+first. An end not reached yet counts against the side: with its ties left
+open, or, where the game can only turn those ties around, with the chance
+that it does (theorem 5 of the proof, `level::turned`). That chance is exact
+for each pair of level teams, from the spread of their margin over the games
+left ([`spread.rs`](src/side/spread.rs)). So this too can lose a side and
+never make a wrong one. Its proof is
 one step, the work allowed, and the checker adds the whole sum up again. That
 the list holds everything that counts is trusted, and tested: on every finish
 of small seasons, and against the tree wherever both finish.

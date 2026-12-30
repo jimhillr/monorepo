@@ -6,6 +6,7 @@
 use bear_down_core::Team;
 
 use crate::field::Field;
+use crate::side::Work;
 use crate::side::level;
 use crate::side::merge;
 use crate::side::odds::Odds;
@@ -30,6 +31,9 @@ pub enum Step {
     /// The whole proof in one step: the sum of [`crate::side::merge`] with
     /// at most this much work.
     Merged(u32),
+    /// The same, with the limit of theorem 5 for each end that isn't added
+    /// up: how often the game can turn its ties on strength around.
+    Limited(u32),
 }
 
 /// Why a proof proves nothing.
@@ -89,9 +93,12 @@ pub fn check(
     if field.left[game].has(team) {
         return Err(Refusal::OwnGame);
     }
-    if let &[Step::Merged(most)] = proof {
-        let most = usize::try_from(most).unwrap_or(usize::MAX);
-        let merged = merge::total(field, odds, team, game, most);
+    if let &[Step::Merged(most) | Step::Limited(most)] = proof {
+        let work = Work {
+            most: usize::try_from(most).unwrap_or(usize::MAX),
+            limit: matches!(proof, [Step::Limited(_)]),
+        };
+        let merged = merge::total(field, odds, team, game, work);
         return merged.map(|merged| merged.total).ok_or(Refusal::TooMuch);
     }
     let mut steps = proof.iter();
@@ -118,7 +125,7 @@ fn walk(
         }
         Step::OutOfReach if position.is_out_of_reach(races()) => Ok(Total::same(&odds.worth)),
         Step::OutOfReach => Err(Refusal::WithinReach),
-        Step::Merged(_) => Err(Refusal::TooMuch),
+        Step::Merged(_) | Step::Limited(_) => Err(Refusal::TooMuch),
         Step::Level => level::total(position, odds, level::MOST_SETS, true)
             .map(|(total, _)| total)
             .ok_or(Refusal::NotLevel),

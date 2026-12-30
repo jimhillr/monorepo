@@ -46,3 +46,10 @@ pub fn least(first: i64, second: i64, chance: Chance) -> i64 {
     // Shifting right rounds down, below zero too.
     ((second << CHANCE_BITS) + end * (first - second)) >> CHANCE_BITS
 }
+
+/// At most `chance` of `value`, rounded up: `value` is at least zero and at
+/// most [`WORTH`] or [`SURE`] parts, and `chance` at most [`SURE`].
+#[must_use]
+pub fn most(value: i64, chance: i64) -> i64 {
+    (value * chance + SURE - 1) >> CHANCE_BITS
+}

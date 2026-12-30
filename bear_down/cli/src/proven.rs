@@ -150,7 +150,7 @@ fn answers(field: &Field, odds: &Odds, team: Team, games: &[usize]) -> Vec<Answe
     if out_of_reach(&found)
         && let Some(answer) = found.first_mut()
     {
-        *answer = side(field, odds, team, games[0], PROVEN.most_work).0;
+        *answer = side(field, odds, team, games[0], PROVEN.work()).0;
     }
     if !out_of_reach(&found) {
         let open: Vec<usize> = (0..games.len())
@@ -185,7 +185,10 @@ fn tried(field: &Field, odds: &Odds, team: Team, games: &[usize], most: usize) -
     let work = || {
         let mut found = Vec::new();
         while let Some(&game) = games.get(next.fetch_add(1, Ordering::Relaxed)) {
-            found.push((game, side(field, odds, team, game, most).0));
+            found.push((
+                game,
+                side(field, odds, team, game, PROVEN.work_up_to(most)).0,
+            ));
         }
         found
     };

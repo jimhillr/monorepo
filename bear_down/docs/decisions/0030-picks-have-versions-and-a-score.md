@@ -27,6 +27,7 @@ The estimated picks have had a dated version since December 5
 | 3.0 | The same with one rule changed: a game still to play never ends tied (Jim, 2026-12-28) |
 | 3.1 | The rules of 3.0. Where the tree is too much work, equal positions are added up once |
 | 4.0 | One win chance curve all season and the home range that goes with it (0027, point 3, 2026-12-28). Otherwise 3.1 |
+| 4.1 | The rules of 4.0, with one more lemma: where a game can only turn a tie on strength of victory around, the chance that it does (theorem 5 of [the proof](../user/how-we-pick-proof.md#when-a-game-can-only-turn-a-tie-around)). Jim said yes on 2026-12-29 |
 
 The first number changes when a rule of what counts as proven changes, and
 that needs Jim's yes. The curve is one of the rules, so its yearly refit is a
@@ -109,6 +110,13 @@ the one before.
 | 4.0 | 7 | 0 | 0 |
 
 4.0's slowest week took 113 seconds on 4 cores, 3.0's took 62.
+
+**Version 4.1 proves 18.1% (7,296 of 40,320)**: 29 more than 4.0, none lost,
+none changed, none wrong. All 29 are three or four weeks from the end of a
+season: 68.6% of the answers three weeks out where 4.0 has 67.6%, and 25.1%
+four weeks out where 4.0 has 24.9%. Its slowest week took 153 seconds on the
+machine where 4.0's takes 138. Why a proven limit adds so little is in
+[the plan](../plans/2026-12-picks-from-week-one.md#what-the-limit-on-strength-of-victory-gives).
 
 The guide file is built with a shortcut the score doesn't take: when a quick
 try and one full search settle none of a team's games, it stops there. So a

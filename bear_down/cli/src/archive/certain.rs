@@ -110,9 +110,9 @@ mod tests {
     const WEEK_15: &str = include_str!("../../../core/fixtures/season-2026-week-15.csv");
     /// Guides that have the proven sides of the version in use, so only
     /// what was certain is worked out.
-    const OLD: &str = "{\"swing\": 1.1041000000000001, \"clinch\": {\"goals\": []}, \"proven\": {\"version\": \"4.0\", \"sides\": []}}\n";
+    const OLD: &str = "{\"swing\": 1.1041000000000001, \"clinch\": {\"goals\": []}, \"proven\": {\"version\": \"4.1\", \"sides\": []}}\n";
     const BARE: &str =
-        "{\"swing\": 1.1041000000000001, \"proven\": {\"version\": \"4.0\", \"sides\": []}}\n";
+        "{\"swing\": 1.1041000000000001, \"proven\": {\"version\": \"4.1\", \"sides\": []}}\n";
     /// A guide from before past weeks had proven sides.
     const UNPROVEN: &str = "{\"swing\": 1.1041000000000001}\n";
 
@@ -182,13 +182,13 @@ mod tests {
     fn a_past_guide_gains_the_sides_proven_before_its_week_once() {
         assert_eq!(
             bear_down_clinch::version::PROVEN.to_string(),
-            "4.0",
+            "4.1",
             "the fixtures' version"
         );
         let teams = [Team::BEARS];
         let guides = filled("proves", &schedule(), &[week(15)], &teams, UNPROVEN);
         let guide: serde_json::Value = serde_json::from_str(&guides[0]).unwrap_or_default();
-        assert_eq!(guide["proven"]["version"], "4.0");
+        assert_eq!(guide["proven"]["version"], "4.1");
         // Every one of the week's 15 other games is in one of the four lists.
         let lists = ["cannot_matter", "not_proven", "out_of_time"];
         let listed = guide["proven"]["sides"].as_array().map_or(0, Vec::len)
@@ -199,13 +199,13 @@ mod tests {
         assert_eq!(listed, 15, "{}", guides[0]);
         // The version in use is kept as it is, whatever it says; an older one
         // is worked out again.
-        let kept = "{\"proven\": {\"version\": \"4.0\", \"sides\": [], \"kept\": true}}\n";
+        let kept = "{\"proven\": {\"version\": \"4.1\", \"sides\": [], \"kept\": true}}\n";
         let same = filled("kept", &schedule(), &[week(15)], &teams, kept);
         assert!(same[0].contains("\"kept\": true"), "{}", same[0]);
-        let older = kept.replace("4.0", "3.1");
+        let older = kept.replace("4.1", "3.1");
         let again = filled("again", &schedule(), &[week(15)], &teams, &older);
         assert!(!again[0].contains("kept"), "{}", again[0]);
-        assert!(again[0].contains("\"version\": \"4.0\""), "{}", again[0]);
+        assert!(again[0].contains("\"version\": \"4.1\""), "{}", again[0]);
     }
 
     /// The same answers whatever happened from the week on.

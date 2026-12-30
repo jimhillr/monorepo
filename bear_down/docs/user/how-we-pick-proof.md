@@ -212,6 +212,58 @@ with column `cⱼ` as the worth of the seeds. Theorem 3 uses only one thing abou
 way. So theorem 3 holds for each column, and each `Δⱼ` is positive. The `Bⱼ(t)`
 are at least 0 and add up to 1. So `Δ(h) > 0`. ∎
 
+### When a game can only turn a tie around
+
+Adding up every set of margins can take millions of cases at one node. Often
+the game is far from the race: the same teams are level with ours whoever
+wins *g*, none of them plays in *g*, and they have all played their own games.
+Everything before strength of victory is then fixed, and it is the same after
+both results. *g* can only do one thing: turn a tie on strength around.
+
+Take two of the level teams, and let `m` be the strength of victory margin
+between them with *g* left out. Every other game left adds one term to `m`.
+*g* adds `a` to it when its home side wins and `b` when its away side wins.
+Call the pair **turned** when `m + a` and `m + b` aren't both above zero or
+both below it. That is so just when `m` ends in the stretch from
+`−max(a, b)` to `−min(a, b)`.
+
+**Theorem 5 (a tie is seldom turned).** At such a node, let `q` be the sum,
+over the pairs of level teams, of the chance that the pair is turned. Let
+`open` be `low` with every tie on strength left open, zero if that is above
+zero. Then the average of `d(ω)` over the finishes through the node is at
+least `q · open`.
+
+**Proof.** Take a finish in which no pair is turned. Between any two level
+teams the margin is above zero after both results, or below zero after both.
+So strength of victory puts them in the same order both times, and no tie
+goes on to strength of schedule or to points. Every earlier step is the same
+too. The seed is the same, and `d(ω) = 0`. In any other finish
+`d(ω) ≥ open`, as at any leaf. The chance of "any other finish" is at most
+`q`, because the chance that one of several things happens is at most the sum
+of their chances. `open` is zero or less, so the average is at least
+`q · open`. ∎
+
+**The chance that a pair is turned is exact.** The level teams' wins are
+fixed, so each game left adds one of two known numbers to `m`. By axiom 2 it
+does so with the curve's chance, whatever the other games did. Start with
+the fixed part of `m`. For each game, split every value reached so far in
+two, with that game's chance. After the last game, add up the chances of
+the values in the stretch. That is one pass over the games for each pair.
+
+If *g* moves no strength of victory between a pair (`a = b`), the pair can
+only be turned when `m + a` ends on exactly zero and strength of schedule
+then lands in its own stretch. Both chances are worked out the same way, and
+the smaller one is used.
+
+**What it buys.** A leaf whose ties aren't added up used to count against
+the pick with the whole gap between the best and the worst seed. Now it
+counts with that gap times `q`. In
+week 15 of 2024, for the Bills, that made such leaves 30 to 60 times cheaper.
+It settles only a few more games, because most games that run out of time
+do so long before a node like this is reached. It never changes a side: it
+is a `low` closer to the truth, and theorem 3 holds for any `low` that is
+true.
+
 ## 6. Where the curve comes from
 
 **Data.** Regular-season games, 2001 to 2025, from nflverse, a free public NFL

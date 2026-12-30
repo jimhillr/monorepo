@@ -1,0 +1,719 @@
+# Version 4.1 proves 7296 of 40320 answers, 18.1%, with 0 wrong.
+# Written by `clinch-truth score`; never edit it by hand (README.md).
+
+version = "4.1"
+rules = 4
+wrong = 0
+slowest_week_seconds = 154.0
+
+[[week]]
+season = 2020
+week = 1
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 480
+
+[[week]]
+season = 2020
+week = 2
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 480
+
+[[week]]
+season = 2020
+week = 3
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 480
+
+[[week]]
+season = 2020
+week = 4
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 450
+
+[[week]]
+season = 2020
+week = 5
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 420
+
+[[week]]
+season = 2020
+week = 6
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 420
+
+[[week]]
+season = 2020
+week = 7
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 420
+
+[[week]]
+season = 2020
+week = 8
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 420
+
+[[week]]
+season = 2020
+week = 9
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 420
+
+[[week]]
+season = 2020
+week = 10
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 420
+
+[[week]]
+season = 2020
+week = 11
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 420
+
+[[week]]
+season = 2020
+week = 12
+sides = 0
+cannot_matter = 16
+not_proven = 0
+out_of_time = 464
+
+[[week]]
+season = 2020
+week = 13
+sides = 8
+cannot_matter = 37
+not_proven = 0
+out_of_time = 405
+
+[[week]]
+season = 2020
+week = 14
+sides = 25
+cannot_matter = 79
+not_proven = 0
+out_of_time = 376
+
+[[week]]
+season = 2020
+week = 15
+sides = 191
+cannot_matter = 168
+not_proven = 12
+out_of_time = 109
+
+[[week]]
+season = 2020
+week = 16
+sides = 124
+cannot_matter = 349
+not_proven = 7
+out_of_time = 0
+
+[[week]]
+season = 2020
+week = 17
+sides = 32
+cannot_matter = 447
+not_proven = 1
+out_of_time = 0
+
+[[week]]
+season = 2021
+week = 1
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 480
+
+[[week]]
+season = 2021
+week = 2
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 480
+
+[[week]]
+season = 2021
+week = 3
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 480
+
+[[week]]
+season = 2021
+week = 4
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 480
+
+[[week]]
+season = 2021
+week = 5
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 480
+
+[[week]]
+season = 2021
+week = 6
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 420
+
+[[week]]
+season = 2021
+week = 7
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 390
+
+[[week]]
+season = 2021
+week = 8
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 450
+
+[[week]]
+season = 2021
+week = 9
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 420
+
+[[week]]
+season = 2021
+week = 10
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 420
+
+[[week]]
+season = 2021
+week = 11
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 450
+
+[[week]]
+season = 2021
+week = 12
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 450
+
+[[week]]
+season = 2021
+week = 13
+sides = 6
+cannot_matter = 6
+not_proven = 1
+out_of_time = 407
+
+[[week]]
+season = 2021
+week = 14
+sides = 5
+cannot_matter = 34
+not_proven = 0
+out_of_time = 381
+
+[[week]]
+season = 2021
+week = 15
+sides = 2
+cannot_matter = 60
+not_proven = 0
+out_of_time = 418
+
+[[week]]
+season = 2021
+week = 16
+sides = 137
+cannot_matter = 112
+not_proven = 3
+out_of_time = 228
+
+[[week]]
+season = 2021
+week = 17
+sides = 250
+cannot_matter = 227
+not_proven = 3
+out_of_time = 0
+
+[[week]]
+season = 2021
+week = 18
+sides = 51
+cannot_matter = 428
+not_proven = 1
+out_of_time = 0
+
+[[week]]
+season = 2023
+week = 1
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 480
+
+[[week]]
+season = 2023
+week = 2
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 480
+
+[[week]]
+season = 2023
+week = 3
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 480
+
+[[week]]
+season = 2023
+week = 4
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 480
+
+[[week]]
+season = 2023
+week = 5
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 420
+
+[[week]]
+season = 2023
+week = 6
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 450
+
+[[week]]
+season = 2023
+week = 7
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 390
+
+[[week]]
+season = 2023
+week = 8
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 480
+
+[[week]]
+season = 2023
+week = 9
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 420
+
+[[week]]
+season = 2023
+week = 10
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 420
+
+[[week]]
+season = 2023
+week = 11
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 420
+
+[[week]]
+season = 2023
+week = 12
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 480
+
+[[week]]
+season = 2023
+week = 13
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 390
+
+[[week]]
+season = 2023
+week = 14
+sides = 3
+cannot_matter = 0
+not_proven = 0
+out_of_time = 447
+
+[[week]]
+season = 2023
+week = 15
+sides = 9
+cannot_matter = 30
+not_proven = 0
+out_of_time = 441
+
+[[week]]
+season = 2023
+week = 16
+sides = 111
+cannot_matter = 69
+not_proven = 44
+out_of_time = 256
+
+[[week]]
+season = 2023
+week = 17
+sides = 181
+cannot_matter = 294
+not_proven = 5
+out_of_time = 0
+
+[[week]]
+season = 2023
+week = 18
+sides = 31
+cannot_matter = 449
+not_proven = 0
+out_of_time = 0
+
+[[week]]
+season = 2024
+week = 1
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 480
+
+[[week]]
+season = 2024
+week = 2
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 480
+
+[[week]]
+season = 2024
+week = 3
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 480
+
+[[week]]
+season = 2024
+week = 4
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 480
+
+[[week]]
+season = 2024
+week = 5
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 420
+
+[[week]]
+season = 2024
+week = 6
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 420
+
+[[week]]
+season = 2024
+week = 7
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 450
+
+[[week]]
+season = 2024
+week = 8
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 480
+
+[[week]]
+season = 2024
+week = 9
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 450
+
+[[week]]
+season = 2024
+week = 10
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 420
+
+[[week]]
+season = 2024
+week = 11
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 420
+
+[[week]]
+season = 2024
+week = 12
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 390
+
+[[week]]
+season = 2024
+week = 13
+sides = 1
+cannot_matter = 0
+not_proven = 0
+out_of_time = 479
+
+[[week]]
+season = 2024
+week = 14
+sides = 14
+cannot_matter = 74
+not_proven = 0
+out_of_time = 302
+
+[[week]]
+season = 2024
+week = 15
+sides = 74
+cannot_matter = 118
+not_proven = 3
+out_of_time = 285
+
+[[week]]
+season = 2024
+week = 16
+sides = 117
+cannot_matter = 341
+not_proven = 22
+out_of_time = 0
+
+[[week]]
+season = 2024
+week = 17
+sides = 67
+cannot_matter = 393
+not_proven = 20
+out_of_time = 0
+
+[[week]]
+season = 2024
+week = 18
+sides = 15
+cannot_matter = 465
+not_proven = 0
+out_of_time = 0
+
+[[week]]
+season = 2025
+week = 1
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 480
+
+[[week]]
+season = 2025
+week = 2
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 480
+
+[[week]]
+season = 2025
+week = 3
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 480
+
+[[week]]
+season = 2025
+week = 4
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 480
+
+[[week]]
+season = 2025
+week = 5
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 420
+
+[[week]]
+season = 2025
+week = 6
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 450
+
+[[week]]
+season = 2025
+week = 7
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 450
+
+[[week]]
+season = 2025
+week = 8
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 390
+
+[[week]]
+season = 2025
+week = 9
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 420
+
+[[week]]
+season = 2025
+week = 10
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 420
+
+[[week]]
+season = 2025
+week = 11
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 450
+
+[[week]]
+season = 2025
+week = 12
+sides = 0
+cannot_matter = 0
+not_proven = 0
+out_of_time = 420
+
+[[week]]
+season = 2025
+week = 13
+sides = 0
+cannot_matter = 15
+not_proven = 0
+out_of_time = 465
+
+[[week]]
+season = 2025
+week = 14
+sides = 4
+cannot_matter = 67
+not_proven = 0
+out_of_time = 349
+
+[[week]]
+season = 2025
+week = 15
+sides = 41
+cannot_matter = 165
+not_proven = 0
+out_of_time = 274
+
+[[week]]
+season = 2025
+week = 16
+sides = 92
+cannot_matter = 309
+not_proven = 9
+out_of_time = 70
+
+[[week]]
+season = 2025
+week = 17
+sides = 93
+cannot_matter = 380
+not_proven = 7
+out_of_time = 0
+
+[[week]]
+season = 2025
+week = 18
+sides = 46
+cannot_matter = 434
+not_proven = 0
+out_of_time = 0

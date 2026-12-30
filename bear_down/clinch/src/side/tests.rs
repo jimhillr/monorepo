@@ -6,12 +6,14 @@ use bear_down_core::{Outcome, Schedule, Score, Season, Standings, Team, Tiebreak
 use crate::curve::{YEARLY, Yearly};
 use crate::field::Field;
 use crate::rules::{played, seed_range, unsettled};
+use crate::side::level;
 use crate::side::merge;
+use crate::side::position::{Position, RESULTS};
 use crate::side::search::search;
 use crate::side::sum::{Chance, SURE, WORTH, least};
 use crate::side::total::Total;
 use crate::side::worth::{COLUMNS, ON_THE_CURVE, Worth, roads};
-use crate::side::{Answer, MOST_WORK, Odds, Refusal, Side, Step, check, side};
+use crate::side::{Answer, MOST_WORK, Odds, Refusal, Side, Step, Work, check, side};
 
 const SEASONS: &str = include_str!("../../../core/fixtures/seasons.csv");
 const WEEK_15: &str = include_str!("../../../core/fixtures/season-2026-week-15.csv");
@@ -82,7 +84,15 @@ fn odds_after(field: &Field, last: Option<&Standings>) -> Odds {
 fn root_for(field: &Field, abbr: &str, id: &str) -> Side {
     let last = Standings::from_season(&season(&parse(SEASONS), 2025));
     let odds = odds_after(field, last.ok().as_ref());
-    match side(field, &odds, team(abbr), index(field, id), MOST_WORK).0 {
+    match side(
+        field,
+        &odds,
+        team(abbr),
+        index(field, id),
+        Work::up_to(MOST_WORK),
+    )
+    .0
+    {
         Answer::RootFor(side) => side,
         other => panic!("{abbr}, {id}: {other:?}"),
     }
@@ -132,7 +142,14 @@ fn games_that_cannot_change_the_bears_seed_have_no_side() {
     let field = before_sunday();
     let odds = odds(&field);
     for id in ["2026_16_CLE_BAL", "2026_16_NE_NYJ", "2026_16_TB_ATL"] {
-        let answer = side(&field, &odds, team("CHI"), index(&field, id), MOST_WORK).0;
+        let answer = side(
+            &field,
+            &odds,
+            team("CHI"),
+            index(&field, id),
+            Work::up_to(MOST_WORK),
+        )
+        .0;
         assert_eq!(answer, Answer::CannotMatter, "{id}");
     }
 }
@@ -153,7 +170,7 @@ fn it_answers_in_any_week_or_says_it_ran_out_of_time() {
         for game in 0..field.left.len() {
             let left = &field.left[game];
             if left.week == week && !left.has(team("CHI")) {
-                let (answer, _) = side(&field, &odds, team("CHI"), game, 500);
+                let (answer, _) = side(&field, &odds, team("CHI"), game, Work::up_to(500));
                 answered[usize::from(week) - 1] += u32::from(answer != Answer::OutOfTime);
             }
         }
@@ -484,13 +501,14 @@ fn every_answer_is_true_in_every_finish_of_a_small_field() {
             let game = others[usize::try_from(pick).unwrap_or(0)];
             let context = format!("{year}, {ours}, {}", field.left[game].id);
             let finishes = every_finish(&field, ours, game);
-            let (answer, proof) = side(&field, &odds, ours, game, MOST_WORK);
+            let (answer, proof) = side(&field, &odds, ours, game, Work::up_to(MOST_WORK));
             let total = check(&field, &odds, ours, game, &proof)
                 .unwrap_or_else(|error| panic!("{context}: {error}"));
 
             holds(&context, &total, &finishes, &field, &odds, game);
             // The merged sum says the same, and adds every end up here.
-            let Some(merged) = merge::total(&field, &odds, ours, game, MOST_WORK) else {
+            let Some(merged) = merge::total(&field, &odds, ours, game, Work::up_to(MOST_WORK))
+            else {
                 panic!("{context}: too many positions");
             };
             holds(&context, &merged.total, &finishes, &field, &odds, game);
@@ -515,13 +533,135 @@ fn every_answer_is_true_in_every_finish_of_a_small_field() {
     assert!(seen.iter().take(3).all(|&count| count >= 3), "{seen:?}");
 }
 
+/// Theorem 5 against every finish. In the ends of real seasons, at every
+/// way the games of the teams that can still end level with ours can go,
+/// the limit is never above the true swing over the games that are left,
+/// at either end of the home range. It says "can't matter" only when no
+/// finish differs, and where a tie can turn it is closer than leaving the
+/// tie open.
+#[test]
+fn a_tie_the_game_can_turn_is_limited_by_the_spread_of_the_other_games() {
+    let full = parse(SEASONS);
+    let mut dice = Dice(88_172_645_463_325_252);
+    let (mut ties, mut closer) = (0, 0);
+    for (year, week, abbr, keep) in [
+        (2008, 16, "CHI", 9),
+        (2013, 16, "BUF", 9),
+        (2020, 16, "CHI", 9),
+        (2021, 17, "BUF", 9),
+        (2023, 17, "BUF", 9),
+        (2024, 17, "CHI", 9),
+        (2025, 16, "CHI", 9),
+        (2025, 17, "BUF", 9),
+    ] {
+        let near = team(abbr);
+        let field = small(&full, year, week, near, keep, &mut dice);
+        let odds = odds(&field);
+        for ours in near.conference().teams() {
+            let others = (0..keep).filter(|&game| !field.left[game].has(ours));
+            let others: Vec<usize> = others.collect();
+            let pick = dice.roll(u64::try_from(others.len()).unwrap_or(1));
+            let game = others[usize::try_from(pick).unwrap_or(0)];
+            let context = format!("{year}, {ours}, {}", field.left[game].id);
+            let finishes = every_finish(&field, ours, game);
+            // The games of the teams that can end level with ours, and ours.
+            let mut position = Position::new(&field, ours, game);
+            let races = RESULTS.map(|outcome| position.race(outcome));
+            let live: Vec<Team> = position
+                .list(races[0].near | races[1].near)
+                .chain([ours])
+                .collect();
+            let theirs: Vec<usize> = (0..keep)
+                .filter(|&index| index != game)
+                .filter(|&index| live.iter().any(|&team| field.left[index].has(team)))
+                .collect();
+            for way in 0..1_usize << theirs.len() {
+                let result = |place: usize| RESULTS[way >> place & 1];
+                for (place, &index) in theirs.iter().enumerate() {
+                    position.give(index, result(place));
+                }
+                let limit = level::turned(&position, &odds);
+                let open = level::rows(&position, &odds);
+                for &index in &theirs {
+                    position.take_back(index);
+                }
+                let (Some((total, _)), Some(open)) = (limit, open) else {
+                    continue;
+                };
+                let here: Vec<&Played> = finishes
+                    .iter()
+                    .filter(|finish| {
+                        let given = theirs.iter().enumerate();
+                        given
+                            .into_iter()
+                            .all(|(place, &index)| finish.results[index] == result(place))
+                    })
+                    .collect();
+                for (end, h) in [LOW, HIGH].into_iter().enumerate() {
+                    let truth = swing_of(&here, &field, &odds, &theirs, game, h);
+                    for (place, case) in [&total.home, &total.away].into_iter().enumerate() {
+                        let least = value(case.least[[0, COLUMNS - 1][end]]);
+                        assert!(
+                            least <= truth[place] + 1e-8,
+                            "{context}, way {way}: {least}"
+                        );
+                    }
+                }
+                if total.cannot_matter() {
+                    let differs = here.iter().any(|finish| finish.home != finish.away);
+                    assert!(!differs, "{context}, way {way}: a finish differs");
+                }
+                let gain = |total: &Total| total.home.swing() + total.away.swing();
+                assert!(gain(&total) >= gain(&open), "{context}, way {way}");
+                ties += u32::from(gain(&open) < 0);
+                closer += u32::from(gain(&total) > gain(&open));
+            }
+        }
+    }
+    assert!(ties >= 40 && closer >= 20, "{ties} ties, {closer} closer");
+}
+
+/// As [`swing`], over `finishes` that agree on the games in `given`: those
+/// games' chances are left out.
+fn swing_of(
+    finishes: &[&Played],
+    field: &Field,
+    odds: &Odds,
+    given: &[usize],
+    game: usize,
+    h: f64,
+) -> [f64; 2] {
+    let seeds = 4 + field.wild_cards;
+    let mut worth: Vec<f64> = roads(seeds).iter().map(|road| at(road, h)).collect();
+    worth.push(0.0);
+    let mut sums = [0.0; 2];
+    for finish in finishes {
+        let mut chance = 1.0;
+        for (index, result) in finish.results.iter().enumerate() {
+            if index == game || given.contains(&index) {
+                continue;
+            }
+            #[allow(clippy::cast_precision_loss)]
+            let home = odds.home[index].low as f64 / SURE as f64;
+            chance *= if *result == Outcome::HomeWin {
+                home
+            } else {
+                1.0 - home
+            };
+        }
+        sums[0] += chance * (worth[finish.home.1 - 1] - worth[finish.away.0 - 1]);
+        sums[1] += chance * (worth[finish.away.1 - 1] - worth[finish.home.0 - 1]);
+    }
+    sums
+}
+
 /// A tree that stops early claims less, never more.
 #[test]
 fn stopping_early_only_loses() {
     let field = before_sunday();
     let odds = odds(&field);
     let (ours, game) = (team("CHI"), index(&field, "2026_16_NYG_DET"));
-    let (_, proof) = side(&field, &odds, ours, game, MOST_WORK);
+    let (_, proof) = side(&field, &odds, ours, game, Work::up_to(MOST_WORK));
     let ask = |proof: &[Step]| {
         check(&field, &odds, ours, game, proof).unwrap_or_else(|error| panic!("{error}"))
     };
@@ -552,7 +692,7 @@ fn a_broken_proof_is_refused() {
     let field = before_sunday();
     let odds = odds(&field);
     let (ours, game) = (team("CHI"), index(&field, "2026_16_NYG_DET"));
-    let (_, proof) = side(&field, &odds, ours, game, MOST_WORK);
+    let (_, proof) = side(&field, &odds, ours, game, Work::up_to(MOST_WORK));
     let ask = |proof: &[Step]| check(&field, &odds, ours, game, proof).map(|_| ());
     let own = u16::try_from(game).unwrap_or(u16::MAX);
     assert_eq!(ask(&proof), Ok(()));
@@ -592,7 +732,7 @@ fn a_close_game_is_settled_by_going_on_to_less_likely_branches() {
     };
     let total = check(&field, &odds, texans, game, &short.proof);
     assert!(short.cut && total.is_ok_and(|total| total.side().is_none()));
-    let answer = side(&field, &odds, texans, game, MOST_WORK).0;
+    let answer = side(&field, &odds, texans, game, Work::up_to(MOST_WORK)).0;
     assert!(
         matches!(answer, Answer::RootFor(side) if side.swing > 0),
         "{answer:?}"
@@ -617,7 +757,8 @@ fn the_merged_sum_agrees_with_the_tree() {
             };
             let tree = check(&field, &odds, ours, game, &found.proof)
                 .unwrap_or_else(|error| panic!("{context}: {error}"));
-            let Some(merged) = merge::total(&field, &odds, ours, game, 4 * MOST_WORK) else {
+            let Some(merged) = merge::total(&field, &odds, ours, game, Work::up_to(4 * MOST_WORK))
+            else {
                 panic!("{context}: too many positions");
             };
             merged_positions += 1;
@@ -651,12 +792,22 @@ fn a_merged_sum_is_checked_by_adding_it_up_again() {
     let odds = odds(&field);
     let (ours, game) = (team("CHI"), index(&field, "2026_16_NYG_DET"));
     let allowed = u32::try_from(MOST_WORK).unwrap_or(u32::MAX);
-    let whole = check(&field, &odds, ours, game, &[Step::Merged(allowed)]);
-    let Some(merged) = merge::total(&field, &odds, ours, game, MOST_WORK) else {
-        panic!("too many positions");
-    };
-    assert_eq!(whole, Ok(merged.total));
-    assert!(merged.total.away.proven() || merged.total.home.proven());
+    // With the limit of theorem 5 and without it: each step names its own.
+    for (step, limit) in [
+        (Step::Limited(allowed), true),
+        (Step::Merged(allowed), false),
+    ] {
+        let work = Work {
+            most: MOST_WORK,
+            limit,
+        };
+        let whole = check(&field, &odds, ours, game, &[step]);
+        let Some(merged) = merge::total(&field, &odds, ours, game, work) else {
+            panic!("too many positions");
+        };
+        assert_eq!(whole, Ok(merged.total));
+        assert!(merged.total.away.proven() || merged.total.home.proven());
+    }
     let too_few = check(&field, &odds, ours, game, &[Step::Merged(3)]);
     assert_eq!(too_few, Err(Refusal::TooMuch));
     let not_alone = check(

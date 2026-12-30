@@ -1,17 +1,22 @@
 # Plan: proven picks from week 1
 
-- Status: steps 1 and 2 are built. Step 3 is next. Rewritten 2026-12-28. Step 5
-  was measured the same day and split in two
+- Status: steps 1 to 4 are built. Rewritten 2026-12-28. Step 5 was measured
+  the same day and split in two
   ([what the tables have to work out](#what-the-tables-have-to-work-out)).
+  Step 4 was built on 2026-12-29: its limit is proven and settles few games,
+  and the form the tables need is still missing
+  ([what the limit on strength of victory gives](#what-the-limit-on-strength-of-victory-gives)).
   [Threats by seed](#threats-by-seed) added 2026-12-29
 - Asked for by Jim, 2026-12-27: "I think our algorithm is not good enough if
   we can't do week one. That is the fun of the app that we have picks for the
   whole season." And: "I truly believe this can be handled in O(n) time with
   linear programming or divide and conquer algorithms."
 - Extends: [decision 0027](../decisions/0027-a-pick-is-proven-from-stated-axioms.md)
-- To-dos: [the limit on strength of victory](../../issues/provable-6-limit-on-strength-of-victory.md),
+- To-dos: [a limit on strength of victory that the tables can add up](../../issues/provable-11-a-limit-on-strength-the-tables-can-add-up.md),
   then [tables that are a proof](../../issues/provable-7-exact-tables-from-week-1.md)
-  and [the rules among rivals in them](../../issues/provable-9-rules-among-rivals-in-the-tables.md)
+  and [the rules among rivals in them](../../issues/provable-9-rules-among-rivals-in-the-tables.md).
+  Beside them, for the tree:
+  [fewer positions while the game is in the race](../../issues/provable-12-fewer-positions-while-the-game-is-in-the-race.md)
 
 ## Summary
 
@@ -332,10 +337,132 @@ conference record and its order, about 500 cases where there are 5 today, and
 the joins grow with the square of that. That needs a new idea, not more
 computer time, and it is [its own to-do](../../issues/provable-9-rules-among-rivals-in-the-tables.md).
 
-**None of this is a proof before step 4.** Outside the close finishes the game
-still moves strength of victory, and the limit on that has to come in a form
-the tables can add up: the chance that a tie gets that far and the game turns
-it, together.
+**None of this is a proof without a limit on strength of victory.** Outside
+the close finishes the game still moves it, and the limit has to come in a
+form the tables can add up: the chance that a tie gets that far and the game
+turns it, together. Step 4 proved two limits. Neither is that form yet
+([below](#what-the-limit-on-strength-of-victory-gives)).
+
+## What the limit on strength of victory gives
+
+Built and measured on 2026-12-29. In the method's own terms it is a
+**lemma**: theorem 5 of [the proof](../user/how-we-pick-proof.md#when-a-game-can-only-turn-a-tie-around),
+from axioms 2 and 5. It adds no axiom and no second kind of pick
+([how a change is judged](../../AGENTS.md#changing-how-the-picks-are-made)).
+
+**What is proven.** Take a position where the same teams are level with ours
+after both results of the game, none of them plays in it, and all of them
+have played their own games. The seed then differs only in a finish where the
+game carries a strength margin between two level teams to zero or across.
+For one pair, that is the chance that the other games leave the margin in one
+known stretch, and the spread of the margin is exact: one pass over the games
+left. Added up over the pairs, it is how often the game can turn a tie. An
+end that isn't added up counts against the side with that chance times the
+gap between its seeds, and no longer with the whole gap.
+
+**How close it is.** For the Bills before week 15 of 2024, the ends that
+weren't added up left 0.46 points of title chance open between the two sides
+of a game. With the limit they leave 0.005 to 0.02. For the Eagles, 1.2
+points became 0.01 to 0.07. That is about 20 to 100 times closer.
+
+**How many games it settles.** Few. It is version 4.1 of the picks, scored as
+every version is ([decision 0030](../decisions/0030-picks-have-versions-and-a-score.md)).
+It proves 7,296 of the 40,320 answers where 4.0 proves 7,267: 29 more, none
+lost, none changed and none wrong. Every one of the 29 is three or four weeks
+from the end of its season:
+
+| Before | Sides, 4.0 | Sides, 4.1 | Out of time, 4.0 | Out of time, 4.1 |
+| --- | --- | --- | --- | --- |
+| Week 15 of 2020 | 183 | 191 | 117 | 109 |
+| Week 16 of 2021 | 126 | 137 | 240 | 228 |
+| Week 15 of 2023 | 8 | 9 | 442 | 441 |
+| Week 16 of 2023 | 107 | 111 | 260 | 256 |
+| Week 15 of 2024 | 71 | 74 | 288 | 285 |
+| Week 15 of 2025 | 40 | 41 | 275 | 274 |
+| Week 16 of 2025 | 91 | 92 | 71 | 70 |
+
+(One more game of week 16 of 2021 went from out of time to "neither side is
+proven".) Every other week of the five seasons is the same, weeks 14 and 17
+to 18 among them: the last two weeks were settled already, and five weeks out
+nothing gets as far as an end. It costs about a tenth more time: the slowest
+week takes 153 seconds on four cores where 4.0 takes 138 on the same machine.
+
+**Why so few.** Before week 15 of 2024, 298 questions went on to the merged
+sum.
+
+- **250 have too many positions.** They stop long before any position has
+  all its level teams' games played, so no limit at the ends reaches them.
+- **48 are added up and stay open.** In most of them the game moves nothing
+  but strength of victory. The limit shows how small the swing is, a few
+  hundredths of a point or less, and not which side it is on. A side that small is
+  still a side (Jim, 2026-12-28), and only adding up every end finds it.
+  The limit settles 3 of the 48.
+
+### The limit in a form that stops the sum early
+
+The first limit needs every level team to have finished. To stop earlier we
+proved a second one, for any position the game is **apart** from: neither of
+its teams can still end level with ours.
+
+> At a position the game is apart from, the chance that it changes our seed
+> is at most the sum, over the pairs of teams that can still end level with
+> ours (ours among them), of two chances multiplied: that both end level with
+> ours, and that the game turns their tie.
+
+Why. By [the lemma above](#a-game-counts-only-where-a-team-ends-next-to-ours),
+below such a position every step before strength of victory reads the same
+after both results. So the seed changes only when two teams level with ours
+are compared on strength and the game carries their margin to zero or
+across. Whether the two end level with ours hangs on their games and ours
+alone. With as many wins each, their margin is their wins times a sum with
+one number for each other team: one's wins over it less the other's, times
+that team's wins. A game between two teams that have no game left against
+either adds a known step to that sum, with its own chance, whatever the pair
+and our team do. And adding more games to a sum never makes any stretch of it
+more likely than the most likely stretch of that width was before. So the
+second chance is at most the biggest chance any stretch that wide has in the
+spread of those games alone. The two chances are of separate games, so they
+multiply.
+
+It is the joint form step 5 asks for, and **it is far too loose to use**:
+
+- **At the first position.** For the Steelers before week 15 of 2024, in the
+  9 games the limit applies to from the start, it leaves 2.8 to 16 points of
+  title chance open. The limit at the ends says the truth is 0.01 points or
+  less.
+- **Stopping early.** Stopping at every position the game is apart from
+  leaves 0.6 to 1.4 points open in the Steelers' games with a team still in
+  the race. Stopping only where it leaves under 0.1 of a point almost never
+  applies (1 position in 100), and working it out costs more than it saves.
+  At the work a search may do, it settles no game more.
+- **Before week 1 it says nothing.** No team has finished its games against
+  anyone, so the spread it may use is empty and the chance is 1.
+
+Where it loses. It counts every pair that can end level, whether or not their
+tie gets as far as strength of victory. It takes the whole gap between the
+best and the worst seed, where one turned tie moves a seed or two. And it
+takes the most likely stretch, where the margin is seldom near zero. The
+truth is small for all three reasons at once, and a sum over pairs gives each
+away.
+
+**The most any such limit could add.** With a limit of nothing at every
+position the game is apart from, which is not a proof, the sides proven went
+from 74 to 97 before week 15 of 2024, from 14 to 24 before week 14, and from
+110 to 135 before week 16 of 2023. So a good joint limit is worth about 20
+sides a week in those weeks, and no more. The rest of what stops the tree
+is the number of positions while a team of the game is still in the race:
+in the Steelers' three such games, more than 8 positions in 10.
+
+So, for what comes next:
+
+1. **The tree** gains more from [fewer positions while the game is in the race](../../issues/provable-12-fewer-positions-while-the-game-is-in-the-race.md)
+   than from any limit on strength.
+2. **The tables** can't take either limit as it is.
+   [The limit they can add up](../../issues/provable-11-a-limit-on-strength-the-tables-can-add-up.md)
+   has to count only the ties that get to strength, which the tables know,
+   and has to work out the spread given whom the two teams beat.
+
+The trial of the second limit is not in the repo: it settled nothing.
 
 ## Threats by seed
 
@@ -449,15 +576,16 @@ The sampling program is not in the repo and never will be.
    its answers in the guide file (`proven`).
 3. **Built.** Positions that are alike are merged, as above, beside the exact
    tree (`clinch/src/side/merge.rs`).
-4. [A proven limit on strength of victory](../../issues/provable-6-limit-on-strength-of-victory.md):
-   how often this game itself turns that tie around, from the number of games
-   left. The tree uses it to settle games without adding up every sum, and the
-   tables can't be a proof without it.
+4. **Built.** A proven limit on how often this game itself turns a tie on
+   strength of victory around, where the level teams have played their games
+   (`clinch/src/side/level.rs`, theorem 5). [What it gives](#what-the-limit-on-strength-of-victory-gives)
+   is above. What the tables need is
+   [its own to-do](../../issues/provable-11-a-limit-on-strength-the-tables-can-add-up.md).
 5. [Tables that are a proof](../../issues/provable-7-exact-tables-from-week-1.md):
    the sum over close finishes, with every division's own order worked out and
    each rival of another division judged against our team alone. It needs
-   step 4. Sampled reach: a tenth of the games before week 1, a quarter before
-   week 13.
+   that to-do. Sampled reach: a tenth of the games before week 1, a quarter
+   before week 13.
 6. [The rules among rivals in the tables](../../issues/provable-9-rules-among-rivals-in-the-tables.md):
    sweeps and head to head among the rivals, then common games between
    divisions. Sampled reach before week 1: 200 of 320, and 225 with the same

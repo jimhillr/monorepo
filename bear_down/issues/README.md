@@ -105,8 +105,11 @@ answers (`proven`). It is one method for every week, with no
 simulation: the current week first, then back toward week 1
 ([the plan](../docs/plans/2026-12-picks-from-week-one.md)). `provable-8` is done:
 positions that can't be told apart are added up once (`clinch/src/side/merge.rs`).
-Work `provable-6`, then `provable-7`. They prove more games
-earlier in the season.
+`provable-6` is done: a limit on how often a game turns a tie on strength of
+victory around (theorem 5 of the proof). It settles few games, and
+[the plan](../docs/plans/2026-12-picks-from-week-one.md#what-the-limit-on-strength-of-victory-gives)
+says why. Work `provable-12` for the tree and `provable-11`, then
+`provable-7`, for the tables. They prove more games earlier in the season.
 `provable-3` can go beside them. `provable-4` is done: Picks and Schedule show
 the proven sides of the week being played, and a game that isn't proven yet
 keeps its estimated pick under its own heading. `provable-10` is done: past

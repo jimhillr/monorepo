@@ -92,7 +92,7 @@ pub fn ask(full: &Schedule, year: u16, week: u8, version: Version) -> Result<Wee
     let odds = Odds::of(&field, year, last.as_ref(), &yearly).ok_or("the curve can't be used")?;
     let started = Instant::now();
     let asked = answers(&field, week, |team, game| {
-        side(&field, &odds, team, game, version.most_work).0
+        side(&field, &odds, team, game, version.work()).0
     });
     let mut report = Week {
         season: year,

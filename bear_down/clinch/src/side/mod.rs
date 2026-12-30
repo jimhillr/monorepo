@@ -13,7 +13,8 @@
 //! - `level`: the sum once only strength of victory and of schedule are open.
 //! - [`check`]: the checker, which adds a proof up again. No search.
 //! - `merge`: the same sum with equal positions added up once, for the
-//!   games the tree is too much work for.
+//!   games the tree is too much work for. An end it doesn't add up has the
+//!   limit of theorem 5: how often the game can turn a tie on strength.
 //! - `search`: finds the proof. Not trusted.
 
 use bear_down_core::{Outcome, Team};
@@ -27,6 +28,7 @@ mod merge;
 pub mod odds;
 mod position;
 mod search;
+mod spread;
 pub mod sum;
 #[cfg(test)]
 mod tests;
@@ -81,18 +83,37 @@ const HOPELESS: f64 = 0.5;
 /// Enough work for one search, counted in steps and sets of margins.
 pub const MOST_WORK: usize = 250_000;
 
+/// How far a search may go.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Work {
+    /// The most work one search may do.
+    pub most: usize,
+    /// Whether the merged sum may use the limit of theorem 5 where it
+    /// doesn't add an end up.
+    pub limit: bool,
+}
+
+impl Work {
+    /// `most` work with every lemma there is.
+    #[must_use]
+    pub fn up_to(most: usize) -> Work {
+        Work { most, limit: true }
+    }
+}
+
 /// What is proven of the game at `game` in [`Field::left`] for `team`, with
-/// the proof. The answer is the checker's. Each search does at most `most`
-/// work, and a game they don't settle ends as [`Answer::OutOfTime`];
-/// [`MOST_WORK`] takes up to a few seconds.
+/// the proof. The answer is the checker's. Each search does at most
+/// `work.most` work, and a game they don't settle ends as
+/// [`Answer::OutOfTime`]; [`MOST_WORK`] takes up to a few seconds.
 #[must_use]
 pub fn side(
     field: &Field,
     odds: &Odds,
     team: Team,
     game: usize,
-    most: usize,
+    work: Work,
 ) -> (Answer, Vec<Step>) {
+    let most = work.most;
     let ask = |cut: f64| {
         let found = search::search(field, odds, team, game, cut, most)?;
         let total = check(field, odds, team, game, &found.proof)
@@ -129,11 +150,16 @@ pub fn side(
     // too much, equal positions are added up once.
     let allowed = u32::try_from(most).unwrap_or(u32::MAX);
     if best.0 == Answer::OutOfTime
-        && let Some(merged) = merge::total(field, odds, team, game, allowed as usize)
+        && let Some(merged) = merge::total(field, odds, team, game, work)
     {
         let answer = read(field, game, &merged.total, !merged.exact);
         if answer != Answer::OutOfTime {
-            return (answer, vec![Step::Merged(allowed)]);
+            let step = if work.limit {
+                Step::Limited(allowed)
+            } else {
+                Step::Merged(allowed)
+            };
+            return (answer, vec![step]);
         }
     }
     best

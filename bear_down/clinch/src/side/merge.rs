@@ -17,6 +17,7 @@ use std::collections::HashMap;
 use bear_down_core::{Outcome, Team};
 
 use crate::field::Field;
+use crate::side::Work;
 use crate::side::level;
 use crate::side::odds::Odds;
 use crate::side::position::{Position, RESULTS, Race};
@@ -175,18 +176,23 @@ struct Merge<'a> {
     /// The nodes with each next place, and the ends last.
     layers: Vec<Vec<u32>>,
     key: Vec<u32>,
+    /// Whether an end not added up yet gets the limit of theorem 5.
+    limit: bool,
 }
 
 /// The sum for `team` over the game at `game`, or `None` when it has more
-/// than `most` positions. The work after that stops at `most` too, and the
-/// ends not added up by then stay open.
+/// than `work.most` positions. The work after that stops there too, and the
+/// ends not added up by then stay open, or with `work.limit` have the limit
+/// on how often the game turns a tie on strength around
+/// ([`level::turned`]).
 pub(crate) fn total(
     field: &Field,
     odds: &Odds,
     team: Team,
     game: usize,
-    most: usize,
+    work: Work,
 ) -> Option<Merged> {
+    let most = work.most;
     let tables = Tables::new(field, team, game);
     let start = Position::new(field, team, game);
     let near = RESULTS
@@ -209,6 +215,7 @@ pub(crate) fn total(
         found: HashMap::new(),
         layers,
         key: Vec::new(),
+        limit: work.limit,
     };
     merge.build(most)?;
     Some(merge.add_up(most))
@@ -513,7 +520,15 @@ impl Merge<'_> {
                 }
                 None => {
                     work += FIRST;
-                    let Some(total) = level::rows(&self.position, self.odds) else {
+                    // Until it is added up: the limit on how often the game
+                    // turns its ties around, or else its ties left open.
+                    let limit = self.limit.then(|| level::turned(&self.position, self.odds));
+                    let total = if let Some(Some((total, steps))) = limit {
+                        work += steps;
+                        total
+                    } else if let Some(total) = level::rows(&self.position, self.odds) {
+                        total
+                    } else {
                         continue;
                     };
                     self.below[at] = total;

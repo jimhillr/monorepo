@@ -16,7 +16,9 @@ use crate::margin::{Margin, Strength};
 use crate::rules::{seed_range, unsettled};
 use crate::side::odds::Odds;
 use crate::side::position::{Position, RESULTS, Race};
-use crate::side::total::{Seeds, Total};
+use crate::side::spread::{Spread, other};
+use crate::side::sum::{Chance, SURE, most};
+use crate::side::total::{Case, Seeds, Total};
 
 /// How many different sets of margins one position may come to. More than
 /// that is refused. The search stops far earlier unless it is given that much
@@ -95,6 +97,125 @@ pub(crate) fn total(
             .any(|team| game.has(team));
     Sums::new(position, odds, ends, alike, schedule).total(most)
 }
+
+/// Theorem 5 of [the proof](../../../docs/user/how-we-pick-proof.md): the
+/// total of a position where the game can only turn a tie on strength
+/// around, without adding up every set of margins. The same teams are level
+/// with ours after both results and none of them plays in the game, so the
+/// seed differs only in a finish where some margin between two of them
+/// doesn't end on the same side of zero after both. The chance of that is
+/// at most the sum, over the pairs, of the chance that the other games leave
+/// the margin in the stretch the game can carry across zero, and each of
+/// those is exact: one sum over the games left. In such a finish the tie is
+/// left open, as in [`rows`].
+///
+/// With it comes how much work it took. `None` where the theorem doesn't
+/// apply: a team near ours still has a game open, or the game changes which
+/// teams are level.
+pub(crate) fn turned(position: &Position<'_>, odds: &Odds) -> Option<(Total, usize)> {
+    let races = RESULTS.map(|outcome| position.race(outcome));
+    for race in races {
+        if race.seeds.0 != race.seeds.1 && !position.is_level(race) {
+            return None;
+        }
+    }
+    let game = &position.field.left[position.game];
+    let alike = (races[0].ahead, races[0].near) == (races[1].ahead, races[1].near)
+        && !position
+            .list(races[0].near)
+            .chain([position.team])
+            .any(|team| game.has(team));
+    if !alike {
+        return None;
+    }
+    let ends = [0, 1].map(|side| end(position, races[side], RESULTS[side]));
+    let margins = match ends {
+        [End::Settled(home), End::Settled(away)] => {
+            return Some((Total::of(&odds.worth, home, away), 1));
+        }
+        // The margins read the tied teams' own games, which the game isn't
+        // one of: they are the same after both results.
+        [End::Tied(pairs, margins), End::Tied(others, same)]
+            if pairs == others && margins == same =>
+        {
+            margins
+        }
+        _ => return None,
+    };
+    let open = rows(position, odds)?;
+    let (mut chance, mut steps) = (0, 0);
+    for pair in margins.as_chunks::<2>().0 {
+        // Not on the same side of zero after both results: the other games
+        // leave the margin where one result takes it to zero or across.
+        let mut turns = |margin: &Margin| {
+            let (spread, [home, away]) = spread(position, odds, margin);
+            steps += spread.steps;
+            (
+                spread.within(-home.max(away), -home.min(away)),
+                home == away,
+            )
+        };
+        let (mut turned, unmoved) = turns(&pair[0]);
+        // A game that moves no strength of victory turns the tie only when
+        // that ends level and strength of schedule lands in its own stretch.
+        if unmoved && turned > 0 {
+            turned = turned.min(turns(&pair[1]).0);
+        }
+        chance = (chance + turned).min(SURE);
+    }
+    let work = steps / STEPS_A_SET + 1;
+    if chance == 0 {
+        return Some((Total::same(&odds.worth), work));
+    }
+    // In a finish that turns no tie the seed is the same; in one that does,
+    // it is no worse than with every tie open.
+    let limited = |case: &Case| Case {
+        least: case
+            .least
+            .map(|least| least.max(-most(-least.min(0), chance))),
+        ..*case
+    };
+    let total = Total {
+        home: limited(&open.home),
+        away: limited(&open.away),
+    };
+    Some((total, work))
+}
+
+/// The spread of `margin` over the games without a result at `position`,
+/// the game it is about left out, and what a home and an away win of that
+/// game add.
+fn spread(position: &Position<'_>, odds: &Odds, margin: &Margin) -> (Spread, [i64; 2]) {
+    let field = position.field;
+    let mut low = 0;
+    for (weight, &points) in margin.weights.iter().zip(&field.points) {
+        low += weight * i64::from(points);
+    }
+    // Each game without a result adds its smaller term, and with some
+    // chance the difference on top.
+    let mut more: Vec<(i64, Chance)> = Vec::new();
+    for index in 0..field.left.len() {
+        if index == position.game {
+            continue;
+        }
+        if let Some(result) = position.results[index] {
+            low += margin.term(field, index, result);
+            continue;
+        }
+        let [home, away] = RESULTS.map(|outcome| margin.term(field, index, outcome));
+        low += home.min(away);
+        match home.cmp(&away) {
+            Ordering::Greater => more.push((home - away, odds.home[index])),
+            Ordering::Less => more.push((away - home, other(odds.home[index]))),
+            Ordering::Equal => {}
+        }
+    }
+    let moved = RESULTS.map(|outcome| margin.term(field, position.game, outcome));
+    (Spread::of(low, &more), moved)
+}
+
+/// How many steps of a [`Spread`] count as much work as one set of margins.
+const STEPS_A_SET: usize = 256;
 
 /// The standings when the game ends `outcome` and those without a result
 /// yet are home wins.
