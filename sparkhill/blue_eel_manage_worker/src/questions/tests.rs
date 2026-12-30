@@ -316,3 +316,23 @@ fn the_wire_file_is_what_the_worker_sends_and_reads() {
         serde_json::from_value(serde_json::to_value(&wire.page).unwrap()).unwrap();
     assert_eq!(again, wire.page);
 }
+
+/// The load evals read answers the page shows: each seeded answer is to a
+/// question there is, and the one they answer is still open.
+#[test]
+fn the_load_evals_seed_answers_to_real_questions() {
+    let seed = include_str!("../../perf/seed.sql");
+    let ids: Vec<String> = bank::questions()
+        .unwrap()
+        .into_iter()
+        .map(|q| q.id)
+        .collect();
+    for id in [
+        "live-feedback-and-hints",
+        "letters-newest-version",
+        "default-look",
+    ] {
+        assert!(seed.contains(id), "{id} left perf/seed.sql");
+        assert!(ids.iter().any(|q| q == id), "{id} is no question any more");
+    }
+}

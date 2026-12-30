@@ -1,7 +1,8 @@
 -- Seed for Blue Eel's API load evals (`mise run perf`, PERF-106), sized
 -- past a year of the preview: 2,000 families of 2 learners, 500 notes on
 -- the letters with 2 replies each (the most the page lists), and 1,500
--- uploaded tracings of about 2 KB (the page lists 1,000). Loaded only into
+-- uploaded tracings of about 2 KB (the page lists 1,000), and 600 answers
+-- to the experts' questions with 1,200 replies. Loaded only into
 -- the local D1 that `wrangler dev --local` uses, never into Cloudflare.
 -- Every person is made up: the signed-in ones are the stand-in tenant's
 -- `test|<name>` accounts (the perf task in ../mise.toml), and the admin,
@@ -34,6 +35,28 @@ INSERT INTO blue_eel_feedback_replies (id, feedback_id, body, author_sub, author
 SELECT 'reply' || i, 'note' || (1 + i % 500), 'I see this too. ' || hex(randomblob(40)),
   'test|expert', 'Expert', 1797070000 + i * 60 FROM n;
 
+-- A year of answers to the experts' questions (docs/expert-questions.toml;
+-- a test checks each id is one of them), two replies each, and one question
+-- closed. The caller sent 1 in 12, and last looked halfway through, so
+-- what is new is counted over real rows.
+WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 600)
+INSERT INTO blue_eel_question_answers (id, question_id, choice, body, author_sub, author_name, at)
+SELECT 'answer' || i,
+  CASE i % 3 WHEN 0 THEN 'live-feedback-and-hints' WHEN 1 THEN 'letters-newest-version' ELSE 'default-look' END,
+  NULL, 'It helps once they know the letter. ' || hex(randomblob(75)),
+  CASE i % 12 WHEN 0 THEN 'test|expert' ELSE 'perf|expert' || (i % 12) END,
+  'Expert ' || (i % 12), 1797033600 + i * 60 FROM n;
+WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1200)
+INSERT INTO blue_eel_question_replies (id, answer_id, body, author_sub, author_name, at)
+SELECT 'answerreply' || i, 'answer' || (1 + i % 600), 'Mine too. ' || hex(randomblob(40)),
+  'perf|expert' || (1 + i % 11), 'Expert ' || (1 + i % 11), 1797033700 + i * 60 FROM n;
+INSERT INTO blue_eel_question_outcomes (question_id, body, closed_by_sub, closed_by_name, at)
+VALUES ('default-look', 'We keep the look learners have.', 'test|owner', 'Admin', 1797060000);
+INSERT INTO blue_eel_expert_opened (sub, view, opened_at, since, questions)
+VALUES ('test|expert', 'questions', 1797051600, 1797050000,
+    '{"live-feedback-and-hints":1797033600,"letters-newest-version":1797033600,"default-look":1797033600}'),
+  ('test|expert', 'feedback', 1797051600, 1797050000, NULL);
+
 -- An agent the admin let read them, for a day here; the token is 32 zeros.
 INSERT INTO agent_grants
   (code, token_hash, reason, kinds, since, approved_at, expires_at, revoked_at)
@@ -53,10 +76,12 @@ SELECT 'tracing' || i, 'v2', i % 2, char(97 + i % 26), 'Tracing',
 INSERT INTO blue_eel_tracing_scores (tracing_id, checks, points, curves)
 SELECT id, '94bfe317d40265c0', 1, label = 'right' FROM blue_eel_tracings;
 
--- Adults: a guardian, an educator, and 2,000 other families.
+-- Adults: a guardian, an educator, and 2,000 other families. The guardian
+-- agreed to docs/privacy/learner-notice.toml as it is now (a test keeps the
+-- version current): on an older one they can't start a session.
 INSERT INTO blue_eel_adults
   (sub, guardian, educator, blocked, notice, confirmed_at, consent_method, consent_at)
-VALUES ('test|guardian', 1, 0, 0, 1, 1797033600, 'perf', 1797033600),
+VALUES ('test|guardian', 1, 0, 0, 14, 1797033600, 'perf', 1797033600),
   ('test|educator', 0, 1, 0, 1, 1797033600, 'perf', 1797033600);
 WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000)
 INSERT INTO blue_eel_adults

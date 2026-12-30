@@ -1,0 +1,6 @@
+surface = "api"
+path = "/api/account/deletion/changed"
+methods = ["POST"]
+access = "token"
+data = "personal"
+notes = "The account service saying that somebody's account was deleted, kept or erased (auth_sdk_account product/route.rs), over its own service binding. From the internet it is a 404: it answers only for the host account.internal, which no public address has. The call names only whose account; what to do is asked back over this Worker's own binding. Threat SPK-T38."

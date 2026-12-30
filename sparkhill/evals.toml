@@ -1517,6 +1517,111 @@ p99_ms = 300
 warn_until = "2026-12-30"
 description = "The invitation check, which needs no sign-in, refuses a body that is no code before reading D1."
 
+[[eval]]
+id = "api-questions-under-load"
+requirement = "SPRK-024"
+stages = ["ci"]
+kind = "load"
+worker = "blue_eel_manage_worker"
+path = "/api/questions"
+header = "Authorization: Bearer ${PERF_TOKEN_EXPERT}"
+rate = [1, 5]
+duration = "10s"
+p95_ms = 300
+p99_ms = 500
+warn_until = "2027-01-13"
+description = "The experts' questions with a year of answers: 600 answers and 1,200 replies."
+
+[[eval]]
+id = "api-start-here-under-load"
+requirement = "SPRK-026"
+stages = ["ci"]
+kind = "load"
+worker = "blue_eel_manage_worker"
+path = "/api/start"
+header = "Authorization: Bearer ${PERF_TOKEN_EXPERT}"
+rate = [1, 20]
+duration = "10s"
+p95_ms = 100
+p99_ms = 300
+warn_until = "2027-01-13"
+description = "How far an expert has got: their own answers, notes and 1,500 tracings counted."
+
+[[eval]]
+id = "api-whats-new-under-load"
+requirement = "SPRK-030"
+stages = ["ci"]
+kind = "load"
+worker = "blue_eel_manage_worker"
+path = "/api/whats-new"
+header = "Authorization: Bearer ${PERF_TOKEN_EXPERT}"
+rate = [1, 20]
+duration = "10s"
+p95_ms = 100
+p99_ms = 300
+warn_until = "2027-01-13"
+description = "What is new since an expert last looked, over 600 answers and 500 notes with their replies."
+
+# The three routes that save, once a second. A row's ID is a hash of what it
+# says and the second it was saved, so the same person saving the same thing
+# twice in one second keeps it once and the second call gets a 503. oha sends
+# the same body each time, and two of ten may share a second, which
+# max_error_rate allows for.
+
+[[eval]]
+id = "api-note-saved-under-load"
+requirement = "SPRK-016"
+stages = ["ci"]
+kind = "load"
+worker = "blue_eel_manage_worker"
+method = "POST"
+path = "/api/notes"
+header = "Authorization: Bearer ${PERF_TOKEN_EXPERT}"
+body = '{"action":"add","version":"v2","aligned":false,"letter":"b","tags":["shape"],"text":"The curve joins the stem too low.","name":"Expert"}'
+rate = [1]
+duration = "10s"
+p95_ms = 300
+p99_ms = 500
+max_error_rate = 0.3
+warn_until = "2027-01-13"
+description = "An expert's note on a letter saved, answered with the 500 newest notes."
+
+[[eval]]
+id = "api-answer-saved-under-load"
+requirement = "SPRK-024"
+stages = ["ci"]
+kind = "load"
+worker = "blue_eel_manage_worker"
+method = "POST"
+path = "/api/questions"
+header = "Authorization: Bearer ${PERF_TOKEN_EXPERT}"
+body = '{"action":"answer","question":"live-feedback-and-hints","choice":"Helps","text":"","name":"Expert"}'
+rate = [1]
+duration = "10s"
+p95_ms = 300
+p99_ms = 500
+max_error_rate = 0.3
+warn_until = "2027-01-13"
+description = "An expert's answer saved, answered with every question and answer."
+
+[[eval]]
+id = "api-session-started-under-load"
+requirement = "SPRK-017"
+stages = ["ci"]
+kind = "load"
+worker = "blue_eel_manage_worker"
+method = "POST"
+path = "/api/learner/session"
+header = "Authorization: Bearer ${PERF_TOKEN_GUARDIAN}"
+body = '{"action":"start","learner":"mine1","minutes":15}'
+rate = [1]
+duration = "10s"
+p95_ms = 150
+p99_ms = 300
+max_error_rate = 0.3
+warn_until = "2027-01-13"
+description = "A guardian starting a learner's session: the learner checked, two rows of history at most and what is shared read."
+
 # SPRK-019: A family can see what Spark Hill offers and who teaches
 
 [[eval]]

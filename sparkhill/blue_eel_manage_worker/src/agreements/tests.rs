@@ -357,3 +357,17 @@ fn an_expert_on_an_older_agreement_is_asked_again_and_writes_nothing_until_then(
         200
     );
 }
+
+/// The load evals measure an expert and a guardian who may act, not a
+/// refusal that they haven't agreed to the newest version.
+#[test]
+fn the_load_evals_people_agreed_to_the_newest_documents() {
+    let seed = include_str!("../../perf/seed.sql");
+    let notice = Notice::committed().unwrap().version;
+    for row in [
+        format!("('test|guardian', 1, 0, 0, {notice}, "),
+        format!("1797033700, {})", expert()),
+    ] {
+        assert!(seed.contains(&row), "put {row} in perf/seed.sql");
+    }
+}

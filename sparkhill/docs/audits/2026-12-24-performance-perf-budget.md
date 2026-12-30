@@ -68,7 +68,7 @@ from the machine. The third is finding 1.
 ## Already tracked
 
 - Load evals for `/api/questions`, `/api/start` and `/api/whats-new`:
-  [blue-eel-api-load-evals-expert-routes.md](../../issues/blue-eel-api-load-evals-expert-routes.md).
+  `blue-eel-api-load-evals-expert-routes` (done since).
 - One read per class: pull request 2106.
 - Checks for bundle size, startup and query plans:
   [perf-phase-6-perf-check.md](../../../performance/docs/issues/perf-phase-6-perf-check.md).

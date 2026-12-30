@@ -1,0 +1,6 @@
+surface = "api"
+path = "/api/account/deletion"
+methods = ["GET", "POST", "OPTIONS"]
+access = "auth0"
+data = "personal"
+notes = "Delete my account, Keep my account and Erase now instead (src/lib.rs deletion_call, auth_sdk decision 0008). This Worker passes the call to the account service over a private binding and vouches for nobody: that service checks the caller's own access token, and for a delete or an erase also a sign-in within the last hour (AUTH-T15). GET answers only where the caller's own account stands, and it is the one signed-in route a deleted account may still call. Only Blue Eel's own origins (CORS, a 403 to any other site), at most 120 calls a minute per IP (ADULT_IP_LIMITER), and a 403 to a POST while a persona is on. Threat SPK-T38."

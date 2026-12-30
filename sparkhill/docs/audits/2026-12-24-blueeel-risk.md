@@ -83,7 +83,7 @@ some lines described the site before the Worker served it (PR 2090 has
 since corrected most of them). The routes
 themselves looked sound: the callback refuses any host but the account
 service's and asks that service to confirm.
-Issue: [blue-eel-threat-model-after-help-desk](../../issues/blue-eel-threat-model-after-help-desk.md).
+Issue: `blue-eel-threat-model-after-help-desk` (done since).
 
 ## Smaller notes
 
