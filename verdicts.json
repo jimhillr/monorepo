@@ -1,18 +1,18 @@
 {
-  "generated_at": "2026-12-30T23:34:32.741182479Z",
+  "generated_at": "2026-12-30T23:56:52.574931514Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 29,
-    "percent": 17.1,
-    "musts_percent": 22.9,
-    "judged_percent": 20.7,
+    "percent": 17.3,
+    "musts_percent": 24.2,
+    "judged_percent": 21.1,
     "warn_below": 80.0,
     "warning": true
   },
   "piles": {
     "automated": {
-      "evals": 1070,
-      "passing": 997,
+      "evals": 1074,
+      "passing": 1001,
       "failing": [],
       "never_run": [
         "bear_down live-health-under-load",
@@ -3825,10 +3825,10 @@
       "musts_in_production": 18,
       "coverage": {
         "requirements": 36,
-        "met": 11,
-        "percent": 30.6,
-        "musts_met": 4,
-        "musts_percent": 20.0,
+        "met": 15,
+        "percent": 41.7,
+        "musts_met": 7,
+        "musts_percent": 35.0,
         "warning": true
       },
       "requirements": [
@@ -3984,19 +3984,13 @@
           "requirement": "SPRK-019",
           "title": "A family can see what Spark Hill offers and who teaches",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "newest production result is 3 days old"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "SPRK-020",
           "title": "A family can get in touch from any page",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "newest production result is 3 days old"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "SPRK-021",
@@ -4011,19 +4005,13 @@
           "requirement": "SPRK-022",
           "title": "A wrong address says so and leads home",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "newest production result is 3 days old"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "SPRK-023",
           "title": "The website keeps its visitors' browsers safe",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "newest production result is 3 days old"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "SPRK-024",
