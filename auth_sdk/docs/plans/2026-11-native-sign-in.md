@@ -69,6 +69,14 @@ So most of the work is shared with the browser flow. Only "open a URL" and
   (it never forwards the activity's intent), so Android is phase 5b. Since
   the app can't tell when the user closes the browser without signing in,
   the waiting state has a Cancel button instead of a timeout.
+- **An app says what it asks for** (2026-12-29, for Blue Eel): `flow::Ask`
+  holds the scopes, the audience, the greatest age of a sign-in and whether
+  to ask for the password again. Without one, an app asks for what it always
+  did.
+- **Signing the browser out** (`sign_out_browser`, off by default): on a
+  shared tablet the browser must not stay signed in to Auth0. The browser's
+  tab is held until the code is used, then sent to `/v2/logout`, which
+  returns it to `/signed-in` on the same port.
 - **Tokens stay in memory** until phase 6. Staying signed in across
   restarts needs a refresh token in the OS keychain, which is its own
   decision (scopes, storage, revocation).
@@ -82,6 +90,7 @@ Each phase is an issue file with the `Native sign-in` epic.
 | 1 | Shared `flow`, `NativeAuthClient`, tests with a fake provider | auth_sdk | done in this PR |
 | 2 | Loopback listener and system browser for desktop | auth_sdk | done: `native::loopback` |
 | 3 | A native Auth0 application for cahokia, through IaC | infra | [native-sign-in-phase-3-auth0-native-app.md](../../../infra/issues/native-sign-in-phase-3-auth0-native-app.md) |
+| 3b | A native Auth0 application for Blue Eel, through IaC | infra, sparkhill | declared (`blue_eel_native`); its client ID: [native-1-client-id.md](../../../sparkhill/issues/native-1-client-id.md) |
 | 4 | cahokia desktop Login button signs in | cahokia/desktop | done: `cahokia/desktop/src/auth.rs`, client ID from phase 3 |
 | 5 | cahokia mobile Login with a custom URL scheme | cahokia/mobile | done for iOS: `cahokia/mobile/src/auth.rs`, client ID from phase 3 |
 | 5b | Android hands the callback URL to the app | cahokia/mobile | [native-sign-in-phase-5b-android-callback.md](../../../cahokia/mobile/issues/native-sign-in-phase-5b-android-callback.md) |

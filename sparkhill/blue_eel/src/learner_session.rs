@@ -402,6 +402,8 @@ pub fn next(boot: Boot, now: u64) -> Next {
 /// made, or a debug build's own switch.
 #[must_use]
 pub fn available(dev: bool) -> bool {
+    #[cfg(feature = "native")]
+    use crate::native::sign_in::CLIENT_ID;
     (ON && !CLIENT_ID.is_empty()) || (cfg!(debug_assertions) && dev)
 }
 

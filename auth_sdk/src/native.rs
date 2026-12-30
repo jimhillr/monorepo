@@ -35,7 +35,7 @@
 pub mod loopback;
 
 use crate::flow::{self, OidcClient};
-pub use crate::flow::{PendingLogin, SignedIn, parse_callback};
+pub use crate::flow::{Ask, PendingLogin, SignedIn, parse_callback};
 use crate::provider::{AuthError, ProviderConfig};
 
 /// An OIDC client for a native app's public client ID.
@@ -66,7 +66,7 @@ impl NativeAuthClient {
     ///
     /// [`AuthError::ConfigError`] without an issuer URL,
     /// [`AuthError::ParseError`] for an issuer or redirect URL that doesn't
-    /// parse, and [`AuthError::OidcDiscoveryFailed`] when discovery fails or
+    /// parse, [`AuthError::Unreachable`] with no connection, and [`AuthError::OidcDiscoveryFailed`] when discovery fails or
     /// the published issuer doesn't match exactly.
     pub async fn new(config: ProviderConfig) -> Result<Self, AuthError> {
         let client = flow::discover(&config).await?;
@@ -85,7 +85,13 @@ impl NativeAuthClient {
     /// Start a sign-in with fresh PKCE, `state` and nonce values.
     #[must_use]
     pub fn begin_login(&self) -> LoginRequest {
-        let (url, pending) = flow::begin(&self.client, None, None);
+        self.begin_login_for(&Ask::default())
+    }
+
+    /// [`NativeAuthClient::begin_login`], asking for `ask`.
+    #[must_use]
+    pub fn begin_login_for(&self, ask: &Ask) -> LoginRequest {
+        let (url, pending) = flow::begin(&self.client, ask);
         LoginRequest {
             authorize_url: url.to_string(),
             pending,
@@ -101,7 +107,8 @@ impl NativeAuthClient {
     /// # Errors
     ///
     /// Any error of [`parse_callback`], [`AuthError::CsrfValidationFailed`],
-    /// [`AuthError::TokenExchangeError`], [`AuthError::HttpClientError`] or
+    /// [`AuthError::TokenExchangeError`], [`AuthError::TokenRefused`],
+    /// [`AuthError::Unreachable`], [`AuthError::HttpClientError`] or
     /// [`AuthError::IdTokenValidationFailed`].
     pub async fn complete_login(
         &self,
@@ -232,23 +239,44 @@ mod tests {
     #[tokio::test]
     async fn an_api_sign_in_asks_for_that_audience() {
         let client = client(200, "{}").await;
-        let (url, _) = flow::begin(&client.client, Some("https://manage.example/api"), None);
+        let ask = Ask {
+            audience: Some("https://manage.example/api".to_string()),
+            ..Ask::default()
+        };
+        let (url, _) = flow::begin(&client.client, &ask);
         assert_eq!(
             query(url.as_str())["audience"],
             "https://manage.example/api"
         );
-        let (url, _) = flow::begin(&client.client, None, None);
+        let (url, _) = flow::begin(&client.client, &Ask::default());
         assert!(!query(url.as_str()).contains_key("audience"));
     }
 
     #[tokio::test]
     async fn a_step_that_needs_a_recent_sign_in_asks_for_one() {
         let client = client(200, "{}").await;
-        let hour = Some(std::time::Duration::from_secs(3600));
-        let (url, _) = flow::begin(&client.client, None, hour);
+        let ask = Ask {
+            max_age: Some(std::time::Duration::from_secs(3600)),
+            sign_in_again: true,
+            ..Ask::default()
+        };
+        let (url, _) = flow::begin(&client.client, &ask);
         assert_eq!(query(url.as_str())["max_age"], "3600");
-        let (url, _) = flow::begin(&client.client, None, None);
+        assert_eq!(query(url.as_str())["prompt"], "login");
+        let (url, _) = flow::begin(&client.client, &Ask::default());
         assert!(!query(url.as_str()).contains_key("max_age"));
+        assert!(!query(url.as_str()).contains_key("prompt"));
+    }
+
+    #[tokio::test]
+    async fn a_sign_in_asks_only_for_its_own_scopes() {
+        let client = client(200, "{}").await;
+        let ask = Ask {
+            scopes: vec!["openid".to_string()],
+            ..Ask::default()
+        };
+        let request = client.begin_login_for(&ask);
+        assert_eq!(query(&request.authorize_url)["scope"], "openid");
     }
 
     #[tokio::test]
@@ -294,8 +322,12 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn token_endpoint_error_is_a_token_exchange_error() {
-        let client = client(400, r#"{"error":"invalid_grant"}"#).await;
+    async fn token_endpoint_refusal_keeps_its_code_and_description() {
+        let client = client(
+            403,
+            r#"{"error":"invalid_grant","error_description":"used"}"#,
+        )
+        .await;
         let request = client.begin_login();
         let callback = format!(
             "http://127.0.0.1:53682/callback?code=c&state={}",
@@ -303,7 +335,8 @@ mod tests {
         );
         let result = client.complete_login(request.pending, &callback).await;
         assert!(
-            matches!(result, Err(AuthError::TokenExchangeError(ref m)) if m.contains("invalid_grant")),
+            matches!(result, Err(AuthError::TokenRefused(ref r))
+                if r.code == "invalid_grant" && r.description.as_deref() == Some("used")),
             "{result:?}"
         );
     }
@@ -319,7 +352,7 @@ mod tests {
             )
             .await;
         assert!(
-            matches!(result, Err(AuthError::AuthorizationDenied(ref m)) if m == "access_denied")
+            matches!(result, Err(AuthError::AuthorizationDenied(ref r)) if *r == "access_denied".into())
         );
     }
 
@@ -329,6 +362,18 @@ mod tests {
         config.issuer_url = None;
         let result = NativeAuthClient::new(config).await;
         assert!(matches!(result, Err(AuthError::ConfigError(_))));
+    }
+
+    #[tokio::test]
+    async fn no_connection_is_told_apart_from_a_refusal() {
+        // Bound and dropped, so nothing listens there.
+        let port = TcpListener::bind("127.0.0.1:0")
+            .await
+            .and_then(|l| l.local_addr())
+            .unwrap_or_else(|e| panic!("{e}"))
+            .port();
+        let result = NativeAuthClient::new(config(format!("http://127.0.0.1:{port}/"))).await;
+        assert!(matches!(result, Err(AuthError::Unreachable(_))));
     }
 
     #[tokio::test]

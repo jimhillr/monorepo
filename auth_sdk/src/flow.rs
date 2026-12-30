@@ -15,7 +15,7 @@ use std::time::Duration;
 
 use oauth2::{
     AuthUrl, AuthorizationCode, Client, ClientId, CsrfToken, EndpointNotSet, EndpointSet,
-    ExtraTokenFields, PkceCodeChallenge, PkceCodeVerifier, RedirectUrl, Scope,
+    ExtraTokenFields, PkceCodeChallenge, PkceCodeVerifier, RedirectUrl, RequestTokenError, Scope,
     StandardRevocableToken, StandardTokenResponse, TokenResponse, TokenUrl,
     basic::{
         BasicErrorResponse, BasicRevocationErrorResponse, BasicTokenIntrospectionResponse,
@@ -28,7 +28,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::discovery;
 use crate::id_token::{self, Expected, Jwk};
-use crate::provider::{AccessToken, AuthError, ProviderConfig, User};
+use crate::provider::{AccessToken, AuthError, ProviderConfig, Refusal, User};
 
 /// What OpenID Connect adds to an OAuth 2.0 token response.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -64,7 +64,7 @@ pub(crate) struct OidcClient {
     keys: Vec<Jwk>,
 }
 
-/// The scopes every sign-in asks for. `openid` is what makes it OIDC and
+/// The scopes a sign-in asks for unless its [`Ask`] says otherwise. `openid` is what makes it OIDC and
 /// returns an ID token; `profile` and `email` fill [`User`].
 pub(crate) const SCOPES: [&str; 6] = [
     "openid",
@@ -74,6 +74,35 @@ pub(crate) const SCOPES: [&str; 6] = [
     "write",
     "offline_access",
 ];
+
+/// What a sign-in asks the provider for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Ask {
+    /// The scopes. Without `openid` there is no ID token, and the sign-in
+    /// fails.
+    pub scopes: Vec<String>,
+    /// The API the access token is for (Auth0's `audience` parameter): then
+    /// it is a signed JWT that API's server can verify, carrying the
+    /// permissions the user holds there.
+    pub audience: Option<String>,
+    /// Somebody who signed in longer ago than this signs in again, and the
+    /// ID token says when they did.
+    pub max_age: Option<Duration>,
+    /// Ask for the password or passkey again, whoever the browser is signed
+    /// in as (`prompt=login`).
+    pub sign_in_again: bool,
+}
+
+impl Default for Ask {
+    fn default() -> Self {
+        Self {
+            scopes: SCOPES.map(str::to_string).to_vec(),
+            audience: None,
+            max_age: None,
+            sign_in_again: false,
+        }
+    }
+}
 
 /// The secrets one sign-in attempt needs to finish: the `state` sent to the
 /// provider, the PKCE verifier and the nonce.
@@ -171,18 +200,7 @@ pub(crate) async fn discover(config: &ProviderConfig) -> Result<OidcClient, Auth
 }
 
 /// Start a sign-in: the URL to send the user to, and what finishing it needs.
-///
-/// With an `audience` (Auth0's `audience` parameter) the access token is
-/// for that API: a signed JWT its server can verify, carrying the
-/// permissions the user holds there.
-///
-/// With `max_age`, somebody who signed in longer ago than that signs in
-/// again, and the ID token says when they did.
-pub(crate) fn begin(
-    client: &OidcClient,
-    audience: Option<&str>,
-    max_age: Option<Duration>,
-) -> (Url, PendingLogin) {
+pub(crate) fn begin(client: &OidcClient, ask: &Ask) -> (Url, PendingLogin) {
     let (pkce_challenge, pkce_verifier) = PkceCodeChallenge::new_random_sha256();
     // As random as the `state`: 128 bits, fresh for each sign-in.
     let nonce = CsrfToken::new_random().into_secret();
@@ -190,14 +208,17 @@ pub(crate) fn begin(
         .code_flow
         .authorize_url(CsrfToken::new_random)
         .add_extra_param("nonce", nonce.clone());
-    for scope in SCOPES {
-        request = request.add_scope(Scope::new(scope.to_string()));
+    for scope in &ask.scopes {
+        request = request.add_scope(Scope::new(scope.clone()));
     }
-    if let Some(audience) = audience {
-        request = request.add_extra_param("audience", audience.to_string());
+    if let Some(audience) = &ask.audience {
+        request = request.add_extra_param("audience", audience.clone());
     }
-    if let Some(max_age) = max_age {
+    if let Some(max_age) = ask.max_age {
         request = request.add_extra_param("max_age", max_age.as_secs().to_string());
+    }
+    if ask.sign_in_again {
+        request = request.add_extra_param("prompt", "login");
     }
     let (url, csrf_token) = request.set_pkce_challenge(pkce_challenge).url();
     (
@@ -228,7 +249,14 @@ pub(crate) async fn finish(
         .await
         .map_err(|e| {
             tracing::error!("Token exchange failed: {e}");
-            AuthError::TokenExchangeError(e.to_string())
+            match e {
+                RequestTokenError::ServerResponse(refusal) => AuthError::TokenRefused(Refusal {
+                    code: refusal.error().to_string(),
+                    description: refusal.error_description().cloned(),
+                }),
+                RequestTokenError::Request(e) => AuthError::Unreachable(e.to_string()),
+                e => AuthError::TokenExchangeError(e.to_string()),
+            }
         })?;
 
     let id_token = require_id_token(token_response.extra_fields().id_token.clone())?;
@@ -328,9 +356,9 @@ pub fn parse_callback(
         }
     }
     if let Some(error) = error {
-        return Err(AuthError::AuthorizationDenied(match error_description {
-            Some(description) => format!("{error}: {description}"),
-            None => error,
+        return Err(AuthError::AuthorizationDenied(Refusal {
+            code: error,
+            description: error_description,
         }));
     }
     Ok((
@@ -386,7 +414,7 @@ mod tests {
         );
         assert!(matches!(
             result,
-            Err(AuthError::AuthorizationDenied(ref m)) if m == "access_denied: User cancelled"
+            Err(AuthError::AuthorizationDenied(ref m)) if m.to_string() == "access_denied: User cancelled"
         ));
     }
 

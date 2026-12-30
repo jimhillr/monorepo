@@ -1,17 +1,20 @@
-//! The stand-in tenant: a JWKS on `127.0.0.1` and the key that signs for
-//! it.
+//! The stand-in tenant: a JWKS and a sign-in on `127.0.0.1`, and the key
+//! that signs for it.
 
 use std::io::{Read, Write};
-use std::net::TcpListener;
+use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use super::sign_in::{Answer, SignIns};
 use super::{Account, Error, SigningKey};
 
 /// The file in the tenant's folder that names its issuer, so a second
 /// process (a Playwright run, the `test-tenant persona` command) signs
 /// for the tenant another process serves.
 const ISSUER_FILE: &str = "issuer";
+/// The file that names the account the sign-in page lets through.
+const ACCOUNT_FILE: &str = "account";
 
 /// A tenant for one test run.
 #[derive(Debug)]
@@ -30,8 +33,9 @@ pub(crate) fn now() -> u64 {
 
 impl TestTenant {
     /// Makes (or reuses) the key in `dir` and serves its JWKS at
-    /// `http://127.0.0.1:<port>/.well-known/jwks.json` from a thread for
-    /// as long as the process runs; `port` 0 picks a free one.
+    /// `http://127.0.0.1:<port>/.well-known/jwks.json`, and a sign-in
+    /// beside it, from a thread for as long as the process runs; `port` 0
+    /// picks a free one.
     ///
     /// # Errors
     ///
@@ -42,7 +46,9 @@ impl TestTenant {
         let issuer = format!("http://127.0.0.1:{}/", listener.local_addr()?.port());
         std::fs::write(dir.join(ISSUER_FILE), &issuer)?;
         let jwks = key.jwks();
-        std::thread::spawn(move || serve(&listener, &jwks));
+        let sign_ins = SignIns::new(&issuer, key.clone());
+        let account = dir.join(ACCOUNT_FILE);
+        std::thread::spawn(move || serve(&listener, &jwks, sign_ins, &account));
         Ok(Self {
             dir: dir.to_owned(),
             key,
@@ -67,6 +73,16 @@ impl TestTenant {
             key: SigningKey::in_dir(dir)?,
             issuer: issuer.trim().to_owned(),
         })
+    }
+
+    /// Lets the account `name` through the sign-in page from now on; nobody
+    /// gets through before that.
+    ///
+    /// # Errors
+    ///
+    /// The tenant's folder can't be written.
+    pub fn signs_in(&self, name: &str) -> Result<(), Error> {
+        Ok(std::fs::write(self.dir.join(ACCOUNT_FILE), name)?)
     }
 
     /// The issuer, with its trailing slash, as the Worker's
@@ -98,23 +114,55 @@ impl TestTenant {
     }
 }
 
-/// Answers the JWKS at its path and 404 elsewhere, one connection at a
-/// time; the Worker fetches it once per ten minutes.
-fn serve(listener: &TcpListener, jwks: &str) {
+/// Answers the JWKS at its path, the sign-in at its own ones and 404
+/// elsewhere, one connection at a time.
+fn serve(listener: &TcpListener, jwks: &str, mut sign_ins: SignIns, account: &Path) {
     for mut stream in listener.incoming().flatten() {
-        let mut buf = [0u8; 4096];
-        let n = stream.read(&mut buf).unwrap_or(0);
-        let line = String::from_utf8_lossy(&buf[..n]);
-        let path = line.split_whitespace().nth(1).unwrap_or("");
-        let (status, body) = if path == "/.well-known/jwks.json" {
-            ("200 OK", jwks)
+        let request = read(&mut stream);
+        let (head, body) = request.split_once("\r\n\r\n").unwrap_or((&request, ""));
+        let mut line = head.split_whitespace();
+        let (method, target) = (line.next().unwrap_or(""), line.next().unwrap_or(""));
+        let account = std::fs::read_to_string(account).ok();
+        let answer = if target == "/.well-known/jwks.json" {
+            Some(Answer::Json("200 OK", jwks.to_owned()))
         } else {
-            ("404 Not Found", "{}")
+            sign_ins.answer(method, target, body, account)
+        };
+        let (status, body, to) = match answer {
+            Some(Answer::Json(status, body)) => (status, body, String::new()),
+            Some(Answer::Redirect(to)) => {
+                ("302 Found", String::new(), format!("Location: {to}\r\n"))
+            }
+            None => ("404 Not Found", "{}".to_owned(), String::new()),
         };
         let response = format!(
-            "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+            "HTTP/1.1 {status}\r\n{to}Content-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
             body.len()
         );
         let _ = stream.write_all(response.as_bytes());
+    }
+}
+
+/// One request, whole. A connection that sends nothing is let go, so a
+/// browser's early one doesn't hold up the rest.
+fn read(stream: &mut TcpStream) -> String {
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
+    let mut raw = Vec::new();
+    let mut buf = [0u8; 4096];
+    loop {
+        let n = stream.read(&mut buf).unwrap_or(0);
+        raw.extend_from_slice(buf.get(..n).unwrap_or_default());
+        let text = String::from_utf8_lossy(&raw).into_owned();
+        let whole = text.split_once("\r\n\r\n").is_some_and(|(head, body)| {
+            let length = head
+                .lines()
+                .filter_map(|l| l.split_once(':'))
+                .find(|(name, _)| name.eq_ignore_ascii_case("content-length"))
+                .and_then(|(_, n)| n.trim().parse::<usize>().ok());
+            body.len() >= length.unwrap_or(0)
+        });
+        if whole || n == 0 {
+            return text;
+        }
     }
 }

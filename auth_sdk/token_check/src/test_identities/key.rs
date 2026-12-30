@@ -50,6 +50,11 @@ fn openssl(args: &[&str], input: Option<&[u8]>) -> Result<Vec<u8>, Error> {
     Ok(out.stdout)
 }
 
+/// The SHA-256 of `bytes`.
+pub(super) fn sha256(bytes: &[u8]) -> Result<Vec<u8>, Error> {
+    openssl(&["dgst", "-sha256", "-binary"], Some(bytes))
+}
+
 impl SigningKey {
     /// The key in `dir`, made there first if it isn't yet, so every test
     /// process sharing the folder signs with the same key.

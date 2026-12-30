@@ -2,11 +2,11 @@ use std::time::Duration;
 
 use web_sys::UrlSearchParams;
 
-use crate::flow::{self, OidcClient, PendingLogin, SignedIn};
+use crate::flow::{self, Ask, OidcClient, PendingLogin, SignedIn};
 use crate::page_cache;
 use crate::provider::{
     AccessToken, AppState, AuthError, AuthProvider, CsrfTokenState, CsrfTokenWrapper, NonceWrapper,
-    PkceVerifierWrapper, ProviderConfig, User,
+    PkceVerifierWrapper, ProviderConfig, Refusal, User,
 };
 use crate::redirect::{logout_url, safe_return_path, strip_authorization_response};
 
@@ -113,7 +113,10 @@ impl WebAuthProvider {
     /// When session storage can't keep the sign-in state, or the browser
     /// can't be sent to the provider.
     pub fn login_to_api(&self, audience: &str) -> Result<(), AuthError> {
-        self.start_login(Some(audience), None)
+        self.start_login(&Ask {
+            audience: Some(audience.to_string()),
+            ..Ask::default()
+        })
     }
 
     /// Like [`WebAuthProvider::login_to_api`], for a step that needs a
@@ -125,7 +128,11 @@ impl WebAuthProvider {
     ///
     /// As [`WebAuthProvider::login_to_api`].
     pub fn sign_in_again(&self, audience: &str, max_age: Duration) -> Result<(), AuthError> {
-        self.start_login(Some(audience), Some(max_age))
+        self.start_login(&Ask {
+            audience: Some(audience.to_string()),
+            max_age: Some(max_age),
+            ..Ask::default()
+        })
     }
 
     /// The ID token of this page load's sign-in, for an API that has to
@@ -135,14 +142,10 @@ impl WebAuthProvider {
         self.id_token.as_deref()
     }
 
-    fn start_login(
-        &self,
-        audience: Option<&str>,
-        max_age: Option<Duration>,
-    ) -> Result<(), AuthError> {
+    fn start_login(&self, ask: &Ask) -> Result<(), AuthError> {
         tracing::info!("Initiating OIDC login flow with nonce validation");
 
-        let (auth_url, pending) = flow::begin(&self.client, audience, max_age);
+        let (auth_url, pending) = flow::begin(&self.client, ask);
         tracing::debug!("Generated PKCE verifier, CSRF token and nonce for login");
 
         store_app_state_in_browser(&AppState {
@@ -178,7 +181,7 @@ impl AuthProvider for WebAuthProvider {
     }
 
     fn login(&self) -> Result<(), AuthError> {
-        self.start_login(None, None)
+        self.start_login(&Ask::default())
     }
 
     /// Drop the stored sign-in state and send the browser to the
@@ -276,13 +279,10 @@ pub fn fetch_query_from_browser() -> Option<String> {
 fn error_in_query(query: &str) -> Option<AuthError> {
     let params = UrlSearchParams::new_with_str(query).ok()?;
     params.get("state")?;
-    let error = params.get("error")?;
-    Some(AuthError::AuthorizationDenied(
-        match params.get("error_description") {
-            Some(description) => format!("{error}: {description}"),
-            None => error,
-        },
-    ))
+    Some(AuthError::AuthorizationDenied(Refusal {
+        code: params.get("error")?,
+        description: params.get("error_description"),
+    }))
 }
 
 fn code_and_state_in_query(query: &str) -> Result<(String, CsrfTokenState), AuthError> {

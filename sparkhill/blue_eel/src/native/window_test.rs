@@ -23,6 +23,8 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 mod servers;
+mod signed_in;
+mod worker;
 
 /// How long each thing on screen may take to appear.
 const PATIENCE: Duration = Duration::from_secs(60);
@@ -349,7 +351,7 @@ impl Page {
     async fn press(&self, name: &str) -> Result<(), String> {
         let find = format!(
             "if ([...document.querySelectorAll('link[rel=stylesheet]')].some((l) => !l.sheet)) return null; \
-             const named = [...document.querySelectorAll('main button, main a, .rail a')].find((e) => \
+             const named = [...document.querySelectorAll('main button, main a, .rail a, .learner-header button, .session-bar button')].find((e) => \
              !e.disabled && (e.getAttribute('aria-label') || e.innerText).trim().split('\\n')[0] === {name:?}); \
              if (!named) return null; \
              named.scrollIntoView({{ block: 'center' }}); \

@@ -1,12 +1,48 @@
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
+/// What the provider sent when it refused: its `error` code, and the
+/// `error_description` beside it, for an app that knows its provider's
+/// sentences. Never show the description: on a callback, anybody could have
+/// written it into the address.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Refusal {
+    pub code: String,
+    pub description: Option<String>,
+}
+
+impl std::fmt::Display for Refusal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.code)?;
+        match &self.description {
+            Some(description) => write!(f, ": {description}"),
+            None => Ok(()),
+        }
+    }
+}
+
+/// A refusal with only a code.
+impl From<&str> for Refusal {
+    fn from(code: &str) -> Self {
+        Self {
+            code: code.to_string(),
+            description: None,
+        }
+    }
+}
+
 #[derive(Error, Debug, Clone)]
 pub enum AuthError {
     #[error("parse error")]
     ParseError,
     #[error("token exchange error: {0}")]
     TokenExchangeError(String),
+    /// The provider answered the token request with a refusal.
+    #[error("the token request was refused: {0}")]
+    TokenRefused(Refusal),
+    /// The provider gave no answer: there is no connection to it.
+    #[error("the provider can't be reached: {0}")]
+    Unreachable(String),
     #[error("browser API error: {0}")]
     BrowserApiError(String),
     #[error("missing URL parameter: {0}")]
@@ -26,7 +62,7 @@ pub enum AuthError {
     #[error("configuration error: {0}")]
     ConfigError(String),
     #[error("sign-in was refused: {0}")]
-    AuthorizationDenied(String),
+    AuthorizationDenied(Refusal),
     #[error("callback URL mismatch: {0}")]
     CallbackMismatch(String),
     #[error("loopback listener error: {0}")]
@@ -47,7 +83,9 @@ impl AuthError {
             AuthError::ParseError
             | AuthError::SerializationError(_)
             | AuthError::LoopbackError(_) => "Unable to process sign-in",
-            AuthError::TokenExchangeError(_) => "Sign-in failed. Please try again",
+            AuthError::TokenExchangeError(_) | AuthError::TokenRefused(_) => {
+                "Sign-in failed. Please try again"
+            }
             AuthError::BrowserApiError(_) => "Browser compatibility issue",
             AuthError::MissingUrlParameter(_)
             | AuthError::MissingStateData(_)
@@ -55,7 +93,9 @@ impl AuthError {
             AuthError::CsrfValidationFailed => "Security check failed. Please try again",
             AuthError::OidcDiscoveryFailed(_) => "Sign-in is unavailable right now",
             AuthError::IdTokenValidationFailed(_) => "Sign-in verification failed",
-            AuthError::HttpClientError(_) => "Network error. Please check your connection",
+            AuthError::HttpClientError(_) | AuthError::Unreachable(_) => {
+                "Network error. Please check your connection"
+            }
             AuthError::ConfigError(_) => "Sign-in is not set up",
             AuthError::AuthorizationDenied(_) => "Sign-in was cancelled",
             AuthError::SignInTimedOut(_) => "Sign-in timed out. Please try again",
@@ -182,6 +222,8 @@ mod tests {
         let detail = "invalid_grant: code abc123 at https://tenant.us.auth0.com/oauth/token";
         for error in [
             AuthError::TokenExchangeError(detail.into()),
+            AuthError::TokenRefused(detail.into()),
+            AuthError::Unreachable(detail.into()),
             AuthError::OidcDiscoveryFailed(detail.into()),
             AuthError::IdTokenValidationFailed(detail.into()),
             AuthError::HttpClientError(detail.into()),
@@ -283,7 +325,7 @@ mod tests {
 
     #[test]
     fn test_auth_error_authorization_denied_shows_the_reason() {
-        let error = AuthError::AuthorizationDenied("access_denied".to_string());
+        let error = AuthError::AuthorizationDenied("access_denied".into());
         assert_eq!(error.to_string(), "sign-in was refused: access_denied");
     }
 
@@ -306,7 +348,7 @@ mod tests {
             AuthError::OidcDiscoveryFailed("test".to_string()),
             AuthError::IdTokenValidationFailed("test".to_string()),
             AuthError::HttpClientError("test".to_string()),
-            AuthError::AuthorizationDenied("test".to_string()),
+            AuthError::AuthorizationDenied("test".into()),
             AuthError::CallbackMismatch("test".to_string()),
             AuthError::LoopbackError("test".to_string()),
             AuthError::SignInTimedOut("test".to_string()),

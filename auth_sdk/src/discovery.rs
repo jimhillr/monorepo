@@ -38,8 +38,9 @@ struct Jwks {
 ///
 /// # Errors
 ///
-/// [`AuthError::OidcDiscoveryFailed`] when either can't be fetched or read,
-/// or the document names another issuer.
+/// [`AuthError::Unreachable`] when there is no answer, and
+/// [`AuthError::OidcDiscoveryFailed`] when either can't be read, or the
+/// document names another issuer.
 pub(crate) async fn fetch(client: &reqwest::Client, issuer: &str) -> Result<Provider, AuthError> {
     let url = format!(
         "{}/.well-known/openid-configuration",
@@ -95,7 +96,10 @@ async fn get_json<T: DeserializeOwned>(
     url: &str,
     content_types: &[&str],
 ) -> Result<T, AuthError> {
-    let unreachable = |e: reqwest::Error| failed(format!("can't fetch {url}: {e}"));
+    let unreachable = |e: reqwest::Error| {
+        tracing::error!("OIDC discovery failed: can't fetch {url}: {e}");
+        AuthError::Unreachable(e.to_string())
+    };
     let response = client
         .get(url)
         .header("accept", "application/json")

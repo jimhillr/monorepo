@@ -400,9 +400,23 @@ bench for the tablet apps, and nobody is offered it yet.
   lists may differ, and the code for it stays in `src/native/` and
   `src/device/native.rs`.
 
-Not working yet: signing in, and the pages behind it, which
-[native-1-sign-in](../issues/native-1-sign-in.md) brings. The Bevy practice
-screen is left out while it is on trial.
+- **Sign-in** (`src/native/sign_in.rs`) opens the system's browser and
+  waits on a port of this device ([`auth_sdk`](../../auth_sdk/README.md)'s
+  `native::loopback`). It answers `device.js`'s `session.signIn`,
+  `session.boot` and `session.signOut`, so all that follows is the
+  website's code. Where the website is loaded again, the app starts its
+  pages again in the same window. The token stays in memory, and the
+  browser is signed out of Auth0 at once.
+
+Not working yet: the sign-in needs its own Auth0 client ID, which
+[native-1-client-id](../issues/native-1-client-id.md) fills in; until then
+the app offers none. The Bevy practice screen is left out while it is on
+trial.
+
+`cargo test` opens the app's window on a hidden screen and signs in to a
+pretend tenant, with Blue Eel's real API Worker and account service
+running on the same device (`src/native/window_test/`). It needs
+`xvfb-run`, `curl`, `openssl`, `wrangler` and `worker-build`.
 
 ## Testing
 

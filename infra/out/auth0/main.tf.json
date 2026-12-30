@@ -27,6 +27,9 @@
     "blue_eel_client_id": {
       "value": "${auth0_client.blue_eel_product.client_id}"
     },
+    "blue_eel_native_client_id": {
+      "value": "${auth0_client.blue_eel_native.client_id}"
+    },
     "sign_in_origin": {
       "value": "${try(auth0_custom_domain.sign_in.verification[0].methods[0].record, \"\")}"
     }
@@ -241,6 +244,31 @@
         "web_origins": [
           "https://bear-down.jimhillr.com"
         ]
+      },
+      "blue_eel_native": {
+        "allowed_logout_urls": [
+          "http://127.0.0.1:53682/signed-in",
+          "http://127.0.0.1:53683/signed-in",
+          "http://127.0.0.1:53684/signed-in",
+          "http://127.0.0.1:53685/signed-in"
+        ],
+        "app_type": "native",
+        "callbacks": [
+          "http://127.0.0.1:53682/callback",
+          "http://127.0.0.1:53683/callback",
+          "http://127.0.0.1:53684/callback",
+          "http://127.0.0.1:53685/callback"
+        ],
+        "grant_types": [
+          "authorization_code"
+        ],
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "name": "Blue Eel app",
+        "oidc_conformant": true
       },
       "blue_eel_product": {
         "allowed_logout_urls": [

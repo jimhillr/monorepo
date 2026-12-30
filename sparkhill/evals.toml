@@ -2421,8 +2421,7 @@ description = "The live API gives the experts' feedback to nobody without a toke
 
 # SPRK-035: The native app works like the website. Its test runs in
 # blue_eel's `mise run native`, on Linux. The app has no production evals
-# until it is released, and evals for its accounts come with
-# issues/native-1-sign-in.md.
+# until it is released.
 
 [[eval]]
 id = "native-app-practices-with-no-network"
@@ -2439,6 +2438,14 @@ stages = ["ci"]
 kind = "cargo"
 filter = "the_window_reaches_the_servers_and_says_when_it_cannot"
 description = "In the app's real window: with no connection, an invitation, Send feedback and Ask for help each say so and a letter is still practiced; against the real API Worker on this device, a question gets its private link and opens again, feedback is sent and an invitation code is checked, and links out open in the system's browser."
+
+[[eval]]
+id = "native-app-signs-in-as-the-website-does"
+requirement = "SPRK-035"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_window_reaches_the_servers_and_says_when_it_cannot"
+description = "In a second real window of the same test: a guardian signs in through the system's browser at a pretend tenant, adds a learner, starts and ends a session, opens each signed-in page, saves a copy of everything to the downloads folder and deletes the account, against the real API Worker and account service; no token is kept and the browser ends signed out."
 
 [[eval]]
 id = "native-app-keeps-progress-as-the-website-does"

@@ -290,6 +290,8 @@ impl Route {
 /// with a link's query kept in the address (`query_history.rs`).
 #[component]
 fn App() -> Element {
+    #[cfg(feature = "native")]
+    let sign_ins = native::sign_in::use_sign_ins();
     use_hook(|| {
         // Every `eval` below runs Blue Eel's own JavaScript files, never
         // code from a string (src/device.rs, SPK-T15). At the root, so a task
@@ -302,18 +304,44 @@ fn App() -> Element {
         {
             let window = dioxus::document::document();
             dioxus::core::provide_root_context(native::links::Window(window.clone()));
-            dioxus::core::provide_root_context(
-                Rc::new(device::NativeDevice(window)) as Rc<dyn dioxus::document::Document>
-            );
+            dioxus::core::provide_root_context(Rc::new(device::NativeDevice(
+                window,
+                sign_ins.clone(),
+            ))
+                as Rc<dyn dioxus::document::Document>);
         }
-        let history = dioxus::history::history();
-        dioxus::history::provide_history_context(Rc::new(query_history::QueryKeeping(history)));
+        #[cfg(not(feature = "native"))]
+        keep_queries(dioxus::history::history());
     });
+    #[cfg(not(feature = "native"))]
+    return rsx! {
+        Router::<Route> {}
+    };
     #[cfg(feature = "native")]
-    native::use_files();
+    {
+        native::use_files();
+        // What a browser does with the page after a sign-in or a sign-out.
+        rsx! {
+            for load in sign_ins.loads() {
+                Load { key: "{load}" }
+            }
+        }
+    }
+}
+
+/// One load of the native app, from the start page.
+#[cfg(feature = "native")]
+#[component]
+fn Load() -> Element {
+    use_hook(|| keep_queries(Rc::new(dioxus::history::MemoryHistory::default())));
     rsx! {
         Router::<Route> {}
     }
+}
+
+/// Has the pages below use `history`, with a link's query kept in it.
+fn keep_queries(history: Rc<dyn dioxus::history::History>) {
+    dioxus::history::provide_history_context(Rc::new(query_history::QueryKeeping(history)));
 }
 
 /// Counts the Practice settings saves, so an open practice page starts its

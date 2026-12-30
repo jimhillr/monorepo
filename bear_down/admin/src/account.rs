@@ -113,12 +113,14 @@ const REFUSALS: Refusals = Refusals {
 #[must_use]
 pub fn stopped(error: &AuthError) -> Outcome {
     match error {
-        AuthError::AuthorizationDenied(sent) => {
-            let (code, description) = sent.split_once(": ").unwrap_or((sent, ""));
-            outcome(&REFUSALS, code, description, false)
+        AuthError::AuthorizationDenied(no) | AuthError::TokenRefused(no) => {
+            let description = no.description.as_deref().unwrap_or_default();
+            outcome(&REFUSALS, &no.code, description, false)
         }
         AuthError::CsrfValidationFailed | AuthError::MissingStateData(_) => Outcome::Elsewhere,
-        AuthError::OidcDiscoveryFailed(_) | AuthError::HttpClientError(_) => Outcome::Unreachable,
+        AuthError::Unreachable(_)
+        | AuthError::OidcDiscoveryFailed(_)
+        | AuthError::HttpClientError(_) => Outcome::Unreachable,
         _ => Outcome::Other(None),
     }
 }
@@ -126,6 +128,7 @@ pub fn stopped(error: &AuthError) -> Outcome {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use auth_sdk::provider::Refusal;
 
     fn token() -> Token {
         Token("t".into())
@@ -163,14 +166,31 @@ mod tests {
 
     #[test]
     fn a_sign_in_that_stopped_says_why() {
-        let denied = |sent: &str| stopped(&AuthError::AuthorizationDenied(sent.into()));
-        assert_eq!(denied("access_denied: User cancelled"), Outcome::Left);
-        assert_eq!(denied("access_denied"), Outcome::Left);
+        let refusal = |code: &str, description: &str| Refusal {
+            code: code.to_owned(),
+            description: Some(description.to_owned()),
+        };
+        let denied = |code: &str, description: &str| {
+            stopped(&AuthError::AuthorizationDenied(refusal(code, description)))
+        };
+        assert_eq!(denied("access_denied", "User cancelled"), Outcome::Left);
         assert_eq!(
-            denied(&format!("access_denied: {NOT_YET_VERIFIED}")),
+            stopped(&AuthError::AuthorizationDenied("access_denied".into())),
+            Outcome::Left
+        );
+        assert_eq!(
+            denied("access_denied", NOT_YET_VERIFIED),
             Outcome::ConfirmEmail
         );
-        assert_eq!(denied("unauthorized: user is blocked"), Outcome::Blocked);
+        assert_eq!(denied("unauthorized", "user is blocked"), Outcome::Blocked);
+        assert_eq!(
+            stopped(&AuthError::TokenRefused(refusal("invalid_grant", ""))),
+            Outcome::Other(Some("invalid_grant".to_owned()))
+        );
+        assert_eq!(
+            stopped(&AuthError::Unreachable(String::new())),
+            Outcome::Unreachable
+        );
         assert_eq!(
             stopped(&AuthError::CsrfValidationFailed),
             Outcome::Elsewhere

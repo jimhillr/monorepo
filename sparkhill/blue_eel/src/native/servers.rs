@@ -51,6 +51,10 @@ async fn exchange(url: Url, request: Request) -> Option<(u16, String)> {
             .header("content-type", "application/json")
             .body(body);
     }
+    // Cloudflare says where a request is from; a test's Worker is told here,
+    // the one country `../../authz/consent.toml` opens.
+    #[cfg(test)]
+    let sending = sending.header("cf-ipcountry", "US");
     let answer = sending.send().await.ok()?;
     let status = answer.status().as_u16();
     Some((status, answer.text().await.ok()?))

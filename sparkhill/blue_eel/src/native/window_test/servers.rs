@@ -1,30 +1,30 @@
 //! Uses what needs a connection in the real window: first with none, then
-//! against Blue Eel's real API Worker on this device (`wrangler dev`, as in
-//! `e2e/manage-worker.ts`). Never the real servers: [`servers`] sends a
-//! test's requests to the address in `BLUE_EEL_TEST_SERVERS` or nowhere.
+//! against Blue Eel's real API Worker on this device ([`worker`]). Then a
+//! grown-up signs in, in a window of its own ([`signed_in`]). Never the real
+//! servers: [`servers`] sends a test's requests to the address in
+//! `BLUE_EEL_TEST_SERVERS` or nowhere.
 //!
+//! [`worker`]: super::worker
+//! [`signed_in`]: super::signed_in
 //! [`servers`]: super::super::servers
 
 use super::super::servers::{SITE, serve_the_shared_pages};
+use super::worker::{account_service, api};
 use super::*;
-use std::net::TcpListener;
-use std::path::Path;
-use std::process::Child;
+use auth_sdk_token_check::test_identities::TestTenant;
 
 /// The file that says where the servers are.
-const SERVERS: &str = "BLUE_EEL_TEST_SERVERS";
+pub const SERVERS: &str = "BLUE_EEL_TEST_SERVERS";
 /// The API Worker's address, for that file.
-const WORKER: &str = "BLUE_EEL_TEST_WORKER";
+pub const WORKER: &str = "BLUE_EEL_TEST_WORKER";
 /// An address nothing answers: no connection.
 const NOWHERE: &str = "http://127.0.0.1:9";
 const MAIL: &str = "mailto:someone@example.com";
 const QUESTION: &str = "How do I print the letters?";
-/// How long the Worker may take to build and start.
-const STARTS: Duration = Duration::from_secs(600);
 
 #[test]
 fn the_window_reaches_the_servers_and_says_when_it_cannot() {
-    let missing: Vec<&str> = ["xvfb-run", "xdotool", "wrangler", "worker-build"]
+    let missing: Vec<&str> = ["xvfb-run", "xdotool", "wrangler", "worker-build", "openssl"]
         .into_iter()
         .filter(|tool| Command::new(tool).arg("--help").output().is_err())
         .collect();
@@ -34,39 +34,66 @@ fn the_window_reaches_the_servers_and_says_when_it_cannot() {
         return;
     }
     let home = std::env::temp_dir().join(format!("blue-eel-servers-{}", std::process::id()));
-    std::fs::create_dir_all(&home).expect("a home folder");
-    let worker = Worker::start(&home);
+    let config = home.join("config");
+    std::fs::create_dir_all(&config).expect("a home folder");
+    std::fs::create_dir_all(home.join(signed_in::SAVED)).expect("a downloads folder");
+    let folders = format!("XDG_DOWNLOAD_DIR=\"$HOME/{}\"\n", signed_in::SAVED);
+    std::fs::write(config.join("user-dirs.dirs"), folders).expect("the folders' names");
+    let tenant = TestTenant::start(&home.join("tenant"), 0).expect("the pretend tenant");
+    let (account, api) = (account_service(&home, &tenant), api(&home, &tenant));
     let opened = home.join("opened.txt");
     let browser = home.join("browser");
-    let script = format!("#!/bin/sh\necho \"$1\" >> '{}'\n", opened.display());
+    // A browser that goes where a sign-in sends it, and says where it ends
+    // up. As a real one does, it opens in the background.
+    let browsed = home.join(signed_in::BROWSED);
+    let script = format!(
+        "#!/bin/sh\n\
+         case \"$1\" in\n\
+         http://127.0.0.1:*) curl --silent --location --noproxy 127.0.0.1 --output /dev/null \\\n\
+         --write-out '%{{url_effective}}\\n' \"$1\" >> '{}' & ;;\n\
+         *) echo \"$1\" >> '{}' ;;\n\
+         esac\n",
+        browsed.display(),
+        opened.display()
+    );
     std::fs::write(&browser, script).expect("a browser");
     let chmod = Command::new("chmod").arg("+x").arg(&browser).status();
     assert!(chmod.is_ok_and(|done| done.success()), "chmod");
-    let alone = one_window();
-    let run = Command::new("xvfb-run")
-        .args(["-a", "-s", "-screen 0 1024x768x24"])
-        .arg(std::env::current_exe().expect("this test program"))
-        .args(["--exact", "native::window_test::servers::in_the_window"])
-        .args(["--ignored", "--nocapture"])
-        .env("HOME", &home)
-        .env("XDG_DATA_HOME", home.join("data"))
-        .env("XDG_CACHE_HOME", home.join("cache"))
-        .env("BROWSER", &browser)
-        .env(SERVERS, home.join("servers.txt"))
-        .env(WORKER, &worker.address)
-        .output()
-        .expect("xvfb-run");
-    drop(alone);
+    let open = |test: &str| {
+        let _alone = one_window();
+        let run = Command::new("xvfb-run")
+            .args(["-a", "-s", "-screen 0 1024x768x24"])
+            .arg(std::env::current_exe().expect("this test program"))
+            .args(["--exact", &format!("native::window_test::{test}")])
+            .args(["--ignored", "--nocapture"])
+            .env("HOME", &home)
+            .env("XDG_DATA_HOME", home.join("data"))
+            .env("XDG_CACHE_HOME", home.join("cache"))
+            .env("XDG_CONFIG_HOME", home.join("config"))
+            .env("BROWSER", &browser)
+            .env(SERVERS, home.join("servers.txt"))
+            .env(WORKER, &api.address)
+            .env(signed_in::TENANT, tenant.issuer())
+            .env(signed_in::HOME, &home)
+            .output()
+            .expect("xvfb-run");
+        let said = String::from_utf8_lossy(&run.stdout).into_owned();
+        if run.status.success() && said.contains(WORKED) {
+            return Ok(());
+        }
+        let error = String::from_utf8_lossy(&run.stderr);
+        Err(format!("{said}\n{error}"))
+    };
+    let worked = open("servers::in_the_window").and_then(|()| open("signed_in::in_the_window"));
     let opened = std::fs::read_to_string(&opened).unwrap_or_default();
-    let log = worker.log();
-    drop(worker);
-    let _ = std::fs::remove_dir_all(&home);
-    let said = String::from_utf8_lossy(&run.stdout);
-    assert!(
-        run.status.success() && said.contains(WORKED),
-        "{said}\n{}\nThe Worker:\n{log}",
-        String::from_utf8_lossy(&run.stderr)
+    let log = format!(
+        "The Worker:\n{}\nThe account service:\n{}",
+        api.log(),
+        account.log()
     );
+    drop((api, account));
+    let _ = std::fs::remove_dir_all(&home);
+    worked.unwrap_or_else(|e| panic!("{e}\n{log}"));
     assert_eq!(
         opened.lines().collect::<Vec<_>>(),
         [
@@ -76,92 +103,6 @@ fn the_window_reaches_the_servers_and_says_when_it_cannot() {
         ],
         "what the system's browser was asked to open"
     );
-}
-
-/// The API Worker under `wrangler dev`, stopped when dropped.
-struct Worker {
-    address: String,
-    log: std::path::PathBuf,
-    child: Child,
-}
-
-impl Worker {
-    fn start(home: &Path) -> Self {
-        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../blue_eel_manage_worker");
-        let assets = home.join("assets");
-        std::fs::create_dir_all(&assets).expect("an assets folder");
-        std::fs::write(assets.join("index.html"), "<!doctype html>").expect("a page");
-        let state = home.join("state");
-        let tables = Command::new("wrangler")
-            .args(["d1", "migrations", "apply", "DB", "--local", "--persist-to"])
-            .arg(&state)
-            .current_dir(&folder)
-            .stdin(Stdio::null())
-            .output()
-            .expect("wrangler");
-        let said = String::from_utf8_lossy(&tables.stderr);
-        assert!(tables.status.success(), "the Worker's tables: {said}");
-        let port = TcpListener::bind(("127.0.0.1", 0))
-            .and_then(|free| free.local_addr())
-            .expect("a free port")
-            .port()
-            .to_string();
-        let log = home.join("wrangler.log");
-        let file = std::fs::File::create(&log).expect("a log");
-        // Its wrangler.toml as deployed: `LEARNER_ORIGINS` names only the
-        // website, and the app needs no more.
-        let child = Command::new("wrangler")
-            .args(["dev", "--ip", "127.0.0.1", "--port", &port, "--persist-to"])
-            .arg(&state)
-            .arg("--assets")
-            .arg(&assets)
-            .current_dir(&folder)
-            .stdin(Stdio::null())
-            .stderr(file.try_clone().expect("the log"))
-            .stdout(file)
-            .spawn()
-            .expect("wrangler");
-        let worker = Self {
-            address: format!("http://127.0.0.1:{port}"),
-            log,
-            child,
-        };
-        let started = Instant::now();
-        while !worker.answers() {
-            assert!(started.elapsed() < STARTS, "no Worker:\n{}", worker.log());
-            std::thread::sleep(Duration::from_millis(500));
-        }
-        worker
-    }
-
-    fn answers(&self) -> bool {
-        Command::new("curl")
-            .args(["--fail", "--silent", "--noproxy", "127.0.0.1", "--output"])
-            .args(["/dev/null", &format!("{}/api/health", self.address)])
-            .status()
-            .is_ok_and(|asked| asked.success())
-    }
-
-    fn log(&self) -> String {
-        std::fs::read_to_string(&self.log).unwrap_or_default()
-    }
-}
-
-impl Drop for Worker {
-    fn drop(&mut self) {
-        // Asked first, so wrangler stops what it started.
-        let _ = Command::new("kill")
-            .arg(self.child.id().to_string())
-            .status();
-        for _ in 0..50 {
-            if matches!(self.child.try_wait(), Ok(Some(_))) {
-                return;
-            }
-            std::thread::sleep(Duration::from_millis(200));
-        }
-        let _ = self.child.kill();
-        let _ = self.child.wait();
-    }
 }
 
 #[test]
@@ -249,7 +190,7 @@ async fn ask(page: &Page) -> Result<(), String> {
 }
 
 /// Sends every request to `address` from now on.
-fn servers_are(address: &str) -> Result<(), String> {
+pub fn servers_are(address: &str) -> Result<(), String> {
     let file = std::env::var(SERVERS).map_err(|e| e.to_string())?;
     std::fs::write(file, address).map_err(|e| e.to_string())
 }
@@ -267,7 +208,7 @@ impl Page {
     }
 
     /// Opens Blue Eel's page at `path` with a plain link, and waits for it.
-    async fn go(&self, path: &str) -> Result<(), String> {
+    pub async fn go(&self, path: &str) -> Result<(), String> {
         let before = self.heading().await?;
         self.link(path, false).await?;
         let started = Instant::now();
@@ -286,7 +227,7 @@ impl Page {
     }
 
     /// Presses the link `selector` finds, once it is there.
-    async fn follow(&self, selector: &str) -> Result<(), String> {
+    pub async fn follow(&self, selector: &str) -> Result<(), String> {
         self.until(&format!(
             "const link = document.querySelector({selector:?}); link?.click(); return !!link;"
         ))
@@ -294,7 +235,7 @@ impl Page {
     }
 
     /// Picks the choice labelled `name`.
-    async fn choose(&self, name: &str) -> Result<(), String> {
+    pub async fn choose(&self, name: &str) -> Result<(), String> {
         self.until(&format!(
             "const choice = [...document.querySelectorAll('main label')]\
              .find((l) => l.innerText.trim() === {name:?}); choice?.click(); return !!choice;"
@@ -303,7 +244,7 @@ impl Page {
     }
 
     /// Types `text` into the field `selector` finds.
-    async fn write(&self, selector: &str, text: &str) -> Result<(), String> {
+    pub async fn write(&self, selector: &str, text: &str) -> Result<(), String> {
         self.until(&format!(
             "const field = document.querySelector({selector:?}); if (!field) return false; \
              field.value = {text:?}; \
@@ -312,7 +253,7 @@ impl Page {
         .await
     }
 
-    async fn until(&self, js: &str) -> Result<(), String> {
+    pub async fn until(&self, js: &str) -> Result<(), String> {
         let started = Instant::now();
         while !self.run::<bool>(js).await? {
             if started.elapsed() > PATIENCE {

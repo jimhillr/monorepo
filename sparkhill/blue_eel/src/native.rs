@@ -9,6 +9,7 @@ pub mod kept_file;
 pub mod links;
 mod page;
 pub mod servers;
+pub mod sign_in;
 #[cfg(test)]
 mod window_test;
 
@@ -17,8 +18,16 @@ use dioxus::prelude::*;
 
 /// Opens `app` in Blue Eel's window; returns once it is closed.
 pub fn launch(app: fn() -> Element) {
+    protect_connections();
     servers::serve_the_shared_pages();
     LaunchBuilder::desktop().with_cfg(config()).launch(app);
+}
+
+/// Has every connection, the sign-in library's included, use the TLS code
+/// with post-quantum key exchange (risk decision 0002).
+fn protect_connections() {
+    // An error means it is already so.
+    let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
 }
 
 /// Blue Eel's window: a tablet's size to start, no menu bar, and none of
@@ -59,4 +68,14 @@ pub fn use_files() {
             },
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn connections_offer_post_quantum_key_exchange_first() {
+        super::protect_connections();
+        let used = rustls::crypto::CryptoProvider::get_default().unwrap();
+        assert_eq!(used.kx_groups[0].name(), rustls::NamedGroup::X25519MLKEM768);
+    }
 }

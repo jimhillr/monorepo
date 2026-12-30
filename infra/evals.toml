@@ -281,7 +281,7 @@ kind = "http"
 url = "http://account.jimhillr.com/"
 status = 426
 
-# INFR-006: Signing in returns people only to our own sites
+# INFR-006: Signing in returns people only to our own sites and apps
 
 [[eval]]
 id = "new-app-returns-to-its-live-site"
@@ -310,7 +310,14 @@ requirement = "INFR-006"
 stages = ["ci"]
 kind = "cargo"
 filter = "every_sign_in_returns_only_to_named_https_sites"
-description = "No application in the stack lists a wildcard, a preview or localhost."
+description = "No application in the stack lists a wildcard, a preview or localhost, but an installed app's own, which lists only its addresses on the device."
+
+[[eval]]
+id = "installed-app-returns-to-itself"
+requirement = "INFR-006"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_native_app_returns_only_to_itself_on_the_device"
 
 [[eval]]
 id = "cookbook-preview-refused-live"

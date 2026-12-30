@@ -301,3 +301,50 @@ fn as_persona_never_calls_anything_but_loopback() {
     assert!(err.0.contains("PERF-201"), "{err}");
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// The sign-in an app runs through a browser: only the app that started one
+/// finishes it, once, and the tokens are for it.
+#[test]
+fn the_sign_in_page_lets_one_app_finish_what_it_started() {
+    let dir = dir("sign-in");
+    let tenant = TestTenant::start(&dir, 0).unwrap();
+    let issuer = tenant.issuer();
+    let verifier = "a-verifier-nobody-but-this-test-knows-0123456781";
+    let challenge = "hiah-gDQBmBm7T1qAYHSXzKvTFtCr9h-WXiO-ffQJdA";
+    let back = "http%3A%2F%2F127.0.0.1%3A53682%2Fcallback";
+    let page = format!(
+        "{issuer}authorize?response_type=code&client_id=app&redirect_uri={back}&scope=openid\
+         &audience={AUDIENCE}&state=s%2F1&nonce=n&code_challenge={challenge}&code_challenge_method=S256"
+    );
+    let open = |page: &str| request("GET", page, &[], "").unwrap();
+    // Nobody is there to sign in yet.
+    assert_eq!(open(&page).status, 302);
+    tenant.signs_in("ada").unwrap();
+    assert_eq!(
+        open(&page.replace("127.0.0.1%3A", "evil.example%3A")).status,
+        400
+    );
+    let swap = |code: &str, verifier: &str| {
+        let form = format!(
+            "grant_type=authorization_code&code={code}&client_id=app&redirect_uri={back}&code_verifier={verifier}"
+        );
+        request("POST", &format!("{issuer}oauth/token"), &[], &form).unwrap()
+    };
+    assert_eq!(open(&page).status, 302);
+    assert_eq!(swap("code-1", "another").status, 400);
+    assert_eq!(swap("code-1", verifier).status, 400, "a code is used once");
+    assert_eq!(open(&page).status, 302);
+    let tokens = swap("code-2", verifier);
+    assert_eq!(tokens.status, 200, "{}", tokens.body);
+    let tokens: Value = serde_json::from_str(&tokens.body).unwrap();
+    let user = check(&tenant, tokens["access_token"].as_str().unwrap()).unwrap();
+    assert_eq!(user.sub, "test|ada");
+    let id_token = token::parse(tokens["id_token"].as_str().unwrap()).unwrap();
+    let who = crate::sign_in::RecentSignIn {
+        issuer,
+        clients: &["app".to_owned()],
+        sub: "test|ada",
+    };
+    assert_eq!(id_token.check_sign_in_claims(&who, tenant::now()), Ok(()));
+    let _ = std::fs::remove_dir_all(dir);
+}

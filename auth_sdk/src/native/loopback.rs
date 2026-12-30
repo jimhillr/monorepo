@@ -38,8 +38,9 @@ use tokio::net::{TcpListener, TcpStream};
 use tokio::task::JoinSet;
 use tokio::time::{Instant, sleep_until, timeout};
 
-use super::{NativeAuthClient, SignedIn};
+use super::{Ask, NativeAuthClient, SignedIn};
 use crate::provider::{AuthError, ProviderConfig};
+use crate::redirect::browser_logout_url;
 
 /// The ports the listener tries, in order. Each must be an Allowed Callback
 /// URL (`http://127.0.0.1:<port>/callback`) of the native application.
@@ -47,6 +48,14 @@ pub const DEFAULT_PORTS: [u16; 4] = [53682, 53683, 53684, 53685];
 
 /// The path the provider redirects the browser to.
 pub const CALLBACK_PATH: &str = "/callback";
+
+/// The path the browser comes back to once it is signed out of the provider
+/// ([`LoopbackConfig::sign_out_browser`]).
+pub const SIGNED_IN_PATH: &str = "/signed-in";
+
+/// How long a browser may take to come back from signing out of the
+/// provider. The app is signed in either way.
+const SIGN_OUT_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// How long [`sign_in`] waits for the browser by default.
 pub const DEFAULT_TIMEOUT: Duration = Duration::from_mins(5);
@@ -65,7 +74,8 @@ const CLOSE_PAGE: &str = "<!doctype html><html lang=\"en\"><head><meta charset=\
 text-align: center; margin-top: 4rem\"><h1>Sign-in received</h1>\
 <p>You can close this tab and go back to the app.</p></body></html>";
 
-/// Where the loopback listener listens and for how long.
+/// How a desktop sign-in goes: what it asks for, and where the loopback
+/// listener listens and for how long.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LoopbackConfig {
     /// Ports to try in order; the first free one is used. Port `0` lets the
@@ -73,6 +83,14 @@ pub struct LoopbackConfig {
     pub ports: Vec<u16>,
     /// How long to wait for the callback after opening the browser.
     pub timeout: Duration,
+    /// What the sign-in asks the provider for.
+    pub ask: Ask,
+    /// Whether the browser is signed out of Auth0 as soon as the app has
+    /// its tokens. Otherwise it stays signed in there after the app signs
+    /// out, for whoever uses the browser next. The browser then ends up at
+    /// `http://127.0.0.1:<port>/signed-in`, so that address must be an
+    /// Allowed Logout URL for each port.
+    pub sign_out_browser: bool,
 }
 
 impl Default for LoopbackConfig {
@@ -80,6 +98,8 @@ impl Default for LoopbackConfig {
         Self {
             ports: DEFAULT_PORTS.to_vec(),
             timeout: DEFAULT_TIMEOUT,
+            ask: Ask::default(),
+            sign_out_browser: false,
         }
     }
 }
@@ -150,6 +170,23 @@ impl Loopback {
     /// `wait`, and [`AuthError::LoopbackError`] when accepting a connection
     /// fails.
     pub async fn wait_for_callback(self, wait: Duration) -> Result<String, AuthError> {
+        let (target, mut stream) = self.wait_for(CALLBACK_PATH, wait).await?;
+        reply(&mut stream, &response("200 OK", CLOSE_PAGE)).await;
+        Ok(self.url(&target))
+    }
+
+    /// The address of `target`, a path here.
+    fn url(&self, target: &str) -> String {
+        format!("http://127.0.0.1:{}{target}", self.port)
+    }
+
+    /// Wait for one `GET` of `path`, and return its target and the
+    /// connection to answer it on. Any other request gets a 404.
+    async fn wait_for(
+        &self,
+        path: &'static str,
+        wait: Duration,
+    ) -> Result<(String, TcpStream), AuthError> {
         let deadline = Instant::now() + wait;
         let mut connections = JoinSet::new();
         loop {
@@ -157,11 +194,11 @@ impl Loopback {
                 accepted = self.listener.accept() => {
                     let (stream, _) =
                         accepted.map_err(|e| AuthError::LoopbackError(e.to_string()))?;
-                    connections.spawn(answer(stream));
+                    connections.spawn(receive(stream, path));
                 }
                 Some(answered) = connections.join_next(), if !connections.is_empty() => {
-                    if let Ok(Some(target)) = answered {
-                        return Ok(format!("http://127.0.0.1:{}{target}", self.port));
+                    if let Ok(Some(received)) = answered {
+                        return Ok(received);
                     }
                 }
                 () = sleep_until(deadline) => {
@@ -171,6 +208,18 @@ impl Loopback {
                     )));
                 }
             }
+        }
+    }
+
+    /// Send the browser waiting on `stream` through `sign_out`, the
+    /// provider's address that forgets it, and close it with the page that
+    /// says to go back to the app.
+    async fn sign_out(self, mut stream: TcpStream, sign_out: String) {
+        reply(&mut stream, &redirect(&sign_out)).await;
+        drop(stream);
+        match self.wait_for(SIGNED_IN_PATH, SIGN_OUT_TIMEOUT).await {
+            Ok((_, mut stream)) => reply(&mut stream, &response("200 OK", CLOSE_PAGE)).await,
+            Err(e) => tracing::warn!("the browser never came back from signing out: {e}"),
         }
     }
 }
@@ -207,39 +256,69 @@ pub async fn sign_in_with(
 ) -> Result<SignedIn, AuthError> {
     let listener = Loopback::bind(&loopback.ports).await?;
     config.redirect_url = listener.redirect_url();
+    let sign_out = match &config.issuer_url {
+        Some(issuer) if loopback.sign_out_browser => Some(browser_logout_url(
+            issuer,
+            &config.client_id,
+            &listener.url(SIGNED_IN_PATH),
+        )?),
+        _ => None,
+    };
     let client = NativeAuthClient::new(config).await?;
-    let request = client.begin_login();
+    let request = client.begin_login_for(&loopback.ask);
     open(&request.authorize_url)?;
-    let callback_url = listener.wait_for_callback(loopback.timeout).await?;
-    client.complete_login(request.pending, &callback_url).await
+    let Some(sign_out) = sign_out else {
+        let callback_url = listener.wait_for_callback(loopback.timeout).await?;
+        return client.complete_login(request.pending, &callback_url).await;
+    };
+    let (target, stream) = listener.wait_for(CALLBACK_PATH, loopback.timeout).await?;
+    // The code is used first, while the provider still knows the browser.
+    // One that was refused is signed out too: it may be signed in there.
+    let signed_in = client
+        .complete_login(request.pending, &listener.url(&target))
+        .await;
+    tokio::spawn(listener.sign_out(stream, sign_out));
+    signed_in
 }
 
 /// Open `url` in the system browser (never an embedded web view).
 ///
 /// # Errors
 ///
-/// [`AuthError::BrowserApiError`] when no browser can be opened.
+/// [`AuthError::BrowserApiError`] when no browser can be opened, and for
+/// anything but an `http` or `https` address.
 pub fn open_system_browser(url: &str) -> Result<(), AuthError> {
+    // Not `webbrowser`'s own `hardened` feature: it would also stop the
+    // app's `mailto:` links.
+    if !is_web_address(url) {
+        let refused = "only http and https addresses open in the browser";
+        return Err(AuthError::BrowserApiError(refused.to_string()));
+    }
     webbrowser::open(url).map_err(|e| AuthError::BrowserApiError(e.to_string()))
 }
 
-/// Read one request and answer it. Returns the request target when it was
-/// a `GET` of [`CALLBACK_PATH`].
-async fn answer(mut stream: TcpStream) -> Option<String> {
+fn is_web_address(url: &str) -> bool {
+    oauth2::url::Url::parse(url).is_ok_and(|url| matches!(url.scheme(), "http" | "https"))
+}
+
+/// Read one request. Returns its target and the connection to answer it on
+/// when it was a `GET` of `path`, and answers anything else with a 404.
+async fn receive(mut stream: TcpStream, path: &str) -> Option<(String, TcpStream)> {
     let request_line = timeout(REQUEST_TIMEOUT, read_request_line(&mut stream))
         .await
         .ok()??;
-    let target = callback_target(&request_line);
-    let response = if target.is_some() {
-        response("200 OK", CLOSE_PAGE)
-    } else {
-        response("404 Not Found", "Not found")
+    let Some(target) = target_of(&request_line, path) else {
+        reply(&mut stream, &response("404 Not Found", "Not found")).await;
+        return None;
     };
-    // The callback is already received; a browser that hung up early
-    // doesn't change that.
+    Some((target, stream))
+}
+
+/// Send `response` and close the connection. The request is already
+/// received; a browser that hung up early doesn't change that.
+async fn reply(stream: &mut TcpStream, response: &str) {
     let _ = stream.write_all(response.as_bytes()).await;
     let _ = stream.shutdown().await;
-    target
 }
 
 /// Read until the end of the headers (or [`MAX_REQUEST_BYTES`]) and return
@@ -258,13 +337,13 @@ async fn read_request_line(stream: &mut TcpStream) -> Option<String> {
     text.lines().next().map(str::to_string)
 }
 
-/// The target of a `GET /callback...` request line, or `None` for anything
-/// else.
-fn callback_target(request_line: &str) -> Option<String> {
+/// The target of a request line that is a `GET` of `path`, with or without a
+/// query, or `None` for anything else.
+fn target_of(request_line: &str, path: &str) -> Option<String> {
     let mut parts = request_line.split_whitespace();
     let (method, target) = (parts.next()?, parts.next()?);
-    let path = target.split_once('?').map_or(target, |(path, _)| path);
-    (method == "GET" && path == CALLBACK_PATH).then(|| target.to_string())
+    let asked = target.split_once('?').map_or(target, |(path, _)| path);
+    (method == "GET" && asked == path).then(|| target.to_string())
 }
 
 fn response(status: &str, body: &str) -> String {
@@ -277,6 +356,18 @@ fn response(status: &str, body: &str) -> String {
          content-security-policy: default-src 'none'; style-src 'unsafe-inline'\r\n\
          connection: close\r\n\r\n{body}",
         body.len()
+    )
+}
+
+/// Sends the browser on to `url`.
+fn redirect(url: &str) -> String {
+    format!(
+        "HTTP/1.1 302 Found\r\n\
+         location: {url}\r\n\
+         content-length: 0\r\n\
+         cache-control: no-store\r\n\
+         referrer-policy: no-referrer\r\n\
+         connection: close\r\n\r\n"
     )
 }
 
@@ -430,6 +521,7 @@ mod tests {
 
     #[test]
     fn only_a_get_of_the_callback_path_is_the_callback() {
+        let callback_target = |line| target_of(line, CALLBACK_PATH);
         assert_eq!(
             callback_target("GET /callback?code=c HTTP/1.1").as_deref(),
             Some("/callback?code=c")
@@ -455,6 +547,7 @@ mod tests {
         let loopback = LoopbackConfig {
             ports: vec![0],
             timeout: Duration::from_secs(5),
+            ..LoopbackConfig::default()
         };
         sign_in_with(config(issuer), &loopback, |authorize_url| {
             let url = oauth2::url::Url::parse(authorize_url).map_err(|_| AuthError::ParseError)?;
@@ -507,11 +600,76 @@ mod tests {
         let loopback = LoopbackConfig {
             ports: vec![0],
             timeout: Duration::from_secs(5),
+            ..LoopbackConfig::default()
         };
         let result = sign_in_with(config(issuer), &loopback, |_| {
             Err(AuthError::BrowserApiError("no browser".to_string()))
         })
         .await;
         assert!(matches!(result, Err(AuthError::BrowserApiError(_))));
+    }
+
+    /// A sign-in that also signs the browser out: the browser waits while
+    /// the code is used, goes through the provider's sign-out, and only then
+    /// is told to go back to the app.
+    #[tokio::test]
+    async fn the_browser_is_signed_out_once_the_code_is_used() {
+        let issuer = fake_provider(400, r#"{"error":"invalid_grant"}"#).await;
+        let loopback = LoopbackConfig {
+            ports: vec![0],
+            timeout: Duration::from_secs(5),
+            sign_out_browser: true,
+            ..LoopbackConfig::default()
+        };
+        let (says, said) = tokio::sync::oneshot::channel();
+        let result = sign_in_with(config(issuer.clone()), &loopback, |authorize_url| {
+            let url = oauth2::url::Url::parse(authorize_url).map_err(|_| AuthError::ParseError)?;
+            let param = |name: &str| {
+                let mut pairs = url.query_pairs();
+                let found = pairs.find(|(k, _)| k == name);
+                found.map(|(_, v)| v.into_owned()).unwrap_or_default()
+            };
+            let redirect = oauth2::url::Url::parse(&param("redirect_uri"));
+            let port = redirect.ok().and_then(|url| url.port()).unwrap_or_default();
+            let callback = format!("/callback?code=c&state={}", param("state"));
+            tokio::spawn(async move {
+                let left = send(port, &get(&callback)).await;
+                let elsewhere = send(port, &get(&callback)).await;
+                let back = send(port, &get("/signed-in")).await;
+                let _ = says.send((port, left, elsewhere, back));
+            });
+            Ok(())
+        })
+        .await;
+        assert!(
+            matches!(result, Err(AuthError::TokenRefused(_))),
+            "{result:?}"
+        );
+        let (port, left, elsewhere, back) = said.await.unwrap_or_else(|e| panic!("{e}"));
+        let sign_out = format!(
+            "{issuer}v2/logout?client_id=native-client&returnTo=http%3A%2F%2F127.0.0.1%3A{port}%2Fsigned-in"
+        );
+        assert!(left.starts_with("HTTP/1.1 302"), "{left}");
+        assert!(
+            left.contains(&format!("\r\nlocation: {sign_out}\r\n")),
+            "{left}"
+        );
+        assert!(elsewhere.starts_with("HTTP/1.1 404"), "{elsewhere}");
+        assert!(back.contains("You can close this tab"), "{back}");
+    }
+
+    #[test]
+    fn only_web_addresses_open_in_the_browser() {
+        assert!(is_web_address("https://example.com/authorize"));
+        assert!(is_web_address("http://127.0.0.1:1/authorize"));
+        for url in [
+            "file:///etc/hosts",
+            "mailto:a@example.com",
+            "vscode://x",
+            "",
+        ] {
+            assert!(!is_web_address(url), "{url}");
+            assert!(open_system_browser(url).is_err(), "{url}");
+        }
     }
 }

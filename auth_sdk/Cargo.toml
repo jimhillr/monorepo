@@ -27,8 +27,7 @@ serde_json = "1.0.149"
 # callback comes back through a custom URL scheme instead.
 [target.'cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios")))'.dependencies]
 tokio = { version = "1", features = ["io-util", "macros", "net", "rt", "time"] }
-# `hardened` refuses to open anything but http and https URLs.
-webbrowser = { version = "1.2.7", features = ["hardened"] }
+webbrowser = "1.2.7"
 
 [dev-dependencies]
 tokio = { version = "1", features = ["macros", "rt"] }
@@ -38,7 +37,7 @@ auth_sdk_authz = { path = "authz", features = ["flags"] }
 
 # The native tests run a fake OpenID provider on 127.0.0.1.
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
-tokio = { version = "1", features = ["macros", "rt", "net", "io-util"] }
+tokio = { version = "1", features = ["macros", "rt", "net", "io-util", "sync"] }
 # Randomness for the ID token tests' signing keys, made afresh for each run.
 getrandom = { version = "0.4", features = ["sys_rng"] }
 

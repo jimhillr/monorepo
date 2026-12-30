@@ -54,6 +54,11 @@ dioxus-ssr = "0.7.10"
 # links that leave the app (src/native/links.rs), which Dioxus already uses.
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "system-proxy"], optional = true }
 webbrowser = { version = "1", optional = true }
+# Signing in with the system's browser (src/native/sign_in.rs), and the TLS
+# code its requests use, the same as reqwest's above.
+auth_sdk = { path = "../../auth_sdk", optional = true }
+rustls = { version = "0.23.48", default-features = false, features = ["aws_lc_rs", "std", "tls12"], optional = true }
+tokio = { version = "1", features = ["rt"], optional = true }
 # Where the system keeps an app's own data, for the native app's file
 # (src/native/kept_file.rs). Dioxus's window already uses it.
 dirs = { version = "6", optional = true }
@@ -86,6 +91,9 @@ toml = { version = "1", default-features = false, features = ["parse", "serde", 
 [dev-dependencies]
 # Runs one of the native app's requests in a test (src/native/servers.rs).
 tokio = { version = "1", features = ["rt", "net", "time"] }
+# Plays Auth0 for a sign-in in the native app's window
+# (src/native/window_test/signed_in.rs).
+auth_sdk_token_check = { path = "../../auth_sdk/token_check", features = ["test-identities"] }
 # The pretend device the screen tests run on (src/test_device.rs).
 design_system_pretend_device = { path = "../../design_system/pretend_device" }
 # Only for the test that builds the letters font (src/font.rs).
@@ -95,7 +103,15 @@ write-fonts = "0.56"
 [features]
 default = ["web"]
 web = ["dioxus/web"]
-native = ["dioxus/desktop", "dep:dirs", "dep:reqwest", "dep:webbrowser"]
+native = [
+    "dioxus/desktop",
+    "dep:auth_sdk",
+    "dep:dirs",
+    "dep:reqwest",
+    "dep:rustls",
+    "dep:tokio",
+    "dep:webbrowser",
+]
 # Fetches the grown-ups' and experts' parts from their own wasm files
 # (src/parts.rs); only for `dx bundle --wasm-split` (`mise run release`).
 split = ["dep:wasm_split"]

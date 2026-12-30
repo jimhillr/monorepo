@@ -41,7 +41,7 @@ mitigation = "The library is on rsa 0.10, which has the fix, and only checks Aut
 id = "AUTH-T3"
 stride = "spoofing"
 what = "On desktop or mobile, another local app takes the loopback port or registers the same URL scheme and receives the callback meant for ours."
-mitigation = "PKCE: the code is useless without the verifier, which never leaves our process. The callback must match the configured redirect URI and carry our state, and the loopback listener (src/native/loopback.rs) binds 127.0.0.1 only, accepts one GET /callback, and closes the port once it arrives or after a timeout. See docs/plans/2026-11-native-sign-in.md."
+mitigation = "PKCE: the code is useless without the verifier, which never leaves our process. The callback must match the configured redirect URI and carry our state, and the loopback listener (src/native/loopback.rs) binds 127.0.0.1 only, accepts one GET /callback, and closes the port once it arrives or after a timeout. An app can also have the browser signed out of the provider once the code is used (LoopbackConfig::sign_out_browser), so nobody who uses that browser next is signed in. See docs/plans/2026-11-native-sign-in.md."
 
 [[threat]]
 id = "AUTH-T4"

@@ -193,6 +193,8 @@ pub struct ManagementApi {
     /// Blue Eel, where a guardian starts a timed learner session (sparkhill
     /// decision 0006 item 4). It gets its own single-page application.
     pub product_app: Option<ProductApp>,
+    /// The product's native app, if it signs adults in for this API.
+    pub native_app: Option<NativeApp>,
 }
 
 /// A product app that signs adults in for its management API, on its own
@@ -207,6 +209,36 @@ pub struct ProductApp {
     /// The path on each origin that Auth0 sends people back to, `/` unless
     /// [`ManagementApi::signing_in_at`] says otherwise.
     pub callback_path: String,
+}
+
+/// A product's app installed on a computer. The system's browser signs the
+/// person in and comes back to the app itself, listening on `127.0.0.1` for
+/// that one sign-in (RFC 8252, `auth_sdk`'s `native::loopback`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NativeApp {
+    /// The Auth0 application's name, which the sign-in page shows.
+    pub name: String,
+}
+
+impl NativeApp {
+    /// The ports the app tries, in order: `DEFAULT_PORTS` in
+    /// `auth_sdk/src/native/loopback.rs`. Auth0 takes no wildcard port.
+    pub const PORTS: [u16; 4] = [53682, 53683, 53684, 53685];
+
+    /// Where the browser brings the sign-in back to.
+    pub fn callbacks() -> Vec<String> {
+        Self::addresses("/callback")
+    }
+
+    /// Where the browser ends up once it is signed out of Auth0 again.
+    pub fn logout_urls() -> Vec<String> {
+        Self::addresses("/signed-in")
+    }
+
+    fn addresses(path: &str) -> Vec<String> {
+        let address = |port| format!("http://127.0.0.1:{port}{path}");
+        Self::PORTS.map(address).to_vec()
+    }
 }
 
 /// An Auth0 permission on a management API and the role that holds it
@@ -252,6 +284,7 @@ impl ManagementApi {
             role: None,
             app_origins: Vec::new(),
             product_app: None,
+            native_app: None,
         }
     }
 
@@ -299,6 +332,15 @@ impl ManagementApi {
         if let Some(app) = &mut self.product_app {
             app.callback_path = path.to_string();
         }
+        self
+    }
+
+    /// Let the product's native app, `name`, sign adults in for this API,
+    /// with an Auth0 application of its own, apart from the website's.
+    pub fn native_app(mut self, name: &str) -> Self {
+        self.native_app = Some(NativeApp {
+            name: name.to_string(),
+        });
         self
     }
 

@@ -108,7 +108,9 @@ pub fn management_apis() -> Vec<ManagementApi> {
             // Blue Eel itself, where a guardian signs in to start a timed
             // learner session (sparkhill decision 0006 item 4). The app ships
             // it switched off until the lawyer review (HUM-EQXE).
-            .product_app("Blue Eel", &["https://blue-eel.jimhillr.com"]),
+            .product_app("Blue Eel", &["https://blue-eel.jimhillr.com"])
+            // And its native app (sparkhill decision 0009 item 3).
+            .native_app("Blue Eel app"),
         // Bear Down's admin routes, in its live Worker (bear_down/live). Who
         // may do what is in bear_down/authz and Bear Down's own database,
         // never Auth0. Fans never sign in; its admin and testers do, in the
@@ -476,7 +478,8 @@ mod tests {
 
     /// INFR-006 over every application in the stack: no wildcard, which a
     /// preview of an unreviewed branch would match, and nothing but https,
-    /// so no program listening on someone's own computer.
+    /// so no program listening on someone's own computer. An app installed
+    /// there has an application of its own, which returns only to it.
     #[test]
     fn every_sign_in_returns_only_to_named_https_sites() -> anyhow::Result<()> {
         let auth0 = auth0::synth(&web_apps(), &management_apis(), &edge_sign_ins())?;
@@ -484,6 +487,15 @@ mod tests {
             .as_object()
             .ok_or_else(|| anyhow::anyhow!("no applications"))?;
         for (name, client) in clients {
+            if client["app_type"] == "native" {
+                assert_eq!(name, "blue_eel_native", "a native app nobody listed here");
+                let itself = serde_json::json!(crate::constructs::NativeApp::callbacks());
+                assert_eq!(client["callbacks"], itself);
+                let itself = serde_json::json!(crate::constructs::NativeApp::logout_urls());
+                assert_eq!(client["allowed_logout_urls"], itself);
+                assert!(client.get("web_origins").is_none());
+                continue;
+            }
             for field in ["callbacks", "web_origins", "allowed_logout_urls"] {
                 // A site that signs in at the edge has no web origins.
                 for url in client[field].as_array().into_iter().flatten() {
@@ -501,7 +513,7 @@ mod tests {
                 "{name} has no callback"
             );
         }
-        for old in ["cookbook", "cahokia"] {
+        for old in ["cookbook", "cahokia", "blue_eel_product"] {
             assert!(clients.contains_key(old), "{old} is not checked");
         }
         Ok(())

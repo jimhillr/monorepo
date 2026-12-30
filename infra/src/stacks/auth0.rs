@@ -15,7 +15,7 @@
 //! credentials come from the environment (`AUTH0_DOMAIN`, `AUTH0_CLIENT_ID`,
 //! `AUTH0_CLIENT_SECRET`), never from this code.
 
-use crate::constructs::{EdgeSignIn, ManagementApi, WebApp};
+use crate::constructs::{EdgeSignIn, ManagementApi, NativeApp, WebApp};
 use crate::synth::Synth;
 use crate::tfschema::auth0::{
     BuildAction, BuildAction_SupportedTriggers, BuildClient, BuildProviderAuth0,
@@ -311,17 +311,44 @@ fn add_management_api(stack: &mut terrars::Stack, api: &ManagementApi) {
         .set_web_origins(strings(app.origins.clone()))
         .set_allowed_logout_urls(strings(app.origins.clone()))
         .set_prevent_destroy(true);
-        // Public: every browser that signs in sends it. An output, so a plan
-        // says it and nobody copies it from Auth0's dashboard
-        // (plan_rules/src/client_ids.rs).
-        BuildOutput {
-            tf_id: format!("{}{CLIENT_ID_OUTPUT_SUFFIX}", api.project),
-            value: stack
-                .expr::<String>(format!("{}.client_id", client.extract_ref()))
-                .into(),
-        }
-        .build(stack);
+        output_client_id(stack, &api.project, &client.extract_ref());
     }
+
+    if let Some(app) = &api.native_app {
+        // The product's native app, an application of its own so the
+        // website's never lists a program on someone's computer (INFR-006).
+        // A public client with PKCE (`native`, for which Auth0 defaults to
+        // no secret), no refresh tokens, and only the addresses the app
+        // itself listens on during a sign-in. Created, not imported, so
+        // applying it is a credential change (decision 0010).
+        let client = BuildClient {
+            tf_id: format!("{}_native", api.project),
+            name: app.name.as_str().into(),
+        }
+        .build(stack)
+        .set_app_type("native")
+        .set_oidc_conformant(true)
+        .set_grant_types(strings(vec!["authorization_code".to_string()]))
+        .set_callbacks(strings(NativeApp::callbacks()))
+        .set_allowed_logout_urls(strings(NativeApp::logout_urls()))
+        .set_prevent_destroy(true);
+        output_client_id(
+            stack,
+            &format!("{}_native", api.project),
+            &client.extract_ref(),
+        );
+    }
+}
+
+/// `app`'s client ID as an output, so a plan says it and nobody copies it
+/// from Auth0's dashboard (plan_rules/src/client_ids.rs). It is public:
+/// every browser that signs in sends it.
+fn output_client_id(stack: &mut terrars::Stack, app: &str, client: &str) {
+    BuildOutput {
+        tf_id: format!("{app}{CLIENT_ID_OUTPUT_SUFFIX}"),
+        value: stack.expr::<String>(format!("{client}.client_id")).into(),
+    }
+    .build(stack);
 }
 
 /// A prerendered site's own Auth0 application for sign-in at the edge
@@ -675,6 +702,52 @@ mod tests {
         );
         // The management app keeps its own client.
         assert!(synth.json["resource"]["auth0_client"]["blue_eel_manage"].is_object());
+        Ok(())
+    }
+
+    /// Blue Eel's native app signs in back to itself (sparkhill decision
+    /// 0009 item 3), with a client apart from the website's.
+    #[test]
+    fn a_native_app_returns_only_to_itself_on_the_device() -> anyhow::Result<()> {
+        let api = blue_eel_manage()
+            .product_app("Blue Eel", &["https://blue-eel.example.dev/"])
+            .native_app("Blue Eel app");
+        let synth = synth(&[], &[api], &[])?;
+        let client = &synth.json["resource"]["auth0_client"]["blue_eel_native"];
+        assert_eq!(client["name"], "Blue Eel app");
+        assert_eq!(client["app_type"], "native");
+        assert_eq!(client["grant_types"], json!(["authorization_code"]));
+        assert_eq!(
+            client["callbacks"],
+            json!([
+                "http://127.0.0.1:53682/callback",
+                "http://127.0.0.1:53683/callback",
+                "http://127.0.0.1:53684/callback",
+                "http://127.0.0.1:53685/callback",
+            ])
+        );
+        assert_eq!(
+            client["allowed_logout_urls"],
+            json!(NativeApp::logout_urls())
+        );
+        // No web page signs in with it.
+        assert!(client.get("web_origins").is_none());
+        assert_eq!(client["lifecycle"]["prevent_destroy"], true);
+        assert_eq!(
+            synth.json["output"]["blue_eel_native_client_id"]["value"],
+            "${auth0_client.blue_eel_native.client_id}"
+        );
+        // The ports and paths are the ones the app listens on.
+        let listener = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../auth_sdk/src/native/loopback.rs");
+        let listener = std::fs::read_to_string(listener)?;
+        for line in [
+            format!("DEFAULT_PORTS: [u16; 4] = {:?};", NativeApp::PORTS),
+            "CALLBACK_PATH: &str = \"/callback\";".to_string(),
+            "SIGNED_IN_PATH: &str = \"/signed-in\";".to_string(),
+        ] {
+            assert!(listener.contains(&line), "{line}");
+        }
         Ok(())
     }
 

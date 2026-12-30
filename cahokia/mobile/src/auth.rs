@@ -171,7 +171,9 @@ pub fn error_message(error: &AuthError) -> String {
         AuthError::ConfigError(_) => "Sign-in isn't set up in this build yet.",
         AuthError::AuthorizationDenied(_) => "Sign-in was cancelled.",
         AuthError::BrowserApiError(_) => "Couldn't open your browser to sign in.",
-        AuthError::OidcDiscoveryFailed(_) | AuthError::HttpClientError(_) => {
+        AuthError::OidcDiscoveryFailed(_)
+        | AuthError::HttpClientError(_)
+        | AuthError::Unreachable(_) => {
             "Couldn't reach the sign-in service. Check your connection and try again."
         }
         _ => "Sign-in failed. Try again.",

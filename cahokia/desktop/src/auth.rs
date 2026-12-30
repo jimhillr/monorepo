@@ -110,7 +110,9 @@ pub fn error_message(error: &AuthError) -> String {
         AuthError::SignInTimedOut(_) => "Sign-in timed out. Try again.",
         AuthError::AuthorizationDenied(_) => "Sign-in was cancelled.",
         AuthError::BrowserApiError(_) => "Couldn't open your browser to sign in.",
-        AuthError::OidcDiscoveryFailed(_) | AuthError::HttpClientError(_) => {
+        AuthError::OidcDiscoveryFailed(_)
+        | AuthError::HttpClientError(_)
+        | AuthError::Unreachable(_) => {
             "Couldn't reach the sign-in service. Check your connection and try again."
         }
         AuthError::LoopbackError(_) => {
@@ -417,6 +419,7 @@ mod tests {
         LoopbackConfig {
             ports: vec![0],
             timeout: Duration::from_secs(5),
+            ..LoopbackConfig::default()
         }
     }
 

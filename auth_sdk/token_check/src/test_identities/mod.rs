@@ -8,6 +8,8 @@
 //!   with `AUTH0_ISSUER` set to [`TestTenant::issuer`], so it runs the same
 //!   [`crate::check`] it runs in production, against a tenant no deployed
 //!   Worker trusts.
+//!   An app that signs in through a browser finds a whole sign-in there
+//!   too ([`TestTenant::signs_in`]).
 //! - [`Account`] is a synthetic account: its `sub` starts `test|`, its
 //!   email is at `test.invalid`, and its token carries
 //!   [`SYNTHETIC_CLAIM`].
@@ -42,6 +44,7 @@ mod error;
 mod http;
 mod key;
 mod persona;
+mod sign_in;
 mod tenant;
 #[cfg(test)]
 mod tests;

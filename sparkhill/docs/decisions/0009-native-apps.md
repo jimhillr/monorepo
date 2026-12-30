@@ -140,6 +140,7 @@ and a platform reason.
 | On the website | In the app | Why |
 | --- | --- | --- |
 | Sign-in replaces the page | Sign-in opens the system's own browser, then comes back to the app | The [native sign-in plan](../../../auth_sdk/docs/plans/2026-11-native-sign-in.md): an app must not see the password |
+| Signing out goes to Auth0 and back | The browser is signed out of Auth0 as soon as sign-in finishes, and signing out in the app forgets the token | A session's end must not open a web page in front of a child, and nobody should inherit the sign-in left in the browser |
 | The page calls the API Worker and sends Ask for help and Send feedback to its own address | The app's Rust code sends the same requests to the same addresses | The window has no web address of its own, and its policy names no website |
 | Settings and progress are in `localStorage` | They are in a file in the app's own folder; the code that decides what is kept is the same | Item 4 |
 | Links out open a tab | They open the system's browser | A window has no tabs |

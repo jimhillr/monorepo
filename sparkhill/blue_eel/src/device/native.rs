@@ -4,14 +4,13 @@
 //! wasm-bindgen; here the Rust is outside the web view, so each call is
 //! handed to `../native/run.js`, which the window's page loads beside those
 //! same two files, except the calls the app answers in Rust
-//! (`../native/answers.rs`). As on the web, only a call is ever handed over:
+//! (`../native/answers.rs`, `../native/sign_in.rs`). As on the web, only a call is ever handed over:
 //! anything else is refused, never run.
 
 use super::later::later;
 use super::{File, file_for, steps};
-use crate::kept::add;
-use crate::native::answers::answer;
-use crate::native::kept_file::Kept;
+use crate::native::answers::{Answer, answer};
+use crate::native::sign_in::SignIns;
 use dioxus::document::{Document, Eval, LinkProps, MetaProps, ScriptProps, StyleProps};
 use serde_json::{Value, json};
 use std::rc::Rc;
@@ -21,7 +20,7 @@ const REFUSE: &str = "throw new Error('Blue Eel runs no JavaScript from a string
 
 /// The window's document, with `eval` running Blue Eel's calls instead of
 /// code. Everything else is Dioxus's.
-pub struct NativeDevice(pub Rc<dyn Document>);
+pub struct NativeDevice(pub Rc<dyn Document>, pub SignIns);
 
 impl Document for NativeDevice {
     fn eval(&self, js: String) -> Eval {
@@ -29,17 +28,13 @@ impl Document for NativeDevice {
         if steps.is_empty() {
             return self.0.eval(REFUSE.to_owned());
         }
-        let window = self.0.clone();
+        let (window, sign_ins) = (self.0.clone(), self.1.clone());
         later(async move {
             let mut last = Value::Null;
             for step in steps {
-                last = match answer_here(&step) {
+                last = match answer_here(&sign_ins, &step) {
                     Some(answer) => answer.await,
-                    None => {
-                        let fields = before(&step).unwrap_or_default();
-                        let answer = window.eval(script(&json!([step]).to_string())).await?;
-                        add(answer, fields)
-                    }
+                    None => window.eval(script(&json!([step]).to_string())).await?,
                 };
             }
             Ok(last)
@@ -68,15 +63,10 @@ impl Document for NativeDevice {
 }
 
 /// The app's own answer to `step`, or nothing for one of the window's.
-fn answer_here(step: &Value) -> Option<crate::native::answers::Answer> {
+fn answer_here(sign_ins: &SignIns, step: &Value) -> Option<Answer> {
     let (name, args) = step.as_array()?.split_first()?;
-    answer(name.as_str()?, args)
-}
-
-/// What the app's file adds to the window's answer to `step`, if anything.
-fn before(step: &Value) -> Option<Value> {
-    let (name, args) = step.as_array()?.split_first()?;
-    Kept::on_this_device().before(name.as_str()?, args)
+    let name = name.as_str()?;
+    sign_ins.answer(name, args).or_else(|| answer(name, args))
 }
 
 /// The script that hands `call` to the window's `blueEelRun`: each step as

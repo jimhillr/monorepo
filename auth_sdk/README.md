@@ -22,6 +22,14 @@ What works today:
   53682 to 53685, each an Allowed Callback URL on the Auth0 native app,
   since Auth0 has no wildcard ports), opens the system browser, waits for
   one `GET /callback` (five minutes by default) and finishes the sign-in.
+  `LoopbackConfig::ask` says what to ask for: scopes, an API's audience, how
+  old a sign-in may be, and whether to ask for the password again. With
+  `sign_out_browser` the browser is signed out of Auth0 once the app has its
+  tokens; the app then needs `http://127.0.0.1:<port>/signed-in` for each
+  port in its Allowed Logout URLs. Blue Eel's app uses both. Leave the
+  `webbrowser` crate's `hardened` feature off: with it an app that also
+  opens `mailto:` links no longer can. `open_system_browser` refuses
+  anything but `http` and `https` itself.
   Mobile apps receive the callback through a custom URL scheme themselves
   for now ([plan](docs/plans/2026-11-native-sign-in.md)).
 

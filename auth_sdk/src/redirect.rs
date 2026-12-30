@@ -48,6 +48,28 @@ pub fn logout_url(
     Ok(url.into())
 }
 
+/// The URL that signs a browser out of Auth0 and returns it to a native
+/// app's own `return_to` on the device: `{issuer}v2/logout`, which asks the
+/// person nothing. `oidc/logout` would, unless the URL carried their ID
+/// token, and a URL stays in the browser's history.
+///
+/// `return_to` must be one of the application's Allowed Logout URLs.
+///
+/// # Errors
+///
+/// [`AuthError::ConfigError`] when the issuer isn't a URL.
+pub fn browser_logout_url(
+    issuer: &str,
+    client_id: &str,
+    return_to: &str,
+) -> Result<String, AuthError> {
+    let endpoint = format!("{}/v2/logout", issuer.trim_end_matches('/'));
+    let params = [("client_id", client_id), ("returnTo", return_to)];
+    let url = oauth2::url::Url::parse_with_params(&endpoint, params)
+        .map_err(|e| AuthError::ConfigError(format!("issuer is not a URL: {e}")))?;
+    Ok(url.into())
+}
+
 /// The page to send the user back to after sign-in, as a same-origin path.
 ///
 /// Returns the path unchanged when it is a local path (starts with one `/`),
@@ -139,6 +161,22 @@ mod tests {
             logout_url("not a url", "abc", "https://x.example"),
             Err(AuthError::ConfigError(_))
         ));
+    }
+
+    #[test]
+    fn a_browser_signs_out_back_to_the_app() {
+        let url = browser_logout_url(
+            "https://t.example/",
+            "abc",
+            "http://127.0.0.1:53682/signed-in",
+        );
+        assert_eq!(
+            url.ok().as_deref(),
+            Some(
+                "https://t.example/v2/logout?client_id=abc&returnTo=http%3A%2F%2F127.0.0.1%3A53682%2Fsigned-in"
+            )
+        );
+        assert!(browser_logout_url("not a url", "abc", "").is_err());
     }
 
     #[test]

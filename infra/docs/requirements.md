@@ -65,14 +65,17 @@ aren't kept yet, and the ones with no check in production, are in
   the same address over `https` or refused, never answered with a page;
   nothing older than TLS 1.2 is accepted; the certificate is valid.
 
-## INFR-006: Signing in returns people only to our own sites
+## INFR-006: Signing in returns people only to our own sites and apps
 
 - Priority: must
 - Why: If a sign-in could return to someone else's address, that site
   could take over the person's account.
 - Accept: each app's sign-in can return only to addresses the code lists:
   that app's own live site, by name; never a preview of a change nobody
-  has reviewed, and never a program on someone's own computer.
+  has reviewed, and never a program on someone's own computer. The one
+  exception is an app of ours that is installed there: it has a sign-in of
+  its own, which returns only to that same computer, to the fixed
+  addresses the app listens on while someone signs in.
 
 ## INFR-007: A setting changed by hand is noticed within a week
 
