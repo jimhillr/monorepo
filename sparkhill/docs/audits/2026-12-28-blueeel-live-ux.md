@@ -61,13 +61,13 @@ one `h1` on every page, and no sideways scroll at 393 px or 1280 px.
    [say what was left out](../../issues/blue-eel-sequence-says-what-it-left-out.md).
 6. **A mistyped birth year reads like a refusal.** "84" and "2084" both
    gave it. To-do:
-   [say to check the year](../../issues/blue-eel-mistyped-birth-year-says-so.md).
+   say to check the year (fixed).
 7. **My class hides the daily job.** About 5,600 px on a phone with three
    learners, with practice below the programs. To-do:
    [practice first](../../issues/blue-eel-my-class-starts-with-practice.md).
 8. **A second guardian's invitation doesn't name the learner**, and has no
    copy button. To-do:
-   [name the learner](../../issues/blue-eel-invitation-names-the-learner.md).
+   name the learner (fixed).
 9. **Personas' buttons look like plain text** (admins and testers only).
    To-do:
    [look like buttons](../../issues/blue-eel-personas-buttons-look-like-buttons.md).

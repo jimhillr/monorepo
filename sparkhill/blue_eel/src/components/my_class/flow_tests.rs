@@ -72,6 +72,10 @@ fn a_newcomer_says_they_teach_before_any_program_is_read() {
     screen.submit("Agree and continue");
     screen.assert_role("alert", "Type the year as four digits.");
     assert_eq!(posted(&screen, GUARDIAN_PATH), 0);
+    screen.type_in("birth-year", "2980");
+    screen.submit("Agree and continue");
+    screen.assert_role("alert", "Check the year.");
+    assert_eq!(posted(&screen, GUARDIAN_PATH), 0);
     screen.type_in("birth-year", " 1980 ");
     screen.submit("Agree and continue");
     screen.assert_role("heading", "Your programs");

@@ -68,6 +68,11 @@ fn a_newcomer_goes_from_the_adult_question_to_their_first_session() {
     screen.submit("Agree and continue");
     screen.assert_role("alert", "Type the year as four digits.");
     assert_eq!(posted(&screen, GUARDIAN_PATH), 0);
+    // A slip that is a year, but nobody's, is caught here too.
+    screen.type_in("birth-year", "1890");
+    screen.submit("Agree and continue");
+    screen.assert_role("alert", "Check the year.");
+    assert_eq!(posted(&screen, GUARDIAN_PATH), 0);
     screen.type_in("birth-year", "1980");
     screen.submit("Agree and continue");
     screen.assert_role("heading", "Step 3 of 4: Your first learner");
@@ -222,14 +227,15 @@ fn an_invitation_for_a_second_guardian_is_made_for_that_learner() {
         code: "K7M2QX9PWR".into(),
         expires_at: 1_798_243_200,
     });
-    let mut screen = my_learners(
-        &guardian_page(),
-        &[],
-        &[posts(GUARDIAN_PATH, &invite, &with_code)],
-    );
+    let link = "https://blue-eel.jimhillr.com/join#code=K7M2QX9PWR";
+    let asked = posts(GUARDIAN_PATH, &invite, &with_code);
+    let copies = (copy_js(link), "yes".to_owned());
+    let mut screen = my_learners(&guardian_page(), &[], &[asked.clone(), copies]);
     screen.click("Invite another guardian");
     assert!(screen.ran(&call(GUARDIAN_PATH, Some(&invite))));
-    screen.assert_role("region", "Invitation for a second guardian");
+    // A guardian of several sees whose it is; the link itself never says.
+    screen.assert_role("region", "Invitation for Robin's second guardian");
+    screen.assert_role("heading", "Invitation for Robin's second guardian");
     assert_has(
         &words(&screen),
         &[
@@ -237,4 +243,11 @@ fn an_invitation_for_a_second_guardian_is_made_for_that_learner() {
             "K7M2-QX9P-WR",
         ],
     );
+    screen.click("Copy the link");
+    screen.assert_role("status", "Copied.");
+
+    let mut cant = my_learners(&guardian_page(), &[], &[asked]);
+    cant.click("Invite another guardian");
+    cant.click("Copy the link");
+    cant.assert_role("alert", "Blue Eel couldn't copy it here.");
 }

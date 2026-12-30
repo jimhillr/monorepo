@@ -62,6 +62,7 @@ and apply tokens, the Auth0 read and apply apps and the Android release key.
 | [Review a PR that needs a person](review-a-pr.md) | A PR is labelled `needs-human`, or waits for your approval |
 | [Set or raise a budget](set-a-budget.md) | An agent asks for a budget number |
 | [Recover from a disaster](../../../reliability/docs/runbooks/disaster-recovery.md) | Something in `reliability/docs/backups/inventory.md` is lost, and the yearly tabletop drill |
+| [Help a parent whose child is in another adult's Blue Eel account](blue-eel-parent-outside-the-account.md) | A parent writes to `privacy@jimhillr.com` or **Ask for help** and can't ask the account's guardian |
 | [Approve a new vendor](approve-a-vendor.md) | A decision record or PR proposes a vendor outside the approved list |
 | [Rotate or revoke a secret](rotate-a-secret.md) | A token is about to expire, a check says one is wrong, or one may have leaked |
 | [Check there is no payment method](payment-method-check.md) | Fallback manual check for vendors without a billing read API (automated tracking TODO: [`cost/issues/vendor-billing-automation-in-pane.md`](../../../cost/issues/vendor-billing-automation-in-pane.md)) |

@@ -13,6 +13,7 @@ use crate::Route;
 use crate::carry_over;
 use crate::components::grants::GuardianGrants;
 use crate::components::learner_session::Picture;
+use crate::components::my_class::copy_js;
 use crate::components::new_notice::NewNotice;
 use crate::components::set_up_family::{BringOver, SetUpFamily};
 use crate::guardian_mode::wire::{
@@ -75,6 +76,9 @@ pub fn MyLearners(token: String) -> Element {
     let mut guests = use_signal(Vec::<String>::new);
     let mut bring = use_signal(|| None::<String>);
     let mut brought = use_signal(|| None::<usize>);
+    // Whose second guardian the code on the page invites: the Worker's
+    // answer has the code only, so the link never carries a nickname.
+    let mut invited = use_signal(|| None::<String>);
     let loading = token.clone();
     use_future(move || {
         let token = loading.clone();
@@ -108,6 +112,10 @@ pub fn MyLearners(token: String) -> Element {
                             .unwrap_or_default();
                         brought.set(Some(copied.parse().unwrap_or(0)));
                     }
+                    if let GuardianAction::InviteGuardian { learner } = &action {
+                        let found = next.learners.iter().find(|l| l.id == *learner);
+                        invited.set(found.map(|l| l.nickname.clone()));
+                    }
                     page.set(Some(Ok(next)));
                 }
                 Err(words) => error.set(Some(words)),
@@ -138,6 +146,7 @@ pub fn MyLearners(token: String) -> Element {
                     setting_up: setting_up().unwrap_or(false),
                     guests: guests(),
                     brought: brought(),
+                    invited: invited(),
                     on_bring: move |from: Option<String>| bring.set(from),
                     on_done: move |()| setting_up.set(Some(false)),
                 }
@@ -152,7 +161,8 @@ pub fn MyLearners(token: String) -> Element {
 /// refusal, and `busy` whether one is on its way. While `setting_up`, the
 /// page is Set up your family, which offers to bring over `guests`'
 /// practice (`on_bring` says whose) and says how much was `brought`;
-/// `on_done` leaves it for the guardian's home. A guardian who agreed to an
+/// `on_done` leaves it for the guardian's home. `invited` is the nickname of
+/// the learner `page`'s code invites a second guardian for. A guardian who agreed to an
 /// older notice gets the changed one instead, until they agree.
 #[component]
 pub fn GuardianPanel(
@@ -163,6 +173,7 @@ pub fn GuardianPanel(
     #[props(default)] setting_up: bool,
     #[props(default)] guests: Vec<String>,
     #[props(default)] brought: Option<usize>,
+    #[props(default)] invited: Option<String>,
     #[props(default)] on_bring: EventHandler<Option<String>>,
     #[props(default)] on_done: EventHandler<()>,
 ) -> Element {
@@ -181,7 +192,7 @@ pub fn GuardianPanel(
                 p { role: "alert", class: "eel-failed", "{words}" }
             }
             if let Some(code) = page.code.clone() {
-                CodeCard { code }
+                CodeCard { key: "{code.code}", code, invited }
             }
             if let Some(changed) = page.agree_again.clone().filter(|_| guardian) {
                 NewNotice {
@@ -371,15 +382,23 @@ fn JoinAsGuardian() -> Element {
 }
 
 /// An invite code just made, shown once: the invitation's link, its QR
-/// code and the short code to type (sparkhill decision 0008 item 8).
+/// code and the short code to type (sparkhill decision 0008 item 8). It says
+/// which learner it is for, `invited`, so a guardian of several sends each
+/// one to the right person.
 #[component]
-fn CodeCard(code: Code) -> Element {
+fn CodeCard(code: Code, invited: Option<String>) -> Element {
+    let mut copied = use_signal(|| None::<bool>);
+    let title = invited.map_or_else(
+        || "Invitation for a second guardian".to_owned(),
+        |name| format!("Invitation for {name}'s second guardian"),
+    );
     let spaced = guardian_mode::spaced(&code.code);
     let link = invitation::link(&code.code);
     let qr = invitation::qr_path(&link);
+    let copy = copy_js(&link);
     rsx! {
-        section { class: "eel-card", "aria-label": "Invitation for a second guardian",
-            h2 { class: "eel-heading eel-heading-3", "Invitation for a second guardian" }
+        section { class: "eel-card", "aria-label": "{title}",
+            h2 { class: "eel-heading eel-heading-3", "{title}" }
             p { class: "eel-plain", "Send the other guardian this link, show them the QR code, or read them the code. They see what joining shares before they sign in with their own jimhillr account, then accept or decline. It works once, for 14 days." }
             if let Some((size, path)) = qr {
                 svg {
@@ -393,6 +412,24 @@ fn CodeCard(code: Code) -> Element {
                 }
             }
             p { class: "eel-plain eel-wrap", code { class: "invitation-link", "{link}" } }
+            button { r#type: "button", class: "eel-button-quiet",
+                onclick: move |_| {
+                    let copy = copy.clone();
+                    spawn(async move {
+                        let answer = eval(&copy).join::<String>().await;
+                        copied.set(Some(answer.is_ok_and(|a| a == "yes")));
+                    });
+                },
+                "Copy the link"
+            }
+            div { role: "status",
+                if copied() == Some(true) {
+                    p { class: "eel-done", "Copied." }
+                }
+            }
+            if copied() == Some(false) {
+                p { role: "alert", class: "eel-failed", "Blue Eel couldn't copy it here. Select the link and copy it yourself." }
+            }
             p { class: "eel-note", "Or type this code at blue-eel.jimhillr.com/join:" }
             p { class: "eel-code", "{spaced}" }
         }

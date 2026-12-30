@@ -326,7 +326,7 @@ order:
 6. [A help page in each product](../../../design_system/issues/privacy-help-page.md)
 7. [See and copy the shared account](../../../account/issues/see-and-copy-the-account.md); correcting its email is [already a to-do](../../../account/issues/change-email-2-account-service.md)
 8. [Feedback: see and copy your own](../../../feedback/issues/see-and-copy-your-own.md)
-9. [Blue Eel: a parent outside the account](../../../sparkhill/issues/blue-eel-parent-outside-the-account.md)
+9. Blue Eel: a parent outside the account: done, with [the parent form](../../../sparkhill/docs/privacy/parent-form.txt) and [its runbook](../../../standards/docs/runbooks/blue-eel-parent-outside-the-account.md)
 10. [Blue Eel: a school deletes a pupil now, and parents are sent to the school](../../../sparkhill/issues/blue-eel-school-record-requests.md)
 11. [Sponsor: what a sponsor can see and remove](../../../sponsor/issues/sponsor-data-rights.md)
 12. [Runbook for complaints, regulators and legal demands](../../issues/privacy-legal-demands-runbook.md)

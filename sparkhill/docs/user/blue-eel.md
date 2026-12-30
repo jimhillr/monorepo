@@ -612,13 +612,15 @@ notice says.
 
 ## How to invite a second guardian
 
-A learner can have two guardians, with the same say over them. Neither
-sees the other's name or email.
+A learner can have two guardians, with the same say over them: each can
+see, save, pause and delete everything Blue Eel keeps about the learner.
+Neither sees the other's name or email.
 
 1. Sign in and open **My learners**. On the learner's card, press
    **Invite another guardian**.
-2. Blue Eel shows an invitation: a link, a QR code and a short code such
-   as `K7M2-QX9P-WR`. Send the link, let the other guardian scan the QR
+2. Blue Eel shows an invitation that says which learner it is for: a link,
+   a QR code and a short code such as `K7M2-QX9P-WR`. Press **Copy the
+   link** and send it, let the other guardian scan the QR
    code with their phone, or read them the code. It works once, for 14
    days.
 3. The other guardian opens the link, or types the code at
@@ -631,6 +633,21 @@ sees the other's name or email.
    is on their **My learners** too, or **Decline**, and nothing is shared.
 
 After 5 wrong codes in an hour, Blue Eel asks them to wait an hour.
+
+### If your child is in another adult's account
+
+Ask that adult to invite you as the second guardian, with the steps above.
+You then have every right they have: you can see, save, pause and delete
+everything yourself.
+
+If you can't ask them, write to privacy@jimhillr.com and say only that your
+child is in another adult's Blue Eel account. We answer with a short form to
+fill in and sign, which says you are the child's parent or legal guardian.
+Please don't send an ID document. Until we have checked the form, we can't
+say whether Blue Eel keeps anything about any child, and nothing is shown,
+stopped or deleted. The child's history says when a second guardian joins,
+and the other adult can read it, so tell us if that could put anyone in
+danger.
 
 ## How to claim your child from their class
 

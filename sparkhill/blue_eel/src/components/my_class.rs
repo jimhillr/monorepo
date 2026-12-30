@@ -20,11 +20,11 @@ mod program_form;
 #[cfg(test)]
 mod tests;
 
-use crate::components::learner_session::Picture;
+use crate::components::learner_session::{Picture, now};
 use crate::components::my_learners::NoticeList;
 use crate::components::new_notice::NewNotice;
 use crate::components::schools::MySchools;
-use crate::components::set_up_family::{BirthYear, answered};
+use crate::components::set_up_family::{BirthYear, answered, this_year};
 use crate::experts::learners::held::HeldGrants;
 use crate::grants::wire::Kind;
 use crate::guardian_mode::wire::{GUARDIAN_PATH, GuardianAction, GuardianPage, NoticeItem, Role};
@@ -211,7 +211,7 @@ pub fn AboutYou(
     on_action: EventHandler<GuardianAction>,
 ) -> Element {
     let year = use_signal(String::new);
-    let mut wrong = use_signal(|| false);
+    let mut wrong = use_signal(|| None::<&'static str>);
     rsx! {
         section { class: "set-up-class eel-stack eel-gap-12", "aria-labelledby": "set-up-class-title",
             h2 { id: "set-up-class-title", class: "eel-title eel-title-2", "Set up your class" }
@@ -222,13 +222,15 @@ pub fn AboutYou(
                 class: "eel-stack eel-gap-12",
                 onsubmit: move |e: FormEvent| {
                     e.prevent_default();
-                    match answered(confirmed, &year()) {
-                        Ok(birth_year) => {
-                            wrong.set(false);
-                            on_action.call(GuardianAction::ConfirmAdult { role: Role::Educator, birth_year, notice });
+                    spawn(async move {
+                        match answered(confirmed, &year(), this_year(now().await)) {
+                            Ok(birth_year) => {
+                                wrong.set(None);
+                                on_action.call(GuardianAction::ConfirmAdult { role: Role::Educator, birth_year, notice });
+                            }
+                            Err(words) => wrong.set(Some(words)),
                         }
-                        Err(_) => wrong.set(true),
-                    }
+                    });
                 },
                 div { class: "eel-card",
                     h3 { class: "eel-step", "Step 1 of 3: About you" }
