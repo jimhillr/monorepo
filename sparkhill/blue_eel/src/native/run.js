@@ -29,6 +29,14 @@ window.blueEelRun = async (channel, steps) => {
   }
 };
 
+// What had focus before the grown-up check opened (`grown_up_check.rs`), so
+// closing it gives focus back.
+let had;
+window.blueEelFocus = {
+  keep: () => { had = document.activeElement; },
+  giveBack: () => { if (had?.isConnected) had.focus(); had = undefined; },
+};
+
 // The links pressed before the app above asked for them.
 const waiting = [];
 let press = (link) => waiting.push(link);

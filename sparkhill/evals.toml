@@ -2812,6 +2812,14 @@ filter = "the_window_reaches_the_servers_and_says_when_it_cannot"
 description = "In a second real window of the same test: a guardian signs in through the system's browser at a pretend tenant, adds a learner, starts and ends a session, opens each signed-in page, saves a copy of everything to the downloads folder and deletes the account, against the real API Worker and account service; no token is kept and the browser ends signed out."
 
 [[eval]]
+id = "native-app-asks-for-a-grown-up"
+requirement = "SPRK-035"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_window_reaches_the_servers_and_says_when_it_cannot"
+description = "In the same real windows: sign-in, a grown-ups' page, a form that sends and a link out each wait for a grown-up's answer; a wrong one brings a different question, and Escape goes back with nothing opened."
+
+[[eval]]
 id = "native-app-keeps-progress-as-the-website-does"
 requirement = "SPRK-035"
 stages = ["ci"]

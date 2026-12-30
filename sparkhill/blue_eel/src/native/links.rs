@@ -1,8 +1,10 @@
 //! Links in the native app. Its window shows Blue Eel and nothing else, so
 //! `run.js` hands each link pressed in it to [`use_links`]: one of Blue
 //! Eel's own pages opens here, and everything else in the system's browser.
-//! A page the website opens in a new tab opens there, on the website.
+//! A page the website opens in a new tab opens there, on the website. A
+//! grown-up answers a question before any link leaves (`grown_up_check.rs`).
 
+use super::grown_up_check::Check;
 use super::servers::SITE;
 use crate::Route;
 use dioxus::document::Document;
@@ -52,6 +54,7 @@ pub fn use_links() {
     let mut pressed = use_context_provider(|| Pressed(Signal::new(None))).0;
     // None where a page is drawn with no window: a prerender, a test.
     let window = try_use_context::<Window>();
+    let check = try_use_context::<Check>();
     let navigator = use_navigator();
     use_future(move || {
         let links = window
@@ -67,8 +70,16 @@ pub fn use_links() {
                             navigator.push(page);
                         }
                     }
-                    // A thread of its own: a browser may take a while.
-                    Goes::Out(url) => drop(std::thread::spawn(move || webbrowser::open(&url))),
+                    // On its own: the next link may be pressed before the
+                    // answer comes.
+                    Goes::Out(url) => drop(spawn(async move {
+                        if let Some(check) = check
+                            && check.passes().await
+                        {
+                            // A thread of its own: a browser may take a while.
+                            std::thread::spawn(move || webbrowser::open(&url));
+                        }
+                    })),
                     Goes::Nowhere => {}
                 }
             }

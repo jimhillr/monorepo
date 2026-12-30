@@ -123,8 +123,14 @@ async fn ask(page: &Page) -> Result<(), String> {
     servers_are(NOWHERE)?;
     page.wait_for("Try a letter").await?;
     page.go("/join").await?;
+    page.says_no().await?;
+    page.wait_for("Try a letter").await?;
+    page.go("/join").await?;
+    page.misses().await?;
+    page.answers().await?;
     page.join().await?;
     page.wait_for("Blue Eel couldn't reach its server.").await?;
+    // Asked once: the next grown-ups' pages just open.
     page.go("/send-feedback").await?;
     page.choose("The help pages").await?;
     page.press("Send").await?;
@@ -139,7 +145,9 @@ async fn ask(page: &Page) -> Result<(), String> {
     page.practice_one().await?;
 
     servers_are(&std::env::var(WORKER).map_err(|e| e.to_string())?)?;
+    // Practice was open since, so it asks again.
     page.go("/ask").await?;
+    page.answers().await?;
     page.question().await?;
     page.wait_for("Your private link:").await?;
     page.follow(".support-link a").await?;
@@ -161,12 +169,17 @@ async fn ask(page: &Page) -> Result<(), String> {
     if !matches!(&origin, Ok(origin) if origin == SITE) {
         return Err(format!("the links to send start with {origin:?}"));
     }
+    // From a page a learner is on, every link out asks.
+    page.go("/letter").await?;
+    page.link("https://example.com/no", false).await?;
+    page.says_no().await?;
     for (address, new_tab) in [
         ("/word?practice=b,d", true),
         ("https://example.com/", false),
         (MAIL, false),
     ] {
         page.link(address, new_tab).await?;
+        page.answers().await?;
         // Each starts the browser on its own, so one at a time.
         for _ in 0..10 {
             page.pause().await?;
@@ -175,6 +188,7 @@ async fn ask(page: &Page) -> Result<(), String> {
 
     // One send every 30 seconds, a question included.
     page.go("/send-feedback").await?;
+    page.answers().await?;
     page.choose("The help pages").await?;
     let started = Instant::now();
     while !page.text().await.contains("Thank you") {

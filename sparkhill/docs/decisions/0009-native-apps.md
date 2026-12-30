@@ -145,7 +145,7 @@ and a platform reason.
 | Settings and progress are in `localStorage` | They are in a file in the app's own folder; the code that decides what is kept is the same | Item 4 |
 | Links out open a tab | They open the system's browser | A window has no tabs |
 | Invitation, claim, setup and private help links open Blue Eel | One someone is sent opens the website, until the app can take it over; one pressed inside the app opens there | Needs each store's app identifier first |
-| Grown-ups' pages open with a press | In an app from a store, a grown-up answers a short question first | Apple's Kids category (1.3) asks for a parental gate before links out |
+| Sign-in, grown-ups' pages, pages whose form sends something and links out open with a press | A grown-up answers a short question first, such as "What is 7 times 8?". It asks again once a learner's page has opened, and keeps no answer. It is not consent | Apple's Kids category (1.3) asks for a parental gate before links out |
 | Installs from the browser, and is always the newest version | Comes from a store or a download, and can be an old version | Item 11 |
 | The Bevy practice screen can be tried | It can't yet | It is a web build on trial with the experts (HUM-Y5EJ) |
 

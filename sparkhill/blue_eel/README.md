@@ -420,6 +420,15 @@ bench for the tablet apps, and nobody is offered it yet.
   pages again in the same window. The token stays in memory, and the
   browser is signed out of Auth0 at once.
 
+- **The grown-up check** (`src/native/grown_up_check.rs`): "What is 7
+  times 8?" in one dialog the shell draws, before a sign-in, a grown-ups'
+  page, a page whose form sends something, or a link out. It lists
+  the pages that open without it, so a new page asks until it is listed.
+  Answered for a page, it asks again only once Home or a practice page has
+  opened; answered for a sign-in or a link elsewhere, it counts for that
+  press. It is in memory only, and the website has none. It is Apple's
+  "parental gate", not consent.
+
 It signs in with the website's Auth0 application, whose addresses on the
 device are in the `infra` auth0 stack. Nobody has signed in on the real
 tenant yet ([native-1-first-real-sign-in](../issues/native-1-first-real-sign-in.md)).
@@ -483,7 +492,8 @@ without an account needs no connection. `src/native/window_test/servers.rs`
 does the rest: with no connection, an invitation, Send feedback and Ask for
 help each say so while practice carries on; then, against the real API
 Worker under `wrangler dev`, each works, and a pressed link opens in the
-window or the system's browser. A test never reaches the live servers.
+window or the system's browser. On the way it meets the grown-up check:
+answered, missed and closed with Escape. A test never reaches the live servers.
 Without WebKit or a tool it needs, each skips itself outside CI and says so.
 
 `e2e/guardian-worker.spec.ts` runs a guardian end to end (sparkhill

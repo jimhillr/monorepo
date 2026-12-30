@@ -63,10 +63,12 @@ async fn sign_in_and_out(page: &Page) -> Result<(), String> {
 
     // They leave the sign-in page without signing in, then try again.
     page.go("/sign-in").await?;
+    page.answers().await?;
     page.follow(SIGN_IN).await?;
     page.wait_for("You left before signing in").await?;
     tenant.signs_in("family").map_err(|e| e.to_string())?;
     page.follow(".access-stopped .access-approve").await?;
+    page.answers().await?;
 
     // The account is new here, so the age question comes first.
     page.write("[name=birth-year]", "1984").await?;
@@ -84,9 +86,15 @@ async fn sign_in_and_out(page: &Page) -> Result<(), String> {
     page.press("Start").await?;
     page.wait_for("15 minutes left").await?;
 
-    // The learner practices; the grown-up comes back and ends it.
+    // The learner practices, and can't open a web page; the grown-up comes
+    // back and ends it.
     page.practice_one().await?;
     page.press("Grown-up").await?;
+    page.says_no().await?;
+    page.until("return document.activeElement.innerText === 'Grown-up';")
+        .await?;
+    page.press("Grown-up").await?;
+    page.answers().await?;
     page.wait_for("Guardian features are on").await?;
     page.press("End session now").await?;
     page.wait_for("Sign in").await?;
@@ -96,6 +104,7 @@ async fn sign_in_and_out(page: &Page) -> Result<(), String> {
 
     // Signed out: each page asks to sign in, and comes back to itself.
     page.go("/data").await?;
+    page.answers().await?;
     page.wait_for("Sign in to see yours.").await?;
     page.follow(".sign-in-here + button").await?;
     page.wait_for("Robin").await?;

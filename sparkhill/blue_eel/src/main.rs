@@ -306,7 +306,7 @@ impl Route {
 #[component]
 fn App() -> Element {
     #[cfg(feature = "native")]
-    let sign_ins = native::sign_in::use_sign_ins();
+    let sign_ins = native::sign_in::use_sign_ins(native::grown_up_check::use_check());
     use_hook(|| {
         // Every `eval` below runs Blue Eel's own JavaScript files, never
         // code from a string (src/device.rs, SPK-T15). At the root, so a task
@@ -478,6 +478,23 @@ fn Shell() -> Element {
     // While a learner practices, Back never leaves them on a page of the
     // grown-up's (src/only_practice.rs).
     let astray = only_practice::use_only_practice(&(session.phase)(), use_route::<Route>());
+    // In the native app a grown-up answers a question before a grown-ups'
+    // page opens, a sign-in starts or a link leaves (sparkhill decision
+    // 0009, src/native/grown_up_check.rs). Never on the website.
+    #[cfg(feature = "native")]
+    let (page_waits, grown_up_check) = {
+        let in_the_way = astray
+            || (session.closed)().is_some()
+            || (session.stopped)().is_some()
+            || matches!((session.phase)(), learner_session::Phase::Picking { .. });
+        let page_waits = native::grown_up_check::use_page_waits(use_route::<Route>(), in_the_way);
+        (
+            page_waits,
+            rsx! { native::grown_up_check::GrownUpCheck { page_waits } },
+        )
+    };
+    #[cfg(not(feature = "native"))]
+    let (page_waits, grown_up_check) = (false, rsx! {});
     // The runway bar (src/health.rs) is behind its flag, and never shows to
     // a learner in a session: the explainer and its link are for grown-ups,
     // and a session has no way out of practice (decision 0007 item 5).
@@ -693,7 +710,7 @@ fn Shell() -> Element {
                         SignInFinishing {}
                     } else if let learner_session::Phase::Picking { token, class } = (session.phase)() {
                         GrownUpsPart { part: Part::ClassPictures { token, class } }
-                    } else if !astray {
+                    } else if !astray && !page_waits {
                         // A new page when a persona starts or stops, so
                         // none keeps what it read as the other account.
                         for on in [components::persona_bar::on_now(session)] {
@@ -702,6 +719,8 @@ fn Shell() -> Element {
                     }
                 }
             }
+
+            {grown_up_check}
         }
     }
 }

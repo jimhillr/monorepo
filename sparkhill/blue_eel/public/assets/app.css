@@ -475,8 +475,8 @@ body { margin: 0; }
 .shell .eel-label { display: flex; flex-direction: column; gap: 6px; color: var(--eel-text); font-size: 1rem; }
 .shell .eel-field-hint { font-weight: 400; font-size: 0.85rem; color: var(--eel-text-hint); }
 .shell .eel-input { font-size: 1rem; padding: 8px; border: 2px solid var(--eel-title); border-radius: 8px; }
-.shell .eel-input-2 { font-size: 1.05rem; padding: 10px 12px; background: var(--eel-paper); }
-.shell .eel-input-3 { padding: 8px 10px; background: var(--eel-paper); }
+.shell .eel-input-2 { font-size: 1.05rem; padding: 10px 12px; background: var(--eel-paper); color: var(--eel-text); }
+.shell .eel-input-3 { padding: 8px 10px; background: var(--eel-paper); color: var(--eel-text); }
 .shell .eel-input-code { font-size: 1.1rem; padding: 10px; letter-spacing: 0.08em; }
 .shell .eel-input-wide { width: 100%; box-sizing: border-box; }
 .shell .eel-group { border: none; margin: 0; padding: 0; }

@@ -17,6 +17,7 @@
 //! (`sign_out_browser`), and signing out of the app is forgetting them.
 
 use super::answers::Answer;
+use super::grown_up_check::Check;
 use super::kept_file::Kept;
 use crate::kept::add;
 use crate::learner_session::{AUDIENCE, AUTH0_DOMAIN, CLIENT_ID, SCOPE};
@@ -36,6 +37,7 @@ pub struct SignIns {
     /// How often the app has been loaded.
     load: Signal<u32>,
     now: Rc<RefCell<Now>>,
+    check: Check,
 }
 
 #[derive(Default)]
@@ -47,10 +49,11 @@ struct Now {
 }
 
 impl SignIns {
-    fn new() -> Self {
+    fn new(check: Check) -> Self {
         Self {
             load: Signal::new_in_scope(0, ScopeId::ROOT),
             now: Rc::default(),
+            check,
         }
     }
 
@@ -74,16 +77,20 @@ impl SignIns {
             "session.signOut" => {
                 Kept::on_this_device().before(name, args);
                 self.now.borrow_mut().left = None;
-                self.load_again();
+                self.load_again(false);
                 Some(Box::pin(std::future::ready("ok".into())))
             }
             _ => None,
         }
     }
 
-    /// Signs in with the system's browser, then loads the app again. A
-    /// sign-in still waiting for the browser gives way to this one.
+    /// Signs in with the system's browser, once a grown-up says so, then
+    /// loads the app again. A sign-in still waiting for the browser gives
+    /// way to this one.
     async fn sign_in(self, back: Value) -> Value {
+        if !self.check.passes().await {
+            return "ok".into();
+        }
         // On a thread of its own: a browser may take a while to open.
         let signing_in = tokio::spawn(async {
             loopback::sign_in_with(config()?, &asks(), loopback::open_system_browser).await
@@ -96,14 +103,16 @@ impl SignIns {
         if let Ok(result) = signing_in.await
             && let Some(left) = left(result, back)
         {
+            let signed_in = left.get("token").is_some();
             self.now.borrow_mut().left = Some(left);
-            self.load_again();
+            self.load_again(signed_in);
         }
         "ok".into()
     }
 
     /// Loads the app again, as a browser loads the website's start page.
-    fn load_again(&self) {
+    fn load_again(&self, signed_in: bool) {
+        self.check.starts_again(signed_in);
         let mut load = self.load;
         load += 1;
     }
@@ -178,8 +187,8 @@ fn answer(left: Option<Value>) -> Value {
 }
 
 /// The app's sign-ins, made once.
-pub fn use_sign_ins() -> SignIns {
-    use_hook(SignIns::new)
+pub fn use_sign_ins(check: Check) -> SignIns {
+    use_hook(|| SignIns::new(check))
 }
 
 impl SignIns {

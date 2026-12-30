@@ -22,6 +22,7 @@ use std::rc::Rc;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
+mod grown_up_check;
 mod servers;
 mod signed_in;
 mod worker;
@@ -369,7 +370,7 @@ impl Page {
         loop {
             let at = self.run::<Option<Point>>(&find).await?;
             match at {
-                Some(at) if last == Some((at.x, at.y)) => return self.mouse(&[at], true).await,
+                Some(at) if last == Some((at.x, at.y)) => return self.click(&at).await,
                 at => last = at.map(|at| (at.x, at.y)),
             }
             if started.elapsed() > PATIENCE {
@@ -395,44 +396,72 @@ impl Page {
                 _ => strokes.push(vec![point]),
             }
         }
+        self.run::<()>(
+            "window.addEventListener('mousemove', \
+             (e) => { window.mouseAt = `${e.clientX} ${e.clientY}`; }, true);",
+        )
+        .await?;
         for stroke in &strokes {
-            self.mouse(stroke, false).await?;
+            self.draw(stroke).await?;
         }
         Ok(())
     }
 
-    /// Moves the mouse to the first of `points`, then with its button down
-    /// along the rest. The window is at the display's top left corner.
-    async fn mouse(&self, points: &[Point], click: bool) -> Result<(), String> {
-        let mut xdotool = Command::new("xdotool");
-        for (i, point) in points.iter().enumerate() {
-            xdotool.args([
-                "mousemove",
-                &pixel(point.x),
-                &pixel(point.y),
-                "sleep",
-                "0.02",
-            ]);
-            if i == 0 {
-                xdotool.args(["mousedown", "1"]);
+    /// Draws one stroke with the mouse's button down. Each move waits until
+    /// the page has seen the last: a busy computer's web view reports only
+    /// where the mouse got to, and so few points are rightly not passed.
+    async fn draw(&self, stroke: &[Point]) -> Result<(), String> {
+        let mut at = None;
+        for point in stroke {
+            let next = (pixel(point.x), pixel(point.y));
+            // The page hears nothing of a move to where the mouse is.
+            if at.as_ref() == Some(&next) {
+                continue;
             }
-        }
-        if click {
-            xdotool.args(["sleep", "0.05"]);
-        }
-        let mut moving = xdotool
-            .args(["mouseup", "1"])
-            .stdout(Stdio::null())
-            .spawn()
-            .map_err(|e| format!("xdotool: {e}"))?;
-        // The window must go on answering while the mouse moves.
-        loop {
-            match moving.try_wait().map_err(|e| e.to_string())? {
-                Some(ended) if ended.success() => return Ok(()),
-                Some(ended) => return Err(format!("xdotool: {ended}")),
-                None => self.pause().await?,
+            xdotool(&["mousemove", &next.0, &next.1])?;
+            let seen: bool = self
+                .run(&format!(
+                    "const end = performance.now() + {}; \
+                     while (window.mouseAt !== '{} {}') {{ \
+                     if (performance.now() > end) return false; \
+                     await new Promise((r) => setTimeout(r, 2)); }} \
+                     return true;",
+                    PATIENCE.as_millis(),
+                    next.0,
+                    next.1
+                ))
+                .await?;
+            if !seen {
+                return Err(format!("the page never saw the mouse at {next:?}"));
             }
+            if at.is_none() {
+                xdotool(&["mousedown", "1"])?;
+            }
+            at = Some(next);
         }
+        xdotool(&["mouseup", "1"])
+    }
+
+    /// Clicks at `point`. The window is at the display's top left corner.
+    async fn click(&self, point: &Point) -> Result<(), String> {
+        xdotool(&["mousemove", &pixel(point.x), &pixel(point.y)])?;
+        self.pause().await?;
+        xdotool(&["mousedown", "1"])?;
+        // The window must go on answering while the button is down.
+        self.pause().await?;
+        xdotool(&["mouseup", "1"])
+    }
+}
+
+/// Moves or presses the display's mouse, which needs nothing of the window.
+fn xdotool(does: &[&str]) -> Result<(), String> {
+    let ended = Command::new("xdotool")
+        .args(does)
+        .stdout(Stdio::null())
+        .status();
+    match ended.map_err(|e| format!("xdotool: {e}"))? {
+        ended if ended.success() => Ok(()),
+        ended => Err(format!("xdotool: {ended}")),
     }
 }
 

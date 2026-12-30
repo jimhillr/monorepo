@@ -5,6 +5,7 @@
 
 pub mod answers;
 mod files;
+pub mod grown_up_check;
 pub mod kept_file;
 pub mod links;
 mod page;

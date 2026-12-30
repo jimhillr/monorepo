@@ -54,11 +54,12 @@ dioxus-ssr = "0.7.10"
 # links that leave the app (src/native/links.rs), which Dioxus already uses.
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "system-proxy"], optional = true }
 webbrowser = { version = "1", optional = true }
-# Signing in with the system's browser (src/native/sign_in.rs), and the TLS
-# code its requests use, the same as reqwest's above.
+# Signing in with the system's browser (src/native/sign_in.rs), what waits
+# for the grown-up check (src/native/grown_up_check.rs), and the TLS code its
+# requests use, the same as reqwest's above.
 auth_sdk = { path = "../../auth_sdk", optional = true }
 rustls = { version = "0.23.48", default-features = false, features = ["aws_lc_rs", "std", "tls12"], optional = true }
-tokio = { version = "1", features = ["rt"], optional = true }
+tokio = { version = "1", features = ["rt", "sync"], optional = true }
 # Where the system keeps an app's own data, for the native app's file
 # (src/native/kept_file.rs). Dioxus's window already uses it.
 dirs = { version = "6", optional = true }
