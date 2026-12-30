@@ -22,6 +22,7 @@ This directory contains development standards and guidelines for the monorepo.
 - [Big files](./big-files.md) - Files of 1 MiB or more and big binary types go in Git LFS, checked by `chores big-files` (BIG rules)
 - [Container images](./containers.md) - One static Rust binary on distroless static, built in a separate stage, pinned by digest, non-root (IMG rules)
 - [Formal verification](./formal-verification.md) - Kani proofs over risk-critical code (FV rules): which crates, the 5% floor that only rises, and how to write a harness
+- [Files that merge](./files-that-merge.md) - How to lay out files so parallel pull requests rarely collide (FTM rules)
 - [Free Tiers](./free-tiers.md) - Free tier limits of every service we use, and the guards that keep us inside them
 - [Glossary](./glossary.md) - Terms with a specific meaning in this repo (risk, forge, gate, domain, planes and more), for agents to read before writing
 - [Git hooks](./git-hooks.md) - lefthook hooks that run the CI checks before every commit and push

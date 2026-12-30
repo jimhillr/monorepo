@@ -219,6 +219,11 @@ gate's becomes a stop within seconds, not on the next read.
 
 ### Safe landings without rebases
 
+> Changed by [decision 0023](../decisions/0023-fix-main-fast-not-more-checks.md)
+> (Jim, 2026-12-30): the gate doesn't hold a change or run its checks again
+> because main moved. Step 1 stands; steps 2 and 3 become one check
+> after an overlapping landing, and step 4 repairs main instead of stopping it.
+
 The order matters, because each step makes the next one cheaper:
 
 1. **Measure.** For every ready change record commits and hours behind
@@ -368,6 +373,10 @@ Done when approval to landed is under 2 minutes at the median and under
 one change in twenty first.
 
 ### Phase 4: test what lands
+
+> Changed by [decision 0023](../decisions/0023-fix-main-fast-not-more-checks.md)
+> (Jim, 2026-12-30): the gate doesn't hold a change or run its checks again
+> because main moved. What is left is in the `Land safety` to-dos.
 
 The four `Land safety` steps in the order under "Safe landings without
 rebases": measure (phase 1 has it), hold on overlap, fresh run on the

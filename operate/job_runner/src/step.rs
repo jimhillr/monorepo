@@ -57,7 +57,7 @@ pub enum Step {
 
 impl Step {
     /// Every step, for the tests and `/infoz`.
-    pub const ALL: [Step; 6] = [
+    pub const ALL: &[Step] = &[
         Step::GitLog,
         Step::Zizmor,
         Step::EvalResults,
@@ -69,7 +69,7 @@ impl Step {
     /// The step a caller named, or `None` when it isn't on the allow-list.
     #[must_use]
     pub fn named(name: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|step| step.name() == name)
+        Self::ALL.iter().copied().find(|step| step.name() == name)
     }
 
     /// The name callers use.
@@ -206,7 +206,7 @@ mod tests {
 
     #[test]
     fn every_step_is_found_by_its_name() {
-        for step in Step::ALL {
+        for &step in Step::ALL {
             assert_eq!(Step::named(step.name()), Some(step));
         }
     }
@@ -229,7 +229,7 @@ mod tests {
 
     #[test]
     fn every_step_has_a_timeout_and_an_instance() {
-        for step in Step::ALL {
+        for &step in Step::ALL {
             assert!(step.timeout_secs() > 0 && step.timeout_secs() <= 15 * 60);
             assert!(
                 [

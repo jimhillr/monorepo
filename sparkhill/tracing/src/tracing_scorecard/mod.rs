@@ -31,7 +31,7 @@ struct Scored {
 /// `curves` check once per letter set, then once per set aligned to the
 /// guide lines (the `aligned` mode), so the experts see whether snapping
 /// the letters to the lines changes how tracings score.
-const CHECKS: [Scored; 7] = [
+const CHECKS: &[Scored] = &[
     Scored {
         name: "`points`",
         check: &Points,
@@ -296,7 +296,7 @@ fn render() -> String {
     out.push_str(&" --- | --- |".repeat(CHECKS.len()));
     out.push('\n');
     // Each column's cases, all in the same order with the same names.
-    let columns = CHECKS.map(|c| all_cases(c.shown));
+    let columns: Vec<_> = CHECKS.iter().map(|c| all_cases(c.shown)).collect();
     for (i, case) in columns[0].iter().enumerate() {
         let expect = match case.expect {
             Expect::Pass => "yes",

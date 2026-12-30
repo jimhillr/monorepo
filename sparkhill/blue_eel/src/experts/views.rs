@@ -68,7 +68,7 @@ pub enum Page {
 
 impl Page {
     #[cfg(test)]
-    pub const ALL: [Page; 15] = [
+    pub const ALL: &[Page] = &[
         Page::Admin,
         Page::Experts,
         Page::Flags,
@@ -481,7 +481,7 @@ mod tests {
     #[test]
     fn the_pages_have_no_tabs_of_their_own() {
         // The left bar is the navigation now (decision 0007 item 2).
-        for page in Page::ALL {
+        for &page in Page::ALL {
             let html = render_at(expert(true, 0), page);
             assert!(!html.contains("manage-nav"), "{page:?}");
             // The Support inbox's Waiting, Answered, Closed and All
@@ -511,7 +511,7 @@ mod tests {
         contains(Page::Tracings, ">Tracings</h1>");
         // Named as the left bar names the view, while it loads too.
         contains(Page::Learners, ">Learners shared with me</h1>");
-        let views: Vec<View> = Page::ALL.map(Page::view).to_vec();
+        let views: Vec<View> = Page::ALL.iter().map(|page| page.view()).collect();
         let mut unique = views.clone();
         unique.dedup();
         assert_eq!(unique, views, "one view per page");
@@ -530,7 +530,7 @@ mod tests {
             stranger(),
             Access::Unavailable("down".into()),
         ] {
-            for page in Page::ALL {
+            for &page in Page::ALL {
                 let html = render_at(access.clone(), page);
                 assert!(!html.contains("<main"), "{access:?} {page:?}");
                 assert_eq!(
@@ -570,7 +570,7 @@ mod tests {
             stranger(),
             Access::Unavailable("down".into()),
         ] {
-            for page in Page::ALL {
+            for &page in Page::ALL {
                 let html = render_at(access.clone(), page);
                 assert!(!html.contains("Lettering version"), "{access:?} {page:?}");
                 assert!(!html.contains("<svg"), "{access:?} {page:?}");
@@ -583,7 +583,7 @@ mod tests {
     fn each_state_says_what_it_is() {
         // Signed out, each page says what it is for, with one Sign in
         // that comes back to it (sparkhill decision 0008 item 9).
-        for page in Page::ALL {
+        for &page in Page::ALL {
             let html = render_at(Access::SignedOut, page);
             assert!(
                 html.contains(&format!("<h1>{}</h1>", page.name())),
@@ -608,7 +608,7 @@ mod tests {
         );
         // An expert not past the agreement sees only the agreement, on
         // every page.
-        for page in Page::ALL {
+        for &page in Page::ALL {
             let html = render_at(new_expert(), page);
             assert!(html.contains(">I agree</button>"), "{page:?}");
             assert!(html.contains("The expert agreement"), "{page:?}");
@@ -628,7 +628,7 @@ mod tests {
     #[test]
     fn no_page_links_to_a_forge() {
         for access in [expert(true, 1), Access::SignedOut, stranger()] {
-            for page in Page::ALL {
+            for &page in Page::ALL {
                 let html = render_at(access.clone(), page);
                 assert!(!html.contains("github"));
                 assert!(!html.contains("gitlab"));

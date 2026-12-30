@@ -353,7 +353,7 @@ impl View {
 
     /// Every view, for the tests that check each has words and a route.
     #[cfg(test)]
-    pub const ALL: [View; 28] = [
+    pub const ALL: &[View] = &[
         View::Personas,
         View::Letter,
         View::Word,
@@ -650,7 +650,7 @@ mod tests {
         };
         assert_eq!(expert.name(), "Expert");
         assert_eq!(expert.initial(), "E");
-        for view in View::ALL {
+        for &view in View::ALL {
             assert!(!view.name().is_empty() && !view.caption().is_empty());
         }
     }

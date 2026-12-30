@@ -39,7 +39,7 @@ fn write(dir: &Path, lastmod: &str) -> Result<(), Box<dyn std::error::Error>> {
     fs::write(dir.join("robots.txt"), site::robots())?;
     fs::write(dir.join("sitemap.xml"), site::sitemap(lastmod))?;
     fs::write(dir.join("llms.txt"), site::llms())?;
-    for (route, _) in site::ROUTES {
+    for &(route, _) in site::ROUTES {
         fs::write(
             dir.join(format!("{route}.html")),
             site::route_page(&index, route)?,

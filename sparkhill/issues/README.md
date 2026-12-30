@@ -1,49 +1,28 @@
 # Epic notes
 
+These say each epic's goal and order, not what is done: a finished to-do's
+file is gone, and `git log` has the rest (FTM-106 in
+[files that merge](../../standards/docs/files-that-merge.md)).
+
 ## Work order: each actor's features before cleanup
 
 Jim (2026-12-20): "I want to get all the functionality for each actor
 in before cleanup or chores work." He approved this order the same day.
-The to-dos in step 1 and step 2 have `priority: priority`. Everything else
-stays `backlog`.
 
 Jim (2026-12-20): "Lets not put a hard block on lawyers but rather put
 things behind feature flags that experts can enable." Learner sharing
-(rights phase 3) and schools are built and shipped behind per-user flags
-that Blue Eel's experts can turn on. The lawyer review
+(rights phase 3) and schools stay behind per-user flags that Blue Eel's
+experts can turn on. The lawyer review
 ([HUM-EQXE](../../issues/human/review-blue-eel-guardian-consent-with-a-lawyer.md))
-informs when they go on for everyone. The flags and personas they
-need are built (2026-12-23).
+informs when they go on for everyone.
 
-1. Ready now. Work these one at a time, because each one changes the API Worker.
-   The `blue-eel-journeys-*` to-dos are the way in for each actor
-   ([decision 0008](../docs/decisions/0008-journeys-by-actor.md); Jim,
-   2026-12-20: the flows "need to be seamless"; the one sign-in and
-   welcome page, items 3, 4 and 9 and the reload half of 10, are built):
-   1. Guardian: rights phase 1, the guardian's first run (Set up your
-      family, decision 0008 item 5) and invitations (`/join`, the second
-      guardian's) are built; rights phase 3 and schools add their kinds.
-   2. Expert: the expert's first run (decision 0008 item 7) is built.
-   3. Guardian: rights phase 2, data rights, is built (the **Data**
-      page).
-   4. Guardian, expert and learner sharing: rights phase 3's API
-      and Blue Eel pages and the signed consent form are built, and
-      decision 0005's device sharing is retired (2026-12-22), and grant
-      holders see the practice their grant keeps (2026-12-22).
-      `LEARNER_SHARING` can turn on; the same pull request changes the
-      `sharing-stays-shut-live` eval in [evals.toml](../evals.toml) to expect 401.
-   5. Expert: the [expert feedback](#expert-feedback) build-out, phases
-      1 to 4 in order (Jim, 2026-12-22: the Bevy experiment and the other
-      experts' to-dos wait for real feedback from the experts).
-   6. Guardian: rights phase 4, retention and guardian emails, is built
-      (2026-12-22).
-   7. Educator: schools, behind the `school_accounts` flag, are built
-      (2026-12-23), with practice at school and the class's progress.
-      (Educators, programs and the educator's first run landed
-      2026-12-22.)
+1. Expert: the [expert feedback](#expert-feedback) build-out, one at a time,
+   because each one changes the API Worker (Jim, 2026-12-22: the Bevy
+   experiment and the other experts' to-dos wait for real feedback from the
+   experts). Turning on `LEARNER_SHARING` for everyone also changes the
+   `sharing-stays-shut-live` eval in [evals.toml](../evals.toml) to expect 401.
 2. Admin, after auth_sdk is ready:
-   - [Admin in the app](admin-in-app-2-blue-eel.md): auth_sdk's part is built
-     (2026-12-24).
+   - [Admin in the app](admin-in-app-2-blue-eel.md).
 3. Waiting on people or on other projects. No agent can start these yet:
    - Waiting on the domain experts, who join through the app (they ask
      to join, the admin approves under **Experts**); the
@@ -84,18 +63,17 @@ changes the API Worker):
 1. Questions for the experts: questions kept in the repo
    ([`docs/expert-questions.toml`](../docs/expert-questions.toml)),
    answered in the app under **Questions**, each tied to the to-do it
-   unblocks (SPRK-024; done 2026-12-22).
+   unblocks (SPRK-024).
 2. Notes on the practice: a note from any practice page opened from the
-   Practice lab, with the modes attached (SPRK-025; done 2026-12-23).
-3. **Start here**, one page that walks a new expert through it (SPRK-026;
-   done 2026-12-23), then **What's new**: counts of new
-   questions, answers and notes (SPRK-030; done 2026-12-23). Beside them,
-   the scorecard on **Tracings** counts the uploads (SPRK-031; done
-   2026-12-23).
+   Practice lab, with the modes attached (SPRK-025).
+3. **Start here**, one page that walks a new expert through it (SPRK-026),
+   then **What's new**: counts of new questions, answers and notes
+   (SPRK-030). Beside them, the scorecard on **Tracings** counts the
+   uploads (SPRK-031).
 4. Outcomes reach the work: agents read notes, answers and outcomes,
    without names, through the shared agent read API with a 1-hour grant
    the admin approves ([feedback decision 0001](../../feedback/docs/decisions/0001-two-kinds-of-feedback-and-the-agent-read-api.md);
-   SPRK-032; done 2026-12-23). The words stay stored in Blue Eel. Then
+   SPRK-032). The words stay stored in Blue Eel. Then
    [the counts reach pane](blue-eel-expert-counts-reach-pane.md), with
    evals for a question or an answer that waits too long.
 5. Later, [on the feedback platform](blue-eel-expert-feedback-on-the-platform.md):

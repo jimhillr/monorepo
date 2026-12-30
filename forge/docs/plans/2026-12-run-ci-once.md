@@ -177,11 +177,12 @@ project.
 
 The gate lands a change on top of whatever main is then, so the landing
 tree is not the tested tree. That is true today too. Rule: a result for
-the head still holds for project P when main's changes since `base`
-don't affect P (the same `affected.sh` logic PR CI uses). For a project
-both sides affect, the gate needs a result for the landing tree, which
-any runner can make because `git merge-tree --write-tree` gives the same
-tree everywhere. Trunk CI catches anything left.
+the head still holds, however far main moved, unless the change really
+conflicts. The gate asks for no second run
+([decision 0023](../decisions/0023-fix-main-fast-not-more-checks.md), Jim,
+2026-12-30). For a project both sides affect (the `affected.sh` logic PR
+CI uses), main is checked once after the landing, and repaired quickly if
+it broke.
 
 ## Reusing results across changes (later)
 
@@ -224,7 +225,7 @@ Each phase is a to-do in `forge/issues/` (epic "Run CI once").
 3. **Gate honors results.** Protected paths, re-check draws, top-ups,
    revocation; the results API posts one `jimhillr/checks` status to both
    forges and the `CI` ruleset requires it (infra).
-4. **Moved-main rule** with merge-tree results.
+4. **Moved-main rule**: record the overlap at landing, and check main after it.
 5. **Reuse by project inputs.**
 
 ## Cost at scale

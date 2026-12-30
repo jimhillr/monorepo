@@ -177,8 +177,11 @@ procedures live as [Agent Skills](https://agentskills.io) in `.agents/skills/`
   generated from a folder, never hand-edited; code files do one job with
   a few functions, and a CLI registers each subcommand in its own module
   instead of one big `match`; a README links to a folder instead of
-  keeping an append-only table. Splitting today's offenders is tracked
-  in `chores/issues/` and `standards/issues/`.
+  keeping an append-only table; and a list that grows never states its own
+  length (Jim, 2026-12-30: "do everything we can to design our files to
+  reduce merge conflicts"). The rules (FTM IDs), and the survey of what
+  collides, are in
+  [standards/docs/files-that-merge.md](standards/docs/files-that-merge.md).
 
 ## Project rules and notes
 

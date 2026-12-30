@@ -24,7 +24,7 @@ use std::{fmt, fs};
 /// head. `index.html` and `404.html` are the home and wrong-page screens;
 /// `site_files` writes the rest, one per route
 /// (`../blue_eel_cloudflare/src/site.rs`, `ROUTES`).
-pub const PAGES: [(&str, &str, Head); 39] = [
+pub const PAGES: &[(&str, &str, Head)] = &[
     ("index.html", "/", page_head::HOME),
     ("letter.html", "/letter", page_head::LETTER),
     ("word.html", "/word", page_head::WORD),
@@ -237,7 +237,7 @@ pub fn fill(page: &str, head: Head, body: &str) -> Result<String, Error> {
 /// When a page is missing, can't be read or written, or lacks a part
 /// [`fill`] needs.
 pub fn bundle(dir: &Path) -> Result<(), Error> {
-    for (file, path, head) in PAGES {
+    for &(file, path, head) in PAGES {
         let at = dir.join(file);
         let name = at.display().to_string();
         let page = fs::read_to_string(&at).map_err(|e| Error::Io(name.clone(), e))?;
@@ -277,13 +277,13 @@ mod tests {
     #[test]
     fn every_route_and_the_wrong_page_is_prerendered() {
         // The routes the router has, each with a page.
-        for (_, path, _) in PAGES {
+        for &(_, path, _) in PAGES {
             let route: crate::Route = path.parse().unwrap_or_else(|_| panic!("{path}"));
             if path == "/no-such-page" {
                 assert!(matches!(route, crate::Route::NotFound { .. }));
             }
         }
-        let words: [&[&str]; 39] = [
+        let words: &[&[&str]] = &[
             &[
                 ">Blue Eel</h1>",
                 ">Writing made simple!</h2>",
@@ -367,7 +367,7 @@ mod tests {
             let html = markup(path);
             assert!(html.contains("<header"), "{path} has no header");
             assert!(html.contains(">Blue Eel</a>"), "{path}");
-            for word in words {
+            for word in *words {
                 assert!(html.contains(word), "{path} lacks {word}: {html}");
             }
             assert_eq!(html.matches("<h1").count(), 1, "{path}: {html}");
@@ -376,7 +376,7 @@ mod tests {
 
     #[test]
     fn the_prerender_takes_no_input_and_runs_no_script() {
-        for (_, path, _) in PAGES {
+        for &(_, path, _) in PAGES {
             let html = markup(path);
             let buttons = html.matches("<button").count();
             assert!(buttons >= 2, "{path} lost the header buttons");
@@ -399,7 +399,7 @@ mod tests {
     fn each_page_gets_its_own_head_and_body() {
         let index = bundled();
         assert_eq!(index.matches(PLACEHOLDER).count(), 1);
-        for (_, path, head) in PAGES {
+        for &(_, path, head) in PAGES {
             let page = fill(&index, head, &markup(path)).unwrap_or_else(|e| panic!("{path}: {e}"));
             assert!(page.contains(&format!("<title>{}</title>", head.title)));
             assert!(page.contains(&format!(
@@ -434,7 +434,7 @@ mod tests {
         let arg = dir.display().to_string();
         // A bundle with no pages fails and says which.
         assert_eq!(run(std::slice::from_ref(&arg)), 1);
-        for (file, _, _) in PAGES {
+        for &(file, _, _) in PAGES {
             fs::write(dir.join(file), bundled()).unwrap_or_else(|e| panic!("{e}"));
         }
         assert_eq!(run(std::slice::from_ref(&arg)), 0);

@@ -42,7 +42,7 @@ fn it_writes_the_search_and_agent_files_and_a_page_per_route() {
     assert!(read(&dir.join("robots.txt")).contains(&format!("Sitemap: {ORIGIN}/sitemap.xml")));
     assert!(read(&dir.join("sitemap.xml")).contains("<lastmod>2026-12-09</lastmod>"));
     assert!(read(&dir.join("llms.txt")).contains("Blue Eel"));
-    for (route, _) in ROUTES {
+    for &(route, _) in ROUTES {
         let page = read(&dir.join(format!("{route}.html")));
         assert!(
             page.contains(&format!(

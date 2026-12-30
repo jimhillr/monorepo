@@ -30,7 +30,7 @@ pub enum Runs {
 }
 
 /// Every job **Run now** can start: only checks that change nothing.
-pub const STARTABLE: [(&str, Runs); 7] = [
+pub const STARTABLE: &[(&str, Runs)] = &[
     (USAGE, Runs::Engine),
     (BILLING, Runs::Engine),
     (DEPENDENCY_AUDIT, Runs::Engine),
@@ -43,7 +43,7 @@ pub const STARTABLE: [(&str, Runs); 7] = [
 /// The startable job called `name`, and where it runs.
 #[must_use]
 pub fn startable(name: &str) -> Option<(&'static str, Runs)> {
-    STARTABLE.into_iter().find(|(job, _)| *job == name)
+    STARTABLE.iter().copied().find(|(job, _)| *job == name)
 }
 
 /// The route that starts `job`.
@@ -147,7 +147,7 @@ mod tests {
 
     #[test]
     fn only_listed_jobs_can_be_started() {
-        for (job, runs) in STARTABLE {
+        for &(job, runs) in STARTABLE {
             assert_eq!(target(&run_url(job)), Some((job, runs)));
         }
         for bad in [
@@ -175,7 +175,7 @@ mod tests {
             .map(|(list, _)| list)
             .unwrap_or_default();
         let runner = include_str!("../../../operate/job_runner/src/start.rs");
-        for (job, runs) in STARTABLE {
+        for &(job, runs) in STARTABLE {
             let quoted = format!("\"{job}\"");
             match runs {
                 Runs::Engine => assert!(list.contains(&quoted), "{job}"),

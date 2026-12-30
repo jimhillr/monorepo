@@ -158,3 +158,12 @@ them provider-agnostic over time.
   any new pins there.
 - **CI on `main` may be red.** Judge a PR by whether the projects it changes
   pass, not by the overall status.
+- **Fix a broken `main` fast; don't add checks to prevent it (Jim,
+  2026-12-30).** "We have to balance perfection in pre merge checks with ci
+  cost and merge velocity. i am okay with the occasional conflict as long as
+  we can fix it quickly if the benefit is reduced ci cost." A new check
+  before merge says what it would have caught and its minutes per change; if
+  a quick repair does the job, don't add it. A repair of `main` goes ahead
+  of other work, with 20 minutes as the target. Checks that protect users
+  stay whatever they cost
+  ([decision 0023](docs/decisions/0023-fix-main-fast-not-more-checks.md)).

@@ -113,7 +113,7 @@ mod tests {
             "{live:?}"
         );
         // The cleanup has a light but no button: it deletes.
-        for job in run::STARTABLE.into_iter().chain(["retire-resources"]) {
+        for job in run::STARTABLE.iter().copied().chain(["retire-resources"]) {
             assert!(live.contains(&Some(job)), "{job} has no live cron");
         }
     }

@@ -66,19 +66,20 @@ hardening steps are:
 
 The gate builds one commit, main plus the squashed patch, and pushes it to
 both forges, so MR branches are never rebased (Jim, 2026-11-29). Their CI
-ran on an older main, so these controls decide when a change needs a fresh
-run first. Jim, 2026-11-30: "Maybe some heuristics around how long the
+ran on an older main, so two changes that each pass can break main together.
+That is repaired quickly rather than prevented with more checks
+([decision 0023](decisions/0023-fix-main-fast-not-more-checks.md)). Jim, 2026-11-30: "Maybe some heuristics around how long the
 branch has been deviated from main, or what files are changed compared to
 main, etc..." Epic `Land safety`, in order:
 
-1. [Divergence limits](issues/land-safety-divergence-limits.md): commits
-   behind and hours since the base, past which a change is held.
+1. [How far behind](issues/land-safety-divergence-limits.md): record commits
+   behind and hours since the base.
 2. [File overlap](issues/land-safety-file-overlap.md): the change touches
    files main changed since its base.
-3. [Fresh CI on the landing commit](issues/land-safety-fresh-ci.md): test
-   exactly the commit that will land, then land that same SHA.
-4. [Checks after landing](issues/land-safety-post-land-checks.md): a red
-   main stops landings, and the data tunes the limits.
+3. [Check after an overlapping landing](issues/land-safety-fresh-ci.md): run
+   the overlapped projects on main, once.
+4. [Repair main fast](issues/land-safety-post-land-checks.md): a broken main
+   gets its repair started at once, within 20 minutes in all.
 
 ## Long term: return GitHub to a private repository
 

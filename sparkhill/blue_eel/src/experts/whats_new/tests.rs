@@ -54,7 +54,7 @@ fn the_apps_wire_types_are_the_workers() {
 
 #[test]
 fn only_questions_and_feedback_say_what_is_new() {
-    for view in View::ALL {
+    for &view in View::ALL {
         let expected = match view {
             View::Questions => Some("2 new".to_owned()),
             View::Feedback => Some("1 new".to_owned()),

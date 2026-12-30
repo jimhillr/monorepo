@@ -10,7 +10,7 @@ pub const RUN_PREFIX: &str = "/run";
 /// The jobs that may be started by hand: those that only read and write
 /// their own report, and are switched on. `retire-resources` deletes things,
 /// so it is never here.
-pub const STARTABLE: [&str; 4] = [
+pub const STARTABLE: &[&str] = &[
     "dependency-audit",
     "free-tier-usage",
     "billing-check",
@@ -41,7 +41,7 @@ pub fn ask(method: &str, path: &str) -> Ask {
     else {
         return Ask::NotFound;
     };
-    match STARTABLE.into_iter().find(|job| *job == name) {
+    match STARTABLE.iter().copied().find(|job| *job == name) {
         None => Ask::NotFound,
         Some(_) if method != "POST" => Ask::WrongMethod,
         Some(job) => Ask::Run(job),
@@ -121,7 +121,7 @@ mod tests {
             .find(|l| l.starts_with("crons = "))
             .unwrap_or_default();
         let live: Vec<_> = crons.split('"').filter_map(crate::job_for_cron).collect();
-        for job in STARTABLE {
+        for &job in STARTABLE {
             assert!(live.contains(&job), "{job} is not switched on");
         }
     }

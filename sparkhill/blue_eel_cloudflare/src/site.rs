@@ -16,7 +16,7 @@ pub const ORIGIN: &str = "https://blue-eel.jimhillr.com";
 /// `<route>.html` (tests/config.rs checks this matches `../blue_eel`'s
 /// router), with whether it belongs in the sitemap. The congratulations
 /// screen is reached only by finishing a level, so it isn't listed.
-pub const ROUTES: [(&str, bool); 37] = [
+pub const ROUTES: &[(&str, bool)] = &[
     ("letter", true),
     ("word", true),
     ("capital", true),
@@ -118,7 +118,7 @@ pub fn sitemap(lastmod: &str) -> String {
 /// The views a guest's left bar lists (sparkhill decision 0007 item 2), in
 /// its order, each as its name, route and what it is for. `llms.txt` lists
 /// them all; tests/config.rs checks they match `../blue_eel/src/actor.rs`.
-pub const GUEST_VIEWS: [(&str, &str, &str); 8] = [
+pub const GUEST_VIEWS: &[(&str, &str, &str)] = &[
     ("Letter Practice", "letter", "trace lowercase letters"),
     ("Word Practice", "word", "trace short words"),
     ("Capital Practice", "capital", "trace capital letters"),
@@ -313,7 +313,7 @@ mod tests {
                 "llms.txt should link {name}"
             );
             assert!(
-                ROUTES.iter().any(|(r, _)| *r == route),
+                ROUTES.iter().any(|(r, _)| r == route),
                 "{route} should be one of the app's routes"
             );
         }

@@ -7,8 +7,14 @@ order: 40
 added: 2026-11-30
 ---
 
-Jim, 2026-11-30: "can we put in the long term roadmap some additional controls to try and make this safer. Maybe some heuristics around how long the branch has been deviated from main, or what files are changed compared to main, etc..."
+Get a broken `main` repaired within 20 minutes ([forge decision 0023](../decisions/0023-fix-main-fast-not-more-checks.md)); on 2026-12-29 it took 53, about 37 of them writing the repair and waiting for its checks.
 
-Watch main after each landing: run the changed projects' CI on the new main commit, and if it fails, stop the coordinator (stopped, which only a person clears) and open a FIX issue naming the landing commit, so a bad combination never piles up more landings. Also record, per landing, how far it had diverged and whether it overlapped, so the limits in land-safety-divergence-limits can be tuned from real failures.
+- When [the check after landing](land-safety-fresh-ci.md) or a deploy finds `main` broken, open a `fix` issue naming the landings, and start its repair ahead of other work.
+- Other landings go on. Hold only changes to the broken projects, whose checks would fail anyway.
+- Measure where a repair's time goes. Its checks should be the broken projects only; pane's shared crates pull in more.
+- Once `main` is repaired, deploy what the broken landings left behind. On 2026-12-29 Blue Eel's deploy waited for its next landing.
+- Record each break's cause and minutes to repair, and lay the files out better where that would have prevented it ([files that merge](../../../standards/docs/files-that-merge.md)).
 
-Done when a red main after a landing stops further landings within one coordinator run and says why.
+Whether the reviewer App may approve a repair that only restores `main` is Jim's to decide: ask him with a few measured repairs.
+
+Done when a broken `main` is noticed without a person or another change's CI finding it, and the last five repairs took under 20 minutes.

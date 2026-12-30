@@ -186,7 +186,7 @@ pub fn PageHead(head: Head) -> Element {
 mod tests {
     use super::*;
 
-    const ALL: [Head; 37] = [
+    const ALL: &[Head] = &[
         SEND_FEEDBACK,
         ASK_FOR_HELP,
         SUPPORT_REQUEST,

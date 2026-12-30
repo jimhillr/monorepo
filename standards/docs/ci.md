@@ -27,6 +27,10 @@ hand, in review, until their issue lands.
 
 Nightly runs are exempt from CI-101 and CI-102, not from CI-103.
 
+A new check before merge has to earn its minutes, and `main` breaking now
+and then is fine when it is repaired quickly
+([forge decision 0023](../../forge/docs/decisions/0023-fix-main-fast-not-more-checks.md)).
+
 ## What runs where (CI-2xx)
 
 | Rule | What it says | Enforcer | Status |

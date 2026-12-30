@@ -7,8 +7,8 @@ order: 30
 added: 2026-11-30
 ---
 
-Jim, 2026-11-30: "can we put in the long term roadmap some additional controls to try and make this safer. Maybe some heuristics around how long the branch has been deviated from main, or what files are changed compared to main, etc..."
+Check `main` right after a landing that overlapped another, instead of holding the change for a fresh run first ([forge decision 0023](../decisions/0023-fix-main-fast-not-more-checks.md)). Jim, 2026-12-30: "we have to balance perfection in pre merge checks with ci cost and merge velocity. i am okay with the occasional conflict as long as we can fix it quickly if the benefit is reduced ci cost." This replaces the earlier plan here, to run CI on the landing commit before it lands.
 
-When a divergence limit or a file overlap trips (land-safety-divergence-limits, land-safety-file-overlap), test exactly what will land: have the gate job build the landing commit (main plus the squashed patch, as chores land does) on a gate branch, run the changed projects' CI on it in GitHub Actions, and land that same commit only when it is green. Its SHA is then the one both forges get, so the tested commit and the landed one are identical.
+Two changes that each pass can break `main` together, as [#2413](https://github.com/jimhillr/monorepo/pull/2413) and [#2414](https://github.com/jimhillr/monorepo/pull/2414) did on 2026-12-29. When a landing's record says it overlapped ([moved main](../../issues/ci-results-phase-4-moved-main.md)), run the audit and compile the overlapped projects with their tests, on `main`, once. A landing that overlapped nothing gets no run. [The survey](../research/2026-12-file-collisions.md) puts landings that overlap on the same lines at about 1 in 13; overlap by project is more common, so measure its minutes for a week before leaving it on, and narrow it to shared files if it costs more than a few minutes a day.
 
-Done when a held change gets its fresh run without anyone pushing to its branch, and lands only on green.
+Done when a pair like #2413 and #2414 shows as a broken `main`, naming both, within 10 minutes of the second landing, and a landing with no overlap costs nothing.

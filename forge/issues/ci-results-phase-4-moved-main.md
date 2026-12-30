@@ -7,4 +7,10 @@ order: 40
 added: 2026-12-20
 ---
 
-Moved-main rule ([plan](../docs/plans/2026-12-run-ci-once.md) phase 4). A result for the head holds for a project only when main's changes since the result's base don't affect that project (`affected.sh` logic); otherwise the gate asks for a result on the landing tree from `git merge-tree --write-tree`. Done when a change whose base is behind main on an affected project gets a landing-tree run before it lands. The audit is part of this: Pull Request CI runs it on the branch merged with `main` as of that run, and nothing runs it again on the landing tree, so two changes that each passed can still break a repo-wide rule together (such as both claiming one Worker, NAM-203) until the next PR's CI shows it.
+What a result means once `main` has moved ([plan](../docs/plans/2026-12-run-ci-once.md) phase 4), under [forge decision 0023](../docs/decisions/0023-fix-main-fast-not-more-checks.md) (Jim, 2026-12-30: "i am okay with the occasional conflict as long as we can fix it quickly if the benefit is reduced ci cost").
+
+A result for a change's head counts when it lands, however far `main` has moved, unless the change really conflicts. The gate asks for no run on the landing tree. It only records, for each landing, which projects both the change and `main` had touched since the result's base (`affected.sh` logic); [the check after landing](../docs/issues/land-safety-fresh-ci.md) reads that list.
+
+The same gap covers repo-wide audit rules, such as two changes both claiming one Worker (NAM-203): the check after landing runs the audit too, instead of leaving it for the next change's CI to show.
+
+Done when a green change behind `main` lands with no extra run, and its landing record names the projects that overlapped.
