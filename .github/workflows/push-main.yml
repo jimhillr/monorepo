@@ -12,6 +12,33 @@ name: Push Main CI/CD
   push:
     branches:
       - main
+    # A landing of documents only deploys nothing, so it starts no run: the
+    # list is pull-request-ci.yml's (forge decision 0024).
+    paths:
+      - '**'
+      - '!**/issues/**/*.md'
+      - '!**/docs/**/*.md'
+      - '!**/AGENTS.md'
+      - '!**/CONTRIBUTING.md'
+      - '!**/README.md'
+      # Read by a build, a test or an eval.
+      - '.github/**'
+      - '**/tests/**'
+      - '**/fixtures/**'
+      - '**/requirements.md'
+      - '**/docs/privacy/**'
+      - '**/docs/user/**'
+      - 'docs/reviews/**'
+      - 'infra/docs/domains/**'
+      - 'AGENTS.md'
+      - 'README.md'
+      - 'bear_down/docs/team-cries.md'
+      - 'cahokia/cloudflare/README.md'
+      - 'design_system/docs/contrast.md'
+      - 'sparkhill/docs/tracing-scorecard.md'
+      - 'standards/docs/naming.md'
+      - 'standards/docs/project-isolation.md'
+      - 'standards/docs/runbooks/blue-eel-parent-outside-the-account.md'
   # Run by hand with no inputs to check and deploy every project. To roll
   # back, give one project and the ref (commit SHA or tag) to redeploy.
   # Only commits on main go live (AGENTS.md): a ref that isn't on main is

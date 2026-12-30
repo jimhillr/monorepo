@@ -76,6 +76,7 @@ cargo run --quiet --manifest-path chores/Cargo.toml -- next-task \
 - **Held and low projects:** skips projects with `status = "hold"` and takes only priority fixes and user hazards from `status = "low"` ones in [priorities.toml](../priorities.toml) ([format](priorities.md)).
 - **Product share `>= 50%`:** prefers product-plane issues whenever working threads plus the last 7 days of `main` merges put products below half ([decision 0013](../../standards/docs/decisions/0013-credit-window-scheduler.md#product-share-2026-11-28)).
 - **Conflict avoidance:** picks at most one issue per project/epic so parallel PRs stay independent.
+- **Batches:** each pick names the project's next to-dos (`batch`, `--batch <n>`, 3 in all by default) for the same thread and PR. Give the worker all of them, and pass all of them to `--skip` while it works. A user hazard goes alone.
 - **Live claims:** with `--claims`, also leaves out issues and projects held on the `claims` data branch ([genai decision 0003](decisions/0003-claims-in-the-repo.md)); a worker claims its pick with `chores claims claim <project> --item <issue>`. Skills adopt it in [this issue](../issues/agents-claim-projects-in-skills.md).
 
 `genai bootstrap` pairs each candidate task with an explicit worker model from `genai/agents/<id>.toml`:

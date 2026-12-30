@@ -61,6 +61,14 @@ product's card runs the site's CI.
 
 ### Docs don't build
 
+A pull request or landing of documents only starts no workflow at all (Jim,
+2026-12-30, [forge decision 0024](../../forge/docs/decisions/0024-no-ci-for-docs-only-changes.md)).
+The list is `paths:` in `pull-request-ci.yml` and `push-main.yml`, the same as
+`CI_PATHS` in [ci_paths.rs](../../forge/ci/gate/src/ci_paths.rs), and a
+document that a build or test reads is on it. When you add such a reader, add
+its document in all three places; `jimhillr/workflow_tests` fails until you
+do. The rest of this section is about documents in a change that has code too.
+
 Jim, 2026-12-08: "we should not do code builds if only docs change, with the
 exception of any .md files that are used in buildable artifacts like user
 docs or docs that become generated static web content." A docs file is one
@@ -289,3 +297,4 @@ build the game for players, through `standards/scripts/bevy-release.sh`:
 | 2026-12-06 | After one gate landing, main deploys what the PR checked instead of re-running `ci` (`chores main-deploy`); batch landings and the nightly run keep the full `ci`. |
 | 2026-12-08 | A docs-only change builds nothing; docs read by a build are derived from `include_str!` or declared on `# affected-by:` lines ("Docs don't build"). |
 | 2026-12-24 | A new push to a pull request skips the projects that passed on an earlier push with the same inputs (`chores ci-reuse`), and main accepts those passes on the same terms. |
+| 2026-12-30 | A change of documents only starts no run on a pull request or on main ([forge decision 0024](../../forge/docs/decisions/0024-no-ci-for-docs-only-changes.md)). |

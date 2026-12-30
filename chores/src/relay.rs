@@ -81,6 +81,55 @@ pub fn push_args(url: &str, branch: &str, delete: bool, named: bool) -> Vec<Stri
     vec!["push".into(), "--quiet".into(), url.to_string(), refspec]
 }
 
+/// Whether nothing but documents changed, so PR CI, which scans for secrets,
+/// may not run (forge decision 0024). Wider than the gate's list on purpose:
+/// a scan too many costs a second.
+fn only_documents(changed: &str) -> bool {
+    let mut files = changed.lines().filter(|l| !l.is_empty()).peekable();
+    files.peek().is_some()
+        && files.all(|f| {
+            Path::new(f)
+                .extension()
+                .is_some_and(|e| e.eq_ignore_ascii_case("md"))
+        })
+}
+
+/// SEC-001 before a push of documents only: no CI scans them later, so here a
+/// missing gitleaks is an error, as it is in CI.
+fn scan_documents(root: &Path, rev: &str) -> Result<()> {
+    let git = |args: &[&str]| -> Result<String> {
+        let out = Command::new("git").current_dir(root).args(args).output()?;
+        if !out.status.success() {
+            bail!(
+                "git {} failed; run `git fetch origin main` and push again: {}",
+                args.join(" "),
+                String::from_utf8_lossy(&out.stderr).trim()
+            );
+        }
+        Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
+    };
+    let base = git(&["merge-base", "origin/main", rev])?;
+    // A moved file counts under both names.
+    let changed = git(&["diff", "--name-only", "--no-renames", &base, rev])?;
+    if !only_documents(&changed) {
+        return Ok(());
+    }
+    let ok = Command::new(root.join("standards/scripts/secrets-check.sh"))
+        .current_dir(root)
+        .args(["range", &base, rev])
+        .env("CI", "1")
+        .status()
+        .context("running secrets-check.sh")?
+        .success();
+    if !ok {
+        bail!(
+            "not pushed: this change is documents only, so no CI scans it for secrets, and the scan here failed (above)"
+        );
+    }
+    println!("relay: documents only, scanned for secrets");
+    Ok(())
+}
+
 fn git_push(root: &Path, branch: &str, delete: bool, named: bool) -> Result<bool> {
     check_branch(branch)?;
     let base = secrets_url();
@@ -93,6 +142,7 @@ fn git_push(root: &Path, branch: &str, delete: bool, named: bool) -> Result<bool
         } else {
             "HEAD".to_string()
         };
+        scan_documents(root, &rev)?;
         if !relay_lfs::push(root, &rev, &relay_lfs::lfs_url(&base), key.as_deref())? {
             eprintln!(
                 "relay: the LFS store didn't take the branch's big files, so the branch isn't pushed"
@@ -380,6 +430,14 @@ pub fn run(action: ChangeAction) -> Result<ExitCode> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_documents_is_only_md_files() {
+        assert!(only_documents("a/issues/x.md\nAGENTS.md\n"));
+        assert!(!only_documents("a/x.md\na/x.rs"));
+        assert!(!only_documents(".github/workflows/x.yml"));
+        assert!(!only_documents(""));
+    }
 
     #[test]
     fn status_asks_the_gate_about_the_head() {

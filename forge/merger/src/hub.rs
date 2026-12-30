@@ -107,12 +107,43 @@ pub const FILE_PAGES: u32 = 30;
 /// runs exists, `REQUIRED_CHECK` from GitHub Actions is missing, or any
 /// check's latest run is still running or ended unsuccessfully.
 pub fn checks_green(runs: &Value) -> Result<(), String> {
+    checks_pass(runs, true)
+}
+
+/// [`checks_green`] for a change CI never runs for, because every file in
+/// it is a document no code reads (`ci_gate::ci_paths`, forge decision
+/// 0024): no check has to exist, but one that ran must still have finished
+/// and passed. A `REQUIRED_CHECK` skipped while the change was a draft
+/// doesn't count against it.
+///
+/// # Errors
+///
+/// Returns a wait reason as [`checks_green`] does, except for a missing or
+/// skipped `REQUIRED_CHECK`.
+pub fn checks_green_without_ci(runs: &Value) -> Result<(), String> {
+    checks_pass(runs, false)
+}
+
+/// Whether `REQUIRED_CHECK` never ran on the commit: absent, or only
+/// skipped. Only then is it worth reading whether the change gets CI.
+#[must_use]
+pub fn ci_never_ran(runs: &Value) -> bool {
+    let list = runs
+        .get("check_runs")
+        .and_then(Value::as_array)
+        .map_or(&[][..], Vec::as_slice);
+    !latest_runs(list)
+        .iter()
+        .any(|r| s(r, "name") == Some(REQUIRED_CHECK) && s(r, "conclusion") != Some("skipped"))
+}
+
+fn checks_pass(runs: &Value, needs_ci: bool) -> Result<(), String> {
     let list = runs
         .get("check_runs")
         .and_then(Value::as_array)
         .map_or(&[][..], Vec::as_slice);
     let total = runs.get("total_count").and_then(Value::as_u64).unwrap_or(0);
-    if list.is_empty() {
+    if list.is_empty() && needs_ci {
         return Err("no checks have run on the head yet".into());
     }
     if usize::try_from(total) != Ok(list.len()) {
@@ -123,7 +154,7 @@ pub fn checks_green(runs: &Value) -> Result<(), String> {
         s(r, "name") == Some(REQUIRED_CHECK)
             && r.get("app").and_then(|a| s(a, "slug")) == Some("github-actions")
     });
-    if !required {
+    if needs_ci && !required {
         return Err(format!("no {REQUIRED_CHECK} check from GitHub Actions yet"));
     }
     for r in latest {
@@ -131,7 +162,8 @@ pub fn checks_green(runs: &Value) -> Result<(), String> {
         if s(r, "status") != Some("completed") {
             return Err(format!("{name} is still running"));
         }
-        let is_required = name == REQUIRED_CHECK
+        let is_required = needs_ci
+            && name == REQUIRED_CHECK
             && r.get("app").and_then(|a| s(a, "slug")) == Some("github-actions");
         let passed = if is_required {
             s(r, "conclusion") == Some("success")
@@ -146,6 +178,20 @@ pub fn checks_green(runs: &Value) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+/// Whether CI never runs for the pull request at `sha`: its whole list of
+/// `files` is documents no code reads (`ci_gate::ci_paths`). `detail` must
+/// be read after `files`: another head there means the files may be of
+/// another commit, so the answer is no.
+#[must_use]
+pub fn gets_no_ci(detail: &Value, sha: &str, files: &[Value]) -> bool {
+    let head = detail.pointer("/head/sha").and_then(Value::as_str);
+    let Some(changed) = detail.get("changed_files").and_then(Value::as_u64) else {
+        return false;
+    };
+    head == Some(sha)
+        && ci_gate::github::paths(files, changed).is_ok_and(|p| ci_gate::ci_paths::no_ci(&p))
 }
 
 /// Whether some check's latest run on the commit hasn't finished yet, so
@@ -452,6 +498,54 @@ mod tests {
             .is_err()
         );
         assert!(checks_green(&json!({"total_count": 101, "check_runs": [ci()]})).is_err());
+    }
+
+    #[test]
+    fn only_a_whole_list_of_documents_gets_no_ci() {
+        let doc = json!({"filename": "forge/issues/a.md"});
+        let code = json!({"filename": "forge/src/a.rs"});
+        let moved = json!({"filename": "forge/docs/a.md", "previous_filename": "forge/src/a.rs"});
+        let detail = |n: u64, head: &str| json!({"changed_files": n, "head": {"sha": head}});
+        assert!(gets_no_ci(&detail(1, "h"), "h", std::slice::from_ref(&doc)));
+        assert!(!gets_no_ci(
+            &detail(1, "newer"),
+            "h",
+            std::slice::from_ref(&doc)
+        ));
+        assert!(!gets_no_ci(
+            &detail(2, "h"),
+            "h",
+            std::slice::from_ref(&doc)
+        ));
+        assert!(!gets_no_ci(&detail(2, "h"), "h", &[doc, code]));
+        assert!(!gets_no_ci(&detail(1, "h"), "h", &[moved]));
+        assert!(!gets_no_ci(&detail(0, "h"), "h", &[]));
+        assert!(!gets_no_ci(&json!({"head": {"sha": "h"}}), "h", &[]));
+    }
+
+    /// A change of documents only (`ci_gate::ci_paths`) has no CI to wait for.
+    #[test]
+    fn without_ci_only_checks_that_ran_count() {
+        let done = |name: &str, c: &str| run_at(name, "completed", Some(c), "2026-12-30T10:00:00Z");
+        let none = page(&[]);
+        let skipped = page(&[done(REQUIRED_CHECK, "skipped"), done("ci", "skipped")]);
+        for runs in [&none, &skipped] {
+            assert!(ci_never_ran(runs));
+            assert!(checks_green(runs).is_err());
+            assert_eq!(checks_green_without_ci(runs), Ok(()));
+        }
+        let failed = page(&[done(REQUIRED_CHECK, "failure")]);
+        assert!(!ci_never_ran(&failed));
+        assert!(checks_green_without_ci(&failed).is_err());
+        assert!(checks_green_without_ci(&page(&[done("Lint", "failure")])).is_err());
+        let going = page(&[run_at("Lint", "in_progress", None, "2026-12-30T10:00:00Z")]);
+        assert!(checks_green_without_ci(&going).is_err());
+        assert!(!ci_never_ran(&page(&[run_at(
+            REQUIRED_CHECK,
+            "queued",
+            None,
+            ""
+        )])));
     }
 
     fn run_at(name: &str, status: &str, conclusion: Option<&str>, started_at: &str) -> Value {

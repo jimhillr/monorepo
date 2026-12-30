@@ -25,6 +25,7 @@ c() { cargo run --quiet --manifest-path "$(git rev-parse --show-toplevel)/chores
 c next-task
 c next-task --project cookbook            # scoped to one project
 c next-task --count 5 --exclude pane,epic:Cost check   # one per project, for new threads
+c next-task --batch 5                   # up to 5 to-dos of the project for one PR (3 by default)
 c next-task --skip cookbook/issues/x.md   # an open PR already has it
 c next-task --count 5 --working cookbook,pane,repo   # prefer products while under half
 c next-task --count 5 --claims        # also leave out what live claims hold

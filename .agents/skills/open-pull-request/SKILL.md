@@ -16,7 +16,10 @@ description: Branch, commit, and open a pull request in this monorepo the way it
    can't be installed in your sandbox, follow the fallback in
    `standards/docs/git-hooks.md` and run the CI task by hand. CI on `main`
    may itself be red; judge your change by whether *your* projects pass.
-3. Keep the diff to one issue. Don't commit build output, secrets, or local
+3. Finish several to-dos of the same project in one PR, not a PR each (Jim,
+   2026-12-30; "How much goes in one PR" in
+   `standards/docs/pull-requests.md`), a commit for each. If the change is
+   only documents it gets no CI, so its hooks must run here. Don't commit build output, secrets, or local
    editor settings.
 4. Don't open a new automated-task PR while another agent-authored PR is still
    open; finish that one first.

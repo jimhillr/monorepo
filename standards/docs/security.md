@@ -152,7 +152,7 @@ is owned by the risk domain: [risk decision 0001](../../risk/docs/decisions/0001
 
 | Code | What fails | Where it runs | Since |
 | --- | --- | --- | --- |
-| SEC-001 | A secret in a commit: gitleaks' default rules plus ours in [`.gitleaks.toml`](../../.gitleaks.toml) (PostHog personal keys, Auth0 client secrets). | Pre-commit (the staged diff), pre-push (the pushed commits), PR CI (the **Secret scan** job over the PR's commits, part of **CI result**), and weekly over the whole history (`all-security-scans.yml`). All through [`standards/scripts/secrets-check.sh`](../scripts/secrets-check.sh). | Phase 1, as an error |
+| SEC-001 | A secret in a commit: gitleaks' default rules plus ours in [`.gitleaks.toml`](../../.gitleaks.toml) (PostHog personal keys, Auth0 client secrets). | Pre-commit (the staged diff), pre-push (the pushed commits), PR CI (the **Secret scan** job over the PR's commits, part of **CI result**), `chores creds push` for a change of documents only, which gets no PR CI, and weekly over the whole history (`all-security-scans.yml`). All through [`standards/scripts/secrets-check.sh`](../scripts/secrets-check.sh). | Phase 1, as an error |
 | SEC-002 | `.gitignore` doesn't ignore `.env`, `.dev.vars`, `*.pem`, `*.key`, `*.p12`, `*.jks` or `*.keystore`, or a tracked file is one of them (`*.example` files are allowed). | `//:audit`, through [`standards/scripts/security-check.sh`](../scripts/security-check.sh). | Phase 1, as an error |
 | SEC-007 | A workflow, shared script or shared task file runs `git push` other than `evals.sh store`'s push of eval results to the `evals-results` branch, `coverage.sh store`'s push of coverage results to the `coverage-results` branch, and `evals.sh triage`'s push (or delete) of the `evals-triage` branch, which PR triage opens a reviewed pull request from, so CI never writes `main`. No workflow writes `main`: the gate coordinator, the merger Worker on Cloudflare, lands every change itself (forge decision 0007; the `Gate Land` workflow and `chores land` were removed on 2026-12-12). | `//:audit`, through `security-check.sh`. | Phase 1, as an error |
 | SEC-006 | A tracked `Cargo.lock` or `package-lock.json` has no entry in `.github/dependabot.yml`, or an entry's directory doesn't exist or has no lockfile (a Cargo workspace has one entry, at its root), or an entry has no `cooldown` of at least 7 days (`default-days: 7`). | `//:audit`, through `security-check.sh`. | Phase 1, as an error |
@@ -180,7 +180,8 @@ zizmor have to be installed (cargo-deny also fetches the RustSec advisory databa
 `secrets-check.sh` takes it from `PATH`, or runs the pinned version through
 `mise exec`. Where neither works (cloud sandboxes can't download GitHub
 releases) the hooks print `warning[SEC-001]` and carry on, and PR CI runs the
-scan. Say in the PR that secrets weren't scanned locally. To install it in a
+scan. For a change of documents only there is no PR CI, so `chores creds push`
+scans it and refuses to push without gitleaks. Say in the PR that secrets weren't scanned locally. To install it in a
 sandbox anyway, `go install github.com/zricethezav/gitleaks/v8@v8.30.1` works
 through the Go module proxy. zizmor comes from `PATH` or `mise exec` the same
 way; in a sandbox, `cargo install zizmor --version 1.33.1 --locked` works

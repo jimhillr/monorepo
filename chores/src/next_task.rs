@@ -24,6 +24,12 @@
 //! migration will make unnecessary (`replaced_by`) is held back, and what
 //! it waits for takes its place in the order when that is earlier.
 //!
+//! Batch (Jim, 2026-12-30: "we should try to do more than 1 todo per PR",
+//! "a part of the same project"): each pick also names the next to-dos of its
+//! project, to finish in the same PR. One that waits only for others in the
+//! batch counts, so an epic's phases go together. A user hazard goes alone,
+//! because it shouldn't wait for other work.
+//!
 //! Product share (Jim, 2026-11-28): when the product plane's share of
 //! recent work (threads working now and PRs merged in the last week, against
 //! the dev and shared planes, see [`crate::planes`]) is under half, each pick takes the first qualifying
@@ -57,6 +63,9 @@ pub struct Options {
     /// How many to pick. With more than one, each pick is from a different
     /// project (or, in the root folder, a different epic).
     pub count: usize,
+    /// How many to-dos of one project go in one PR, the pick included (0
+    /// and 1: only the pick).
+    pub batch: usize,
     /// Projects (or `epic:` names, `repo`) of the threads working now, one
     /// entry per thread, for the product share.
     pub working: Vec<String>,
@@ -78,10 +87,22 @@ pub struct Pick {
     pub reason: String,
     /// What this to-do unblocks or replaces, in words.
     pub links: Vec<String>,
+    /// The project's next to-dos, for the same PR.
+    pub batch: Vec<Together>,
     /// The folder's README.md, when it has one.
     pub readme: Option<String>,
     /// The README section named after the issue's epic.
     pub epic_notes: Option<String>,
+}
+
+/// A to-do to finish in the same PR as its pick.
+#[derive(Debug, Serialize)]
+pub struct Together {
+    pub path: String,
+    pub priority: String,
+    pub kind: String,
+    /// The first line of its text.
+    pub summary: String,
 }
 
 /// A `TODO` or `FIX` comment, the last place to look.
@@ -293,19 +314,70 @@ fn candidates<'a>(
         .filter(|i| workable(i, lists) && wanted(i, options))
         .filter(|i| links.blockers(i).is_empty() && links.replacements(i).is_empty())
         .collect();
-    candidates.sort_by_key(|i| {
-        (
-            ranks.get(i.path.as_str()).map(|(rank, _)| *rank),
-            i.project().unwrap_or("").to_string(),
-            i.epic_name().unwrap_or("").to_string(),
-            // A named phase without a number ("Eval engine: ...") follows
-            // the numbered ones, which usually come first in its plan.
-            i.phase().unwrap_or(u64::MAX),
-            i.order.unwrap_or(u64::MAX),
-            i.path.clone(),
-        )
-    });
+    candidates.sort_by_cached_key(|i| order(i, ranks));
     candidates
+}
+
+type Order = (Option<(usize, usize)>, String, String, u64, u64, String);
+
+fn order(i: &Issue, ranks: &Ranks) -> Order {
+    (
+        ranks.get(i.path.as_str()).map(|(rank, _)| *rank),
+        i.project().unwrap_or("").to_string(),
+        i.epic_name().unwrap_or("").to_string(),
+        // A named phase without a number ("Eval engine: ...") follows
+        // the numbered ones, which usually come first in its plan.
+        i.phase().unwrap_or(u64::MAX),
+        i.order.unwrap_or(u64::MAX),
+        i.path.clone(),
+    )
+}
+
+/// The next to-dos of the pick's project, in the pick order, up to
+/// `options.batch` with the pick itself.
+fn batch(
+    all: &[Issue],
+    lists: &ProjectLists,
+    options: &Options,
+    links: &Links,
+    ranks: &Ranks,
+    pick: &Issue,
+) -> Vec<Together> {
+    let mut same: Vec<&Issue> = all
+        .iter()
+        .filter(|i| i.path != pick.path && key(i) == key(pick))
+        .filter(|i| workable(i, lists) && wanted(i, options))
+        .filter(|i| links.replacements(i).is_empty())
+        .collect();
+    same.sort_by_cached_key(|i| order(i, ranks));
+    let mut taken: Vec<&Issue> = vec![pick];
+    while taken.len() < options.batch {
+        // Again from the top: the last one taken may free an earlier one.
+        let next = same.iter().position(|i| {
+            links
+                .blockers(i)
+                .iter()
+                .all(|b| taken.iter().any(|t| t.path == *b))
+        });
+        let Some(next) = next else { break };
+        taken.push(same.remove(next));
+    }
+    taken
+        .iter()
+        .skip(1)
+        .map(|i| Together {
+            path: i.path.clone(),
+            priority: i.priority.clone(),
+            kind: i.kind.clone(),
+            summary: i
+                .body
+                .lines()
+                .map(str::trim)
+                .find(|l| !l.is_empty())
+                .unwrap_or_default()
+                .to_string(),
+        })
+        .collect()
 }
 
 /// Each to-do's (group, place in the focus list), after what waits for it
@@ -389,6 +461,11 @@ pub fn pick_balanced(
             plane: s,
             issue: (*issue).clone(),
             links: link_notes(issue, &links),
+            batch: if is_hazard(issue) {
+                Vec::new()
+            } else {
+                batch(all, lists, options, &links, &ranks, issue)
+            },
             readme: None,
             epic_notes: None,
         });
@@ -533,6 +610,19 @@ pub fn render(outcome: &Outcome) -> String {
             s.push_str("\n   Epic notes from the folder README:\n");
             for line in notes.lines() {
                 let _ = writeln!(s, "   > {line}");
+            }
+        }
+        if !p.batch.is_empty() {
+            s.push_str("   Finish these in the same PR too (same project):\n");
+            for t in &p.batch {
+                let _ = writeln!(
+                    s,
+                    "   - {} ({} {}): {}",
+                    t.path,
+                    t.priority,
+                    t.kind.to_uppercase(),
+                    t.summary
+                );
             }
         }
         s.push('\n');
@@ -697,6 +787,50 @@ mod tests {
                 .contains("first because psy_ents/issues/hazard.md waits for it")
         );
         assert_eq!(picks[1].reason, "user-hazard issue of zeta");
+    }
+
+    #[test]
+    fn a_pick_brings_the_next_to_dos_of_its_project() {
+        let all = vec![
+            issue("pane/issues/a.md", "priority", ""),
+            issue(
+                "pane/issues/b.md",
+                "backlog",
+                "blocked_by: [pane/issues/a.md]\n",
+            ),
+            issue("pane/issues/c.md", "backlog", ""),
+            issue(
+                "pane/issues/d.md",
+                "backlog",
+                "blocked_by: [homer/issues/h.md]\n",
+            ),
+            issue("pane/issues/e.md", "polish", ""),
+            issue("homer/issues/h.md", "backlog", "tags: [agent-ignore]\n"),
+            issue("zeta/issues/hazard.md", "user-hazard", ""),
+            issue("zeta/issues/z.md", "backlog", ""),
+        ];
+        let with = |batch: usize, skip: &[&str]| {
+            let opts = Options {
+                count: 2,
+                batch,
+                skip: skip.iter().map(ToString::to_string).collect(),
+                ..Options::default()
+            };
+            let picks = pick(&all, &lists(), &opts);
+            let of = |n: usize| -> Vec<String> {
+                picks[n].batch.iter().map(|t| t.path.clone()).collect()
+            };
+            assert_eq!(paths(&picks), ["zeta/issues/hazard.md", "pane/issues/a.md"]);
+            assert!(of(0).is_empty(), "a user hazard goes alone");
+            of(1)
+        };
+        assert!(with(0, &[]).is_empty());
+        assert!(with(1, &[]).is_empty());
+        assert_eq!(with(3, &[]), ["pane/issues/b.md", "pane/issues/c.md"]);
+        assert_eq!(
+            with(9, &["pane/issues/c.md"]),
+            ["pane/issues/b.md", "pane/issues/e.md"]
+        );
     }
 
     #[test]

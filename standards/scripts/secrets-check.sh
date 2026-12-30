@@ -2,7 +2,8 @@
 # SEC-001: scan for committed secrets with gitleaks (standards/docs/security.md).
 #
 #   secrets-check.sh staged         the staged diff (pre-commit hook)
-#   secrets-check.sh range <base>   the commits in <base>..HEAD (pre-push hook, PR CI)
+#   secrets-check.sh range <base>   the commits in <base>..HEAD (pre-push hook, PR CI),
+#                                   or up to a third argument instead of HEAD
 #   secrets-check.sh history        every commit (weekly full-history scan)
 #
 # Rules are the gitleaks defaults plus ours in .gitleaks.toml; known false
@@ -12,7 +13,9 @@
 # gitleaks comes from PATH, or else from `mise exec gitleaks@<version>`.
 # When neither works (cloud sandboxes can't download GitHub releases), it
 # warns and exits 0 outside CI, so PR CI runs the check instead; in CI
-# (`CI` set) a missing gitleaks is an error.
+# (`CI` set) a missing gitleaks is an error. A change of documents only gets
+# no PR CI (forge decision 0024), so `chores creds push` runs this with `CI`
+# set before it pushes one.
 set -uo pipefail
 
 # Pinned version. Bump it here only.
@@ -48,8 +51,8 @@ opts=(git --no-banner --verbose --redact --config .gitleaks.toml --gitleaks-igno
 case "$mode" in
   staged) opts+=(--staged) ;;
   range)
-    base=${2:?usage: secrets-check.sh range <base>}
-    opts+=(--log-opts="$base..HEAD")
+    base=${2:?usage: secrets-check.sh range <base> [head]}
+    opts+=(--log-opts="$base..${3:-HEAD}")
     ;;
   history) ;;
   *)

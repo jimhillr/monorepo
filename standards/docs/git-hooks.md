@@ -125,7 +125,8 @@ mise's version service. Follow these steps there; each one is safe to repeat.
 
 6. **gitleaks:** it is a GitHub release download, so a sandbox often can't
    get it. The secret scan then prints `warning[SEC-001]` and the hook
-   carries on; PR CI's **Secret scan** job runs it. Say so in the PR, or
+   carries on; PR CI's **Secret scan** job runs it. A change of documents
+   only has no PR CI, and `chores creds push` refuses it without gitleaks. Say so in the PR, or
    install it through the Go module proxy first:
    `go install github.com/zricethezav/gitleaks/v8@v8.30.1` (then put
    `~/go/bin` on `PATH`).
@@ -187,7 +188,9 @@ check still fails only because the sandbox lacks something (a "command not
 found", not a failure your change caused), add the missing `ci:check-tools`
 check in the same PR. As a last resort, commit with `LEFTHOOK=0` without
 asking first, and say in the PR which checks didn't run. PR CI then runs
-them.
+them, except for a change of documents only, which gets no CI
+([forge decision 0024](../../forge/docs/decisions/0024-no-ci-for-docs-only-changes.md)):
+run `mise run //:audit` by hand for that one.
 
 ## Skipping
 

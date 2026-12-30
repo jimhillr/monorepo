@@ -63,7 +63,10 @@ pub fn not_green(forge: &str, checks: &Value, gate_green: bool) -> Option<String
     let passed = list
         .iter()
         .any(|c| c["conclusion"] == "success" && (forge != "github" || c["name"] == CI_RESULT));
-    (!passed).then(|| "its checks aren't green: CI hasn't passed on the head commit yet".into())
+    // A change of documents only gets no CI (forge decision 0024); the gate
+    // knows, and says the head is green.
+    (!passed && !gate_green)
+        .then(|| "its checks aren't green: CI hasn't passed on the head commit yet".into())
 }
 
 /// The verdict from the relay's four answers and the commit on main that
@@ -305,6 +308,10 @@ mod tests {
         assert!(not_green("github", &skipped, false).is_some());
         assert!(not_green("github", &json!([]), false).is_some());
         assert!(not_green("github", &Value::Null, false).is_some());
+        // Documents only: no CI runs, and the gate says so.
+        assert_eq!(not_green("github", &json!([]), true), None);
+        assert_eq!(not_green("github", &skipped, true), None);
+        assert!(not_green("github", &running, true).is_some());
         // GitLab answers one check, the pipeline.
         let pipeline = |c: &str| json!([check("pipeline", "completed", c)]);
         assert_eq!(not_green("gitlab", &pipeline("success"), false), None);

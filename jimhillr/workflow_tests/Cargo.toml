@@ -10,4 +10,6 @@ workspace = true
 serde_yaml = "0.9"
 
 [dev-dependencies]
+# The merge gate's copy of the workflows' `paths:` filter.
+ci_gate = { path = "../../forge/ci/gate", default-features = false }
 toml = { workspace = true }

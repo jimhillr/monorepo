@@ -245,12 +245,42 @@ triage, checks before approving.
 Every check on the head commit has finished and passed. A pending or queued
 check is never green: wait for it.
 
+A PR of documents only (to-dos, plans, decisions, READMEs) starts no CI, on
+the PR or after it lands, and is green without a check
+([forge decision 0024](../../forge/docs/decisions/0024-no-ci-for-docs-only-changes.md)).
+The merge gate decides that from the PR's files, by the same list the
+workflow uses.
+
 A failing check still counts as green only when the same check is also
 failing on the latest `main` commit and the PR didn't cause the failure: the
 projects the PR changes pass within that check, or the PR changes none of the
 projects it covers. This covers checks that are red on `main` for unrelated
 reasons. A check that passes on `main` and fails on the PR is never green, and a
 PR that touches a project failing on `main` must not make that project worse.
+
+## How much goes in one PR
+
+Jim, 2026-12-30: "we should try to do more than 1 todo per PR before
+committing. Those todos should be a part of the same project, but a long
+series of many small PRs is less favorable than bigger PRs in the same
+project."
+
+Every PR pays the same fixed CI jobs, a full check of its project, a landing
+and one of Jim's approvals, whatever its size. Three to-dos in one PR pay
+once.
+
+- **Together:** 2 to 5 to-dos of one project (`chores next-task` names them),
+  the phases of one epic, and the documents they change. A commit for each
+  to-do, and the description names each one.
+- **Alone:** a user hazard, a repair of `main`, a break-glass fix, or work Jim
+  is waiting for now. Speed matters more there.
+- **Not together:** two projects (each would run the other's checks and wait
+  for its reviewer), and a change with a red attention flag beside routine
+  ones, which would all wait for it.
+- **Stop adding** when a reviewer couldn't read it in one sitting. Never cut or
+  pad a PR to change who has to approve it.
+- **Plans and to-dos** go in a PR of their own when there is no code to go
+  with them: it runs no CI.
 
 ## Human review
 

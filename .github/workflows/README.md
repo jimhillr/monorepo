@@ -94,7 +94,9 @@ pushes. See "Fire drill" in
 
 ### pull-request-ci.yml
 
-Runs on every pull request against the projects it changes. Never deploys.
+Runs on every pull request against the projects it changes, except one of
+documents only, which gets no CI
+([forge decision 0024](../../forge/docs/decisions/0024-no-ci-for-docs-only-changes.md)). Never deploys.
 `workflow_dispatch` runs every project on a branch.
 
 A **Secret scan** job runs gitleaks over the PR's commits
@@ -150,7 +152,8 @@ can't change its own rules. See "Human review" in
 
 ### push-main.yml
 
-Runs on every push to `main`: `mise run ci` then `mise run deploy` in each
+Runs on every push to `main` except one of documents only (the same `paths:` as
+`pull-request-ci.yml`): `mise run ci` then `mise run deploy` in each
 project the push changed. Only the cloudflare projects deploy anything; they
 build their web app and publish it with `wrangler pages deploy`, which needs
 `CLOUDFLARE_API_TOKEN`, a secret of the `production` environment that only

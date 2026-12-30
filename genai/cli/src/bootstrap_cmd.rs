@@ -97,6 +97,15 @@ struct ChorePick {
     #[serde(alias = "side")]
     plane: String,
     reason: String,
+    /// The project's next to-dos, for the same PR; older chores leave it out.
+    #[serde(default)]
+    batch: Vec<ChoreTogether>,
+}
+
+/// A to-do to finish in the same PR as its pick.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+struct ChoreTogether {
+    path: String,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -120,6 +129,7 @@ struct RecommendedTask {
     key: String,
     plane: String,
     selection_reason: String,
+    batch: Vec<ChoreTogether>,
     model: ModelRecommendation,
 }
 
@@ -544,6 +554,7 @@ fn recommend_tasks(
                 key: p.key,
                 plane: p.plane,
                 selection_reason: p.reason,
+                batch: p.batch,
                 model,
             }
         })
@@ -643,6 +654,9 @@ fn inventory_and_task_lines(report: &BootstrapReport, lines: &mut Vec<String>) {
             t.model.model,
             t.model.reason
         ));
+        for also in &t.batch {
+            lines.push(format!("  same PR: {}", also.path));
+        }
     }
 }
 

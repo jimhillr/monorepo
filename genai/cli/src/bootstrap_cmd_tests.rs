@@ -186,7 +186,8 @@ const NEXT_TASK_JSON: &str = r#"{
   "picks": [
     {"issue": {"path": "chores/issues/split-main.md", "kind": "todo", "priority": "priority",
        "tags": [], "added": "2026-12-01", "body": "Split the Rust CLI dispatcher into modules."},
-     "key": "chores", "plane": "dev", "reason": "oldest priority issue"},
+     "key": "chores", "plane": "dev", "reason": "oldest priority issue",
+     "batch": [{"path": "chores/issues/next.md", "kind": "todo", "priority": "backlog", "summary": "Next."}]},
     {"issue": {"path": "issues/fix-typo.md", "kind": "todo", "priority": "normal",
        "tags": ["docs"], "added": "2026-12-02", "body": "Fix a typo in the README."},
      "key": "repo", "side": "dev", "reason": "next in line"}
@@ -202,6 +203,8 @@ fn next_task_picks_get_a_worker_model_each() -> TestResult {
     assert_eq!(tasks[0].issue.path, "chores/issues/split-main.md");
     assert_eq!(tasks[0].selection_reason, "oldest priority issue");
     assert_eq!(tasks[0].model.model, "opus", "chores work is complex");
+    assert_eq!(tasks[0].batch[0].path, "chores/issues/next.md");
+    assert!(tasks[1].batch.is_empty());
     assert_eq!(tasks[1].model.model, "sonnet", "a docs typo is simple");
     assert_eq!(todos.len(), 1);
     assert_eq!(todos[0].line, 3);

@@ -109,6 +109,10 @@ enum Command {
         /// How many to pick, each from a different project or epic.
         #[arg(long, default_value_t = 1)]
         count: usize,
+        /// How many to-dos of one project to finish in one PR, the pick
+        /// included. A user hazard always goes alone.
+        #[arg(long, default_value_t = 3)]
+        batch: usize,
         /// Projects (or `epic:<name>`, `repo`) of the threads working now,
         /// one entry per thread, for the product share. Comma
         /// separated or repeated.
@@ -1012,6 +1016,7 @@ fn run() -> Result<ExitCode> {
             exclude,
             skip,
             count,
+            batch,
             claims,
             working,
             days,
@@ -1030,6 +1035,7 @@ fn run() -> Result<ExitCode> {
                 exclude,
                 skip,
                 count,
+                batch,
                 working,
                 days,
                 no_balance,

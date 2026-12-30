@@ -39,8 +39,9 @@ const GITLAB_MAX_CALLS: u32 = 42;
 /// change it can't finish instead of failing it halfway.
 const GITLAB_CALLS_PER_CHANGE: u32 = 8;
 /// About what reading one GitHub change costs (checks, reviews, detail,
-/// files, commit, one plane read, label events).
-const GITHUB_CALLS_PER_CHANGE: u32 = 10;
+/// files, commit, one plane read, label events, and for a change with no CI
+/// its files and detail).
+const GITHUB_CALLS_PER_CHANGE: u32 = 12;
 const KEY: &str = "state";
 
 fn err(e: impl std::fmt::Display) -> worker::Error {
@@ -850,7 +851,7 @@ pub(crate) async fn github_change(
         .and_then(Value::as_str)
         .unwrap_or("")
         .to_string();
-    let checks_ok = hub.checks_on(&sha).await?.is_ok();
+    let checks_ok = hub.change_green(number, &sha).await?;
     let reviews = hub.pages(&format!("pulls/{number}/reviews"), 2).await?;
     let to_approvals = |list: Vec<(String, String, String)>| -> Vec<Approval> {
         list.into_iter()

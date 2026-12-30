@@ -20,6 +20,9 @@ them provider-agnostic over time.
   forges; once approved with green checks, the merger service (`forge/merger`)
   merges the same commit onto `main` on both forges ("One forge per pull
   request" in `standards/docs/pull-requests.md`).
+- **Fewer, bigger pull requests (Jim, 2026-12-30).** Several to-dos of one
+  project share a PR instead of a series of small ones ("How much goes in
+  one PR" in `standards/docs/pull-requests.md`).
 - **Stack pull requests only when you must (Jim, 2026-12-08).** "We
   should also try hard to never stack PRs unless we have to. Try to keep
   changes as independent as possible. Sometimes we have to stack but most
@@ -112,7 +115,9 @@ them provider-agnostic over time.
   draft, no merge conflict, at least one approving review on the current head commit and no outstanding
   "changes requested", and green checks. Green means every check has finished
   and passed, except a check that is also failing on the latest `main` commit
-  for reasons the PR didn't cause. A pending check is never green. Agents
+  for reasons the PR didn't cause. A pending check is never green. A PR of
+  documents only gets no CI and is green without it
+  ([decision 0024](docs/decisions/0024-no-ci-for-docs-only-changes.md)). Agents
   still never approve their own PRs. Details are in
   `standards/docs/pull-requests.md`.
 - **Check a change right before asking Jim (Jim, 2026-12-20 and

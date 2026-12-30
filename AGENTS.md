@@ -572,12 +572,25 @@ repo, rather than in any one agent tool's settings.
   [standards/docs/resources.md](standards/docs/resources.md).
 - **No project templates.** The old `example/` templates are intentionally
   gone and must not be restored. Create new projects by hand.
+- **Several to-dos in one PR (Jim, 2026-12-30).** "We should try to do more
+  than 1 todo per PR before committing. Those todos should be a part of the
+  same project, but a long series of many small PRs is less favorable than
+  bigger PRs in the same project." Finish 2 to 5 to-dos of one project, then
+  open one PR; `chores next-task` names them. A user hazard, a repair of
+  `main` or a change Jim is waiting for goes alone. What fits together is in
+  [pull-requests.md](standards/docs/pull-requests.md#how-much-goes-in-one-pr).
+- **Plan with no CI (Jim, 2026-12-30).** "Maybe we can just not do CI on docs
+  only PRs. So we can do a ton of the planning and todo work with zero CI." A
+  PR of only to-dos, plans, decisions, `AGENTS.md` files in projects and
+  READMEs starts no CI, so keep code out of it. Its git hooks are its only
+  checks: never skip them ([forge decision 0024](forge/docs/decisions/0024-no-ci-for-docs-only-changes.md)).
 - **Multi-vendor agent orchestration and ceilings (Jim, 2026-12-02).** All
   AI coding agents (Claude, Gemini/Antigravity and future vendors) share
   common thread-count rules (5-thread floor, at most 8 new threads per
   burst only with readable telemetry, conservative `<= 5` ceiling without
   telemetry), hard stops on overage or quota errors, `>= 50%` product
-  share via `chores next-task`, one issue per thread, one forge per PR,
+  share via `chores next-task`, one project's batch of to-dos per thread and
+  PR, one forge per PR,
   clean teardown and clickable links everywhere. Rules in
   [genai/AGENTS.md](genai/AGENTS.md) and
   [genai/docs/orchestration.md](genai/docs/orchestration.md).
@@ -751,7 +764,7 @@ artifacts) are in [standards/docs/mise.md](standards/docs/mise.md). CI runs
 
 | Skill | Use it to |
 | --- | --- |
-| `start-a-new-task` | Pick one issue from the `issues/` folders and complete it end to end. |
+| `start-a-new-task` | Pick the next few to-dos of one project from the `issues/` folders and finish them in one pull request. |
 | `code-review` | Review one project against the standards and record five TODOs. |
 | `human-issues-digest` | Report the open `issues/human/` tasks and `needs-human` PRs to Jim. |
 | `open-pull-request` | Branch, commit, open a draft PR, and mark it ready when it is. |

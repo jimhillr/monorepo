@@ -332,6 +332,28 @@ impl Hub {
         Ok(checks_green(&runs).map_err(|w| (w, crate::hub::checks_running(&runs))))
     }
 
+    /// Whether the open pull request `number` is green at `sha`. A change of
+    /// documents only gets no CI (`ci_gate::ci_paths`), so when CI never ran,
+    /// this reads which files changed (2 more subrequests, or more past 100
+    /// files). Any doubt, such as a push while reading, waits for CI.
+    pub async fn change_green(&mut self, number: u64, sha: &str) -> Result<bool> {
+        let runs = self
+            .get(&format!("commits/{sha}/check-runs?per_page=100"))
+            .await?;
+        if checks_green(&runs).is_ok() {
+            return Ok(true);
+        }
+        if !crate::hub::ci_never_ran(&runs) || crate::hub::checks_green_without_ci(&runs).is_err() {
+            return Ok(false);
+        }
+        let files = self
+            .pages(&format!("pulls/{number}/files"), crate::hub::FILE_PAGES)
+            .await?;
+        // Read after the files, so they are this head's.
+        let detail = self.get(&format!("pulls/{number}")).await?;
+        Ok(crate::hub::gets_no_ci(&detail, sha, &files))
+    }
+
     /// GitHub's main (1 subrequest).
     pub async fn main_sha(&mut self) -> Result<String> {
         let r = self.get("git/ref/heads/main").await?;

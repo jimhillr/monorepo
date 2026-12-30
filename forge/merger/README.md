@@ -61,7 +61,8 @@ with no GitLab pipeline:
 3. Every five minutes (the minute cron at :02, :07 and so on,
    `src/bridge.rs`), the merger reads 3 open pull requests in turn. For
    one with a human approval on its head, green checks including
-   `CI result`, and passing gate rules (`standards/reviewers.toml`), it
+   `CI result` (a change of documents only gets no CI and needs none,
+   [decision 0024](../docs/decisions/0024-no-ci-for-docs-only-changes.md)), and passing gate rules (`standards/reviewers.toml`), it
    takes one step: open a draft GitLab MR for the branch, labelled
    `github-pr` (a draft starts no pipeline); take it out of draft; rebase
    it with `skip_ci` when main moved; squash-merge it, with the GitHub
