@@ -40,6 +40,10 @@ is the one part that doesn't zoom, so a finger on it always draws. If you
 are already zoomed in, one finger there still draws, and pinching two
 fingers together zooms back out.
 
+A tablet's pen works too, such as an Apple Pencil. While the learner uses
+one, a hand or finger resting on the writing area draws nothing. Put the
+pen down for about ten seconds and fingers draw again.
+
 ## How to practice a letter
 
 Each letter (or word) is practiced in three steps on the lined writing
@@ -871,6 +875,9 @@ Learners and guardians never need those pages; the
 - **The page won't zoom.** Your fingers are on the writing area, which
   doesn't zoom so that a finger always draws. Spread them on the words
   above it, or on any other page.
+- **A finger draws nothing.** A pen was just in use, so Blue Eel takes
+  fingers for a resting hand. Keep the pen away from the screen for about
+  ten seconds, then try again.
 - **The page is zoomed in and the writing area fills the screen.** Pinch
   two fingers together on it to zoom back out.
 - **"Sorry, you appear to have turned to the wrong page".** The address

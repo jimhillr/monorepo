@@ -21,6 +21,36 @@ if (window.visualViewport) {
   window.visualViewport.addEventListener('resize', markZoomed);
 }
 
+// Once a pen (an Apple Pencil, an Android tablet's pen) is in use, fingers
+// and palms draw nothing until it has been away PEN_AWAY_MS: long enough to
+// lift between strokes, watch the next letter shown and go on, short enough
+// that a child who puts the pen down can carry on with a finger. A pen seen
+// anywhere on the page counts, hovering or pressing a button too, and it
+// stays in use from one letter's page to the next.
+const PEN_AWAY_MS = 10000;
+let penSeenAt = -Infinity;
+// Where a pen has just come down, in client px, until its next event.
+let penLanded = null;
+const penInUse = () => performance.now() - penSeenAt < PEN_AWAY_MS;
+for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) {
+  window.addEventListener(type, e => {
+    if (e.pointerType !== 'pen') return;
+    penSeenAt = performance.now();
+    penLanded = type === 'pointerdown' ? {x: e.clientX, y: e.clientY} : null;
+  }, {capture: true, passive: true});
+}
+
+/**
+ * Whether touch `t`, which has just landed, is a pen. Safari says so on the
+ * touch. Chromium says so only on the pointer event it sends just before,
+ * at the same place. Asking changes nothing, since an earlier page's
+ * listeners on the same canvas ask too.
+ */
+function isPen(t) {
+  if (t.touchType === 'stylus') return true;
+  return !!penLanded && Math.hypot(t.clientX - penLanded.x, t.clientY - penLanded.y) <= 2;
+}
+
 /** A fresh `eelCanvas`, as each practice page mount gets. */
 function makeCanvas() {
   // Guide line positions as fractions of canvas height (matching blue.eel.education)
@@ -482,6 +512,10 @@ function makeCanvas() {
       //   moves, it is the finger. The first touch's start and any ink it
       //   drew are wiped, and the first touch draws nothing until it lifts.
       //   Once the first touch moves, it keeps the stroke.
+      //
+      // A pen goes before every finger. Where it lands it takes the stroke
+      // from any finger or palm, whose marks are wiped, and while it is in
+      // use (penInUse) no other touch draws.
       const PALM_RADIUS = 40;
       const STILL_PX = 10;
       let touchId = null;
@@ -489,6 +523,9 @@ function makeCanvas() {
       // since moved STILL_PX from there.
       let touchFrom = null;
       let touchMoved = false;
+      // Whether the drawing touch is a pen, which no other touch takes over.
+      let touchIsPen = false;
+      const penDraws = () => touchIsPen && touchId !== null;
       // Touches that landed while the drawing touch was still: where each
       // landed, by identifier.
       const contenders = new Map();
@@ -526,6 +563,7 @@ function makeCanvas() {
         touchId = id;
         touchFrom = {x, y};
         touchMoved = false;
+        touchIsPen = false;
         contenders.clear();
         drawing = true;
         const r = canvas.getBoundingClientRect();
@@ -542,6 +580,14 @@ function makeCanvas() {
         drawing = false;
         beginTouch(id, from.x, from.y);
       };
+      // Wipes the drawing touch's marks: it was no stroke after all.
+      const dropTouch = () => {
+        if (touchId === null) return;
+        if (before) restore(before);
+        touchId = null;
+        contenders.clear();
+        drawing = false;
+      };
       // Draws the stroke on to touch `t`'s point, or ends it if `t` has left
       // the canvas.
       const moveTouch = t => {
@@ -557,15 +603,29 @@ function makeCanvas() {
         prevPoint = pt;
       };
       canvas.addEventListener('touchstart', e => {
-        if (!pageZoomed()) e.preventDefault();
-        if (isAnimating) return;
-        for (const t of e.changedTouches) {
+        const landed = [...e.changedTouches];
+        const pen = landed.find(isPen);
+        if (pen) penSeenAt = performance.now();
+        // A pen's stroke is never half of a pinch, on a zoomed page either.
+        if (!pageZoomed() || pen || penDraws()) e.preventDefault();
+        if (isAnimating || penDraws()) return;
+        if (pen) {
+          dropTouch();
+          beginTouch(pen.identifier, pen.clientX, pen.clientY);
+          touchIsPen = true;
+        }
+        if (penInUse()) return;
+        for (const t of landed) {
           if (broad(t)) continue;
           if (touchId === null) beginTouch(t.identifier, t.clientX, t.clientY);
           else if (!touchMoved) contenders.set(t.identifier, {x: t.clientX, y: t.clientY});
         }
       }, {passive: false});
       canvas.addEventListener('touchmove', e => {
+        if (penDraws()) penSeenAt = performance.now();
+        // Kept from the browser too, or an iPad's handwriting (Scribble) can
+        // swallow parts of a Pencil's quick strokes.
+        if (e.cancelable && (!pageZoomed() || penDraws())) e.preventDefault();
         for (const t of e.changedTouches) {
           if (t.identifier === touchId) {
             if (!touchMoved && far(t, touchFrom)) { touchMoved = true; contenders.clear(); }
@@ -576,10 +636,11 @@ function makeCanvas() {
             moveTouch(t);
           }
         }
-      }, {passive: true});
+      }, {passive: false});
       const liftTouch = e => {
         for (const t of e.changedTouches) {
           if (t.identifier === touchId) {
+            if (touchIsPen) penSeenAt = performance.now();
             touchId = null;
             contenders.clear();
             endStroke();
@@ -601,15 +662,28 @@ function makeCanvas() {
         if (e.cancelable) e.preventDefault();
         liftTouch(e);
       }, {passive: false});
-      canvas.addEventListener('touchcancel', liftTouch);
+      // A tablet cancels a touch it has decided is a palm, often as the pen
+      // comes near: while a pen is in use, such a touch was no stroke.
+      canvas.addEventListener('touchcancel', e => {
+        if (!penInUse()) { liftTouch(e); return; }
+        for (const t of e.changedTouches) {
+          contenders.delete(t.identifier);
+          if (t.identifier === touchId) {
+            if (touchIsPen) liftTouch(e);
+            else dropTouch();
+          }
+        }
+      });
+      // A pen that draws as a mouse, as on Windows, sends no touch: it takes
+      // the stroke over here. Holding it still there would open a menu.
+      canvas.addEventListener('pointerdown', e => {
+        if (e.pointerType === 'pen' && !touchIsPen) dropTouch();
+      });
+      canvas.addEventListener('contextmenu', e => { if (penInUse()) e.preventDefault(); });
       // The browser has taken the fingers on a zoomed page to move or zoom
       // it. Chromium says so only here: its touch events carry on.
       canvas.addEventListener('pointercancel', () => {
-        if (!pageZoomed() || touchId === null) return;
-        if (before) restore(before);
-        touchId = null;
-        contenders.clear();
-        drawing = false;
+        if (pageZoomed() && !touchIsPen) dropTouch();
       });
       return true;
     },
@@ -733,7 +807,8 @@ const calls = {
       watchingPointer = true;
       document.addEventListener('pointerdown', (e) => {
         if (!(e.target instanceof HTMLCanvasElement)) return;
-        drewWith = e.pointerType;
+        // A palm beside a pen isn't what drew.
+        if (e.pointerType !== 'touch' || !penInUse()) drewWith = e.pointerType;
         penDown = true;
         showDrawn(false);
       }, { capture: true, passive: true });

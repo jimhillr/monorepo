@@ -441,7 +441,13 @@ or one that lands first and stays still while a later one moves or taps,
 never draws), run a stroke off the canvas, and check the page neither scrolls nor zooms.
 `e2e/zoom.spec.ts` pinches with two of the same fingers: the pages zoom in and
 out, the writing area doesn't, and on a page zoomed in until the writing area
-fills the screen, one finger draws and two zoom back out. Nothing free drives
+fills the screen, one finger draws and two zoom back out.
+`e2e/pen.spec.ts` draws with a tablet's pen beside a resting hand: the pen
+takes the stroke, and no finger draws until it has been away ten seconds
+(`PEN_AWAY_MS` in `src/canvas.js`). `e2e/pen.ts` makes up the pen's events
+the way an iPad and an Android tablet mark them, so a real one of each is
+tried by hand
+([runbook](../../standards/docs/runbooks/try-blue-eel-with-a-pen.md)). Nothing free drives
 Safari on a real iPhone or iPad, so when a touch feature ships, someone
 checks it by hand on one before calling it done (human task HUM-8HB7,
 [runbook](../../standards/docs/runbooks/check-blue-eel-touch-on-iphone.md)).

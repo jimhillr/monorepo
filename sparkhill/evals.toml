@@ -648,6 +648,14 @@ kind = "playwright"
 grep = "@eval:zoomed-writing-area-lets-go"
 description = "On a page zoomed in until the writing area fills the screen, one finger still draws where it touches, and two fingers zoom back out and leave no ink."
 
+[[eval]]
+id = "pen-ignores-the-hand"
+requirement = "SPRK-007"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:pen-ignores-the-hand"
+description = "A letter traced with a pen passes while a palm lands first, slides, lifts and rests again beside it, with the pen's events made up as an iPad and an Android tablet mark them."
+
 # SPRK-008: A few letters or words can be practised on their own
 
 [[eval]]
