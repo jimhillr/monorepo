@@ -1,4 +1,4 @@
-//! `GET /api/me`: Blue Eel's one answer to "who is this account"
+//! `GET` or `POST /api/me`: Blue Eel's one answer to "who is this account"
 //! (sparkhill decision 0008 item 3). After the one sign-in, Blue Eel asks
 //! this once and builds the header's chip from it: every role the account
 //! holds and what is waiting for it, never from which button was pressed.
@@ -39,6 +39,18 @@ use crate::guardians::adult_of;
 
 /// The route's path, shared with Blue Eel's `src/account.rs`.
 pub const PATH: &str = "/api/me";
+
+/// The longest token `POST` [`PATH`] reads; Auth0's are about 1 KB.
+pub const TOKEN_MAX: usize = 8 * 1024;
+
+/// The `Authorization` header a `POST` [`PATH`] stands for: its body is the
+/// token alone, sent as plain text, so a browser needn't ask permission
+/// first (PERF-304). Every check on it is the header's.
+#[must_use]
+pub fn authorization(body: &str) -> Option<String> {
+    let token = body.trim();
+    (!token.is_empty() && token.len() <= TOKEN_MAX).then(|| format!("Bearer {token}"))
+}
 
 /// What the 503 says when either half can't be read: a partial answer
 /// would show someone fewer roles than they hold.
@@ -93,7 +105,7 @@ pub struct Waiting {
     pub grant_requests: Option<usize>,
 }
 
-/// The answer to `GET` [`PATH`].
+/// The answer to `GET` or `POST` [`PATH`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Account {
     /// Their Auth0 user ID, so the app can tell the answer is about the
@@ -206,6 +218,13 @@ mod tests {
     use crate::feedback::tests::Sqlite;
     use crate::guardians::consent::{Consent, Notice};
     use crate::guardians::{Request, handle};
+
+    #[test]
+    fn a_posted_token_stands_for_the_header_and_nothing_else_does() {
+        assert_eq!(authorization("a.b.c\n").as_deref(), Some("Bearer a.b.c"));
+        assert_eq!(authorization(" "), None);
+        assert_eq!(authorization(&"a".repeat(TOKEN_MAX + 1)), None);
+    }
 
     fn user(sub: &str) -> User {
         User {

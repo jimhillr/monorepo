@@ -299,6 +299,7 @@ fn pages_and_bundle_are_cached_by_web_305() {
         "/index.html",
         "/version.json",
         "/assets/manifest.webmanifest",
+        "/assets/first-answer.js",
         "/assets/first-paint.js",
         "/assets/app.css",
         "/assets/runway.css",

@@ -194,13 +194,13 @@ test('a tablet handed back before the account is read shows nothing of the adult
   let answer = () => {};
   const handedBack = new Promise<void>((done) => (answer = done));
   await page.route('**/api/me', async (route) => {
-    if (route.request().method() === 'GET') await handedBack;
+    if (route.request().method() !== 'OPTIONS') await handedBack;
     await route.fallback();
   });
   await bar(page).getByRole('button', { name: 'Grown-up' }).click();
   await bar(page).getByRole('button', { name: 'Lock and hand back' }).click();
   await expect(chip(page)).toContainText('Robin');
-  const read = page.waitForResponse((r) => r.url().endsWith('/api/me') && r.request().method() === 'GET');
+  const read = page.waitForResponse((r) => r.url().endsWith('/api/me') && r.request().method() !== 'OPTIONS');
   answer();
   await (await read).finished();
   await expect(page.locator('.btn-begin')).toBeVisible();

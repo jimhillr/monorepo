@@ -209,6 +209,9 @@
 /assets/manifest.webmanifest
   Cache-Control: public, max-age=0, must-revalidate
 
+/assets/first-answer.js
+  Cache-Control: public, max-age=0, must-revalidate
+
 /assets/first-paint.js
   Cache-Control: public, max-age=0, must-revalidate
 

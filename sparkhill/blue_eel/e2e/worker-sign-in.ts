@@ -21,8 +21,8 @@ export const AUDIENCE = 'https://jimhillr-blue-eel-manage.pages.dev/api';
 /**
  * Plays Auth0 for the synthetic adult `name` and sends every call for the
  * Worker to the local one, from the United States (the one country
- * ../../authz/consent.toml opens). Returns the Authorization header of
- * every call to the Worker.
+ * ../../authz/consent.toml opens). Returns the token sent with
+ * every call to the Worker, as its Authorization header.
  */
 export async function connect(
   page: Page,
@@ -55,8 +55,11 @@ export async function connect(
   const auth: (string | undefined)[] = [];
   await page.route(`${API_ORIGIN}/**`, async (route) => {
     const request = route.request();
-    if (request.method() !== 'OPTIONS') auth.push(request.headers()['authorization']);
     const url = new URL(request.url());
+    // The first question posts its token as the body (public/assets/first-answer.js).
+    const posted = request.method() === 'POST' && url.pathname === '/api/me';
+    const sent = posted ? `Bearer ${request.postData()}` : request.headers()['authorization'];
+    if (request.method() !== 'OPTIONS') auth.push(sent);
     try {
       const response = await route.fetch({
         url: `${worker.origin}${url.pathname}${url.search}`,

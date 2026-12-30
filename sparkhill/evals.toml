@@ -862,6 +862,14 @@ grep = "@eval:first-load-weight"
 description = "A first visit to the live site downloads at most 600 KB of JavaScript and wasm, compressed. Only the deployed build is compressed and optimized, so CI skips it. Warns until 2026-12-15, then fails (PERF-603)."
 
 [[eval]]
+id = "first-answer-in-time"
+requirement = "SPRK-013"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:first-answer-in-time"
+description = "Coming back from signing in, the header names who signed in while the app and any telemetry never arrive (PERF-304), and within 2.5 s on a simulated slow phone (4x CPU, 1.6 Mbps, 150 ms)."
+
+[[eval]]
 id = "tracing-answered-in-time"
 requirement = "SPRK-013"
 stages = ["ci", "cd"]

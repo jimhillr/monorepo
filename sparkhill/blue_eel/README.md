@@ -553,6 +553,18 @@ starts and add a server feature to a client-only app; rendering the same
 components with `dioxus-ssr` at release gives the same HTML with none of
 that.
 
+Who signed in is on the page before the app is (PERF-304). On the load
+that comes back from Auth0, `public/assets/first-answer.js`, first in the
+`<head>`, swaps the code for a token and asks `/api/me`, both without a
+CORS preflight, and names them in the prerendered header. The app takes
+both answers over from `window.blueEelFirst` (`src/device.js`), so nothing
+is asked twice. On a throttled phone the name shows after 2.0 s; it took
+6.1 s when it waited for the app (2026-12-30, simulated link). The script
+does nothing on any other visit, asks nothing about a learner, and names
+nobody on a device with a learner's session. Anything optional, such as a
+visit count or a crash report, waits until `blueEelFirst.me`'s `answer`
+has come. `e2e/first-answer.spec.ts` holds this.
+
 SPRK-013 holds Blue Eel's speed: `e2e/speed.spec.ts` times the first
 paint on a throttled phone, the first visit's download, and a tracing's
 answer, from the app's own `performance.mark`s (`eel-check-tapped` when

@@ -277,7 +277,7 @@ pub fn route(method: &str, path: &str) -> Route {
     let read_or_write = matches!(method, "GET" | "POST");
     match path {
         "/api/health" if read => Route::Health,
-        "/api/me" if read => Route::Me,
+        "/api/me" if read_or_write => Route::Me,
         wire::PATH if read_or_write => Route::Access,
         wire::REQUEST_PATH if read_or_write => Route::AccessRequest,
         feedback::wire::PATH if read_or_write => Route::Feedback,
@@ -641,7 +641,9 @@ mod tests {
     fn routes_by_method_and_path() {
         assert_eq!(route("GET", "/api/me"), Route::Me);
         assert_eq!(route("HEAD", "/api/health"), Route::Health);
-        assert_eq!(route("POST", "/api/me"), Route::WrongMethod);
+        // Blue Eel's first answer, with the token in its body (PERF-304).
+        assert_eq!(route("POST", "/api/me"), Route::Me);
+        assert_eq!(route("DELETE", "/api/me"), Route::WrongMethod);
         assert_eq!(route("GET", "/api/access"), Route::Access);
         assert_eq!(route("POST", "/api/access"), Route::Access);
         assert_eq!(route("DELETE", "/api/access"), Route::WrongMethod);

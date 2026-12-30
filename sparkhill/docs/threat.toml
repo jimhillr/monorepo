@@ -96,7 +96,7 @@ access = "public"
 data = "public"
 [[surface.endpoint]]
 path = "/api/me"
-methods = ["GET", "HEAD"]
+methods = ["GET", "HEAD", "POST"]
 data = "personal"
 notes = "The expert's Auth0 subject and whether they may tune and appoint; for the admin only, how many people are asking for access. For the admin and testers, whether they may use personas and the persona on now (its key, name and end, auth_sdk decision 0007); while one is on, the roles and learners are the sample account's (SPK-T29)."
 [[surface.endpoint]]

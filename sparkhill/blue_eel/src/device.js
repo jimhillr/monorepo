@@ -24,6 +24,21 @@ async function send(url, init) {
   }
 }
 
+/** `window.blueEelFirst`, running `first-answer.js` now if it hasn't arrived. Without it no sign-in can finish. */
+async function firstAnswer() {
+  if (!window.blueEelFirst) {
+    await new Promise((done) => {
+      const script = document.createElement('script');
+      script.src = '/assets/first-answer.js';
+      script.onload = done;
+      script.onerror = done;
+      document.head.append(script);
+    });
+  }
+  const cameBack = new URLSearchParams(location.search).has('state');
+  return window.blueEelFirst || { boot: { ended: cameBack ? { threw: true } : null } };
+}
+
 /** Saves `blob` as the download `name`, through a short-lived object URL. */
 function download(blob, name) {
   const url = URL.createObjectURL(blob);
@@ -244,64 +259,34 @@ const calls = {
 
   // The API Worker and Auth0 (`learner_session.rs`).
 
-  /** Calls `url` with `method`, the bearer `token` (if any) and the JSON `body` (if any). Returns `{status, body}`. */
-  'api.call'(url, method, token, body) {
+  /**
+   * Calls `url` with `method`, the bearer `token` (if any) and the JSON `body` (if any). Returns `{status, body}`.
+   * What `first-answer.js` already asked with this token is taken over, once; if it never got there, it is asked again.
+   */
+  async 'api.call'(url, method, token, body) {
+    const asked = window.blueEelFirst?.me;
+    if (asked && method === 'GET' && asked.url === url && asked.token === token) {
+      window.blueEelFirst.me = null;
+      const answer = await asked.answer;
+      if (answer.status !== -1) return JSON.stringify(answer);
+    }
     const headers = { 'content-type': 'application/json' };
     if (token !== null) headers.authorization = 'Bearer ' + token;
     return send(url, { method, headers, body });
   },
 
   /**
-   * On the page load that comes back from Auth0, swaps the code for a token
-   * (PKCE) and takes the code out of the address. Returns a `Boot` as JSON,
-   * less the stored session, which Rust adds (`kept.rs`). Sends nothing unless this tab
-   * started a sign-in. When it didn't finish, `ended` says how, as
-   * `auth_sdk` reads it (`wire::sign_in::Ended`); Rust picks the words.
+   * What `public/assets/first-answer.js` found as the page opened, once: a
+   * `Boot` as JSON, less the stored session, which Rust adds (`kept.rs`).
+   * The sign-in's code leaves the address here, not there, because the app
+   * reads it as it starts (`query_history.rs`).
    */
-  async 'session.boot'(keys, debug, tokenUrl, client) {
-    const out = { token: null, id_token: null, ended: null, back: null, reloaded: false };
-    let pending = null;
-    let was = false;
-    try { pending = JSON.parse(sessionStorage.getItem(keys.pending) || 'null'); sessionStorage.removeItem(keys.pending); } catch (e) {}
-    try { was = sessionStorage.getItem(keys.signedIn) === '1'; sessionStorage.removeItem(keys.signedIn); } catch (e) {}
-    const params = new URLSearchParams(location.search);
-    const state = params.get('state');
-    const code = params.get('code');
-    const error = params.get('error');
-    if (state && (pending || code || error)) {
-      const description = params.get('error_description') || '';
-      out.back = pending && typeof pending.back === 'string' ? pending.back : null;
-      for (const k of ['code', 'state', 'error', 'error_description']) params.delete(k);
-      const rest = params.toString();
-      history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
-      if (!pending || state !== pending.state) out.ended = { elsewhere: true };
-      else if (error) out.ended = { code: error, description };
-      else if (code) {
-        let response = null;
-        try {
-          response = await fetch(tokenUrl, {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ grant_type: 'authorization_code', client_id: client, code_verifier: pending.verifier, code, redirect_uri: location.origin + '/' }),
-            credentials: 'omit',
-            referrerPolicy: 'no-referrer',
-          });
-        } catch (e) { out.ended = { threw: true }; }
-        if (response) {
-          let body = null;
-          try { body = await response.json(); } catch (e) {}
-          if (response.ok && body && typeof body.access_token === 'string') {
-            out.token = body.access_token;
-            out.id_token = typeof body.id_token === 'string' ? body.id_token : null;
-          } else {
-            const text = (value, otherwise) => (typeof value === 'string' ? value : otherwise);
-            out.ended = { code: text(body && body.error, 'http_' + response.status), description: text(body && body.error_description, '') };
-          }
-        }
-      }
-    }
-    if (out.token) { try { sessionStorage.setItem(keys.signedIn, '1'); } catch (e) {} }
-    else out.reloaded = was && !pending;
+  async 'session.boot'() {
+    const first = await firstAnswer();
+    const boot = first.boot;
+    first.boot = null;
+    const { address, ...out } = (await boot) || {};
+    if (address) history.replaceState(null, '', address);
     return JSON.stringify(out);
   },
 

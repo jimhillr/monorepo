@@ -542,20 +542,13 @@ fn keys() -> serde_json::Value {
 }
 
 /// The call that reads the stored session (`kept.rs`) and, on the page load that
-/// comes back from Auth0, swaps the code for a token (PKCE) and takes the
-/// code out of the address (`session.boot` in `device.js`). Returns a
-/// [`Boot`] as JSON. Sends nothing unless this tablet started a sign-in.
+/// comes back from Auth0, takes over the token the code was swapped for
+/// (PKCE, `public/assets/first-answer.js`) and takes the code out of the
+/// address (`session.boot` in `device.js`). Returns a [`Boot`] as JSON.
+/// Nothing is sent unless this tablet started a sign-in.
 #[must_use]
 pub fn boot_js() -> String {
-    crate::device::call(
-        "session.boot",
-        (
-            keys(),
-            cfg!(debug_assertions),
-            format!("{AUTH0_DOMAIN}oauth/token"),
-            CLIENT_ID,
-        ),
-    )
+    crate::device::call("session.boot", (keys(), cfg!(debug_assertions)))
 }
 
 /// The call that sends the browser to Auth0 to sign an adult in, with a
@@ -775,6 +768,9 @@ pub fn tick(ends_at: u64, now: u64) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// What runs as the page opens, before the app.
+    const FIRST_ANSWER: &str = include_str!("../public/assets/first-answer.js");
 
     /// `name`'s code in `device.js`, up to the next call.
     fn device_call(name: &str) -> &'static str {
@@ -1062,9 +1058,9 @@ mod tests {
         assert!(!url.contains("profile") && !url.contains("email"));
         // The ID token is only passed on, for Delete my account: the Worker
         // says who the account is, and neither token is ever stored.
-        let boot = device_call("session.boot");
-        assert!(boot.contains("out.id_token = "));
-        assert!(!boot.contains("atob") && !boot.contains("setItem(keys.token"));
+        assert!(FIRST_ANSWER.contains("out.id_token = "));
+        assert!(!FIRST_ANSWER.contains("atob"));
+        assert_eq!(FIRST_ANSWER.matches("setItem(").count(), 1);
         assert!(sign_in_js("/experts").ends_with(r#","/experts"]]"#));
         let back = |b: &str| Boot {
             token: Some("t".into()),
@@ -1118,9 +1114,8 @@ mod tests {
         };
         assert_eq!(next(failed, 100), Next::Stay(Phase::Off));
         assert!(boot_js().contains(r#""signedIn":"blueeel.signed_in""#));
-        let boot = device_call("session.boot");
-        assert!(boot.contains("sessionStorage.setItem(keys.signedIn, '1')"));
-        assert!(boot.contains("out.reloaded = was && !pending"));
+        assert!(FIRST_ANSWER.contains("sessionStorage.setItem(SIGNED_IN, '1')"));
+        assert!(FIRST_ANSWER.contains("out.reloaded = was && !pending"));
         assert!(sign_out_js().contains(r#""signedIn":"blueeel.signed_in""#));
         assert!(
             device_call("session.signOut").contains("sessionStorage.removeItem(keys.signedIn)")
@@ -1206,14 +1201,53 @@ mod tests {
 
     #[test]
     fn boot_only_reads_the_device_unless_a_sign_in_is_coming_back() {
-        let js = device_call("session.boot");
-        // The one request comes after the branch that stops anything but
-        // this tablet's own pending sign-in.
-        let fetch = js.find("fetch(").unwrap_or(0);
-        let guard = js
-            .find("if (!pending || state !== pending.state) out.ended")
-            .unwrap_or(usize::MAX);
-        assert!(guard < fetch);
-        assert_eq!(js.matches("fetch(").count(), 1);
+        // Both requests come after the branch that stops anything but
+        // this tablet's own pending sign-in, and there is no other.
+        let at = |part: &str| {
+            assert_eq!(FIRST_ANSWER.matches(part).count(), 1, "{part}");
+            FIRST_ANSWER.find(part).unwrap_or_default()
+        };
+        let guard = at("else if (!pending || state !== pending.state) out.ended");
+        assert!(guard < at("await swap("));
+        assert!(at("await swap(") < at("answer: ask("));
+        at("fetch(");
+        assert!(!device_call("session.boot").contains("fetch("));
+    }
+
+    /// The script can't share the app's constants, so this keeps them alike.
+    #[test]
+    fn the_first_answer_has_the_apps_addresses_and_keys() {
+        for (name, value) in [
+            ("TOKEN", format!("'{AUTH0_DOMAIN}oauth/token'")),
+            ("CLIENT", format!("'{CLIENT_ID}'")),
+            ("ME", format!("API + '{}'", crate::account::PATH)),
+            ("SESSION", format!("'{STORAGE_KEY}'")),
+            ("PENDING", format!("'{PENDING_KEY}'")),
+            ("SIGNED_IN", format!("'{SIGNED_IN_KEY}'")),
+            ("ROLE", format!("'{}'", crate::actor::ROLE_KEY)),
+        ] {
+            let line = format!("  var {name} = {value};\n");
+            assert!(FIRST_ANSWER.contains(&line), "no {line}");
+        }
+        // The API's address comes from the page's canonical link.
+        let html = include_str!("../index.html");
+        let site = html
+            .split_once(r#"<link rel="canonical" href="https://"#)
+            .and_then(|(_, rest)| rest.split_once("/\""))
+            .map(|(host, _)| host)
+            .expect("index.html has a canonical link");
+        assert_eq!(API_ORIGIN, format!("https://api.{site}"));
+        assert!(FIRST_ANSWER.contains("'https://api.' + new URL(site.href).host"));
+    }
+
+    /// The page runs it before any other file, once the link it reads is
+    /// there, and nothing waits for it.
+    #[test]
+    fn the_page_asks_first() {
+        let html = include_str!("../index.html");
+        let tag = r#"<script src="/assets/first-answer.js" async fetchpriority="high"></script>"#;
+        let at = html.find(tag).expect("index.html runs first-answer.js");
+        assert_eq!(html[..at].matches("<link").count(), 1);
+        assert!(html[..at].contains(r#"<link rel="canonical""#) && !html[..at].contains("<script"));
     }
 }

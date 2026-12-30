@@ -11,6 +11,9 @@
          route's copy with its own canonical link and og:url, and 404.html
          with none. ../blue_eel_cloudflare/tests/config.rs checks them. -->
     <link rel="canonical" href="https://blue-eel.jimhillr.com/">
+    <!-- Who just signed in, asked for before any other file, and nothing at
+         all on any other visit (PERF-304). -->
+    <script src="/assets/first-answer.js" async fetchpriority="high"></script>
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Blue Eel">
     <meta property="og:title" content="Blue Eel · Learn to write by tracing letters">

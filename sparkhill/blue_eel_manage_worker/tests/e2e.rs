@@ -1021,11 +1021,21 @@ fn only_the_admins_and_experts_signed_tokens_get_in() -> Result<()> {
     ];
     let mut failures = Vec::new();
     for (name, headers, want_status, want_body) in cases {
-        let (status, body) = request(port, "GET", "/api/me", &headers)?;
-        if status != want_status || !body.contains(want_body) {
-            failures.push(format!(
-                "{name}: got {status} '{body}', want {want_status} '{want_body}'"
-            ));
+        // As the page asks before the app is there: the token is the body,
+        // and it is refused for all the same reasons.
+        let token = headers
+            .iter()
+            .find_map(|h| h.strip_prefix("Authorization: Bearer "))
+            .unwrap_or_default();
+        for (how, (status, body)) in [
+            ("GET", request(port, "GET", "/api/me", &headers)?),
+            ("POST", send(port, "POST", "/api/me", &[], token)?),
+        ] {
+            if status != want_status || !body.contains(want_body) {
+                failures.push(format!(
+                    "{name}, {how}: got {status} '{body}', want {want_status} '{want_body}'"
+                ));
+            }
         }
     }
     experts_page(port, &dir, &owner, &mut failures)?;

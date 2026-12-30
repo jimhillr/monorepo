@@ -56,6 +56,7 @@ mod rpc;
 
 #[cfg(target_arch = "wasm32")]
 mod worker_glue {
+    use crate::account as account_route;
     use crate::guardians::{consent::Consent, route as guardian};
     use crate::{
         access, agent, api, closing, flags, grants, guard, guardians, health, help_desk, persona,
@@ -119,7 +120,9 @@ mod worker_glue {
         {
             return Ok(refused);
         }
-        let user = if route.needs_user() {
+        let user = if route == api::Route::Me && method == "POST" {
+            check_token(posted_token(&mut req).await.as_deref(), &env).await
+        } else if route.needs_user() {
             check(&req, &env).await
         } else {
             Err(Rejection::NoToken)
@@ -1205,9 +1208,27 @@ mod worker_glue {
     }
 
     async fn check(req: &Request, env: &Env) -> std::result::Result<User, Rejection> {
-        let policy = policy(env).ok_or(Rejection::KeysUnavailable)?;
         let authorization = req.headers().get("authorization").ok().flatten();
-        let user = auth_sdk_token_check::check(&policy, authorization.as_deref()).await?;
+        check_token(authorization.as_deref(), env).await
+    }
+
+    /// The token in the body of a `POST /api/me`, as the header it stands
+    /// for. A body that doesn't say it is short is never read.
+    async fn posted_token(req: &mut Request) -> Option<String> {
+        let length = req.headers().get("content-length").ok().flatten()?;
+        if length.parse::<usize>().ok()? > account_route::TOKEN_MAX {
+            return None;
+        }
+        account_route::authorization(&req.text().await.ok()?)
+    }
+
+    /// [`check`], for the `Authorization` header's value.
+    async fn check_token(
+        authorization: Option<&str>,
+        env: &Env,
+    ) -> std::result::Result<User, Rejection> {
+        let policy = policy(env).ok_or(Rejection::KeysUnavailable)?;
+        let user = auth_sdk_token_check::check(&policy, authorization).await?;
         // A deleted account may only be kept (risk decision 0004,
         // PRIV-301), and one that can't be looked up is refused too.
         let db = open_db(env).ok_or(Rejection::AccountUnreadable)?;

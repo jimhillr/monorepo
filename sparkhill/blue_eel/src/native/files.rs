@@ -80,9 +80,10 @@ mod tests {
     use std::path::Path;
 
     /// Files of `public/assets` only a website needs: its install manifest
-    /// and icons, and the script for its prerendered first page.
-    const WEB_ONLY: [&str; 3] = [
+    /// and icons, and the scripts for its prerendered first page.
+    const WEB_ONLY: [&str; 4] = [
         "/assets/manifest.webmanifest",
+        "/assets/first-answer.js",
         "/assets/first-paint.js",
         "/assets/icons/",
     ];

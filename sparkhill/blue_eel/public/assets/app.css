@@ -8,8 +8,12 @@ body { margin: 0; }
 #main:empty ~ #first-paint { display: block; }
 /* Back from signing in (first-paint.js): the header alone, and the words
    src/components/sign_in_finishing.rs says once the app draws. */
-[data-finishing-sign-in] #first-paint :is(.skip-link, .menu-button, .actor-chip, .rail, .app-main > *) { display: none; }
-[data-finishing-sign-in] #first-paint .app-main::before { content: "Signing you in…"; display: block; padding-top: 30vh; text-align: center; font-size: 1.25rem; color: var(--eel-text); }
+[data-finishing-sign-in] #first-paint :is(.skip-link, .menu-button, .rail),
+[data-finishing-sign-in]:not([data-signed-in]) #first-paint :is(.actor-chip, .app-main > *) { display: none; }
+/* Until first-answer.js names who signed in. */
+[data-signed-in] #main { display: none; }
+[data-signed-in] #first-paint { display: block; }
+[data-finishing-sign-in]:not([data-signed-in]) #first-paint .app-main::before { content: "Signing you in…"; display: block; padding-top: 30vh; text-align: center; font-size: 1.25rem; color: var(--eel-text); }
 /* The header: a 56 px row, taller when the browser's text size is larger so
    its words stay inside (WCAG 1.4.4), under the runway bar (src/health.rs) unless a
    learner is in a session. The strip is 4 px with a 2 px light line under

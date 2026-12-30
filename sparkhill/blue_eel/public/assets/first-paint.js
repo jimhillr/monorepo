@@ -18,11 +18,16 @@
   }
 
   // Gone from the page, not just hidden, once the app draws (one h1,
-  // one Begin), before the browser paints the app's first frame.
+  // one Begin), before the browser paints the app's first frame. Once
+  // first-answer.js has named who signed in there, it stays over the app's
+  // "Signing you in…" (app.css) until the app has taken the answer over.
   var main = document.getElementById("main");
+  var root = document.documentElement;
   new MutationObserver(function (_, observer) {
+    if (root.hasAttribute("data-signed-in") && main.querySelector(".signing-in")) return;
     observer.disconnect();
+    root.removeAttribute("data-signed-in");
     var copy = document.getElementById("first-paint");
     if (copy) copy.remove();
-  }).observe(main, { childList: true });
+  }).observe(main, { childList: true, subtree: true });
 })();
