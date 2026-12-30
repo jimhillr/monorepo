@@ -36,6 +36,7 @@ pub fn Personas() -> Element {
                     SignInHere {
                         purpose: "See Blue Eel as a guardian, a learner, an expert or an educator would, on sample data only. For Blue Eel's admin and testers. Sign in to pick one.",
                         back: Route::Personas {},
+                        anyone: false,
                     }
                 },
             }

@@ -51,12 +51,12 @@ In the order a newcomer would hit them.
    This is the one most likely to lose a new family.
    Fixed the same day by [pull request 2155](https://github.com/jimhillr/monorepo/pull/2155).
 5. **Create a free account ends at a log-in form.**
-   [blue-eel-create-account-opens-sign-up](../../issues/blue-eel-create-account-opens-sign-up.md)
+   Fixed on 2026-12-30: it opens the sign-up form.
 6. **Practice settings offers to "Forget Standard",** a name nobody typed.
    [blue-eel-settings-without-a-name](../../issues/blue-eel-settings-without-a-name.md)
 7. **Admin and expert pages invite strangers to make an account** that
    won't open them.
-   [blue-eel-admin-pages-dont-invite-strangers](../../issues/blue-eel-admin-pages-dont-invite-strangers.md)
+   Fixed on 2026-12-30: only pages a new account can use offer one.
 
 ## Smaller notes
 

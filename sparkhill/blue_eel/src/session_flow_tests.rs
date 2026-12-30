@@ -104,6 +104,24 @@ fn the_sign_in_view_has_one_button_for_every_grown_up() {
 }
 
 #[test]
+fn create_a_free_account_opens_the_sign_up_form() {
+    let mut screen = open(&[boot(None, None, false), clock()]);
+    screen.click("Create a free account");
+    let html = screen.html();
+    assert_has(
+        &html,
+        &[
+            ">Create a free account</h1>",
+            "Parents and guardians",
+            "Already have one?",
+        ],
+    );
+    assert!(!html.contains("Sign in or create an account"), "{html}");
+    screen.click("Create an account");
+    assert!(screen.ran(&session::create_account_js("/")));
+}
+
+#[test]
 fn a_new_account_is_asked_what_brings_it_here() {
     let mut screen = open(&[boot(None, Some(TOKEN), false), clock(), account(&[])]);
     let html = screen.html();
@@ -735,6 +753,64 @@ fn ending_now_tells_the_worker_and_signs_out() {
     screen.click("End session now");
     assert!(screen.ran(&end));
     assert!(screen.ran(&session::sign_out_js()));
+}
+
+/// Robin, paused, isn't on the Worker's page, for a guardian or a stranger;
+/// only a guardian is told why the session may not go on.
+fn signs_in_on_a_paused_learners_tablet(status: i64, error: &str) -> Screen {
+    let nobody = r#"{"learners":[],"lengths":[15,30,45,60],"running":[]}"#;
+    let robin = robin(NOW + 600);
+    let reply =
+        |status: i64, body: &str| serde_json::json!({ "status": status, "body": body }).to_string();
+    let refused = serde_json::json!({ "error": error }).to_string();
+    open(&[
+        boot(Some(&robin), Some(TOKEN), false),
+        clock(),
+        account(&["guardian"]),
+        (session::call_js(TOKEN, None), reply(200, nobody)),
+        (
+            session::call_js(TOKEN, Some(&session::check_action(&robin))),
+            reply(status, &refused),
+        ),
+        (
+            session::call_js(TOKEN, Some(&session::end_action(&robin))),
+            reply(200, "{}"),
+        ),
+    ])
+}
+
+#[test]
+fn a_paused_learners_guardian_ends_the_session_from_the_tablet() {
+    let paused =
+        "a guardian paused this learner; resume them on their Data page to start a session";
+    let mut screen = signs_in_on_a_paused_learners_tablet(403, paused);
+    assert_has(&screen.html(), &["Guardian features are on"]);
+    screen.click("End session now");
+    assert!(screen.ran(&session::sign_out_js()));
+}
+
+#[test]
+fn nobody_else_unlocks_or_ends_a_paused_learners_session() {
+    for (status, error) in [
+        (404, "that isn't one of your learners"),
+        (
+            403,
+            "only a guardian can start a learner session; add your learners under My learners first",
+        ),
+        (
+            403,
+            "this learner session has ended; a guardian needs to start a new one",
+        ),
+    ] {
+        let screen = signs_in_on_a_paused_learners_tablet(status, error);
+        let html = screen.html();
+        assert_has(
+            &html,
+            &[">Robin</span>", "Only one of Robin&#39;s guardians"],
+        );
+        assert!(!html.contains("Guardian features are on"), "{error}");
+        assert!(!screen.ran(&session::sign_out_js()), "{error}");
+    }
 }
 
 #[test]

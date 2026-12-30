@@ -16,6 +16,7 @@ use crate::account::{self, Account, Role};
 use crate::actor::save_role_js;
 use crate::experts::{start, whats_new};
 use crate::learner_session::{self as session, Answer, Boot, Keeps, Next, Phase, Session, Stopped};
+use crate::query_history::CameBack;
 use crate::way_back;
 use auth_sdk_access_ui::ui::SignIn;
 use design_system_icons::svg;
@@ -49,6 +50,9 @@ pub struct SessionState {
     /// The sign-in of an account its owner deleted: while it is set the
     /// app shows only Keep my account (`components/your_account.rs`).
     pub closed: Signal<Option<SignIn>>,
+    /// This load came back from a sign-in that is still being finished:
+    /// the page says so in place of the signed-out home page.
+    pub finishing: Signal<bool>,
 }
 
 impl SessionState {
@@ -65,6 +69,9 @@ impl SessionState {
             role: Signal::new(None),
             reloaded: Signal::new(false),
             closed: Signal::new(None),
+            finishing: Signal::new(
+                try_consume_context::<CameBack>().is_some_and(|CameBack(came_back)| came_back),
+            ),
         }
     }
 
@@ -178,6 +185,19 @@ pub(crate) async fn call_running(
     }
 }
 
+/// Whether the adult with `token` is one of the guardians of `running`'s
+/// learner. The Worker's page leaves out paused learners, so for one it
+/// doesn't list, it is asked about the session too: a paused learner's
+/// guardian can still end it here.
+async fn guards(token: &str, running: &Session) -> bool {
+    let answer = call(token, None).await;
+    let Some(page) = session::page(&answer.body).filter(|_| answer.status == 200) else {
+        return false;
+    };
+    page.learners.iter().any(|l| l.id == running.learner)
+        || session::paused(&call(token, Some(&session::check_action(running))).await)
+}
+
 /// What boot found, acted on.
 async fn start_up(
     mut state: SessionState,
@@ -213,10 +233,7 @@ async fn start_up(
             let theirs = if session.school {
                 crate::schools::teaches(&token, &session.learner).await
             } else {
-                let answer = call(&token, None).await;
-                session::page(&answer.body)
-                    .filter(|_| answer.status == 200)
-                    .is_some_and(|page| page.learners.iter().any(|l| l.id == session.learner))
+                guards(&token, &session).await
             };
             if theirs {
                 // They are back as the learner's guardian or teacher,
@@ -376,9 +393,19 @@ async fn learner_persona(mut state: SessionState, token: &str) -> bool {
 /// Starts the one sign-in at Auth0 (decision 0008 item 3), which asks
 /// for the password again every time and offers to create an account,
 /// coming back to `back` afterwards.
-pub fn sign_in(mut problem: Signal<Option<String>>, back: &str) {
+pub fn sign_in(problem: Signal<Option<String>>, back: &str) {
+    leave(problem, session::sign_in_js(back));
+}
+
+/// [`sign_in`] for someone who asked to create an account, which Auth0's
+/// page then opens on. They come back to their account's home.
+pub fn create_account(problem: Signal<Option<String>>) {
+    leave(problem, session::create_account_js("/"));
+}
+
+/// Leaves for Auth0 with `js`.
+fn leave(mut problem: Signal<Option<String>>, js: String) {
     problem.set(None);
-    let js = session::sign_in_js(back);
     spawn(async move {
         let _ = eval(&js).join::<String>().await;
     });
@@ -398,7 +425,11 @@ pub fn SessionBar() -> Element {
     // Only inside the router: the app always has one, a test may not.
     let router = try_use_context::<dioxus::router::RouterContext>();
     let nav = router.as_ref().map(|_| navigator());
-    use_future(move || async move { start_up(state, experts, nav).await });
+    let mut finishing = state.finishing;
+    use_future(move || async move {
+        start_up(state, experts, nav).await;
+        finishing.set(false);
+    });
     let mut reloaded = state.reloaded;
 
     // The clock, while a session runs: the minutes left, then the end, and

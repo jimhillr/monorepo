@@ -50,7 +50,7 @@ async function askToJoin(page: Page, name: string, note: string) {
   await connect(page, tenant!, worker!, name, ORIGIN);
   await page.goto('/');
   await page.getByRole('link', { name: 'Create a free account' }).click();
-  await page.getByRole('button', { name: 'Sign in or create an account' }).click();
+  await page.getByRole('button', { name: 'Create an account' }).click();
   await expect(page).toHaveURL(/\/welcome$/);
   await page.getByRole('button', { name: /I'm a reading or handwriting expert/ }).click();
   await expect(page).toHaveURL(/\/experts$/);

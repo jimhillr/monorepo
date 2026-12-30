@@ -52,11 +52,18 @@ fn the_first_paint_goes_once_the_app_draws() {
     assert!(html.contains("<link rel=\"stylesheet\" href=\"/assets/app.css\">"));
     let css = read("public/assets/app.css");
     assert!(css.contains("#first-paint { display: none; }"));
-    assert!(css.contains("#main:empty + #first-paint { display: block; }"));
+    assert!(css.contains("#main:empty ~ #first-paint { display: block; }"));
     // Its script is a file, so the Content Security Policy allows no
     // inline script, and it runs before the app's.
     assert!(html.contains("<script src=\"/assets/first-paint.js\"></script>"));
+    // It also runs before the page it is about, which someone back from
+    // signing in must never see signed out.
+    let at = |part| html.find(part).unwrap_or_else(|| panic!("no {part}"));
+    assert!(at("<div id=\"main\">") < at("/assets/first-paint.js"));
+    assert!(at("/assets/first-paint.js") < at("<div id=\"first-paint\">"));
     let script = read("public/assets/first-paint.js");
+    assert!(script.contains("\"data-finishing-sign-in\""));
+    assert!(css.contains("[data-finishing-sign-in] #first-paint"));
     // And leaves the page, not just the screen, when the app draws.
     assert!(script.contains("new MutationObserver("));
     assert!(script.contains("getElementById(\"first-paint\")"));

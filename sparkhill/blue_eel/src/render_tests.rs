@@ -75,7 +75,7 @@ fn home_greets_a_new_learner_and_begins_with_letters() {
             ">Parents and guardians</strong>",
             ">Educators</strong>",
             ">Reading and handwriting experts</strong>",
-            "<a href=\"/sign-in\" class=\"create-account\"",
+            "<a href=\"/create-account\" class=\"create-account\"",
             ">Create a free account</a>",
             "<a href=\"/privacy\" class=\"text-link\">Privacy</a>",
         ],

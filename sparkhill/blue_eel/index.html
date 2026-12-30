@@ -52,6 +52,11 @@
 </head>
 <body>
     <div id="main"></div>
+    <!-- Removes the prerendered page below once the app draws. It runs
+         here, before the wasm, as a file so the Content Security Policy
+         needs no inline scripts, and before that page, so someone coming
+         back from signing in never sees it signed out. -->
+    <script src="/assets/first-paint.js"></script>
     <!-- WEB-201, WEB-306: the page before the 1 MB wasm has downloaded
          and run, and what search engines and agents read. Release
          prerenders the header and this route's page into it from the app's
@@ -59,9 +64,5 @@
          description. It shows only while #main is empty, so it goes in the
          same frame the app draws its first page. Empty under `dx serve`. -->
     <div id="first-paint"></div>
-    <!-- Removes the prerendered page once the app draws. It runs here,
-         before the wasm, as a file so the Content Security Policy needs no
-         inline scripts. -->
-    <script src="/assets/first-paint.js"></script>
 </body>
 </html>

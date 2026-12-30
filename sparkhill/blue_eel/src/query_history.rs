@@ -9,6 +9,24 @@ use dioxus::history::History;
 use std::rc::Rc;
 use std::sync::Arc;
 
+/// Whether this load of the app came back from a sign-in, whose answer is
+/// still in the address (`session.boot` in `device.js` takes it out).
+#[derive(Clone, Copy)]
+pub struct CameBack(pub bool);
+
+impl CameBack {
+    /// From the whole address the app was opened at, such as
+    /// `/?code=...&state=...`. `public/assets/first-paint.js` asks the same.
+    #[must_use]
+    pub fn read(route: &str) -> CameBack {
+        let query = route.split('#').next().and_then(|r| r.split_once('?'));
+        let has = |name: &str| {
+            query.is_some_and(|(_, q)| q.split('&').any(|p| p.split('=').next() == Some(name)))
+        };
+        CameBack(has("state") && (has("code") || has("error")))
+    }
+}
+
 /// The renderer's own history, with the query and fragment hidden from the
 /// router.
 pub struct QueryKeeping(pub Rc<dyn History>);
@@ -71,6 +89,23 @@ impl History for QueryKeeping {
 mod tests {
     use super::*;
     use dioxus::history::MemoryHistory;
+
+    #[test]
+    fn a_sign_ins_answer_in_the_address_is_known() {
+        for back in ["/?code=c&state=s", "/?state=s&error=access_denied"] {
+            assert!(CameBack::read(back).0, "{back}");
+        }
+        for other in [
+            "/",
+            "/?practice=b,c",
+            "/?state=s",
+            "/?code=c",
+            "/?practice=code&state=s",
+            "/#code=c&state=s",
+        ] {
+            assert!(!CameBack::read(other).0, "{other}");
+        }
+    }
 
     #[test]
     fn the_router_sees_the_path_alone() {

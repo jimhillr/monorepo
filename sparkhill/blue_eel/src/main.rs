@@ -69,6 +69,7 @@ use components::icon::Icon;
 use components::learner_session::{LearnerHeader, SessionBar, SessionState};
 use components::left_bar::LeftBar;
 use components::setup_prompt::SetupPrompt;
+use components::sign_in_finishing::SignInFinishing;
 use components::sign_in_stopped::SignInStopped;
 use design_system_icons::IconName;
 use dioxus::document::eval;
@@ -82,9 +83,9 @@ use grown_ups::{GrownUpsPart, Part};
 use health::HealthBar;
 use help_desk::{AskPage as AskForHelp, SendFeedback, SupportRequestPage as SupportRequest};
 use pages::{
-    capital::Capital, congratulations::Congratulations, data::Data, grown_ups::GrownUps,
-    help::Help, home::Home, join::Join, letter::Letter, money::Money, my_class::MyClass,
-    my_learners::MyLearners, not_found::NotFound, personas::Personas,
+    capital::Capital, congratulations::Congratulations, create_account::CreateAccount, data::Data,
+    grown_ups::GrownUps, help::Help, home::Home, join::Join, letter::Letter, money::Money,
+    my_class::MyClass, my_learners::MyLearners, not_found::NotFound, personas::Personas,
     practice_settings::PracticeSettings, privacy::Privacy, sharing::Sharing, sign_in::SignIn,
     start_session::StartSession, welcome::Welcome, word::Word, your_account::YourAccount,
 };
@@ -182,6 +183,9 @@ mod routes {
         /// 0007 item 3, decision 0008 item 3).
         #[route("/sign-in")]
         SignIn {},
+        /// The same page for someone who pressed Create a free account.
+        #[route("/create-account")]
+        CreateAccount {},
         /// A signed-in account's one question, what brings you here, and
         /// Add a role (decision 0008 item 4).
         #[route("/welcome")]
@@ -339,8 +343,10 @@ fn Load() -> Element {
     }
 }
 
-/// Has the pages below use `history`, with a link's query kept in it.
+/// Has the pages below use `history`, with a link's query kept in it, and
+/// know whether the address holds a sign-in's answer.
 fn keep_queries(history: Rc<dyn dioxus::history::History>) {
+    provide_context(query_history::CameBack::read(&history.current_route()));
     dioxus::history::provide_history_context(Rc::new(query_history::QueryKeeping(history)));
 }
 
@@ -484,6 +490,12 @@ fn Shell() -> Element {
     use_effect(use_reactive!(|at_home| if !at_home {
         stopped.set(None);
     }));
+    // Coming back from a sign-in, nothing says Guest or Sign in until it is
+    // known who came back, or that a learner's session is running.
+    let finishing = (session.finishing)()
+        && at_home
+        && matches!((session.phase)(), learner_session::Phase::Off);
+    let bare = locked || finishing;
     let on_experts = use_route::<Route>().on_design_system() || closed || stopped().is_some();
     let mut experts_look = use_signal(|| on_experts);
     use_effect(use_reactive!(|on_experts| experts_look.set(on_experts)));
@@ -555,7 +567,7 @@ fn Shell() -> Element {
                     // The menu button opens the left bar as a drawer on narrow
                     // screens; app.css hides it where the rail shows. A
                     // learner has no left bar (decision 0007 item 5).
-                    if !locked { button {
+                    if !bare { button {
                         r#type: "button",
                         aria_label: "Menu",
                         aria_expanded: "{menu_open}",
@@ -576,18 +588,20 @@ fn Shell() -> Element {
                     }
                     div { class: "eel-space" }
                     LearnerHeader {}
-                    ActorChip {
-                        actor: actor.clone(),
-                        open: open.clone(),
-                        on_pick: move |role: &'static str| {
-                            chosen_role.set(Some(role.to_string()));
-                            eval(&actor::save_role_js(role));
-                        },
+                    if !finishing {
+                        ActorChip {
+                            actor: actor.clone(),
+                            open: open.clone(),
+                            on_pick: move |role: &'static str| {
+                                chosen_role.set(Some(role.to_string()));
+                                eval(&actor::save_role_js(role));
+                            },
+                        }
                     }
                 }
             }
 
-            if menu_open() && !locked {
+            if menu_open() && !bare {
                 div {
                     class: "drawer-backdrop",
                     onclick: move |_| close_menu(),
@@ -623,7 +637,7 @@ fn Shell() -> Element {
                 class: "shell-body",
                 // The left bar as a rail, on screens 900 px and wider
                 // (index.html); the drawer above on narrower ones.
-                if !locked {
+                if !bare {
                     aside {
                         class: "rail",
                         LeftBar { actor, news, on_go: move |()| {} }
@@ -640,6 +654,8 @@ fn Shell() -> Element {
                         GrownUpsPart { part: Part::ClosedAccount { sign_in } }
                     } else if let Some(stopped) = stopped() {
                         SignInStopped { stopped }
+                    } else if finishing {
+                        SignInFinishing {}
                     } else if let learner_session::Phase::Picking { token, class } = (session.phase)() {
                         GrownUpsPart { part: Part::ClassPictures { token, class } }
                     } else if !astray {
@@ -709,6 +725,7 @@ mod tests {
         );
         for (address, route) in [
             ("/sign-in", Route::SignIn {}),
+            ("/create-account", Route::CreateAccount {}),
             ("/session", Route::StartSession {}),
             ("/learners", Route::MyLearners {}),
             ("/data", Route::Data {}),

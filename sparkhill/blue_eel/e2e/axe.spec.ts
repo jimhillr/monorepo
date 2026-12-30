@@ -82,6 +82,7 @@ test('no serious accessibility problem on any screen @smoke @req:SPRK-007 @eval:
 test('no serious accessibility problem on the signed-out guardian views @req:SPRK-007 @eval:no-serious-axe-findings', async ({ page }) => {
   for (const [path, heading] of [
     ['/sign-in', 'Sign in'],
+    ['/create-account', 'Create a free account'],
     ['/session', 'Start a session'],
     ['/learners', 'My learners'],
     ['/data', 'Data'],

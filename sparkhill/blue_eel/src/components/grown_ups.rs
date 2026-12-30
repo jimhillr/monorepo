@@ -53,7 +53,7 @@ pub fn ForGrownUps(heading: Option<&'static str>) -> Element {
                 }
             }
             div { class: "eel-row eel-row-center eel-gap-10-18",
-                Link { to: Route::SignIn {}, class: "create-account", "Create a free account" }
+                Link { to: Route::CreateAccount {}, class: "create-account", "Create a free account" }
                 p { class: "eel-plain eel-soft",
                     "Already have one? "
                     Link { to: Route::SignIn {}, class: "text-link", "Sign in" }

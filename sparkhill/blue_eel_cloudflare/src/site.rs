@@ -40,6 +40,7 @@ pub const ROUTES: &[(&str, bool)] = &[
     ("practice-lab", false),
     ("settings", false),
     ("sign-in", false),
+    ("create-account", false),
     ("welcome", false),
     ("personas", false),
     ("session", false),

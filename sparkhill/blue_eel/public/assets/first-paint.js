@@ -9,6 +9,14 @@
     try { sessionStorage.setItem("blueeel.last_practice", location.pathname); } catch (e) {}
   }
 
+  // Back from signing in, the prerendered home page would say Sign in again
+  // until the app has loaded: app.css shows that it is finishing instead.
+  // The app asks the same of the address (src/query_history.rs, CameBack).
+  var query = new URLSearchParams(location.search);
+  if (query.has("state") && (query.has("code") || query.has("error"))) {
+    document.documentElement.setAttribute("data-finishing-sign-in", "");
+  }
+
   // Gone from the page, not just hidden, once the app draws (one h1,
   // one Begin), before the browser paints the app's first frame.
   var main = document.getElementById("main");

@@ -65,7 +65,7 @@ test('a guest family makes an account, sets up, brings their practice over and s
   await page.goto('/');
   await expect(page.getByRole('link', { name: 'Carry on with letters' })).toBeVisible();
   await page.getByRole('link', { name: 'Create a free account' }).click();
-  await page.getByRole('button', { name: 'Sign in or create an account' }).click();
+  await page.getByRole('button', { name: 'Create an account' }).click();
   await expect(page).toHaveURL(/\/welcome$/);
   await page.getByRole('button', { name: /I'm a parent or guardian/ }).click();
   await expect(page).toHaveURL(/\/learners$/);

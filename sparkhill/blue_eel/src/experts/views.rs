@@ -393,7 +393,9 @@ fn NotAppointed(email: Option<String>, token: Token) -> Element {
 
 /// The page, signed out: what it is for and one Sign in button, which
 /// comes back here (sparkhill decision 0008 item 9). The same sign-in as
-/// every grown-up's; the account says whether they are an expert.
+/// every grown-up's; the account says whether they are an expert. Nobody is
+/// offered an account for a page it won't open: the admin's say nothing of
+/// one, and the experts' say where to ask to join, which is Experts.
 #[component]
 fn SignIn(page: Page, on_sign_in: EventHandler<()>) -> Element {
     rsx! {
@@ -401,7 +403,16 @@ fn SignIn(page: Page, on_sign_in: EventHandler<()>) -> Element {
             h1 { "{page.name()}" }
             p { "{page.purpose()}" }
             button { class: "manage-button", onclick: move |_| on_sign_in.call(()), "Sign in" }
-            p { class: "manage-subtitle", "No account yet? The same button makes one, free." }
+            if page == Page::Experts {
+                p { class: "manage-subtitle",
+                    "Experts are appointed. To ask to join, sign in; no account yet? The same button makes one, free."
+                }
+            } else if !page.admin_only() {
+                p { class: "manage-subtitle",
+                    "Experts are appointed. "
+                    a { href: "/experts", "Ask to join" }
+                }
+            }
         }
     }
 }
@@ -594,6 +605,17 @@ mod tests {
             assert!(!html.contains("Sign in with jimhillr"), "{page:?}");
             assert_eq!(page.name(), page.view().name());
             assert_eq!(page.route(), page.view().route());
+        }
+        // No page offers an account it won't open.
+        let signed_out = |page| render_at(Access::SignedOut, page);
+        for &page in Page::ALL {
+            let html = signed_out(page);
+            let offers = html.contains("makes one, free");
+            assert_eq!(offers, page == Page::Experts, "{page:?}");
+            let asks = html.contains("href=\"/experts\"");
+            assert_eq!(asks, !page.admin_only(), "{page:?}");
+            let appointed = html.contains("Experts are appointed.");
+            assert_eq!(appointed, asks || offers, "{page:?}");
         }
         // Someone not appointed asks to join (decision 0008 item 7); the
         // request loads in the browser, so the page says so here.

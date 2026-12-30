@@ -299,6 +299,22 @@ test('another adult signing in cannot unlock @req:SPRK-037 @eval:learner-session
   expect(seen.authorize).toHaveLength(2);
 });
 
+test('the guardian of a learner paused elsewhere ends the session after a reload', async ({ page }) => {
+  const guardianOf = ['l-robin'];
+  const seen = await mock(page, guardianOf);
+  await startSession(page, '30');
+  // Paused: the Worker's page no longer lists Robin, and the check says why.
+  guardianOf.length = 0;
+  await refuse(page, 'check', 403, 'a guardian paused this learner; resume them on their Data page to start a session');
+  await page.reload();
+  await expect(chip(page)).toContainText('Robin');
+  await bar(page).getByRole('button', { name: 'Grown-up' }).click();
+  await expect(bar(page)).toContainText('Guardian features are on');
+  await bar(page).getByRole('button', { name: 'End session now' }).click();
+  await expect.poll(() => seen.logouts).toBe(1);
+  await expect(page.locator('.session-ended')).toBeVisible();
+});
+
 test('two learners sharing a tablet keep their own progress @req:SPRK-037 @eval:learner-session-leaves-the-tablet-as-it-was', async ({ page }) => {
   const seen = await mock(page, ['l-robin', 'l-sky']);
   // Start a session opens the letters itself (sparkhill decision 0007).

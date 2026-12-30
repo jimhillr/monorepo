@@ -47,7 +47,7 @@ test('a teacher makes an account, sets up their class, makes a program and share
 
   await page.goto('/');
   await page.getByRole('link', { name: 'Create a free account' }).click();
-  await page.getByRole('button', { name: 'Sign in or create an account' }).click();
+  await page.getByRole('button', { name: 'Create an account' }).click();
   await expect(page).toHaveURL(/\/welcome$/);
   await page.getByRole('button', { name: /I teach/ }).click();
   await expect(page).toHaveURL(/\/class$/);
@@ -101,7 +101,7 @@ test('a guardian who teaches sets their learner a program and the session starts
   await connect(page, tenant!, worker!, 'parent', ORIGIN);
   await page.goto('/');
   await page.getByRole('link', { name: 'Create a free account' }).click();
-  await page.getByRole('button', { name: 'Sign in or create an account' }).click();
+  await page.getByRole('button', { name: 'Create an account' }).click();
   await page.getByRole('button', { name: /I'm a parent or guardian/ }).click();
   const setUp = page.getByRole('region', { name: 'Set up your family' });
   await setUp.getByLabel('What year were you born?').fill('1984');

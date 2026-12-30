@@ -38,7 +38,7 @@ for (const device of DEVICES) {
       for (const who of ['Parents and guardians', 'Educators', 'Reading and handwriting experts']) {
         await expect(grownUps.getByText(who)).toBeVisible();
       }
-      await expect(grownUps.getByRole('link', { name: 'Create a free account' })).toHaveAttribute('href', '/sign-in');
+      await expect(grownUps.getByRole('link', { name: 'Create a free account' })).toHaveAttribute('href', '/create-account');
       const button = page.getByRole('link', { name: 'Try a letter' });
       const buttonBox = await button.boundingBox();
       const grownUpsBox = await grownUps.boundingBox();

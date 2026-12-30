@@ -5,7 +5,11 @@ body { margin: 0; }
 /* The first paint (WEB-306): shown only while the app has drawn
    nothing into #main. */
 #first-paint { display: none; }
-#main:empty + #first-paint { display: block; }
+#main:empty ~ #first-paint { display: block; }
+/* Back from signing in (first-paint.js): the header alone, and the words
+   src/components/sign_in_finishing.rs says once the app draws. */
+[data-finishing-sign-in] #first-paint :is(.skip-link, .menu-button, .actor-chip, .rail, .app-main > *) { display: none; }
+[data-finishing-sign-in] #first-paint .app-main::before { content: "Signing you in…"; display: block; padding-top: 30vh; text-align: center; font-size: 1.25rem; color: var(--eel-text); }
 /* The header: a 56 px row, taller when the browser's text size is larger so
    its words stay inside (WCAG 1.4.4), under the runway bar (src/health.rs) unless a
    learner is in a session. The strip is 4 px with a 2 px light line under
@@ -502,6 +506,7 @@ body { margin: 0; }
 /* The strips over the page (components/learner_session.rs): signed out by a
    reload, a problem with the session, and a guardian's or teacher's
    features on. */
+.shell .signing-in { margin: 0; padding-top: 30vh; text-align: center; font-size: 1.25rem; color: var(--eel-text); }
 .shell .signed-out-notice { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 8px 16px 0; padding: 8px 12px; background: #DFF1F4; color: var(--eel-text); border-radius: 8px; } /* ds-allow-raw-colour: the classic look's light teal, as on the left bar */
 .shell .session-problem { margin: 8px 16px 0; color: var(--eel-failed); }
 .shell .session-unlocked { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 8px 16px; background: #FFF4D6; color: var(--eel-text); border-bottom: 2px solid #B7791F; } /* ds-allow-raw-colour: the classic look's notice */

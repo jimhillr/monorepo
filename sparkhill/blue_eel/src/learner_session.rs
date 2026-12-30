@@ -426,6 +426,20 @@ fn refusal(body: &str) -> Option<String> {
     serde_json::from_str::<Error>(body).ok().map(|e| e.error)
 }
 
+/// What the Worker says to a paused learner's guardian, and to nobody else:
+/// `PAUSED` in its `guardians/rights.rs`, word for word (a test below reads
+/// it there).
+const PAUSED: &str =
+    "a guardian paused this learner; resume them on their Data page to start a session";
+
+/// Whether `answer`, to [`check_action`], says the learner is paused. The
+/// Worker says so only to one of their guardians: anyone else hears that
+/// the learner isn't theirs, whether paused or not.
+#[must_use]
+pub fn paused(answer: &Answer) -> bool {
+    answer.status == 403 && refusal(&answer.body).as_deref() == Some(PAUSED)
+}
+
 /// The Worker's error sentence, or one of ours for its status.
 #[must_use]
 pub fn problem(status: i64, body: &str) -> String {
@@ -466,7 +480,8 @@ pub fn over(answer: &Answer) -> bool {
 
 /// The Auth0 authorize URL without the per-sign-in values ([`sign_in_js`]
 /// adds `state`, `nonce` and `code_challenge`). `origin` is the page's.
-/// Auth0's page offers both signing in and creating an account.
+/// Auth0's page offers both signing in and creating an account, and opens on
+/// signing in; [`create_account_js`] has it open on creating one.
 #[must_use]
 pub fn authorize_base(origin: &str) -> String {
     let params = [
@@ -548,13 +563,22 @@ pub fn boot_js() -> String {
 /// page to come back to (`back`, through [`return_to`]).
 #[must_use]
 pub fn sign_in_js(back: &str) -> String {
+    leave_js(back, "")
+}
+
+/// [`sign_in_js`] for someone who asked to create an account: Auth0's page
+/// opens on its sign-up form.
+#[must_use]
+pub fn create_account_js(back: &str) -> String {
+    leave_js(back, "&screen_hint=signup")
+}
+
+/// The call that leaves for Auth0, asking for `more` too.
+fn leave_js(back: &str, more: &str) -> String {
+    let base = authorize_base("").replace("&redirect_uri=%2F", "");
     crate::device::call(
         "session.signIn",
-        (
-            PENDING_KEY,
-            authorize_base("").replace("&redirect_uri=%2F", ""),
-            return_to(back),
-        ),
+        (PENDING_KEY, base + more, return_to(back)),
     )
 }
 
@@ -764,6 +788,36 @@ mod tests {
             .min()
             .unwrap_or(rest.len());
         &device[at..at + 1 + end]
+    }
+
+    #[test]
+    fn the_refusal_for_a_paused_learner_is_the_workers_own() {
+        let rights = include_str!("../../blue_eel_manage_worker/src/guardians/rights.rs");
+        assert!(rights.contains(&format!("PAUSED: &str =\n    \"{PAUSED}\";")));
+    }
+
+    #[test]
+    fn only_a_guardian_hears_that_the_learner_is_paused() {
+        let answer = |status, error: &str| Answer {
+            status,
+            body: serde_json::json!({ "error": error }).to_string(),
+        };
+        assert!(paused(&answer(403, PAUSED)));
+        for (status, error) in [
+            (404, "that isn't one of your learners"),
+            (403, "only a guardian can start a learner session"),
+            (200, PAUSED),
+        ] {
+            assert!(!paused(&answer(status, error)), "{status} {error}");
+        }
+        assert!(!paused(&Answer::default()));
+    }
+
+    #[test]
+    fn creating_an_account_asks_for_the_sign_up_form_and_signing_in_does_not() {
+        assert!(create_account_js("/").contains("&screen_hint=signup"));
+        assert!(create_account_js("/").contains("prompt=login"));
+        assert!(!sign_in_js("/").contains("screen_hint"));
     }
 
     fn session(ends_at: u64) -> Session {

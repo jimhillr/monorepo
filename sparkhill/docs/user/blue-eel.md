@@ -120,10 +120,12 @@ A learner has no left bar at all.
 Practice needs no account. A grown-up who wants more (a parent or
 guardian, a teacher, or a reading or handwriting expert) signs in once:
 
-1. Open **Sign in** in the left bar and press **Sign in or create an
-   account**. The same page signs you in with your jimhillr account or
-   makes a free one. Blue Eel asks for your passkey or password every
-   time, even if you signed in a minute ago.
+1. New here? Press **Create a free account** on the home page, then
+   **Create an account**, which opens the form to sign up. Have an
+   account? Open **Sign in** in the left bar and press **Sign in or
+   create an account**. Either way it is one jimhillr account. Blue Eel
+   asks for your passkey or password every time, even if you signed in a
+   minute ago, and says **Signing you in…** until it knows who you are.
 2. A new account is asked **What brings you here?**: **I'm a parent or
    guardian** opens **Set up your family** on **My learners**, **I teach** opens **Set
    up your class** on **My class** (see [For teachers](#for-teachers-my-class)), and **I'm a reading or
@@ -743,8 +745,9 @@ look after, and do anything with it, without asking anyone:
      tablet you are holding too.
    - **If a session's tablet is offline**, or its page was reloaded during
      the session, the tablet can't hear that you paused or deleted the
-     learner: it ends the session when its time is up. Nothing more is kept
-     from it either way.
+     learner: it ends the session when its time is up. To end it sooner,
+     press **Grown-up** on that tablet, sign in, and press **End session
+     now**. Nothing more is kept from it either way.
    - **Clear from this tablet** removes only the practice this tablet
      keeps for the learner. They stay on your list.
    - **Another tablet keeps its copy** when you delete a learner, because
@@ -849,6 +852,8 @@ agreeing. A session already running goes on to its end.
 Blue Eel's domain experts and its admin have their own pages in the app,
 at <https://blue-eel.jimhillr.com/experts>. They sign in with the same
 **Sign in** as everyone else, and their account says they are experts.
+Experts are appointed: **Ask to join** on an expert's page opens the page
+where anyone can ask.
 Learners and guardians never need those pages; the
 [experts' guide](experts.md) explains them.
 

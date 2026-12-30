@@ -64,6 +64,10 @@ pub const SIGN_IN: Head = Head {
     title: "Sign in · Blue Eel",
     description: "One sign-in for every grown-up: parents and guardians, educators and Blue Eel's domain experts. Practice needs no account.",
 };
+pub const CREATE_ACCOUNT: Head = Head {
+    title: "Create a free account · Blue Eel",
+    description: "A free account for the grown-ups around a learner: what it adds for parents and guardians, educators and experts. Practice needs none.",
+};
 pub const WELCOME: Head = Head {
     title: "Welcome · Blue Eel",
     description: "One question for a new Blue Eel account: a parent or guardian, a teacher, or a reading or handwriting expert, and what each gets next.",
@@ -208,6 +212,7 @@ mod tests {
         AGENT_ACCESS,
         SETTINGS,
         SIGN_IN,
+        CREATE_ACCOUNT,
         WELCOME,
         START_SESSION,
         MY_LEARNERS,
