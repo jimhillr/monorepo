@@ -127,9 +127,10 @@ So point 4 changes:
    light's reason in words: Threats: Dependabot is red when the last try at
    any manifest in 8 days failed, since Dependabot's latest run is about one
    manifest of dozens, and Eval coverage has its badge's figure and colours.
-   Since 2026-12-29 pane shows the job runner's coverage figure instead while
-   it is under 2 days old, because only that one counts the daily live
-   checks (`pane/model/src/eval_checks.rs`).
+   Later on 2026-12-29 the Eval coverage light was replaced by Automated evals
+   and Human evals, read from the job runner's results
+   ([evals decision 0002](../../../evals/docs/decisions/0002-two-piles-of-evals.md)),
+   so this job no longer reports it.
    GitLab CI or our own job engine can post the same body later.
 2. **The job proves who it is with its OIDC token, not a secret.** Pane
    checks the token's RS256 signature against GitHub's published keys

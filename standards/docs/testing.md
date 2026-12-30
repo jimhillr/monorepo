@@ -191,9 +191,10 @@ from a test token signer, never real ones:
 
 These tests run only against `wrangler dev` with local D1: the helper
 refuses any URL but loopback `http://`, so they never reach anything
-Cloudflare runs (PERF-201). Running a persona in a production eval needs a
-real eval account and its credentials, which is Jim's decision
-([HUM-62JY](../../issues/human/persona-eval-account.md)).
+Cloudflare runs (PERF-201). No production eval runs as a persona, because it
+would need a standing sign-in to the live apps
+([evals decision 0002](../../evals/docs/decisions/0002-two-piles-of-evals.md),
+item 6).
 
 ## Running Tests
 

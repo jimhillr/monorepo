@@ -181,8 +181,10 @@ the site moves to this design.
      `test-identities` Cargo feature, never in a release build; the build
      check fails a release bundle that contains it.
    - Production evals as a persona need a real eval account holding the
-     `tester` level and its stored credentials, a secret: that is a later
-     decision for Jim, not part of this one.
+     `tester` level and its stored credentials, a secret. We make none:
+     personas run only before a release
+     ([evals decision 0002](../../../evals/docs/decisions/0002-two-piles-of-evals.md),
+     item 6, 2026-12-29).
 
 9. **Approvals and tracking (iam decision 0001).** Flags and personas
    change how an app looks and behaves, never what anyone may do (items
@@ -235,8 +237,9 @@ Issue files, one per phase (epic "Flags and personas"):
    `test-identities` feature (the signer, `as_persona` and the Playwright
    fixture), rule PER-006 and
    [test personas](../../../standards/docs/testing.md#test-personas);
-   production evals as a persona wait on Jim
-   ([HUM-62JY](../../../issues/human/persona-eval-account.md))
+   no production evals as a persona
+   ([evals decision 0002](../../../evals/docs/decisions/0002-two-piles-of-evals.md),
+   item 6)
 4. sparkhill: Blue Eel flags and personas: done, in Blue Eel's API Worker
    ([`src/flags.rs`](../../../sparkhill/blue_eel_manage_worker/src/flags.rs),
    [`src/persona.rs`](../../../sparkhill/blue_eel_manage_worker/src/persona.rs))

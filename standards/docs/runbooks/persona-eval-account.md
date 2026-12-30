@@ -1,7 +1,9 @@
 # Decide whether production evals run as a persona
 
 - **Kind:** one-time
-- **Status:** open ([issues/human/persona-eval-account.md](../../../issues/human/persona-eval-account.md))
+- **Status:** done 2026-12-29 (HUM-62JY): option A, no account
+  ([evals decision 0002](../../../evals/docs/decisions/0002-two-piles-of-evals.md),
+  item 6). Kept in case that is looked at again
 - **Time:** about 10 minutes to decide; about 20 more if you choose an account
 - **Cost:** $0. An eval account is one more user in the shared Auth0 tenant's free plan (25,000 monthly active users), far under its limit.
 

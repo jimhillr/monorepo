@@ -32,7 +32,6 @@ mod worker_glue {
     use auth_sdk_edge_flags::webcrypto;
     use futures_util::future::{Either, select};
     use js_sys::{Array, Function, Object, Promise, Reflect, Uint8Array};
-    use pane_model::eval_checks;
     use pane_model::job_runs::{self, Runs};
     use pane_model::lights::{self, Lookup, Report};
     use pane_model::privacy;
@@ -41,6 +40,7 @@ mod worker_glue {
     use pane_model::touched;
     use product_db::{Delete, Insert, Op, ProductDb, Select, Write};
     use serde_json::Value;
+    use std::collections::BTreeMap;
     use std::pin::pin;
     use std::time::Duration;
     use wasm_bindgen::{JsCast, JsValue};
@@ -460,14 +460,16 @@ mod worker_glue {
             Err(e) => Err(e.to_string()),
         };
         let deletions = deletions::lookup(ask_account_service(env).await);
+        // Several lights read the same report, so each is read once.
+        let mut read_already = BTreeMap::new();
         let mut jobs = Vec::new();
-        let mut evals = Ok(None);
         for &job in pane_model::job_lights::JOBS {
             let name = pane_model::job_lights::report_name(job);
-            let said = read_job_report(env, name).await.map_err(|e| e.to_string());
-            if name == pane_model::job_reports::REQUIREMENTS {
-                evals.clone_from(&said);
+            if !read_already.contains_key(name) {
+                let said = read_job_report(env, name).await.map_err(|e| e.to_string());
+                read_already.insert(name, said);
             }
+            let said = read_already.get(name).cloned().unwrap_or(Ok(None));
             jobs.push((job, pane_model::job_lights::lookup(job, said)));
         }
         let mut products = Vec::new();
@@ -476,16 +478,12 @@ mod worker_glue {
             products.push((address, said));
         }
         let job = |asked: &str| jobs.iter().find(|(job, _)| *job == asked);
-        let posted = |asked: &str| match &read {
+        let lookup = |asked: &str| match &read {
             _ if asked == deletions::SERVICE => deletions.clone(),
             _ if let Some((_, said)) = job(asked) => said.clone(),
             _ if let Some((_, said)) = products.iter().find(|(at, _)| at == asked) => said.clone(),
             Err(why) => Lookup::Failed(why.clone()),
             Ok(rows) => Lookup::Found(rows.iter().find(|r| r.workflow == asked).map(|r| r.run())),
-        };
-        let lookup = |asked: &str| match posted(asked) {
-            said if asked == lights::EVALS => eval_checks::coverage(said, &evals, now),
-            said => said,
         };
         Ok(lights::report(&health, &lookup, now))
     }

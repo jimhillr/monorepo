@@ -163,20 +163,25 @@ image = "https://github.com/jimhillr/monorepo/actions/workflows/weekly-verificat
 link = "https://github.com/jimhillr/monorepo/actions/workflows/weekly-verification.yml"
 
 [[domain.row]]
-area = "Eval coverage"
+area = "Automated evals"
 runs = "Weekly, and on each push to `main`"
-checks = "Share of every project's requirements met on production evidence, mean over all projects (a project with no requirements counts as 0%), with `must` requirements shown separately. Under 80% of musts met is a warning ([evals.md](standards/docs/evals.md#eval-coverage))"
-red = "not a pass or fail: yellow or red means a project, or the repo on average, has under 80% of its `must` requirements met on production evidence ([evals.md](standards/docs/evals.md#eval-coverage)). Each gap is a `TODO` or `FIX` issue in the project, worked like any other"
+checks = "Every eval a machine runs before a release, in CI today and in `s1` once it exists ([evals decision 0002](evals/docs/decisions/0002-two-piles-of-evals.md)). Green means every one that has run passes. The light also says how many `must` requirements have none"
+red = "an eval that runs before a release fails, and the light names it: fix the product or the eval. No report: the job runner hasn't made new eval results"
 pane = "/projects"
-[[domain.row.badge]]
-alt = "Eval coverage"
-image = "https://raw.githubusercontent.com/jimhillr/monorepo/evals-results/badge.svg"
-link = "https://github.com/jimhillr/monorepo/blob/evals-results/verdicts.json"
+job = ["automated-evals"]
+
+[[domain.row]]
+area = "Human evals"
+runs = "Weekly, and on each push to `main`"
+checks = "The production checks only a person can do, such as a setting in a vendor's dashboard ([evals decision 0002](evals/docs/decisions/0002-two-piles-of-evals.md)). Each one waiting is a task in `issues/human/`"
+red = "a person looked and said it isn't right. Yellow means one or more wait for a person, and the light names them: answer its human task ([how](standards/docs/runbooks/settings-check.md))"
+pane = "/human-issues"
+job = ["human-evals"]
 
 [[domain.row]]
 area = "Live checks"
 runs = "Daily"
-checks = "Every live site and public Worker, asked what its evals ask, and the repo's own rules, on our [job runner](operate/job_runner/README.md) ([evals.md](standards/docs/evals.md#stages)). Pane's Eval coverage counts the results for 2 days"
+checks = "Every live site and public Worker, asked what its evals ask, and the repo's own rules, on our [job runner](operate/job_runner/README.md) ([evals.md](standards/docs/evals.md#stages)). An eval's result counts for 2 days"
 red = "No report: the checks have had no good run for 2 days, so look at the job runner, not at a site. Yellow means a live check failed, and the light names it: fix what it checks"
 pane = "/projects"
 job = ["evals-observe"]

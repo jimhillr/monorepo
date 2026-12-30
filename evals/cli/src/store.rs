@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, bail};
 use chrono::{DateTime, Utc};
 use evals_model::{
-    Eval, EvalResult, HumanChecks, ParseError, Priority, Requirement, Thresholds, Verdict,
+    Eval, EvalResult, HumanChecks, ParseError, Piles, Priority, Requirement, Thresholds, Verdict,
     VerdictReport, parse_evals, parse_requirements, requirement_order, verdict,
 };
 use serde::{Deserialize, Serialize};
@@ -114,6 +114,9 @@ pub struct VerdictsFile {
     pub generated_at: DateTime<Utc>,
     /// The repo's eval coverage, over every project.
     pub coverage: RepoCoverage,
+    /// The automated and the human evals, each with its own light in pane.
+    #[serde(default)]
+    pub piles: Piles,
     pub projects: Vec<ProjectVerdicts>,
 }
 
@@ -175,6 +178,7 @@ pub fn compute(
     // A library's `used-by` evals count a product's results as its own.
     let results = with_used_by(root, results)?;
 
+    let mut piles = Piles::default();
     let mut projects = Vec::new();
     for project in top_level_dirs(root)? {
         if only.is_some_and(|p| p != project) {
@@ -196,6 +200,13 @@ pub fn compute(
             .filter(|r| r.project == project)
             .cloned()
             .collect();
+
+        if unreadable.is_empty() {
+            let files = (&requirements[..], &evals[..]);
+            piles.add(&project, files, &project_results, checks, now);
+        } else {
+            piles.add_unreadable(&project);
+        }
 
         let mut verdicts: Vec<RequirementVerdict> = requirements
             .iter()
@@ -264,6 +275,7 @@ pub fn compute(
     Ok(VerdictsFile {
         generated_at: now,
         coverage,
+        piles,
         projects,
     })
 }

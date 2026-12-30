@@ -17,7 +17,7 @@ use std::collections::BTreeSet;
 use serde::Deserialize;
 
 use crate::Health;
-use crate::eval_checks::live_checks;
+use crate::eval_checks::{automated, human, live_checks};
 use crate::job_reports::{BILLING, BillingReport, REQUIREMENTS, USAGE, UsageReport, row_light};
 use crate::lights::Lookup;
 
@@ -36,6 +36,10 @@ pub const LICENSES: &str = "licenses";
 /// Every live site's evals and the repo's rules, daily
 /// (`operate/job_runner`, `evals-observe`).
 pub const LIVE_CHECKS: &str = "evals-observe";
+/// Every eval that runs before a release (evals decision 0002).
+pub const AUTOMATED_EVALS: &str = "automated-evals";
+/// Every production check only a person can do.
+pub const HUMAN_EVALS: &str = "human-evals";
 
 /// The live account against the code and the threat models
 /// (`operate/job_engine/src/public_surfaces.rs`).
@@ -58,13 +62,15 @@ pub const JOBS: &[&str] = &[
     USAGE,
     BILLING,
     LIVE_CHECKS,
+    AUTOMATED_EVALS,
+    HUMAN_EVALS,
 ];
 
-/// The report `job`'s light reads, `reports/<this>.json`. The live checks keep
-/// no summary of their own: their results are in the eval results.
+/// The report `job`'s light reads, `reports/<this>.json`. The three eval lights
+/// share one: the eval results.
 #[must_use]
 pub fn report_name(job: &str) -> &str {
-    if job == LIVE_CHECKS {
+    if matches!(job, LIVE_CHECKS | AUTOMATED_EVALS | HUMAN_EVALS) {
         REQUIREMENTS
     } else {
         job
@@ -156,6 +162,8 @@ pub fn lookup(job: &str, answer: Result<Option<String>, String>) -> Lookup {
         USAGE => serde_json::from_str(&text).map(|r| usage(&r)),
         BILLING => serde_json::from_str(&text).map(|r| billing(&r)),
         LIVE_CHECKS => serde_json::from_str(&text).map(|r| live_checks(&r)),
+        AUTOMATED_EVALS => serde_json::from_str(&text).map(|r| automated(&r)),
+        HUMAN_EVALS => serde_json::from_str(&text).map(|r| human(&r)),
         _ => return Lookup::NoAnswer(format!("pane doesn't know the job {job}")),
     };
     read.unwrap_or_else(|e| Lookup::NoAnswer(format!("{job}'s report can't be read: {e}")))

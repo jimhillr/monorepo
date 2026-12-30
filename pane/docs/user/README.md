@@ -212,11 +212,14 @@ wrote says "Not written down".
   A product's **live** light, also under Data, asks the product itself each
   time pane loads. Each product keeps its own checks; when one is red, the
   light says what is wrong and what to do, in the product's own words.
-  **Eval coverage**, under Quality, says how much of what our projects must
-  do is proven in production: green from 80%, yellow from 60%, red below. Red
-  isn't a broken job, it is proof still to write. It counts the daily checks
-  of our live sites, so it can be higher than the README's badge, and it can
-  be 6 hours behind a change.
+  **Automated evals**, under Quality, is green when every check a machine
+  runs before a release passes, and red when one fails, which it names. Green
+  doesn't mean everything is checked: the words say how many of the things we
+  must do have no check yet, and how many are proven in production. It can be
+  6 hours behind a change.
+  **Human evals** is yellow while a production check that only a person can
+  do is waiting, and names it. Each one is a task on the Human issues page.
+  Red means a person looked and said it isn't right.
   **Live checks**, under Quality, is about those daily checks: yellow names a
   check that failed, and red (No report) means they have had no good run for
   2 days.

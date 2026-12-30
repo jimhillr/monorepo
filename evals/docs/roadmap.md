@@ -121,6 +121,10 @@ work. These are `priority` issues.
 
 #### What raises coverage most, 2026-12-28
 
+Since 2026-12-29 pane's lights go by the
+[two piles](decisions/0002-two-piles-of-evals.md), not by this figure. It
+still sets each project's light and badge.
+
 16.8% on 2026-12-28, the mean of all 45 projects (on hold included). A
 project is worth 2.2 points at 100%. Points are the most each step can add;
 the order also weighs effort and what is blocked.
@@ -185,8 +189,10 @@ judgment.
 | 30 | [FT-006 chaos guard](../issues/ft-006-chaos-guard.md) | S |
 | 40 | [Signed chaos header](../issues/signed-chaos-header.md) | M |
 | 50 | [CI-only fault cases](../issues/ci-only-fault-cases.md) | M |
+| 55 | [Judged evals a person can do now, to the human pile](../issues/judged-evals-to-the-human-pile.md) | S |
 | 60 | [Agent judge for taste-type promises](../issues/agent-judge.md) | M, then weekly Claude use |
 | 70 | [Process evals (`JIMH-xxx`)](../issues/process-evals.md) | M |
+| 80 | [Automated evals in `s1`](../issues/automated-evals-in-s1.md) (needs [the `s1` gate](../../deploy/issues/three-d-25-s1-gate.md)) | M |
 
 ## Technical roadmap
 

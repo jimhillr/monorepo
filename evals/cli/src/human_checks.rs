@@ -87,7 +87,11 @@ pub fn due(root: &Path, now: DateTime<Utc>, write: Option<usize>) -> Result<Stri
     let mut left = write.unwrap_or(0);
     let mut taken = task_ids(root)?;
     let mut out = String::new();
-    for check in due_checks(&settings, &checks, now) {
+    // The human evals first: pane's Human evals light waits for these, and
+    // `limit` would otherwise go to settings no requirement names.
+    let mut waiting = due_checks(&settings, &checks, now);
+    waiting.sort_by_key(|check| !covers.contains_key(&check.setting.id));
+    for check in waiting {
         let requirements = covers.get(&check.setting.id).cloned().unwrap_or_default();
         let rel = format!(
             "{HUMAN_ISSUES}/{}",
@@ -262,6 +266,24 @@ every = "30d"
 
         assert!(close_task(root, "claude-connectors")?);
         assert!(!close_task(root, "claude-connectors")?);
+        Ok(())
+    }
+
+    #[test]
+    fn the_limit_goes_to_human_evals_first() -> Result<()> {
+        let dir = repo()?;
+        let root = dir.path();
+        let evals = root.join("cookbook").join(EVALS);
+        let text = fs::read_to_string(&evals)?;
+        fs::write(
+            &evals,
+            text.replace("auth0-cookbook-app", "claude-connectors"),
+        )?;
+        let out = due(root, time("2026-12-01T00:00:00Z"), Some(1))?;
+        assert!(
+            out.starts_with("wrote issues/human/settings-check-claude-connectors.md: "),
+            "{out}"
+        );
         Ok(())
     }
 

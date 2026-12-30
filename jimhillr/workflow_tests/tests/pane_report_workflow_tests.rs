@@ -47,8 +47,8 @@ fn light(runs: &[(&str, &str)], files: &[(&str, String)]) -> String {
         .expect("the report step must have a script");
     let start = script.find("# lock_at FILE REF").expect("lock_at is there");
     let end = script
-        .find("# The badge's figure")
-        .expect("the evals light follows the Dependabot one");
+        .find("echo \"| Workflow | Result |")
+        .expect("the summary's heading follows the Dependabot light");
 
     let dir = std::env::temp_dir().join(format!(
         "pane-report-{}-{:?}",

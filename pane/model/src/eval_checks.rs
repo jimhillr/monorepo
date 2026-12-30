@@ -1,8 +1,8 @@
 //! What the job runner's eval results (`reports/requirements.json`,
-//! `operate/job_runner`) say to two lights: **Eval coverage**, the figure
-//! with the daily live checks counted, and **Live checks**, whether those
-//! checks still run. CI posts a coverage figure too, but without the live
-//! checks, because their results stay in our own storage. No I/O.
+//! `operate/job_runner`) say to three lights: **Automated evals**, whether
+//! what runs before a release passes, **Human evals**, whether a production
+//! check waits for a person (evals decision 0002), and **Live checks**,
+//! whether the daily checks of the live sites run and pass. No I/O.
 
 use std::collections::BTreeMap;
 
@@ -10,8 +10,7 @@ use serde::Deserialize;
 
 use crate::Health;
 use crate::job_lights::named;
-use crate::job_reports::LATE;
-use crate::lights::{Lookup, Run, parse_time, whole_seconds};
+use crate::lights::Lookup;
 use crate::requirements::{EvalRun, ProjectRequirements, RunStatus};
 
 /// The stage the daily live checks' results are stored under.
@@ -22,17 +21,42 @@ const OBSERVE: &str = "observe";
 pub(crate) struct Results {
     generated_at: String,
     coverage: Coverage,
+    #[serde(default)]
+    piles: Option<Piles>,
     projects: Vec<ProjectRequirements>,
 }
 
 /// The repo's eval coverage (`evals/cli/src/coverage.rs`, `RepoCoverage`).
 #[derive(Deserialize)]
 struct Coverage {
-    projects: usize,
-    projects_with_requirements: usize,
-    judged_percent: f64,
-    warn_below: f64,
+    musts_percent: Option<f64>,
 }
+
+/// The two piles (`evals/model/src/piles.rs`).
+#[derive(Deserialize)]
+struct Piles {
+    automated: Automated,
+    human: Human,
+}
+
+#[derive(Deserialize)]
+struct Automated {
+    passing: usize,
+    failing: Vec<String>,
+    never_run: Vec<String>,
+    musts: usize,
+    musts_checked: usize,
+}
+
+#[derive(Deserialize)]
+struct Human {
+    evals: usize,
+    due: Vec<String>,
+    not_ok: Vec<String>,
+}
+
+/// Said until the job runner's first results since the piles were added.
+const NO_PILES: &str = "no report: the eval results don't list the two piles yet";
 
 impl Results {
     /// The newest live check's time, and every eval's result from that run.
@@ -89,75 +113,79 @@ pub(crate) fn live_checks(results: &Results) -> Lookup {
     }
 }
 
-/// The **Eval coverage** light's figure: the job runner's while it is under
-/// 2 days old, because only it counts the live checks, even when CI posted
-/// one since. After that, whichever is newer. `posted` is CI's, and `answer`
-/// what the bucket said.
-#[must_use]
-pub fn coverage(posted: Lookup, answer: &Result<Option<String>, String>, now: u64) -> Lookup {
-    let Ok(Some(text)) = answer else {
-        return posted;
+/// The **Automated evals** light: green when every eval that has run before a
+/// release passes, whatever share of the musts that is (evals decision 0002).
+/// The words say how much they leave out.
+pub(crate) fn automated(results: &Results) -> Lookup {
+    let Some(piles) = &results.piles else {
+        return Lookup::NoAnswer(NO_PILES.into());
     };
-    let Ok(results) = serde_json::from_str::<Results>(text) else {
-        return posted;
+    let pile = &piles.automated;
+    let failing = pile.failing.len();
+    let ran = pile.passing + failing;
+    let (light, said) = if ran == 0 {
+        return Lookup::NoAnswer("no report: no automated eval has a result".into());
+    } else if failing == 0 {
+        (Health::Green, format!("all {ran} automated evals pass"))
+    } else {
+        let named = named(pile.failing.iter());
+        (
+            Health::Red,
+            format!("{failing} of {ran} automated evals failing: {named}"),
+        )
     };
-    let updated_at = whole_seconds(&results.generated_at);
-    let Some(at) = parse_time(&updated_at) else {
-        return posted;
+    let never = match pile.never_run.len() {
+        0 => String::new(),
+        n => format!(", {n} have no result yet"),
     };
-    let posted_at = match &posted {
-        Lookup::Found(Some(run)) => parse_time(&run.updated_at),
-        _ => None,
-    };
-    let recent = |at: u64| now.saturating_sub(at) <= LATE;
-    if !recent(at) && posted_at.is_some_and(|posted| posted >= at) {
-        return posted;
-    }
     let live = results
-        .live()
-        .and_then(|(at, _)| parse_time(&whole_seconds(at)))
-        .is_some_and(recent);
-    Lookup::Found(Some(Run {
-        conclusion: Some(conclusion(&results.coverage).into()),
-        updated_at,
-        html_url: String::new(),
-        detail: Some(detail(&results.coverage, live)),
-    }))
-}
-
-/// The badge's colours: green from the warning level, yellow from three
-/// quarters of it.
-fn conclusion(c: &Coverage) -> &'static str {
-    if c.judged_percent >= c.warn_below {
-        "success"
-    } else if c.judged_percent >= c.warn_below * 0.75 {
-        "neutral"
-    } else {
-        "failure"
+        .coverage
+        .musts_percent
+        .map_or_else(String::new, |p| format!("; {p}% proven in production"));
+    Lookup::Reported {
+        light,
+        reason: format!(
+            "{said}{never}. {} of {} musts have a passing one{live}",
+            pile.musts_checked, pile.musts
+        ),
+        at: results.generated_at.clone(),
     }
 }
 
-/// The words `pane-report.yml` uses, and whether the live checks count.
-fn detail(c: &Coverage, live: bool) -> String {
-    let counted = if live {
-        "with the daily live checks"
-    } else {
-        "without the daily live checks, which have had no good run for 2 days"
+/// The **Human evals** light: yellow while a production check waits for a
+/// person, red when a person's last answer was "not ok".
+pub(crate) fn human(results: &Results) -> Lookup {
+    let Some(piles) = &results.piles else {
+        return Lookup::NoAnswer(NO_PILES.into());
     };
-    format!(
-        "{}% of what must work is proven in production ({counted}), averaged over {} projects ({} have no requirements and count as 0%); the goal is {:.0}%",
-        c.judged_percent,
-        c.projects,
-        c.projects.saturating_sub(c.projects_with_requirements),
-        c.warn_below,
-    )
+    let pile = &piles.human;
+    let (light, reason) = if !pile.not_ok.is_empty() {
+        let named = named(pile.not_ok.iter());
+        (Health::Red, format!("a person said not ok: {named}"))
+    } else if !pile.due.is_empty() {
+        let (waiting, all) = (pile.due.len(), pile.evals);
+        let named = named(pile.due.iter());
+        (
+            Health::Amber,
+            format!("{waiting} of {all} human evals wait for a person: {named}"),
+        )
+    } else {
+        let all = pile.evals;
+        (Health::Green, format!("none of {all} human evals waiting"))
+    };
+    Lookup::Reported {
+        light,
+        reason,
+        at: results.generated_at.clone(),
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::job_lights::{LIVE_CHECKS, lookup};
-    use crate::lights::run_light;
+    use crate::job_lights::{AUTOMATED_EVALS, HUMAN_EVALS, LIVE_CHECKS, lookup};
+    use crate::job_reports::LATE;
+    use crate::lights::{parse_time, run_light};
 
     const NOW: &str = "2026-12-29T12:00:00Z";
     const DAILY: Option<u64> = Some(LATE);
@@ -187,15 +215,6 @@ mod tests {
               "projects":[{{"project":"cookbook","requirements":[{{"requirement":"COOK-001","title":"t",
                 "priority":"must","verdict":"met","evals":[{evals}]}}]}}]}}"#
         )
-    }
-
-    fn posted(at: &str) -> Lookup {
-        Lookup::Found(Some(Run {
-            conclusion: Some("failure".into()),
-            updated_at: at.into(),
-            html_url: "https://e.x/runs/1".into(),
-            detail: Some("21.2% posted".into()),
-        }))
     }
 
     fn live(json: String) -> (Health, String, bool) {
@@ -238,62 +257,85 @@ mod tests {
         assert!(why.contains("no good run"), "{why}");
     }
 
+    /// Results with `piles` as the evals command writes them.
+    fn with_piles(automated: &str, human: &str) -> String {
+        results(NOW, 23.4, NOW, "pass").replacen(
+            '{',
+            &format!(r#"{{"piles":{{"automated":{automated},"human":{human}}},"#),
+            1,
+        )
+    }
+
+    fn light(job: &str, json: String) -> (Health, String, bool) {
+        run_light(&lookup(job, Ok(Some(json))), DAILY, now())
+    }
+
+    const NONE_WAIT: &str = r#"{"evals":5,"due":[],"not_ok":[]}"#;
+
+    fn automated_pile(passing: usize, failing: &str, never_run: &str) -> String {
+        format!(
+            r#"{{"evals":9,"passing":{passing},"failing":{failing},"never_run":{never_run},"musts":220,"musts_checked":158}}"#
+        )
+    }
+
     #[test]
-    fn coverage_counts_the_live_checks_even_after_ci_posts() {
-        let ours = Ok(Some(results(
-            "2026-12-29T06:05:00.5Z",
-            23.4,
-            "2026-12-29T09:25:00Z",
-            "pass",
-        )));
-        for ci in [
-            posted("2026-12-29T01:00:00Z"),
-            posted("2026-12-29T11:00:00Z"),
-            Lookup::Found(None),
-            Lookup::Failed("no database".into()),
+    fn passing_automated_evals_are_green_whatever_they_leave_out() {
+        let pile = automated_pile(7, "[]", r#"["pay a","pay b"]"#);
+        assert_eq!(
+            light(AUTOMATED_EVALS, with_piles(&pile, NONE_WAIT)),
+            (
+                Health::Green,
+                "all 7 automated evals pass, 2 have no result yet. 158 of 220 musts have a passing one; 25.4% proven in production, checked 0 minutes ago".into(),
+                false
+            )
+        );
+    }
+
+    #[test]
+    fn a_failing_automated_eval_is_red_and_named() {
+        let pile = automated_pile(7, r#"["bogan first-listing"]"#, "[]");
+        let (health, why, missing) = light(AUTOMATED_EVALS, with_piles(&pile, NONE_WAIT));
+        assert_eq!((health, missing), (Health::Red, false));
+        assert!(
+            why.starts_with("1 of 8 automated evals failing: bogan first-listing."),
+            "{why}"
+        );
+    }
+
+    #[test]
+    fn no_automated_result_or_no_piles_is_no_report() {
+        let empty = with_piles(&automated_pile(0, "[]", r#"["pay a"]"#), NONE_WAIT);
+        let old = results(NOW, 23.4, NOW, "pass");
+        for (job, json) in [
+            (AUTOMATED_EVALS, empty),
+            (AUTOMATED_EVALS, old.clone()),
+            (HUMAN_EVALS, old),
         ] {
-            let (light, why, missing) = run_light(&coverage(ci, &ours, now()), None, now());
-            assert_eq!((light, missing), (Health::Red, false));
-            assert_eq!(
-                why,
-                "23.4% of what must work is proven in production (with the daily live checks), averaged over 45 projects (18 have no requirements and count as 0%); the goal is 80%, as of 5 hours ago"
+            let (health, why, missing) = light(job, json);
+            assert_eq!((health, missing), (Health::Red, true), "{why}");
+        }
+    }
+
+    #[test]
+    fn human_evals_have_their_own_light() {
+        let human = |due: &str, not_ok: &str| {
+            let pile = format!(r#"{{"evals":5,"due":{due},"not_ok":{not_ok}}}"#);
+            let (health, why, _) = light(
+                HUMAN_EVALS,
+                with_piles(&automated_pile(7, r#"["bogan x"]"#, "[]"), &pile),
             );
-        }
-    }
-
-    #[test]
-    fn coverage_says_when_the_live_checks_stopped() {
-        let ours = Ok(Some(results(NOW, 21.2, "2026-12-26T09:25:00Z", "pass")));
-        let (_, why, _) = run_light(&coverage(Lookup::Found(None), &ours, now()), None, now());
-        assert!(why.contains("(without the daily live checks"), "{why}");
-    }
-
-    #[test]
-    fn coverage_falls_back_to_what_ci_posted() {
-        let ci = posted("2026-12-29T01:00:00Z");
-        let stopped = results("2026-12-26T00:05:00Z", 23.4, "2026-12-25T09:25:00Z", "pass");
-        for answer in [
-            Err("no binding".to_owned()),
-            Ok(None),
-            Ok(Some("{}".to_owned())),
-            Ok(Some(results("soon", 23.4, NOW, "pass"))),
-            Ok(Some(stopped.clone())),
-        ] {
-            assert_eq!(coverage(ci.clone(), &answer, now()), ci);
-        }
-        // Old, but newer than what CI posted.
-        let older = posted("2026-12-25T00:00:00Z");
-        assert_ne!(coverage(older.clone(), &Ok(Some(stopped)), now()), older);
-    }
-
-    #[test]
-    fn coverage_has_the_badges_colours() {
-        let light = |percent| {
-            let ours = Ok(Some(results(NOW, percent, NOW, "pass")));
-            run_light(&coverage(Lookup::Found(None), &ours, now()), None, now()).0
+            (health, why)
         };
-        assert_eq!(light(80.0), Health::Green);
-        assert_eq!(light(60.0), Health::Amber);
-        assert_eq!(light(59.9), Health::Red);
+        // A failing automated eval never colours it.
+        assert_eq!(human("[]", "[]").0, Health::Green);
+        let (health, why) = human(r#"["homer plan"]"#, "[]");
+        assert_eq!(health, Health::Amber);
+        assert!(
+            why.starts_with("1 of 5 human evals wait for a person: homer plan"),
+            "{why}"
+        );
+        let (health, why) = human(r#"["homer plan"]"#, r#"["secrets key"]"#);
+        assert_eq!(health, Health::Red);
+        assert!(why.contains("secrets key"), "{why}");
     }
 }

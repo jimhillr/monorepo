@@ -195,9 +195,9 @@ rating. An eval with a `path` reads the address from `DEPLOY_URL` in its
 project's `mise.toml`; give it `deploy` when the project has several. Run
 it by hand with `evals observe` ([evals/README.md](../../evals/README.md)).
 
-The results stay in our own storage, so only pane counts them: in its Eval
-coverage light and on its project pages, from the figure the job runner works
-out again every 6 hours. The README badges, `verdicts.json` and triage read
+The results stay in our own storage, so only pane counts them, on its
+project pages, from the results the job runner works out again every 6
+hours. The README badges, `verdicts.json` and triage read
 the `evals-results` branch and don't
 ([to-do](../../operate/issues/jobs-evals-triage.md)), so a badge can show
 less than pane. Pane's **Live checks** light turns red, No report, when the
@@ -604,6 +604,22 @@ cookbook: 4 met, 1 at risk, 0 not met, 4 unknown (3 of 3 musts evaluated in prod
 homer: no requirements yet (eval coverage 0%, warning)
 eval coverage: 22%, musts 100% over 2 projects (1 with requirements); 50% of musts met per project on average, warning below 80% (warning)
 ```
+
+### The two piles
+
+Pane shows evals as two lights
+([evals decision 0002](../../evals/docs/decisions/0002-two-piles-of-evals.md)):
+
+| Light | Counts | Green | Yellow | Red |
+| --- | --- | --- | --- | --- |
+| **Automated evals** | Every eval with the `ci` stage: what a machine runs before a release | Every one that has run passes | Never | One fails or errors, or a project's files can't be read |
+| **Human evals** | Every `human-check` eval: production checks only a person can do | None waits | One was never answered, or is due again | The last answer was "not ok" |
+
+Green doesn't mean everything promised is checked, so the first light's words
+also say how many musts have no passing eval, how many evals have no result
+yet, and how many musts are proven in production. Both read `piles` in the
+results the job runner makes (`evals/model/src/piles.rs`). The daily checks of
+live sites are in neither pile: **Live checks** is their light.
 
 ### Eval coverage
 

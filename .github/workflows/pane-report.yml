@@ -13,16 +13,13 @@
 #   dropped. Pane refuses a workflow its last deploy doesn't know, so a new
 #   light's first run is refused, and the deploy that adds it fills it. A backfill only resends real runs with
 #   their real times, so a late check stays late.
-# - Two lights have no workflow to wait for, so the job works them out
-#   itself, after each run that stores eval results, each daily Evals Triage
+# - One light has no workflow to wait for, so the job works it out itself,
+#   after each push to main, each nightly, weekly and daily Evals Triage run,
 #   and with each backfill. Threats: Dependabot is red when the last try at
 #   any manifest in the past 8 days failed (Dependabot's dynamic workflow
 #   can't trigger workflow_run, and its latest run is about one manifest of
 #   dozens), unless main no longer has the lockfile or the package versions
-#   that try was about: GitHub never tries those again. Eval coverage is the
-#   figure and colour of its badge, from verdicts.json on the evals-results
-#   branch; pane shows it only when our job runner's own figure, which counts
-#   the daily live checks too, is over 2 days old.
+#   that try was about: GitHub never tries those again.
 #
 # The job proves who it is with its GitHub Actions OIDC token, for the
 # audience jimhillr-pane. Pane takes a report only from this file on main
@@ -64,7 +61,7 @@ name: Pane report
   workflow_dispatch:
 
 # id-token: the OIDC token pane checks. actions: read, for the backfill's
-# list of runs. contents: read, for the stored eval coverage. Nothing else.
+# list of runs. contents: read, for main's lockfiles. Nothing else.
 permissions:
   id-token: write
   actions: read
@@ -223,27 +220,6 @@ jobs:
             report dependabot-updates "$conclusion" "$updated" "$url" "$detail"
           }
 
-          # The badge's figure, with its colours (evals/cli/src/coverage.rs,
-          # color): green from the warning level, yellow from three quarters
-          # of it. The commit's message ends with the run that stored it.
-          evals() {
-            local run said conclusion updated detail
-            run=$(gh api "repos/$GH_REPO/commits/evals-results" --jq '.commit.message' \
-              | sed -nE '1s/.* run ([0-9]+)$/\1/p') || return 1
-            [ -n "$run" ] || { echo "evals-results names no run"; return 1; }
-            said=$(gh api "repos/$GH_REPO/contents/verdicts.json?ref=evals-results" \
-              -H 'Accept: application/vnd.github.raw+json' | jq -r '
-                .generated_at as $at | .coverage
-                | [ if .judged_percent >= .warn_below then "success"
-                    elif .judged_percent >= .warn_below * 0.75 then "neutral"
-                    else "failure" end,
-                    ($at | sub("\\.[0-9]+Z$"; "Z")),
-                    "\(.judged_percent)% of what must work is proven in production, averaged over \(.projects) projects (\(.projects - .projects_with_requirements) have no requirements and count as 0%); the goal is \(.warn_below | round)%" ]
-                | @tsv') || return 1
-            IFS=$'\t' read -r conclusion updated detail <<<"$said"
-            report evals-results "$conclusion" "$updated" "https://github.com/$GH_REPO/actions/runs/$run" "$detail"
-          }
-
           echo "| Workflow | Result | Finished | Pane |" >> "$GITHUB_STEP_SUMMARY"
           echo "| --- | --- | --- | --- |" >> "$GITHUB_STEP_SUMMARY"
 
@@ -252,7 +228,6 @@ jobs:
             report "$(basename "$RUN_PATH")" "$RUN_CONCLUSION" "$RUN_UPDATED" "$RUN_URL"
             case $(basename "$RUN_PATH") in
               push-main.yml | nightly-ci.yml | weekly-cd.yml | evals-triage.yml)
-                evals || failed=1
                 dependabot || failed=1
                 ;;
             esac
@@ -262,7 +237,6 @@ jobs:
           fi
 
           # Backfill: the latest finished run on main of each workflow.
-          evals || failed=1
           dependabot || failed=1
           for file in $WORKFLOWS; do
             run=$(gh api "repos/$GH_REPO/actions/workflows/$file/runs?branch=main&status=completed&exclude_pull_requests=true&per_page=1" \

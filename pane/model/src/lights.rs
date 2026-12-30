@@ -26,9 +26,6 @@ pub const CHECKS_URL: &str = "/api/v1/checks";
 /// workflow with no file in the repo.
 pub const DEPENDABOT: &str = "dependabot-updates";
 
-/// What the stored eval coverage reports under: the branch it is kept on.
-pub const EVALS: &str = "evals-results";
-
 /// Where the lights come from: the reports jobs push to pane. When a check
 /// moves to the job engine its light comes from its scorecard instead
 /// (pane decision 0002).
@@ -102,7 +99,7 @@ pub struct Run {
     #[serde(default)]
     pub html_url: String,
     /// What the reporter found, in plain words, for a report that sums up
-    /// more than one run or no run at all ([`DEPENDABOT`], [`EVALS`]).
+    /// more than one run ([`DEPENDABOT`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub detail: Option<String>,
 }
@@ -131,16 +128,11 @@ pub enum Lookup {
 /// What the check behind a badge image reports under: the workflow file,
 /// such as `push-main.yml` from
 /// `https://github.com/<owner>/<repo>/actions/workflows/push-main.yml/badge.svg`,
-/// [`DEPENDABOT`] or [`EVALS`]. `None` for any other badge (code coverage's
-/// SVG, whose workflow reports beside it).
+/// or [`DEPENDABOT`]. `None` for any other badge (code coverage's SVG, whose
+/// workflow reports beside it).
 pub fn workflow_file(image: &str) -> Option<&str> {
     if image.ends_with("/actions/workflows/dynamic/dependabot/dependabot-updates/badge.svg") {
         return Some(DEPENDABOT);
-    }
-    if image.starts_with("https://raw.githubusercontent.com/")
-        && image.ends_with("/evals-results/badge.svg")
-    {
-        return Some(EVALS);
     }
     let (_, rest) = image.split_once("/actions/workflows/")?;
     let (file, tail) = rest.split_once('/')?;
@@ -680,10 +672,6 @@ mod tests {
         assert_eq!(
             workflow_file("https://raw.githubusercontent.com/o/r/coverage-results/badge.svg"),
             None
-        );
-        assert_eq!(
-            workflow_file("https://raw.githubusercontent.com/o/r/evals-results/badge.svg"),
-            Some(EVALS)
         );
         assert_eq!(
             workflow_file(

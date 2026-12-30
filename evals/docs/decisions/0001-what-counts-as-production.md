@@ -4,6 +4,9 @@
 - Date: 2026-12-26
 - Asked by: Jim, 2026-12-26: every project counts toward the Eval
   coverage light ("All projects, and write requirements")
+- Changed by: [0002](0002-two-piles-of-evals.md) (2026-12-29): the one light is
+  now two, and neither goes by the 80% line. The rules below still set each
+  project's light, badge and eval coverage figure
 - Builds on: [the eval engine](../../../standards/docs/decisions/0003-eval-engine.md),
   [operate 0003](../../../operate/docs/decisions/0003-job-engine.md) (the job
   engine), [the off-Actions plan](../../../operate/docs/plans/2026-12-off-github-actions.md)

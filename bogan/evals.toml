@@ -2,8 +2,7 @@
 # Format: standards/docs/evals.md.
 #
 # The `cargo` evals match the `bogn_<nnn>_` tests in `bogan/core` (BOGN-005's
-# arrive with issues/first-version-evidence-records.md; until then `evals
-# check` warns EVL-003 for it), and the `http` evals run after
+# eval arrives with its tests, issues/first-version-evidence-records.md), and the `http` evals run after
 # each deploy once the catalog site ships in phase 2. Their paths and texts
 # are the brief's proposed pages and sample listing; phase 2 corrects them
 # to the real ones.
@@ -86,13 +85,6 @@ kind = "judge"
 rubric = "Pass when every listing's transparency summary is counts of hops by evidence level and whether the making hop is at least documented. Fail on any single score or grade, or any label Bogan adds itself (ethical, local, sustainable) that the chain doesn't show."
 
 # BOGN-005: No white-label or copy-cat listings
-
-[[eval]]
-id = "first-listing-needs-documented-maker"
-requirement = "BOGN-005"
-stages = ["ci"]
-kind = "cargo"
-filter = "bogn_005_"
 
 [[eval]]
 id = "sell-page-states-the-rule"

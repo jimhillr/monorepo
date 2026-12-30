@@ -155,14 +155,13 @@ fn test_pane_report_covers_every_light() -> Result {
         .collect();
     let files = pane_model::lights::workflows(&health);
     assert!(!files.is_empty());
-    // These two have no workflow file of ours: the job works them out.
-    for derived in [pane_model::lights::DEPENDABOT, pane_model::lights::EVALS] {
-        assert!(files.iter().any(|f| f == derived));
-        assert!(
-            reporter.contains(&format!("report {derived} ")),
-            "pane-report.yml should report {derived}"
-        );
-    }
+    // It has no workflow file of ours: the job works it out.
+    let derived = pane_model::lights::DEPENDABOT;
+    assert!(files.iter().any(|f| f == derived));
+    assert!(
+        reporter.contains(&format!("report {derived} ")),
+        "pane-report.yml should report {derived}"
+    );
     let files: Vec<&String> = files.iter().filter(|f| f.ends_with(".yml")).collect();
     for file in &files {
         assert!(
