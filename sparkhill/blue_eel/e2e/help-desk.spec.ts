@@ -54,7 +54,7 @@ function expectOnlyOwnOrigin(requests: Request[]): void {
 
 /** Runs axe and fails on serious or critical results, as axe.spec.ts does. */
 async function expectAccessible(page: Page, screen: string): Promise<void> {
-  const results = await new AxeBuilder({ page }).disableRules(['meta-viewport']).analyze();
+  const results = await new AxeBuilder({ page }).analyze();
   const bad = results.violations
     .filter((v) => v.impact === 'serious' || v.impact === 'critical' || v.id === 'page-has-heading-one' || v.id === 'heading-order')
     .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);

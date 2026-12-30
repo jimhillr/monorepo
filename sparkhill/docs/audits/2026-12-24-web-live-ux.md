@@ -42,9 +42,8 @@ come from using the app rather than scanning it.
    Fixed 2026-12-29 (tested in `e2e/practice-says.spec.ts`).
 2. **Nobody can zoom, on any page.** It is on purpose, for tracing, but it
    also covers Help and Privacy, and the writing area already guards itself.
-   The to-do allows zoom everywhere else. It rewords SPRK-007, which Jim
-   hasn't confirmed, so its PR asks him.
-   [blue-eel-pinch-zoom-off-the-writing-area](../../issues/blue-eel-pinch-zoom-off-the-writing-area.md)
+   Fixed on 2026-12-30: zoom is allowed everywhere else, and Jim chose the
+   new wording of SPRK-007.
 3. **Opening a page says nothing** to a screen reader and loses the
    keyboard's place.
    [blue-eel-new-page-takes-focus](../../issues/blue-eel-new-page-takes-focus.md)

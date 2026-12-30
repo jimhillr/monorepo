@@ -6,6 +6,21 @@
 // 'unsafe-eval' (SPK-T15). The page reaches it as `window.eelCanvas`,
 // which the Bevy screen (`bevy.js`) and the Playwright tests use too.
 
+// At normal size no touch on the canvas zooms the page: app.css gives it
+// `touch-action: none` (SPRK-007). A page zoomed in outside the canvas can
+// be panned until the canvas fills the screen, though, and then nothing on
+// the screen could zoom back out. So `data-zoomed` on the root, while the
+// page is zoomed, lets two fingers on the canvas move or zoom it (app.css).
+// One finger still draws, and fingers that turn into that gesture leave no
+// ink. It is on the root so it holds before Start gives the canvas its
+// listeners.
+const pageZoomed = () => document.documentElement.hasAttribute('data-zoomed');
+if (window.visualViewport) {
+  const markZoomed = () => document.documentElement.toggleAttribute('data-zoomed', window.visualViewport.scale > 1.01);
+  markZoomed();
+  window.visualViewport.addEventListener('resize', markZoomed);
+}
+
 /** A fresh `eelCanvas`, as each practice page mount gets. */
 function makeCanvas() {
   // Guide line positions as fractions of canvas height (matching blue.eel.education)
@@ -542,7 +557,7 @@ function makeCanvas() {
         prevPoint = pt;
       };
       canvas.addEventListener('touchstart', e => {
-        e.preventDefault();
+        if (!pageZoomed()) e.preventDefault();
         if (isAnimating) return;
         for (const t of e.changedTouches) {
           if (broad(t)) continue;
@@ -580,8 +595,22 @@ function makeCanvas() {
           }
         }
       };
-      canvas.addEventListener('touchend',    liftTouch);
+      canvas.addEventListener('touchend', e => {
+        // A zoomed page's touchstart isn't prevented, so without this a tap
+        // would also come as a mouse click and draw a second dot.
+        if (e.cancelable) e.preventDefault();
+        liftTouch(e);
+      }, {passive: false});
       canvas.addEventListener('touchcancel', liftTouch);
+      // The browser has taken the fingers on a zoomed page to move or zoom
+      // it. Chromium says so only here: its touch events carry on.
+      canvas.addEventListener('pointercancel', () => {
+        if (!pageZoomed() || touchId === null) return;
+        if (before) restore(before);
+        touchId = null;
+        contenders.clear();
+        drawing = false;
+      });
       return true;
     },
 

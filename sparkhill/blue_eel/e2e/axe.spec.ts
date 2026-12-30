@@ -21,11 +21,7 @@ const STRUCTURE = ['landmark-main-is-top-level', 'landmark-no-duplicate-main', '
 async function expectAccessible(page: Page, screen: string): Promise<void> {
   // The app draws after its wasm loads: wait for the screen's heading.
   await expect(page.getByRole('heading', { level: 1 }).first(), screen).toBeAttached();
-  const results = await new AxeBuilder({ page })
-    // SPRK-007 turns pinch zoom off on purpose, so tracing on a phone draws
-    // instead of zooming, as on the live app.
-    .disableRules(['meta-viewport'])
-    .analyze();
+  const results = await new AxeBuilder({ page }).analyze();
   const bad = results.violations
     .filter((v) => v.impact === 'serious' || v.impact === 'critical' || STRUCTURE.includes(v.id))
     .map((v) => `${v.id}: ${v.nodes.map((n) => `${n.target.join(' ')} (${n.failureSummary ?? ''})`).join(', ')}`);

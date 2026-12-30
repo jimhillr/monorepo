@@ -8,7 +8,7 @@ runbook: standards/docs/runbooks/check-blue-eel-touch-on-iphone.md
 
 ## Requirement
 
-Trace a few letters on blue-eel.jimhillr.com with a finger on a real iPhone or iPad, with a palm resting on the screen before the finger and while it draws, and say in a thread whether only the finger drew. The Playwright tests (sparkhill/blue_eel/e2e/touch.spec.ts) prove the rules in Chromium; this checks them in Safari on Apple hardware, which reports touches its own way.
+Trace a few letters on blue-eel.jimhillr.com with a finger on a real iPhone or iPad, with a palm resting on the screen before the finger and while it draws, and say in a thread whether only the finger drew and whether the writing area stayed the same size under two fingers. The Playwright tests (sparkhill/blue_eel/e2e/touch.spec.ts) prove the rules in Chromium; this checks them in Safari on Apple hardware, which reports touches its own way.
 
 ## Why it can't be automated
 

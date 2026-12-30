@@ -90,7 +90,7 @@ test('no serious accessibility problem with the Bevy screen @req:SPRK-007 @eval:
   await page.getByRole('button', { name: 'Start' }).click();
   await settled(page);
   await expect(page.getByRole('button', { name: "I'm Ready to Try" })).toBeVisible();
-  const results = await new AxeBuilder({ page }).disableRules(['meta-viewport']).analyze();
+  const results = await new AxeBuilder({ page }).analyze();
   const bad = results.violations
     .filter((v) => v.impact === 'serious' || v.impact === 'critical')
     .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);

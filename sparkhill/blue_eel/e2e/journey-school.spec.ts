@@ -64,7 +64,7 @@ async function teacher(page: Page, name: string): Promise<void> {
 
 /** Fails on any serious or critical axe finding, or headings out of order. */
 async function expectAccessible(page: Page, screen: string): Promise<void> {
-  const results = await new AxeBuilder({ page }).disableRules(['meta-viewport']).analyze();
+  const results = await new AxeBuilder({ page }).analyze();
   const bad = results.violations
     .filter((v) => v.impact === 'serious' || v.impact === 'critical' || v.id === 'heading-order')
     .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);

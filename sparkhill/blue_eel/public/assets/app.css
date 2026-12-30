@@ -204,6 +204,9 @@ body { margin: 0; }
 .practice-dots { background-color: white; color: #0E7A80; border: 2px solid #0E7A80; padding: 8px 12px; border-radius: 6px; font-size: 0.9rem; cursor: pointer; margin-right: 8px; white-space: nowrap; flex-shrink: 0; } /* ds-allow-raw-colour: as above */
 /* touch-action: a finger on the canvas draws, never scrolls or zooms. */
 .practice-canvas { touch-action: none; background-color: #F9F7F0; flex: 1; min-height: 0; min-width: 0; width: 100%; border-radius: 0 0 8px 8px; } /* ds-allow-raw-colour: the classic look's tracing paper */
+/* On a page already zoomed in, two fingers can zoom back out even when the
+   canvas fills the screen; one finger still draws (src/canvas.js). */
+:root[data-zoomed] .practice-canvas { touch-action: pinch-zoom; }
 /* The first letter's line, which says how to begin, stays on one line down to
    a 360 px phone: a second one would make the canvas shorter. */
 .practice-how { font-size: min(1rem, 3.8vw); }
@@ -231,6 +234,7 @@ body { margin: 0; }
 /* The experts' compare panel (the tracing-check mode): a strip under
    the canvas that scrolls rather than grows. */
 .practice-compare { flex-shrink: 0; max-height: 22%; overflow-y: auto; padding: 8px 12px; background: white; color: #072A40; font-size: 0.9rem; } /* ds-allow-raw-colour: the classic look's compare strip, moved unchanged from index.html */
+.practice-compare select { font-size: max(1rem, 16px); } /* an iPhone zooms in by itself on a field with smaller words */
 .shell .lettering-version { margin: 0 0 6px; color: var(--eel-text-hint); }
 .shell .practice-verdict { margin: 0 0 6px; }
 .practice-verdict small { color: var(--eel-text-hint); }

@@ -140,8 +140,11 @@ load it since 2026-11-27; the gaps that turned up are in
 - Priority: should
 - Why: Learners trace with a finger on a tablet or phone, as on the live
   app, and come back to it from the home screen.
-- Accept: the page can't be pinch-zoomed, so tracing draws instead of
-  zooming; it has the live app's title, description and theme colour; it
+- Accept: every page can be pinch-zoomed (WCAG 1.4.4), but a finger on the
+  writing area draws and never zooms: at normal size no pinch, stray second
+  finger or double tap there does; on a page already zoomed in, one finger
+  still draws there and two fingers can zoom back out, so nobody gets stuck
+  (Jim, 2026-12-30: "Allow zoom"); it has the live app's title, description and theme colour; it
   links a web app manifest named "Blue Eel" that opens full screen, with
   icons that load; it can be added to an iPhone's or Android phone's home
   screen.

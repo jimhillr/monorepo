@@ -42,6 +42,19 @@ async function smallControls(page: Page, within = '.shell'): Promise<string[]> {
   }, { min: MIN_TARGET, within });
 }
 
+/**
+ * The fields inside `.shell` whose words are under 16 px. Safari on an
+ * iPhone zooms the page in by itself when one is tapped, now that people
+ * can zoom (SPRK-007), and leaves it zoomed.
+ */
+const smallFields = (page: Page) =>
+  page.evaluate(() =>
+    Array.from(document.querySelectorAll('.shell :is(select, textarea, input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="range"], [type="file"]))'))
+      .map((el) => ({ el, size: parseFloat(getComputedStyle(el).fontSize) }))
+      .filter(({ size }) => size < 16)
+      .map(({ el, size }) => `${el.tagName} "${el.getAttribute('aria-label') ?? el.getAttribute('name') ?? el.id}" ${size} px`),
+  );
+
 for (const screen of [
   { name: 'phone', width: 390, height: 844 },
   { name: 'desktop', width: 1280, height: 800 },
@@ -53,6 +66,7 @@ for (const screen of [
       await expect(page.locator('main#content')).toBeVisible();
       await expect(page.locator('.actor-chip')).toBeVisible();
       expect(await smallControls(page), 'controls under 44 px tall').toEqual([]);
+      expect(await smallFields(page), 'fields an iPhone would zoom in on').toEqual([]);
     });
   }
 
@@ -71,6 +85,7 @@ for (const screen of [
     await signInAsExpert(page);
     const box = await openPracticeNote(page);
     expect(await smallControls(page), 'controls under 44 px tall').toEqual([]);
+    expect(await smallFields(page), 'fields an iPhone would zoom in on').toEqual([]);
     // The box fits the screen, with nothing cut off at its side.
     const edges = (await box.boundingBox())!;
     expect(edges.x).toBeGreaterThanOrEqual(0);

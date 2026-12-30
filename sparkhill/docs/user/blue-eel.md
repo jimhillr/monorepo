@@ -35,8 +35,10 @@ press Share, then **Add to Home Screen**; on Android, open the browser's
 menu and choose **Add to Home screen** or **Install app**. It then opens
 full screen with the Blue Eel icon.
 
-The page doesn't pinch-zoom on purpose, so a finger on the writing area
-always draws.
+To make the words bigger, spread two fingers on any page. The writing area
+is the one part that doesn't zoom, so a finger on it always draws. If you
+are already zoomed in, one finger there still draws, and pinching two
+fingers together zooms back out.
 
 ## How to practice a letter
 
@@ -866,8 +868,11 @@ Learners and guardians never need those pages; the
 - **Only a few letters come up.** A **Sequence** is set in Practice settings, or the
   link has `?practice=` in it. Empty the Sequence and Save, or open the
   plain address.
-- **The page won't zoom.** That's on purpose, so a finger draws instead of
-  zooming.
+- **The page won't zoom.** Your fingers are on the writing area, which
+  doesn't zoom so that a finger always draws. Spread them on the words
+  above it, or on any other page.
+- **The page is zoomed in and the writing area fills the screen.** Pinch
+  two fingers together on it to zoom back out.
 - **"Sorry, you appear to have turned to the wrong page".** The address
   has a typo or is an old link. Press **Go back** to get to the start.
 

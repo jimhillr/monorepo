@@ -526,7 +526,7 @@ requirement = "SPRK-007"
 stages = ["ci", "cd"]
 kind = "playwright"
 grep = "@eval:manifest-and-icons"
-description = "Title, theme colour, no-zoom viewport, a full-screen manifest and icons that load."
+description = "Title, theme colour, a viewport that allows zoom, a full-screen manifest and icons that load."
 
 [[eval]]
 id = "turning-the-phone-refits-the-canvas"
@@ -616,13 +616,37 @@ path = "/assets/icons/icon-192.png"
 header = "content-type: image/png"
 
 [[eval]]
-id = "no-zoom-live"
+id = "zoom-allowed-live"
 requirement = "SPRK-007"
 stages = ["cd"]
 kind = "http"
 deploy = "blue_eel_manage_worker"
 path = "/"
-body_contains = "user-scalable=no"
+body_contains = "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
+
+[[eval]]
+id = "pages-zoom-in"
+requirement = "SPRK-007"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:pages-zoom-in"
+description = "Two fingers zoom home, the practice page, Help, Privacy and Sign in to at least twice their size, and back out."
+
+[[eval]]
+id = "writing-area-never-zooms"
+requirement = "SPRK-007"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:writing-area-never-zooms"
+description = "A pinch on the writing area, a stray second finger beside it and a double tap on it all leave the page at its normal size."
+
+[[eval]]
+id = "zoomed-writing-area-lets-go"
+requirement = "SPRK-007"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:zoomed-writing-area-lets-go"
+description = "On a page zoomed in until the writing area fills the screen, one finger still draws where it touches, and two fingers zoom back out and leave no ink."
 
 # SPRK-008: A few letters or words can be practised on their own
 

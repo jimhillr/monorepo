@@ -8,7 +8,7 @@
 ## What it's for
 
 Learners trace with a finger, and children often rest a hand on the screen
-(SPRK-007). The canvas ([canvas_js.rs](../../../sparkhill/blue_eel/src/canvas_js.rs)) draws with
+(SPRK-007). The canvas ([canvas.js](../../../sparkhill/blue_eel/src/canvas.js)) draws with
 one finger and ignores a palm by two rules:
 
 - a touch Safari reports as broad (`Touch.radiusX` or `radiusY` over 40 CSS
@@ -35,7 +35,10 @@ palm to rest.
    finger, then rest your hand. Expect the same.
 4. **Dot.** Practise an `i` (Settings, sequence `i`) with the hand resting
    first, and tap the dot. Expect the dot where the finger tapped.
-5. Say in a thread which steps passed, with the device and iOS version. A
+5. **Zoom.** Do the steps of
+   [Try zooming Blue Eel on a phone](try-blue-eel-zoom-on-a-phone.md) on the
+   same device: Safari decides what zooms with its own code.
+6. Say in a thread which steps passed, with the device and iOS version. A
    step that drew where the hand rested becomes an issue file in
    `sparkhill/issues/`.
 

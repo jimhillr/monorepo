@@ -438,7 +438,10 @@ E2E-004): in the phone-size project, `e2e/touch.ts` sends real touches
 through Chromium DevTools, one finger or several, so the tests trace a
 letter, rest a palm on the canvas before or while tracing (a broad touch,
 or one that lands first and stays still while a later one moves or taps,
-never draws), run a stroke off the canvas, and check the page neither scrolls nor zooms. Nothing free drives
+never draws), run a stroke off the canvas, and check the page neither scrolls nor zooms.
+`e2e/zoom.spec.ts` pinches with two of the same fingers: the pages zoom in and
+out, the writing area doesn't, and on a page zoomed in until the writing area
+fills the screen, one finger draws and two zoom back out. Nothing free drives
 Safari on a real iPhone or iPad, so when a touch feature ships, someone
 checks it by hand on one before calling it done (human task HUM-8HB7,
 [runbook](../../standards/docs/runbooks/check-blue-eel-touch-on-iphone.md)).
@@ -510,7 +513,7 @@ mise run ci
 pages. `../blue_eel_manage_worker` deploys that with its Worker, at
 <https://blue-eel.jimhillr.com>, on every push to `main` that
 changes the app. `Dioxus.toml` and `index.html` give the page the live app's
-title, description, theme color and no-zoom viewport, and link the web app
+title, description, theme color and a viewport that lets people zoom, and link the web app
 manifest and icons in `public/assets/` (dx 0.7 copies `public/` to the
 bundle's root as it is, so they keep their `/assets/` addresses), so the
 app installs to a phone's home screen and opens full screen like the live
