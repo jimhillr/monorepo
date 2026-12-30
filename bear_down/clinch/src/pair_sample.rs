@@ -2,11 +2,11 @@
 //! where a game changes a seed, and which finishes sit at a goal's edge.
 //! Part of the search ([`crate::pair_search`]), and not trusted.
 
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
 use bear_down_core::{Conference, Outcome, Team};
 
-use crate::field::{DIVISION_SEEDS, Field, Goal, Left};
+use crate::field::{DIVISION_SEEDS, Field, Goal};
 use crate::pair::{PairClaim, breaks};
 use crate::pair_search::{Dice, SEED};
 use crate::rules::played;
@@ -37,23 +37,45 @@ const EDGES: usize = 12;
 /// is not one, so the first may not do.
 const KEPT: usize = 4;
 
+/// How many fields' samples are kept, the last asked for first.
+const FIELDS: usize = 8;
+
 const SEEDS: usize = DIVISION_SEEDS + 3;
+
+type Slot = (Field, Arc<OnceLock<Arc<Sample>>>);
+
+/// The samples of the last [`FIELDS`] fields asked about. Tests and past
+/// weeks ask about several side by side, and with room for one alone every
+/// question drew its sample again.
+pub(crate) struct Recent(Mutex<Vec<Slot>>);
+
+impl Recent {
+    pub(crate) const fn new() -> Recent {
+        Recent(Mutex::new(Vec::new()))
+    }
+
+    pub(crate) fn of(&self, field: &Field) -> Arc<Sample> {
+        let slot = {
+            let mut recent = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+            let known = recent.iter().position(|(known, _)| known == field);
+            let (known, slot) = match known {
+                Some(place) => recent.remove(place),
+                None => (field.clone(), Arc::default()),
+            };
+            recent.truncate(FIELDS - 1);
+            recent.insert(0, (known, Arc::clone(&slot)));
+            slot
+        };
+        // Drawn outside the lock, so only the same field's askers wait.
+        Arc::clone(slot.get_or_init(|| Arc::new(Sample::draw(field))))
+    }
+}
 
 impl Sample {
     /// `field`'s sample, drawn once and kept for the next team.
     pub fn of(field: &Field) -> Arc<Sample> {
-        type Key = ([u32; 32], Vec<Left>);
-        static LAST: Mutex<Option<(Key, Arc<Sample>)>> = Mutex::new(None);
-        let mut last = LAST.lock().unwrap_or_else(PoisonError::into_inner);
-        if let Some(((points, left), sample)) = last.as_ref()
-            && *points == field.points
-            && *left == field.left
-        {
-            return Arc::clone(sample);
-        }
-        let sample = Arc::new(Sample::draw(field));
-        *last = Some(((field.points, field.left.clone()), Arc::clone(&sample)));
-        sample
+        static RECENT: Recent = Recent::new();
+        RECENT.of(field)
     }
 
     fn draw(field: &Field) -> Sample {

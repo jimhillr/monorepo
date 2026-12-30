@@ -12,9 +12,8 @@
 //! counts against the side. So stopping early can lose a side and never
 //! makes a wrong one.
 
-use std::collections::HashMap;
-
 use bear_down_core::{Outcome, Team};
+use rustc_hash::FxHashMap;
 
 use crate::field::Field;
 use crate::side::Work;
@@ -172,7 +171,7 @@ struct Merge<'a> {
     nodes: Vec<Node>,
     /// What is below each node, once known.
     below: Vec<Total>,
-    found: HashMap<u128, u32>,
+    found: FxHashMap<u128, u32>,
     /// The nodes with each next place, and the ends last.
     layers: Vec<Vec<u32>>,
     key: Vec<u32>,
@@ -212,7 +211,7 @@ pub(crate) fn total(
         given: Vec::new(),
         nodes: Vec::new(),
         below: Vec::new(),
-        found: HashMap::new(),
+        found: FxHashMap::default(),
         layers,
         key: Vec::new(),
         limit: work.limit,

@@ -488,3 +488,18 @@ fn a_bad_proof_about_a_game_is_refused() {
         Err(Refusal::NotOwnResult(_))
     ));
 }
+
+/// Several fields asked about in turn, as tests and past weeks do side by
+/// side, each keep their sample. With room for one, every question drew
+/// 1,500 finishes again.
+#[test]
+fn fields_asked_about_in_turn_keep_their_samples() {
+    let samples = crate::pair_sample::Recent::new();
+    let one = bears_12_3();
+    let mut other = one.clone();
+    other.left.pop();
+    let (first, second) = (samples.of(&one), samples.of(&other));
+    assert!(!std::sync::Arc::ptr_eq(&first, &second));
+    assert_ne!(first.finishes()[0].len(), second.finishes()[0].len());
+    assert!(std::sync::Arc::ptr_eq(&first, &samples.of(&one)));
+}

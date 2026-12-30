@@ -175,7 +175,7 @@ impl std::fmt::Display for FieldError {
 impl std::error::Error for FieldError {}
 
 /// The season as it stands.
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub struct Field {
     pub standings: Standings,
     /// Each team's half wins so far.

@@ -36,6 +36,7 @@ impl Conference {
     pub const ALL: [Conference; 2] = [Conference::Afc, Conference::Nfc];
 
     /// The conference's four divisions: East, North, South, West.
+    #[inline]
     pub fn divisions(self) -> [Division; 4] {
         Region::ALL.map(|region| Division {
             conference: self,
@@ -92,11 +93,13 @@ impl Division {
         region: Region::North,
     };
 
+    #[inline]
     fn index(self) -> usize {
         self.conference as usize * 4 + self.region as usize
     }
 
     /// The division's four teams, in alphabetical order of abbreviation.
+    #[inline]
     pub fn teams(self) -> [Team; 4] {
         let first = self.index() * 4;
         [0, 1, 2, 3].map(|offset| Team((first + offset) as u8))
@@ -137,6 +140,7 @@ impl Team {
     pub const BEARS: Team = Team(20);
 
     /// Every team, division by division.
+    #[inline]
     pub fn all() -> impl Iterator<Item = Team> {
         (0..32).map(Team)
     }
@@ -157,6 +161,7 @@ impl Team {
     }
 
     /// The team's division.
+    #[inline]
     pub fn division(self) -> Division {
         let index = self.index() / 4;
         Division {
@@ -166,11 +171,13 @@ impl Team {
     }
 
     /// The team's conference.
+    #[inline]
     pub fn conference(self) -> Conference {
         self.division().conference
     }
 
     /// A number from 0 to 31, for indexing per-team arrays.
+    #[inline]
     pub fn index(self) -> usize {
         usize::from(self.0)
     }
@@ -195,6 +202,7 @@ pub struct Record {
 
 impl Record {
     /// The number of games played.
+    #[inline]
     pub fn games(self) -> u32 {
         self.wins + self.losses + self.ties
     }
@@ -207,6 +215,7 @@ impl Record {
     }
 
     /// Compares two winning percentages exactly, without rounding.
+    #[inline]
     pub fn cmp_pct(self, other: Record) -> Ordering {
         let (a, b) = self.fraction();
         let (c, d) = other.fraction();
@@ -214,6 +223,7 @@ impl Record {
     }
 
     /// The winning percentage as (half-wins, half-games).
+    #[inline]
     fn fraction(self) -> (u64, u64) {
         let games = u64::from(self.games());
         if games == 0 {
@@ -359,11 +369,81 @@ const WILD_CARD_STEPS: [Step; 5] = [
 /// The fewest common games a wild-card tie needs before that step applies.
 const MIN_WILD_CARD_COMMON_GAMES: u32 = 4;
 
+/// Tied teams, held in place: a conference has 16, and the proofs break ties
+/// too often to ask for memory each time.
+#[derive(Debug, Clone, Copy)]
+struct Tied {
+    teams: [Team; 16],
+    count: usize,
+}
+
+impl Tied {
+    #[inline]
+    fn of(teams: &[Team]) -> Tied {
+        let mut tied = Tied {
+            teams: [Team(0); 16],
+            count: teams.len(),
+        };
+        tied.teams[..teams.len()].copy_from_slice(teams);
+        tied
+    }
+
+    /// Leaves only the teams `keep` says yes to, by their place and team.
+    fn retain(&mut self, mut keep: impl FnMut(usize, Team) -> bool) {
+        let mut kept = 0;
+        for place in 0..self.count {
+            let team = self.teams[place];
+            if keep(place, team) {
+                self.teams[kept] = team;
+                kept += 1;
+            }
+        }
+        self.count = kept;
+    }
+}
+
+impl std::ops::Deref for Tied {
+    type Target = [Team];
+
+    fn deref(&self) -> &[Team] {
+        &self.teams[..self.count]
+    }
+}
+
+/// One team's record against another, in as little room as a season's
+/// games need. The proofs and the simulator copy whole [`Standings`]
+/// millions of times, so their size is most of what a copy costs.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+struct Meetings {
+    wins: u8,
+    losses: u8,
+    ties: u8,
+}
+
+impl Meetings {
+    fn add(&mut self, one: Meetings) {
+        self.wins += one.wins;
+        self.losses += one.losses;
+        self.ties += one.ties;
+    }
+
+    fn record(self) -> Record {
+        Record {
+            wins: u32::from(self.wins),
+            losses: u32::from(self.losses),
+            ties: u32::from(self.ties),
+        }
+    }
+}
+
 /// Every team's record against every other team.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Standings {
     /// `versus[a][b]` is team `a`'s record against team `b`.
-    versus: [[Record; 32]; 32],
+    versus: [[Meetings; 32]; 32],
+    /// Each team's overall record: its row of `versus` added up, kept
+    /// because every ranking and strength step reads it.
+    overall: [Record; 32],
 }
 
 impl Default for Standings {
@@ -376,7 +456,8 @@ impl Standings {
     /// Standings with no games played.
     pub fn new() -> Self {
         Standings {
-            versus: [[Record::default(); 32]; 32],
+            versus: [[Meetings::default(); 32]; 32],
+            overall: [Record::default(); 32],
         }
     }
 
@@ -418,18 +499,22 @@ impl Standings {
             Outcome::AwayWin => (LOSS, WIN),
             Outcome::Tie => (TIE, TIE),
         };
-        self.versus[home.index()][away.index()] += home_result;
-        self.versus[away.index()][home.index()] += away_result;
+        self.versus[home.index()][away.index()].add(home_result);
+        self.versus[away.index()][home.index()].add(away_result);
+        self.overall[home.index()] += home_result.record();
+        self.overall[away.index()] += away_result.record();
     }
 
     /// `team`'s overall record.
+    #[inline]
     pub fn record(&self, team: Team) -> Record {
-        self.versus[team.index()].iter().copied().sum()
+        self.overall[team.index()]
     }
 
     /// `team`'s record in games against `opponent`.
+    #[inline]
     pub fn record_against(&self, team: Team, opponent: Team) -> Record {
-        self.versus[team.index()][opponent.index()]
+        self.versus[team.index()][opponent.index()].record()
     }
 
     /// `team`'s record against the teams in `opponents`.
@@ -565,17 +650,23 @@ impl Standings {
         coin: &mut impl FnMut(usize) -> usize,
         trace: &mut impl FnMut(Procedure, Option<Step>, &[Team], &[Team]),
     ) -> Vec<Team> {
-        let mut by_pct: Vec<(Team, Record)> = teams
-            .iter()
-            .map(|&team| (team, self.record(team)))
-            .collect();
-        by_pct.sort_by(|a, b| b.1.cmp_pct(a.1));
+        let mut order = Tied::of(teams);
+        let teams = &mut order.teams[..order.count];
+        teams.sort_by(|&a, &b| self.record(b).cmp_pct(self.record(a)));
+        let level = |&a: &Team, &b: &Team| self.record(a).cmp_pct(self.record(b)).is_eq();
         let mut ranked = Vec::with_capacity(limit);
-        for group in by_pct.chunk_by(|a, b| a.1.cmp_pct(b.1) == Ordering::Equal) {
-            let mut tied: Vec<Team> = group.iter().map(|(team, _)| *team).collect();
-            while !tied.is_empty() && ranked.len() < limit {
+        for group in teams.chunk_by(level) {
+            // Nothing to break: most teams, in most rankings.
+            if let [team] = group {
+                if ranked.len() < limit {
+                    ranked.push(*team);
+                }
+                continue;
+            }
+            let mut tied = Tied::of(group);
+            while tied.count > 0 && ranked.len() < limit {
                 let best = self.break_tie(&tied, procedure, division_rank, coin, trace);
-                tied.retain(|&team| team != best);
+                tied.retain(|_, team| team != best);
                 ranked.push(best);
             }
         }
@@ -591,13 +682,13 @@ impl Standings {
         coin: &mut impl FnMut(usize) -> usize,
         trace: &mut impl FnMut(Procedure, Option<Step>, &[Team], &[Team]),
     ) -> Team {
-        let mut group = tied.to_vec();
+        let mut group = Tied::of(tied);
         if procedure == Procedure::WildCard
             && let Some(ranks) = division_rank
         {
             // Division ties are broken first: only each division's
             // best-ranked team takes part.
-            group.retain(|team| {
+            group.retain(|_, team| {
                 !tied.iter().any(|other| {
                     other.division() == team.division()
                         && ranks[other.index()] < ranks[team.index()]
@@ -610,8 +701,9 @@ impl Standings {
         };
         'restart: while group.len() > 1 {
             for &step in steps {
-                let survivors = self.apply(step, &group, procedure);
-                if survivors.len() < group.len() {
+                let mut survivors = group;
+                self.apply(step, &mut survivors, procedure);
+                if survivors.count < group.count {
                     trace(procedure, Some(step), &group, &survivors);
                     // A step that drops any team starts the procedure again
                     // with the teams that are left.
@@ -626,29 +718,16 @@ impl Standings {
         group[0]
     }
 
-    /// The teams in `group` that step `step` keeps: all of them if it
+    /// Leaves in `group` the teams that step `step` keeps: all of them if it
     /// doesn't separate them.
-    fn apply(&self, step: Step, group: &[Team], procedure: Procedure) -> Vec<Team> {
-        let records: Option<Vec<Record>> = match step {
-            Step::HeadToHead => return self.head_to_head(group, procedure),
-            Step::DivisionRecord => Some(group.iter().map(|&t| self.division_record(t)).collect()),
-            Step::ConferenceRecord => {
-                Some(group.iter().map(|&t| self.conference_record(t)).collect())
-            }
+    fn apply(&self, step: Step, group: &mut Tied, procedure: Procedure) {
+        match step {
+            Step::HeadToHead => self.head_to_head(group, procedure),
+            Step::DivisionRecord => keep_best(group, |t| self.division_record(t)),
+            Step::ConferenceRecord => keep_best(group, |t| self.conference_record(t)),
             Step::CommonGames => self.common_games(group, procedure),
-            Step::StrengthOfVictory => {
-                Some(group.iter().map(|&t| self.strength_of_victory(t)).collect())
-            }
-            Step::StrengthOfSchedule => Some(
-                group
-                    .iter()
-                    .map(|&t| self.strength_of_schedule(t))
-                    .collect(),
-            ),
-        };
-        match records {
-            Some(records) => best(group, &records),
-            None => group.to_vec(),
+            Step::StrengthOfVictory => keep_best(group, |t| self.strength_of_victory(t)),
+            Step::StrengthOfSchedule => keep_best(group, |t| self.strength_of_schedule(t)),
         }
     }
 
@@ -656,89 +735,79 @@ impl Standings {
     /// wild-card tie of three or more teams uses it only on a sweep: one
     /// team beat every other (it wins) or lost to every other (it drops
     /// out).
-    fn head_to_head(&self, group: &[Team], procedure: Procedure) -> Vec<Team> {
-        if procedure == Procedure::WildCard && group.len() > 2 {
+    fn head_to_head(&self, group: &mut Tied, procedure: Procedure) {
+        let all = *group;
+        if procedure == Procedure::WildCard && all.len() > 2 {
             let against_each = |team: Team, wanted: fn(Record) -> bool| {
-                group
-                    .iter()
+                all.iter()
                     .filter(|&&other| other != team)
                     .all(|&other| wanted(self.record_against(team, other)))
             };
             let swept = |r: Record| r.games() > 0 && r.wins == r.games();
             let was_swept = |r: Record| r.games() > 0 && r.losses == r.games();
-            if let Some(&winner) = group.iter().find(|&&team| against_each(team, swept)) {
-                return vec![winner];
+            if let Some(&winner) = all.iter().find(|&&team| against_each(team, swept)) {
+                group.retain(|_, team| team == winner);
+            } else {
+                group.retain(|_, team| !against_each(team, was_swept));
             }
-            return group
-                .iter()
-                .copied()
-                .filter(|&team| !against_each(team, was_swept))
-                .collect();
+            return;
         }
-        let records: Vec<Record> = group
-            .iter()
-            .map(|&team| self.record_against_all(team, group.iter().copied()))
-            .collect();
-        if records.iter().any(|record| record.games() == 0) {
-            return group.to_vec();
+        let among = |team: Team| self.record_against_all(team, all.iter().copied());
+        if all.iter().all(|&team| among(team).games() > 0) {
+            keep_best(group, among);
         }
-        best(group, &records)
     }
 
     /// Each team's record against the opponents every team in `group`
-    /// played, or `None` when a wild-card team has fewer than four such
-    /// games.
-    fn common_games(&self, group: &[Team], procedure: Procedure) -> Option<Vec<Record>> {
-        let common: Vec<Team> = Team::all()
-            .filter(|opponent| !group.contains(opponent))
-            .filter(|&opponent| {
-                group
-                    .iter()
-                    .all(|&team| self.record_against(team, opponent).games() > 0)
+    /// played. Settles nothing when a wild-card team has fewer than four
+    /// such games.
+    fn common_games(&self, group: &mut Tied, procedure: Procedure) {
+        let all = *group;
+        let common = || {
+            Team::all().filter(|opponent| {
+                !all.contains(opponent)
+                    && all
+                        .iter()
+                        .all(|&team| self.record_against(team, *opponent).games() > 0)
             })
-            .collect();
-        let records: Vec<Record> = group
-            .iter()
-            .map(|&team| self.record_against_all(team, common.iter().copied()))
-            .collect();
-        let too_few = records
-            .iter()
-            .any(|record| record.games() < MIN_WILD_CARD_COMMON_GAMES);
-        if procedure == Procedure::WildCard && too_few {
-            return None;
+        };
+        let record = |team: Team| self.record_against_all(team, common());
+        let too_few = |&team: &Team| record(team).games() < MIN_WILD_CARD_COMMON_GAMES;
+        if procedure == Procedure::WildCard && all.iter().any(too_few) {
+            return;
         }
-        Some(records)
+        keep_best(group, record);
     }
 }
 
-const WIN: Record = Record {
+const WIN: Meetings = Meetings {
     wins: 1,
     losses: 0,
     ties: 0,
 };
-const LOSS: Record = Record {
+const LOSS: Meetings = Meetings {
     wins: 0,
     losses: 1,
     ties: 0,
 };
-const TIE: Record = Record {
+const TIE: Meetings = Meetings {
     wins: 0,
     losses: 0,
     ties: 1,
 };
 
-/// The teams in `group` whose record (at the same index in `records`) has
-/// the best winning percentage.
-fn best(group: &[Team], records: &[Record]) -> Vec<Team> {
-    let Some(top) = records.iter().copied().max_by(|a, b| a.cmp_pct(*b)) else {
-        return group.to_vec();
-    };
-    group
-        .iter()
-        .zip(records)
-        .filter(|(_, record)| record.cmp_pct(top) == Ordering::Equal)
-        .map(|(&team, _)| team)
-        .collect()
+/// Leaves in `group` the teams whose `record` has the best winning
+/// percentage.
+fn keep_best(group: &mut Tied, record: impl Fn(Team) -> Record) {
+    let mut records = [Record::default(); 16];
+    let mut top = Record::default();
+    for (place, &team) in group.iter().enumerate() {
+        records[place] = record(team);
+        if place == 0 || records[place].cmp_pct(top).is_gt() {
+            top = records[place];
+        }
+    }
+    group.retain(|place, _| records[place].cmp_pct(top).is_eq());
 }
 
 #[cfg(test)]

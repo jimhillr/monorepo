@@ -8,9 +8,9 @@
 //! position, so a proof only says "add it up from here".
 
 use std::cmp::Ordering;
-use std::collections::HashMap;
 
 use bear_down_core::{Outcome, Record, Standings, Step, Team, Tiebreak};
+use rustc_hash::FxHashMap;
 
 use crate::margin::{Margin, Strength};
 use crate::rules::{seed_range, unsettled};
@@ -326,8 +326,8 @@ struct Sums<'a, 'b> {
     rest: Vec<Vec<(i64, i64)>>,
     /// The seeds after one result of the game with the margins on these
     /// sides of zero.
-    seeds: HashMap<(usize, Vec<Side>), Seeds>,
-    known: HashMap<(usize, Vec<i64>), Total>,
+    seeds: FxHashMap<(usize, Vec<Side>), Seeds>,
+    known: FxHashMap<(usize, Vec<i64>), Total>,
     most: usize,
 }
 
@@ -420,8 +420,8 @@ impl<'a, 'b> Sums<'a, 'b> {
             start,
             terms,
             rest,
-            seeds: HashMap::new(),
-            known: HashMap::new(),
+            seeds: FxHashMap::default(),
+            known: FxHashMap::default(),
             most: 0,
         }
     }
