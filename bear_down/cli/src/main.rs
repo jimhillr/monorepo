@@ -16,7 +16,8 @@
 //! `POST /compute`; see `compute/mod.rs`. `bear_down curve` fits the yearly
 //! win chances; see `curve/mod.rs`. `bear_down swings` prints
 //! what each game of an early week does to every team's seeds; see
-//! `swings.rs`. Every HTTPS call is post-quantum;
+//! `swings.rs`, and `bear_down threats` a row for each rival of a team;
+//! see `threats.rs`. Every HTTPS call is post-quantum;
 //! see `tls.rs`.
 //!
 //! Usage: `bear_down [--games <path or URL>] [--out <path>] [--simulations <n>]
@@ -88,6 +89,7 @@ mod stats_page;
 mod stats_weeks;
 mod swings;
 mod team_pages;
+mod threats;
 mod tls;
 mod watch;
 mod week_ahead;
@@ -224,6 +226,7 @@ fn main() -> ExitCode {
         Some("compute") => compute::parse_args(args.skip(1)).and_then(|args| compute::run(&args)),
         Some("curve") => curve::parse_args(args.skip(1)).and_then(|args| curve::run(&args)),
         Some("swings") => swings::parse_args(args.skip(1)).and_then(|args| swings::run(&args)),
+        Some("threats") => threats::parse_args(args.skip(1)).and_then(|args| threats::run(&args)),
         Some("record") => record::parse_args(args.skip(1)).and_then(|args| record::run(&args)),
         Some("live-snapshots") => {
             live_snapshots::parse_args(args.skip(1)).and_then(|args| live_snapshots::run(&args))

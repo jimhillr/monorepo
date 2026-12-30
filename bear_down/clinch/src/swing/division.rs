@@ -7,6 +7,7 @@
 //! tables.
 
 use super::league::{Games, Odds};
+use super::matrix::add_scaled;
 use super::parallel::each;
 use super::{MOST_OUTSIDE, WINS, digits, wins_at};
 use bear_down_core::Team;
@@ -32,6 +33,7 @@ pub const VIEWS: usize = 5;
 
 /// One entry of a [`Table`]: the four teams' wins in the other divisions
 /// are given.
+#[derive(Default)]
 pub struct Block {
     /// `[place][lost][wins][view][outside]`: the team is in a division that
     /// plays only `place`'s team here, and lost to it if `lost` is 1. It
@@ -46,6 +48,19 @@ pub struct Block {
 }
 
 impl Block {
+    /// Adds `times` of `other`.
+    fn add(&mut self, other: &Block, times: f64) {
+        let parts = [
+            (&mut self.against, &other.against),
+            (&mut self.paired, &other.paired),
+            (&mut self.own, &other.own),
+        ];
+        for (sum, more) in parts {
+            sum.resize(more.len(), 0.0);
+            add_scaled(sum, times, more);
+        }
+    }
+
     /// The five views for one `outside`, `MOST_OUTSIDE + 1` numbers apart.
     pub fn against(&self, place: usize, lost: usize, wins: usize) -> &[f64] {
         let size = WINS * VIEWS * OUTSIDE;
@@ -70,11 +85,51 @@ const OUTSIDE: usize = MOST_OUTSIDE + 1;
 /// the results so far rule them out.
 pub struct Table(Vec<Option<Block>>);
 
+/// A team of a division, and the finishes a table keeps of it: those where
+/// it ends on the team's wins plus `from` to plus `to`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Kept {
+    pub place: usize,
+    pub from: isize,
+    pub to: isize,
+}
+
+impl Kept {
+    /// Whether ending on `ends` wins is kept when the team has `wins`.
+    fn allows(&self, ends: usize, wins: usize) -> bool {
+        let from = wins.checked_add_signed(self.from);
+        let to = wins.checked_add_signed(self.to);
+        from.is_none_or(|from| from <= ends) && to.is_some_and(|to| ends <= to)
+    }
+}
+
 impl Table {
     pub fn new(teams: [Team; 4], games: &Games) -> Self {
+        Table::kept(teams, games, &[])
+    }
+
+    /// This table less `other`, number by number. Every sum is a straight
+    /// line in each game's chance, so the difference of two tables is the
+    /// table of the difference.
+    pub fn less(mut self, other: &Table) -> Table {
+        for (block, other) in self.0.iter_mut().zip(&other.0) {
+            if let Some(other) = other {
+                block.get_or_insert_default().add(other, -1.0);
+            }
+        }
+        self
+    }
+
+    /// The table of the finishes that every one of `kept` allows.
+    pub fn kept(teams: [Team; 4], games: &Games, kept: &[Kept]) -> Self {
         let outside = teams
             .map(|team| wins_in(games.odds(team, |other| other.conference() != team.conference())));
-        let levels = outside.map(|chances| Levels::new(&chances));
+        let mut place = 0..4;
+        let levels = outside.map(|chances| {
+            let place = place.next();
+            let kept = kept.iter().find(|kept| Some(kept.place) == place);
+            Levels::new(&chances, kept)
+        });
         let reach = teams.map(|team| {
             let mut range = (0, 0);
             for odds in games.odds(team, |other| {
@@ -164,8 +219,8 @@ struct Levels(Vec<[Level; WINS]>);
 
 impl Levels {
     /// `outside`: the chance of each number of wins against the other
-    /// conference.
-    fn new(outside: &[f64; OUTSIDE]) -> Self {
+    /// conference. Only the finishes that `kept` allows count.
+    fn new(outside: &[f64; OUTSIDE], kept: Option<&Kept>) -> Self {
         // Six division games and six more in the conference.
         Levels(
             (0..=12)
@@ -173,7 +228,11 @@ impl Levels {
                     std::array::from_fn(|wins| {
                         let mut level = Level::default();
                         for (more, chance) in outside.iter().enumerate() {
-                            match (conference + more).cmp(&wins_at(wins)) {
+                            let ends = conference + more;
+                            if kept.is_some_and(|kept| !kept.allows(ends, wins_at(wins))) {
+                                continue;
+                            }
+                            match ends.cmp(&wins_at(wins)) {
                                 std::cmp::Ordering::Equal => level.level += chance,
                                 std::cmp::Ordering::Greater => level.above += chance,
                                 std::cmp::Ordering::Less => level.below += chance,

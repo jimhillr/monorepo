@@ -94,6 +94,17 @@ impl Games {
         games
     }
 
+    /// The same games with `game` won by the home team, or lost.
+    pub fn with_result(&self, game: usize, home_wins: bool) -> Games {
+        let mut games = self.clone();
+        let win = f64::from(u8::from(home_wins));
+        games.0[game].odds = Odds {
+            win,
+            loss: 1.0 - win,
+        };
+        games
+    }
+
     /// `team`'s odds in each of its games against teams that `opponent`
     /// picks.
     pub fn odds(&self, team: Team, opponent: impl Fn(Team) -> bool) -> impl Iterator<Item = Odds> {

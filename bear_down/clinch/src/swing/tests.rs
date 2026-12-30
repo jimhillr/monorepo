@@ -9,20 +9,20 @@ use crate::curve::{YEARLY, Yearly};
 use crate::tests::{Dice, seasons};
 
 /// Every 2026 game, with the scores of the first 15 weeks.
-const THIS_SEASON: &str = include_str!("../../../core/fixtures/season-2026-week-15.csv");
+pub(super) const THIS_SEASON: &str = include_str!("../../../core/fixtures/season-2026-week-15.csv");
 
-fn yearly() -> Yearly {
+pub(super) fn yearly() -> Yearly {
     Yearly::parse(YEARLY).unwrap_or_else(|error| panic!("{error}"))
 }
 
-fn season(schedule: &Schedule, year: u16) -> Season<'_> {
+pub(super) fn season(schedule: &Schedule, year: u16) -> Season<'_> {
     schedule
         .season(year)
         .unwrap_or_else(|| panic!("no {year} season"))
 }
 
 /// `year` with made-up results, except for `open` games with made-up chances.
-fn made_up(year: u16, open: usize, seed: u64) -> (Games, Vec<usize>) {
+pub(super) fn made_up(year: u16, open: usize, seed: u64) -> (Games, Vec<usize>) {
     let schedule = seasons();
     let mut dice = Dice(seed);
     let Ok(mut games) = Games::new(&season(&schedule, year), |_, _, _| 0.5) else {
@@ -53,7 +53,7 @@ fn made_up(year: u16, open: usize, seed: u64) -> (Games, Vec<usize>) {
 }
 
 /// A season with every game decided: `[a][b]` is a's wins over b.
-type Results = [[u8; 32]; 32];
+pub(super) type Results = [[u8; 32]; 32];
 
 /// The short rules, played out in the plainest way there is. `toss` picks
 /// one of some teams.
@@ -130,7 +130,7 @@ fn seed_by_hand(
 }
 
 /// The chance of each seed over every way the tosses can fall.
-fn every_toss(results: &Results, team: Team) -> [f64; SEEDS] {
+pub(super) fn every_toss(results: &Results, team: Team) -> [f64; SEEDS] {
     let mut seeds = [0.0; SEEDS];
     // The tosses so far: which way, out of how many.
     let mut script: Vec<(usize, usize)> = Vec::new();

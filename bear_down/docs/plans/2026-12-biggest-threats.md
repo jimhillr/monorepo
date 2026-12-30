@@ -1,7 +1,8 @@
 # Plan: a team's biggest threats, in one list
 
 - Status: proposed 2026-12-29, for Jim's review. Jim chose the measure the
-  same day ("Yes, write it up"). Nothing is built
+  same day ("Yes, write it up") and approved the plan. Step 1, the rows, is
+  built (2026-12-30); the list on the site isn't
 - Asked for by Jim, 2026-12-29: "A list of biggest threats would actually be a
   cool thing to have in the site for users to provide feedback on as well!"
   And: "it is complicated because there are threats to wildcard, threats to
@@ -9,8 +10,8 @@
   list but there is nuance on how we do it."
 - Extends: [decision 0027](../decisions/0027-a-pick-is-proven-from-stated-axioms.md)
   and [threats by seed](2026-12-picks-from-week-one.md#threats-by-seed)
-- To-dos: [the rows](../../issues/threats-1-a-row-for-each-rival.md), then
-  [the list on the site](../../issues/threats-2-the-list-on-the-site.md)
+- To-dos: [the rows for every team in the time a week allows](../../issues/threats-3-rows-for-every-team-in-ten-minutes.md)
+  and [the list on the site](../../issues/threats-2-the-list-on-the-site.md)
 
 ## Summary
 
@@ -27,17 +28,17 @@ rule and no weight, and it changes no pick
 
 The bracket (axiom 1) says what each seed is worth, so it says what each line
 between two seeds is worth. With the home team winning 57.1%, in points of
-title chance:
+title chance (`swing::worths` works them out):
 
 | Line | Worth | Kind |
 | --- | --- | --- |
 | The 1 seed over the 2 seed | 8.3 | The 1 seed |
 | 2 over 3 | 1.1 | The 1 seed |
-| 3 over 4 | 0.8 | The 1 seed |
+| 3 over 4 | 0.7 | The 1 seed |
 | 4 over 5, the division | 1.5 | The division |
 | 5 over 6 | 0.4 | A wild card |
-| 6 over 7 | 0.3 | A wild card |
-| 7 over out, the playoffs | 3.9 | A wild card |
+| 6 over 7 | 0.2 | A wild card |
+| 7 over out, the playoffs | 4.0 | A wild card |
 
 A team's title chance is the sum, over the seven lines, of the line's worth
 times the chance of ending on the good side of it. So a threat at any line
@@ -47,7 +48,7 @@ worked out from the bracket. No weight is ours.
 The three kinds are only a way to group the seven lines for a fan. "The
 1 seed" is the three lines among division winners, where the first carries
 8.3 of the 10.2 points. "A wild card" is the three lines below the division,
-where making the playoffs carries 3.9 of the 4.6.
+where making the playoffs carries 4.0 of the 4.6.
 
 ## A rival's row
 
@@ -107,9 +108,12 @@ split into three kinds of finish is the lemma's own. So, judged as a whole:
   before and after, and the version doesn't move.
 - **What it replaces.** Nothing in the method. On the site it is the first
   thing that explains a pick by a team and not by a game.
-- **What it costs to run.** Each game is added up once more for each of its
-  two teams being the one next to us. The to-do measures it. The plan for
-  all teams stays at most 10 minutes a week.
+- **What it costs to run.** Each game between two teams of our conference
+  is added up again for each of the two being next to us: about 2.6 times
+  the work of its swing alone. But a row is a sum over every game left, not
+  over a week's games, so early in a season it is far more than a week's
+  swings. [What the build found](#what-the-build-found) has the times: over
+  the 10 minutes a week for all teams until about the middle of a season.
 - **Does it help as a whole?** Not the picks. It helps a fan see why the
   picks are what they are, and it gives fans one more thing to disagree
   with in a way we can check.
@@ -159,22 +163,65 @@ tables.
 
 ## What week 1 looked like
 
-From `bear_down swings --week 1` for the Bears in 2026, one game each, so one
-term of each row and not the row. Estimates. Only the rivals who played a team
-of the other conference, where the whole swing is the rival's part:
+From `bear_down threats --team CHI --week 1` for 2026: every rival's row
+before a game was played, in points of title chance. Estimates.
 
-| Rival | This game, points | The 1 seed | The division | A wild card |
-| --- | --- | --- | --- | --- |
-| Seahawks | 0.158 | 0.109 | 0 | 0.049 |
-| Lions | 0.156 | 0.033 | 0.062 | 0.061 |
-| Falcons | 0.078 | 0.039 | 0 | 0.039 |
-| Buccaneers | 0.069 | 0.030 | 0 | 0.038 |
-| Cardinals | 0.021 | 0.003 | 0 | 0.019 |
+| Rival | Total | The 1 seed | The division | A wild card | Its week 1 game |
+| --- | --- | --- | --- | --- | --- |
+| Lions | 2.77 | 0.80 | 0.83 | 1.15 | 0.157 |
+| Packers | 2.54 | 0.72 | 0.74 | 1.07 | 0.180 |
+| Vikings | 2.53 | 0.71 | 0.74 | 1.08 | 0.165 |
+| Seahawks | 2.21 | 1.58 | 0 | 0.64 | 0.158 |
+| 49ers | 2.16 | 1.29 | 0 | 0.87 | 0.121 |
+| Rams | 2.05 | 1.14 | 0 | 0.91 | 0.114 |
+| Eagles | 1.49 | 1.09 | 0 | 0.41 | 0.090 |
+| Cowboys | 1.03 | 0.47 | 0 | 0.57 | 0.068 |
+| Falcons | 1.01 | 0.53 | 0 | 0.48 | 0.078 |
+| Buccaneers | 0.90 | 0.43 | 0 | 0.46 | 0.068 |
+| Panthers | 0.89 | 0.43 | 0 | 0.47 | It played the Bears |
+| Saints | 0.72 | 0.29 | 0 | 0.43 | 0.040 |
+| Commanders | 0.59 | 0.19 | 0 | 0.40 | 0.037 |
+| Giants | 0.49 | 0.14 | 0 | 0.35 | 0.027 |
+| Cardinals | 0.34 | 0.05 | 0 | 0.29 | 0.022 |
 
-The other four games had two rivals in them, and say only the difference:
-Eagles over Commanders by 0.053, Cowboys over Giants by 0.042, Packers over
-Vikings by 0.018 and 49ers over Rams by 0.007. Their rows need the first
-to-do.
+The three division rivals come first, and they are a threat three ways at
+once. After them the order is last season's: the Seahawks, 49ers and Rams
+are mostly a threat to the 1 seed, and the weakest teams almost only to a
+wild card. The Bears' own title chance on the same tables was 3.9 points
+at the time, so the rows are large beside it: before week 1 every rival is
+a threat, as the downsides say.
+
+## What the build found
+
+Built 2026-12-30 as `swing::rows` (`clinch/src/swing/rivals.rs`).
+
+- **The split holds exactly.** Listed over every finish of made-up seasons
+  with eight games left, for all 32 teams, a finish with neither team next
+  to ours moves no line at all, and the three parts are the listed sums to
+  twelve decimal places. So the plan's equation is the lemma, not a
+  rounding.
+- **How it is added up.** A team of the game ends next to ours when it
+  wins the game and ends level or one win ahead, or loses it and ends level
+  or one win short. A division's table can keep only those finishes of one
+  of its teams. That gives the game's swing over the finishes where that
+  team is next to ours, and the three parts follow from the two such sums
+  and the swing. No new table, and the tables' other sums are unchanged.
+- **The lines' worths** in the table above were rounded by hand in the
+  first draft. Worked out, three of them moved by 0.1.
+- **The time is the plan's weak point.** For the Bears, on four cores:
+  18 minutes 54 seconds before week 1 of 2026, 32 seconds before week 9 and
+  2 seconds before week 16. The guess of three times the swings' work was
+  right for one game (about 2.6 times, by count), but a row needs every game left:
+  159 of them before week 1, not the ten or so of a week. Nearly all the
+  time goes to building a division's table again for each game in it, about
+  3 seconds each on four cores. All 32 teams weren't run: at 32 times one
+  team that is about 10 hours before week 1, 17 minutes before week 9 and a
+  minute before week 16. So the list fits the 10 minutes a week for all
+  teams from about the middle of a season on, and not before. The
+  [third to-do](../../issues/threats-3-rows-for-every-team-in-ten-minutes.md)
+  is to close that gap: a conference's teams can share the tables, a table
+  can be built for the one place it is read from, and a rival's games in
+  the same part of the table can be added up together.
 
 ## What a fan sees
 
@@ -188,11 +235,14 @@ show before a tap and the words are settled with that picture.
 
 ## Steps
 
-1. [The rows](../../issues/threats-1-a-row-for-each-rival.md): the parts of
-   each game in `swing`, a `bear_down threats` command that prints the rows,
-   the check against the swings, and the cost.
+1. The rows: the parts of each game in `swing` (`swing::rows`), a
+   `bear_down threats` command that prints the rows, the check against the
+   swings and against every finish, and the cost. Done 2026-12-30.
 2. [The list on the site](../../issues/threats-2-the-list-on-the-site.md):
    a picture for Jim, the requirement, the page and the feedback box.
+3. [The rows for every team in the time a week allows](../../issues/threats-3-rows-for-every-team-in-ten-minutes.md):
+   before the list is worked out for all 32 teams in the first half of a
+   season.
 
 ## Cost at scale
 
@@ -200,7 +250,7 @@ It runs with the swings, and the work doesn't grow with fans.
 
 | Scale | Extra money a month | Tightest limit | Claude Code effort |
 | --- | --- | --- | --- |
-| Now | $0 | Computation time: a rough guess, not measured, is three times the swings' work, inside the 10 minutes a week for all teams | Two pull requests, one for each to-do |
+| Now | $0 | Computation time. Measured for the Bears on four cores: 19 minutes before week 1, 32 seconds before week 9, 2 seconds before week 16. All 32 teams, at 32 times that, are inside the 10 minutes a week only from about the middle of a season | Three pull requests, one for each to-do |
 | 5x | $0 | The same | None |
 | 100x | $0 | The same | None |
 
