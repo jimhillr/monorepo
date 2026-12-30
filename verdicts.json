@@ -1,18 +1,18 @@
 {
-  "generated_at": "2026-12-30T13:55:30.293289967Z",
+  "generated_at": "2026-12-30T14:12:29.899720387Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 29,
-    "percent": 17.2,
-    "musts_percent": 23.2,
-    "judged_percent": 21.1,
+    "percent": 17.3,
+    "musts_percent": 23.3,
+    "judged_percent": 21.2,
     "warn_below": 80.0,
     "warning": true
   },
   "piles": {
     "automated": {
-      "evals": 1042,
-      "passing": 976,
+      "evals": 1068,
+      "passing": 995,
       "failing": [],
       "never_run": [
         "bear_down live-health-under-load",
@@ -74,16 +74,23 @@
         "sparkhill api-runway-bar-health-under-load",
         "sparkhill api-guardian-under-load",
         "sparkhill api-grants-under-load",
+        "sparkhill api-grants-expert-under-load",
         "sparkhill api-learner-session-under-load",
         "sparkhill api-programs-under-load",
         "sparkhill api-schools-under-load",
         "sparkhill api-join-refused-under-load",
+        "sparkhill api-questions-under-load",
+        "sparkhill api-start-here-under-load",
+        "sparkhill api-whats-new-under-load",
+        "sparkhill api-note-saved-under-load",
+        "sparkhill api-answer-saved-under-load",
+        "sparkhill api-session-started-under-load",
         "tofu_state read-state-under-load",
         "tofu_state refused-under-load",
         "tofu_state version-under-load"
       ],
-      "musts": 220,
-      "musts_checked": 164
+      "musts": 223,
+      "musts_checked": 167
     },
     "human": {
       "evals": 5,
@@ -3811,14 +3818,14 @@
     },
     {
       "project": "sparkhill",
-      "musts": 17,
-      "musts_in_production": 15,
+      "musts": 20,
+      "musts_in_production": 18,
       "coverage": {
-        "requirements": 33,
-        "met": 9,
-        "percent": 27.3,
-        "musts_met": 3,
-        "musts_percent": 17.6,
+        "requirements": 36,
+        "met": 11,
+        "percent": 30.6,
+        "musts_met": 4,
+        "musts_percent": 20.0,
         "warning": true
       },
       "requirements": [
@@ -3874,10 +3881,7 @@
           "requirement": "SPRK-007",
           "title": "Blue Eel works and installs like an app on a phone or tablet",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "no-serious-axe-findings failed in cd at 2026-12-30 13:54:17.675277834 UTC"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "SPRK-008",
@@ -3896,7 +3900,7 @@
         },
         {
           "requirement": "SPRK-010",
-          "title": "The practice menu and settings panel work like the live app",
+          "title": "The practice levels and settings are where learners and teachers look for them",
           "priority": "should",
           "verdict": "met"
         },
@@ -3929,13 +3933,12 @@
         },
         {
           "requirement": "SPRK-015",
-          "title": "Only Blue Eel's admin and its domain experts can use the management app",
+          "title": "Only Blue Eel's admin and its domain experts can use the experts' pages",
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
             "api-expert-request-under-load has no ci results yet",
             "api-experts-page-under-load has no ci results yet",
-            "api-flags-page-under-load has no ci results yet",
             "api-health-under-load has no ci results yet",
             "api-me-refused-under-load has no ci results yet",
             "api-me-under-load has no ci results yet",
@@ -3949,6 +3952,7 @@
           "verdict": "at-risk",
           "reasons": [
             "api-feedback-under-load has no ci results yet",
+            "api-note-saved-under-load has no ci results yet",
             "api-tracings-under-load has no ci results yet"
           ]
         },
@@ -3958,12 +3962,13 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
+            "api-grants-expert-under-load has no ci results yet",
             "api-grants-under-load has no ci results yet",
             "api-guardian-under-load has no ci results yet",
             "api-join-refused-under-load has no ci results yet",
-            "api-learner-session-under-load has no ci results yet",
             "api-own-flags-under-load has no ci results yet",
-            "api-runway-bar-health-under-load has no ci results yet"
+            "api-runway-bar-health-under-load has no ci results yet",
+            "api-session-started-under-load has no ci results yet"
           ]
         },
         {
@@ -4102,6 +4107,30 @@
           "verdict": "unknown",
           "reasons": [
             "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "SPRK-036",
+          "title": "A grown-up can make an account and sign in",
+          "priority": "must",
+          "verdict": "met"
+        },
+        {
+          "requirement": "SPRK-037",
+          "title": "A guardian hands a shared tablet to a learner for a set time",
+          "priority": "must",
+          "verdict": "at-risk",
+          "reasons": [
+            "api-learner-session-under-load has no ci results yet"
+          ]
+        },
+        {
+          "requirement": "SPRK-038",
+          "title": "Only the admin turns features on, and a persona shows only made-up people",
+          "priority": "must",
+          "verdict": "at-risk",
+          "reasons": [
+            "api-flags-page-under-load has no ci results yet"
           ]
         }
       ]
