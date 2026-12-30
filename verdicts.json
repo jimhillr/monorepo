@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-30T07:23:58.711748356Z",
+  "generated_at": "2026-12-30T08:21:30.915248971Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 29,
@@ -1421,7 +1421,7 @@
           "priority": "must",
           "verdict": "not-met",
           "reasons": [
-            "static-pages-follow-the-week failed in cd at 2026-12-30 07:22:55.702789514 UTC"
+            "static-pages-follow-the-week failed in cd at 2026-12-30 08:20:28.964817583 UTC"
           ]
         },
         {
