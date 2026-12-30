@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-30T00:55:35.672010150Z",
+  "generated_at": "2026-12-30T02:02:44.558897910Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 29,
-    "percent": 15.8,
+    "percent": 15.3,
     "musts_percent": 21.4,
     "judged_percent": 19.1,
     "warn_below": 80.0,
@@ -1749,8 +1749,8 @@
       "musts_in_production": 1,
       "coverage": {
         "requirements": 9,
-        "met": 2,
-        "percent": 22.2,
+        "met": 0,
+        "percent": 0.0,
         "musts_met": 0,
         "musts_percent": 0.0,
         "warning": true
@@ -1762,7 +1762,8 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "no-panics-in-production has no observe results yet"
+            "no-panics-in-production has no observe results yet",
+            "no production result in the last 2 days"
           ]
         },
         {
@@ -1805,7 +1806,10 @@
           "requirement": "CHAOS-006",
           "title": "We can see whether people play, without identifying anyone",
           "priority": "should",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "no production result in the last 2 days"
+          ]
         },
         {
           "requirement": "CHAOS-007",
@@ -1831,7 +1835,10 @@
           "requirement": "CHAOS-009",
           "title": "The web build is safe to open",
           "priority": "should",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "no production result in the last 2 days"
+          ]
         }
       ]
     },
@@ -3837,8 +3844,8 @@
       "musts_in_production": 15,
       "coverage": {
         "requirements": 33,
-        "met": 10,
-        "percent": 30.3,
+        "met": 9,
+        "percent": 27.3,
         "musts_met": 3,
         "musts_percent": 17.6,
         "warning": true
@@ -3896,7 +3903,10 @@
           "requirement": "SPRK-007",
           "title": "Blue Eel works and installs like an app on a phone or tablet",
           "priority": "should",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "no-serious-axe-findings failed in cd at 2026-12-30 01:59:25.503934554 UTC"
+          ]
         },
         {
           "requirement": "SPRK-008",
