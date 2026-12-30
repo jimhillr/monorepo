@@ -13,12 +13,14 @@ cover the **Spark Hill website** (`website`, deployed by `cloudflare` to
 <https://sparkhill.jimhillr.com>), the public page for Spark Hill's reading
 tutoring. An agent drafted those on 2026-12-22 from the site, its README
 and its e2e tests. SPRK-024 to SPRK-026 and
-SPRK-029 to SPRK-035 are Blue Eel again: its questions for the experts,
+SPRK-029 to SPRK-038 are Blue Eel again: its questions for the experts,
 their notes on the practice, the page a new expert starts on, deleting an
 account, what is new since each expert last looked, how often each tracing
 check agrees with them, agents reading what the experts wrote, what a
 guardian controls about their learners, what happens to a child a
-teacher adds at school, and how the native app matches the website.
+teacher adds at school, how the native app matches the website, how a
+grown-up signs in, a guardian's timed learner session, and the
+admin's flags and personas.
 
 Drafted by an agent on 2026-11-27 from the web app's README, the "Blue Eel
 parity" epic in [issues/README.md](../issues/README.md), the parity PRs
@@ -145,9 +147,9 @@ load it since 2026-11-27; the gaps that turned up are in
   finger or double tap there does; on a page already zoomed in, one finger
   still draws there and two fingers can zoom back out, so nobody gets stuck
   (Jim, 2026-12-30: "Allow zoom"); it has the live app's title, description and theme colour; it
-  links a web app manifest named "Blue Eel" that opens full screen, with
-  icons that load; it can be added to an iPhone's or Android phone's home
-  screen.
+  links a web app manifest named "Blue Eel", with icons that load, that
+  opens in its own window with no browser bars (`display: standalone`);
+  it can be added to an iPhone's or Android phone's home screen.
 
 ## SPRK-008: A few letters or words can be practised on their own
 
@@ -179,18 +181,22 @@ load it since 2026-11-27; the gaps that turned up are in
   2026-12-08). Tracing is the default, the choice is kept on the device,
   and a letter written right passes with any technique.
 
-## SPRK-010: The practice menu and settings panel work like the live app
+## SPRK-010: The practice levels and settings are where learners and teachers look for them
 
 - Priority: should
 - Why: Learners and teachers who know the live app find each level in its
-  left menu and set the student, what to practise and how in its settings
-  panel, so Blue Eel keeps them where they are used to.
-- Accept: a menu button at the top left opens Letter Practice and Word
-  Practice (and this app's Capital Practice), each with a caption; a
-  button at the top right opens a settings panel with Student, Sequence
-  and Technique, which Save keeps on the device and which starts the open
-  level again with them; Escape or a tap outside closes either. It has no
-  Upload Practice switch, since nothing leaves the device (SPRK-006).
+  left menu and set the student, what to practice and how in its settings,
+  so Blue Eel keeps them where they are used to
+  ([decision 0007](decisions/0007-views-by-role.md)).
+- Accept: a left bar lists Letter Practice, Word Practice and Capital
+  Practice, marks the one that is open, and lists **Practice settings**.
+  On a wide screen it is always there, with no menu button; on a narrow one
+  a **Menu** button at the top left opens it as a drawer, which Escape or a
+  tap outside closes. Practice settings is a page of its own (`/settings`)
+  with Student, Sequence and Technique, which Save keeps on the device and
+  which starts the open level again with them. It has no Upload Practice
+  switch, since nothing leaves the device (SPRK-006). During a learner
+  session neither the bar nor the settings are there (SPRK-037).
 
 ## SPRK-011: A grown-up can get help, ask for support and send feedback
 
@@ -262,19 +268,27 @@ load it since 2026-11-27; the gaps that turned up are in
   of the practice menu shows the app's version (`v` and three numbers) and
   "© 2020", as on the live app.
 
-## SPRK-015: Only Blue Eel's admin and its domain experts can use the management app
+## SPRK-015: Only Blue Eel's admin and its domain experts can use the experts' pages
 
 - Priority: must
-- Why: The management app is where Blue Eel's lettering is judged and,
-  later, its defaults set; anyone with a jimhillr account can sign in, so
-  signing in must not be enough (sparkhill decision 0002: Auth0 says who
-  someone is, Blue Eel's own schema says what they may do).
-- Accept: the management app shows the letters only to someone its own
-  server has checked holds `tune` on `blue_eel:main` in
-  `authz/schema.zed` (the admin, or a domain expert the admin
-  appointed); anyone else signed in sees "You can't use this app yet"
-  with their account ID, anyone signed out sees a sign-in page, and any
-  answer from the server but an expert's lets nobody in.
+- Why: The experts' pages, inside Blue Eel at `/experts`
+  ([standards decision 0044](../../standards/docs/decisions/0044-one-app-per-product.md)),
+  are where Blue Eel's lettering is judged and, later, its defaults set;
+  anyone with a jimhillr account can sign in, so signing in must not be
+  enough (sparkhill decision 0002: Auth0 says who someone is, Blue Eel's
+  own schema says what they may do).
+- Accept: the experts' pages show the letters only to someone the API
+  Worker has checked holds `tune` on `blue_eel:main` in
+  `authz/schema.zed` (the admin, or a domain expert the admin appointed).
+  Anyone else signed in sees **Ask to join**, anyone signed out sees what
+  the page is for and a way to sign in, and any answer from the server but
+  an expert's lets nobody in. Asking to join takes a note of up to 500
+  characters on who they are; their page then says **Waiting**, and the
+  admin reads the note beside the request and approves or declines it. An
+  approved expert accepts the expert agreement before they see anything
+  about a learner; a declined one sees **Not this time** for 30 days and
+  may ask again. Only the admin appoints or removes anyone. The admin's
+  flags and the personas are SPRK-038.
 
 ## SPRK-016: Experts see every letter at its lettering version
 
@@ -282,12 +296,13 @@ load it since 2026-11-27; the gaps that turned up are in
 - Why: Jim, 2026-12-06: "Every change to curves or lettering should have
   a lettering version on it so we can use that version to provide
   feedback", with visibility for the domain experts.
-- Accept: the management app shows all 52 letters of each lettering
-  version (aligned to the guide lines or not), drawn from the same letter
-  files Blue Eel draws, each stroke in writing order and direction with
-  its number, start dot and end arrow, beside the same letter in the other
-  versions; it names the version on every page, lists every version with
-  its date and what changed, and shows each version's contact sheet.
+- Accept: the experts' **Lettering** page shows all 52 letters of each
+  lettering version (aligned to the guide lines or not), drawn from the
+  same letter files Blue Eel draws, each stroke in writing order and
+  direction with its number, start dot and end arrow, beside the same
+  letter in the other versions; it names the version it shows and lists
+  every version with its date and what changed, and **Contact sheets**
+  shows each version's sheet.
 
 ## SPRK-017: A guardian chooses which expert sees a learner's practice
 
@@ -311,8 +326,10 @@ load it since 2026-11-27; the gaps that turned up are in
   once; every request, approval, opening and end is in the learner's
   history. A live share receives only what it carries (progress,
   drawings) of the learner's practice in the guardian's learner
-  sessions from when it went live, never earlier and never the
-  learner's name, and that practice is deleted with the share. Sharing
+  sessions from when it went live, never earlier. The expert sees the
+  nickname and picture the guardian gave the learner, as the consent form
+  says, but never the name typed as Student on the device, which stays
+  there; and that practice is deleted with the share. Sharing
   stays off (`LEARNER_SHARING`) until Jim turns it on; the lawyer review
   (HUM-EQXE) is pending, not blocking.
 
@@ -416,6 +433,68 @@ load it since 2026-11-27; the gaps that turned up are in
   learner practicing without an account sends nothing (SPRK-006), and in
   the app that practice, Practice settings, Help and Privacy need no
   connection, from the first time it opens.
+
+## SPRK-036: A grown-up can make an account and sign in
+
+- Priority: must
+- Why: Everything a guardian, an educator or an expert does starts with one
+  account and one sign-in
+  ([decision 0008](decisions/0008-journeys-by-actor.md) items 2 and 3).
+  From 2026-12-22 until PR 2000 nobody could sign in to anything, and no
+  requirement said they must.
+- Accept: **Sign in or create an account** opens the sign-in page at
+  `account.jimhillr.com` with its email box, not an error, from the build
+  people use, and comes back to the page it was pressed on. Nobody is sent
+  there without pressing it
+  ([standards decision 0051](../../standards/docs/decisions/0051-no-automatic-sign-in-redirect.md)).
+  A new account picks what brings them: a parent or guardian, a teacher, or
+  an expert. When a sign-in stops, the page says which of these it was and
+  what to do: the account is blocked, the email isn't confirmed yet, the
+  sign-in began in another tab, or nothing answered. It never shows words
+  written into the address. After a reload the page says the grown-up was
+  signed out, with one button back. Signing out leaves nothing of theirs on
+  the screen, even with the Back button. A learner never signs in
+  (SPRK-006).
+
+## SPRK-037: A guardian hands a shared tablet to a learner for a set time
+
+- Priority: must
+- Why: Jim, 2026-12-13: "A guardian should sign in and then approve
+  learners access for a set amount of time." The tablet is in a child's
+  hands with an adult's account behind it, so the time has to end and the
+  adult's pages have to stay shut
+  ([decision 0006](decisions/0006-guardian-learner-expert-rights.md)
+  item 4, [decision 0007](decisions/0007-views-by-role.md) items 4 and 5).
+- Accept: a guardian signs in, picks one of their learners, what to
+  practice and how long (15, 30, 45 or 60 minutes), and presses Start. Until
+  the time is up the tablet shows only practice, with the learner's
+  nickname and picture and the time left: no left bar, no settings and no
+  page of the guardian's, not after a reload, with the Back button or by
+  typing an address. **Grown-up** asks for a sign-in again, and only one of
+  that learner's guardians gets in. When the time is up, or the guardian
+  ends it early, the guardian is signed out too, and the tablet's own
+  Practice settings are as they were. A learner paused or deleted on another
+  device stops practicing on this one within a few minutes; a tablet that
+  loses its connection keeps the session to its end. Two learners on one
+  tablet each keep their own progress.
+
+## SPRK-038: Only the admin turns features on, and a persona shows only made-up people
+
+- Priority: must
+- Why: A flag can open sharing, so whoever sets it decides who reaches a
+  child's data. A persona lets the admin see Blue Eel as someone else,
+  which must never be a way to see a real family ([auth_sdk decision 0007]
+  (../../auth_sdk/docs/decisions/0007-per-user-flags-and-personas.md)).
+- Accept: only the admin sees or changes **Flags**; each change names who
+  made it and why, in a history. A feature that is off stays off when the
+  flags can't be read. Only the admin, and a tester the admin appointed,
+  starts a **Persona** (a guardian, a learner, a domain expert or an
+  educator), and a banner with **Stop** is on every page while one is on. It
+  reads and writes only the sample family and the tester's own sample
+  account: never a real person's row, and nobody real sees a sample one. It
+  never adds a permission the tester lacks, never gives or changes consent
+  or a share, never deletes an account, and never starts while a real
+  learner session runs. What a persona left goes with the tester's account.
 
 ## SPRK-018: Search engines and agents can read every page
 

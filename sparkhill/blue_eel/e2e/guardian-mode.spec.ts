@@ -142,7 +142,7 @@ test('a guardian page opened signed out says what it is for, and signing in come
   await expect(page.getByRole('region', { name: 'My learners' })).toContainText('Before you start');
 });
 
-test('a reload says the grown-up was signed out, with one button back', async ({ page }) => {
+test('a reload says the grown-up was signed out, with one button back @req:SPRK-036 @eval:signed-out-says-so', async ({ page }) => {
   await mock(page);
   await page.goto('/sharing');
   await page.getByRole('main').getByRole('button', { name: 'Sign in', exact: true }).click();

@@ -97,7 +97,7 @@ async function traceInSession(page: Page, learner: string): Promise<void> {
   await trace(page);
 }
 
-test('a learner shared for progress only sends no drawing @eval:session-progress', async ({ page }) => {
+test('a learner shared for progress only sends no drawing @req:SPRK-017 @eval:session-progress', async ({ page }) => {
   const bodies = sentFrom(page);
   await traceInSession(page, 'Wren');
   await expect
@@ -107,7 +107,7 @@ test('a learner shared for progress only sends no drawing @eval:session-progress
   expect(bodies.join('\n')).not.toMatch(/"(path|recording|boundary)"/);
 });
 
-test('a shared learner traces in their session and the expert opens their progress and drawing @eval:session-progress', async ({ page, browser, baseURL }) => {
+test('a shared learner traces in their session and the expert opens their progress and drawing @req:SPRK-017 @eval:session-progress', async ({ page, browser, baseURL }) => {
   const bodies = sentFrom(page);
   await traceInSession(page, 'Robin');
   await expect

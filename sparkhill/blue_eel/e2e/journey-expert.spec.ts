@@ -82,7 +82,7 @@ async function adminAnswers(browser: Browser, baseURL: string, who: string, note
   await context.close();
 }
 
-test('a reading specialist asks to join, the admin approves, and the agreement comes first @eval:expert-journey', async ({ page, browser, baseURL }) => {
+test('a reading specialist asks to join, the admin approves, and the agreement comes first @req:SPRK-015 @eval:expert-journey', async ({ page, browser, baseURL }) => {
   const note = 'Reading specialist, K to 2. I teach letter formation every day.';
   await askToJoin(page, 'reader', note);
   await adminAnswers(browser, baseURL!, 'reader', note, 'Approve');
@@ -115,7 +115,7 @@ test('a reading specialist asks to join, the admin approves, and the agreement c
   await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
 
-test('someone the admin declines sees Not this time at their next sign-in @eval:admin-journey', async ({ page, browser, baseURL }) => {
+test('someone the admin declines sees Not this time at their next sign-in @req:SPRK-015 @eval:admin-journey', async ({ page, browser, baseURL }) => {
   const note = 'I like handwriting.';
   await askToJoin(page, 'pat', note);
   await adminAnswers(browser, baseURL!, 'pat', note, 'Decline');

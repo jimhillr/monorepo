@@ -20,7 +20,7 @@ const bar = (page: Page) => page.getByRole('region', { name: 'Learner session' }
 /** The header's chip, which names the learner. */
 const chip = (page: Page) => page.locator('.actor-chip');
 
-test('a guardian starts a timed session; it stays locked and signs out on time', async ({ page }) => {
+test('a guardian starts a timed session; it stays locked and signs out on time @req:SPRK-037 @eval:learner-session-locked-and-timed', async ({ page }) => {
   const seen = await mock(page);
   await startSession(page, '15');
 
@@ -72,7 +72,7 @@ for (const [what, status, error] of [
   ['paused', 403, 'a guardian paused this learner'],
   ['deleted', 404, "that isn't one of your learners"],
 ] as const) {
-  test(`a learner ${what} on another device stops practicing on this tablet`, async ({ page }) => {
+  test(`a learner ${what} on another device stops practicing on this tablet @req:SPRK-037 @eval:learner-session-follows-the-guardian`, async ({ page }) => {
     const seen = await mock(page);
     await startSession(page, '45');
     // While the Worker says the session may go on, it does.
@@ -93,7 +93,7 @@ for (const [what, status, error] of [
   });
 }
 
-test('a refused tracing of a paused learner ends the session without waiting for the next check', async ({ page }) => {
+test('a refused tracing of a paused learner ends the session without waiting for the next check @req:SPRK-037 @eval:learner-session-follows-the-guardian', async ({ page }) => {
   const seen = await mock(page, ['l-robin'], true);
   await startSession(page, '15');
   const refused = await refuse(page, 'practice', 403, 'a guardian paused this learner');
@@ -105,7 +105,7 @@ test('a refused tracing of a paused learner ends the session without waiting for
   await expect(page.locator('.session-ended')).toBeVisible();
 });
 
-test('a tablet that is offline or signed out keeps its session to the end', async ({ page }) => {
+test('a tablet that is offline or signed out keeps its session to the end @req:SPRK-037 @eval:learner-session-follows-the-guardian', async ({ page }) => {
   const seen = await mock(page);
   await startSession(page, '15');
   const asked = await refuse(page, 'check', 401, 'sign in again');
@@ -145,7 +145,7 @@ for (const nickname of ['Robin', 'Christopher', 'Maximilian Christopher L']) {
   });
 }
 
-test('only signing in again turns guardian features back on', async ({ page }) => {
+test('only signing in again turns guardian features back on @req:SPRK-037 @eval:learner-session-locked-and-timed', async ({ page }) => {
   const seen = await mock(page);
   await startSession(page, '30');
 
@@ -160,7 +160,7 @@ test('only signing in again turns guardian features back on', async ({ page }) =
   await expect(page.locator('a[href="/learners"]')).toHaveCount(0);
 });
 
-test('Grown-up signs the adult in fully, and Your account opens @eval:grown-up-signs-in-fully', async ({ page }) => {
+test('Grown-up signs the adult in fully, and Your account opens @req:SPRK-037 @eval:grown-up-signs-in-fully', async ({ page }) => {
   const seen = await mock(page);
   await startSession(page, '30');
   await bar(page).getByRole('button', { name: 'Grown-up' }).click();
@@ -187,7 +187,7 @@ test('Grown-up signs the adult in fully, and Your account opens @eval:grown-up-s
   await expect(page.getByRole('button', { name: /Delete/ })).toHaveCount(0);
 });
 
-test('a tablet handed back before the account is read shows nothing of the adult', async ({ page }) => {
+test('a tablet handed back before the account is read shows nothing of the adult @req:SPRK-037', async ({ page }) => {
   await mock(page);
   await startSession(page, '30');
   // The next answer about the account waits until the learner is back.
@@ -215,7 +215,7 @@ async function onPractice(page: Page) {
   await expect(page.locator('.practice-canvas')).toBeVisible();
 }
 
-test('Back during a session keeps the learner on their practice', async ({ page }) => {
+test('Back during a session keeps the learner on their practice @req:SPRK-037 @eval:learner-session-locked-and-timed', async ({ page }) => {
   await mock(page);
   await page.goto('/session');
   await page.getByRole('main').getByRole('button', { name: 'Sign in', exact: true }).click();
@@ -248,7 +248,7 @@ test('Back during a session keeps the learner on their practice', async ({ page 
   await expect(chip(page)).toContainText('Robin');
 });
 
-test('Back during a session never opens the adult\'s account', async ({ page }) => {
+test('Back during a session never opens the adult\'s account @req:SPRK-037 @eval:learner-session-locked-and-timed', async ({ page }) => {
   await mock(page);
   await page.goto('/account');
   await page.getByRole('main').getByRole('button', { name: 'Sign in', exact: true }).click();
@@ -268,7 +268,7 @@ test('Back during a session never opens the adult\'s account', async ({ page }) 
   await expect(page.getByRole('button', { name: /Delete/ })).toHaveCount(0);
 });
 
-test('ending the session early tells the server and signs out', async ({ page }) => {
+test('ending the session early tells the server and signs out @req:SPRK-037 @eval:learner-session-locked-and-timed', async ({ page }) => {
   const seen = await mock(page);
   await startSession(page, '45');
   await bar(page).getByRole('button', { name: 'Grown-up' }).click();
@@ -279,7 +279,7 @@ test('ending the session early tells the server and signs out', async ({ page })
   await expect(bar(page)).toHaveCount(0);
 });
 
-test('another adult signing in cannot unlock', async ({ page }) => {
+test('another adult signing in cannot unlock @req:SPRK-037 @eval:learner-session-locked-and-timed', async ({ page }) => {
   const seen = await mock(page);
   await startSession(page, '15');
   // The next sign-in is an adult who isn't Robin's guardian.
@@ -299,7 +299,7 @@ test('another adult signing in cannot unlock', async ({ page }) => {
   expect(seen.authorize).toHaveLength(2);
 });
 
-test('two learners sharing a tablet keep their own progress', async ({ page }) => {
+test('two learners sharing a tablet keep their own progress @req:SPRK-037 @eval:learner-session-leaves-the-tablet-as-it-was', async ({ page }) => {
   const seen = await mock(page, ['l-robin', 'l-sky']);
   // Start a session opens the letters itself (sparkhill decision 0007).
   const begin = async () => {
@@ -377,7 +377,7 @@ test.describe("a session's letters go when it ends", () => {
     await practices(page, 'c', 'Freeform');
   }
 
-  test('when the time is up', async ({ page }) => {
+  test('when the time is up @req:SPRK-037 @eval:learner-session-leaves-the-tablet-as-it-was', async ({ page }) => {
     const seen = await mock(page);
     await sessionOnOtherLetters(page);
     await page.clock.fastForward('15:01');
@@ -386,7 +386,7 @@ test.describe("a session's letters go when it ends", () => {
     await theTabletsOwnAreBack(page);
   });
 
-  test('with End session now', async ({ page }) => {
+  test('with End session now @req:SPRK-037 @eval:learner-session-leaves-the-tablet-as-it-was', async ({ page }) => {
     const seen = await mock(page);
     await sessionOnOtherLetters(page);
     await bar(page).getByRole('button', { name: 'Grown-up' }).click();
@@ -396,7 +396,7 @@ test.describe("a session's letters go when it ends", () => {
     await theTabletsOwnAreBack(page);
   });
 
-  test('after a reload, which keeps the letters until then', async ({ page }) => {
+  test('after a reload, which keeps the letters until then @req:SPRK-037 @eval:learner-session-leaves-the-tablet-as-it-was', async ({ page }) => {
     const seen = await mock(page);
     await sessionOnOtherLetters(page);
     await page.reload();
@@ -411,7 +411,7 @@ test.describe("a session's letters go when it ends", () => {
   });
 });
 
-test('the Back button after signing out never shows the adult signed in', async ({ page }) => {
+test('the Back button after signing out never shows the adult signed in @req:SPRK-036 @eval:signed-out-says-so', async ({ page }) => {
   await mock(page);
   await page.goto('/session');
   await page.getByRole('main').getByRole('button', { name: 'Sign in', exact: true }).click();

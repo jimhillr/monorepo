@@ -31,7 +31,7 @@ async function signIn(page: Page) {
 
 const card = (page: Page) => page.getByRole('main').getByRole('alert');
 
-test('a blocked account is told so, not to check the connection', async ({ page }) => {
+test('a blocked account is told so, not to check the connection @req:SPRK-036 @eval:sign-in-stopped-says-why', async ({ page }) => {
   await auth0SendsBack(page, { error: 'unauthorized', error_description: 'user is blocked' });
   await signIn(page);
   await expect(card(page).getByRole('heading', { name: "This account can't sign in" })).toBeVisible();
@@ -44,7 +44,7 @@ test('a blocked account is told so, not to check the connection', async ({ page 
   await expect(page.getByRole('heading', { name: 'Writing made simple!' })).toBeVisible();
 });
 
-test('an unconfirmed email is told to confirm it, and signing in again starts over', async ({ page }) => {
+test('an unconfirmed email is told to confirm it, and signing in again starts over @req:SPRK-036 @eval:sign-in-stopped-says-why', async ({ page }) => {
   const states = await auth0SendsBack(page, {
     error: 'access_denied',
     error_description:
@@ -60,7 +60,7 @@ test('an unconfirmed email is told to confirm it, and signing in again starts ov
   expect(states[1]).not.toBe(states[0]);
 });
 
-test('words written into the address are never shown', async ({ page }) => {
+test('words written into the address are never shown @req:SPRK-036 @eval:sign-in-stopped-says-why', async ({ page }) => {
   await auth0SendsBack(page, { error: 'server_error', error_description: 'Call 555 0100 to unlock your account' });
   await signIn(page);
   await expect(card(page).locator('code')).toHaveText('server_error');
@@ -71,7 +71,7 @@ test('words written into the address are never shown', async ({ page }) => {
   await expect(card(page)).toHaveCount(0);
 });
 
-test('a sign-in from another tab, or a link made to look like one, starts again here', async ({ page }) => {
+test('a sign-in from another tab, or a link made to look like one, starts again here @req:SPRK-036 @eval:sign-in-stopped-says-why', async ({ page }) => {
   await page.goto('/?state=not-ours&error=unauthorized&error_description=user%20is%20blocked');
   await expect(card(page).getByRole('heading', { name: 'That sign-in started somewhere else' })).toBeVisible();
   expect(new URL(page.url()).search).toBe('');
@@ -79,7 +79,7 @@ test('a sign-in from another tab, or a link made to look like one, starts again 
   await expect(card(page)).toHaveCount(0);
 });
 
-test('only a request that got no answer blames the connection', async ({ page }) => {
+test('only a request that got no answer blames the connection @req:SPRK-036 @eval:sign-in-stopped-says-why', async ({ page }) => {
   await auth0SendsBack(page, { code: 'c1' });
   await page.route(`${AUTH0}/oauth/token`, (route) => route.abort('internetdisconnected'));
   await signIn(page);

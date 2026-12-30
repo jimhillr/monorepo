@@ -78,10 +78,13 @@ what was new and replaces the first.
 6. **Sign-in, programs, learner sessions, flags and personas ride on
    other requirements** (todo). Sign-in's evals are filed under sharing
    (SPRK-017), though sign-in was broken from 2026-12-22 until PR 2000.
+   Closed 2026-12-30 by SPRK-036 (sign-in), SPRK-037 (learner sessions) and
+   SPRK-038 (flags and personas) in [requirements.md](../requirements.md).
+   Programs are still open:
    [blue-eel-requirements-for-educators-and-sessions.md](../../issues/blue-eel-requirements-for-educators-and-sessions.md)
 7. **Five requirements describe retired screens or names** (todo):
    SPRK-007, SPRK-010, SPRK-015, SPRK-016 and SPRK-017.
-   [blue-eel-requirements-wording-after-redesign.md](../../issues/blue-eel-requirements-wording-after-redesign.md)
+   Closed 2026-12-30: reworded in [requirements.md](../requirements.md).
 8. **SPRK-017's own production eval checks a retired route** (todo).
    Nothing after a deploy checks that `/api/grants` stays shut while
    sharing is off (live: 503).

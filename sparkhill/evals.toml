@@ -1116,7 +1116,7 @@ description = "Decision 0005's device-keyed sharing route is gone from the live 
 
 [[eval]]
 id = "sign-in-asks-auth0-in-full"
-requirement = "SPRK-017"
+requirement = "SPRK-036"
 stages = ["ci", "cd"]
 kind = "playwright"
 grep = "@eval:sign-in-asks-auth0-in-full"
@@ -1124,7 +1124,7 @@ description = "Sign in or create an account sends Auth0 Blue Eel's client ID, ca
 
 [[eval]]
 id = "sign-in-reaches-the-login-page"
-requirement = "SPRK-017"
+requirement = "SPRK-036"
 stages = ["cd"]
 kind = "playwright"
 grep = "@eval:sign-in-reaches-the-login-page"
@@ -1368,7 +1368,7 @@ description = "Where someone's own request to be an expert stands."
 
 [[eval]]
 id = "api-flags-page-under-load"
-requirement = "SPRK-015"
+requirement = "SPRK-038"
 stages = ["ci"]
 kind = "load"
 worker = "blue_eel_manage_worker"
@@ -1458,7 +1458,7 @@ description = "An expert's shares: the 100 learners shared with them, among 4,00
 
 [[eval]]
 id = "api-learner-session-under-load"
-requirement = "SPRK-017"
+requirement = "SPRK-037"
 stages = ["ci"]
 kind = "load"
 worker = "blue_eel_manage_worker"
@@ -1925,7 +1925,7 @@ description = "With the Worker mocked: a teacher saves a zip of everything from 
 
 [[eval]]
 id = "grown-up-signs-in-fully"
-requirement = "SPRK-029"
+requirement = "SPRK-037"
 stages = ["ci"]
 kind = "playwright"
 grep = "@eval:grown-up-signs-in-fully"
@@ -2396,6 +2396,170 @@ deploy = "blue_eel_manage_worker"
 path = "/privacy"
 body_contains = "Until a teacher at the school deletes the school year, takes your child out of the class or ends the school"
 description = "The live privacy page tells a family when a school learner is deleted, before any script runs."
+
+# SPRK-036: A grown-up can make an account and sign in (sign-in-asks-auth0-in-full
+# and sign-in-reaches-the-login-page are above).
+
+[[eval]]
+id = "sign-in-stopped-says-why"
+requirement = "SPRK-036"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:sign-in-stopped-says-why"
+description = "A sign-in that stops says why and what to do: blocked, email not confirmed, begun in another tab, or no answer; words written into the address are never shown."
+
+[[eval]]
+id = "signed-out-says-so"
+requirement = "SPRK-036"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:signed-out-says-so"
+description = "A reload says the grown-up was signed out, with one button back, and the Back button after signing out shows nothing of theirs."
+
+# SPRK-037: A guardian hands a shared tablet to a learner for a set time
+# (blue_eel/src/learner_session.rs and blue_eel_manage_worker/src/sessions.rs;
+# grown-up-signs-in-fully and api-learner-session-under-load are above).
+
+[[eval]]
+id = "learner-session-locked-and-timed"
+requirement = "SPRK-037"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:learner-session-locked-and-timed"
+description = "With the Worker mocked: a session shows only practice, through a reload, the Back button and a typed address, and signs the guardian out when the time is up or they end it early; another adult can't unlock it."
+
+[[eval]]
+id = "learner-session-follows-the-guardian"
+requirement = "SPRK-037"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:learner-session-follows-the-guardian"
+description = "A learner paused or deleted on another device stops practicing on the tablet; one that is offline keeps its session to the end."
+
+[[eval]]
+id = "learner-session-leaves-the-tablet-as-it-was"
+requirement = "SPRK-037"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:learner-session-leaves-the-tablet-as-it-was"
+description = "Two learners on one tablet keep their own progress, and the tablet's own Practice settings come back after a session."
+
+[[eval]]
+id = "learner-session-ends-at-the-worker"
+requirement = "SPRK-037"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_session_runs_for_its_time_then_every_call_is_refused"
+description = "The Worker refuses every call for a session once its time is up."
+
+[[eval]]
+id = "learner-session-only-their-guardian"
+requirement = "SPRK-037"
+stages = ["ci"]
+kind = "cargo"
+filter = "someone_who_isnt_the_learners_guardian_is_refused"
+description = "Nobody but the learner's guardian starts, checks or ends their session."
+
+[[eval]]
+id = "learner-session-api-live-refuses-strangers"
+requirement = "SPRK-037"
+stages = ["cd"]
+kind = "http"
+deploy = "blue_eel_manage_worker"
+path = "/api/learner/session"
+status = 401
+body_contains = "sign in first"
+description = "The live Worker's session route is on and answers nobody without a sign-in. The request changes nothing."
+
+# SPRK-038: Only the admin turns features on, and a persona shows only
+# made-up people (blue_eel_manage_worker/src/flags.rs and src/persona.rs;
+# api-flags-page-under-load is above).
+
+[[eval]]
+id = "flags-only-the-admin"
+requirement = "SPRK-038"
+stages = ["ci"]
+kind = "cargo"
+filter = "nobody_but_the_admin_sees_or_changes_flags"
+description = "An expert or a guardian gets a 403 for reading or changing the flags, and nothing changes."
+
+[[eval]]
+id = "flags-off-when-unreadable"
+requirement = "SPRK-038"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_store_that_fails_keeps_sharing_off"
+description = "When the flags can't be read, sharing stays off."
+
+[[eval]]
+id = "persona-only-the-sample-family"
+requirement = "SPRK-038"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_guardian_persona_sees_only_the_sample_family"
+description = "A guardian persona sees the sample family and no real learner."
+
+[[eval]]
+id = "persona-invisible-to-real-people"
+requirement = "SPRK-038"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_real_session_never_sees_a_sample_row_through_the_join_page_or_the_sweep"
+description = "No real session sees a persona's sample rows."
+
+[[eval]]
+id = "persona-adds-no-permission"
+requirement = "SPRK-038"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_persona_never_adds_a_permission"
+description = "A persona gives a tester nothing they lack, and an expert who is no tester can't start one."
+
+[[eval]]
+id = "persona-never-consents"
+requirement = "SPRK-038"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_persona_never_gives_consent_or_shares"
+description = "A persona can't answer the adult question, share a learner or delete an account."
+
+[[eval]]
+id = "persona-not-in-a-real-session"
+requirement = "SPRK-038"
+stages = ["ci"]
+kind = "cargo"
+filter = "no_persona_starts_inside_a_real_learner_session"
+description = "No persona starts while a real learner session runs."
+
+[[eval]]
+id = "persona-banner-and-stop"
+requirement = "SPRK-038"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:persona-banner-and-stop"
+description = "The admin finds Personas under Testing, nobody else does, and a banner with Stop is on every page while one is on."
+
+[[eval]]
+id = "flags-api-live-refuses-strangers"
+requirement = "SPRK-038"
+stages = ["cd"]
+kind = "http"
+deploy = "blue_eel_manage_worker"
+path = "/api/flags"
+status = 401
+body_contains = "sign in first"
+description = "The live Worker shows nobody the flags without a sign-in. The request changes nothing."
+
+[[eval]]
+id = "personas-api-live-refuses-strangers"
+requirement = "SPRK-038"
+stages = ["cd"]
+kind = "http"
+deploy = "blue_eel_manage_worker"
+path = "/api/personas"
+status = 401
+body_contains = "sign in first"
+description = "The live Worker starts no persona without a sign-in. The request changes nothing."
 
 # SPRK-024: Blue Eel's experts can answer what Blue Eel asks them
 # (blue_eel/src/experts/questions.rs and blue_eel_manage_worker/src/questions.rs).

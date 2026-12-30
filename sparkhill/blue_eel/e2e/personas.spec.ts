@@ -56,7 +56,7 @@ async function signIn(page: Page): Promise<void> {
   await expect(page.locator('.actor-chip')).toBeVisible();
 }
 
-test('the admin finds Personas under Testing and every persona on its page', async ({ page }) => {
+test('the admin finds Personas under Testing and every persona on its page @req:SPRK-038 @eval:persona-banner-and-stop', async ({ page }) => {
   await page.goto('/');
   await mockAdmin(page, null);
   await signIn(page);
@@ -71,7 +71,7 @@ test('the admin finds Personas under Testing and every persona on its page', asy
   await expect(page.getByRole('status', { name: 'Viewing as a persona' })).toHaveCount(0);
 });
 
-test('a persona on shows the banner on every page, with Stop', async ({ page }) => {
+test('a persona on shows the banner on every page, with Stop @req:SPRK-038 @eval:persona-banner-and-stop', async ({ page }) => {
   await page.goto('/');
   await mockAdmin(page, 'guardian');
   await signIn(page);
@@ -83,7 +83,7 @@ test('a persona on shows the banner on every page, with Stop', async ({ page }) 
   await expect(banner).toBeVisible();
 });
 
-test('nobody else gets Personas in the left bar', async ({ page }) => {
+test('nobody else gets Personas in the left bar @req:SPRK-038 @eval:persona-banner-and-stop', async ({ page }) => {
   await page.goto('/');
   await mockExpert(page, { admin: true });
   await signIn(page);

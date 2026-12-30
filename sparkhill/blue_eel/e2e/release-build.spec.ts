@@ -14,7 +14,7 @@ async function startSignIn(page: Page) {
   await page.locator('#main').getByRole('button', { name: 'Sign in or create an account' }).click();
 }
 
-test('sign-in asks Auth0 for everything it needs @smoke @req:SPRK-017 @eval:sign-in-asks-auth0-in-full', async ({ page, baseURL }) => {
+test('sign-in asks Auth0 for everything it needs @smoke @req:SPRK-036 @eval:sign-in-asks-auth0-in-full', async ({ page, baseURL }) => {
   let asked: URL | undefined;
   await page.route(`${AUTH0}/authorize**`, async (route) => {
     asked = new URL(route.request().url());
@@ -38,7 +38,7 @@ test('sign-in asks Auth0 for everything it needs @smoke @req:SPRK-017 @eval:sign
   });
 });
 
-test("sign-in opens Auth0's login page, not an error @smoke @req:SPRK-017 @eval:sign-in-reaches-the-login-page", async ({ page }) => {
+test("sign-in opens Auth0's login page, not an error @smoke @req:SPRK-036 @eval:sign-in-reaches-the-login-page", async ({ page }) => {
   test.skip(!process.env.BASE_URL, "Auth0 sends people back only to the live site, so it refuses a local one");
   await startSignIn(page);
   // Auth0 checks the application, callback and API before it shows this
