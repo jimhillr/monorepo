@@ -205,11 +205,12 @@ async fn practice(page: &Page) -> Result<(), String> {
     .await?;
     every_call_is_answered(page).await?;
     the_websites_store_works(page).await?;
+    // The first letter plays at once; a level from the menu waits for Start.
     page.press("Try a letter").await?;
-    page.practice_one().await?;
+    page.trace_one().await?;
     for level in ["Word Practice", "Capital Practice"] {
         page.press(level).await?;
-        page.wait_for("Click start").await?;
+        page.wait_for("Press Start").await?;
         page.practice_one().await?;
     }
     for (name, words) in [
@@ -248,7 +249,7 @@ async fn practice(page: &Page) -> Result<(), String> {
 /// The home page offers to go on from what the last window practiced.
 async fn carry_on(page: &Page) -> Result<(), String> {
     page.press("Carry on with capitals").await?;
-    page.wait_for("Click start").await
+    page.wait_for("I'm Ready to Try").await
 }
 
 /// Runs the cases about the store itself (`../kept/cases.json`) on the
@@ -340,6 +341,11 @@ impl Page {
     /// Traces what this level shows first, until it is right.
     async fn practice_one(&self) -> Result<(), String> {
         self.press("Start").await?;
+        self.trace_one().await
+    }
+
+    /// Traces the letter or word on show, until it is right.
+    async fn trace_one(&self) -> Result<(), String> {
         self.press("I'm Ready to Try").await?;
         self.trace().await?;
         self.press("Done").await?;

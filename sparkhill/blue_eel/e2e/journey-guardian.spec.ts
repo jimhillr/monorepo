@@ -56,7 +56,6 @@ test('a guest family makes an account, sets up, brings their practice over and s
   await page.goto('/');
   await page.getByRole('link', { name: 'Try a letter' }).click();
   await expect(page).toHaveURL(/\/letter$/);
-  await page.getByRole('button', { name: 'Start' }).click();
   await trace(page);
   await expect(page.getByText('Great job!')).toBeVisible();
   const guest = Object.entries(await stored(page)).filter(([key]) => key.startsWith('blueeel.progress.letter.'));

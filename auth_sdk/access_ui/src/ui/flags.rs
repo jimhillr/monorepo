@@ -14,7 +14,7 @@ use super::{ACCESS_CSS, Notice, client};
 use crate::wire::day;
 use crate::wire::flags::{
     ActiveView, FLAGS_TITLE, FlagAction, FlagView, FlagsPage, PERSONAS_TITLE, PersonOption,
-    PersonaAction, PersonasPage, StateView, clock, ends_text, parse_day,
+    PersonaAction, PersonaView, PersonasPage, StateView, clock, ends_text, parse_day,
 };
 
 const FLAGS_FORBIDDEN: &str = "Only the admin can see and change flags.";
@@ -383,6 +383,7 @@ pub fn PersonasView(
     notice: Option<Notice>,
     on_action: EventHandler<PersonaAction>,
 ) -> Element {
+    let one_sample = one_sample(&page.personas).map(str::to_owned);
     rsx! {
         section { class: "access access-personas", aria_busy: if busy { "true" } else { "false" },
             h1 { {PERSONAS_TITLE} }
@@ -396,6 +397,9 @@ pub fn PersonasView(
             if page.personas.is_empty() {
                 p { class: "access-empty", "This app has no personas yet." }
             }
+            if let Some(sample) = &one_sample {
+                p { class: "access-note", "On sample data: {sample}" }
+            }
             ul { class: "access-list",
                 for persona in page.personas.iter().cloned() {
                     li { key: "{persona.key}", class: "access-row access-persona",
@@ -404,7 +408,7 @@ pub fn PersonasView(
                         if let Some(level) = persona.level.clone() {
                             span { class: "access-level", "Sees what a {level} sees" }
                         }
-                        if let Some(sample) = persona.sample.clone() {
+                        if let Some(sample) = persona.sample.clone().filter(|_| one_sample.is_none()) {
                             span { class: "access-level", "On sample data: {sample}" }
                         }
                         if page.active.as_ref().is_some_and(|a| a.key == persona.key) {
@@ -425,6 +429,14 @@ pub fn PersonasView(
             }
         }
     }
+}
+
+/// The sample data every one of `personas` runs on, when it is the same for
+/// all of them, so the page says it once and not under each.
+fn one_sample(personas: &[PersonaView]) -> Option<&str> {
+    let (first, rest) = personas.split_first()?;
+    let same = !rest.is_empty() && rest.iter().all(|p| p.sample == first.sample);
+    first.sample.as_deref().filter(|_| same)
 }
 
 #[component]

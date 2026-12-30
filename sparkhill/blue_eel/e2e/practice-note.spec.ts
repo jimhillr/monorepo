@@ -92,7 +92,7 @@ test('an expert leaves a note on the practice, with its setup and never a typed 
   // Practice not opened from the lab has no button.
   await page.getByRole('banner').getByRole('link', { name: 'Blue Eel' }).click();
   await page.getByRole('link', { name: 'Try a letter' }).click();
-  await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
+  await expect(page.getByRole('button', { name: "I'm Ready to Try" })).toBeVisible();
   await expect(noteButton).toHaveCount(0);
 
   await goToView(page, /Practice lab/);

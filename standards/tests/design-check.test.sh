@@ -71,6 +71,9 @@ expect() {
 r=$(new_repo ok); add_all "$r"
 expect "tokens only, raw colours only outside adopted projects" "$r" 0
 
+r=$(new_repo words); printf '[dependencies]\ndesign_system_copyright = { path = "../design_system/copyright" }\n' >"$r/legacy/Cargo.toml"; add_all "$r"
+expect "the copyright line's words alone don't adopt the design system" "$r" 0
+
 r=$(new_repo hex); echo '.x { border-color: #c83803; }' >>"$r/app/web/assets/main.css"; add_all "$r"
 expect "hex in a one-line rule" "$r" 1 "error[DS-001] app/web/assets/main.css:10 uses a raw colour"
 

@@ -17,6 +17,7 @@ pub mod persona_bar;
 pub mod practice;
 pub mod save_copy;
 pub mod schools;
+pub mod sequence_note;
 pub mod set_up_family;
 pub mod settings_form;
 pub mod setup_prompt;

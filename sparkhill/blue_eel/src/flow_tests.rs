@@ -94,6 +94,28 @@ fn a_new_learner_watches_then_traces_the_first_letter() {
 }
 
 #[test]
+fn try_a_letter_shows_the_first_letter_at_once() {
+    let mut screen = app_at("/", &[]);
+    screen.click("Try a letter");
+    // The pretend device stops before the new page's own effects; opening the
+    // menu runs them.
+    screen.click("Menu");
+    assert_has(
+        &screen.html(),
+        &[
+            "<span>Try </span><b>b</b>",
+            ">I&#39;m Ready to Try</button>",
+        ],
+    );
+    // Only that once: a level from the menu waits for Start, as a link does.
+    screen.click("Word Practice");
+    assert_has(
+        &screen.html(),
+        &["<span>Welcome!</span>", ">Start</button>"],
+    );
+}
+
+#[test]
 fn a_tracing_that_misses_asks_for_another_try_and_is_saved() {
     let mut screen = practice(&[]);
     screen.click("Start");
@@ -128,7 +150,7 @@ fn only_the_first_letter_says_how_to_begin() {
 #[test]
 fn the_card_s_line_is_a_status_region_from_the_first_paint() {
     let mut screen = practice(&[]);
-    let start = "<div role=\"status\"><span>Click start when you are ready to begin.</span></div>";
+    let start = "<div role=\"status\"><span>Press Start when you are ready to begin.</span></div>";
     assert_has(&screen.html(), &[start]);
     screen.click("Start");
     screen.click("Ready to Try");
@@ -493,6 +515,74 @@ fn the_menu_opens_the_privacy_page() {
             "Only if you later share a learner",
         ],
     );
+}
+
+/// The settings of someone who never typed a name.
+fn unnamed() -> (String, String) {
+    (settings::load_js(), "{}".to_owned())
+}
+
+/// A device that keeps `names`' practice, the current learner's name blank.
+fn keeps(names: &str) -> (String, String) {
+    (crate::setup::known_learners_js(), names.to_owned())
+}
+
+#[test]
+fn a_device_with_no_name_says_whose_practice_it_forgets() {
+    let forget = crate::forget::forget_js(crate::progress::DEFAULT_LEARNER);
+    let mut screen = Screen::new(
+        OpenSettings,
+        (),
+        &[
+            unnamed(),
+            keeps(r#"["","Standard"]"#),
+            (forget.clone(), "2".to_owned()),
+        ],
+    );
+    screen.click("Forget this device");
+    let html = screen.html();
+    assert_has(
+        &html,
+        &["Forget this device&#39;s practice? It can&#39;t be brought back."],
+    );
+    // The key is never shown as a name.
+    assert!(!html.contains("Standard"), "{html}");
+    screen.click("Yes, forget this device");
+    assert!(screen.ran(&forget));
+    let html = screen.html();
+    assert_has(&html, &["This device&#39;s practice was forgotten."]);
+    assert!(!html.contains("Forget this learner"), "{html}");
+}
+
+#[test]
+fn a_device_with_nothing_practiced_has_nothing_to_forget() {
+    for names in [r#"[""]"#, r#"["","Bo"]"#] {
+        let screen = Screen::new(OpenSettings, (), &[unnamed(), keeps(names)]);
+        let html = screen.html();
+        assert!(!html.contains("Forget"), "{html}");
+    }
+}
+
+#[test]
+fn a_sequence_with_nothing_to_practice_is_not_saved() {
+    let mut screen = Screen::new(OpenSettings, (), &[]);
+    screen.type_in("sequence", "3, é");
+    let html = screen.html();
+    assert_has(&html, &["Left out: 3, é."]);
+    assert!(!html.contains("role=\"alert\""), "{html}");
+    screen.submit("Student");
+    assert_has(
+        &screen.html(),
+        &[
+            "role=\"alert\"",
+            "Nothing in this sequence can be practiced.",
+        ],
+    );
+    assert!(!screen.ran_containing("blueeel.sequence\",\"3"));
+
+    screen.type_in("sequence", "3, b");
+    screen.submit("Student");
+    assert!(screen.ran_containing("blueeel.sequence\",\"3, b"));
 }
 
 #[test]

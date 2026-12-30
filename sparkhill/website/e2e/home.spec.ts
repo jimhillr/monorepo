@@ -129,6 +129,13 @@ test.describe('home page', () => {
     expect(problems).toEqual([]);
   });
 
+  test('the footer has the copyright line, with this year from the device @req:SPRK-019', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2031-06-01T12:00:00Z'));
+    const problems = await openHome(page);
+    await expect(page.getByText('©')).toHaveText('© 2031 Jim Hill');
+    expect(problems).toEqual([]);
+  });
+
   test('a section link opened directly lands on its section', async ({ page }) => {
     const problems = await openHome(page, '/en-US/#how-we-do-it');
     await expectAtTop(page, 'how-we-do-it');

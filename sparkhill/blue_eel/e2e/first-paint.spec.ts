@@ -11,7 +11,7 @@ import { expect, test } from './csp';
  */
 const PAGES = [
   { path: '/', title: 'Blue Eel · Learn to write by tracing letters', words: ['Blue Eel', 'Writing made simple!', 'Try a letter', 'For grown-ups: what an account adds'] },
-  { path: '/letter', title: 'Letter practice · Blue Eel', words: ['Welcome!', 'Click start when you are ready to begin.', 'Start'] },
+  { path: '/letter', title: 'Letter practice · Blue Eel', words: ['Welcome!', 'Press Start when you are ready to begin.', 'Start'] },
   { path: '/word', title: 'Word practice · Blue Eel', words: ['Welcome!', 'Start'] },
   { path: '/capital', title: 'Capital practice · Blue Eel', words: ['Welcome!', 'Start'] },
   { path: '/congratulations', title: 'Congratulations · Blue Eel', words: [] },

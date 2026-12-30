@@ -299,7 +299,7 @@ mod tests {
             ],
             &[
                 "Welcome!",
-                "Click start when you are ready to begin.",
+                "Press Start when you are ready to begin.",
                 ">Start</button>",
             ],
             &["Welcome!", ">Start</button>"],

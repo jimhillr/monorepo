@@ -39,7 +39,8 @@ load it since 2026-11-27; the gaps that turned up are in
   ([decision 0008](decisions/0008-journeys-by-actor.md) item 1): it shows
   "Blue Eel", "Writing made simple!", one or two sentences on who the app
   is for and what it does, and a letter on the guide lines, and its first
-  button is **Try a letter**, which opens the letter level, whose first letter is b;
+  button is **Try a letter**, which opens the letter level and shows its first
+  letter, b, being written at once, with no other button to press;
   on a device whose learner has practiced it is **Carry on** with the level
   reached instead (SPRK-005). No sign-in or download is needed; what an
   account adds for grown-ups sits below the button and never stands in
@@ -94,7 +95,7 @@ load it since 2026-11-27; the gaps that turned up are in
 - Why: Practice happens a few minutes at a time, often with several
   children sharing one tablet, so each must carry on where they left off.
 - Accept: progress is saved after every tracing under the name typed as
-  Student in the settings panel ("Standard" when blank); a reload or a
+  Student in the settings panel, or as this device's practice when blank; a reload or a
   later visit carries on where that learner was; another name starts
   afresh; the settings panel remembers the last name; practising a
   sequence (SPRK-008) keeps its own progress, apart from the whole
@@ -163,7 +164,9 @@ load it since 2026-11-27; the gaps that turned up are in
   `d, f, fun`, does the same and is kept on the device: its single
   lowercase letters on the letter level, its capitals on the capital
   level and its longer entries on the word level; a level it leaves out
-  has its own groups.
+  has its own groups. As a sequence is typed, the form names each entry
+  that won't be practiced, and it doesn't go on with a sequence that
+  would leave nothing to practice.
 
 ## SPRK-009: A learner can practise with less help
 
@@ -194,9 +197,10 @@ load it since 2026-11-27; the gaps that turned up are in
   a **Menu** button at the top left opens it as a drawer, which Escape or a
   tap outside closes. Practice settings is a page of its own (`/settings`)
   with Student, Sequence and Technique, which Save keeps on the device and
-  which starts the open level again with them. It has no Upload Practice
-  switch, since nothing leaves the device (SPRK-006). During a learner
-  session neither the bar nor the settings are there (SPRK-037).
+  which starts the open level again with them. A link to another page moves
+  keyboard focus to that page and shows it from its top. It has no Upload
+  Practice switch, since nothing leaves the device (SPRK-006). During a
+  learner session neither the bar nor the settings are there (SPRK-037).
 
 ## SPRK-011: A grown-up can get help, ask for support and send feedback
 
@@ -266,7 +270,9 @@ load it since 2026-11-27; the gaps that turned up are in
   page...", "(404)" and a sad face) and its "Go back" goes home, and the
   deployed site answers that address with a 404 status (WEB-106); the foot
   of the practice menu shows the app's version (`v` and three numbers) and
-  "© 2020", as on the live app.
+  the copyright line every jimhillr site has
+  ([copyright](../../standards/docs/copyright.md)), which the home, Help and
+  Privacy pages show at their foot where the menu is closed.
 
 ## SPRK-015: Only Blue Eel's admin and its domain experts can use the experts' pages
 

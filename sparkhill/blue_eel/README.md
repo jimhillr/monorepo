@@ -10,11 +10,13 @@ repo).
 
 Blue Eel is a letter/word tracing practice tool designed to help learners develop handwriting skills, with particular support for those with dyslexia or other reading difficulties. This Dioxus/Rust implementation replicates the core application:
 
-- **Home page**: "Blue Eel" title, "Writing made simple!" subtitle, Begin button
+- **Home page**: "Blue Eel" title, "Writing made simple!" subtitle, and Try a letter, which plays the first letter at once (`StartsAtOnce` in `src/main.rs`)
 - **Practice menu**: the Menu button (three lines) at the top left opens Letter Practice,
   Word Practice and Capital Practice, as the live app's left menu does
   (it has no capitals). Its foot shows the app's version (`Cargo.toml`'s)
-  and "© 2020", as the live app's does
+  and the shared copyright line (`design_system_dioxus::Copyright`), which
+  the home, Help and Privacy pages show at their foot where the left bar is
+  closed
 - **Settings panel**: the Settings button (three dots) at the top right opens Student (the
   learner's name), Sequence (the letters or words to practice) and
   Technique, as on the live app (`src/settings.rs`,
@@ -33,14 +35,14 @@ Blue Eel is a letter/word tracing practice tool designed to help learners develo
   answers such an address with a real 404 (`../blue_eel_cloudflare`'s
   release adds a `404.html`)
 - **Each learner's progress**: the learner's name is typed as Student in the
-  settings panel ("Standard" when blank, as in the live app), and `src/progress.rs` saves
+  settings panel (kept under "Standard" when blank, as in the live app, and shown as "this device's practice"), and `src/progress.rs` saves
   each level's progress under it in the browser's `localStorage` after every
   tracing, so a reload carries on where they were and each learner on a
   device has their own. Nothing leaves the device. `?practice=` sessions are
   never saved
 - **Practicing a few letters**: `?practice=` with letters or words, such as
   `/letter?practice=b,c`, `/word?practice=hi` or `/capital?practice=T`, practices only those, as one
-  batch, instead of the whole level. Anything without a pattern is ignored.
+  batch, instead of the whole level. Anything without a pattern is ignored, and a typed Sequence says so under its field (`src/left_out.rs`).
   The settings panel's Sequence, such as `d, f, fun`, does the same on
   every visit: single lowercase letters on the letter level, capitals on
   the capital level and longer entries on the word level. A level with

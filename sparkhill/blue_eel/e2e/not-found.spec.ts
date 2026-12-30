@@ -29,7 +29,17 @@ test('the left bar shows the version @smoke @req:SPRK-014 @eval:menu-shows-the-v
   await openLeftBar(page);
   const footer = page.locator('.menu-footer:visible');
   await expect(footer).toContainText(/^v\d+\.\d+\.\d+/);
-  await expect(footer).toContainText('© 2020');
+  // The shared line, with the year on this device.
+  await expect(footer).toContainText(`© ${new Date().getFullYear()} Jim Hill`);
+});
+
+test('the pages anyone can open end with the copyright line, once @req:SPRK-014 @eval:copyright-line', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2031-06-01T12:00:00Z'));
+  for (const path of ['/', '/privacy', '/help']) {
+    await page.goto(path);
+    // On a phone at the page's foot, on a wide screen at the rail's.
+    await expect(page.locator('#main .ds-copyright:visible'), path).toHaveText(['© 2031 Jim Hill']);
+  }
 });
 
 test('every page of the app loads with 200 @smoke', async ({ request }) => {

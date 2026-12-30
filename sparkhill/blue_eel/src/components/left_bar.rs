@@ -7,6 +7,7 @@ use crate::components::learner_session::SessionState;
 use crate::experts::whats_new::wire::News;
 use crate::learner_session as session;
 use crate::{Route, VERSION};
+use design_system_dioxus::Copyright;
 use dioxus::document::eval;
 use dioxus::prelude::*;
 
@@ -104,7 +105,7 @@ pub fn LeftBar(actor: Actor, news: News, on_go: EventHandler<()>) -> Element {
             div {
                 class: "menu-footer",
                 span { "v{VERSION}" }
-                span { "© 2020" }
+                Copyright {}
             }
         }
     }

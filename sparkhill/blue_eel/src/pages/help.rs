@@ -7,6 +7,7 @@
 //! release prerenders it (`src/prerender.rs`).
 
 use crate::components::page_head::{self, PageHead};
+use design_system_dioxus::Copyright;
 use dioxus::prelude::*;
 use feedback_dioxus::HelpPanel;
 
@@ -29,6 +30,7 @@ pub fn Help(section: String) -> Element {
         PageHead { head: page_head::HELP }
         div { class: "page help",
             HelpPanel { guide: GUIDE, open_at: section }
+            footer { class: "page-copyright", Copyright {} }
         }
     }
 }

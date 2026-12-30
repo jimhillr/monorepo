@@ -1,6 +1,10 @@
 use crate::SettingsSaved;
+use crate::components::sequence_note::{SEQUENCE_NOTE, SequenceNote};
+use crate::left_out::refusal;
 use crate::place;
+use crate::progress::DEFAULT_LEARNER;
 use crate::settings::{self, Settings};
+use crate::setup;
 use crate::technique::Technique;
 use dioxus::document::eval;
 use dioxus::prelude::*;
@@ -28,6 +32,11 @@ pub fn SettingsForm(on_saved: EventHandler<()>) -> Element {
     let mut running = use_signal(|| None::<String>);
     // The learner just forgotten, to say so.
     let mut forgot = use_signal(|| None::<String>);
+    // Whether this device keeps anything for a learner nobody named, so
+    // there is something to forget.
+    let mut unnamed_practice = use_signal(|| false);
+    // Whether Save was pressed, so the sequence's note says why it didn't.
+    let mut pressed = use_signal(|| false);
 
     // Fill in what was saved last time on this device.
     use_future(move || async move {
@@ -40,10 +49,19 @@ pub fn SettingsForm(on_saved: EventHandler<()>) -> Element {
             technique.set(loaded.technique);
             was.set(loaded.technique);
         }
+        let kept = eval(&setup::known_learners_js())
+            .join::<String>()
+            .await
+            .unwrap_or_default();
+        unnamed_practice.set(setup::keeps_for(&kept, DEFAULT_LEARNER));
     });
 
     let save = move |e: FormEvent| {
         e.prevent_default();
+        pressed.set(true);
+        if refusal(&sequence(), None).is_some() {
+            return;
+        }
         let chosen = Settings {
             student: student(),
             sequence: sequence(),
@@ -82,20 +100,24 @@ pub fn SettingsForm(on_saved: EventHandler<()>) -> Element {
                     }
                     span { class: "eel-field-hint", "Each student's progress is kept on this device." }
                 }
-                label {
-                    class: "eel-label",
-                    "Sequence"
-                    input {
-                        r#type: "text",
-                        name: "sequence",
-                        autocomplete: "off",
-                        maxlength: 200,
-                        placeholder: "b, d, hi",
-                        value: "{sequence}",
-                        class: "eel-input eel-input-2 eel-input-wide",
-                        oninput: move |e| sequence.set(e.value()),
+                div {
+                    label {
+                        class: "eel-label",
+                        "Sequence"
+                        input {
+                            r#type: "text",
+                            name: "sequence",
+                            autocomplete: "off",
+                            maxlength: 200,
+                            placeholder: "b, d, hi",
+                            value: "{sequence}",
+                            aria_describedby: SEQUENCE_NOTE,
+                            class: "eel-input eel-input-2 eel-input-wide",
+                            oninput: move |e| sequence.set(e.value()),
+                        }
+                        span { class: "eel-field-hint", "Letters or words to practice. Leave it empty for the whole course." }
                     }
-                    span { class: "eel-field-hint", "Letters or words to practice. Leave it empty for the whole course." }
+                    SequenceNote { sequence: sequence(), level: None, pressed: pressed() }
                 }
                 label {
                     class: "eel-label",
@@ -127,21 +149,28 @@ pub fn SettingsForm(on_saved: EventHandler<()>) -> Element {
                 super::share_panel::SharePanel { key: "{learner}", learner, session: running() }
             }
             // Forgetting the learner as saved (`forget.rs`); a guardian's
-            // session learner is never forgotten here.
-            if let Some(learner) = saved_learner().filter(|_| running().is_none()) {
+            // session learner is never forgotten here, nor one without a
+            // name or any practice, who isn't there to forget.
+            if let Some(learner) = saved_learner()
+                .filter(|_| running().is_none())
+                .filter(|who| who != DEFAULT_LEARNER || unnamed_practice())
+            {
                 super::forget_learner::ForgetLearner {
                     key: "forget-{learner}",
                     learner,
                     on_forgot: move |name: String| {
                         student.set(String::new());
-                        saved_learner.set(Some(crate::progress::DEFAULT_LEARNER.to_owned()));
+                        saved_learner.set(Some(DEFAULT_LEARNER.to_owned()));
+                        if name == DEFAULT_LEARNER {
+                            unnamed_practice.set(false);
+                        }
                         forgot.set(Some(name));
                         saved += 1;
                     },
                 }
             }
             if let Some(name) = forgot() {
-                p { role: "status", class: "practice-settings-forgot", "{name} was forgotten on this device." }
+                p { role: "status", class: "practice-settings-forgot", {super::forget_learner::forgotten(&name)} }
             }
         }
     }

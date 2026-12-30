@@ -31,6 +31,14 @@ pub fn known_learners_js() -> String {
     crate::device::call("setup.knownLearners", LEARNER_KEY)
 }
 
+/// Whether `known_learners_js`'s answer says this device keeps practice or
+/// modes for `learner`. The first name in it is only the current learner's.
+#[must_use]
+pub fn keeps_for(answer: &str, learner: &str) -> bool {
+    let found: Vec<String> = serde_json::from_str(answer).unwrap_or_default();
+    found.iter().skip(1).any(|name| name == learner)
+}
+
 /// The learners in `known_learners_js`'s answer, each once, the current
 /// learner first and the rest by name, with the default learner when
 /// there is nobody else.

@@ -12,7 +12,8 @@
 #           and friends). Use design_system_palette instead.
 #
 # A directory has adopted the design system when it holds a Cargo.toml that
-# depends on a design_system crate, a design/theme.toml (a custom app theme),
+# depends on a design_system crate (other than design_system_copyright, which
+# is only the words of the copyright line), a design/theme.toml (a custom app theme),
 # or a mise.toml with an `# affected-by:` line naming design_system (how a
 # CSS-only app, which links dist/ without a crate, says so). Every tracked
 # file under it is checked; design_system/ itself and the generated
@@ -32,7 +33,7 @@ err() { echo "error[$1] $2"; errors=$((errors + 1)); }
 adopted=$(
   {
     # grep -l exits 1 when a batch has no match, so xargs does too.
-    git ls-files -- '*Cargo.toml' | xargs -r grep -l 'design_system' || true
+    git ls-files -- '*Cargo.toml' | xargs -r awk '/design_system/ && !/^design_system_copyright *=/ { print FILENAME }'
     git ls-files -- '*/design/theme.toml' | xargs -r -n1 dirname || true
     git ls-files -- '*mise.toml' | xargs -r grep -lE '^#[[:space:]]*affected-by:.*design_system' || true
   } | xargs -r -n1 dirname | grep -v -e '^design_system$' -e '^design_system/' -e '^\.$' | sort -u

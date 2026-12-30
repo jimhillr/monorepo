@@ -18,8 +18,8 @@ progress is kept under their own name.
    needs installing and learners never sign in.
 2. The home page says **Blue Eel**, "Writing made simple!", who the app
    is for and what it does, shows a letter on the guide lines, and has a
-   **Try a letter** button. Press **Try a letter** to start on the letters,
-   beginning with **b**. On a device where the learner has practiced
+   **Try a letter** button. Press **Try a letter** and Blue Eel shows
+   the first letter, **b**, being written straight away. On a device where the learner has practiced
    before, the button says **Carry on** with the level they reached
    (letters, words or capitals) and goes straight back to it.
 3. Under the button, **For grown-ups** says what a free account adds for
@@ -49,7 +49,8 @@ pen down for about ten seconds and fingers draw again.
 Each letter (or word) is practiced in three steps on the lined writing
 area:
 
-1. Press **Start**. Blue Eel shows the letter being written on the guide
+1. Press **Start** (after **Try a letter** there is no need to: the letter
+   plays at once). Blue Eel shows the letter being written on the guide
    lines. With the Tracing technique (the default) every stroke is drawn
    from its start to its end, in order.
 2. When the learner has watched it, press **I'm Ready to Try**. For the
@@ -338,12 +339,14 @@ Open **Practice settings** in the left bar (on a phone, open it with the menu bu
 ![Practice settings on a phone: Student, Sequence, Technique and Save, then Share with an expert and Forget this learner](blue-eel-settings-phone.png)
 
 - **Student:** the learner's name. Each name has its own progress on this
-  device; with no name the progress is kept under "Standard". A new name
+  device; with no name the progress is kept as this device's practice. A new name
   starts afresh.
 - **Sequence:** the letters or words to practice, separated by commas, such
   as `d, f, fun`. Single lowercase letters are practiced on the letter
   level, capitals on the capital level and longer entries on the word
-  level. Leave it empty for the whole course. A level with no entries in
+  level. Leave it empty for the whole course. Under the field, Blue Eel
+  names anything it can't practice, such as `3` or `é`, and if nothing is
+  left to practice, **Save** asks you to change it. A level with no entries in
   the Sequence practices all of that level, so `d, f, fun` practices d
   and f, then fun, then every capital. A sequence's progress is kept
   apart from the whole course's.
@@ -701,6 +704,9 @@ stay on it until someone removes them. To remove one learner:
    **Student**.
 2. Under **Forget this learner**, press **Forget** and the name, then
    **Yes, forget** and the name. **Keep** leaves everything as it was.
+
+When nobody typed a name, the buttons say **this device's practice** in place
+of one, and the section shows only once something has been practiced.
 
 Blue Eel removes that learner's name and everything it keeps under it in
 this browser (the list below). It works with no connection, and other

@@ -63,13 +63,16 @@ async function finishLevel(page: Page, traces: number): Promise<void> {
   await expect(page.getByText('You are ready for the next level!')).toBeVisible();
 }
 
-test('Try a letter on the landing page opens the letter level @smoke @req:SPRK-001 @eval:begin-opens-the-letter-level', async ({ page }) => {
+test('Try a letter on the landing page shows the first letter in one tap @smoke @req:SPRK-001 @eval:begin-opens-the-letter-level', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Blue Eel', exact: true })).toBeVisible();
   await expect(page.getByText('Writing made simple!')).toBeVisible();
   await page.getByRole('link', { name: 'Try a letter' }).click();
   await expect(page).toHaveURL(/\/letter$/);
-  await expect(page.getByText('Welcome!')).toBeVisible();
+  await expectTry(page, 'b');
+  await expect(page.getByRole('button', { name: "I'm Ready to Try" })).toBeVisible();
+  // The demonstration plays without another tap.
+  await expect.poll(() => page.evaluate(() => (window as any).eelCanvas.demonstrationPath().length)).toBeGreaterThan(0);
 });
 
 test('the letter level starts with b @req:SPRK-001 @req:SPRK-004 @eval:begin-opens-the-letter-level', async ({ page }) => {

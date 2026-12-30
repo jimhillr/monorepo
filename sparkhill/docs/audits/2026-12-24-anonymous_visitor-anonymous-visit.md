@@ -45,7 +45,7 @@ In the order a newcomer would hit them.
    [blue-eel-landing-letter-is-ours](../../issues/blue-eel-landing-letter-is-ours.md)
 3. **Try a letter opens a second welcome,** with an empty page and another
    Start button, where decision 0008 promises one tap.
-   [blue-eel-one-tap-to-the-first-letter](../../issues/blue-eel-one-tap-to-the-first-letter.md)
+   Fixed on 2026-12-30: the first letter plays at once.
 4. **The first try never says what to do.** A learner who traces and waits
    gets no answer, because the unlabeled check mark must be pressed first.
    This is the one most likely to lose a new family.
@@ -53,7 +53,7 @@ In the order a newcomer would hit them.
 5. **Create a free account ends at a log-in form.**
    Fixed on 2026-12-30: it opens the sign-up form.
 6. **Practice settings offers to "Forget Standard",** a name nobody typed.
-   [blue-eel-settings-without-a-name](../../issues/blue-eel-settings-without-a-name.md)
+   Fixed on 2026-12-30: it says "this device's practice".
 7. **Admin and expert pages invite strangers to make an account** that
    won't open them.
    Fixed on 2026-12-30: only pages a new account can use offer one.

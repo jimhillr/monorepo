@@ -146,7 +146,8 @@ Every management app gets these by depending on this crate:
   plain words. Every change needs a reason. A flag with `people_only` in
   `flags.toml` can't be set to **On for everyone**, and says why.
 - **Personas** (the admin and testers): each persona in
-  `authz/personas.toml`, the level it views as and its sample data, a
+  `authz/personas.toml`, the level it views as and its sample data (said once when they all
+  share it), a
   button to turn it on for your own account (8 hours, or until
   **Stop**), and whether one is on now.
 - **The switcher** (`ui::PersonaSwitcher`), the same thing in compact

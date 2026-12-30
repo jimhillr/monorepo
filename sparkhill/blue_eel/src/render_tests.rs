@@ -139,7 +139,7 @@ fn each_practice_page_waits_for_start_beside_an_empty_writing_area() {
             &html,
             &[
                 "<span>Welcome!</span>",
-                "<span>Click start when you are ready to begin.</span>",
+                "<span>Press Start when you are ready to begin.</span>",
                 ">Start</button>",
                 "<canvas id=\"eel-canvas\" class=\"practice-canvas\" aria-label=\"Writing area\"",
             ],

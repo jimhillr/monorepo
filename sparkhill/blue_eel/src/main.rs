@@ -24,6 +24,7 @@ mod help_desk;
 #[cfg(any(target_arch = "wasm32", feature = "native", test))]
 mod kept;
 mod learner_session;
+mod left_out;
 mod look;
 mod modes;
 #[cfg(feature = "native")]
@@ -248,11 +249,13 @@ mod routes {
 
 impl Route {
     /// Whether the page is always on the design system: the experts'
-    /// pages, the help desk, and Your account, whose screens are
-    /// `auth_sdk`'s.
+    /// pages, the help desk, and Your account and Personas, whose screens
+    /// are `auth_sdk`'s.
     #[must_use]
     pub fn on_design_system(&self) -> bool {
-        self.is_experts() || self.is_help_desk() || matches!(self, Route::YourAccount {})
+        self.is_experts()
+            || self.is_help_desk()
+            || matches!(self, Route::YourAccount {} | Route::Personas {})
     }
 
     /// Whether this is one of the help desk's pages (Send feedback, Ask for
@@ -359,6 +362,12 @@ pub struct SettingsSaved(pub Signal<u32>);
 #[derive(Clone, Copy)]
 pub struct LastPractice(pub Signal<Route>);
 
+/// Whether the practice page about to open starts at once: its link was the
+/// landing page's main button, so the learner has already asked for a letter
+/// (sparkhill decision 0008 item 1). The page takes it back as it opens.
+#[derive(Clone, Copy)]
+pub struct StartsAtOnce(pub Signal<bool>);
+
 /// The app's version, shown at the foot of the left bar as on the live
 /// app, so a teacher reporting a problem can say which one they have.
 pub(crate) const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -423,7 +432,19 @@ fn Shell() -> Element {
             last_practice.set(kept);
         }
     });
+    use_context_provider(|| StartsAtOnce(Signal::new(false)));
     let route = use_route::<Route>();
+    // A link changes the page inside the app, which a browser says nothing
+    // about: focus goes to the new page, so a screen reader reads it and Tab
+    // goes on from there. Not on the first load, nor for a new fragment.
+    let mut on_page = use_signal(|| page_of(&route));
+    use_effect(use_reactive!(|route| {
+        let page = page_of(&route);
+        if *on_page.peek() != page {
+            on_page.set(page);
+            refocus(main_content);
+        }
+    }));
     // The page Send feedback or Ask for help was opened from (help_desk.rs).
     let mut came_from = use_context_provider(|| {
         help_desk::CameFrom(Signal::new(
@@ -674,8 +695,14 @@ fn Shell() -> Element {
     }
 }
 
+/// The page `route` opens, whatever its fragment.
+fn page_of(route: &Route) -> String {
+    let address = route.to_string();
+    address.split('#').next().unwrap_or_default().to_owned()
+}
+
 /// Gives focus to an element: a header button once its drawer has
-/// closed, or the main content from Skip to content.
+/// closed, or the main content from Skip to content and on a new page.
 fn refocus(button: Signal<Option<Rc<MountedData>>>) {
     if let Some(button) = button() {
         spawn(async move {

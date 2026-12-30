@@ -20,7 +20,7 @@ requirement = "SPRK-001"
 stages = ["ci", "cd"]
 kind = "playwright"
 grep = "@eval:begin-opens-the-letter-level"
-description = "The landing page shows Blue Eel, Writing made simple! and what the app does; Try a letter opens the letter level at b, and what an account adds sits below it. After deploy only the landing page runs; that the level starts at b is checked in CI. (The id keeps the button's old name, Begin, so the eval's history stays one line.)"
+description = "The landing page shows Blue Eel, Writing made simple! and what the app does; Try a letter opens the letter level and shows b being written with no second press, and what an account adds sits below it. After deploy only the landing page runs; that b plays at once is checked in CI. (The id keeps the button's old name, Begin, so the eval's history stays one line.)"
 
 [[eval]]
 id = "visitor-journey"
@@ -120,7 +120,7 @@ kind = "judge"
 rubric = """
 Open the live app on a phone-sized screen as a new visitor. Pass if the
 first screen says what Blue Eel does and, with nothing typed, Try a letter
-then Start shows a letter being drawn and a way to try it, with no
+shows a letter being drawn and a way to try it, with no
 sign-in, pop-up or download on the way; what an account adds for
 grown-ups may be on the first screen but must not stand before the
 letter. Fail on any error, blank screen, or a step a young child couldn't
@@ -702,6 +702,14 @@ kind = "playwright"
 grep = "@eval:sequence-in-the-browser"
 description = "The settings panel's Sequence practises only its letters, and its words on the word level."
 
+[[eval]]
+id = "sequence-says-what-it-left-out"
+requirement = "SPRK-008"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:sequence-says-what-it-left-out"
+description = "Practice settings names what a typed sequence leaves out, and Save doesn't go on when nothing in it can be practiced."
+
 # SPRK-009: A learner can practise with less help
 
 [[eval]]
@@ -742,6 +750,14 @@ stages = ["ci", "cd"]
 kind = "playwright"
 grep = "@eval:menu-and-settings-in-the-browser"
 description = "The menu opens Letter and Word Practice; the settings panel has Student, Sequence and Technique and no upload switch; Save starts the level again; Escape or a tap outside closes either, Tab stays inside while it is open, and focus goes back to its button. After deploy Save restarting the level, Tab staying inside and the experts' settings are checked in CI only."
+
+[[eval]]
+id = "new-page-takes-focus"
+requirement = "SPRK-010"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:new-page-takes-focus"
+description = "Try a letter, a link in the menu, Save and a link far down a page each move focus to the page they open, from its top."
 
 # SPRK-011: A grown-up can get help, ask for support and send feedback
 # (user feedback phase 6: blue_eel/src/help_desk.rs and
@@ -908,7 +924,15 @@ requirement = "SPRK-014"
 stages = ["ci", "cd"]
 kind = "playwright"
 grep = "@eval:menu-shows-the-version"
-description = "The practice menu's foot shows v and three numbers, and © 2020."
+description = "The practice menu's foot shows v and three numbers, and the copyright line."
+
+[[eval]]
+id = "copyright-line"
+requirement = "SPRK-014"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:copyright-line"
+description = "The home, Help and Privacy pages show the copyright line once, at their foot or the menu's, with this year from the device's clock."
 
 # SPRK-015: Only Blue Eel's admin and its domain experts can use the
 # experts' pages (blue_eel/src/experts.rs and blue_eel_manage_worker).

@@ -182,6 +182,25 @@ fn auth_008_the_personas_page_offers_each_persona_and_a_stop() {
 }
 
 #[test]
+fn auth_008_sample_data_every_persona_shares_is_said_once() {
+    let mut page = personas_sample(false);
+    page.personas.push(PersonaView {
+        key: "learner".into(),
+        name: "Learner".into(),
+        ..page.personas[0].clone()
+    });
+    let count = |page: &PersonasPage| {
+        text(&draw(Personas, PersonasProps { page: page.clone() }))
+            .matches("On sample data:")
+            .count()
+    };
+    assert_eq!(count(&page), 1);
+    // Each says its own when they differ.
+    page.personas[1].sample = Some("A sample learner.".into());
+    assert_eq!(count(&page), 2);
+}
+
+#[test]
 fn auth_008_the_switcher_shows_a_picker_or_the_persona_and_stop() {
     let off = draw(
         Switcher,

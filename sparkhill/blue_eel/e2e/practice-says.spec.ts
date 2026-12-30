@@ -33,7 +33,7 @@ async function press(page: Page, name: string, key = 'Enter'): Promise<void> {
 
 test(`the result is said, every time, and the keyboard keeps its place ${EVAL}`, async ({ page }) => {
   await page.goto('/letter?practice=b,c');
-  await expect(page.getByRole('status').filter({ hasText: 'Click start when you are ready to begin.' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Press Start when you are ready to begin.' })).toBeVisible();
   // Only what the learner presses takes the keyboard's place.
   await expect(button(page, 'Start')).not.toBeFocused();
   await listen(page);

@@ -8,7 +8,6 @@
 //! (SPRK-006).
 
 use crate::Route;
-use crate::SettingsSaved;
 use crate::components::grown_ups::ForGrownUps;
 use crate::components::page_head::{self, PageHead};
 use crate::learner_session as session;
@@ -16,6 +15,8 @@ use crate::place::{self, Place};
 use crate::progress;
 use crate::settings::{self, Settings};
 use crate::strokes::{number, strokes};
+use crate::{SettingsSaved, StartsAtOnce};
+use design_system_dioxus::Copyright;
 use dioxus::document::eval;
 use dioxus::prelude::*;
 use sparkhill_tracing::letters::{Letter, Letters, letter};
@@ -62,6 +63,7 @@ pub fn Home() -> Element {
         Some(place) => (place.route(), place.carry_on()),
         None => (Route::Letter {}, TRY_A_LETTER),
     };
+    let mut starts = use_context::<StartsAtOnce>().0;
     rsx! {
         PageHead { head: page_head::HOME }
         div { class: "page landing",
@@ -86,7 +88,12 @@ pub fn Home() -> Element {
                 p { class: "landing-what", "{WHAT_IT_DOES}" }
                 GuideLines {}
                 div { class: "eel-row eel-row-center eel-gap-10-16",
-                    Link { to, class: "btn-begin", "{words}" }
+                    Link {
+                        to,
+                        class: "btn-begin",
+                        onclick: move |_| starts.set(true),
+                        "{words}"
+                    }
                     if reached().is_some() {
                         span { class: "eel-soft", "Picks up where this device left off." }
                     }
@@ -96,6 +103,7 @@ pub fn Home() -> Element {
             div { class: "landing-grown-ups",
                 ForGrownUps { heading: Some("For grown-ups: what an account adds") }
             }
+            footer { class: "page-copyright", Copyright {} }
         }
     }
 }

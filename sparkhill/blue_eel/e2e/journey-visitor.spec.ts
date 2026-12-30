@@ -46,7 +46,6 @@ for (const device of DEVICES) {
 
       await button.click();
       await expect(page).toHaveURL(/\/letter$/);
-      await page.getByRole('button', { name: 'Start' }).click();
       await trace(page);
       await expect(page.getByText('Great job!')).toBeVisible();
       // No invitation on the practice screen while a letter is on.

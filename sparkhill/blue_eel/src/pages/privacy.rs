@@ -17,6 +17,7 @@ use crate::components::page_head::{self, PageHead};
 use crate::components::your_account::AT_ONCE;
 use crate::guardian_mode::wire::NoticeItem;
 use crate::schools::{HOW_LONG, KEPT, NEVER, SEES};
+use design_system_dioxus::Copyright;
 use dioxus::prelude::*;
 
 include!(concat!(env!("OUT_DIR"), "/notice.rs"));
@@ -167,6 +168,7 @@ pub fn Privacy() -> Element {
                 }
                 Link { to: Route::Home {}, class: "text-link", "Back to Blue Eel" }
             }
+            footer { class: "page-copyright", Copyright {} }
         }
     }
 }

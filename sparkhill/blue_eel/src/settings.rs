@@ -127,19 +127,29 @@ pub fn learner(settings: &Settings) -> String {
 /// none, so the level's own groups are used. Entries are split on commas
 /// and spaces; single lowercase letters go to the letter level, single
 /// capitals to the capital level, and longer entries to the word level.
-/// Anything without a pattern is ignored.
+/// Anything without a pattern is ignored, which `left_out.rs` says.
 pub fn sequence_for_level(sequence: &str, level: &str) -> Option<Vec<String>> {
-    let entries = known_expressions(sequence.split(|c: char| c == ',' || c.is_whitespace()));
-    let belongs = |expr: &String| {
-        let single = expr.chars().count() == 1;
-        match level {
-            "word" => !single,
-            "capital" => single && expr.chars().all(|c| c.is_ascii_uppercase()),
-            _ => single && expr.chars().all(|c| c.is_ascii_lowercase()),
-        }
-    };
-    let chosen: Vec<String> = entries.into_iter().filter(belongs).collect();
+    let mut chosen = known_expressions(entries(sequence));
+    chosen.retain(|expr| level_of(expr) == level);
     (!chosen.is_empty()).then_some(chosen)
+}
+
+/// What was typed as a sequence, entry by entry.
+pub fn entries(sequence: &str) -> impl Iterator<Item = &str> {
+    let split = sequence.split(|c: char| c == ',' || c.is_whitespace());
+    split.filter(|entry| !entry.is_empty())
+}
+
+/// The level that practices `expr`, a letter or word with a pattern.
+#[must_use]
+pub fn level_of(expr: &str) -> &'static str {
+    if expr.chars().count() > 1 {
+        "word"
+    } else if expr.chars().all(|c| c.is_ascii_uppercase()) {
+        "capital"
+    } else {
+        "letter"
+    }
 }
 
 #[cfg(test)]

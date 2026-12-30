@@ -1,5 +1,4 @@
 use crate::Route;
-use crate::SettingsSaved;
 use crate::bevy_js;
 use crate::canvas_js;
 use crate::components::icon::Icon;
@@ -17,6 +16,7 @@ use crate::share;
 use crate::state::{AppState, PracticePhase, next_level, practice_from_query};
 use crate::technique::Technique;
 use crate::tracing_check::{self, Verdict};
+use crate::{SettingsSaved, StartsAtOnce};
 use design_system_icons::IconName;
 use dioxus::document::eval;
 use dioxus::prelude::*;
@@ -262,6 +262,19 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
         }
     };
 
+    // From the landing page's main button the first letter plays at once: one
+    // tap from there to a letter (sparkhill decision 0008 item 1). A page
+    // opened from a link, the menu or a session waits for Start.
+    let starts = try_use_context::<StartsAtOnce>();
+    use_effect(move || {
+        if let Some(StartsAtOnce(mut starts)) = starts
+            && *starts.peek()
+        {
+            starts.set(false);
+            spawn(begin(None));
+        }
+    });
+
     let mut on_ready = move || {
         // User indicates they're ready to try - enable recording
         phase.set(PracticePhase::Drawing);
@@ -450,7 +463,7 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
                     div {
                         role: "status",
                         if *phase.read() == PracticePhase::Start {
-                            span { "Click start when you are ready to begin." }
+                            span { "Press Start when you are ready to begin." }
                         } else if finished {
                             span { "Amazing! " }
                         } else {

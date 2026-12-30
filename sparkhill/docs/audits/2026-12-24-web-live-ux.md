@@ -46,7 +46,7 @@ come from using the app rather than scanning it.
    new wording of SPRK-007.
 3. **Opening a page says nothing** to a screen reader and loses the
    keyboard's place.
-   [blue-eel-new-page-takes-focus](../../issues/blue-eel-new-page-takes-focus.md)
+   Fixed on 2026-12-30: focus moves to the new page.
 4. **With text doubled, the header's Guest chip spills out** and the
    account table makes the page scroll sideways.
    Fixed the same day by [pull request 2166](https://github.com/jimhillr/monorepo/pull/2166).

@@ -58,7 +58,7 @@ test('Pattern picked in the settings keeps the start dots while the learner draw
   await saveSettings(page, { technique: 'Pattern' });
   await page.getByRole('link', { name: 'Try a letter' }).click();
   await expect(page).toHaveURL(/\/letter$/);
-  await start(page);
+  await expect(page.getByRole('button', { name: "I'm Ready to Try" })).toBeVisible();
   expect(await page.evaluate(() => (window as any).eelCanvas.technique())).toBe('Pattern');
   await page.getByRole('button', { name: "I'm Ready to Try" }).click();
 
@@ -180,7 +180,7 @@ test('each learner on a shared tablet keeps their own technique round, and Setti
   await page.goto('/');
   await saveSettings(page, { student: 'Ada', sequence: 'b' });
   await page.getByRole('link', { name: 'Try a letter' }).click();
-  await start(page);
+  await expect(page.getByRole('button', { name: "I'm Ready to Try" })).toBeVisible();
   await finishWith(page, 'Tracing', 3);
   await page.getByRole('button', { name: 'Go' }).click();
   await expect(page.getByRole('button', { name: "I'm Ready to Try" })).toBeVisible();

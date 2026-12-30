@@ -20,6 +20,8 @@ perseus = { version = "=0.4.2", features = ["hydrate", "translator-lightweight"]
 sycamore = "=0.8.2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+# The footer's copyright line (standards/docs/copyright.md).
+design_system_copyright = { path = "../../design_system/copyright" }
 
 # Engine-only dependencies go here. The engine only runs at build time
 # (`perseus export`): the site is static files on Cloudflare Pages, so there
@@ -31,3 +33,5 @@ tokio = { version = "1", features = ["macros", "rt", "rt-multi-thread"] }
 [target.'cfg(client)'.dependencies]
 # For scrolling to the URL's #section once the page renders (index.rs).
 web-sys = { version = "0.3", features = ["Window", "Document", "Location", "Element"] }
+# The year for the copyright line, from the visitor's device (index.rs).
+js-sys = "0.3"

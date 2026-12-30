@@ -1,8 +1,5 @@
-//! Sets `JIMHILLR_BUILD_YEAR` to the year the site is built, for the
-//! footer's copyright line, and `JIMHILLR_BUILD_DATE` (`YYYY-MM-DD`) to the
-//! day, for the sitemap's `lastmod` (src/site.rs). The engine and the
-//! browser bundle are built together by `perseus export`, so both see the
-//! same year and hydration matches the exported HTML.
+//! Sets `JIMHILLR_BUILD_DATE` (`YYYY-MM-DD`) to the day the site is built,
+//! for the sitemap's `lastmod` (src/site.rs).
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -12,7 +9,6 @@ fn main() {
         .map_or(0, |d| d.as_secs());
     let days = i64::try_from(secs / 86_400).unwrap_or(0);
     let (year, month, day) = civil_from_days(days);
-    println!("cargo:rustc-env=JIMHILLR_BUILD_YEAR={year}");
     println!("cargo:rustc-env=JIMHILLR_BUILD_DATE={year:04}-{month:02}-{day:02}");
     // Cargo reruns this only when build.rs changes, so a local build cached
     // across days keeps the old date; CI and deploys build fresh.

@@ -67,6 +67,12 @@ test('the admin finds Personas under Testing and every persona on its page @req:
   for (const persona of PERSONAS) {
     await expect(page.getByText(persona.description)).toBeVisible();
   }
+  // The sample data they share is said once, and each has a real button.
+  await expect(page.getByText('On sample data:')).toHaveCount(1);
+  const button = page.getByRole('button', { name: 'See the app as Guardian' });
+  await expect.poll(() => button.evaluate((b) => getComputedStyle(b).borderTopWidth)).not.toBe('0px');
+  await expect.poll(() => button.evaluate((b) => getComputedStyle(b).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
+  expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   // No banner while no persona is on.
   await expect(page.getByRole('status', { name: 'Viewing as a persona' })).toHaveCount(0);
 });

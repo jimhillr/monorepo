@@ -76,7 +76,6 @@ test('a sequence practices only its letters, and its words on the word level @sm
   await page.goto('/');
   await saveSettings(page, { sequence: 'd, f, fun' });
   await page.getByRole('link', { name: 'Try a letter' }).click();
-  await start(page);
   await expect(page.locator('main b')).toHaveText('d');
   await traceRight(page);
   await expect(page.locator('main b')).toHaveText('f');

@@ -57,8 +57,8 @@ one `h1` on every page, and no sideways scroll at 393 px or 1280 px.
    programmers.** To-do:
    [a learner's words](../../issues/blue-eel-wrong-pictures-in-a-learners-words.md).
 5. **A sequence Blue Eel can't use is dropped without a word.** "3, é"
-   started the whole course at b. To-do:
-   [say what was left out](../../issues/blue-eel-sequence-says-what-it-left-out.md).
+   started the whole course at b. Fixed on 2026-12-30: the form names what
+   it left out.
 6. **A mistyped birth year reads like a refusal.** "84" and "2084" both
    gave it. To-do:
    say to check the year (fixed).
@@ -69,8 +69,7 @@ one `h1` on every page, and no sideways scroll at 393 px or 1280 px.
    copy button. To-do:
    name the learner (fixed).
 9. **Personas' buttons look like plain text** (admins and testers only).
-   To-do:
-   [look like buttons](../../issues/blue-eel-personas-buttons-look-like-buttons.md).
+   Fixed on 2026-12-30.
 
 ## Smaller notes
 
@@ -100,7 +99,7 @@ one `h1` on every page, and no sideways scroll at 393 px or 1280 px.
 - The Ask panel:
   [nobody can reach it](../../issues/blue-eel-ask-panel-nobody-can-reach.md).
 - Pinch zoom (fixed on 2026-12-30),
-  [focus on a new page](../../issues/blue-eel-new-page-takes-focus.md) and
+  focus on a new page (fixed on 2026-12-30) and
   the landing page's words (fixed on 2026-12-29)
   come from the 2026-12-24 runs, harvested together with this one.
 

@@ -55,13 +55,23 @@ fn section_link<G: Html>(cx: Scope, home: &str, id: &str, label: &'static str) -
     }
 }
 
-/// The footer's copyright line, from 2023 to the year the site was built
-/// (set by `build.rs`).
+/// The footer's copyright line, the same as every site's
+/// (`standards/docs/copyright.md`).
 fn copyright() -> String {
-    format!(
-        "© 2023–{} Spark Hill. All Rights Reserved.",
-        env!("JIMHILLR_BUILD_YEAR")
-    )
+    design_system_copyright::notice(this_year())
+}
+
+/// The year on the visitor's device: the Wasm draws the page again as it
+/// loads, so the line is right in the new year without a deploy.
+#[cfg(target_arch = "wasm32")]
+fn this_year() -> i64 {
+    i64::from(js_sys::Date::new_0().get_full_year())
+}
+
+/// The year the site is built, for the exported page.
+#[cfg(not(target_arch = "wasm32"))]
+fn this_year() -> i64 {
+    design_system_copyright::this_year()
 }
 
 /// The whole home page: nav, the four sections and the footer. It takes the
@@ -404,12 +414,11 @@ mod tests {
     }
 
     #[test]
-    fn copyright_runs_to_the_build_year() {
-        let year: i32 = env!("JIMHILLR_BUILD_YEAR")
-            .parse()
-            .unwrap_or_else(|e| panic!("build year: {e}"));
-        assert!((2026..3000).contains(&year), "{year}");
-        assert!(render().contains(&format!("© 2023–{year} Spark Hill")));
+    fn the_footer_has_this_years_copyright_line() {
+        let line = design_system_copyright::notice(design_system_copyright::this_year());
+        let html = render();
+        assert!(html.contains(&line), "{html}");
+        assert_eq!(html.matches('©').count(), 1);
     }
 
     #[test]

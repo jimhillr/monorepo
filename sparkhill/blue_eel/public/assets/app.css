@@ -37,7 +37,8 @@ body { margin: 0; }
 .shell.letters-traced-aligned { font-family: 'Blue Eel Letters Aligned', var(--device-font); }
 .shell.letters-rigid-aligned { font-family: 'Blue Eel Letters Rigid Aligned', var(--device-font); }
 .shell.letters-ideal-aligned { font-family: 'Blue Eel Letters Ideal Aligned', var(--device-font); }
-.shell .app-main { padding: 16px; }
+/* Focus scrolls a new page to its top with the header still in view. */
+.shell .app-main { padding: 16px; scroll-margin-top: var(--header-height); }
 .shell .app-header { background-color: #178CA4; } /* ds-allow-raw-colour: the classic look's teal header */
 .shell .header-button { background: none; border: none; color: white; font-size: 1.5rem; line-height: 1; padding: 6px 10px; cursor: pointer; border-radius: 6px; } /* ds-allow-raw-colour: as above */
 .shell .brand { color: white; text-decoration: none; font-size: 1.4rem; font-weight: 700; white-space: nowrap; } /* ds-allow-raw-colour: as above */
@@ -141,6 +142,10 @@ body { margin: 0; }
   }
   .app-main { flex: 1; min-width: 0; }
 }
+/* The copyright line at the foot of the pages anyone can open; where the
+   rail shows, its own foot has it. */
+.shell .page-copyright { margin-top: 24px; text-align: center; font-size: 0.85rem; color: var(--eel-text-hint); }
+@media (min-width: 900px) { .shell-body:has(.rail) .page-copyright { display: none; } }
 /* The drawer, and the left bar's parts in it and in the rail
    (src/components/left_bar.rs). */
 .shell .drawer-backdrop { position: fixed; inset: 0; background: rgba(7, 42, 64, 0.35); z-index: 10; } /* ds-allow-raw-colour: the classic look's drawer */
@@ -507,6 +512,10 @@ body { margin: 0; }
 .shell .practice-settings-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 16px; }
 .shell .share-panel { border: 2px solid var(--eel-action); border-radius: 8px; padding: 10px 12px 12px; margin-top: 18px; display: flex; flex-direction: column; gap: 12px; color: var(--eel-text); }
 .shell .forget-learner { margin-top: 24px; padding-top: 16px; border-top: 1px solid #C9DDE3; } /* ds-allow-raw-colour: the classic look's line above Forget this learner */
+/* What a typed sequence leaves out (components/sequence_note.rs). */
+.shell .sequence-note p { margin: 0; font-size: 0.95rem; color: var(--eel-text); }
+.shell .sequence-note p:not(:empty) { margin-top: 6px; }
+.shell .sequence-note .sequence-refused { font-weight: 600; color: var(--eel-failed); }
 /* The strips over the page (components/learner_session.rs): signed out by a
    reload, a problem with the session, and a guardian's or teacher's
    features on. */

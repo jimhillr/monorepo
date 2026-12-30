@@ -15,9 +15,8 @@ type Point = { x: number; y: number; type?: string };
 /** Times b must be traced right first time to be stable (STABILIZE_COUNT). */
 const STABILIZE_COUNT = 3;
 
-/** Starts the level and waits for the first demonstration. */
-async function start(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Start' }).click();
+/** Waits for the first demonstration, which the landing page's button starts. */
+async function watching(page: Page): Promise<void> {
   await expect(page.getByRole('button', { name: "I'm Ready to Try" })).toBeVisible();
 }
 
@@ -43,7 +42,7 @@ test('a learner past the letters comes back and Carry on opens the words @smoke 
   await saveSettings(page, { student: 'Ada', sequence: 'b' });
   await page.getByRole('link', { name: 'Try a letter' }).click();
   await expect(page).toHaveURL(/\/letter$/);
-  await start(page);
+  await watching(page);
   for (const round of ['Tracing', 'Pattern', 'Freeform']) {
     expect(await page.evaluate(() => (window as any).eelCanvas.technique())).toBe(round);
     await finishRound(page);
@@ -70,7 +69,7 @@ test('a level finished before Go is still ready for the next round after a reloa
   await page.goto('/');
   await saveSettings(page, { sequence: 'b' });
   await page.getByRole('link', { name: 'Try a letter' }).click();
-  await start(page);
+  await watching(page);
   await finishRound(page);
   // A guest's level end has one quiet line for the grown-ups (decision
   // 0008 item 2), which opens what an account adds.

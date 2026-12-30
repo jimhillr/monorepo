@@ -437,7 +437,8 @@ colour in its CSS (DS-001: `#hex`, `rgb()`, `hsl()`, `oklch()` and the other
 colour functions) or a Rust colour built from literals (DS-002:
 `Color::srgb(0.1, ...)`, `Srgba::hex("...")`). The check is
 `standards/scripts/design-check.sh`. A project counts as adopted when it
-depends on a `design_system` crate, has a `design/theme.toml`, or has an
+depends on a `design_system` crate (`design_system_copyright`, the words of the
+copyright line, doesn't count), has a `design/theme.toml`, or has an
 `# affected-by: ../design_system` line in its `mise.toml`, which is how an
 app that only links `dist/` opts in. A line that truly needs an exact colour
 ends with the comment `ds-allow-raw-colour` and a reason.

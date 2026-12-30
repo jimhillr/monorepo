@@ -12,9 +12,11 @@
 use crate::Route;
 use crate::components::learner_session::{Picture, SessionState, call};
 use crate::components::page_head::{self, PageHead};
+use crate::components::sequence_note::{SEQUENCE_NOTE, SequenceNote};
 use crate::components::sign_in_here::SignInHere;
 use crate::grown_ups::{GrownUpsPart, Part};
 use crate::learner_session::{self as session, Learner, Phase, Session};
+use crate::left_out::refusal;
 use crate::modes::{self, ModeDeclaration};
 use crate::programs::wire::{Program, ProgramLearner};
 use crate::settings::{self, Settings};
@@ -43,6 +45,16 @@ impl Level {
             Level::Letters => "Letters",
             Level::Words => "Words",
             Level::Capitals => "Capitals",
+        }
+    }
+
+    /// What the practice calls it (`settings::sequence_for_level`).
+    #[must_use]
+    pub fn key(self) -> &'static str {
+        match self {
+            Level::Letters => "letter",
+            Level::Words => "word",
+            Level::Capitals => "capital",
         }
     }
 
@@ -390,6 +402,8 @@ pub fn SessionForm(token: String) -> Element {
     let mut technique = use_signal(Technique::default);
     let mut minutes = use_signal(|| default_length(&page.lengths));
     let mut busy = use_signal(|| false);
+    // Whether Start was pressed, so the sequence's note says why it didn't.
+    let mut pressed = use_signal(|| false);
     // The learners' programs, when the Worker has programs open.
     let mut programs = use_signal(Vec::<ProgramLearner>::new);
     let program_note = use_signal(|| None::<String>);
@@ -468,6 +482,10 @@ pub fn SessionForm(token: String) -> Element {
         else {
             return;
         };
+        pressed.set(true);
+        if refusal(&sequence(), Some(level())).is_some() {
+            return;
+        }
         spawn(async move {
             let action = session::start_action(&chosen.id, minutes());
             let start = Start {
@@ -549,19 +567,23 @@ pub fn SessionForm(token: String) -> Element {
                         }
                     }
                 }
-                label { class: "eel-field eel-field-6",
-                    "Sequence"
-                    input {
-                        r#type: "text",
-                        name: "sequence",
-                        autocomplete: "off",
-                        maxlength: 200,
-                        placeholder: "b, d, hi",
-                        value: "{sequence}",
-                        class: "eel-input eel-input-2 eel-input-wide",
-                        oninput: move |e| sequence.set(e.value()),
+                div {
+                    label { class: "eel-field eel-field-6",
+                        "Sequence"
+                        input {
+                            r#type: "text",
+                            name: "sequence",
+                            autocomplete: "off",
+                            maxlength: 200,
+                            placeholder: "b, d, hi",
+                            value: "{sequence}",
+                            aria_describedby: SEQUENCE_NOTE,
+                            class: "eel-input eel-input-2 eel-input-wide",
+                            oninput: move |e| sequence.set(e.value()),
+                        }
+                        span { class: "eel-field-hint", "Letters or words to practice. Leave it empty for the whole course." }
                     }
-                    span { class: "eel-field-hint", "Letters or words to practice. Leave it empty for the whole course." }
+                    SequenceNote { sequence: sequence(), level: level(), pressed: pressed() }
                 }
                 label { class: "eel-field eel-field-6",
                     "Technique"
