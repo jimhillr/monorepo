@@ -26,9 +26,9 @@ decision 0021), and CI checks out no LFS files.
    book: one page on an upright phone, two facing pages elsewhere. It loads
    only the pages near the one being read.
 3. **"Latest version" is per book, and older ones stay.** `site/books.toml`
-   lists each book's editions, newest first: version 4 for books 1 to 4,
-   version 3 for the rest until they are painted. A new edition is one word
-   there and one new picture pack. A picker under the title offers the older
+   lists each book's editions, newest first: version 4 for the books
+   painted so far, version 3 for the rest. A new edition is one word there
+   and one new picture pack. A picker under the title offers the older
    ones (Jim, 2026-12-29: "We should probably have a version picker"), each
    on its own page, such as `/books/climbing/v2`. The book's own address is
    always the newest, and search engines are sent there. Version 1 has books

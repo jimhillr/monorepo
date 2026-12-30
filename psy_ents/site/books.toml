@@ -61,25 +61,25 @@ blurb = "Tess and Ray cook a surprise birthday dinner for Gran over the fire."
 [[book]]
 n = 9
 slug = "geocaching"
-editions = ["v3", "v2", "v1"]
+editions = ["v4", "v3", "v2", "v1"]
 blurb = "A small box is hidden somewhere in the park, and Jo and Kai have the clues."
 
 [[book]]
 n = 10
 slug = "sledding"
-editions = ["v3", "v2", "v1"]
+editions = ["v4", "v3", "v2", "v1"]
 blurb = "Hope and Dean find a baby hare in the snow and help it look for its mother."
 
 [[book]]
 n = 11
 slug = "scuba"
-editions = ["v3", "v2", "v1"]
+editions = ["v4", "v3", "v2", "v1"]
 blurb = "Lin and Gus dive down to a coral reef to meet a turtle."
 
 [[book]]
 n = 12
 slug = "rafting"
-editions = ["v3", "v2"]
+editions = ["v4", "v3", "v2"]
 blurb = "A birthday cake rides ten bends down the river to Dad's camp."
 
 [[book]]

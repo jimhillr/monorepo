@@ -35,17 +35,39 @@ fn Shelf(books: Vec<Book>) -> Element {
 
 /// The books whose pictures are painted: everything after the edition Jim's
 /// drawing kit made alone.
-fn painted(books: &[Book]) -> usize {
-    books.iter().filter(|b| b.edition != "v3").count()
+fn painted(books: &[Book]) -> Vec<usize> {
+    books
+        .iter()
+        .filter(|b| b.edition != "v3")
+        .map(|b| b.entry.n)
+        .collect()
 }
 
-/// How the books are made, said plainly (psy_ents decision 0003).
+/// Book numbers in reading order as people say them: `1 to 4 and 9 to 12`.
+fn runs(numbers: &[usize]) -> String {
+    let runs: Vec<String> = numbers
+        .chunk_by(|a, b| a + 1 == *b)
+        .filter_map(|run| match run {
+            [] => None,
+            [only] => Some(only.to_string()),
+            [first, .., last] => Some(format!("{first} to {last}")),
+        })
+        .collect();
+    match runs.as_slice() {
+        [] => String::new(),
+        [only] => only.clone(),
+        [before @ .., last] => format!("{} and {last}", before.join(", ")),
+    }
+}
+
+/// How the books are made, said plainly (`psy_ents` decision 0003).
 #[must_use]
 pub fn made(books: &[Book]) -> Vec<String> {
     let painted = painted(books);
-    let rest = if painted < books.len() {
+    let rest = if painted.len() < books.len() {
         format!(
-            "Books 1 to {painted} have the new paintings so far. The others still show earlier drawings, and change here as each one is painted."
+            "Books {} have the new paintings so far. The others still show earlier drawings, and change here as each one is painted.",
+            runs(&painted)
         )
     } else {
         "Every book has its new paintings.".to_string()
@@ -159,5 +181,17 @@ pub fn MissingPage() -> Element {
             p { "We looked closely and couldn't find it." }
             p { a { class: "button", href: "/#books", "See all the books" } }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn book_numbers_are_said_in_runs() {
+        assert_eq!(runs(&[1, 2, 3, 4]), "1 to 4");
+        assert_eq!(runs(&[1, 2, 3, 4, 9, 10, 11, 12]), "1 to 4 and 9 to 12");
+        assert_eq!(runs(&[1, 2, 5, 7, 8]), "1 to 2, 5 and 7 to 8");
     }
 }

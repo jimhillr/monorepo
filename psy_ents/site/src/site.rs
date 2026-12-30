@@ -217,7 +217,7 @@ fn pages(books: &[Book], all: &[Book], year: &str, reader: &str) -> Vec<(String,
     let fine = Fine {
         year: year.to_string(),
     };
-    let picture = books.first().map(|b| b.picture(1)).unwrap_or_default();
+    let picture = books.first().map_or_default(|b| b.picture(1));
     let home = Head {
         title: format!("{SITE_NAME}: picture books about real science"),
         description: DESCRIPTION.into(),

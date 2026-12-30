@@ -1,5 +1,5 @@
 //! An edition's page pictures travel as one zip, `books/<edition>/<slug>.zip`,
-//! kept in Git LFS (psy_ents decision 0003). [`make`] cuts the pages out of a booklet
+//! kept in Git LFS (`psy_ents` decision 0003). [`make`] cuts the pages out of a booklet
 //! PDF; [`fetch`] brings a pack from the LFS store at deploy time and
 //! [`open`] lays its pictures out in the site.
 
@@ -19,7 +19,7 @@ pub const SPREADS: usize = 12;
 pub const PAGES: usize = 28;
 /// A page picture's side, in pixels: a phone's whole width at its own
 /// sharpness, and about what the paintings hold.
-pub const SIDE: usize = 1080;
+pub const SIDE: u32 = 1080;
 /// The small cover's side, in pixels.
 pub const COVER_SIDE: usize = 360;
 
@@ -128,7 +128,7 @@ pub fn make(edition: &str, booklet: &Path, pack: &Path, work: &Path) -> anyhow::
     if let Some(folder) = pack.parent() {
         fs::create_dir_all(folder)?;
     }
-    let scale = SIDE as f64 / PAGE;
+    let scale = f64::from(SIDE) / PAGE;
     run(process::Command::new("pdftoppm")
         .args(["-png", "-r", &format!("{:.4}", scale * 100.0)])
         .arg(booklet)
