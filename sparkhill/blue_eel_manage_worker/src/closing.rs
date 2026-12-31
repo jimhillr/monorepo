@@ -32,7 +32,8 @@ mod tests;
 use auth_sdk_account::product::Handler;
 use product_db::deletion::{self, Erase};
 use product_db::{Delete, Error, Insert, Op, Select, Table, Update, Write};
-use serde::{Deserialize, Serialize};
+use serde::de::IgnoredAny;
+use serde::{Deserialize, Deserializer, Serialize};
 
 use auth_sdk_authz::levels::ADMIN;
 
@@ -97,7 +98,8 @@ impl<'a, D: Db> Closing<'a, D> {
     }
 }
 
-/// One access row taken out of `auth_sdk`'s tables, to put back.
+/// One access row taken out of `auth_sdk`'s tables, to put back. Rows parked
+/// before 2027 may hold an email, which is never read.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 enum Parked {
@@ -105,16 +107,16 @@ enum Parked {
         relation: String,
         #[serde(default)]
         label: Option<String>,
+        /// Always empty: a version from before 2027 needs the key.
+        #[serde(default, deserialize_with = "nothing")]
         email: String,
         appointed_by: String,
         appointed_at: i64,
     },
-    Request {
-        #[serde(default)]
-        name: Option<String>,
-        email: String,
-        requested_at: i64,
-    },
+    /// Somebody's request to join, from before 2027. Closing the account
+    /// closes the request (standards decision 0056), so none is parked any
+    /// more and one found isn't put back.
+    Request {},
     Flag {
         flag: String,
         choice: String,
@@ -123,6 +125,11 @@ enum Parked {
         set_at: i64,
         why: String,
     },
+}
+
+/// An empty string, whatever is kept.
+fn nothing<'de, D: Deserializer<'de>>(kept: D) -> Result<String, D::Error> {
+    IgnoredAny::deserialize(kept).map(|_| String::new())
 }
 
 #[derive(Deserialize)]
@@ -169,7 +176,7 @@ pub async fn closed<D: Db>(db: &D, sub: &str) -> Result<bool, Error> {
 /// What an expert, or anyone who asked to be one, keeps on Blue Eel:
 /// their notes, tracings and answers, their request and appointment, and the flags
 /// the admin chose for them. For a delete of only their Blue Eel data, so
-/// an admin stays one, without the label and email on their appointment.
+/// an admin stays one, without the label on their appointment.
 #[must_use]
 pub fn expert_rows(sub: &str) -> Vec<Write> {
     let mut writes = vec![
@@ -256,6 +263,13 @@ impl<D: Db> Closing<'_, D> {
             writes.push(appointment(sub));
         }
         writes.extend(other_access_rows(sub));
+        // Their open request closed with it, so the note on it goes too.
+        writes.push(
+            Update::rows(&crate::asks::tables::ASKS)
+                .set("note", None::<String>)
+                .filter("sub", Op::Eq, sub)
+                .into(),
+        );
         for (n, row) in parked.iter().enumerate() {
             writes.push(park(sub, n, row)?);
         }
@@ -309,7 +323,7 @@ impl<D: Db> Closing<'_, D> {
             )
             .await?;
         for parked in rows {
-            writes.push(unpark(sub, &parked.row)?);
+            writes.extend(unpark(sub, &parked.row)?);
         }
         writes.push(Delete::rows(&PARKED).filter("sub", Op::Eq, sub).into());
         writes.push(history("", sub, event::KEPT, "", self.now));
@@ -422,17 +436,23 @@ impl<D: Db> Closing<'_, D> {
         Ok(matches!(admins.as_slice(), [only] if only.sub == sub))
     }
 
-    /// `sub`'s rows in `auth_sdk`'s access tables, to park.
+    /// `sub`'s appointment and flags in `auth_sdk`'s access tables, to park.
+    /// An open request isn't: it is deleted.
     async fn parked(&self, sub: &str) -> Result<Vec<Parked>, Error> {
         let mut found = Vec::new();
-        for (table, kind) in [
-            (&APPOINTMENTS, "appointment"),
-            (&ACCESS_REQUESTS, "request"),
-            (&FLAG_USERS, "flag"),
+        let appointment = ["relation", "label", "appointed_by", "appointed_at"];
+        let flag = ["flag", "choice", "expires_at", "set_by", "set_at", "why"];
+        for (table, kind, columns) in [
+            (&APPOINTMENTS, "appointment", appointment.as_slice()),
+            (&FLAG_USERS, "flag", flag.as_slice()),
         ] {
             let rows: Vec<serde_json::Value> = self
                 .db
-                .all(&Select::all(table).filter("sub", Op::Eq, sub))
+                .all(
+                    &Select::all(table)
+                        .columns(columns)
+                        .filter("sub", Op::Eq, sub),
+                )
                 .await?;
             for mut row in rows {
                 row["kind"] = kind.into();
@@ -457,8 +477,9 @@ fn park(sub: &str, n: usize, row: &Parked) -> Result<Write, Error> {
         .into())
 }
 
-/// Puts a parked row back, unless the admin made a newer one meanwhile.
-fn unpark(sub: &str, row: &str) -> Result<Write, Error> {
+/// Puts a parked row back, unless the admin made a newer one meanwhile, or
+/// it is a request.
+fn unpark(sub: &str, row: &str) -> Result<Option<Write>, Error> {
     let insert = match serde_json::from_str(row).map_err(|e| broken(&e))? {
         Parked::Appointment {
             relation,
@@ -472,14 +493,7 @@ fn unpark(sub: &str, row: &str) -> Result<Write, Error> {
             .value("email", email)
             .value("appointed_by", appointed_by)
             .value("appointed_at", appointed_at),
-        Parked::Request {
-            name,
-            email,
-            requested_at,
-        } => Insert::row(&ACCESS_REQUESTS)
-            .value("name", name)
-            .value("email", email)
-            .value("requested_at", requested_at),
+        Parked::Request {} => return Ok(None),
         Parked::Flag {
             flag,
             choice,
@@ -495,7 +509,7 @@ fn unpark(sub: &str, row: &str) -> Result<Write, Error> {
             .value("set_at", set_at)
             .value("why", why),
     };
-    Ok(insert.value("sub", sub).or_update(&[]).into())
+    Ok(Some(insert.value("sub", sub).or_update(&[]).into()))
 }
 
 impl<D: Db> Handler for Closing<'_, D> {

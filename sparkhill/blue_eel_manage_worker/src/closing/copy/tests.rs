@@ -128,13 +128,23 @@ fn a_column_is_left_out_only_for_a_reason() {
     ];
     // The replies' own IDs name nothing else.
     const REPLIES: [&str; 2] = ["blue_eel_feedback_replies", "blue_eel_question_replies"];
+    // Never read any more, and empty in every new row (standards decision
+    // 0056). An older row holds the email they sign in with until
+    // `sparkhill/issues/blue-eel-emails-3-remove.md` drops the column.
+    const NO_EMAIL: [&str; 3] = [
+        "blue_eel_appointments",
+        "blue_eel_access_grants",
+        "blue_eel_adult_seen",
+    ];
     for part in &PARTS {
+        let unread = |c: &Column| c.name == "email" && NO_EMAIL.contains(&part.table.name);
         let left_out = |c: &&Column| {
             !part.columns.contains(&c.name)
                 && !["sub", "grantee_sub", "asked_by", "to_sub"].contains(&c.name)
                 && c.name != part.owner
                 && !IDS.contains(&c.name)
                 && !OTHERS.contains(&c.name)
+                && !unread(c)
                 && !(c.name == "id" && REPLIES.contains(&part.table.name))
         };
         let forgotten: Vec<&str> = part
@@ -152,7 +162,9 @@ fn a_column_is_left_out_only_for_a_reason() {
 fn an_educator_and_somebody_new_save_a_copy_but_only_a_guardian_a_learners() {
     let db = a_full_house();
     let text = saved(&db, TEA);
-    assert!(text.contains("tea@example.com"));
+    assert!(text.contains("shares_with_you"));
+    // What the grant's row held from before isn't read.
+    assert!(!text.contains("tea@example.com"));
     // The shared learner's practice is their guardian's to save.
     assert!(!text.contains("Robin") && !text.contains("learners/robin"));
     // An expert may never have answered the adult question.

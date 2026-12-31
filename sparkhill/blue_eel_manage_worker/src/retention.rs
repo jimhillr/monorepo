@@ -119,13 +119,12 @@ struct GrantEnd {
     grant_id: String,
     learner_id: String,
     label: Option<String>,
-    email: String,
+    kind: String,
     expires_at: i64,
 }
 
 #[derive(Debug, Deserialize)]
 struct SeenFull {
-    email: String,
     seen_at: i64,
     warned_at: i64,
 }
@@ -160,18 +159,19 @@ pub fn date(unix: u64) -> String {
 
 /// After each guardian call: [`signed_in`], for an adult who answered the
 /// adult question and wasn't blocked by it.
-pub async fn seen<D: Db>(db: &D, sub: &str, email: Option<&str>, now: u64) {
+pub async fn seen<D: Db>(db: &D, sub: &str, now: u64) {
     if let Ok(Some(adult)) = adult_of(db, sub).await
         && adult.blocked == 0
     {
-        let _ = signed_in(db, sub, email, now).await;
+        let _ = signed_in(db, sub, now).await;
     }
 }
 
-/// Records that the adult `sub` signed in, with the email Auth0 verified,
-/// once each UTC day, so a count of the adults seen in 30 days is exact
-/// ([`crate::usage::adults`]), and again if the email changed or they had
-/// been warned that their account will be deleted ([`unopened`]).
+/// Records that the adult `sub` signed in, once each UTC day, so a count of
+/// the adults seen in 30 days is exact ([`crate::usage::adults`]), and again
+/// if they had been warned that their account will be deleted ([`unopened`]).
+/// No email is kept: the column gets an empty string, over an old one too
+/// (`sparkhill/issues/blue-eel-emails-2-stop.md`).
 /// `/api/me`, which Blue Eel asks after every sign-in, calls it too, so a
 /// sign-in counts whichever page it opens.
 ///
@@ -180,38 +180,26 @@ pub async fn seen<D: Db>(db: &D, sub: &str, email: Option<&str>, now: u64) {
 /// When somebody who was warned signed in and it couldn't be kept: they came
 /// to keep their account, so they must not be told all is well. For anyone
 /// else the next sign-in is soon enough, and it is no error.
-pub async fn signed_in<D: Db>(
-    db: &D,
-    sub: &str,
-    email: Option<&str>,
-    now: u64,
-) -> Result<(), product_db::Error> {
+pub async fn signed_in<D: Db>(db: &D, sub: &str, now: u64) -> Result<(), product_db::Error> {
     let rows = db
         .all::<SeenFull>(
             &Select::all(&SEEN)
-                .columns(&["email", "seen_at", "warned_at"])
+                .columns(&["seen_at", "warned_at"])
                 .filter("sub", Op::Eq, sub)
                 .limit(1),
         )
         .await?;
-    let email = email.map(|e| e.trim().to_lowercase());
-    let fresh = rows.first().is_some_and(|r| {
-        seconds(r.seen_at) / DAY == now / DAY
-            && r.warned_at == 0
-            && email.as_ref().is_none_or(|e| *e == r.email)
-    });
+    let fresh = rows
+        .first()
+        .is_some_and(|r| seconds(r.seen_at) / DAY == now / DAY && r.warned_at == 0);
     if fresh {
         return Ok(());
     }
     let warned = rows.first().is_some_and(|r| r.warned_at != 0);
-    let kept = rows
-        .into_iter()
-        .next()
-        .map_or_else(String::new, |r| r.email);
     let written = db
         .write(&[Insert::row(&SEEN)
             .value("sub", sub)
-            .value("email", email.unwrap_or(kept))
+            .value("email", "")
             .value("seen_at", at(now))
             .value("opened_at", at(now))
             .value("warned_at", 0_i64)
@@ -447,7 +435,7 @@ async fn reminders<D: Db>(db: &D, now: u64) -> Result<usize, product_db::Error> 
     let rows: Vec<GrantEnd> = db
         .all(
             &Select::all(&GRANTS)
-                .columns(&["grant_id", "learner_id", "label", "email", "expires_at"])
+                .columns(&["grant_id", "learner_id", "label", "kind", "expires_at"])
                 .filter("expires_at", Op::Gt, at(now))
                 .filter("expires_at", Op::Le, at(now + REMIND_BEFORE))
                 .order_by("expires_at", Order::Asc)
@@ -473,7 +461,7 @@ async fn reminders<D: Db>(db: &D, now: u64) -> Result<usize, product_db::Error> 
         let about = About {
             notice: Notice::Ending,
             learner: &row.learner_id,
-            who: called(row.label.as_deref(), &row.email),
+            who: called(row.label.as_deref(), &row.kind),
             until: seconds(row.expires_at),
         };
         let mut writes = queue_for_guardians(db, "", about, now).await?;

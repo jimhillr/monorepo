@@ -384,7 +384,7 @@ load it since 2026-11-27; the gaps that turned up are in
   went out (Jim, 2026-12-30). Signing in, a learner session the guardian
   starts, or one an educator starts for such a learner, starts the three
   years again. While guardian emails
-  are off, or with no email on file, it is kept. Every change is in a history nobody can
+  are off, or while their email can't be looked up, it is kept. Every change is in a history nobody can
   edit, which holds no nickname and is kept three years. The notice, on
   My learners and the privacy page, says in plain words everything Blue Eel keeps, and a guardian who
   agreed to an older one agrees again before anything new is kept, but

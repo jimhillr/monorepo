@@ -58,6 +58,7 @@ mod rpc;
 
 #[cfg(target_arch = "wasm32")]
 mod worker_glue {
+    use crate::access::NoEmails;
     use crate::account as account_route;
     use crate::guardians::{consent::Consent, route as guardian};
     use crate::lookup::{Lookup, Why};
@@ -226,7 +227,7 @@ mod worker_glue {
             && let Some(acting) = acting.filter(|a| a.is_persona())
             && let Some(db) = scoped(db, None)
         {
-            retention::seen(&db, &acting.real.sub, acting.real.email.as_deref(), now).await;
+            retention::seen(&db, &acting.real.sub, now).await;
         }
     }
 
@@ -1306,12 +1307,12 @@ mod worker_glue {
     /// Who may do what, from the `DB` binding, Blue Eel's own
     /// `jimhillr-blue-eel`. An isolate's first call makes the admin in the
     /// `AUTHZ_RELATIONSHIPS` secret the first one there, if there is none.
-    pub(super) async fn load(env: &Env) -> Option<Access<D1Store>> {
+    pub(super) async fn load(env: &Env) -> Option<Access<NoEmails<D1Store>>> {
         let store = env
             .d1("DB")
             .ok()
             .and_then(|db| D1Store::moving(db, access::TENANT).ok())
-            .map(D1Store::ending);
+            .map(|store| NoEmails(store.ending()));
         let Some(store) = store else {
             worker::console_log!("the DB binding is missing");
             return None;

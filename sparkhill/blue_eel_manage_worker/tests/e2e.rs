@@ -338,7 +338,7 @@ fn experts_page(
             "/api/access",
             admin.clone(),
             200,
-            "ana@example.com",
+            r#""sub":"auth0|expert","relation":"domain_expert""#,
         ),
         (
             "experts page, request and its note",
@@ -368,7 +368,8 @@ fn experts_page(
         let (status, body) = request(port, method, path, &headers)?;
         if status != want_status
             || !body.contains(want_body)
-            || (status == 403 && body.contains("ana@"))
+            // Her row still has an email an earlier version kept: nobody sees it.
+            || body.contains("ana@")
         {
             failures.push(format!(
                 "{name}: got {status} '{body}', want {want_status} '{want_body}'"

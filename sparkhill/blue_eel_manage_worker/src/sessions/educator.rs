@@ -143,7 +143,7 @@ async fn start<D: Db>(
     );
     db.write(&[row]).await.map_err(|e| not_saved(&e))?;
     // An educator may look after learners of their own.
-    let _ = crate::retention::signed_in(db, req.sub, None, req.now).await;
+    let _ = crate::retention::signed_in(db, req.sub, req.now).await;
     Ok(live(learner, ends_at))
 }
 

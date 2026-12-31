@@ -100,8 +100,8 @@ one person on the Experts page signs in with now.
 
 Moving off stored emails (standards
 [decision 0056](../../standards/docs/decisions/0056-account-ids-not-emails.md)),
-step 1 of 3,
-[`migrations/0038_blue_eel_labels.sql`](migrations/0038_blue_eel_labels.sql):
+steps 1 and 2 of 3 are done
+([`migrations/0038_blue_eel_labels.sql`](migrations/0038_blue_eel_labels.sql)):
 
 - Asking to join, a follow link and accepting a share link take an optional
   name, "What should they call you?". It and the email are on the open
@@ -109,17 +109,22 @@ step 1 of 3,
   out of time.
 - What stays is a **label**: what the admin or a guardian calls them,
   starting from the name, changed any time, never an email. Pages, notices
-  and exports show it, and the old email only for a row with no label.
+  and exports show it, and "an expert" or "an educator" without one.
 - [`src/lookup.rs`](src/lookup.rs) asks the account service (the `ACCOUNT`
   binding) for an email: **Show current email** for the admin and for a
   guardian (10 an hour, in the learner's history), finding an expert by the
   email a guardian typed (10 wrong ones an hour), and each guardian notice
   as it is sent.
-- The old columns are still filled, and `/api/me` still refreshes them, so
-  the version before works on every row. When the account service can't
-  answer, finding an expert and notices use the kept email; **Show current
-  email** says to try again. [Step 2](../issues/blue-eel-emails-2-stop.md)
-  stops both.
+- When the account service can't answer, a notice waits for the next hourly
+  run, up to 7 days, and finding an expert and **Show current email** say to
+  try again.
+- `blue_eel_appointments`, `blue_eel_access_grants` and `blue_eel_adult_seen`
+  still have their `email` column. Nothing reads it, and every new row holds
+  an empty string there ([`src/access/no_emails.rs`](src/access/no_emails.rs)
+  for the roles library's table). Rows from before keep theirs until
+  [the column goes](../issues/blue-eel-emails-3-remove.md).
+- Closing an account closes its open request to join: keeping the account
+  brings back the label and the flags, never the request.
 
 One call has no route: `attention()`, a Workers RPC method
 ([`src/rpc.rs`](src/rpc.rs)) that only a Worker bound to this one can call.

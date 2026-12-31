@@ -65,8 +65,8 @@ pub struct EducatorProgram {
     /// What a guardian calls the educator the share is with.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,
-    /// Their email, shown only without a label. Still sent with one, for a
-    /// Blue Eel from before labels.
+    /// Always empty: Blue Eel keeps no email with a share. Still sent, for
+    /// a page loaded before 2027.
     pub email: String,
     pub program: Program,
 }

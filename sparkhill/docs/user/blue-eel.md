@@ -488,9 +488,10 @@ stop one share to make room for another.
    letters and words, tries and passes) and, if you want, their newest
    3 drawings of each. Only Blue Eel's own experts can be added; any
    other email is refused. Under **What do you call them?** you can type a
-   name for them, such as "Ana, school therapist": Blue Eel shows it
-   instead of their email, to you and anyone else who looks after the
-   learner.
+   name for them, such as "Ana, school therapist", which you and anyone else who
+   looks after the learner see. Without one, Blue Eel shows only "an
+   expert" once the share starts: it keeps no email with a share. If the
+   email can't be looked up right now, Blue Eel says to try again.
 3. Read **What sharing keeps**, tick that you are their parent or legal
    guardian and approve, and press **Share**.
 4. The share now **waits for the signed form**. Press **Download the
@@ -525,7 +526,8 @@ for an expert, the next 31 July for a teacher, counted from when the
 signed form is uploaded. A share still waiting for its form says so,
 with the form to download again. Press **Renew** for another term (the
 form covers each renewal you approve), or **Stop sharing** to end it at
-once. **Rename** changes what you call them, and **Show current email**
+once. **Rename** changes what you call them ("an expert" or "an educator" is
+someone you haven't named yet), and **Show current email**
 looks up the email they sign in with now, at most 10 times an hour. Each share, open and
 stop is in the learner's history on **Data**. Sharing is not open yet:
 until it is, **Sharing** says so and nothing is sent.

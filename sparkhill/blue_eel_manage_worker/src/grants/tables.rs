@@ -22,10 +22,10 @@ pub static GRANTS: Table = Table {
         Column::new("learner_id", Kind::Text),
         // The expert's or educator's Auth0 `sub`.
         Column::new("grantee_sub", Kind::Text),
-        // The grantee's email from their request: the one the guardian
-        // typed, or the verified one the grantee signed in with. Read only
-        // when there is no label, and going in
-        // `sparkhill/issues/blue-eel-emails-2-stop.md`.
+        // Never read, and an empty string in every row written since
+        // standards decision 0056's step 2. A row from before still holds
+        // the email on its request until
+        // `sparkhill/issues/blue-eel-emails-3-remove.md`.
         Column::new("email", Kind::Text),
         // `expert` or `educator`.
         Column::new("kind", Kind::Text),

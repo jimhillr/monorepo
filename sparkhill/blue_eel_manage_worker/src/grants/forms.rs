@@ -239,7 +239,7 @@ pub(crate) async fn confirm<S: AccessStore, D: Db>(
     let about = About {
         notice: MailNotice::Shared,
         learner,
-        who: called(waiting.name.as_deref(), &waiting.email),
+        who: called(waiting.name.as_deref(), &waiting.kind),
         until: check::term(kind, req.now),
     };
     let told = queue_for_guardians(db, "", about, req.now)

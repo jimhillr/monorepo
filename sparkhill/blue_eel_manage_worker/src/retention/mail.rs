@@ -9,10 +9,9 @@
 //! hourly cron sends what waits through Cloudflare Email Service from
 //! [`FROM`] (plan question 2: Jim picked Cloudflare Email Service for
 //! sign-in email on 2026-12-15) and deletes each row; the guardian's
-//! email is looked up only then ([`crate::lookup`]), and
-//! [`super::tables::SEEN`]'s is used only while nobody can say. While
-//! `GUARDIAN_MAIL` is off nothing is sent, and what waits is dropped
-//! after 7 days. The email before a delete counts only once it was accepted
+//! email is looked up only then ([`crate::lookup`]) and kept nowhere, so
+//! while nobody can say it, the notice waits. While `GUARDIAN_MAIL` is off
+//! nothing is sent, and what waits is dropped after 7 days. The email before a delete counts only once it was accepted
 //! for sending.
 
 use product_db::{Delete, Insert, Op, Order, Select, Write};
@@ -130,8 +129,7 @@ struct NicknameRow {
 }
 
 #[derive(Debug, Deserialize)]
-struct EmailRow {
-    email: String,
+struct SeenRow {
     seen_at: i64,
     opened_at: i64,
 }
@@ -339,31 +337,14 @@ pub struct Drained {
     pub waiting: usize,
 }
 
-/// Where a guardian's notice goes: the email `found` for them now, or while
-/// nobody can say, the one kept when they were last `seen`. `Ok(None)` is an
-/// account with no email.
-fn address<'a>(
-    found: &'a Result<Option<String>, Unknown>,
-    seen: Option<&'a EmailRow>,
-) -> Result<Option<&'a str>, Unknown> {
-    match found {
-        Ok(email) => Ok(email.as_deref()),
-        Err(unknown) => seen
-            .map(|seen| seen.email.as_str())
-            .filter(|kept| !kept.is_empty())
-            .map(Some)
-            .ok_or(*unknown),
-    }
-}
-
 /// Sends what waits in the outbox, oldest first, within today's cap,
 /// deleting each row sent or unsendable. A send that fails stays for the
 /// next run. The email before a delete is dropped if they opened the account
 /// while it waited, and names a day at least [`unopened::WARNED_FOR`] away
 /// however late it goes; once sent, it is recorded.
 ///
-/// `lookup` says where each goes. While it can't, the email kept from their
-/// last sign-in is used, and a guardian with none waits for the next run.
+/// `lookup` says where each goes. While it can't, the row waits for the next
+/// run, and one whose account has no email is dropped.
 ///
 /// # Errors
 ///
@@ -403,9 +384,9 @@ pub async fn drain<D: Db, S: Sender, L: Lookup>(
     for mut row in rows {
         let warning = row.notice == Notice::Unopened.name();
         let seen = db
-            .all::<EmailRow>(
+            .all::<SeenRow>(
                 &Select::all(&SEEN)
-                    .columns(&["email", "seen_at", "opened_at"])
+                    .columns(&["seen_at", "opened_at"])
                     .filter("sub", Op::Eq, row.to_sub.as_str())
                     .limit(1),
             )
@@ -430,11 +411,11 @@ pub async fn drain<D: Db, S: Sender, L: Lookup>(
             let answer = lookup.email_of(&row.to_sub, Why::Notice).await;
             found.insert(row.to_sub.clone(), answer);
         }
-        let Ok(to) = address(&found[&row.to_sub], seen.as_ref()) else {
+        let Ok(to) = &found[&row.to_sub] else {
             done.waiting += 1;
             continue;
         };
-        let mail = to.and_then(|email| compose(&row, email));
+        let mail = to.as_deref().and_then(|email| compose(&row, email));
         match mail {
             None => {
                 done.dropped += 1;

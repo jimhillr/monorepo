@@ -290,7 +290,8 @@ pub struct DataGrant {
     /// What a guardian calls the expert or educator.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,
-    /// Their email, shown only without a label.
+    /// Always empty: Blue Eel keeps no email with a share. Still sent, for
+    /// a page loaded before 2027.
     #[serde(default)]
     pub email: String,
     /// Seconds since the Unix epoch.

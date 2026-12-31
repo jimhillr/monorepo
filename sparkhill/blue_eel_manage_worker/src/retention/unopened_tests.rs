@@ -9,6 +9,7 @@ use super::*;
 use crate::access::tests::{NOW, run};
 use crate::closing::Closing;
 use crate::feedback::tests::{NOBODY_OPENS, Sqlite};
+use crate::lookup::tests::Accounts;
 use crate::persona::Scoped;
 use auth_sdk_account::product::Handler;
 
@@ -39,8 +40,7 @@ fn adult(db: &Sqlite, sub: &str, guardian: u8, opened: u64) {
         "INSERT INTO blue_eel_adults (sub, guardian, educator, blocked, notice, confirmed_at, consent_method, consent_at)
            VALUES ('{sub}', {guardian}, 1, 0, 15, {opened}, '', 0);
          INSERT INTO blue_eel_adult_seen (sub, email, seen_at, opened_at, warned_at)
-           VALUES ('{sub}', '{}@example.com', {opened}, {opened}, 0);",
-        &sub[6..]
+           VALUES ('{sub}', '', {opened}, {opened}, 0);"
     ));
 }
 
@@ -75,13 +75,16 @@ fn sweep_at(db: &Sqlite, now: u64) -> Swept {
 }
 
 fn send(db: &Sqlite, post: &Post, now: u64) -> Drained {
-    run(drain(
-        &Scoped::new(db, false),
-        post,
-        &crate::lookup::tests::Accounts::default(),
-        now,
-    ))
-    .unwrap()
+    let known = [
+        (PAT, "pat@example.com"),
+        (SAM, "sam@example.com"),
+        ("auth0|new", "new@example.com"),
+    ];
+    send_to(db, post, &Accounts::with(&known), now)
+}
+
+fn send_to(db: &Sqlite, post: &Post, accounts: &Accounts, now: u64) -> Drained {
+    run(drain(&Scoped::new(db, false), post, accounts, now)).unwrap()
 }
 
 /// Every day from `from` for `days`: the sweep, then the emails.
@@ -203,11 +206,35 @@ fn an_email_that_never_went_out_deletes_nobody() {
 #[test]
 fn a_guardian_with_no_email_is_never_deleted() {
     let db = pats_family();
-    db.batch("UPDATE blue_eel_adult_seen SET email = ''");
     let post = Post::default();
-    assert_eq!(days(&db, &post, NOW + WARN_AFTER, 300), Deleted::default());
+    let nobody = Accounts::with(&[]);
+    for day in 0..300 {
+        let now = NOW + WARN_AFTER + day * DAY;
+        assert_eq!(sweep_at(&db, now).unopened, Deleted::default());
+        assert_eq!(send_to(&db, &post, &nobody, now).sent, 0);
+    }
+    assert!(post.sent.borrow().is_empty());
     assert_eq!(db.count("blue_eel_mail_outbox"), 0);
     assert_eq!(db.count("blue_eel_learners"), 1);
+}
+
+/// While the account service can't say where the email goes, it waits, and
+/// nobody is deleted for it.
+#[test]
+fn a_warning_nobody_can_address_waits_and_deletes_nobody() {
+    let db = pats_family();
+    let post = Post::default();
+    let unknown = Accounts::default();
+    for day in 0..300 {
+        let now = NOW + WARN_AFTER + day * DAY;
+        assert_eq!(sweep_at(&db, now).unopened, Deleted::default());
+        assert_eq!(send_to(&db, &post, &unknown, now).sent, 0);
+    }
+    assert_eq!(seen_column(&db, PAT, "warned_at"), 0);
+    // It goes out once it can.
+    let after = NOW + WARN_AFTER + 300 * DAY;
+    sweep_at(&db, after);
+    assert_eq!(send(&db, &post, after).sent, 1);
 }
 
 #[test]
@@ -216,7 +243,7 @@ fn signing_in_after_the_email_keeps_the_account_for_three_more_years() {
     let (db, warned) = warned_family(&post);
     // One day before the date the email named.
     let back = warned + 91 * DAY;
-    run(signed_in(&db, PAT, Some("pat@example.com"), back)).unwrap();
+    run(signed_in(&db, PAT, back)).unwrap();
     assert_eq!(seen_column(&db, PAT, "warned_at"), 0);
     assert_eq!(sweep_at(&db, LONG_AFTER).unopened, Deleted::default());
     assert_eq!(db.count("blue_eel_learners"), 1);
@@ -233,7 +260,7 @@ fn a_warning_already_waiting_is_not_sent_to_somebody_who_came_back() {
     let db = pats_family();
     let when = NOW + WARN_AFTER + DAY;
     assert_eq!(sweep_at(&db, when).warned, 1);
-    run(signed_in(&db, PAT, None, when + 60)).unwrap();
+    run(signed_in(&db, PAT, when + 60)).unwrap();
     let post = Post::default();
     let drained = send(&db, &post, when + 120);
     assert_eq!((drained.sent, drained.dropped), (0, 1));
@@ -245,7 +272,7 @@ fn coming_back_while_the_email_is_being_sent_voids_it() {
     let db = pats_family();
     let when = NOW + WARN_AFTER + DAY;
     // Read as away, then they signed in, then the send was recorded.
-    run(signed_in(&db, PAT, None, when)).unwrap();
+    run(signed_in(&db, PAT, when)).unwrap();
     let old = i64::try_from(NOW).unwrap();
     run(Db::write(&db, &[unopened::warned(PAT, old, old, when + 1)])).unwrap();
     assert_eq!(seen_column(&db, PAT, "warned_at"), 0);
@@ -269,13 +296,13 @@ fn a_sign_in_that_cannot_be_kept_is_refused_only_after_a_warning() {
         "CREATE TRIGGER full BEFORE UPDATE ON blue_eel_adult_seen
          BEGIN SELECT RAISE(ABORT, 'full'); END",
     );
-    assert!(run(signed_in(&db, PAT, None, warned + DAY)).is_err());
+    assert!(run(signed_in(&db, PAT, warned + DAY)).is_err());
     let db = pats_family();
     db.batch(
         "CREATE TRIGGER full BEFORE UPDATE ON blue_eel_adult_seen
          BEGIN SELECT RAISE(ABORT, 'full'); END",
     );
-    assert!(run(signed_in(&db, PAT, None, NOW + 9 * DAY)).is_ok());
+    assert!(run(signed_in(&db, PAT, NOW + 9 * DAY)).is_ok());
 }
 
 #[test]

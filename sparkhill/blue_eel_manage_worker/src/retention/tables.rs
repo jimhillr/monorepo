@@ -6,18 +6,16 @@
 
 use product_db::{Column, Kind, Table};
 
-/// When each adult last signed in to Blue Eel, and the email their
-/// sign-in verified, with what [`super::unopened`] needs to delete a family
+/// When each adult last signed in to Blue Eel, with what [`super::unopened`] needs to delete a family
 /// account nobody opens for three years (decision 0006 item 8). One row an
 /// adult, deleted with their account.
 pub static SEEN: Table = Table {
     name: "blue_eel_adult_seen",
     columns: &[
         Column::owner("sub", Kind::Text),
-        // The email Auth0 verified, from the token; empty when it carried
-        // none. Guardian emails go to the address the account service looks
-        // up, and to this one only while it can't say
-        // (`sparkhill/issues/blue-eel-emails-2-stop.md`).
+        // Never read, and emptied the next time they sign in: guardian
+        // emails go to the address the account service looks up. It goes in
+        // `sparkhill/issues/blue-eel-emails-3-remove.md`.
         Column::new("email", Kind::Text),
         Column::new("seen_at", Kind::Integer),
         // When anybody last opened the account, an educator starting a
@@ -46,7 +44,7 @@ pub static OUTBOX: Table = Table {
         // deleted learner can still name them to their other guardian.
         Column::new("nickname", Kind::Text),
         // What the notice calls the expert or educator it is about: a
-        // guardian's label, or their email when there is none. May be empty.
+        // guardian's label, or "an expert". May be empty.
         Column::new("about", Kind::Text),
         // The date the notice names (a share's end, the delete date), or 0.
         Column::new("until_at", Kind::Integer),

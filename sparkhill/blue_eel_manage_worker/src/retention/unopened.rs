@@ -16,7 +16,8 @@
 //!   email named is over everywhere. It is the guardian's own **Delete only
 //!   my Blue Eel data**: at once, for good, and the jimhillr account stays.
 //!
-//! It leaves alone: a guardian with no email on file, somebody the admin
+//! It leaves alone: a guardian whose jimhillr account has no email, since
+//! no warning can reach them, somebody the admin
 //! appointed (the admin removes them first), an account in its 90 days to
 //! undo a delete, and a learner's last guardian while the other one has
 //! those 90 days running.
@@ -126,8 +127,8 @@ async fn unopened_family<D: Db>(db: &D, row: &Row, cut: u64) -> Result<bool, Err
         .await?
         .is_some_and(|a| a.guardian != 0 && a.blocked == 0);
     if !guardian {
-        // An educator's or expert's account stays; when they last signed in,
-        // and their email, are of no more use.
+        // An educator's or expert's account stays; when they last signed in
+        // is of no more use.
         db.write(&delete_for_account(&row.sub)).await?;
         return Ok(false);
     }
@@ -213,9 +214,7 @@ pub fn warned(sub: &str, seen_at: i64, opened_at: i64, now: u64) -> Write {
 /// The database's.
 pub async fn warn<D: Db>(db: &D, now: u64) -> Result<usize, Error> {
     let cut = now.saturating_sub(WARN_AFTER);
-    let unwarned = rows_not_opened_since(cut)
-        .filter("warned_at", Op::Eq, 0_i64)
-        .filter("email", Op::Ne, "");
+    let unwarned = rows_not_opened_since(cut).filter("warned_at", Op::Eq, 0_i64);
     let mut queued = 0;
     for row in db.all::<Row>(&unwarned).await? {
         if queued == WARNINGS_PER_RUN {

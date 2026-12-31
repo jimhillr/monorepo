@@ -100,6 +100,11 @@ fn learner(db: &Sqlite, sub: &str, name: &str, seed: u8) -> String {
         .clone()
 }
 
+/// The account service, finding the expert by the email they share under.
+fn found_by_email() -> Accounts {
+    Accounts::with(&[(EXPERT, ANA)])
+}
+
 fn post_at(
     access: &Access<MemoryStore>,
     db: &Sqlite,
@@ -112,7 +117,7 @@ fn post_at(
     let answer = run(handle(
         access,
         db,
-        &Accounts::default(),
+        &found_by_email(),
         &consent(),
         Request {
             sub,
@@ -148,7 +153,7 @@ fn get(access: &Access<MemoryStore>, db: &Sqlite, sub: &str, now: u64) -> Grants
     let answer = run(handle(
         access,
         db,
-        &Accounts::default(),
+        &found_by_email(),
         &consent(),
         Request {
             sub,
@@ -290,7 +295,7 @@ fn a_guardian_shares_with_an_expert_who_opens_the_learner_into_the_history() {
     // The Data page lists the grant and names Ana by her part.
     let data = data(&db, PAT, &robin);
     assert_eq!(data.grants.len(), 1);
-    assert_eq!(data.grants[0].email, ANA);
+    assert_eq!(data.grants[0].email, "");
     assert_eq!(data.grants[0].scopes, ["progress", "drawings"]);
     let events: Vec<(&str, &str)> = data
         .history
@@ -401,7 +406,7 @@ fn nothing_is_shared_without_consent_or_the_current_notice() {
     let refused = run(handle(
         &access,
         &db,
-        &Accounts::default(),
+        &found_by_email(),
         &closed,
         Request {
             sub: PAT,
@@ -886,7 +891,7 @@ fn while_off_the_route_answers_503_and_needs_a_verified_email() {
         Some(&access),
         Some(&committed),
         Some(&db),
-        &Accounts::default(),
+        &found_by_email(),
         false,
         &[1; 32],
     ));
@@ -901,7 +906,7 @@ fn while_off_the_route_answers_503_and_needs_a_verified_email() {
         Some(&access),
         Some(&committed),
         Some(&db),
-        &Accounts::default(),
+        &found_by_email(),
         true,
         &[1; 32],
     ));
@@ -912,7 +917,7 @@ fn while_off_the_route_answers_503_and_needs_a_verified_email() {
         Some(&access),
         Some(&committed),
         Some(&db),
-        &Accounts::default(),
+        &found_by_email(),
         true,
         &[1; 32],
     ));

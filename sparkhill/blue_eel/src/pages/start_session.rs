@@ -193,7 +193,7 @@ fn choices_of(id: &str, learners: &[ProgramLearner]) -> Vec<Choice> {
         program,
     });
     let theirs = learner.from_educators.iter().map(|e| Choice {
-        from: Some(called(e.label.as_deref(), &e.email).to_owned()),
+        from: Some(called(e.label.as_deref(), &e.email, "educator").to_owned()),
         program: e.program.clone(),
     });
     own.into_iter().chain(theirs).collect()

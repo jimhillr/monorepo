@@ -181,7 +181,10 @@ so the version before always still works:
 1. **Add**: the label and name columns. Code writes old and new, and
    reads new first ([how](../../../sparkhill/blue_eel_manage_worker/README.md#names-labels-and-emails),
    done 2026-12-30).
-2. **Stop**: code no longer reads or fills the old columns
+2. **Stop**: code no longer reads or fills the old columns (done
+   2026-12-31). They are `NOT NULL` with no default, so a new row still
+   names them, with an empty string, until a migration gives them a default
+   and the code stops
    ([to-do](../../../sparkhill/issues/blue-eel-emails-2-stop.md)).
 3. **Remove**, alone and at least 7 days later: the old columns
    ([to-do](../../../sparkhill/issues/blue-eel-emails-3-remove.md)).

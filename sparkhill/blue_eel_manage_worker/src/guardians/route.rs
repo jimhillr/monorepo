@@ -53,8 +53,7 @@ pub async fn answer_guardian<D: Db>(
         random: context.random,
     };
     let answer = super::handle(db, &db.sample(), consent, request).await;
-    // The email is where their notices go (decision 0006 item 5).
-    crate::retention::seen(db, &user.sub, user.email.as_deref(), call.now).await;
+    crate::retention::seen(db, &user.sub, call.now).await;
     answer
 }
 
