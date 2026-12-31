@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-31T00:22:32.132140856Z",
+  "generated_at": "2026-12-31T00:22:56.659752580Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 29,
@@ -11,8 +11,8 @@
   },
   "piles": {
     "automated": {
-      "evals": 1067,
-      "passing": 992,
+      "evals": 1070,
+      "passing": 995,
       "failing": [],
       "never_run": [
         "bear_down live-health-under-load",
