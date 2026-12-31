@@ -1,18 +1,18 @@
 {
-  "generated_at": "2026-12-31T00:50:31.568869234Z",
+  "generated_at": "2026-12-31T01:02:56.239162580Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 29,
-    "percent": 17.5,
-    "musts_percent": 24.9,
-    "judged_percent": 21.6,
+    "percent": 17.8,
+    "musts_percent": 25.2,
+    "judged_percent": 22.0,
     "warn_below": 80.0,
     "warning": true
   },
   "piles": {
     "automated": {
-      "evals": 1074,
-      "passing": 998,
+      "evals": 1082,
+      "passing": 1028,
       "failing": [],
       "never_run": [
         "bear_down live-health-under-load",
@@ -37,28 +37,6 @@
         "bear_down live-exposure-synthetic-under-load",
         "bear_down live-exposure-counted-under-load",
         "operate publish-under-load",
-        "product_db typed-text-is-only-ever-a-value",
-        "product_db hand-written-queries-are-refused",
-        "product_db every-query-passes-the-check",
-        "product_db undeclared-columns-are-refused",
-        "product_db a-refused-batch-keeps-nothing",
-        "product_db writes-stop-at-the-budget",
-        "product_db every-row-is-charged",
-        "product_db extra-rows-are-charged",
-        "product_db the-day-is-utc",
-        "product_db the-budget-is-the-approved-one",
-        "product_db hidden-from-every-read-and-restored",
-        "product_db erased-on-day-90",
-        "product_db erase-now",
-        "product_db the-sweep-finishes-the-next-day",
-        "product_db no-query-reaches-another-database",
-        "product_db reads-only-its-own-kind",
-        "product_db never-changes-the-other-kind",
-        "product_db never-overwrites-the-other-kind",
-        "product_db only-the-scope-sets-the-kind",
-        "product_db the-migration-makes-the-tables",
-        "product_db bad-tables-are-refused",
-        "product_db bad-owned-tables-are-refused",
         "sparkhill api-health-under-load",
         "sparkhill api-me-under-load",
         "sparkhill api-me-refused-under-load",
@@ -92,8 +70,8 @@
         "tofu_state refused-under-load",
         "tofu_state version-under-load"
       ],
-      "musts": 225,
-      "musts_checked": 169
+      "musts": 226,
+      "musts_checked": 175
     },
     "human": {
       "evals": 5,
@@ -3406,14 +3384,14 @@
     },
     {
       "project": "product_db",
-      "musts": 5,
+      "musts": 6,
       "musts_in_production": 1,
       "coverage": {
-        "requirements": 8,
-        "met": 0,
-        "percent": 0.0,
-        "musts_met": 0,
-        "musts_percent": 0.0,
+        "requirements": 9,
+        "met": 1,
+        "percent": 11.1,
+        "musts_met": 1,
+        "musts_percent": 16.7,
         "warning": true
       },
       "requirements": [
@@ -3430,10 +3408,7 @@
           "requirement": "PRDB-002",
           "title": "A change is kept whole or not at all",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "a-refused-batch-keeps-nothing has no ci results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "PRDB-003",
@@ -3487,6 +3462,15 @@
           "verdict": "unknown",
           "reasons": [
             "no evals"
+          ]
+        },
+        {
+          "requirement": "PRDB-009",
+          "title": "An email or name lasts only as long as the request it is on",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
           ]
         }
       ]
