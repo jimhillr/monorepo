@@ -62,7 +62,7 @@ rustls = { version = "0.23.48", default-features = false, features = ["aws_lc_rs
 tokio = { version = "1", features = ["rt", "sync"], optional = true }
 # Where the system keeps an app's own data, for the native app's file
 # (src/native/kept_file.rs). Dioxus's window already uses it.
-dirs = { version = "6", optional = true }
+dirs = { version = "7", optional = true }
 
 # The experts' pages call the API Worker with it (fetch). The
 # shared access pages already use it.
@@ -80,7 +80,7 @@ js-sys = "0.3.107"
 # which its authors offer for a smaller wasm (about 30 KB compressed,
 # SPRK-013). `url` in Dioxus's router brings it, and every address Blue Eel
 # opens is ASCII.
-idna_adapter = "=1.0.0"
+idna_adapter = "=1.2.2"
 # Not called: this leaves Dioxus's own messages below an error out of the
 # release, where nobody reads them (about 9 KB compressed, SPRK-013). `dx
 # serve` and the tests keep them all.
