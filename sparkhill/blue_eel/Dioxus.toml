@@ -1,6 +1,22 @@
 [application]
 # Copied into the bundle's /assets/ as they are: the manifest and icons.
 asset_dir = "public"
+# The Android app (README.md, "The Android app"), only read by
+# `mise run android` and `mise run release:android`.
+android_manifest = "android/AndroidManifest.xml"
+android_main_activity = "android/MainActivity.kt"
+# What the Rust and C code is built for. The same number as below.
+android_min_sdk_version = 28
+
+[android]
+# Not a name, because it can never change once the app is in Google Play
+# (decision 0009 item 9). Also in android/MainActivity.kt.
+identifier = "com.jimhillr.ajm4nd0cm"
+# Android 9, the oldest with TLS 1.3 and a web view that still gets updates.
+min_sdk = 28
+# Android 16, which Google Play asks for. dx would write 34.
+target_sdk = 36
+compile_sdk = 36
 
 [web.app]
 # The home page's title (src/components/page_head.rs); each route sets its own.

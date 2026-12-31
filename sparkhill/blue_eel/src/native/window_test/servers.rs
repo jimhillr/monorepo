@@ -128,6 +128,9 @@ async fn ask(page: &Page) -> Result<(), String> {
     page.go("/join").await?;
     page.misses().await?;
     page.answers().await?;
+    // Focus goes on to the page that was waiting.
+    page.until("return document.activeElement?.id === 'content';")
+        .await?;
     page.join().await?;
     page.wait_for("Blue Eel couldn't reach its server.").await?;
     // Asked once: the next grown-ups' pages just open.

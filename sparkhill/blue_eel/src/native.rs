@@ -4,6 +4,7 @@
 //! loads is in the program (`native/files.rs`).
 
 pub mod answers;
+pub mod back;
 mod files;
 pub mod grown_up_check;
 pub mod kept_file;
@@ -14,7 +15,9 @@ pub mod sign_in;
 #[cfg(test)]
 mod window_test;
 
-use dioxus::desktop::{Config, LogicalSize, WindowBuilder, icon_from_memory, use_asset_handler};
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+use dioxus::desktop::LogicalSize;
+use dioxus::desktop::{Config, WindowBuilder, icon_from_memory, use_asset_handler};
 use dioxus::prelude::*;
 
 /// Opens `app` in Blue Eel's window; returns once it is closed.
@@ -34,8 +37,10 @@ fn protect_connections() {
 /// Blue Eel's window: a tablet's size to start, no menu bar, and none of
 /// the web view's own right-click menu.
 fn config() -> Config {
-    let window = WindowBuilder::new()
-        .with_title("Blue Eel")
+    let window = WindowBuilder::new().with_title("Blue Eel");
+    // A tablet gives the app its size.
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    let window = window
         .with_inner_size(LogicalSize::new(1024.0, 768.0))
         .with_min_inner_size(LogicalSize::new(360.0, 560.0));
     let config = Config::new()

@@ -20,15 +20,12 @@ use super::answers::Answer;
 use super::grown_up_check::Check;
 use super::kept_file::Kept;
 use crate::kept::add;
-use crate::learner_session::{AUDIENCE, AUTH0_DOMAIN, CLIENT_ID, SCOPE};
-use auth_sdk::native::loopback::{self, LoopbackConfig};
-use auth_sdk::native::{Ask, SignedIn};
-use auth_sdk::provider::{AuthError, ProviderConfig};
+use auth_sdk::native::SignedIn;
+use auth_sdk::provider::AuthError;
 use dioxus::prelude::*;
 use serde_json::{Value, json};
 use std::cell::RefCell;
 use std::rc::Rc;
-use std::time::Duration;
 use tokio::task::AbortHandle;
 
 /// The app's sign-ins, for as long as it is open.
@@ -92,9 +89,7 @@ impl SignIns {
             return "ok".into();
         }
         // On a thread of its own: a browser may take a while to open.
-        let signing_in = tokio::spawn(async {
-            loopback::sign_in_with(config()?, &asks(), loopback::open_system_browser).await
-        });
+        let signing_in = tokio::spawn(browser::sign_in());
         let waiting = Some(signing_in.abort_handle());
         if let Some(before) = std::mem::replace(&mut self.now.borrow_mut().waiting, waiting) {
             before.abort();
@@ -118,33 +113,63 @@ impl SignIns {
     }
 }
 
-/// Whose sign-in, and where: the website's own Auth0 application, which may
-/// also return to this device (`installed_too` in the `infra` auth0 stack).
-fn config() -> Result<ProviderConfig, AuthError> {
-    #[cfg_attr(not(test), allow(unused_mut))]
-    let mut config = ProviderConfig::auth0(AUTH0_DOMAIN, CLIENT_ID, "")?;
-    // A test never reaches the real one.
-    #[cfg(test)]
-    {
-        let pretend = std::env::var("BLUE_EEL_TEST_TENANT");
-        config.issuer_url = Some(pretend.unwrap_or_else(|_| "http://127.0.0.1:9/".to_owned()));
+/// Signing in through the system's browser.
+#[cfg(not(target_os = "android"))]
+mod browser {
+    use crate::learner_session::{AUDIENCE, AUTH0_DOMAIN, CLIENT_ID, SCOPE};
+    use auth_sdk::native::loopback::{self, LoopbackConfig};
+    use auth_sdk::native::{Ask, SignedIn};
+    use auth_sdk::provider::{AuthError, ProviderConfig};
+    use std::time::Duration;
+
+    pub async fn sign_in() -> Result<SignedIn, AuthError> {
+        loopback::sign_in_with(config()?, &asks(), loopback::open_system_browser).await
     }
-    Ok(config)
+
+    /// Whose sign-in, and where: the website's own Auth0 application, which
+    /// may also return to this device (`installed_too` in the `infra` auth0
+    /// stack).
+    fn config() -> Result<ProviderConfig, AuthError> {
+        #[cfg_attr(not(test), allow(unused_mut))]
+        let mut config = ProviderConfig::auth0(AUTH0_DOMAIN, CLIENT_ID, "")?;
+        // A test never reaches the real one.
+        #[cfg(test)]
+        {
+            let pretend = std::env::var("BLUE_EEL_TEST_TENANT");
+            config.issuer_url = Some(pretend.unwrap_or_else(|_| "http://127.0.0.1:9/".to_owned()));
+        }
+        Ok(config)
+    }
+
+    /// What the website's sign-in asks for
+    /// (`learner_session::authorize_base`): only who they are, for the API
+    /// Worker, and the password or passkey again every time (decision 0006
+    /// item 4).
+    pub fn asks() -> LoopbackConfig {
+        LoopbackConfig {
+            ask: Ask {
+                scopes: vec![SCOPE.to_owned()],
+                audience: Some(AUDIENCE.to_owned()),
+                max_age: Some(Duration::ZERO),
+                sign_in_again: true,
+            },
+            sign_out_browser: true,
+            ..LoopbackConfig::default()
+        }
+    }
 }
 
-/// What the website's sign-in asks for (`learner_session::authorize_base`):
-/// only who they are, for the API Worker, and the password or passkey again
-/// every time (decision 0006 item 4).
-fn asks() -> LoopbackConfig {
-    LoopbackConfig {
-        ask: Ask {
-            scopes: vec![SCOPE.to_owned()],
-            audience: Some(AUDIENCE.to_owned()),
-            max_age: Some(Duration::ZERO),
-            sign_in_again: true,
-        },
-        sign_out_browser: true,
-        ..LoopbackConfig::default()
+/// Signing in on Android waits for its own way back from the browser
+/// (`../../../issues/native-2-android-sign-in.md`): an Android app can't be
+/// sure of staying awake to hear an answer on this device's own address.
+/// Until then the app says that sign-in didn't finish, with this code.
+#[cfg(target_os = "android")]
+mod browser {
+    use auth_sdk::native::SignedIn;
+    use auth_sdk::provider::AuthError;
+
+    pub async fn sign_in() -> Result<SignedIn, AuthError> {
+        Err(AuthError::AuthorizationDenied("not_on_android_yet".into()))
     }
 }
 
@@ -202,9 +227,10 @@ impl SignIns {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::learner_session::{Boot, authorize_base};
+    use crate::learner_session::{AUDIENCE, Boot, authorize_base};
     use auth_sdk::provider::Refusal;
     use auth_sdk_access_ui::wire::sign_in::Outcome;
+    use std::time::Duration;
 
     fn boot(result: Result<SignedIn, AuthError>) -> Boot {
         let left = left(result, json!("/learners"));
@@ -218,14 +244,15 @@ mod tests {
     #[test]
     fn it_asks_for_what_the_website_asks_for() {
         let website = authorize_base("");
-        let asked = asks().ask;
+        let asks = browser::asks();
+        let asked = asks.ask;
         assert_eq!(asked.scopes, ["openid"]);
         assert!(website.contains("&scope=openid&"));
         assert_eq!(asked.audience.as_deref(), Some(AUDIENCE));
         assert!(asked.sign_in_again && website.contains("&prompt=login&"));
         assert_eq!(asked.max_age, Some(Duration::ZERO));
         assert!(website.ends_with("&max_age=0"));
-        assert!(asks().sign_out_browser);
+        assert!(asks.sign_out_browser);
     }
 
     #[test]

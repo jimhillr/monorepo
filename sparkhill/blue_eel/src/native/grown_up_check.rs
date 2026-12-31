@@ -95,6 +95,12 @@ impl Check {
         self.passed.set(signed_in);
     }
 
+    /// Answers no for a press that waits, and says whether one did.
+    pub fn gives_up(mut self) -> bool {
+        let press = self.waiting.write().take();
+        press.is_some_and(|press| press.send(false).is_ok())
+    }
+
     /// Answers what waits, a press or the page `asked_by_page`.
     fn answer(mut self, yes: bool, asked_by_page: bool) {
         let press = self.waiting.write().take();

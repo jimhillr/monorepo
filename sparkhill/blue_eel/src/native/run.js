@@ -37,6 +37,12 @@ window.blueEelFocus = {
   giveBack: () => { if (had?.isConnected) had.focus(); had = undefined; },
 };
 
+// Android's Back button (`back.rs`). `../../android/MainActivity.kt` presses
+// it, and leaves the app itself when this doesn't answer true.
+let back;
+window.blueEelBack = () => { back?.(); return Boolean(back); };
+window.blueEelOnBack = (to) => { back = to; };
+
 // The links pressed before the app above asked for them.
 const waiting = [];
 let press = (link) => waiting.push(link);

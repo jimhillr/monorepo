@@ -95,8 +95,17 @@ fn keep_texts_apart() {
     }
 }
 
+/// Google Play takes only apps that also run where Android's memory comes in
+/// 16 KB pages, which older versions of its tools don't build for by themselves.
+fn sixteen_kb_pages() {
+    if env::var("CARGO_CFG_TARGET_OS").is_ok_and(|system| system == "android") {
+        println!("cargo::rustc-link-arg=-Wl,-z,max-page-size=16384");
+    }
+}
+
 fn main() {
     keep_texts_apart();
+    sixteen_kb_pages();
     println!("cargo::rerun-if-changed={NOTICE}");
     let text = fs::read_to_string(NOTICE).unwrap_or_else(|e| panic!("{NOTICE}: {e}"));
     let notice: Notice = toml::from_str(&text).unwrap_or_else(|e| panic!("{NOTICE}: {e}"));

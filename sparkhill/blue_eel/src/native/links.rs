@@ -60,6 +60,7 @@ pub fn use_links() {
         let links = window
             .as_ref()
             .map(|window| window.0.eval(LISTEN.to_owned()));
+        let window = window.clone();
         async move {
             let Some(mut links) = links else { return };
             while let Ok((href, new_tab)) = links.recv::<(String, bool)>().await {
@@ -72,19 +73,36 @@ pub fn use_links() {
                     }
                     // On its own: the next link may be pressed before the
                     // answer comes.
-                    Goes::Out(url) => drop(spawn(async move {
-                        if let Some(check) = check
-                            && check.passes().await
-                        {
-                            // A thread of its own: a browser may take a while.
-                            std::thread::spawn(move || webbrowser::open(&url));
-                        }
-                    })),
+                    Goes::Out(url) => {
+                        let window = window.clone();
+                        spawn(async move {
+                            if let Some((check, window)) = check.zip(window)
+                                && check.passes().await
+                            {
+                                open(&window, url);
+                            }
+                        });
+                    }
                     Goes::Nowhere => {}
                 }
             }
         }
     });
+}
+
+/// Opens `url` in the system's browser or mail app.
+#[cfg(not(target_os = "android"))]
+fn open(_: &Window, url: String) {
+    // A thread of its own: a browser may take a while.
+    std::thread::spawn(move || webbrowser::open(&url));
+}
+
+/// Opens `url` in the tablet's browser or mail app, which only
+/// `../../android/MainActivity.kt` can ask for.
+#[cfg(target_os = "android")]
+fn open(window: &Window, url: String) {
+    let url = serde_json::Value::from(url);
+    window.0.eval(format!("window.BlueEelAndroid.open({url});"));
 }
 
 /// The private link pressed to open the page now on show, if it was one.

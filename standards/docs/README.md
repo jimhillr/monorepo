@@ -60,6 +60,8 @@ All code in this repository must be written in Rust unless there is a specific e
 
 Exceptions:
 - TypeScript (for vscode extensions only)
+- Kotlin and Android's XML (only the one activity and the resources an
+  Android app must have, as in `sparkhill/blue_eel/android`)
 - Configuration files (TOML, YAML, JSON, etc.)
 - Documentation (Markdown, etc.)
 

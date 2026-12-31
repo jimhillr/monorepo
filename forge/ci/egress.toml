@@ -90,6 +90,18 @@ hosts = [
   "pkg-containers.githubusercontent.com",
 ]
 
+[sets.android]
+why = "Google's Android SDK, system image and build libraries, and Gradle, to build Blue Eel for Android and run it in an emulator (pull-request-android-tablet.yml)."
+hosts = [
+  "dl.google.com",
+  "maven.google.com",
+  "repo.maven.apache.org",
+  "services.gradle.org",
+  "downloads.gradle.org",
+  "plugins.gradle.org",
+  "plugins-artifacts.gradle.org",
+]
+
 [sets.lfs]
 why = "Big files: Git LFS objects from our own LFS store (forge decision 0021), read with the job's OIDC token. Jobs fetch none by default (.lfsconfig fetchexclude)."
 hosts = ["forge-lfs.jimhillr.com"]

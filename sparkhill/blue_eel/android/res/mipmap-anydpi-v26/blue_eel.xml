@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android cuts its own shape out of the middle two thirds, which the
+     website's icon fills. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/blue_eel_icon" />
+    <foreground>
+        <inset android:drawable="@drawable/blue_eel_icon" android:inset="16.7%" />
+    </foreground>
+</adaptive-icon>

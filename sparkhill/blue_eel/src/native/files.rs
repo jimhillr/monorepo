@@ -10,11 +10,13 @@ pub const SCHEME: &str = "blueeel";
 
 /// Where the window's page finds them. Windows and Android web views have
 /// no addresses of their own making, so wry serves them under a host that
-/// never leaves the device.
+/// never leaves the device. On Android Dioxus asks for `https`.
 #[cfg(not(any(target_os = "windows", target_os = "android")))]
 pub const ORIGIN: &str = "blueeel://app";
-#[cfg(any(target_os = "windows", target_os = "android"))]
+#[cfg(target_os = "windows")]
 pub const ORIGIN: &str = "http://blueeel.app";
+#[cfg(target_os = "android")]
+pub const ORIGIN: &str = "https://blueeel.app";
 
 const CSS: &str = "text/css";
 const JS: &str = "text/javascript";

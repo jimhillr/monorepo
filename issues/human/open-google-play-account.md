@@ -2,7 +2,7 @@
 id: HUM-3NTP
 project: sparkhill
 added: 2026-12-24
-blocked: "waiting on decision 0009 and the Android exit test (sparkhill native-2-android-tablet)"
+blocked: "waiting on Android sign-in (sparkhill native-2-android-sign-in): the app passed its exit test on an emulator"
 unblocks: sparkhill native-2-release-lane
 runbook: standards/docs/runbooks/open-google-play-account.md
 ---

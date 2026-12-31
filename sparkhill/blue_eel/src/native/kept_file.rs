@@ -11,8 +11,8 @@
 //! don't.
 //!
 //! **It stays on the device** (SPRK-006). Only the person signed in to the
-//! computer can read it. On tablets it must also be left out of the
-//! system's backups, which their builds do.
+//! computer can read it. On tablets it is also left out of the system's
+//! backups: on Android by its folder and `../../android/AndroidManifest.xml`.
 
 use crate::kept::{Keys, Work, before, work_for};
 use serde_json::Value;
@@ -36,9 +36,14 @@ pub struct Kept(Option<PathBuf>);
 
 impl Kept {
     /// The app's own folder. Not Windows' roaming one, which a workplace
-    /// copies to its server.
+    /// copies to its server, and on Android the one it never backs up, which
+    /// only `../../android/MainActivity.kt` can ask it for.
     pub fn on_this_device() -> Kept {
-        Kept(dirs::data_local_dir().map(|data| data.join(FOLDER)))
+        #[cfg(target_os = "android")]
+        let data = std::env::var_os("BLUE_EEL_FOLDER").map(PathBuf::from);
+        #[cfg(not(target_os = "android"))]
+        let data = dirs::data_local_dir();
+        Kept(data.map(|data| data.join(FOLDER)))
     }
 
     /// What the call `name` answers, once it is done; `None` when it isn't

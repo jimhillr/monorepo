@@ -363,7 +363,8 @@ from `../blue_eel_cloudflare`'s release.
 browser tab ([decision 0009](../docs/decisions/0009-native-apps.md)). It is
 the same crate and screens, built with the `native` feature in place of
 `web`; a build with both is refused. So far it runs on Linux, as the test
-bench for the tablet apps, and nobody is offered it yet.
+bench for the tablet apps, and on [Android tablets](#the-android-app), and
+nobody is offered it yet.
 
 - **The window** (`src/native.rs`) is the system's own web view, through
   Dioxus desktop, which on Linux needs `libwebkit2gtk-4.1-dev`,
@@ -434,6 +435,47 @@ The Bevy practice screen is left out while it is on trial.
 pretend tenant, with Blue Eel's real API Worker and account service
 running on the same device (`src/native/window_test/`). It needs
 `xvfb-run`, `curl`, `openssl`, `wrangler` and `worker-build`.
+
+### The Android app
+
+The same native app, in Android's web view, for tablets with Android 9 or
+newer. Everything only Android needs is in `android/` and named in
+`Dioxus.toml`:
+
+- **`MainActivity.kt`** is the app's one screen. It is Kotlin because
+  Android starts an app only through its own languages. It gives the app its
+  folder, keeps the page clear of the clock and the keyboard, opens links
+  out, and hands the Back button to the page (`src/native/back.rs`): Back
+  closes a grown-up check, else opens the page before, else shows the home
+  screen with Blue Eel still open.
+- **`AndroidManifest.xml`** asks for the internet and nothing else. Turning
+  the tablet, split screen, dark mode and larger text change the page's size
+  without starting it again, so a letter half traced stays.
+- **Nothing is backed up** (SPRK-006): the file is in the folder Android
+  never backs up, and `allowBackup` and `res/xml/keep_on_this_device.xml`
+  leave out everything else, for Google's cloud and for a new device.
+- **Requests** trust the website certificates in Android's own folder of
+  them (`src/native/servers.rs`).
+- **Sign-in doesn't work yet**
+  ([native-2-android-sign-in](../issues/native-2-android-sign-in.md)): the
+  app says that sign-in didn't finish, with the code `not_on_android_yet`.
+
+```bash
+mise run android         # build it for an emulator
+mise run android:tablet  # use it on a tablet emulator, with touches
+mise run release:android # the unsigned .aab for tablets, in dist/android
+```
+
+They need Google's SDK and NDK (`ANDROID_HOME`, `ANDROID_NDK_HOME`), Java 17
+and, for the emulator, KVM. `mise run ci` leaves them out;
+`.github/workflows/pull-request-android-tablet.yml` runs them when a pull
+request changes the native app, and by hand. `tests/android_tablet/` is the
+test: with no connection it traces a letter by touch, turns the tablet,
+halves the screen, goes back and out, and finds the progress again after
+Android stops the app. With one, it answers the grown-up check, asks the real
+API about an invitation code nobody has, and opens the browser. It reads the
+permissions, the backup rules and the Android version out of the built app,
+and fails on a crash.
 
 ## Testing
 

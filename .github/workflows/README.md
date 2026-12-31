@@ -316,6 +316,16 @@ with the Marp CLI through `standards/scripts/review-decks.sh` (also
 `review-decks` artifact. See
 [docs/reviews/README.md](../../docs/reviews/README.md).
 
+## pull-request-android-tablet.yml (Android tablet)
+
+Runs on pull requests that change Blue Eel's native app or its Android
+files, and by hand (`workflow_dispatch`). It builds the app, uses it on a
+tablet emulator with touches (`sparkhill/blue_eel/tests/android_tablet`),
+then builds the unsigned `.aab` and checks it. Pictures of the screen are in
+the `blue-eel-android-tablet` artifact for 7 days. It is here because the
+emulator needs KVM. It has no schedule
+([native-2-android-weekly](../../sparkhill/issues/native-2-android-weekly.md)).
+
 ## weekly-verification.yml
 
 **Weekly verification** runs Sundays at 4:23 AM Pacific, by hand, and on a

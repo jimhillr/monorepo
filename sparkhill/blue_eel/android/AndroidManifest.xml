@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Android app's manifest, in place of the one dx writes (Dioxus.toml).
+     It asks for the internet and nothing else. tests/android_tablet.rs reads
+     it back out of the built app. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- No backups: a learner's name must not reach Google's cloud or another
+         device (SPRK-006). allowBackup covers Android 11 and older, and the
+         rules cover newer ones, where it no longer stops a copy from one
+         device to another. -->
+    <application
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/keep_on_this_device"
+        android:allowNativeHeapPointerTagging="false"
+        android:extractNativeLibs="true"
+        android:hasCode="true"
+        android:icon="@mipmap/blue_eel"
+        android:label="@string/blue_eel"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:supportsRtl="true"
+        android:theme="@style/BlueEel">
+        <!-- Android would close the page and open a new one at each change
+             listed in configChanges, losing the letter being traced: turning
+             the tablet, split screen, a keyboard, dark mode, text size. -->
+        <activity
+            android:name="dev.dioxus.main.MainActivity"
+            android:configChanges="orientation|screenLayout|screenSize|smallestScreenSize|density|fontScale|fontWeightAdjustment|uiMode|colorMode|keyboard|keyboardHidden|navigation|touchscreen|locale|layoutDirection"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:windowSoftInputMode="adjustResize">
+            <meta-data android:name="android.app.lib_name" android:value="main" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

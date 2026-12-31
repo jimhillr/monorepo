@@ -36,7 +36,7 @@ mod pages;
 mod parts;
 mod patterns;
 mod place;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
 mod prerender;
 mod programs;
 mod progress;
@@ -101,7 +101,9 @@ fn main() {
     #[cfg(all(feature = "split", target_arch = "wasm32"))]
     low_numbers::take();
     // Release prerenders each page on the build machine (src/prerender.rs).
-    #[cfg(not(target_arch = "wasm32"))]
+    // Never on Android, which starts this with no arguments at all, so
+    // asking for them reads whatever is in their place.
+    #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
     {
         let args: Vec<String> = std::env::args().skip(1).collect();
         if let Some(("prerender", rest)) = args.split_first().map(|(a, r)| (a.as_str(), r)) {
@@ -398,7 +400,10 @@ fn shell_class(letters: Option<modes::Letters>) -> String {
 #[component]
 fn Shell() -> Element {
     #[cfg(feature = "native")]
-    native::links::use_links();
+    {
+        native::links::use_links();
+        native::back::use_back();
+    }
     let mut menu_open = use_signal(|| false);
     // The menu button, so closing the drawer gives focus back to it
     // (SPRK-010).
@@ -445,17 +450,6 @@ fn Shell() -> Element {
     });
     use_context_provider(|| StartsAtOnce(Signal::new(false)));
     let route = use_route::<Route>();
-    // A link changes the page inside the app, which a browser says nothing
-    // about: focus goes to the new page, so a screen reader reads it and Tab
-    // goes on from there. Not on the first load, nor for a new fragment.
-    let mut on_page = use_signal(|| page_of(&route));
-    use_effect(use_reactive!(|route| {
-        let page = page_of(&route);
-        if *on_page.peek() != page {
-            on_page.set(page);
-            refocus(main_content);
-        }
-    }));
     // The page Send feedback or Ask for help was opened from (help_desk.rs).
     let mut came_from = use_context_provider(|| {
         help_desk::CameFrom(Signal::new(
@@ -495,6 +489,19 @@ fn Shell() -> Element {
     };
     #[cfg(not(feature = "native"))]
     let (page_waits, grown_up_check) = (false, rsx! {});
+    // A link changes the page inside the app, which a browser says nothing
+    // about: focus goes to the new page, so a screen reader reads it and Tab
+    // goes on from there. Not on the first load, nor for a new fragment. A
+    // page behind the grown-up check gets it once the check is answered:
+    // until then it stays in the check's own field.
+    let mut on_page = use_signal(|| page_of(&route));
+    use_effect(use_reactive!(|(route, page_waits)| {
+        let page = page_of(&route);
+        if !page_waits && *on_page.peek() != page {
+            on_page.set(page);
+            refocus(main_content);
+        }
+    }));
     // The runway bar (src/health.rs) is behind its flag, and never shows to
     // a learner in a session: the explainer and its link are for grown-ups,
     // and a session has no way out of practice (decision 0007 item 5).

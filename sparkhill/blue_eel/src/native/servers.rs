@@ -126,7 +126,10 @@ fn client() -> Option<&'static Client> {
     static CLIENT: OnceLock<Option<Client>> = OnceLock::new();
     CLIENT
         .get_or_init(|| {
-            Client::builder()
+            let builder = Client::builder();
+            #[cfg(target_os = "android")]
+            let builder = builder.tls_certs_only(androids_certificates());
+            builder
                 // Only a test's pretend servers are ever anything else.
                 .https_only(!cfg!(test))
                 .redirect(Policy::none())
@@ -138,6 +141,30 @@ fn client() -> Option<&'static Client> {
                 .ok()
         })
         .as_ref()
+}
+
+/// The website certificates Android trusts, from the files it keeps them in:
+/// the ones Google updates, or the ones an older Android came with.
+/// `reqwest` would ask Android's own code, which it can only do after a call
+/// that is `unsafe`. With none, nothing is trusted and nothing is sent.
+#[cfg(target_os = "android")]
+fn androids_certificates() -> Vec<reqwest::Certificate> {
+    let folders = [
+        "/apex/com.android.conscrypt/cacerts",
+        "/system/etc/security/cacerts",
+    ];
+    let read = |folder| {
+        let files = std::fs::read_dir(folder).into_iter().flatten().flatten();
+        files
+            .filter_map(|file| std::fs::read(file.path()).ok())
+            .filter_map(|text| reqwest::Certificate::from_pem(&text).ok())
+            .collect::<Vec<_>>()
+    };
+    folders
+        .into_iter()
+        .map(read)
+        .find(|found| !found.is_empty())
+        .unwrap_or_default()
 }
 
 /// Where a test sends what is meant for a server: the address on this
