@@ -1,23 +1,28 @@
 # Cued
 
-Cued is a planned watchlist two people share. Jim, 2026-12-17:
-"Anytime I hear of a new movie or book I want to add it to a watchlist that
-my wife and I can share. The other can approve it as a save for us content
-and then I won't watch in my own. We can also store things we have watched
-so we know which seasons we still need to watch."
+Cued is a planned watchlist app for two people who watch together. Each
+keeps their own list of movies and shows and their own record of what
+they watched, shares both with one partner, and gets an Up next section
+worked out only from what they have already watched.
 
-The pact: when one of you adds a movie, show or book and the other agrees
-it's one to save for the two of you, neither watches (or reads) it alone.
-The list also remembers what you have finished, down to the season.
+Jim, 2026-12-17: "Anytime I hear of a new movie or book I want to add it
+to a watchlist that my wife and I can share. The other can approve it as
+a save for us content and then I won't watch in my own. We can also store
+things we have watched so we know which seasons we still need to watch."
+On 2026-12-30 he answered an interview that turned this into
+[the MVP plan](docs/plans/2026-12-mvp.md).
 
 Nothing is built yet. This folder holds the project's place in the repo:
 
 - [Mission](docs/mission.md) and [roadmap](docs/roadmap.md)
+- [The MVP plan](docs/plans/2026-12-mvp.md): what the first release does
+  and the phases that build it
+- [Decisions](docs/decisions/)
 - [Watchlist](watchlist/): the first titles, as files, starting with
-  pirate shows and the James Bond films (Jim, 2026-12-18)
+  pirate shows and the James Bond films (Jim, 2026-12-18); test data for
+  the build
 - [User guide](docs/user/README.md)
-- [Issues](issues/): the open questions, starting with an interview with Jim
-- Decisions go in `docs/decisions/` once the first one is made.
+- [Issues](issues/README.md): the to-dos of the MVP
 
 "Cued" is the name Jim picked on 2026-12-19; see its [name check](docs/names/cued.md)
 and the [free apps that already exist](docs/prior-art.md).

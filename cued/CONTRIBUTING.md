@@ -20,8 +20,8 @@ file for a new group, in the format in
 
 ## Before building anything
 
-Work the open questions in [issues/](issues/) first, starting with the
-interview with Jim. Two rules hold for every answer:
+Read [the MVP plan](docs/plans/2026-12-mvp.md) and work its to-dos in
+[issues/](issues/README.md) in order. Two rules hold throughout:
 
 - **User trust first** ([user trust](../standards/docs/user-trust.md)):
   what two people watch and read is personal. No tracking, no ads, and no

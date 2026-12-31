@@ -2,9 +2,10 @@
 
 ## Who it's for
 
-Couples, roommates and friends who keep saying "we should watch that". Cued
-will be one shared list for the movies, shows and books you want to
-enjoy together, with a promise not to start them without each other.
+Two people who keep saying "we should watch that". Cued
+will be a watchlist each for the movies and shows you want to
+watch, shared with each other, with a mark for the ones to save for
+together.
 
 ## Getting started
 

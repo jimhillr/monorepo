@@ -27,6 +27,6 @@ app's own store listing, not from trying them.
   couple apps tracks seasons. Big trackers such as TV Time and Trakt track
   episodes well but are built for one person, not a pair.
 - **Worth asking Jim:** try WeWatch Together for a week first? If it does
-  the job, Cued may not need building. The interview issue asks.
+  the job, Cued may not need building. Jim chose to build (2026-12-30).
 
 Sources: the App Store and AlternativeTo listings linked in the table.

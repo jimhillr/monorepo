@@ -1,36 +1,34 @@
 # Cued roadmap
 
-A placeholder (2026-12-19). The [mission](mission.md) is a first draft, and
-nothing is built. The work is tracked as issue files in
-[`../issues/`](../issues/).
+Nothing is built yet. Jim answered the interview on 2026-12-30, and the
+first release is planned in [the MVP plan](plans/2026-12-mvp.md). The work
+is tracked as issue files in [`../issues/`](../issues/README.md).
 
 ## Product roadmap
 
 ### Now
 
-- The first titles, as repo files: pirate shows and the James Bond films
-  ([watchlist](../watchlist/), Jim, 2026-12-18).
-- Interview Jim on its purpose and design
-  ([issue](../issues/interview-jim-on-purpose-and-design.md)).
-- Choose where title details (year, seasons, cover) come from
-  ([issue](../issues/choose-title-data-source.md)).
+- The MVP, in the plan's five phases: requirements, the rules and the
+  title catalog, your own list with Up next, partners (invite link, each
+  other's lists, suggestions, together-only), and what makes it safe to
+  open to anyone with a jimhillr account.
 
 ### Next
 
-- Write `docs/requirements.md` from the answers, with Jim's approval.
-- A first slice: two people sign in, share one list, add a title,
-  "save it for us", and tick off seasons.
+- A second source for film details and posters, if one's terms allow it
+  ([decision 0001](decisions/0001-title-data-from-tvmaze-and-wikidata.md)).
+- Telling you outside the app when your partner suggests a title.
 
 ### Later
 
-- Books beside movies and shows; "where to watch" links; more than two
-  people on a list.
+- Books beside movies and shows; "where to watch" links; sharing with
+  more than one person; titles only you can see.
 
 ## Technical roadmap
 
-Nothing is chosen yet. Follow the repo's defaults: a Rust web app on
-Cloudflare at `<name>.jimhillr.com`, sign-in through the shared jimhillr
-account, data in files before any database
-([files before databases](../../AGENTS.md)), and a cost estimate now, at
-5x and at 100x before the first deploy
-([cost at scale](../../standards/docs/cost.md)).
+The repo's defaults, as the plan's
+[How it is built](plans/2026-12-mvp.md#how-it-is-built) lays out: a Rust
+(Dioxus) web app at `cued.jimhillr.com`, a Rust Worker on Cloudflare with
+Cued's own D1 database, sign-in through the shared jimhillr account, and
+title data from TVmaze and Wikidata kept in our own copy. Cost now, at 5x
+and at 100x is in the plan.

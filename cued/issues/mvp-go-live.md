@@ -1,0 +1,11 @@
+---
+kind: todo
+priority: priority
+tags: [agent-generated]
+epic: "Cued MVP / Phase 5: Safe to open"
+order: 140
+blocked_by: [cued/issues/mvp-privacy-export-delete.md, cued/issues/mvp-limits-and-agreement.md]
+added: 2026-12-31
+---
+
+Put Cued live at `cued.jimhillr.com`: the host as code ([subdomains](../../standards/docs/subdomains.md), [infra](../../infra/AGENTS.md)), the Worker, database and deploy from `main` ([deploy](../../deploy/AGENTS.md)), production evals for every `must` requirement, and the live checks (headers, CSP, TLS). Then move `phase` to `preview` in [project.toml](../docs/project.toml) in a `needs-human` PR that lists gates PH-301 to PH-307 with their evidence ([product lifecycle](../../standards/docs/product-lifecycle.md#building-to-preview-the-first-real-users)); Jim approves that move. Delete the [starter watchlist files](../watchlist/) once Jim has added them to his own list in the app.
