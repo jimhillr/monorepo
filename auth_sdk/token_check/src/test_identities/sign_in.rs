@@ -139,8 +139,16 @@ impl SignIns {
     }
 }
 
+/// Whether `url` is a native app's own: its listener on `127.0.0.1`, or a
+/// scheme named after a domain, as RFC 8252 asks of a tablet's app.
 fn on_this_device(url: &str) -> bool {
-    url.strip_prefix("http://127.0.0.1:")
+    let scheme = url.split_once("://").map_or("", |(scheme, _)| scheme);
+    let own = scheme.split('.').count() > 2
+        && scheme
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'.');
+    own || url
+        .strip_prefix("http://127.0.0.1:")
         .is_some_and(|rest| rest.starts_with(|c: char| c.is_ascii_digit()))
 }
 

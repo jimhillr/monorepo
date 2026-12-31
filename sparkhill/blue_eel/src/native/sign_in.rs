@@ -9,6 +9,8 @@
 //! **Tokens stay in memory**, here between two loads and then in the app
 //! above, as on the website. Nothing about a sign-in is kept or logged.
 //!
+//! On Android the browser comes back another way: `app_link.rs`.
+//!
 //! **The browser forgets them at once.** Auth0 would keep the person signed
 //! in there, for whoever uses that browser next. The website signs it out
 //! when they sign out; the app has no page to send it from, and opening one
@@ -17,6 +19,8 @@
 //! (`sign_out_browser`), and signing out of the app is forgetting them.
 
 use super::answers::Answer;
+#[cfg(target_os = "android")]
+use super::app_link;
 use super::grown_up_check::Check;
 use super::kept_file::Kept;
 use crate::kept::add;
@@ -26,6 +30,8 @@ use dioxus::prelude::*;
 use serde_json::{Value, json};
 use std::cell::RefCell;
 use std::rc::Rc;
+#[cfg(any(target_os = "android", test))]
+use tokio::sync::mpsc::UnboundedSender;
 use tokio::task::AbortHandle;
 
 /// The app's sign-ins, for as long as it is open.
@@ -43,6 +49,9 @@ struct Now {
     waiting: Option<AbortHandle>,
     /// What the last one left for the next `session.boot`, once.
     left: Option<Value>,
+    /// Where that sign-in hears what the app is opened with.
+    #[cfg(any(target_os = "android", test))]
+    back: Option<UnboundedSender<String>>,
 }
 
 impl SignIns {
@@ -89,7 +98,7 @@ impl SignIns {
             return "ok".into();
         }
         // On a thread of its own: a browser may take a while to open.
-        let signing_in = tokio::spawn(browser::sign_in());
+        let signing_in = self.start();
         let waiting = Some(signing_in.abort_handle());
         if let Some(before) = std::mem::replace(&mut self.now.borrow_mut().waiting, waiting) {
             before.abort();
@@ -105,6 +114,40 @@ impl SignIns {
         "ok".into()
     }
 
+    #[cfg(not(target_os = "android"))]
+    fn start(&self) -> Started {
+        tokio::spawn(browser::sign_in())
+    }
+
+    /// The window opens the browser, and there is no way to it from another
+    /// thread, so the sign-in asks for that from there.
+    #[cfg(target_os = "android")]
+    fn start(&self) -> Started {
+        let (ways, ends) = app_link::ways();
+        self.now.borrow_mut().back = Some(ends.back);
+        let now = self.now.clone();
+        // With nothing to hear from any more, the sign-in ends and says so.
+        app_link::open_each(ends.to_open, move || now.borrow_mut().back = None);
+        tokio::spawn(app_link::sign_in(ways))
+    }
+
+    /// Hands `address`, which the app was opened with, to the sign-in that
+    /// waits, and says whether one does.
+    #[cfg(any(target_os = "android", test))]
+    pub fn came_back(&self, address: &str) -> bool {
+        let now = self.now.borrow();
+        let back = now.back.as_ref();
+        back.is_some_and(|back| back.send(address.to_owned()).is_ok())
+    }
+
+    /// Says that the sign-in someone came back from can't be finished here.
+    #[cfg(any(target_os = "android", test))]
+    pub fn started_elsewhere(&self) {
+        let left = left(Err(AuthError::CsrfValidationFailed), "/".into());
+        self.now.borrow_mut().left = left;
+        self.load_again(false);
+    }
+
     /// Loads the app again, as a browser loads the website's start page.
     fn load_again(&self, signed_in: bool) {
         self.check.starts_again(signed_in);
@@ -113,30 +156,54 @@ impl SignIns {
     }
 }
 
+/// A sign-in the browser is busy with.
+type Started = tokio::task::JoinHandle<Result<SignedIn, AuthError>>;
+
 /// Signing in through the system's browser.
-#[cfg(not(any(target_os = "android", target_os = "ios")))]
-mod browser {
+#[cfg_attr(target_os = "ios", allow(dead_code))]
+pub(super) mod browser {
+    use super::super::servers::PRETENDS;
     use crate::learner_session::{AUDIENCE, AUTH0_DOMAIN, CLIENT_ID, SCOPE};
+    use auth_sdk::native::Ask;
+    #[cfg(not(target_os = "android"))]
+    use auth_sdk::native::SignedIn;
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     use auth_sdk::native::loopback::{self, LoopbackConfig};
-    use auth_sdk::native::{Ask, SignedIn};
     use auth_sdk::provider::{AuthError, ProviderConfig};
     use std::time::Duration;
 
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     pub async fn sign_in() -> Result<SignedIn, AuthError> {
-        loopback::sign_in_with(config()?, &asks(), loopback::open_system_browser).await
+        let ways = LoopbackConfig {
+            ask: asks(),
+            sign_out_browser: true,
+            ..LoopbackConfig::default()
+        };
+        loopback::sign_in_with(config()?, &ways, loopback::open_system_browser).await
+    }
+
+    /// Signing in on an iPad waits for its own way back from the browser
+    /// (`../../../issues/native-2-ipad-sign-in.md`): iPadOS stops an app that
+    /// isn't on screen, so it might never hear an answer on this device's own
+    /// address. Until then the app says that sign-in didn't finish, with this
+    /// code.
+    #[cfg(target_os = "ios")]
+    pub async fn sign_in() -> Result<SignedIn, AuthError> {
+        Err(AuthError::AuthorizationDenied("not_on_ipad_yet".into()))
     }
 
     /// Whose sign-in, and where: the website's own Auth0 application, which
     /// may also return to this device (`installed_too` in the `infra` auth0
     /// stack).
-    fn config() -> Result<ProviderConfig, AuthError> {
-        #[cfg_attr(not(test), allow(unused_mut))]
+    pub fn config() -> Result<ProviderConfig, AuthError> {
         let mut config = ProviderConfig::auth0(AUTH0_DOMAIN, CLIENT_ID, "")?;
-        // A test never reaches the real one.
-        #[cfg(test)]
-        {
-            let pretend = std::env::var("BLUE_EEL_TEST_TENANT");
-            config.issuer_url = Some(pretend.unwrap_or_else(|_| "http://127.0.0.1:9/".to_owned()));
+        if PRETENDS {
+            match std::env::var("BLUE_EEL_TEST_TENANT") {
+                Ok(pretend) => config.issuer_url = Some(pretend),
+                // A test never reaches the real one.
+                Err(_) if cfg!(test) => config.issuer_url = Some("http://127.0.0.1:9/".to_owned()),
+                Err(_) => {}
+            }
         }
         Ok(config)
     }
@@ -145,37 +212,13 @@ mod browser {
     /// (`learner_session::authorize_base`): only who they are, for the API
     /// Worker, and the password or passkey again every time (decision 0006
     /// item 4).
-    pub fn asks() -> LoopbackConfig {
-        LoopbackConfig {
-            ask: Ask {
-                scopes: vec![SCOPE.to_owned()],
-                audience: Some(AUDIENCE.to_owned()),
-                max_age: Some(Duration::ZERO),
-                sign_in_again: true,
-            },
-            sign_out_browser: true,
-            ..LoopbackConfig::default()
+    pub fn asks() -> Ask {
+        Ask {
+            scopes: vec![SCOPE.to_owned()],
+            audience: Some(AUDIENCE.to_owned()),
+            max_age: Some(Duration::ZERO),
+            sign_in_again: true,
         }
-    }
-}
-
-/// Signing in on a tablet waits for its own way back from the browser
-/// (`../../../issues/native-2-android-sign-in.md` and
-/// `../../../issues/native-2-ipad-sign-in.md`): a tablet's app can't be sure
-/// of staying awake to hear an answer on this device's own address. Until
-/// then the app says that sign-in didn't finish, with this code.
-#[cfg(any(target_os = "android", target_os = "ios"))]
-mod browser {
-    use auth_sdk::native::SignedIn;
-    use auth_sdk::provider::AuthError;
-
-    pub async fn sign_in() -> Result<SignedIn, AuthError> {
-        let code = if cfg!(target_os = "ios") {
-            "not_on_ipad_yet"
-        } else {
-            "not_on_android_yet"
-        };
-        Err(AuthError::AuthorizationDenied(code.into()))
     }
 }
 
@@ -250,15 +293,13 @@ mod tests {
     #[test]
     fn it_asks_for_what_the_website_asks_for() {
         let website = authorize_base("");
-        let asks = browser::asks();
-        let asked = asks.ask;
+        let asked = browser::asks();
         assert_eq!(asked.scopes, ["openid"]);
         assert!(website.contains("&scope=openid&"));
         assert_eq!(asked.audience.as_deref(), Some(AUDIENCE));
         assert!(asked.sign_in_again && website.contains("&prompt=login&"));
         assert_eq!(asked.max_age, Some(Duration::ZERO));
         assert!(website.ends_with("&max_age=0"));
-        assert!(asks.sign_out_browser);
     }
 
     #[test]

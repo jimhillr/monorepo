@@ -20,6 +20,11 @@ include!(concat!(env!("OUT_DIR"), "/servers.rs"));
 const CONNECT: Duration = Duration::from_secs(15);
 const READ: Duration = Duration::from_secs(60);
 
+/// Whether pretend servers may stand in for the real ones: in a test, and in
+/// an Android app built for the emulator, which its test tells where they
+/// are (`../../tests/android_tablet/servers.rs`). Never in a release.
+pub const PRETENDS: bool = cfg!(any(test, all(target_os = "android", debug_assertions)));
+
 /// One request to one of Blue Eel's servers.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Request {
@@ -34,8 +39,7 @@ pub struct Request {
 /// is no connection or the address is not one of Blue Eel's.
 pub async fn send(request: Request) -> Option<(u16, String)> {
     let url = ours(&request.url)?;
-    #[cfg(test)]
-    let url = pretend(url)?;
+    let url = if PRETENDS { pretend(url)? } else { url };
     exchange(url, request).await
 }
 
@@ -53,8 +57,9 @@ async fn exchange(url: Url, request: Request) -> Option<(u16, String)> {
     }
     // Cloudflare says where a request is from; a test's Worker is told here,
     // the one country `../../authz/consent.toml` opens.
-    #[cfg(test)]
-    let sending = sending.header("cf-ipcountry", "US");
+    if PRETENDS {
+        sending = sending.header("cf-ipcountry", "US");
+    }
     let answer = sending.send().await.ok()?;
     let status = answer.status().as_u16();
     Some((status, answer.text().await.ok()?))
@@ -131,7 +136,7 @@ fn client() -> Option<&'static Client> {
             let builder = builder.tls_certs_only(androids_certificates());
             builder
                 // Only a test's pretend servers are ever anything else.
-                .https_only(!cfg!(test))
+                .https_only(!PRETENDS)
                 .redirect(Policy::none())
                 .referer(false)
                 .connect_timeout(CONNECT)
@@ -169,10 +174,12 @@ fn androids_certificates() -> Vec<reqwest::Certificate> {
 
 /// Where a test sends what is meant for a server: the address on this
 /// device in the file `BLUE_EEL_TEST_SERVERS` names, or nowhere. A test
-/// never reaches the real servers.
-#[cfg(test)]
+/// here never reaches the real servers; the emulator's app does until its
+/// test names others.
 fn pretend(url: Url) -> Option<Url> {
-    let file = std::env::var("BLUE_EEL_TEST_SERVERS").ok()?;
+    let Ok(file) = std::env::var("BLUE_EEL_TEST_SERVERS") else {
+        return (!cfg!(test)).then_some(url);
+    };
     let mut there = Url::parse(&std::fs::read_to_string(file).ok()?).ok()?;
     there.set_path(url.path());
     there.set_query(url.query());

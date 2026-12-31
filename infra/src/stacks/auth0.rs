@@ -15,7 +15,7 @@
 //! credentials come from the environment (`AUTH0_DOMAIN`, `AUTH0_CLIENT_ID`,
 //! `AUTH0_CLIENT_SECRET`), never from this code.
 
-use crate::constructs::{EdgeSignIn, ManagementApi, NativeApp, WebApp};
+use crate::constructs::{EdgeSignIn, ManagementApi, WebApp};
 use crate::synth::Synth;
 use crate::tfschema::auth0::{
     BuildAction, BuildAction_SupportedTriggers, BuildClient, BuildProviderAuth0,
@@ -300,11 +300,11 @@ fn add_management_api(stack: &mut terrars::Stack, api: &ManagementApi) {
             .map(|o| format!("{o}{}", app.callback_path))
             .collect();
         let mut logout_urls = app.origins.clone();
-        if app.installed {
+        if let Some(itself) = &app.installed {
             // INFR-006's one exception: back to the device itself, where
             // only the app that started the sign-in can finish it (PKCE).
-            callbacks.extend(NativeApp::callbacks());
-            logout_urls.extend(NativeApp::logout_urls());
+            callbacks.extend(itself.callbacks());
+            logout_urls.extend(itself.logout_urls());
         }
         let client = BuildClient {
             tf_id: format!("{}_product", api.project),
@@ -439,7 +439,7 @@ fn add_email_action(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::constructs::Auth0App;
+    use crate::constructs::{Auth0App, NativeApp};
     use serde_json::json;
 
     fn cookbook() -> WebApp {
@@ -693,7 +693,7 @@ mod tests {
     fn a_native_app_returns_only_to_itself_on_the_device() -> anyhow::Result<()> {
         let api = blue_eel_manage()
             .product_app("Blue Eel", &["https://blue-eel.example.dev/"])
-            .installed_too();
+            .installed_too("com.example.app");
         let synth = synth(&[], &[api], &[])?;
         let client = &synth.json["resource"]["auth0_client"]["blue_eel_product"];
         assert_eq!(client["grant_types"], json!(["authorization_code"]));
@@ -705,6 +705,7 @@ mod tests {
                 "http://127.0.0.1:53683/callback",
                 "http://127.0.0.1:53684/callback",
                 "http://127.0.0.1:53685/callback",
+                "com.example.app://callback",
             ])
         );
         assert_eq!(
@@ -715,6 +716,7 @@ mod tests {
                 "http://127.0.0.1:53683/signed-in",
                 "http://127.0.0.1:53684/signed-in",
                 "http://127.0.0.1:53685/signed-in",
+                "com.example.app://signed-in",
             ])
         );
         // No page on the device may call Auth0 with it.

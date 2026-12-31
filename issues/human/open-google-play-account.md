@@ -2,7 +2,7 @@
 id: HUM-3NTP
 project: sparkhill
 added: 2026-12-24
-blocked: "waiting on Android sign-in (sparkhill native-2-android-sign-in): the app passed its exit test on an emulator"
+blocked: "waiting on the first real sign-in on an Android tablet (sparkhill native-1-first-real-sign-in): the app passed its exit test on an emulator"
 unblocks: sparkhill native-2-release-lane
 runbook: standards/docs/runbooks/open-google-play-account.md
 ---

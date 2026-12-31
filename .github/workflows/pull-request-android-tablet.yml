@@ -8,6 +8,9 @@
 # and they have both. It has no schedule: those belong on our own job runner,
 # which has neither yet (sparkhill/issues/native-2-android-weekly.md).
 #
+# A grown-up signs in to a stand-in for Auth0 there, and to Blue Eel's API
+# Worker under `wrangler dev`, both on the runner.
+#
 # A run takes about half an hour, so only a pull request that changes the
 # native app's own files runs it. Standard runners are free on this public
 # repo. If it goes private, a run costs about $0.18 ($0.006 a minute).
@@ -25,6 +28,7 @@ name: Android tablet
       - 'sparkhill/blue_eel/src/native.rs'
       - 'sparkhill/blue_eel/src/native/**'
       - '!sparkhill/blue_eel/src/native/window_test/**'
+      - 'sparkhill/blue_eel/src/native/window_test/worker.rs'
       - '.github/workflows/pull-request-android-tablet.yml'
   workflow_dispatch:
 
@@ -61,7 +65,7 @@ jobs:
       - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
         with:
           working_directory: sparkhill/blue_eel
-          install_args: rust cargo-binstall cargo:dioxus-cli
+          install_args: rust cargo-binstall cargo:dioxus-cli node npm:wrangler cargo:worker-build
 
       - name: Let the emulator use KVM
         run: |

@@ -4,6 +4,7 @@
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use super::sign_in::{Answer, SignIns};
@@ -48,7 +49,7 @@ impl TestTenant {
         let jwks = key.jwks();
         let sign_ins = SignIns::new(&issuer, key.clone());
         let account = dir.join(ACCOUNT_FILE);
-        std::thread::spawn(move || serve(&listener, &jwks, sign_ins, &account));
+        std::thread::spawn(move || serve(&listener, jwks, sign_ins, account));
         Ok(Self {
             dir: dir.to_owned(),
             key,
@@ -115,38 +116,51 @@ impl TestTenant {
 }
 
 /// Answers the JWKS at its path, the sign-in at its own ones and 404
-/// elsewhere, one connection at a time.
-fn serve(listener: &TcpListener, jwks: &str, mut sign_ins: SignIns, account: &Path) {
+/// elsewhere. Each connection has a thread: a browser opens some early and
+/// may never use them.
+fn serve(listener: &TcpListener, jwks: String, sign_ins: SignIns, account: PathBuf) {
+    let shared = Arc::new((jwks, Mutex::new(sign_ins), account));
     for mut stream in listener.incoming().flatten() {
-        let request = read(&mut stream);
-        let (head, body) = request.split_once("\r\n\r\n").unwrap_or((&request, ""));
-        let mut line = head.split_whitespace();
-        let (method, target) = (line.next().unwrap_or(""), line.next().unwrap_or(""));
-        let account = std::fs::read_to_string(account).ok();
-        let answer = if target == "/.well-known/jwks.json" {
-            Some(Answer::Json("200 OK", jwks.to_owned()))
-        } else {
-            sign_ins.answer(method, target, body, account)
-        };
-        let (status, body, to) = match answer {
-            Some(Answer::Json(status, body)) => (status, body, String::new()),
-            Some(Answer::Redirect(to)) => {
-                ("302 Found", String::new(), format!("Location: {to}\r\n"))
+        let shared = shared.clone();
+        std::thread::spawn(move || {
+            let request = read(&mut stream);
+            // Anything said to a browser that asked nothing would be its
+            // answer to what it asks next.
+            if !request.is_empty() {
+                let (jwks, sign_ins, account) = &*shared;
+                let response = respond(&request, jwks, sign_ins, account);
+                let _ = stream.write_all(response.as_bytes());
             }
-            None => ("404 Not Found", "{}".to_owned(), String::new()),
-        };
-        let response = format!(
-            "HTTP/1.1 {status}\r\n{to}Content-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
-            body.len()
-        );
-        let _ = stream.write_all(response.as_bytes());
+        });
     }
 }
 
-/// One request, whole. A connection that sends nothing is let go, so a
-/// browser's early one doesn't hold up the rest.
+fn respond(request: &str, jwks: &str, sign_ins: &Mutex<SignIns>, account: &Path) -> String {
+    let (head, body) = request.split_once("\r\n\r\n").unwrap_or((request, ""));
+    let mut line = head.split_whitespace();
+    let (method, target) = (line.next().unwrap_or(""), line.next().unwrap_or(""));
+    let account = std::fs::read_to_string(account).ok();
+    let answer = if target == "/.well-known/jwks.json" {
+        Some(Answer::Json("200 OK", jwks.to_owned()))
+    } else {
+        let mut sign_ins = sign_ins.lock().unwrap_or_else(PoisonError::into_inner);
+        sign_ins.answer(method, target, body, account)
+    };
+    let (status, body, to) = match answer {
+        Some(Answer::Json(status, body)) => (status, body, String::new()),
+        Some(Answer::Redirect(to)) => ("302 Found", String::new(), format!("Location: {to}\r\n")),
+        None => ("404 Not Found", "{}".to_owned(), String::new()),
+    };
+    format!(
+        "HTTP/1.1 {status}\r\n{to}Content-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        body.len()
+    )
+}
+
+/// One request, whole, or nothing from a connection that asks nothing for
+/// a while.
 fn read(stream: &mut TcpStream) -> String {
-    let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(30)));
     let mut raw = Vec::new();
     let mut buf = [0u8; 4096];
     loop {

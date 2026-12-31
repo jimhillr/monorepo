@@ -165,14 +165,14 @@ impl Page {
         Err(format!("the page never felt a touch at {at:?}").into())
     }
 
-    /// Touches the button or link named `name`, once it is there, ready and
-    /// still. A page can still move under a finger on a slow tablet, so,
+    /// Touches the button, link or label named `name`, once it is there,
+    /// ready and still. A page can still move under a finger on a slow tablet, so,
     /// as a person would, it touches again when the button felt nothing.
     pub fn press(&mut self, hands: &impl Hands, name: &str) -> Worked {
         let place = self.place(hands)?;
         let find = format!(
             "if ([...document.querySelectorAll('link[rel=stylesheet]')].some((l) => !l.sheet)) return null; \
-             const named = [...document.querySelectorAll('main button, main a')].find((e) => \
+             const named = [...document.querySelectorAll('main button, main a, main label')].find((e) => \
              !e.disabled && (e.getAttribute('aria-label') || e.innerText).trim().split('\\n')[0] === {name:?}); \
              if (!named) return null; \
              named.scrollIntoView({{ block: 'center' }}); \
@@ -231,6 +231,13 @@ impl Page {
         self.run(&format!(
             "const link = document.createElement('a'); link.href = {address:?}; \
              document.body.append(link); link.click(); link.remove(); return null;"
+        ))
+    }
+
+    /// Presses what `selector` finds, once it is there.
+    pub fn follow(&mut self, selector: &str) -> Worked {
+        self.until(&format!(
+            "const found = document.querySelector({selector:?}); found?.click(); return !!found;"
         ))
     }
 

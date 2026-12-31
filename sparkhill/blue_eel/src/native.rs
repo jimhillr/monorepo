@@ -4,7 +4,11 @@
 //! loads is in the program (`native/files.rs`).
 
 pub mod answers;
+#[cfg(any(target_os = "android", test))]
+pub mod app_link;
 pub mod back;
+#[cfg(any(target_os = "android", test))]
+pub mod chosen_files;
 #[cfg(feature = "driven")]
 pub mod driven;
 mod files;

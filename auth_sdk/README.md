@@ -30,8 +30,15 @@ What works today:
   `webbrowser` crate's `hardened` feature off: with it an app that also
   opens `mailto:` links no longer can. `open_system_browser` refuses
   anything but `http` and `https` itself.
-  Mobile apps receive the callback through a custom URL scheme themselves
-  for now ([plan](docs/plans/2026-11-native-sign-in.md)).
+- **Phones and tablets**: `native::app_link::sign_in_with` does the whole
+  sign-in through an address of the app's own (`com.example.app://callback`).
+  The app gives it two things: a way to open the system's browser, and each
+  address the system opens the app with. It passes over any address that
+  doesn't carry this sign-in's `state`, since any app or page can open one,
+  and it can sign the browser out as above. The address must be an Allowed
+  Callback URL and, for signing the browser out, `AppLink::signed_in` an
+  Allowed Logout URL. Blue Eel's Android app uses it
+  (`sparkhill/blue_eel/src/native/app_link.rs`).
 
 Both share `flow`, which holds every security check (PKCE, `state`, a required
 ID token and its nonce), so it is tested natively with `cargo test`. The

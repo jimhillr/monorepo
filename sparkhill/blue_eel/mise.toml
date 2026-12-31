@@ -163,8 +163,10 @@ echo no | "$tools/avdmanager" create avd --force --name blue_eel_tablet --packag
 config=$ANDROID_AVD_HOME/blue_eel_tablet.avd/config.ini
 sed -i "/^hw.lcd/d" "$config"
 printf "hw.lcd.width=1280\nhw.lcd.height=800\nhw.lcd.density=160\n" >>"$config"
-# Built first, so nothing slows the tablet down once it is on.
+# Built first, so nothing slows the tablet down once it is on: the test, and
+# the API Worker someone signs in to.
 cargo test --test android_tablet --no-run
+(cd ../blue_eel_manage_worker && worker-build --release)
 "$ANDROID_HOME/emulator/emulator" -avd blue_eel_tablet -no-window -no-audio -no-boot-anim \
   -no-snapshot -no-metrics -gpu swiftshader_indirect -memory 4096 >target/android-emulator.log 2>&1 &
 emulator=$!

@@ -77,6 +77,11 @@ So most of the work is shared with the browser flow. Only "open a URL" and
   shared tablet the browser must not stay signed in to Auth0. The browser's
   tab is held until the code is used, then sent to `/v2/logout`, which
   returns it to `/signed-in` on the same port.
+- **An app link does the mobile half once** (2026-12-30, for Blue Eel on
+  Android): `native::app_link` opens the browser and waits for the app's own
+  address, passing over any without this sign-in's `state`. The app brings
+  only the two system calls. It waits without a timeout, for the reason
+  above, and an app gives up by dropping it.
 - **Tokens stay in memory** until phase 6. Staying signed in across
   restarts needs a refresh token in the OS keychain, which is its own
   decision (scopes, storage, revocation).
@@ -94,6 +99,7 @@ Each phase is an issue file with the `Native sign-in` epic.
 | 4 | cahokia desktop Login button signs in | cahokia/desktop | done: `cahokia/desktop/src/auth.rs`, client ID from phase 3 |
 | 5 | cahokia mobile Login with a custom URL scheme | cahokia/mobile | done for iOS: `cahokia/mobile/src/auth.rs`, client ID from phase 3 |
 | 5b | Android hands the callback URL to the app | cahokia/mobile | [native-sign-in-phase-5b-android-callback.md](../../../cahokia/mobile/issues/native-sign-in-phase-5b-android-callback.md) |
+| 5c | Blue Eel on Android signs in with a shared `native::app_link` | auth_sdk, sparkhill | done: `sparkhill/blue_eel/src/native/app_link.rs`; 5b can use the same |
 | 6 | Stay signed in: refresh token in the OS keychain | auth_sdk | [native-sign-in-phase-6-stay-signed-in.md](../../issues/native-sign-in-phase-6-stay-signed-in.md) |
 
 Phase 3 is a credential change (a new Auth0 application and its grants), so

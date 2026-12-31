@@ -11,9 +11,15 @@ mod built;
 mod devtools;
 #[path = "../tablet/page.rs"]
 mod page;
+mod servers;
+mod signed_in;
 mod tablet;
+#[allow(dead_code, reason = "only the window's test asks the account service")]
+#[path = "../../src/native/window_test/worker.rs"]
+mod worker;
 
 use page::Page;
+use servers::Servers;
 use std::error::Error;
 use std::time::Duration;
 use tablet::Tablet;
@@ -34,9 +40,25 @@ fn the_built_app_asks_for_nothing_else_and_is_never_backed_up() -> Worked {
 #[ignore = "needs an emulator; `mise run android:tablet` starts it"]
 fn a_learner_uses_it_on_a_tablet() -> Worked {
     let tablet = Tablet::with_blue_eel()?;
-    let used = use_it(&tablet);
-    // Whatever went wrong, what was on screen and what Android said of it.
-    tablet.picture("at-the-end")?;
+    worked(&tablet, "at-the-end", use_it(&tablet))
+}
+
+#[test]
+#[ignore = "needs an emulator; `mise run android:tablet` starts it"]
+fn a_grown_up_signs_in_with_the_tablets_browser() -> Worked {
+    let servers = Servers::start()?;
+    let tablet = Tablet::with_blue_eel()?;
+    servers.serve(&tablet)?;
+    let used = signed_in::use_it(&tablet, &servers);
+    if used.is_err() {
+        eprintln!("The Worker:\n{}", servers.log());
+    }
+    worked(&tablet, "signed-in-at-the-end", used)
+}
+
+/// Whatever went wrong, what was on screen and what Android said of it.
+fn worked(tablet: &Tablet, picture: &str, used: Worked) -> Worked {
+    tablet.picture(picture)?;
     let crashes = tablet.crashes()?;
     if let Err(e) = &used {
         eprintln!("{e}\n{}\nCrashes:\n{crashes}", tablet.what_happened());

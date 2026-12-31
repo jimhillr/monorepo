@@ -207,15 +207,21 @@ pub struct ProductApp {
     /// The path on each origin that Auth0 sends people back to, `/` unless
     /// [`ManagementApi::signing_in_at`] says otherwise.
     pub callback_path: String,
-    /// Whether the product also has an app to install, which signs people in
-    /// with this same application, back to [`NativeApp`]'s addresses.
-    pub installed: bool,
+    /// The product's app to install, if it has one, which signs people in
+    /// with this same application, back to its own addresses.
+    pub installed: Option<NativeApp>,
 }
 
-/// A product's app installed on a computer. The system's browser signs the
-/// person in and comes back to the app itself, listening on `127.0.0.1` for
-/// that one sign-in (RFC 8252, `auth_sdk`'s `native::loopback`).
-pub struct NativeApp;
+/// A product's app installed on a device. The system's browser signs the
+/// person in and comes back to the app itself (RFC 8252): on a computer it
+/// listens on `127.0.0.1` for that one sign-in (`auth_sdk`'s
+/// `native::loopback`), and a tablet opens it by an address of its own
+/// (`native::app_link`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NativeApp {
+    /// The scheme of that address, which is the app's identifier.
+    pub scheme: String,
+}
 
 impl NativeApp {
     /// The ports the app tries, in order: `DEFAULT_PORTS` in
@@ -223,18 +229,21 @@ impl NativeApp {
     pub const PORTS: [u16; 4] = [53682, 53683, 53684, 53685];
 
     /// Where the browser brings the sign-in back to.
-    pub fn callbacks() -> Vec<String> {
-        Self::addresses("/callback")
+    pub fn callbacks(&self) -> Vec<String> {
+        self.addresses("callback")
     }
 
     /// Where the browser ends up once it is signed out of Auth0 again.
-    pub fn logout_urls() -> Vec<String> {
-        Self::addresses("/signed-in")
+    pub fn logout_urls(&self) -> Vec<String> {
+        self.addresses("signed-in")
     }
 
-    fn addresses(path: &str) -> Vec<String> {
-        let address = |port| format!("http://127.0.0.1:{port}{path}");
-        Self::PORTS.map(address).to_vec()
+    fn addresses(&self, name: &str) -> Vec<String> {
+        let mut all = Self::PORTS
+            .map(|port| format!("http://127.0.0.1:{port}/{name}"))
+            .to_vec();
+        all.push(format!("{}://{name}", self.scheme));
+        all
     }
 }
 
@@ -318,7 +327,7 @@ impl ManagementApi {
                 .map(|o| o.trim_end_matches('/').to_string())
                 .collect(),
             callback_path: "/".to_string(),
-            installed: false,
+            installed: None,
         });
         self
     }
@@ -334,10 +343,13 @@ impl ManagementApi {
 
     /// Let the product's installed app sign adults in too, with the product
     /// app's own Auth0 application: the free plan has ten, all in use, and
-    /// both ask for the same thing and hold no secret.
-    pub fn installed_too(mut self) -> Self {
+    /// both ask for the same thing and hold no secret. `scheme` is the
+    /// app's identifier, which a tablet opens it by.
+    pub fn installed_too(mut self, scheme: &str) -> Self {
         if let Some(app) = &mut self.product_app {
-            app.installed = true;
+            app.installed = Some(NativeApp {
+                scheme: scheme.to_string(),
+            });
         }
         self
     }

@@ -26,7 +26,7 @@ not published):
 
 | Crate | Folder | For |
 | --- | --- | --- |
-| `auth_sdk` | `auth_sdk/` | Sign-in in the browser (`web::WebAuthProvider`) and on desktop (`native::loopback::sign_in`) |
+| `auth_sdk` | `auth_sdk/` | Sign-in in the browser (`web::WebAuthProvider`) on desktop (`native::loopback::sign_in`) and on phones and tablets (`native::app_link::sign_in_with`) |
 | `auth_sdk_token_check` | `auth_sdk/token_check/` | Checking an access token in a Worker |
 | `auth_sdk_authz` | `auth_sdk/authz/` | The role check, and appointed levels with the `levels` and `d1` features |
 | `auth_sdk_access_ui` | `auth_sdk/access_ui/` | The People and access page (`ui`) and its Worker half (`server`) |

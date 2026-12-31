@@ -311,6 +311,14 @@ pub(crate) fn require_id_token<T>(id_token: Option<T>) -> Result<T, AuthError> {
     })
 }
 
+/// Whether two addresses have the same scheme, host, port and path.
+pub(crate) fn same_place(a: &Url, b: &Url) -> bool {
+    a.scheme() == b.scheme()
+        && a.host_str() == b.host_str()
+        && a.port_or_known_default() == b.port_or_known_default()
+        && a.path() == b.path()
+}
+
 /// The `code` and `state` of an authorization callback URL.
 ///
 /// `redirect_url` is the redirect URI the sign-in was started with. The
@@ -331,11 +339,7 @@ pub fn parse_callback(
 ) -> Result<(String, String), AuthError> {
     let expected = Url::parse(redirect_url).map_err(|_| AuthError::ParseError)?;
     let callback = Url::parse(callback_url).map_err(|_| AuthError::ParseError)?;
-    if callback.scheme() != expected.scheme()
-        || callback.host_str() != expected.host_str()
-        || callback.port_or_known_default() != expected.port_or_known_default()
-        || callback.path() != expected.path()
-    {
+    if !same_place(&expected, &callback) {
         return Err(AuthError::CallbackMismatch(format!(
             "expected a callback to {}",
             expected.as_str().trim_end_matches('?')

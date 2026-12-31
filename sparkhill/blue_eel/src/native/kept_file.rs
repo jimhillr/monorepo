@@ -47,6 +47,12 @@ impl Kept {
         Kept(data.map(|data| data.join(FOLDER)))
     }
 
+    /// The folder itself.
+    #[cfg(any(target_os = "android", test))]
+    pub fn folder(&self) -> Option<&Path> {
+        self.0.as_deref()
+    }
+
     /// What the call `name` answers, once it is done; `None` when it isn't
     /// about what is kept, and the window answers it.
     pub fn answer(&self, name: &str, args: &[Value]) -> Option<Value> {

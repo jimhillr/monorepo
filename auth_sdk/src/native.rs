@@ -5,8 +5,8 @@
 //! This module is the platform-free half: start a sign-in, then finish it
 //! from the callback URL. On desktop, [`loopback`] does the rest: it opens
 //! the system browser and receives the callback on `127.0.0.1`. On mobile
-//! the callback comes back through a custom URL scheme, which is the app's
-//! job for now; see `docs/plans/2026-11-native-sign-in.md`.
+//! [`app_link`] does, with the app opening the browser and passing on the
+//! addresses it is opened with (`docs/plans/2026-11-native-sign-in.md`).
 //!
 //! ```no_run
 //! # async fn example() -> Result<(), auth_sdk::provider::AuthError> {
@@ -31,6 +31,7 @@
 //! # }
 //! ```
 
+pub mod app_link;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub mod loopback;
 

@@ -25,6 +25,7 @@ use std::time::{Duration, Instant};
 mod grown_up_check;
 mod servers;
 mod signed_in;
+mod tablet;
 mod worker;
 
 /// How long each thing on screen may take to appear.

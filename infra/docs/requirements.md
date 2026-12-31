@@ -74,8 +74,8 @@ aren't kept yet, and the ones with no check in production, are in
   that app's own live site, by name; never a preview of a change nobody
   has reviewed, and never a program on someone's own computer. The one
   exception is a product with an app installed there: its sign-in may also
-  return to that same computer, only to the fixed addresses the app
-  listens on while someone signs in.
+  return to that same device, only to the fixed addresses the app
+  listens on while someone signs in, or that open the app on a tablet.
 
 ## INFR-007: A setting changed by hand is noticed within a week
 

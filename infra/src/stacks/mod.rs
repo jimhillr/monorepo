@@ -88,6 +88,10 @@ pub fn pages_project(project: &str) -> String {
         .map_or_else(|| legacy_pages_project(project), |app| app.pages_project)
 }
 
+/// Blue Eel's installed app, as the stores and Android know it. It never
+/// changes (sparkhill decision 0009 item 9).
+const BLUE_EEL_APP: &str = "com.jimhillr.ajm4nd0cm";
+
 /// Every project's management app Auth0 API: a permission and manager role
 /// for apps still on decision 0018 item 6, a token audience only for apps
 /// on the shared access pattern (auth_sdk decisions 0001 and 0002).
@@ -109,8 +113,9 @@ pub fn management_apis() -> Vec<ManagementApi> {
             // learner session (sparkhill decision 0006 item 4). The app ships
             // it switched off until the lawyer review (HUM-EQXE).
             .product_app("Blue Eel", &["https://blue-eel.jimhillr.com"])
-            // And its installed app (sparkhill decision 0009 item 3).
-            .installed_too(),
+            // And its installed app (sparkhill decision 0009 item 3), by
+            // the identifier in sparkhill/blue_eel/Dioxus.toml.
+            .installed_too(BLUE_EEL_APP),
         // Bear Down's admin routes, in its live Worker (bear_down/live). Who
         // may do what is in bear_down/authz and Bear Down's own database,
         // never Auth0. Fans never sign in; its admin and testers do, in the
@@ -479,7 +484,7 @@ mod tests {
     /// INFR-006 over every application in the stack: no wildcard, which a
     /// preview of an unreviewed branch would match, and nothing but https,
     /// so no program listening on someone's own computer, but Blue Eel's
-    /// installed app, at the addresses it listens on.
+    /// installed app, at its own addresses.
     #[test]
     fn every_sign_in_returns_only_to_named_https_sites() -> anyhow::Result<()> {
         let auth0 = auth0::synth(&web_apps(), &management_apis(), &edge_sign_ins())?;
@@ -513,12 +518,41 @@ mod tests {
         Ok(())
     }
 
-    /// One of the addresses an installed app listens on during a sign-in.
+    /// One of the addresses Blue Eel's installed app is reached at during a
+    /// sign-in.
     fn on_the_device(url: &str) -> bool {
-        use crate::constructs::NativeApp;
-        let mut itself = NativeApp::callbacks();
-        itself.extend(NativeApp::logout_urls());
+        let app = crate::constructs::NativeApp {
+            scheme: BLUE_EEL_APP.to_string(),
+        };
+        let mut itself = app.callbacks();
+        itself.extend(app.logout_urls());
         itself.iter().any(|address| address == url)
+    }
+
+    /// Only the app opens at the address Auth0 returns a tablet to.
+    #[test]
+    fn a_tablet_opens_blue_eel_at_the_address_auth0_returns_to() -> anyhow::Result<()> {
+        let blue_eel =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../sparkhill/blue_eel");
+        for (file, says) in [
+            ("Dioxus.toml", format!("identifier = \"{BLUE_EEL_APP}\"")),
+            (
+                "android/AndroidManifest.xml",
+                format!("android:scheme=\"{BLUE_EEL_APP}\""),
+            ),
+            (
+                "src/native/app_link.rs",
+                format!("\"{BLUE_EEL_APP}://callback\""),
+            ),
+            (
+                "src/native/app_link.rs",
+                format!("\"{BLUE_EEL_APP}://signed-in\""),
+            ),
+        ] {
+            let text = std::fs::read_to_string(blue_eel.join(file))?;
+            assert!(text.contains(&says), "{file}: {says}");
+        }
+        Ok(())
     }
 
     /// Auth0's free plan stops at 10 applications (`auth0_applications` in

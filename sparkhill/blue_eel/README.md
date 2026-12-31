@@ -447,8 +447,10 @@ newer. Everything only Android needs is in `android/` and named in
   folder, keeps the page clear of the clock and the keyboard, opens links
   out, and hands the Back button to the page (`src/native/back.rs`): Back
   closes a grown-up check, else opens the page before, else shows the home
-  screen with Blue Eel still open.
-- **`AndroidManifest.xml`** asks for the internet and nothing else. Turning
+  screen with Blue Eel still open. It also opens the browser to sign in and
+  asks where to save a file.
+- **`AndroidManifest.xml`** asks for the internet and nothing else, and names the
+  one address of its own that a browser can open the app by. Turning
   the tablet, split screen, dark mode and larger text change the page's size
   without starting it again, so a letter half traced stays.
 - **Nothing is backed up** (SPRK-006): the file is in the folder Android
@@ -456,9 +458,17 @@ newer. Everything only Android needs is in `android/` and named in
   leave out everything else, for Google's cloud and for a new device.
 - **Requests** trust the website certificates in Android's own folder of
   them (`src/native/servers.rs`).
-- **Sign-in doesn't work yet**
-  ([native-2-android-sign-in](../issues/native-2-android-sign-in.md)): the
-  app says that sign-in didn't finish, with the code `not_on_android_yet`.
+- **Sign-in** opens the tablet's browser over the app, which comes back by
+  opening `com.jimhillr.ajm4nd0cm://callback` (`src/native/app_link.rs`).
+  Any app or page can open that, so an answer counts only when it carries
+  the secret of the sign-in that waits. It works on the real site once the
+  Infra Apply run that adds the address to Blue Eel's Auth0 application has
+  passed (`installed_too` in `infra/src/constructs.rs`). A browser that
+  stays on the page that signs it out is left after 10 seconds.
+- **Files**: Android's own screens ask where to save one and which to
+  choose, so the app needs no permission. A chosen file, such as a signed
+  consent form, is kept for a minute for the page to read
+  (`src/native/chosen_files.rs`).
 
 ```bash
 mise run android         # build it for an emulator
@@ -473,8 +483,11 @@ request changes the native app, and by hand. `tests/android_tablet/` is the
 test: with no connection it traces a letter by touch, turns the tablet,
 halves the screen, goes back and out, and finds the progress again after
 Android stops the app. With one, it answers the grown-up check, asks the real
-API about an invitation code nobody has, and opens the browser. It reads the
-permissions, the backup rules and the Android version out of the built app,
+API about an invitation code nobody has, and opens the browser. Then a
+grown-up signs in with the browser to a stand-in for Auth0, with Blue Eel's
+real API Worker on the same computer, sends in a signed form and saves a copy
+of their data. It needs `curl`, `openssl`, `wrangler` and `worker-build` for
+that. It reads the permissions, the addresses that open the app, the backup rules and the Android version out of the built app,
 and fails on a crash.
 
 ### The iPad app

@@ -492,7 +492,7 @@ pub fn DownloadForm(
             "Download the consent form"
         }
         if failed() {
-            p { role: "alert", class: "eel-failed", "The form couldn't be saved on this device. Try another browser." }
+            p { role: "alert", class: "eel-failed", "The form couldn't be saved on this device. Try again, or on another one." }
         }
     }
 }

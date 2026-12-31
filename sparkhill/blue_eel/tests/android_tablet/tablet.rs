@@ -24,6 +24,16 @@ impl Tablet {
         };
         // Not there on a new emulator, and then this says so and fails.
         let _ = tablet.adb(&["uninstall", APP]);
+        // Where another test said its servers are.
+        tablet.shell("rm -rf /data/local/tmp/dx")?;
+        // Straight to the page, with none of Chrome's questions to a new
+        // person first.
+        tablet.shell(
+            "echo 'chrome --disable-fre --no-first-run --no-default-browser-check \
+             --enable-features=ExternalNavigationDebugLogs' \
+             >/data/local/tmp/chrome-command-line && \
+             am set-debug-app --persistent com.android.chrome",
+        )?;
         tablet.adb(&["install", &apk().to_string_lossy()])?;
         tablet.adb(&["logcat", "-c"])?;
         // A slow emulator's own apps would cover ours to say they are slow.
@@ -68,7 +78,16 @@ impl Tablet {
         self.shell(&format!(
             "am start -W -n {APP}/dev.dioxus.main.MainActivity"
         ))?;
-        let process = self.process()?;
+        self.page()
+    }
+
+    /// Finds the page of the Blue Eel that is open.
+    pub fn page(&self) -> Worked<Page> {
+        let mut process = String::new();
+        self.wait_until("Blue Eel started", || {
+            process = self.process().unwrap_or_default();
+            Ok(!process.is_empty())
+        })?;
         let port = self.adb(&[
             "forward",
             "tcp:0",
@@ -92,6 +111,131 @@ impl Tablet {
             .lines()
             .find(|line| line.contains("topResumedActivity="));
         Ok(shown.is_some_and(|line| line.contains(APP)))
+    }
+
+    /// Opens the address a browser comes back to Blue Eel by, as any app
+    /// or page can.
+    pub fn opened_with(&self, back: &str) -> Worked {
+        self.shell(&format!(
+            "am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE \
+             -d '{APP}://{back}'"
+        ))?;
+        Ok(())
+    }
+
+    /// Waits until the browser has come and gone: it opens twice, to sign in
+    /// and to be signed out.
+    pub fn back_from_the_browser(&self) -> Worked {
+        let mut since = Instant::now();
+        self.wait_until("the browser brought them back to Blue Eel", || {
+            if !self.on_screen()? {
+                since = Instant::now();
+            }
+            Ok(since.elapsed() > Duration::from_secs(8))
+        })
+    }
+
+    /// Whether anything logged `words`.
+    pub fn said(&self, words: &str) -> Worked<bool> {
+        Ok(self.adb(&["logcat", "-d"])?.contains(words))
+    }
+
+    /// What Android and Chrome said of moving between Chrome and Blue Eel.
+    pub fn moves(&self) -> String {
+        const SAY: [&str; 8] = [
+            "ActivityTaskManager",
+            "ActivityStarter",
+            "cr_UrlHandler",
+            "ackground activity",
+            "BackgroundActivity",
+            "cr_CustomTab",
+            "the browser stayed",
+            "ajm4nd0cm://",
+        ];
+        let log = self.adb(&["logcat", "-d", "-t", "6000"]);
+        let log = log.unwrap_or_else(|e| e.to_string());
+        let said = log
+            .lines()
+            .filter(|line| SAY.iter().any(|tag| line.contains(tag)));
+        let said: Vec<&str> = said.collect();
+        said[said.len().saturating_sub(60)..].join("\n")
+    }
+
+    pub fn back_until_blue_eel(&self) -> Worked {
+        self.wait_until("Back came to Blue Eel", || {
+            if self.on_screen()? {
+                return Ok(true);
+            }
+            self.back()?;
+            sleep(Duration::from_secs(2));
+            self.on_screen()
+        })
+    }
+
+    /// Where on the screen `words` are, whichever app's they are, or the
+    /// button with that name.
+    fn words(&self, words: &str) -> Option<(f64, f64)> {
+        // It fails while something on the screen moves.
+        let screen = self.screen().ok()?;
+        let named = |name: &str| format!(" {name}=\"{}\"", words.to_lowercase());
+        let is = [named("text"), named("content-desc")];
+        let node = screen.split("<node").find(|node| {
+            let node = node.to_lowercase();
+            is.iter().any(|is| node.contains(is)) && !node.contains(" enabled=\"false\"")
+        })?;
+        // [left,top][right,bottom]
+        let bounds = node.split_once(" bounds=\"")?.1.split_once('"')?.0;
+        let edges: Vec<f64> = bounds
+            .split(|c: char| !c.is_ascii_digit())
+            .filter_map(|edge| edge.parse().ok())
+            .collect();
+        let [left, top, right, bottom] = edges[..] else {
+            return None;
+        };
+        Some((f64::midpoint(left, right), f64::midpoint(top, bottom)))
+    }
+
+    pub fn wait_for_words(&self, words: &str) -> Worked {
+        self.wait_until(&format!("{words:?} on the screen"), || {
+            Ok(self.words(words).is_some())
+        })
+    }
+
+    /// Touches `words` on Android's screen for files until that closes. A
+    /// slow emulator can miss a touch while its list still changes.
+    pub fn touch_until_blue_eel(&self, words: &str) -> Worked {
+        self.wait_for_words(words)?;
+        self.wait_until(&format!("{words:?} closed Android's screen"), || {
+            if let Some(at) = self.words(words) {
+                self.tap(at)?;
+                sleep(Duration::from_secs(3));
+            }
+            self.on_screen()
+        })
+    }
+
+    /// Picks the file `name` on Android's screen for choosing one, which
+    /// opens on the newest files or on the last folder used.
+    pub fn choose_from_downloads(&self, name: &str) -> Worked {
+        self.wait_until("Android asked for a file", || Ok(!self.on_screen()?))?;
+        let started = Instant::now();
+        while self.words(name).is_none() {
+            if started.elapsed() > PATIENCE {
+                return Err(format!("{name} is not in the list").into());
+            }
+            // A wide screen has the folders beside the list.
+            if let Some(at) = self.words("Downloads").or_else(|| self.words("Show roots")) {
+                self.tap(at)?;
+            }
+            sleep(Duration::from_secs(2));
+        }
+        self.picture("choosing")?;
+        self.touch_until_blue_eel(name)
+    }
+
+    /// Every word and button on the screen, as Android tells them.
+    fn screen(&self) -> Worked<String> {
+        self.shell("uiautomator dump /data/local/tmp/screen.xml >/dev/null && cat /data/local/tmp/screen.xml")
     }
 
     pub fn connected(&self, on: bool) -> Worked {
@@ -193,8 +337,7 @@ impl Tablet {
             all += "The app isn't running.\n";
             all += &or_why(self.adb(&["logcat", "-d", "-t", "120", "*:W"]));
         }
-        let screen = "uiautomator dump /data/local/tmp/screen.xml >/dev/null && cat /data/local/tmp/screen.xml";
-        let screen = or_why(self.shell(screen));
+        let screen = or_why(self.screen());
         all += "\nOn the screen:\n";
         for words in screen.split("text=\"").skip(1) {
             if let Some(words) = words.split('"').next().filter(|words| !words.is_empty()) {

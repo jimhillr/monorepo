@@ -51,6 +51,12 @@ function download(blob, name) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/** The file name `name` with the time before its extension. */
+export function stamp(name) {
+  const dot = name.lastIndexOf('.');
+  return dot < 0 ? name + '-' + Date.now() : name.slice(0, dot) + '-' + Date.now() + name.slice(dot);
+}
+
 /** 32 random bytes, base64url. */
 function randomWord() {
   const bytes = new Uint8Array(32);
@@ -196,8 +202,7 @@ const calls = {
     try {
       let file = name;
       if (stamped) {
-        const dot = name.lastIndexOf('.');
-        file = dot < 0 ? name + '-' + Date.now() : name.slice(0, dot) + '-' + Date.now() + name.slice(dot);
+        file = stamp(name);
       }
       download(new Blob([text], { type }), file);
       return 'saved';

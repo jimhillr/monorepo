@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The Android app's manifest, in place of the one dx writes (Dioxus.toml).
-     It asks for the internet and nothing else. tests/android_tablet.rs reads
+     It asks for the internet and nothing else, and is opened by its icon and
+     by the browser, back from a sign-in. tests/android_tablet.rs reads
      it back out of the built app. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
@@ -34,6 +35,16 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Also in src/native/app_link.rs, which says what is believed:
+                 any app or page can open these. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.jimhillr.ajm4nd0cm" />
+                <data android:host="callback" />
+                <data android:host="signed-in" />
             </intent-filter>
         </activity>
     </application>

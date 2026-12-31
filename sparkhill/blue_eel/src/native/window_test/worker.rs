@@ -1,13 +1,14 @@
 //! Blue Eel's own servers on this device: its API Worker and the account
 //! service it asks to delete an account, each under `wrangler dev` (as in
-//! `e2e/manage-worker.ts`), with the pretend tenant in Auth0's place.
+//! `e2e/manage-worker.ts`), with the pretend tenant in Auth0's place. The
+//! tablet's test uses them too (`../../../tests/android_tablet/servers.rs`).
 
-use super::*;
-use crate::learner_session::{AUDIENCE, CLIENT_ID};
 use auth_sdk_token_check::test_identities::TestTenant;
+use serde_json::json;
 use std::net::TcpListener;
-use std::path::PathBuf;
-use std::process::Child;
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::time::{Duration, Instant};
 
 /// How long a Worker may take to build and start.
 const STARTS: Duration = Duration::from_secs(600);
@@ -20,18 +21,19 @@ pub struct Worker {
 }
 
 /// The API Worker, as it is deployed but for the tenant. `LEARNER_ORIGINS`
-/// names only the website, and the app needs no more.
-pub fn api(home: &Path, tenant: &TestTenant) -> Worker {
-    let vars = [("AUTH0_ISSUER", tenant.issuer())];
+/// names only the website, and the app needs no more. `more` is what else
+/// to set.
+pub fn api(home: &Path, tenant: &TestTenant, more: &[(&str, &str)]) -> Worker {
+    let vars = [&[("AUTH0_ISSUER", tenant.issuer())], more].concat();
     Worker::start(home, "api", "../blue_eel_manage_worker", &vars)
 }
 
 /// The account service, for the one sign-in the website and the app share.
 /// Blocking the account at Auth0 fails here (`.invalid` is nowhere),
 /// which the service tries again later.
-pub fn account_service(home: &Path, tenant: &TestTenant) -> Worker {
+pub fn account_service(home: &Path, tenant: &TestTenant, audience: &str, client: &str) -> Worker {
     let products = json!([{
-        "name": "blue_eel", "binding": "BLUE_EEL", "audience": AUDIENCE, "clients": [CLIENT_ID],
+        "name": "blue_eel", "binding": "BLUE_EEL", "audience": audience, "clients": [client],
     }])
     .to_string();
     let vars = [

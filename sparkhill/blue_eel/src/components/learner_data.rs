@@ -23,7 +23,7 @@ use sparkhill_tracing::avatars::AVATARS;
 
 /// What an export says when the browser won't save the file.
 pub(crate) const SAVE_FAILED: &str =
-    "The file couldn't be saved on this device. Try another browser.";
+    "The file couldn't be saved on this device. Try again, or on another one.";
 
 /// `GET` (no `action`) or `POST` one to the Worker with `token`, read as `T`.
 pub(crate) async fn send<T: serde::de::DeserializeOwned>(

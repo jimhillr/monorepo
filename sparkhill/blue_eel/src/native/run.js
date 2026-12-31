@@ -2,10 +2,35 @@
 // this file (index.html beside it) with the web app's own `device.js` and
 // `canvas.js`, all from the app itself; `src/device/native.rs` hands each
 // call over as `[file, name, args]` steps.
-import { run as device } from './device.js';
+import { run as device, stamp } from './device.js';
 import { run as canvas } from './canvas.js';
 
 const files = { device, canvas };
+
+// What Android's web view can't do as a browser does: save a file. There
+// `../../android/MainActivity.kt` asks where, and answers `blueEelSaved`
+// once it is written or the person changed their mind.
+let saved;
+window.blueEelSaved = (done) => { saved?.(done ? 'saved' : ''); saved = undefined; };
+const save = (name, data, type) => new Promise((answer) => {
+  // A second one gives up on the first, as its screen is gone.
+  saved?.('');
+  saved = answer;
+  window.BlueEelAndroid.save(name, type.split(';')[0], data);
+});
+const onAndroid = {
+  'file.saveBase64': save,
+  'file.saveText': async (name, text, type, stamped) =>
+    save(stamped ? stamp(name) : name, await base64(new Blob([text])), type),
+};
+
+/** What is in `blob`, as base64. */
+const base64 = (blob) => new Promise((done, failed) => {
+  const reader = new FileReader();
+  reader.onload = () => done(reader.result.split(',')[1] ?? '');
+  reader.onerror = () => failed(reader.error);
+  reader.readAsDataURL(blob);
+});
 
 // How long an answered call's channel is kept. Dioxus forgets a call once
 // the page's garbage collector takes its channel, even when the answer is
@@ -21,7 +46,8 @@ window.blueEelRun = async (channel, steps) => {
   try {
     let last = null;
     for (const [file, name, args] of steps) {
-      last = await files[file](name, args);
+      const here = window.BlueEelAndroid && onAndroid[name];
+      last = await (here ? here(...args) : files[file](name, args));
     }
     return last ?? null;
   } finally {
@@ -42,6 +68,61 @@ window.blueEelFocus = {
 let back;
 window.blueEelBack = () => { back?.(); return Boolean(back); };
 window.blueEelOnBack = (to) => { back = to; };
+
+// What Android opened the app with: the browser, back from a sign-in
+// (`app_link.rs`). MainActivity.kt keeps it until it is asked for, and says
+// here when there is more.
+let returned;
+window.blueEelReturned = () => {
+  const address = returned && window.BlueEelAndroid.returned();
+  if (address) returned([address, false]);
+};
+
+/** Hands `[address, whether it came before this]` to `to`, each time. */
+window.blueEelOnReturn = (to) => {
+  returned = to;
+  const address = window.BlueEelAndroid.returned();
+  if (address) to([address, true]);
+};
+
+// More of one file than any page of Blue Eel's takes, so a page still sees
+// that a file is too big.
+const MOST = 2_000_000;
+
+/**
+ * Has the web view choose files, for a tablet, where Dioxus can't
+ * (`chosen_files.rs`). `keep` gets `[name, base64]` for each and answers
+ * where each one is now, for Dioxus to read it there.
+ */
+window.blueEelOnChosen = (keep) => {
+  const chooses = (event) => event.target instanceof HTMLInputElement && event.target.type === 'file';
+  // Dioxus never hears of the press, so it doesn't stop it.
+  window.addEventListener('click', (event) => { if (chooses(event)) event.stopPropagation(); }, true);
+  window.addEventListener('input', (event) => { if (chooses(event)) event.stopPropagation(); }, true);
+  window.addEventListener('change', async (event) => {
+    if (!chooses(event)) return;
+    event.stopPropagation();
+    const field = event.target;
+    const files = [...field.files];
+    // So the same file, mended, can be chosen again.
+    field.value = '';
+    const places = await keep(await Promise.all(
+      files.map(async (file) => [file.name, await base64(file.slice(0, MOST))]),
+    ));
+    // As Dioxus does once its own chooser has answered.
+    const element = field.closest('[data-dioxus-id]')?.getAttribute('data-dioxus-id');
+    if (!field.isConnected || !element) return;
+    // Android may not know when a file was last changed, and says 1601. Dioxus
+    // drops an event with a time before 1970.
+    const values = places.map((path, i) => ({
+      key: field.name,
+      file: { path, size: files[i].size, last_modified: Math.max(0, files[i].lastModified), content_type: files[i].type },
+    }));
+    window.interpreter.sendSerializedEvent({
+      name: 'change', element: Number(element), bubbles: true, data: { value: '', valid: true, values },
+    });
+  }, true);
+};
 
 // The links pressed before the app above asked for them.
 const waiting = [];

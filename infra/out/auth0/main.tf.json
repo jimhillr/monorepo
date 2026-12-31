@@ -248,7 +248,8 @@
           "http://127.0.0.1:53682/signed-in",
           "http://127.0.0.1:53683/signed-in",
           "http://127.0.0.1:53684/signed-in",
-          "http://127.0.0.1:53685/signed-in"
+          "http://127.0.0.1:53685/signed-in",
+          "com.jimhillr.ajm4nd0cm://signed-in"
         ],
         "app_type": "spa",
         "callbacks": [
@@ -256,7 +257,8 @@
           "http://127.0.0.1:53682/callback",
           "http://127.0.0.1:53683/callback",
           "http://127.0.0.1:53684/callback",
-          "http://127.0.0.1:53685/callback"
+          "http://127.0.0.1:53685/callback",
+          "com.jimhillr.ajm4nd0cm://callback"
         ],
         "grant_types": [
           "authorization_code"

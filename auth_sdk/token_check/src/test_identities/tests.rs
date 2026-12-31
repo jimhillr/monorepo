@@ -324,6 +324,13 @@ fn the_sign_in_page_lets_one_app_finish_what_it_started() {
         open(&page.replace("127.0.0.1%3A", "evil.example%3A")).status,
         400
     );
+    // A tablet's app comes back by a scheme of its own, a website never.
+    let answer = |to: &str| open(&format!("{issuer}v2/logout?returnTo={to}")).status;
+    assert_eq!(answer("com.example.app%3A%2F%2Fsigned-in"), 302);
+    assert_eq!(answer("http%3A%2F%2F127.0.0.1%3A53682%2Fsigned-in"), 302);
+    for elsewhere in ["https%3A%2F%2Fevil.example", "app%3A%2F%2Fsigned-in", ""] {
+        assert_eq!(answer(elsewhere), 400, "{elsewhere}");
+    }
     let swap = |code: &str, verifier: &str| {
         let form = format!(
             "grant_type=authorization_code&code={code}&client_id=app&redirect_uri={back}&code_verifier={verifier}"
@@ -346,5 +353,25 @@ fn the_sign_in_page_lets_one_app_finish_what_it_started() {
         sub: "test|ada",
     };
     assert_eq!(id_token.check_sign_in_claims(&who, tenant::now()), Ok(()));
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn a_connection_that_asks_nothing_is_told_nothing_and_holds_nobody_up() {
+    let dir = dir("early");
+    let tenant = TestTenant::start(&dir, 0).unwrap();
+    let address = tenant.issuer().trim_start_matches("http://");
+    let mut early = std::net::TcpStream::connect(address.trim_end_matches('/')).unwrap();
+    let began = std::time::Instant::now();
+    let page = format!(
+        "{}v2/logout?returnTo=com.example.app://out",
+        tenant.issuer()
+    );
+    let answer = super::http::request("GET", &page, &[], "").unwrap();
+    assert_eq!(answer.status, 302);
+    assert!(began.elapsed() < std::time::Duration::from_secs(2));
+    let soon = std::time::Duration::from_millis(2500);
+    early.set_read_timeout(Some(soon)).unwrap();
+    assert!(early.read(&mut [0; 9]).is_err(), "nothing said, still open");
     let _ = std::fs::remove_dir_all(dir);
 }

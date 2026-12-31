@@ -147,7 +147,9 @@ and a platform reason.
 | Invitation, claim, setup and private help links open Blue Eel | One someone is sent opens the website, until the app can take it over; one pressed inside the app opens there | Needs each store's app identifier first |
 | Sign-in, grown-ups' pages, pages whose form sends something and links out open with a press | A grown-up answers a short question first, such as "What is 7 times 8?". It asks again once a learner's page has opened, and keeps no answer. It is not consent | Apple's Kids category (1.3) asks for a parental gate before links out |
 | Back is the browser's | On Android, the Back button closes a grown-up check, opens the page before, or shows the home screen from the first page | Android tablets have the button, and the window has no pages of its own to go back through |
-| Anyone can sign in | On tablets it doesn't work yet, and says it didn't finish ([Android](../../issues/native-2-android-sign-in.md), [iPad](../../issues/native-2-ipad-sign-in.md)). It must before a release | The tablet doesn't hand the browser's answer to the app yet |
+| A sign-in finishes however long it takes | On Android, one that Android closed the app during says it started somewhere else, and to start again | What finishes a sign-in is only in memory, and is never kept |
+| A file is saved to the browser's downloads | On Android, the tablet's own screen asks where | An app may only write where the person says |
+| Anyone can sign in | On an iPad it doesn't work yet, and says it didn't finish ([to-do](../../issues/native-2-ipad-sign-in.md)). It must before a release | iPadOS doesn't hand the browser's answer to the app yet |
 | Installs from the browser, and is always the newest version | Comes from a store or a download, and can be an old version | Item 11 |
 | The Bevy practice screen can be tried | It can't yet | It is a web build on trial with the experts (HUM-Y5EJ) |
 

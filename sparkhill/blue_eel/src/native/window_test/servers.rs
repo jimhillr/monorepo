@@ -11,6 +11,7 @@
 use super::super::servers::{SITE, serve_the_shared_pages};
 use super::worker::{account_service, api};
 use super::*;
+use crate::learner_session::{AUDIENCE, CLIENT_ID};
 use auth_sdk_token_check::test_identities::TestTenant;
 
 /// The file that says where the servers are.
@@ -40,7 +41,10 @@ fn the_window_reaches_the_servers_and_says_when_it_cannot() {
     let folders = format!("XDG_DOWNLOAD_DIR=\"$HOME/{}\"\n", signed_in::SAVED);
     std::fs::write(config.join("user-dirs.dirs"), folders).expect("the folders' names");
     let tenant = TestTenant::start(&home.join("tenant"), 0).expect("the pretend tenant");
-    let (account, api) = (account_service(&home, &tenant), api(&home, &tenant));
+    let (account, api) = (
+        account_service(&home, &tenant, AUDIENCE, CLIENT_ID),
+        api(&home, &tenant, &[]),
+    );
     let opened = home.join("opened.txt");
     let browser = home.join("browser");
     // A browser that goes where a sign-in sends it, and says where it ends

@@ -76,6 +76,13 @@ pub fn manifest() -> Worked {
     if !attribute("dataExtractionRules").is_some_and(|rules| rules.starts_with('@')) {
         return Err(format!("no rules against copies to other devices:\n{manifest}").into());
     }
+    // The browser's way back from a sign-in, and no other address.
+    let opens = |kind: &str| manifest.matches(&format!(":{kind}(")).count();
+    if attribute("scheme").is_none_or(|scheme| !scheme.contains(APP))
+        || (opens("scheme"), opens("host")) != (1, 2)
+    {
+        return Err(format!("other addresses open the app:\n{manifest}").into());
+    }
     let rules = read(&["xmltree", "--file", "res/xml/keep_on_this_device.xml"])?;
     for place in ["cloud-backup", "device-transfer"] {
         if !rules.contains(place) {
