@@ -1,0 +1,67 @@
+# How each requirement in docs/requirements.md is checked.
+# Format: standards/docs/evals.md.
+#
+# Nothing is built yet, so only what a signed-out visitor can check on the
+# live site is here. The paths and words are the plan's proposed ones; the
+# go-live to-do (issues/mvp-go-live.md) corrects them to the real ones.
+#
+# - `ci` evals (`cargo`, `playwright`, `load`) arrive with the tests they
+#   name, one phase at a time: an eval that names a test nobody has written
+#   counts as failing (evals decision 0002).
+# - Everything behind sign-in (CUED-001 to 008, 010, 011, 013 and 014) can't
+#   be checked by a machine on the live app, since test accounts never sign
+#   in there (evals decision 0002, item 6). The go-live to-do gives those a
+#   `human-check` by someone using the app, so `evals check` says until then
+#   that they have no production eval (EVL-004).
+
+prefix = "CUED"
+
+# CUED-009: Only you and your current partner can see your lists
+
+[[eval]]
+id = "live-watchlist-refused-signed-out"
+requirement = "CUED-009"
+stages = ["cd"]
+kind = "http"
+path = "/api/watchlist"
+status = 401
+
+[[eval]]
+id = "live-partner-list-refused-signed-out"
+requirement = "CUED-009"
+stages = ["cd"]
+kind = "http"
+path = "/api/partner/watchlist"
+status = 401
+
+# CUED-015: Anyone with a jimhillr account can use Cued
+
+[[eval]]
+id = "live-first-screen-offers-sign-in"
+requirement = "CUED-015"
+stages = ["cd"]
+kind = "http"
+path = "/"
+body_contains = "Sign in"
+description = "Signed out, the first page answers on Cued's own address with a Sign in button, not a redirect."
+
+# CUED-016: Every title says where its facts come from
+
+[[eval]]
+id = "live-privacy-names-title-sources"
+requirement = "CUED-016"
+stages = ["cd"]
+kind = "http"
+path = "/privacy"
+body_contains = "TVmaze"
+description = "The part a signed-out visitor can see: the privacy page names the title sources and what they are sent."
+
+# CUED-017: You can take your data out or delete it
+
+[[eval]]
+id = "live-privacy-page-says-how-to-delete"
+requirement = "CUED-017"
+stages = ["cd"]
+kind = "http"
+path = "/privacy"
+body_contains = "Delete my account"

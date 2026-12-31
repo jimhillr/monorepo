@@ -74,6 +74,7 @@ by its ID, `docs/requirements/COOK-001.md`, once its project is split
 | cahokia | `CAHO` |
 | controlled_chaos | `CHAOS` |
 | cookbook | `COOK` |
+| cued | `CUED` |
 | design_system | `DSGN` |
 | evals | `EVAL` |
 | feedback | `FDBK` |
