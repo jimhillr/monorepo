@@ -1,12 +1,13 @@
 # How each requirement in docs/requirements.md is checked.
 # Format: standards/docs/evals.md.
 #
-# Nothing is built yet, so only what a signed-out visitor can check on the
-# live site is here. The paths and words are the plan's proposed ones; the
+# The rules and the title catalog are built, and no app is. So `ci` evals here
+# check those crates, and `cd` ones only what a signed-out visitor can see.
+# The paths and words of the `cd` ones are the plan's proposed ones; the
 # go-live to-do (issues/mvp-go-live.md) corrects them to the real ones.
 #
-# - `ci` evals (`cargo`, `playwright`, `load`) arrive with the tests they
-#   name, one phase at a time: an eval that names a test nobody has written
+# - More `ci` evals (`playwright`, `load`) arrive with the tests they name,
+#   one phase at a time: an eval that names a test nobody has written
 #   counts as failing (evals decision 0002).
 # - Everything behind sign-in (CUED-001 to 008, 010, 011, 013 and 014) can't
 #   be checked by a machine on the live app, since test accounts never sign
@@ -16,7 +17,85 @@
 
 prefix = "CUED"
 
+# CUED-001: You keep your own watchlist
+
+[[eval]]
+id = "watched-show-leaves-the-list"
+requirement = "CUED-001"
+stages = ["ci"]
+kind = "cargo"
+filter = "cued_001_"
+description = "A show leaves the list once every released episode is watched, and one with nothing out yet stays."
+
+# CUED-002: You can list any movie or show you can name
+
+[[eval]]
+id = "search-finds-shows-and-films"
+requirement = "CUED-002"
+stages = ["ci"]
+kind = "cargo"
+filter = "cued_002_"
+description = "From the sources' recorded answers: shows and films by name with kind and year, exact names first, and a source that doesn't answer is named."
+
+# CUED-003: You record what you watched, down to the episode
+
+[[eval]]
+id = "season-and-show-marks"
+requirement = "CUED-003"
+stages = ["ci"]
+kind = "cargo"
+filter = "cued_003_"
+description = "Marking a season or show marks its released episodes only, and a season counts when all of its episodes do."
+
+# CUED-004: Up next is worked out only from what you watched
+
+[[eval]]
+id = "up-next-order-and-nothing-watched"
+requirement = "CUED-004"
+stages = ["ci"]
+kind = "cargo"
+filter = "cued_004_"
+description = "Nothing watched suggests nothing; the order is latest watched, then title, then ID."
+
+# CUED-005: Up next suggests the rest of a show or film series, and nothing else
+
+[[eval]]
+id = "up-next-is-the-rest-and-nothing-else"
+requirement = "CUED-005"
+stages = ["ci"]
+kind = "cargo"
+filter = "cued_005_"
+description = "Seasons 4 and 5 after three of five, the third of a trilogy, and the same over the recorded Bond films, pirate shows and other series."
+
+# CUED-007: Two people become partners through a link one of them sends
+
+[[eval]]
+id = "invite-link-rules"
+requirement = "CUED-007"
+stages = ["ci"]
+kind = "cargo"
+filter = "cued_007_"
+description = "A link pairs once, for 7 days, never with its own maker, and a used, canceled or wrong one pairs nobody."
+
+# CUED-008: You share with one partner at a time
+
+[[eval]]
+id = "one-partner-rule"
+requirement = "CUED-008"
+stages = ["ci"]
+kind = "cargo"
+filter = "cued_008_"
+description = "Someone with a partner can neither invite nor accept."
+
 # CUED-009: Only you and your current partner can see your lists
+
+[[eval]]
+id = "only-owner-and-partner-may-read"
+requirement = "CUED-009"
+stages = ["ci"]
+kind = "cargo"
+filter = "cued_009_"
+description = "The rule for who may read a list, and that title sources get only the words or the title's ID."
 
 [[eval]]
 id = "live-watchlist-refused-signed-out"
@@ -34,6 +113,36 @@ kind = "http"
 path = "/api/partner/watchlist"
 status = 401
 
+# CUED-011: You can suggest a title, and your partner accepts or rejects it
+
+[[eval]]
+id = "suggestion-rules"
+requirement = "CUED-011"
+stages = ["ci"]
+kind = "cargo"
+filter = "cued_011_"
+description = "A suggestion waits until it is answered once, and a rejected title can be suggested again."
+
+# CUED-013: Cued warns you before you watch a together-only title alone
+
+[[eval]]
+id = "together-only-warns"
+requirement = "CUED-013"
+stages = ["ci"]
+kind = "cargo"
+filter = "cued_013_"
+description = "A together-only title warns before it is recorded and never blocks."
+
+# CUED-014: Either partner sets or lifts a together-only mark
+
+[[eval]]
+id = "together-only-needs-both-lists"
+requirement = "CUED-014"
+stages = ["ci"]
+kind = "cargo"
+filter = "cued_014_"
+description = "Only a title on both lists can be marked."
+
 # CUED-015: Anyone with a jimhillr account can use Cued
 
 [[eval]]
@@ -46,6 +155,14 @@ body_contains = "Sign in"
 description = "Signed out, the first page answers on Cued's own address with a Sign in button, not a redirect."
 
 # CUED-016: Every title says where its facts come from
+
+[[eval]]
+id = "credit-names-and-links-the-source"
+requirement = "CUED-016"
+stages = ["ci"]
+kind = "cargo"
+filter = "cued_016_"
+description = "Each title gives its source's name and the address of its page there."
 
 [[eval]]
 id = "live-privacy-names-title-sources"

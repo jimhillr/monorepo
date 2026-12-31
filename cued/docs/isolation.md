@@ -6,10 +6,10 @@ with other projects
 
 ## Moving out
 
-Cued is a placeholder with docs and a starter watchlist in TOML
+Cued is a Rust workspace with docs and a starter watchlist in TOML
 files. A copy of this folder needs:
 
-1. **Tasks.** `mise.toml` includes `../standards/tasks/docs.toml`. Copy that
+1. **Tasks.** `mise.toml` includes `../standards/tasks/rust.toml`. Copy that
    file into the new repo (or inline its tasks).
 2. **Workflows.** None run anything for it yet beyond the shared
    `pull-request-ci.yml`, which calls `mise run ci`.

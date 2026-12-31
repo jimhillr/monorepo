@@ -1,6 +1,6 @@
 # cued: threat model. Format and rules: standards/docs/security.md
-reviewed = "2026-12-19"
-summary = "Placeholder; no code, nothing deployed and no secrets. The watchlist files hold only public titles. Redo this before the app stores anyone's list, account or partner link: what two people watch and read is personal."
+reviewed = "2026-12-31"
+summary = "Rules and a title catalog in Rust crates; nothing deployed, no secrets and nobody's data. What a person watches is personal, so redo this with the Worker and database (issues/mvp-worker-and-database.md), before anything stores a list."
 
 [[surface]]
 name = "docs"
@@ -8,3 +8,59 @@ kind = "library"
 access = "none"
 data = "public"
 notes = "Files in the repo only: docs and the starter watchlist of public movie and show titles."
+
+[[surface]]
+name = "rules"
+kind = "library"
+access = "none"
+data = "personal"
+notes = "cued/core works on watched records and account IDs its caller passes in. It stores, sends and logs nothing."
+
+[[surface]]
+name = "catalog"
+kind = "library"
+access = "none"
+data = "public"
+notes = "cued/catalog builds requests to api.tvmaze.com and query.wikidata.org and reads their answers; its caller sends them. No keys."
+
+[[threat]]
+id = "CUED-T1"
+stride = "information-disclosure"
+what = "Someone who isn't the owner or their current partner reads what a person watches."
+mitigation = "One function, access::may_read, decides every read, and a Kani proof shows it allows only the owner and their current partner. The Worker must call it on every read of a list."
+surface = "rules"
+
+[[threat]]
+id = "CUED-T2"
+stride = "spoofing"
+what = "A leaked, used or old invite link makes a stranger someone's partner."
+mitigation = "pairing::accept takes only an open invite, for 7 days, between two different people who both have no partner (Kani proof). The Worker deletes an invite in the write that uses it."
+surface = "rules"
+
+[[threat]]
+id = "CUED-T3"
+stride = "information-disclosure"
+what = "Up next shows a person something their partner watched."
+mitigation = "up_next is given only the person's own records, and suggests nothing from a show or series with none of them watched (Kani proof of the rule)."
+surface = "rules"
+
+[[threat]]
+id = "CUED-T4"
+stride = "tampering"
+what = "What someone types in the search box becomes part of the query sent to Wikidata and changes what it asks."
+mitigation = "Only letters, digits, apostrophes and spaces, in lowercase and at most 100 of them, reach a query (words::clean, tested), and every URL is escaped."
+surface = "catalog"
+
+[[threat]]
+id = "CUED-T5"
+stride = "information-disclosure"
+what = "A title source learns who looked for what."
+mitigation = "The catalog takes only the words or a title's ID, so it has nothing about the person to send. A test checks each whole request."
+surface = "catalog"
+
+[[threat]]
+id = "CUED-T6"
+stride = "denial-of-service"
+what = "A burst of searches gets Cued banned by a source, and nobody can look up a title."
+mitigation = "The catalog counts its own requests against each source's limit and stops when told to (pace.rs). The Worker must keep the count in one place; limits per person come with issues/mvp-limits-and-agreement.md."
+surface = "catalog"

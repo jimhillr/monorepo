@@ -1,0 +1,16 @@
+[package]
+name = "cued_core"
+description = "Cued's rules with no network or storage: titles, watched records, Up next, partners, suggestions and together-only."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+serde.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

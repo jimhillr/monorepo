@@ -1,0 +1,27 @@
+SELECT ?film (SAMPLE(?filmName) AS ?title) (MIN(?rank) AS ?place)
+  (GROUP_CONCAT(DISTINCT CONCAT(SUBSTR(STR(?date), 1, 10), "/", STR(?precision)); separator=" ") AS ?dates)
+  (GROUP_CONCAT(DISTINCT ?seriesId; separator=" ") AS ?series)
+WHERE {
+  SERVICE wikibase:mwapi {
+    bd:serviceParam wikibase:endpoint "www.wikidata.org" ; wikibase:api "Search" ; wikibase:limit 10 .
+    bd:serviceParam mwapi:srlimit "10" .
+    bd:serviceParam mwapi:srsearch "$WORDS haswbstatement:P31=Q11424|P31=Q24869|P31=Q29168811|P31=Q202866|P31=Q20650540|P31=Q506240|P31=Q93204" .
+    ?film wikibase:apiOutputItem mwapi:title .
+    ?rank wikibase:apiOrdinal true .
+  }
+  OPTIONAL {
+    ?film p:P577 ?release .
+    ?release psv:P577 [ wikibase:timeValue ?date ; wikibase:timePrecision ?precision ] .
+    MINUS { ?release wikibase:rank wikibase:DeprecatedRank }
+  }
+  OPTIONAL { ?film rdfs:label ?filmName FILTER(LANG(?filmName) IN ("en", "mul")) }
+  OPTIONAL {
+    ?film wdt:P179 ?in .
+    FILTER EXISTS { ?in wdt:P31/wdt:P279* wd:Q24856 }
+    FILTER NOT EXISTS { ?in wdt:P31 wd:Q3275581 }
+    FILTER NOT EXISTS { ?in wdt:P31 wd:Q431289 }
+    BIND(STRAFTER(STR(?in), "/entity/") AS ?seriesId)
+  }
+}
+GROUP BY ?film
+ORDER BY ?place

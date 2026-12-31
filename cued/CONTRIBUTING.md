@@ -1,16 +1,23 @@
 # Contributing to cued
 
-Cued is a placeholder: there is no app and no code yet, only its
-docs, issue files and a starter watchlist in TOML. Its tasks come from
-`standards/tasks/docs.toml`, so `mise run ci` checks nothing for now.
+Cued is being built from [the MVP plan](docs/plans/2026-12-mvp.md). So far
+it has its rules, in [core/](core/), and its title catalog, in
+[catalog/](catalog/); there is no app yet.
 
 ## Getting Started
 
 ```bash
 cd cued
 mise install
-mise run ci
+mise run ci     # fmt, clippy (host and wasm32), build, tests
+mise run test   # tests only
 ```
+
+`cargo kani -p cued_core` runs the proofs in `core/src/verification.rs`
+([formal verification](../standards/docs/formal-verification.md)). Tests that
+check a requirement start with its ID, such as `cued_005_`. The catalog's
+tests read [recorded answers](catalog/tests/data/README.md), never the live
+sources.
 
 ## Adding to the watchlist
 
@@ -18,7 +25,7 @@ Add a title to the right file in [watchlist/](watchlist/), or start a new
 file for a new group, in the format in
 [watchlist/README.md](watchlist/README.md).
 
-## Before building anything
+## Rules for the code
 
 Read [the MVP plan](docs/plans/2026-12-mvp.md) and work its to-dos in
 [issues/](issues/README.md) in order. Two rules hold throughout:
@@ -28,8 +35,3 @@ Read [the MVP plan](docs/plans/2026-12-mvp.md) and work its to-dos in
   sharing a list beyond the two people on it.
 - **Never break a vendor's terms** (Jim, 2026-12-12): any movie, show or
   book data we pull in comes from a source whose terms allow it.
-
-When the app is designed, swap the docs tasks for the shared task file that
-fits its stack (`standards/tasks/`), write `docs/requirements.md`, record
-choices as decisions in `docs/decisions/`, and redo `docs/threat.toml` and
-`docs/cost.toml`.

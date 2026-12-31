@@ -1,8 +1,8 @@
 # Cued roadmap
 
-Nothing is built yet. Jim answered the interview on 2026-12-30, and the
-first release is planned in [the MVP plan](plans/2026-12-mvp.md). The work
-is tracked as issue files in [`../issues/`](../issues/README.md).
+The rules and the title catalog are built and nothing is live yet. Jim
+answered the interview on 2026-12-30, and the first release is planned in
+[the MVP plan](plans/2026-12-mvp.md). The work is tracked as issue files in [`../issues/`](../issues/README.md).
 
 ## Product roadmap
 

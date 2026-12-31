@@ -1,9 +1,9 @@
 # Cued
 
-Cued is a planned watchlist app for two people who watch together. Each
-keeps their own list of movies and shows and their own record of what
-they watched, shares both with one partner, and gets an Up next section
-worked out only from what they have already watched.
+Cued is a watchlist app, still being built, for two people who watch
+together. Each keeps their own list of movies and shows and their own
+record of what they watched, shares both with one partner, and gets an Up
+next section worked out only from what they have already watched.
 
 Jim, 2026-12-17: "Anytime I hear of a new movie or book I want to add it
 to a watchlist that my wife and I can share. The other can approve it as
@@ -12,8 +12,11 @@ things we have watched so we know which seasons we still need to watch."
 On 2026-12-30 he answered an interview that turned this into
 [the MVP plan](docs/plans/2026-12-mvp.md).
 
-Nothing is built yet. This folder holds the project's place in the repo:
+The app is being built and nothing is live yet. This folder holds:
 
+- [`core/`](core/): the rules as a Rust crate with no network or storage: Up
+  next, progress, partners, suggestions and together-only
+- [`catalog/`](catalog/): finds movies and shows, from TVmaze and Wikidata
 - [Mission](docs/mission.md) and [roadmap](docs/roadmap.md)
 - [The MVP plan](docs/plans/2026-12-mvp.md): what the first release does
   and the phases that build it

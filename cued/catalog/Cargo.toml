@@ -1,0 +1,20 @@
+[package]
+name = "cued_catalog"
+description = "Finds movies and shows for Cued: shows from TVmaze, films and film series from Wikidata, behind one port."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+cued_core = { path = "../core" }
+futures-util.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+pollster.workspace = true
+toml.workspace = true

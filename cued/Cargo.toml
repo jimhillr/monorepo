@@ -1,0 +1,26 @@
+[workspace]
+resolver = "3"
+members = ["catalog", "core"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[workspace.lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+pedantic = { level = "warn", priority = -1 }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+# Kani proofs (standards/docs/formal-verification.md) build only under `cargo kani`.
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(kani)"] }
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+futures-util = { version = "0.3", default-features = false, features = ["async-await-macro", "std"] }
+pollster = "1.0"
+toml = "1"

@@ -1,0 +1,21 @@
+SELECT ?series (SAMPLE(?seriesName) AS ?seriesTitle)
+  ?film (SAMPLE(?filmName) AS ?title)
+  (MIN(xsd:decimal(?number)) AS ?place)
+  (GROUP_CONCAT(DISTINCT CONCAT(SUBSTR(STR(?date), 1, 10), "/", STR(?precision)); separator=" ") AS ?dates)
+WHERE {
+  VALUES ?series { $SERIES }
+  ?film p:P179 ?part .
+  ?part ps:P179 ?series .
+  MINUS { ?part wikibase:rank wikibase:DeprecatedRank }
+  FILTER EXISTS { ?film wdt:P31/wdt:P279* wd:Q11424 }
+  OPTIONAL { ?part pq:P1545 ?number }
+  OPTIONAL {
+    ?film p:P577 ?release .
+    ?release psv:P577 [ wikibase:timeValue ?date ; wikibase:timePrecision ?precision ] .
+    MINUS { ?release wikibase:rank wikibase:DeprecatedRank }
+  }
+  OPTIONAL { ?film rdfs:label ?filmName FILTER(LANG(?filmName) IN ("en", "mul")) }
+  OPTIONAL { ?series rdfs:label ?seriesName FILTER(LANG(?seriesName) IN ("en", "mul")) }
+}
+GROUP BY ?series ?film
+ORDER BY ?series ?place ?film
