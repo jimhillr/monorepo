@@ -9,7 +9,8 @@ const LONGEST: usize = 100;
 /// Wikidata's search reads quotes, colons, dashes and capitalized `OR` as
 /// commands, and the words go inside a quoted string of its query language.
 /// None of those get through.
-pub(crate) fn clean(words: &str) -> Option<String> {
+#[must_use]
+pub fn clean(words: &str) -> Option<String> {
     let plain: String = words
         .replace('\u{2019}', "'")
         .to_lowercase()

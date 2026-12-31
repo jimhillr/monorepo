@@ -109,6 +109,10 @@ impl Recorded {
                 None => format!("tvmaze-show-{shows}.json"),
             });
         }
+        if url.contains("VALUES%20%3Ffilm") {
+            let known = url.contains("wd%3AQ151904%20");
+            return known.then(|| "wikidata-film-151904.json".into());
+        }
         if url.contains("VALUES") {
             return Some(self.series.unwrap_or("wikidata-series.json").into());
         }

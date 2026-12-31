@@ -1,0 +1,7 @@
+# What jhr-sv-p1-tf0wmm6e is for (standards/docs/name-mutability.md).
+id = "jhr-sv-p1-tf0wmm6e"
+type = "sv"
+lifecycle = "p1"
+purpose = "Cued's Worker: serves the app and its API, and decides who may read what. Not deployed yet (cued/issues/mvp-go-live.md)."
+created = "2026-12-31"
+bound_in = ["cued/worker/wrangler.toml"]

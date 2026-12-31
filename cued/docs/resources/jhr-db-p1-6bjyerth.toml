@@ -1,0 +1,7 @@
+# What jhr-db-p1-6bjyerth is for (standards/docs/name-mutability.md).
+id = "jhr-db-p1-6bjyerth"
+type = "db"
+lifecycle = "p1"
+purpose = "Cued's own database: each person's watchlist and what they watched, by account ID, and Cued's copy of what the title sources say (cued/worker/src/tables.rs). Not made yet: the first deploy makes it."
+created = "2026-12-31"
+bound_in = ["cued/worker/wrangler.toml"]

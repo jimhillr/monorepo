@@ -116,6 +116,20 @@ fn cued_002_a_source_that_does_not_answer_is_named_and_the_other_still_finds() {
 }
 
 #[test]
+fn a_film_by_its_id_names_its_series() -> Checked {
+    let ask = |number| {
+        let film = FilmId(on(Source::Wikidata, number));
+        block_on(catalog(Recorded::default()).film(film, NOW))
+    };
+    let casino = ask(151_904)?;
+    assert_eq!(casino.film.title, "Casino Royale");
+    assert_eq!(casino.film.released.map(Day::year), Some(2006));
+    assert_eq!(casino.series, [series_id(BOND), series_id(EON_BOND)]);
+    assert_eq!(ask(42), Err(Unanswered::NoSuchTitle));
+    Ok(())
+}
+
+#[test]
 fn cued_009_a_source_learns_only_the_words_or_the_title() -> Checked {
     let catalog = catalog(Recorded::default());
     block_on(catalog.search("casino royale", NOW));

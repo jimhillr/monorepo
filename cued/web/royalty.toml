@@ -1,0 +1,3 @@
+[project]
+name = "cued_web"
+description = "Cued in the browser: your watchlist, what you watched and what is up next."

@@ -25,6 +25,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "cued_wire"
+version = "0.1.0"
+dependencies = [
+ "cued_catalog",
+ "cued_core",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "equivalent"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"

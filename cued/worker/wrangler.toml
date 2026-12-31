@@ -1,0 +1,51 @@
+# Cued's Cloudflare Worker (README.md). Free plan features only: no
+# usage_model, no [limits], no logpush (standards/docs/free-tiers.md, FT-005).
+# Not deployed yet: ../issues/mvp-go-live.md.
+
+name = "jhr-sv-p1-tf0wmm6e"
+main = "build/worker/shim.mjs"
+compatibility_date = "2026-11-01"
+workers_dev = false
+preview_urls = false
+
+[build]
+command = "worker-build --release"
+
+# The Dioxus build, made by `mise run release` in ../web. Its files are free
+# and unlimited; only the paths below run the Worker.
+[assets]
+directory = "../web/dist/public"
+binding = "ASSETS"
+# Dioxus routes such as /up-next are client side: serve index.html.
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*", "/livez", "/readyz", "/startupz", "/healthz", "/infoz"]
+
+# Hourly: reads titles again whose copy is due, a few at a time, and forgets
+# old searches (src/app/refresh.rs).
+[triggers]
+crons = ["41 * * * *"]
+
+# Public, not a secret: the sign-in domain as Auth0 writes `iss`, with the
+# trailing slash. The API a token must be for comes from ../docs/product.toml
+# (build.rs).
+[vars]
+AUTH0_ISSUER = "https://account.jimhillr.com/"
+
+# Cued's own database (docs/resources/jhr-db-p1-6bjyerth.toml). The deploy
+# finds or creates it within the free D1 budget, writes its ID in a copy of
+# this file and applies migrations/. The ID is a placeholder.
+[[d1_databases]]
+binding = "DB"
+database_name = "jhr-db-p1-6bjyerth"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+# Workers Logs, inside the free plan's daily log allowance. The Worker logs
+# why it refused a request, never the token, the account or what was typed.
+# No invocation logs: they keep each request's headers and address, and so
+# a search's words beside the caller's IP address.
+[observability]
+enabled = true
+
+  [observability.logs]
+  invocation_logs = false

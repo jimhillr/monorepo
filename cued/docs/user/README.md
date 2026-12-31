@@ -9,8 +9,8 @@ together.
 
 ## Getting started
 
-It isn't available yet. It is still being designed, so there is nothing
-to open or sign up for.
+It isn't available yet. It is being built and works only on the builders'
+own machines, so there is nothing to open or sign up for.
 
 ## How to follow along
 

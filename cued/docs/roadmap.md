@@ -1,6 +1,7 @@
 # Cued roadmap
 
-The rules and the title catalog are built and nothing is live yet. Jim
+The rules, the title catalog and one person's own list (search, ticks,
+Watched and Up next) are built, on a local build. Nothing is live yet. Jim
 answered the interview on 2026-12-30, and the first release is planned in
 [the MVP plan](plans/2026-12-mvp.md). The work is tracked as issue files in [`../issues/`](../issues/README.md).
 
@@ -17,6 +18,8 @@ answered the interview on 2026-12-30, and the first release is planned in
 
 - A second source for film details and posters, if one's terms allow it
   ([decision 0001](decisions/0001-title-data-from-tvmaze-and-wikidata.md)).
+  Pictures have to come through our own server: loading them from the source
+  would tell it who looked at what.
 - Telling you outside the app when your partner suggests a title.
 
 ### Later

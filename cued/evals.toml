@@ -1,8 +1,9 @@
 # How each requirement in docs/requirements.md is checked.
 # Format: standards/docs/evals.md.
 #
-# The rules and the title catalog are built, and no app is. So `ci` evals here
-# check those crates, and `cd` ones only what a signed-out visitor can see.
+# A signed-in person's own list is built, and nothing is live. So `ci` evals
+# here check the crates, the Worker and the app, and `cd` ones only what a
+# signed-out visitor can see.
 # The paths and words of the `cd` ones are the plan's proposed ones; the
 # go-live to-do (issues/mvp-go-live.md) corrects them to the real ones.
 #
@@ -25,7 +26,7 @@ requirement = "CUED-001"
 stages = ["ci"]
 kind = "cargo"
 filter = "cued_001_"
-description = "A show leaves the list once every released episode is watched, and one with nothing out yet stays."
+description = "A list is kept, only its owner changes it, and a title leaves it once every released episode is watched and comes back when that is undone."
 
 # CUED-002: You can list any movie or show you can name
 
@@ -45,7 +46,15 @@ requirement = "CUED-003"
 stages = ["ci"]
 kind = "cargo"
 filter = "cued_003_"
-description = "Marking a season or show marks its released episodes only, and a season counts when all of its episodes do."
+description = "One tap marks a film, an episode, a season or a show, only what is out, each can be undone, and everything watched is listed newest first."
+
+[[eval]]
+id = "add-tick-watched-in-a-browser"
+requirement = "CUED-003"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:add-tick-watched-in-a-browser"
+description = "On a phone and a desktop with the real Worker: search and add a show, tick a season, undo a tick, tick the next episode from Up next, and see it under Watched."
 
 # CUED-004: Up next is worked out only from what you watched
 
@@ -66,6 +75,24 @@ stages = ["ci"]
 kind = "cargo"
 filter = "cued_005_"
 description = "Seasons 4 and 5 after three of five, the third of a trilogy, and the same over the recorded Bond films, pirate shows and other series."
+
+# CUED-006: Suggestions stay in Up next until you add them
+
+[[eval]]
+id = "suggestion-says-if-listed"
+requirement = "CUED-006"
+stages = ["ci"]
+kind = "cargo"
+filter = "cued_006_"
+description = "A suggestion never joins the list by itself: one not listed has an Add button, and one already listed says so and has none."
+
+[[eval]]
+id = "suggestion-joins-by-button"
+requirement = "CUED-006"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:suggestion-joins-by-button"
+description = "In a browser with the real Worker: ticking one James Bond film suggests the rest, and one joins the list only when Add is pressed."
 
 # CUED-007: Two people become partners through a link one of them sends
 
@@ -144,6 +171,22 @@ filter = "cued_014_"
 description = "Only a title on both lists can be marked."
 
 # CUED-015: Anyone with a jimhillr account can use Cued
+
+[[eval]]
+id = "first-screen-says-what-cued-is"
+requirement = "CUED-015"
+stages = ["ci"]
+kind = "cargo"
+filter = "cued_015_"
+description = "Signed out, the first screen says what Cued is and offers Sign in, and links to no page of a person's own."
+
+[[eval]]
+id = "first-screen-in-a-browser"
+requirement = "CUED-015"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:first-screen-in-a-browser"
+description = "In a browser, no page redirects to the sign-in by itself, and nothing is asked of any other site."
 
 [[eval]]
 id = "live-first-screen-offers-sign-in"

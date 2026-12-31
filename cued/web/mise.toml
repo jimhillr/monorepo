@@ -1,0 +1,37 @@
+# cued/web: dioxus-web project. Standard tasks: ci, fix, build, test, dev, release, deploy.
+# Run with: mise run <task>
+# affected-by: ../core
+# affected-by: ../catalog
+# affected-by: ../wire
+# The browser tests run the real Worker (tests/cued.spec.ts).
+# affected-by: ../worker
+# affected-by: ../../auth_sdk
+# affected-by: ../../design_system
+# affected-by: ../../product_db
+# The privacy page is built from it, and build.rs reads the other.
+# affected-by: ../docs/privacy.toml
+# affected-by: ../docs/product.toml
+# affected-by: ../../jimhillr/model
+
+[tools]
+rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }
+cargo-binstall = "latest"
+node = "24"
+"cargo:dioxus-cli" = "0.7.10"  # must match dioxus in Cargo.lock
+# The Worker the browser tests run (as in ../worker).
+"npm:wrangler" = "4"
+"cargo:worker-build" = "0.9.0"
+
+[env]
+# Install only the browser the tests use (standards/tasks/dioxus-web.toml).
+PLAYWRIGHT_BROWSERS = "chromium"
+
+[task_config]
+includes = ["../../standards/tasks/dioxus-web.toml"]
+
+[tasks.dev]
+description = "Serve Cued here with its Worker, a stand-in tenant and stand-in title sources, at http://127.0.0.1:8787"
+run = [
+  "dx build --platform web",
+  "cd ../worker && cargo run --example local 8787 ../web/target/dx/cued_web/debug/web/public",
+]

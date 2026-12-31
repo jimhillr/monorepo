@@ -208,6 +208,18 @@ host = "invalid"
 why = "Reserved, never resolves (RFC 2606)."
 
 [[allow]]
+host = "tvmaze.com"
+why = "TV shows and episodes for cued/catalog: free, no account or key, CC BY-SA (cued decision 0001)."
+
+[[allow]]
+host = "wikidata.org"
+why = "Movies and film series for cued/catalog: free, no account or key, public domain (cued decision 0001)."
+
+[[allow]]
+host = "creativecommons.org"
+why = "Links to a license's text."
+
+[[allow]]
 host = "api.osv.dev"
 why = "Free public Google Open Source Vulnerabilities API queried by operate/job_engine dependency-audit (no account, no billing)."
 

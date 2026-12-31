@@ -1,8 +1,12 @@
 # Contributing to cued
 
 Cued is being built from [the MVP plan](docs/plans/2026-12-mvp.md). So far
-it has its rules, in [core/](core/), and its title catalog, in
-[catalog/](catalog/); there is no app yet.
+it has its rules, in [core/](core/), its title catalog, in
+[catalog/](catalog/), its server, in [worker/](worker/CONTRIBUTING.md), and
+the app with one person's own list, in [web/](web/CONTRIBUTING.md). The last
+two are Cargo workspaces of their own.
+
+To try it: `cd web && mise install && mise run dev`.
 
 ## Getting Started
 

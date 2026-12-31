@@ -1,0 +1,17 @@
+[package]
+name = "cued_wire"
+description = "What Cued's app and its Worker say to each other."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+cued_catalog = { path = "../catalog" }
+cued_core = { path = "../core" }
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

@@ -37,6 +37,7 @@ branch, a new vendor that keeps user data) adds its row here.
 | D1 `jhr-db-p1-ay1mg3fm` (account records: who is being deleted, and what each product has done) | auth_sdk | 1 | As `jimhillr-blue-eel` | As `jimhillr-blue-eel` |
 | D1 `jhr-db-p1-cpmpfs0h` (the privacy inbox: requests sent to `privacy@`) | design_system | 1 | As `jimhillr-blue-eel` | As `jimhillr-blue-eel` |
 | D1 `jhr-db-p1-1c5nk0j4` (pane: the health reports jobs push) | pane | 1 | As `jimhillr-blue-eel` | As `jimhillr-blue-eel`, or wait for each job's next report |
+| D1 `jhr-db-p1-6bjyerth` (Cued: each person's watchlist and what they watched, and a copy of public title facts); not made until [Cued goes live](../../../cued/issues/mvp-go-live.md) | cued | 1 | As `jimhillr-blue-eel` | As `jimhillr-blue-eel` |
 | D1 `jimhillr-gate` (the gate's phase 0 trial, run only with `wrangler dev`, never deployed) | forge | 4 | None: a local file | Run the trial again |
 | Pages projects, Workers, routes, bindings | each project | 2 | The repo (`wrangler.toml`, deploy workflows) and the `cloudflare` stack | Weekly CD and `infra-apply` |
 | Analytics Engine (telemetry events), Workers Logs | telemetry, observability | 4 | None | Accept the loss |

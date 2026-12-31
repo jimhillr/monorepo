@@ -4,7 +4,6 @@ priority: priority
 tags: [agent-generated]
 epic: "Cued MVP / Phase 5: Safe to open"
 order: 130
-blocked_by: [cued/issues/mvp-watchlist-and-watched.md]
 added: 2026-12-31
 ---
 

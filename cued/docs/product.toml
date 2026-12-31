@@ -1,0 +1,16 @@
+# Who Cued is to the people who use it: the one place its name, address,
+# mail and look are written down (standards/docs/product-identity.md,
+# standards decision 0055 item 2). A move to another address starts here.
+name = "Cued"
+# Not live yet: issues/mvp-go-live.md makes the address.
+site_host = "cued.jimhillr.com"
+# Cued's mail sits on jimhillr.com until it has its own domain.
+mail_domain = "jimhillr.com"
+theme = "jimhillr"
+operator_line = "Cued is made by jimhillr."
+
+# No `api_host`: the Worker serves the app and its API on one address. No
+# `help` address and no `[sender]`: Cued sends no mail.
+[addresses]
+privacy = "privacy@jimhillr.com"
+security = "security@jimhillr.com"

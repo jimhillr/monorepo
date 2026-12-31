@@ -1,0 +1,1 @@
+{"head":{"vars":["film","title","dates","series"]},"results":{"bindings":[{"film":{"type":"uri","value":"http://www.wikidata.org/entity/Q151904"},"title":{"type":"literal","value":"Casino Royale"},"dates":{"type":"literal","value":"2006-11-17/11 2006-11-24/11 2006-11-14/11 2006-11-23/11"},"series":{"type":"literal","value":"Q2484680 Q26451486"}}]}}

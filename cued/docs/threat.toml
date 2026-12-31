@@ -1,6 +1,6 @@
 # cued: threat model. Format and rules: standards/docs/security.md
 reviewed = "2026-12-31"
-summary = "Rules and a title catalog in Rust crates; nothing deployed, no secrets and nobody's data. What a person watches is personal, so redo this with the Worker and database (issues/mvp-worker-and-database.md), before anything stores a list."
+summary = "A Worker with its own database, and the app it serves, on a local build only: nothing is deployed and nobody's data is kept yet. What a person watches is personal. Each request reads and writes one account's rows, the one its token names. Partners (issues/mvp-partner-invite.md) will be the first to read someone else's, so redo this then, and again before go-live."
 
 [[surface]]
 name = "docs"
@@ -23,11 +23,76 @@ access = "none"
 data = "public"
 notes = "cued/catalog builds requests to api.tvmaze.com and query.wikidata.org and reads their answers; its caller sends them. No keys."
 
+[[surface]]
+name = "api"
+kind = "api"
+access = "auth0"
+data = "personal"
+notes = "cued/worker: /api/*, for anyone with a jimhillr account. Not deployed. Keeps, by account ID and never an email: the titles on a watchlist with when each was added, and each film or episode watched with the day. Beside them, public facts about titles and a day of searches by their words alone."
+[[surface.endpoint]]
+path = "/api/watchlist"
+methods = ["GET", "POST"]
+notes = "The account's own list; POST puts one title on it by ID."
+[[surface.endpoint]]
+path = "/api/watchlist/<id>"
+methods = ["DELETE"]
+notes = "Takes one title off the account's own list."
+[[surface.endpoint]]
+path = "/api/search"
+methods = ["GET"]
+notes = "Titles whose names have these words. The sources get the words alone (CUED-T5)."
+[[surface.endpoint]]
+path = "/api/titles/<id>"
+methods = ["GET"]
+notes = "One title, its episodes or its film series, and what the account watched of it."
+[[surface.endpoint]]
+path = "/api/watched"
+methods = ["GET", "POST"]
+notes = "What the account watched; POST marks or clears a film, an episode, a season or a show."
+[[surface.endpoint]]
+path = "/api/up-next"
+methods = ["GET"]
+notes = "What is left of what the account started, from its own records only (CUED-T3)."
+
+[[surface]]
+name = "app"
+kind = "worker"
+access = "public"
+data = "public"
+notes = "cued/web, served by the Worker from its own address. Signed out it shows only what Cued is and the privacy page. Signed in, it shows what the api surface answers; the access token stays in memory."
+headers = "cued/web/public/_headers"
+[[surface.endpoint]]
+path = "/*"
+methods = ["GET", "HEAD"]
+data = "public"
+notes = "The app's static files."
+[[surface.endpoint]]
+path = "/livez"
+methods = ["GET", "HEAD"]
+data = "public"
+notes = "The Worker runs."
+[[surface.endpoint]]
+path = "/readyz"
+methods = ["GET", "HEAD"]
+data = "public"
+notes = "/startupz and /healthz too: whether the database answers, and never why not."
+[[surface.endpoint]]
+path = "/infoz"
+methods = ["GET", "HEAD"]
+data = "public"
+notes = "What Cued is, the commit it was made from and when."
+
+[auth]
+provider = "Auth0"
+flow = "authorization-code-pkce"
+callbacks = []
+# No application at Auth0 yet; issues/mvp-go-live.md makes it, as code.
+
 [[threat]]
 id = "CUED-T1"
 stride = "information-disclosure"
 what = "Someone who isn't the owner or their current partner reads what a person watches."
-mitigation = "One function, access::may_read, decides every read, and a Kani proof shows it allows only the owner and their current partner. The Worker must call it on every read of a list."
+mitigation = "One function, access::may_read, decides every read, and a Kani proof shows it allows only the owner and their current partner. Until partners exist, the Worker has no way to ask for anyone else's rows: every query filters on the account in the checked token (tests in src/app/tests.rs and tests/e2e.rs)."
 surface = "rules"
 
 [[threat]]
@@ -62,5 +127,34 @@ surface = "catalog"
 id = "CUED-T6"
 stride = "denial-of-service"
 what = "A burst of searches gets Cued banned by a source, and nobody can look up a title."
-mitigation = "The catalog counts its own requests against each source's limit and stops when told to (pace.rs). The Worker must keep the count in one place; limits per person come with issues/mvp-limits-and-agreement.md."
+mitigation = "The catalog counts its own requests against each source's limit and stops when told to (pace.rs). The Worker keeps the count in one row of its database (paces), answers the same words from its own copy for a day, and waits 15 seconds at most. Two requests at the same moment can miss each other's count, which is why the counts allow well under each limit. Limits per person come with issues/mvp-limits-and-agreement.md."
 surface = "catalog"
+
+[[threat]]
+id = "CUED-T7"
+stride = "spoofing"
+what = "Someone without a jimhillr account, or with a token made for another app, reads or changes a list."
+mitigation = "auth_sdk_token_check checks the signature, issuer, audience and time of every request under /api/ before anything else, and a closed account is refused. The end-to-end test tries no token, one for another app and a changed one."
+surface = "api"
+
+[[threat]]
+id = "CUED-T8"
+stride = "information-disclosure"
+what = "Logs, or an answer about an error, tell who watches what."
+mitigation = "The Worker logs why something failed and never an account, a token or what was typed (the end-to-end test reads the log); invocation logs are off, since they keep addresses; errors shown to people are fixed words, and answers are never cached."
+surface = "api"
+
+[[threat]]
+id = "CUED-T9"
+stride = "denial-of-service"
+what = "One person marks or opens so much that nobody can save anything until midnight UTC."
+mitigation = "product_db refuses writes past Cued's 10,000 rows a day, so it can't spend other products' share, and says to come back tomorrow; reading still works. One tap marks at most 900 episodes. A share per person comes with issues/mvp-limits-and-agreement.md, before go-live."
+surface = "api"
+
+[[threat]]
+id = "CUED-T10"
+stride = "elevation-of-privilege"
+what = "A script put into the page through a title's name, or from another site, acts as the person."
+mitigation = "Dioxus escapes every title, and the one page set as HTML is the privacy page, made when Cued is built from docs/privacy.toml with nothing anyone typed. The policy allows only Cued's own files, no inline script or style, and no framing; the browser test runs under it and fails on anything it blocks or any other site asked."
+surface = "app"
+covers = ["raw-html"]

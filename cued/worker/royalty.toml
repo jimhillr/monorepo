@@ -1,0 +1,3 @@
+[project]
+name = "cued_worker"
+description = "Cued's Cloudflare Worker: serves the app and its API from Cued's own database, and decides who may read what."

@@ -23,6 +23,8 @@ pub use pace::Paces;
 pub use source::{Credited, Source, SourceId};
 pub use transport::{NoAnswer, Request, Response, Transport};
 pub use tvmaze::ShowFacts;
+pub use wikidata::FilmFacts;
+pub use words::clean as clean_words;
 
 /// A title a search found.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -154,6 +156,20 @@ impl<T: Transport> Catalog<T> {
             self.ask(Source::Tvmaze, tvmaze::episodes_url(number), now),
         );
         tvmaze::read_show(&facts?, &episodes?)
+    }
+
+    /// A film, and which series it is in.
+    ///
+    /// # Errors
+    ///
+    /// When Wikidata gives no usable answer, or the film isn't from there.
+    pub async fn film(&self, film: FilmId, now: u64) -> Result<FilmFacts, Unanswered> {
+        let number = match film.source_id() {
+            Some(id) if id.source == Source::Wikidata => id.number,
+            _ => return Err(Unanswered::NoSuchTitle),
+        };
+        let url = wikidata::film_url(number);
+        wikidata::read_film(&self.ask(Source::Wikidata, url, now).await?)
     }
 
     /// These film series, each with its films in order. One that Wikidata no

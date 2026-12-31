@@ -45,6 +45,8 @@ config_roots = [
   "cookbook/web",
   "cost",
   "cued",
+  "cued/web",
+  "cued/worker",
   "deploy",
   "deploy/service",
   "design_system",

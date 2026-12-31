@@ -1,0 +1,7 @@
+/target
+playwright-report
+test-results
+node_modules
+dist/
+# The root .gitignore ignores public/; this one holds the _headers file.
+!/public/

@@ -14,4 +14,5 @@ doesn't read were dropped; the rest is as it came.
 [pirate-shows.toml](../../../watchlist/pirate-shows.toml) and Sherlock (335),
 which has specials. `wikidata-series.json` holds the two James Bond series and
 14 other well-known ones; `wikidata-collections.json` holds three that aren't
-series anyone watches in order.
+series anyone watches in order. `wikidata-film-151904.json` is one film asked
+for by its ID, Casino Royale (2006).

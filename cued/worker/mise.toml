@@ -1,0 +1,47 @@
+# cued/worker: cloudflare-worker-assets project. Standard tasks: ci, fix, build, test, dev, release, deploy.
+# Run with: mise run <task>
+# affected-by: ../core
+# affected-by: ../catalog
+# affected-by: ../wire
+# affected-by: ../web
+# affected-by: ../../auth_sdk/account
+# affected-by: ../../auth_sdk/token_check
+# affected-by: ../../product_db
+# The name and address the title sources are told (build.rs).
+# affected-by: ../docs/product.toml
+# affected-by: ../../jimhillr/model
+# Every deploy copies risk/docs/security.txt to /.well-known/ (THR-014):
+# affected-by: ../../risk/docs/security.txt
+
+[tools]
+rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }
+node = "24"
+"npm:wrangler" = "4"
+"cargo:worker-build" = "0.9.0"
+
+# No DEPLOY_URL, so nothing deploys it yet: ../issues/mvp-go-live.md adds it.
+
+[task_config]
+includes = ["../../standards/tasks/cloudflare-worker-assets.toml"]
+
+[tasks."release:assets"]
+description = "Build the web app the Worker serves"
+dir = "{{config_root}}/../web"
+run = "mise run release"
+
+[tasks.dev]
+description = "Serve Cued here with a stand-in tenant and stand-in title sources"
+dir = "{{config_root}}/../web"
+run = "mise run dev"
+
+[tasks."ci:check-tools"]
+description = "Fail, naming what is missing, when ci can't run here"
+run = '''
+missing=""
+command -v wrangler >/dev/null || missing="$missing wrangler"
+command -v worker-build >/dev/null || missing="$missing worker-build"
+command -v openssl >/dev/null || missing="$missing openssl"
+[ -z "$missing" ] && exit 0
+echo "missing$missing, which tests/e2e.rs needs"
+exit 1
+'''

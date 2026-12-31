@@ -20,6 +20,7 @@ pub(crate) const LIMIT: Limit = Limit {
 
 const API: &str = "https://query.wikidata.org/sparql";
 const SEARCH: &str = include_str!("wikidata/search.rq");
+const FILM: &str = include_str!("wikidata/film.rq");
 const SERIES: &str = include_str!("wikidata/series.rq");
 
 /// Collections that Wikidata calls film series but nobody watches as one, so
@@ -34,6 +35,13 @@ const NOT_SERIES: [(u64, &str); 3] = [
 /// More films than this is a collection too. James Bond, the longest real
 /// series checked, has 28.
 const MOST_FILMS: usize = 40;
+
+/// A film, and the series to ask [`crate::Catalog::film_series`] about.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FilmFacts {
+    pub film: Film,
+    pub series: Vec<SeriesId>,
+}
 
 #[derive(Deserialize)]
 struct Answer<T> {
@@ -51,7 +59,7 @@ struct Text {
 }
 
 #[derive(Deserialize)]
-struct FoundRow {
+struct FilmRow {
     film: Text,
     title: Option<Text>,
     dates: Option<Text>,
@@ -73,6 +81,10 @@ pub(crate) fn search_url(words: &str) -> String {
     url(&SEARCH.replace("$WORDS", words))
 }
 
+pub(crate) fn film_url(number: u64) -> String {
+    url(&FILM.replace("$FILM", &format!("wd:Q{number}")))
+}
+
 /// `None` when none of these are series worth asking about.
 pub(crate) fn series_url(series: &[SeriesId]) -> Option<String> {
     let mut numbers: Vec<u64> = series
@@ -92,7 +104,26 @@ fn url(query: &str) -> String {
 }
 
 pub(crate) fn read_search(body: &str) -> Result<Vec<Found>, Unanswered> {
-    let answer: Answer<FoundRow> =
+    let found = read_films(body)?.into_iter().map(|facts| Found {
+        year: facts.film.released.map(Day::year),
+        poster: None,
+        title: facts.film.title,
+        kind: Kind::Film {
+            film: facts.film.id,
+            released: facts.film.released,
+            series: facts.series,
+        },
+    });
+    Ok(found.collect())
+}
+
+pub(crate) fn read_film(body: &str) -> Result<FilmFacts, Unanswered> {
+    read_films(body)?.pop().ok_or(Unanswered::NoSuchTitle)
+}
+
+/// The films in an answer that have a name to show.
+fn read_films(body: &str) -> Result<Vec<FilmFacts>, Unanswered> {
+    let answer: Answer<FilmRow> =
         serde_json::from_str(body).map_err(|why| Unanswered::unreadable(&why))?;
     let rows = answer.results.bindings.into_iter();
     Ok(rows
@@ -103,15 +134,13 @@ pub(crate) fn read_search(body: &str) -> Result<Vec<Found>, Unanswered> {
                 .filter_map(|number| catalog(number).map(SeriesId))
                 .collect();
             series.sort_unstable();
-            Some(Found {
-                kind: Kind::Film {
-                    film: FilmId(catalog(item(&row.film.value)?)?),
+            Some(FilmFacts {
+                film: Film {
+                    id: FilmId(catalog(item(&row.film.value)?)?),
+                    title: row.title?.value,
                     released: earliest(row.dates.as_ref()),
-                    series,
                 },
-                year: earliest(row.dates.as_ref()).map(Day::year),
-                poster: None,
-                title: row.title?.value,
+                series,
             })
         })
         .collect())

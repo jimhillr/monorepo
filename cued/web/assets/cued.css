@@ -1,0 +1,401 @@
+/* Cued's own look, phone first, on the design system's tokens. */
+
+#main {
+  display: flex;
+  flex-direction: column;
+  margin-inline: auto;
+  max-width: 46rem;
+  min-height: 100svh;
+  /* Room for the page links along the foot of a phone. */
+  padding: 0 var(--ds-space-4) calc(4.5rem + env(safe-area-inset-bottom));
+}
+
+.cued-skip {
+  left: -100vw;
+  position: absolute;
+}
+
+.cued-skip:focus {
+  background: var(--ds-color-surface-raised);
+  left: var(--ds-space-2);
+  padding: var(--ds-space-2);
+  top: var(--ds-space-2);
+  z-index: 20;
+}
+
+.cued-header {
+  align-items: center;
+  display: flex;
+  gap: var(--ds-space-4);
+  justify-content: space-between;
+  padding-block: var(--ds-space-2);
+}
+
+.cued-name {
+  color: var(--ds-color-text);
+  font-family: var(--ds-font-heading);
+  font-size: var(--ds-text-xl);
+  font-weight: var(--ds-weight-strong);
+  text-decoration: none;
+}
+
+.cued-nav {
+  background: var(--ds-color-surface-raised);
+  border-top: var(--ds-border-width) solid var(--ds-color-border);
+  bottom: 0;
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  inset-inline: 0;
+  padding-bottom: env(safe-area-inset-bottom);
+  position: fixed;
+  z-index: 5;
+}
+
+.cued-nav a {
+  align-items: center;
+  border-top: 3px solid transparent;
+  color: var(--ds-color-text-muted);
+  display: flex;
+  font-size: var(--ds-text-sm);
+  justify-content: center;
+  min-height: 3.25rem;
+  text-decoration: none;
+}
+
+.cued-nav a.cued-here {
+  border-top-color: var(--ds-color-accent);
+  color: var(--ds-color-text);
+  font-weight: var(--ds-weight-strong);
+}
+
+.cued-main-page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--ds-space-4);
+  outline: none;
+  /* The last tick can scroll clear of what floats at the foot. */
+  padding-block: var(--ds-space-4) 5rem;
+}
+
+.cued-main-page section,
+.cued-title {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-3);
+}
+
+.cued-quiet,
+.cued-credit {
+  color: var(--ds-color-text-muted);
+  font-size: var(--ds-text-sm);
+}
+
+.cued-button {
+  background: transparent;
+  border: var(--ds-border-width) solid var(--ds-color-border-strong);
+  border-radius: var(--ds-radius-sm);
+  color: var(--ds-color-text);
+  cursor: pointer;
+  min-height: 2.75rem;
+  padding: 0 var(--ds-space-4);
+  white-space: nowrap;
+}
+
+.cued-button:hover {
+  border-color: var(--ds-color-text);
+}
+
+.cued-button.cued-main {
+  background: var(--ds-color-accent);
+  border-color: var(--ds-color-accent);
+  color: var(--ds-color-on-accent);
+  font-weight: var(--ds-weight-strong);
+}
+
+.cued-chip {
+  align-items: center;
+  background: var(--ds-color-accent-soft);
+  border-radius: var(--ds-radius-pill);
+  color: var(--ds-color-text);
+  display: inline-flex;
+  font-size: var(--ds-text-sm);
+  padding: var(--ds-space-1) var(--ds-space-3);
+  white-space: nowrap;
+}
+
+.cued-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-3);
+}
+
+/* The welcome. */
+.cued-welcome {
+  padding-block: var(--ds-space-5);
+}
+
+.cued-welcome .cued-main {
+  align-self: flex-start;
+}
+
+.cued-lead {
+  font-size: var(--ds-text-lg);
+}
+
+.cued-points {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-2);
+  padding-inline-start: var(--ds-space-5);
+}
+
+/* Search. */
+.cued-search {
+  display: grid;
+  gap: var(--ds-space-2);
+  grid-template-columns: 1fr auto;
+}
+
+.cued-search label {
+  grid-column: 1 / -1;
+}
+
+.cued-search input {
+  min-height: 2.75rem;
+  min-width: 0;
+  padding: 0 var(--ds-space-3);
+}
+
+/* Lists of titles. */
+.cued-rows,
+.cued-episodes,
+.cued-series {
+  display: flex;
+  flex-direction: column;
+  list-style: none;
+}
+
+.cued-row {
+  align-items: center;
+  border-top: var(--ds-border-width) solid var(--ds-color-border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2) var(--ds-space-3);
+  justify-content: space-between;
+  max-width: none;
+  padding-block: var(--ds-space-3);
+}
+
+.cued-row-words {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.cued-row-title {
+  display: inline-block;
+  font-size: var(--ds-text-lg);
+  font-weight: var(--ds-weight-strong);
+  min-height: 24px;
+  overflow-wrap: anywhere;
+}
+
+.cued-row-buttons {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
+}
+
+.cued-series li {
+  max-width: none;
+  padding-block: var(--ds-space-1);
+}
+
+.cued-series a {
+  display: inline-block;
+  min-height: 24px;
+}
+
+/* Ticks. */
+.cued-tick {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: var(--ds-radius-sm);
+  color: var(--ds-color-text);
+  cursor: pointer;
+  display: flex;
+  gap: var(--ds-space-3);
+  min-height: 2.75rem;
+  padding: var(--ds-space-1) 0;
+  text-align: start;
+  width: 100%;
+}
+
+.cued-tick:disabled {
+  cursor: default;
+}
+
+.cued-box {
+  align-items: center;
+  block-size: 1.5rem;
+  border: 2px solid var(--ds-color-border-strong);
+  border-radius: var(--ds-radius-sm);
+  display: inline-flex;
+  flex: none;
+  inline-size: 1.5rem;
+  justify-content: center;
+}
+
+.cued-tick[aria-checked="true"] .cued-box {
+  background: var(--ds-color-accent);
+  border-color: var(--ds-color-accent);
+  color: var(--ds-color-on-accent);
+}
+
+.cued-tick:disabled .cued-box {
+  border-style: dashed;
+}
+
+.cued-episode-name {
+  flex: 1;
+}
+
+.cued-episodes li {
+  border-top: var(--ds-border-width) solid var(--ds-color-border);
+  max-width: none;
+}
+
+.cued-season {
+  border: var(--ds-border-width) solid var(--ds-color-border);
+  border-radius: var(--ds-radius-md);
+  padding: 0 var(--ds-space-4);
+}
+
+.cued-season summary {
+  align-items: baseline;
+  cursor: pointer;
+  display: flex;
+  gap: var(--ds-space-3);
+  justify-content: space-between;
+  padding-block: var(--ds-space-3);
+}
+
+.cued-season summary h2 {
+  font-size: var(--ds-text-lg);
+}
+
+/* What a tap did, and what went wrong. */
+.cued-said:not(:empty) {
+  align-items: center;
+  background: var(--ds-color-surface-raised);
+  border-inline-start: 4px solid var(--ds-color-success);
+  border-radius: var(--ds-radius-sm);
+  bottom: calc(4rem + env(safe-area-inset-bottom));
+  box-shadow: var(--ds-shadow-2);
+  display: flex;
+  gap: var(--ds-space-2);
+  inset-inline: var(--ds-space-3);
+  margin-inline: auto;
+  max-width: 44rem;
+  padding: var(--ds-space-2) var(--ds-space-3);
+  position: fixed;
+  z-index: 4;
+}
+
+.cued-said p {
+  flex: 1;
+}
+
+.cued-more summary {
+  align-items: center;
+  color: var(--ds-color-link);
+  cursor: pointer;
+  min-height: 2.75rem;
+  padding-block: var(--ds-space-2);
+}
+
+.cued-said-failed:not(:empty) {
+  border-inline-start-color: var(--ds-color-danger);
+}
+
+.cued-trouble {
+  background: var(--ds-color-surface-raised);
+  border-inline-start: 4px solid var(--ds-color-warning);
+  border-radius: var(--ds-radius-sm);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-2);
+  max-width: none;
+  padding: var(--ds-space-3);
+}
+
+.cued-trouble .cued-button {
+  align-self: flex-start;
+}
+
+/* The privacy page's own HTML. */
+.cued-privacy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-3);
+}
+
+.cued-privacy .table-wrap {
+  overflow-x: auto;
+}
+
+.cued-privacy ul {
+  padding-inline-start: var(--ds-space-5);
+}
+
+.cued-privacy table {
+  border-collapse: collapse;
+  font-size: var(--ds-text-sm);
+  min-width: 40rem;
+  text-align: start;
+}
+
+.cued-privacy th,
+.cued-privacy td {
+  border-bottom: var(--ds-border-width) solid var(--ds-color-border);
+  padding: var(--ds-space-2);
+  text-align: start;
+  vertical-align: top;
+}
+
+@media (min-width: 48rem) {
+  #main {
+    padding-bottom: var(--ds-space-5);
+  }
+
+  .cued-said:not(:empty) {
+    bottom: var(--ds-space-4);
+  }
+
+  .cued-nav {
+    background: transparent;
+    border: 0;
+    flex: 1;
+    gap: var(--ds-space-3);
+    grid-auto-columns: auto;
+    justify-content: start;
+    padding: 0;
+    position: static;
+  }
+
+  .cued-nav a {
+    border-bottom: 3px solid transparent;
+    border-top: 0;
+    font-size: var(--ds-text-base);
+    min-height: 2.75rem;
+    padding-inline: var(--ds-space-2);
+  }
+
+  .cued-nav a.cued-here {
+    border-bottom-color: var(--ds-color-accent);
+  }
+}
