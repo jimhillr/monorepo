@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-31T01:02:56.239162580Z",
+  "generated_at": "2026-12-31T02:13:39.263451791Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 29,
@@ -1418,7 +1418,6 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "static-pages-follow-the-week failed 2 of its last 7 cd runs",
             "weeks-to-come-page has no cd results yet"
           ]
         },
@@ -1736,7 +1735,7 @@
           "verdict": "at-risk",
           "reasons": [
             "no-panics-in-production has no observe results yet",
-            "no production result in the last 2 days"
+            "newest production result is 3 days old"
           ]
         },
         {
@@ -1781,7 +1780,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "no production result in the last 2 days"
+            "newest production result is 3 days old"
           ]
         },
         {
@@ -1810,7 +1809,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "no production result in the last 2 days"
+            "newest production result is 3 days old"
           ]
         }
       ]
