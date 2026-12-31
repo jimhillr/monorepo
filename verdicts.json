@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-31T06:35:45.670923255Z",
+  "generated_at": "2026-12-31T15:40:00.501089096Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 30,
@@ -11,8 +11,8 @@
   },
   "piles": {
     "automated": {
-      "evals": 1082,
-      "passing": 1028,
+      "evals": 1094,
+      "passing": 1040,
       "failing": [],
       "never_run": [
         "bear_down live-health-under-load",
@@ -71,7 +71,7 @@
         "tofu_state version-under-load"
       ],
       "musts": 242,
-      "musts_checked": 175
+      "musts_checked": 187
     },
     "human": {
       "evals": 5,
@@ -2162,7 +2162,7 @@
           "priority": "must",
           "verdict": "unknown",
           "reasons": [
-            "no evals"
+            "no production-stage results yet"
           ]
         },
         {
@@ -2172,7 +2172,7 @@
           "priority": "must",
           "verdict": "unknown",
           "reasons": [
-            "no evals"
+            "no production-stage results yet"
           ]
         },
         {
@@ -2182,7 +2182,7 @@
           "priority": "must",
           "verdict": "unknown",
           "reasons": [
-            "no evals"
+            "no production-stage results yet"
           ]
         },
         {
@@ -2192,7 +2192,7 @@
           "priority": "must",
           "verdict": "unknown",
           "reasons": [
-            "no evals"
+            "no production-stage results yet"
           ]
         },
         {
@@ -2202,7 +2202,7 @@
           "priority": "must",
           "verdict": "unknown",
           "reasons": [
-            "no evals"
+            "no production-stage results yet"
           ]
         },
         {
@@ -2222,7 +2222,7 @@
           "priority": "must",
           "verdict": "unknown",
           "reasons": [
-            "no evals"
+            "no production-stage results yet"
           ]
         },
         {
@@ -2232,7 +2232,7 @@
           "priority": "must",
           "verdict": "unknown",
           "reasons": [
-            "no evals"
+            "no production-stage results yet"
           ]
         },
         {
@@ -2262,7 +2262,7 @@
           "priority": "must",
           "verdict": "unknown",
           "reasons": [
-            "no evals"
+            "no production-stage results yet"
           ]
         },
         {
@@ -2282,7 +2282,7 @@
           "priority": "must",
           "verdict": "unknown",
           "reasons": [
-            "no evals"
+            "no production-stage results yet"
           ]
         },
         {
@@ -2292,7 +2292,7 @@
           "priority": "must",
           "verdict": "unknown",
           "reasons": [
-            "no evals"
+            "no production-stage results yet"
           ]
         },
         {
