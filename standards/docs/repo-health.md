@@ -89,7 +89,7 @@ behind it. Triage can't fix this one: it asks Jim, with the runbook.
 | Temporary resources | Daily | the cleanup couldn't read or delete something, so old deployments pile up (the light says what), or it didn't run |
 | Retired resources | Weekly | something due to be deleted is still live, or branches of closed PRs pile up. The run's summary names it |
 | CI minutes | Daily | a workflow or job ran over its minutes budget yesterday. The run's summary names it |
-| Actions storage | Daily | Actions caches or artifacts are still over their budgets after the daily prune, or the prune failed. The run's log lists the biggest groups of caches |
+| Actions storage | Daily | Actions caches or artifacts are still over their budgets after the daily prune, or the prune failed. The run's log lists the biggest caches and artifacts |
 
 ### Data
 

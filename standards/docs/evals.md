@@ -391,7 +391,7 @@ any Rust live tests, then `evals.sh run` with `EVALS_STAGE=cd`:
    server and keeps the video, screenshot and trace of each failing test
    (its user agent says `jimhillr-evals`, as in every Playwright run). The JSON report goes to
    `target/evals-reports/cd/playwright.json` in the deploying project, and
-   when a test failed they are kept for 2 days as the `smoke-<project>`
+   when a test failed they are kept for 1 day as the `smoke-<project>`
    artifact. A failing
    smoke test only warns in this step; the evals below decide the job.
    Tag a test `@smoke` alongside its `@req:<ID>`, and give its `playwright`

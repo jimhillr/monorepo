@@ -215,7 +215,7 @@ dry run:
 | Superseded and idle Actions caches | Daily, `all-prune-actions-storage.yml` keeps only the newest `v0-rust-` cache of each family and `release-` cache of each project on each ref, and deletes any cache not restored for 3 days, then those restored longest ago until 80% of the budget is left, so the pool stays under its budget and current caches aren't evicted. |
 | Branches of merged or closed PRs | Deleted 7 days after the PR closes (GitHub keeps the commits and a "Restore branch" button). |
 | Branches with no PR | Listed after 14 days; the weekly digest asks Jim before deleting, since one could hold unfinished work. |
-| Workflow artifacts | Every `upload-artifact` sets `retention-days` of 7 or less, except review decks (90) with a comment saying why (RES-003). Smoke-test reports keep 2 days, and the daily prune deletes any older ones. |
+| Workflow artifacts | Every `upload-artifact` sets `retention-days` of 7 or less, except review decks (90) with a comment saying why (RES-003). Smoke-test reports keep 1 day, and the daily prune deletes any older ones. |
 
 ## Renaming a resource
 

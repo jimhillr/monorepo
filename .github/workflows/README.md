@@ -472,14 +472,14 @@ storage inside its budgets (`github_cache_bytes`, `github_artifact_bytes`).
 On each ref it keeps only the newest `v0-rust-` cache of a family (the key
 without its environment and lockfile hashes) and the newest `release-` cache
 of a project, deletes any cache not
-restored for 3 days, and deletes `smoke-*` artifacts older than 2 days.
+restored for 3 days, and deletes `smoke-*` artifacts older than 1 day.
 Then, while the caches left are over 80% of their budget, it deletes the one
 restored longest ago. It fails, which turns pane's Actions storage light red,
 when caches or artifacts are still over budget after that.
 Without it main's superseded caches filled the 10 GB pool, GitHub evicted
 current caches, and builds ran cold. A manual run is a dry run unless
 `dry_run` is false; the summary lists what was (or would be) deleted and the
-ten biggest groups of caches left.
+ten biggest groups of caches and artifacts left.
 
 ### Permissions
 

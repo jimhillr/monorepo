@@ -333,8 +333,8 @@ link = "https://github.com/jimhillr/monorepo/actions/workflows/all-ci-minutes.ym
 [[domain.row]]
 area = "Actions storage"
 runs = "Daily"
-checks = "Deletes superseded Rust caches, caches idle for 3 days and smoke-test reports older than 2 days, then the caches used longest ago until 80% of the budget is left ([resources.md](standards/docs/resources.md#temporary-resources))"
-red = "Actions caches or artifacts are still over their budgets after the daily prune, or the prune failed. The run's log lists the biggest groups of caches"
+checks = "Deletes superseded Rust caches, caches idle for 3 days and smoke-test reports older than 1 day, then the caches used longest ago until 80% of the budget is left ([resources.md](standards/docs/resources.md#temporary-resources))"
+red = "Actions caches or artifacts are still over their budgets after the daily prune, or the prune failed. The run's log lists the biggest caches and artifacts"
 [[domain.row.badge]]
 alt = "All Prune Actions Storage"
 image = "https://github.com/jimhillr/monorepo/actions/workflows/all-prune-actions-storage.yml/badge.svg"

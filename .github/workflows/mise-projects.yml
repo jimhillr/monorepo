@@ -872,7 +872,7 @@ jobs:
 
       # The smoke run's JSON report, and each failing test's video, screenshot
       # and trace (open a trace at https://trace.playwright.dev), kept only when
-      # a smoke test failed, for 2 days. Each playwright.config.ts drops a
+      # a smoke test failed, for 1 day. Each playwright.config.ts drops a
       # passing test's recordings: with them one failing test stored 40 to
       # 220 MB a deploy, and storage reached 8.4 GB against its 400 MB budget
       # (github_artifact_bytes, standards/docs/free-tiers.md). A pass
@@ -883,5 +883,5 @@ jobs:
         with:
           name: smoke-${{ steps.cd-evals.outputs.slug }}
           path: ${{ matrix.project }}/target/evals-reports/cd/
-          retention-days: 2  # evidence for the deploy just made, read that day (RES-003)
+          retention-days: 1  # evidence for the deploy just made, read that day (RES-003)
           if-no-files-found: ignore

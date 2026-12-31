@@ -18,7 +18,7 @@
 # - Then, while the caches left are over 80% of the budget, the one restored
 #   longest ago, so a day of new caches fits before the budget is reached.
 #   GitHub evicts in the same order, but only past 10 GB.
-# - smoke-* artifacts older than 2 days: Playwright reports and videos of
+# - smoke-* artifacts older than 1 day: Playwright reports and videos of
 #   a failed smoke test, read the day the deploy failed.
 #
 # Safety rules:
@@ -68,7 +68,7 @@ jobs:
           # A scheduled run has no inputs, so it is never a dry run.
           DRY_RUN: ${{ inputs.dry_run == true }}
           CACHE_IDLE_DAYS: '3'
-          SMOKE_KEEP_DAYS: '2'
+          SMOKE_KEEP_DAYS: '1'
           # The budgets in standards/radar/limits.toml (a workflow test
           # keeps them equal; this job checks out no code).
           CACHE_BUDGET: '8589934592'
@@ -111,13 +111,13 @@ jobs:
 
           # Artifacts: smoke-* reports older than SMOKE_KEEP_DAYS.
           : > drop-artifacts.tsv
-          : > artifact-bytes.txt
+          : > artifacts.tsv
           for page in $(seq 1 100); do
             got=$(gh api "repos/$GH_REPO/actions/artifacts?per_page=100&page=$page" \
               --jq '.artifacts[] | select(.expired | not)
                 | [.id, .size_in_bytes, .created_at, .name] | @tsv')
             [ -z "$got" ] && break
-            printf '%s\n' "$got" | cut -f2 >> artifact-bytes.txt
+            printf '%s\n' "$got" >> artifacts.tsv
             printf '%s\n' "$got" | while IFS=$'\t' read -r id size created name; do
               age=$(( now - $(date -u -d "$created" +%s) ))
               case "$name" in
@@ -131,7 +131,7 @@ jobs:
           done
 
           cache_left=$(jq 'map(.sizeInBytes) | add // 0' caches.json)
-          artifacts_left=$(jq -s 'add // 0' artifact-bytes.txt)
+          artifacts_left=$(cut -f2 artifacts.tsv | jq -s 'add // 0')
           deleted=0; failed=0; bytes=0
           while IFS=$'\t' read -r id size why ref key; do
             [ -n "$id" ] || continue
@@ -154,8 +154,8 @@ jobs:
             fi
           done < drop-artifacts.tsv
 
-          # What fills the cache after the prune, in the log and the summary,
-          # so an over-budget cache names what to cut.
+          # What fills the storage after the prune, in the log and the summary,
+          # so going over budget names what to cut.
           jq -r --rawfile dropped drop-caches.tsv '
             ($dropped | split("\n") | map(split("\t")[0])) as $gone
             | map(select((.id | tostring) as $id | $gone | index($id) | not)
@@ -165,7 +165,17 @@ jobs:
                    mb: ((map(.sizeInBytes) | add) / 1048576 | round)})
             | sort_by(-.mb) | .[:10][]
             | "| `\(.family)` | `\(.ref)` | \(.n) | \(.mb) |"' caches.json > biggest.md
-          cat biggest.md
+          jq -Rrn --rawfile dropped drop-artifacts.tsv '
+            ($dropped | split("\n") | map(split("\t")[0])) as $gone
+            | [inputs | split("\t") | {id: .[0], size: (.[1] | tonumber), name: .[3]}
+                | select(.id as $id | $gone | index($id) | not)]
+            | group_by(.name)
+            | map({name: .[0].name, n: length,
+                   mb: ((map(.size) | add) / 1048576 | round)})
+            | sort_by(-.mb) | .[:10][]
+            | "| `\(.name)` | \(.n) | \(.mb) |"' artifacts.tsv > biggest-artifacts.md
+          echo "Biggest caches left (key, ref, count, MB):"; cat biggest.md
+          echo "Biggest artifacts left (name, count, MB):"; cat biggest-artifacts.md
 
           over=0
           check() {
@@ -191,12 +201,18 @@ jobs:
             echo "| Cache | Ref | Count | MB |"
             echo "| --- | --- | --- | --- |"
             cat biggest.md
+            echo
+            echo "Biggest artifacts left:"
+            echo
+            echo "| Artifact | Count | MB |"
+            echo "| --- | --- | --- |"
+            cat biggest-artifacts.md
           } >> "$GITHUB_STEP_SUMMARY"
 
           # The error comes last: a session reads a failed run's log only up
           # to its last error, so the list above stays readable.
           if [ "$over" -eq 1 ] && [ "$DRY_RUN" != "true" ]; then
-            echo "::error::Actions storage is still over budget after the prune; the list above says what fills it (standards/docs/free-tiers.md)"
+            echo "::error::Actions storage is still over budget after the prune; the lists above say what fills it (standards/docs/free-tiers.md)"
             exit 1
           fi
           [ "$failed" -eq 0 ]

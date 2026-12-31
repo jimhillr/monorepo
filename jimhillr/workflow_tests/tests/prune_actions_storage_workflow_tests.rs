@@ -135,7 +135,7 @@ fn run(caches: &str, artifacts: &str, dry: bool, budget: u64) -> std::process::O
         .env("CACHE_BUDGET", (budget * 1_048_576).to_string())
         .env("ARTIFACT_BUDGET", "100")
         .env("CACHE_IDLE_DAYS", "3")
-        .env("SMOKE_KEEP_DAYS", "2")
+        .env("SMOKE_KEEP_DAYS", "1")
         .env("GITHUB_STEP_SUMMARY", dir.join("summary.md"))
         .output()
         .expect("Failed to run the script");
@@ -153,8 +153,11 @@ fn test_a_page_ending_on_a_fresh_smoke_report_still_prunes() {
     );
     let text = String::from_utf8_lossy(&out.stdout);
     assert!(out.status.success(), "{text}");
-    assert!(text.contains("smoke-old"), "{text}");
-    assert!(!text.contains("smoke-fresh"), "{text}");
+    let deleted: Vec<&str> = text
+        .lines()
+        .filter(|l| l.starts_with("artifact "))
+        .collect();
+    assert_eq!(deleted, ["artifact 1 (10 bytes): smoke-old"], "{text}");
 }
 
 #[test]
@@ -280,4 +283,20 @@ fn test_budgets_are_the_ones_in_limits_toml() {
             .map(|b| b.to_string());
         assert_eq!(env[name].as_str(), budget.as_deref(), "{name}");
     }
+}
+
+#[test]
+fn test_names_the_biggest_artifacts_left() {
+    let day = "2099-01-01T00:00:00Z";
+    let artifacts = format!(
+        "1\t2097152\t{day}\tapp-android\n2\t1048576\t{day}\tapp-android\n3\t9\t2020-01-01T00:00:00Z\tsmoke-old\n"
+    );
+    let out = dry_run("[]", &artifacts);
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(out.status.success(), "{text}");
+    assert!(text.contains("| `app-android` | 2 | 3 |"), "{text}");
+    assert!(
+        !text.contains("| `smoke-old` |"),
+        "deleted, so not left: {text}"
+    );
 }
