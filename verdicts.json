@@ -1,18 +1,18 @@
 {
-  "generated_at": "2026-12-31T00:39:07.734821592Z",
+  "generated_at": "2026-12-31T00:44:52.630674654Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 29,
     "percent": 17.5,
-    "musts_percent": 25.0,
+    "musts_percent": 24.9,
     "judged_percent": 21.6,
     "warn_below": 80.0,
     "warning": true
   },
   "piles": {
     "automated": {
-      "evals": 1073,
-      "passing": 997,
+      "evals": 1074,
+      "passing": 998,
       "failing": [],
       "never_run": [
         "bear_down live-health-under-load",
@@ -92,8 +92,8 @@
         "tofu_state refused-under-load",
         "tofu_state version-under-load"
       ],
-      "musts": 224,
-      "musts_checked": 168
+      "musts": 225,
+      "musts_checked": 169
     },
     "human": {
       "evals": 5,
@@ -169,10 +169,10 @@
     },
     {
       "project": "auth_sdk",
-      "musts": 8,
+      "musts": 9,
       "musts_in_production": 0,
       "coverage": {
-        "requirements": 11,
+        "requirements": 12,
         "met": 0,
         "percent": 0.0,
         "musts_met": 0,
@@ -277,6 +277,15 @@
           "verdict": "unknown",
           "reasons": [
             "no evals"
+          ]
+        },
+        {
+          "requirement": "AUTH-012",
+          "title": "A product can ask for an account's current email, and learns nothing else",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
           ]
         }
       ]
