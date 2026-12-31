@@ -34,7 +34,7 @@ pub mod sql;
 #[cfg(test)]
 mod tests;
 
-pub use crate::access::{ChainBreak, StoreError};
+pub use crate::access::{ChainBreak, HistoryStart, StoreError};
 pub use chain::verify;
 #[cfg(all(feature = "d1", target_arch = "wasm32"))]
 pub use d1::D1FlagStore;
@@ -174,6 +174,11 @@ pub trait FlagStore {
     async fn last_entry(&self) -> Result<Option<HistoryEntry>, StoreError>;
     /// Every history row, oldest first.
     async fn history(&self) -> Result<Vec<HistoryEntry>, StoreError>;
+    /// Where the history starts: from its first row, unless the app ends
+    /// its oldest ones ([`HISTORY_SECS`]).
+    async fn history_start(&self) -> Result<HistoryStart, StoreError> {
+        Ok(HistoryStart::default())
+    }
     /// Applies `change` and appends `entry` together. Fails, changing
     /// nothing, if `entry.id` is taken (someone else changed flags first).
     async fn commit(&self, change: &Change, entry: &HistoryEntry) -> Result<(), StoreError>;

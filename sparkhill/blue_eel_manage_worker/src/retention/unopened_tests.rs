@@ -59,7 +59,9 @@ fn learner(db: &Sqlite, id: &str, guardians: &[&str]) {
 
 /// Pat alone looks after Kit, and opened Blue Eel last at [`NOW`].
 fn pats_family() -> Sqlite {
-    let db = Sqlite::with_personas();
+    // Years of sweeps count as one day's writes here, so more of them fit.
+    let db = Sqlite::with_budget(100_000);
+    db.batch(include_str!("../../migrations/0022_blue_eel_personas.sql"));
     adult(&db, PAT, 1, NOW);
     learner(&db, KIT, &[PAT]);
     db

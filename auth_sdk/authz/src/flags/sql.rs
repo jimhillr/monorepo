@@ -7,6 +7,7 @@
 pub use crate::access::sql::{Statement, Value};
 
 use crate::Error;
+use crate::access::{FLAGS_LOG, ended};
 
 use super::{Change, HistoryEntry};
 
@@ -14,6 +15,8 @@ use super::{Change, HistoryEntry};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Sql {
     tenant: String,
+    /// The history ends its oldest rows ([`Sql::ending`]).
+    ends: bool,
 }
 
 impl Sql {
@@ -26,7 +29,33 @@ impl Sql {
         crate::access::Sql::new(tenant)?;
         Ok(Self {
             tenant: tenant.to_owned(),
+            ends: false,
         })
+    }
+
+    /// The migration that lets the flags history end, as
+    /// [`crate::access::Sql::end_migration`] does the access history.
+    #[must_use]
+    pub fn end_migration(&self) -> String {
+        let t = &self.tenant;
+        format!(
+            "-- The `{t}` tenant's flags history may end after three years, from\n\
+             -- auth_sdk_authz::flags::sql::Sql::end_migration.\n{}",
+            ended::end_history(t, FLAGS_LOG, "flag")
+        )
+    }
+
+    /// The statements for tables with [`Sql::end_migration`].
+    #[must_use]
+    pub fn ending(self) -> Self {
+        Self { ends: true, ..self }
+    }
+
+    /// Where the flags history starts, as [`crate::access::HistoryStart`];
+    /// `None` when it never ends.
+    #[must_use]
+    pub fn history_start(&self) -> Option<String> {
+        self.ends.then(|| ended::start(&self.tenant, FLAGS_LOG))
     }
 
     /// The migration that makes the tables and the triggers that keep the

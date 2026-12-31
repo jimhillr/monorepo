@@ -2,7 +2,7 @@
 
 use std::cell::RefCell;
 
-use crate::access::chain::GENESIS;
+use crate::access::HistoryStart;
 use crate::access::{Access, AccessStore};
 use crate::grants::SUBJECT_TYPE;
 use crate::levels::APPOINT;
@@ -360,7 +360,8 @@ impl<S: FlagStore> FlagService<S> {
     /// [`FlagError::Store`] when it can't be read; the inner result is the
     /// first [`ChainBreak`].
     pub async fn verify_history(&self) -> Result<Result<(), ChainBreak>, FlagError> {
-        Ok(chain::verify(&self.store.history().await?))
+        let start = self.store.history_start().await?;
+        Ok(chain::verify(&start, &self.store.history().await?))
     }
 
     async fn states(&self, now: u64) -> Option<Vec<StateRow>> {
@@ -416,9 +417,15 @@ impl<S: FlagStore> FlagService<S> {
     }
 
     async fn record(&self, change: Change, row: Row<'_>) -> Result<HistoryEntry, FlagError> {
-        let last = self.store.last_entry().await?;
+        let before = match self.store.last_entry().await? {
+            Some(last) => HistoryStart {
+                id: last.id,
+                hash: last.hash,
+            },
+            None => self.store.history_start().await?,
+        };
         let mut entry = HistoryEntry {
-            id: last.as_ref().map_or(1, |e| e.id + 1),
+            id: before.id + 1,
             at: row.now,
             actor_sub: row.actor.to_owned(),
             sub: row.sub.to_owned(),
@@ -426,7 +433,7 @@ impl<S: FlagStore> FlagService<S> {
             before: row.before.map(str::to_owned),
             after: row.after.map(str::to_owned),
             why: row.why.to_owned(),
-            prev_hash: last.map_or_else(|| GENESIS.to_owned(), |e| e.hash),
+            prev_hash: before.hash,
             hash: String::new(),
         };
         entry.hash = chain::hash(&entry);

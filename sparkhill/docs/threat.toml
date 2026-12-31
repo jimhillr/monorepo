@@ -291,7 +291,7 @@ surface = "api"
 id = "SPK-T6"
 stride = "tampering"
 what = "A broken migration or another Worker changes Blue Eel's appointments, or someone rewrites the history to hide a change."
-mitigation = "The database is Blue Eel's own (one per product), bound only by this Worker. The history is append-only (triggers refuse updates and deletes) and hash-chained, and every change is written with its history row in one batch. Only the deploy token, from main, can run migrations. Triggers stop any change that would leave no admin. Tests keep the committed migrations equal to auth_sdk_authz's Sql::migration() and Sql::admin_migration()."
+mitigation = "The database is Blue Eel's own (one per product), bound only by this Worker. The history is append-only (triggers refuse updates and deletes) and hash-chained, and every change is written with its history row in one batch. The daily sweep may delete only rows three years old (the trigger refuses a younger one), and keeps the hash the chain goes on from, so a missing row still shows. Only the deploy token, from main, can run migrations. Triggers stop any change that would leave no admin. Tests keep the committed migrations equal to auth_sdk_authz's Sql::migration() and Sql::admin_migration()."
 surface = "api"
 covers = ["cloudflare-d1"]
 

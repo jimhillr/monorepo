@@ -166,6 +166,83 @@ fn the_sweep_deletes_what_ended_and_keeps_what_is_live() {
     assert_eq!((again.requests, again.grants), (0, 0));
 }
 
+/// The experts' logs, with an old and a new row in each. The two
+/// hash-chained ones chain `old` and `new`.
+fn logs_of(old: u64, new: u64) -> Sqlite {
+    let db = Sqlite::new();
+    db.batch(&format!(
+        "INSERT INTO blue_eel_access_history VALUES
+           (1, {old}, 'auth0|jim', 'auth0|gone', NULL, 'domain_expert', '', 'start', 'a1'),
+           (2, {old}, 'auth0|jim', 'auth0|gone', 'domain_expert', NULL, '', 'a1', 'a2'),
+           (3, {new}, 'auth0|jim', 'auth0|here', NULL, 'domain_expert', '', 'a2', 'a3');
+         INSERT INTO blue_eel_flag_history VALUES
+           (1, {old}, 'auth0|jim', 'auth0|gone', 'f', NULL, 'on', 'w', 'start', 'f1'),
+           (2, {new}, 'auth0|jim', 'auth0|here', 'f', NULL, 'on', 'w', 'f1', 'f2');
+         INSERT INTO blue_eel_feedback_history (id, at, actor_sub, feedback_id, change) VALUES
+           ('h1', {old}, 'auth0|gone', 'n1', 'added'), ('h2', {new}, 'auth0|here', 'n2', 'added');
+         INSERT INTO blue_eel_tracings_history (id, at, actor_sub, tracing_id, change) VALUES
+           ('t1', {old}, 'auth0|gone', 'n1', 'uploaded'), ('t2', {new}, 'auth0|here', 'n2', 'uploaded');"
+    ));
+    db
+}
+
+const LOGS: [&str; 4] = [
+    "blue_eel_access_history",
+    "blue_eel_flag_history",
+    "blue_eel_feedback_history",
+    "blue_eel_tracings_history",
+];
+
+#[test]
+fn the_experts_logs_end_after_three_years() {
+    let db = logs_of(NOW - 4 * 365 * DAY, NOW - 2 * 365 * DAY);
+    assert!(!run(sweep(&db, NOW)).stopped);
+    for log in LOGS {
+        let rows = db.dump(log);
+        assert!(!rows.contains("auth0|gone"), "{log}: {rows}");
+        assert!(rows.contains("auth0|here"), "{log}: {rows}");
+    }
+    // The chained ones go on from the last row that went.
+    let starts = db.dump("blue_eel_history_starts");
+    assert!(starts.contains("a2") && starts.contains("f1"), "{starts}");
+    // A second sweep finds nothing more and moves neither start.
+    assert!(!run(sweep(&db, NOW)).stopped);
+    assert_eq!(db.dump("blue_eel_history_starts"), starts);
+}
+
+#[test]
+fn nobody_can_delete_a_younger_log_row_or_edit_any() {
+    let db = logs_of(1, NOW);
+    for log in LOGS {
+        let delete = db.raw(&format!("DELETE FROM {log} WHERE at = {NOW}"));
+        assert!(delete.is_err(), "{log}");
+        assert!(
+            db.raw(&format!("UPDATE {log} SET at = 1")).is_err(),
+            "{log}"
+        );
+    }
+    // An old row of a chained log goes only once the start covers it.
+    assert!(
+        db.raw("DELETE FROM blue_eel_access_history WHERE id = 1")
+            .is_err()
+    );
+    assert!(
+        db.raw("DELETE FROM blue_eel_flag_history WHERE id = 1")
+            .is_err()
+    );
+}
+
+#[test]
+fn the_logs_migration_is_the_one_auth_sdk_writes() {
+    let migration = include_str!("../../migrations/0033_blue_eel_experts_logs_end.sql");
+    let tenant = crate::access::TENANT;
+    let access = auth_sdk_authz::access::Sql::new(tenant).unwrap();
+    let flags = auth_sdk_authz::flags::sql::Sql::new(tenant).unwrap();
+    assert!(migration.contains(&access.end_migration()));
+    assert!(migration.contains(&flags.end_migration()));
+    assert!(migration.contains(&auth_sdk_authz::access::HISTORY_SECS.to_string()));
+}
+
 #[test]
 fn a_sweep_deletes_in_bounded_batches() {
     let db = family(30 * DAY);

@@ -358,6 +358,7 @@ flowchart LR
    | A guardian's account and learners | Until they delete them, or three years after anybody opened the account, once emailed (amended 2026-12-30) |
    | An educator's program for a learner, and practice they started (item 10) | While the grant to the educator lasts |
    | History (item 9) | 3 years, as the record of each consent, then deleted |
+   | The experts' logs: access, flags, and changes to notes, answers and tracings (added 2026-12-30) | 3 years, then deleted |
 
    A daily cron on the management Worker (declared in its
    `wrangler.toml`, so it is in the repo) does the deleting through

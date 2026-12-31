@@ -438,8 +438,12 @@ from [`src/guardians/tables.rs`](src/guardians/tables.rs)):
   Worker's `scheduled` handler. In the 03:07 UTC run the sweep deletes requests and
   links past their 14 days, grants past their end with their signed forms,
   expired invite codes and history past three years, each with a history
-  row (`grant_request_dropped`, `grant_expired`). It queues
-  a reminder 14 days before each share ends. "Seen" is `blue_eel_adult_seen`, written at most once a day, with
+  row (`grant_request_dropped`, `grant_expired`). The experts' logs
+  (`blue_eel_access_history`, `blue_eel_flag_history`,
+  `blue_eel_feedback_history` and `blue_eel_tracings_history`) end after
+  three years too; `blue_eel_history_starts` keeps the hash each of the
+  first two goes on from
+  ([`migrations/0033_blue_eel_experts_logs_end.sql`](migrations/0033_blue_eel_experts_logs_end.sql)). It queues
   the email the token verified, after a guardian route call or `/api/me`,
   which every sign-in asks (for a persona there, the tester's own account),
   or a learner session started. Grant changes and

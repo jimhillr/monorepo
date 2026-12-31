@@ -12,7 +12,9 @@ use super::Names;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Sql {
     pub(super) tenant: String,
-    names: Names,
+    pub(super) names: Names,
+    /// The history ends its oldest rows ([`Sql::ending`]).
+    pub(super) ends: bool,
 }
 
 impl Sql {
@@ -38,6 +40,7 @@ impl Sql {
         Ok(Self {
             tenant: tenant.to_owned(),
             names: Names::Labels,
+            ends: false,
         })
     }
 

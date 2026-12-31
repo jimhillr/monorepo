@@ -68,6 +68,10 @@ plan). An agent may write the migration and open the PR.
    SELECT id, hash FROM <tenant>_access_history ORDER BY id DESC LIMIT 1;
    ```
 
+   If it answers no row and the app has a `<tenant>_history_starts` table,
+   every row is over three years old and gone: use
+   `SELECT id, hash FROM <tenant>_history_starts WHERE log = 'access';`.
+
 2. **Make the migration** and give it the app's next migration number:
 
    ```bash

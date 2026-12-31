@@ -1,8 +1,8 @@
 //! The flags history's hash chain, the same SHA-256 chain as the access
 //! history ([`crate::access::chain`]).
 
-use crate::access::ChainBreak;
-use crate::access::chain::{GENESIS, hash_fields};
+use crate::access::chain::hash_fields;
+use crate::access::{ChainBreak, HistoryStart};
 
 use super::HistoryEntry;
 
@@ -22,15 +22,15 @@ pub fn hash(entry: &HistoryEntry) -> String {
     ])
 }
 
-/// Checks the whole flags history, oldest first: ids run 1, 2, 3 with no
-/// gap, each row names the hash before it, and each hash is right.
+/// Checks the whole flags history, oldest first: ids run on from `start`
+/// with no gap, each row names the hash before it, and each hash is right.
 ///
 /// # Errors
 ///
 /// The first [`ChainBreak`].
-pub fn verify(entries: &[HistoryEntry]) -> Result<(), ChainBreak> {
-    let mut prev = GENESIS.to_owned();
-    for (expected, entry) in (1..).zip(entries) {
+pub fn verify(start: &HistoryStart, entries: &[HistoryEntry]) -> Result<(), ChainBreak> {
+    let mut prev = start.hash.clone();
+    for (expected, entry) in (start.id + 1..).zip(entries) {
         let fail = |message: &str| ChainBreak {
             id: expected,
             message: format!("(flags) {message}"),

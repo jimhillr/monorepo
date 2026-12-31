@@ -43,7 +43,7 @@ const DELETE_ALL: &str = if cfg!(feature = "native") {
 const STAYS: &str = "Four things stay after that. The history of each learner, which says with \
     your account's ID what you agreed to and when, for three \
     years. For an expert, or anyone who asked to be one, the log of who had which access and when \
-    notes, answers and tracings changed, by account ID, never what they said. A record that an account was \
+    notes, answers and tracings changed, by account ID, never what they said, for three years. A record that an account was \
     deleted, with the dates and a one-way fingerprint of its ID, never a name or email, for 400 \
     days. And locked backups, for up to a year: nobody can read or change one, and restoring one \
     first deletes again everything deleted since. What you sent with Send feedback or Ask for \

@@ -320,12 +320,19 @@ fn the_chain_finds_an_edited_or_missing_row() {
 
     let mut missing = history.clone();
     missing.remove(1);
-    assert_eq!(chain::verify(&missing).unwrap_err().id, 2);
+    assert_eq!(
+        chain::verify(&HistoryStart::default(), &missing)
+            .unwrap_err()
+            .id,
+        2
+    );
     let mut rehashed = history;
     rehashed[0].reason = "changed".to_owned();
     rehashed[0].hash = chain::hash(&rehashed[0]);
     assert_eq!(
-        chain::verify(&rehashed).unwrap_err().id,
+        chain::verify(&HistoryStart::default(), &rehashed)
+            .unwrap_err()
+            .id,
         2,
         "the next row names the old hash"
     );
@@ -418,6 +425,13 @@ fn appointment(row: &rusqlite::Row<'_>) -> rusqlite::Result<Appointment> {
     })
 }
 
+pub(crate) fn start(row: &rusqlite::Row<'_>) -> rusqlite::Result<HistoryStart> {
+    Ok(HistoryStart {
+        id: int(row, 0)?,
+        hash: row.get(1)?,
+    })
+}
+
 fn entry(row: &rusqlite::Row<'_>) -> rusqlite::Result<HistoryEntry> {
     Ok(HistoryEntry {
         id: int(row, 0)?,
@@ -483,6 +497,14 @@ impl AccessStore for SqliteStore {
         self.rows((self.sql.history(), vec![]), entry)
     }
 
+    async fn history_start(&self) -> Result<HistoryStart, StoreError> {
+        let Some(query) = self.sql.history_start() else {
+            return Ok(HistoryStart::default());
+        };
+        let start = self.rows((query, vec![]), start)?.pop();
+        Ok(start.unwrap_or_default())
+    }
+
     async fn commit(&self, change: &Change, entry: &HistoryEntry) -> Result<(), StoreError> {
         // As D1 runs a batch: one transaction, all or nothing.
         self.db.execute_batch("BEGIN").map_err(err)?;
@@ -541,4 +563,64 @@ fn on_sqlite_the_history_cant_be_edited_or_deleted() {
     )
     .unwrap();
     assert_eq!(run(a.verify_history()).unwrap().unwrap_err().id, 3);
+}
+
+/// Ends every row of `log`'s history `table` up to `id`, as a product's
+/// sweep does: the start first, then the rows.
+pub(crate) fn end_up_to(db: &Connection, log: &str, table: &str, id: u64) -> rusqlite::Result<()> {
+    db.execute_batch(&format!(
+        "BEGIN;
+         INSERT INTO blue_eel_history_starts (log, id, hash)
+         SELECT '{log}', id, hash FROM {table} WHERE id = {id}
+         ON CONFLICT (log) DO UPDATE SET id = excluded.id, hash = excluded.hash;"
+    ))?;
+    let ended = db.execute(&format!("DELETE FROM {table} WHERE id <= {id}"), []);
+    db.execute_batch(if ended.is_ok() { "COMMIT" } else { "ROLLBACK" })?;
+    ended.map(|_| ())
+}
+
+#[test]
+fn a_history_that_ends_goes_on_from_its_start() {
+    const TABLE: &str = "blue_eel_access_history";
+    // 1970-01-12: three years ago whenever this runs.
+    const OLD: u64 = 1_000_000;
+    // 2100-01-01: never three years ago.
+    const RECENT: u64 = 4_102_444_800;
+    let a = access(SqliteStore::with(Sql::new("blue_eel").unwrap().ending()));
+    let db = &a.store().db;
+    db.execute_batch(&a.store().sql.end_migration()).unwrap();
+    db.execute_batch(&a.store().sql.end_migration()).unwrap(); // Twice is fine.
+    run(async {
+        a.appoint(JIM, ANN, "domain_expert", "", "", OLD)
+            .await
+            .unwrap();
+        a.change_level(JIM, ANN, "reviewer", "", OLD).await.unwrap();
+        a.remove(JIM, ANN, "", OLD).await.unwrap();
+    });
+    let all = run(a.history(JIM)).unwrap();
+    assert_eq!(run(a.verify_history()).unwrap(), Ok(()));
+
+    // Rows three years old go only once the start covers them.
+    let e = db.execute(&format!("DELETE FROM {TABLE} WHERE id = 1"), []);
+    assert!(e.unwrap_err().to_string().contains("three years"));
+    end_up_to(db, ACCESS_LOG, TABLE, 1).unwrap();
+    assert_eq!(run(a.history(JIM)).unwrap(), all[1..]);
+    assert_eq!(run(a.verify_history()).unwrap(), Ok(()));
+
+    // A row taken past the start still breaks the chain.
+    let short = &all[2..];
+    let start = run(a.store().history_start()).unwrap();
+    assert_eq!(chain::verify(&start, short).unwrap_err().id, 2);
+
+    // With every row gone, the next one still goes on from the last.
+    let last = all.last().unwrap();
+    end_up_to(db, ACCESS_LOG, TABLE, last.id).unwrap();
+    assert_eq!(run(a.history(JIM)).unwrap(), []);
+    let next = run(a.appoint(JIM, BOB, "domain_expert", "", "", RECENT)).unwrap();
+    assert_eq!((next.id, &next.prev_hash), (last.id + 1, &last.hash));
+    assert_eq!(run(a.verify_history()).unwrap(), Ok(()));
+
+    // One under three years old stays.
+    assert!(end_up_to(db, ACCESS_LOG, TABLE, next.id).is_err());
+    assert_eq!(run(a.history(JIM)).unwrap(), [next]);
 }

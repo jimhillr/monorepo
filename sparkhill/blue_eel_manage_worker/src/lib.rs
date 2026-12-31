@@ -1001,7 +1001,7 @@ mod worker_glue {
     /// Blue Eel's flags on the `DB` binding, `None` when it is missing.
     fn flag_store(env: &Env) -> Option<auth_sdk_authz::flags::FlagService<D1FlagStore>> {
         let db = env.d1("DB").ok()?;
-        let store = D1FlagStore::new(db, access::TENANT).ok()?;
+        let store = D1FlagStore::new(db, access::TENANT).ok()?.ending();
         flags::service(store)
     }
 
@@ -1266,7 +1266,8 @@ mod worker_glue {
         let store = env
             .d1("DB")
             .ok()
-            .and_then(|db| D1Store::with_emails(db, access::TENANT).ok());
+            .and_then(|db| D1Store::with_emails(db, access::TENANT).ok())
+            .map(D1Store::ending);
         let Some(store) = store else {
             worker::console_log!("the DB binding is missing");
             return None;

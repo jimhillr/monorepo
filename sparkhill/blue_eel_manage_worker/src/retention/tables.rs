@@ -79,5 +79,59 @@ pub static REMINDED: Table = Table {
     indexes: &[],
 };
 
-/// Every table this module writes.
+/// Every table that is this module's own.
 pub static ALL: [&Table; 4] = [&SEEN, &OUTBOX, &MAIL_DAYS, &REMINDED];
+
+/// `auth_sdk_authz`'s hash-chained access history
+/// (`0001_blue_eel_access.sql`), which only its own code adds to. The sweep
+/// ends the oldest rows.
+pub static ACCESS_HISTORY: Table = Table {
+    name: "blue_eel_access_history",
+    columns: &[
+        Column::new("id", Kind::Integer),
+        Column::new("at", Kind::Integer),
+        Column::new("actor_sub", Kind::Text),
+        Column::new("sub", Kind::Text),
+        Column::optional("level_before", Kind::Text),
+        Column::optional("level_after", Kind::Text),
+        Column::new("reason", Kind::Text),
+        Column::new("prev_hash", Kind::Text),
+        Column::new("hash", Kind::Text),
+    ],
+    key: &["id"],
+    indexes: &[],
+};
+
+/// `auth_sdk_authz`'s hash-chained flags history
+/// (`0015_blue_eel_flags.sql`), as [`ACCESS_HISTORY`].
+pub static FLAG_HISTORY: Table = Table {
+    name: "blue_eel_flag_history",
+    columns: &[
+        Column::new("id", Kind::Integer),
+        Column::new("at", Kind::Integer),
+        Column::new("actor_sub", Kind::Text),
+        Column::new("sub", Kind::Text),
+        Column::new("flag", Kind::Text),
+        Column::optional("before", Kind::Text),
+        Column::optional("after", Kind::Text),
+        Column::new("why", Kind::Text),
+        Column::new("prev_hash", Kind::Text),
+        Column::new("hash", Kind::Text),
+    ],
+    key: &["id"],
+    indexes: &[],
+};
+
+/// Where each hash-chained log starts, once its oldest rows are gone: the
+/// number and hash of the last one that went. It names nobody.
+pub static HISTORY_STARTS: Table = Table {
+    name: "blue_eel_history_starts",
+    columns: &[
+        // `auth_sdk_authz::access::ACCESS_LOG` or `FLAGS_LOG`.
+        Column::new("log", Kind::Text),
+        Column::new("id", Kind::Integer),
+        Column::new("hash", Kind::Text),
+    ],
+    key: &["log"],
+    indexes: &[],
+};

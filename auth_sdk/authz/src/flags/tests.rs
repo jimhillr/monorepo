@@ -11,7 +11,8 @@ use rusqlite::{Connection, params_from_iter};
 
 use super::sql::{Sql, Statement, Value};
 use super::*;
-use crate::access::{Access, MemoryStore};
+use crate::access::tests::end_up_to;
+use crate::access::{Access, FLAGS_LOG, MemoryStore};
 use crate::levels::Levels;
 use crate::{Relationship, Schema};
 
@@ -668,6 +669,16 @@ impl FlagStore for SqliteFlagStore {
         self.rows((self.sql.history(), vec![]), entry)
     }
 
+    async fn history_start(&self) -> Result<HistoryStart, StoreError> {
+        let Some(query) = self.sql.history_start() else {
+            return Ok(HistoryStart::default());
+        };
+        let start = self
+            .rows((query, vec![]), crate::access::tests::start)?
+            .pop();
+        Ok(start.unwrap_or_default())
+    }
+
     async fn commit(&self, change: &Change, entry: &HistoryEntry) -> Result<(), StoreError> {
         // As D1 runs a batch: one transaction, all or nothing.
         self.db.execute_batch("BEGIN").map_err(err)?;
@@ -809,4 +820,38 @@ people_only = "sponsorship is live"
     let empty = FLAG.replace("sponsorship is live", " ");
     let error = Flags::parse(&empty).unwrap_err().to_string();
     assert!(error.contains("PER-001"), "{error}");
+}
+
+/// As the access history's
+/// (`a_history_that_ends_goes_on_from_its_start`), on the flags tables.
+#[test]
+fn a_flags_history_that_ends_goes_on_from_its_start() {
+    // 1970-01-12: three years ago whenever this runs.
+    const OLD: u64 = 1_000_000;
+    const TABLE: &str = "blue_eel_flag_history";
+    let mut store = SqliteFlagStore::new();
+    store.sql = store.sql.ending();
+    let sql = store.sql.end_migration();
+    store.db.execute_batch(&sql).unwrap();
+    store.db.execute_batch(&sql).unwrap(); // Twice is fine.
+    let (a, f) = (access(), service(store));
+    let db = &f.store().db;
+    run(async {
+        for state in [State::On, State::Off] {
+            f.set_state(&a, JIM, "sponsor", state, "why", OLD)
+                .await
+                .unwrap();
+        }
+    });
+    let all = run(f.history(&a, JIM)).unwrap();
+    assert!(db.execute(&format!("DELETE FROM {TABLE}"), []).is_err());
+    end_up_to(db, FLAGS_LOG, TABLE, 1).unwrap();
+    assert_eq!(run(f.history(&a, JIM)).unwrap(), all[1..]);
+    assert_eq!(run(f.verify_history()).unwrap(), Ok(()));
+    assert!(verify(&HistoryStart::default(), &all[1..]).is_err());
+
+    end_up_to(db, FLAGS_LOG, TABLE, 2).unwrap();
+    let next = run(f.set_state(&a, JIM, "sponsor", State::On, "why", NOW)).unwrap();
+    assert_eq!((next.id, &next.prev_hash), (3, &all[1].hash));
+    assert_eq!(run(f.verify_history()).unwrap(), Ok(()));
 }

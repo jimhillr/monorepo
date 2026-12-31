@@ -170,6 +170,10 @@ impl Sqlite {
             include_str!("../../migrations/0037_blue_eel_admin_in_app.sql"),
         ))
         .unwrap();
+        db.execute_batch(include_str!(
+            "../../migrations/0033_blue_eel_experts_logs_end.sql"
+        ))
+        .unwrap();
         db.execute_batch(include_str!("../../migrations/0034_blue_eel_waiting.sql"))
             .unwrap();
         Self { db, budget }
@@ -670,12 +674,20 @@ fn past_the_daily_budget_nothing_is_kept() {
 fn the_history_is_append_only() {
     let db = Sqlite::new();
     post(&db, EXPERT, &add("a", "Kept"));
-    for sql in [
-        "UPDATE blue_eel_feedback_history SET change = 'x'",
-        "DELETE FROM blue_eel_feedback_history",
+    // `../retention/tests.rs` ends the rows three years old. This one is
+    // from `NOW`.
+    for (sql, why) in [
+        (
+            "UPDATE blue_eel_feedback_history SET change = 'x'",
+            "append-only",
+        ),
+        (
+            "DELETE FROM blue_eel_feedback_history",
+            "kept for three years",
+        ),
     ] {
         let refused = db.db.execute(sql, []).unwrap_err().to_string();
-        assert!(refused.contains("append-only"), "{refused}");
+        assert!(refused.contains(why), "{refused}");
     }
 }
 

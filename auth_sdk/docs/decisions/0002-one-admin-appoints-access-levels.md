@@ -163,6 +163,11 @@ app, but are stored and checked as authorization.
      updates and deletes, as decision 0018 does), holding `sub`s but no
      emails, and hash-chained with SHA-256 so a row edited through a
      deploy token breaks the chain, which the weekly digest checks.
+     Amended 2026-12-30: a product may end rows three years old in its
+     daily sweep, so no account ID stays for ever.
+     `<tenant>_history_starts (log, id, hash)` keeps the number and hash
+     of the last row that went, and the chain goes on from there. The
+     delete trigger refuses a younger row, or one the start doesn't cover.
 
    Every change to `appointments` and its history row is one D1 batch.
    Items 9 and 10 of sparkhill decision 0002 (find by email, store by

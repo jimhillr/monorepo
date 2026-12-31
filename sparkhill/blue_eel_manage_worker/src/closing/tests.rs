@@ -211,6 +211,9 @@ fn the_migrations_make_every_table_as_declared() {
         &crate::feedback::tables::HISTORY,
         &crate::tracings::tables::HISTORY,
         &crate::questions::tables::OUTCOMES,
+        &crate::retention::tables::ACCESS_HISTORY,
+        &crate::retention::tables::FLAG_HISTORY,
+        &crate::retention::tables::HISTORY_STARTS,
     ];
     let access = [&PARKED, &APPOINTMENTS, &ACCESS_REQUESTS, &FLAG_USERS];
     for table in OWNED

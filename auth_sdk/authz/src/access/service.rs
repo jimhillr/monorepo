@@ -5,7 +5,7 @@ use crate::levels::{ADMIN, APPOINT, Levels, TESTER};
 use crate::{Authorizer, Error, Object, Relationship, Schema};
 
 use super::admins::Admins;
-use super::chain::{self, ChainBreak, GENESIS};
+use super::chain::{self, ChainBreak, HistoryStart};
 use super::{
     AccessError, AccessRequest, AccessStore, Appointment, Change, HistoryEntry, Names,
     STALE_REQUEST_SECS,
@@ -447,7 +447,8 @@ impl<S: AccessStore> Access<S> {
     /// [`AccessError::Store`] when it can't be read; the inner result is
     /// the first [`ChainBreak`].
     pub async fn verify_history(&self) -> Result<Result<(), ChainBreak>, AccessError> {
-        Ok(chain::verify(&self.store.history().await?))
+        let start = self.store.history_start().await?;
+        Ok(chain::verify(&start, &self.store.history().await?))
     }
 
     /// Whether `actor` may appoint: the same answer as [`Access::check`]
@@ -494,16 +495,22 @@ impl<S: AccessStore> Access<S> {
         reason: &str,
         now: u64,
     ) -> Result<HistoryEntry, AccessError> {
-        let last = self.store.last_entry().await?;
+        let before = match self.store.last_entry().await? {
+            Some(last) => HistoryStart {
+                id: last.id,
+                hash: last.hash,
+            },
+            None => self.store.history_start().await?,
+        };
         let mut entry = HistoryEntry {
-            id: last.as_ref().map_or(1, |e| e.id + 1),
+            id: before.id + 1,
             at: now,
             actor_sub: actor.to_owned(),
             sub: sub.to_owned(),
             level_before: level_before.map(str::to_owned),
             level_after: level_after.map(str::to_owned),
             reason: reason.to_owned(),
-            prev_hash: last.map_or_else(|| GENESIS.to_owned(), |e| e.hash),
+            prev_hash: before.hash,
             hash: String::new(),
         };
         entry.hash = chain::hash(&entry);

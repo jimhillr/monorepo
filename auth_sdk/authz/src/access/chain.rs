@@ -49,6 +49,26 @@ pub fn hash_fields(fields: &[Option<&str>]) -> String {
     hex
 }
 
+/// Where a history starts: the number and hash of the row before its first,
+/// which is `0` and [`GENESIS`] until its oldest rows end
+/// ([`super::HISTORY_SECS`]).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize)]
+pub struct HistoryStart {
+    /// The last row that ended.
+    pub id: u64,
+    /// Its hash, which the first row kept names as its `prev_hash`.
+    pub hash: String,
+}
+
+impl Default for HistoryStart {
+    fn default() -> Self {
+        Self {
+            id: 0,
+            hash: GENESIS.to_owned(),
+        }
+    }
+}
+
 /// Where the chain broke: the first row whose id, `prev_hash` or hash
 /// isn't what the rows before it say.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -67,15 +87,15 @@ impl std::fmt::Display for ChainBreak {
 
 impl std::error::Error for ChainBreak {}
 
-/// Checks the whole history, oldest first: ids run 1, 2, 3 with no gap, each
-/// row names the hash before it, and each hash is right.
+/// Checks the whole history, oldest first: ids run on from `start` with no
+/// gap, each row names the hash before it, and each hash is right.
 ///
 /// # Errors
 ///
 /// The first [`ChainBreak`].
-pub fn verify(entries: &[HistoryEntry]) -> Result<(), ChainBreak> {
-    let mut prev = GENESIS.to_owned();
-    for (expected, entry) in (1..).zip(entries) {
+pub fn verify(start: &HistoryStart, entries: &[HistoryEntry]) -> Result<(), ChainBreak> {
+    let mut prev = start.hash.clone();
+    for (expected, entry) in (start.id + 1..).zip(entries) {
         let fail = |message: &str| ChainBreak {
             id: expected,
             message: message.to_owned(),

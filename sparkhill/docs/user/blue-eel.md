@@ -759,8 +759,8 @@ look after, and do anything with it, without asking anyone:
    [the next section](#how-to-delete-your-account-or-keep-it-after-all).
 
 Blue Eel deletes on its own what it no longer needs: a share when it
-ends, a request nobody answered after 14 days, and the history after
-three years. 
+ends, a request nobody answered after 14 days, and the history and
+the experts' logs after three years.
 If nobody opens your account for three years, Blue Eel deletes it, with
 every learner only you look after, for good. It emails you at least 90 days
 before, with the last day to come back. Using the account once keeps
@@ -821,7 +821,7 @@ stay with their families.
 Four things stay: the history of each learner, with your account's ID,
 for three years, as the record of your consent; for an expert, the log
 of who had which access and when notes, answers and tracings changed, by account
-ID, never what they said; a record that an account
+ID, never what they said, for three years; a record that an account
 was deleted, with dates and a one-way fingerprint of its ID, for 400
 days; and backups, for up to a year. What you sent with
 **Send feedback** or **Ask for help** isn't linked to your account, so

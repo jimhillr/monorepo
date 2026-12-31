@@ -28,6 +28,7 @@ mod admins_tests;
 pub mod chain;
 #[cfg(all(feature = "d1", target_arch = "wasm32"))]
 mod d1;
+pub(crate) mod ended;
 mod error;
 #[cfg(test)]
 mod label_tests;
@@ -37,12 +38,13 @@ mod service;
 pub mod sql;
 mod sql_admins;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 pub use admins::{ADMIN_NOTICE_SECS, BOOTSTRAP_REASON, Bootstrap, RECOVER_REASON};
-pub use chain::ChainBreak;
+pub use chain::{ChainBreak, HistoryStart};
 #[cfg(all(feature = "d1", target_arch = "wasm32"))]
 pub use d1::D1Store;
+pub use ended::{ACCESS_LOG, FLAGS_LOG, HISTORY_SECS};
 pub use error::{AccessError, StoreError};
 pub use memory::MemoryStore;
 pub use names::{MAX_NAME, Names};
@@ -142,6 +144,11 @@ pub trait AccessStore {
     async fn last_entry(&self) -> Result<Option<HistoryEntry>, StoreError>;
     /// Every history row, oldest first.
     async fn history(&self) -> Result<Vec<HistoryEntry>, StoreError>;
+    /// Where the history starts: from its first row, unless the app ends
+    /// its oldest ones ([`HISTORY_SECS`]).
+    async fn history_start(&self) -> Result<HistoryStart, StoreError> {
+        Ok(HistoryStart::default())
+    }
     /// Applies `change` and appends `entry` together. Fails, changing
     /// nothing, if `entry.id` is taken (someone else changed access first)
     /// or the change doesn't apply.

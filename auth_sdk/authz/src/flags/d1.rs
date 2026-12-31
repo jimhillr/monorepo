@@ -6,6 +6,8 @@
 use worker::D1Database;
 use worker::wasm_bindgen::JsValue;
 
+use crate::access::HistoryStart;
+
 use super::sql::{Sql, Statement, Value};
 use super::{Change, FlagStore, HistoryEntry, StateRow, StoreError, UserSetting};
 
@@ -29,6 +31,15 @@ impl D1FlagStore {
         })
     }
 
+    /// The same store, for tables with [`Sql::end_migration`].
+    #[must_use]
+    pub fn ending(self) -> Self {
+        Self {
+            sql: self.sql.ending(),
+            ..self
+        }
+    }
+
     fn statement(
         &self,
         (query, values): Statement,
@@ -48,6 +59,16 @@ impl D1FlagStore {
             .results::<T>()
             .map_err(store_error)
     }
+
+    async fn first<T: serde::de::DeserializeOwned>(
+        &self,
+        statement: Statement,
+    ) -> Result<Option<T>, StoreError> {
+        self.statement(statement)?
+            .first::<T>(None)
+            .await
+            .map_err(store_error)
+    }
 }
 
 impl FlagStore for D1FlagStore {
@@ -64,14 +85,18 @@ impl FlagStore for D1FlagStore {
     }
 
     async fn last_entry(&self) -> Result<Option<HistoryEntry>, StoreError> {
-        self.statement((self.sql.last_entry(), vec![]))?
-            .first::<HistoryEntry>(None)
-            .await
-            .map_err(store_error)
+        self.first((self.sql.last_entry(), vec![])).await
     }
 
     async fn history(&self) -> Result<Vec<HistoryEntry>, StoreError> {
         self.all((self.sql.history(), vec![])).await
+    }
+
+    async fn history_start(&self) -> Result<HistoryStart, StoreError> {
+        let Some(query) = self.sql.history_start() else {
+            return Ok(HistoryStart::default());
+        };
+        Ok(self.first((query, vec![])).await?.unwrap_or_default())
     }
 
     async fn commit(&self, change: &Change, entry: &HistoryEntry) -> Result<(), StoreError> {

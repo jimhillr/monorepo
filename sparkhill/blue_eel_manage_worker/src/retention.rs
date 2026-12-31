@@ -8,8 +8,9 @@
 //!
 //! - Daily, in the run at [`SWEEP_HOUR`] UTC: [`sweep`] deletes unanswered requests and
 //!   unused links past their 14 days, ended grants with their signed
-//!   forms, expired invite codes and history past three years, and
-//!   queues the reminder 14 days before a share ends. Then it emails the
+//!   forms, expired invite codes and history past three years, the
+//!   experts' logs among it, and queues the reminder 14 days before a
+//!   share ends. Then it emails the
 //!   guardian of a family account nobody opened for almost three years, and
 //!   deletes it at three ([`unopened`]; Jim, 2026-12-30).
 //! - Every run: [`mail::drain`] sends the guardian emails
@@ -35,6 +36,7 @@ pub mod unopened;
 #[cfg(test)]
 mod unopened_tests;
 
+use auth_sdk_authz::access::{ACCESS_LOG, FLAGS_LOG};
 use product_db::{Delete, Insert, Op, Order, Select, Write};
 use serde::Deserialize;
 
@@ -42,8 +44,9 @@ use crate::feedback::store::FeedbackDb as Db;
 use crate::grants::tables::{FORMS, GRANTS, REQUESTS};
 use crate::guardians::tables::{CODES, HISTORY};
 use crate::guardians::{adult_of, at, history, seconds};
+use crate::{feedback, tracings};
 use mail::{About, Notice, queue_for_guardians};
-use tables::{MAIL_DAYS, OUTBOX, REMINDED, SEEN};
+use tables::{ACCESS_HISTORY, FLAG_HISTORY, HISTORY_STARTS, MAIL_DAYS, OUTBOX, REMINDED, SEEN};
 
 /// The one Cron Trigger: hourly, seven minutes past.
 pub const CRON: &str = "7 * * * *";
@@ -61,8 +64,9 @@ pub fn sweeps_at(now: u64) -> bool {
 }
 
 /// History is the record of consent for three years; the delete trigger
-/// on `blue_eel_learner_history` refuses anything younger. A day's margin
-/// keeps the sweep clear of it.
+/// on `blue_eel_learner_history` refuses anything younger, and so do the
+/// experts' logs' (migration 0033). A day's margin keeps the sweep clear of
+/// them.
 pub const HISTORY_FOR: u64 = 1_095 * DAY + DAY;
 /// The reminder before a share ends.
 pub const REMIND_BEFORE: u64 = 14 * DAY;
@@ -122,6 +126,13 @@ struct SeenFull {
     email: String,
     seen_at: i64,
     warned_at: i64,
+}
+
+/// A row of a hash-chained log.
+#[derive(Debug, Deserialize)]
+struct Link {
+    id: i64,
+    hash: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -233,10 +244,11 @@ pub fn delete_for_learner(learner: &str) -> Vec<Write> {
 /// pinned to sample rows, for what a deleted account left as a persona.
 pub async fn sweep<D: Db, S: Db>(db: &D, sample: &S, now: u64) -> Swept {
     let mut swept = Swept::default();
-    let steps: [Step; 7] = [
+    let steps: [Step; 8] = [
         Step::Requests,
         Step::Grants,
         Step::Clock,
+        Step::Logs,
         Step::Reminders,
         Step::Tidy,
         // Last: they take the most queries, and nothing waits for them.
@@ -261,6 +273,7 @@ enum Step {
     Requests,
     Grants,
     Clock,
+    Logs,
     Reminders,
     Tidy,
     Warnings,
@@ -278,6 +291,7 @@ async fn run_step<D: Db, S: Db>(
         Step::Requests => swept.requests = requests(db, now).await?,
         Step::Grants => swept.grants = grants(db, now).await?,
         Step::Clock => clock(db, now).await?,
+        Step::Logs => logs(db, now).await?,
         Step::Reminders => swept.reminded = reminders(db, now).await?,
         Step::Tidy => tidy(db, now).await?,
         Step::Warnings => swept.warned = unopened::warn(db, now).await?,
@@ -386,6 +400,43 @@ async fn clock<D: Db>(db: &D, now: u64) -> Result<(), product_db::Error> {
             .into(),
     ])
     .await
+}
+
+/// The experts' logs past three years: who had which access, the flags set
+/// for someone, and the changes to notes, answers and tracings. The first
+/// two are hash-chained, so the last row to go leaves its number and hash
+/// as the start the chain goes on from (`auth_sdk_authz::access::ended`).
+/// All in one batch: no row goes without the start that covers it.
+async fn logs<D: Db>(db: &D, now: u64) -> Result<(), product_db::Error> {
+    let before = at(now.saturating_sub(HISTORY_FOR));
+    let mut writes: Vec<Write> = Vec::new();
+    for (log, table) in [(ACCESS_LOG, &ACCESS_HISTORY), (FLAGS_LOG, &FLAG_HISTORY)] {
+        let last: Vec<Link> = db
+            .all(
+                &Select::all(table)
+                    .columns(&["id", "hash"])
+                    .filter("at", Op::Lt, before)
+                    .order_by("id", Order::Desc)
+                    .limit(1),
+            )
+            .await?;
+        let Some(last) = last.into_iter().next() else {
+            continue;
+        };
+        writes.push(
+            Insert::row(&HISTORY_STARTS)
+                .value("log", log)
+                .value("id", last.id)
+                .value("hash", last.hash)
+                .or_update(&["id", "hash"])
+                .into(),
+        );
+        writes.push(Delete::rows(table).filter("id", Op::Le, last.id).into());
+    }
+    for table in [&feedback::tables::HISTORY, &tracings::tables::HISTORY] {
+        writes.push(Delete::rows(table).filter("at", Op::Lt, before).into());
+    }
+    db.write(&writes).await
 }
 
 /// Shares ending within 14 days: each guardian is reminded once per end

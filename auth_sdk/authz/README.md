@@ -203,6 +203,12 @@ description = "Reviews the lettering and leaves feedback on each letter."
   never emails or labels. Deleting the newest rows leaves a shorter chain that
   still verifies, so a checker must remember the last head it saw
   ([issue](../issues/access-history-weekly-check.md)).
+- **It can end after three years.** A product that also commits
+  `Sql::end_migration()` (and the flags' one) and opens its stores with
+  `.ending()` may delete rows three years old in its own daily sweep, in
+  one batch with the number and hash of the last one that goes, in
+  `<tenant>_history_starts`. The chain goes on from there. Blue Eel does
+  ([`retention.rs`](../../sparkhill/blue_eel_manage_worker/src/retention.rs)).
 - **Tested on real SQLite.** `src/access/tests.rs` runs the logic on the
   memory store and on SQLite (`rusqlite`, a dev dependency) with the same
   statements the D1 store sends, including the triggers, the batch

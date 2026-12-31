@@ -6,7 +6,9 @@ use worker::D1Database;
 use worker::wasm_bindgen::JsValue;
 
 use super::sql::{Sql, Statement, Value};
-use super::{AccessRequest, AccessStore, Appointment, Change, HistoryEntry, Names, StoreError};
+use super::{
+    AccessRequest, AccessStore, Appointment, Change, HistoryEntry, HistoryStart, Names, StoreError,
+};
 
 /// One tenant's access tables in a D1 database binding.
 pub struct D1Store {
@@ -39,6 +41,15 @@ impl D1Store {
             db,
             sql: Sql::with_emails(tenant)?,
         })
+    }
+
+    /// The same store, for tables with [`Sql::end_migration`].
+    #[must_use]
+    pub fn ending(self) -> Self {
+        Self {
+            sql: self.sql.ending(),
+            ..self
+        }
     }
 
     fn statement(
@@ -122,6 +133,13 @@ impl AccessStore for D1Store {
 
     async fn history(&self) -> Result<Vec<HistoryEntry>, StoreError> {
         self.all((self.sql.history(), vec![])).await
+    }
+
+    async fn history_start(&self) -> Result<HistoryStart, StoreError> {
+        let Some(query) = self.sql.history_start() else {
+            return Ok(HistoryStart::default());
+        };
+        Ok(self.first((query, vec![])).await?.unwrap_or_default())
     }
 
     async fn commit(&self, change: &Change, entry: &HistoryEntry) -> Result<(), StoreError> {
