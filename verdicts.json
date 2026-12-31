@@ -1,18 +1,18 @@
 {
-  "generated_at": "2026-12-31T00:32:27.691473104Z",
+  "generated_at": "2026-12-31T00:32:40.693937063Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 29,
     "percent": 17.5,
-    "musts_percent": 24.7,
+    "musts_percent": 24.6,
     "judged_percent": 21.5,
     "warn_below": 80.0,
     "warning": true
   },
   "piles": {
     "automated": {
-      "evals": 1074,
-      "passing": 1001,
+      "evals": 1073,
+      "passing": 997,
       "failing": [],
       "never_run": [
         "bear_down live-health-under-load",
@@ -64,6 +64,7 @@
         "sparkhill api-me-refused-under-load",
         "sparkhill api-feedback-under-load",
         "sparkhill api-agent-feedback-under-load",
+        "sparkhill api-experts-summary-under-load",
         "sparkhill api-ready-under-load",
         "sparkhill api-tracings-under-load",
         "sparkhill api-tracings-scorecard-under-load",
@@ -77,7 +78,6 @@
         "sparkhill api-grants-expert-under-load",
         "sparkhill api-learner-session-under-load",
         "sparkhill api-programs-under-load",
-        "sparkhill api-schools-under-load",
         "sparkhill api-join-refused-under-load",
         "sparkhill api-questions-under-load",
         "sparkhill api-start-here-under-load",
@@ -85,12 +85,15 @@
         "sparkhill api-note-saved-under-load",
         "sparkhill api-answer-saved-under-load",
         "sparkhill api-session-started-under-load",
+        "sparkhill api-visit-under-load",
+        "sparkhill api-crash-under-load",
+        "sparkhill api-usage-under-load",
         "tofu_state read-state-under-load",
         "tofu_state refused-under-load",
         "tofu_state version-under-load"
       ],
-      "musts": 223,
-      "musts_checked": 167
+      "musts": 224,
+      "musts_checked": 168
     },
     "human": {
       "evals": 5,
@@ -3818,14 +3821,14 @@
     },
     {
       "project": "sparkhill",
-      "musts": 20,
+      "musts": 21,
       "musts_in_production": 18,
       "coverage": {
-        "requirements": 36,
+        "requirements": 37,
         "met": 14,
-        "percent": 38.9,
+        "percent": 37.8,
         "musts_met": 7,
-        "musts_percent": 35.0,
+        "musts_percent": 33.3,
         "warning": true
       },
       "requirements": [
@@ -4084,11 +4087,11 @@
         },
         {
           "requirement": "SPRK-034",
-          "title": "A child added at school is kept only for their class, unless a guardian claims them",
+          "title": "A child is an educator's student only as their parent's own learner, shared by the parent",
           "priority": "must",
-          "verdict": "at-risk",
+          "verdict": "unknown",
           "reasons": [
-            "api-schools-under-load has no ci results yet"
+            "no production-stage results yet"
           ]
         },
         {
@@ -4122,6 +4125,15 @@
           "verdict": "at-risk",
           "reasons": [
             "api-flags-page-under-load has no ci results yet"
+          ]
+        },
+        {
+          "requirement": "SPRK-039",
+          "title": "Blue Eel counts its use without following anyone, and never counts a learner's session",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
           ]
         }
       ]
