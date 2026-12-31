@@ -5,7 +5,7 @@
 //!   date. The product's API Worker answers it from a Workers RPC method,
 //!   `attention()`, which only a Worker bound to it can call, and pane
 //!   shows it. It can't hold a name, an address or any text.
-//! - [`Inbox`]: the four inboxes, in the order and words every product and
+//! - [`Inbox`]: the inboxes, in the order and words every product and
 //!   pane use.
 //! - `ui` (feature `ui`): the Admin inbox page, the front door to them.
 

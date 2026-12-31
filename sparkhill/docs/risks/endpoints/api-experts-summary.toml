@@ -1,0 +1,6 @@
+surface = "api"
+path = "/api/experts/summary"
+methods = ["GET"]
+access = "public"
+data = "public"
+notes = "Whether Blue Eel's experts or its admin are kept waiting (src/waiting.rs), for the daily check. No sign-in: two yes-or-no answers and the UTC day they were counted, never how many, on what, from whom or any words, which stay behind the admin's sign-in. A call reads one row the hourly run keeps, and an answer older than four hours is refused. 30 calls a minute per IP (STATUS_IP_LIMITER)."

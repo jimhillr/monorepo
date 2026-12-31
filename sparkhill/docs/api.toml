@@ -103,6 +103,12 @@ sources = []
 notes = "Sign-in pass, appointed experts and the admin: how often each tracing check agrees with the uploaded tracings' labels, as counts."
 
 [[endpoint]]
+path = "/api/experts/summary"
+access = "site-only"
+sources = []
+notes = "Whether a question has waited over 14 days for an expert or an expert over 7 days for the admin, as two yes-or-no answers and the day they were counted. Needs no sign-in: the daily check has none. One row read, 30 calls a minute per IP."
+
+[[endpoint]]
 path = "/api/guardian"
 access = "site-only"
 sources = []

@@ -138,3 +138,7 @@ FROM blue_eel_learners WHERE learner_id LIKE 'student%';
 INSERT INTO blue_eel_grant_programs (grant_id, learner_id, grantee_sub, guardian_sub, program_id, set_at)
 SELECT 'grant-' || learner_id, learner_id, 'test|educator', created_by, 'program1', 1797033600
 FROM blue_eel_learners WHERE learner_id LIKE 'student%';
+
+-- Whether anyone waits too long, as the hourly run keeps it.
+INSERT INTO blue_eel_waiting (id, counted_at, question_waits, admin_waits)
+VALUES ('now', CAST(strftime('%s', 'now') AS INTEGER), 0, 0);

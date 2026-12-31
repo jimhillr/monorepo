@@ -164,6 +164,7 @@ fn every_table_a_route_writes_is_pinned_or_left_out_on_purpose() {
     tables.extend(crate::programs::tables::ALL.iter().map(|t| t.name));
     tables.extend(crate::retention::tables::ALL.iter().map(|t| t.name));
     tables.push(crate::whats_new::tables::OPENED.name);
+    tables.push(crate::waiting::tables::SUMMARY.name);
     tables.extend(
         [
             &crate::feedback::tables::FEEDBACK,

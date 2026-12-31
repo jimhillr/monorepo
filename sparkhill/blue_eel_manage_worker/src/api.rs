@@ -168,6 +168,10 @@ pub enum Route {
     /// grant reading what [`crate::agent`] allows, answered by
     /// `feedback_worker::handle_agent_feedback`.
     AgentRead,
+    /// `GET` [`crate::waiting::PATH`]: whether experts or the admin are
+    /// kept waiting, two yes-or-no answers for anyone, answered by
+    /// [`crate::waiting::answer`].
+    ExpertSummary,
     /// `GET` [`crate::health::PATH`]: how Blue Eel is doing, for the
     /// runway bar, to anyone signed in, answered by
     /// [`crate::health::answer`].
@@ -288,6 +292,7 @@ pub fn route(method: &str, path: &str) -> Route {
         AGENT_ACCESS_PATH if read_or_write => Route::AgentAdmin,
         AGENT_ASK_PATH | AGENT_POLL_PATH => Route::AgentAsk,
         AGENT_READ_PATH => Route::AgentRead,
+        crate::waiting::PATH if read => Route::ExpertSummary,
         crate::health::PATH if read => Route::ProductHealth,
         crate::usage::USAGE_PATH if read => Route::Usage,
         deletion::PATH if read_or_write => Route::Deletion,
@@ -342,6 +347,7 @@ pub fn route(method: &str, path: &str) -> Route {
         | AGENT_ACCESS_PATH
         | crate::health::PATH
         | crate::usage::USAGE_PATH
+        | crate::waiting::PATH
         | deletion::PATH
         | session::SESSION_PATH => Route::WrongMethod,
         _ => Route::NotFound,
@@ -388,6 +394,7 @@ pub async fn answer<S: AccessStore, D: FeedbackDb>(
         | Route::AgentAdmin
         | Route::AgentAsk
         | Route::AgentRead
+        | Route::ExpertSummary
         | Route::ProductHealth
         | Route::Usage
         | Route::Deletion
@@ -453,6 +460,7 @@ pub async fn answer<S: AccessStore, D: FeedbackDb>(
         | Route::AgentAdmin
         | Route::AgentAsk
         | Route::AgentRead
+        | Route::ExpertSummary
         | Route::ProductHealth
         | Route::Usage
         | Route::Deletion
@@ -670,6 +678,9 @@ mod tests {
         assert_eq!(route("OPTIONS", "/v1/health"), Route::Preflight);
         assert!(Route::ProductHealth.needs_user() && !Route::ProductHealth.uses_db());
         assert!(is_api("/v1/health") && is_api("/v1/flags") && !is_api("/v1/other"));
+        assert_eq!(route("GET", "/api/experts/summary"), Route::ExpertSummary);
+        assert_eq!(route("POST", "/api/experts/summary"), Route::WrongMethod);
+        assert!(!Route::ExpertSummary.needs_user() && !Route::ExpertSummary.takes_body());
         assert_eq!(route("GET", "/api/account/deletion"), Route::Deletion);
         assert_eq!(route("POST", "/api/account/deletion"), Route::Deletion);
         assert_eq!(route("OPTIONS", "/api/account/deletion"), Route::Preflight);
@@ -726,7 +737,7 @@ mod tests {
         assert_eq!(response.status, 200);
         assert_eq!(
             response.body,
-            r#"{"roles":["admin"],"sub":"auth0|owner","waiting":{"admin_changes":[{"at":1797033600,"id":1,"text":"Admin (access since Dec 12, 2026) became the first admin."}],"attention":{"access":{"open":1},"support":{"open":0}},"expert_requests":1}}"#
+            r#"{"roles":["admin"],"sub":"auth0|owner","waiting":{"admin_changes":[{"at":1797033600,"id":1,"text":"Admin (access since Dec 12, 2026) became the first admin."}],"attention":{"access":{"open":1},"answers":{"open":0},"feedback":{"new":0},"notes":{"open":0},"support":{"open":0}},"expert_requests":1}}"#
         );
     }
 

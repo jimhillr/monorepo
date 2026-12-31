@@ -81,6 +81,7 @@ never the token or who asked.
 | `GET`, `POST /api/programs` | signed in with a verified email, while `GUARDIAN_SIGN_UP` is `on`, as an adult who answered the adult question as an educator or a guardian | Programs ([`src/programs.rs`](src/programs.rs), sparkhill decision 0002 item 7): the programs this adult made and the learners whose program they may set (their own, and those shared with them by an educator grant with `programs`); `POST` makes, changes or removes a program, or sets or clears the one this adult set for a learner: the guardians' and each educator's are kept apart |
 | `GET`, `POST /api/grants` | signed in with a verified email, while `GUARDIAN_SIGN_UP` is `on` and sharing is on for them: `LEARNER_SHARING` is `on`, or the admin turned the `learner_sharing` flag on for them or for everyone | Grants ([`src/grants.rs`](src/grants.rs), sparkhill decision 0006 item 5, rights phase 3): requests waiting for this guardian, grants on their learners and grants this adult holds; `POST` shares by an expert's email, makes a share or follow link, accepts one, asks from a learner session, approves, declines, renews, revokes, or opens a learner shared with them |
 | `POST /api/join` | anyone, while `GUARDIAN_SIGN_UP` is `on`, within 10 calls a minute per IP | What kind of invitation a code opens and when it ends, for Blue Eel's `/join` page before sign-in, [`src/guardians/join.rs`](src/guardians/join.rs) (sparkhill decision 0008 item 8); never who made it or for which learner |
+| `GET /api/experts/summary` | anyone, within 30 calls a minute per IP (`STATUS_IP_LIMITER`) | Whether experts or the admin are kept waiting ([`src/waiting.rs`](src/waiting.rs), SPRK-030), for the daily check: `{"counted_on":"2026-12-30","question_unanswered_over_14_days":false,"admin_reply_waited_over_7_days":false}`, and never how many, on what or from whom. The hourly run keeps it in one row; a `503` when that is over 4 hours old |
 | `POST /api/feedback` | anyone, from Blue Eel's own origin, within 5 calls a minute per IP (`FEEDBACK_LIMITER`) | Send feedback ([`src/help_desk.rs`](src/help_desk.rs), SPRK-011): [`feedback_worker`](../../feedback/worker/README.md)'s `handle_feedback`, tenant `blue_eel`; `202` |
 | `POST /api/visit`, `POST /api/crash` | anyone, from Blue Eel's own origin, within 60 calls a minute per IP (`USAGE_IP_LIMITER`) | A page says it opened, or that a signed-in adult's page broke ([`src/usage.rs`](src/usage.rs), [decision 0010](../docs/decisions/0010-count-use-without-tracking.md)): one yes or no, or a page name, a line of code and the version. The `Usage` Durable Object keeps counts only; `202` |
 | `GET /api/usage` | `appoint` | The admin's **Usage** page: visitors and visits a day, signed-in adults in 30 days (`null` while `COUNT_ADULTS` is `off`) and crashes, as numbers |
@@ -175,7 +176,10 @@ is one more, from `migrations/0024_blue_eel_expert_opened.sql`:
 The help desk's tables (feedback, support requests and their replies) are
 `feedback_worker`'s own, created by
 `migrations/0025_blue_eel_help_desk.sql`, which a test keeps equal to
-`feedback_worker`'s migrations. The daily cron sweeps support requests
+`feedback_worker`'s migrations. `migrations/0034_blue_eel_waiting.sql` adds
+`feedback_seen`, when the admin last opened People's feedback (never who),
+and `blue_eel_waiting`, the hourly run's one row for
+`/api/experts/summary`. The daily cron sweeps support requests
 past their retention (`sweep_support`) and feedback sent over 2 years ago
 (`sweep_feedback`, PRIV-307).
 

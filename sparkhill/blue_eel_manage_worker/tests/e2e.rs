@@ -827,6 +827,27 @@ fn status(port: u16, failures: &mut Vec<String>) -> Result<()> {
     Ok(())
 }
 
+/// Whether anyone is kept waiting (src/waiting.rs): refused until the
+/// hourly run has counted, then two yes-or-no answers, with no sign-in.
+fn waiting(port: u16, failures: &mut Vec<String>) -> Result<()> {
+    let path = "/api/experts/summary";
+    let (before, _) = request(port, "GET", path, &[])?;
+    let hourly = "/cdn-cgi/handler/scheduled?cron=7+*+*+*+*";
+    let (ran, _) = request(port, "GET", hourly, &[])?;
+    let (after, body) = request(port, "GET", path, &[])?;
+    let says = [
+        "counted_on",
+        "question_unanswered_over_14_days",
+        "admin_reply_waited_over_7_days",
+    ];
+    if (before, ran, after) != (503, 200, 200) || !says.iter().all(|s| body.contains(s)) {
+        failures.push(format!(
+            "{path}: {before}, cron {ran}, then {after} '{body}'"
+        ));
+    }
+    Ok(())
+}
+
 /// The retired device-sharing routes, then the flags.
 fn no_device_sharing_and_flags(
     port: u16,
@@ -963,7 +984,7 @@ fn only_the_admins_and_experts_signed_tokens_get_in() -> Result<()> {
             "admin",
             bearer(sign(&dir, "tenant", "k1", &owner)?),
             200,
-            r#"became the first admin."}],"attention":{"access":{"open":0},"support":{"open":0}},"expert_requests":0}"#,
+            r#"became the first admin."}],"attention":{"access":{"open":0},"answers":{"open":0},"feedback":{"new":0},"notes":{"open":0},"support":{"open":0}},"expert_requests":0}"#,
         ),
         (
             "domain expert",
@@ -1054,6 +1075,7 @@ fn only_the_admins_and_experts_signed_tokens_get_in() -> Result<()> {
         &bearer(sign(&dir, "tenant", "k1", &expert)?),
         &mut failures,
     )?;
+    waiting(port, &mut failures)?;
     assert!(
         failures.is_empty(),
         "{}\n\nwrangler log:\n{}",

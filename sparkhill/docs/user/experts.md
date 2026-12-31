@@ -303,10 +303,13 @@ another version with the same buttons to compare.
 
 Only the admin has **Inbox**, at the top of the left bar, and signing in
 opens it. It lists **Support requests** (what grown-ups asked with **Ask for
-help**), **Feedback** (what people sent with **Send feedback**) and
-**Access requests** (people asking to be experts), and says how many
-support and access requests wait. Pick one to open it. The numbers are read
-again each time you open the page.
+help**), **Experts' answers** and **Experts' notes** (what experts wrote
+that you haven't answered yet), **Feedback** (what people sent with **Send
+feedback**) and **Access requests** (people asking to be experts), and says
+how many wait. An expert's answer waits until you reply or close the
+question; a note waits until you reply, take it up or finish it. Feedback
+counts what came in since you last opened **People's feedback**. Pick one
+to open it. The numbers are read again each time you open the page.
 
 Pane shows the same numbers, with a button that opens this page. It never
 shows who asked or what they wrote.
@@ -418,7 +421,8 @@ in the left bar. They hold what grown-ups send with **Ask for help** and
    phone number in an answer, and never name a learner.
 4. **People's feedback** lists what people sent, newest first, with the
    topic, rating, note and the page it came from. Pick a topic to see only
-   those.
+   those. Opening the page takes **Feedback** in your **Inbox** back to
+   nothing new.
 
 ## How to see Blue Eel as someone else (Personas, the admin and testers)
 

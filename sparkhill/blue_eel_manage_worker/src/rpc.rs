@@ -8,6 +8,7 @@ use wasm_bindgen::prelude::*;
 use worker::Env;
 
 use crate::attention;
+use crate::persona::Scoped;
 use crate::worker_glue::{load, switch};
 
 #[wasm_bindgen(module = "cloudflare:workers")]
@@ -36,6 +37,8 @@ pub async fn attention() -> Result<String, JsValue> {
         .await
         .ok_or("the access requests could not be read")?;
     let db = ProductDb::open(&env).map_err(|_| "the database could not be opened")?;
+    // Real rows only, never a persona's sample ones.
+    let db = Scoped::new(&db, false);
     let now = worker::Date::now().as_millis() / 1000;
     let counts = attention::read(&access, &db, now).await?;
     serde_json::to_string(&counts).map_err(|e| e.to_string().into())

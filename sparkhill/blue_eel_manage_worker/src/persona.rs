@@ -103,11 +103,13 @@ pub const SAMPLE_TABLES: &[&str] = &[
 /// expert last opened a view, keyed by their own sub (a persona's is its
 /// sample account's), and what
 /// the checks said of each tracing, found only through the tracings a call
-/// may read (`crate::scorecard`).
+/// may read (`crate::scorecard`). Whether anyone waits too long
+/// (`crate::waiting`) is counted from real rows only and is about nobody.
 pub const OUTSIDE: &[&str] = &[
     "blue_eel_mail_days",
     "blue_eel_expert_opened",
     "blue_eel_tracing_scores",
+    "blue_eel_waiting",
 ];
 
 /// Blue Eel's personas, checked against its flags and levels, or none when

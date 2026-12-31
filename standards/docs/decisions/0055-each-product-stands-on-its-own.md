@@ -263,7 +263,8 @@ requests sits in the product's admin area beside privacy requests
 
 **In each product:** an **Admin** area, the same in every product
 because it is one library: an inbox with Privacy requests, Support
-requests, Feedback and Access requests, then the product's own pages
+requests, Feedback and Access requests (and, in a product with experts,
+their answers and notes), then the product's own pages
 (Experts, Flags and so on). Jim learns it once. His one jimhillr account
 holds the admin role in each product, and single sign-on means opening
 a second product's admin area doesn't ask for a password again.

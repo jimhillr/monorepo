@@ -14,6 +14,8 @@
 //! - [`retention`] is how long feedback is kept, 2 years (PRIV-307). With
 //!   the `worker` feature, `sweep_feedback` deletes what is older from the
 //!   product's scheduled handler.
+//! - [`seen`] is when the admin last opened the feedback, for a count of
+//!   what is new.
 //! - [`support`] is `/api/support`: requests read and answered on a
 //!   private link, with no contact details (FDBK-010). With the `worker`
 //!   feature, `handle_support` serves it and `sweep_support` closes and
@@ -40,6 +42,7 @@ pub use glue::{
 
 pub mod agent;
 pub mod retention;
+pub mod seen;
 pub mod support;
 
 pub use support::{SupportConfig, check_ask, check_link};

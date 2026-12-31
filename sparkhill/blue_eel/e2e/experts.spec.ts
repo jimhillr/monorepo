@@ -79,6 +79,9 @@ test('the admin starts on Inbox, which says how many wait and opens each inbox',
   const inbox = page.getByRole('main').getByRole('list');
   await expect(inbox.getByRole('listitem').filter({ hasText: 'Support requests' })).toContainText('1 waiting');
   await expect(inbox.getByRole('listitem').filter({ hasText: 'Access requests' })).toContainText('2 waiting');
+  await expect(inbox.getByRole('listitem').filter({ hasText: "Experts' answers" })).toContainText('3 waiting');
+  await expect(inbox.getByRole('listitem').filter({ hasText: "Experts' notes" })).toContainText('Nothing waiting');
+  await expect(inbox.getByRole('listitem').filter({ hasText: 'What people sent about the app' })).toContainText('4 new');
   expect(await viewNames(page)).toEqual(['Inbox', 'Experts', 'Usage', 'Flags', 'Agent access', 'Support', "People's feedback", ...EXPERT_VIEWS, 'Help', 'Ask for help', 'Send feedback', 'Privacy', 'Sign out']);
 
   // Opening one keeps them signed in, and Back returns to the Inbox.

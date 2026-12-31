@@ -17,6 +17,12 @@ pub struct Attention {
     pub privacy: Option<Privacy>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub support: Option<Open>,
+    /// Experts' answers nobody has replied to.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub answers: Option<Open>,
+    /// Experts' notes nobody has replied to or taken up.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub notes: Option<Open>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub feedback: Option<Fresh>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -104,6 +110,8 @@ impl Attention {
         match inbox {
             Inbox::Privacy => self.privacy.as_ref().map(|p| p.open),
             Inbox::Support => self.support.map(|s| s.open),
+            Inbox::Answers => self.answers.map(|a| a.open),
+            Inbox::Notes => self.notes.map(|n| n.open),
             Inbox::Feedback => self.feedback.map(|f| f.new),
             Inbox::Access => self.access.map(|a| a.open),
         }
@@ -149,6 +157,8 @@ mod tests {
                 oldest_due: Day::parse("2027-01-05"),
             }),
             support: Some(Open { open: 1 }),
+            answers: Some(Open { open: 4 }),
+            notes: Some(Open { open: 5 }),
             feedback: Some(Fresh { new: 3 }),
             access: Some(Open { open: 0 }),
         }
@@ -156,7 +166,7 @@ mod tests {
 
     #[test]
     fn it_is_the_json_the_decision_shows() {
-        let json = r#"{"privacy":{"open":2,"oldest_due":"2027-01-05"},"support":{"open":1},"feedback":{"new":3},"access":{"open":0}}"#;
+        let json = r#"{"privacy":{"open":2,"oldest_due":"2027-01-05"},"support":{"open":1},"answers":{"open":4},"notes":{"open":5},"feedback":{"new":3},"access":{"open":0}}"#;
         assert_eq!(serde_json::to_string(&full()).unwrap(), json);
         assert_eq!(serde_json::from_str::<Attention>(json).unwrap(), full());
         assert_eq!(
@@ -221,6 +231,8 @@ mod tests {
             [
                 "2 privacy requests",
                 "1 support request",
+                "4 experts' answers",
+                "5 experts' notes",
                 "3 new pieces of feedback"
             ]
         );

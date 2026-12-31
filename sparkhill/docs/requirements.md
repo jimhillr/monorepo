@@ -649,7 +649,11 @@ load it since 2026-11-27; the gaps that turned up are in
   lists mark what it is. Opening a view clears its count; a reload or a new
   sign-in on any device keeps the marks for that visit. A person's own words
   are never new to them. The admin's pages say how many new answers and
-  notes wait. Nobody sees another person's counts, only an expert past the
+  notes wait. Their **Inbox** counts the answers and notes they haven't
+  replied to and the feedback that came in since they last opened it, and a
+  daily check says when a question has had no expert's answer for 14 days
+  or an expert has waited 7 days for the admin. That check's address is
+  public, and answers only yes or no. Nobody sees another person's counts, only an expert past the
   agreement and the admin get any, and nothing leaves the app: no email and
   no push. Blue Eel keeps when each person last opened each view, and
   deletes it when the admin removes them as an expert.

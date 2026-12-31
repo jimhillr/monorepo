@@ -52,11 +52,18 @@ pub async fn handle_staff(mut req: Request, env: &Env, allowed: bool) -> Result<
     };
     match staff {
         Staff::Read(Query::Feedback { topic }) => {
+            let read_at = now_ms();
             match db
                 .all::<FeedbackRow>(&server::feedback_list(topic.as_deref()))
                 .await
             {
-                Ok(rows) => json(&rows.iter().map(FeedbackRow::item).collect::<Vec<_>>()),
+                Ok(rows) => {
+                    // The whole list was opened, not one topic of it.
+                    if topic.is_none() {
+                        mark_opened(&db, read_at).await;
+                    }
+                    json(&rows.iter().map(FeedbackRow::item).collect::<Vec<_>>())
+                }
                 Err(error) => refused(&error),
             }
         }
@@ -68,6 +75,18 @@ pub async fn handle_staff(mut req: Request, env: &Env, allowed: bool) -> Result<
         }
         Staff::Read(Query::Open { id }) => opened(&db, &id).await,
         Staff::Act(action) => acted(&db, &action).await,
+    }
+}
+
+/// Keeps that the feedback was opened at `read_at`, for the count of what
+/// is new ([`feedback_worker::seen`]). The list is already read, so a mark
+/// that can't be kept only leaves the count as it was.
+async fn mark_opened(db: &ProductDb, read_at: i64) {
+    if let Err(error) = db
+        .write(&[feedback_worker::seen::opened(read_at).into()])
+        .await
+    {
+        worker::console_error!("feedback_manage: the feedback's mark wasn't kept: {error}");
     }
 }
 

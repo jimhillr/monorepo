@@ -49,6 +49,7 @@ pub mod start;
 pub mod status;
 pub mod tracings;
 pub mod usage;
+pub mod waiting;
 pub mod whats_new;
 
 #[cfg(target_arch = "wasm32")]
@@ -60,7 +61,7 @@ mod worker_glue {
     use crate::guardians::{consent::Consent, route as guardian};
     use crate::{
         access, agent, api, closing, flags, grants, guard, guardians, health, help_desk, persona,
-        programs, retention, sessions, status, usage,
+        programs, retention, sessions, status, usage, waiting,
     };
     use auth_sdk_account::product as account;
     use auth_sdk_authz::access::{Access, AccessError, D1Store};
@@ -202,6 +203,7 @@ mod worker_glue {
             Route::Personas => personas_call(req, env, method).await,
             Route::ProductHealth => health_call(&req, env).await,
             Route::Usage => usage_call(&req, env).await,
+            Route::ExpertSummary => summary_call(env, ip).await,
             Route::AgentAdmin | Route::AgentAsk | Route::AgentRead => {
                 agent_call(req, env, route).await
             }
@@ -222,6 +224,19 @@ mod worker_glue {
         {
             retention::seen(&db, &acting.real.sub, acting.real.email.as_deref(), now).await;
         }
+    }
+
+    /// Whether experts or the admin are kept waiting ([`waiting`]), for
+    /// the daily check: no sign-in, the status paths' per-IP limit, and one
+    /// row read.
+    async fn summary_call(env: &Env, ip: Option<&str>) -> Result<Response> {
+        let limiter = Binding(env.rate_limiter(guard::STATUS_LIMITER).ok());
+        if let Some(refused) = guard::limit(&limiter, ip, false).await {
+            return respond(refused, &Headers::new());
+        }
+        let now = worker::Date::now().as_millis() / 1000;
+        let answer = waiting::answer(open_db(env).as_ref(), now).await;
+        respond(answer, &Headers::new())
     }
 
     /// Who a signed-in call acts as (`auth_sdk` decision 0007 item 6): its
@@ -310,6 +325,15 @@ mod worker_glue {
         // Real rows only: a persona's sample rows are never swept or mailed.
         let db = persona::Scoped::new(&db, false);
         let now = worker::Date::now().as_millis() / 1000;
+        // Whether anyone waits too long, for the daily check. Who the admin
+        // is comes from the sealed grant: without it nothing is kept, and
+        // the check says so once the last count is too old.
+        if let Some(access) = load(&env).await {
+            match waiting::keep(&db, |sub| access.is_sealed_admin(sub), now).await {
+                Ok(summary) => worker::console_log!("waiting: {summary:?}"),
+                Err(e) => worker::console_log!("waiting not counted: {e}"),
+            }
+        }
         if event.cron() == retention::CRON && retention::sweeps_at(now) {
             let swept = retention::sweep(&db, &db.sample(), now).await;
             worker::console_log!("retention sweep: {swept:?}");

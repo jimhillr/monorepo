@@ -170,6 +170,8 @@ impl Sqlite {
             include_str!("../../migrations/0037_blue_eel_admin_in_app.sql"),
         ))
         .unwrap();
+        db.execute_batch(include_str!("../../migrations/0034_blue_eel_waiting.sql"))
+            .unwrap();
         Self { db, budget }
     }
 

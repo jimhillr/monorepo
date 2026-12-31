@@ -226,7 +226,13 @@ The Support page lists requests waiting for you first; **Open** shows the
 question and every reply, **Send answer** puts your answer on the
 person's private link, and **Close the request** ends it. Nobody gave
 contact details, so never ask for an email or phone number in an answer.
-The Feedback page lists what people sent, newest first, by topic. List
+The Feedback page lists what people sent, newest first, by topic. Opening it
+keeps the time, not who opened it, so the product can say how much is new:
+count `seen::since(..)` from `feedback_worker`, with `seen::last_opened()`.
+Add its table from `feedback_worker::seen::migration()` to the product's
+migrations (a copy is in
+[worker/migrations](../../worker/migrations/0004_feedback_seen.sql)). Without
+the table the page still works and only logs that it kept no time. List
 `/api/manage` as a surface in the product's risk model.
 
 ### Let the admin grant agents access

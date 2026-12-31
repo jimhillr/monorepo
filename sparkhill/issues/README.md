@@ -73,9 +73,9 @@ changes the API Worker):
 4. Outcomes reach the work: agents read notes, answers and outcomes,
    without names, through the shared agent read API with a 1-hour grant
    the admin approves ([feedback decision 0001](../../feedback/docs/decisions/0001-two-kinds-of-feedback-and-the-agent-read-api.md);
-   SPRK-032). The words stay stored in Blue Eel. Then
-   [the counts reach pane](blue-eel-expert-counts-reach-pane.md), with
-   evals for a question or an answer that waits too long.
+   SPRK-032). The words stay stored in Blue Eel. The admin's **Inbox** and
+   pane count the answers and notes that wait, and two daily evals say when
+   a question or an answer waits too long (SPRK-030).
 5. Later, [on the feedback platform](blue-eel-expert-feedback-on-the-platform.md):
    the same pieces move into the shared `feedback` crates as the plan's
    app manager role, so other products can have expert reviewers.

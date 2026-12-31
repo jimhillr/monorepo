@@ -15,13 +15,21 @@ use crate::learner_session::{Answer, call_path_js};
 
 /// The inboxes Blue Eel has. Privacy requests join when they move here
 /// (../../../../design_system/issues/privacy-inbox-as-a-library.md).
-const INBOXES: [Inbox; 3] = [Inbox::Support, Inbox::Feedback, Inbox::Access];
+const INBOXES: [Inbox; 5] = [
+    Inbox::Support,
+    Inbox::Answers,
+    Inbox::Notes,
+    Inbox::Feedback,
+    Inbox::Access,
+];
 
 /// The page `inbox` opens; `None` for one Blue Eel doesn't have.
 fn route(inbox: Inbox) -> Option<Route> {
     match inbox {
         Inbox::Privacy => None,
         Inbox::Support => Some(Route::SupportInbox {}),
+        Inbox::Answers => Some(Route::Questions {}),
+        Inbox::Notes => Some(Route::Feedback {}),
         Inbox::Feedback => Some(Route::FeedbackInbox {}),
         Inbox::Access => Some(Route::Experts {}),
     }

@@ -1333,6 +1333,20 @@ warn_until = "2026-12-30"
 description = "An agent reading the experts' feedback: a page of 100 from 500 notes with 1,000 replies, each through its agent-safe view."
 
 [[eval]]
+id = "api-experts-summary-under-load"
+requirement = "SPRK-030"
+stages = ["ci"]
+kind = "load"
+worker = "blue_eel_manage_worker"
+path = "/api/experts/summary"
+rate = [1, 20]
+duration = "10s"
+p95_ms = 100
+p99_ms = 300
+warn_until = "2027-01-06"
+description = "Whether anyone is kept waiting: one row the hourly run keeps."
+
+[[eval]]
 id = "api-ready-under-load"
 requirement = "SPRK-015"
 stages = ["ci"]
@@ -2594,6 +2608,42 @@ stages = ["ci"]
 kind = "playwright"
 grep = "@eval:whats-new-counts-and-marks"
 description = "Against the real API Worker: the admin hears of an expert's new note on the page they land on; the expert finds the admin's answer and move counted in the left bar and marked in the lists; opening a view clears its count, a reload and a new sign-in keep the marks, and the database holds one row a view for each account."
+
+[[eval]]
+id = "inbox-counts-who-waits"
+requirement = "SPRK-030"
+stages = ["ci"]
+kind = "cargo"
+filter = "it_counts_who_waits_and_says_nothing_about_them"
+description = "The admin's Inbox counts new feedback and the experts' answers and notes that wait, with none of their words, and opening the feedback takes its count to 0."
+
+[[eval]]
+id = "waiting-check-is-public-and-says-only-yes-or-no"
+requirement = "SPRK-030"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_public_answer_is_two_yes_or_no_answers_and_a_day"
+description = "/api/experts/summary holds two yes-or-no answers and the day they were counted: no count, letter, question, text, name or account ID."
+
+[[eval]]
+id = "no-question-waits-two-weeks-for-an-expert"
+requirement = "SPRK-030"
+stages = ["observe"]
+kind = "http"
+deploy = "blue_eel_manage_worker"
+path = "/api/experts/summary"
+body_contains = "\"question_unanswered_over_14_days\":false"
+description = "No question to the experts has been open more than 14 days without an expert's answer. Red means: ask an expert, or close the question."
+
+[[eval]]
+id = "no-expert-waits-a-week-for-the-admin"
+requirement = "SPRK-030"
+stages = ["observe"]
+kind = "http"
+deploy = "blue_eel_manage_worker"
+path = "/api/experts/summary"
+body_contains = "\"admin_reply_waited_over_7_days\":false"
+description = "No expert's answer or note has waited more than 7 days for the admin's reply, move or outcome. Red means: open Inbox in Blue Eel and answer what waits."
 
 # SPRK-031: Experts and the admin see how often each tracing check agrees with the experts
 # (blue_eel/src/experts/tracings/scorecard.rs and blue_eel_manage_worker/src/scorecard.rs).
