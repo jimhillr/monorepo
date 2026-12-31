@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-31T03:52:29.877797896Z",
+  "generated_at": "2026-12-31T04:06:00.216986145Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 29,
@@ -101,6 +101,7 @@
       "requirements": [
         {
           "requirement": "ACCS-001",
+          "file": "access/docs/requirements.md",
           "title": "Only counts and dates leave a product",
           "priority": "must",
           "verdict": "unknown",
@@ -110,6 +111,7 @@
         },
         {
           "requirement": "ACCS-002",
+          "file": "access/docs/requirements.md",
           "title": "The Admin inbox is the same in every product",
           "priority": "should",
           "verdict": "unknown",
@@ -160,6 +162,7 @@
       "requirements": [
         {
           "requirement": "AUTH-001",
+          "file": "auth_sdk/docs/requirements.md",
           "title": "An app's admin can see and change who has access, in plain words",
           "priority": "must",
           "verdict": "unknown",
@@ -169,6 +172,7 @@
         },
         {
           "requirement": "AUTH-002",
+          "file": "auth_sdk/docs/requirements.md",
           "title": "Only the admin can see or change who has access",
           "priority": "must",
           "verdict": "unknown",
@@ -178,6 +182,7 @@
         },
         {
           "requirement": "AUTH-003",
+          "file": "auth_sdk/docs/requirements.md",
           "title": "The access pages never send anyone off the app",
           "priority": "should",
           "verdict": "unknown",
@@ -187,6 +192,7 @@
         },
         {
           "requirement": "AUTH-004",
+          "file": "auth_sdk/docs/requirements.md",
           "title": "Someone without access can ask for it with one button",
           "priority": "should",
           "verdict": "unknown",
@@ -196,6 +202,7 @@
         },
         {
           "requirement": "AUTH-005",
+          "file": "auth_sdk/docs/requirements.md",
           "title": "The admin is told about requests inside the app",
           "priority": "should",
           "verdict": "unknown",
@@ -205,6 +212,7 @@
         },
         {
           "requirement": "AUTH-006",
+          "file": "auth_sdk/docs/requirements.md",
           "title": "An app's admin sets flags in plain words, for everyone or one person",
           "priority": "must",
           "verdict": "unknown",
@@ -214,6 +222,7 @@
         },
         {
           "requirement": "AUTH-007",
+          "file": "auth_sdk/docs/requirements.md",
           "title": "Only the admin sees or changes flags, and only for people the app knows",
           "priority": "must",
           "verdict": "unknown",
@@ -223,6 +232,7 @@
         },
         {
           "requirement": "AUTH-008",
+          "file": "auth_sdk/docs/requirements.md",
           "title": "The admin and testers see the app as a persona, on their own account only",
           "priority": "must",
           "verdict": "unknown",
@@ -232,6 +242,7 @@
         },
         {
           "requirement": "AUTH-009",
+          "file": "auth_sdk/docs/requirements.md",
           "title": "Anyone can delete their account from any app, and change their mind for 90 days",
           "priority": "must",
           "verdict": "unknown",
@@ -241,6 +252,7 @@
         },
         {
           "requirement": "AUTH-010",
+          "file": "auth_sdk/docs/requirements.md",
           "title": "Admins make other admins, and an app always has one",
           "priority": "must",
           "verdict": "unknown",
@@ -250,6 +262,7 @@
         },
         {
           "requirement": "AUTH-011",
+          "file": "auth_sdk/docs/requirements.md",
           "title": "Nobody's email is kept once their request is answered",
           "priority": "must",
           "verdict": "unknown",
@@ -259,6 +272,7 @@
         },
         {
           "requirement": "AUTH-012",
+          "file": "auth_sdk/docs/requirements.md",
           "title": "A product can ask for an account's current email, and learns nothing else",
           "priority": "must",
           "verdict": "unknown",
@@ -283,6 +297,7 @@
       "requirements": [
         {
           "requirement": "AVF-001",
+          "file": "av4/docs/requirements.md",
           "title": "A new database has every table the original had",
           "priority": "must",
           "verdict": "unknown",
@@ -292,6 +307,7 @@
         },
         {
           "requirement": "AVF-002",
+          "file": "av4/docs/requirements.md",
           "title": "Money is kept exactly, to four decimals",
           "priority": "must",
           "verdict": "unknown",
@@ -301,6 +317,7 @@
         },
         {
           "requirement": "AVF-003",
+          "file": "av4/docs/requirements.md",
           "title": "A new database starts with the original's settings",
           "priority": "should",
           "verdict": "unknown",
@@ -310,6 +327,7 @@
         },
         {
           "requirement": "AVF-004",
+          "file": "av4/docs/requirements.md",
           "title": "A new database starts with Fixed and Regular earnings",
           "priority": "should",
           "verdict": "unknown",
@@ -319,6 +337,7 @@
         },
         {
           "requirement": "AVF-005",
+          "file": "av4/docs/requirements.md",
           "title": "Each year has thirty campaigns, made once",
           "priority": "must",
           "verdict": "unknown",
@@ -328,6 +347,7 @@
         },
         {
           "requirement": "AVF-006",
+          "file": "av4/docs/requirements.md",
           "title": "A database says which layout it has, and a newer one is refused",
           "priority": "must",
           "verdict": "unknown",
@@ -337,6 +357,7 @@
         },
         {
           "requirement": "AVF-007",
+          "file": "av4/docs/requirements.md",
           "title": "A database from the original can be opened",
           "priority": "must",
           "verdict": "unknown",
@@ -346,6 +367,7 @@
         },
         {
           "requirement": "AVF-008",
+          "file": "av4/docs/requirements.md",
           "title": "A database can be backed up and restored",
           "priority": "must",
           "verdict": "unknown",
@@ -355,6 +377,7 @@
         },
         {
           "requirement": "AVF-009",
+          "file": "av4/docs/requirements.md",
           "title": "Card details are only ever stored encrypted",
           "priority": "must",
           "verdict": "unknown",
@@ -364,6 +387,7 @@
         },
         {
           "requirement": "AVF-010",
+          "file": "av4/docs/requirements.md",
           "title": "Next campaign stops at 30",
           "priority": "must",
           "verdict": "unknown",
@@ -373,6 +397,7 @@
         },
         {
           "requirement": "AVF-011",
+          "file": "av4/docs/requirements.md",
           "title": "Previous campaign stops at 1",
           "priority": "must",
           "verdict": "unknown",
@@ -382,6 +407,7 @@
         },
         {
           "requirement": "AVF-012",
+          "file": "av4/docs/requirements.md",
           "title": "The title bar names the campaign, year and version",
           "priority": "should",
           "verdict": "unknown",
@@ -391,6 +417,7 @@
         },
         {
           "requirement": "AVF-020",
+          "file": "av4/docs/requirements.md",
           "title": "A new customer gets the lowest unused number",
           "priority": "must",
           "verdict": "unknown",
@@ -400,6 +427,7 @@
         },
         {
           "requirement": "AVF-021",
+          "file": "av4/docs/requirements.md",
           "title": "A new customer starts with the original's values",
           "priority": "should",
           "verdict": "unknown",
@@ -409,6 +437,7 @@
         },
         {
           "requirement": "AVF-022",
+          "file": "av4/docs/requirements.md",
           "title": "Deleting a customer removes everything about them",
           "priority": "must",
           "verdict": "unknown",
@@ -418,6 +447,7 @@
         },
         {
           "requirement": "AVF-023",
+          "file": "av4/docs/requirements.md",
           "title": "Names keep their apostrophes and quotes",
           "priority": "should",
           "verdict": "unknown",
@@ -427,6 +457,7 @@
         },
         {
           "requirement": "AVF-024",
+          "file": "av4/docs/requirements.md",
           "title": "Number boxes keep only the number",
           "priority": "should",
           "verdict": "unknown",
@@ -436,6 +467,7 @@
         },
         {
           "requirement": "AVF-025",
+          "file": "av4/docs/requirements.md",
           "title": "Customers can be found and filtered",
           "priority": "must",
           "verdict": "unknown",
@@ -445,6 +477,7 @@
         },
         {
           "requirement": "AVF-026",
+          "file": "av4/docs/requirements.md",
           "title": "A tax-exempt customer's lines start untaxed",
           "priority": "must",
           "verdict": "unknown",
@@ -454,6 +487,7 @@
         },
         {
           "requirement": "AVF-027",
+          "file": "av4/docs/requirements.md",
           "title": "A customer's discount can start on each line",
           "priority": "should",
           "verdict": "unknown",
@@ -463,6 +497,7 @@
         },
         {
           "requirement": "AVF-028",
+          "file": "av4/docs/requirements.md",
           "title": "Dates to remember are kept and announced",
           "priority": "should",
           "verdict": "unknown",
@@ -472,6 +507,7 @@
         },
         {
           "requirement": "AVF-030",
+          "file": "av4/docs/requirements.md",
           "title": "A line total is the priced quantity times the price",
           "priority": "must",
           "verdict": "unknown",
@@ -481,6 +517,7 @@
         },
         {
           "requirement": "AVF-031",
+          "file": "av4/docs/requirements.md",
           "title": "A half cent rounds to the even cent",
           "priority": "must",
           "verdict": "unknown",
@@ -490,6 +527,7 @@
         },
         {
           "requirement": "AVF-032",
+          "file": "av4/docs/requirements.md",
           "title": "A line discount comes off its own line",
           "priority": "must",
           "verdict": "unknown",
@@ -499,6 +537,7 @@
         },
         {
           "requirement": "AVF-033",
+          "file": "av4/docs/requirements.md",
           "title": "A customer's discount skips lines that have their own",
           "priority": "must",
           "verdict": "unknown",
@@ -508,6 +547,7 @@
         },
         {
           "requirement": "AVF-034",
+          "file": "av4/docs/requirements.md",
           "title": "A discount typed for this order only replaces the customer's",
           "priority": "must",
           "verdict": "unknown",
@@ -517,6 +557,7 @@
         },
         {
           "requirement": "AVF-035",
+          "file": "av4/docs/requirements.md",
           "title": "The processing charge is added once per order",
           "priority": "must",
           "verdict": "unknown",
@@ -526,6 +567,7 @@
         },
         {
           "requirement": "AVF-036",
+          "file": "av4/docs/requirements.md",
           "title": "An order of only back orders can skip the charge",
           "priority": "should",
           "verdict": "unknown",
@@ -535,6 +577,7 @@
         },
         {
           "requirement": "AVF-037",
+          "file": "av4/docs/requirements.md",
           "title": "Tax 1 is charged on the taxed lines",
           "priority": "must",
           "verdict": "unknown",
@@ -544,6 +587,7 @@
         },
         {
           "requirement": "AVF-038",
+          "file": "av4/docs/requirements.md",
           "title": "Tax 2 has its own rate and can be charged on tax 1",
           "priority": "must",
           "verdict": "unknown",
@@ -553,6 +597,7 @@
         },
         {
           "requirement": "AVF-039",
+          "file": "av4/docs/requirements.md",
           "title": "Tax can be worked out after discounts",
           "priority": "must",
           "verdict": "unknown",
@@ -562,6 +607,7 @@
         },
         {
           "requirement": "AVF-040",
+          "file": "av4/docs/requirements.md",
           "title": "A customer's own tax rate replaces the one in Options",
           "priority": "must",
           "verdict": "unknown",
@@ -571,6 +617,7 @@
         },
         {
           "requirement": "AVF-041",
+          "file": "av4/docs/requirements.md",
           "title": "The processing charge is taxed only when Options says so",
           "priority": "must",
           "verdict": "unknown",
@@ -580,6 +627,7 @@
         },
         {
           "requirement": "AVF-042",
+          "file": "av4/docs/requirements.md",
           "title": "Special charges, credits and surcharges are added as set",
           "priority": "should",
           "verdict": "unknown",
@@ -589,6 +637,7 @@
         },
         {
           "requirement": "AVF-043",
+          "file": "av4/docs/requirements.md",
           "title": "The grand total is the sum of the rows above it",
           "priority": "must",
           "verdict": "unknown",
@@ -598,6 +647,7 @@
         },
         {
           "requirement": "AVF-044",
+          "file": "av4/docs/requirements.md",
           "title": "An order is saved as the original's rows, in its order and words",
           "priority": "must",
           "verdict": "unknown",
@@ -607,6 +657,7 @@
         },
         {
           "requirement": "AVF-045",
+          "file": "av4/docs/requirements.md",
           "title": "An order remembers its switches",
           "priority": "must",
           "verdict": "unknown",
@@ -616,6 +667,7 @@
         },
         {
           "requirement": "AVF-046",
+          "file": "av4/docs/requirements.md",
           "title": "A back ordered item moves to the next order",
           "priority": "must",
           "verdict": "unknown",
@@ -625,6 +677,7 @@
         },
         {
           "requirement": "AVF-047",
+          "file": "av4/docs/requirements.md",
           "title": "Unavailable and substituted items get their messages",
           "priority": "must",
           "verdict": "unknown",
@@ -634,6 +687,7 @@
         },
         {
           "requirement": "AVF-048",
+          "file": "av4/docs/requirements.md",
           "title": "Blank lines are not saved",
           "priority": "should",
           "verdict": "unknown",
@@ -643,6 +697,7 @@
         },
         {
           "requirement": "AVF-049",
+          "file": "av4/docs/requirements.md",
           "title": "An order gets the customer's lowest unused number",
           "priority": "must",
           "verdict": "unknown",
@@ -652,6 +707,7 @@
         },
         {
           "requirement": "AVF-050",
+          "file": "av4/docs/requirements.md",
           "title": "Savings against regular prices can be shown",
           "priority": "could",
           "verdict": "unknown",
@@ -661,6 +717,7 @@
         },
         {
           "requirement": "AVF-051",
+          "file": "av4/docs/requirements.md",
           "title": "Each line's tax can be printed on the order",
           "priority": "could",
           "verdict": "unknown",
@@ -670,6 +727,7 @@
         },
         {
           "requirement": "AVF-052",
+          "file": "av4/docs/requirements.md",
           "title": "A business helper's discount is shown on their invoice",
           "priority": "should",
           "verdict": "unknown",
@@ -679,6 +737,7 @@
         },
         {
           "requirement": "AVF-053",
+          "file": "av4/docs/requirements.md",
           "title": "Changing an order saves it again as a new one",
           "priority": "must",
           "verdict": "unknown",
@@ -688,6 +747,7 @@
         },
         {
           "requirement": "AVF-054",
+          "file": "av4/docs/requirements.md",
           "title": "Back orders are processed when a line is flagged",
           "priority": "must",
           "verdict": "unknown",
@@ -697,6 +757,7 @@
         },
         {
           "requirement": "AVF-055",
+          "file": "av4/docs/requirements.md",
           "title": "Saving an order keeps the product list up to date",
           "priority": "should",
           "verdict": "unknown",
@@ -706,6 +767,7 @@
         },
         {
           "requirement": "AVF-056",
+          "file": "av4/docs/requirements.md",
           "title": "An opened order comes back as it was typed",
           "priority": "must",
           "verdict": "unknown",
@@ -715,6 +777,7 @@
         },
         {
           "requirement": "AVF-057",
+          "file": "av4/docs/requirements.md",
           "title": "A new order line starts with the original's values",
           "priority": "should",
           "verdict": "unknown",
@@ -724,6 +787,7 @@
         },
         {
           "requirement": "AVF-058",
+          "file": "av4/docs/requirements.md",
           "title": "Order cells are checked and shaped as they are typed",
           "priority": "should",
           "verdict": "unknown",
@@ -733,6 +797,7 @@
         },
         {
           "requirement": "AVF-059",
+          "file": "av4/docs/requirements.md",
           "title": "An order can be copied, and shows its running total",
           "priority": "could",
           "verdict": "unknown",
@@ -742,6 +807,7 @@
         },
         {
           "requirement": "AVF-060",
+          "file": "av4/docs/requirements.md",
           "title": "A payment comes off what the order owes",
           "priority": "must",
           "verdict": "unknown",
@@ -751,6 +817,7 @@
         },
         {
           "requirement": "AVF-061",
+          "file": "av4/docs/requirements.md",
           "title": "A balance is named Paid In Full, Credit Due or Balance Due",
           "priority": "must",
           "verdict": "unknown",
@@ -760,6 +827,7 @@
         },
         {
           "requirement": "AVF-062",
+          "file": "av4/docs/requirements.md",
           "title": "What is owed from earlier campaigns can be shown",
           "priority": "should",
           "verdict": "unknown",
@@ -769,6 +837,7 @@
         },
         {
           "requirement": "AVF-063",
+          "file": "av4/docs/requirements.md",
           "title": "Payments are numbered within a customer's campaign",
           "priority": "should",
           "verdict": "unknown",
@@ -778,6 +847,7 @@
         },
         {
           "requirement": "AVF-064",
+          "file": "av4/docs/requirements.md",
           "title": "A payment is kept as a negative amount",
           "priority": "must",
           "verdict": "unknown",
@@ -787,6 +857,7 @@
         },
         {
           "requirement": "AVF-070",
+          "file": "av4/docs/requirements.md",
           "title": "A product is found from this campaign or the baseline catalog",
           "priority": "must",
           "verdict": "unknown",
@@ -796,6 +867,7 @@
         },
         {
           "requirement": "AVF-071",
+          "file": "av4/docs/requirements.md",
           "title": "A lower price in a past campaign is offered",
           "priority": "should",
           "verdict": "unknown",
@@ -805,6 +877,7 @@
         },
         {
           "requirement": "AVF-072",
+          "file": "av4/docs/requirements.md",
           "title": "Stock on hand goes down as it is sold",
           "priority": "should",
           "verdict": "unknown",
@@ -814,6 +887,7 @@
         },
         {
           "requirement": "AVF-073",
+          "file": "av4/docs/requirements.md",
           "title": "A product file can be imported",
           "priority": "should",
           "verdict": "unknown",
@@ -823,6 +897,7 @@
         },
         {
           "requirement": "AVF-080",
+          "file": "av4/docs/requirements.md",
           "title": "The twenty reports of the original are there",
           "priority": "must",
           "verdict": "unknown",
@@ -832,6 +907,7 @@
         },
         {
           "requirement": "AVF-081",
+          "file": "av4/docs/requirements.md",
           "title": "The customer's invoice reads like the original's",
           "priority": "must",
           "verdict": "unknown",
@@ -841,6 +917,7 @@
         },
         {
           "requirement": "AVF-082",
+          "file": "av4/docs/requirements.md",
           "title": "The order summary adds up what to order from the company",
           "priority": "must",
           "verdict": "unknown",
@@ -850,6 +927,7 @@
         },
         {
           "requirement": "AVF-083",
+          "file": "av4/docs/requirements.md",
           "title": "A report can be previewed, printed, exported and emailed",
           "priority": "must",
           "verdict": "unknown",
@@ -859,6 +937,7 @@
         },
         {
           "requirement": "AVF-084",
+          "file": "av4/docs/requirements.md",
           "title": "Mailing labels print on the four label sizes",
           "priority": "should",
           "verdict": "unknown",
@@ -868,6 +947,7 @@
         },
         {
           "requirement": "AVF-090",
+          "file": "av4/docs/requirements.md",
           "title": "Options holds every setting the original's did",
           "priority": "must",
           "verdict": "unknown",
@@ -877,6 +957,7 @@
         },
         {
           "requirement": "AVF-091",
+          "file": "av4/docs/requirements.md",
           "title": "Campaign totals and earnings match the original",
           "priority": "must",
           "verdict": "unknown",
@@ -886,6 +967,7 @@
         },
         {
           "requirement": "AVF-092",
+          "file": "av4/docs/requirements.md",
           "title": "Expenses and mileage are kept per campaign",
           "priority": "should",
           "verdict": "unknown",
@@ -895,6 +977,7 @@
         },
         {
           "requirement": "AVF-093",
+          "file": "av4/docs/requirements.md",
           "title": "Old campaigns can be deleted",
           "priority": "should",
           "verdict": "unknown",
@@ -904,6 +987,7 @@
         },
         {
           "requirement": "AVF-094",
+          "file": "av4/docs/requirements.md",
           "title": "The database can be backed up on exit, compacted and repaired",
           "priority": "should",
           "verdict": "unknown",
@@ -913,6 +997,7 @@
         },
         {
           "requirement": "AVF-095",
+          "file": "av4/docs/requirements.md",
           "title": "Numbers read the same whatever the computer's region",
           "priority": "should",
           "verdict": "unknown",
@@ -922,6 +1007,7 @@
         },
         {
           "requirement": "AVF-096",
+          "file": "av4/docs/requirements.md",
           "title": "The last database and folders are remembered",
           "priority": "should",
           "verdict": "unknown",
@@ -931,6 +1017,7 @@
         },
         {
           "requirement": "AVF-097",
+          "file": "av4/docs/requirements.md",
           "title": "Text fits the original's field lengths",
           "priority": "should",
           "verdict": "unknown",
@@ -940,6 +1027,7 @@
         },
         {
           "requirement": "AVF-098",
+          "file": "av4/docs/requirements.md",
           "title": "Utilities does the original's batch jobs",
           "priority": "should",
           "verdict": "unknown",
@@ -949,6 +1037,7 @@
         },
         {
           "requirement": "AVF-099",
+          "file": "av4/docs/requirements.md",
           "title": "Histories, search and the summary screens are there",
           "priority": "should",
           "verdict": "unknown",
@@ -958,6 +1047,7 @@
         },
         {
           "requirement": "AVF-100",
+          "file": "av4/docs/requirements.md",
           "title": "The main window has the original's buttons and menus",
           "priority": "must",
           "verdict": "unknown",
@@ -967,6 +1057,7 @@
         },
         {
           "requirement": "AVF-101",
+          "file": "av4/docs/requirements.md",
           "title": "Screens keep the original's layout and wording",
           "priority": "must",
           "verdict": "unknown",
@@ -976,6 +1067,7 @@
         },
         {
           "requirement": "AVF-102",
+          "file": "av4/docs/requirements.md",
           "title": "Windows remember their size",
           "priority": "could",
           "verdict": "unknown",
@@ -985,6 +1077,7 @@
         },
         {
           "requirement": "AVF-103",
+          "file": "av4/docs/requirements.md",
           "title": "Everything can be done from the keyboard",
           "priority": "should",
           "verdict": "unknown",
@@ -994,6 +1087,7 @@
         },
         {
           "requirement": "AVF-104",
+          "file": "av4/docs/requirements.md",
           "title": "The main window is laid out by the original's own numbers",
           "priority": "should",
           "verdict": "unknown",
@@ -1003,6 +1097,7 @@
         },
         {
           "requirement": "AVF-105",
+          "file": "av4/docs/requirements.md",
           "title": "Buttons and menu entries follow whether a database is open",
           "priority": "must",
           "verdict": "unknown",
@@ -1012,6 +1107,7 @@
         },
         {
           "requirement": "AVF-106",
+          "file": "av4/docs/requirements.md",
           "title": "The File menu lists the last ten databases",
           "priority": "should",
           "verdict": "unknown",
@@ -1021,6 +1117,7 @@
         },
         {
           "requirement": "AVF-107",
+          "file": "av4/docs/requirements.md",
           "title": "The main window says what is open, when, and who owns the copy",
           "priority": "should",
           "verdict": "unknown",
@@ -1030,6 +1127,7 @@
         },
         {
           "requirement": "AVF-108",
+          "file": "av4/docs/requirements.md",
           "title": "AV4 remembers its setup between runs",
           "priority": "should",
           "verdict": "unknown",
@@ -1039,6 +1137,7 @@
         },
         {
           "requirement": "AVF-109",
+          "file": "av4/docs/requirements.md",
           "title": "New and Open refuse what is not a customer database",
           "priority": "must",
           "verdict": "unknown",
@@ -1048,6 +1147,7 @@
         },
         {
           "requirement": "AVF-110",
+          "file": "av4/docs/requirements.md",
           "title": "AV4 works with no internet connection",
           "priority": "must",
           "verdict": "unknown",
@@ -1057,6 +1157,7 @@
         },
         {
           "requirement": "AVF-111",
+          "file": "av4/docs/requirements.md",
           "title": "A representative's data stays on their computer",
           "priority": "must",
           "verdict": "unknown",
@@ -1066,6 +1167,7 @@
         },
         {
           "requirement": "AVF-112",
+          "file": "av4/docs/requirements.md",
           "title": "AV4 runs on current Windows",
           "priority": "must",
           "verdict": "unknown",
@@ -1075,6 +1177,7 @@
         },
         {
           "requirement": "AVF-113",
+          "file": "av4/docs/requirements.md",
           "title": "Registration and evaluation work as in the original",
           "priority": "must",
           "verdict": "unknown",
@@ -1084,6 +1187,7 @@
         },
         {
           "requirement": "AVF-120",
+          "file": "av4/docs/requirements.md",
           "title": "Stock kept at home has its own table",
           "priority": "must",
           "verdict": "unknown",
@@ -1093,6 +1197,7 @@
         },
         {
           "requirement": "AVF-121",
+          "file": "av4/docs/requirements.md",
           "title": "The database keeps invoice words and a history of versions",
           "priority": "should",
           "verdict": "unknown",
@@ -1102,6 +1207,7 @@
         },
         {
           "requirement": "AVF-122",
+          "file": "av4/docs/requirements.md",
           "title": "A new database has the invoice words in Spanish, French and Custom",
           "priority": "should",
           "verdict": "unknown",
@@ -1111,6 +1217,7 @@
         },
         {
           "requirement": "AVF-123",
+          "file": "av4/docs/requirements.md",
           "title": "A customer has a gender, a language and a picture",
           "priority": "should",
           "verdict": "unknown",
@@ -1120,6 +1227,7 @@
         },
         {
           "requirement": "AVF-124",
+          "file": "av4/docs/requirements.md",
           "title": "An order line and a product can carry a note and a special price",
           "priority": "must",
           "verdict": "unknown",
@@ -1129,6 +1237,7 @@
         },
         {
           "requirement": "AVF-125",
+          "file": "av4/docs/requirements.md",
           "title": "Options has a title for each points box and the representative's state, zip and country",
           "priority": "should",
           "verdict": "unknown",
@@ -1138,6 +1247,7 @@
         },
         {
           "requirement": "AVF-126",
+          "file": "av4/docs/requirements.md",
           "title": "An older database is brought to layout 18 the way 5.12.8 did it",
           "priority": "must",
           "verdict": "unknown",
@@ -1147,6 +1257,7 @@
         },
         {
           "requirement": "AVF-127",
+          "file": "av4/docs/requirements.md",
           "title": "Inventory can be kept, sold from and reported",
           "priority": "must",
           "verdict": "unknown",
@@ -1156,6 +1267,7 @@
         },
         {
           "requirement": "AVF-128",
+          "file": "av4/docs/requirements.md",
           "title": "An invoice prints in the customer's language",
           "priority": "should",
           "verdict": "unknown",
@@ -1165,6 +1277,7 @@
         },
         {
           "requirement": "AVF-129",
+          "file": "av4/docs/requirements.md",
           "title": "The invoice can carry a watermark and an image",
           "priority": "could",
           "verdict": "unknown",
@@ -1174,6 +1287,7 @@
         },
         {
           "requirement": "AVF-130",
+          "file": "av4/docs/requirements.md",
           "title": "Delivered and deposited are marked per order and per payment",
           "priority": "should",
           "verdict": "unknown",
@@ -1183,6 +1297,7 @@
         },
         {
           "requirement": "AVF-131",
+          "file": "av4/docs/requirements.md",
           "title": "The main window has the two buttons and the backup choice of 5.12.8",
           "priority": "must",
           "verdict": "unknown",
@@ -1192,6 +1307,7 @@
         },
         {
           "requirement": "AVF-132",
+          "file": "av4/docs/requirements.md",
           "title": "Every grid's layout can be saved and reset",
           "priority": "should",
           "verdict": "unknown",
@@ -1201,6 +1317,7 @@
         },
         {
           "requirement": "AVF-133",
+          "file": "av4/docs/requirements.md",
           "title": "Product, shade and size can be 255 characters",
           "priority": "should",
           "verdict": "unknown",
@@ -1210,6 +1327,7 @@
         },
         {
           "requirement": "AVF-134",
+          "file": "av4/docs/requirements.md",
           "title": "A backup can be a .AV4BK file",
           "priority": "should",
           "verdict": "unknown",
@@ -1219,6 +1337,7 @@
         },
         {
           "requirement": "AVF-135",
+          "file": "av4/docs/requirements.md",
           "title": "More reports, labels and summaries of 5.12.8 are there",
           "priority": "should",
           "verdict": "unknown",
@@ -1243,36 +1362,42 @@
       "requirements": [
         {
           "requirement": "BEAR-001",
+          "file": "bear_down/docs/requirements.md",
           "title": "Every game this week gets a verdict",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "BEAR-002",
+          "file": "bear_down/docs/requirements.md",
           "title": "A pick says how much it helps",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "BEAR-003",
+          "file": "bear_down/docs/requirements.md",
           "title": "Every game explains how it reaches the Bears",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "BEAR-004",
+          "file": "bear_down/docs/requirements.md",
           "title": "Conflicting effects are named and netted",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "BEAR-005",
+          "file": "bear_down/docs/requirements.md",
           "title": "\"Doesn't matter\" is earned and explained",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "BEAR-006",
+          "file": "bear_down/docs/requirements.md",
           "title": "Tiebreaker claims are exact",
           "priority": "should",
           "verdict": "unknown",
@@ -1282,12 +1407,14 @@
         },
         {
           "requirement": "BEAR-007",
+          "file": "bear_down/docs/requirements.md",
           "title": "Estimates use the best available odds, and no game shows them",
           "priority": "should",
           "verdict": "met"
         },
         {
           "requirement": "BEAR-008",
+          "file": "bear_down/docs/requirements.md",
           "title": "The page says how fresh it is",
           "priority": "must",
           "verdict": "at-risk",
@@ -1304,6 +1431,7 @@
         },
         {
           "requirement": "BEAR-010",
+          "file": "bear_down/docs/requirements.md",
           "title": "Fans can say when a verdict looks wrong",
           "priority": "should",
           "verdict": "at-risk",
@@ -1316,30 +1444,35 @@
         },
         {
           "requirement": "BEAR-011",
+          "file": "bear_down/docs/requirements.md",
           "title": "Playoff weeks get a guide",
           "priority": "should",
           "verdict": "met"
         },
         {
           "requirement": "BEAR-012",
+          "file": "bear_down/docs/requirements.md",
           "title": "A fan can pick any team",
           "priority": "should",
           "verdict": "met"
         },
         {
           "requirement": "BEAR-013",
+          "file": "bear_down/docs/requirements.md",
           "title": "The cheapest way to watch every game",
           "priority": "should",
           "verdict": "met"
         },
         {
           "requirement": "BEAR-014",
+          "file": "bear_down/docs/requirements.md",
           "title": "A fan can look back at past weeks",
           "priority": "should",
           "verdict": "met"
         },
         {
           "requirement": "BEAR-015",
+          "file": "bear_down/docs/requirements.md",
           "title": "Live scores say how old they are",
           "priority": "should",
           "verdict": "at-risk",
@@ -1357,48 +1490,56 @@
         },
         {
           "requirement": "BEAR-016",
+          "file": "bear_down/docs/requirements.md",
           "title": "The odds are calibrated and the record is shown",
           "priority": "should",
           "verdict": "met"
         },
         {
           "requirement": "BEAR-017",
+          "file": "bear_down/docs/requirements.md",
           "title": "A pick that rests on an assumption says so",
           "priority": "should",
           "verdict": "met"
         },
         {
           "requirement": "BEAR-018",
+          "file": "bear_down/docs/requirements.md",
           "title": "The week ahead in one place",
           "priority": "should",
           "verdict": "met"
         },
         {
           "requirement": "BEAR-019",
+          "file": "bear_down/docs/requirements.md",
           "title": "The full standings in one place",
           "priority": "should",
           "verdict": "met"
         },
         {
           "requirement": "BEAR-020",
+          "file": "bear_down/docs/requirements.md",
           "title": "This week's injury reports in one place",
           "priority": "should",
           "verdict": "met"
         },
         {
           "requirement": "BEAR-021",
+          "file": "bear_down/docs/requirements.md",
           "title": "Team and player stats without another site",
           "priority": "should",
           "verdict": "met"
         },
         {
           "requirement": "BEAR-022",
+          "file": "bear_down/docs/requirements.md",
           "title": "One menu on every page",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "BEAR-023",
+          "file": "bear_down/docs/requirements.md",
           "title": "A win gets a celebration",
           "priority": "should",
           "verdict": "unknown",
@@ -1408,12 +1549,14 @@
         },
         {
           "requirement": "BEAR-024",
+          "file": "bear_down/docs/requirements.md",
           "title": "What is certain comes before any odds",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "BEAR-025",
+          "file": "bear_down/docs/requirements.md",
           "title": "One picked week for every page",
           "priority": "must",
           "verdict": "at-risk",
@@ -1423,12 +1566,14 @@
         },
         {
           "requirement": "BEAR-026",
+          "file": "bear_down/docs/requirements.md",
           "title": "The people who run Bear Down have a page in the app",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "BEAR-027",
+          "file": "bear_down/docs/requirements.md",
           "title": "Who a team can still meet in the playoffs",
           "priority": "should",
           "verdict": "unknown",
@@ -1438,6 +1583,7 @@
         },
         {
           "requirement": "BEAR-028",
+          "file": "bear_down/docs/requirements.md",
           "title": "Every game links to its play by play",
           "priority": "should",
           "verdict": "unknown",
@@ -1447,6 +1593,7 @@
         },
         {
           "requirement": "BEAR-029",
+          "file": "bear_down/docs/requirements.md",
           "title": "The best free way to listen to every game",
           "priority": "should",
           "verdict": "unknown",
@@ -1456,6 +1603,7 @@
         },
         {
           "requirement": "BEAR-030",
+          "file": "bear_down/docs/requirements.md",
           "title": "A team's biggest threats in one list",
           "priority": "should",
           "verdict": "unknown",
@@ -1480,6 +1628,7 @@
       "requirements": [
         {
           "requirement": "BOGN-001",
+          "file": "bogan/docs/requirements.md",
           "title": "Every listing names its maker",
           "priority": "must",
           "verdict": "unknown",
@@ -1489,6 +1638,7 @@
         },
         {
           "requirement": "BOGN-002",
+          "file": "bogan/docs/requirements.md",
           "title": "A listing has no hidden hops",
           "priority": "must",
           "verdict": "unknown",
@@ -1498,6 +1648,7 @@
         },
         {
           "requirement": "BOGN-003",
+          "file": "bogan/docs/requirements.md",
           "title": "Every hop shows its evidence level",
           "priority": "must",
           "verdict": "unknown",
@@ -1507,6 +1658,7 @@
         },
         {
           "requirement": "BOGN-004",
+          "file": "bogan/docs/requirements.md",
           "title": "The transparency summary never hides what is only claimed",
           "priority": "must",
           "verdict": "unknown",
@@ -1516,6 +1668,7 @@
         },
         {
           "requirement": "BOGN-005",
+          "file": "bogan/docs/requirements.md",
           "title": "No white-label or copy-cat listings",
           "priority": "must",
           "verdict": "unknown",
@@ -1525,6 +1678,7 @@
         },
         {
           "requirement": "BOGN-006",
+          "file": "bogan/docs/requirements.md",
           "title": "Buyers buy through the seller's own link",
           "priority": "must",
           "verdict": "unknown",
@@ -1534,6 +1688,7 @@
         },
         {
           "requirement": "BOGN-007",
+          "file": "bogan/docs/requirements.md",
           "title": "Proof never enters the repo",
           "priority": "must",
           "verdict": "unknown",
@@ -1543,6 +1698,7 @@
         },
         {
           "requirement": "BOGN-008",
+          "file": "bogan/docs/requirements.md",
           "title": "Bogan runs at $0 a month",
           "priority": "must",
           "verdict": "unknown",
@@ -1552,6 +1708,7 @@
         },
         {
           "requirement": "BOGN-009",
+          "file": "bogan/docs/requirements.md",
           "title": "A buyer can report a listing",
           "priority": "should",
           "verdict": "unknown",
@@ -1561,6 +1718,7 @@
         },
         {
           "requirement": "BOGN-010",
+          "file": "bogan/docs/requirements.md",
           "title": "Buyers can filter by evidence",
           "priority": "should",
           "verdict": "unknown",
@@ -1570,6 +1728,7 @@
         },
         {
           "requirement": "BOGN-011",
+          "file": "bogan/docs/requirements.md",
           "title": "Sellers publish their names by consent and can be removed",
           "priority": "should",
           "verdict": "unknown",
@@ -1594,12 +1753,14 @@
       "requirements": [
         {
           "requirement": "CAHO-001",
+          "file": "cahokia/docs/requirements.md",
           "title": "A family tree is drawn so anyone can read it",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "CAHO-002",
+          "file": "cahokia/docs/requirements.md",
           "title": "Odd or broken family data never breaks the tree",
           "priority": "should",
           "verdict": "unknown",
@@ -1609,6 +1770,7 @@
         },
         {
           "requirement": "CAHO-003",
+          "file": "cahokia/docs/requirements.md",
           "title": "Anyone can sign in from any page",
           "priority": "must",
           "verdict": "at-risk",
@@ -1618,18 +1780,21 @@
         },
         {
           "requirement": "CAHO-004",
+          "file": "cahokia/docs/requirements.md",
           "title": "The site loads only what it needs",
           "priority": "should",
           "verdict": "met"
         },
         {
           "requirement": "CAHO-005",
+          "file": "cahokia/docs/requirements.md",
           "title": "It is easy to move around the site",
           "priority": "should",
           "verdict": "met"
         },
         {
           "requirement": "CAHO-006",
+          "file": "cahokia/docs/requirements.md",
           "title": "The same family tree on web, desktop and mobile",
           "priority": "should",
           "verdict": "unknown",
@@ -1639,6 +1804,7 @@
         },
         {
           "requirement": "CAHO-007",
+          "file": "cahokia/docs/requirements.md",
           "title": "A person can explore the tree around one relative",
           "priority": "could",
           "verdict": "unknown",
@@ -1648,6 +1814,7 @@
         },
         {
           "requirement": "CAHO-008",
+          "file": "cahokia/docs/requirements.md",
           "title": "The desktop app signs in through the browser",
           "priority": "should",
           "verdict": "unknown",
@@ -1657,6 +1824,7 @@
         },
         {
           "requirement": "CAHO-009",
+          "file": "cahokia/docs/requirements.md",
           "title": "The iOS app signs in through the browser",
           "priority": "should",
           "verdict": "unknown",
@@ -1666,6 +1834,7 @@
         },
         {
           "requirement": "CAHO-010",
+          "file": "cahokia/docs/requirements.md",
           "title": "A family's tree is seen only by the people its owner invites",
           "priority": "must",
           "verdict": "unknown",
@@ -1675,6 +1844,7 @@
         },
         {
           "requirement": "CAHO-011",
+          "file": "cahokia/docs/requirements.md",
           "title": "Living relatives are protected",
           "priority": "must",
           "verdict": "unknown",
@@ -1684,6 +1854,7 @@
         },
         {
           "requirement": "CAHO-012",
+          "file": "cahokia/docs/requirements.md",
           "title": "A family can take its tree away and delete everything",
           "priority": "must",
           "verdict": "unknown",
@@ -1693,6 +1864,7 @@
         },
         {
           "requirement": "CAHO-013",
+          "file": "cahokia/docs/requirements.md",
           "title": "Family data never leaves Cahokia's own store",
           "priority": "must",
           "verdict": "at-risk",
@@ -1730,6 +1902,7 @@
       "requirements": [
         {
           "requirement": "CHAOS-001",
+          "file": "controlled_chaos/docs/requirements.md",
           "title": "Anyone can play a game in a browser with nothing to install",
           "priority": "must",
           "verdict": "at-risk",
@@ -1740,6 +1913,7 @@
         },
         {
           "requirement": "CHAOS-002",
+          "file": "controlled_chaos/docs/requirements.md",
           "title": "Every game follows the official rules",
           "priority": "should",
           "verdict": "unknown",
@@ -1749,6 +1923,7 @@
         },
         {
           "requirement": "CHAOS-003",
+          "file": "controlled_chaos/docs/requirements.md",
           "title": "The game can be played by touch, mouse or keyboard",
           "priority": "should",
           "verdict": "unknown",
@@ -1758,6 +1933,7 @@
         },
         {
           "requirement": "CHAOS-004",
+          "file": "controlled_chaos/docs/requirements.md",
           "title": "Everything on screen is easy to read, in any color setting",
           "priority": "should",
           "verdict": "unknown",
@@ -1767,6 +1943,7 @@
         },
         {
           "requirement": "CHAOS-005",
+          "file": "controlled_chaos/docs/requirements.md",
           "title": "The game remembers display settings between launches",
           "priority": "should",
           "verdict": "unknown",
@@ -1776,6 +1953,7 @@
         },
         {
           "requirement": "CHAOS-006",
+          "file": "controlled_chaos/docs/requirements.md",
           "title": "We can see whether people play, without identifying anyone",
           "priority": "should",
           "verdict": "at-risk",
@@ -1785,6 +1963,7 @@
         },
         {
           "requirement": "CHAOS-007",
+          "file": "controlled_chaos/docs/requirements.md",
           "title": "The CPU opponent plays sensibly",
           "priority": "could",
           "verdict": "unknown",
@@ -1794,6 +1973,7 @@
         },
         {
           "requirement": "CHAOS-008",
+          "file": "controlled_chaos/docs/requirements.md",
           "title": "Desktop and Android builds can be downloaded",
           "priority": "should",
           "verdict": "at-risk",
@@ -1805,6 +1985,7 @@
         },
         {
           "requirement": "CHAOS-009",
+          "file": "controlled_chaos/docs/requirements.md",
           "title": "The web build is safe to open",
           "priority": "should",
           "verdict": "at-risk",
@@ -1829,18 +2010,21 @@
       "requirements": [
         {
           "requirement": "COOK-001",
+          "file": "cookbook/docs/requirements.md",
           "title": "There is a recipe for every day of the year",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "COOK-002",
+          "file": "cookbook/docs/requirements.md",
           "title": "Every week has a meal plan with a shopping list",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "COOK-003",
+          "file": "cookbook/docs/requirements.md",
           "title": "The shopping list adds up",
           "priority": "should",
           "verdict": "unknown",
@@ -1850,6 +2034,7 @@
         },
         {
           "requirement": "COOK-004",
+          "file": "cookbook/docs/requirements.md",
           "title": "The cookbook is easy to use on a phone",
           "priority": "should",
           "verdict": "unknown",
@@ -1859,18 +2044,21 @@
         },
         {
           "requirement": "COOK-005",
+          "file": "cookbook/docs/requirements.md",
           "title": "Every page is accessible",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "COOK-006",
+          "file": "cookbook/docs/requirements.md",
           "title": "It is easy to move between today, recipes and plans",
           "priority": "should",
           "verdict": "met"
         },
         {
           "requirement": "COOK-007",
+          "file": "cookbook/docs/requirements.md",
           "title": "The recipes are real and varied",
           "priority": "should",
           "verdict": "unknown",
@@ -1880,6 +2068,7 @@
         },
         {
           "requirement": "COOK-008",
+          "file": "cookbook/docs/requirements.md",
           "title": "Each week has a theme and lists its staples",
           "priority": "could",
           "verdict": "unknown",
@@ -1889,6 +2078,7 @@
         },
         {
           "requirement": "COOK-009",
+          "file": "cookbook/docs/requirements.md",
           "title": "Jim can rearrange which recipes are in a plan",
           "priority": "could",
           "verdict": "unknown",
@@ -1898,18 +2088,21 @@
         },
         {
           "requirement": "COOK-010",
+          "file": "cookbook/docs/requirements.md",
           "title": "Every recipe says how close it is to the book",
           "priority": "should",
           "verdict": "met"
         },
         {
           "requirement": "COOK-011",
+          "file": "cookbook/docs/requirements.md",
           "title": "Only the curators can use the management app",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "COOK-012",
+          "file": "cookbook/docs/requirements.md",
           "title": "The curators can see how far the book has come",
           "priority": "should",
           "verdict": "unknown",
@@ -1919,12 +2112,14 @@
         },
         {
           "requirement": "COOK-014",
+          "file": "cookbook/docs/requirements.md",
           "title": "The book previews exactly as it prints",
           "priority": "should",
           "verdict": "met"
         },
         {
           "requirement": "COOK-016",
+          "file": "cookbook/docs/requirements.md",
           "title": "The recipes are safe to cook from",
           "priority": "must",
           "verdict": "met"
@@ -1985,6 +2180,7 @@
       "requirements": [
         {
           "requirement": "DSGN-001",
+          "file": "design_system/docs/requirements.md",
           "title": "Every theme is readable for everyone",
           "priority": "must",
           "verdict": "at-risk",
@@ -1994,6 +2190,7 @@
         },
         {
           "requirement": "DSGN-002",
+          "file": "design_system/docs/requirements.md",
           "title": "An app theme can't make an app harder to use",
           "priority": "must",
           "verdict": "unknown",
@@ -2003,6 +2200,7 @@
         },
         {
           "requirement": "DSGN-003",
+          "file": "design_system/docs/requirements.md",
           "title": "People can pick a theme, and the choice sticks",
           "priority": "should",
           "verdict": "at-risk",
@@ -2013,6 +2211,7 @@
         },
         {
           "requirement": "DSGN-004",
+          "file": "design_system/docs/requirements.md",
           "title": "Apps, games and tools get the same values",
           "priority": "should",
           "verdict": "unknown",
@@ -2022,6 +2221,7 @@
         },
         {
           "requirement": "DSGN-005",
+          "file": "design_system/docs/requirements.md",
           "title": "The preview site shows every combination",
           "priority": "could",
           "verdict": "at-risk",
@@ -2033,6 +2233,7 @@
         },
         {
           "requirement": "DSGN-006",
+          "file": "design_system/docs/requirements.md",
           "title": "Every app looks like jimhillr unless it chooses otherwise",
           "priority": "should",
           "verdict": "unknown",
@@ -2042,6 +2243,7 @@
         },
         {
           "requirement": "DSGN-007",
+          "file": "design_system/docs/requirements.md",
           "title": "People can see whether an app will keep running, untracked",
           "priority": "should",
           "verdict": "unknown",
@@ -2051,6 +2253,7 @@
         },
         {
           "requirement": "DSGN-008",
+          "file": "design_system/docs/requirements.md",
           "title": "An app can mark the season without getting in the way",
           "priority": "could",
           "verdict": "at-risk",
@@ -2060,6 +2263,7 @@
         },
         {
           "requirement": "DSGN-009",
+          "file": "design_system/docs/requirements.md",
           "title": "Every site and product can show a copyright line that stays current",
           "priority": "should",
           "verdict": "at-risk",
@@ -2097,30 +2301,35 @@
       "requirements": [
         {
           "requirement": "FDBK-001",
+          "file": "feedback/docs/requirements.md",
           "title": "Nothing is sent until the user presses Send",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "FDBK-002",
+          "file": "feedback/docs/requirements.md",
           "title": "The user sees exactly what is sent",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "FDBK-003",
+          "file": "feedback/docs/requirements.md",
           "title": "Only what the user typed or picked is sent",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "FDBK-004",
+          "file": "feedback/docs/requirements.md",
           "title": "It works under a same-origin-only CSP",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "FDBK-005",
+          "file": "feedback/docs/requirements.md",
           "title": "Help works offline",
           "priority": "should",
           "verdict": "unknown",
@@ -2130,6 +2339,7 @@
         },
         {
           "requirement": "FDBK-006",
+          "file": "feedback/docs/requirements.md",
           "title": "Feedback becomes work",
           "priority": "should",
           "verdict": "unknown",
@@ -2139,6 +2349,7 @@
         },
         {
           "requirement": "FDBK-007",
+          "file": "feedback/docs/requirements.md",
           "title": "Any of our web apps can embed it in a few lines",
           "priority": "should",
           "verdict": "unknown",
@@ -2148,6 +2359,7 @@
         },
         {
           "requirement": "FDBK-008",
+          "file": "feedback/docs/requirements.md",
           "title": "Everyone can use it",
           "priority": "should",
           "verdict": "unknown",
@@ -2157,6 +2369,7 @@
         },
         {
           "requirement": "FDBK-009",
+          "file": "feedback/docs/requirements.md",
           "title": "An app shows its own user guide",
           "priority": "should",
           "verdict": "unknown",
@@ -2166,6 +2379,7 @@
         },
         {
           "requirement": "FDBK-010",
+          "file": "feedback/docs/requirements.md",
           "title": "A user can get an answer without giving contact details",
           "priority": "should",
           "verdict": "unknown",
@@ -2175,6 +2389,7 @@
         },
         {
           "requirement": "FDBK-011",
+          "file": "feedback/docs/requirements.md",
           "title": "One product can never read or fill another's data",
           "priority": "must",
           "verdict": "unknown",
@@ -2184,6 +2399,7 @@
         },
         {
           "requirement": "FDBK-012",
+          "file": "feedback/docs/requirements.md",
           "title": "An agent sees only agent-safe fields",
           "priority": "must",
           "verdict": "unknown",
@@ -2208,6 +2424,7 @@
       "requirements": [
         {
           "requirement": "FORG-001",
+          "file": "forge/docs/requirements.md",
           "title": "Only an approved change with green checks lands",
           "priority": "must",
           "verdict": "unknown",
@@ -2217,6 +2434,7 @@
         },
         {
           "requirement": "FORG-002",
+          "file": "forge/docs/requirements.md",
           "title": "A landed change is the same commit on both forges",
           "priority": "must",
           "verdict": "unknown",
@@ -2226,6 +2444,7 @@
         },
         {
           "requirement": "FORG-003",
+          "file": "forge/docs/requirements.md",
           "title": "The gate is the only way onto main",
           "priority": "must",
           "verdict": "unknown",
@@ -2235,12 +2454,14 @@
         },
         {
           "requirement": "FORG-004",
+          "file": "forge/docs/requirements.md",
           "title": "Strangers can't use the gate, the reviewer or the file store",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "FORG-005",
+          "file": "forge/docs/requirements.md",
           "title": "A big file is stored once and comes back unchanged",
           "priority": "must",
           "verdict": "unknown",
@@ -2250,6 +2471,7 @@
         },
         {
           "requirement": "FORG-006",
+          "file": "forge/docs/requirements.md",
           "title": "An approved change lands within a minute",
           "priority": "should",
           "verdict": "unknown",
@@ -2259,6 +2481,7 @@
         },
         {
           "requirement": "FORG-007",
+          "file": "forge/docs/requirements.md",
           "title": "One stuck change doesn't hold up the rest",
           "priority": "should",
           "verdict": "unknown",
@@ -2268,6 +2491,7 @@
         },
         {
           "requirement": "FORG-008",
+          "file": "forge/docs/requirements.md",
           "title": "Work goes on when one forge is down",
           "priority": "should",
           "verdict": "unknown",
@@ -2277,6 +2501,7 @@
         },
         {
           "requirement": "FORG-009",
+          "file": "forge/docs/requirements.md",
           "title": "Every commit on main says who approved it",
           "priority": "should",
           "verdict": "unknown",
@@ -2286,6 +2511,7 @@
         },
         {
           "requirement": "FORG-010",
+          "file": "forge/docs/requirements.md",
           "title": "forge stays inside each forge's limits",
           "priority": "should",
           "verdict": "unknown",
@@ -2349,6 +2575,7 @@
       "requirements": [
         {
           "requirement": "HOME-001",
+          "file": "homer/docs/requirements.md",
           "title": "An address looks up the property's details",
           "priority": "must",
           "verdict": "unknown",
@@ -2358,6 +2585,7 @@
         },
         {
           "requirement": "HOME-002",
+          "file": "homer/docs/requirements.md",
           "title": "A property is scored against Jim's preferences",
           "priority": "must",
           "verdict": "unknown",
@@ -2367,6 +2595,7 @@
         },
         {
           "requirement": "HOME-003",
+          "file": "homer/docs/requirements.md",
           "title": "Results can be read by scripts",
           "priority": "should",
           "verdict": "unknown",
@@ -2376,6 +2605,7 @@
         },
         {
           "requirement": "HOME-004",
+          "file": "homer/docs/requirements.md",
           "title": "homer never costs money",
           "priority": "must",
           "verdict": "at-risk",
@@ -2386,6 +2616,7 @@
         },
         {
           "requirement": "HOME-005",
+          "file": "homer/docs/requirements.md",
           "title": "The API key is never shown",
           "priority": "must",
           "verdict": "unknown",
@@ -2395,6 +2626,7 @@
         },
         {
           "requirement": "HOME-006",
+          "file": "homer/docs/requirements.md",
           "title": "Mistakes and API failures give a clear message",
           "priority": "should",
           "verdict": "unknown",
@@ -2432,6 +2664,7 @@
       "requirements": [
         {
           "requirement": "INFR-001",
+          "file": "infra/docs/requirements.md",
           "title": "Changing a setting never deletes anyone's data",
           "priority": "must",
           "verdict": "unknown",
@@ -2441,6 +2674,7 @@
         },
         {
           "requirement": "INFR-002",
+          "file": "infra/docs/requirements.md",
           "title": "No secret is kept in the saved state",
           "priority": "must",
           "verdict": "unknown",
@@ -2450,6 +2684,7 @@
         },
         {
           "requirement": "INFR-003",
+          "file": "infra/docs/requirements.md",
           "title": "A change to who can get in waits for Jim",
           "priority": "must",
           "verdict": "unknown",
@@ -2459,6 +2694,7 @@
         },
         {
           "requirement": "INFR-004",
+          "file": "infra/docs/requirements.md",
           "title": "Every private page's sign-in wall is written in code",
           "priority": "must",
           "verdict": "unknown",
@@ -2468,6 +2704,7 @@
         },
         {
           "requirement": "INFR-005",
+          "file": "infra/docs/requirements.md",
           "title": "Our sites are reached only over an encrypted connection",
           "priority": "must",
           "verdict": "unknown",
@@ -2477,6 +2714,7 @@
         },
         {
           "requirement": "INFR-006",
+          "file": "infra/docs/requirements.md",
           "title": "Signing in returns people only to our own sites and apps",
           "priority": "must",
           "verdict": "unknown",
@@ -2486,6 +2724,7 @@
         },
         {
           "requirement": "INFR-007",
+          "file": "infra/docs/requirements.md",
           "title": "A setting changed by hand is noticed within a week",
           "priority": "should",
           "verdict": "unknown",
@@ -2495,6 +2734,7 @@
         },
         {
           "requirement": "INFR-008",
+          "file": "infra/docs/requirements.md",
           "title": "Changing a setting can't start a bill",
           "priority": "should",
           "verdict": "unknown",
@@ -2504,6 +2744,7 @@
         },
         {
           "requirement": "INFR-009",
+          "file": "infra/docs/requirements.md",
           "title": "Each key can do only its own job",
           "priority": "should",
           "verdict": "unknown",
@@ -2513,6 +2754,7 @@
         },
         {
           "requirement": "INFR-010",
+          "file": "infra/docs/requirements.md",
           "title": "An approved change goes live with nothing more to do",
           "priority": "should",
           "verdict": "unknown",
@@ -2537,66 +2779,77 @@
       "requirements": [
         {
           "requirement": "JIMH-001",
+          "file": "jimhillr/docs/requirements.md",
           "title": "Every app is on the page, with its true stage",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "JIMH-002",
+          "file": "jimhillr/docs/requirements.md",
           "title": "Every link on the site works",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "JIMH-003",
+          "file": "jimhillr/docs/requirements.md",
           "title": "The site doesn't track anyone",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "JIMH-004",
+          "file": "jimhillr/docs/requirements.md",
           "title": "The site never sends people to GitHub or GitLab",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "JIMH-005",
+          "file": "jimhillr/docs/requirements.md",
           "title": "Nobody is asked for money before sponsoring works",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "JIMH-006",
+          "file": "jimhillr/docs/requirements.md",
           "title": "Anyone can report a security problem",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "JIMH-007",
+          "file": "jimhillr/docs/requirements.md",
           "title": "Search engines and AI agents can read the site",
           "priority": "should",
           "verdict": "met"
         },
         {
           "requirement": "JIMH-008",
+          "file": "jimhillr/docs/requirements.md",
           "title": "jimhillr.com brings people to the site",
           "priority": "should",
           "verdict": "met"
         },
         {
           "requirement": "JIMH-009",
+          "file": "jimhillr/docs/requirements.md",
           "title": "The page opens fast, even on a slow phone",
           "priority": "should",
           "verdict": "met"
         },
         {
           "requirement": "JIMH-010",
+          "file": "jimhillr/docs/requirements.md",
           "title": "The site says which version it is and that it is healthy",
           "priority": "should",
           "verdict": "met"
         },
         {
           "requirement": "JIMH-011",
+          "file": "jimhillr/docs/requirements.md",
           "title": "Every page names the copyright for the current year",
           "priority": "must",
           "verdict": "met"
@@ -2618,6 +2871,7 @@
       "requirements": [
         {
           "requirement": "LUGG-001",
+          "file": "luggage/docs/requirements.md",
           "title": "Move to another locker in one click",
           "priority": "must",
           "verdict": "unknown",
@@ -2627,6 +2881,7 @@
         },
         {
           "requirement": "LUGG-002",
+          "file": "luggage/docs/requirements.md",
           "title": "Keep two or more lockers in step",
           "priority": "must",
           "verdict": "unknown",
@@ -2636,6 +2891,7 @@
         },
         {
           "requirement": "LUGG-003",
+          "file": "luggage/docs/requirements.md",
           "title": "A homelab can be the main copy",
           "priority": "must",
           "verdict": "unknown",
@@ -2645,6 +2901,7 @@
         },
         {
           "requirement": "LUGG-004",
+          "file": "luggage/docs/requirements.md",
           "title": "A closet can be read without us",
           "priority": "must",
           "verdict": "unknown",
@@ -2654,6 +2911,7 @@
         },
         {
           "requirement": "LUGG-005",
+          "file": "luggage/docs/requirements.md",
           "title": "Data can come in from where it is today",
           "priority": "should",
           "verdict": "unknown",
@@ -2663,6 +2921,7 @@
         },
         {
           "requirement": "LUGG-101",
+          "file": "luggage/docs/requirements.md",
           "title": "A storage vendor can read nothing",
           "priority": "must",
           "verdict": "unknown",
@@ -2672,6 +2931,7 @@
         },
         {
           "requirement": "LUGG-102",
+          "file": "luggage/docs/requirements.md",
           "title": "A storage vendor only stores",
           "priority": "must",
           "verdict": "unknown",
@@ -2681,6 +2941,7 @@
         },
         {
           "requirement": "LUGG-103",
+          "file": "luggage/docs/requirements.md",
           "title": "Every sealed item says what it is, to its owner",
           "priority": "must",
           "verdict": "unknown",
@@ -2690,6 +2951,7 @@
         },
         {
           "requirement": "LUGG-104",
+          "file": "luggage/docs/requirements.md",
           "title": "Changed, hidden or rolled-back objects are noticed",
           "priority": "must",
           "verdict": "unknown",
@@ -2699,6 +2961,7 @@
         },
         {
           "requirement": "LUGG-105",
+          "file": "luggage/docs/requirements.md",
           "title": "A vendor learns as little as possible from shape and timing",
           "priority": "should",
           "verdict": "unknown",
@@ -2708,6 +2971,7 @@
         },
         {
           "requirement": "LUGG-106",
+          "file": "luggage/docs/requirements.md",
           "title": "Only the person holds the keys",
           "priority": "must",
           "verdict": "unknown",
@@ -2717,6 +2981,7 @@
         },
         {
           "requirement": "LUGG-107",
+          "file": "luggage/docs/requirements.md",
           "title": "Sealing holds against a future quantum computer",
           "priority": "must",
           "verdict": "unknown",
@@ -2726,6 +2991,7 @@
         },
         {
           "requirement": "LUGG-108",
+          "file": "luggage/docs/requirements.md",
           "title": "A store sees more than sealed objects only by explicit choice",
           "priority": "must",
           "verdict": "unknown",
@@ -2735,6 +3001,7 @@
         },
         {
           "requirement": "LUGG-109",
+          "file": "luggage/docs/requirements.md",
           "title": "Queries are fast where the data is",
           "priority": "should",
           "verdict": "unknown",
@@ -2744,6 +3011,7 @@
         },
         {
           "requirement": "LUGG-201",
+          "file": "luggage/docs/requirements.md",
           "title": "A handover holds only the chosen fields",
           "priority": "must",
           "verdict": "unknown",
@@ -2753,6 +3021,7 @@
         },
         {
           "requirement": "LUGG-202",
+          "file": "luggage/docs/requirements.md",
           "title": "A handover ends",
           "priority": "must",
           "verdict": "unknown",
@@ -2762,6 +3031,7 @@
         },
         {
           "requirement": "LUGG-203",
+          "file": "luggage/docs/requirements.md",
           "title": "The person can end a handover early",
           "priority": "must",
           "verdict": "unknown",
@@ -2771,6 +3041,7 @@
         },
         {
           "requirement": "LUGG-204",
+          "file": "luggage/docs/requirements.md",
           "title": "Terms travel with the data and are signed before it opens",
           "priority": "must",
           "verdict": "unknown",
@@ -2780,6 +3051,7 @@
         },
         {
           "requirement": "LUGG-205",
+          "file": "luggage/docs/requirements.md",
           "title": "Both sides hold receipts",
           "priority": "must",
           "verdict": "unknown",
@@ -2789,6 +3061,7 @@
         },
         {
           "requirement": "LUGG-206",
+          "file": "luggage/docs/requirements.md",
           "title": "The app is plain about what is enforced",
           "priority": "must",
           "verdict": "unknown",
@@ -2798,6 +3071,7 @@
         },
         {
           "requirement": "LUGG-207",
+          "file": "luggage/docs/requirements.md",
           "title": "A person knows who is asking",
           "priority": "must",
           "verdict": "unknown",
@@ -2807,6 +3081,7 @@
         },
         {
           "requirement": "LUGG-208",
+          "file": "luggage/docs/requirements.md",
           "title": "Leaks point back to who leaked",
           "priority": "should",
           "verdict": "unknown",
@@ -2816,6 +3091,7 @@
         },
         {
           "requirement": "LUGG-209",
+          "file": "luggage/docs/requirements.md",
           "title": "An answer instead of the data",
           "priority": "could",
           "verdict": "unknown",
@@ -2825,6 +3101,7 @@
         },
         {
           "requirement": "LUGG-210",
+          "file": "luggage/docs/requirements.md",
           "title": "The person can revoke a grant and demand deletion now",
           "priority": "must",
           "verdict": "unknown",
@@ -2834,6 +3111,7 @@
         },
         {
           "requirement": "LUGG-301",
+          "file": "luggage/docs/requirements.md",
           "title": "An app on the device gets only its own cubes",
           "priority": "must",
           "verdict": "unknown",
@@ -2843,6 +3121,7 @@
         },
         {
           "requirement": "LUGG-302",
+          "file": "luggage/docs/requirements.md",
           "title": "Deleting something makes every copy unreadable",
           "priority": "must",
           "verdict": "unknown",
@@ -2852,6 +3131,7 @@
         },
         {
           "requirement": "LUGG-303",
+          "file": "luggage/docs/requirements.md",
           "title": "Losing a device doesn't lose the closet, or open it",
           "priority": "must",
           "verdict": "unknown",
@@ -2861,6 +3141,7 @@
         },
         {
           "requirement": "LUGG-304",
+          "file": "luggage/docs/requirements.md",
           "title": "It works offline",
           "priority": "should",
           "verdict": "unknown",
@@ -2870,6 +3151,7 @@
         },
         {
           "requirement": "LUGG-305",
+          "file": "luggage/docs/requirements.md",
           "title": "The core costs a person nothing beyond their own storage",
           "priority": "should",
           "verdict": "unknown",
@@ -2879,6 +3161,7 @@
         },
         {
           "requirement": "LUGG-401",
+          "file": "luggage/docs/requirements.md",
           "title": "A purchase is the person's for good",
           "priority": "could",
           "verdict": "unknown",
@@ -2888,6 +3171,7 @@
         },
         {
           "requirement": "LUGG-402",
+          "file": "luggage/docs/requirements.md",
           "title": "Any player can check a deed",
           "priority": "could",
           "verdict": "unknown",
@@ -2897,6 +3181,7 @@
         },
         {
           "requirement": "LUGG-403",
+          "file": "luggage/docs/requirements.md",
           "title": "A deed says in plain terms what the person may do",
           "priority": "could",
           "verdict": "unknown",
@@ -2906,6 +3191,7 @@
         },
         {
           "requirement": "LUGG-404",
+          "file": "luggage/docs/requirements.md",
           "title": "Deeds don't track the person",
           "priority": "could",
           "verdict": "unknown",
@@ -2915,6 +3201,7 @@
         },
         {
           "requirement": "LUGG-405",
+          "file": "luggage/docs/requirements.md",
           "title": "A transferable deed changes hands once",
           "priority": "could",
           "verdict": "unknown",
@@ -2924,6 +3211,7 @@
         },
         {
           "requirement": "LUGG-406",
+          "file": "luggage/docs/requirements.md",
           "title": "Any copy of a work opens with any valid deed for it",
           "priority": "could",
           "verdict": "unknown",
@@ -2933,6 +3221,7 @@
         },
         {
           "requirement": "LUGG-407",
+          "file": "luggage/docs/requirements.md",
           "title": "A holder alone can't release a work's key",
           "priority": "could",
           "verdict": "unknown",
@@ -2957,36 +3246,42 @@
       "requirements": [
         {
           "requirement": "ME-001",
+          "file": "me/docs/requirements.md",
           "title": "The home page says who Jim is",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "ME-002",
+          "file": "me/docs/requirements.md",
           "title": "The resume is one click away",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "ME-003",
+          "file": "me/docs/requirements.md",
           "title": "The site meets the web standard",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "ME-004",
+          "file": "me/docs/requirements.md",
           "title": "Every deploy says what it is and that it is healthy",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "ME-005",
+          "file": "me/docs/requirements.md",
           "title": "The site never exposes Jim's private details or links to GitHub",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "ME-006",
+          "file": "me/docs/requirements.md",
           "title": "The site answers at me.jimhillr.com",
           "priority": "should",
           "verdict": "met"
@@ -3008,6 +3303,7 @@
       "requirements": [
         {
           "requirement": "LANG-001",
+          "file": "my_lang/docs/requirements.md",
           "title": "A program runs and gives the right answer",
           "priority": "must",
           "verdict": "unknown",
@@ -3017,6 +3313,7 @@
         },
         {
           "requirement": "LANG-002",
+          "file": "my_lang/docs/requirements.md",
           "title": "A mistake gives a clear error, never a crash",
           "priority": "must",
           "verdict": "unknown",
@@ -3026,6 +3323,7 @@
         },
         {
           "requirement": "LANG-003",
+          "file": "my_lang/docs/requirements.md",
           "title": "Side effects stay where they are declared",
           "priority": "must",
           "verdict": "unknown",
@@ -3035,6 +3333,7 @@
         },
         {
           "requirement": "LANG-004",
+          "file": "my_lang/docs/requirements.md",
           "title": "The compiled LLVM IR can be read",
           "priority": "should",
           "verdict": "unknown",
@@ -3058,6 +3357,7 @@
       "requirements": [
         {
           "requirement": "OPER-001",
+          "file": "operate/docs/requirements.md",
           "title": "The event hub loses no event and repeats none",
           "priority": "should",
           "verdict": "unknown",
@@ -3067,6 +3367,7 @@
         },
         {
           "requirement": "OPER-002",
+          "file": "operate/docs/requirements.md",
           "title": "Someone is told when a subscriber stops listening",
           "priority": "should",
           "verdict": "unknown",
@@ -3076,6 +3377,7 @@
         },
         {
           "requirement": "OPER-003",
+          "file": "operate/docs/requirements.md",
           "title": "Telling the hub is quick",
           "priority": "should",
           "verdict": "unknown",
@@ -3100,18 +3402,21 @@
       "requirements": [
         {
           "requirement": "PANE-001",
+          "file": "pane/docs/requirements.md",
           "title": "Today shows what needs Jim",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "PANE-002",
+          "file": "pane/docs/requirements.md",
           "title": "Pane shows the repo as it is on main",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "PANE-003",
+          "file": "pane/docs/requirements.md",
           "title": "All open work can be found and filtered",
           "priority": "should",
           "verdict": "unknown",
@@ -3121,6 +3426,7 @@
         },
         {
           "requirement": "PANE-004",
+          "file": "pane/docs/requirements.md",
           "title": "Every deliverable is a click away",
           "priority": "should",
           "verdict": "unknown",
@@ -3130,6 +3436,7 @@
         },
         {
           "requirement": "PANE-005",
+          "file": "pane/docs/requirements.md",
           "title": "Each project has one page with everything about it",
           "priority": "should",
           "verdict": "unknown",
@@ -3139,6 +3446,7 @@
         },
         {
           "requirement": "PANE-006",
+          "file": "pane/docs/requirements.md",
           "title": "Pane is easy and safe to use on a phone",
           "priority": "should",
           "verdict": "unknown",
@@ -3148,6 +3456,7 @@
         },
         {
           "requirement": "PANE-007",
+          "file": "pane/docs/requirements.md",
           "title": "Every project and system has a traffic light",
           "priority": "should",
           "verdict": "unknown",
@@ -3157,6 +3466,7 @@
         },
         {
           "requirement": "PANE-008",
+          "file": "pane/docs/requirements.md",
           "title": "Executive reviews are read in pane",
           "priority": "should",
           "verdict": "unknown",
@@ -3166,6 +3476,7 @@
         },
         {
           "requirement": "PANE-009",
+          "file": "pane/docs/requirements.md",
           "title": "Jim can add a TODO and close a human issue from pane",
           "priority": "should",
           "verdict": "unknown",
@@ -3175,6 +3486,7 @@
         },
         {
           "requirement": "PANE-010",
+          "file": "pane/docs/requirements.md",
           "title": "Each project's revenue and cost is shown by month",
           "priority": "could",
           "verdict": "unknown",
@@ -3184,18 +3496,21 @@
         },
         {
           "requirement": "PANE-011",
+          "file": "pane/docs/requirements.md",
           "title": "Jim can approve the waiting pull requests in a row",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "PANE-012",
+          "file": "pane/docs/requirements.md",
           "title": "Jim reviews every merged pull request after the fact",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "PANE-013",
+          "file": "pane/docs/requirements.md",
           "title": "Project money adds up to the totals",
           "priority": "must",
           "verdict": "unknown",
@@ -3205,6 +3520,7 @@
         },
         {
           "requirement": "PANE-014",
+          "file": "pane/docs/requirements.md",
           "title": "Pane's repo health shows a traffic light for every README check",
           "priority": "should",
           "verdict": "unknown",
@@ -3214,6 +3530,7 @@
         },
         {
           "requirement": "PANE-015",
+          "file": "pane/docs/requirements.md",
           "title": "Agents read pane through a read-only API",
           "priority": "should",
           "verdict": "unknown",
@@ -3223,6 +3540,7 @@
         },
         {
           "requirement": "PANE-016",
+          "file": "pane/docs/requirements.md",
           "title": "Each product's users and cost at scale are shown",
           "priority": "should",
           "verdict": "unknown",
@@ -3232,6 +3550,7 @@
         },
         {
           "requirement": "PANE-017",
+          "file": "pane/docs/requirements.md",
           "title": "The daily cost checks show on the Money page",
           "priority": "should",
           "verdict": "unknown",
@@ -3241,6 +3560,7 @@
         },
         {
           "requirement": "PANE-018",
+          "file": "pane/docs/requirements.md",
           "title": "The system design can be explored and flagged",
           "priority": "should",
           "verdict": "unknown",
@@ -3250,6 +3570,7 @@
         },
         {
           "requirement": "PANE-019",
+          "file": "pane/docs/requirements.md",
           "title": "A check can be started from pane",
           "priority": "should",
           "verdict": "unknown",
@@ -3259,6 +3580,7 @@
         },
         {
           "requirement": "PANE-020",
+          "file": "pane/docs/requirements.md",
           "title": "Today says which product needs its admin",
           "priority": "should",
           "verdict": "unknown",
@@ -3268,6 +3590,7 @@
         },
         {
           "requirement": "PANE-021",
+          "file": "pane/docs/requirements.md",
           "title": "Every page reads by project and plane",
           "priority": "should",
           "verdict": "unknown",
@@ -3292,12 +3615,14 @@
       "requirements": [
         {
           "requirement": "PAY-001",
+          "file": "pay/docs/requirements.md",
           "title": "Data meant for a site is never open to anyone else",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "PAY-002",
+          "file": "pay/docs/requirements.md",
           "title": "A site pass can't be passed on, changed or kept",
           "priority": "must",
           "verdict": "unknown",
@@ -3307,6 +3632,7 @@
         },
         {
           "requirement": "PAY-003",
+          "file": "pay/docs/requirements.md",
           "title": "A key is never shown",
           "priority": "must",
           "verdict": "unknown",
@@ -3316,6 +3642,7 @@
         },
         {
           "requirement": "PAY-004",
+          "file": "pay/docs/requirements.md",
           "title": "Money is exact to the cent",
           "priority": "must",
           "verdict": "unknown",
@@ -3325,6 +3652,7 @@
         },
         {
           "requirement": "PAY-005",
+          "file": "pay/docs/requirements.md",
           "title": "Every payment keeps the app and the link it came from",
           "priority": "must",
           "verdict": "unknown",
@@ -3334,6 +3662,7 @@
         },
         {
           "requirement": "PAY-006",
+          "file": "pay/docs/requirements.md",
           "title": "A visitor's address is never kept",
           "priority": "must",
           "verdict": "unknown",
@@ -3343,6 +3672,7 @@
         },
         {
           "requirement": "PAY-007",
+          "file": "pay/docs/requirements.md",
           "title": "One visitor can't use up everyone's share",
           "priority": "should",
           "verdict": "unknown",
@@ -3352,6 +3682,7 @@
         },
         {
           "requirement": "PAY-008",
+          "file": "pay/docs/requirements.md",
           "title": "A checkout we shouldn't take never starts",
           "priority": "should",
           "verdict": "unknown",
@@ -3361,6 +3692,7 @@
         },
         {
           "requirement": "PAY-009",
+          "file": "pay/docs/requirements.md",
           "title": "A refund or dispute is tied to its payment",
           "priority": "should",
           "verdict": "unknown",
@@ -3370,6 +3702,7 @@
         },
         {
           "requirement": "PAY-010",
+          "file": "pay/docs/requirements.md",
           "title": "We can change payment vendor without changing the apps",
           "priority": "could",
           "verdict": "unknown",
@@ -3407,6 +3740,7 @@
       "requirements": [
         {
           "requirement": "PRDB-001",
+          "file": "product_db/docs/requirements.md",
           "title": "Nothing a person types can change a query",
           "priority": "must",
           "verdict": "unknown",
@@ -3416,12 +3750,14 @@
         },
         {
           "requirement": "PRDB-002",
+          "file": "product_db/docs/requirements.md",
           "title": "A change is kept whole or not at all",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "PRDB-003",
+          "file": "product_db/docs/requirements.md",
           "title": "One product can't use up every product's writes",
           "priority": "must",
           "verdict": "unknown",
@@ -3431,6 +3767,7 @@
         },
         {
           "requirement": "PRDB-004",
+          "file": "product_db/docs/requirements.md",
           "title": "A deleted person's data is hidden at once, then erased",
           "priority": "must",
           "verdict": "unknown",
@@ -3440,6 +3777,7 @@
         },
         {
           "requirement": "PRDB-005",
+          "file": "product_db/docs/requirements.md",
           "title": "A product reaches only its own database",
           "priority": "must",
           "verdict": "unknown",
@@ -3449,6 +3787,7 @@
         },
         {
           "requirement": "PRDB-006",
+          "file": "product_db/docs/requirements.md",
           "title": "Made-up rows and real rows never mix",
           "priority": "should",
           "verdict": "unknown",
@@ -3458,6 +3797,7 @@
         },
         {
           "requirement": "PRDB-007",
+          "file": "product_db/docs/requirements.md",
           "title": "The live tables are the ones the product declared",
           "priority": "should",
           "verdict": "unknown",
@@ -3467,6 +3807,7 @@
         },
         {
           "requirement": "PRDB-008",
+          "file": "product_db/docs/requirements.md",
           "title": "We see a product nearing its limit before people do",
           "priority": "could",
           "verdict": "unknown",
@@ -3476,6 +3817,7 @@
         },
         {
           "requirement": "PRDB-009",
+          "file": "product_db/docs/requirements.md",
           "title": "An email or name lasts only as long as the request it is on",
           "priority": "must",
           "verdict": "unknown",
@@ -3500,42 +3842,49 @@
       "requirements": [
         {
           "requirement": "PSYE-001",
+          "file": "psy_ents/docs/requirements.md",
           "title": "Anyone can read the newest version of every book",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "PSYE-002",
+          "file": "psy_ents/docs/requirements.md",
           "title": "A book reads without the flip book",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "PSYE-003",
+          "file": "psy_ents/docs/requirements.md",
           "title": "Every page names the copyright for the current year",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "PSYE-004",
+          "file": "psy_ents/docs/requirements.md",
           "title": "The site collects nothing about its readers",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "PSYE-005",
+          "file": "psy_ents/docs/requirements.md",
           "title": "The site says how the books are made",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "PSYE-006",
+          "file": "psy_ents/docs/requirements.md",
           "title": "The site meets the web standard",
           "priority": "should",
           "verdict": "met"
         },
         {
           "requirement": "PSYE-007",
+          "file": "psy_ents/docs/requirements.md",
           "title": "Anyone can pick an older version of a book",
           "priority": "should",
           "verdict": "met"
@@ -3557,6 +3906,7 @@
       "requirements": [
         {
           "requirement": "RELY-001",
+          "file": "reliability/docs/requirements.md",
           "title": "The repo, with the cookbook, survives losing any one forge account",
           "priority": "must",
           "verdict": "unknown",
@@ -3566,6 +3916,7 @@
         },
         {
           "requirement": "RELY-002",
+          "file": "reliability/docs/requirements.md",
           "title": "User data in D1 can be restored to any day in the last 30, and any week in the last year",
           "priority": "must",
           "verdict": "unknown",
@@ -3575,6 +3926,7 @@
         },
         {
           "requirement": "RELY-003",
+          "file": "reliability/docs/requirements.md",
           "title": "Backups stay private, encrypted, and no longer than we promise",
           "priority": "must",
           "verdict": "unknown",
@@ -3584,6 +3936,7 @@
         },
         {
           "requirement": "RELY-004",
+          "file": "reliability/docs/requirements.md",
           "title": "Every stateful resource has a recovery plan",
           "priority": "should",
           "verdict": "unknown",
@@ -3621,6 +3974,7 @@
       "requirements": [
         {
           "requirement": "ROYL-001",
+          "file": "royalty/docs/requirements.md",
           "title": "Royalty adds nothing to a consumer's running program",
           "priority": "must",
           "verdict": "unknown",
@@ -3630,6 +3984,7 @@
         },
         {
           "requirement": "ROYL-002",
+          "file": "royalty/docs/requirements.md",
           "title": "Development, tests, CI and staging are always free",
           "priority": "must",
           "verdict": "unknown",
@@ -3639,6 +3994,7 @@
         },
         {
           "requirement": "ROYL-003",
+          "file": "royalty/docs/requirements.md",
           "title": "Royalty never stops or slows a program",
           "priority": "must",
           "verdict": "unknown",
@@ -3648,6 +4004,7 @@
         },
         {
           "requirement": "ROYL-004",
+          "file": "royalty/docs/requirements.md",
           "title": "The lowest ceiling wins, and the report says which",
           "priority": "must",
           "verdict": "unknown",
@@ -3657,6 +4014,7 @@
         },
         {
           "requirement": "ROYL-005",
+          "file": "royalty/docs/requirements.md",
           "title": "Offline and private by default",
           "priority": "must",
           "verdict": "unknown",
@@ -3666,6 +4024,7 @@
         },
         {
           "requirement": "ROYL-006",
+          "file": "royalty/docs/requirements.md",
           "title": "The same files give the same report",
           "priority": "must",
           "verdict": "unknown",
@@ -3675,6 +4034,7 @@
         },
         {
           "requirement": "ROYL-007",
+          "file": "royalty/docs/requirements.md",
           "title": "A file with only `[project]` stays valid for ever",
           "priority": "must",
           "verdict": "unknown",
@@ -3684,6 +4044,7 @@
         },
         {
           "requirement": "ROYL-008",
+          "file": "royalty/docs/requirements.md",
           "title": "A royalty.toml never holds a secret",
           "priority": "must",
           "verdict": "unknown",
@@ -3693,6 +4054,7 @@
         },
         {
           "requirement": "ROYL-009",
+          "file": "royalty/docs/requirements.md",
           "title": "Money is whole cents, never floating point",
           "priority": "must",
           "verdict": "unknown",
@@ -3717,6 +4079,7 @@
       "requirements": [
         {
           "requirement": "SECR-001",
+          "file": "secrets/docs/requirements.md",
           "title": "Strangers get nothing from secret management",
           "priority": "must",
           "verdict": "at-risk",
@@ -3726,6 +4089,7 @@
         },
         {
           "requirement": "SECR-002",
+          "file": "secrets/docs/requirements.md",
           "title": "A missing setting locks the door",
           "priority": "must",
           "verdict": "unknown",
@@ -3735,6 +4099,7 @@
         },
         {
           "requirement": "SECR-003",
+          "file": "secrets/docs/requirements.md",
           "title": "A session never holds a standing key",
           "priority": "must",
           "verdict": "unknown",
@@ -3744,6 +4109,7 @@
         },
         {
           "requirement": "SECR-005",
+          "file": "secrets/docs/requirements.md",
           "title": "Secret management is free to run",
           "priority": "should",
           "verdict": "unknown",
@@ -3753,6 +4119,7 @@
         },
         {
           "requirement": "SECR-006",
+          "file": "secrets/docs/requirements.md",
           "title": "No secret's value is written where it can be read later",
           "priority": "must",
           "verdict": "unknown",
@@ -3762,6 +4129,7 @@
         },
         {
           "requirement": "SECR-007",
+          "file": "secrets/docs/requirements.md",
           "title": "Every credential handed out expires soon",
           "priority": "must",
           "verdict": "unknown",
@@ -3771,6 +4139,7 @@
         },
         {
           "requirement": "SECR-008",
+          "file": "secrets/docs/requirements.md",
           "title": "A session can do only its own work",
           "priority": "must",
           "verdict": "unknown",
@@ -3780,6 +4149,7 @@
         },
         {
           "requirement": "SECR-009",
+          "file": "secrets/docs/requirements.md",
           "title": "A new sign-in works only after Jim approves it",
           "priority": "must",
           "verdict": "at-risk",
@@ -3789,6 +4159,7 @@
         },
         {
           "requirement": "SECR-010",
+          "file": "secrets/docs/requirements.md",
           "title": "Access can be cut off at once",
           "priority": "should",
           "verdict": "unknown",
@@ -3798,6 +4169,7 @@
         },
         {
           "requirement": "SECR-011",
+          "file": "secrets/docs/requirements.md",
           "title": "A runaway session can't use up a forge's patience",
           "priority": "should",
           "verdict": "unknown",
@@ -3807,6 +4179,7 @@
         },
         {
           "requirement": "SECR-012",
+          "file": "secrets/docs/requirements.md",
           "title": "Jim can see who was given what",
           "priority": "should",
           "verdict": "unknown",
@@ -3816,6 +4189,7 @@
         },
         {
           "requirement": "SECR-013",
+          "file": "secrets/docs/requirements.md",
           "title": "Every key that lasts is replaced on schedule",
           "priority": "should",
           "verdict": "at-risk",
@@ -3843,6 +4217,7 @@
       "requirements": [
         {
           "requirement": "SPRK-001",
+          "file": "sparkhill/docs/requirements.md",
           "title": "A learner can start practising straight away",
           "priority": "must",
           "verdict": "at-risk",
@@ -3852,6 +4227,7 @@
         },
         {
           "requirement": "SPRK-002",
+          "file": "sparkhill/docs/requirements.md",
           "title": "Every letter is shown being written before the learner tries it",
           "priority": "must",
           "verdict": "at-risk",
@@ -3861,6 +4237,7 @@
         },
         {
           "requirement": "SPRK-003",
+          "file": "sparkhill/docs/requirements.md",
           "title": "A tracing is checked fairly",
           "priority": "must",
           "verdict": "at-risk",
@@ -3870,12 +4247,14 @@
         },
         {
           "requirement": "SPRK-004",
+          "file": "sparkhill/docs/requirements.md",
           "title": "Learners move from letters to words to capitals",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "SPRK-005",
+          "file": "sparkhill/docs/requirements.md",
           "title": "Each learner's progress is kept on their device",
           "priority": "must",
           "verdict": "at-risk",
@@ -3885,18 +4264,21 @@
         },
         {
           "requirement": "SPRK-006",
+          "file": "sparkhill/docs/requirements.md",
           "title": "Nothing a learner types or draws leaves their device unless a grown-up shares it",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "SPRK-007",
+          "file": "sparkhill/docs/requirements.md",
           "title": "Blue Eel works and installs like an app on a phone or tablet",
           "priority": "should",
           "verdict": "met"
         },
         {
           "requirement": "SPRK-008",
+          "file": "sparkhill/docs/requirements.md",
           "title": "A few letters or words can be practised on their own",
           "priority": "could",
           "verdict": "at-risk",
@@ -3906,24 +4288,28 @@
         },
         {
           "requirement": "SPRK-009",
+          "file": "sparkhill/docs/requirements.md",
           "title": "A learner can practise with less help",
           "priority": "should",
           "verdict": "met"
         },
         {
           "requirement": "SPRK-010",
+          "file": "sparkhill/docs/requirements.md",
           "title": "The practice levels and settings are where learners and teachers look for them",
           "priority": "should",
           "verdict": "met"
         },
         {
           "requirement": "SPRK-011",
+          "file": "sparkhill/docs/requirements.md",
           "title": "A grown-up can get help, ask for support and send feedback",
           "priority": "should",
           "verdict": "met"
         },
         {
           "requirement": "SPRK-012",
+          "file": "sparkhill/docs/requirements.md",
           "title": "Blue Eel says what to change",
           "priority": "should",
           "verdict": "unknown",
@@ -3933,18 +4319,21 @@
         },
         {
           "requirement": "SPRK-013",
+          "file": "sparkhill/docs/requirements.md",
           "title": "Blue Eel is quick on a mid-range phone",
           "priority": "should",
           "verdict": "met"
         },
         {
           "requirement": "SPRK-014",
+          "file": "sparkhill/docs/requirements.md",
           "title": "A wrong address and the version are shown as on the live app",
           "priority": "should",
           "verdict": "met"
         },
         {
           "requirement": "SPRK-015",
+          "file": "sparkhill/docs/requirements.md",
           "title": "Only Blue Eel's admin and its domain experts can use the experts' pages",
           "priority": "must",
           "verdict": "at-risk",
@@ -3959,6 +4348,7 @@
         },
         {
           "requirement": "SPRK-016",
+          "file": "sparkhill/docs/requirements.md",
           "title": "Experts see every letter at its lettering version",
           "priority": "must",
           "verdict": "at-risk",
@@ -3970,6 +4360,7 @@
         },
         {
           "requirement": "SPRK-017",
+          "file": "sparkhill/docs/requirements.md",
           "title": "A guardian chooses which expert sees a learner's practice",
           "priority": "must",
           "verdict": "at-risk",
@@ -3985,24 +4376,28 @@
         },
         {
           "requirement": "SPRK-018",
+          "file": "sparkhill/docs/requirements.md",
           "title": "Search engines and agents can read every page",
           "priority": "should",
           "verdict": "met"
         },
         {
           "requirement": "SPRK-019",
+          "file": "sparkhill/docs/requirements.md",
           "title": "A family can see what Spark Hill offers and who teaches",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "SPRK-020",
+          "file": "sparkhill/docs/requirements.md",
           "title": "A family can get in touch from any page",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "SPRK-021",
+          "file": "sparkhill/docs/requirements.md",
           "title": "A section link lands on its section",
           "priority": "should",
           "verdict": "unknown",
@@ -4012,18 +4407,21 @@
         },
         {
           "requirement": "SPRK-022",
+          "file": "sparkhill/docs/requirements.md",
           "title": "A wrong address says so and leads home",
           "priority": "should",
           "verdict": "met"
         },
         {
           "requirement": "SPRK-023",
+          "file": "sparkhill/docs/requirements.md",
           "title": "The website keeps its visitors' browsers safe",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "SPRK-024",
+          "file": "sparkhill/docs/requirements.md",
           "title": "Blue Eel's experts can answer what Blue Eel asks them",
           "priority": "should",
           "verdict": "unknown",
@@ -4033,6 +4431,7 @@
         },
         {
           "requirement": "SPRK-025",
+          "file": "sparkhill/docs/requirements.md",
           "title": "An expert can leave a note on what they just practised",
           "priority": "should",
           "verdict": "unknown",
@@ -4042,6 +4441,7 @@
         },
         {
           "requirement": "SPRK-026",
+          "file": "sparkhill/docs/requirements.md",
           "title": "A new expert sees what Blue Eel needs from them, and how far they have got",
           "priority": "should",
           "verdict": "unknown",
@@ -4051,6 +4451,7 @@
         },
         {
           "requirement": "SPRK-029",
+          "file": "sparkhill/docs/requirements.md",
           "title": "A grown-up can delete their account and change their mind",
           "priority": "must",
           "verdict": "unknown",
@@ -4060,6 +4461,7 @@
         },
         {
           "requirement": "SPRK-030",
+          "file": "sparkhill/docs/requirements.md",
           "title": "Experts and the admin see what is new since they last looked",
           "priority": "should",
           "verdict": "unknown",
@@ -4069,6 +4471,7 @@
         },
         {
           "requirement": "SPRK-031",
+          "file": "sparkhill/docs/requirements.md",
           "title": "Experts and the admin see how often each tracing check agrees with the experts",
           "priority": "should",
           "verdict": "unknown",
@@ -4078,6 +4481,7 @@
         },
         {
           "requirement": "SPRK-032",
+          "file": "sparkhill/docs/requirements.md",
           "title": "An agent reads the experts' feedback only when the admin lets it, and never learns who wrote it",
           "priority": "must",
           "verdict": "at-risk",
@@ -4087,18 +4491,21 @@
         },
         {
           "requirement": "SPRK-033",
+          "file": "sparkhill/docs/requirements.md",
           "title": "A guardian controls what Blue Eel keeps about their learners",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "SPRK-034",
+          "file": "sparkhill/docs/requirements.md",
           "title": "A child is an educator's student only as their parent's own learner, shared by the parent",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "SPRK-035",
+          "file": "sparkhill/docs/requirements.md",
           "title": "The native app works like the website",
           "priority": "must",
           "verdict": "unknown",
@@ -4108,12 +4515,14 @@
         },
         {
           "requirement": "SPRK-036",
+          "file": "sparkhill/docs/requirements.md",
           "title": "A grown-up can make an account and sign in",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "SPRK-037",
+          "file": "sparkhill/docs/requirements.md",
           "title": "A guardian hands a shared tablet to a learner for a set time",
           "priority": "must",
           "verdict": "at-risk",
@@ -4123,6 +4532,7 @@
         },
         {
           "requirement": "SPRK-038",
+          "file": "sparkhill/docs/requirements.md",
           "title": "Only the admin turns features on, and a persona shows only made-up people",
           "priority": "must",
           "verdict": "at-risk",
@@ -4132,6 +4542,7 @@
         },
         {
           "requirement": "SPRK-039",
+          "file": "sparkhill/docs/requirements.md",
           "title": "Blue Eel counts its use without following anyone, and never counts a learner's session",
           "priority": "must",
           "verdict": "unknown",
@@ -4156,12 +4567,14 @@
       "requirements": [
         {
           "requirement": "SPON-001",
+          "file": "sponsor/docs/requirements.md",
           "title": "The portal names its own address",
           "priority": "should",
           "verdict": "met"
         },
         {
           "requirement": "SPON-002",
+          "file": "sponsor/docs/requirements.md",
           "title": "People can read what is kept about them",
           "priority": "must",
           "verdict": "met"
@@ -4209,24 +4622,28 @@
       "requirements": [
         {
           "requirement": "TELE-001",
+          "file": "telemetry/docs/requirements.md",
           "title": "Apps can send events from any page",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "TELE-002",
+          "file": "telemetry/docs/requirements.md",
           "title": "Bad events are refused and nothing unexpected is stored",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "TELE-003",
+          "file": "telemetry/docs/requirements.md",
           "title": "Opted-out page traffic and test traffic are never stored",
           "priority": "must",
           "verdict": "met"
         },
         {
           "requirement": "TELE-004",
+          "file": "telemetry/docs/requirements.md",
           "title": "No personal details are stored",
           "priority": "must",
           "verdict": "unknown",
@@ -4236,6 +4653,7 @@
         },
         {
           "requirement": "TELE-005",
+          "file": "telemetry/docs/requirements.md",
           "title": "Every response carries the security headers",
           "priority": "should",
           "verdict": "met"
@@ -4257,6 +4675,7 @@
       "requirements": [
         {
           "requirement": "TOFU-001",
+          "file": "tofu_state/docs/requirements.md",
           "title": "infra's state is kept and read back",
           "priority": "must",
           "verdict": "unknown",
@@ -4266,6 +4685,7 @@
         },
         {
           "requirement": "TOFU-002",
+          "file": "tofu_state/docs/requirements.md",
           "title": "Only infra can read or change state",
           "priority": "must",
           "verdict": "unknown",
@@ -4275,6 +4695,7 @@
         },
         {
           "requirement": "TOFU-003",
+          "file": "tofu_state/docs/requirements.md",
           "title": "Two applies never overwrite each other",
           "priority": "must",
           "verdict": "unknown",
@@ -4284,6 +4705,7 @@
         },
         {
           "requirement": "TOFU-004",
+          "file": "tofu_state/docs/requirements.md",
           "title": "A bad apply can be rolled back",
           "priority": "should",
           "verdict": "unknown",
@@ -4293,6 +4715,7 @@
         },
         {
           "requirement": "TOFU-005",
+          "file": "tofu_state/docs/requirements.md",
           "title": "Errors and logs never show state",
           "priority": "should",
           "verdict": "unknown",
@@ -4302,6 +4725,7 @@
         },
         {
           "requirement": "TOFU-006",
+          "file": "tofu_state/docs/requirements.md",
           "title": "Plans and applies never wait on state",
           "priority": "should",
           "verdict": "unknown",
