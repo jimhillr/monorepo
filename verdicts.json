@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-31T00:22:56.659752580Z",
+  "generated_at": "2026-12-31T00:29:17.924844476Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 29,
@@ -11,8 +11,8 @@
   },
   "piles": {
     "automated": {
-      "evals": 1070,
-      "passing": 995,
+      "evals": 1073,
+      "passing": 997,
       "failing": [],
       "never_run": [
         "bear_down live-health-under-load",
@@ -64,6 +64,7 @@
         "sparkhill api-me-refused-under-load",
         "sparkhill api-feedback-under-load",
         "sparkhill api-agent-feedback-under-load",
+        "sparkhill api-experts-summary-under-load",
         "sparkhill api-ready-under-load",
         "sparkhill api-tracings-under-load",
         "sparkhill api-tracings-scorecard-under-load",
