@@ -296,14 +296,22 @@ Container):
 | Way | Now | 5x | 100x |
 | --- | --- | --- | --- |
 | Rebuild every deploy on Containers | about $230 | about $1,150 | about $23,000 |
-| **Upload the bundle the PR checks built (chosen)** | $0 to $2 | $0 to $10 | $0 to $200 |
+| **Upload a bundle built once on `main`** | $0 to $2 | $0 to $10 | $0 to $200 |
 
 Jim holds CI and CD under $10 a month (2026-12-23), so deploys never
-rebuild on Containers. That is also the accepted design: build once in the
-checks and upload the same bytes under a lease (deploy decisions
-[0001](../../../deploy/docs/decisions/0001-deploy-domain.md) and
+rebuild on Containers. The bundle is built once, after landing, in a GitHub
+job that holds no secret, and our side uploads it under a lease (deploy
+decisions [0001](../../../deploy/docs/decisions/0001-deploy-domain.md),
+amended 2026-12-30, and
 [0004](../../../deploy/docs/decisions/0004-deploy-deliver-distribute.md)).
-A bundle is used only when it was built from the same files that landed.
+Building it in the pull request's checks was the first plan;
+[measured](../research/2026-12-deploy-builds.md), it costs about 1.9 times
+the compile minutes and 36% of deploys would compile again anyway.
+
+That compile is about 8,200 minutes a month, free while the repository is
+public. When it leaves GitHub with the checks it costs about $54 a month on
+Containers ($270 at 5x, $5,400 at 100x), so it has to shrink first
+([push-main-p90](../../issues/push-main-p90-under-budget.md)).
 
 ### Every workflow, where it goes
 

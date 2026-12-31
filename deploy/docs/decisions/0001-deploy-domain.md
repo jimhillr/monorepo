@@ -37,6 +37,18 @@ It keeps what the Workflow was for: a step survives a restart and is tried again
 
 Point 2 has the gate send `merged` to the deploy Worker itself. The gate now tells [the event hub](../../../operate/events/README.md) of every landing (operate decision [0004](../../../operate/docs/decisions/0004-event-hub.md)), so the deploy service listens there: `forge.change.landed` carries `seq` and the files the landing changed. The gate says what changed, and the deploy service, which knows how targets are built, says which targets that means. The hub signs, keeps and resends each delivery, so the gate needs no second sender. `mr-updated` comes with infra plans in [phase 3](../issues/deploy-phase-3-tofu-dispatch.md).
 
+## Amendment (2026-12-30, Proposed): the bundle is built once, after landing
+
+Point 7 has CD deploy the merge checks' own build. Measured on 2026-12-30 ([what a deploy spends its minutes on](../../../forge/docs/research/2026-12-deploy-builds.md)), the checks build no release bundle today, a deploying project is checked 1.52 times per pull request, and 36% of deploys land on files no accepted check covers. Building in the checks would cost about 1.9 times the compile minutes and still need a build after landing.
+
+So a job on `main` that holds no secret builds the bundle once, and a second job that runs no project code hands it to the deploy Worker. Nothing a pull request built goes live. The deploy Worker checks where it came from, keeps it for 3 days in a private R2 bucket only it can reach, and uploads it under its lease. This replaces "No R2 bucket": the account has had R2 since December 2026, inside its Cloudflare budget. What we give up is about 4 minutes of waiting on the deploys whose checks would have matched.
+
+| | Now | 5x | 100x |
+| --- | --- | --- | --- |
+| Compile, on GitHub while public | $0 | $0 | $0 |
+| Compile, on Containers later | $54 a month | $270 | $5,400 |
+| Bundles in R2 | $0 to $1 a month | $0 to $5 | $0 to $100 |
+
 ## Alternatives considered
 
 - **Fold deploys into forge.** Rejected. Forge would then hold production credentials and rollback authority, and it's meant to be a dumb pipe.
