@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-31T05:10:49.706097185Z",
+  "generated_at": "2026-12-31T06:35:45.670923255Z",
   "coverage": {
     "projects": 45,
-    "projects_with_requirements": 29,
+    "projects_with_requirements": 30,
     "percent": 16.6,
-    "musts_percent": 23.9,
+    "musts_percent": 22.3,
     "judged_percent": 20.2,
     "warn_below": 80.0,
     "warning": true
@@ -70,7 +70,7 @@
         "tofu_state refused-under-load",
         "tofu_state version-under-load"
       ],
-      "musts": 226,
+      "musts": 242,
       "musts_checked": 175
     },
     "human": {
@@ -2144,16 +2144,188 @@
     },
     {
       "project": "cued",
-      "musts": 0,
+      "musts": 16,
       "musts_in_production": 0,
       "coverage": {
-        "requirements": 0,
+        "requirements": 17,
         "met": 0,
         "percent": 0.0,
         "musts_met": 0,
+        "musts_percent": 0.0,
         "warning": true
       },
-      "requirements": []
+      "requirements": [
+        {
+          "requirement": "CUED-001",
+          "file": "cued/docs/requirements.md",
+          "title": "You keep your own watchlist",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "CUED-002",
+          "file": "cued/docs/requirements.md",
+          "title": "You can list any movie or show you can name",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "CUED-003",
+          "file": "cued/docs/requirements.md",
+          "title": "You record what you watched, down to the episode",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "CUED-004",
+          "file": "cued/docs/requirements.md",
+          "title": "Up next is worked out only from what you watched",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "CUED-005",
+          "file": "cued/docs/requirements.md",
+          "title": "Up next suggests the rest of a show or film series, and nothing else",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "CUED-006",
+          "file": "cued/docs/requirements.md",
+          "title": "Suggestions stay in Up next until you add them",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "CUED-007",
+          "file": "cued/docs/requirements.md",
+          "title": "Two people become partners through a link one of them sends",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "CUED-008",
+          "file": "cued/docs/requirements.md",
+          "title": "You share with one partner at a time",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "CUED-009",
+          "file": "cued/docs/requirements.md",
+          "title": "Only you and your current partner can see your lists",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "CUED-010",
+          "file": "cued/docs/requirements.md",
+          "title": "You use your partner's list in one tap",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "CUED-011",
+          "file": "cued/docs/requirements.md",
+          "title": "You can suggest a title, and your partner accepts or rejects it",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "CUED-012",
+          "file": "cued/docs/requirements.md",
+          "title": "Suggestions from your partner wait for you inside the app",
+          "priority": "should",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "CUED-013",
+          "file": "cued/docs/requirements.md",
+          "title": "Cued warns you before you watch a together-only title alone",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "CUED-014",
+          "file": "cued/docs/requirements.md",
+          "title": "Either partner sets or lifts a together-only mark",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no evals"
+          ]
+        },
+        {
+          "requirement": "CUED-015",
+          "file": "cued/docs/requirements.md",
+          "title": "Anyone with a jimhillr account can use Cued",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "CUED-016",
+          "file": "cued/docs/requirements.md",
+          "title": "Every title says where its facts come from",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        },
+        {
+          "requirement": "CUED-017",
+          "file": "cued/docs/requirements.md",
+          "title": "You can take your data out or delete it",
+          "priority": "must",
+          "verdict": "unknown",
+          "reasons": [
+            "no production-stage results yet"
+          ]
+        }
+      ]
     },
     {
       "project": "deploy",
