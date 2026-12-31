@@ -17,6 +17,9 @@
 //! 2026-12-22. `build.rs` turns that merging off for a split build, and
 //! `../blue_eel_cloudflare`'s release fails if any two texts still overlap
 //! (`split_check`).
+//!
+//! The splitter can also put a whole part back into the main file, which
+//! `src/low_numbers.rs` prevents and `split_check` looks for too.
 
 #![cfg_attr(not(all(feature = "split", target_arch = "wasm32")), allow(dead_code))]
 

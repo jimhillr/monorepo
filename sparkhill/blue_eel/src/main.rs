@@ -26,6 +26,8 @@ mod kept;
 mod learner_session;
 mod left_out;
 mod look;
+#[cfg(all(feature = "split", target_arch = "wasm32"))]
+mod low_numbers;
 mod modes;
 #[cfg(feature = "native")]
 mod native;
@@ -96,6 +98,8 @@ use settings::Settings;
 use std::rc::Rc;
 
 fn main() {
+    #[cfg(all(feature = "split", target_arch = "wasm32"))]
+    low_numbers::take();
     // Release prerenders each page on the build machine (src/prerender.rs).
     #[cfg(not(target_arch = "wasm32"))]
     {

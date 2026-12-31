@@ -315,16 +315,18 @@ one of them (standards decision 0044 item 5, `src/experts/split.rs`), and
 does the same with what only a grown-up opens: My learners, Data,
 Sharing, My students, Your account, the session form, invitations, personas
 and the help desk's forms (`src/grown_ups.rs`). A first visit, about
-570 KB of JavaScript and wasm compressed, leaves both out (SPRK-013's limit is 600 KB); the grown-ups'
-file is about 470 KB and the experts' about 350 KB. Before you add
+535 KB of JavaScript and wasm compressed, leaves both out (SPRK-013's limit is 600 KB); the grown-ups'
+file is about 335 KB and the experts' about 345 KB. Before you add
 something to the main file, ask whether a learner practicing with no
 account needs it. `e2e/speed.spec.ts` weighs the live site after each
 deploy.
 
 `src/parts.rs` says how the split works and why `build.rs` passes `-O0` to
 the linker: without it dioxus-cli 0.7.10's splitter blanks text the main
-file still uses, which broke sign-in on 2026-12-22. The release stops if
-that could happen again (`split_check` in `../blue_eel_cloudflare`), and
+file still uses, which broke sign-in on 2026-12-22. `src/low_numbers.rs`
+says how the same splitter can put a part back into a first visit, and what
+prevents it. The release stops if either could happen
+(`split_check` in `../blue_eel_cloudflare`), and
 `e2e/release-build.spec.ts` checks sign-in on the live site after each
 deploy. `dx serve`, the tests and the prerender don't split.
 

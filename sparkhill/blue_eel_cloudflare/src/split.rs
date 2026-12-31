@@ -16,7 +16,7 @@ pub struct Text {
 }
 
 /// Reads the parts of a wasm file, from the front.
-struct Bytes<'a>(&'a [u8]);
+pub(crate) struct Bytes<'a>(pub(crate) &'a [u8]);
 
 impl<'a> Bytes<'a> {
     fn take(&mut self, len: usize) -> Result<&'a [u8], Error> {
@@ -25,12 +25,12 @@ impl<'a> Bytes<'a> {
         Ok(taken)
     }
 
-    fn byte(&mut self) -> Result<u8, Error> {
+    pub(crate) fn byte(&mut self) -> Result<u8, Error> {
         Ok(self.take(1)?[0])
     }
 
     /// An unsigned LEB128 number of up to 32 bits.
-    fn number(&mut self) -> Result<u32, Error> {
+    pub(crate) fn number(&mut self) -> Result<u32, Error> {
         let mut number = 0u64;
         for shift in (0..35).step_by(7) {
             let byte = self.byte()?;
@@ -43,10 +43,37 @@ impl<'a> Bytes<'a> {
     }
 
     /// A number, then that many bytes.
-    fn sized(&mut self) -> Result<&'a [u8], Error> {
+    pub(crate) fn sized(&mut self) -> Result<&'a [u8], Error> {
         let len = self.number()?;
         self.take(usize::try_from(len)?)
     }
+}
+
+/// Each custom section of `wasm` (what tools add to the program), in order,
+/// as its name and contents.
+pub(crate) fn custom_sections(wasm: &[u8]) -> Result<Vec<(&[u8], Bytes<'_>)>, Error> {
+    const CUSTOM: u8 = 0;
+    let mut file = Bytes(wasm);
+    if file.take(8)? != b"\0asm\x01\0\0\0" {
+        return Err("it isn't a wasm file".into());
+    }
+    let mut sections = Vec::new();
+    while !file.0.is_empty() {
+        let kind = file.byte()?;
+        let mut section = Bytes(file.sized()?);
+        if kind == CUSTOM {
+            sections.push((section.sized()?, section));
+        }
+    }
+    Ok(sections)
+}
+
+/// One symbol of the linker's table that the checks read.
+pub(crate) enum Symbol {
+    Text(Text),
+    /// A function in this file, by name.
+    Function(String),
+    Other,
 }
 
 /// Every text and constant in `wasm`, as the linker wrote it with
@@ -58,17 +85,25 @@ impl<'a> Bytes<'a> {
 /// `wasm` can't be read, or has no symbols (a build that wasn't split, or
 /// one already stripped), so nothing can be checked.
 pub fn texts(wasm: &[u8]) -> Result<Vec<Text>, Error> {
-    const CUSTOM: u8 = 0;
-    const SYMBOL_TABLE: u8 = 8;
-    let mut file = Bytes(wasm);
-    if file.take(8)? != b"\0asm\x01\0\0\0" {
-        return Err("it isn't a wasm file".into());
+    let texts: Vec<Text> = symbols(wasm)?
+        .into_iter()
+        .filter_map(|symbol| match symbol {
+            Symbol::Text(text) => Some(text),
+            _ => None,
+        })
+        .collect();
+    if texts.is_empty() {
+        return Err("no symbols: is this the linker's own file, from a split build?".into());
     }
-    let mut texts = Vec::new();
-    while !file.0.is_empty() {
-        let kind = file.byte()?;
-        let mut section = Bytes(file.sized()?);
-        if kind != CUSTOM || section.sized()? != b"linking" {
+    Ok(texts)
+}
+
+/// The linker's whole symbol table, in its order.
+pub(crate) fn symbols(wasm: &[u8]) -> Result<Vec<Symbol>, Error> {
+    const SYMBOL_TABLE: u8 = 8;
+    let mut symbols = Vec::new();
+    for (name, mut section) in custom_sections(wasm)? {
+        if name != b"linking" {
             continue;
         }
         let version = section.number()?;
@@ -77,55 +112,61 @@ pub fn texts(wasm: &[u8]) -> Result<Vec<Text>, Error> {
         }
         while !section.0.is_empty() {
             let kind = section.byte()?;
-            let part = Bytes(section.sized()?);
+            let mut part = Bytes(section.sized()?);
             if kind == SYMBOL_TABLE {
-                texts.extend(symbols(part)?);
+                for _ in 0..part.number()? {
+                    symbols.push(symbol(&mut part)?);
+                }
             }
         }
     }
-    if texts.is_empty() {
-        return Err("no symbols: is this the linker's own file, from a split build?".into());
-    }
-    Ok(texts)
+    Ok(symbols)
 }
 
-/// The texts and constants of a symbol table.
-fn symbols(mut table: Bytes) -> Result<Vec<Text>, Error> {
+/// The next symbol of a symbol table.
+fn symbol(table: &mut Bytes) -> Result<Symbol, Error> {
     const UNDEFINED: u32 = 0x10;
     const EXPLICIT_NAME: u32 = 0x40;
-    let mut texts = Vec::new();
-    for _ in 0..table.number()? {
-        let kind = table.byte()?;
-        let flags = table.number()?;
-        let defined = flags & UNDEFINED == 0;
-        match kind {
-            // Data: a name and, if it is in this file, where.
-            1 => {
-                let name = String::from_utf8_lossy(table.sized()?).into_owned();
-                if defined {
-                    texts.push(Text {
-                        segment: table.number()?,
-                        start: table.number()?,
-                        size: table.number()?,
-                        name,
-                    });
-                }
+    let kind = table.byte()?;
+    let flags = table.number()?;
+    let defined = flags & UNDEFINED == 0;
+    let name = |table: &mut Bytes| -> Result<String, Error> {
+        Ok(String::from_utf8_lossy(table.sized()?).into_owned())
+    };
+    match kind {
+        // Data: a name and, if it is in this file, where.
+        1 => {
+            let name = name(table)?;
+            if !defined {
+                return Ok(Symbol::Other);
             }
-            // A function, global, tag or table: its index and maybe a name.
-            0 | 2 | 4 | 5 => {
-                table.number()?;
-                if defined || flags & EXPLICIT_NAME != 0 {
-                    table.sized()?;
-                }
-            }
-            // A section: its index.
-            3 => {
-                table.number()?;
-            }
-            kind => return Err(format!("a symbol of unknown kind {kind}").into()),
+            Ok(Symbol::Text(Text {
+                segment: table.number()?,
+                start: table.number()?,
+                size: table.number()?,
+                name,
+            }))
         }
+        // A function, global, tag or table: its index and maybe a name.
+        0 | 2 | 4 | 5 => {
+            table.number()?;
+            if !defined && flags & EXPLICIT_NAME == 0 {
+                return Ok(Symbol::Other);
+            }
+            let name = name(table)?;
+            Ok(if kind == 0 && defined {
+                Symbol::Function(name)
+            } else {
+                Symbol::Other
+            })
+        }
+        // A section: its index.
+        3 => {
+            table.number()?;
+            Ok(Symbol::Other)
+        }
+        kind => Err(format!("a symbol of unknown kind {kind}").into()),
     }
-    Ok(texts)
 }
 
 /// Each text that starts inside another, with that other one.
