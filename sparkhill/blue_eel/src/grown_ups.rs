@@ -12,7 +12,6 @@ use crate::components::learner_data::LearnerData;
 use crate::components::my_learners::MyLearners;
 use crate::components::my_students::MyStudents;
 use crate::components::persona_bar::{Banner, PersonasPanel, Switcher};
-use crate::components::share_panel::AskForm;
 use crate::components::your_account::{AccountCards, ClosedAccount};
 use crate::help_desk::{desk, product};
 use crate::pages::join::Invited;
@@ -44,12 +43,6 @@ pub enum Part {
     /// What an invitation asks, under the page's heading.
     Join {
         token: Option<String>,
-    },
-    /// Asking to share the learner in session, under Practice settings.
-    AskToShare {
-        shown: String,
-        session: String,
-        token: String,
     },
     /// The Personas page's choices.
     Personas {
@@ -95,11 +88,6 @@ fn draw(part: Part) -> Element {
         Part::Sharing { token } => rsx! { Sharing { token } },
         Part::MyStudents { token } => rsx! { MyStudents { token } },
         Part::Join { token } => rsx! { Invited { token } },
-        Part::AskToShare {
-            shown,
-            session,
-            token,
-        } => rsx! { AskForm { shown, session, token } },
         Part::Personas { token } => rsx! { PersonasPanel { token } },
         Part::Switcher { token } => rsx! { Switcher { token } },
         Part::PersonaBanner => rsx! { Banner {} },

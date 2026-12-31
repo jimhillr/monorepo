@@ -638,57 +638,37 @@ fn an_educator_accepts_a_guardians_share_link_until_the_school_year_ends() {
 }
 
 #[test]
-fn the_share_panel_asks_during_a_session_and_the_guardian_answers() {
+fn a_guardian_answers_a_request_made_before_the_share_panel_stopped_asking() {
     let db = Sqlite::new();
     let access = access(&db);
     let robin = learner(&db, PAT, "Robin", 3);
-    let ask = GrantsAction::Ask {
-        learner: robin.clone(),
-        email: ANA.into(),
-        scopes: vec![Scope::Drawings],
+    let ask = |id: &str| {
+        db.batch(&format!(
+            "INSERT INTO blue_eel_grant_requests VALUES ('{id}', 'ask', '{robin}', '{EXPERT}', '{ANA}', 'expert', 'drawings', '{PAT}', {NOW}, {}, NULL);",
+            NOW + REQUEST_SECONDS
+        ));
     };
-    // No session running: no request.
-    assert_eq!(post(&access, &db, PAT, &ask).0, 403);
-    let start = format!(r#"{{"action":"start","learner":"{robin}","minutes":15}}"#);
-    let started = run(sessions::handle(
-        &db,
-        sessions::Request {
-            sub: PAT,
-            verified: true,
-            sharing: true,
-            teaching: false,
-            method: "POST",
-            body: &start,
-            now: NOW,
-        },
-    ));
-    assert_eq!(started.status, 200, "{}", started.body);
-    let (status, body) = post(&access, &db, PAT, &ask);
-    assert_eq!(status, 200, "{body}");
-    let waiting = page(&body).waiting;
-    assert_eq!(waiting.len(), 1);
-    assert_eq!(waiting[0].nickname, "Robin");
+    ask("r1");
+    let before = get(&access, &db, PAT, NOW);
+    assert_eq!(before.waiting.len(), 1);
+    assert_eq!(before.waiting[0].nickname, "Robin");
     // /api/me counts it for the guardian, and for nobody else.
     assert_eq!(run(crate::grants::waiting_for(&db, PAT, NOW)).ok(), Some(1));
     assert_eq!(
         run(crate::grants::waiting_for(&db, EXPERT, NOW)).ok(),
         Some(0)
     );
-    assert!(
-        page(&body).given.is_empty(),
-        "nothing shared before approval"
-    );
-    // Declined: gone. Asked again and approved: shared.
+    assert!(before.given.is_empty(), "nothing shared before approval");
+    // Declined: gone. Another, approved: shared.
     let decline = GrantsAction::Decline {
-        request: waiting[0].id.clone(),
+        request: "r1".into(),
     };
     let (_, body) = post(&access, &db, PAT, &decline);
     assert_eq!(page(&body).waiting, Vec::<Waiting>::new());
-    let (_, body) = post_at(&access, &db, PAT, &ask, NOW + 1);
-    let request = page(&body).waiting[0].id.clone();
+    ask("r2");
     let approve = GrantsAction::Approve {
         label: String::new(),
-        request,
+        request: "r2".into(),
         notice: notice(),
     };
     let (status, body) = post_at(&access, &db, PAT, &approve, NOW + 2);
@@ -696,9 +676,10 @@ fn the_share_panel_asks_during_a_session_and_the_guardian_answers() {
     let after = page(&body);
     assert_eq!(after.waiting, Vec::<Waiting>::new());
     assert_eq!(after.given[0].scopes, [Scope::Drawings]);
-    // A request nobody answers ends after 14 days.
-    let (_, body) = post_at(&access, &db, PAT, &share(&robin), NOW + 3);
-    assert_eq!(page(&body).waiting, Vec::<Waiting>::new());
+    // One nobody answers ends after 14 days.
+    ask("r3");
+    let late = get(&access, &db, PAT, NOW + REQUEST_SECONDS);
+    assert_eq!(late.waiting, Vec::<Waiting>::new());
 }
 
 #[test]
@@ -948,7 +929,7 @@ fn the_grants_wire_file_is_what_the_worker_reads_and_writes() {
         page: GrantsPage,
     }
     let wire: Wire = serde_json::from_str(include_str!("../../tests/grants-wire.json")).unwrap();
-    assert_eq!(wire.actions.len(), 14);
+    assert_eq!(wire.actions.len(), 13);
     assert_eq!(wire.page.notice, notice());
     assert_eq!(wire.page.held[0].kind, Kind::Educator);
 }

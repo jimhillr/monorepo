@@ -327,10 +327,10 @@ load it since 2026-11-27; the gaps that turned up are in
   signed in, approves a share for that one learner and one appointed
   domain expert past the expert agreement, after reading what sharing
   keeps, and the expert confirms it by uploading the consent form the
-  guardian signed (Jim, 2026-12-21). Blue Eel's settings, under "Share
-  with an expert", only ask during the guardian's learner session, by the
-  learner's ID; the guardian approves under Sharing. Any other email is
-  refused. A share lasts 90 days, and a guardian or the expert ends it at
+  guardian signed (Jim, 2026-12-21). A guardian shares and answers
+  under Sharing, in their own account; Blue Eel's settings, under "Share
+  with an expert", only say so, and ask for and share nothing. Any other
+  email is refused. A share lasts 90 days, and a guardian or the expert ends it at
   once; every request, approval, opening and end is in the learner's
   history. A live share receives only what it carries (progress,
   drawings) of the learner's practice in the guardian's learner

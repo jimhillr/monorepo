@@ -1041,10 +1041,9 @@ fn when_the_time_is_up_the_guardian_is_not_signed_in_again() {
 }
 
 #[test]
-fn with_guardian_features_on_the_share_panel_asks_for_the_sessions_learner() {
-    // Decision 0005's device sharing is retired: during the guardian's
-    // session the panel only asks, for Robin by ID, and they approve it
-    // under Sharing (decision 0006 item 5).
+fn with_guardian_features_on_the_share_panel_still_only_says_where_sharing_is() {
+    // A guardian shares under Sharing, in fewer steps than asking
+    // themselves from here would take (decision 0006 item 5).
     let screen = app_at(
         "/settings",
         &[
@@ -1063,13 +1062,11 @@ fn with_guardian_features_on_the_share_panel_asks_for_the_sessions_learner() {
         &html,
         &[
             "Share with an expert",
-            "This only asks: you approve it under ",
             "href=\"/sharing\"",
-            "type=\"email\"",
-            "disabled=true>Ask</button>",
+            "Nothing is shared from this device.",
         ],
     );
-    assert!(!html.contains("I agree"), "{html}");
+    assert!(!html.contains("type=\"email\""), "{html}");
 }
 
 /// A load that finished a sign-in begun on Your account, with the ID token

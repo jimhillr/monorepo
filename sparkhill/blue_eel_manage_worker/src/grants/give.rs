@@ -1,5 +1,5 @@
 //! A guardian's side of grants: share, make a share link, approve a
-//! follow link, ask from a learner session, approve, decline and renew.
+//! follow link, approve, decline and renew.
 //! Every one checks the caller is one of the learner's guardians first,
 //! with the same 404 as a learner who doesn't exist.
 
@@ -10,19 +10,16 @@ use super::forms::{has_form, wait_for_form};
 use super::wire::{Kind, Scope, SignsInWith};
 use super::{
     GrantRow, Once, Outcome, Request, RequestFields, can_be_given, check, current_notice, event,
-    expert_by_email, grant_id, guardian, link, live_grant, live_request, may_ask, name, new_link,
-    request_row, room_for,
+    expert_by_email, guardian, link, live_grant, live_request, may_ask, name, new_link, room_for,
 };
 use crate::agreements::newest_for;
 use crate::api::ApiResponse;
-use crate::feedback::check::id as row_id;
 use crate::feedback::store::FeedbackDb as Db;
 use crate::guardians::consent::Consent;
 use crate::guardians::tables::HISTORY;
 use crate::guardians::{at, count, history, must_guard, unreadable};
 use crate::lookup::{Lookup, Why};
 use crate::retention::mail::{About, Notice, queue_for_guardians};
-use crate::sessions;
 
 use super::tables::{GRANTS, REQUESTS};
 
@@ -161,61 +158,6 @@ pub(crate) async fn accept_follow<S: AccessStore, D: Db>(
             .filter("request_id", Op::Eq, asked.request_id.as_str())
             .into(),
     );
-    Ok((writes, Once::default()))
-}
-
-/// Blue Eel's Share panel during the guardian's learner session: a
-/// request to share `learner` with the expert who signs in with `email`,
-/// which the guardian approves or declines later in guardian mode
-/// (decision 0005's tick box, now only a request).
-pub(crate) async fn ask<S: AccessStore, D: Db, L: Lookup>(
-    access: &Access<S>,
-    db: &D,
-    lookup: &L,
-    req: Request<'_>,
-    learner: &str,
-    email: &str,
-    scopes: &[Scope],
-) -> Outcome {
-    must_guard(db, req.sub, learner).await?;
-    newest_for(db, req.sub).await?;
-    let live = sessions::live(db, req.sub, learner, req.now)
-        .await
-        .map_err(|_| unreadable())?;
-    if live.is_none() {
-        return Err(ApiResponse::error(403, sessions::SESSION_OVER));
-    }
-    let scopes = check::scopes(Kind::Expert, scopes).map_err(|w| ApiResponse::error(400, w))?;
-    let expert = expert_by_email(access, db, lookup, req, email).await?;
-    if live_grant(db, &grant_id(learner, &expert), req.now)
-        .await?
-        .is_some()
-    {
-        return Ok((Vec::new(), Once::default()));
-    }
-    let email = email.trim().to_lowercase();
-    let id = row_id(&["ask", learner, &expert, &req.now.to_string()]);
-    let row = RequestFields {
-        learner,
-        grantee: &expert,
-        name: None,
-        email: &email,
-        kind: Kind::Expert,
-        scopes: &scopes,
-    };
-    // Every guardian, the one who asked too, is emailed that it waits
-    // (decision 0006 item 8).
-    let about = About {
-        notice: Notice::Requested,
-        learner,
-        who: &email,
-        until: 0,
-    };
-    let mut writes = queue_for_guardians(db, "", about, req.now)
-        .await
-        .map_err(|_| unreadable())?;
-    writes.push(request_row(&id, "ask", row, req.sub, req.now)?);
-    writes.push(history(learner, req.sub, event::REQUESTED, &id, req.now));
     Ok((writes, Once::default()))
 }
 

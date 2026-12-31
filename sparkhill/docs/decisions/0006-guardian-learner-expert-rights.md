@@ -267,7 +267,8 @@ flowchart LR
      kept.
  Without a signed-in guardian, Blue Eel works as today, device
    only (level 0). Decision 0005's device key went the same way when its
-   Share panel became a request (phase 3, 2026-12-22).
+   Share panel became a request (phase 3, 2026-12-22), which was
+   taken out on 2026-12-30 (item 5).
 
 5. **Every grant is approved by a guardian, scoped and expires.** A grant
    is a row: learner, grantee `sub`, kind (`expert` or `educator`),
@@ -283,8 +284,10 @@ flowchart LR
      never receives one, and an expert who becomes an admin loses theirs.
    - **How it starts:** either side asks. A guardian types the person's
      email in Blue Eel's guardian mode (item 13), or an expert or educator gives the
-     guardian a request link, or a learner's device asks (decision 0005's
-     Share panel, now only a request). The guardian sees the request
+     guardian a request link. (Until 2026-12-30 decision 0005's Share
+     panel could also ask, during a learner session. A guardian had no way
+     to reach it since decision 0008, and shares directly in fewer steps.)
+     The guardian sees the request
      with the plain list of what that grant shares and approves or
      declines it. Nothing is shared before approval, and a request
      nobody answers is dropped after 14 days.
@@ -565,7 +568,8 @@ Money is from the plan's email and legal lines.
   (no live Stripe key yet) and its own decision.
 - **Decision 0005's shipped Share panel changes meaning.** Its tick box
   becomes a request, so the PR 1543 work isn't wasted but can't be
-  turned on alone.
+  turned on alone. (Amended 2026-12-30: the request is gone too; the
+  panel only says where sharing is.)
 - **Guardian email depends on a sender we don't have.** Auth0's
   built-in email is for testing only; grant notices and expiry warnings
   need the sender the plan asks Jim to pick.

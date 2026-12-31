@@ -1,15 +1,9 @@
-//! "Share with an expert" in Practice settings (`share.rs`). During a
-//! guardian's learner session, with guardian features back on, the
-//! guardian types an expert's email and taps Ask: a request for this
-//! learner that they approve under Sharing (sparkhill decision 0006 item
-//! 5), where they also share directly, answer requests and stop sharing.
-//! Without a session there is no learner to ask for, so the panel says
-//! where sharing is. Nothing is shared from this panel.
+//! "Share with an expert" in Practice settings: where sharing is, for a
+//! device with no guardian's account. A guardian shares, answers requests
+//! and stops sharing under Sharing, in their own account (sparkhill
+//! decision 0006 item 5). Nothing is shared from this panel.
 
 use crate::Route;
-use crate::components::learner_session::SessionState;
-use crate::grown_ups::{GrownUpsPart, Part};
-use crate::share;
 use dioxus::prelude::*;
 
 /// How the panel names the learner to a grown-up: their `name`, else the
@@ -27,30 +21,19 @@ fn shown_name(learner: &str, name: Option<String>) -> String {
 }
 
 /// The panel for `learner`, the key the learner's practice is kept under,
-/// called by `shown_name` in its words. `session` is the ID of the
-/// learner in a guardian's session on this device, if one runs.
+/// called by `shown_name` in its words.
 #[component]
-pub fn SharePanel(
-    learner: String,
-    #[props(default)] name: Option<String>,
-    #[props(default)] session: Option<String>,
-) -> Element {
+pub fn SharePanel(learner: String, #[props(default)] name: Option<String>) -> Element {
     let shown = shown_name(&learner, name);
-    let state = try_use_context::<SessionState>();
-    let token = state.and_then(|s| (s.phase)().guardian_token().map(str::to_owned));
     rsx! {
         section {
             class: "share-panel",
             "aria-label": "Share with an expert",
             h2 { class: "eel-heading eel-teal", "Share with an expert" }
-            if let (Some(session), Some(token)) = (session, token) {
-                GrownUpsPart { part: Part::AskToShare { shown, session, token } }
-            } else {
-                p { class: "eel-plain eel-small",
-                    "If one of Blue Eel's experts asks to see {shown}'s practice, a parent or guardian shares it from their account: sign in, add the learner under My learners, then share under "
-                    SharingLink {}
-                    ". Nothing is shared from this device."
-                }
+            p { class: "eel-plain eel-small",
+                "If one of Blue Eel's experts asks to see {shown}'s practice, a parent or guardian shares it from their account: sign in, add the learner under My learners, then share under "
+                SharingLink {}
+                ". Nothing is shared from this device."
             }
         }
     }
@@ -65,69 +48,6 @@ fn SharingLink() -> Element {
         rsx! { Link { to: Route::Sharing {}, "Sharing" } }
     } else {
         rsx! { a { href: "/sharing", "Sharing" } }
-    }
-}
-
-/// The email form for the session's learner `session`, with the
-/// guardian's `token`.
-#[component]
-pub fn AskForm(shown: String, session: String, token: String) -> Element {
-    let mut email = use_signal(String::new);
-    let mut busy = use_signal(|| false);
-    let mut notice = use_signal(|| None::<Result<&'static str, String>>);
-    let on_ask = move |e: FormEvent| {
-        e.prevent_default();
-        let action = share::ask(&session, &email());
-        let token = token.clone();
-        spawn(async move {
-            busy.set(true);
-            match crate::grants::send(&token, Some(&action)).await {
-                Ok(_) => {
-                    notice.set(Some(Ok(share::ASKED)));
-                    email.set(String::new());
-                }
-                Err(words) => notice.set(Some(Err(words))),
-            }
-            busy.set(false);
-        });
-    };
-    let waiting = busy() || email().trim().is_empty();
-    rsx! {
-        p { class: "eel-plain eel-small",
-            "If one of Blue Eel's experts asks to see {shown}'s practice, type the email they sign in with. This only asks: you approve it under "
-            SharingLink {}
-            ", after reading what it shares."
-        }
-        form {
-            class: "eel-stack eel-gap-10",
-            onsubmit: on_ask,
-            label { class: "eel-stack eel-gap-6",
-                "Expert's email"
-                input {
-                    r#type: "email",
-                    name: "expert-email",
-                    autocomplete: "off",
-                    maxlength: 254,
-                    required: true,
-                    value: "{email}",
-                    class: "eel-input eel-input-3",
-                    oninput: move |e| email.set(e.value()),
-                }
-            }
-            button {
-                r#type: "submit",
-                class: "eel-button eel-button-5",
-                disabled: waiting,
-                "Ask"
-            }
-        }
-        if let Some(result) = notice() {
-            p {
-                role: "status",
-                class: if result.is_ok() { "eel-plain eel-teal" } else { "eel-failed" },
-                {result.clone().map_or_else(|words| words, str::to_owned)}
-            }
-        }
     }
 }
 

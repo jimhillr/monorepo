@@ -13,10 +13,10 @@
 //! - **An expert or educator asks** with a follow link they hand to a
 //!   family ([`wire::GrantsAction::FollowLink`]), which a guardian
 //!   approves for one learner on `/join`.
-//! - **Blue Eel's Share panel** asks during the guardian's learner session
-//!   ([`wire::GrantsAction::Ask`]), with the guardian's own token and the
-//!   learner's ID, never a device key; the guardian approves or declines
-//!   it later in guardian mode.
+//!
+//! Blue Eel's Share panel could ask too, until 2026-12-30. Nothing makes a
+//! waiting request (`via` `ask`) any more, but one made before is still
+//! answered, or ends after 14 days.
 //!
 //! Nothing is shared before a guardian approves, and not even then: an
 //! approval checks `../authz/consent.toml` lets a signed consent form
@@ -716,11 +716,6 @@ pub async fn handle<S: AccessStore, D: Db, L: Lookup>(
                 };
                 give::accept_follow(access, db, consent, req, link, notice).await
             }
-            GrantsAction::Ask {
-                learner,
-                email,
-                scopes,
-            } => give::ask(access, db, lookup, req, &learner, &email, &scopes).await,
             GrantsAction::Approve {
                 request,
                 label,

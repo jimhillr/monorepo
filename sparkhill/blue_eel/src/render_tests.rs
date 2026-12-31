@@ -325,14 +325,13 @@ fn the_compare_panel_gives_both_verdicts_and_saves_with_a_label() {
 }
 
 #[test]
-fn without_a_session_the_share_panel_says_where_sharing_is() {
+fn the_share_panel_says_where_sharing_is() {
     use crate::components::share_panel::{SharePanel, SharePanelProps};
     let html = Screen::new(
         SharePanel,
         SharePanelProps {
             learner: "Ada".into(),
             name: None,
-            session: None,
         },
         &[],
     )
@@ -346,7 +345,7 @@ fn without_a_session_the_share_panel_says_where_sharing_is() {
             "Nothing is shared from this device.",
         ],
     );
-    // Decision 0005's device sharing is gone: no form, no tick box.
+    // Nothing is asked for or shared here: no form, no tick box.
     assert!(!html.contains("type=\"email\"") && !html.contains(">Ask</button>"));
     assert!(!html.contains("I agree"));
 }
@@ -384,7 +383,6 @@ fn the_share_panel_never_names_the_default_learner() {
         SharePanelProps {
             learner: crate::progress::DEFAULT_LEARNER.into(),
             name: None,
-            session: None,
         },
         &[],
     )

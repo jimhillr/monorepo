@@ -141,12 +141,9 @@ pub fn SettingsForm(on_saved: EventHandler<()>) -> Element {
                     "Save"
                 }
             }
-            // Asking to share with an expert (`share.rs`): during a
-            // guardian's learner session, a request for the session's
-            // learner that the guardian approves under Sharing; otherwise
-            // where sharing is.
+            // Where a guardian shares with an expert.
             if let Some(learner) = saved_learner() {
-                super::share_panel::SharePanel { key: "{learner}", learner, session: running() }
+                super::share_panel::SharePanel { key: "{learner}", learner }
             }
             // Forgetting the learner as saved (`forget.rs`); a guardian's
             // session learner is never forgotten here, nor one without a

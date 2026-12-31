@@ -90,13 +90,6 @@ pub enum GrantsAction {
         label: String,
         notice: u32,
     },
-    /// Blue Eel's Share panel, during the guardian's learner session:
-    /// a request the guardian approves later in guardian mode.
-    Ask {
-        learner: String,
-        email: String,
-        scopes: Vec<Scope>,
-    },
     /// A guardian approves a waiting request.
     Approve {
         request: String,

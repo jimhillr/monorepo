@@ -1,16 +1,9 @@
-//! Asking to share one learner's practice with a Blue Eel expert, from the
-//! Share panel in Practice settings (`components/share_panel.rs`).
+//! What a live share of a learner's practice sends, and where to.
 //!
-//! Sharing is a grant a guardian approves (sparkhill decision 0006 items
-//! 4 and 5, rights phase 3). Decision 0005's device-keyed sharing, where
-//! the tablet held a random key and sent each tracing with it, is retired:
-//! nothing about a learner is keyed to a device. During a guardian's
-//! learner session, with guardian features back on, the panel sends
-//! [`GrantsAction::Ask`] to the API Worker with the guardian's own token
-//! and the learner's ID, never their nickname. That is only a request:
-//! the guardian approves it later under Sharing, after reading what it
-//! shares, and the expert then confirms the consent form the guardian
-//! signed. Nothing is shared before both.
+//! Sharing is a grant a guardian approves under Sharing (sparkhill decision
+//! 0006 items 4 and 5, rights phase 3), and the expert then confirms the
+//! consent form the guardian signed. Nothing is shared before both, and
+//! nothing about a learner is keyed to a device.
 //!
 //! Once a share is live, the learner's practice goes to it during the
 //! guardian's learner sessions: [`tracing_json`] is what each finished
@@ -19,25 +12,9 @@
 //! The calls go to [`API_ORIGIN`] only, which the Content Security
 //! Policy names in `connect-src` (`../blue_eel_cloudflare/_headers`).
 
-use crate::grants::scopes_for;
-use crate::grants::wire::{GrantsAction, Kind};
-
 /// Where Blue Eel's API Worker answers: its own host, `api.<site>` (SUB-002,
 /// cost decision 0005).
 pub const API_ORIGIN: &str = "https://api.blue-eel.jimhillr.com";
-
-/// The request the panel sends for the session's learner `learner` (their
-/// ID) and the expert who signs in with `email`: progress and drawings,
-/// the most an expert's grant carries. The guardian still sees both
-/// before approving.
-#[must_use]
-pub fn ask(learner: &str, email: &str) -> GrantsAction {
-    GrantsAction::Ask {
-        learner: learner.to_owned(),
-        email: email.trim().to_owned(),
-        scopes: scopes_for(Kind::Expert).to_vec(),
-    }
-}
 
 /// One finished tracing, as the Worker takes it during a learner session
 /// (`learner_session::practice_action`). `recording` is the canvas's
@@ -92,13 +69,9 @@ pub fn tracing_json(
     Some(tracing.to_string())
 }
 
-/// What the panel says once the Worker took the request.
-pub const ASKED: &str = "Asked. Nothing is shared yet: approve it under Sharing, then the expert confirms your signed consent form.";
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::grants::wire::Scope;
 
     const RECORDING: &str = r#"{"boundary":{"top":0,"capLine":10,"meanLine":40,"baseLine":70,"beardLine":100,"bottom":120},
         "path":[{"x":1,"y":2,"type":"start","t":0,"name":"Ada"},{"x":3,"y":4,"t":9}],"student":"Ada"}"#;
@@ -134,20 +107,5 @@ mod tests {
         assert!(json.contains(r#""expression":"a""#) && json.contains(r#""passed":true"#));
         // Done with nothing drawn sends nothing, as with a drawing.
         assert!(sent(r#"{"boundary":{},"path":[]}"#).is_none());
-    }
-
-    #[test]
-    fn an_ask_names_the_learner_by_id_and_asks_for_progress_and_drawings() {
-        let action = ask("l1", "  ana@example.com ");
-        assert_eq!(
-            action,
-            GrantsAction::Ask {
-                learner: "l1".into(),
-                email: "ana@example.com".into(),
-                scopes: vec![Scope::Progress, Scope::Drawings],
-            }
-        );
-        let json = serde_json::to_string(&action).unwrap();
-        assert!(json.contains(r#""action":"ask""#), "{json}");
     }
 }

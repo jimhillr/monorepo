@@ -5,7 +5,6 @@
     { "action": "follow_link", "kind": "educator", "scopes": ["progress", "programs", "sessions"], "name": "Ms. Rivera" },
     { "action": "accept_share", "code": "ABCDE-FGHJK", "name": "Ms. Rivera" },
     { "action": "accept_follow", "code": "ABCDEFGHJK", "learner": "5c1f0d6b2a9e4f7c8d3b1a0e9f8c7d6b", "label": "Ms. Rivera", "notice": 17 },
-    { "action": "ask", "learner": "5c1f0d6b2a9e4f7c8d3b1a0e9f8c7d6b", "email": "ana@example.com", "scopes": ["drawings"] },
     { "action": "approve", "request": "r1", "label": "Ana, school therapist", "notice": 17 },
     { "action": "set_label", "grant": "g1", "label": "Ana" },
     { "action": "show_email", "grant": "g1" },

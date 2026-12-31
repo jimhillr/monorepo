@@ -97,7 +97,7 @@ one `h1` on every page, and no sideways scroll at 393 px or 1280 px.
 - An account that answered as a child (fixed on 2026-12-30: turned away
   before sign-up, nothing kept).
 - The Ask panel:
-  [nobody can reach it](../../issues/blue-eel-ask-panel-nobody-can-reach.md).
+  nobody can reach it (removed).
 - Pinch zoom (fixed on 2026-12-30),
   focus on a new page (fixed on 2026-12-30) and
   the landing page's words (fixed on 2026-12-29)
