@@ -4,6 +4,7 @@ mod before;
 mod check;
 mod coverage;
 mod drill;
+mod git;
 mod http;
 mod human_checks;
 mod landed;
@@ -12,8 +13,11 @@ mod load;
 mod observe;
 mod publish;
 mod reports;
+mod requirements;
+mod requirements_cmd;
 mod rules;
 mod run;
+mod split;
 mod store;
 mod stub;
 mod triage;
@@ -26,7 +30,7 @@ use std::process::ExitCode;
 
 use anyhow::{Context, Result, anyhow, bail};
 use clap::{Parser, Subcommand, ValueEnum};
-use evals_model::{ResultStatus, Stage, parse_evals, parse_requirements};
+use evals_model::{ResultStatus, Stage, parse_evals};
 
 #[derive(Parser)]
 #[command(
@@ -40,10 +44,10 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Validate every project's docs/requirements.md and evals.toml
-    /// (EVL-001 to EVL-010). Exits with status 1 when a file doesn't
-    /// parse (EVL-009) or a rule a `rule` eval names doesn't hold
-    /// (EVL-010); other findings are warnings.
+    /// Validate every project's requirements and evals.toml (the EVL rules).
+    /// Exits with status 1 when a file doesn't parse (EVL-009), a rule a
+    /// `rule` eval names doesn't hold (EVL-010) or a project has both
+    /// layouts of requirements (EVL-011); other findings are warnings.
     Check {
         /// Repo root. Defaults to the nearest directory above the current
         /// one that holds standards/docs/naming.md.
@@ -52,6 +56,19 @@ enum Command {
         /// Exit with status 1 when there are any findings, warnings too.
         #[arg(long)]
         strict: bool,
+    },
+    /// Print a project's requirements, one line each.
+    List {
+        /// The top-level project directory, such as `cookbook`.
+        project: String,
+        /// Repo root. Defaults as for `check`.
+        #[arg(long)]
+        root: Option<PathBuf>,
+    },
+    /// Add a requirement, or move a project to one file per requirement.
+    Requirements {
+        #[command(subcommand)]
+        command: requirements_cmd::RequirementsCommand,
     },
     /// Turn the test reports a project's tasks already wrote into one result
     /// per eval, appended to a JSONL file. Collects `cargo`, `trycmd` and
@@ -369,6 +386,14 @@ fn dispatch(cli: Cli) -> Result<ExitCode> {
                 ExitCode::SUCCESS
             })
         }
+        Command::List { project, root } => {
+            print!("{}", requirements::list(&resolve_root(root)?, &project)?);
+            Ok(ExitCode::SUCCESS)
+        }
+        Command::Requirements { command } => {
+            print!("{}", command.run()?);
+            Ok(ExitCode::SUCCESS)
+        }
         Command::Stub { file, port } => {
             let json =
                 fs::read_to_string(&file).with_context(|| format!("reading {}", file.display()))?;
@@ -489,11 +514,11 @@ fn dispatch(cli: Cli) -> Result<ExitCode> {
                 return Ok(ExitCode::FAILURE);
             }
             if fail_on_must {
-                let path = root.join(&ctx.project).join(check::REQUIREMENTS);
-                let text = fs::read_to_string(&path)
-                    .with_context(|| format!("reading {}", path.display()))?;
-                let (requirements, _) = parse_requirements(&text);
-                let failed = run::failed_musts(&results, &requirements);
+                let read = requirements::load(&root, &ctx.project)?;
+                if !read.exists() {
+                    bail!("{} has no requirements to find its musts in", ctx.project);
+                }
+                let failed = run::failed_musts(&results, &read.requirements);
                 if !failed.is_empty() {
                     for r in &failed {
                         eprintln!(

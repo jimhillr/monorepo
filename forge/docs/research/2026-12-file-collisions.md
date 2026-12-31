@@ -70,15 +70,16 @@ has to be repaired quickly
 One file per requirement was designed on 2026-12-22
 ([standards 0054](../../../standards/docs/decisions/0054-one-file-per-requirement.md)),
 but on 2026-12-30 all 29 projects with requirements still keep them in one
-`docs/requirements.md`. The to-dos exist, first
-[the reader](../../../evals/issues/requirements-folder-reader.md).
+`docs/requirements.md`. The tools can read the
+split layout; the next to-do is
+[the path rules](../../../evals/issues/requirements-folder-path-rules.md).
 
 ## What to do, in order
 
 1. Done with this survey: the lists that kept growing no longer state their
    length (FTM-101), and Blue Eel's epic notes no longer record what is done
    (FTM-106).
-2. [Requirements, one file each](../../../evals/issues/requirements-folder-reader.md).
+2. [Requirements, one file each](../../../evals/issues/requirements-folder-path-rules.md).
 3. [Blue Eel: a page's route, title and words in one place](../../../sparkhill/issues/blue-eel-page-in-one-place.md).
 4. [Each product's privacy state in its own project](../../../standards/issues/privacy-state-per-product.md).
 5. [Risks, one file each](../../../risk/issues/move-risk-entries-to-files.md).

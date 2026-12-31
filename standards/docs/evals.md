@@ -7,15 +7,15 @@ them. The why and the full design are in the
 convention: the two file formats every project uses and the rules
 `evals check` enforces.
 
-Each project that ships something has two files:
+Each project that ships something has both of these:
 
 | File | Holds | Who decides |
 | --- | --- | --- |
-| `<project>/docs/requirements.md` | What the project promises its users, one requirement per heading | Jim. A PR that adds or changes a requirement is labelled `needs-human` and waits for his approval. |
+| `<project>/docs/requirements/<ID>.md` (or [`docs/requirements.md`](#the-old-layout) until it is split) | What the project promises its users, one requirement per file | Jim. A PR that adds or changes a requirement is labelled `needs-human` and waits for his approval. |
 | `<project>/evals.toml` | How each requirement is checked, at which stages | Anyone. Agents add and fix evals freely. |
 
 Both live in the project's top-level directory (the one with its
-`mise.toml`), so `cookbook/docs/requirements.md` covers `cookbook/web` and
+`mise.toml`), so Cookbook's requirements cover `cookbook/web` and
 `cookbook/cloudflare` too.
 
 ## Continuous improvement
@@ -52,6 +52,83 @@ judge); the improvement loop above runs all the time, from today.
 
 ### Format
 
+Each requirement is one file, `<project>/docs/requirements/<ID>.md`, so
+two PRs that add or change different requirements never touch the same file
+([decision 0054](decisions/0054-one-file-per-requirement.md)):
+
+```markdown
+---
+priority: must
+added: 2026-11-27
+---
+
+# COOK-001: A recipe is easy to cook from on a phone
+
+## Why
+
+Jim cooks from his phone, one hand free.
+
+## Accept
+
+- No sideways scrolling at 375 px wide.
+- Body text at least 16 px.
+- The recipe is readable within 2.5 s on a 4G phone (LCP p75).
+```
+
+**No project uses the folder yet.** Until the
+[path rules](../../evals/issues/requirements-folder-path-rules.md) know it,
+a change there would not wait for Jim's approval. Keep adding requirements
+to `docs/requirements.md` ([the old layout](#the-old-layout)) until the
+project is split.
+
+Rules:
+
+- **The ID** is the project's prefix (see [Project prefixes](#project-prefixes)),
+  a hyphen, and a number of at least three digits: `COOK-001`, `COOK-042`,
+  `COOK-1000`. Numbers go up in order of writing; gaps are fine. The file is
+  named by it exactly, and its heading, `# <ID>: <title>`, says it again.
+- **IDs are never reused or renumbered**, even after a requirement is
+  retired, so old results and comments still resolve.
+- **The title** is one short sentence in the user's terms: what holds, not
+  how it is built.
+- **The front matter** is `key: value` lines, quoted when a value holds a
+  `:`, `#` or quote, as in issue files:
+
+  | Key | Required | Value |
+  | --- | --- | --- |
+  | `priority` | yes | `must`, `should` or `could`. Only `must` requirements can turn a project red. |
+  | `added` | yes | The day it was first written, `<yyyy-mm-dd>`. |
+  | `retired` | no | The day it was dropped, `<yyyy-mm-dd>`. |
+  | `retired_why` | with `retired` | Why it was dropped. |
+
+- **The sections**, in this order. No other headings and no code blocks:
+
+  | Section | Required | Holds |
+  | --- | --- | --- |
+  | `## Why` | yes | Who needs it and why, in one or two sentences. |
+  | `## Accept` | yes | What "met" means, in words a person can check, as paragraphs or lists. Evals are written from it. |
+  | `## Notes` | no | Anything else, for people. Not read by `evals`. |
+
+- **Retire, don't delete.** A dropped requirement keeps its file and gains
+  `retired` and `retired_why`. Evals must not point at it.
+- **Notes about the whole project's requirements** go in the folder's
+  `README.md`, which holds no requirements and isn't parsed.
+- **No index is committed.** `evals list <project>` prints the list.
+
+The commands, run in `evals/` (`cargo run -p evals_cli --`):
+
+| Command | Does |
+| --- | --- |
+| `requirements new <project> --title "..." --priority must` | Writes the next ID's file, one past the highest here and on `origin/main`. Pass `--why` and `--accept`, or write them in the file: `evals check` fails until both are there. If another PR lands the same ID first, the gate reports a conflict: rename the file and its heading to the next free ID. |
+| `list <project>` | Prints the project's requirements. |
+| `requirements split <project>` | Moves a project from the old layout, and fails unless every requirement reads back the same. `--check` only prints that comparison, before or after the split, for the PR's description. |
+
+### The old layout
+
+Until a project is split it keeps every requirement in one
+`docs/requirements.md`. `evals` reads either layout, and a project with both
+fails the check (EVL-011):
+
 ```markdown
 # Cookbook requirements
 
@@ -59,14 +136,7 @@ judge); the improvement loop above runs all the time, from today.
 
 - Priority: must
 - Why: Jim cooks from his phone, one hand free.
-- Accept: no sideways scrolling at 375 px wide; body text at least 16 px;
-  the recipe is readable within 2.5 s on a 4G phone (LCP p75).
-
-## COOK-002: Recipes can be found by ingredient
-
-- Priority: should
-- Why: Jim plans meals around what is already in the fridge.
-- Accept: searching "leek" lists every recipe with leeks within 1 s.
+- Accept: no sideways scrolling at 375 px wide; body text at least 16 px.
 
 ## COOK-003: Recipes can be printed
 
@@ -76,37 +146,17 @@ judge); the improvement loop above runs all the time, from today.
 - Status: retired (2026-12-01, nobody prints recipes)
 ```
 
-Rules:
-
-- **One `##` heading per requirement**, written as
-  `## <PREFIX>-<nnn>: <title>`. Other `##` headings are not allowed in the
-  file; put notes above the first requirement.
-- **The ID** is the project's prefix (see [Project prefixes](#project-prefixes)),
-  a hyphen, and a number of at least three digits: `COOK-001`, `COOK-042`,
-  `COOK-1000`. Numbers go up in order of writing; gaps are fine.
-- **IDs are never reused or renumbered**, even after a requirement is
-  retired, so old results and comments still resolve.
-- **The title** is one short sentence in the user's terms: what holds, not
-  how it is built.
-- **Fields** are list items directly under the heading, in this order:
-
-  | Field | Required | Value |
-  | --- | --- | --- |
-  | `Priority` | yes | `must`, `should` or `could`. Only `must` requirements can turn a project red. |
-  | `Why` | yes | Who needs it and why, in one or two sentences. |
-  | `Accept` | yes | What "met" means, in words a person can check. Evals are written from it. A long value may wrap onto indented lines. |
-  | `Status` | no | Absent means active. `retired (<yyyy-mm-dd>, <why>)` drops the requirement without deleting it. |
-
-- **Retire, don't delete.** A dropped requirement keeps its heading and
-  gains a `Status: retired (...)` line. Evals must not point at it.
+The fields are list items in that order; a long value wraps onto indented
+lines. Notes go above the first requirement, and no other `##` heading is
+allowed.
 
 ### Who writes them
 
 Requirements are Jim's product intent. An agent may draft them from the
 project's README, its latest review deck's Goals slide, its plans and its
 issue epics, but opens the PR with the `needs-human` label and never
-merges it. A requirement PR changes only `docs/requirements.md` (and the
-matching `evals.toml` entries), so Jim can approve it on its own.
+merges it. A requirement PR changes only the requirements (and the matching
+`evals.toml` entries), so Jim can approve it on its own.
 
 ## Evals
 
@@ -141,7 +191,7 @@ Fields every eval has:
 | Field | Value |
 | --- | --- |
 | `id` | Unique within the project, kebab-case, stable. Results are keyed by it, so rename only with a reason. |
-| `requirement` | An active requirement ID from the same project's `requirements.md`. |
+| `requirement` | An active requirement ID from the same project. |
 | `stages` | One or more of `ci`, `cd`, `chaos`, `observe`, `judge`. |
 | `kind` | One of the kinds below. |
 | `description` | Optional. One line on what the eval checks, when the `id` doesn't say it. |
@@ -299,11 +349,11 @@ kind = "cost"
 
 `evals check` (the `evals` project, `cargo run -p evals_cli -- check` in
 `evals/`) checks every top-level project with an `evals.toml` or
-`docs/requirements.md`. `mise run //:audit` runs it through
+requirements. `mise run //:audit` runs it through
 `chores evals-check` once any project has one of those files
 (so it builds nothing before then), and so do the git hooks and PR CI.
-A file that can't be read (EVL-009) or a rule that doesn't hold (EVL-010) is
-an error and fails the audit.
+A file that can't be read (EVL-009), a rule that doesn't hold (EVL-010) or
+requirements in both layouts (EVL-011) is an error and fails the audit.
 Until Phase 4 of the plan the other findings are warnings and never fail it
 (`--strict` makes the command itself fail); then EVL-004 becomes an error,
 and the rest follow once every shipping project has its files.
@@ -318,8 +368,9 @@ and the rest follow once every shipping project has its files.
 | EVL-006 | An `http` eval `GET`s a `path`, expects a 2xx and checks no content (no `body_contains` or `asset_contains`). |
 | EVL-007 | A `used-by` eval names a project or eval that doesn't exist, one that doesn't run in the stages it lists, another `used-by` eval, or a product whose `Cargo.toml` files don't depend on the library. |
 | EVL-008 | A project (a top-level folder with a `mise.toml`) has no active requirement. One is the bare minimum for any project (Jim, 2026-12-26). |
-| EVL-009 | **Error.** A file that can't be read: a `requirements.md` with a heading that isn't `<PREFIX>-<nnn>: <title>`, a missing or unknown field or an unknown priority; an `evals.toml` with a missing field or an unknown stage or kind; or a bad `standards/settings.toml` entry or answer line. |
+| EVL-009 | **Error.** A file that can't be read: a requirement whose heading isn't `<PREFIX>-<nnn>: <title>` or doesn't match its file name, with a missing or unknown field or section, or an unknown priority; a file in `docs/requirements/` that isn't one; an `evals.toml` with a missing field or an unknown stage or kind; or a bad `standards/settings.toml` entry or answer line. |
 | EVL-010 | **Error.** The rule a `rule` eval names doesn't hold on this tree, so its requirement would turn red once the change lands. |
+| EVL-011 | **Error.** A project has both `docs/requirements.md` and `docs/requirements/`. Only the folder would be read. |
 
 For EVL-003 a test matches when a Rust `fn` name in the project starts with
 the eval's `filter`, a `.ts` or `.js` file contains its `grep`, or a file

@@ -1,4 +1,4 @@
-//! `evals check`: validates every project's `docs/requirements.md` and
+//! `evals check`: validates every project's requirements (either layout) and
 //! `evals.toml`, and the human-check files (`standards/settings.toml` and
 //! `standards/settings-checks.jsonl`), against `standards/docs/evals.md`.
 
@@ -9,11 +9,12 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 use evals_model::{
-    Eval, Kind, Priority, Requirement, SettingCheck, parse_evals, parse_requirements,
+    Eval, Kind, Priority, ProjectRequirements, Requirement, SettingCheck, parse_evals,
     parse_settings,
 };
 
-pub const REQUIREMENTS: &str = "docs/requirements.md";
+use crate::requirements::{OLD_REQUIREMENTS, load};
+
 pub const EVALS: &str = "evals.toml";
 pub const NAMING: &str = "standards/docs/naming.md";
 pub const SETTINGS: &str = "standards/settings.toml";
@@ -27,7 +28,7 @@ pub const UNREADABLE: &str = "EVL-009";
 /// `error[EVL-009] ...` when it is an error.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Finding {
-    /// `EVL-001` to `EVL-010`, or `None` for a prefix that doesn't match
+    /// An `EVL` code, or `None` for a prefix that doesn't match
     /// and an answer to an unknown setting.
     pub code: Option<&'static str>,
     pub path: String,
@@ -37,9 +38,10 @@ pub struct Finding {
 
 impl Finding {
     /// Errors fail `evals check`, and so the audit; the rest only warn. A
-    /// broken rule is one because `main` would be red as soon as it landed.
+    /// broken rule is one because `main` would be red as soon as it landed, and
+    /// a project with both layouts because one of them would be ignored.
     pub fn is_error(&self) -> bool {
-        matches!(self.code, Some(UNREADABLE | "EVL-010"))
+        matches!(self.code, Some(UNREADABLE | "EVL-010" | "EVL-011"))
     }
 }
 
@@ -85,17 +87,19 @@ impl TestIndex {
     }
 }
 
-/// Checks one project from its files' text. `None` means the file is absent.
+/// Checks one project from its requirements and its `evals.toml`'s text;
+/// `None` means there is no such file.
 /// `settings` are the ids in `standards/settings.toml`.
 pub fn check_project(
     project: &str,
     expected_prefix: Option<&str>,
-    requirements_text: Option<&str>,
+    read: &ProjectRequirements,
     evals_text: Option<&str>,
     tests: &TestIndex,
     settings: &[String],
 ) -> Vec<Finding> {
-    let requirements_path = format!("{project}/{REQUIREMENTS}");
+    let requirements_path = format!("{project}/{}", read.place());
+    let file_of = |r: &Requirement| format!("{project}/{}", read.file(&r.id));
     let evals_path = format!("{project}/{EVALS}");
     let mut findings = Vec::new();
     let mut finding = |code, path: &str, line, message: String| {
@@ -123,31 +127,38 @@ pub fn check_project(
         return findings;
     };
 
-    let mut requirements: Vec<Requirement> = Vec::new();
-    if let Some(text) = requirements_text {
-        let (parsed, errors) = parse_requirements(text);
-        for error in errors {
+    // EVL-011: one layout per project, so nobody edits a file no one reads.
+    if read.has_both() {
+        finding(
+            Some("EVL-011"),
+            &format!("{project}/{OLD_REQUIREMENTS}"),
+            None,
+            format!(
+                "{project} also has {requirements_path}/, which is the one read; keep each requirement in its own file there and delete this one"
+            ),
+        );
+    }
+    for (path, error) in &read.problems {
+        finding(
+            Some(UNREADABLE),
+            &format!("{project}/{path}"),
+            error.line,
+            error.message.clone(),
+        );
+    }
+    let requirements = &read.requirements;
+    for requirement in requirements {
+        if requirement.prefix() != prefix {
             finding(
-                Some(UNREADABLE),
-                &requirements_path,
-                error.line,
-                error.message,
+                None,
+                &file_of(requirement),
+                Some(requirement.line),
+                format!(
+                    "{} does not use {project}'s prefix {prefix}",
+                    requirement.id
+                ),
             );
         }
-        for requirement in &parsed {
-            if requirement.prefix() != prefix {
-                finding(
-                    None,
-                    &requirements_path,
-                    Some(requirement.line),
-                    format!(
-                        "{} does not use {project}'s prefix {prefix}",
-                        requirement.id
-                    ),
-                );
-            }
-        }
-        requirements = parsed;
     }
 
     let mut evals: Vec<Eval> = Vec::new();
@@ -173,11 +184,11 @@ pub fn check_project(
 
     // EVL-002: duplicate IDs.
     let mut first_line: HashMap<&str, usize> = HashMap::new();
-    for requirement in &requirements {
+    for requirement in requirements {
         if let Some(first) = first_line.insert(&requirement.id, requirement.line) {
             finding(
                 Some("EVL-002"),
-                &requirements_path,
+                &file_of(requirement),
                 Some(requirement.line),
                 format!(
                     "{} is used twice (first on line {first}); IDs are never reused",
@@ -278,7 +289,7 @@ pub fn check_project(
     }
 
     // EVL-004: every active must requirement needs a production-stage eval.
-    for requirement in &requirements {
+    for requirement in requirements {
         if requirement.priority != Priority::Must || !requirement.is_active() {
             continue;
         }
@@ -288,7 +299,7 @@ pub fn check_project(
         if !covered {
             finding(
                 Some("EVL-004"),
-                &requirements_path,
+                &file_of(requirement),
                 Some(requirement.line),
                 format!(
                     "{} is a must with no eval in a production stage (cd, chaos or observe)",
@@ -356,19 +367,19 @@ pub fn check_repo(root: &Path) -> Result<Vec<Finding>> {
     findings.extend(check_playwright_configs(root)?);
     for project in top_level_dirs(root)? {
         let dir = root.join(&project);
-        let requirements = read_optional(&dir.join(REQUIREMENTS))?;
+        let requirements = load(root, &project)?;
         let evals = read_optional(&dir.join(EVALS))?;
         if is_project(root, &project) {
-            findings.extend(check_has_requirement(&project, requirements.as_deref()));
+            findings.extend(check_has_requirement(&project, &requirements));
         }
-        if requirements.is_none() && evals.is_none() {
+        if !requirements.exists() && evals.is_none() {
             continue;
         }
         let tests = index_tests(&dir)?;
         findings.extend(check_project(
             &project,
             prefixes.get(&project).map(String::as_str),
-            requirements.as_deref(),
+            &requirements,
             evals.as_deref(),
             &tests,
             &settings,
@@ -387,13 +398,11 @@ fn is_project(root: &Path, folder: &str) -> bool {
 /// EVL-008: a project with no active requirement. The bare minimum for any
 /// project is one (Jim, 2026-12-26). A file that doesn't parse is reported
 /// as malformed instead.
-pub fn check_has_requirement(project: &str, requirements_text: Option<&str>) -> Option<Finding> {
-    let (requirements, errors) = parse_requirements(requirements_text.unwrap_or_default());
-    let missing = requirements_text.is_none()
-        || (errors.is_empty() && !requirements.iter().any(Requirement::is_active));
+pub fn check_has_requirement(project: &str, read: &ProjectRequirements) -> Option<Finding> {
+    let missing = read.problems.is_empty() && !read.requirements.iter().any(Requirement::is_active);
     missing.then(|| Finding {
         code: Some("EVL-008"),
-        path: format!("{project}/{REQUIREMENTS}"),
+        path: format!("{project}/{}", read.place()),
         line: None,
         message: format!(
             "{project} has no active requirement; every project needs at least one, and its eval coverage stays red until one is met"
@@ -684,7 +693,7 @@ kind = "cargo"
         check_project(
             "cookbook",
             Some("COOK"),
-            reqs,
+            &ProjectRequirements::read(reqs, None),
             evals,
             &tests_index(),
             &["auth0-cookbook-app".to_string()],
@@ -825,6 +834,43 @@ kind = "trycmd"
     }
 
     #[test]
+    fn findings_name_the_requirements_own_file() {
+        let file = |id: &str| {
+            let text = format!(
+                "---\npriority: must\nadded: 2026-12-01\n---\n\n# {id}: T\n\n## Why\n\nw\n\n## Accept\n\na\n"
+            );
+            (format!("{id}.md"), text)
+        };
+        let mut files = vec![file("COOK-001"), file("PANE-002")];
+        files.push(("COOK-003.md".into(), "no front matter".into()));
+        let lines = |old| -> Vec<String> {
+            let read = ProjectRequirements::read(old, Some(&files));
+            check_project("cookbook", Some("COOK"), &read, None, &tests_index(), &[])
+                .iter()
+                .map(ToString::to_string)
+                .collect()
+        };
+        let folder = "cookbook/docs/requirements";
+        let found = lines(None);
+        for (line, want) in found.iter().zip([
+            format!("error[EVL-009] {folder}/COOK-003.md:1: "),
+            format!("warning {folder}/PANE-002.md:6: PANE-002 does not use"),
+            format!("warning[EVL-004] {folder}/COOK-001.md:6: "),
+            format!("warning[EVL-004] {folder}/PANE-002.md:6: "),
+        ]) {
+            assert!(line.starts_with(&want), "{line}");
+        }
+        assert_eq!(found.len(), 4, "{found:?}");
+
+        let both = lines(Some(REQS));
+        assert_eq!(both.len(), 5, "{both:?}");
+        assert!(
+            both[0].starts_with("error[EVL-011] cookbook/docs/requirements.md: "),
+            "{both:?}"
+        );
+    }
+
+    #[test]
     fn prefixes_must_match_naming_md() {
         let findings = check(None, Some("prefix = \"PANE\"\n"));
         assert!(
@@ -841,7 +887,8 @@ kind = "trycmd"
                 .contains("PANE-001 does not use cookbook's prefix COOK")
         );
 
-        let findings = check_project("newproj", None, None, Some(EVALS_OK), &tests_index(), &[]);
+        let none = ProjectRequirements::default();
+        let findings = check_project("newproj", None, &none, Some(EVALS_OK), &tests_index(), &[]);
         assert!(findings[0].message.contains("no requirement prefix"));
     }
 
@@ -923,7 +970,7 @@ kind = "trycmd"
         fs::create_dir_all(root.join("cookbook/web/tests"))?;
         fs::create_dir_all(root.join("cookbook/web/node_modules/x"))?;
         fs::create_dir_all(root.join("cookbook/core/src"))?;
-        fs::write(root.join("cookbook").join(REQUIREMENTS), REQS)?;
+        fs::write(root.join("cookbook").join(OLD_REQUIREMENTS), REQS)?;
         fs::write(root.join("cookbook").join(EVALS), EVALS_OK)?;
         fs::write(
             root.join("cookbook/web/tests/layout.spec.ts"),
@@ -1025,9 +1072,7 @@ kind = "trycmd"
             .ok_or_else(|| anyhow::anyhow!("no repo root"))?;
         for project in top_level_dirs(&root)? {
             let dir = root.join(&project);
-            if let Some(text) = read_optional(&dir.join(REQUIREMENTS))? {
-                assert_eq!(parse_requirements(&text).1, vec![], "{project}");
-            }
+            assert_eq!(load(&root, &project)?.problems, vec![], "{project}");
             if let Some(text) = read_optional(&dir.join(EVALS))? {
                 assert_eq!(parse_evals(&text).err(), None, "{project}");
             }
@@ -1050,7 +1095,10 @@ kind = "trycmd"
 
     #[test]
     fn evl_008_a_project_with_no_active_requirement() -> Result<()> {
-        let code = |text| check_has_requirement("homer", text).and_then(|f| f.code);
+        let code = |text| {
+            let read = ProjectRequirements::read(text, None);
+            check_has_requirement("homer", &read).and_then(|f| f.code)
+        };
         assert_eq!(code(None), Some("EVL-008"));
         assert_eq!(code(Some("# Homer requirements\n")), Some("EVL-008"));
         assert_eq!(code(Some(REQS)), None);

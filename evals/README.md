@@ -6,7 +6,8 @@ The eval engine: it checks that each project's product requirements hold
 as built, at every stage from CI to production. The name is plain: an eval
 is one check of one requirement.
 
-Requirements live in `<project>/docs/requirements.md` and their evals in
+Requirements live one file each in `<project>/docs/requirements/` (or, until a
+project is split, all in `<project>/docs/requirements.md`) and their evals in
 `<project>/evals.toml`; the formats are in
 [standards/docs/evals.md](../standards/docs/evals.md). The design and the
 phases are in the
@@ -20,7 +21,7 @@ the [evals roadmap](docs/roadmap.md).
 
 | Crate | Job |
 | --- | --- |
-| `model` (`evals_model`) | Serde types (`Requirement`, `Eval`, `EvalResult`, `Verdict`), the parsers for `requirements.md` and `evals.toml`, and the verdict rules. No I/O, so pane can use the same rules. |
+| `model` (`evals_model`) | Serde types (`Requirement`, `Eval`, `EvalResult`, `Verdict`), the parsers for requirements (both layouts) and `evals.toml`, and the verdict rules. No I/O, so pane can use the same rules. |
 | `cli` (`evals_cli`) | The `evals` binary. |
 
 The verdict thresholds (how near a metric limit is "at risk", how many
@@ -30,10 +31,17 @@ failures make an eval flaky, how fresh a production result must be) are in
 ## Commands
 
 ```bash
-# Check every project's requirements.md and evals.toml (EVL-001 to EVL-010;
-# EVL-005 checks that every Playwright config tags its user agent).
-cargo run -p evals_cli -- check            # exit 1 on a file that can't be read (EVL-009) or a broken rule (EVL-010)
+# Check every project's requirements and evals.toml (the EVL rules; EVL-005
+# checks that every Playwright config tags its user agent).
+cargo run -p evals_cli -- check            # exit 1 on an error (EVL-009 to EVL-011)
 cargo run -p evals_cli -- check --strict   # exit 1 on any finding, warnings too
+
+# A project's requirements, one line each; add the next one; and move a
+# project from docs/requirements.md to one file each. --check compares without
+# writing, for the PR description.
+cargo run -p evals_cli -- list cookbook
+cargo run -p evals_cli -- requirements new cookbook --title "Recipes can be printed" --priority could
+cargo run -p evals_cli -- requirements split cookbook --check
 
 # Turn saved test reports into one result per eval (cargo, trycmd and
 # playwright kinds; trycmd's case lines are in the cargo output), appended

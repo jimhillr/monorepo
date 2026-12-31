@@ -23,13 +23,20 @@ description: Branch, commit, and open a pull request in this monorepo the way it
    editor settings.
 4. Don't open a new automated-task PR while another agent-authored PR is still
    open; finish that one first.
-5. If the PR renames or removes a resource (a Pages project, Worker,
+5. If the PR adds or changes a requirement, change nothing else but the
+   `evals.toml` entries that check it. Each requirement is its own file,
+   `<project>/docs/requirements/<ID>.md`: `evals requirements new` writes
+   the next one, and a dropped one gains `retired`, never deleted. A project
+   that still has `docs/requirements.md` keeps using that one. The format
+   and which layout to use are in `standards/docs/evals.md`
+   ("Requirements").
+6. If the PR renames or removes a resource (a Pages project, Worker,
    binding, URL or release), follow "Renaming a resource" in
    `standards/docs/resources.md`: add a `[[retired]]` entry for the old one
    to `standards/resources.toml` in the same PR, and list in `## Details`
    the inbound references outside the repo (Auth0 URLs, DNS records,
    PostHog hosts, shared links) that must go before it is deleted.
-6. Only if you are opening a GitLab MR (instead of a GitHub PR, e.g. when
+7. Only if you are opening a GitLab MR (instead of a GitHub PR, e.g. when
    GitHub is unavailable), run `chores mr-budget` first. It counts today's
    (UTC) agent MRs against `[budgets] gitlab_prs_per_day` and exits 1 at
    the limit: then don't open one. Wait for 00:00 UTC or add the work to an

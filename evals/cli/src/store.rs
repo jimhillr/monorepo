@@ -12,15 +12,16 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, bail};
 use chrono::{DateTime, Utc};
 use evals_model::{
-    Eval, EvalResult, HumanChecks, ParseError, Piles, Priority, Requirement, Thresholds, Verdict,
-    VerdictReport, parse_evals, parse_requirements, requirement_order, verdict,
+    Eval, EvalResult, HumanChecks, ParseError, Piles, Priority, ProjectRequirements, Thresholds,
+    Verdict, VerdictReport, parse_evals, requirement_order, verdict,
 };
 use serde::{Deserialize, Serialize};
 
-use crate::check::{EVALS, REQUIREMENTS, read_optional, top_level_dirs};
+use crate::check::{EVALS, read_optional, top_level_dirs};
 use crate::coverage::{Coverage, RepoCoverage, summary};
 use crate::human_checks::{read_checks, read_settings};
 use crate::publish::{parse_results, to_jsonl};
+use crate::requirements::{OLD_REQUIREMENTS, load};
 use crate::used_by::with_used_by;
 
 /// The results folder inside a checkout of the branch.
@@ -143,6 +144,9 @@ pub struct ProjectVerdicts {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RequirementVerdict {
     pub requirement: String,
+    /// The file it is written in, relative to the repo.
+    #[serde(default)]
+    pub file: String,
     pub title: String,
     pub priority: Priority,
     pub verdict: Verdict,
@@ -153,7 +157,7 @@ pub struct RequirementVerdict {
 /// Computes every project's verdicts from the requirements, evals and
 /// human-check answers on `main` (the repo at `root`) and the stored
 /// `results`. Every top-level project (a folder with a `mise.toml` or a
-/// `docs/requirements.md`) is listed, so one with no requirements shows
+/// requirements) is listed, so one with no requirements shows
 /// 0% eval coverage. A project whose files don't parse is listed at 0% too,
 /// with every requirement that can still be read unknown and the reason
 /// beside it (`evals check` refuses such a file, EVL-009).
@@ -185,7 +189,7 @@ pub fn compute(
             continue;
         }
         let Some(ProjectFiles {
-            requirements,
+            read,
             evals,
             unreadable,
         }) = read_project(root, &project)?
@@ -195,6 +199,7 @@ pub fn compute(
         for problem in &unreadable {
             eprintln!("evals: {project} counts as 0%: {problem}");
         }
+        let requirements = &read.requirements;
         let project_results: Vec<EvalResult> = results
             .iter()
             .filter(|r| r.project == project)
@@ -230,6 +235,7 @@ pub fn compute(
                 };
                 RequirementVerdict {
                     requirement: requirement.id.clone(),
+                    file: format!("{project}/{}", read.file(&requirement.id)),
                     title: requirement.title.clone(),
                     priority: requirement.priority,
                     verdict: report.verdict,
@@ -283,38 +289,43 @@ pub fn compute(
 /// What a project's two files hold.
 struct ProjectFiles {
     /// Every requirement that parsed, even when another one didn't.
-    requirements: Vec<Requirement>,
+    read: ProjectRequirements,
     evals: Vec<Eval>,
     /// What didn't parse, one line per problem.
     unreadable: Vec<String>,
 }
 
 /// Reads a top-level folder's files, or `None` when it isn't a project: it
-/// has neither a `docs/requirements.md` nor a `mise.toml`.
+/// has neither requirements nor a `mise.toml`.
 fn read_project(root: &Path, project: &str) -> Result<Option<ProjectFiles>> {
     let dir = root.join(project);
-    let text = match read_optional(&dir.join(REQUIREMENTS))? {
-        Some(text) => text,
-        None if dir.join("mise.toml").is_file() => String::new(),
-        None => return Ok(None),
-    };
+    let read = load(root, project)?;
+    if !read.exists() && !dir.join("mise.toml").is_file() {
+        return Ok(None);
+    }
     let problem =
-        |file: &str, error: ParseError| format!("{project}/{file} can't be read: {error}");
-    let (requirements, errors) = parse_requirements(&text);
-    let mut unreadable: Vec<String> = errors
-        .into_iter()
-        .map(|e| problem(REQUIREMENTS, e))
+        |file: &str, error: &ParseError| format!("{project}/{file} can't be read: {error}");
+    let mut unreadable: Vec<String> = read
+        .problems
+        .iter()
+        .map(|(file, e)| problem(file, e))
         .collect();
+    if read.has_both() {
+        unreadable.push(format!(
+            "{project} has both {OLD_REQUIREMENTS} and {}/; one must go",
+            read.place()
+        ));
+    }
     let evals = match read_optional(&dir.join(EVALS))?.map(|text| parse_evals(&text)) {
         None => Vec::new(),
         Some(Ok(file)) => file.evals,
         Some(Err(errors)) => {
-            unreadable.extend(errors.into_iter().map(|e| problem(EVALS, e)));
+            unreadable.extend(errors.iter().map(|e| problem(EVALS, e)));
             Vec::new()
         }
     };
     Ok(Some(ProjectFiles {
-        requirements,
+        read,
         evals,
         unreadable,
     }))
@@ -383,7 +394,7 @@ pub fn render(file: &VerdictsFile) -> String {
                 r.requirement,
                 verdict_word(r.verdict),
                 r.title,
-                priority_word(r.priority),
+                r.priority.as_str(),
             ));
         }
     }
@@ -408,14 +419,6 @@ fn verdict_word(verdict: Verdict) -> &'static str {
         Verdict::AtRisk => "at-risk",
         Verdict::NotMet => "not-met",
         Verdict::Unknown => "unknown",
-    }
-}
-
-fn priority_word(priority: Priority) -> &'static str {
-    match priority {
-        Priority::Must => "must",
-        Priority::Should => "should",
-        Priority::Could => "could",
     }
 }
 
@@ -665,6 +668,37 @@ every = "30d"
             homer_badge.contains("eval coverage: 0%, no requirements"),
             "{homer_badge}"
         );
+        Ok(())
+    }
+
+    /// Pane links each requirement to the file named here.
+    #[test]
+    fn a_verdict_names_its_requirements_file_in_either_layout() -> Result<()> {
+        let root = repo()?;
+        let files = || -> Result<(Vec<String>, Vec<String>)> {
+            let file = compute(root.path(), &[], None, now())?;
+            let cookbook = &file.projects[0];
+            let named = cookbook.requirements.iter().map(|r| r.file.clone());
+            Ok((named.collect(), cookbook.unreadable.clone()))
+        };
+        let old = "cookbook/docs/requirements.md";
+        assert_eq!(files()?.0, [old, old]);
+
+        let folder = root.path().join("cookbook/docs/requirements");
+        fs::create_dir_all(&folder)?;
+        assert_eq!(files()?.0, [old, old], "an empty folder is no layout");
+        fs::write(
+            folder.join("COOK-007.md"),
+            "---\npriority: must\nadded: 2026-12-01\n---\n\n# COOK-007: T\n\n## Why\n\nw\n\n## Accept\n\na\n",
+        )?;
+        let (named, unreadable) = files()?;
+        assert_eq!(named, ["cookbook/docs/requirements/COOK-007.md"]);
+        assert!(unreadable[0].contains("has both"), "{unreadable:?}");
+
+        fs::remove_file(root.path().join(old))?;
+        let (named, unreadable) = files()?;
+        assert_eq!(named, ["cookbook/docs/requirements/COOK-007.md"]);
+        assert!(unreadable.is_empty(), "{unreadable:?}");
         Ok(())
     }
 

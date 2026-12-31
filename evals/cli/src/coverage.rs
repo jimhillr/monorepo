@@ -231,6 +231,7 @@ mod tests {
     fn req(id: &str, priority: Priority, verdict: Verdict) -> RequirementVerdict {
         RequirementVerdict {
             requirement: id.into(),
+            file: String::new(),
             title: id.into(),
             priority,
             verdict,

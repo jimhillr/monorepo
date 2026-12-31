@@ -53,6 +53,7 @@ const FILES: &[(&str, &str)] = &[
     ("pane/mise.toml", "x"),
     ("pane/src/main.rs", "x"),
     ("pane/docs/requirements.md", "x"),
+    ("cookbook/docs/requirements/COOK-001.md", "x"),
     ("pane/api/v1/wrangler.toml", "x"),
     ("reliability/docs/backups/inventory.md", "x"),
     ("infra/src/stacks/zones.rs", "x"),
@@ -77,6 +78,7 @@ fn observe_keeps_earlier_results_and_adds_the_new_ones() {
     assert_eq!(made, "old\nnew\n");
     assert!(said.contains(&format!("observe --root main --commit {id}")));
     assert!(said.contains("main/pane/docs/requirements.md"));
+    assert!(said.contains("main/cookbook/docs/requirements/COOK-001.md"));
     for path in [
         "pane/api/v1/wrangler.toml",
         "reliability/docs/backups/inventory.md",

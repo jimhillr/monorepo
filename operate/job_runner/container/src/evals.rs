@@ -118,6 +118,7 @@ fn is_eval_file(path: &str) -> bool {
         [_, "evals.toml" | "mise.toml"]
             | [_, _, "mise.toml"]
             | [_, "docs", "requirements.md"]
+            | [_, "docs", "requirements", _]
             | ["evals", "verdicts.toml"]
             | ["standards", "settings.toml" | "settings-checks.jsonl"]
     )

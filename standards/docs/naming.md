@@ -59,7 +59,9 @@ Each project's product requirements use IDs made of a short prefix and a
 number, such as `COOK-001` (see [evals.md](./evals.md)). A prefix is two to
 five uppercase letters, belongs to one top-level project (its sub-projects
 share it), and is never reused, even after the project is removed. Add a
-row here before a project's first `docs/requirements.md`.
+row here before a project's first requirement. Each requirement's file is named
+by its ID, `docs/requirements/COOK-001.md`, once its project is split
+([evals.md](./evals.md#format)).
 
 | Project | Prefix |
 | --- | --- |
@@ -98,7 +100,7 @@ row here before a project's first `docs/requirements.md`.
 | telemetry | `TELE` |
 | tofu_state | `TOFU` |
 
-`EVL` is taken by the `evals check` finding codes (EVL-001 to EVL-010), so
+`EVL` is taken by the `evals check` finding codes (`EVL-001` and up), so
 it is not a project prefix. `JIMH`, the `jimhillr` project's prefix, covers
 repo-wide process requirements such as change failure rate and lead time.
 It replaced `MONO` when the `monorepo` folder was renamed, before any

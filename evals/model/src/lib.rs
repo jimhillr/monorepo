@@ -10,7 +10,10 @@ mod evals;
 mod human_id;
 mod ids;
 mod load;
+mod markdown;
 mod piles;
+mod project_requirements;
+mod requirement_file;
 mod requirements;
 mod results;
 mod rule;
@@ -24,7 +27,10 @@ pub use ids::{is_kebab_case, parse_requirement_id, snake_case_id};
 pub use load::{
     DEFAULT_DURATION_S, DEFAULT_RATES, Load, MAX_DURATION_S, MAX_RATE, Statuses, parse_duration_s,
 };
+pub use markdown::join_lines;
 pub use piles::{Automated, Human, Piles};
+pub use project_requirements::{OLD_REQUIREMENTS, ProjectRequirements, REQUIREMENTS_DIR};
+pub use requirement_file::{RequirementFile, parse_requirement_file};
 pub use requirements::{Priority, Requirement, Status, parse_requirements};
 pub use results::{By, EvalResult, ResultStatus};
 pub use rule::Rule;

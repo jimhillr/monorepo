@@ -1,4 +1,6 @@
-//! Parser for `<project>/docs/requirements.md`.
+//! Parser for `<project>/docs/requirements.md`, the layout projects move
+//! away from (standards decision 0054). One file per requirement is in
+//! `requirement_file`.
 //!
 //! Format (see `standards/docs/evals.md`):
 //!
@@ -27,6 +29,23 @@ pub enum Priority {
     Must,
     Should,
     Could,
+}
+
+impl Priority {
+    /// Reads `must`, `should` or `could`.
+    pub fn parse(word: &str) -> Option<Self> {
+        [Self::Must, Self::Should, Self::Could]
+            .into_iter()
+            .find(|p| p.as_str() == word)
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Must => "must",
+            Self::Should => "should",
+            Self::Could => "could",
+        }
+    }
 }
 
 /// Whether a requirement still applies.
@@ -244,18 +263,16 @@ fn build_requirement(section: Section) -> Result<Requirement, Vec<ParseError>> {
     let why = required("Why");
     let accept = required("Accept");
 
-    let priority = priority_text.and_then(|p| match p.as_str() {
-        "must" => Some(Priority::Must),
-        "should" => Some(Priority::Should),
-        "could" => Some(Priority::Could),
-        other => {
+    let priority = priority_text.and_then(|p| {
+        let priority = Priority::parse(&p);
+        if priority.is_none() {
             let line = field("Priority").map_or(section.line, |(_, l)| l);
             errors.push(ParseError::at(
                 line,
-                format!("{id}: priority `{other}` is not must, should or could"),
+                format!("{id}: priority `{p}` is not must, should or could"),
             ));
-            None
         }
+        priority
     });
 
     let status = match field("Status") {

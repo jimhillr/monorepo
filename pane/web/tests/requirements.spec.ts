@@ -99,6 +99,20 @@ test('a project page shows each requirement verdict with its evals @req:PANE-005
   await expect(rows.nth(2)).toContainText('No eval results yet.');
 });
 
+test('a project with one file per requirement links their folder @req:PANE-005', async ({ page }) => {
+  await serveRequirements(page, {
+    ...REQUIREMENTS,
+    projects: REQUIREMENTS.projects.map((p) => ({
+      ...p,
+      requirements: p.requirements.map((r) => ({ ...r, file: `pane/docs/requirements/${r.requirement}.md` })),
+    })),
+  });
+  await page.goto('/projects/pane');
+
+  const link = page.getByTestId('project-requirements').getByRole('link', { name: 'pane/docs/requirements', exact: true });
+  await expect(link).toHaveAttribute('href', /\/tree\/[0-9a-f]+\/pane\/docs\/requirements$/);
+});
+
 /** The results above, made at `at`, with every must met. */
 const allMet = (at: string) => ({
   generated_at: at,

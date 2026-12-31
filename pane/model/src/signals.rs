@@ -155,7 +155,7 @@ pub fn standards(snapshot: &Snapshot, project: &str) -> Signal {
 /// met, then the worst verdict of its `must` requirements (the eval engine judges `cookbook`, not `cookbook/web`),
 /// with its requirement coverage. Grey when the snapshot has no eval
 /// results. Each must that isn't met is evidence, linking its latest
-/// failing run, or its project's `docs/requirements.md`.
+/// failing run, or the file the requirement is in.
 pub fn requirements(snapshot: &Snapshot, project: &str) -> Signal {
     let top = top_level(project);
     let Some(all) = &snapshot.requirements else {
@@ -190,7 +190,7 @@ pub fn requirements(snapshot: &Snapshot, project: &str) -> Signal {
             .find_map(|run| run.evidence.clone());
         match failing {
             Some(url) => Link { label, url },
-            None => file_link(label, &doc, None),
+            None => file_link(label, r.file.as_deref().unwrap_or(&doc), None),
         }
     }));
     signal
@@ -624,6 +624,7 @@ mod tests {
     fn requirement(id: &str, priority: &str, verdict: Verdict, runs: &[RunStatus]) -> Requirement {
         Requirement {
             id: id.into(),
+            file: None,
             title: format!("{id} title"),
             priority: priority.into(),
             verdict,
@@ -704,6 +705,17 @@ mod tests {
                     "https://github.com/jimhillr/monorepo/blob/main/pane/docs/requirements.md"
                 ),
             ]
+        );
+    }
+
+    #[test]
+    fn a_flagged_must_links_its_own_file() {
+        let mut must = requirement("PANE-001", "must", Verdict::AtRisk, &[RunStatus::Pass]);
+        must.file = Some("pane/docs/requirements/PANE-001.md".into());
+        let signal = requirements(&with_requirements(vec![must]), "pane");
+        assert_eq!(
+            signal.evidence[0].url,
+            "https://github.com/jimhillr/monorepo/blob/main/pane/docs/requirements/PANE-001.md"
         );
     }
 

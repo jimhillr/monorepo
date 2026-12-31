@@ -52,18 +52,18 @@ pub fn run_label(run: &EvalRun) -> String {
 pub fn ProjectRequirementsSection(snapshot: Snapshot, path: String) -> Element {
     let signal = signals::requirements(&snapshot, &path);
     let top = path.split('/').next().unwrap_or(&path).to_owned();
-    let doc = format!("{top}/docs/requirements.md");
-    let doc_url = view::github_file_url(&snapshot.commit, &doc);
     let generated = snapshot
         .requirements
         .as_ref()
         .map(|r| when(&r.generated_at));
-    let reqs: Vec<Requirement> = snapshot
-        .requirements
-        .as_ref()
-        .and_then(|r| r.project(&top))
-        .map(|p| p.requirements.clone())
-        .unwrap_or_default();
+    let project = snapshot.requirements.as_ref().and_then(|r| r.project(&top));
+    let doc = project.map(|p| p.place()).unwrap_or_default();
+    let doc_url = if doc.ends_with(".md") {
+        view::github_file_url(&snapshot.commit, &doc)
+    } else {
+        view::github_tree_url(&snapshot.commit, &doc)
+    };
+    let reqs: Vec<Requirement> = project.map(|p| p.requirements.clone()).unwrap_or_default();
     let class = health_class(signal.health);
     let label = health_label(signal.health);
     rsx! {

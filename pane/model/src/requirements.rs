@@ -31,7 +31,7 @@ impl Requirements {
     }
 }
 
-/// One project's requirements, from its `docs/requirements.md`.
+/// One project's requirements.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ProjectRequirements {
     /// The top-level project folder, such as `cookbook`.
@@ -46,6 +46,26 @@ pub struct ProjectRequirements {
     pub coverage: Coverage,
     #[serde(default)]
     pub requirements: Vec<Requirement>,
+}
+
+impl ProjectRequirements {
+    /// Where they are written, relative to the repo: the folder with one
+    /// file each, or the one file a project that hasn't moved keeps them in
+    /// (standards decision 0054).
+    pub fn place(&self) -> String {
+        let folder = format!("{}/docs/requirements", self.project);
+        let in_folder = self.requirements.iter().any(|r| {
+            r.file
+                .as_deref()
+                .and_then(|file| file.strip_prefix(&folder))
+                .is_some_and(|rest| rest.starts_with('/'))
+        });
+        if in_folder {
+            folder
+        } else {
+            format!("{folder}.md")
+        }
+    }
 }
 
 /// A project's eval coverage, as `verdicts.json` states it.
@@ -76,6 +96,10 @@ pub struct Requirement {
     /// Its id, such as `PANE-001`.
     #[serde(rename = "requirement")]
     pub id: String,
+    /// The file it is written in, relative to the repo. `None` in results
+    /// made before 2026-12-30.
+    #[serde(default)]
+    pub file: Option<String>,
     pub title: String,
     /// `must`, `should` or `could`.
     pub priority: String,
@@ -225,6 +249,22 @@ mod tests {
         let athenaeum = r.project("athenaeum").map(|p| p.coverage.musts_percent);
         assert_eq!(athenaeum, Some(None));
         assert!(r.project("cookbook").is_none());
+        Ok(())
+    }
+
+    #[test]
+    fn a_project_says_where_its_requirements_are() -> Result<(), serde_json::Error> {
+        let place = |file: &str| {
+            let json = format!(
+                r#"{{"project":"pane","requirements":[{{"requirement":"PANE-001",{file}"title":"T","priority":"must","verdict":"met"}}]}}"#
+            );
+            serde_json::from_str::<ProjectRequirements>(&json).map(|p| p.place())
+        };
+        assert_eq!(place("")?, "pane/docs/requirements.md");
+        let old = r#""file":"pane/docs/requirements.md","#;
+        assert_eq!(place(old)?, "pane/docs/requirements.md");
+        let own = r#""file":"pane/docs/requirements/PANE-001.md","#;
+        assert_eq!(place(own)?, "pane/docs/requirements");
         Ok(())
     }
 

@@ -115,8 +115,9 @@ Options considered:
 8. **The move is mechanical and checked.** `evals requirements split
    <project>` writes the files from the old file and fails unless the
    files parse back to exactly the same requirements (ID, title,
-   priority, why, accept, status). `added` comes from `git blame` of each
-   heading, as 0006 did for issues. A split PR changes no requirement
+   priority, why, accept, status). `added` is the day of the commit that first
+   wrote each heading, read from the file's history (`git blame`, as 0006
+   used, gives a requirement with a new title the day of the new title). A split PR changes no requirement
    text, and its description shows the check's output so Jim can approve
    it without rereading every requirement.
 9. **Rust only.** The parser, the split and the new commands are in the
@@ -134,8 +135,7 @@ Options considered:
 Each step is a to-do in [evals/issues/](../../../evals/issues/), epic
 "Requirements one file each", in this order:
 
-1. [requirements-folder-reader](../../../evals/issues/requirements-folder-reader.md):
-   parser, `evals check`/`run`/`drill`/`human_checks` and pane read the
+1. Done 2026-12-30: parser, `evals check`/`run`/`drill`/`human_checks` and pane read the
    folder layout as well as the old one; `evals requirements split` and
    `evals requirements new`; the format in evals.md and naming.md.
 2. [requirements-folder-path-rules](../../../evals/issues/requirements-folder-path-rules.md):
