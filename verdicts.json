@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-31T02:39:45.274335039Z",
+  "generated_at": "2026-12-31T03:44:24.056030470Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 29,
-    "percent": 17.0,
-    "musts_percent": 24.8,
-    "judged_percent": 20.9,
+    "percent": 16.7,
+    "musts_percent": 23.9,
+    "judged_percent": 20.2,
     "warn_below": 80.0,
     "warning": true
   },
@@ -3708,10 +3708,10 @@
       "musts_in_production": 2,
       "coverage": {
         "requirements": 12,
-        "met": 2,
-        "percent": 16.7,
-        "musts_met": 2,
-        "musts_percent": 28.6,
+        "met": 0,
+        "percent": 0.0,
+        "musts_met": 0,
+        "musts_percent": 0.0,
         "warning": true
       },
       "requirements": [
@@ -3719,7 +3719,10 @@
           "requirement": "SECR-001",
           "title": "Strangers get nothing from secret management",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "no production result in the last 2 days"
+          ]
         },
         {
           "requirement": "SECR-002",
@@ -3779,7 +3782,10 @@
           "requirement": "SECR-009",
           "title": "A new sign-in works only after Jim approves it",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "no production result in the last 2 days"
+          ]
         },
         {
           "requirement": "SECR-010",
