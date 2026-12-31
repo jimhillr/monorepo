@@ -68,3 +68,9 @@ id = "admins-make-admins-never-none"
 requirement = "AUTH-010"
 stages = ["ci"]
 kind = "cargo"
+
+[[eval]]
+id = "email-lookup-says-nothing-else"
+requirement = "AUTH-012"
+stages = ["ci"]
+kind = "cargo"

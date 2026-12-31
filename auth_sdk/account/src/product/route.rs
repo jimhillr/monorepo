@@ -43,7 +43,7 @@ impl Account {
         response.json().await
     }
 
-    async fn send(
+    pub(super) async fn send(
         &self,
         path: &str,
         method: Method,

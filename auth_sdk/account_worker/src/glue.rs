@@ -1,9 +1,11 @@
 //! The Worker: products' questions over service bindings, and the hourly
 //! cron. It has no public address, so everything here comes from pane, which
-//! only counts what is stuck, or from a product's Worker, which is still
-//! trusted with nothing it can't show a person's own tokens for.
+//! only counts what is stuck, or from a product's Worker. That is trusted
+//! to look up an email ([`lookup`]), and with nothing else it can't show a
+//! person's own tokens for.
 
 mod auth0;
+mod lookup;
 mod products;
 
 use auth_sdk_account::wire::{Action, Ask, Refused, STUCK_PATH, Who};
@@ -85,6 +87,9 @@ async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
             Ok(stuck) => json(&stuck, 200),
             Err(e) => unavailable(&e.to_string()),
         };
+    }
+    if let Some(answer) = lookup::route(&mut req, &parts, &path).await {
+        return answer;
     }
     let product = path
         .strip_prefix("/v1/")

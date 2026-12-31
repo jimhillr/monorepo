@@ -151,6 +151,40 @@ fn auth_009_a_person_deletes_undoes_and_erases() -> Result<()> {
     Ok(())
 }
 
+/// A product looks up Cleo, who confirmed her email.
+fn lookups(cleo: &Person, bob: &Person, account: &Worker) {
+    let ask = |path: &str, body: &str| {
+        let answer = cleo.send("POST", path, body);
+        (answer.status, answer.body)
+    };
+    let found = |body: &str| (200, body.to_owned());
+    assert_eq!(ask("/email", "test|cleo"), found("cleo@test.invalid"));
+    assert_eq!(ask("/account", " Cleo@test.invalid"), found("test|cleo"));
+    assert_eq!(ask("/account", "nobody@test.invalid"), found("nothing"));
+
+    // Bob is found until he deletes his account.
+    assert_eq!(ask("/email", "test|bob"), found("bob@test.invalid"));
+    assert_eq!(bob.ask("delete", 60).0, 200);
+    assert_eq!(ask("/email", "test|bob"), found("nothing"));
+    assert_eq!(bob.ask("keep", 60).0, 200);
+
+    // Not over the service binding: no answer, even for a real product.
+    let url = format!("{}/v1/stand_in/email", account.url);
+    let body = r#"{"sub":"test|cleo","why":"check"}"#;
+    assert_eq!(request("POST", &url, &[], body).unwrap().status, 404);
+
+    // The log counts, and never says who.
+    let log = account.log();
+    assert!(
+        log.contains("account lookup: stand_in notice: 3 today"),
+        "{log}"
+    );
+    assert!(
+        !log.contains("cleo") && !log.contains("test.invalid"),
+        "{log}"
+    );
+}
+
 fn persona_flow(tenant: &TestTenant, management: &Management, account: &Worker, product: &Worker) {
     let person = |name: &str| Person {
         tenant,
@@ -211,6 +245,8 @@ fn persona_flow(tenant: &TestTenant, management: &Management, account: &Worker, 
     let calls = management.calls();
     assert_eq!(calls[1..], ["DELETE /api/v2/users/test%7Cada"]);
     assert_eq!(ada.send("GET", "/notes", "").body, "his");
+
+    lookups(&person("cleo"), &bob, account);
 
     // Pane hears of an account that waits more than a day, and on what,
     // but never whose it is.

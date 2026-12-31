@@ -229,7 +229,8 @@ In order:
 
 1. [Check Auth0 on a test account](../../issues/change-email-1-check-auth0.md),
    no code.
-2. [The lookup](../../issues/contact-lookup.md), then
+2. [The lookup](../../../auth_sdk/account/README.md#looking-up-an-email)
+   (done 2026-12-30), then
    [Blue Eel's stored emails, step 1](../../../sparkhill/issues/blue-eel-emails-1-add.md).
 3. [The change in the account service](../../issues/change-email-2-account-service.md):
    the code, the switch, the notice and the take-back.

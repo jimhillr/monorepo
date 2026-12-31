@@ -1,13 +1,15 @@
-//! Auth0's Management API, with a key that can block and delete users and
-//! nothing else (`infra/docs/secrets.toml`).
+//! Auth0's Management API, with a key that can block, delete and read
+//! users and nothing else (`infra/docs/secrets.toml`).
 
 use std::cell::RefCell;
+use std::time::Duration;
 
 use serde::Deserialize;
-use worker::{Env, Fetch, Headers, Method, Request, RequestInit, Response, console_error};
+use serde::de::DeserializeOwned;
+use worker::{Delay, Env, Fetch, Headers, Method, Request, RequestInit, Response, console_error};
 
 use super::var;
-use crate::vendor::{Vendor, audience, done, token_url, user_url};
+use crate::vendor::{User, Vendor, audience, done, email_url, token_url, user_url, users_with_url};
 
 /// A token stops being reused this long before it expires.
 const EARLY_MS: u64 = 60 * 1000;
@@ -45,13 +47,10 @@ impl Auth0 {
     }
 
     async fn token(&self) -> Result<String, String> {
-        let now = worker::Date::now().as_millis();
-        let cached = TOKEN.with(|t| t.borrow().clone());
-        if let Some((token, until)) = cached
-            && now < until
-        {
+        if let Some(token) = cached() {
             return Ok(token);
         }
+        let now = worker::Date::now().as_millis();
         let (id, secret) = self.client.as_ref().ok_or("Auth0: no key yet")?;
         let body = serde_json::json!({
             "grant_type": "client_credentials",
@@ -84,10 +83,7 @@ impl Auth0 {
             let token = self.token().await?;
             let url = user_url(&self.domain, sub);
             let status = send(&url, method, Some(&token), body).await?.status_code();
-            if status == 401 {
-                // Rotated or revoked: the next call gets a new one.
-                TOKEN.with(|t| *t.borrow_mut() = None);
-            }
+            forget_refused(status);
             if done(status) {
                 Ok(())
             } else {
@@ -96,6 +92,44 @@ impl Auth0 {
         }
         .await;
         result.inspect_err(|e| console_error!("account service: {e}"))
+    }
+
+    /// Reads `url`; `None` when Auth0 has nothing there. What went wrong is
+    /// logged without the address, which holds an account ID or an email.
+    async fn read<T: DeserializeOwned>(&self, url: &str) -> Result<Option<T>, String> {
+        let result = async {
+            let token = self.token().await?;
+            let mut response = send(url, Method::Get, Some(&token), None).await?;
+            let status = response.status_code();
+            forget_refused(status);
+            match status {
+                200 => match response.json().await {
+                    Ok(answer) => Ok(Some(answer)),
+                    Err(_) => Err("Auth0 lookup: not what was expected".to_owned()),
+                },
+                404 => Ok(None),
+                _ => Err(format!("Auth0 lookup: {status}")),
+            }
+        }
+        .await;
+        result.inspect_err(|e| console_error!("account service: {e}"))
+    }
+}
+
+/// This isolate's token, while it still works.
+fn cached() -> Option<String> {
+    let now = worker::Date::now().as_millis();
+    let cached = TOKEN.with(|t| t.borrow().clone());
+    cached
+        .filter(|(_, until)| now < *until)
+        .map(|(token, _)| token)
+}
+
+/// Drops a token that was rotated or revoked (401), or bought before the
+/// key got a new permission (403), so the next call buys another.
+fn forget_refused(status: u16) {
+    if matches!(status, 401 | 403) {
+        TOKEN.with(|t| *t.borrow_mut() = None);
     }
 }
 
@@ -107,6 +141,25 @@ impl Vendor for Auth0 {
 
     async fn delete(&self, sub: &str) -> Result<(), String> {
         self.call("delete", sub, Method::Delete, None).await
+    }
+
+    async fn user(&self, sub: &str) -> Result<Option<User>, String> {
+        self.read(&email_url(&self.domain, sub)).await
+    }
+
+    async fn users_with(&self, email: &str) -> Result<Vec<User>, String> {
+        let users = self.read(&users_with_url(&self.domain, email)).await?;
+        Ok(users.unwrap_or_default())
+    }
+
+    fn has_token(&self) -> bool {
+        cached().is_some()
+    }
+
+    async fn wait(&self, ms: u64) {
+        if ms > 0 {
+            Delay::from(Duration::from_millis(ms)).await;
+        }
     }
 }
 

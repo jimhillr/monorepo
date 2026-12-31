@@ -3,6 +3,7 @@
 //! only with the `stand-in` feature, never deployed.
 
 use auth_sdk_account::product::{Account, OwnedTables, route};
+use auth_sdk_account::wire::Why;
 use auth_sdk_token_check::Policy;
 use product_db::{Insert, ProductDb, Select, Table};
 use serde::Deserialize;
@@ -77,6 +78,15 @@ async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
                 .value("sub", user.sub);
             db.write(&[note.into()]).await.map_err(failed)?;
             Response::ok("kept")
+        }
+        // Lookups, by an ID or an address in the body.
+        ("/email", Method::Post) => {
+            let found = account.email_of(&req.text().await?, Why::Notice).await?;
+            Response::ok(found.unwrap_or_else(|| "nothing".to_owned()))
+        }
+        ("/account", Method::Post) => {
+            let found = account.account_with(&req.text().await?).await?;
+            Response::ok(found.unwrap_or_else(|| "nothing".to_owned()))
         }
         _ => Response::error("not found", 404),
     }

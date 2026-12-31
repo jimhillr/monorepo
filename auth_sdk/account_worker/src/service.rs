@@ -21,15 +21,21 @@
 
 mod advance;
 mod ask;
+mod lookup;
 mod record;
 mod stuck;
 #[cfg(test)]
 mod tests;
+mod turns;
 
 pub use advance::Swept;
 pub use ask::AskError;
+pub use lookup::Looked;
 pub use record::{ACCOUNTS, ANSWERS, Phase, Row};
 pub use stuck::{STUCK_LIMIT, STUCK_MS};
+pub use turns::{
+    APART_MS, LONGEST_WAIT_MS, LOOKUPS, LOOKUPS_PER_DAY, LookupError, TOKENS_PER_DAY, TURNS,
+};
 
 use auth_sdk_account::wire::{Applied, Current};
 use product_db::{Error, Select, Write};

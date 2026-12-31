@@ -128,3 +128,58 @@ pub struct WaitingOn {
     pub name: String,
     pub accounts: usize,
 }
+
+/// Looks up an account's email: a product's Worker `POST`s an [`EmailOf`]
+/// to `/v1/<product>/email` on the account service.
+pub const EMAIL_LOOKUP: &str = "email";
+
+/// Looks up the account behind an email: an [`AccountWith`] to
+/// `/v1/<product>/account`.
+pub const ACCOUNT_LOOKUP: &str = "account";
+
+/// Why a product needs somebody's email.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Why {
+    /// To send them a notice now.
+    Notice,
+    /// Somebody who gave them access pressed **Show current email**.
+    Check,
+}
+
+impl Why {
+    /// As it is sent and counted.
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Notice => "notice",
+            Self::Check => "check",
+        }
+    }
+}
+
+/// Whose email, and why.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EmailOf {
+    pub sub: String,
+    pub why: Why,
+}
+
+/// The confirmed email, or nothing. What holds an address has no `Debug`,
+/// so it can't be logged by mistake.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EmailFound {
+    pub email: Option<String>,
+}
+
+/// An email as somebody typed it.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AccountWith {
+    pub email: String,
+}
+
+/// The account with that confirmed email, or nothing.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AccountFound {
+    pub sub: Option<String>,
+}

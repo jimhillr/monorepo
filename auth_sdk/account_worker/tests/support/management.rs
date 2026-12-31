@@ -54,7 +54,7 @@ fn answer(mut stream: TcpStream, calls: &Mutex<Vec<String>>) -> Result<()> {
                 .unwrap_or_else(PoisonError::into_inner)
                 .push(call);
         }
-        ("200 OK", "{}")
+        ("200 OK", read_user(line))
     } else {
         ("401 Unauthorized", "{}")
     };
@@ -62,6 +62,25 @@ fn answer(mut stream: TcpStream, calls: &Mutex<Vec<String>>) -> Result<()> {
     let head = format!("HTTP/1.1 {status}\r\nContent-Length: {length}\r\nConnection: close");
     stream.write_all(format!("{head}\r\n\r\n{body}").as_bytes())?;
     Ok(())
+}
+
+/// Cleo and Bob, for lookups that ask for exactly the fields they use.
+fn read_user(line: &str) -> &'static str {
+    let fields = "email,email_verified,blocked&include_fields=true";
+    let by_id = |name: &str| format!("GET /api/v2/users/test%7C{name}?fields={fields} ");
+    let cleo =
+        format!("GET /api/v2/users-by-email?fields=user_id,{fields}&email=cleo%40test%2Einvalid ");
+    if line.starts_with(&by_id("cleo")) {
+        r#"{"email":"cleo@test.invalid","email_verified":true}"#
+    } else if line.starts_with(&by_id("bob")) {
+        r#"{"email":"bob@test.invalid","email_verified":true}"#
+    } else if line.starts_with(&cleo) {
+        r#"[{"user_id":"test|cleo","email":"cleo@test.invalid","email_verified":true}]"#
+    } else if line.starts_with("GET /api/v2/users-by-email?") {
+        "[]"
+    } else {
+        "{}"
+    }
 }
 
 /// The whole request, head and body.

@@ -5,6 +5,8 @@
 //! Either way its Worker mounts `worker::route`, and refuses every
 //! signed-in call of an account that is closed ([`OwnedTables::closed`]).
 
+#[cfg(target_arch = "wasm32")]
+mod lookup;
 mod owned;
 #[cfg(target_arch = "wasm32")]
 mod route;

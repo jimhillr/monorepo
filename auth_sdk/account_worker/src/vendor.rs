@@ -1,8 +1,34 @@
-//! What the service asks of Auth0's Management API: block a user, and
-//! delete them. The requests are built here so they are tested natively;
+//! What the service asks of Auth0's Management API: block a user, delete
+//! them, and look up an email or the account behind one. The requests are built here so they are tested natively;
 //! the Worker glue sends them.
 
-/// Blocks and deletes sign-ins.
+use serde::Deserialize;
+
+/// What a lookup asks Auth0 for, and nothing more. It holds an address, so
+/// it has no `Debug`.
+#[derive(Clone, Deserialize)]
+pub struct User {
+    /// Asked for only when looking up by email.
+    #[serde(default)]
+    pub user_id: Option<String>,
+    #[serde(default)]
+    pub email: Option<String>,
+    #[serde(default)]
+    pub email_verified: bool,
+    /// Auth0 leaves it out until somebody has been blocked once.
+    #[serde(default)]
+    pub blocked: bool,
+}
+
+impl User {
+    /// The email of somebody who confirmed it and can sign in.
+    #[must_use]
+    pub fn confirmed_email(self) -> Option<String> {
+        self.email.filter(|_| self.email_verified && !self.blocked)
+    }
+}
+
+/// Blocks, deletes and looks up sign-ins.
 #[allow(async_fn_in_trait)] // Workers run on one thread.
 pub trait Vendor {
     /// Stops `sub` signing in.
@@ -18,21 +44,62 @@ pub trait Vendor {
     ///
     /// As [`Vendor::block`].
     async fn delete(&self, sub: &str) -> Result<(), String>;
+
+    /// Looks `sub` up; `None` when there is no such user.
+    ///
+    /// # Errors
+    ///
+    /// As [`Vendor::block`].
+    async fn user(&self, sub: &str) -> Result<Option<User>, String>;
+
+    /// Everybody whose email is `email`, which is in lower case.
+    ///
+    /// # Errors
+    ///
+    /// Why it couldn't, with no address in it.
+    async fn users_with(&self, email: &str) -> Result<Vec<User>, String>;
+
+    /// Whether the next call needs no new token.
+    fn has_token(&self) -> bool;
+
+    /// Waits `ms`, to space the calls.
+    async fn wait(&self, ms: u64);
 }
 
 /// The address of one user in the tenant whose own domain is `domain`.
 #[must_use]
 pub fn user_url(domain: &str, sub: &str) -> String {
+    format!("{}/api/v2/users/{}", base(domain), escaped(sub))
+}
+
+/// Where one user's email is, asking only for what a lookup needs.
+#[must_use]
+pub fn email_url(domain: &str, sub: &str) -> String {
+    let user = user_url(domain, sub);
+    format!("{user}?fields=email,email_verified,blocked&include_fields=true")
+}
+
+/// Where the users with an email are, asking only for what a lookup needs.
+#[must_use]
+pub fn users_with_url(domain: &str, email: &str) -> String {
+    let base = base(domain);
+    let fields = "fields=user_id,email,email_verified,blocked&include_fields=true";
+    let email = escaped(email);
+    format!("{base}/api/v2/users-by-email?{fields}&email={email}")
+}
+
+/// `text` with everything but letters, digits, `-` and `_` escaped.
+fn escaped(text: &str) -> String {
     use std::fmt::Write as _;
-    let mut url = format!("{}/api/v2/users/", base(domain));
-    for byte in sub.bytes() {
+    let mut out = String::new();
+    for byte in text.bytes() {
         if byte.is_ascii_alphanumeric() || b"-_".contains(&byte) {
-            url.push(char::from(byte));
+            out.push(char::from(byte));
         } else {
-            let _ = write!(url, "%{byte:02X}");
+            let _ = write!(out, "%{byte:02X}");
         }
     }
-    url
+    out
 }
 
 /// Where the service gets its Management API token.
@@ -78,6 +145,21 @@ mod tests {
         assert_eq!(
             user_url("t.auth0.com", "../x?y#z"),
             "https://t.auth0.com/api/v2/users/%2E%2E%2Fx%3Fy%23z"
+        );
+    }
+
+    #[test]
+    fn lookups_ask_only_for_what_they_use() {
+        assert_eq!(
+            email_url("t.auth0.com", "auth0|a1"),
+            "https://t.auth0.com/api/v2/users/auth0%7Ca1\
+             ?fields=email,email_verified,blocked&include_fields=true"
+        );
+        assert_eq!(
+            users_with_url("t.auth0.com", "a+b&c@example.com"),
+            "https://t.auth0.com/api/v2/users-by-email\
+             ?fields=user_id,email,email_verified,blocked&include_fields=true\
+             &email=a%2Bb%26c%40example%2Ecom"
         );
     }
 

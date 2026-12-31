@@ -15,14 +15,14 @@ kind = "worker"
 worker = "jhr-sv-p1-aa57ecnj"
 access = "none"
 data = "private"
-notes = "The account service (account_worker/, decision 0008), jhr-sv-p1-aa57ecnj: workers_dev = false, preview_urls = false and no route, so only product Workers and pane, with a service binding, reach it, and an hourly cron. Pane reads GET /v1/stuck, which any bound Worker may: how many accounts have waited more than a day and which product or Auth0 they wait on, never an account ID or its hash. Keeps which accounts are being deleted in its own D1 database, and calls Auth0's Management API. RS256 and TLS to Auth0 are classical-only because Auth0 offers no post-quantum option."
+notes = "The account service (account_worker/, decision 0008), jhr-sv-p1-aa57ecnj: workers_dev = false, preview_urls = false and no route, so only product Workers and pane, with a service binding, reach it, and an hourly cron. Pane reads GET /v1/stuck, which any bound Worker may: how many accounts have waited more than a day and which product or Auth0 they wait on, never an account ID or its hash. A registered product may also look up one account's confirmed email, or the account behind an email (AUTH-T23). Keeps which accounts are being deleted in its own D1 database, and calls Auth0's Management API. RS256 and TLS to Auth0 are classical-only because Auth0 offers no post-quantum option."
 
 # The account service's Auth0 key (standards/docs/runbooks/auth0-account-service.md).
 [[secret]]
 name = "AUTH0_ACCOUNT_CLIENT_SECRET"
 where = "github"
 used_by = ["mise-projects.yml deploy step of auth_sdk/account_worker, which puts it into that Worker's secrets"]
-scope = "Auth0 Management API: update:users and delete:users on our one tenant, nothing else"
+scope = "Auth0 Management API: update:users, delete:users and read:users on our one tenant, nothing else"
 setting = "rotate-infra-mint-quarterly"
 
 [[threat]]
@@ -120,8 +120,8 @@ mitigation = "The account service checks the person's own access token (RS256, i
 id = "AUTH-T16"
 stride = "elevation-of-privilege"
 surface = "account-service"
-what = "The account service's Auth0 key leaks or is misused: update:users can change any user's email or password, and delete:users can remove anyone."
-mitigation = "Auth0 has no narrower scope that blocks a user. One Worker holds the key, with no public address (workers_dev and preview_urls off, no route), and its code makes two calls only: PATCH {blocked: true} and DELETE, on a percent-encoded user ID that came from a verified token (src/vendor.rs). Infra Mint makes the key after Jim approves, hands it to this Worker's deploy only, and rotates it each quarter (standards/docs/runbooks/auth0-account-service.md). It is never in git, OpenTofu state or a log. The tokens it buys last a day at most and stay in the Worker's memory."
+what = "The account service's Auth0 key leaks or is misused: update:users can change any user's email or password, delete:users can remove anyone, and read:users can list everyone's email."
+mitigation = "Auth0 has no narrower scope that blocks or reads one user. One Worker holds the key, with no public address (workers_dev and preview_urls off, no route), and its code makes four calls only: PATCH {blocked: true} and DELETE, on a percent-encoded user ID that came from a verified token, and two lookups of one person that ask for nothing but the fields they use (src/vendor.rs, AUTH-T23). Infra Mint makes the key after Jim approves, hands it to this Worker's deploy only, and rotates it each quarter (standards/docs/runbooks/auth0-account-service.md). It is never in git, OpenTofu state or a log. The tokens it buys last a day at most and stay in the Worker's memory."
 
 [[threat]]
 id = "AUTH-T17"

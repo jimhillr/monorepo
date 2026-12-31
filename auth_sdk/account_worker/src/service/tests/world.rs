@@ -10,8 +10,8 @@ use rusqlite::types::Value as Sql;
 use rusqlite::{Connection, params_from_iter};
 use serde::de::DeserializeOwned;
 
-use crate::service::{ACCOUNTS, ANSWERS, AskError, Db, Products, Service, Swept};
-use crate::vendor::Vendor;
+use crate::service::{ACCOUNTS, ANSWERS, AskError, Db, LOOKUPS, Products, Service, Swept, TURNS};
+use crate::vendor::{User, Vendor};
 
 pub const HOUR: u64 = 60 * 60 * 1000;
 pub const DAY: u64 = 24 * HOUR;
@@ -27,12 +27,16 @@ pub struct World {
     pub down: RefCell<BTreeSet<&'static str>>,
     /// What Auth0 was told, in order, between the products' erasures.
     pub log: RefCell<Vec<String>>,
+    /// Everybody Auth0 knows.
+    pub users: RefCell<Vec<User>>,
+    /// Whether this Worker already holds an Auth0 token.
+    pub token: Cell<bool>,
 }
 
 impl World {
     pub fn new() -> Self {
         let db = Connection::open_in_memory().unwrap();
-        db.execute_batch(&migration(&[&ACCOUNTS, &ANSWERS]).unwrap())
+        db.execute_batch(&migration(&[&ACCOUNTS, &ANSWERS, &LOOKUPS, &TURNS]).unwrap())
             .unwrap();
         Self {
             db: RefCell::new(db),
@@ -40,10 +44,12 @@ impl World {
             applied: RefCell::default(),
             down: RefCell::default(),
             log: RefCell::default(),
+            users: RefCell::default(),
+            token: Cell::new(true),
         }
     }
 
-    fn service(&self) -> Service<'_, Self, Self, Self> {
+    pub fn service(&self) -> Service<'_, Self, Self, Self> {
         Service {
             db: self,
             vendor: self,
@@ -102,6 +108,14 @@ impl World {
         .unwrap()
     }
 
+    /// Every cell of the tables lookups write, as text.
+    pub fn lookup_rows(&self) -> String {
+        let query = "SELECT group_concat(day || ' ' || product || ' ' || reason || ' ' || n) \
+                     || ' ' || (SELECT group_concat(n || ' ' || at) FROM turns) FROM lookups";
+        let db = self.db.borrow();
+        db.query_row(query, [], |r| r.get(0)).unwrap()
+    }
+
     fn is_down(&self, who: &str) -> Result<(), String> {
         if self.down.borrow().contains(who) {
             return Err(format!("{who} is down"));
@@ -138,6 +152,28 @@ impl Vendor for World {
         self.is_down("auth0")?;
         self.log.borrow_mut().push(format!("delete {sub}"));
         Ok(())
+    }
+
+    async fn user(&self, sub: &str) -> Result<Option<User>, String> {
+        self.is_down("auth0")?;
+        self.log.borrow_mut().push("read a user".to_owned());
+        let is_them = |u: &&User| u.user_id.as_deref() == Some(sub);
+        Ok(self.users.borrow().iter().find(is_them).cloned())
+    }
+
+    async fn users_with(&self, email: &str) -> Result<Vec<User>, String> {
+        self.is_down("auth0")?;
+        self.log.borrow_mut().push("read by email".to_owned());
+        let has_it = |u: &&User| u.email.as_deref() == Some(email);
+        Ok(self.users.borrow().iter().filter(has_it).cloned().collect())
+    }
+
+    fn has_token(&self) -> bool {
+        self.token.get()
+    }
+
+    async fn wait(&self, ms: u64) {
+        self.log.borrow_mut().push(format!("wait {ms}"));
     }
 }
 

@@ -149,3 +149,16 @@ the sign-in flows still need theirs
   table holds an email after an approval, or after the first admin gets
   in. Blue Eel, which had real people first, follows in its own steps
   ([to-do](../../sparkhill/issues/blue-eel-emails-1-add.md)).
+
+## AUTH-012: A product can ask for an account's current email, and learns nothing else
+
+- Priority: must
+- Why: a product that can ask doesn't have to keep a copy that goes stale
+  ([standards decision 0056](../../standards/docs/decisions/0056-account-ids-not-emails.md)
+  items 5 to 7).
+- Accept: a registered product gets the confirmed email of an account ID,
+  or the account ID for an email somebody typed; it gets the same nothing
+  when the account is unknown, unconfirmed, blocked or being deleted; when
+  Auth0 is down or a daily limit is reached it gets an error, never a
+  nothing; the account service keeps and logs only counts by product and
+  reason.

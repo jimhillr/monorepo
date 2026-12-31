@@ -1,6 +1,6 @@
 [package]
 name = "auth_sdk_account_worker"
-description = "The account service: carries out Delete my account across every product, and is the only holder of the Auth0 key that can block and delete a user (decision 0008)"
+description = "The account service: carries out Delete my account across every product, looks up an account's email for a product, and is the only holder of the Auth0 key that can block, delete and read a user (decision 0008)"
 version = "0.1.0"
 edition = "2024"
 publish = false

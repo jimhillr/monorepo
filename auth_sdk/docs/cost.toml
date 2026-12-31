@@ -1,7 +1,7 @@
 # auth_sdk: cost analysis. Format and rules: standards/docs/cost.md
-reviewed = "2026-12-23"
-summary = "Rust library for sign-in flows, which calls no service itself (the apps that use it list Auth0), and the private account service that carries out Delete my account. $0 a month."
-notes = "The account service (account_worker/, decision 0008) runs only when somebody deletes or keeps an account, and once an hour. No product is registered yet, so for now only the hourly run."
+reviewed = "2026-12-30"
+summary = "Rust library for sign-in flows, which calls no service itself (the apps that use it list Auth0), and the private account service that carries out Delete my account and looks up emails for products. $0 a month."
+notes = "The account service (account_worker/, decision 0008) runs when somebody deletes or keeps an account, when a product looks up an email (at most 200 a day for each product, src/service/turns.rs), and once an hour. Blue Eel is the one product so far, and doesn't look anything up yet."
 
 [[service]]
 blip = "Cloudflare Workers"
@@ -10,8 +10,8 @@ why = "The account service, jhr-sv-p1-aa57ecnj: private, reached over service bi
 [service.usage]
 workers = 1
 cron_triggers = 1
-# 24 cron runs, one read for each load of pane's lights, and a few calls for each person who deletes or keeps an account.
-workers_requests_per_day = 100
+# 24 cron runs, one read for each load of pane's lights, a few calls for each person who deletes or keeps an account, and up to 200 lookups by the one product.
+workers_requests_per_day = 300
 
 [[service]]
 blip = "Cloudflare D1"
@@ -20,12 +20,13 @@ why = "The account service's own database, jhr-db-p1-ay1mg3fm: one small row per
 [service.usage]
 d1_databases = 1
 # The hourly run and pane's count read the due rows by index; a delete
-# reads a handful.
-d1_rows_read_per_day = 500
-# About 20 rows for one account from delete to erased, at most a few a day.
-d1_rows_written_per_day = 100
+# reads a handful, and a lookup about 10.
+d1_rows_read_per_day = 2500
+# About 20 rows for one account from delete to erased, at most a few a day, and
+# about 5 for a lookup.
+d1_rows_written_per_day = 1100
 
 [[service]]
 blip = "Auth0"
 plan = "free"
-why = "One Machine to Machine app for the Management API: two calls and at most one token for each account erased."
+why = "One Machine to Machine app for the Management API: two calls and at most one token for each account erased, and one call for each lookup. Lookups buy at most 20 tokens a day (620 a month) of the tenant's 1,000 a month, so they can't stop deletions or Infra's runs."

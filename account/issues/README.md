@@ -14,6 +14,7 @@ Databases refer to people by account ID, and an email lives only on an
 open request or invitation:
 [standards decision 0056](../../standards/docs/decisions/0056-account-ids-not-emails.md).
 The library part is in `product_db/issues/`, the check in
-`chores/issues/`, the lookup is here, the shared roles library is in
+`chores/issues/`, the lookup is done
+([how to use it](../../auth_sdk/account/README.md#looking-up-an-email)), the shared roles library is in
 `auth_sdk/issues/`, and Blue Eel's three steps are in
 `sparkhill/issues/`.

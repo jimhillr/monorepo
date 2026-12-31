@@ -29,7 +29,7 @@ find the wrong person. Why, and how each case works, is in
 | PID-103 | When a request or invitation closes, the same write erases its email and name. What remains names people by account ID. Every one has an end date, 30 days at most. | `product_db` and its tests | Open |
 | PID-104 | When an account's email changes, its open requests are deleted. | Tests | Open: [account 0001](../../account/docs/decisions/0001-change-your-account-email.md) |
 | PID-105 | A form that asks for something says who will see the person's name and email. The page that shows them says when they were given. | Review; tests | The roles library does (AUTH-011); Blue Eel's own forms are open |
-| PID-106 | Mail to an account holder looks the address up as it is sent, and doesn't keep it. | Review; tests | Open: [the lookup](../../account/issues/contact-lookup.md) |
+| PID-106 | Mail to an account holder looks the address up as it is sent, and doesn't keep it. | Review; tests | [The lookup](../../auth_sdk/account/README.md#looking-up-an-email) is there; Blue Eel is open: [its steps](../../sparkhill/issues/blue-eel-emails-1-add.md) |
 | PID-107 | A list of people who have access shows a label. It never keeps an email for show. | Review; tests | The roles library does (AUTH-011); Blue Eel is open: [its steps](../../sparkhill/issues/blue-eel-emails-1-add.md) |
 | PID-108 | An invitation to an email is accepted only by an account whose confirmed email matches. It then holds the account ID, and the email is erased. | Review; tests | Open |
 
