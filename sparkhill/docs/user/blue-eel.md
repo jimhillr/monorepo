@@ -760,13 +760,20 @@ look after, and do anything with it, without asking anyone:
 
 Blue Eel deletes on its own what it no longer needs: a share when it
 ends, a request nobody answered after 14 days, and the history after
-three years. It never deletes your account or a learner because you
-haven't signed in for a while: they stay until you delete them.
+three years. 
+If nobody opens your account for three years, Blue Eel deletes it, with
+every learner only you look after, for good. It emails you at least 90 days
+before, with the last day to come back. Using the account once keeps
+everything for another three years: signing in, starting a learner's
+practice, or an educator starting practice for a learner only you look
+after. A learner with another guardian stays with
+them. If the email can't be sent, nothing is deleted.
 
 Once its emails are turned on, Blue Eel will email you, from
 `blue-eel@jimhillr.com`, when a share of your
 learner waits for an answer, starts, is renewed or stopped by someone
-else, or ends in 14 days, and when the other guardian deletes a learner.
+else, or ends in 14 days, when the other guardian deletes a learner, and before
+an account nobody opened is deleted.
 Replies to these emails aren't read.
 
 Blue Eel's backups keep copies for up to a year. If one is ever

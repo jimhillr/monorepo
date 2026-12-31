@@ -338,7 +338,11 @@ async fn start<D: Db>(db: &D, req: Request<'_>, learner: &str, minutes: u16) -> 
         req.now,
     );
     match db.write(&[row]).await {
-        Ok(()) => running(db, req, learner, ends_at).await,
+        Ok(()) => {
+            // A page left open for days starts one without signing in again.
+            let _ = crate::retention::signed_in(db, req.sub, None, req.now).await;
+            running(db, req, learner, ends_at).await
+        }
         Err(error) => not_saved(&error),
     }
 }

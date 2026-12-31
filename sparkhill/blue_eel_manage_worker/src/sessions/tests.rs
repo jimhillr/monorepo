@@ -196,3 +196,22 @@ fn only_the_offered_lengths_and_verified_guardians() {
     assert!(db.count("blue_eel_learner_history") > 0);
     assert!(!db.events().iter().any(|row| row.contains("Robin")));
 }
+
+#[test]
+fn starting_a_session_counts_as_opening_the_account() {
+    let db = Sqlite::new();
+    let robin = guardian_with_learner(&db, PAT, 1);
+    db.batch(&format!(
+        "INSERT INTO blue_eel_adult_seen (sub, email, seen_at, opened_at, warned_at)
+           VALUES ('{PAT}', 'pat@example.com', 5, 5, 6)"
+    ));
+    let opened =
+        |db: &Sqlite| db.query_i64("SELECT opened_at FROM blue_eel_adult_seen WHERE warned_at = 0");
+    assert_eq!(act(&db, PAT, &start(&robin, 15), NOW).status, 200);
+    assert_eq!(opened(&db), i64::try_from(NOW).unwrap());
+    assert!(db.dump("blue_eel_adult_seen").contains("pat@example.com"));
+    // Somebody refused a session didn't open anybody's account.
+    let later = NOW + 9 * 86_400;
+    assert_eq!(act(&db, SAM, &start(&robin, 15), later).status, 403);
+    assert_eq!(opened(&db), i64::try_from(NOW).unwrap());
+}

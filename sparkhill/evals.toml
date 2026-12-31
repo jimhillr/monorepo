@@ -2062,12 +2062,36 @@ kind = "cargo"
 filter = "deleting_a_learner_deletes_every_row_and_ends_their_session_at_once"
 
 [[eval]]
-id = "guardian-never-deleted-for-being-away"
+id = "guardian-account-nobody-opens-is-deleted"
 requirement = "SPRK-033"
 stages = ["ci"]
 kind = "cargo"
-filter = "nobody_is_deleted_or_warned_for_not_signing_in"
-description = "With guardian emails on, a guardian away for years keeps their account and learners and gets no warning."
+filter = "an_account_nobody_opens_for_three_years_is_deleted_after_its_email"
+description = "An account nobody opens gets one email, stays past the day it names, and is then deleted with every row about it and its learner; a restore deletes it again."
+
+[[eval]]
+id = "guardian-never-deleted-without-an-email"
+requirement = "SPRK-033"
+stages = ["ci"]
+kind = "cargo"
+filter = "an_email_that_never_went_out_deletes_nobody"
+description = "With guardian emails off, or every send refused, nobody is deleted however long they are away, and the first email that goes out gives the full time."
+
+[[eval]]
+id = "guardian-visit-keeps-the-account"
+requirement = "SPRK-033"
+stages = ["ci"]
+kind = "cargo"
+filter = "signing_in_after_the_email_keeps_the_account_for_three_more_years"
+description = "A guardian who signs in after the email keeps the account and learners, and is emailed again before any later delete."
+
+[[eval]]
+id = "guardian-educator-session-keeps-the-account"
+requirement = "SPRK-033"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_learner_session_an_educator_starts_counts_for_their_only_guardian"
+description = "An educator starting practice for a learner only one guardian looks after counts as opening that guardian's account."
 
 [[eval]]
 id = "guardian-sign-in-keeps-the-email-current"

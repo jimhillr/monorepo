@@ -175,9 +175,14 @@ pub async fn answer<S: AccessStore, D: Db>(
     }
     if let Some(adult) = adult.filter(|a| a.blocked == 0) {
         // Every sign-in asks this route, so it keeps the email their notices
-        // go to current. A persona's sample account isn't one.
-        if !crate::persona::is_sample_sub(&user.sub) {
-            crate::retention::signed_in(db, &user.sub, user.email.as_deref(), now).await;
+        // go to current, and it keeps their account from being deleted as one
+        // nobody opens. A persona's sample account isn't one.
+        if !crate::persona::is_sample_sub(&user.sub)
+            && crate::retention::signed_in(db, &user.sub, user.email.as_deref(), now)
+                .await
+                .is_err()
+        {
+            return ApiResponse::error(503, UNREADABLE);
         }
         if adult.guardian != 0 {
             roles.push(Role::Guardian);
@@ -326,6 +331,25 @@ mod tests {
             account("auth0|teach", &access, &db).roles,
             vec![Role::Educator]
         );
+    }
+
+    #[test]
+    fn somebody_warned_is_not_told_all_is_well_when_their_visit_is_not_kept() {
+        let access = load(ADMIN, MemoryStore::with_emails()).unwrap();
+        let db = Sqlite::new();
+        confirm(&db, "auth0|pat", "guardian", 1980);
+        db.batch(
+            "INSERT INTO blue_eel_adult_seen (sub, email, seen_at, opened_at, warned_at)
+               VALUES ('auth0|pat', 'pat@example.com', 5, 5, 6);
+             CREATE TRIGGER full BEFORE UPDATE ON blue_eel_adult_seen
+             BEGIN SELECT RAISE(ABORT, 'full'); END;",
+        );
+        let me = || run(answer(&user("auth0|pat"), &access, Some(&db), NOW)).status;
+        assert_eq!(me(), 503);
+        db.batch("DROP TRIGGER full");
+        assert_eq!(me(), 200);
+        let kept = "SELECT opened_at FROM blue_eel_adult_seen WHERE warned_at = 0";
+        assert_eq!(db.query_i64(kept), i64::try_from(NOW).unwrap());
     }
 
     #[test]

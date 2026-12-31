@@ -7,7 +7,7 @@ password resets) that Auth0 sends through Cloudflare Email Service from
 ([runbook](runbooks/auth0-email-provider.md),
 [`email_sending.rs`](../../infra/src/stacks/email_sending.rs)), and
 Blue Eel's guardian emails (a share waiting, started, renewed, ended or
-ending, a learner deleted) that Blue Eel's API
+ending, a learner deleted, an account about to be deleted) that Blue Eel's API
 Worker sends through the same service from `blue-eel@jimhillr.com`
 ([`retention/mail.rs`](../../sparkhill/blue_eel_manage_worker/src/retention/mail.rs)).
 

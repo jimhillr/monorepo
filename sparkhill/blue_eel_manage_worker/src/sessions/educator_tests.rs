@@ -101,6 +101,9 @@ fn practiced(db: &Sqlite) -> String {
 fn an_educator_starts_a_session_and_the_guardian_sees_what_they_saw() {
     let db = Sqlite::new();
     let robin = practiced(&db);
+    // Tea opened their own account by it. Pat's is the sweep's to see
+    // (src/retention/unopened.rs).
+    assert!(db.dump("blue_eel_adult_seen").contains(TEA));
     // Tea opens the learner's progress.
     let grant = crate::grants::grant_id(&robin, TEA);
     let (status, body) = grants(&db, TEA, &GrantsAction::Open { grant }, NOW + 6);

@@ -62,10 +62,11 @@ trust, privacy and safety first).
       guardians and educators?
    5. Are the retention periods in decision 0006 item 8 acceptable, and
       what written retention policy and security program does the 2025
-      COPPA amendment need from us? Since 2026-12-27 Blue Eel no longer
-      deletes an account, or its learners, after 24 months without a
-      sign-in: they stay until the guardian deletes them. Is that
-      acceptable, or is a limit needed, and how long?
+      COPPA amendment need from us? Since 2026-12-30 Blue Eel
+      deletes an account nobody opens for three years, with the learners
+      only that guardian looks after, at least 92 days after an email. One
+      whose email can't be sent is kept. Are three years short enough, and
+      what should happen to an account we can't email?
    6. Since 2026-12-30 a teacher sees a child only through a grant the
       child's own guardian approved and signed for, and Blue Eel has no
       school accounts. Is a guardian's signed form enough for practice on

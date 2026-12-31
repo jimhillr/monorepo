@@ -23,7 +23,7 @@ pub fn guardian_page() -> GuardianPage {
 /// The shares of an adult nobody shares a learner with.
 pub fn no_grants() -> GrantsPage {
     GrantsPage {
-        notice: 15,
+        notice: 16,
         waiting: Vec::new(),
         given: Vec::new(),
         held: Vec::new(),

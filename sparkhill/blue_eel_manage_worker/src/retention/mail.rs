@@ -1,7 +1,8 @@
 //! Guardian emails (sparkhill decision 0006 items 5 and 8, rights phase
 //! 4): a request to share waiting for a guardian, each share that starts,
-//! is renewed or ends, a learner deleted by their other guardian, and a
-//! share ending in 14 days.
+//! is renewed or ends, a learner deleted by their other guardian, a share
+//! ending in 14 days, and an account nobody opened, before it is deleted
+//! ([`super::unopened`]).
 //!
 //! Each notice is a row in the outbox, written in the same batch as the
 //! change it tells about, so a change that wasn't kept sends nothing. The
@@ -10,13 +11,14 @@
 //! sign-in email on 2026-12-15) and deletes each row; the guardian's
 //! email is read only then, from [`super::tables::SEEN`]. While
 //! `GUARDIAN_MAIL` is off nothing is sent, and what waits is dropped
-//! after 7 days.
+//! after 7 days. The email before a delete counts only once it was accepted
+//! for sending.
 
 use product_db::{Delete, Insert, Op, Order, Select, Write};
 use serde::Deserialize;
 
 use super::tables::{MAIL_DAYS, OUTBOX, SEEN};
-use super::{DAY, date};
+use super::{DAY, date, unopened};
 use crate::feedback::check::id as row_id;
 use crate::feedback::store::FeedbackDb as Db;
 use crate::guardians::tables::LEARNERS;
@@ -59,16 +61,20 @@ pub enum Notice {
     LearnerDeleted,
     /// A share ends in 14 days.
     Ending,
+    /// Nobody opened the account for almost three years: it is deleted
+    /// unless they sign in.
+    Unopened,
 }
 
 impl Notice {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::Requested,
         Self::Shared,
         Self::Renewed,
         Self::Ended,
         Self::LearnerDeleted,
         Self::Ending,
+        Self::Unopened,
     ];
 
     #[must_use]
@@ -80,6 +86,7 @@ impl Notice {
             Self::Ended => "ended",
             Self::LearnerDeleted => "learner_deleted",
             Self::Ending => "ending",
+            Self::Unopened => "unopened",
         }
     }
 
@@ -121,6 +128,14 @@ struct NicknameRow {
 #[derive(Debug, Deserialize)]
 struct EmailRow {
     email: String,
+    seen_at: i64,
+    opened_at: i64,
+}
+
+#[derive(Debug, Deserialize)]
+struct WaitingRow {
+    #[allow(dead_code)] // Only whether there is one matters.
+    mail_id: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -165,6 +180,24 @@ pub fn queue_to(to: &str, nickname: &str, about: About<'_>, now: u64) -> Write {
         .value("until_at", at(about.until))
         .value("made_at", at(now))
         .into()
+}
+
+/// Whether the email before a delete already waits to be sent to `sub`.
+///
+/// # Errors
+///
+/// The database's error.
+pub async fn warning_waits<D: Db>(db: &D, sub: &str) -> Result<bool, product_db::Error> {
+    let rows: Vec<WaitingRow> = db
+        .all(
+            &Select::all(&OUTBOX)
+                .columns(&["mail_id"])
+                .filter("to_sub", Op::Eq, sub)
+                .filter("notice", Op::Eq, Notice::Unopened.name())
+                .limit(1),
+        )
+        .await?;
+    Ok(!rows.is_empty())
 }
 
 /// The outbox rows telling each guardian of `about.learner` but `except`.
@@ -261,6 +294,15 @@ pub fn compose(row: &OutboxRow, email: &str) -> Option<Mail> {
                  simply ends."
             ),
         ),
+        Notice::Unopened => (
+            format!("Blue Eel: sign in by {until} to keep your account"),
+            format!(
+                "Nobody has opened your Blue Eel account for almost three years. If nobody \
+                 does by {until}, Blue Eel deletes it, with every learner only you look \
+                 after, for good. To keep everything, sign in to Blue Eel once by then. Your \
+                 jimhillr account, which you sign in with, isn't deleted."
+            ),
+        ),
     };
     let text = format!(
         "{body}\n\nBlue Eel: {SITE}\nWhat Blue Eel keeps and for how long: {SITE}/privacy\n\n\
@@ -293,7 +335,9 @@ pub struct Drained {
 
 /// Sends what waits in the outbox, oldest first, within today's cap,
 /// deleting each row sent or unsendable. A send that fails stays for the
-/// next run.
+/// next run. The email before a delete is dropped if they opened the account
+/// while it waited, and names a day at least [`unopened::WARNED_FOR`] away
+/// however late it goes; once sent, it is recorded.
 ///
 /// # Errors
 ///
@@ -327,19 +371,26 @@ pub async fn drain<D: Db, S: Sender>(
         )
         .await?;
     let mut writes: Vec<Write> = Vec::new();
-    for row in rows {
+    for mut row in rows {
+        let warning = row.notice == Notice::Unopened.name();
         let to = db
             .all::<EmailRow>(
                 &Select::all(&SEEN)
-                    .columns(&["email"])
+                    .columns(&["email", "seen_at", "opened_at"])
                     .filter("sub", Op::Eq, row.to_sub.as_str())
                     .limit(1),
             )
             .await?
             .into_iter()
             .next()
-            .filter(|to| !to.email.is_empty());
-        let mail = to.and_then(|to| compose(&row, &to.email));
+            .filter(|to| !to.email.is_empty())
+            .filter(|to| {
+                !warning || seconds(to.seen_at.max(to.opened_at)) + unopened::WARN_AFTER < now
+            });
+        if warning {
+            row.until_at = row.until_at.max(at(now + unopened::WARNED_FOR));
+        }
+        let mail = to.as_ref().and_then(|to| compose(&row, &to.email));
         let delete = Delete::rows(&OUTBOX)
             .filter("mail_id", Op::Eq, row.mail_id.as_str())
             .into();
@@ -351,6 +402,9 @@ pub async fn drain<D: Db, S: Sender>(
             Some(mail) if sender.send(&mail).await => {
                 done.sent += 1;
                 writes.push(delete);
+                if let Some(to) = to.filter(|_| warning) {
+                    writes.push(unopened::warned(&row.to_sub, to.seen_at, to.opened_at, now));
+                }
             }
             Some(_) => done.failed += 1,
         }

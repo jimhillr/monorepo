@@ -50,6 +50,9 @@ pub struct Sqlite {
 /// program for a learner.
 pub const ONE_TO_ONE: &str = include_str!("../../migrations/0032_blue_eel_one_to_one.sql");
 
+/// What starts the three years for the accounts there are.
+pub const NOBODY_OPENS: &str = include_str!("../../migrations/0036_blue_eel_nobody_opens.sql");
+
 impl Sqlite {
     pub fn new() -> Self {
         Self::with_budget(budget::ROWS_WRITTEN_PER_DAY)
@@ -58,6 +61,7 @@ impl Sqlite {
     pub fn with_budget(budget: u64) -> Self {
         let made = Self::up_to_schools(budget);
         made.db.execute_batch(ONE_TO_ONE).unwrap();
+        made.db.execute_batch(NOBODY_OPENS).unwrap();
         made
     }
 

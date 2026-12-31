@@ -57,7 +57,12 @@ const fn part(
 
 /// Every list but the tracings' files, which take more than one query.
 static PARTS: [Part; 17] = [
-    part("sign_in", &SEEN, "sub", &["email", "seen_at"]),
+    part(
+        "sign_in",
+        &SEEN,
+        "sub",
+        &["email", "seen_at", "opened_at", "warned_at"],
+    ),
     part(
         "programs",
         &PROGRAMS,

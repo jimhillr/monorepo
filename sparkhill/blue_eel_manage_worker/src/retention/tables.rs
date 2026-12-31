@@ -7,9 +7,9 @@
 use product_db::{Column, Kind, Table};
 
 /// When each adult last signed in to Blue Eel, and the email their
-/// sign-in verified, so the daily sweep can warn a guardian at 21
-/// months and delete their learners at 24 (decision 0006 item 8). One row
-/// an adult, deleted with their account.
+/// sign-in verified, with what [`super::unopened`] needs to delete a family
+/// account nobody opens for three years (decision 0006 item 8). One row an
+/// adult, deleted with their account.
 pub static SEEN: Table = Table {
     name: "blue_eel_adult_seen",
     columns: &[
@@ -18,6 +18,12 @@ pub static SEEN: Table = Table {
         // none. Only Blue Eel's guardian emails use it.
         Column::new("email", Kind::Text),
         Column::new("seen_at", Kind::Integer),
+        // When anybody last opened the account, an educator starting a
+        // learner's session included; no earlier than migration 0036.
+        Column::new("opened_at", Kind::Integer),
+        // When the email before a delete was sent, or 0. Opening the
+        // account puts it back to 0.
+        Column::new("warned_at", Kind::Integer),
     ],
     key: &["sub"],
     indexes: &[],

@@ -435,11 +435,10 @@ from [`src/guardians/tables.rs`](src/guardians/tables.rs)):
   links past their 14 days, grants past their end with their signed forms,
   expired invite codes and history past three years, each with a history
   row (`grant_request_dropped`, `grant_expired`). It queues
-  a reminder 14 days before each share ends. No account is deleted for not
-  signing in (Jim, 2026-12-27), so turning `GUARDIAN_MAIL` on deletes
-  nobody. "Seen" is `blue_eel_adult_seen`, written at most once a day, with
+  a reminder 14 days before each share ends. "Seen" is `blue_eel_adult_seen`, written at most once a day, with
   the email the token verified, after a guardian route call or `/api/me`,
-  which every sign-in asks (never for a persona there). Grant changes and
+  which every sign-in asks (for a persona there, the tester's own account),
+  or a learner session started. Grant changes and
   a learner's delete queue an email to the learner's other guardians in
   their own batch (a request waiting goes to every guardian). Every run, while
   `GUARDIAN_MAIL` is `on`, the Worker sends what waits through Cloudflare
@@ -450,6 +449,26 @@ from [`src/guardians/tables.rs`](src/guardians/tables.rs)):
   tomorrow. Try a run locally with `wrangler dev --test-scheduled` and
   `curl "http://localhost:8787/__scheduled?cron=7+*+*+*+*"` (the sweep
   runs only in the 03:00 UTC hour).
+- **An account nobody opens** ([`src/retention/unopened.rs`](src/retention/unopened.rs),
+  decision 0006 item 8, Jim, 2026-12-30,
+  [`migrations/0036_blue_eel_nobody_opens.sql`](migrations/0036_blue_eel_nobody_opens.sql)).
+  The same daily sweep queues an email to a guardian whose account nobody
+  opened for 1,004 days, and deletes the account at 1,096 (three years),
+  at least 92 days after that email, as their own **Delete only my Blue Eel
+  data** would (`account_deleted`, detail `not opened for three years`).
+  Opened is the later of `seen_at` and `opened_at` in
+  `blue_eel_adult_seen`; an educator's session with a learner only that
+  guardian looks after counts too. For accounts from before the rule it
+  starts the day migration 0036 ran. `warned_at` is written only once the
+  email was accepted for sending, and opening the account puts it back to
+  0, so while `GUARDIAN_MAIL` is off nobody is deleted. If a warned
+  guardian's sign-in can't be kept, `/api/me` answers 503 rather than say
+  all is well. Never deleted by it: a guardian with no email on file,
+  somebody the admin appointed, an account in its 90 days to undo, and an
+  account whose learner's other guardian has those 90 days running.
+  Someone who looks after nobody loses only their `blue_eel_adult_seen`
+  row, after 1,004 days. The sweep's log line counts `warned` and
+  `unopened` (deleted, failed).
 - **An educator's own program and practice** (decision 0006 item 10,
   [`migrations/0032_blue_eel_one_to_one.sql`](migrations/0032_blue_eel_one_to_one.sql),
   which also deleted what the school pages before it kept). There are no

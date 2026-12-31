@@ -228,11 +228,9 @@ fn the_migrations_make_every_table_as_declared() {
         // every query names its columns, so only which there are counts.
         columns.sort_unstable();
         let mut made = db.columns(table.name);
-        // No code reads `warned_at`: only the Worker before `0031` did. The
-        // personas' rule reads `sample`, which `0032` makes itself.
+        // The personas' rule reads `sample`, which `0032` makes itself.
         let left_over: &[&str] = match table.name {
             "blue_eel_grant_programs" => &["sample"],
-            "blue_eel_adult_seen" => &["warned_at"],
             _ => &[],
         };
         made.retain(|c| !left_over.contains(&c.as_str()));

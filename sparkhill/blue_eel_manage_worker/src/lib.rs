@@ -163,6 +163,7 @@ mod worker_glue {
         // Who the call acts as: the account, or its persona's sample
         // account on sample rows only (src/persona.rs).
         let acting = acting(&env, &user, now).await;
+        tester_seen(route, db.as_ref(), acting.as_ref(), now).await;
         let db = scoped(db.as_ref(), acting.as_ref());
         let answer = match (&acting, access.as_ref()) {
             (Some(acting), Some(access)) if acting.is_persona() => {
@@ -206,6 +207,21 @@ mod worker_glue {
             }
             _ => return Err(req),
         })
+    }
+
+    /// A tester with a persona on opened their own account too.
+    async fn tester_seen(
+        route: api::Route,
+        db: Option<&ProductDb>,
+        acting: Option<&persona::Acting>,
+        now: u64,
+    ) {
+        if route == api::Route::Me
+            && let Some(acting) = acting.filter(|a| a.is_persona())
+            && let Some(db) = scoped(db, None)
+        {
+            retention::seen(&db, &acting.real.sub, acting.real.email.as_deref(), now).await;
+        }
     }
 
     /// Who a signed-in call acts as (`auth_sdk` decision 0007 item 6): its
@@ -295,7 +311,7 @@ mod worker_glue {
         let db = persona::Scoped::new(&db, false);
         let now = worker::Date::now().as_millis() / 1000;
         if event.cron() == retention::CRON && retention::sweeps_at(now) {
-            let swept = retention::sweep(&db, now).await;
+            let swept = retention::sweep(&db, &db.sample(), now).await;
             worker::console_log!("retention sweep: {swept:?}");
             // Agents' asks, and grants a day after they ended.
             if let Err(e) = feedback_worker::sweep_agent_access(&env).await {

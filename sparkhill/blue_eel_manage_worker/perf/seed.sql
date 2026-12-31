@@ -81,7 +81,7 @@ SELECT id, '94bfe317d40265c0', 1, label = 'right' FROM blue_eel_tracings;
 -- version current): on an older one they can't start a session.
 INSERT INTO blue_eel_adults
   (sub, guardian, educator, blocked, notice, confirmed_at, consent_method, consent_at)
-VALUES ('test|guardian', 1, 0, 0, 15, 1797033600, 'perf', 1797033600),
+VALUES ('test|guardian', 1, 0, 0, 16, 1797033600, 'perf', 1797033600),
   ('test|educator', 0, 1, 0, 1, 1797033600, 'perf', 1797033600);
 WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000)
 INSERT INTO blue_eel_adults
@@ -133,7 +133,7 @@ INSERT INTO blue_eel_access_grants
   (grant_id, learner_id, grantee_sub, email, kind, scopes, approved_by, approved_at, expires_at, notice)
 SELECT 'grant-' || learner_id, learner_id, 'test|educator', 'educator@test.invalid', 'educator',
   'progress,programs,sessions', created_by, created_at,
-  CAST(strftime('%s', 'now') AS INTEGER) + 7776000, 15
+  CAST(strftime('%s', 'now') AS INTEGER) + 7776000, 16
 FROM blue_eel_learners WHERE learner_id LIKE 'student%';
 INSERT INTO blue_eel_grant_programs (grant_id, learner_id, grantee_sub, guardian_sub, program_id, set_at)
 SELECT 'grant-' || learner_id, learner_id, 'test|educator', created_by, 'program1', 1797033600

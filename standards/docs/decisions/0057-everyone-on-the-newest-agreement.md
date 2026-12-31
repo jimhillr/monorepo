@@ -47,9 +47,9 @@ Or keep one version live and move everyone to it. Jim chose the second.
 3. No code supports an older version. Older words are in git's history.
 4. People who never come back stay as they are, with nothing new kept or
    shared. Accounts unused for 24 months are deleted (PRIV-306), so an old
-   version can't outlive that. Blue Eel stopped doing so on 2026-12-27
-   (Jim), so there an old version stays until the person comes back or
-   deletes their account.
+   version can't outlive that. Blue Eel deletes a family's
+   account after three years instead (Jim, 2026-12-30), so there an old
+   version can last that long.
 5. A share or signed form runs to its end (90 days for an expert, at most a
    year) under the version it was agreed under, and renews only under the
    newest.

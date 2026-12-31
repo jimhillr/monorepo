@@ -293,6 +293,8 @@ impl<D: Db> Closing<'_, D> {
             }
         }
         writes.extend(deletion::undo(&OWNED, sub)?);
+        // They came back, so a warning from before is void.
+        writes.push(crate::retention::unopened::opened(sub, self.now));
         let rows: Vec<ParkedRow> = self
             .db
             .all(

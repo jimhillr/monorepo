@@ -287,6 +287,11 @@ DELETE FROM blue_eel_adult_seen WHERE EXISTS (
     AND h.at >= blue_eel_adult_seen.seen_at
 );
 
+-- A sign-in after the restore point is forgotten by it, so nobody's earlier
+-- warning counts: whoever is away is emailed again, and has the full time
+-- to come back, before their account is deleted (src/retention/unopened.rs).
+UPDATE blue_eel_adult_seen SET warned_at = 0;
+
 -- What a deleted account kept as an expert, or as somebody who asked to be
 -- one (src/closing.rs), unless made afterwards.
 DELETE FROM blue_eel_expert_asks WHERE EXISTS (

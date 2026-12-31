@@ -9,15 +9,18 @@
 //! - Daily, in the run at [`SWEEP_HOUR`] UTC: [`sweep`] deletes unanswered requests and
 //!   unused links past their 14 days, ended grants with their signed
 //!   forms, expired invite codes and history past three years, and
-//!   queues the reminder 14 days before a share ends. No account is a
-//!   step here: only a person deletes one (Jim, 2026-12-27).
+//!   queues the reminder 14 days before a share ends. Then it emails the
+//!   guardian of a family account nobody opened for almost three years, and
+//!   deletes it at three ([`unopened`]; Jim, 2026-12-30).
 //! - Every run: [`mail::drain`] sends the guardian emails
 //!   that wait, while `GUARDIAN_MAIL` is on.
 //!
 //! Every step deletes a bounded batch through `product_db`, so the
 //! daily row budget holds; a step that meets the budget stops the sweep,
 //! and the next day carries on. Every delete here follows from the clock,
-//! so after a D1 restore the next sweep deletes the same rows again.
+//! so after a D1 restore the next sweep deletes the same rows again; an
+//! account it deleted is in the history, which `restore/replay-deletes.sql`
+//! replays.
 //!
 //! Drawings (the newest 3 per letter or word, at most 12 months) are kept
 //! only on the learner's device at consent levels 0 and 1, and Blue Eel
@@ -28,6 +31,9 @@ pub mod mail;
 pub mod tables;
 #[cfg(test)]
 mod tests;
+pub mod unopened;
+#[cfg(test)]
+mod unopened_tests;
 
 use product_db::{Delete, Insert, Op, Order, Select, Write};
 use serde::Deserialize;
@@ -85,6 +91,10 @@ pub struct Swept {
     pub requests: usize,
     pub grants: usize,
     pub reminded: usize,
+    /// Guardians to be emailed that their account will be deleted.
+    pub warned: usize,
+    /// Accounts nobody opened for three years.
+    pub unopened: unopened::Deleted,
     /// A step met the day's row budget or the database failed, so the rest
     /// waits for the next sweep.
     pub stopped: bool,
@@ -111,6 +121,7 @@ struct GrantEnd {
 struct SeenFull {
     email: String,
     seen_at: i64,
+    warned_at: i64,
 }
 
 #[derive(Debug, Deserialize)]
@@ -140,47 +151,61 @@ pub async fn seen<D: Db>(db: &D, sub: &str, email: Option<&str>, now: u64) {
     if let Ok(Some(adult)) = adult_of(db, sub).await
         && adult.blocked == 0
     {
-        signed_in(db, sub, email, now).await;
+        let _ = signed_in(db, sub, email, now).await;
     }
 }
 
 /// Records that the adult `sub` signed in, with the email Auth0 verified,
 /// once each UTC day unless the email changed, so a count of the adults
-/// seen in 30 days is exact ([`crate::usage::adults`]).
+/// seen in 30 days is exact ([`crate::usage::adults`]), or they had been
+/// warned that their account will be deleted ([`unopened`]).
 /// `/api/me`, which Blue Eel asks after every sign-in, calls it too, so a
-/// sign-in counts whichever page it opens. Best effort: a failure here
-/// never fails the call.
-pub async fn signed_in<D: Db>(db: &D, sub: &str, email: Option<&str>, now: u64) {
-    let Ok(rows) = db
+/// sign-in counts whichever page it opens.
+///
+/// # Errors
+///
+/// When somebody who was warned signed in and it couldn't be kept: they came
+/// to keep their account, so they must not be told all is well. For anyone
+/// else the next sign-in is soon enough, and it is no error.
+pub async fn signed_in<D: Db>(
+    db: &D,
+    sub: &str,
+    email: Option<&str>,
+    now: u64,
+) -> Result<(), product_db::Error> {
+    let rows = db
         .all::<SeenFull>(
             &Select::all(&SEEN)
-                .columns(&["email", "seen_at"])
+                .columns(&["email", "seen_at", "warned_at"])
                 .filter("sub", Op::Eq, sub)
                 .limit(1),
         )
-        .await
-    else {
-        return;
-    };
+        .await?;
     let email = email.map(|e| e.trim().to_lowercase());
     let fresh = rows.first().is_some_and(|r| {
-        seconds(r.seen_at) / DAY == now / DAY && email.as_ref().is_none_or(|e| *e == r.email)
+        seconds(r.seen_at) / DAY == now / DAY
+            && r.warned_at == 0
+            && email.as_ref().is_none_or(|e| *e == r.email)
     });
     if fresh {
-        return;
+        return Ok(());
     }
+    let warned = rows.first().is_some_and(|r| r.warned_at != 0);
     let kept = rows
         .into_iter()
         .next()
         .map_or_else(String::new, |r| r.email);
-    let _ = db
+    let written = db
         .write(&[Insert::row(&SEEN)
             .value("sub", sub)
             .value("email", email.unwrap_or(kept))
             .value("seen_at", at(now))
-            .or_update(&["email", "seen_at"])
+            .value("opened_at", at(now))
+            .value("warned_at", 0_i64)
+            .or_update(&["email", "seen_at", "opened_at", "warned_at"])
             .into()])
         .await;
+    if warned { written } else { Ok(()) }
 }
 
 /// The rows an account keeps only for retention and email, for the
@@ -204,18 +229,22 @@ pub fn delete_for_learner(learner: &str) -> Vec<Write> {
     ]
 }
 
-/// The daily sweep, each step in its own batch.
-pub async fn sweep<D: Db>(db: &D, now: u64) -> Swept {
+/// The daily sweep, each step in its own batch. `sample` is the database
+/// pinned to sample rows, for what a deleted account left as a persona.
+pub async fn sweep<D: Db, S: Db>(db: &D, sample: &S, now: u64) -> Swept {
     let mut swept = Swept::default();
-    let steps: [Step; 5] = [
+    let steps: [Step; 7] = [
         Step::Requests,
         Step::Grants,
         Step::Clock,
         Step::Reminders,
         Step::Tidy,
+        // Last: they take the most queries, and nothing waits for them.
+        Step::Warnings,
+        Step::Unopened,
     ];
     for step in steps {
-        if let Err(e) = run_step(db, step, now, &mut swept).await {
+        if let Err(e) = run_step(db, sample, step, now, &mut swept).await {
             #[cfg(target_arch = "wasm32")]
             worker::console_log!("retention stopped at {step:?}: {e}");
             #[cfg(not(target_arch = "wasm32"))]
@@ -234,10 +263,13 @@ enum Step {
     Clock,
     Reminders,
     Tidy,
+    Warnings,
+    Unopened,
 }
 
-async fn run_step<D: Db>(
+async fn run_step<D: Db, S: Db>(
     db: &D,
+    sample: &S,
     step: Step,
     now: u64,
     swept: &mut Swept,
@@ -248,6 +280,8 @@ async fn run_step<D: Db>(
         Step::Clock => clock(db, now).await?,
         Step::Reminders => swept.reminded = reminders(db, now).await?,
         Step::Tidy => tidy(db, now).await?,
+        Step::Warnings => swept.warned = unopened::warn(db, now).await?,
+        Step::Unopened => swept.unopened = unopened::delete(db, sample, now).await?,
     }
     Ok(())
 }

@@ -11,6 +11,10 @@ const PAT: &str = "auth0|pat";
 const SAM: &str = "auth0|sam";
 const ROBIN: &str = "learner-robin";
 
+async fn sweep(db: &Sqlite, now: u64) -> Swept {
+    super::sweep(db, db, now).await
+}
+
 /// Pat and Sam look after Robin; Pat signed in `pat_seen` seconds ago.
 fn family(pat_seen: u64) -> Sqlite {
     let db = Sqlite::new();
@@ -182,25 +186,15 @@ fn a_sweep_deletes_in_bounded_batches() {
 }
 
 #[test]
-fn nobody_is_deleted_or_warned_for_not_signing_in() {
+fn a_warning_from_the_rule_before_this_one_is_never_sent() {
     let db = family(25 * 30 * DAY);
-    // A warning the Worker before this one queued is dropped, never sent,
-    // though emails are on.
     db.batch(&format!(
         "INSERT INTO blue_eel_mail_outbox (mail_id, to_sub, notice, learner_id, nickname, about, until_at, made_at)
          VALUES ('old', '{PAT}', 'inactive', '', '', '', {NOW}, {NOW})"
     ));
     let sender = Outbox::default();
     assert_eq!(run(drain(&db, &sender, NOW)).unwrap().dropped, 1);
-    for day in [0, 100, 365, 1_825] {
-        let swept = run(sweep(&db, NOW + day * DAY));
-        assert_eq!(swept, Swept::default(), "day {day}");
-        assert_eq!(run(drain(&db, &sender, NOW + day * DAY)).unwrap().sent, 0);
-    }
     assert!(sender.0.borrow().is_empty());
-    assert!(db.dump("blue_eel_adults").contains(PAT));
-    assert!(db.dump("blue_eel_adult_seen").contains(PAT));
-    assert_eq!(db.count("blue_eel_learners"), 1);
 }
 
 #[test]
@@ -318,8 +312,10 @@ fn every_notice_reads_plainly() {
         assert!(mail.subject.starts_with("Blue Eel"), "{}", mail.subject);
         assert!(mail.text.contains("aren't read"));
         assert!(mail.text.contains("/privacy"));
-        assert!(mail.text.contains("Robin"), "{notice:?}");
-        if matches!(notice, Notice::Shared | Notice::Ending) {
+        // About the whole account, not one learner.
+        let names = notice != Notice::Unopened;
+        assert_eq!(mail.text.contains("Robin"), names, "{notice:?}");
+        if matches!(notice, Notice::Shared | Notice::Ending | Notice::Unopened) {
             assert!(mail.text.contains("2026-12-12"), "{notice:?}");
         }
         assert_eq!(Notice::parse(notice.name()), Some(notice));

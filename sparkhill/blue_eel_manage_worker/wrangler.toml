@@ -90,8 +90,10 @@ LEARNER_ORIGINS = "https://blue-eel.jimhillr.com"
 GUARDIAN_SIGN_UP = "on"
 # Guardian emails (sparkhill decision 0006 item 8, rights phase 4,
 # src/retention/mail.rs): a request waiting, a share started, renewed,
-# ended or ending in 14 days, and a learner deleted by the other
-# guardian. None of them leads to a delete. Sent hourly through Cloudflare Email Service
+# ended or ending in 14 days, a learner deleted by the other guardian, and
+# an account nobody opened, about 3 months before it is deleted at three
+# years (src/retention/unopened.rs). While this is off that email can't go
+# out, so no account is deleted. Sent hourly through Cloudflare Email Service
 # (the send_email binding below) from blue-eel@jimhillr.com, at most 60 a
 # day (standards/docs/email.md EML-107). "off" queues and never sends;
 # what waits is dropped after 7 days. Off since Jim, 2026-12-22 ("Land

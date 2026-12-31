@@ -378,9 +378,13 @@ load it since 2026-11-27; the gaps that turned up are in
   codes in an hour even the right one waits. On **Data** a guardian sees
   everything kept about a learner, saves a copy, corrects the nickname and
   picture, pauses the learner, which ends a running session, and deletes
-  the learner at once (SPRK-029 is deleting the account). No
-  account is deleted for not signing in, whether guardian emails are on or
-  off (Jim, 2026-12-27). Every change is in a history nobody can
+  the learner at once (SPRK-029 is deleting the account). An
+  account nobody opens for three years is deleted with the learners only
+  that guardian looks after, at least 90 days after an email that really
+  went out (Jim, 2026-12-30). Signing in, a learner session the guardian
+  starts, or one an educator starts for such a learner, starts the three
+  years again. While guardian emails
+  are off, or with no email on file, it is kept. Every change is in a history nobody can
   edit, which holds no nickname and is kept three years. The notice, on
   My learners and the privacy page, says in plain words everything Blue Eel keeps, and a guardian who
   agreed to an older one agrees again before anything new is kept, but

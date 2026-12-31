@@ -355,7 +355,7 @@ flowchart LR
    | Drawings | The newest 3 per letter or word, each for at most 12 months |
    | Grants | Until they expire or are revoked (at most 12 months) |
    | Unanswered requests | 14 days |
-   | A guardian's account and learners | Until they delete them (amended 2026-12-27; until then, 24 months without a sign-in, after an email at 21) |
+   | A guardian's account and learners | Until they delete them, or three years after anybody opened the account, once emailed (amended 2026-12-30) |
    | An educator's program for a learner, and practice they started (item 10) | While the grant to the educator lasts |
    | History (item 9) | 3 years, as the record of each consent, then deleted |
 
@@ -377,10 +377,32 @@ flowchart LR
    months without a sign-in, Jim chose "Remove it for now". The warning and
    the delete are out of the code, not only switched off, so turning
    guardian emails on later deletes nobody. So an account and a learner
-   now stay until a person deletes them, and this item's
-   heading holds only for the other rows. Whether that needs a limit is in
-   [a to-do](../../issues/blue-eel-school-nobody-opens.md) and with the
-   lawyer (item 11).
+   stayed until a person deleted them, and this item's
+   heading held only for the other rows.
+   Amended 2026-12-30: an account nobody opens for three years is deleted.
+   Asked what should happen to one, Jim chose "Delete after 3 unopened
+   years": its adults are emailed first, and any visit starts the time
+   again. It holds for the accounts that look after learners. How it works:
+   - **Opened** means the guardian signed in, started a learner session or
+     used My learners, or an educator started a session for a learner only
+     that guardian looks after. The time starts no earlier than the day the
+     rule went live, so the first emails go out in autumn 2029 and the first
+     account goes around the start of 2030.
+   - **The email** goes about three months before. It counts only once it
+     was accepted for sending. One that failed is tried again, and the
+     guardian always gets at least 92 days from the one that went out. While
+     guardian emails are off (they are; Jim, 2026-12-22), nobody is deleted:
+     [the to-do](../../issues/blue-eel-guardian-emails-on.md).
+   - **What goes** is what **Delete only my Blue Eel data** deletes, at once
+     and with no undo: the account's part in Blue Eel and every learner only
+     that guardian looks after. A learner with another guardian stays with
+     them. The jimhillr account stays, because other products use it.
+   - **Who is left alone:** a guardian with no email on file, somebody the
+     admin appointed (until the admin removes them), and a guardian whose
+     co-guardian deleted their own account and can still undo it. An
+     educator who looks after no learner keeps their account; only the row
+     with their last sign-in and email goes.
+   The lawyer is still asked whether three years is right (item 11).
 
 9. **Every change and every look is in an append-only history.** One
    table, `blue_eel_learner_history`, with triggers that refuse updates

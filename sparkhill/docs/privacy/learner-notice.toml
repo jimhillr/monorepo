@@ -9,11 +9,11 @@
 # until the lawyer review (HUM-EQXE) approves it; it is live in the
 # management app meanwhile (Jim, 2026-12-14).
 
-version = 15
+version = 16
 
 # What the newest version changed, in a sentence for someone who agreed to
 # the one before (../../../standards/docs/agreements.md).
-changed = "Blue Eel has no schools and no classes any more, and no teacher adds a child. You make your learner's profile, and share one learner with one educator, by the consent form you sign and until you stop. An educator you share with can now also start your learner's practice on their own tablet and see its tries and passes, never a drawing you didn't share. Each educator sets a program of their own for your learner, beside yours. What Blue Eel kept about schools, and about a child a teacher added whom no guardian claimed, is deleted. Blue Eel now also uses the date you last signed in to count how many adults used it in a month, and keeps only the total."
+changed = "An account nobody opens for three years is now deleted, with every learner only you look after, but never sooner than 90 days after we email you; using the account once, by signing in or starting a learner's practice, keeps everything. If you had not yet agreed to the change before this one, this is new too. Blue Eel has no schools and no classes any more, and no teacher adds a child. You make your learner's profile, and share one learner with one educator, by the consent form you sign and until you stop. An educator you share with can now also start your learner's practice on their own tablet and see its tries and passes, never a drawing you didn't share. Each educator sets a program of their own for your learner, beside yours. What Blue Eel kept about schools, and about a child a teacher added whom no guardian claimed, is deleted. Blue Eel now also uses the date you last signed in to count how many adults used it in a month, and keeps only the total."
 
 [[item]]
 level = 0
@@ -25,7 +25,7 @@ says = "For you, the adult: your jimhillr account's ID, which adult roles you co
 level = 0
 table = "blue_eel_learners"
 fields = ["learner_id", "nickname", "avatar", "consent_level", "created_by", "created_at", "paused"]
-says = "For each learner you add: a nickname (please don't use a full name), the picture they tap to start, the consent level you chose, whether you paused them, and who added them when. No email, phone, password or birth date. You can see, export, correct, pause and delete all of it on their Data page. All of it is kept until you delete the learner or your account: Blue Eel deletes nothing for not signing in. A delete is at once; backups keep copies for up to a year, and restoring one first deletes again everything deleted since."
+says = "For each learner you add: a nickname (please don't use a full name), the picture they tap to start, the consent level you chose, whether you paused them, and who added them when. No email, phone, password or birth date. You can see, export, correct, pause and delete all of it on their Data page. All of it is kept until you delete the learner or your account, or nobody opens your account for three years. Blue Eel emails you at least 90 days before, and then deletes your account and every learner only you look after, for good, unless somebody uses the account by the date in the email. Signing in counts, and so does a learner session you start, or one an educator starts for a learner only you look after. If that email can't be sent, nothing is deleted. A delete is at once; backups keep copies for up to a year, and restoring one first deletes again everything deleted since."
 
 [[item]]
 level = 0
@@ -96,8 +96,8 @@ says = "For each share that includes drawings: the newest 3 drawings of each let
 [[item]]
 level = 0
 table = "blue_eel_adult_seen"
-fields = ["sub", "email", "seen_at"]
-says = "When you last signed in to Blue Eel, the email your jimhillr account verified. We use the email only to send you Blue Eel's emails about your learners, and the date only for that and to count how many adults used Blue Eel in a month; only the total is kept. The emails are: a share waiting for your answer, a share that starts, is renewed, ends or ends in 14 days, or a learner deleted by their other guardian. It is deleted with your account."
+fields = ["sub", "email", "seen_at", "opened_at", "warned_at"]
+says = "When you last signed in to Blue Eel, the email your jimhillr account verified, when your account was last opened (by you, by a learner session you started, or by one an educator started for a learner only you look after), and when we emailed you that it would be deleted. We use the email only to send you Blue Eel's emails about your learners and your account, and the dates only for that, to delete an account nobody opens for three years, and to count how many adults used Blue Eel in a month; only the total is kept. The emails are: a share waiting for your answer, a share that starts, is renewed, ends or ends in 14 days, a learner deleted by their other guardian, or your account about to be deleted because nobody opened it. It is deleted with your account."
 
 [[item]]
 level = 0

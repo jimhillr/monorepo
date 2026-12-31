@@ -600,9 +600,25 @@ pub async fn delete_account<D: Db, S: Db>(
     sample: &S,
     req: Request<'_>,
 ) -> Result<Vec<Write>, ApiResponse> {
-    let mut writes = account_rows(db, req.sub, "", req.now).await?;
-    writes.extend(crate::closing::expert_rows(req.sub));
-    erase(sample, &sample_sub(req.sub), req.now)
+    delete_everything(db, sample, req.sub, "", req.now).await
+}
+
+/// [`delete_account`] for `sub`, with `detail` in its history row: empty
+/// when they asked, else the reason ([`crate::retention::unopened`]).
+///
+/// # Errors
+///
+/// The refusal to send.
+pub async fn delete_everything<D: Db, S: Db>(
+    db: &D,
+    sample: &S,
+    sub: &str,
+    detail: &str,
+    now: u64,
+) -> Result<Vec<Write>, ApiResponse> {
+    let mut writes = account_rows(db, sub, detail, now).await?;
+    writes.extend(crate::closing::expert_rows(sub));
+    erase(sample, &sample_sub(sub), now)
         .await
         .map_err(|refused| match refused {
             Refused::Store(error) => not_saved(&error),
