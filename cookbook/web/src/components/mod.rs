@@ -1,6 +1,7 @@
 //! The app's pages and the layout around them.
 
 mod book;
+mod book_keys;
 mod header;
 mod home;
 mod markdown;
@@ -9,6 +10,8 @@ mod plan;
 mod privacy;
 mod recipe;
 mod sidebar;
+#[cfg(test)]
+mod test_page;
 
 pub use book::{Book, BookStart};
 pub use header::Header;

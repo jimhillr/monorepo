@@ -15,8 +15,9 @@ need an account.
 1. Open <https://cookbook.jimhillr.com> in a browser. Nothing needs
    installing. The old address, `jimhillr-cookbook.pages.dev`, still
    opens the same site for now.
-2. The home page has two buttons. **Browse Recipes** opens today's recipe,
-   and **View Meal Plans** opens this week's plan.
+2. The home page starts with today's dinner by name. **See today's recipe**
+   opens it, and **See this week's plan** opens the week's dinners and
+   shopping list.
 3. To come back to a page, bookmark it. Each recipe and plan has its own web
    address, such as `/recipe/32` for recipe 32 or `/plan/48`
    for week 48.
@@ -43,10 +44,10 @@ seven of them on the days from Monday to Sunday, and today's recipe is the
 one this week's plan puts on today.
 
 - **Today's recipe:** press **Recipes** at the top (or in the sidebar on a
-  phone), or **Browse Recipes** on the home page. It's the same recipe as
+  phone), or **See today's recipe** on the home page. It's the same recipe as
   today's date in the sidebar and in this week's plan.
 - **This week's recipes:** open the sidebar. **Daily Recipes** lists this
-  week's plan, one recipe a day from Monday to Sunday, by date.
+  week's plan, one recipe a day from Monday to Sunday, by date and name.
 - **The day before or after:** at the bottom of a recipe, press **← Previous
   day** or **Next day →**. They follow the dates in the weekly plans, so
   the last dinner of one year leads to the first of the next.
@@ -91,14 +92,14 @@ recipe's title.
 
 ## How to follow the week's plan
 
-1. Press **Plans** (or **View Meal Plans** on the home page) to open this
+1. Press **Plans** (or **See this week's plan** on the home page) to open this
    week's plan. Weeks run Monday to Sunday and are numbered the standard
    way, so a year has 52 or 53 of them (see "Years with 53 weeks" below).
 2. Each week's plan opens with its **Theme**, once the curators have chosen
-   one, and **Kitchen Staples** (items the week assumes you already have on
-   hand, with how much its recipes use), followed by the **Shopping List**.
-3. Under **Recipes This Week**, each of the seven recipes is listed with its
-   date. Press one to open it.
+   one, then **Recipes This Week**: the seven dinners with their dates, with
+   **Today** beside today's. Press one to open it.
+3. Below them are **Kitchen Staples** (items the week assumes you already
+   have on hand, with how much its recipes use) and the **Shopping List**.
 4. To plan ahead, open the sidebar: **Weekly Plans** lists this week and the
    next three, by the date each one starts. Or change the number at the end
    of the address, such as `/plan/49`.
@@ -120,8 +121,8 @@ year with a week 53 is 2032.
 
 ## How to use the shopping list on a phone
 
-Each week's plan starts with its kitchen staples, followed by the shopping
-list.
+Below its seven dinners, each week's plan has its kitchen staples and then
+the shopping list.
 
 1. Open the week's plan on your phone (press ☰, then **Plans**, or a week
    under **Weekly Plans**).
@@ -202,8 +203,8 @@ you type is never recorded.
 - **"Invalid Day" or "Invalid Week".** The number in the address is out of
   range. Days go from 1 to 365 and weeks from 1 to 53. Press **Back to
   Home**.
-- **"Page not found".** The address is mistyped. Press **Back to Home**, or
-  use the links at the top.
+- **"Page not found".** The address is mistyped. Press **Today's recipe**,
+  **This week's plan and shopping list** or **Back to Home**.
 - **I can't see the Home, Recipes and Plans links on my phone.** Press the
   menu button (☰) at the top left; they are at the top of the sidebar.
 - **The sidebar covers the page.** Press the menu button (☰) again to close

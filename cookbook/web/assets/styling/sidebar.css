@@ -51,6 +51,12 @@
   border: var(--ds-border-width) solid var(--ds-color-border);
 }
 
+.sidebar-section .sidebar-date {
+  display: block;
+  font-size: var(--ds-text-sm);
+  color: var(--ds-color-text-muted);
+}
+
 .sidebar-section a:hover {
   color: var(--ds-color-accent);
   border-color: var(--ds-color-accent);

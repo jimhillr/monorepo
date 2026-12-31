@@ -1,18 +1,19 @@
 //! The sidebar: the main links on phones, this week's recipes, nearby plans and the appearance picker.
 
+use chrono::Local;
+use cookbook_core::calendar::format_recipe_day;
 use dioxus::prelude::*;
 
 use crate::phone::{focus_page_heading, is_phone_width};
 use crate::route::Route;
 use crate::schedule::{
-    get_current_day_of_year, get_current_week_of_year, get_sidebar_plan_weeks,
-    get_sidebar_recipe_days,
+    get_current_day_of_year, get_current_week_of_year, get_sidebar_plan_weeks, this_weeks_dinners,
 };
 
 #[component]
 pub fn Sidebar() -> Element {
     let mut sidebar_visible = use_context::<Signal<bool>>();
-    let recipe_days = get_sidebar_recipe_days();
+    let dinners = this_weeks_dinners(Local::now().date_naive());
     let plan_weeks = get_sidebar_plan_weeks();
     let today = get_current_day_of_year();
     let current_week = get_current_week_of_year();
@@ -51,8 +52,16 @@ pub fn Sidebar() -> Element {
             div {
                 class: "sidebar-section",
                 h3 { "Daily Recipes" }
-                for (day, formatted_date) in recipe_days {
-                    Link { to: Route::Recipe { day }, onclick: on_pick, "{formatted_date}" }
+                for dinner in dinners {
+                    Link {
+                        to: Route::Recipe { day: dinner.day },
+                        onclick: on_pick,
+                        if let Some(date) = dinner.date {
+                            span { class: "sidebar-date", {format_recipe_day(date)} }
+                            " "
+                        }
+                        span { class: "sidebar-dish", "{dinner.title}" }
+                    }
                 }
             }
 

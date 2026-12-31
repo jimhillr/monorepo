@@ -42,8 +42,8 @@ test.describe('Home Page Navigation UI', { tag: '@req:COOK-006' }, () => {
     await page.goto('/');
     await page.waitForLoadState('domcontentloaded');
     
-    // Find and click the recipes card link - "Browse Recipes"
-    const recipesLink = page.locator('.recipe-card a:has-text("Browse Recipes")');
+    // Find and click the recipes card link - "See today's recipe"
+    const recipesLink = page.locator('.recipe-card a');
     await recipesLink.waitFor({ state: 'visible' });
     // Scroll into view first to ensure it's accessible
     await recipesLink.scrollIntoViewIfNeeded();
@@ -59,8 +59,8 @@ test.describe('Home Page Navigation UI', { tag: '@req:COOK-006' }, () => {
     await page.goto('/');
     await pageReady(page);
     
-    // Find and click the plans card link - "View Meal Plans"
-    const plansLink = page.locator('.plan-card a:has-text("View Meal Plans")');
+    // Find and click the plans card link - "See this week's plan"
+    const plansLink = page.locator('.plan-card a');
     // Use force:true for mobile viewports where elements may overlap
     await plansLink.click({ force: true });
     

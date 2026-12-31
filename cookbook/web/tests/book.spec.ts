@@ -36,7 +36,7 @@ test.describe('Book viewer', { tag: ['@req:COOK-014', '@smoke'] }, () => {
     await expect(page.locator('.book-sheet.is-current .book-heading')).toHaveText('Introduction');
 
     // Page 3 is the first recipe, on a page of its own.
-    await page.locator('.book-viewer').press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
     await expect(page).toHaveURL(/\/book\/3$/);
     const current = page.locator('.book-sheet.is-current');
     await expect(current.locator('.book-recipe-title')).toHaveCount(1);
@@ -52,6 +52,23 @@ test.describe('Book viewer', { tag: ['@req:COOK-014', '@smoke'] }, () => {
     await entry.locator('a').click();
     await expect(page).toHaveURL(new RegExp(`/book/${number}$`));
     await expect(page.locator('.book-sheet.is-current .book-recipe-title')).toBeVisible();
+  });
+
+  test('the arrow keys turn pages without pressing anything first', async ({ page }) => {
+    await page.goto('/book');
+    await bookReady(page);
+    await page.keyboard.press('ArrowRight');
+    await expect(page).toHaveURL(/\/book\/2$/);
+    await page.keyboard.press('ArrowRight');
+    await expect(page).toHaveURL(/\/book\/3$/);
+    await page.keyboard.press('ArrowLeft');
+    await expect(page).toHaveURL(/\/book\/2$/);
+
+    // Once the book is closed, the keys turn nothing.
+    await page.getByRole('link', { name: '← Cookbook' }).click();
+    await expect(page).toHaveURL('/');
+    await page.keyboard.press('ArrowRight');
+    await expect(page).toHaveURL('/');
   });
 
   test('a recipe page fills a medium tablet without scrolling', async ({ browser }) => {

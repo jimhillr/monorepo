@@ -26,7 +26,7 @@ test.describe('Recipe day and week', { tag: '@req:COOK-006' }, () => {
     // Day 270 is in week 39's plan (September) and week 53's (28 December).
     await page.clock.setFixedTime(new Date(2026, 11, 28, 12, 0, 0));
     await page.goto('/');
-    await page.getByRole('link', { name: 'Browse Recipes' }).click();
+    await page.getByRole('link', { name: "See today's recipe" }).click();
     await expect(page).toHaveURL(/\/recipe\/270$/);
 
     const when = page.locator('.recipe-when');

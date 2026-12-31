@@ -1,7 +1,7 @@
 //! A week's plan page: the weekly theme (once curated), kitchen staples,
 //! shopping list and recipes by date.
 
-use chrono::Local;
+use chrono::{Local, NaiveDate};
 use cookbook_core::Plan as WeekPlan;
 use cookbook_core::calendar::{PlanDay, format_recipe_day};
 use cookbook_core::shopping::{ShoppingList, staples_on_hand};
@@ -12,6 +12,14 @@ use crate::schedule::{get_week_plan, get_week_plan_days, get_week_shopping_list}
 
 #[component]
 pub fn Plan(week: u32) -> Element {
+    rsx! {
+        PlanOn { week, today: Local::now().date_naive() }
+    }
+}
+
+/// The plan for `week` as it reads on `today`.
+#[component]
+fn PlanOn(week: u32, today: NaiveDate) -> Element {
     if !(1..=53).contains(&week) {
         return rsx! {
             div {
@@ -27,7 +35,7 @@ pub fn Plan(week: u32) -> Element {
     // A generated placeholder theme is left off until a curator sets one.
     let theme = plan.as_ref().and_then(WeekPlan::curated_theme);
     let plan_staples: &[String] = plan.as_ref().map_or(&[], |p| p.staples.as_slice());
-    let recipes = get_week_plan_days(week, Local::now().date_naive());
+    let recipes = get_week_plan_days(week, today);
     let placeholders = recipes.iter().filter(|d| d.placeholder).count();
     let shopping_list = get_week_shopping_list(week);
     // One staples list: the amounts the recipes use, then anything else the
@@ -48,9 +56,11 @@ pub fn Plan(week: u32) -> Element {
             }
 
             {render_placeholder_note(placeholders, recipes.len())}
+            // The dinners first: they are what the reader came for, and what
+            // the staples and the shopping list are for.
+            {render_plan_recipes(&recipes, today)}
             {render_plan_staples(&staples)}
             {render_shopping_list(&shopping_list, placeholders, recipes.len())}
-            {render_plan_recipes(&recipes)}
 
             Link { to: Route::Home {}, class: "back-link", "← Back to Home" }
         }
@@ -151,7 +161,7 @@ fn render_shopping_list(shopping_list: &ShoppingList, placeholders: usize, days:
     }
 }
 
-fn render_plan_recipes(recipes: &[PlanDay]) -> Element {
+fn render_plan_recipes(recipes: &[PlanDay], today: NaiveDate) -> Element {
     rsx! {
         div {
             class: "plan-recipes",
@@ -163,7 +173,7 @@ fn render_plan_recipes(recipes: &[PlanDay]) -> Element {
                 ul {
                     class: "recipe-list",
                     for recipe in recipes {
-                        {render_plan_recipe(recipe)}
+                        {render_plan_recipe(recipe, today)}
                     }
                 }
             }
@@ -171,14 +181,18 @@ fn render_plan_recipes(recipes: &[PlanDay]) -> Element {
     }
 }
 
-/// One day in the plan's recipe list; a placeholder says it isn't real yet.
-fn render_plan_recipe(recipe: &PlanDay) -> Element {
+/// One day in the plan's recipe list; `today`'s is marked, and a placeholder
+/// says it isn't real yet.
+fn render_plan_recipe(recipe: &PlanDay, today: NaiveDate) -> Element {
     let day = recipe.day;
     let when = recipe
         .date
         .map_or_else(|| format!("Day {day}"), format_recipe_day);
+    let is_today = recipe.date == Some(today);
     let class = if recipe.placeholder {
         "recipe-item placeholder"
+    } else if is_today {
+        "recipe-item today"
     } else {
         "recipe-item"
     };
@@ -186,8 +200,12 @@ fn render_plan_recipe(recipe: &PlanDay) -> Element {
     rsx! {
         li {
             class: "{class}",
+            aria_current: is_today.then_some("date"),
             Link { to: Route::Recipe { day }, "{recipe.title}" }
             span { class: "recipe-day", " ({when})" }
+            if is_today {
+                span { class: "today-badge", "Today" }
+            }
             if recipe.placeholder {
                 span { class: "placeholder-badge", "Not a real recipe yet" }
             }
@@ -197,7 +215,37 @@ fn render_plan_recipe(recipe: &PlanDay) -> Element {
 
 #[cfg(test)]
 mod tests {
-    use super::placeholder_note;
+    use super::*;
+    use crate::components::test_page;
+
+    /// Week 48 of 2026, seen on Saturday 28 November and the week before.
+    fn week_48(day: u32) -> Element {
+        let today = NaiveDate::from_ymd_opt(2026, 11, day).unwrap();
+        rsx! { PlanOn { week: 48, today } }
+    }
+
+    #[test]
+    fn the_dinners_come_before_the_staples_and_the_shopping_list() {
+        let page = test_page::render(|| week_48(28));
+        let at = |heading: &str| {
+            page.find(heading)
+                .unwrap_or_else(|| panic!("{heading}: {page}"))
+        };
+        assert!(at("Recipes This Week") < at("Kitchen Staples"));
+        assert!(at("Kitchen Staples") < at("Shopping List"));
+    }
+
+    #[test]
+    fn only_todays_dinner_is_marked() {
+        let page = test_page::render(|| week_48(28));
+        let items: Vec<&str> = page.split("<li class=\"recipe-item").skip(1).collect();
+        assert_eq!(items.len(), 7);
+        for (i, item) in items.iter().enumerate() {
+            assert_eq!(item.contains("aria-current=\"date\""), i == 5, "{item}");
+            assert_eq!(item.contains(">Today<"), i == 5, "{item}");
+        }
+        assert!(!test_page::render(|| week_48(20)).contains("aria-current=\"date\""));
+    }
 
     #[test]
     fn test_placeholder_note_says_how_many_days_are_not_real() {

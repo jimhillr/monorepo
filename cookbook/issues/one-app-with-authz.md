@@ -12,7 +12,7 @@ Step 1 is done (2026-12-23): the library page, the only page the management app 
 What is left, in this order; delete this file with the last one:
 
 1. [Cookbook's curators as in-app grants](authz-phase-4-cookbook-grants.md), on `auth_sdk`'s [admins in the app](../../auth_sdk/authz/README.md#admins-in-the-app), whose access pages go into Cookbook, not `manage/`.
-2. [Turn the curators' pages on](one-app-3-turn-curator-pages-on.md).
+2. [Turn the curators' pages on](one-app-3-turn-curator-pages-on.md). This waits for a free second factor or passkey-only sign-in for curators ([second-factor-on-auth0-free](../../auth_sdk/issues/second-factor-on-auth0-free.md)), or for Jim to accept a password alone in writing: MFA is off on the tenant's free plan, and these pages will later change the book's content.
 3. [Retire the management app](one-app-4-retire-management-app.md).
 
 The other `manage-*` issues in this folder (cooking log, recipe and plan editors) land in Cookbook rather than in `manage/`.

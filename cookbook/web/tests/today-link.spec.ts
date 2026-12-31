@@ -23,7 +23,7 @@ test.describe("Today's recipe is the plan's recipe for today", { tag: ['@req:COO
   test('home page, Recipes link and sidebar open the same recipe', async ({ page }) => {
     await page.goto('/');
 
-    const browseLink = page.getByRole('link', { name: 'Browse Recipes' });
+    const browseLink = page.getByRole('link', { name: "See today's recipe" });
     await expect(browseLink).toHaveAttribute('href', '/recipe/335');
 
     // In the header, or in the sidebar on phones.
@@ -51,7 +51,7 @@ test.describe("Today's recipe link on 31 December of a leap year", { tag: '@req:
   test('home page links to the plan recipe, not past day 365', async ({ page }) => {
     await page.goto('/');
 
-    const browseLink = page.getByRole('link', { name: 'Browse Recipes' });
+    const browseLink = page.getByRole('link', { name: "See today's recipe" });
     await expect(browseLink).toHaveAttribute('href', '/recipe/364');
   });
 

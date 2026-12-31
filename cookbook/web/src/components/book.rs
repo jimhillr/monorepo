@@ -12,6 +12,7 @@ use cookbook_data_md::embedded::{EmbeddedPlanStore, EmbeddedRecipeStore};
 use dioxus::prelude::*;
 
 use crate::components::MarkdownBlocks;
+use crate::components::book_keys::{page_for_key, use_document_keys};
 use crate::components::home::INTRO_MD;
 use crate::route::Route;
 
@@ -101,23 +102,15 @@ pub fn Book(page: usize) -> Element {
         overflows.set(page_overflows(page));
     }));
 
-    let go = move |to: usize| {
-        if (1..=last).contains(&to) && to != page {
+    use_document_keys(use_callback(move |key: String| {
+        if let Some(to) = page_for_key(&key, page, last) {
             nav.push(Route::Book { page: to });
         }
-    };
+    }));
 
     rsx! {
         div {
             class: "book-viewer",
-            tabindex: "0",
-            onkeydown: move |event: KeyboardEvent| match event.key() {
-                Key::ArrowRight | Key::PageDown => go(page + 1),
-                Key::ArrowLeft | Key::PageUp => go(page.saturating_sub(1)),
-                Key::Home => go(1),
-                Key::End => go(last),
-                _ => {}
-            },
             nav {
                 class: "book-toolbar",
                 "aria-label": "Book pages",

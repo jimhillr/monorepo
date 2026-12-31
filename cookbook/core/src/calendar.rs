@@ -174,19 +174,6 @@ pub fn week_plan_days(
         .collect()
 }
 
-/// This week's plan for the sidebar: `(recipe day, "Mon, 23-Nov")` for each
-/// day, Monday to Sunday, of the ISO week containing `today`.
-pub fn week_recipe_days(
-    plans: &impl PlanReader,
-    recipes: &impl RecipeReader,
-    today: NaiveDate,
-) -> Vec<(u32, String)> {
-    week_plan_days(plans, recipes, today.iso_week().week(), today)
-        .into_iter()
-        .filter_map(|plan_day| Some((plan_day.day, format_recipe_day(plan_day.date?))))
-        .collect()
-}
-
 /// The recipe day (1-365) for `date`: the one its week's plan puts on it, so
 /// the home page, the sidebar and the plan agree.
 ///
@@ -510,14 +497,6 @@ mod tests {
         assert_eq!(leap.ordinal(), 366);
         assert_eq!(leap.iso_week().week(), 53);
         assert_eq!(recipe_day_for_date(&Plans, &Recipes::new(), leap), 365);
-    }
-
-    #[test]
-    fn week_recipe_days_label_each_day_of_this_week() {
-        let days = week_recipe_days(&Plans, &Recipes::new(), date(2026, 11, 26));
-        assert_eq!(days.first(), Some(&(330, "Mon, 23-Nov".to_string())));
-        assert_eq!(days.last(), Some(&(336, "Sun, 29-Nov".to_string())));
-        assert_eq!(days.len(), 7);
     }
 
     #[test]

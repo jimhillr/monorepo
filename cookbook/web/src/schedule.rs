@@ -6,7 +6,7 @@
 use chrono::{Datelike, Local, NaiveDate};
 use cookbook_core::calendar::{self, PlanDay};
 use cookbook_core::shopping::ShoppingList;
-use cookbook_core::{Plan, PlanReader};
+use cookbook_core::{Plan, PlanReader, RecipeReader, RecipeStatus};
 use cookbook_data_md::embedded::{EmbeddedPlanStore, EmbeddedRecipeStore};
 
 /// The plan for ISO `week`, if one exists.
@@ -23,14 +23,34 @@ pub fn recipe_day_for_date(date: NaiveDate) -> u32 {
     )
 }
 
+/// The dinner the week's plan puts on `date`; `None` only when its recipe is
+/// missing.
+pub fn dinner_on(date: NaiveDate) -> Option<PlanDay> {
+    let day = recipe_day_for_date(date);
+    let recipe = EmbeddedRecipeStore::global()
+        .get_by_id(&format!("day-{day}"))
+        .ok()?;
+    Some(PlanDay {
+        day,
+        title: recipe.title,
+        date: Some(date),
+        placeholder: recipe.status == RecipeStatus::Placeholder,
+    })
+}
+
 /// Today's recipe day (1-365) in local time: the plan's recipe for today.
 pub fn get_current_day_of_year() -> u32 {
     recipe_day_for_date(Local::now().date_naive())
 }
 
+/// The ISO 8601 week (1-53) containing `date`.
+pub fn iso_week(date: NaiveDate) -> u32 {
+    date.iso_week().week()
+}
+
 /// The ISO 8601 week (1-53) containing today, in local time.
 pub fn get_current_week_of_year() -> u32 {
-    Local::now().iso_week().week()
+    iso_week(Local::now().date_naive())
 }
 
 /// The plan for ISO `week` as `(recipe day, title)`, Monday to Sunday.
@@ -54,18 +74,9 @@ pub fn get_week_plan_days(week: u32, today: NaiveDate) -> Vec<PlanDay> {
     )
 }
 
-/// The sidebar's days of the week containing `today`: `(recipe day, "Mon, 23-Nov")`.
-pub fn sidebar_recipe_days(today: NaiveDate) -> Vec<(u32, String)> {
-    calendar::week_recipe_days(
-        EmbeddedPlanStore::global(),
-        EmbeddedRecipeStore::global(),
-        today,
-    )
-}
-
-/// The sidebar's days of this week, in local time.
-pub fn get_sidebar_recipe_days() -> Vec<(u32, String)> {
-    sidebar_recipe_days(Local::now().date_naive())
+/// The dinners of the week containing `today`, Monday to Sunday.
+pub fn this_weeks_dinners(today: NaiveDate) -> Vec<PlanDay> {
+    get_week_plan_days(iso_week(today), today)
 }
 
 /// This week and the next three, as `(ISO week, "28-Dec")`, in local time.
@@ -109,10 +120,33 @@ mod tests {
     use super::*;
     use cookbook_core::calendar::{RECIPE_DAYS as MAX_DAY_OF_YEAR, format_recipe_day};
     use cookbook_core::shopping::build_shopping_list;
-    use cookbook_core::{PlanReader, RecipeReader, RecipeStatus};
 
     /// A week whose seven recipes are real (week 50, PR 1244).
     const REAL_WEEK: u32 = 50;
+
+    /// The sidebar's days as `(recipe day, "Mon, 23-Nov")`.
+    fn sidebar_recipe_days(today: NaiveDate) -> Vec<(u32, String)> {
+        this_weeks_dinners(today)
+            .into_iter()
+            .filter_map(|dinner| Some((dinner.day, format_recipe_day(dinner.date?))))
+            .collect()
+    }
+
+    fn get_sidebar_recipe_days() -> Vec<(u32, String)> {
+        sidebar_recipe_days(Local::now().date_naive())
+    }
+
+    #[test]
+    fn test_dinner_on_is_the_dish_the_weeks_plan_names_every_day() {
+        for date in test_date(2026, 1, 1).iter_days().take(1096) {
+            let index = date.weekday().num_days_from_monday() as usize;
+            assert_eq!(
+                dinner_on(date).as_ref(),
+                this_weeks_dinners(date).get(index),
+                "{date}"
+            );
+        }
+    }
 
     #[test]
     fn test_sidebar_recipe_days_are_monday_to_sunday_of_the_iso_week() {

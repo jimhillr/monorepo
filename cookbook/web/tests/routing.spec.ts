@@ -40,10 +40,10 @@ test.describe('Cookbook Web Application', { tag: '@smoke' }, () => {
     await page.goto('/');
     await pageReady(page);
     
-    // Check for navigation cards: Daily Recipes, Weekly Plans, then the book
+    // Check for navigation cards: today's dinner, this week's plan, then the book
     const cards = page.locator('#content h2');
-    await expect(cards.first()).toContainText('Daily Recipes');
-    await expect(cards.nth(1)).toContainText('Weekly Meal Plans');
+    await expect(cards.first()).toContainText("Today's dinner");
+    await expect(cards.nth(1)).toContainText("This week's plan");
     await expect(cards.last()).toContainText('The Book');
   });
 });
@@ -204,7 +204,7 @@ test.describe('404 Page', () => {
     // Check for 404 page
     const contentH1 = page.locator('#content h1');
     await expect(contentH1).toHaveText('Page not found');
-    await expect(page.locator('#content > div p')).toContainText('terribly sorry');
+    await expect(page.locator('#content > div p')).toContainText('no page at /invalid-route');
   });
 
   test('should have back to home link on 404 page', async ({ page }) => {

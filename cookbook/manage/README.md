@@ -26,7 +26,7 @@ Until the management app has its own Auth0 application (`CLIENT_ID` is
 empty in `src/main.rs`) the app says "Sign-in isn't set up yet". The
 `infra` auth0 stack makes the `cookbook-manage` API, the
 `manage:cookbook` permission, the `cookbook-manager` role and its
-multi-factor Action. It gets no application of its own: Jim (2026-12-19)
+multi-factor Action (off, as Auth0's free plan has no second factor). It gets no application of its own: Jim (2026-12-19)
 wants one app, so these pages fold into Cookbook
 ([one-app-with-authz](../issues/one-app-with-authz.md)). Nobody holds the role, and nobody will: curators get access as an
 in-app level once the pages move, with Jim bootstrapped once as the

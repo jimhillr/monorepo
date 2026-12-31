@@ -1,22 +1,63 @@
-//! The home page: the intro and links to today's recipe and this week's plan.
+//! The home page: today's dinner and this week's plan, then the intro and
+//! the book.
 
+use chrono::{Local, NaiveDate};
 use dioxus::prelude::*;
 
 use crate::components::MarkdownBlocks;
 use crate::route::Route;
-use crate::schedule::{get_current_day_of_year, get_current_week_of_year};
+use crate::schedule::{dinner_on, iso_week};
 
 pub const INTRO_MD: &str = include_str!("../../../content/intro.md");
 
 #[component]
 pub fn Home() -> Element {
-    let today = get_current_day_of_year();
-    let current_week = get_current_week_of_year();
+    rsx! {
+        HomeOn { today: Local::now().date_naive() }
+    }
+}
+
+/// The home page as it reads on `today`.
+#[component]
+fn HomeOn(today: NaiveDate) -> Element {
+    let dinner = dinner_on(today);
+    let week = iso_week(today);
 
     rsx! {
         div {
             class: "home-container",
             h1 { "The Engineer's 365 Cookbook" }
+
+            // What most visits are for, before the introduction (COOK-006).
+            div {
+                class: "navigation-cards",
+
+                if let Some(dinner) = dinner {
+                    div {
+                        class: "navigation-card recipe-card",
+                        h2 { "Today's dinner" }
+                        p {
+                            class: "card-dish",
+                            strong { "{dinner.title}" }
+                            if dinner.placeholder {
+                                " (not a real recipe yet)"
+                            }
+                        }
+                        p {
+                            time { datetime: "{today}", {today.format("%A %-d %B").to_string()} }
+                        }
+                        Link { to: Route::Recipe { day: dinner.day }, "See today's recipe" }
+                    }
+                }
+
+                div {
+                    class: "navigation-card plan-card",
+                    h2 { "This week's plan" }
+                    p { class: "card-dish", strong { "Week {week}" } }
+                    p { "Seven dinners and one shopping list." }
+                    Link { to: Route::Plan { week }, "See this week's plan" }
+                }
+            }
 
             div {
                 class: "intro-description",
@@ -25,29 +66,12 @@ pub fn Home() -> Element {
 
             div {
                 class: "navigation-cards",
-
-                div {
-                    class: "navigation-card recipe-card",
-                    span { class: "card-icon", "🍳" }
-                    h2 { "Daily Recipes" }
-                    p { "Explore 365 delicious recipes - one for each day of the year. From quick weeknight dinners to special occasion dishes." }
-                    Link { to: Route::Recipe { day: today }, "Browse Recipes" }
-                }
-
-                div {
-                    class: "navigation-card plan-card",
-                    span { class: "card-icon", "📅" }
-                    h2 { "Weekly Meal Plans" }
-                    p { "Get organized with complete meal plans - one for every week of the year (up to 53 weeks). Perfect for planning ahead!" }
-                    Link { to: Route::Plan { week: current_week }, "View Meal Plans" }
-                }
-
                 div {
                     class: "navigation-card book-card",
                     span { class: "card-icon", "📖" }
                     h2 { "The Book" }
                     p { "Page through the cookbook as it will print: one recipe a page, with an introduction and an index." }
-                    Link { to: Route::BookStart {}, "Preview the Book" }
+                    Link { to: Route::BookStart {}, "Preview the book" }
                 }
             }
         }
@@ -57,7 +81,22 @@ pub fn Home() -> Element {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::components::test_page;
     use cookbook_core::markdown::{self, Block, Inline};
+
+    #[test]
+    fn todays_dinner_by_name_and_the_plan_come_before_the_introduction() {
+        let page = test_page::render(|| {
+            let today = NaiveDate::from_ymd_opt(2026, 12, 7).unwrap();
+            rsx! { HomeOn { today } }
+        });
+        let at = |text: &str| page.find(text).unwrap_or_else(|| panic!("{text}: {page}"));
+        let dish = dinner_on(NaiveDate::from_ymd_opt(2026, 12, 7).unwrap()).unwrap();
+        assert!(at(&dish.title) < at("intro-description"));
+        assert!(at(&format!("href=\"/recipe/{}\"", dish.day)) < at("intro-description"));
+        assert!(at("href=\"/plan/50\"") < at("intro-description"));
+        assert!(page.contains("Monday 7 December"), "{page}");
+    }
 
     #[test]
     fn test_intro_md_content_loaded() {

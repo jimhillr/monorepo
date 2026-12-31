@@ -90,6 +90,12 @@
   outline-offset: 3px;
 }
 
+/* The dish or the week a card leads to. */
+.navigation-card .card-dish {
+  color: var(--ds-color-text);
+  margin-bottom: var(--ds-space-2);
+}
+
 /* Icon/emoji styling for visual appeal */
 .card-icon {
   font-size: 4rem;
@@ -113,13 +119,27 @@
   }
 }
 
-/* The introduction from content/intro.md, centered under the title. */
+/* The introduction from content/intro.md, between the cards. */
 .intro-description {
   max-width: 65ch;
-  margin: 0 auto var(--ds-space-6);
+  margin: var(--ds-space-7) auto var(--ds-space-6);
   font-size: var(--ds-text-lg);
 }
 
 .intro-description p {
   margin-bottom: var(--ds-space-4);
+}
+
+/* The page for an address that matches no route. A long address wraps. */
+.not-found code {
+  overflow-wrap: anywhere;
+}
+
+.not-found ul {
+  margin-top: var(--ds-space-4);
+  padding-left: var(--ds-space-5);
+}
+
+.not-found li {
+  margin-bottom: var(--ds-space-3);
 }

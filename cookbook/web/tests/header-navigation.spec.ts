@@ -61,8 +61,8 @@ test.describe('Header Navigation', { tag: ['@req:COOK-006', '@smoke'] }, () => {
     // Verify we're on home page by checking URL and content sections
     await expect(page).toHaveURL('/');
     // Home page has recipe and plan sections
-    await expect(page.locator('#content')).toContainText('Daily Recipes');
-    await expect(page.locator('#content')).toContainText('Weekly Meal Plans');
+    await expect(page.locator('#content')).toContainText("Today's dinner");
+    await expect(page.locator('#content')).toContainText("This week's plan");
   });
 
   test('should navigate to recipes from header', async ({ page }) => {
