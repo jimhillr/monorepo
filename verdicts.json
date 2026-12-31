@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-31T02:13:39.263451791Z",
+  "generated_at": "2026-12-31T02:39:45.274335039Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 29,
-    "percent": 17.8,
-    "musts_percent": 25.2,
-    "judged_percent": 22.0,
+    "percent": 17.0,
+    "musts_percent": 24.8,
+    "judged_percent": 20.9,
     "warn_below": 80.0,
     "warning": true
   },
@@ -1976,10 +1976,10 @@
       "musts_in_production": 1,
       "coverage": {
         "requirements": 9,
-        "met": 3,
-        "percent": 33.3,
-        "musts_met": 1,
-        "musts_percent": 50.0,
+        "met": 0,
+        "percent": 0.0,
+        "musts_met": 0,
+        "musts_percent": 0.0,
         "warning": true
       },
       "requirements": [
@@ -1987,7 +1987,10 @@
           "requirement": "DSGN-001",
           "title": "Every theme is readable for everyone",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "no production result in the last 2 days"
+          ]
         },
         {
           "requirement": "DSGN-002",
@@ -2004,7 +2007,8 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-theme-script-saves-choice failed 2 of its last 7 cd runs"
+            "live-theme-script-saves-choice failed 2 of its last 7 cd runs",
+            "no production result in the last 2 days"
           ]
         },
         {
@@ -2023,7 +2027,8 @@
           "verdict": "at-risk",
           "reasons": [
             "live-preview-loads-only-its-own-files failed 2 of its last 7 cd runs",
-            "live-preview-shows-gamey failed 2 of its last 7 cd runs"
+            "live-preview-shows-gamey failed 2 of its last 7 cd runs",
+            "no production result in the last 2 days"
           ]
         },
         {
@@ -2048,13 +2053,19 @@
           "requirement": "DSGN-008",
           "title": "An app can mark the season without getting in the way",
           "priority": "could",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "no production result in the last 2 days"
+          ]
         },
         {
           "requirement": "DSGN-009",
           "title": "Every site and product can show a copyright line that stays current",
           "priority": "should",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "no production result in the last 2 days"
+          ]
         }
       ]
     },
