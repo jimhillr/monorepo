@@ -4,7 +4,8 @@ use cued_wire::{FoundTitle, Listed, Search, Standing};
 use dioxus::prelude::*;
 
 use crate::api::use_api;
-use crate::parts::{AddButton, Outcome, Row, Tap, Trouble, Waiting, use_tap};
+use crate::parts::{AddButton, Outcome, Row, Tap, TogetherNote, Trouble, Waiting, use_tap};
+use crate::sharing::use_ours;
 use crate::words;
 
 #[component]
@@ -23,6 +24,7 @@ pub fn Watchlist() -> Element {
             Some(api.search::<Search>(&words).await)
         }
     });
+    let ours = use_ours();
     let tap = use_tap(move |()| {
         list.restart();
         found.restart();
@@ -69,7 +71,7 @@ pub fn Watchlist() -> Element {
             Some(Err(failed)) => rsx! {
                 Trouble { failed: failed.clone(), on_retry: move |()| list.restart() }
             },
-            Some(Ok(titles)) => rsx! { YourList { titles: titles.clone() } },
+            Some(Ok(titles)) => rsx! { YourList { titles: titles.clone(), sharing: ours.has_partner() } },
         }
     }
 }
@@ -89,11 +91,7 @@ fn Found(search: Search, tap: Tap) -> Element {
             ul { class: "cued-rows",
                 for FoundTitle { card, standing } in search.found {
                     Row { key: "{card.id}", card: card.clone(), line: words::kind_and_year(&card),
-                        if standing == Standing::Watched {
-                            span { class: "cued-chip", "Watched" }
-                        } else {
-                            AddButton { card: card.clone(), listed: standing == Standing::Listed, tap }
-                        }
+                        AddButton { card: card.clone(), standing, tap }
                     }
                 }
             }
@@ -102,15 +100,32 @@ fn Found(search: Search, tap: Tap) -> Element {
 }
 
 #[component]
-fn YourList(titles: Vec<Listed>) -> Element {
+fn YourList(titles: Vec<Listed>, sharing: bool) -> Element {
+    let mut only_both = use_signal(|| false);
+    let both = sharing && only_both();
+    let none = titles.is_empty();
+    let shown: Vec<Listed> = titles
+        .into_iter()
+        .filter(|title| !both || title.theirs == Standing::Listed)
+        .collect();
     rsx! {
         section { aria_labelledby: "cued-list",
             h2 { id: "cued-list", "Your list" }
-            if titles.is_empty() {
+            if none {
                 p { "Nothing here yet. Search for a movie or show above to add it." }
+            } else if sharing {
+                button {
+                    class: "cued-button cued-filter",
+                    aria_pressed: "{both}",
+                    onclick: move |_| only_both.toggle(),
+                    "On both lists"
+                }
+                if shown.is_empty() {
+                    p { "Your partner has none of these on their list." }
+                }
             }
             ul { class: "cued-rows",
-                for Listed { card, progress } in titles {
+                for Listed { card, progress, theirs, together } in shown {
                     Row {
                         key: "{card.id}",
                         card: card.clone(),
@@ -118,6 +133,12 @@ fn YourList(titles: Vec<Listed>) -> Element {
                             Some(progress) => format!("{}. {}", words::kind_and_year(&card), words::progress(progress)),
                             None => words::kind_and_year(&card),
                         },
+                        match theirs {
+                            Standing::Neither => rsx! {},
+                            Standing::Listed => rsx! { span { class: "cued-chip", "On both lists" } },
+                            Standing::Watched => rsx! { span { class: "cued-chip", "Your partner watched it" } },
+                        }
+                        TogetherNote { together }
                     }
                 }
             }
@@ -127,7 +148,7 @@ fn YourList(titles: Vec<Listed>) -> Element {
 
 #[cfg(test)]
 mod tests {
-    use cued_wire::Progress;
+    use cued_wire::{Progress, Together};
 
     use super::*;
     use crate::api::Failed;
@@ -190,13 +211,17 @@ mod tests {
                 Listed {
                     card: black_sails(),
                     progress,
+                    theirs: Standing::Neither,
+                    together: Together::default(),
                 },
                 Listed {
                     card: casino_royale(),
                     progress: None,
+                    theirs: Standing::Listed,
+                    together: Together::default(),
                 },
             ];
-            rsx! { YourList { titles } }
+            rsx! { YourList { titles, sharing: false } }
         });
         let words = text(&page);
         assert!(
@@ -204,7 +229,13 @@ mod tests {
             "{words}"
         );
         assert!(page.contains(r#"href="/titles/show-2913""#) || page.contains("Black Sails"));
-        let empty = html(|| rsx! { YourList { titles: vec![] } });
+        let alone = !words.contains("On both lists Black Sails");
+        assert!(alone, "the filter needs a partner: {words}");
+        assert!(
+            words.contains("Casino Royale Movie, 2006 On both lists"),
+            "{words}"
+        );
+        let empty = html(|| rsx! { YourList { titles: vec![], sharing: true } });
         assert!(text(&empty).contains("Nothing here yet"));
     }
 

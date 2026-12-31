@@ -19,8 +19,49 @@ CREATE TABLE IF NOT EXISTS watched (
   season INTEGER,
   on_day TEXT NOT NULL,
   at_ms INTEGER NOT NULL,
+  went_ahead INTEGER,
   deleted_at INTEGER,
   PRIMARY KEY (account_id, item)
+);
+CREATE TABLE IF NOT EXISTS partners (
+  account_id TEXT NOT NULL,
+  partner_id TEXT NOT NULL,
+  since TEXT NOT NULL,
+  deleted_at INTEGER,
+  PRIMARY KEY (account_id)
+);
+CREATE TABLE IF NOT EXISTS invites (
+  account_id TEXT NOT NULL,
+  secret_hash TEXT NOT NULL,
+  ends_at_ms INTEGER NOT NULL,
+  deleted_at INTEGER,
+  PRIMARY KEY (account_id)
+);
+CREATE INDEX IF NOT EXISTS invites_by_secret ON invites (secret_hash);
+CREATE INDEX IF NOT EXISTS invites_by_end ON invites (ends_at_ms);
+CREATE TABLE IF NOT EXISTS suggestions (
+  account_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  partner_id TEXT NOT NULL,
+  state TEXT NOT NULL,
+  at_ms INTEGER NOT NULL,
+  deleted_at INTEGER,
+  PRIMARY KEY (account_id, title)
+);
+CREATE TABLE IF NOT EXISTS together_only (
+  account_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  partner_id TEXT NOT NULL,
+  deleted_at INTEGER,
+  PRIMARY KEY (account_id, title)
+);
+CREATE TABLE IF NOT EXISTS daily_uses (
+  account_id TEXT NOT NULL,
+  what TEXT NOT NULL,
+  day INTEGER NOT NULL,
+  uses INTEGER NOT NULL,
+  deleted_at INTEGER,
+  PRIMARY KEY (account_id, what)
 );
 CREATE TABLE IF NOT EXISTS shows (
   id INTEGER NOT NULL,

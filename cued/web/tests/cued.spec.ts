@@ -119,6 +119,97 @@ test('a film never listed can be ticked, and brings the rest of its series', { t
   await expect(page.getByText('Nothing here yet.')).toBeVisible();
 });
 
+test('two people pair by a link, share, suggest and keep a title for together', { tag: '@eval:two-partners-in-a-browser' }, async ({ page: ada, browser }) => {
+  const wrong = await watch(ada);
+  await signIn(ada, account('ann'));
+  const list = async (page: Page, title: string, label: string) => {
+    await go(page, 'Watchlist');
+    await page.getByLabel('Add a movie or show').fill(title);
+    await page.getByRole('button', { name: 'Search' }).click();
+    await page.getByRole('button', { name: `Add ${label} to your watchlist` }).click();
+    await expect(page.getByText(/^On your watchlist: /)).toBeVisible();
+  };
+  await list(ada, 'one piece', 'One Piece (Show, 2023)');
+  await list(ada, 'casino royale', 'Casino Royale (Movie, 2006)');
+
+  // The page says what is shared before there is a link.
+  await go(ada, 'Partner');
+  await expect(ada.getByText('everything you marked as watched')).toBeVisible();
+  await accessible(ada);
+  await ada.getByRole('button', { name: 'Make an invite link' }).click();
+  const link = await ada.getByLabel('Send this link').inputValue();
+  expect(new URL(link).pathname).toBe('/invite');
+  await accessible(ada);
+
+  // Bob opens it signed out, and comes back to it after signing in.
+  const context = await browser.newContext({ ...test.info().project.use });
+  const bob = await context.newPage();
+  const wrongForBob = await watch(bob);
+  await playTenant(bob, account('ben'));
+  await bob.goto(link);
+  await expect(bob.getByText('Someone invited you to share watchlists.')).toBeVisible();
+  await bob.getByRole('main').getByRole('button', { name: 'Sign in with jimhillr' }).click();
+  await expect(bob.getByText('everything you marked as watched')).toBeVisible();
+  await accessible(bob);
+  await bob.getByRole('button', { name: 'Accept and share' }).click();
+  await expect(bob).toHaveURL('/partner');
+
+  // One tap puts her title on his list, and his list says both have it.
+  await bob.getByRole('button', { name: 'Add One Piece (Show, 2023) to your watchlist' }).click();
+  await expect(row(bob, 'One Piece', 'On your list')).toBeVisible();
+  await accessible(bob);
+  await go(bob, 'Watchlist');
+  await expect(row(bob, 'One Piece', 'On both lists')).toBeVisible();
+
+  // She suggests the film, and he sees the count on any page.
+  await go(ada, 'Watchlist');
+  await ada.getByRole('button', { name: 'On both lists' }).click();
+  await expect(ada.getByRole('link', { name: 'Casino Royale' })).toBeHidden();
+  await ada.getByRole('button', { name: 'On both lists' }).click();
+  await ada.getByRole('link', { name: 'Casino Royale' }).click();
+  await ada.getByRole('button', { name: 'Suggest to your partner' }).click();
+  await expect(ada.getByText("they haven't answered yet")).toBeVisible();
+  await accessible(ada);
+  await go(bob, 'Up next');
+  await bob.getByRole('link', { name: 'Partner , 1 suggestion waiting' }).click();
+  await bob.getByRole('button', { name: 'Accept Casino Royale' }).click();
+  await expect(bob.getByText('On your watchlist: Casino Royale.')).toBeVisible();
+  await expect(bob.getByText('1 suggestion waiting')).toBeHidden();
+
+  // Either marks it together-only, and a tick then asks first.
+  await bob.getByRole('region', { name: 'Their watchlist' }).getByRole('link', { name: 'Casino Royale' }).click();
+  await bob.getByRole('button', { name: 'Keep to watch together' }).click();
+  await expect(bob.getByText('Together only', { exact: true })).toBeVisible();
+  const tick = bob.getByRole('checkbox', { name: 'I watched Casino Royale' });
+  await tick.click();
+  const question = bob.getByRole('alertdialog');
+  await expect(question).toContainText('Your partner will see that you did.');
+  await expect(question.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await accessible(bob);
+  await question.getByRole('button', { name: 'Cancel' }).click();
+  await expect(tick).not.toBeChecked();
+  await tick.click();
+  await question.getByRole('button', { name: 'Mark it anyway' }).click();
+  await expect(tick).toBeChecked();
+  await go(ada, 'Watchlist');
+  await expect(row(ada, 'Casino Royale', 'Your partner went ahead on ')).toBeVisible();
+  await accessible(ada);
+
+  expect(wrongForBob).toEqual([]);
+
+  // Ending it is one tap and a confirm, and stops at once.
+  await go(ada, 'Partner');
+  await ada.getByRole('button', { name: 'End sharing' }).click();
+  await ada.getByRole('button', { name: 'End sharing now' }).click();
+  await expect(ada.getByRole('button', { name: 'Make an invite link' })).toBeVisible();
+  await go(bob, 'Partner');
+  await expect(bob.getByRole('button', { name: 'Make an invite link' })).toBeVisible();
+  await go(bob, 'Watchlist');
+  await expect(bob.getByRole('link', { name: 'One Piece' })).toBeVisible();
+  await context.close();
+  expect(wrong).toEqual([]);
+});
+
 test('the other pages work, and nothing is wider than the screen', async ({ page }) => {
   await signIn(page, account('cat'));
   for (const name of ['Watchlist', 'Up next', 'Watched', 'Partner', 'Account']) {

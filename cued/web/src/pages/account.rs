@@ -24,7 +24,7 @@ pub fn Account() -> Element {
         section {
             h2 { "Your lists are private" }
             p {
-                "Only you can see your watchlist and what you watched. "
+                "Only you can see your watchlist and what you watched, and your partner while you share with one. "
                 a { href: "/privacy", "What Cued keeps, and why" }
                 "."
             }

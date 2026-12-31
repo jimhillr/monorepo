@@ -6,10 +6,14 @@
 
 mod list;
 mod next;
+mod pairing;
+mod partner;
 mod refresh;
 mod routes;
 mod search;
+mod suggest;
 mod titles;
+mod together;
 mod watched;
 
 pub use refresh::Refreshed;
@@ -213,6 +217,16 @@ fn day_of(ms: u64) -> Day {
         .ok()
         .and_then(|year| Day::new(year, part(at.month()), part(at.day())).ok())
         .unwrap_or_else(first)
+}
+
+/// Bytes as text.
+#[must_use]
+pub fn hex(bytes: &[u8]) -> String {
+    use std::fmt::Write as _;
+    bytes.iter().fold(String::new(), |mut text, byte| {
+        let _ = write!(text, "{byte:02x}");
+        text
+    })
 }
 
 /// A time for a database column.

@@ -42,6 +42,28 @@ pub struct StoredFilm {
     pub series: Vec<SeriesId>,
 }
 
+/// What we know of a title, of either kind.
+pub(super) enum Facts {
+    Show(StoredShow),
+    Film(StoredFilm),
+}
+
+impl Facts {
+    pub fn card(&self) -> Card {
+        match self {
+            Self::Show(show) => show.card(),
+            Self::Film(film) => film_card(&film.film),
+        }
+    }
+
+    pub fn id(&self) -> TitleId {
+        match self {
+            Self::Show(show) => TitleId::Show(show.show.id),
+            Self::Film(film) => TitleId::Film(film.film.id),
+        }
+    }
+}
+
 pub(super) fn film_card(film: &Film) -> Card {
     Card {
         id: TitleId::Film(film.id),
@@ -110,6 +132,35 @@ impl<S: Store, T: Transport> App<'_, S, T> {
     ) -> Result<BTreeMap<FilmId, StoredFilm>, Fault> {
         let films: Vec<StoredFilm> = self.stored(&FILMS, ids.into_iter().map(|id| id.0)).await?;
         Ok(films.into_iter().map(|film| (film.film.id, film)).collect())
+    }
+
+    /// Our copies of these titles. One we have no copy of is left out.
+    pub(super) async fn facts(
+        &self,
+        ids: impl Iterator<Item = TitleId> + Clone,
+    ) -> Result<BTreeMap<TitleId, Facts>, Fault> {
+        let shows = ids.clone().filter_map(|id| match id {
+            TitleId::Show(show) => Some(show),
+            TitleId::Film(_) => None,
+        });
+        let films = ids.filter_map(|id| match id {
+            TitleId::Film(film) => Some(film),
+            TitleId::Show(_) => None,
+        });
+        let shows = self.shows(shows).await?.into_values().map(Facts::Show);
+        let films = self.films(films).await?.into_values().map(Facts::Film);
+        Ok(shows
+            .chain(films)
+            .map(|facts| (facts.id(), facts))
+            .collect())
+    }
+
+    /// The title, from our copy, or from its source the first time.
+    pub(super) async fn facts_of(&self, id: TitleId) -> Result<Facts, Fault> {
+        Ok(match id {
+            TitleId::Show(show) => Facts::Show(self.show(show).await?),
+            TitleId::Film(film) => Facts::Film(self.film(film).await?),
+        })
     }
 
     /// Every series these films are in, by ID.

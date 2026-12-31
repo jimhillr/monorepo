@@ -20,8 +20,9 @@ plan = "free"
 why = "Cued's own database, jhr-db-p1-6bjyerth: one small row per title listed and per film or episode watched, and one row of facts per title anyone opened (about 5 KB for a show). Under 5 MB for two people."
 [service.usage]
 d1_databases = 1
-# A page reads the person's own rows and their titles: at most a few hundred.
-d1_rows_read_per_day = 20000
+# A page reads the person's own rows, their partner's and their titles: at most
+# a few hundred.
+d1_rows_read_per_day = 40000
 # A tick is 2 rows with the budget charge. A whole season is about 10, a new
 # title 3, and each hourly refresh at most 30.
 d1_rows_written_per_day = 1000

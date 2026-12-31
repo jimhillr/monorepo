@@ -1,15 +1,16 @@
 //! What a person watched: reading it, one tap to mark, one tap to undo.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use auth_sdk_account::product::Store;
 use cued_catalog::Transport;
+use cued_core::together::{Tick, tick};
 use cued_core::{Day, EpisodeId, FilmId, ShowId, Watched, progress};
-use cued_wire::{Mark, Progress, TitleId, WatchedTitle, What};
+use cued_wire::{Mark, Marked, Progress, TitleId, WatchedTitle, What};
 use product_db::{Delete, Insert, Op, Select, Write};
 use serde::Deserialize;
 
-use super::titles::film_card;
+use super::titles::Facts;
 use super::{App, Fault, column};
 use crate::tables::WATCHED;
 
@@ -24,6 +25,7 @@ struct Row {
     title: TitleId,
     on_day: Day,
     at_ms: u64,
+    went_ahead: Option<u8>,
 }
 
 /// A person's records: for the rules, and by title for the pages.
@@ -32,6 +34,9 @@ pub(super) struct Records {
     pub watched: Watched,
     /// The last time each title was marked.
     pub last: BTreeMap<TitleId, (Day, u64)>,
+    /// What they went ahead with, though its title was together-only.
+    went_ahead: Vec<(TitleId, String, Day)>,
+    items: BTreeSet<String>,
 }
 
 impl Records {
@@ -40,6 +45,16 @@ impl Records {
             TitleId::Show(show) => Some(*show),
             TitleId::Film(_) => None,
         })
+    }
+
+    /// The last day they went ahead with something of `title` that `other`
+    /// hasn't watched.
+    pub fn went_ahead_of(&self, other: &Self, title: TitleId) -> Option<Day> {
+        let ahead = self.went_ahead.iter();
+        ahead
+            .filter(|(of, item, _)| *of == title && !other.items.contains(item))
+            .map(|(.., on)| *on)
+            .max()
     }
 
     pub fn films(&self) -> impl Iterator<Item = FilmId> + '_ {
@@ -73,24 +88,52 @@ impl<S: Store, T: Transport> App<'_, S, T> {
                 .entry(row.title)
                 .or_insert((row.on_day, row.at_ms));
             *last = (*last).max((row.on_day, row.at_ms));
+            if row.went_ahead.is_some() {
+                let ahead = (row.title, row.item.clone(), row.on_day);
+                records.went_ahead.push(ahead);
+            }
+            records.items.insert(row.item);
         }
         Ok(records)
     }
 
-    /// Marks what `mark` names as watched today, or takes the mark off.
-    pub(super) async fn mark(&self, account: &str, mark: Mark) -> Result<(), Fault> {
-        let writes = if mark.watched {
-            self.marks(account, mark.what).await?
-        } else {
-            vec![unmark(account, mark.what)]
-        };
-        if writes.is_empty() {
-            return Ok(());
+    /// Marks what `mark` names as watched today, or takes the mark off. A
+    /// together-only title is asked about first.
+    pub(super) async fn mark(&self, account: &str, mark: Mark) -> Result<Marked, Fault> {
+        if !mark.watched {
+            self.store.write(&[unmark(account, mark.what)]).await?;
+            return Ok(Marked::Done);
         }
-        Ok(self.store.write(&writes).await?)
+        let partner = self.partner(account).await?;
+        let marked = self.together_only(account, partner.as_ref()).await?;
+        let together_only = marked.contains(&mark.what.title());
+        let writes = match tick(together_only, mark.go_ahead) {
+            Tick::Record => self.marks(account, mark.what, false).await?,
+            Tick::RecordAnyway => self.marks(account, mark.what, true).await?,
+            Tick::WarnFirst => {
+                // Nothing to ask about when it is all watched already.
+                let new = !self.marks(account, mark.what, true).await?.is_empty();
+                let answer = if new {
+                    Marked::TogetherOnly
+                } else {
+                    Marked::Done
+                };
+                return Ok(answer);
+            }
+        };
+        if !writes.is_empty() {
+            self.store.write(&writes).await?;
+        }
+        Ok(Marked::Done)
     }
 
-    async fn marks(&self, account: &str, what: What) -> Result<Vec<Write>, Fault> {
+    /// The rows that mark `what`, less those already there.
+    async fn marks(
+        &self,
+        account: &str,
+        what: What,
+        went_ahead: bool,
+    ) -> Result<Vec<Write>, Fault> {
         const NOT_OUT: Fault = Fault::Refused(409, "That isn't out yet.");
         let records = self.records(account).await?;
         let (show, episodes) = match what {
@@ -102,7 +145,8 @@ impl<S: Store, T: Transport> App<'_, S, T> {
                     return Ok(Vec::new());
                 }
                 let title = TitleId::Film(film);
-                return Ok(vec![self.mark_row(account, title.to_string(), title, None)]);
+                let row = self.mark_row(account, title.to_string(), title, None, went_ahead);
+                return Ok(vec![row]);
             }
             What::Episode { show, episode } => {
                 let stored = self.show(show).await?.show;
@@ -135,12 +179,20 @@ impl<S: Store, T: Transport> App<'_, S, T> {
         let in_season = show.episodes.iter().filter(|e| !e.is_special());
         let seasons: BTreeMap<EpisodeId, u32> = in_season.map(|e| (e.id, e.season)).collect();
         let row = |id: &EpisodeId| {
-            self.mark_row(account, episode_item(*id), title, seasons.get(id).copied())
+            let season = seasons.get(id).copied();
+            self.mark_row(account, episode_item(*id), title, season, went_ahead)
         };
         Ok(episodes.iter().map(row).collect())
     }
 
-    fn mark_row(&self, account: &str, item: String, title: TitleId, season: Option<u32>) -> Write {
+    fn mark_row(
+        &self,
+        account: &str,
+        item: String,
+        title: TitleId,
+        season: Option<u32>,
+        went_ahead: bool,
+    ) -> Write {
         Insert::row(&WATCHED)
             .value("account_id", account)
             .value("item", item)
@@ -148,6 +200,7 @@ impl<S: Store, T: Transport> App<'_, S, T> {
             .value("season", season.map(i64::from))
             .value("on_day", self.today.to_string())
             .value("at_ms", column(self.now_ms))
+            .value("went_ahead", went_ahead.then_some(1_i64))
             // The same tap from two devices at once.
             .or_update(&["at_ms"])
             .into()
@@ -156,24 +209,18 @@ impl<S: Store, T: Transport> App<'_, S, T> {
     /// `GET /api/watched`.
     pub(super) async fn watched_titles(&self, account: &str) -> Result<Vec<WatchedTitle>, Fault> {
         let records = self.records(account).await?;
-        let shows = self.shows(records.shows()).await?;
-        let films = self.films(records.films()).await?;
+        let facts = self.facts(records.last.keys().copied()).await?;
         let mut titles: Vec<(u64, WatchedTitle)> = records
             .last
             .iter()
             .filter_map(|(title, (on, at_ms))| {
-                let (card, progress) = match title {
-                    TitleId::Show(id) => {
-                        let show = shows.get(id)?;
-                        (
-                            show.card(),
-                            Some(self.progress(&show.show, &records.watched)),
-                        )
-                    }
-                    TitleId::Film(id) => (film_card(&films.get(id)?.film), None),
+                let facts = facts.get(title)?;
+                let watched = WatchedTitle {
+                    card: facts.card(),
+                    on: *on,
+                    progress: self.progress_of(facts, &records.watched),
                 };
-                let on = *on;
-                Some((*at_ms, WatchedTitle { card, on, progress }))
+                Some((*at_ms, watched))
             })
             .collect();
         titles.sort_by(|(a_ms, a), (b_ms, b)| {
@@ -182,6 +229,14 @@ impl<S: Store, T: Transport> App<'_, S, T> {
                 .then(a.card.title.cmp(&b.card.title))
         });
         Ok(titles.into_iter().map(|(_, title)| title).collect())
+    }
+
+    /// How far along a show is. `None` for a film.
+    pub(super) fn progress_of(&self, facts: &Facts, watched: &Watched) -> Option<Progress> {
+        match facts {
+            Facts::Show(show) => Some(self.progress(&show.show, watched)),
+            Facts::Film(_) => None,
+        }
     }
 
     /// Released episodes that aren't specials, and how many are watched.

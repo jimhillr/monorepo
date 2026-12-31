@@ -607,6 +607,8 @@ dependencies = [
  "reqwest 0.13.6",
  "serde",
  "serde_json",
+ "wasm-bindgen-futures",
+ "web-sys",
 ]
 
 [[package]]

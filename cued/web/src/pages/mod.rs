@@ -2,6 +2,7 @@
 //! looks.
 
 mod account;
+mod invite;
 mod partner;
 mod privacy;
 mod title;
@@ -10,6 +11,7 @@ mod watched;
 mod watchlist;
 
 pub use account::Account;
+pub use invite::Invite;
 pub use partner::Partner;
 pub use privacy::Privacy;
 pub use title::Title;

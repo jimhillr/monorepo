@@ -13,7 +13,7 @@ use worker::{
     ScheduleContext, ScheduledEvent, console_error, console_log, event,
 };
 
-use crate::app::{Answer, App, Asked, Fault};
+use crate::app::{Answer, App, Asked, Fault, hex};
 use crate::health::{self, Deployed, Probe};
 use crate::tables::{OWNED, PACES};
 
@@ -93,11 +93,13 @@ async fn api(mut req: Request, env: &Env) -> std::result::Result<Answer, Fault> 
     if body.len() > LONGEST_BODY {
         return Ok(Answer::problem(413, "That is too long."));
     }
+    let secret = secret()?;
     let asked = Asked {
         method: method.as_ref(),
         path: &path,
         words: words.as_deref(),
         body: &body,
+        secret: &secret,
     };
     let app = App::open(&db, sources(env), now_ms(), day.as_deref()).await?;
     let answer = app.answer(&account, asked).await;
@@ -172,6 +174,14 @@ fn header(req: &Request, name: &str) -> Option<String> {
 
 fn now_ms() -> u64 {
     worker::Date::now().as_millis()
+}
+
+/// 128 random bits, as an invite link has them.
+fn secret() -> std::result::Result<String, Fault> {
+    let mut bytes = [0; 16];
+    getrandom::fill(&mut bytes)
+        .map_err(|_| Fault::Refused(500, "Something went wrong. Try again."))?;
+    Ok(hex(&bytes))
 }
 
 fn sources(env: &Env) -> Sources {

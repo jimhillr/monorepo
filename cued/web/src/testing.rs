@@ -18,6 +18,7 @@ struct Page(fn() -> Element);
 #[component]
 fn Harness() -> Element {
     crate::session::provide();
+    crate::sharing::provide(|| ());
     rsx! { Router::<TestRoute> {} }
 }
 

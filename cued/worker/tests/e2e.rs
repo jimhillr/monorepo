@@ -66,6 +66,7 @@ fn anyone_signed_in_has_their_own_cued_and_nobody_else_gets_in() -> Result<()> {
     let (_, found) = cued.ask("GET", "/api/search?q=casino%20royale", Some(&ada), "");
     assert!(found.contains("film-2430466"), "{found}");
 
+    two_people_pair_once(&cued, &ada, &bob);
     nobody_else_gets_in(&cued, &ada)?;
     health_and_files(&cued);
 
@@ -90,6 +91,28 @@ fn anyone_signed_in_has_their_own_cued_and_nobody_else_gets_in() -> Result<()> {
     Ok(())
 }
 
+/// The link's secret comes from the runtime's own randomness, and D1's key
+/// is what refuses a second partner.
+fn two_people_pair_once(cued: &Cued, ada: &str, bob: &str) {
+    let ask = |who, method, path, body: &str| cued.ask(method, path, Some(who), body);
+    let link = || {
+        let (status, link) = ask(ada, "POST", "/api/partner/invite", "");
+        assert_eq!(status, 200, "{link}\n{}", cued.0.log());
+        link
+    };
+    let first = link();
+    let second = link();
+    assert_ne!(first, second);
+    // The answer has the `secret` that accepting asks for.
+    assert_eq!(ask(bob, "POST", "/api/partner", &first).0, 409);
+    let (status, body) = ask(bob, "POST", "/api/partner", &second);
+    assert_eq!(status, 200, "{body}\n{}", cued.0.log());
+    let (_, hers) = ask(bob, "GET", "/api/partner/lists", "");
+    assert!(hers.contains("Black Sails"), "{hers}");
+    assert_eq!(ask(bob, "DELETE", "/api/partner", "").0, 200);
+    assert_eq!(ask(bob, "GET", "/api/partner/lists", "").0, 409);
+}
+
 fn nobody_else_gets_in(cued: &Cued, ada: &str) -> Result<()> {
     let elsewhere = cued.token("ada", "https://elsewhere.example/api")?;
     let forged = format!("{}x", &ada[..ada.len() - 4]);
@@ -98,7 +121,13 @@ fn nobody_else_gets_in(cued: &Cued, ada: &str) -> Result<()> {
         ("a token for another app", Some(elsewhere.as_str())),
         ("a changed signature", Some(forged.as_str())),
     ] {
-        for path in ["/api/watchlist", "/api/titles/show-2913", "/api/nothing"] {
+        for path in [
+            "/api/watchlist",
+            "/api/titles/show-2913",
+            "/api/partner",
+            "/api/partner/lists",
+            "/api/nothing",
+        ] {
             let (status, body) = cued.ask("GET", path, token, "");
             assert_eq!(status, 401, "{who} at {path}: {body}");
         }

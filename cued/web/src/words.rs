@@ -2,13 +2,26 @@
 
 use chrono::NaiveDate;
 use cued_core::Day;
-use cued_wire::{Card, EpisodeLine, Mark, Progress, TitleId, What, Why};
+use cued_core::suggestion::State;
+use cued_wire::{
+    Card, EpisodeLine, Mark, Progress, Standing, TheirTitle, TitleId, What, Why, WithPartner,
+};
 
 /// `Dec 31, 2026`.
 pub fn day(day: Day) -> String {
     let text = day.to_string();
     text.parse::<NaiveDate>()
         .map_or(text, |date| date.format("%b %-d, %Y").to_string())
+}
+
+/// `Dec 31, 2026, 6:13 AM`, where the person is.
+pub fn moment(ms: u64) -> String {
+    let at = i64::try_from(ms).ok();
+    let at = at.and_then(chrono::DateTime::from_timestamp_millis);
+    at.map_or_default(|at| {
+        let here = at.with_timezone(&chrono::Local);
+        here.format("%b %-d, %Y, %-I:%M %p").to_string()
+    })
 }
 
 pub fn kind(id: TitleId) -> &'static str {
@@ -90,6 +103,72 @@ pub fn done(card: &Card, mark: &Mark, why: Option<&Why>) -> String {
     }
 }
 
+/// A title on the partner's watchlist.
+pub fn their_progress(title: &TheirTitle) -> String {
+    let kind = kind_and_year(&title.card);
+    match title.progress {
+        Some(done) if done.watched > 0 => format!("{kind}. {}", progress(done)),
+        _ => kind,
+    }
+}
+
+/// A title the partner watched.
+pub fn their_history(title: &TheirTitle) -> String {
+    let what = match title.progress {
+        Some(done) if done.watched == 0 => "Specials only".into(),
+        Some(done) => progress(done),
+        None => kind_and_year(&title.card),
+    };
+    match title.on {
+        Some(on) => format!("{what}. Last on {}", day(on)),
+        None => what,
+    }
+}
+
+/// What a title is to the partner.
+pub fn with_partner(with: &WithPartner) -> String {
+    let theirs = match with.theirs {
+        Standing::Listed => "Your partner has it on their list",
+        Standing::Watched => "Your partner has watched it",
+        Standing::Neither if with.offered => "Your partner suggests this",
+        Standing::Neither => "Your partner doesn't have it on their list",
+    };
+    let mut words = format!("{theirs}.");
+    if let Some(done) = with
+        .progress
+        .filter(|done| done.watched > 0 && with.theirs != Standing::Watched)
+    {
+        words = format!("{words} {} by them.", progress(done));
+    }
+    if let (Standing::Neither, Some(state)) = (with.theirs, with.sent) {
+        let sent = match state {
+            State::Waiting => "You suggested it, and they haven't answered yet.",
+            State::Accepted => "They accepted it when you suggested it.",
+            State::Rejected => "They rejected it when you suggested it. You can suggest it again.",
+        };
+        words = format!("{words} {sent}");
+    }
+    words
+}
+
+/// What a screen reader says after `Partner` in the header.
+pub fn waiting(count: usize) -> String {
+    let word = if count == 1 {
+        "suggestion"
+    } else {
+        "suggestions"
+    };
+    format!(", {count} {word} waiting")
+}
+
+pub fn suggestion(state: State) -> &'static str {
+    match state {
+        State::Waiting => "Waiting",
+        State::Accepted => "Accepted",
+        State::Rejected => "Rejected",
+    }
+}
+
 /// `TVmaze didn't answer, so shows may be missing.`
 pub fn unanswered(sources: &[String]) -> Option<String> {
     let missing = match sources {
@@ -144,6 +223,7 @@ mod tests {
         let mark = Mark {
             what: next,
             watched: true,
+            go_ahead: false,
         };
         assert_eq!(
             done(&black_sails(), &mark, Some(&rest)),

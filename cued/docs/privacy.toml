@@ -11,13 +11,20 @@ key = "auth_app_state"
 kind = "session_storage"
 purpose = "necessary"
 lifetime = "Until sign-in finishes or you close the tab"
-why = "Only while you sign in: random codes that prove the answer belongs to your request."
+why = "Only while you sign in: random codes that prove the answer belongs to your request, and the page to put you back on."
 
 [[sent]]
 what = "The titles on your watchlist, and each movie and episode you mark as watched, with the day. They are kept under your account's ID, never your name or email address."
 to = "Cued's own server and database, on Cloudflare"
-why = "So your lists are the same wherever you sign in, and to work out Up next. Only you can see them."
+why = "So your lists are the same wherever you sign in, and to work out Up next. Only you can see them, and your partner while you share with one: all of your watchlist and all you watched, with the days. The next thing they ask for after sharing ends is refused."
 kept = "Until you remove them or delete your account"
+purpose = "necessary"
+
+[[sent]]
+what = "Who your partner is, by account ID, and since when. An invite link you make, as a code it can't be read back from. The titles you suggest and how your partner answered, the ones you two keep to watch together, and whether one of you went ahead alone. How many links and suggestions you made on the last day you made any."
+to = "Cued's own server and database, on Cloudflare"
+why = "To share with one partner, and to keep a day's links and suggestions within reason. Cued sends no email or message, and never asks for your partner's address."
+kept = "A link until it is used or canceled, or for 7 days. What is between you and your partner until either of you ends sharing. The counts until you delete your account."
 purpose = "necessary"
 
 [[sent]]

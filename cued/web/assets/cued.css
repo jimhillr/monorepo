@@ -69,6 +69,29 @@
   font-weight: var(--ds-weight-strong);
 }
 
+/* Suggestions waiting. */
+.cued-count {
+  background: var(--ds-color-accent);
+  border-radius: var(--ds-radius-pill);
+  color: var(--ds-color-on-accent);
+  font-size: var(--ds-text-xs, 0.75rem);
+  font-weight: var(--ds-weight-strong);
+  margin-inline-start: var(--ds-space-1);
+  min-width: 1.25rem;
+  padding-inline: var(--ds-space-1);
+  text-align: center;
+}
+
+/* For a screen reader alone. */
+.cued-aside {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
 .cued-main-page {
   display: flex;
   flex: 1;
@@ -101,6 +124,12 @@
   min-height: 2.75rem;
   padding: 0 var(--ds-space-4);
   white-space: nowrap;
+}
+
+a.cued-button {
+  align-items: center;
+  display: inline-flex;
+  text-decoration: none;
 }
 
 .cued-button:hover {
@@ -167,6 +196,19 @@
   min-height: 2.75rem;
   min-width: 0;
   padding: 0 var(--ds-space-3);
+}
+
+.cued-search input[readonly] {
+  text-overflow: ellipsis;
+}
+
+.cued-filter {
+  align-self: flex-start;
+}
+
+.cued-filter[aria-pressed="true"] {
+  background: var(--ds-color-accent-soft);
+  border-color: var(--ds-color-accent);
 }
 
 /* Lists of titles. */
@@ -308,6 +350,17 @@
 
 .cued-said p {
   flex: 1;
+}
+
+/* A question about a together-only title takes more words than a phone has
+   beside two buttons. */
+.cued-ask.cued-ask {
+  border-inline-start-color: var(--ds-color-warning);
+  flex-wrap: wrap;
+}
+
+.cued-ask p {
+  flex: 1 1 100%;
 }
 
 .cued-more summary {

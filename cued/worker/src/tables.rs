@@ -36,13 +36,102 @@ pub static WATCHED: Table = Table {
         // The person's own day, `yyyy-mm-dd`.
         Column::new("on_day", Kind::Text),
         Column::new("at_ms", Kind::Integer),
+        // 1 when the title was together-only and they went ahead.
+        Column::optional("went_ahead", Kind::Integer),
     ],
     key: &["account_id", "item"],
     indexes: &[],
 };
 
+/// Who shares with whom: a row for each of the two. The key allows a person
+/// one partner, however many links are accepted at the same moment.
+pub static PARTNERS: Table = Table {
+    name: "partners",
+    columns: &[
+        Column::owner("account_id", Kind::Text),
+        Column::new("partner_id", Kind::Text),
+        // The day it began, in UTC.
+        Column::new("since", Kind::Text),
+    ],
+    key: &["account_id"],
+    indexes: &[],
+};
+
+/// The one open invite link a person may have. The link's secret is kept
+/// only as its SHA-256, and the row goes when the link is used, canceled or
+/// out of time.
+pub static INVITES: Table = Table {
+    name: "invites",
+    columns: &[
+        Column::owner("account_id", Kind::Text),
+        Column::new("secret_hash", Kind::Text),
+        Column::new("ends_at_ms", Kind::Integer),
+    ],
+    key: &["account_id"],
+    indexes: &[
+        Index {
+            name: "invites_by_secret",
+            columns: &["secret_hash"],
+        },
+        Index {
+            name: "invites_by_end",
+            columns: &["ends_at_ms"],
+        },
+    ],
+};
+
+/// The last suggestion of each title from a person to their partner.
+pub static SUGGESTIONS: Table = Table {
+    name: "suggestions",
+    columns: &[
+        // Who suggests it.
+        Column::owner("account_id", Kind::Text),
+        Column::new("title", Kind::Text),
+        Column::new("partner_id", Kind::Text),
+        // `cued_core::suggestion::State`.
+        Column::new("state", Kind::Text),
+        Column::new("at_ms", Kind::Integer),
+    ],
+    key: &["account_id", "title"],
+    indexes: &[],
+};
+
+/// Titles two partners marked together-only: a row for each of the two.
+pub static TOGETHER_ONLY: Table = Table {
+    name: "together_only",
+    columns: &[
+        Column::owner("account_id", Kind::Text),
+        Column::new("title", Kind::Text),
+        Column::new("partner_id", Kind::Text),
+    ],
+    key: &["account_id", "title"],
+    indexes: &[],
+};
+
+/// How often a person did something limited, on the last day they did.
+pub static DAILY_USES: Table = Table {
+    name: "daily_uses",
+    columns: &[
+        Column::owner("account_id", Kind::Text),
+        Column::new("what", Kind::Text),
+        // Days since 1970, in UTC.
+        Column::new("day", Kind::Integer),
+        Column::new("uses", Kind::Integer),
+    ],
+    key: &["account_id", "what"],
+    indexes: &[],
+};
+
 /// Every table about a person.
-pub static OWNED: [&Table; 2] = [&LIST_ITEMS, &WATCHED];
+pub static OWNED: [&Table; 7] = [
+    &LIST_ITEMS,
+    &WATCHED,
+    &PARTNERS,
+    &INVITES,
+    &SUGGESTIONS,
+    &TOGETHER_ONLY,
+    &DAILY_USES,
+];
 
 pub static SHOWS: Table = Table {
     name: "shows",
@@ -120,9 +209,14 @@ pub static PACES: Table = Table {
 };
 
 /// Every table, in the order the migration makes them.
-pub static ALL: [&Table; 7] = [
+pub static ALL: [&Table; 12] = [
     &LIST_ITEMS,
     &WATCHED,
+    &PARTNERS,
+    &INVITES,
+    &SUGGESTIONS,
+    &TOGETHER_ONLY,
+    &DAILY_USES,
     &SHOWS,
     &FILMS,
     &FILM_SERIES,

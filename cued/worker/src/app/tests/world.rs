@@ -19,6 +19,8 @@ mod sources;
 
 pub const ADA: &str = "auth0|ada";
 pub const BOB: &str = "auth0|bob";
+/// Nobody's partner.
+pub const EVE: &str = "auth0|eve";
 
 /// 2026-12-31 06:13:20 UTC.
 const START_MS: u64 = 1_798_697_600_000;
@@ -118,6 +120,7 @@ pub struct World {
     sources: Sources,
     now_ms: Cell<u64>,
     day: Option<String>,
+    secrets: Cell<u32>,
 }
 
 impl World {
@@ -137,6 +140,7 @@ impl World {
             sources: Sources::default(),
             now_ms: Cell::new(START_MS),
             day: None,
+            secrets: Cell::new(0),
         }
     }
 
@@ -189,11 +193,13 @@ impl World {
             Some((path, words)) => (path, Some(words)),
             None => (path, None),
         };
+        let secret = format!("secret-{}", self.secrets.replace(self.secrets.get() + 1));
         let asked = Asked {
             method,
             path,
             words,
             body,
+            secret: &secret,
         };
         let app = self.open();
         let answer = block_on(app.answer(account, asked)).unwrap_or_else(|fault| fault.answer());
@@ -221,6 +227,11 @@ impl World {
         let done = block_on(app.refresh());
         block_on(app.close()).unwrap();
         done
+    }
+
+    /// Writes past the API, as a request at the same moment would.
+    pub fn write(&self, writes: &[Write]) -> Result<(), Error> {
+        block_on(self.store.write(writes))
     }
 
     /// Every row of `table`.

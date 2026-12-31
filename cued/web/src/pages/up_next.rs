@@ -1,6 +1,6 @@
 //! Up next: the rest of what you started (CUED-004 to CUED-006).
 
-use cued_wire::{Mark, Next, TitleId, What, Why};
+use cued_wire::{Mark, Next, Standing, TitleId, What, Why};
 use dioxus::prelude::*;
 
 use crate::api::use_api;
@@ -102,13 +102,13 @@ fn Suggestion(title: Next, tap: Tap) -> Element {
                     class: "cued-button",
                     aria_label: "I watched the next episode of {card.title}",
                     onclick: move |_| {
-                        let mark = Mark { what, watched: true };
+                        let mark = Mark { what, watched: true, go_ahead: false };
                         tap.mark(mark, words::done(&shown, &mark, Some(&why)));
                     },
                     "Watched it"
                 }
             }
-            AddButton { card: card.clone(), listed, tap }
+            AddButton { card: card.clone(), standing: if listed { Standing::Listed } else { Standing::Neither }, tap }
         }
     }
 }

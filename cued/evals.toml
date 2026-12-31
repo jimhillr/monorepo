@@ -1,7 +1,7 @@
 # How each requirement in docs/requirements.md is checked.
 # Format: standards/docs/evals.md.
 #
-# A signed-in person's own list is built, and nothing is live. So `ci` evals
+# The lists, Up next and sharing are built, and nothing is live. So `ci` evals
 # here check the crates, the Worker and the app, and `cd` ones only what a
 # signed-out visitor can see.
 # The paths and words of the `cd` ones are the plan's proposed ones; the
@@ -102,7 +102,15 @@ requirement = "CUED-007"
 stages = ["ci"]
 kind = "cargo"
 filter = "cued_007_"
-description = "A link pairs once, for 7 days, never with its own maker, and a used, canceled or wrong one pairs nobody."
+description = "A link pairs once, for 7 days, never with its own maker; a used, expired, canceled, replaced or wrong one pairs nobody; and both pages say first what the other will see."
+
+[[eval]]
+id = "two-partners-in-a-browser"
+requirement = "CUED-007"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:two-partners-in-a-browser"
+description = "Two people with the real Worker, on a phone and a desktop: one makes a link and the other accepts it after signing in; then one tap adds from the other's list, a suggestion is counted and accepted, a together-only title asks before it is ticked, and ending it stops at once."
 
 # CUED-008: You share with one partner at a time
 
@@ -112,7 +120,7 @@ requirement = "CUED-008"
 stages = ["ci"]
 kind = "cargo"
 filter = "cued_008_"
-description = "Someone with a partner can neither invite nor accept."
+description = "Someone with a partner can neither invite nor accept, the database itself refuses a second one, and ending it by either removes what was between them and leaves each their own."
 
 # CUED-009: Only you and your current partner can see your lists
 
@@ -122,7 +130,7 @@ requirement = "CUED-009"
 stages = ["ci"]
 kind = "cargo"
 filter = "cued_009_"
-description = "The rule for who may read a list, and that title sources get only the words or the title's ID."
+description = "Over the whole API: a partner sees the list and what was watched and changes nothing, nobody else does, and the next request after sharing ends is refused. Title sources get only the words or the title's ID."
 
 [[eval]]
 id = "live-watchlist-refused-signed-out"
@@ -137,8 +145,18 @@ id = "live-partner-list-refused-signed-out"
 requirement = "CUED-009"
 stages = ["cd"]
 kind = "http"
-path = "/api/partner/watchlist"
+path = "/api/partner/lists"
 status = 401
+
+# CUED-010: You use your partner's list in one tap
+
+[[eval]]
+id = "add-from-partner-and-both-lists"
+requirement = "CUED-010"
+stages = ["ci"]
+kind = "cargo"
+filter = "cued_010_"
+description = "Each title of a partner's has Add or says it is yours, your list says what both have, and an added title stays when they remove it or sharing ends."
 
 # CUED-011: You can suggest a title, and your partner accepts or rejects it
 
@@ -150,6 +168,16 @@ kind = "cargo"
 filter = "cued_011_"
 description = "A suggestion waits until it is answered once, and a rejected title can be suggested again."
 
+# CUED-012: Suggestions from your partner wait for you inside the app
+
+[[eval]]
+id = "waiting-suggestions-are-counted"
+requirement = "CUED-012"
+stages = ["ci"]
+kind = "cargo"
+filter = "cued_012_"
+description = "The count is the suggestions not answered yet, and goes down with each answer."
+
 # CUED-013: Cued warns you before you watch a together-only title alone
 
 [[eval]]
@@ -158,7 +186,7 @@ requirement = "CUED-013"
 stages = ["ci"]
 kind = "cargo"
 filter = "cued_013_"
-description = "A together-only title warns before it is recorded and never blocks."
+description = "Marking the film, an episode, a season or the show of a together-only title records nothing until they go ahead, and then the partner sees that they did."
 
 # CUED-014: Either partner sets or lifts a together-only mark
 
@@ -168,7 +196,7 @@ requirement = "CUED-014"
 stages = ["ci"]
 kind = "cargo"
 filter = "cued_014_"
-description = "Only a title on both lists can be marked."
+description = "Only a title on both lists can be marked, either sets or lifts it, both see it, and taking it off a list lifts it."
 
 # CUED-015: Anyone with a jimhillr account can use Cued
 

@@ -1,14 +1,18 @@
 //! One title: a show's seasons and episodes, or a film, with ticks.
 
+use cued_core::suggestion::State;
 use cued_core::{Day, ShowId};
 use cued_wire::{
-    Card, Detail, EpisodeLine, Mark, Season, SeriesLine, Standing, TitleId, TitlePage, What,
+    Add, Card, Detail, EpisodeLine, Mark, Season, SeriesLine, Standing, TitleId, TitlePage,
+    TogetherOnly, What, WithPartner,
 };
 use dioxus::prelude::*;
 
 use crate::Route;
 use crate::api::use_api;
-use crate::parts::{AddButton, Outcome, Tap, Tick, Trouble, Waiting, use_tap};
+use crate::pages::partner::Offer;
+use crate::parts::{AddButton, Outcome, Tap, Tick, TogetherNote, Trouble, Waiting, use_tap};
+use crate::sharing::use_ours;
 use crate::words;
 
 #[component]
@@ -18,7 +22,11 @@ pub fn Title(id: ReadSignal<TitleId>) -> Element {
         let path = format!("/api/titles/{}", id());
         async move { api.get::<TitlePage>(&path).await }
     });
-    let tap = use_tap(move |()| page.restart());
+    let ours = use_ours();
+    let tap = use_tap(move |()| {
+        page.restart();
+        ours.refresh.call(());
+    });
     match &*page.read() {
         None => rsx! { Waiting {} },
         Some(Err(failed)) => rsx! {
@@ -36,6 +44,7 @@ fn Page(page: TitlePage, tap: Tap) -> Element {
         card,
         credit,
         standing,
+        partner,
         detail,
     } = page;
     let ended = matches!(&detail, Detail::Show { ended: true, .. });
@@ -51,7 +60,7 @@ fn Page(page: TitlePage, tap: Tap) -> Element {
             }
             div { class: "cued-actions",
                 match standing {
-                    Standing::Neither => rsx! { AddButton { card: card.clone(), listed: false, tap } },
+                    Standing::Neither => rsx! { AddButton { card: card.clone(), standing, tap } },
                     Standing::Listed => rsx! {
                         span { class: "cued-chip", "On your list" }
                         button { class: "cued-button", onclick: move |_| tap.remove(&remove), "Remove from list" }
@@ -60,6 +69,9 @@ fn Page(page: TitlePage, tap: Tap) -> Element {
                 }
             }
             Outcome { tap }
+            if let Some(with) = partner {
+                Shared { card: card.clone(), standing, with, tap }
+            }
             match (card.id, detail) {
                 (TitleId::Show(show), Detail::Show { progress, seasons, specials, .. }) => rsx! {
                     p { {words::progress(progress)} }
@@ -77,6 +89,54 @@ fn Page(page: TitlePage, tap: Tap) -> Element {
                 "Facts from "
                 a { href: "{credit.url}", rel: "noopener", "{credit.source}" }
                 "."
+            }
+        }
+    }
+}
+
+/// What a title is to the two who share.
+#[component]
+fn Shared(card: Card, standing: Standing, with: WithPartner, tap: Tap) -> Element {
+    let api = use_api();
+    let id = card.id;
+    let both = standing == Standing::Listed && with.theirs == Standing::Listed;
+    let can_suggest = standing == Standing::Listed
+        && with.theirs == Standing::Neither
+        && with.sent != Some(State::Waiting);
+    let title = card.title.clone();
+    let suggest = move |_| {
+        let call = async move { api.post("/api/partner/suggestions", &Add { id }).await };
+        tap.send(format!("Suggested to your partner: {title}."), call);
+    };
+    let title = card.title.clone();
+    let together = move |_| {
+        let on = !with.together.only;
+        let done = if on {
+            "Together only"
+        } else {
+            "No longer together only"
+        };
+        let body = TogetherOnly { id, on };
+        let call = async move { api.post("/api/partner/together", &body).await };
+        tap.send(format!("{done}: {title}."), call);
+    };
+    rsx! {
+        section { class: "cued-with", aria_labelledby: "cued-with",
+            h2 { id: "cued-with", "You and your partner" }
+            p { {words::with_partner(&with)} }
+            if with.offered {
+                Offer { card: card.clone(), tap }
+            }
+            div { class: "cued-actions",
+                TogetherNote { together: with.together }
+                if can_suggest {
+                    button { class: "cued-button", onclick: suggest, "Suggest to your partner" }
+                }
+                if both || with.together.only {
+                    button { class: "cued-button", onclick: together,
+                        if with.together.only { "Lift together only" } else { "Keep to watch together" }
+                    }
+                }
             }
         }
     }
@@ -104,7 +164,7 @@ fn FilmTick(
                 ticked: watched.is_some(),
                 disabled: !out,
                 on_tap: move |watched| {
-                    let mark = Mark { what: mark, watched };
+                    let mark = Mark { what: mark, watched, go_ahead: false };
                     tap.mark(mark, words::done(&card, &mark, None));
                 },
                 span { "{line}" }
@@ -160,7 +220,7 @@ fn Seasons(
                 label: "I watched all of {card.title}",
                 ticked: all,
                 on_tap: move |watched| {
-                    let mark = Mark { what: What::Show { show }, watched };
+                    let mark = Mark { what: What::Show { show }, watched, go_ahead: false };
                     tap.mark(mark, words::done(&whole, &mark, None));
                 },
                 span { "The whole show" }
@@ -217,7 +277,7 @@ fn Episodes(
                     disabled: nothing_out,
                     on_tap: move |watched| {
                         let verb = if watched { "Marked as watched" } else { "No longer marked as watched" };
-                        tap.mark(Mark { what, watched }, format!("{verb}: {season_words}."));
+                        tap.mark(Mark { what, watched, go_ahead: false }, format!("{verb}: {season_words}."));
                     },
                     span { "All of it" }
                 }
@@ -257,7 +317,7 @@ fn EpisodeTick(episode: EpisodeLine, title: String, show: ShowId, tap: Tap) -> E
             disabled: !episode.out && !episode.watched,
             on_tap: move |watched| {
                 let verb = if watched { "Marked as watched" } else { "No longer marked as watched" };
-                tap.mark(Mark { what, watched }, format!("{verb}: {said}."));
+                tap.mark(Mark { what, watched, go_ahead: false }, format!("{verb}: {said}."));
             },
             span { class: "cued-episode-name", "{name}" }
             span { class: "cued-quiet", "{when}" }
@@ -267,7 +327,7 @@ fn EpisodeTick(episode: EpisodeLine, title: String, show: ShowId, tap: Tap) -> E
 
 #[cfg(test)]
 mod tests {
-    use cued_wire::{Credit, Progress, SeriesFilm};
+    use cued_wire::{Credit, Progress, SeriesFilm, Together};
 
     use super::*;
     use crate::testing::{black_sails, casino_royale, episode, html, text};
@@ -289,6 +349,7 @@ mod tests {
             credit: credit(card.id),
             card,
             standing: Standing::Listed,
+            partner: None,
             detail: Detail::Show {
                 ended: true,
                 progress: Progress {
@@ -358,6 +419,7 @@ mod tests {
         TitlePage {
             credit: credit(card.id),
             standing: Standing::Neither,
+            partner: None,
             detail: Detail::Film {
                 released: Day::new(2006, 11, 14).ok(),
                 out: true,
@@ -387,6 +449,64 @@ mod tests {
         assert!(text(&page).contains("Add"));
         let page = html(|| rsx! { Shown { page: film(Day::new(2026, 12, 31).ok()) } });
         assert!(text(&page).contains("Watched on Dec 31, 2026"));
+    }
+
+    /// The film, listed, with a partner for whom it stands as `theirs`.
+    fn between(theirs: Standing, together: Together, sent: Option<State>) -> TitlePage {
+        TitlePage {
+            standing: Standing::Listed,
+            partner: Some(WithPartner {
+                theirs,
+                progress: None,
+                together,
+                sent,
+                offered: false,
+            }),
+            ..film(None)
+        }
+    }
+
+    #[test]
+    fn cued_011_a_title_on_your_list_can_be_suggested_until_they_have_it() {
+        let offers = |page: String| text(&page).contains("Suggest to your partner");
+        assert!(offers(html(|| {
+            rsx! { Shown { page: between(Standing::Neither, Together::default(), None) } }
+        })));
+        assert!(offers(html(|| {
+            let sent = Some(State::Rejected);
+            rsx! { Shown { page: between(Standing::Neither, Together::default(), sent) } }
+        })));
+        let waiting = html(|| {
+            let sent = Some(State::Waiting);
+            rsx! { Shown { page: between(Standing::Neither, Together::default(), sent) } }
+        });
+        assert!(text(&waiting).contains("they haven't answered yet"));
+        assert!(!offers(waiting));
+    }
+
+    #[test]
+    fn cued_014_only_a_title_both_have_can_be_kept_for_together() {
+        let words = |page: String| text(&page);
+        let both = words(html(|| {
+            rsx! { Shown { page: between(Standing::Listed, Together::default(), None) } }
+        }));
+        assert!(both.contains("Keep to watch together"), "{both}");
+        let marked = words(html(|| {
+            let only = true;
+            let together = Together {
+                only,
+                went_ahead: None,
+            };
+            rsx! { Shown { page: between(Standing::Listed, together, None) } }
+        }));
+        assert!(
+            marked.contains("Together only Lift together only"),
+            "{marked}"
+        );
+        let one = words(html(|| {
+            rsx! { Shown { page: between(Standing::Neither, Together::default(), None) } }
+        }));
+        assert!(!one.contains("together"), "{one}");
     }
 
     #[test]

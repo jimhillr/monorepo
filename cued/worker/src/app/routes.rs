@@ -2,7 +2,7 @@
 
 use auth_sdk_account::product::Store;
 use cued_catalog::Transport;
-use cued_wire::{Add, TitleId};
+use cued_wire::{Add, Answered, Link, TitleId, TogetherOnly};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
@@ -16,6 +16,8 @@ pub struct Asked<'a> {
     /// The `q` of a search.
     pub words: Option<&'a str>,
     pub body: &'a str,
+    /// A new random secret, for an invite link.
+    pub secret: &'a str,
 }
 
 const NOT_FOUND: Fault = Fault::Refused(404, "There is nothing here.");
@@ -62,13 +64,53 @@ impl<S: Store, T: Transport> App<'_, S, T> {
                 ),
                 ("GET", ("titles", id)) => answer(&self.title(account, title(id)?).await?),
                 ("GET", ("watched", "")) => answer(&self.watched_titles(account).await?),
-                ("POST", ("watched", "")) => {
-                    self.mark(account, read(asked.body)?).await?;
-                    done
+                ("POST", ("watched", "")) => answer(&self.mark(account, read(asked.body)?).await?),
+                (method, ("partner", rest)) => {
+                    return self.answer_partner(account, method, rest, asked).await;
                 }
                 ("GET", ("up-next", "")) => answer(&self.up_next(account).await?),
                 _ => return Err(NOT_FOUND),
             },
         )
+    }
+
+    /// Everything two partners do, under `/api/partner`.
+    async fn answer_partner(
+        &self,
+        account: &str,
+        method: &str,
+        path: &str,
+        asked: Asked<'_>,
+    ) -> Result<Answer, Fault> {
+        match (method, path) {
+            ("GET", "") => return Ok(answer(&self.sharing(account).await?)),
+            ("GET", "lists") => return Ok(answer(&self.partner_lists(account).await?)),
+            ("POST", "invite") => {
+                return Ok(answer(&self.invite(account, asked.secret).await?));
+            }
+            ("DELETE", "invite") => self.cancel_invite(account).await?,
+            ("POST", "invite/check") => {
+                self.check_link(account, &read::<Link>(asked.body)?.secret)
+                    .await?;
+            }
+            ("POST", "") => {
+                self.accept(account, &read::<Link>(asked.body)?.secret)
+                    .await?;
+            }
+            ("DELETE", "") => self.end_sharing(account).await?,
+            ("POST", "suggestions") => {
+                self.suggest(account, read::<Add>(asked.body)?.id).await?;
+            }
+            ("POST", "suggestions/answer") => {
+                let Answered { id, answer } = read(asked.body)?;
+                self.answer_suggestion(account, id, answer).await?;
+            }
+            ("POST", "together") => {
+                let TogetherOnly { id, on } = read(asked.body)?;
+                self.set_together_only(account, id, on).await?;
+            }
+            _ => return Err(NOT_FOUND),
+        }
+        Ok(Answer::json(200, &serde_json::json!({})))
     }
 }

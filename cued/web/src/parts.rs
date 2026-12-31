@@ -1,6 +1,6 @@
 //! Pieces more than one page uses.
 
-use cued_wire::{Add, Card, Mark};
+use cued_wire::{Add, Card, Mark, Marked, Standing, Together};
 use design_system_dioxus::{Icon, IconName, SIGN_IN_LABEL};
 use dioxus::prelude::*;
 
@@ -50,6 +50,19 @@ pub fn Row(card: Card, line: String, #[props(default)] children: Element) -> Ele
     }
 }
 
+/// What two partners said about watching a title together.
+#[component]
+pub fn TogetherNote(together: Together) -> Element {
+    rsx! {
+        if together.only {
+            span { class: "cued-chip", "Together only" }
+        }
+        if let Some(on) = together.went_ahead {
+            span { class: "cued-chip", "Your partner went ahead on {words::day(on)}" }
+        }
+    }
+}
+
 /// Something that is ticked, or not.
 #[component]
 pub fn Tick(
@@ -84,7 +97,12 @@ pub struct Said {
     pub failed: bool,
     /// Takes the tap back.
     pub undo: Option<Mark>,
+    /// Nothing is recorded yet: the title is together-only. This goes
+    /// ahead, and then says these words.
+    pub ask: Option<(Mark, String)>,
 }
+
+const TOGETHER_ONLY: &str = "You and your partner keep this to watch together. Mark it as watched anyway? Your partner will see that you did.";
 
 /// Sends what a person tapped, one tap at a time, then `after` it. While
 /// one is on its way another does nothing.
@@ -106,9 +124,17 @@ pub fn use_tap(after: impl FnMut(()) + 'static) -> Tap {
 }
 
 impl Tap {
-    fn send<F>(mut self, words: String, undo: Option<Mark>, call: F)
+    /// Sends something and says `words` once it is done.
+    pub fn send<F>(self, words: String, call: F)
     where
         F: Future<Output = Result<(), Failed>> + 'static,
+    {
+        self.send_mark(words, None, async { call.await.map(|()| Marked::Done) });
+    }
+
+    fn send_mark<F>(mut self, words: String, mark: Option<Mark>, call: F)
+    where
+        F: Future<Output = Result<Marked, Failed>> + 'static,
     {
         if *self.busy.peek() {
             return;
@@ -116,10 +142,22 @@ impl Tap {
         self.busy.set(true);
         spawn(async move {
             let said = match call.await {
-                Ok(()) => Said {
+                Ok(Marked::Done) => Said {
                     words,
-                    failed: false,
-                    undo,
+                    undo: mark.filter(|mark| mark.watched).map(|mark| Mark {
+                        watched: false,
+                        go_ahead: false,
+                        ..mark
+                    }),
+                    ..Said::default()
+                },
+                Ok(Marked::TogetherOnly) => Said {
+                    words: TOGETHER_ONLY.into(),
+                    ask: mark.map(|mark| {
+                        let go_ahead = true;
+                        (Mark { go_ahead, ..mark }, words)
+                    }),
+                    ..Said::default()
                 },
                 Err(failed) => Said {
                     words: match failed {
@@ -127,7 +165,7 @@ impl Tap {
                         Failed::Said(words) => words,
                     },
                     failed: true,
-                    undo: None,
+                    ..Said::default()
                 },
             };
             self.said.set(said);
@@ -140,24 +178,20 @@ impl Tap {
         let add = Add { id: card.id };
         let words = format!("On your watchlist: {}.", card.title);
         let call = async move { self.api.post("/api/watchlist", &add).await };
-        self.send(words, None, call);
+        self.send(words, call);
     }
 
     pub fn remove(self, card: &Card) {
         let path = format!("/api/watchlist/{}", card.id);
         let words = format!("Off your watchlist: {}.", card.title);
         let call = async move { self.api.delete(&path).await };
-        self.send(words, None, call);
+        self.send(words, call);
     }
 
     /// `words` says what the mark does.
     pub fn mark(self, mark: Mark, words: String) {
-        let undo = Mark {
-            watched: !mark.watched,
-            ..mark
-        };
-        let call = async move { self.api.post("/api/watched", &mark).await };
-        self.send(words, mark.watched.then_some(undo), call);
+        let call = async move { self.api.post_for("/api/watched", &mark).await };
+        self.send_mark(words, Some(mark), call);
     }
 }
 
@@ -167,6 +201,31 @@ impl Tap {
 pub fn Outcome(tap: Tap) -> Element {
     let said = tap.said.read().clone();
     let mut shown = tap.said;
+    if let Some((mark, words)) = said.ask {
+        return rsx! {
+            div {
+                class: "cued-said cued-ask",
+                role: "alertdialog",
+                aria_labelledby: "cued-ask",
+                p { id: "cued-ask", "{said.words}" }
+                button {
+                    class: "cued-button",
+                    // So a keyboard or a screen reader starts at the answer
+                    // that changes nothing.
+                    onmounted: move |button| async move {
+                        let _ = button.set_focus(true).await;
+                    },
+                    onclick: move |_| shown.set(Said::default()),
+                    "Cancel"
+                }
+                button {
+                    class: "cued-button",
+                    onclick: move |_| tap.mark(mark, words.clone()),
+                    "Mark it anyway"
+                }
+            }
+        };
+    }
     rsx! {
         div {
             class: if said.failed { "cued-said cued-said-failed" } else { "cued-said" },
@@ -191,11 +250,13 @@ pub fn Outcome(tap: Tap) -> Element {
     }
 }
 
-/// Adds a title nobody has added yet, or says where it already is.
+/// Adds a title they haven't added yet, or says where it already is.
 #[component]
-pub fn AddButton(card: Card, listed: bool, tap: Tap) -> Element {
-    if listed {
-        return rsx! { span { class: "cued-chip", "On your list" } };
+pub fn AddButton(card: Card, standing: Standing, tap: Tap) -> Element {
+    match standing {
+        Standing::Neither => {}
+        Standing::Listed => return rsx! { span { class: "cued-chip", "On your list" } },
+        Standing::Watched => return rsx! { span { class: "cued-chip", "Watched" } },
     }
     let label = format!(
         "Add {} ({}) to your watchlist",

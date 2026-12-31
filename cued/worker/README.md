@@ -16,8 +16,9 @@ what anyone may read or change. It isn't deployed yet
 
 ## Routes
 
-Every `/api/` path needs a jimhillr account's token for Cued and answers for
-that account alone; without one it is `401`.
+Every `/api/` path needs a jimhillr account's token for Cued; without one it
+is `401`. It answers for that account alone, and under `/api/partner` for the
+one it shares with, whom only [`App::partner`](src/app/pairing.rs) names.
 
 | Route | What it does |
 | --- | --- |
@@ -27,6 +28,13 @@ that account alone; without one it is `401`.
 | `GET /api/titles/<id>` | A show's episodes, or a movie, with your ticks |
 | `GET /api/watched`, `POST /api/watched` | What you watched; marks or unmarks an episode, a season, a show or a movie |
 | `GET /api/up-next` | [The Up next rule](../docs/plans/2026-12-mvp.md#the-up-next-rule) over your own records |
+| `GET /api/partner` | Whether they share, since when, and how many suggestions wait |
+| `POST /api/partner/invite`, `DELETE /api/partner/invite` | Makes a link, told once and kept only as a hash, or cancels it |
+| `POST /api/partner/invite/check`, `POST /api/partner` | Whether a link works for them, and accepting it |
+| `DELETE /api/partner` | Ends sharing for both |
+| `GET /api/partner/lists` | The partner's watchlist and what they watched, and the suggestions between the two |
+| `POST /api/partner/suggestions`, `POST /api/partner/suggestions/answer` | Suggests a title, and accepts or rejects one |
+| `POST /api/partner/together` | Sets or lifts the together-only mark |
 | `/livez`, `/readyz`, `/startupz`, `/healthz`, `/infoz` | Health, for anyone |
 
 The bodies are in [`../wire`](../wire/src/lib.rs). A title that leaves the

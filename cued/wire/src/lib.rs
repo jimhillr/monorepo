@@ -7,6 +7,7 @@ use std::fmt;
 use std::str::FromStr;
 
 use cued_catalog::Credited;
+use cued_core::suggestion::State;
 use cued_core::{Day, EpisodeId, FilmId, ShowId};
 use serde::{Deserialize, Serialize};
 
@@ -134,9 +135,22 @@ pub struct Listed {
     pub card: Card,
     /// `None` for a film.
     pub progress: Option<Progress>,
+    /// Where the title stands with their partner. `Neither` without one.
+    pub theirs: Standing,
+    pub together: Together,
 }
 
-/// `POST /api/watchlist`.
+/// What two partners said about watching a title together.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Together {
+    /// It has the together-only mark.
+    pub only: bool,
+    /// The last day the partner of the person asking went ahead without
+    /// them, until they have watched the same.
+    pub went_ahead: Option<Day>,
+}
+
+/// `POST /api/watchlist`, and `POST /api/partner/suggestions`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Add {
     pub id: TitleId,
@@ -164,7 +178,22 @@ pub struct TitlePage {
     pub card: Card,
     pub credit: Credit,
     pub standing: Standing,
+    /// `None` without a partner.
+    pub partner: Option<WithPartner>,
     pub detail: Detail,
+}
+
+/// Where a title stands between the person asking and their partner.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WithPartner {
+    pub theirs: Standing,
+    /// The partner's. `None` for a film.
+    pub progress: Option<Progress>,
+    pub together: Together,
+    /// How the last suggestion of it to the partner stands.
+    pub sent: Option<State>,
+    /// The partner suggested it and waits for an answer.
+    pub offered: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -224,6 +253,19 @@ pub struct Mark {
     pub what: What,
     /// `false` takes the mark off.
     pub watched: bool,
+    /// They were warned that the title is together-only, and go ahead.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub go_ahead: bool,
+}
+
+/// What came of a [`Mark`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Marked {
+    Done,
+    /// Nothing was recorded: the title is together-only, so ask first and
+    /// send it again with `go_ahead`.
+    TogetherOnly,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -280,6 +322,77 @@ pub enum Why {
     Series { series: String },
 }
 
+/// `GET /api/partner`: what every page shows, and what the Partner page
+/// starts from.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Sharing {
+    /// The day it began. `None` without a partner.
+    pub since: Option<Day>,
+    /// Suggestions waiting for their answer.
+    pub waiting: usize,
+    /// When their open invite link stops working, in Unix milliseconds.
+    pub invite_ends_ms: Option<u64>,
+}
+
+/// `POST /api/partner/invite`. The secret is told once and never kept.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Invited {
+    pub secret: String,
+    pub ends_ms: u64,
+}
+
+/// `POST /api/partner/invite/check` and `POST /api/partner`: the secret of
+/// a link someone opened.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Link {
+    pub secret: String,
+}
+
+/// `GET /api/partner/lists`: all a partner may see, and what they suggest.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PartnerLists {
+    /// Their suggestions waiting for an answer, the latest first.
+    pub offered: Vec<Card>,
+    /// What was suggested to them, the latest first.
+    pub sent: Vec<Sent>,
+    pub watchlist: Vec<TheirTitle>,
+    /// What they watched, the latest first.
+    pub watched: Vec<TheirTitle>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Sent {
+    pub card: Card,
+    pub state: State,
+}
+
+/// A title of the partner's.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TheirTitle {
+    pub card: Card,
+    /// The partner's. `None` for a film.
+    pub progress: Option<Progress>,
+    /// The last day they watched any of it.
+    pub on: Option<Day>,
+    /// Where it stands with the person asking.
+    pub yours: Standing,
+    pub together: Together,
+}
+
+/// `POST /api/partner/suggestions/answer`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Answered {
+    pub id: TitleId,
+    pub answer: cued_core::suggestion::Answer,
+}
+
+/// `POST /api/partner/together`: sets the together-only mark, or lifts it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TogetherOnly {
+    pub id: TitleId,
+    pub on: bool,
+}
+
 /// What went wrong, in words to show.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Problem {
@@ -323,6 +436,7 @@ mod tests {
                 season: 3,
             },
             watched: true,
+            go_ahead: false,
         };
         let json = r#"{"what":"season","show":2913,"season":3,"watched":true}"#;
         assert_eq!(serde_json::to_string(&mark)?, json);

@@ -35,7 +35,7 @@ fn today() -> String {
     chrono::Local::now().format("%Y-%m-%d").to_string()
 }
 
-fn origin() -> String {
+pub fn origin() -> String {
     #[cfg(target_arch = "wasm32")]
     return auth_sdk::web::fetch_origin_from_browser().unwrap_or_default();
     #[cfg(not(target_arch = "wasm32"))]
@@ -77,6 +77,16 @@ impl Api {
     pub async fn post(self, path: &str, body: &impl Serialize) -> Result<(), Failed> {
         let body = serde_json::to_string(body).unwrap_or_default();
         self.change(reqwest::Method::POST, path, Some(body)).await
+    }
+
+    /// [`Api::post`], for an answer that says something.
+    pub async fn post_for<T: DeserializeOwned>(
+        self,
+        path: &str,
+        body: &impl Serialize,
+    ) -> Result<T, Failed> {
+        let body = serde_json::to_string(body).unwrap_or_default();
+        self.send(reqwest::Method::POST, path, Some(body)).await
     }
 
     pub async fn delete(self, path: &str) -> Result<(), Failed> {

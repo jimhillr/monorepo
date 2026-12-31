@@ -10,7 +10,8 @@ nothing itself.
 | Watchlist, with search | `/` |
 | Up next | `/up-next` |
 | Watched | `/watched` |
-| Partner (the next phase) | `/partner` |
+| Partner | `/partner` |
+| An invite link; the secret is after `#`, so no server sees it | `/invite#<secret>` |
 | Account | `/account` |
 | One title | `/titles/show-<n>`, `/titles/film-<n>` |
 | Privacy | `/privacy`, from [privacy.toml](../docs/privacy.toml) |

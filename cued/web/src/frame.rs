@@ -6,6 +6,8 @@ use dioxus::prelude::*;
 use crate::Route;
 use crate::parts::Waiting;
 use crate::session::{CameFrom, Session, use_sign};
+use crate::sharing::{self, use_ours};
+use crate::words;
 
 /// The product's name (`build.rs`).
 pub const APP: &str = env!("CUED_NAME");
@@ -28,6 +30,15 @@ pub fn Frame() -> Element {
             navigator().replace(route);
         }
     });
+    // Asked again on every page, so a suggestion shows up as they go about.
+    let route = use_route::<Route>();
+    let mut here = use_signal(|| route.clone());
+    if *here.peek() != route {
+        here.set(route);
+    }
+    sharing::provide(move || drop(here.read()));
+    let ours = use_ours();
+    let waiting = ours.waiting();
     let signed_in = matches!(&*sign.session.read(), Session::In { .. });
     rsx! {
         a { class: "cued-skip", href: "#cued-main", "Skip to the page" }
@@ -36,7 +47,15 @@ pub fn Frame() -> Element {
             if signed_in {
                 nav { class: "cued-nav", aria_label: "Pages",
                     for (route, name) in PAGES {
-                        Link { key: "{name}", active_class: "cued-here", to: route, "{name}" }
+                        Link { key: "{name}", active_class: "cued-here", to: route.clone(),
+                            // Pressing the page they are on asks again too.
+                            onclick: move |_| ours.refresh.call(()),
+                            "{name}"
+                            if route == (Route::Partner {}) && waiting > 0 {
+                                span { class: "cued-count", aria_hidden: "true", "{waiting}" }
+                                span { class: "cued-aside", {words::waiting(waiting)} }
+                            }
+                        }
                     }
                 }
             }
@@ -58,12 +77,13 @@ pub fn Frame() -> Element {
 #[component]
 pub fn Personal() -> Element {
     let session = use_sign().session;
+    let invited = matches!(use_route::<Route>(), Route::Invite { .. });
     match &*session.read() {
         Session::Loading => rsx! { Waiting {} },
-        Session::SignedOut => rsx! { Welcome {} },
+        Session::SignedOut => rsx! { Welcome { invited } },
         Session::Failed(words) => rsx! {
             p { class: "cued-trouble", role: "alert", "{words}" }
-            Welcome {}
+            Welcome { invited }
         },
         Session::In { .. } => rsx! { Outlet::<Route> {} },
     }
@@ -71,13 +91,19 @@ pub fn Personal() -> Element {
 
 /// The first screen, for someone who isn't signed in.
 #[component]
-pub fn Welcome() -> Element {
+pub fn Welcome(#[props(default)] invited: bool) -> Element {
     let sign = use_sign();
     rsx! {
         section { class: "cued-welcome",
             h1 { "Know what to watch next" }
             p { class: "cued-lead",
                 "Cued keeps your watchlist, remembers which episodes and movies you watched, and shows you what is left of everything you started."
+            }
+            if invited {
+                p {
+                    strong { "Someone invited you to share watchlists. " }
+                    "Sign in to see what that shares, and then accept it or not."
+                }
             }
             button { class: "cued-button cued-main", onclick: move |_| sign.sign_in.call(()), {SIGN_IN_LABEL} }
             ul { class: "cued-points",

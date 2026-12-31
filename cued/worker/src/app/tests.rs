@@ -2,6 +2,7 @@
 //! recorded answers. A test whose name starts with a requirement checks it.
 #![allow(clippy::unwrap_used)]
 
+mod sharing;
 mod world;
 
 use cued_core::{EpisodeId, FilmId, ShowId};
@@ -35,6 +36,7 @@ fn watched(what: What) -> Mark {
     Mark {
         what,
         watched: true,
+        go_ahead: false,
     }
 }
 
@@ -55,6 +57,7 @@ impl World {
         let mark = Mark {
             what,
             watched: false,
+            go_ahead: false,
         };
         assert_eq!(self.post(account, "/api/watched", &mark), 200);
     }

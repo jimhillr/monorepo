@@ -1,6 +1,6 @@
 # cued: threat model. Format and rules: standards/docs/security.md
 reviewed = "2026-12-31"
-summary = "A Worker with its own database, and the app it serves, on a local build only: nothing is deployed and nobody's data is kept yet. What a person watches is personal. Each request reads and writes one account's rows, the one its token names. Partners (issues/mvp-partner-invite.md) will be the first to read someone else's, so redo this then, and again before go-live."
+summary = "A Worker with its own database, and the app it serves, on a local build only: nothing is deployed and nobody's data is kept yet. What a person watches is personal. Each request is for one account, the one its token names, and reads one other: the partner that account shares with now. Redo this before go-live."
 
 [[surface]]
 name = "docs"
@@ -28,7 +28,7 @@ name = "api"
 kind = "api"
 access = "auth0"
 data = "personal"
-notes = "cued/worker: /api/*, for anyone with a jimhillr account. Not deployed. Keeps, by account ID and never an email: the titles on a watchlist with when each was added, and each film or episode watched with the day. Beside them, public facts about titles and a day of searches by their words alone."
+notes = "cued/worker: /api/*, for anyone with a jimhillr account. Not deployed. Keeps, by account ID and never an email: the titles on a watchlist with when each was added, and each film or episode watched with the day; who their partner is, an open invite link as a hash, and the suggestions and together-only marks between the two. Beside them, public facts about titles and a day of searches by their words alone."
 [[surface.endpoint]]
 path = "/api/watchlist"
 methods = ["GET", "POST"]
@@ -49,6 +49,10 @@ notes = "One title, its episodes or its film series, and what the account watche
 path = "/api/watched"
 methods = ["GET", "POST"]
 notes = "What the account watched; POST marks or clears a film, an episode, a season or a show."
+[[surface.endpoint]]
+path = "/api/partner/*"
+methods = ["GET", "POST", "DELETE"]
+notes = "Whether the account shares, its invite link (told once, 10 a day), accepting one, ending it, the partner's lists, suggestions (50 a day) and together-only marks (CUED-T1, CUED-T2). What a partner may not see or change is refused here, not in the app."
 [[surface.endpoint]]
 path = "/api/up-next"
 methods = ["GET"]
@@ -92,14 +96,14 @@ callbacks = []
 id = "CUED-T1"
 stride = "information-disclosure"
 what = "Someone who isn't the owner or their current partner reads what a person watches."
-mitigation = "One function, access::may_read, decides every read, and a Kani proof shows it allows only the owner and their current partner. Until partners exist, the Worker has no way to ask for anyone else's rows: every query filters on the account in the checked token (tests in src/app/tests.rs and tests/e2e.rs)."
+mitigation = "One function, access::may_read, decides every read, and a Kani proof shows it allows only the owner and their current partner. In the Worker only App::partner names another account, and only when both people's own rows name each other, on every request, so ending it ends the access. Every other query filters on the account in the checked token (tests in src/app/tests/sharing.rs and tests/e2e.rs)."
 surface = "rules"
 
 [[threat]]
 id = "CUED-T2"
 stride = "spoofing"
-what = "A leaked, used or old invite link makes a stranger someone's partner."
-mitigation = "pairing::accept takes only an open invite, for 7 days, between two different people who both have no partner (Kani proof). The Worker deletes an invite in the write that uses it."
+what = "A leaked, guessed, used or old invite link makes a stranger someone's partner."
+mitigation = "pairing::accept takes only an open invite, for 7 days, between two different people who both have no partner (Kani proof). The Worker deletes an invite in the write that uses it, and the table's key refuses a second partner even at the same moment. The secret is 128 random bits, kept only as a SHA-256, and stands after the # of the link, so no request or log has it. A link that is passed on before its person opens it still works for whoever does: the page says to send it only to the person meant, making a new one or canceling stops the old, and either can end sharing in two taps. Cued knows no names, so it can't show who accepted."
 surface = "rules"
 
 [[threat]]
@@ -158,3 +162,10 @@ what = "A script put into the page through a title's name, or from another site,
 mitigation = "Dioxus escapes every title, and the one page set as HTML is the privacy page, made when Cued is built from docs/privacy.toml with nothing anyone typed. The policy allows only Cued's own files, no inline script or style, and no framing; the browser test runs under it and fails on anything it blocks or any other site asked."
 surface = "app"
 covers = ["raw-html"]
+
+[[threat]]
+id = "CUED-T11"
+stride = "information-disclosure"
+what = "Someone pressures another into sharing, or keeps watching what they watch after they fall out."
+mitigation = "Both pages say what the other will see before anyone can share. Either ends it alone, at once, and Cued sends the other nothing about it. Everything between the two is deleted."
+surface = "app"

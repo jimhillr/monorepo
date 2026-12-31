@@ -9,6 +9,7 @@ mod frame;
 mod pages;
 mod parts;
 mod session;
+mod sharing;
 #[cfg(test)]
 mod testing;
 mod words;
@@ -54,7 +55,9 @@ mod route {
     use dioxus::prelude::*;
 
     use crate::frame::{Frame, Personal};
-    use crate::pages::{Account, NotFound, Partner, Privacy, Title, UpNext, Watched, Watchlist};
+    use crate::pages::{
+        Account, Invite, NotFound, Partner, Privacy, Title, UpNext, Watched, Watchlist,
+    };
 
     #[derive(Clone, Routable, Debug, PartialEq)]
     #[rustfmt::skip]
@@ -69,6 +72,8 @@ mod route {
                 Watched {},
                 #[route("/partner")]
                 Partner {},
+                #[route("/invite#:link")]
+                Invite { link: String },
                 #[route("/account")]
                 Account {},
                 #[route("/titles/:id")]
@@ -86,8 +91,10 @@ use route::Route;
 /// on. `None` for the first page, where the redirect already lands.
 #[cfg_attr(not(any(target_arch = "wasm32", test)), allow(dead_code))]
 fn return_route(path: &str) -> Option<Route> {
-    let path = path.split(['?', '#']).next().unwrap_or("/");
-    let route = path.parse::<Route>().ok()?;
+    // What is after `#` stays: it is an invite link's secret.
+    let (path, fragment) = path.split_once('#').unwrap_or((path, ""));
+    let path = path.split('?').next().unwrap_or("/");
+    let route = format!("{path}#{fragment}").parse::<Route>().ok()?;
     (route != Route::Watchlist {}).then_some(route)
 }
 
@@ -124,6 +131,12 @@ mod tests {
         for (path, route) in [
             ("/up-next", Some(Route::UpNext {})),
             ("/titles/show-2913?x=1#top", Some(Route::Title { id })),
+            (
+                "/invite?x=1#0af3",
+                Some(Route::Invite {
+                    link: "0af3".into(),
+                }),
+            ),
             ("/", None),
             ("/?code=abc", None),
         ] {

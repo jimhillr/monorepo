@@ -1,5 +1,5 @@
 //! The hourly cron: reads titles again when their copy is due, a few at a
-//! time, and forgets old searches.
+//! time, and forgets old searches and invite links.
 
 use auth_sdk_account::product::Store;
 use cued_catalog::{Source, Transport, Unanswered};
@@ -9,7 +9,7 @@ use serde::Deserialize;
 
 use super::search::LASTS_MS;
 use super::{App, Fault, column};
-use crate::tables::{FILM_SERIES, FILMS, SEARCHES, SHOWS};
+use crate::tables::{FILM_SERIES, FILMS, INVITES, SEARCHES, SHOWS};
 
 /// Titles of each kind read in one run: 240 shows a day, and under half of
 /// each source's limit even when all of a run falls in one minute.
@@ -41,7 +41,8 @@ impl<S: Store, T: Transport> App<'_, S, T> {
     pub async fn refresh(&self) -> Result<Refreshed, Fault> {
         let old = column(self.now_ms.saturating_sub(LASTS_MS));
         let forget = Delete::rows(&SEARCHES).filter("at_ms", Op::Le, old);
-        self.store.write(&[forget.into()]).await?;
+        let ended = Delete::rows(&INVITES).filter("ends_at_ms", Op::Le, column(self.now_ms));
+        self.store.write(&[forget.into(), ended.into()]).await?;
 
         let mut done = Refreshed::default();
         for id in self.due(&SHOWS).await? {
