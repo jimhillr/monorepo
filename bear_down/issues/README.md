@@ -166,6 +166,8 @@ method already adds up and changes no pick. The rows are built
 (BEAR-030), from week 13 on. `threats-3` brings the rows for all 32 teams
 inside 10 minutes a week in the first half of a season, where they take
 hours today, and then opens the list earlier.
+[threats-weekly-run-from-week-1](threats-weekly-run-from-week-1.md) opens it
+from week 1 with one run a week (Jim, 2026-12-30), which comes first.
 [threats-between-deploys](threats-between-deploys.md) keeps the list up to
 date when a game ends, and [threats-for-the-picked-week](threats-for-the-picked-week.md)
 lets it follow the week bar.
