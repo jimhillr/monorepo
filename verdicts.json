@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-31T00:19:48.066456956Z",
+  "generated_at": "2026-12-31T00:22:08.538632150Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 29,
-    "percent": 17.5,
+    "percent": 17.4,
     "musts_percent": 24.6,
     "judged_percent": 21.5,
     "warn_below": 80.0,
@@ -11,7 +11,7 @@
   },
   "piles": {
     "automated": {
-      "evals": 1082,
+      "evals": 1084,
       "passing": 1006,
       "failing": [],
       "never_run": [
@@ -59,6 +59,7 @@
         "product_db the-migration-makes-the-tables",
         "product_db bad-tables-are-refused",
         "product_db bad-owned-tables-are-refused",
+        "sparkhill left-bar-reads-in-the-dark",
         "sparkhill api-health-under-load",
         "sparkhill api-me-under-load",
         "sparkhill api-me-refused-under-load",
@@ -85,6 +86,7 @@
         "sparkhill api-note-saved-under-load",
         "sparkhill api-answer-saved-under-load",
         "sparkhill api-session-started-under-load",
+        "sparkhill native-app-asks-for-a-grown-up",
         "sparkhill api-visit-under-load",
         "sparkhill api-crash-under-load",
         "sparkhill api-usage-under-load",
@@ -3825,8 +3827,8 @@
       "musts_in_production": 18,
       "coverage": {
         "requirements": 37,
-        "met": 14,
-        "percent": 37.8,
+        "met": 13,
+        "percent": 35.1,
         "musts_met": 7,
         "musts_percent": 33.3,
         "warning": true
@@ -3884,7 +3886,10 @@
           "requirement": "SPRK-007",
           "title": "Blue Eel works and installs like an app on a phone or tablet",
           "priority": "should",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "left-bar-reads-in-the-dark has no ci results yet"
+          ]
         },
         {
           "requirement": "SPRK-008",
@@ -3928,7 +3933,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "first-load-weight failed in cd at 2026-12-31 00:01:40.269070149 UTC"
+            "first-load-weight failed in cd at 2026-12-31 00:21:16.411286506 UTC"
           ]
         },
         {
