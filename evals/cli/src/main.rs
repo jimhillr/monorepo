@@ -21,6 +21,7 @@ mod split;
 mod store;
 mod stub;
 mod triage;
+mod unrecorded;
 mod used_by;
 
 use std::fs::{self, OpenOptions};
@@ -115,6 +116,12 @@ enum Command {
         /// The `cd` step after a deploy uses it.
         #[arg(long)]
         fail_on_must: bool,
+        /// A kind of live test this deploy runs. Exit with status 1 when its
+        /// report is missing, unreadable or empty, or when one of its tests
+        /// failed and no eval of the stage records it. Repeat for each kind,
+        /// or separate them with commas in $EVALS_LIVE, as the `cd` step does.
+        #[arg(long, env = "EVALS_LIVE", value_enum, value_delimiter = ',')]
+        live: Vec<unrecorded::Live>,
         /// Tries per `http` eval before it fails, 5 seconds apart.
         #[arg(long, default_value_t = 3)]
         http_attempts: u32,
@@ -415,6 +422,7 @@ fn dispatch(cli: Cli) -> Result<ExitCode> {
             deploy_url,
             deployer,
             fail_on_must,
+            live,
             http_attempts,
             load_url,
             worker,
@@ -429,6 +437,7 @@ fn dispatch(cli: Cli) -> Result<ExitCode> {
             })?;
 
             let cargo_texts = read_all(&cargo_output)?;
+            let mut live_errors = Vec::new();
             let reports = run::Reports {
                 cargo: cargo_texts.as_ref().map(|texts| {
                     texts
@@ -450,7 +459,21 @@ fn dispatch(cli: Cli) -> Result<ExitCode> {
                     Some(texts) => {
                         let mut cases = Vec::new();
                         for text in texts {
-                            cases.extend(reports::parse_playwright_report(&text)?);
+                            let read = reports::parse_playwright_report(&text)
+                                .and_then(|c| Ok((c, reports::playwright_errors(&text)?)));
+                            match read {
+                                Ok((found, errors)) => {
+                                    cases.extend(found);
+                                    live_errors.extend(errors);
+                                }
+                                // After a deploy, half a report means the
+                                // live tests broke, not the engine: the
+                                // other evals still run.
+                                Err(error) if live.contains(&unrecorded::Live::Playwright) => {
+                                    live_errors.push(format!("{error:#}"));
+                                }
+                                Err(error) => return Err(error),
+                            }
                         }
                         Some(cases)
                     }
@@ -513,6 +536,11 @@ fn dispatch(cli: Cli) -> Result<ExitCode> {
                 }
                 return Ok(ExitCode::FAILURE);
             }
+            let unrecorded =
+                unrecorded::unrecorded(&file, &reports, ctx.stage, &live, &live_errors);
+            for line in &unrecorded {
+                eprintln!("evals: {line}");
+            }
             if fail_on_must {
                 let read = requirements::load(&root, &ctx.project)?;
                 if !read.exists() {
@@ -534,6 +562,10 @@ fn dispatch(cli: Cli) -> Result<ExitCode> {
                     );
                     return Ok(ExitCode::FAILURE);
                 }
+            }
+            if !unrecorded.is_empty() {
+                eprintln!("evals run: live tests failed or didn't run, with nothing to record it");
+                return Ok(ExitCode::FAILURE);
             }
             Ok(ExitCode::SUCCESS)
         }

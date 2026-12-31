@@ -444,7 +444,8 @@ any Rust live tests, then `evals.sh run` with `EVALS_STAGE=cd`:
    `target/evals-reports/cd/playwright.json` in the deploying project, and
    when a test failed they are kept for 1 day as the `smoke-<project>`
    artifact. A failing
-   smoke test only warns in this step; the evals below decide the job.
+   smoke test only warns in this step; the evals below decide the job
+   (step 4).
    Tag a test `@smoke` alongside its `@req:<ID>`, and give its `playwright`
    eval the `cd` stage.
    A deploying project whose live tests are Rust sets `LIVE_TESTS_DIR`
@@ -476,8 +477,12 @@ any Rust live tests, then `evals.sh run` with `EVALS_STAGE=cd`:
 4. A failed eval of a `must` requirement fails the job (`evals run
    --fail-on-must`), so a broken deploy shows red on main. The site is
    already live by then: roll back by running **Push Main CI/CD** by hand
-   with the project and a good ref ([mise.md](mise.md)). An `error`, or a
-   bug in the engine (exit status 2), only warns.
+   with the project and a good ref ([mise.md](mise.md)). So does a live
+   test that failed with no `cd` eval to record it, and live tests that
+   didn't run at all (`EVALS_LIVE`, which the step sets): otherwise nothing but a
+   warning in the log would say so (Jim, 2026-12-31). A failed `should` or
+   `could` eval is recorded, shows in the verdict and doesn't fail the job.
+   An `error`, or a bug in the engine (exit status 2), only warns.
 5. The results go in the job summary and a 7-day
    `evals-results-cd-<project>` artifact, and `store-evals` commits them to
    the `evals-results` branch with the `ci` ones (Weekly CD stores only its

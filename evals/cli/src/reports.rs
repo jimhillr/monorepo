@@ -130,6 +130,16 @@ pub fn cargo_test_matches(name: &str, filter: &str) -> bool {
 struct PlaywrightReport {
     #[serde(default)]
     suites: Vec<PlaywrightSuite>,
+    /// What went wrong outside any test: a test file that doesn't load, a
+    /// failed global setup, no tests found.
+    #[serde(default)]
+    errors: Vec<PlaywrightError>,
+}
+
+#[derive(Deserialize)]
+struct PlaywrightError {
+    #[serde(default)]
+    message: String,
 }
 
 #[derive(Deserialize)]
@@ -167,6 +177,17 @@ pub fn parse_playwright_report(text: &str) -> Result<Vec<TestCase>> {
         collect_suite(suite, &mut Vec::new(), &mut cases);
     }
     Ok(cases)
+}
+
+/// The first line of each error a Playwright run hit outside any test.
+pub fn playwright_errors(text: &str) -> Result<Vec<String>> {
+    let report: PlaywrightReport =
+        serde_json::from_str(text).context("reading the Playwright JSON report")?;
+    Ok(report
+        .errors
+        .iter()
+        .map(|e| strip_ansi(e.message.lines().next().unwrap_or_default()))
+        .collect())
 }
 
 fn collect_suite<'a>(
@@ -240,6 +261,14 @@ test src/lib.rs - units::convert (line 12) ... ok
                 ("src/lib.rs - units::convert (line 12)", Outcome::Passed),
             ]
         );
+    }
+
+    #[test]
+    fn reads_errors_outside_any_test() {
+        let text = r#"{"suites": [], "errors": [{"message": "\u001b[31mError: No tests found\u001b[39m\nmore"}]}"#;
+        assert_eq!(playwright_errors(text).unwrap(), ["Error: No tests found"]);
+        assert!(playwright_errors(r#"{"suites": []}"#).unwrap().is_empty());
+        assert!(playwright_errors("{").is_err());
     }
 
     const BUILD_SCRIPT_FAILED: &str = "\

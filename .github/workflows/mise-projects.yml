@@ -872,6 +872,10 @@ jobs:
           # mise exec loads SMOKE_DIR from the [env] of the project's mise.toml.
           # A failing smoke test only warns here: the evals below turn it
           # into a failed requirement, which fails the job when it's a must.
+          # One that no eval records, or tests that can't run, fail it too
+          # (Jim, 2026-12-31): EVALS_LIVE says which kinds should have run.
+          smoke_dir=$(mise exec -- bash -c 'printf %s "${SMOKE_DIR:-}"')
+          live=${smoke_dir:+playwright}
           if ! mise exec -- bash "$GITHUB_WORKSPACE/standards/scripts/evals.sh" smoke; then
             echo "smoke_failed=true" >> "$GITHUB_OUTPUT"
             echo "::warning::smoke tests failed; see the log and the smoke-$slug artifact"
@@ -882,10 +886,12 @@ jobs:
           # They decide the job, as for a smoke test.
           live_dir=$(mise exec -- bash -c 'printf %s "${LIVE_TESTS_DIR:-}"')
           if [ -n "$live_dir" ]; then
+            live="${live:+$live,}cargo"
             mkdir -p target/evals-reports/cd
             BASE_URL="$DEPLOY_URL" mise exec -- cargo test --locked --manifest-path "$live_dir/Cargo.toml" --test live -- --ignored 2>&1 \
               | tee target/evals-reports/cd/cargo-test.log
           fi
+          [ -z "$live" ] || export EVALS_LIVE="$live"
           status=0
           bash "$GITHUB_WORKSPACE/standards/scripts/evals.sh" run || status=$?
           bash "$GITHUB_WORKSPACE/standards/scripts/evals.sh" publish || true

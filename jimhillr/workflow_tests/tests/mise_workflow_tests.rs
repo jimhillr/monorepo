@@ -987,6 +987,12 @@ fn test_cd_evals_run_right_after_a_deploy() {
         script.contains("args+=(--fail-on-must)"),
         "the cd stage fails on a failed must eval"
     );
+    assert!(
+        run.contains("${smoke_dir:+playwright}")
+            && run.contains("${live:+$live,}cargo")
+            && run.find("export EVALS_LIVE") < run.find("evals.sh\" run"),
+        "it fails too on a failed live test nothing records (Jim, 2026-12-31)"
+    );
 }
 
 #[test]
