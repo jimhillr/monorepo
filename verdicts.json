@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-31T00:22:08.538632150Z",
+  "generated_at": "2026-12-31T00:22:32.132140856Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 29,
-    "percent": 17.4,
+    "percent": 17.5,
     "musts_percent": 24.6,
     "judged_percent": 21.5,
     "warn_below": 80.0,
@@ -11,8 +11,8 @@
   },
   "piles": {
     "automated": {
-      "evals": 1084,
-      "passing": 1006,
+      "evals": 1067,
+      "passing": 992,
       "failing": [],
       "never_run": [
         "bear_down live-health-under-load",
@@ -59,7 +59,6 @@
         "product_db the-migration-makes-the-tables",
         "product_db bad-tables-are-refused",
         "product_db bad-owned-tables-are-refused",
-        "sparkhill left-bar-reads-in-the-dark",
         "sparkhill api-health-under-load",
         "sparkhill api-me-under-load",
         "sparkhill api-me-refused-under-load",
@@ -78,7 +77,6 @@
         "sparkhill api-grants-expert-under-load",
         "sparkhill api-learner-session-under-load",
         "sparkhill api-programs-under-load",
-        "sparkhill api-schools-under-load",
         "sparkhill api-join-refused-under-load",
         "sparkhill api-questions-under-load",
         "sparkhill api-start-here-under-load",
@@ -86,7 +84,6 @@
         "sparkhill api-note-saved-under-load",
         "sparkhill api-answer-saved-under-load",
         "sparkhill api-session-started-under-load",
-        "sparkhill native-app-asks-for-a-grown-up",
         "sparkhill api-visit-under-load",
         "sparkhill api-crash-under-load",
         "sparkhill api-usage-under-load",
@@ -3827,8 +3824,8 @@
       "musts_in_production": 18,
       "coverage": {
         "requirements": 37,
-        "met": 13,
-        "percent": 35.1,
+        "met": 14,
+        "percent": 37.8,
         "musts_met": 7,
         "musts_percent": 33.3,
         "warning": true
@@ -3886,10 +3883,7 @@
           "requirement": "SPRK-007",
           "title": "Blue Eel works and installs like an app on a phone or tablet",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "left-bar-reads-in-the-dark has no ci results yet"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "SPRK-008",
@@ -4092,11 +4086,11 @@
         },
         {
           "requirement": "SPRK-034",
-          "title": "A child added at school is kept only for their class, unless a guardian claims them",
+          "title": "A child is an educator's student only as their parent's own learner, shared by the parent",
           "priority": "must",
-          "verdict": "at-risk",
+          "verdict": "unknown",
           "reasons": [
-            "api-schools-under-load has no ci results yet"
+            "no production-stage results yet"
           ]
         },
         {
