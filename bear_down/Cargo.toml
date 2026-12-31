@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["admin", "core", "clinch", "clinch_truth", "cli", "web"]
+members = ["admin", "core", "clinch", "clinch_truth", "cli", "web", "whole_sum"]
 
 [workspace.package]
 version = "0.1.0"
@@ -53,6 +53,9 @@ opt-level = "z"
 opt-level = 2
 
 [profile.dev.package.bear_down_clinch_truth]
+opt-level = 2
+
+[profile.dev.package.bear_down_whole_sum]
 opt-level = 2
 
 [profile.dev.package.bear_down_clinch]

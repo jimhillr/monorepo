@@ -1,0 +1,15 @@
+[package]
+name = "bear_down_whole_sum"
+description = "A trial: a team's seed chances over every finish of a whole season, summed in independent parts"
+version.workspace = true
+edition.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "whole-sum"
+path = "src/main.rs"
+
+[dependencies]
+bear_down_core.workspace = true

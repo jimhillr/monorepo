@@ -72,6 +72,7 @@ the remaining work to build v1 is listed in [issues/](issues/).
 | `core/` | `bear_down_core` | Data parsing, Elo, standings, simulation and rooting analysis. No I/O. |
 | `clinch/` | `bear_down_clinch` | What is guaranteed: clinching answers and magic numbers, each with a certificate a small checker verifies ([README](clinch/README.md)). Depends only on `core/`. |
 | `clinch_truth/` | `bear_down_clinch_truth` | Holds what `clinch/` publishes against every way a last week can go ([README](clinch_truth/README.md)). Never ships. |
+| `whole_sum/` | `bear_down_whole_sum` | A trial: a team's seed chances over a whole season, summed in parts many workers can share ([the plan](docs/plans/2026-12-whole-season-in-parts.md)). Never ships. |
 | `cli/` | `bear_down_cli` (binary `bear_down`) | Downloads the data, runs the simulation, writes `rooting.json`. |
 | `admin/` | `bear_down_admin` | The admin's page, `/admin`: a bundle of its own, so fans load no sign-in code ([README](admin/README.md)). |
 | `web/` | `bear_down_web` | The Dioxus page that renders `rooting.json`. Its `design/` folder holds the "Chicago Bears" theme for the [design system](../design_system/README.md): `theme.toml` is the source, `theme.css` is generated from it and linked as a file. |
