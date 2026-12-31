@@ -231,7 +231,8 @@ In order:
    no code.
 2. [The lookup](../../../auth_sdk/account/README.md#looking-up-an-email)
    (done 2026-12-30), then
-   [Blue Eel's stored emails, step 1](../../../sparkhill/issues/blue-eel-emails-1-add.md).
+   [Blue Eel's names, labels and lookups](../../../sparkhill/blue_eel_manage_worker/README.md#names-labels-and-emails)
+   (done 2026-12-30).
 3. [The change in the account service](../../issues/change-email-2-account-service.md):
    the code, the switch, the notice and the take-back.
 4. [Blue Eel's screens](../../../sparkhill/issues/blue-eel-change-email.md).

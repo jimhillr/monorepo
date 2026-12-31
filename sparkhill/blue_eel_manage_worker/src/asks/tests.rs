@@ -42,7 +42,10 @@ fn mine(access: &Access<MemoryStore>, db: &Sqlite, sub: &str, now: u64) -> MyReq
 }
 
 fn ask(note: &str) -> Action {
-    Action::Ask { note: note.into() }
+    Action::Ask {
+        note: note.into(),
+        name: String::new(),
+    }
 }
 
 /// The admin presses a button on the access page.
@@ -61,14 +64,14 @@ fn page(access: &Access<MemoryStore>, db: &Sqlite, actor: &str, now: u64) -> (u1
 
 #[test]
 fn someone_who_never_asked_has_no_request() {
-    let access = load(ADMIN, MemoryStore::with_emails()).unwrap();
+    let access = load(ADMIN, MemoryStore::moving()).unwrap();
     let db = Sqlite::new();
     assert_eq!(mine(&access, &db, "auth0|pat", NOW), MyRequest::None);
 }
 
 #[test]
 fn asking_waits_with_the_note_and_the_admin_reads_it_beside_the_request() {
-    let access = load(ADMIN, MemoryStore::with_emails()).unwrap();
+    let access = load(ADMIN, MemoryStore::moving()).unwrap();
     let db = Sqlite::new();
     let (status, body) = call(
         &access,
@@ -102,7 +105,7 @@ fn asking_waits_with_the_note_and_the_admin_reads_it_beside_the_request() {
 
 #[test]
 fn a_decline_says_not_this_time_for_thirty_days_and_drops_the_note() {
-    let access = load(ADMIN, MemoryStore::with_emails()).unwrap();
+    let access = load(ADMIN, MemoryStore::moving()).unwrap();
     let db = Sqlite::new();
     call(&access, &db, &user("auth0|pat"), Some(&ask("Hi")), NOW);
     admin(
@@ -146,7 +149,7 @@ fn a_decline_says_not_this_time_for_thirty_days_and_drops_the_note() {
 
 #[test]
 fn once_approved_the_agreement_comes_before_any_learner() {
-    let access = load(ADMIN, MemoryStore::with_emails()).unwrap();
+    let access = load(ADMIN, MemoryStore::moving()).unwrap();
     let db = Sqlite::new();
     call(
         &access,
@@ -217,7 +220,7 @@ fn only_an_expert_can_agree_and_nobody_appointed_asks() {
 
 #[test]
 fn bad_notes_say_what_to_fix_and_keep_nothing() {
-    let access = load(ADMIN, MemoryStore::with_emails()).unwrap();
+    let access = load(ADMIN, MemoryStore::moving()).unwrap();
     let db = Sqlite::new();
     for (text, says) in [
         ("   ", EMPTY_NOTE),
@@ -234,7 +237,7 @@ fn bad_notes_say_what_to_fix_and_keep_nothing() {
 
 #[test]
 fn without_a_verified_email_nothing_is_asked() {
-    let access = load(ADMIN, MemoryStore::with_emails()).unwrap();
+    let access = load(ADMIN, MemoryStore::moving()).unwrap();
     let db = Sqlite::new();
     let nobody = User {
         sub: "auth0|anon".into(),
@@ -248,7 +251,7 @@ fn without_a_verified_email_nothing_is_asked() {
 
 #[test]
 fn old_requests_are_deleted_with_the_next_one() {
-    let access = load(ADMIN, MemoryStore::with_emails()).unwrap();
+    let access = load(ADMIN, MemoryStore::moving()).unwrap();
     let db = Sqlite::new();
     call(&access, &db, &user("auth0|old"), Some(&ask("Old")), NOW);
     call(
@@ -265,8 +268,71 @@ fn old_requests_are_deleted_with_the_next_one() {
 
 #[test]
 fn without_the_database_it_is_a_503() {
-    let access = load(ADMIN, MemoryStore::with_emails()).unwrap();
+    let access = load(ADMIN, MemoryStore::moving()).unwrap();
     let none: Option<&Sqlite> = None;
     let reply = run(answer(&user("auth0|pat"), &access, none, "GET", "", NOW));
     assert_eq!(reply.status, 503);
+}
+
+/// PID-103: the name and email are on the request until it is approved,
+/// declined, withdrawn or 30 days old, and then its row is gone.
+#[test]
+fn a_request_keeps_the_name_and_email_only_while_it_waits() {
+    use auth_sdk_authz::access::AccessStore;
+    let pat = "auth0|pat";
+    let waiting = || {
+        let access = load(ADMIN, MemoryStore::moving()).unwrap();
+        let db = Sqlite::new();
+        let ask = Action::Ask {
+            note: "Hi".into(),
+            name: " Pat, reading teacher ".into(),
+        };
+        let (status, body) = call(&access, &db, &user(pat), Some(&ask), NOW);
+        assert_eq!(status, 200, "{body}");
+        // The admin sees both, and the note.
+        let (_, body) = page(&access, &db, "auth0|owner", NOW);
+        let asked: AccessPage = serde_json::from_str(&body).unwrap();
+        assert_eq!(
+            asked.requests[0].name.as_deref(),
+            Some("Pat, reading teacher")
+        );
+        assert_eq!(asked.requests[0].email, "pat@example.com");
+        (access, db)
+    };
+    let left = |access: &Access<MemoryStore>| run(access.store().requests()).unwrap().len();
+
+    let (access, db) = waiting();
+    let approve =
+        r#"{"action":"approve","sub":"auth0|pat","relation":"domain_expert","label":"Pat R."}"#;
+    admin(&access, &db, approve, NOW + 1);
+    assert_eq!(left(&access), 0);
+    let kept = run(access.store().appointment(pat)).unwrap().unwrap();
+    assert_eq!(kept.label.as_deref(), Some("Pat R."));
+    // The version before still reads it (blue-eel-emails-2-stop.md).
+    assert_eq!(kept.email.as_deref(), Some("pat@example.com"));
+
+    let (access, db) = waiting();
+    admin(
+        &access,
+        &db,
+        r#"{"action":"decline","sub":"auth0|pat"}"#,
+        NOW + 1,
+    );
+    assert_eq!(left(&access), 0);
+
+    let (access, db) = waiting();
+    let stale = NOW + auth_sdk_authz::access::STALE_REQUEST_SECS;
+    page(&access, &db, "auth0|owner", stale);
+    assert_eq!(left(&access), 1);
+    page(&access, &db, "auth0|owner", stale + 1);
+    assert_eq!(left(&access), 0);
+
+    // An email is no name.
+    let access = load(ADMIN, MemoryStore::moving()).unwrap();
+    let ask = Action::Ask {
+        note: "Hi".into(),
+        name: "pat@example.com".into(),
+    };
+    let (status, _) = call(&access, &Sqlite::new(), &user(pat), Some(&ask), NOW);
+    assert_eq!((status, left(&access)), (400, 0));
 }

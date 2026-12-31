@@ -53,7 +53,7 @@ pub mod wire;
 use std::collections::HashMap;
 
 use auth_sdk_authz::access::{Access, AccessStore};
-use product_db::{Delete, Insert, Op, Order, Select, Write};
+use product_db::{Delete, Insert, Op, Order, Select, Write, requests};
 use serde::Deserialize;
 
 use crate::access::permissions;
@@ -68,8 +68,11 @@ use crate::guardians::{
     WRONG_CODE, WRONG_EVENT, adult_of, at, history, learner_ids, not_saved, seconds, unreadable,
     wrong_codes,
 };
+use crate::lookup::Lookup;
 use tables::{GRANTS, REQUESTS};
-use wire::{Given, GrantCode, GrantsAction, GrantsPage, Held, Kind, MAX_GRANTS, Scope, Waiting};
+use wire::{
+    Given, GrantCode, GrantsAction, GrantsPage, Held, Kind, MAX_GRANTS, Scope, SignsInWith, Waiting,
+};
 
 pub use cleanup::{
     delete_for_learner, delete_held, delete_left, end_for_removed, for_data, forms_for_data,
@@ -95,6 +98,8 @@ pub mod event {
     /// The expert or educator confirmed the guardian signed the consent
     /// form, and uploaded it: the grant went live.
     pub const FORM_CONFIRMED: &str = "grant_form_confirmed";
+    /// A guardian looked up the email the grantee signs in with now.
+    pub const EMAIL_SHOWN: &str = "grant_email_shown";
 }
 
 /// What the route says while sharing is switched off.
@@ -107,6 +112,9 @@ pub const NOT_SHARED: &str = "that learner isn't shared with you";
 /// sharing (level 2).
 pub const NO_CONSENT: &str =
     "sharing a learner isn't open: Blue Eel's consent rules name no way to consent to it yet";
+
+/// What a name or label Blue Eel doesn't keep answers.
+pub const BAD_NAME: &str = "use a short name with no @, such as \"Ana, school therapist\"; Blue Eel doesn't keep emails there";
 
 /// The relation an expert holds (`../authz/schema.zed`).
 const DOMAIN_EXPERT: &str = "domain_expert";
@@ -133,11 +141,25 @@ pub(crate) struct GrantRow {
     pub(crate) grant_id: String,
     pub(crate) learner_id: String,
     pub(crate) grantee_sub: String,
+    pub(crate) label: Option<String>,
     pub(crate) email: String,
     pub(crate) kind: String,
     pub(crate) scopes: String,
     pub(crate) approved_at: i64,
     pub(crate) expires_at: i64,
+}
+
+impl GrantRow {
+    /// What a guardian is told the grantee is called.
+    pub(crate) fn called(&self) -> &str {
+        called(self.label.as_deref(), &self.email)
+    }
+}
+
+/// A label, or for someone who has none yet, the email Blue Eel still
+/// keeps (`sparkhill/issues/blue-eel-emails-2-stop.md`).
+pub(crate) fn called<'a>(label: Option<&'a str>, email: &'a str) -> &'a str {
+    label.filter(|l| !l.is_empty()).unwrap_or(email)
 }
 
 /// One request or link as kept.
@@ -146,6 +168,7 @@ pub(crate) struct RequestRow {
     pub(crate) request_id: String,
     pub(crate) learner_id: String,
     pub(crate) grantee_sub: String,
+    pub(crate) name: Option<String>,
     pub(crate) email: String,
     pub(crate) kind: String,
     pub(crate) scopes: String,
@@ -172,6 +195,7 @@ pub(crate) struct Once {
     pub(crate) code: Option<GrantCode>,
     pub(crate) opened: Option<Held>,
     pub(crate) practice: Option<crate::progress::Practice>,
+    pub(crate) signs_in_with: Option<SignsInWith>,
 }
 
 /// A grant's ID: the SHA-256 of its learner and grantee, so each pair has
@@ -181,10 +205,11 @@ pub fn grant_id(learner: &str, grantee: &str) -> String {
     crate::guardians::check::hash(&format!("grant {learner} {grantee}"))
 }
 
-const GRANT_COLUMNS: [&str; 9] = [
+const GRANT_COLUMNS: [&str; 10] = [
     "grant_id",
     "learner_id",
     "grantee_sub",
+    "label",
     "email",
     "kind",
     "scopes",
@@ -193,10 +218,11 @@ const GRANT_COLUMNS: [&str; 9] = [
     "expires_at",
 ];
 
-const REQUEST_COLUMNS: [&str; 9] = [
+const REQUEST_COLUMNS: [&str; 10] = [
     "request_id",
     "learner_id",
     "grantee_sub",
+    "name",
     "email",
     "kind",
     "scopes",
@@ -297,7 +323,7 @@ pub(crate) fn new_link(
     req: Request<'_>,
     via: &str,
     row: RequestFields<'_>,
-) -> (Write, String, GrantCode) {
+) -> Result<(Write, String, GrantCode), ApiResponse> {
     let code = crate::guardians::check::make_code(&req.random[16..]);
     let id = crate::guardians::check::hash(&code);
     let expires_at = req.now + wire::REQUEST_SECONDS;
@@ -306,8 +332,8 @@ pub(crate) fn new_link(
     } else {
         crate::guardians::wire::InvitationKind::FollowLearner
     };
-    let write = request_row(&id, via, row, req.sub, req.now);
-    (
+    let write = request_row(&id, via, row, req.sub, req.now)?;
+    Ok((
         write,
         id,
         GrantCode {
@@ -315,7 +341,7 @@ pub(crate) fn new_link(
             code,
             expires_at,
         },
-    )
+    ))
 }
 
 /// The fields of a request row that differ by how it came.
@@ -323,30 +349,39 @@ pub(crate) fn new_link(
 pub(crate) struct RequestFields<'a> {
     pub(crate) learner: &'a str,
     pub(crate) grantee: &'a str,
+    /// The name the grantee gave, or the label a guardian did.
+    pub(crate) name: Option<&'a str>,
     pub(crate) email: &'a str,
     pub(crate) kind: Kind,
     pub(crate) scopes: &'a [Scope],
 }
 
+/// Opens the request `id`, for [`wire::REQUEST_SECONDS`].
 pub(crate) fn request_row(
     id: &str,
     via: &str,
     row: RequestFields<'_>,
     asked_by: &str,
     now: u64,
-) -> Write {
-    Insert::row(&REQUESTS)
+) -> Result<Write, ApiResponse> {
+    let request = Insert::row(&REQUESTS)
         .value("request_id", id)
         .value("via", via)
         .value("learner_id", row.learner)
         .value("grantee_sub", row.grantee)
+        .value("name", row.name)
         .value("email", row.email)
         .value("kind", check::kind_name(row.kind))
         .value("scopes", check::kept(row.scopes))
         .value("asked_by", asked_by)
-        .value("made_at", at(now))
-        .value("expires_at", at(now + wire::REQUEST_SECONDS))
-        .into()
+        .value("made_at", at(now));
+    let ends_at = now + wire::REQUEST_SECONDS;
+    requests::open(request, now * 1000, ends_at * 1000).map_err(|e| not_saved(&e))
+}
+
+/// `typed` as the name or label to keep, or `None` for an empty one.
+pub(crate) fn name(typed: &str) -> Result<Option<String>, ApiResponse> {
+    auth_sdk_authz::access::name(typed).map_err(|_| ApiResponse::error(400, BAD_NAME))
 }
 
 /// A grant approved (or approved again) at `now`, with its history row,
@@ -366,6 +401,7 @@ pub(crate) fn approve(
             .value("grant_id", id.as_str())
             .value("learner_id", row.learner)
             .value("grantee_sub", row.grantee)
+            .value("label", row.name)
             .value("email", row.email)
             .value("kind", check::kind_name(row.kind))
             .value("scopes", check::kept(row.scopes))
@@ -374,6 +410,7 @@ pub(crate) fn approve(
             .value("expires_at", at(check::term(row.kind, now)))
             .value("notice", i64::from(notice))
             .or_update(&[
+                "label",
                 "email",
                 "kind",
                 "scopes",
@@ -579,6 +616,7 @@ async fn page<D: Db>(db: &D, sub: &str, now: u64, once: Once) -> Result<GrantsPa
                     id: w.request_id,
                     learner: learner.clone(),
                     nickname: row.nickname.clone(),
+                    label: w.name,
                     email: w.email,
                     kind: kind_of(&w.kind),
                     scopes: check::read(&w.scopes),
@@ -595,6 +633,7 @@ async fn page<D: Db>(db: &D, sub: &str, now: u64, once: Once) -> Result<GrantsPa
                     id: g.grant_id,
                     learner: learner.clone(),
                     nickname: row.nickname.clone(),
+                    label: g.label,
                     email: g.email,
                     kind: kind_of(&g.kind),
                     scopes: check::read(&g.scopes),
@@ -612,14 +651,17 @@ async fn page<D: Db>(db: &D, sub: &str, now: u64, once: Once) -> Result<GrantsPa
         code: once.code,
         opened: once.opened,
         practice: once.practice,
+        signs_in_with: once.signs_in_with,
     })
 }
 
 /// `GET` or `POST` [`wire::GRANTS_PATH`] for a signed-in adult, while
-/// sharing is on. `consent` is `consent.toml`.
-pub async fn handle<S: AccessStore, D: Db>(
+/// sharing is on. `consent` is `consent.toml`, and `lookup` the account
+/// service.
+pub async fn handle<S: AccessStore, D: Db, L: Lookup>(
     access: &Access<S>,
     db: &D,
+    lookup: &L,
     consent: &Consent,
     req: Request<'_>,
 ) -> ApiResponse {
@@ -644,9 +686,17 @@ pub async fn handle<S: AccessStore, D: Db>(
             GrantsAction::Share {
                 learner,
                 email,
+                label,
                 scopes,
                 notice,
-            } => give::share(access, db, consent, req, &learner, &email, &scopes, notice).await,
+            } => {
+                let to = give::To {
+                    learner: &learner,
+                    email: &email,
+                    label: &label,
+                };
+                give::share(access, db, lookup, consent, req, to, &scopes, notice).await
+            }
             GrantsAction::ShareLink {
                 learner,
                 kind,
@@ -656,25 +706,39 @@ pub async fn handle<S: AccessStore, D: Db>(
             GrantsAction::AcceptFollow {
                 code,
                 learner,
+                label,
                 notice,
-            } => give::accept_follow(access, db, consent, req, &code, &learner, notice).await,
+            } => {
+                let link = give::Follow {
+                    code: &code,
+                    learner: &learner,
+                    label: &label,
+                };
+                give::accept_follow(access, db, consent, req, link, notice).await
+            }
             GrantsAction::Ask {
                 learner,
                 email,
                 scopes,
-            } => give::ask(access, db, req, &learner, &email, &scopes).await,
-            GrantsAction::Approve { request, notice } => {
-                give::approve_request(access, db, consent, req, &request, notice).await
+            } => give::ask(access, db, lookup, req, &learner, &email, &scopes).await,
+            GrantsAction::Approve {
+                request,
+                label,
+                notice,
+            } => give::approve_request(access, db, consent, req, &request, &label, notice).await,
+            GrantsAction::SetLabel { grant, label } => {
+                give::set_label(db, req, &grant, &label).await
             }
+            GrantsAction::ShowEmail { grant } => give::show_email(db, lookup, req, &grant).await,
             GrantsAction::Decline { request } => give::decline(db, req, &request).await,
             GrantsAction::Renew { grant, notice } => {
                 give::renew(access, db, consent, req, &grant, notice).await
             }
-            GrantsAction::FollowLink { kind, scopes } => {
-                take::follow_link(access, db, req, kind, &scopes).await
+            GrantsAction::FollowLink { kind, scopes, name } => {
+                take::follow_link(access, db, req, kind, &scopes, &name).await
             }
-            GrantsAction::AcceptShare { code } => {
-                take::accept_share(access, db, consent, req, &code).await
+            GrantsAction::AcceptShare { code, name } => {
+                take::accept_share(access, db, consent, req, &code, &name).await
             }
             GrantsAction::Open { grant } => take::open(access, db, req, &grant).await,
             GrantsAction::Revoke { grant } => take::revoke(db, req, &grant).await,

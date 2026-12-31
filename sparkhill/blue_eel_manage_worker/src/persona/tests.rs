@@ -294,6 +294,7 @@ fn students<D: Db>(db: &D, sub: &str) -> Vec<crate::grants::wire::Held> {
     let answer = run(crate::grants::handle(
         &with_expert(),
         db,
+        &crate::lookup::tests::Accounts::default(),
         &Consent::committed().unwrap(),
         crate::grants::Request {
             sub,
@@ -580,6 +581,7 @@ fn a_persona_never_gives_consent_or_shares() {
             r#"{"action":"confirm_adult","role":"guardian","birth_year":1980,"notice":1}"#,
         ),
         (Route::Guardian, r#"{"action":"delete_account"}"#),
+        (Route::AccessEmail, r#"{"sub":"auth0|expert"}"#),
     ] {
         assert_eq!(
             refusal(&acting, route, "POST", body),

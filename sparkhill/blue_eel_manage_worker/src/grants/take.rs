@@ -11,7 +11,7 @@ use super::tables::{FORMS, GRANTS, REQUESTS};
 use super::wire::{Kind, Scope};
 use super::{
     NOT_SHARED, Once, Outcome, Request, RequestFields, check, event, held, link, live_grant,
-    live_request, may_ask, may_receive, may_take, new_link, room_for,
+    live_request, may_ask, may_receive, may_take, name, new_link, room_for,
 };
 use crate::api::ApiResponse;
 use crate::feedback::store::FeedbackDb as Db;
@@ -20,25 +20,30 @@ use crate::guardians::{history, must_guard, unreadable};
 use crate::retention::mail::{About, Notice, queue_for_guardians};
 
 /// An expert or educator makes a follow link asking for `scopes`, to hand
-/// to one family, who approves it for one learner within 14 days.
+/// to one family, who approves it for one learner within 14 days. The
+/// guardian sees their email and `typed`, the name to call them by, once
+/// they approve.
 pub(crate) async fn follow_link<S: AccessStore, D: Db>(
     access: &Access<S>,
     db: &D,
     req: Request<'_>,
     kind: Kind,
     scopes: &[Scope],
+    typed: &str,
 ) -> Outcome {
     may_take(access, db, req.sub, kind).await?;
+    let name = name(typed)?;
     let scopes = check::scopes(kind, scopes).map_err(|w| ApiResponse::error(400, w))?;
     let email = req.email.unwrap_or_default().trim().to_lowercase();
     let row = RequestFields {
         learner: "",
         grantee: req.sub,
+        name: name.as_deref(),
         email: &email,
         kind,
         scopes: &scopes,
     };
-    let (write, id, code) = new_link(req, "follow", row);
+    let (write, id, code) = new_link(req, "follow", row)?;
     Ok((
         vec![write, history("", req.sub, event::LINK_MADE, &id, req.now)],
         Once {
@@ -51,14 +56,17 @@ pub(crate) async fn follow_link<S: AccessStore, D: Db>(
 /// The expert or educator accepts a guardian's share link. The guardian
 /// who made it must still look after the learner, and the consent must
 /// still allow it. The link works once, and the grant then waits for the
-/// signed consent form ([`forms::confirm`]).
+/// signed consent form ([`forms::confirm`]). The guardian sees their email
+/// and `typed`, the name to call them by.
 pub(crate) async fn accept_share<S: AccessStore, D: Db>(
     access: &Access<S>,
     db: &D,
     consent: &Consent,
     req: Request<'_>,
     code: &str,
+    typed: &str,
 ) -> Outcome {
+    let name = name(typed)?;
     let shared = link(db, req.sub, code, "share", req.now).await?;
     let kind = check::kind(&shared.kind).ok_or_else(unreadable)?;
     may_take(access, db, req.sub, kind).await?;
@@ -73,11 +81,12 @@ pub(crate) async fn accept_share<S: AccessStore, D: Db>(
     let row = RequestFields {
         learner,
         grantee: req.sub,
+        name: name.as_deref(),
         email: &email,
         kind,
         scopes: &scopes,
     };
-    let mut writes = wait_for_form(row, &shared.asked_by, req.sub, event::ACCEPTED, req.now);
+    let mut writes = wait_for_form(row, &shared.asked_by, req.sub, event::ACCEPTED, req.now)?;
     writes.push(
         Delete::rows(&REQUESTS)
             .filter("request_id", Op::Eq, shared.request_id.as_str())
@@ -116,9 +125,9 @@ pub(crate) async fn open<S: AccessStore, D: Db>(
             req.now,
         )],
         Once {
-            code: None,
             opened: Some(shown),
             practice: Some(practice),
+            ..Once::default()
         },
     ))
 }
@@ -127,11 +136,12 @@ pub(crate) async fn open<S: AccessStore, D: Db>(
 /// once, with its signed form and the practice it kept, or a grant still
 /// waiting for its form.
 pub(crate) async fn revoke<D: Db>(db: &D, req: Request<'_>, id: &str) -> Outcome {
-    let (learner, grantee, email, live) = match live_grant(db, id, req.now).await? {
-        Some(grant) => (grant.learner_id, grant.grantee_sub, grant.email, true),
+    let live = live_grant(db, id, req.now).await?;
+    let (learner, grantee) = match &live {
+        Some(grant) => (grant.learner_id.clone(), grant.grantee_sub.clone()),
         None => live_request(db, id, forms::VIA, req.now)
             .await?
-            .map(|w| (w.learner_id, w.grantee_sub, w.email, false))
+            .map(|w| (w.learner_id, w.grantee_sub))
             .ok_or_else(|| ApiResponse::error(404, NOT_SHARED))?,
     };
     if grantee != req.sub {
@@ -142,11 +152,11 @@ pub(crate) async fn revoke<D: Db>(db: &D, req: Request<'_>, id: &str) -> Outcome
     // A live share's end is told to each guardian but the one who ended
     // it (decision 0006 item 8); a wait for a form never started one.
     let mut told = Vec::new();
-    if live {
+    if let Some(grant) = &live {
         let about = About {
             notice: Notice::Ended,
             learner: &learner,
-            email: &email,
+            who: grant.called(),
             until: 0,
         };
         told = queue_for_guardians(db, req.sub, about, req.now)

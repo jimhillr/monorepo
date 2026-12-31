@@ -188,10 +188,12 @@ description = "Reviews the lettering and leaves feedback on each letter."
   0056](../../standards/docs/decisions/0056-account-ids-not-emails.md)). A
   request holds the person's name and email until it is answered, then
   its row goes; an appointment holds a `label` the admin wrote. One with
-  an `@` is refused (`access::Names`). Blue Eel's tables, older than this,
-  still keep emails: `D1Store::with_emails`, `Sql::with_emails` and
-  `MemoryStore::with_emails` are for it alone and go once it has moved.
-  An app whose tables are empty moves with `Sql::emails_to_labels`.
+  an `@` is refused (`access::Names`). Tables older than this kept emails
+  instead (`with_emails`). One with people in it moves in steps:
+  `Sql::add_labels` adds the new columns, and `D1Store::moving`,
+  `Sql::moving` and `MemoryStore::moving` write both, so the version before
+  still works. Blue Eel is there now, and only it. An app whose tables are
+  empty moves at once with `Sql::emails_to_labels`.
 - **Each change and its history row are one D1 batch,** one transaction.
   The history id is the primary key and the next one is the last plus
   one, so two changes made at once can't both land; the second fails and

@@ -46,8 +46,8 @@ test.afterAll(async () => {
   tenant = undefined;
 });
 
-/** A new account `name` makes an account from the landing page and asks to join with `note`. */
-async function askToJoin(page: Page, name: string, note: string) {
+/** A new account `name` makes an account from the landing page and asks to join as `called`, with `note`. */
+async function askToJoin(page: Page, name: string, note: string, called: string) {
   await connect(page, tenant!, worker!, name, ORIGIN);
   await createAccount(page, 1975);
   await expect(page).toHaveURL(/\/welcome$/);
@@ -55,8 +55,10 @@ async function askToJoin(page: Page, name: string, note: string) {
   await expect(page).toHaveURL(/\/experts$/);
   const ask = page.getByRole('region', { name: 'Ask to join' });
   await expect(ask).toContainText('Blue Eel appoints its experts');
-  await expect(ask).toContainText(`You ask as ${name}@test.invalid`);
   await ask.getByLabel('About you').fill(note);
+  // Who will see the name and the email, before they ask (PID-105).
+  await expect(ask).toContainText(`Blue Eel's admin sees it, and ${name}@test.invalid, the email you signed in with.`);
+  await ask.getByLabel('What should they call you?').fill(called);
   await ask.getByRole('button', { name: 'Ask to join' }).click();
   await expect(ask.getByRole('status')).toContainText('Waiting since');
   await expect(ask).toContainText(note);
@@ -77,14 +79,18 @@ async function adminAnswers(browser: Browser, baseURL: string, who: string, note
   const row = admin.locator('.access-row', { hasText: `${who}@test.invalid` });
   await expect(row).toContainText(note);
   await row.getByRole('button', { name: button }).click();
-  await expect(admin.locator('.access-row', { hasText: `${who}@test.invalid` }).getByRole('button', { name: 'Approve' })).toHaveCount(0);
+  // Whatever the answer, the email went with the request (PID-103).
+  await expect(admin.locator('.access-row', { hasText: `${who}@test.invalid` })).toHaveCount(0);
+  expect(worker!.query(`SELECT sub FROM blue_eel_access_requests WHERE sub = 'test|${who}'`)).toEqual([]);
   await context.close();
 }
 
 test('a reading specialist asks to join, the admin approves, and the agreement comes first @req:SPRK-015 @eval:expert-journey', async ({ page, browser, baseURL }) => {
   const note = 'Reading specialist, K to 2. I teach letter formation every day.';
-  await askToJoin(page, 'reader', note);
+  await askToJoin(page, 'reader', note, 'Ms. Rivera');
   await adminAnswers(browser, baseURL!, 'reader', note, 'Approve');
+  // The admin's label started from the name.
+  expect(worker!.query("SELECT label FROM blue_eel_appointments WHERE sub = 'test|reader'")).toEqual([{ label: 'Ms. Rivera' }]);
 
   // The next sign-in: the expert agreement, before anything else.
   await signIn(page);
@@ -116,7 +122,7 @@ test('a reading specialist asks to join, the admin approves, and the agreement c
 
 test('someone the admin declines sees Not this time at their next sign-in @req:SPRK-015 @eval:admin-journey', async ({ page, browser, baseURL }) => {
   const note = 'I like handwriting.';
-  await askToJoin(page, 'pat', note);
+  await askToJoin(page, 'pat', note, 'Pat');
   await adminAnswers(browser, baseURL!, 'pat', note, 'Decline');
 
   await signIn(page);

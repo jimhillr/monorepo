@@ -359,7 +359,7 @@ fn a_tenant_is_a_plain_identifier() {
 /// The D1 store's statements on SQLite, which D1 runs.
 pub(super) struct SqliteStore {
     pub(super) db: Connection,
-    sql: Sql,
+    pub(super) sql: Sql,
 }
 
 impl SqliteStore {
@@ -412,16 +412,19 @@ fn int(row: &rusqlite::Row<'_>, i: usize) -> rusqlite::Result<u64> {
     u64::try_from(n).map_err(|_| rusqlite::Error::IntegralValueOutOfRange(i, n))
 }
 
-/// The third column is the label or the email, whichever the tables have.
+/// The tables have a label, an email or both.
 fn appointment(row: &rusqlite::Row<'_>) -> rusqlite::Result<Appointment> {
-    let holds = |column: &str| row.as_ref().column_name(2) == Ok(column);
+    let called = |column: &str| match row.as_ref().column_index(column) {
+        Ok(i) => row.get(i),
+        Err(_) => Ok(None),
+    };
     Ok(Appointment {
-        sub: row.get(0)?,
-        relation: row.get(1)?,
-        label: if holds("label") { row.get(2)? } else { None },
-        email: if holds("email") { row.get(2)? } else { None },
-        appointed_by: row.get(3)?,
-        appointed_at: int(row, 4)?,
+        sub: row.get("sub")?,
+        relation: row.get("relation")?,
+        label: called("label")?,
+        email: called("email")?,
+        appointed_by: row.get("appointed_by")?,
+        appointed_at: int(row, row.as_ref().column_index("appointed_at")?)?,
     })
 }
 

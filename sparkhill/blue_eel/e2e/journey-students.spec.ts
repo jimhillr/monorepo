@@ -88,6 +88,7 @@ test('a parent shares their own child with one educator, and keeps them when it 
   const students = page.getByRole('region', { name: 'Your students' });
   await expect(students).toContainText('Nobody shares a learner with you yet.');
   await expect(page.getByLabel('Nickname')).toHaveCount(0);
+  await students.getByLabel('What should they call you?').fill('Ms. Rivera');
   await students.getByRole('button', { name: 'Invite a family' }).click();
   await expect(students).toContainText('The invitation is ready, below.');
   const link = new URL((await students.locator('.invitation-link').textContent()) ?? '');
@@ -111,7 +112,9 @@ test('a parent shares their own child with one educator, and keeps them when it 
   await home.getByLabel(/I'm their parent or legal guardian/).check();
   await home.getByRole('button', { name: 'Approve' }).click();
   await expect(home).toHaveURL(/\/sharing$/);
-  await expect(home.getByRole('main')).toContainText('teacher@test.invalid');
+  // By the name the educator gave, with the email to check while it waits.
+  await expect(home.getByRole('main')).toContainText('with Ms. Rivera, an educator');
+  await expect(home.getByRole('main')).toContainText('Ms. Rivera signed in with teacher@test.invalid on ');
   await expect(home.getByRole('main')).toContainText('waiting for the signed form');
 
   // The educator sees who is waiting, and nothing is shared until the form
@@ -148,6 +151,8 @@ test('a parent shares their own child with one educator, and keeps them when it 
   await expect(students).toContainText('Robin is no longer shared with you, and stays with their family.');
   await expect(robin).toHaveCount(0);
   expect(worker!.query('SELECT nickname FROM blue_eel_learners')).toEqual([{ nickname: 'Robin' }]);
+  // The request that held the educator's name and email is gone (PID-103).
+  expect(worker!.query('SELECT * FROM blue_eel_grant_requests')).toEqual([]);
   await signIn(home);
   await expect(home.locator('.learner-card', { hasText: 'Robin' })).toBeVisible();
   await family.close();

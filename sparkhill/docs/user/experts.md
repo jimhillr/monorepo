@@ -41,9 +41,12 @@ adults, and the year is never kept), and choose **I'm a reading or handwriting
 expert** on the welcome page. **Ask to join** opens:
 
 1. Under **About you**, write a line or two on who you are and your work
-   with reading or handwriting (at most 500 characters), then select
-   **Ask to join**. Jim sees your note beside your request, with the
-   email you signed in with. If the page says to ask the admin directly
+   with reading or handwriting (at most 500 characters). Under **What
+   should they call you?** type a name if you like, then select
+   **Ask to join**. Jim sees your note, your name and the email you signed
+   in with beside your request. All three are deleted when the request is
+   answered or ends; if you're appointed, Jim keeps a name for you and can
+   look up your email. If the page says to ask the admin directly
    instead, your sign-in has no verified email: tell Jim the email you
    signed in with.
 2. The page now says **Waiting**, with the day you asked and what you
@@ -323,12 +326,16 @@ such as **3 new answers and 1 new note since you last looked.** It goes
 once you open **Questions** and **Feedback**.
 
 - **Asking for access**, first on the page, lists each person who asked
-  to join, by the email they signed in with, with the note they wrote
-  about who they are. Pick a level and select **Approve**, or
+  to join, by the name they gave and the email they signed in with, with
+  the note they wrote about who they are. Say what to call them (it starts
+  from their name), pick a level and select **Approve**, or
   **Decline**: their next sign-in says **Approved** (then shows them the
   expert agreement) or **Not this time**. Either answer deletes their
-  note. A request nobody answers is deleted after 30 days.
-- **People with access** lists every admin and every expert. Pick another
+  note, name and email. A request nobody answers is deleted after 30 days.
+- **People with access** lists every admin and every expert by what you
+  call them, which you can change, never by email. **Show current email**
+  looks up the one they sign in with now. Someone appointed before
+  30 December 2026 shows by email until you name them. Pick another
   level to move someone, or **Remove** to take their access away; it stops
   working on their next click. The last admin can't be moved or removed:
   Blue Eel always has one.
@@ -517,7 +524,8 @@ or a teacher added, so they aren't in its list.
 ## How to see learners who shared with you
 
 Open **Learners shared with me**. Once sharing is open, **Shared by
-their guardian** comes first: press **Make my follow link** and hand the
+their guardian** comes first: type what the family should call you, if you
+like, then press **Make my follow link** and hand the
 link, QR code or short code to a learner's guardian. They open it, sign
 in, pick the learner and approve; nothing is shared before they do. Each
 learner shared with you shows their nickname, what is shared and until

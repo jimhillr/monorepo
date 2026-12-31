@@ -47,7 +47,8 @@ pub static PARKED: Table = Table {
     }],
 };
 
-/// `auth_sdk_authz`'s appointments (`0001_blue_eel_access.sql`).
+/// `auth_sdk_authz`'s appointments (`0001_blue_eel_access.sql`,
+/// `0038_blue_eel_labels.sql`).
 pub static APPOINTMENTS: Table = Table {
     name: "blue_eel_appointments",
     columns: &[
@@ -56,18 +57,21 @@ pub static APPOINTMENTS: Table = Table {
         Column::new("email", Kind::Text),
         Column::new("appointed_by", Kind::Text),
         Column::new("appointed_at", Kind::Integer),
+        Column::optional("label", Kind::Text),
     ],
     key: &["sub"],
     indexes: &[],
 };
 
-/// `auth_sdk_authz`'s requests for access (`0001_blue_eel_access.sql`).
+/// `auth_sdk_authz`'s requests for access (`0001_blue_eel_access.sql`,
+/// `0038_blue_eel_labels.sql`).
 pub static ACCESS_REQUESTS: Table = Table {
     name: "blue_eel_access_requests",
     columns: &[
         Column::new("sub", Kind::Text),
         Column::new("email", Kind::Text),
         Column::new("requested_at", Kind::Integer),
+        Column::optional("name", Kind::Text),
     ],
     key: &["sub"],
     indexes: &[],

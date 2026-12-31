@@ -15,7 +15,7 @@ use dioxus::prelude::*;
 
 use super::client;
 use super::practice::PracticeView;
-use crate::components::grants::{DownloadForm, GrantCodeCard};
+use crate::components::grants::{CallYou, DownloadForm, FAMILY_SEES, GrantCodeCard};
 use crate::experts::feedback::date;
 use crate::grants::consent_form;
 use crate::grants::wire::{GRANTS_PATH, GrantsAction, GrantsPage, Held, Kind, Scope};
@@ -70,6 +70,7 @@ pub fn HeldList(
     error: Option<String>,
     on_action: EventHandler<GrantsAction>,
 ) -> Element {
+    let name = use_signal(String::new);
     rsx! {
         section { class: "held-grants", "aria-labelledby": "held-title",
             h2 { id: "held-title", "Shared by their guardian" }
@@ -84,9 +85,14 @@ pub fn HeldList(
             if let Some(code) = page.code.clone() {
                 GrantCodeCard { code }
             } else {
+                CallYou { name, sees: FAMILY_SEES }
                 button {
                     class: "manage-button",
-                    onclick: move |_| on_action.call(GrantsAction::FollowLink { kind: Kind::Expert, scopes: FOLLOW_SCOPES.to_vec() }),
+                    onclick: move |_| on_action.call(GrantsAction::FollowLink {
+                        kind: Kind::Expert,
+                        scopes: FOLLOW_SCOPES.to_vec(),
+                        name: name().trim().to_owned(),
+                    }),
                     "Make my follow link"
                 }
             }

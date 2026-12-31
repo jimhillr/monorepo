@@ -64,11 +64,26 @@ pub enum Notice {
     Failed(String),
 }
 
+/// Where **Show current email** asks, and with which access token.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Lookup {
+    pub url: String,
+    pub token: String,
+}
+
 /// The People and access page, wired to the app's Worker: `url` is the
 /// full address of [`PATH`](crate::wire::PATH) on the app's own origin,
 /// and `token` the signed-in admin's access token for the app's API.
+///
+/// With `email_url`, the full address of
+/// [`EMAIL_PATH`](crate::wire::EMAIL_PATH), each person also gets a
+/// **Show current email** button.
 #[component]
-pub fn PeopleAndAccess(url: String, token: String) -> Element {
+pub fn PeopleAndAccess(url: String, token: String, email_url: Option<String>) -> Element {
+    let lookup = email_url.map(|url| Lookup {
+        url,
+        token: token.clone(),
+    });
     let mut page = use_signal(|| None::<Result<AccessPage, String>>);
     let mut busy = use_signal(|| false);
     let mut notice = use_signal(|| None::<Notice>);
@@ -117,19 +132,21 @@ pub fn PeopleAndAccess(url: String, token: String) -> Element {
                 }
             },
             Some(Ok(page)) => rsx! {
-                PeopleAndAccessView { page, busy: busy(), notice: notice(), on_action }
+                PeopleAndAccessView { page, busy: busy(), notice: notice(), lookup, on_action }
             },
         }
     }
 }
 
 /// The page for `page`. `busy` turns the buttons off while a change is on its
-/// way; `on_action` gets what the admin chose.
+/// way; `on_action` gets what the admin chose. With `lookup`, each person's
+/// current email is a button away.
 #[component]
 pub fn PeopleAndAccessView(
     page: AccessPage,
     busy: bool,
     notice: Option<Notice>,
+    lookup: Option<Lookup>,
     on_action: EventHandler<Action>,
 ) -> Element {
     let levels = page.choices();
@@ -152,7 +169,7 @@ pub fn PeopleAndAccessView(
             h2 { "Asking for access" }
             if page.labels && !page.requests.is_empty() {
                 p { class: "access-note",
-                    "The email is confirmed; the name is what they typed. Say what to call each person: the app keeps that, and erases their email and name once you answer."
+                    "The email is confirmed; the name is what they typed. Say what to call each person: that is the name you'll see here from now on."
                 }
             }
             if page.requests.is_empty() {
@@ -188,6 +205,7 @@ pub fn PeopleAndAccessView(
                         person,
                         levels: levels.clone(),
                         admins_in_app: in_app,
+                        lookup: lookup.clone(),
                         busy,
                         on_action,
                     }

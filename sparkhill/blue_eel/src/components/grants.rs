@@ -13,12 +13,13 @@
 use crate::components::learner_data::date;
 use crate::grants::consent_form::{self, Share};
 use crate::grants::wire::{
-    Given, GrantCode, GrantsAction, GrantsPage, Kind, MAX_GRANTS, Scope, Waiting,
+    Given, GrantCode, GrantsAction, GrantsPage, Kind, MAX_GRANTS, Scope, SignsInWith, Waiting,
 };
-use crate::grants::{self, kind_word, scope_list, scope_words, scopes_for};
+use crate::grants::{self, called, kind_word, scope_list, scope_words, scopes_for};
 use crate::guardian_mode::invitation;
 use crate::guardian_mode::wire::{InvitationKind, LearnerProfile, NoticeItem};
 use crate::guardian_mode::{self};
+use auth_sdk_access_ui::wire::MAX_NAME;
 use dioxus::prelude::*;
 
 /// The guardian's grants for `token`, with their `learners` and the
@@ -98,7 +99,13 @@ pub fn GrantsPanel(
             if !page.waiting.is_empty() {
                 WaitingList { page: page.clone(), notice_items: notice_items.clone(), error: None, busy, on_action }
             }
-            GivenList { given: page.given.clone(), notice: page.notice, busy, on_action }
+            GivenList {
+                given: page.given.clone(),
+                signs_in_with: page.signs_in_with.clone(),
+                notice: page.notice,
+                busy,
+                on_action,
+            }
             if learners.is_empty() {
                 p { class: "eel-note", "Add a learner under My learners first, then share them here." }
             } else if room.is_empty() {
@@ -107,6 +114,54 @@ pub fn GrantsPanel(
                 ShareByEmail { learners: room.clone(), notice: page.notice, notice_items: notice_items.clone(), busy, on_action }
                 ShareLinkForm { learners: room, notice: page.notice, notice_items, busy, on_action }
             }
+        }
+    }
+}
+
+/// "What should they call you?" (standards decision 0056): the name an
+/// expert or educator gives when they ask, and who will see it and their
+/// email.
+#[component]
+pub fn CallYou(name: Signal<String>, sees: String) -> Element {
+    let mut name = name;
+    rsx! {
+        label { class: "eel-field",
+            "What should they call you?"
+            input {
+                r#type: "text",
+                name: "your-name",
+                autocomplete: "name",
+                maxlength: "{MAX_NAME}",
+                class: "eel-input",
+                value: "{name}",
+                oninput: move |e| name.set(e.value()),
+            }
+            span { class: "eel-field-hint", "Optional, such as Ms. Rivera. {sees}" }
+        }
+    }
+}
+
+/// Who sees the name and email of an expert or educator who asks a family.
+pub const FAMILY_SEES: &str = "The adults who look after the learner see it, and the email you sign in with. We delete both with the request, however it ends; if they share, they keep a name for you and can look up your email.";
+
+/// What a guardian calls an expert or educator, `label`; `hint` says what
+/// it starts from.
+#[component]
+pub fn CallThem(label: Signal<String>, hint: String) -> Element {
+    let mut label = label;
+    rsx! {
+        label { class: "eel-field",
+            "What do you call them?"
+            input {
+                r#type: "text",
+                name: "their-label",
+                autocomplete: "off",
+                maxlength: "{MAX_NAME}",
+                class: "eel-input",
+                value: "{label}",
+                oninput: move |e| label.set(e.value()),
+            }
+            span { class: "eel-field-hint", "{hint}" }
         }
     }
 }
@@ -168,6 +223,7 @@ fn WaitingCard(
     busy: bool,
     on_action: EventHandler<GrantsAction>,
 ) -> Element {
+    let label = use_signal(String::new);
     let approve = waiting.id.clone();
     let decline = waiting.id.clone();
     let kind = kind_word(waiting.kind);
@@ -178,13 +234,14 @@ fn WaitingCard(
             p { class: "eel-plain",
                 "{waiting.email}, as an {kind}, asks to see {waiting.nickname}'s {scopes}. It ends by itself on {ends}."
             }
+            CallThem { label, hint: "Optional, such as Ana, school therapist. Blue Eel shows it instead of their email." }
             div { class: "eel-row",
                 button {
                     r#type: "button",
                     class: "eel-button",
                     disabled: busy,
                     aria_label: "Approve sharing {waiting.nickname} with {waiting.email}",
-                    onclick: move |_| on_action.call(GrantsAction::Approve { request: approve.clone(), notice }),
+                    onclick: move |_| on_action.call(GrantsAction::Approve { request: approve.clone(), label: typed(label), notice }),
                     "Approve"
                 }
                 button {
@@ -200,10 +257,17 @@ fn WaitingCard(
     }
 }
 
-/// What each learner is shared with now, with renew and stop.
+/// What the guardian typed in `label`, without the spaces around it.
+fn typed(label: Signal<String>) -> String {
+    label.peek().trim().to_owned()
+}
+
+/// What each learner is shared with now, with renew and stop, and the
+/// email just looked up.
 #[component]
 pub fn GivenList(
     given: Vec<Given>,
+    signs_in_with: Option<SignsInWith>,
     notice: u32,
     busy: bool,
     on_action: EventHandler<GrantsAction>,
@@ -215,7 +279,14 @@ pub fn GivenList(
                 p { class: "eel-plain", "You don't share any learner. Nobody but you and any second guardian sees them." }
             }
             for grant in given {
-                GivenCard { key: "{grant.id}", grant, notice, busy, on_action }
+                GivenCard {
+                    key: "{grant.id}",
+                    shown: signs_in_with.clone().filter(|s| s.grant == grant.id),
+                    grant,
+                    notice,
+                    busy,
+                    on_action,
+                }
             }
         }
     }
@@ -224,6 +295,7 @@ pub fn GivenList(
 #[component]
 fn GivenCard(
     grant: Given,
+    shown: Option<SignsInWith>,
     notice: u32,
     busy: bool,
     on_action: EventHandler<GrantsAction>,
@@ -231,6 +303,9 @@ fn GivenCard(
     if grant.waiting_for_form {
         return rsx! { WaitingForForm { grant, busy, on_action } };
     }
+    let mut renaming = use_signal(|| false);
+    let who = called(grant.label.as_deref(), &grant.email).to_owned();
+    let show = grant.id.clone();
     let renew = grant.id.clone();
     let stop = grant.id.clone();
     let kind = kind_word(grant.kind);
@@ -241,14 +316,26 @@ fn GivenCard(
         article { class: "grant-given eel-share",
             p { class: "eel-plain",
                 strong { "{grant.nickname}" }
-                " shares {scopes} with {grant.email}, an {kind}, since {since}, until {ends}."
+                " shares {scopes} with {who}, an {kind}, since {since}, until {ends}."
+            }
+            if let Some(shown) = shown {
+                p { class: "eel-plain eel-wrap", role: "status", "{signs_in(&who, shown.email.as_deref())}" }
+            }
+            if renaming() {
+                Rename {
+                    grant: grant.id.clone(),
+                    label: grant.label.clone().unwrap_or_default(),
+                    busy,
+                    on_action,
+                    on_close: move |()| renaming.set(false),
+                }
             }
             div { class: "eel-row",
                 button {
                     r#type: "button",
                     class: "eel-button-quiet",
                     disabled: busy,
-                    aria_label: "Renew sharing {grant.nickname} with {grant.email}",
+                    aria_label: "Renew sharing {grant.nickname} with {who}",
                     onclick: move |_| on_action.call(GrantsAction::Renew { grant: renew.clone(), notice }),
                     "Renew"
                 }
@@ -256,10 +343,61 @@ fn GivenCard(
                     r#type: "button",
                     class: "eel-button-quiet",
                     disabled: busy,
-                    aria_label: "Stop sharing {grant.nickname} with {grant.email}",
+                    aria_label: "Rename {who}",
+                    aria_expanded: renaming(),
+                    onclick: move |_| renaming.toggle(),
+                    "Rename"
+                }
+                button {
+                    r#type: "button",
+                    class: "eel-button-quiet",
+                    disabled: busy,
+                    aria_label: "Show current email of {who}",
+                    onclick: move |_| on_action.call(GrantsAction::ShowEmail { grant: show.clone() }),
+                    "Show current email"
+                }
+                button {
+                    r#type: "button",
+                    class: "eel-button-quiet",
+                    disabled: busy,
+                    aria_label: "Stop sharing {grant.nickname} with {who}",
                     onclick: move |_| on_action.call(GrantsAction::Revoke { grant: stop.clone() }),
                     "Stop sharing"
                 }
+            }
+        }
+    }
+}
+
+/// The words for the email just looked up for `who`.
+fn signs_in(who: &str, email: Option<&str>) -> String {
+    match email {
+        Some(email) => format!("{who} signs in with {email} now."),
+        None => format!("{who} has no confirmed email now."),
+    }
+}
+
+/// Changing what the guardian calls whoever holds `grant`.
+#[component]
+fn Rename(
+    grant: String,
+    label: String,
+    busy: bool,
+    on_action: EventHandler<GrantsAction>,
+    on_close: EventHandler<()>,
+) -> Element {
+    let label = use_signal(|| label);
+    rsx! {
+        form { class: "eel-stack eel-gap-6",
+            onsubmit: move |e: FormEvent| {
+                e.prevent_default();
+                on_action.call(GrantsAction::SetLabel { grant: grant.clone(), label: typed(label) });
+                on_close.call(());
+            },
+            CallThem { label, hint: "Only the adults who look after this learner see it. It can't be an email." }
+            div { class: "eel-row",
+                button { r#type: "submit", class: "eel-button", disabled: busy, "Save" }
+                button { r#type: "button", class: "eel-button-quiet", onclick: move |_| on_close.call(()), "Cancel" }
             }
         }
     }
@@ -270,23 +408,31 @@ fn GivenCard(
 /// it to the expert or educator, who uploads it. Nothing is shared before.
 #[component]
 fn WaitingForForm(grant: Given, busy: bool, on_action: EventHandler<GrantsAction>) -> Element {
+    let who = called(grant.label.as_deref(), &grant.email).to_owned();
     let stop = grant.id.clone();
     let kind = kind_word(grant.kind);
     let scopes = scope_list(&grant.scopes);
     let ends = date(grant.expires_at);
+    // The request still holds the email, so the guardian can check it is
+    // who they think; once the share starts only the name shows.
+    let named = who != grant.email;
+    let since = date(grant.approved_at);
     rsx! {
         article { class: "grant-given grant-waiting-form eel-share",
             p { class: "eel-plain",
                 strong { "{grant.nickname}" }
-                " is waiting for the signed form: you approved sharing {scopes} with {grant.email}, an {kind}."
+                " is waiting for the signed form: you approved sharing {scopes} with {who}, an {kind}."
+            }
+            if named {
+                p { class: "eel-plain eel-wrap", "{who} signed in with {grant.email} on {since}." }
             }
             p { class: "eel-note",
-                "Download the consent form, print and sign it, and give it to {grant.email}. They upload it to Blue Eel, and only then is anything shared. If they don't by {ends}, it ends by itself."
+                "Download the consent form, print and sign it, and give it to {who}. They upload it to Blue Eel, and only then is anything shared. If they don't by {ends}, it ends by itself."
             }
             div { class: "eel-row",
                 DownloadForm {
                     nickname: grant.nickname.clone(),
-                    grantee: Some(grant.email.clone()),
+                    grantee: Some(if named { format!("{who}, {}", grant.email) } else { who.clone() }),
                     kind: grant.kind,
                     scopes: grant.scopes.clone(),
                     class: "eel-button",
@@ -295,7 +441,7 @@ fn WaitingForForm(grant: Given, busy: bool, on_action: EventHandler<GrantsAction
                     r#type: "button",
                     class: "eel-button-quiet",
                     disabled: busy,
-                    aria_label: "Stop sharing {grant.nickname} with {grant.email}",
+                    aria_label: "Stop sharing {grant.nickname} with {who}",
                     onclick: move |_| on_action.call(GrantsAction::Revoke { grant: stop.clone() }),
                     "Stop sharing"
                 }
@@ -436,6 +582,7 @@ fn ShareByEmail(
     let first = learners.first().map(|l| l.id.clone()).unwrap_or_default();
     let picked = use_signal(|| first);
     let mut email = use_signal(String::new);
+    let mut label = use_signal(String::new);
     let scopes = use_signal(|| vec![Scope::Progress]);
     let mut agreed = use_signal(|| false);
     let ready = email().contains('@') && !scopes().is_empty() && agreed();
@@ -447,10 +594,12 @@ fn ShareByEmail(
                 on_action.call(GrantsAction::Share {
                     learner: picked(),
                     email: email().trim().to_owned(),
+                    label: typed(label),
                     scopes: scopes(),
                     notice,
                 });
                 email.set(String::new());
+                label.set(String::new());
                 agreed.set(false);
             },
             h2 { class: "eel-heading", "Share with an expert" }
@@ -467,6 +616,7 @@ fn ShareByEmail(
                     oninput: move |e| email.set(e.value()),
                 }
             }
+            CallThem { label, hint: "Optional, such as Ana, school therapist. Blue Eel shows it instead of their email." }
             PickScopes { offered: scopes_for(Kind::Expert).to_vec(), scopes }
             Agree { notice_items, agreed }
             button { r#type: "submit", class: "eel-button", disabled: busy || !ready, "Share" }

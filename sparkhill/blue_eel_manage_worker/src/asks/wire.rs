@@ -35,7 +35,12 @@ pub enum MyRequest {
 #[serde(tag = "action", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Action {
     /// Ask to join, or ask again, with a short note on who they are.
-    Ask { note: String },
+    Ask {
+        note: String,
+        /// "What should they call you?"; may be empty.
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        name: String,
+    },
     /// Accept the expert agreement, once appointed: the version shown. An
     /// app from before versions sends none, which is never the newest.
     Agree {

@@ -72,6 +72,25 @@ fn a_share_waiting_for_the_signed_form_says_so_with_the_form_and_no_renew() {
     assert_eq!(html.matches(">Stop sharing</button>").count(), 2);
 }
 
+/// While a request is open the guardian sees the name, the email and the
+/// day they were given (standards PID-105).
+#[test]
+fn a_named_share_waiting_for_its_form_still_shows_the_email() {
+    let mut page = grants_page();
+    for grant in &mut page.given {
+        grant.label = Some("Ms. Rivera".into());
+    }
+    let html = render(page);
+    assert!(html.contains("practice sessions with Ms. Rivera, an educator."));
+    assert_eq!(
+        html.matches("Ms. Rivera signed in with tea@example.com on 20")
+            .count(),
+        1
+    );
+    // The live share shows the name alone.
+    assert!(!html.contains("Ms. Rivera signed in with ana@"), "{html}");
+}
+
 #[test]
 fn what_sharing_keeps_shows_before_every_approval_in_the_notices_words() {
     let html = render(grants_page());
@@ -89,7 +108,7 @@ fn what_sharing_keeps_shows_before_every_approval_in_the_notices_words() {
 fn each_grant_says_what_with_whom_until_when_with_renew_and_stop() {
     let html = render(grants_page());
     assert!(html.contains(
-        "<strong>Robin</strong> shares progress and drawings with ana@example.com, an expert"
+        "<strong>Robin</strong> shares progress and drawings with Ana, school therapist, an expert"
     ));
     assert!(html.contains(">Renew</button>") && html.contains(">Stop sharing</button>"));
 }

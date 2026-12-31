@@ -183,7 +183,8 @@ fn an_adult_is_seen_again_each_day() {
             "auth0|pat",
             Some("pat@example.com"),
             at,
-        ));
+        ))
+        .unwrap();
         assert_eq!(seen(), i64::try_from(kept).unwrap());
     }
 }

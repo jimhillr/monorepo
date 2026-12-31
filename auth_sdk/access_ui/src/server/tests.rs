@@ -10,7 +10,10 @@ use auth_sdk_authz::access::{Access, MemoryStore};
 use auth_sdk_authz::levels::Levels;
 use auth_sdk_authz::{Relationship, Schema};
 
-use super::{HAS_ACCESS, NO_EMAIL, NO_REQUEST, Reply, handle, handle_request, waiting};
+use super::{
+    HAS_ACCESS, NO_EMAIL, NO_LOOKUP, NO_REQUEST, Reply, handle, handle_email, handle_request,
+    waiting,
+};
 use crate::wire::{AccessPage, ErrorBody, MyRequest};
 
 pub(super) const SCHEMA: &str = "definition user {}
@@ -495,4 +498,60 @@ fn auth_008_the_admin_can_make_someone_a_tester() {
         "a tester gets no permission"
     );
     assert_eq!(get(&access, ANN).status, 403, "or this page");
+}
+
+#[test]
+fn auth_011_a_moving_app_shows_an_email_only_until_there_is_a_label() {
+    let access = access_on(MemoryStore::moving());
+    ask(&access, ANN, "ann@example.com");
+    let approve = format!(r#"{{"action":"approve","sub":"{ANN}","relation":"reviewer"}}"#);
+    let after = page(&post(&access, JIM, &approve));
+    assert!(after.labels);
+    assert_eq!(after.who(&after.people[0]), "ann@example.com");
+    let reply = post(&access, JIM, &set_label(ANN, "Ann, school therapist"));
+    assert!(!reply.body.contains('@'), "{}", reply.body);
+}
+
+#[test]
+fn auth_011_only_an_admin_sees_a_current_email_and_only_of_people_with_a_level() {
+    let access = access();
+    for sub in [ANN, BOB] {
+        ask(&access, sub, "asked@example.com");
+    }
+    let approve = format!(r#"{{"action":"approve","sub":"{ANN}","relation":"reviewer"}}"#);
+    page(&post(&access, JIM, &approve));
+
+    let body = |sub: &str| format!(r#"{{"sub":"{sub}"}}"#);
+    let never = async |_: &str| -> Result<Option<String>, ()> { panic!("nothing is looked up") };
+    for (actor, method, body, status) in [
+        (ANN, "POST", body(ANN), 403),
+        (BOB, "GET", String::new(), 403),
+        (JIM, "GET", String::new(), 405),
+        (JIM, "POST", "{}".to_owned(), 400),
+        (JIM, "POST", body(BOB), 400),
+    ] {
+        let reply = run(handle_email(&access, actor, method, &body, never));
+        assert_eq!(reply.status, status, "{actor} {method} {body}");
+    }
+
+    let found = |answer: Result<Option<&str>, ()>| {
+        let answer = answer.map(|email| email.map(str::to_owned));
+        run(handle_email(
+            &access,
+            JIM,
+            "POST",
+            &body(ANN),
+            async |sub: &str| {
+                assert_eq!(sub, ANN);
+                answer
+            },
+        ))
+    };
+    assert_eq!(
+        found(Ok(Some("new@example.com"))).body,
+        r#"{"email":"new@example.com"}"#
+    );
+    assert_eq!(found(Ok(None)).body, r#"{"email":null}"#);
+    let down = found(Err(()));
+    assert_eq!((down.status, error(&down).as_str()), (503, NO_LOOKUP));
 }

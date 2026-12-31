@@ -42,8 +42,8 @@ pub(crate) fn accepted(db: &Sqlite, sub: &str) {
 const WORDS: [(&str, u32, &str); 3] = [
     (
         "learner-notice.toml",
-        16,
-        "4acee92cfc3c7cced7eb6b95abed1c99c7da66c5c17114eb009105d4ce94ce57",
+        17,
+        "09481a1d2c7b1604b370a745e55b8b80026f35b1b1daca6ee6cbe7c076719430",
     ),
     (
         "expert-agreement.toml",
@@ -260,7 +260,7 @@ fn call(db: &Sqlite, sub: &str, route: crate::api::Route, method: &str, body: &s
     let access = if sub == "auth0|expert" {
         with_expert()
     } else {
-        load(ADMIN, MemoryStore::with_emails()).unwrap()
+        load(ADMIN, MemoryStore::moving()).unwrap()
     };
     run(crate::api::answer(
         crate::api::Call {

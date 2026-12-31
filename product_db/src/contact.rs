@@ -11,10 +11,7 @@ use crate::schema::{Column, Kind};
 /// list only shrinks, and it is empty once Blue Eel keeps no emails
 /// ([standards decision 0056](../../standards/docs/decisions/0056-account-ids-not-emails.md),
 /// "Moving Blue Eel").
-const EXCEPTIONS: [(&str, &str); 5] = [
-    // Until sparkhill/issues/blue-eel-emails-1-add.md declares it as a
-    // request.
-    ("blue_eel_grant_requests", "email"),
+const EXCEPTIONS: [(&str, &str); 4] = [
     // The roles library's own requests, which `product_db` only copies.
     ("blue_eel_access_requests", "email"),
     // Until sparkhill/issues/blue-eel-emails-3-remove.md removes them.

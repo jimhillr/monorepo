@@ -4,7 +4,11 @@
 
 use dioxus::prelude::*;
 
-use crate::wire::{ADMIN_RELATION, Action, LevelView, MAX_NAME, PersonView, RequestView, day};
+use super::{Lookup, client};
+use crate::wire::{
+    ADMIN_RELATION, Action, CurrentEmail, EmailAsk, LevelView, MAX_NAME, PersonView, RequestView,
+    day,
+};
 
 /// What a row is asking the admin to confirm.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -196,6 +200,47 @@ fn Rename(
     }
 }
 
+/// The button that looks up the email `who` signs in with now. It shows
+/// until the page is closed and is kept nowhere.
+#[component]
+fn ShowEmail(who: String, sub: String, lookup: Lookup) -> Element {
+    let mut busy = use_signal(|| false);
+    let mut answer = use_signal(|| None::<Result<CurrentEmail, String>>);
+    let on_press = move |_| {
+        let (Lookup { url, token }, ask) = (lookup.clone(), EmailAsk { sub: sub.clone() });
+        spawn(async move {
+            busy.set(true);
+            let forbidden = "Only an admin can see an email.";
+            answer.set(Some(
+                client::call_json(&url, &token, Some(&ask), forbidden).await,
+            ));
+            busy.set(false);
+        });
+    };
+    rsx! {
+        match answer() {
+            Some(Ok(CurrentEmail { email: Some(email) })) => rsx! {
+                span { class: "access-note", role: "status", "Signs in with {email}" }
+            },
+            Some(Ok(CurrentEmail { email: None })) => rsx! {
+                span { class: "access-note", role: "status", "They have no confirmed email now." }
+            },
+            other => rsx! {
+                if let Some(Err(error)) = other {
+                    span { class: "access-confirm", role: "alert", "{error}" }
+                }
+                button {
+                    class: "access-show-email",
+                    aria_label: "Show current email: {who}",
+                    disabled: busy(),
+                    onclick: on_press,
+                    if busy() { "Looking it up…" } else { "Show current email" }
+                }
+            },
+        }
+    }
+}
+
 /// Someone with a level, called `who`. `only_admin` is true for an app's one admin, who
 /// can't be changed or removed until there is another.
 #[component]
@@ -206,6 +251,7 @@ pub(super) fn PersonRow(
     levels: Vec<LevelView>,
     admins_in_app: bool,
     only_admin: bool,
+    lookup: Option<Lookup>,
     busy: bool,
     on_action: EventHandler<Action>,
 ) -> Element {
@@ -224,6 +270,11 @@ pub(super) fn PersonRow(
             Rename { who: who.clone(), sub: person.sub.clone(), label: person.label.clone(), busy, on_action }
         }
     });
+    let show_email = lookup.map(|lookup| {
+        rsx! {
+            ShowEmail { who: who.clone(), sub: person.sub.clone(), lookup }
+        }
+    });
     if only_admin {
         return rsx! {
             li { class: row,
@@ -233,6 +284,7 @@ pub(super) fn PersonRow(
                     span { class: "access-note", "{since}" }
                 }
                 {rename}
+                {show_email}
                 span { class: "access-note", "The only admin, and there always has to be one, so they can't be changed or removed." }
             }
         };
@@ -309,6 +361,7 @@ pub(super) fn PersonRow(
                     span { class: "access-note", "{since}" }
                 }
                 {rename}
+                {show_email}
                 if admins_in_app && !is_admin {
                     MakeAdminButton { who: who.clone(), busy, on_press: move |()| asking.set(Some(Asking::MakeAdmin)) }
                 }

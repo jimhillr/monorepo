@@ -6,6 +6,7 @@ use dioxus::prelude::*;
 use super::status;
 use super::wire::{Action, MAX_NOTE, MyRequest, PATH};
 use crate::components::age::AgeFirst;
+use crate::components::grants::CallYou;
 use crate::experts::access::{Access, Token};
 use crate::experts::agreement::{CHANGED, ExpertAgreement, VERSION};
 use crate::experts::feedback::date;
@@ -24,12 +25,12 @@ pub fn AskToJoin(email: Option<String>, token: Token) -> Element {
     let mut after = use_signal(|| None::<MyRequest>);
     let mut error = use_signal(|| None::<String>);
     let mut sending = use_signal(|| false);
-    let on_ask = EventHandler::new(move |note: String| {
+    let on_ask = EventHandler::new(move |ask: Action| {
         let token = token.0.clone();
         spawn(async move {
             sending.set(true);
             error.set(None);
-            let body = serde_json::to_string(&Action::Ask { note }).ok();
+            let body = serde_json::to_string(&ask).ok();
             match client::call::<MyRequest>(&crate::experts::api_url(PATH), &token, body).await {
                 Ok(request) => after.set(Some(request)),
                 Err(words) => error.set(Some(words)),
@@ -50,7 +51,7 @@ pub fn AskView(
     email: Option<String>,
     error: Option<String>,
     sending: bool,
-    on_ask: EventHandler<String>,
+    on_ask: EventHandler<Action>,
 ) -> Element {
     rsx! {
         section { class: "manage-card ask-to-join", "aria-labelledby": "ask-title",
@@ -113,16 +114,24 @@ fn State(request: MyRequest) -> Element {
     }
 }
 
-/// The note and the button.
+/// The note, the name, who sees it and their email, and the button.
 #[component]
-fn AskForm(email: Option<String>, sending: bool, on_ask: EventHandler<String>) -> Element {
+fn AskForm(email: Option<String>, sending: bool, on_ask: EventHandler<Action>) -> Element {
     let mut note = use_signal(String::new);
+    let name = use_signal(String::new);
+    let with = email.map_or_else(
+        || "the email you signed in with".to_owned(),
+        |email| format!("{email}, the email you signed in with"),
+    );
     let max = MAX_NOTE.to_string();
     rsx! {
         form { class: "feedback-form ask-form",
             onsubmit: move |event| {
                 event.prevent_default();
-                on_ask.call(note());
+                on_ask.call(Action::Ask {
+                    note: note(),
+                    name: name().trim().to_owned(),
+                });
             },
             label { r#for: "ask-note", "About you" }
             p { class: "ask-hint", id: "ask-note-hint",
@@ -137,8 +146,9 @@ fn AskForm(email: Option<String>, sending: bool, on_ask: EventHandler<String>) -
                 value: "{note}",
                 oninput: move |e| note.set(e.value()),
             }
-            if let Some(email) = email {
-                p { class: "ask-hint", "You ask as {email}, the email you signed in with." }
+            CallYou {
+                name,
+                sees: "Blue Eel's admin sees it, and {with}. We delete both with the request, however it ends; if you're appointed, the admin keeps a name for you and can look up your email.",
             }
             button { class: "manage-button", r#type: "submit", disabled: sending,
                 if sending { "Sending…" } else { "Ask to join" }

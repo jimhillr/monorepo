@@ -225,7 +225,10 @@ Blue Eel's admin turns sharing on for you and for the family; until then
 **My students** says inviting families isn't open yet, and your programs
 work as practice links.
 
-1. Press **Invite a family** and hand the invitation to one parent: the
+1. Under **What should they call you?** type the name the parent knows, if
+   you like. The adults who look after the child see it and the email you
+   sign in with. Then
+   press **Invite a family** and hand the invitation to one parent: the
    link, its QR code or the short code. It works once, for 14 days, and
    Blue Eel shows it only once. Make another for the next family.
 2. The parent opens it, picks their child and approves. The child then
@@ -484,7 +487,10 @@ stop one share to make room for another.
    expert signs in with, and tick what to share: their progress (which
    letters and words, tries and passes) and, if you want, their newest
    3 drawings of each. Only Blue Eel's own experts can be added; any
-   other email is refused.
+   other email is refused. Under **What do you call them?** you can type a
+   name for them, such as "Ana, school therapist": Blue Eel shows it
+   instead of their email, to you and anyone else who looks after the
+   learner.
 3. Read **What sharing keeps**, tick that you are their parent or legal
    guardian and approve, and press **Share**.
 4. The share now **waits for the signed form**. Press **Download the
@@ -510,7 +516,8 @@ can't set [a program](#for-teachers-my-students).
 
 An expert can also hand you their **follow link**, and a teacher their
 **invitation**. Open it, sign in, pick the learner, read what sharing
-keeps and press **Approve**, or **Decline**. Every approval still waits for
+keeps and press **Approve**, or **Decline**. Leave **What do you call
+them?** empty to use the name they gave. Every approval still waits for
 the signed consent form.
 
 **Shared now** lists each learner's shares and when each ends: 90 days
@@ -518,7 +525,8 @@ for an expert, the next 31 July for a teacher, counted from when the
 signed form is uploaded. A share still waiting for its form says so,
 with the form to download again. Press **Renew** for another term (the
 form covers each renewal you approve), or **Stop sharing** to end it at
-once. Each share, open and
+once. **Rename** changes what you call them, and **Show current email**
+looks up the email they sign in with now, at most 10 times an hour. Each share, open and
 stop is in the learner's history on **Data**. Sharing is not open yet:
 until it is, **Sharing** says so and nothing is sent.
 

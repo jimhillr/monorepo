@@ -569,7 +569,7 @@ pub async fn delete_learner<D: Db>(
     let about = About {
         notice: Notice::LearnerDeleted,
         learner,
-        email: "",
+        who: "",
         until: 0,
     };
     let told = queue_for_guardians(db, req.sub, about, req.now)

@@ -277,6 +277,7 @@ pub fn refusal(
     match route {
         // Opening a sample learner only reads, and changes no share.
         Route::Grants => (kind != Some("open")).then_some(NOT_AS_PERSONA),
+        Route::AccessEmail => Some(NOT_AS_PERSONA),
         Route::Guardian => {
             let kind = kind?;
             matches!(kind, "confirm_adult" | "agree_notice" | "delete_account")

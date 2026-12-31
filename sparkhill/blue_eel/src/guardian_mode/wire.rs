@@ -272,7 +272,10 @@ pub struct DataGrant {
     /// The grant's ID, for renewing or revoking it.
     #[serde(default)]
     pub id: String,
-    /// The expert's or educator's email, as the guardian knows them.
+    /// What a guardian calls the expert or educator.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+    /// Their email, shown only without a label.
     #[serde(default)]
     pub email: String,
     /// Seconds since the Unix epoch.

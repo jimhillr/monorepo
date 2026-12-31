@@ -103,11 +103,15 @@ impl<'a, D: Db> Closing<'a, D> {
 enum Parked {
     Appointment {
         relation: String,
+        #[serde(default)]
+        label: Option<String>,
         email: String,
         appointed_by: String,
         appointed_at: i64,
     },
     Request {
+        #[serde(default)]
+        name: Option<String>,
         email: String,
         requested_at: i64,
     },
@@ -165,7 +169,7 @@ pub async fn closed<D: Db>(db: &D, sub: &str) -> Result<bool, Error> {
 /// What an expert, or anyone who asked to be one, keeps on Blue Eel:
 /// their notes, tracings and answers, their request and appointment, and the flags
 /// the admin chose for them. For a delete of only their Blue Eel data, so
-/// an admin stays one, without the email address on their appointment.
+/// an admin stays one, without the label and email on their appointment.
 #[must_use]
 pub fn expert_rows(sub: &str) -> Vec<Write> {
     let mut writes = vec![
@@ -196,6 +200,7 @@ pub fn expert_rows(sub: &str) -> Vec<Write> {
     );
     writes.push(
         Update::rows(&APPOINTMENTS)
+            .set("label", None::<String>)
             .set("email", "")
             .filter("sub", Op::Eq, sub)
             .into(),
@@ -353,6 +358,7 @@ impl<D: Db> Closing<'_, D> {
         writes.push(if self.only_admin(sub).await? {
             Update::rows(&APPOINTMENTS)
                 .set("sub", NOBODY)
+                .set("label", None::<String>)
                 .set("email", "")
                 .set("appointed_by", NOBODY)
                 .filter("sub", Op::Eq, sub)
@@ -456,18 +462,22 @@ fn unpark(sub: &str, row: &str) -> Result<Write, Error> {
     let insert = match serde_json::from_str(row).map_err(|e| broken(&e))? {
         Parked::Appointment {
             relation,
+            label,
             email,
             appointed_by,
             appointed_at,
         } => Insert::row(&APPOINTMENTS)
             .value("relation", relation)
+            .value("label", label)
             .value("email", email)
             .value("appointed_by", appointed_by)
             .value("appointed_at", appointed_at),
         Parked::Request {
+            name,
             email,
             requested_at,
         } => Insert::row(&ACCESS_REQUESTS)
+            .value("name", name)
             .value("email", email)
             .value("requested_at", requested_at),
         Parked::Flag {

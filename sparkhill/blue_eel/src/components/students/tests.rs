@@ -103,6 +103,7 @@ fn an_educator_invites_one_family_with_a_link_shown_once() {
     let ask = GrantsAction::FollowLink {
         kind: Kind::Educator,
         scopes: TEACHING.to_vec(),
+        name: "Ms. Rivera".into(),
     };
     let mut nobody = programs();
     nobody.learners.clear();
@@ -120,6 +121,7 @@ fn an_educator_invites_one_family_with_a_link_shown_once() {
             "An invitation is for one family. It asks for progress, programs and practice sessions, never drawings.",
         ],
     );
+    screen.type_in("your-name", " Ms. Rivera ");
     screen.click("Invite a family");
     assert!(screen.ran(&call(GRANTS_PATH, Some(&ask))));
     assert_has(

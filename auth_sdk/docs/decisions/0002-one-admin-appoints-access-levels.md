@@ -156,8 +156,9 @@ app, but are stored and checked as authorization.
      ([standards decision 0056](../../../standards/docs/decisions/0056-account-ids-not-emails.md)):
      a request may also hold the `name` they gave, and an appointment holds
      a `label` the admin wrote in place of the email, so no email is kept
-     once a request is answered. Blue Eel's tables keep theirs until
-     [its own steps](../../../sparkhill/issues/blue-eel-emails-1-add.md).
+     once a request is answered. Blue Eel's tables have both, and keep
+     filling the email until
+     [its next step](../../../sparkhill/issues/blue-eel-emails-2-stop.md).
    - `<tenant>_access_history (id, at, actor_sub, sub, before, after,
      reason, prev_hash, hash)`: append-only (SQLite triggers refuse
      updates and deletes, as decision 0018 does), holding `sub`s but no

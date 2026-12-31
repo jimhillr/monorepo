@@ -42,6 +42,16 @@ impl MemoryStore {
         }
     }
 
+    /// An empty store like a database on its way from emails to labels
+    /// ([`Names::Moving`]).
+    #[must_use]
+    pub fn moving() -> Self {
+        Self {
+            names: Names::Moving,
+            ..Self::default()
+        }
+    }
+
     /// From now on, every call fails (`true`) or works (`false`).
     pub fn fail(&self, failing: bool) {
         *self.failing.borrow_mut() = failing;

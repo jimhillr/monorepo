@@ -23,6 +23,12 @@ pub const REQUEST_PATH: &str = "/api/access/request";
 /// in may call it; only the owner's verified email gets a yes.
 pub const OWNER_PATH: &str = "/api/access/owner";
 
+/// The route behind **Show current email** on the page, on the app's own
+/// origin: `POST` an [`EmailAsk`], answered with a [`CurrentEmail`]. Only
+/// an admin may call it, and only about someone with a level. An app that
+/// doesn't route it leaves the button out.
+pub const EMAIL_PATH: &str = "/api/access/email";
+
 /// The page's heading.
 pub const TITLE: &str = "People and access";
 
@@ -91,8 +97,8 @@ pub struct PersonView {
     /// What the admins call them. Never an email.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,
-    /// Only from an app whose tables still keep emails
-    /// ([`AccessPage::labels`] is false).
+    /// Only from an app whose tables still keep emails, and only for someone
+    /// with no label.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub email: Option<String>,
     /// Their level's relation.
@@ -302,6 +308,21 @@ pub fn waiting_text(waiting: usize) -> Option<String> {
             "{n} people are asking for access. Answer them on {TITLE}."
         )),
     }
+}
+
+/// Whose email the admin wants to see. In the body, so the account ID isn't
+/// in an address a log keeps.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EmailAsk {
+    pub sub: String,
+}
+
+/// The email someone signs in with now, looked up for this answer only.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CurrentEmail {
+    /// `None` when they have no confirmed one.
+    pub email: Option<String>,
 }
 
 /// An error answer: what went wrong, for the admin to read.

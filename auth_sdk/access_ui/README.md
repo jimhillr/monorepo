@@ -102,8 +102,15 @@ if path == PATH {
 - Put `server::admin_changes(&access, &user.sub, now)` in the same
   answer: it is empty for anyone but an admin. The app shows it with
   `ui::AdminChangesNotice`.
-- On a store made with `with_emails` (Blue Eel's, until it moves), the
-  page has no labels and shows emails as before (`AccessPage::labels`).
+- Route `/api/access/email` (`wire::EMAIL_PATH`) to
+  `server::handle_email(&access, &user.sub, method, &body, find)` for
+  **Show current email**: `POST` one person's account ID (`wire::EmailAsk`)
+  and get the email they sign in with now (`wire::CurrentEmail`). `find`
+  asks the account service (`Account::email_of`). Only an admin gets it, and
+  only for someone with a level. Nothing keeps the answer. Pass its address
+  as `email_url` to `PeopleAndAccess`; without it there is no button.
+- On a store made with `moving` (Blue Eel's), someone with no label yet is
+  shown by the email the app still keeps.
 
 ### In the app
 

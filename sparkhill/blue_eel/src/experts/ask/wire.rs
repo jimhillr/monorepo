@@ -25,9 +25,10 @@ pub enum MyRequest {
 pub enum Action {
     Ask {
         note: String,
+        /// "What should they call you?"; may be empty.
+        #[serde(skip_serializing_if = "String::is_empty")]
+        name: String,
     },
     /// The version of the expert agreement on the page.
-    Agree {
-        version: u32,
-    },
+    Agree { version: u32 },
 }

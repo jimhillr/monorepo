@@ -13,7 +13,7 @@
 
 mod practice;
 
-use crate::components::grants::GrantCodeCard;
+use crate::components::grants::{CallYou, FAMILY_SEES, GrantCodeCard};
 use crate::components::learner_data::clear_tablet::ClearTablet;
 use crate::components::learner_data::date;
 use crate::components::learner_session::Picture;
@@ -126,6 +126,7 @@ pub fn YourStudents(grants: Result<GrantsPage, String>, desk: Desk) -> Element {
 /// Inviting a family: a link for one parent, who shares one learner.
 #[component]
 fn Invite(page: GrantsPage, empty: bool, desk: Desk) -> Element {
+    let name = use_signal(String::new);
     rsx! {
         if empty {
             p { class: "students-empty eel-note",
@@ -139,12 +140,17 @@ fn Invite(page: GrantsPage, empty: bool, desk: Desk) -> Element {
             p { class: "eel-note",
                 "An invitation is for one family. It asks for {scope_list(TEACHING)}, never drawings. The parent picks the learner, and signs a consent form you upload here."
             }
+            CallYou { name, sees: FAMILY_SEES }
             button {
                 r#type: "button",
                 class: if empty { "eel-button" } else { "eel-button-quiet" },
                 disabled: desk.busy,
                 onclick: move |_| desk.on_grant.call(Ask {
-                    action: GrantsAction::FollowLink { kind: Kind::Educator, scopes: TEACHING.to_vec() },
+                    action: GrantsAction::FollowLink {
+                        kind: Kind::Educator,
+                        scopes: TEACHING.to_vec(),
+                        name: name().trim().to_owned(),
+                    },
                     refused_at: TOP.to_owned(),
                     done_at: TOP.to_owned(),
                     done: "The invitation is ready, below. Blue Eel shows it only now.".to_owned(),

@@ -290,7 +290,7 @@ fn experts_page(
     let from_elsewhere = from("https://elsewhere.example", admin.clone());
     let preflight = from(blue_eel, Vec::new());
     // Asking to join takes a short note (sparkhill decision 0008 item 7).
-    let ask = r#"{"action":"ask","note":"I teach reading."}"#;
+    let ask = r#"{"action":"ask","note":"I teach reading.","name":"Pat, teacher"}"#;
     for (name, headers, want_status, want_body) in [
         ("ask, no email", &no_email, 400, "ask the admin directly"),
         (
@@ -344,15 +344,23 @@ fn experts_page(
             "experts page, request and its note",
             "GET",
             "/api/access",
-            admin,
+            admin.clone(),
             200,
             r#""note":"I teach reading.""#,
+        ),
+        (
+            "experts page, request and its name",
+            "GET",
+            "/api/access",
+            admin.clone(),
+            200,
+            r#""name":"Pat, teacher""#,
         ),
         (
             "experts page, expert",
             "GET",
             "/api/access",
-            expert,
+            expert.clone(),
             403,
             "error",
         ),
@@ -364,6 +372,17 @@ fn experts_page(
         {
             failures.push(format!(
                 "{name}: got {status} '{body}', want {want_status} '{want_body}'"
+            ));
+        }
+    }
+    // Show current email: only for the admin, and there is no account
+    // service here, so it says to try again rather than show the kept one.
+    let who = r#"{"sub":"auth0|expert"}"#;
+    for (name, headers, want) in [("admin", &admin, 503), ("expert", &expert, 403)] {
+        let (status, body) = send(port, "POST", "/api/access/email", headers, who)?;
+        if status != want || body.contains('@') {
+            failures.push(format!(
+                "current email, {name}: got {status} '{body}', want {want}"
             ));
         }
     }

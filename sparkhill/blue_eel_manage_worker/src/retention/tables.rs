@@ -15,7 +15,9 @@ pub static SEEN: Table = Table {
     columns: &[
         Column::owner("sub", Kind::Text),
         // The email Auth0 verified, from the token; empty when it carried
-        // none. Only Blue Eel's guardian emails use it.
+        // none. Guardian emails go to the address the account service looks
+        // up, and to this one only while it can't say
+        // (`sparkhill/issues/blue-eel-emails-2-stop.md`).
         Column::new("email", Kind::Text),
         Column::new("seen_at", Kind::Integer),
         // When anybody last opened the account, an educator starting a
@@ -35,7 +37,7 @@ pub static OUTBOX: Table = Table {
     name: "blue_eel_mail_outbox",
     columns: &[
         Column::new("mail_id", Kind::Text),
-        // The guardian it goes to; their email is read when it is sent.
+        // The guardian it goes to; their email is looked up when it is sent.
         Column::new("to_sub", Kind::Text),
         // One of `mail::Notice`'s names.
         Column::new("notice", Kind::Text),
@@ -43,7 +45,8 @@ pub static OUTBOX: Table = Table {
         // The learner's nickname when it was queued, so a mail about a
         // deleted learner can still name them to their other guardian.
         Column::new("nickname", Kind::Text),
-        // The expert's or educator's email the notice is about, or empty.
+        // What the notice calls the expert or educator it is about: a
+        // guardian's label, or their email when there is none. May be empty.
         Column::new("about", Kind::Text),
         // The date the notice names (a share's end, the delete date), or 0.
         Column::new("until_at", Kind::Integer),

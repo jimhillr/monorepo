@@ -88,6 +88,7 @@ pub(super) fn load(sub: &str, now: u64) -> Vec<Write> {
         let row = RequestFields {
             learner,
             grantee: sub,
+            name: None,
             email: "",
             kind: Kind::Educator,
             scopes: &SCOPES,
@@ -96,9 +97,7 @@ pub(super) fn load(sub: &str, now: u64) -> Vec<Write> {
         if shared {
             writes.push(granted(row, &grant, &guardian, now));
         } else {
-            let mut waits = forms::wait_for_form(row, &guardian, &guardian, "", now);
-            waits.truncate(1);
-            writes.extend(waits);
+            writes.extend(forms::wait(row, &guardian, now).unwrap_or_default());
         }
         for &(letter, tries, passes) in letters {
             writes.push(

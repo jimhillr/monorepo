@@ -142,6 +142,53 @@ fn tables_that_keep_emails_work_as_before() {
     emails_still_work(SqliteStore::with(Sql::with_emails("blue_eel").unwrap()));
 }
 
+/// Blue Eel's tables, while both are written.
+fn both_are_kept<S: AccessStore>(store: S) {
+    let a = started(store);
+    run(async {
+        assert!(a.keeps_labels());
+        a.ask(ANN, "Ann", ANN_EMAIL, NOW).await.unwrap();
+        a.ask(BOB, "", "bob@example.com", NOW).await.unwrap();
+        let asked = a.requests(JIM).await.unwrap();
+        assert_eq!(asked[0].name.as_deref(), Some("Ann"));
+        a.appoint(JIM, ANN, "reviewer", "Ann, school", "", NOW)
+            .await
+            .unwrap();
+        a.appoint(JIM, BOB, "reviewer", "", "", NOW).await.unwrap();
+        assert_eq!(a.requests(JIM).await.unwrap(), []);
+
+        let row = async |sub| a.store().appointment(sub).await.unwrap().unwrap();
+        let ann = row(ANN).await;
+        assert_eq!(ann.label.as_deref(), Some("Ann, school"));
+        assert_eq!(ann.email.as_deref(), Some(ANN_EMAIL));
+        assert_eq!((ann.appointed_by.as_str(), ann.appointed_at), (JIM, NOW));
+        let bob = row(BOB).await;
+        assert_eq!(bob.label, None);
+        assert_eq!(bob.email.as_deref(), Some("bob@example.com"));
+
+        a.set_label(JIM, BOB, "Bob").await.unwrap();
+        assert_eq!(row(BOB).await.label.as_deref(), Some("Bob"));
+        assert_eq!(a.appointments(JIM).await.unwrap().len(), 3);
+    });
+}
+
+#[test]
+fn a_moving_app_writes_labels_and_emails() {
+    both_are_kept(MemoryStore::moving());
+    let moved = SqliteStore::with(Sql::with_emails("blue_eel").unwrap());
+    let sql = Sql::moving("blue_eel").unwrap();
+    moved.db.execute_batch(&sql.add_labels()).unwrap();
+    both_are_kept(SqliteStore { db: moved.db, sql });
+}
+
+#[test]
+fn the_version_before_still_works_on_a_moving_apps_tables() {
+    let moved = SqliteStore::with(Sql::with_emails("blue_eel").unwrap());
+    let sql = Sql::moving("blue_eel").unwrap();
+    moved.db.execute_batch(&sql.add_labels()).unwrap();
+    emails_still_work(moved);
+}
+
 #[test]
 fn moving_empty_tables_ends_with_the_same_columns_and_triggers() {
     let (old, new) = (
@@ -164,6 +211,12 @@ fn moving_empty_tables_ends_with_the_same_columns_and_triggers() {
     };
     for table in ["blue_eel_access_requests", "blue_eel_appointments"] {
         assert_eq!(columns(&moved, table), columns(&fresh, table), "{table}");
+    }
+    let (old, sql) = (SqliteStore::with(old), Sql::moving("blue_eel").unwrap());
+    old.db.execute_batch(&sql.add_labels()).unwrap();
+    let fresh = SqliteStore::with(sql);
+    for table in ["blue_eel_access_requests", "blue_eel_appointments"] {
+        assert_eq!(columns(&old, table), columns(&fresh, table), "{table}");
     }
     // And the last admin is still kept.
     let db = &moved.db;

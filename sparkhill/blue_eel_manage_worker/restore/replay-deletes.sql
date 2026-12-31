@@ -343,11 +343,11 @@ DELETE FROM blue_eel_appointments WHERE relation <> 'admin' AND EXISTS (
     AND h.actor = blue_eel_appointments.sub
     AND h.at >= blue_eel_appointments.appointed_at
 );
--- An admin who deleted only their Blue Eel data is still one, without an
--- email address. One whose whole account was erased goes, unless every
+-- An admin who deleted only their Blue Eel data is still one, without a
+-- label or an email address. One whose whole account was erased goes, unless every
 -- admin was: Blue Eel always has one (migration 0037), so the last erased
 -- one's row stays and names nobody.
-UPDATE blue_eel_appointments SET email = '' WHERE relation = 'admin' AND EXISTS (
+UPDATE blue_eel_appointments SET label = NULL, email = '' WHERE relation = 'admin' AND EXISTS (
   SELECT 1 FROM blue_eel_learner_history h
   WHERE h.event = 'account_deleted'
     AND h.learner_id = ''
@@ -366,7 +366,8 @@ WHERE a.relation = 'admin' AND NOT EXISTS (
   WHERE k.event = 'account_kept' AND k.learner_id = '' AND k.actor = a.sub AND k.at > c.at
 )
 GROUP BY a.sub;
-UPDATE blue_eel_appointments SET sub = 'deleted-admin', appointed_by = 'deleted-admin'
+UPDATE blue_eel_appointments SET sub = 'deleted-admin', appointed_by = 'deleted-admin', label = NULL,
+  email = ''
 WHERE sub = (SELECT sub FROM replay_erased_admins ORDER BY at DESC, sub LIMIT 1)
   AND NOT EXISTS (
     SELECT 1 FROM blue_eel_appointments
@@ -433,13 +434,14 @@ DELETE FROM blue_eel_parked_access WHERE EXISTS (
 );
 -- Their appointment, request and flags are parked out of the admin's
 -- sight, and put back for an account kept since the restore point.
-INSERT OR IGNORE INTO blue_eel_appointments (sub, relation, email, appointed_by, appointed_at)
-SELECT sub, row ->> 'relation', row ->> 'email', row ->> 'appointed_by', row ->> 'appointed_at'
+INSERT OR IGNORE INTO blue_eel_appointments (sub, relation, label, email, appointed_by, appointed_at)
+SELECT sub, row ->> 'relation', row ->> 'label', row ->> 'email', row ->> 'appointed_by',
+  row ->> 'appointed_at'
 FROM blue_eel_parked_access
 WHERE row ->> 'kind' = 'appointment'
   AND sub NOT IN (SELECT owner FROM product_db_deletions WHERE owner IS NOT NULL);
-INSERT OR IGNORE INTO blue_eel_access_requests (sub, email, requested_at)
-SELECT sub, row ->> 'email', row ->> 'requested_at'
+INSERT OR IGNORE INTO blue_eel_access_requests (sub, name, email, requested_at)
+SELECT sub, row ->> 'name', row ->> 'email', row ->> 'requested_at'
 FROM blue_eel_parked_access
 WHERE row ->> 'kind' = 'request'
   AND sub NOT IN (SELECT owner FROM product_db_deletions WHERE owner IS NOT NULL);
@@ -461,11 +463,11 @@ ORDER BY sub IN (SELECT owner FROM product_db_deletions WHERE owner IS NOT NULL)
 LIMIT 1;
 INSERT OR IGNORE INTO blue_eel_parked_access (id, sub, row)
 SELECT 'appointment-' || sub, sub, json_object('kind', 'appointment', 'relation', relation,
-  'email', email, 'appointed_by', appointed_by, 'appointed_at', appointed_at)
+  'label', label, 'email', email, 'appointed_by', appointed_by, 'appointed_at', appointed_at)
 FROM blue_eel_appointments WHERE sub IN (SELECT owner FROM product_db_deletions)
   AND sub NOT IN (SELECT sub FROM replay_kept_admin);
 INSERT OR IGNORE INTO blue_eel_parked_access (id, sub, row)
-SELECT 'request-' || sub, sub, json_object('kind', 'request', 'email', email,
+SELECT 'request-' || sub, sub, json_object('kind', 'request', 'name', name, 'email', email,
   'requested_at', requested_at)
 FROM blue_eel_access_requests WHERE sub IN (SELECT owner FROM product_db_deletions);
 INSERT OR IGNORE INTO blue_eel_parked_access (id, sub, row)

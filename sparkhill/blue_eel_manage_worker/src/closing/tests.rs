@@ -733,3 +733,47 @@ fn the_migration_deletes_what_schools_kept_and_no_guardians_learner() {
     }
     assert_eq!(db.events(), ["learner_deleted", "school_link_ended"]);
 }
+
+/// The label an admin gave comes back with the account, and so does the
+/// name on a request; deleting withdraws the request and forgets both.
+#[test]
+fn a_label_and_a_name_are_set_aside_and_erased_with_the_account() {
+    let db = Sqlite::with_personas();
+    db.batch(&format!(
+        "INSERT INTO blue_eel_appointments (sub, relation, email, appointed_by, appointed_at, label)
+           VALUES ('{PAT}', 'domain_expert', 'pat@example.com', 'auth0|owner', 5, 'Pat, therapist');
+         INSERT INTO blue_eel_access_requests (sub, email, requested_at, name)
+           VALUES ('{TEA}', 'tea@example.com', {NOW}, 'Ms. Rivera');"
+    ));
+    let tables = ["blue_eel_appointments", "blue_eel_access_requests"];
+    let before = tables.map(|t| db.dump(t));
+    let close_one = |sub: &str, record: &str| {
+        run(Closing::new(&db, record, NOW).close(sub)).unwrap();
+    };
+    close_one(PAT, "record-pat");
+    close_one(TEA, "record-tea");
+    assert_eq!(tables.map(|t| db.count(t)), [0, 0]);
+    open(&db, PAT);
+    open(&db, TEA);
+    assert_eq!(tables.map(|t| db.dump(t)), before);
+
+    run(db.write(&expert_rows(PAT))).unwrap();
+    run(db.write(&expert_rows(TEA))).unwrap();
+    let left: String = everything(&db).into_iter().map(|(_, rows)| rows).collect();
+    for gone in ["Pat, therapist", "Ms. Rivera", "@example.com"] {
+        assert!(!left.contains(gone), "{gone}");
+    }
+}
+
+/// What the version before set aside has no label, and still comes back.
+#[test]
+fn an_appointment_set_aside_before_labels_comes_back() {
+    let db = Sqlite::with_personas();
+    close(&db, PAT);
+    db.batch(&format!(
+        r#"INSERT INTO blue_eel_parked_access (id, sub, row) VALUES ('old', '{PAT}',
+           '{{"kind":"appointment","relation":"domain_expert","email":"pat@example.com","appointed_by":"auth0|owner","appointed_at":5}}');"#
+    ));
+    open(&db, PAT);
+    assert!(db.dump("blue_eel_appointments").contains("pat@example.com"));
+}

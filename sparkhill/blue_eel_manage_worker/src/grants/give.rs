@@ -4,13 +4,13 @@
 //! with the same 404 as a learner who doesn't exist.
 
 use auth_sdk_authz::access::{Access, AccessStore};
-use product_db::{Delete, Op, Update};
+use product_db::{Delete, Op, Select, Update};
 
 use super::forms::{has_form, wait_for_form};
-use super::wire::{Kind, Scope};
+use super::wire::{Kind, Scope, SignsInWith};
 use super::{
-    Once, Outcome, Request, RequestFields, can_be_given, check, current_notice, event,
-    expert_by_email, grant_id, guardian, link, live_grant, live_request, may_ask, new_link,
+    GrantRow, Once, Outcome, Request, RequestFields, can_be_given, check, current_notice, event,
+    expert_by_email, grant_id, guardian, link, live_grant, live_request, may_ask, name, new_link,
     request_row, room_for,
 };
 use crate::agreements::newest_for;
@@ -18,31 +18,56 @@ use crate::api::ApiResponse;
 use crate::feedback::check::id as row_id;
 use crate::feedback::store::FeedbackDb as Db;
 use crate::guardians::consent::Consent;
-use crate::guardians::{at, history, must_guard, unreadable};
+use crate::guardians::tables::HISTORY;
+use crate::guardians::{at, count, history, must_guard, unreadable};
+use crate::lookup::{Lookup, Why};
 use crate::retention::mail::{About, Notice, queue_for_guardians};
 use crate::sessions;
 
 use super::tables::{GRANTS, REQUESTS};
 
-/// The guardian shares `learner` with the expert who signs in with
-/// `email`, approving it as they do: the grant waits for the expert to
-/// upload the consent form the guardian signs.
+/// Who a guardian shares a learner with, as they typed it.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct To<'a> {
+    pub(crate) learner: &'a str,
+    pub(crate) email: &'a str,
+    /// What the guardian calls them, or empty.
+    pub(crate) label: &'a str,
+}
+
+/// A follow link a guardian approves.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Follow<'a> {
+    pub(crate) code: &'a str,
+    pub(crate) learner: &'a str,
+    /// What the guardian calls them, or empty for the name they gave.
+    pub(crate) label: &'a str,
+}
+
+/// The guardian shares a learner with the expert who signs in with the
+/// email they typed, approving it as they do: the grant waits for the
+/// expert to upload the consent form the guardian signs.
 #[allow(clippy::too_many_arguments)]
-pub(crate) async fn share<S: AccessStore, D: Db>(
+pub(crate) async fn share<S: AccessStore, D: Db, L: Lookup>(
     access: &Access<S>,
     db: &D,
+    lookup: &L,
     consent: &Consent,
     req: Request<'_>,
-    learner: &str,
-    email: &str,
+    To {
+        learner,
+        email,
+        label,
+    }: To<'_>,
     scopes: &[Scope],
     notice: u32,
 ) -> Outcome {
     guardian(db, req.sub).await?;
     must_guard(db, req.sub, learner).await?;
     current_notice(notice)?;
+    let label = name(label)?;
     let scopes = check::scopes(Kind::Expert, scopes).map_err(|w| ApiResponse::error(400, w))?;
-    let expert = expert_by_email(access, email).await?;
+    let expert = expert_by_email(access, db, lookup, req, email).await?;
     can_be_given(access, db, &expert, Kind::Expert).await?;
     may_ask(consent)?;
     room_for(db, learner, &expert, req.now).await?;
@@ -50,12 +75,13 @@ pub(crate) async fn share<S: AccessStore, D: Db>(
     let row = RequestFields {
         learner,
         grantee: &expert,
+        name: label.as_deref(),
         email: &email,
         kind: Kind::Expert,
         scopes: &scopes,
     };
     Ok((
-        wait_for_form(row, req.sub, req.sub, event::APPROVED, req.now),
+        wait_for_form(row, req.sub, req.sub, event::APPROVED, req.now)?,
         Once::default(),
     ))
 }
@@ -79,11 +105,12 @@ pub(crate) async fn share_link<D: Db>(
     let row = RequestFields {
         learner,
         grantee: "",
+        name: None,
         email: "",
         kind,
         scopes: &scopes,
     };
-    let (write, id, code) = new_link(req, "share", row);
+    let (write, id, code) = new_link(req, "share", row)?;
     Ok((
         vec![
             write,
@@ -96,18 +123,22 @@ pub(crate) async fn share_link<D: Db>(
     ))
 }
 
-/// The guardian approves an expert's or educator's follow link for
-/// `learner`. The link works once.
+/// The guardian approves an expert's or educator's follow link for one
+/// learner. The link works once.
 pub(crate) async fn accept_follow<S: AccessStore, D: Db>(
     access: &Access<S>,
     db: &D,
     consent: &Consent,
     req: Request<'_>,
-    code: &str,
-    learner: &str,
+    Follow {
+        code,
+        learner,
+        label,
+    }: Follow<'_>,
     notice: u32,
 ) -> Outcome {
     guardian(db, req.sub).await?;
+    let label = name(label)?;
     let asked = link(db, req.sub, code, "follow", req.now).await?;
     must_guard(db, req.sub, learner).await?;
     current_notice(notice)?;
@@ -119,11 +150,12 @@ pub(crate) async fn accept_follow<S: AccessStore, D: Db>(
     let row = RequestFields {
         learner,
         grantee: &asked.grantee_sub,
+        name: label.as_deref().or(asked.name.as_deref()),
         email: &asked.email,
         kind,
         scopes: &scopes,
     };
-    let mut writes = wait_for_form(row, req.sub, req.sub, event::APPROVED, req.now);
+    let mut writes = wait_for_form(row, req.sub, req.sub, event::APPROVED, req.now)?;
     writes.push(
         Delete::rows(&REQUESTS)
             .filter("request_id", Op::Eq, asked.request_id.as_str())
@@ -136,9 +168,10 @@ pub(crate) async fn accept_follow<S: AccessStore, D: Db>(
 /// request to share `learner` with the expert who signs in with `email`,
 /// which the guardian approves or declines later in guardian mode
 /// (decision 0005's tick box, now only a request).
-pub(crate) async fn ask<S: AccessStore, D: Db>(
+pub(crate) async fn ask<S: AccessStore, D: Db, L: Lookup>(
     access: &Access<S>,
     db: &D,
+    lookup: &L,
     req: Request<'_>,
     learner: &str,
     email: &str,
@@ -153,7 +186,7 @@ pub(crate) async fn ask<S: AccessStore, D: Db>(
         return Err(ApiResponse::error(403, sessions::SESSION_OVER));
     }
     let scopes = check::scopes(Kind::Expert, scopes).map_err(|w| ApiResponse::error(400, w))?;
-    let expert = expert_by_email(access, email).await?;
+    let expert = expert_by_email(access, db, lookup, req, email).await?;
     if live_grant(db, &grant_id(learner, &expert), req.now)
         .await?
         .is_some()
@@ -165,6 +198,7 @@ pub(crate) async fn ask<S: AccessStore, D: Db>(
     let row = RequestFields {
         learner,
         grantee: &expert,
+        name: None,
         email: &email,
         kind: Kind::Expert,
         scopes: &scopes,
@@ -174,27 +208,30 @@ pub(crate) async fn ask<S: AccessStore, D: Db>(
     let about = About {
         notice: Notice::Requested,
         learner,
-        email: &email,
+        who: &email,
         until: 0,
     };
     let mut writes = queue_for_guardians(db, "", about, req.now)
         .await
         .map_err(|_| unreadable())?;
-    writes.push(request_row(&id, "ask", row, req.sub, req.now));
+    writes.push(request_row(&id, "ask", row, req.sub, req.now)?);
     writes.push(history(learner, req.sub, event::REQUESTED, &id, req.now));
     Ok((writes, Once::default()))
 }
 
-/// The guardian approves the waiting request `id`.
+/// The guardian approves the waiting request `id`, and calls the expert
+/// `label` from now on.
 pub(crate) async fn approve_request<S: AccessStore, D: Db>(
     access: &Access<S>,
     db: &D,
     consent: &Consent,
     req: Request<'_>,
     id: &str,
+    label: &str,
     notice: u32,
 ) -> Outcome {
     guardian(db, req.sub).await?;
+    let label = name(label)?;
     let asked = live_request(db, id, "ask", req.now)
         .await?
         .ok_or_else(|| ApiResponse::error(404, "that request has ended"))?;
@@ -208,11 +245,12 @@ pub(crate) async fn approve_request<S: AccessStore, D: Db>(
     let row = RequestFields {
         learner: &asked.learner_id,
         grantee: &asked.grantee_sub,
+        name: label.as_deref().or(asked.name.as_deref()),
         email: &asked.email,
         kind,
         scopes: &scopes,
     };
-    let mut writes = wait_for_form(row, req.sub, req.sub, event::APPROVED, req.now);
+    let mut writes = wait_for_form(row, req.sub, req.sub, event::APPROVED, req.now)?;
     writes.push(
         Delete::rows(&REQUESTS)
             .filter("request_id", Op::Eq, id)
@@ -235,6 +273,73 @@ pub(crate) async fn decline<D: Db>(db: &D, req: Request<'_>, id: &str) -> Outcom
             history(&asked.learner_id, req.sub, event::DECLINED, id, req.now),
         ],
         Once::default(),
+    ))
+}
+
+/// What someone who isn't there to be named or looked up answers.
+const ENDED: &str = "that share has ended; reload the page";
+
+/// The live grant `id` on a learner `req.sub` looks after.
+async fn given<D: Db>(db: &D, req: Request<'_>, id: &str) -> Result<GrantRow, ApiResponse> {
+    let ended = || ApiResponse::error(404, ENDED);
+    let grant = live_grant(db, id, req.now).await?.ok_or_else(ended)?;
+    must_guard(db, req.sub, &grant.learner_id)
+        .await
+        .map_err(|_| ended())?;
+    Ok(grant)
+}
+
+/// The guardian calls whoever holds the grant `id` something else.
+pub(crate) async fn set_label<D: Db>(db: &D, req: Request<'_>, id: &str, label: &str) -> Outcome {
+    let label = name(label)?;
+    given(db, req, id).await?;
+    let write = Update::rows(&GRANTS)
+        .set("label", label)
+        .filter("grant_id", Op::Eq, id);
+    Ok((vec![write.into()], Once::default()))
+}
+
+/// How many emails a guardian may look up in an hour: every product's
+/// notices share the account service's daily limit.
+pub const EMAILS_AN_HOUR: usize = 10;
+
+/// What one more answers.
+pub const TOO_MANY_EMAILS: &str = "that's a lot of emails in an hour; try again later";
+
+/// What it answers when the lookup didn't work.
+pub const NO_LOOKUP: &str = "their email couldn't be looked up; try again in a few minutes";
+
+/// The email whoever holds the grant `id` signs in with now, for a guardian
+/// of its learner. The answer is shown once and kept nowhere; that they
+/// asked is in the learner's history.
+pub(crate) async fn show_email<D: Db, L: Lookup>(
+    db: &D,
+    lookup: &L,
+    req: Request<'_>,
+    id: &str,
+) -> Outcome {
+    let grant = given(db, req, id).await?;
+    let shown = Select::all(&HISTORY)
+        .filter("actor", Op::Eq, req.sub)
+        .filter("event", Op::Eq, event::EMAIL_SHOWN)
+        .filter("at", Op::Gt, at(req.now.saturating_sub(3600)));
+    if count(db, shown).await.map_err(|_| unreadable())? >= EMAILS_AN_HOUR {
+        return Err(ApiResponse::error(429, TOO_MANY_EMAILS));
+    }
+    let email = lookup
+        .email_of(&grant.grantee_sub, Why::Check)
+        .await
+        .map_err(|_| ApiResponse::error(503, NO_LOOKUP))?;
+    let asked = history(&grant.learner_id, req.sub, event::EMAIL_SHOWN, id, req.now);
+    Ok((
+        vec![asked],
+        Once {
+            signs_in_with: Some(SignsInWith {
+                grant: id.to_owned(),
+                email,
+            }),
+            ..Once::default()
+        },
     ))
 }
 
@@ -271,7 +376,7 @@ pub(crate) async fn renew<S: AccessStore, D: Db>(
     let about = About {
         notice: Notice::Renewed,
         learner: &grant.learner_id,
-        email: &grant.email,
+        who: grant.called(),
         until,
     };
     let mut writes = queue_for_guardians(db, req.sub, about, req.now)

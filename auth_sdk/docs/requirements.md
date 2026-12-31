@@ -147,8 +147,9 @@ the sign-in flows still need theirs
   change it later; an email as a name or label is refused; someone with no
   label shows as their level and the day it was given; no access or flag
   table holds an email after an approval, or after the first admin gets
-  in. Blue Eel, which had real people first, follows in its own steps
-  ([to-do](../../sparkhill/issues/blue-eel-emails-1-add.md)).
+  in. Blue Eel, which had real people first, keeps names and labels too,
+  and still fills its old email column until
+  [its next step](../../sparkhill/issues/blue-eel-emails-2-stop.md).
 
 ## AUTH-012: A product can ask for an account's current email, and learns nothing else
 

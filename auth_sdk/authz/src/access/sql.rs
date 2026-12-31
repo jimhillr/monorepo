@@ -57,6 +57,19 @@ impl Sql {
         })
     }
 
+    /// The statements for tables on their way from [`Sql::with_emails`] to
+    /// [`Sql::new`], after [`Sql::add_labels`] ([`Names::Moving`]).
+    ///
+    /// # Errors
+    ///
+    /// As [`Sql::new`].
+    pub fn moving(tenant: &str) -> Result<Self, Error> {
+        Ok(Self {
+            names: Names::Moving,
+            ..Self::new(tenant)?
+        })
+    }
+
     /// Which columns the tables have.
     #[must_use]
     pub fn names(&self) -> Names {
@@ -73,6 +86,7 @@ impl Sql {
         let (name, called) = match self.names {
             Names::Labels => ("name TEXT,\n  ", "label TEXT"),
             Names::Emails => ("", "email TEXT NOT NULL"),
+            Names::Moving => ("name TEXT,\n  ", "email TEXT NOT NULL,\n  label TEXT"),
         };
         format!(
             "-- Access tables for the `{t}` tenant (auth_sdk decision 0002 item 5),\n\
@@ -126,15 +140,31 @@ impl Sql {
         )
     }
 
+    /// The migration from [`Sql::with_emails`]'s tables to
+    /// [`Sql::moving`]'s, for an app with people in it. It only adds, so the
+    /// version before still works.
+    #[must_use]
+    pub fn add_labels(&self) -> String {
+        let t = &self.tenant;
+        format!(
+            "-- What the `{t}` tenant's admins call people, and the name on an open\n\
+             -- request (standards decision 0056), from\n\
+             -- auth_sdk_authz::access::Sql::add_labels.\n\
+             ALTER TABLE {t}_access_requests ADD COLUMN name TEXT;\n\
+             ALTER TABLE {t}_appointments ADD COLUMN label TEXT;\n"
+        )
+    }
+
     fn called(&self) -> &'static str {
         match self.names {
             Names::Labels => "label",
             Names::Emails => "email",
+            Names::Moving => "label, email",
         }
     }
 
-    /// `?1` sub. Columns as [`super::Appointment`], with the label or the
-    /// email, whichever the tables have.
+    /// `?1` sub. Columns as [`super::Appointment`], with the label,
+    /// the email or both, whichever the tables have.
     #[must_use]
     pub fn appointment(&self) -> String {
         format!(
@@ -160,7 +190,7 @@ impl Sql {
     #[must_use]
     pub fn requests(&self) -> String {
         let name = match self.names {
-            Names::Labels => "name",
+            Names::Labels | Names::Moving => "name",
             Names::Emails => "NULL AS name",
         };
         format!(
@@ -180,7 +210,7 @@ impl Sql {
             Value::Int(request.requested_at),
         ];
         let (name, bound, refreshed) = match self.names {
-            Names::Labels => {
+            Names::Labels | Names::Moving => {
                 values.push(request.name.as_deref().into());
                 (", name", ", ?4", ", name = excluded.name")
             }
@@ -220,15 +250,20 @@ impl Sql {
         )
     }
 
-    /// `?1` sub, `?2` relation, `?3` label or email, `?4` `appointed_by`,
-    /// `?5` `appointed_at`. Fails if they already have a row.
+    /// `?1` sub, `?2` relation, `?3` `appointed_by`, `?4` `appointed_at`,
+    /// then the label, the email or both. Fails if they already have a row.
     #[must_use]
     pub fn insert_appointment(&self) -> String {
         format!(
-            "INSERT INTO {}_appointments (sub, relation, {}, appointed_by, appointed_at) \
-             VALUES (?1, ?2, ?3, ?4, ?5)",
+            "INSERT INTO {}_appointments (sub, relation, appointed_by, appointed_at, {}) \
+             VALUES (?1, ?2, ?3, ?4, {})",
             self.tenant,
-            self.called()
+            self.called(),
+            if self.names == Names::Moving {
+                "?5, ?6"
+            } else {
+                "?5"
+            }
         )
     }
 
@@ -305,6 +340,24 @@ impl From<Option<&str>> for Value {
 pub type Statement = (String, Vec<Value>);
 
 impl Sql {
+    /// The values for [`Sql::insert_appointment`].
+    fn appointment_values(&self, a: &super::Appointment) -> Vec<Value> {
+        let mut values = vec![
+            a.sub.as_str().into(),
+            a.relation.as_str().into(),
+            a.appointed_by.as_str().into(),
+            Value::Int(a.appointed_at),
+        ];
+        if self.names != Names::Emails {
+            values.push(a.label.as_deref().into());
+        }
+        if self.names != Names::Labels {
+            // The column is `NOT NULL`.
+            values.push(a.email.as_deref().unwrap_or_default().into());
+        }
+        values
+    }
+
     /// The statements for [`super::AccessStore::commit`], to run as one
     /// batch: the change, deleting an appointee's request, and the history
     /// row last, so a taken id undoes the lot.
@@ -313,20 +366,7 @@ impl Sql {
         use super::Change;
         let mut batch = match change {
             Change::Appoint(a) => vec![
-                (
-                    self.insert_appointment(),
-                    vec![
-                        a.sub.as_str().into(),
-                        a.relation.as_str().into(),
-                        match self.names {
-                            Names::Labels => a.label.as_deref().into(),
-                            // The column is `NOT NULL`.
-                            Names::Emails => a.email.as_deref().unwrap_or_default().into(),
-                        },
-                        a.appointed_by.as_str().into(),
-                        Value::Int(a.appointed_at),
-                    ],
-                ),
+                (self.insert_appointment(), self.appointment_values(a)),
                 (self.delete_request(), vec![a.sub.as_str().into()]),
             ],
             Change::ChangeLevel { sub, relation } => vec![(

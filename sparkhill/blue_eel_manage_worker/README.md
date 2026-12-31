@@ -79,7 +79,7 @@ never the token or who asked.
 | `GET`, `POST /api/whats-new` | `tune` | What came in since the caller last looked, [`src/whats_new.rs`](src/whats_new.rs): `{"questions":2,"feedback":1,"answers":3,"notes":1}`, the questions and notes with anything new, and of those the new answers and notes themselves (the admin's line); `POST {"opened":"questions"}` (or `"feedback"`) keeps that they opened that view and answers the same |
 | `GET`, `POST /api/guardian` | signed in with a verified email, while `GUARDIAN_SIGN_UP` is `on` | The guardian's learners, [`src/guardians.rs`](src/guardians.rs); `POST` answers the adult question, agrees to a changed notice, adds a learner, makes an invite code or accepts one, and the data rights ([`src/guardians/rights.rs`](src/guardians/rights.rs)): a learner's Data page, an export zip, correct, pause, resume, delete a learner or the account; any adult may export and delete their own account |
 | `GET`, `POST /api/programs` | signed in with a verified email, while `GUARDIAN_SIGN_UP` is `on`, as an adult who answered the adult question as an educator or a guardian | Programs ([`src/programs.rs`](src/programs.rs), sparkhill decision 0002 item 7): the programs this adult made and the learners whose program they may set (their own, and those shared with them by an educator grant with `programs`); `POST` makes, changes or removes a program, or sets or clears the one this adult set for a learner: the guardians' and each educator's are kept apart |
-| `GET`, `POST /api/grants` | signed in with a verified email, while `GUARDIAN_SIGN_UP` is `on` and sharing is on for them: `LEARNER_SHARING` is `on`, or the admin turned the `learner_sharing` flag on for them or for everyone | Grants ([`src/grants.rs`](src/grants.rs), sparkhill decision 0006 item 5, rights phase 3): requests waiting for this guardian, grants on their learners and grants this adult holds; `POST` shares by an expert's email, makes a share or follow link, accepts one, asks from a learner session, approves, declines, renews, revokes, or opens a learner shared with them |
+| `GET`, `POST /api/grants` | signed in with a verified email, while `GUARDIAN_SIGN_UP` is `on` and sharing is on for them: `LEARNER_SHARING` is `on`, or the admin turned the `learner_sharing` flag on for them or for everyone | Grants ([`src/grants.rs`](src/grants.rs), sparkhill decision 0006 item 5, rights phase 3): requests waiting for this guardian, grants on their learners and grants this adult holds; `POST` shares by an expert's email, makes a share or follow link, accepts one, asks from a learner session, approves, declines, renews, revokes, renames whoever holds a share, looks up their current email, or opens a learner shared with them |
 | `POST /api/join` | anyone, while `GUARDIAN_SIGN_UP` is `on`, within 10 calls a minute per IP | What kind of invitation a code opens and when it ends, for Blue Eel's `/join` page before sign-in, [`src/guardians/join.rs`](src/guardians/join.rs) (sparkhill decision 0008 item 8); never who made it or for which learner |
 | `GET /api/experts/summary` | anyone, within 30 calls a minute per IP (`STATUS_IP_LIMITER`) | Whether experts or the admin are kept waiting ([`src/waiting.rs`](src/waiting.rs), SPRK-030), for the daily check: `{"counted_on":"2026-12-30","question_unanswered_over_14_days":false,"admin_reply_waited_over_7_days":false}`, and never how many, on what or from whom. The hourly run keeps it in one row; a `503` when that is over 4 hours old |
 | `POST /api/feedback` | anyone, from Blue Eel's own origin, within 5 calls a minute per IP (`FEEDBACK_LIMITER`) | Send feedback ([`src/help_desk.rs`](src/help_desk.rs), SPRK-011): [`feedback_worker`](../../feedback/worker/README.md)'s `handle_feedback`, tenant `blue_eel`; `202` |
@@ -93,9 +93,33 @@ never the token or who asked.
 `/api/access/request` records a request with the email from the token's
 verified email claim (`auth_sdk_token_check::EMAIL_CLAIM`, never from the
 request); a token without one answers `400` with "ask the admin directly"
-and records nothing. `/api/me` also refreshes an appointee's stored email
-from that claim (`server::signed_in`), so the Experts page names people
-as they sign in now.
+and records nothing. `POST /api/access/email` answers the admin the email
+one person on the Experts page signs in with now.
+
+### Names, labels and emails
+
+Moving off stored emails (standards
+[decision 0056](../../standards/docs/decisions/0056-account-ids-not-emails.md)),
+step 1 of 3,
+[`migrations/0038_blue_eel_labels.sql`](migrations/0038_blue_eel_labels.sql):
+
+- Asking to join, a follow link and accepting a share link take an optional
+  name, "What should they call you?". It and the email are on the open
+  request alone, whose row goes when it is approved, declined, withdrawn or
+  out of time.
+- What stays is a **label**: what the admin or a guardian calls them,
+  starting from the name, changed any time, never an email. Pages, notices
+  and exports show it, and the old email only for a row with no label.
+- [`src/lookup.rs`](src/lookup.rs) asks the account service (the `ACCOUNT`
+  binding) for an email: **Show current email** for the admin and for a
+  guardian (10 an hour, in the learner's history), finding an expert by the
+  email a guardian typed (10 wrong ones an hour), and each guardian notice
+  as it is sent.
+- The old columns are still filled, and `/api/me` still refreshes them, so
+  the version before works on every row. When the account service can't
+  answer, finding an expert and notices use the kept email; **Show current
+  email** says to try again. [Step 2](../issues/blue-eel-emails-2-stop.md)
+  stops both.
 
 One call has no route: `attention()`, a Workers RPC method
 ([`src/rpc.rs`](src/rpc.rs)) that only a Worker bound to this one can call.
@@ -403,7 +427,8 @@ from [`src/guardians/tables.rs`](src/guardians/tables.rs)):
 - **Grants** ([`src/grants.rs`](src/grants.rs), decision 0006 item 5,
   rights phase 3,
   [`migrations/0009_blue_eel_grants.sql`](migrations/0009_blue_eel_grants.sql)).
-  A guardian shares a learner with an appointed expert (by email) or an
+  A guardian shares a learner with an appointed expert (by the email they
+  sign in with now) or an
   educator (by a share link), or approves an expert's or educator's
   follow link, or a request Blue Eel's Share panel made during their
   learner session. Every approval checks `consent.toml` lets a signed

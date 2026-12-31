@@ -75,7 +75,13 @@ fn sweep_at(db: &Sqlite, now: u64) -> Swept {
 }
 
 fn send(db: &Sqlite, post: &Post, now: u64) -> Drained {
-    run(drain(&Scoped::new(db, false), post, now)).unwrap()
+    run(drain(
+        &Scoped::new(db, false),
+        post,
+        &crate::lookup::tests::Accounts::default(),
+        now,
+    ))
+    .unwrap()
 }
 
 /// Every day from `from` for `days`: the sweep, then the emails.

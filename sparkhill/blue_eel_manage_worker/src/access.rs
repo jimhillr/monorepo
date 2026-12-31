@@ -141,7 +141,7 @@ pub(crate) mod tests {
     /// The admin, plus `auth0|expert` appointed through the store as the
     /// Experts page would.
     pub fn with_expert() -> Access<MemoryStore> {
-        let access = load(ADMIN, MemoryStore::with_emails()).unwrap();
+        let access = load(ADMIN, MemoryStore::moving()).unwrap();
         run(access.ask("auth0|expert", "", "ana@example.com", NOW)).unwrap();
         run(access.appoint(
             "auth0|owner",
@@ -157,7 +157,7 @@ pub(crate) mod tests {
 
     #[test]
     fn the_secret_makes_the_first_admin_once_and_is_ignored_after() {
-        let access = open(MemoryStore::with_emails()).unwrap();
+        let access = open(MemoryStore::moving()).unwrap();
         assert!(run(admins(&access)).unwrap().is_empty());
         assert!(!run(seed(&access, "", NOW)).unwrap());
         assert!(run(seed(&access, ADMIN, NOW)).unwrap());
@@ -174,7 +174,7 @@ pub(crate) mod tests {
 
     #[test]
     fn the_schema_and_levels_load_and_with_no_admin_nobody_gets_in() {
-        let access = load("", MemoryStore::with_emails()).unwrap();
+        let access = load("", MemoryStore::moving()).unwrap();
         assert_eq!(
             run(permissions(&access, "auth0|anyone")),
             Permissions::default()
@@ -225,7 +225,7 @@ pub(crate) mod tests {
             "blue_eel:main#domain_expert@user:auth0|expert",
             "learner:l1#guardian@user:auth0|parent",
         ] {
-            assert!(load(bad, MemoryStore::with_emails()).is_none(), "{bad}");
+            assert!(load(bad, MemoryStore::moving()).is_none(), "{bad}");
         }
     }
 
@@ -254,7 +254,7 @@ pub(crate) mod tests {
 
     #[test]
     fn an_odd_subject_gets_nothing() {
-        let access = load(ADMIN, MemoryStore::with_emails()).unwrap();
+        let access = load(ADMIN, MemoryStore::moving()).unwrap();
         assert_eq!(run(permissions(&access, "")), Permissions::default());
         assert_eq!(
             run(permissions(&access, "auth0|owner\nblue_eel")),

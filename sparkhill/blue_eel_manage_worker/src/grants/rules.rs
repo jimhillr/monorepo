@@ -3,11 +3,12 @@
 //! `consent.toml` asks for is [`super::forms`]'s.
 
 use super::{
-    Access, AccessStore, DOMAIN_EXPERT, Db, Kind, MAX_GRANTS, Notice, adult_of, asks, grants_on,
-    permissions, unreadable,
+    Access, AccessStore, DOMAIN_EXPERT, Db, Kind, Lookup, MAX_GRANTS, Notice, Request, adult_of,
+    asks, grants_on, history, not_saved, permissions, unreadable,
 };
 use crate::agreements::{newest, newest_for};
 use crate::api::ApiResponse;
+use crate::guardians::tries;
 
 /// What a guardian is told when the expert hasn't accepted the expert
 /// agreement as it is now.
@@ -115,30 +116,59 @@ pub(crate) async fn can_be_given<S: AccessStore, D: Db>(
     checked
 }
 
-/// The appointed expert who signs in with `email`.
-pub(crate) async fn expert_by_email<S: AccessStore>(
+/// What an email that is nobody's, and one of an account that isn't an
+/// expert's, both answer, so nobody learns which emails have an account.
+pub const NOT_AN_EXPERT: &str =
+    "that email isn't one of Blue Eel's domain experts; check it with the expert";
+
+/// The history event for an email typed that is no expert's; its detail is
+/// the try's number, never the email.
+pub(crate) const NOT_FOUND_EVENT: &str = "expert_email_wrong";
+
+/// Emails that are no expert's one account may type in an hour, as for
+/// codes, so nobody can use up the account service's daily lookups.
+pub const WRONG_EMAILS: usize = 10;
+
+/// What one more answers.
+pub const TOO_MANY_EMAILS: &str = "that's a lot of emails that aren't an expert's; check it with the expert, and try again in an hour";
+
+/// The appointed expert who signs in with `email` now, as the account
+/// service says. While it can't say, the one whose kept email it is.
+pub(crate) async fn expert_by_email<S: AccessStore, D: Db, L: Lookup>(
     access: &Access<S>,
+    db: &D,
+    lookup: &L,
+    req: Request<'_>,
     email: &str,
 ) -> Result<String, ApiResponse> {
     let email = super::check::email(email).map_err(|w| ApiResponse::error(400, w))?;
+    let wrong = tries(db, req.sub, NOT_FOUND_EVENT, req.now).await?;
+    if wrong >= WRONG_EMAILS {
+        return Err(ApiResponse::error(429, TOO_MANY_EMAILS));
+    }
+    let found = lookup.account_with(&email).await;
     let appointed = access
         .store()
         .appointments()
         .await
         .map_err(|_| unreadable())?;
-    appointed
-        .into_iter()
-        .find(|a| {
+    let expert = appointed.into_iter().find(|a| {
+        let theirs = if let Ok(sub) = &found {
+            sub.as_ref() == Some(&a.sub)
+        } else {
             let kept = a.email.as_deref().unwrap_or_default();
-            a.relation == DOMAIN_EXPERT && kept.trim().to_lowercase() == email
-        })
-        .map(|a| a.sub)
-        .ok_or_else(|| {
-            ApiResponse::error(
-                404,
-                "that email isn't one of Blue Eel's domain experts; check it with the expert",
-            )
-        })
+            kept.trim().to_lowercase() == email
+        };
+        a.relation == DOMAIN_EXPERT && theirs
+    });
+    if let Some(expert) = expert {
+        return Ok(expert.sub);
+    }
+    let try_number = (wrong + 1).to_string();
+    db.write(&[history("", req.sub, NOT_FOUND_EVENT, &try_number, req.now)])
+        .await
+        .map_err(|e| not_saved(&e))?;
+    Err(ApiResponse::error(404, NOT_AN_EXPERT))
 }
 
 /// Refuses when `learner` already has [`MAX_GRANTS`] live grants to

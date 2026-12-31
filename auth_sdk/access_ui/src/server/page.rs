@@ -20,7 +20,11 @@ fn person_view(row: &Appointment) -> PersonView {
     PersonView {
         sub: row.sub.clone(),
         label: row.label.clone(),
-        email: row.email.clone(),
+        // An app on its way to labels keeps both; the label is enough.
+        email: row
+            .email
+            .clone()
+            .filter(|_| row.label.as_deref().is_none_or(str::is_empty)),
         relation: row.relation.clone(),
         appointed_at: row.appointed_at,
     }

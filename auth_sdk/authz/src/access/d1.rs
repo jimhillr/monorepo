@@ -43,6 +43,19 @@ impl D1Store {
         })
     }
 
+    /// The store for a tenant on its way from emails to labels
+    /// ([`super::Names::Moving`]).
+    ///
+    /// # Errors
+    ///
+    /// As [`D1Store::new`].
+    pub fn moving(db: D1Database, tenant: &str) -> Result<Self, crate::Error> {
+        Ok(Self {
+            db,
+            sql: Sql::moving(tenant)?,
+        })
+    }
+
     /// The same store, for tables with [`Sql::end_migration`].
     #[must_use]
     pub fn ending(self) -> Self {

@@ -283,14 +283,14 @@ async fn act<S: AccessStore, D: Db>(
     now: u64,
 ) -> Result<(), ApiResponse> {
     match action {
-        Action::Ask { note: text } => {
+        Action::Ask { note: text, name } => {
             let text = note(text).map_err(|e| ApiResponse::error(400, e))?;
             // The admin approves people by the email their sign-in
             // verified, never one typed in.
             let Some(email) = user.email.as_deref() else {
                 return Err(ApiResponse::error(400, NO_EMAIL));
             };
-            match access.ask(&user.sub, "", email, now).await {
+            match access.ask(&user.sub, name, email, now).await {
                 Ok(()) => {}
                 Err(AccessError::IsAdmin | AccessError::AlreadyAppointed) => {
                     return Err(ApiResponse::error(409, HAS_ACCESS));

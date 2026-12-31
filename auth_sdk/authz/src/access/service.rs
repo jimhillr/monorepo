@@ -282,7 +282,7 @@ impl<S: AccessStore> Access<S> {
             label,
             email: match names {
                 Names::Labels => None,
-                Names::Emails => request.map(|r| r.email),
+                Names::Emails | Names::Moving => request.map(|r| r.email),
             },
             appointed_by: actor.to_owned(),
             appointed_at: now,
@@ -352,11 +352,10 @@ impl<S: AccessStore> Access<S> {
         Ok(self.store.set_label(sub, label.as_deref()).await?)
     }
 
-    /// Whether this app's tables keep a label for each person, rather than
-    /// their email ([`Names`]).
+    /// Whether this app's tables keep a label for each person ([`Names`]).
     #[must_use]
     pub fn keeps_labels(&self) -> bool {
-        self.store.names() == Names::Labels
+        self.store.names() != Names::Emails
     }
 
     /// Takes `sub`'s level away; it stops working on their next request.

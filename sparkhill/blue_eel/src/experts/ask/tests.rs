@@ -29,7 +29,7 @@ fn AskHarness(
             email: Some("pat@example.com".to_owned()),
             error,
             sending: false,
-            on_ask: |_: String| {},
+            on_ask: |_: Action| {},
         }
     }
 }
@@ -77,7 +77,12 @@ fn a_first_visit_says_blue_eel_appoints_its_experts_and_takes_a_note() {
     assert!(html.contains("Blue Eel appoints its experts"));
     assert!(html.contains("About you"));
     assert!(html.contains("maxlength=\"500\""));
-    assert!(html.contains("You ask as pat@example.com"));
+    assert!(html.contains("What should they call you?"));
+    assert!(
+        html.contains(
+            "Blue Eel's admin sees it, and pat@example.com, the email you signed in with."
+        )
+    );
     assert!(html.contains(">Ask to join</button>"));
     assert!(!html.contains("Waiting"));
 }
@@ -183,8 +188,20 @@ fn the_agreement_comes_with_one_button() {
 #[test]
 fn actions_read_as_the_worker_takes_them() {
     assert_eq!(
-        serde_json::to_string(&Action::Ask { note: "Hi".into() }).unwrap(),
+        serde_json::to_string(&Action::Ask {
+            note: "Hi".into(),
+            name: String::new()
+        })
+        .unwrap(),
         r#"{"action":"ask","note":"Hi"}"#
+    );
+    assert_eq!(
+        serde_json::to_string(&Action::Ask {
+            note: "Hi".into(),
+            name: "Pat".into()
+        })
+        .unwrap(),
+        r#"{"action":"ask","note":"Hi","name":"Pat"}"#
     );
     assert_eq!(
         serde_json::to_string(&Action::Agree { version: 2 }).unwrap(),

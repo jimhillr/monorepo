@@ -89,7 +89,7 @@ mod tests {
 
     #[test]
     fn it_counts_who_waits_and_says_nothing_about_them() {
-        let access = load(ADMIN, MemoryStore::with_emails()).unwrap();
+        let access = load(ADMIN, MemoryStore::moving()).unwrap();
         run(access.ask("auth0|pat", "", "pat@example.com", NOW)).unwrap();
         run(access.ask("auth0|sam", "", "sam@example.com", NOW)).unwrap();
         let db = Sqlite::new();
@@ -118,7 +118,7 @@ mod tests {
 
     #[test]
     fn a_request_the_experts_page_no_longer_shows_isnt_counted() {
-        let access = load(ADMIN, MemoryStore::with_emails()).unwrap();
+        let access = load(ADMIN, MemoryStore::moving()).unwrap();
         run(access.ask("auth0|pat", "", "pat@example.com", NOW)).unwrap();
         let later = NOW + STALE_REQUEST_SECS + 1;
         let answer = run(read(&access, &Sqlite::new(), later)).unwrap();
@@ -127,7 +127,7 @@ mod tests {
 
     #[test]
     fn a_database_it_cant_read_is_an_error_not_a_zero() {
-        let access = load(ADMIN, MemoryStore::with_emails()).unwrap();
+        let access = load(ADMIN, MemoryStore::moving()).unwrap();
         let db = Sqlite::new();
         db.write_sql("DROP TABLE support_requests");
         let why = run(read(&access, &db, NOW)).unwrap_err();

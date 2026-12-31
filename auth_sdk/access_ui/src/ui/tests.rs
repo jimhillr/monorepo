@@ -94,7 +94,7 @@ fn auth_001_the_page_shows_requests_people_levels_and_history() {
         "Says they are Bob",
         "Asked on Dec 12, 2026",
         "What to call bob@example.com",
-        "erases their email and name once you answer",
+        "the name you'll see here from now on",
         "Approve",
         "Decline",
         "People with access",

@@ -63,6 +63,33 @@ fn auth_001_the_admin_approves_moves_and_removes_people() {
     );
 }
 
+fn people_with_lookup() -> Element {
+    rsx! { PeopleAndAccess { url: URL, token: TOKEN, email_url: "/api/email".to_owned() } }
+}
+
+#[test]
+fn auth_011_the_admin_looks_up_a_current_email() {
+    will_answer(200, &sample());
+    assert!(!open(people).has_role("button", "Show current email"));
+
+    for (answer, words) in [
+        (Some("ann@new.example"), "Signs in with ann@new.example"),
+        (None, "They have no confirmed email now."),
+    ] {
+        will_answer(200, &sample());
+        let mut screen = open(people_with_lookup);
+        will_be_down("The app's server can't be reached.");
+        screen.click("Show current email");
+        screen.assert_role("alert", "The app's server can't be reached.");
+        will_answer(200, &json!({ "email": answer }));
+        screen.click("Show current email");
+        assert_eq!(last_sent(), json!({"sub": "auth0|ann"}));
+        assert_eq!(calls().last().unwrap().url, "/api/email");
+        screen.assert_role("status", words);
+        assert!(!screen.has_role("button", "Show current email"));
+    }
+}
+
 #[test]
 fn auth_001_removing_someone_asks_once_more() {
     will_answer(200, &sample());

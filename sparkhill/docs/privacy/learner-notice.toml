@@ -9,11 +9,11 @@
 # until the lawyer review (HUM-EQXE) approves it; it is live in the
 # management app meanwhile (Jim, 2026-12-14).
 
-version = 16
+version = 17
 
 # What the newest version changed, in a sentence for someone who agreed to
 # the one before (../../../standards/docs/agreements.md).
-changed = "An account nobody opens for three years is now deleted, with every learner only you look after, but never sooner than 90 days after we email you; using the account once, by signing in or starting a learner's practice, keeps everything. If you had not yet agreed to the change before this one, this is new too. Blue Eel has no schools and no classes any more, and no teacher adds a child. You make your learner's profile, and share one learner with one educator, by the consent form you sign and until you stop. An educator you share with can now also start your learner's practice on their own tablet and see its tries and passes, never a drawing you didn't share. Each educator sets a program of their own for your learner, beside yours. What Blue Eel kept about schools, and about a child a teacher added whom no guardian claimed, is deleted. Blue Eel now also uses the date you last signed in to count how many adults used it in a month, and keeps only the total."
+changed = "Blue Eel now keeps a short name you choose for each expert or educator you share with, and its emails to you use that name. When one of them asks you to share, you see the name they gave and their email, and the request is deleted once it is answered. Blue Eel now looks up the email you sign in with when it has something to send you, and when you press Show current email it looks up theirs and keeps only that you asked, not the email. If you had not yet agreed to the change before this one, this is new too. An account nobody opens for three years is now deleted, with every learner only you look after, but never sooner than 90 days after we email you; using the account once, by signing in or starting a learner's practice, keeps everything. Blue Eel has no schools and no classes any more, and no teacher adds a child. You make your learner's profile, and share one learner with one educator, by the consent form you sign and until you stop. An educator you share with can now also start your learner's practice on their own tablet and see its tries and passes, never a drawing you didn't share. Each educator sets a program of their own for your learner, beside yours. What Blue Eel kept about schools, and about a child a teacher added whom no guardian claimed, is deleted. Blue Eel now also uses the date you last signed in to count how many adults used it in a month, and keeps only the total."
 
 [[item]]
 level = 0
@@ -43,7 +43,7 @@ says = "Invite codes for a second guardian, while they wait to be used: a one-wa
 level = 0
 table = "blue_eel_learner_history"
 fields = ["id", "at", "learner_id", "actor", "event", "detail"]
-says = "A history of every change: learner added, corrected, paused, exported or deleted, guardian added or left, consent given or withdrawn, each learner session you start on a tablet (which learner, when it ends, and whether you ended it early), each share asked for, approved, declined, renewed, ended or opened by the expert or educator, and each program made, changed, removed, or set on or taken off a learner, each share or request that ended by itself, and each session an educator starts for a learner shared with them (which learner, when it ends, and whether it ended early), with the time and who did it. For each signed consent form it also keeps which share and guardian it was for, how consent was given, the version of the form's words, what kind of file it was, its size and a fingerprint, so there is proof you signed after the form itself is deleted. It never holds a nickname, an email or how a learner practiced, and is kept three years as the record of your consent."
+says = "A history of every change: learner added, corrected, paused, exported or deleted, guardian added or left, consent given or withdrawn, each learner session you start on a tablet (which learner, when it ends, and whether you ended it early), each share asked for, approved, declined, renewed, ended or opened by the expert or educator, each time a guardian looks up the email one of them signs in with, or types an email that is no expert's, and each program made, changed, removed, or set on or taken off a learner, each share or request that ended by itself, and each session an educator starts for a learner shared with them (which learner, when it ends, and whether it ended early), with the time and who did it. For each signed consent form it also keeps which share and guardian it was for, how consent was given, the version of the form's words, what kind of file it was, its size and a fingerprint, so there is proof you signed after the form itself is deleted. It never holds a nickname, an email or how a learner practiced, and is kept three years as the record of your consent."
 
 [[item]]
 level = 0
@@ -66,14 +66,14 @@ says = "The program an educator set for a learner you shared with them for progr
 [[item]]
 level = 2
 table = "blue_eel_access_grants"
-fields = ["grant_id", "learner_id", "grantee_sub", "email", "kind", "scopes", "approved_by", "approved_at", "expires_at", "notice"]
-says = "Each expert or educator a guardian shares a learner with: their account ID and email, whether they are an expert or an educator, what is shared (progress, drawings, and for educators programs and starting practice), which guardian approved it and when, the notice version it was approved under, and when it ends: 90 days for an expert, the next 31 July for an educator, never more than a year. A guardian or the expert or educator can end it at any time, and it ends at once when the learner is deleted. The history records each time they open the learner."
+fields = ["grant_id", "learner_id", "grantee_sub", "email", "kind", "scopes", "approved_by", "approved_at", "expires_at", "notice", "label"]
+says = "Each expert or educator a guardian shares a learner with: their account ID, the short name you call them by, and the email on their request, whether they are an expert or an educator, what is shared (progress, drawings, and for educators programs and starting practice), which guardian approved it and when, the notice version it was approved under, and when it ends: 90 days for an expert, the next 31 July for an educator, never more than a year. A guardian or the expert or educator can end it at any time, and it ends at once when the learner is deleted. The name starts as the one they gave, you can change it at any time, and they see it in a copy of their data. Show current email looks up the email they sign in with now, and keeps only that you asked, not the email. The history records each time they open the learner."
 
 [[item]]
 level = 2
 table = "blue_eel_grant_requests"
-fields = ["request_id", "via", "learner_id", "grantee_sub", "email", "kind", "scopes", "asked_by", "made_at", "expires_at"]
-says = "Requests to share a learner while they wait for an answer: a one-way fingerprint of a link's code (never the code), how it came (a request from a learner session, an expert's or educator's follow link, a guardian's share link, or a guardian's approval, waiting for the signed consent form), the learner and the expert or educator once known, the email, what would be shared, who asked or approved and when, and when it ends by itself (14 days). Nothing is shared until a guardian approves and the expert or educator uploads the consent form the guardian signed."
+fields = ["request_id", "via", "learner_id", "grantee_sub", "email", "kind", "scopes", "asked_by", "made_at", "expires_at", "name"]
+says = "Requests to share a learner while they wait for an answer: a one-way fingerprint of a link's code (never the code), how it came (a request from a learner session, an expert's or educator's follow link, a guardian's share link, or a guardian's approval, waiting for the signed consent form), the learner and the expert or educator once known, their email, the name they gave or you chose for them, what would be shared, who asked or approved and when, and when it ends by itself (14 days). The guardians of the learner see the email and the name. The request is deleted as soon as it is approved, declined or withdrawn, and within a day of running out of time. Nothing is shared until a guardian approves and the expert or educator uploads the consent form the guardian signed."
 
 [[item]]
 level = 2
@@ -97,13 +97,13 @@ says = "For each share that includes drawings: the newest 3 drawings of each let
 level = 0
 table = "blue_eel_adult_seen"
 fields = ["sub", "email", "seen_at", "opened_at", "warned_at"]
-says = "When you last signed in to Blue Eel, the email your jimhillr account verified, when your account was last opened (by you, by a learner session you started, or by one an educator started for a learner only you look after), and when we emailed you that it would be deleted. We use the email only to send you Blue Eel's emails about your learners and your account, and the dates only for that, to delete an account nobody opens for three years, and to count how many adults used Blue Eel in a month; only the total is kept. The emails are: a share waiting for your answer, a share that starts, is renewed, ends or ends in 14 days, a learner deleted by their other guardian, or your account about to be deleted because nobody opened it. It is deleted with your account."
+says = "When you last signed in to Blue Eel, the email your jimhillr account verified, when your account was last opened (by you, by a learner session you started, or by one an educator started for a learner only you look after), and when we emailed you that it would be deleted. We send Blue Eel's emails about your learners and your account to the email your jimhillr account has when they go out, and to the one kept here only when that can't be looked up, and use the dates only for that, to delete an account nobody opens for three years, and to count how many adults used Blue Eel in a month; only the total is kept. The emails are: a share waiting for your answer, a share that starts, is renewed, ends or ends in 14 days, a learner deleted by their other guardian, or your account about to be deleted because nobody opened it. It is deleted with your account."
 
 [[item]]
 level = 0
 table = "blue_eel_mail_outbox"
 fields = ["mail_id", "to_sub", "notice", "learner_id", "nickname", "about", "until_at", "made_at"]
-says = "Each of those emails while it waits to be sent, for at most an hour or two: who it is for, what it is about, the learner and their nickname, the expert's or educator's email it names, and the date it names. It is deleted once sent, after 7 days if it can't be, and at once when the learner or your account is deleted. Blue Eel sends at most 60 a day, from blue-eel@jimhillr.com."
+says = "Each of those emails while it waits to be sent, for at most an hour or two: who it is for, what it is about, the learner and their nickname, the name you call the expert or educator by (their email if there is none), and the date it names. It is deleted once sent, after 7 days if it can't be, and at once when the learner or your account is deleted. Blue Eel sends at most 60 a day, from blue-eel@jimhillr.com."
 
 [[item]]
 level = 0

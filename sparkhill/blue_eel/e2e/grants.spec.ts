@@ -43,7 +43,8 @@ async function mock(page: Page, roles: string[]): Promise<unknown[]> {
   let waiting = [
     { id: 'r1', learner: 'l-robin', nickname: 'Robin', email: 'ana@example.com', kind: 'expert', scopes: ['drawings'], expires_at: END },
   ];
-  const given: unknown[] = [];
+  const given: Record<string, unknown>[] = [];
+  let signsIn: unknown = undefined;
   let code: unknown = undefined;
   await page.addInitScript(() => localStorage.setItem('blueeel.dev.guardian', 'on'));
   await mockAccount(page, { roles: () => roles });
@@ -82,17 +83,20 @@ async function mock(page: Page, roles: string[]): Promise<unknown[]> {
     const request = route.request();
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
     code = undefined;
+    signsIn = undefined;
     if (request.method() === 'POST') {
       const action = request.postDataJSON();
       actions.push(action);
       if (action.action === 'approve') {
         const asked = waiting.find((w) => w.id === action.request)!;
         waiting = waiting.filter((w) => w.id !== action.request);
-        given.push({ ...asked, id: 'g1', approved_at: 1797033600, expires_at: 1804809600 });
+        given.push({ ...asked, id: 'g1', label: action.label, approved_at: 1797033600, expires_at: 1804809600 });
       }
+      if (action.action === 'set_label') given[0].label = action.label;
+      if (action.action === 'show_email') signsIn = { grant: action.grant, email: 'ana@new.example' };
       if (action.action === 'follow_link') code = { kind: 'follow_learner', code: 'K7M2QX9PWR', expires_at: END };
     }
-    await route.fulfill(json(200, { notice: 5, waiting, given, held: [], ...(code ? { code } : {}) }));
+    await route.fulfill(json(200, { notice: 5, waiting, given, held: [], ...(code ? { code } : {}), ...(signsIn ? { signs_in_with: signsIn } : {}) }));
   });
   return actions;
 }
@@ -112,6 +116,30 @@ test('a request waits first on My learners and is approved after reading what sh
   await requests.getByRole('button', { name: 'Approve sharing Robin with ana@example.com' }).click();
   await expect(requests).toHaveCount(0);
   expect(actions).toEqual([{ action: 'approve', request: 'r1', notice: 5 }]);
+});
+
+test('a share shows the name its guardian gave, renames it and looks up the email', async ({ page }) => {
+  const actions = await mock(page, ['guardian']);
+  await signIn(page, '/sharing');
+  const requests = page.getByRole('region', { name: '1 request waits for you' });
+  await requests.getByLabel('What do you call them?').fill('Ana, school therapist');
+  await requests.getByRole('button', { name: 'Approve sharing Robin with ana@example.com' }).click();
+  const shared = page.getByRole('region', { name: 'Shared now' });
+  await expect(shared).toContainText('Robin shares drawings with Ana, school therapist, an expert');
+  await expect(shared).not.toContainText('@');
+  await shared.getByRole('button', { name: 'Rename Ana, school therapist' }).click();
+  const field = shared.getByLabel('What do you call them?');
+  await expect(field).toHaveValue('Ana, school therapist');
+  await field.fill('Ana');
+  await shared.getByRole('button', { name: 'Save' }).click();
+  await expect(shared).toContainText('with Ana, an expert');
+  await shared.getByRole('button', { name: 'Show current email of Ana' }).click();
+  await expect(shared.getByRole('status')).toHaveText('Ana signs in with ana@new.example now.');
+  expect(actions).toEqual([
+    { action: 'approve', request: 'r1', label: 'Ana, school therapist', notice: 5 },
+    { action: 'set_label', grant: 'g1', label: 'Ana' },
+    { action: 'show_email', grant: 'g1' },
+  ]);
 });
 
 test('a guardian shares by email only after ticking that they approve', async ({ page }) => {
@@ -161,9 +189,10 @@ test('an expert makes their follow link on Learners shared with me', async ({ pa
   await goToView(page, /Learners shared with me/);
   const held = page.getByRole('region', { name: 'Shared by their guardian' });
   await expect(held).toContainText('Make your follow link');
+  await held.getByLabel('What should they call you?').fill('Ana Ruiz');
   await held.getByRole('button', { name: 'Make my follow link' }).click();
   await expect(held).toContainText('/join#code=K7M2QX9PWR');
-  expect(actions).toEqual([{ action: 'follow_link', kind: 'expert', scopes: ['progress', 'drawings'] }]);
+  expect(actions).toEqual([{ action: 'follow_link', kind: 'expert', scopes: ['progress', 'drawings'], name: 'Ana Ruiz' }]);
 });
 
 test('a share waits for the signed form: the guardian downloads it, and nothing opens yet', async ({ page }) => {

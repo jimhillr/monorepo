@@ -92,6 +92,9 @@ pub enum Route {
     /// stands, or accepting the expert agreement once appointed, answered
     /// by [`crate::asks::answer`] (sparkhill decision 0008 item 7).
     AccessRequest,
+    /// `POST` [`wire::EMAIL_PATH`]: **Show current email** on the Experts
+    /// page, admin only, answered by `server::handle_email`.
+    AccessEmail,
     /// `GET` or `POST` [`feedback::wire::PATH`]: the notes on the letters,
     /// for the admin and the experts (`tune`).
     Feedback,
@@ -202,6 +205,7 @@ impl Route {
             Route::Me
                 | Route::Access
                 | Route::AccessRequest
+                | Route::AccessEmail
                 | Route::Feedback
                 | Route::Questions
                 | Route::Tracings
@@ -226,6 +230,7 @@ impl Route {
             Route::Me
                 | Route::Access
                 | Route::AccessRequest
+                | Route::AccessEmail
                 | Route::Feedback
                 | Route::Questions
                 | Route::Tracings
@@ -248,6 +253,7 @@ impl Route {
             self,
             Route::Access
                 | Route::AccessRequest
+                | Route::AccessEmail
                 | Route::Feedback
                 | Route::Questions
                 | Route::Tracings
@@ -280,6 +286,7 @@ pub fn route(method: &str, path: &str) -> Route {
         "/api/me" if read_or_write => Route::Me,
         wire::PATH if read_or_write => Route::Access,
         wire::REQUEST_PATH if read_or_write => Route::AccessRequest,
+        wire::EMAIL_PATH if method == "POST" => Route::AccessEmail,
         feedback::wire::PATH if read_or_write => Route::Feedback,
         questions::wire::PATH if read_or_write => Route::Questions,
         tracings::wire::PATH if read_or_write => Route::Tracings,
@@ -300,6 +307,7 @@ pub fn route(method: &str, path: &str) -> Route {
         "/api/me"
         | wire::PATH
         | wire::REQUEST_PATH
+        | wire::EMAIL_PATH
         | deletion::PATH
         | feedback::wire::PATH
         | questions::wire::PATH
@@ -331,6 +339,7 @@ pub fn route(method: &str, path: &str) -> Route {
         | "/api/me"
         | wire::PATH
         | wire::REQUEST_PATH
+        | wire::EMAIL_PATH
         | feedback::wire::PATH
         | questions::wire::PATH
         | tracings::wire::PATH
@@ -399,7 +408,8 @@ pub async fn answer<S: AccessStore, D: FeedbackDb>(
         | Route::Usage
         | Route::Deletion
         | Route::DeletionChanged
-        | Route::Join => {
+        | Route::Join
+        | Route::AccessEmail => {
             return ApiResponse::error(404, "no such API route");
         }
         Route::Me
@@ -465,7 +475,8 @@ pub async fn answer<S: AccessStore, D: FeedbackDb>(
         | Route::Usage
         | Route::Deletion
         | Route::DeletionChanged
-        | Route::Join => ApiResponse::error(404, "no such API route"),
+        | Route::Join
+        | Route::AccessEmail => ApiResponse::error(404, "no such API route"),
     }
 }
 
@@ -660,6 +671,9 @@ mod tests {
         assert_eq!(route("GET", "/api/access/request"), Route::AccessRequest);
         assert_eq!(route("POST", "/api/access/request"), Route::AccessRequest);
         assert_eq!(route("PUT", "/api/access/request"), Route::WrongMethod);
+        assert_eq!(route("POST", "/api/access/email"), Route::AccessEmail);
+        assert_eq!(route("GET", "/api/access/email"), Route::WrongMethod);
+        assert!(crate::guard::signed_in(Route::AccessEmail));
         assert_eq!(route("GET", "/api/letters"), Route::NotFound);
         assert_eq!(route("GET", "/api/notes"), Route::Feedback);
         assert_eq!(route("POST", "/api/notes"), Route::Feedback);
@@ -731,7 +745,7 @@ mod tests {
 
     #[test]
     fn the_admin_is_named_by_their_role_and_sees_who_is_waiting() {
-        let access = load(ADMIN, MemoryStore::with_emails()).unwrap();
+        let access = load(ADMIN, MemoryStore::moving()).unwrap();
         run(access.ask("auth0|parent", "", "pat@example.com", NOW)).unwrap();
         let response = me_of(Ok(user("auth0|owner")), &access);
         assert_eq!(response.status, 200);
@@ -754,7 +768,7 @@ mod tests {
 
     #[test]
     fn a_signed_in_adult_nobody_appointed_holds_no_role() {
-        let access = load(ADMIN, MemoryStore::with_emails()).unwrap();
+        let access = load(ADMIN, MemoryStore::moving()).unwrap();
         let response = me_of(Ok(user("auth0|parent")), &access);
         assert_eq!(response.status, 200);
         assert!(response.body.contains(r#""roles":[]"#), "{}", response.body);
@@ -762,7 +776,7 @@ mod tests {
 
     #[test]
     fn with_no_admin_nobody_is_the_admin() {
-        let access = load("", MemoryStore::with_emails()).unwrap();
+        let access = load("", MemoryStore::moving()).unwrap();
         let response = me_of(Ok(user("auth0|owner")), &access);
         assert!(response.body.contains(r#""roles":[]"#), "{}", response.body);
     }
@@ -858,7 +872,7 @@ mod tests {
 
     #[test]
     fn asking_without_a_verified_email_records_nothing() {
-        let access = load(ADMIN, MemoryStore::with_emails()).unwrap();
+        let access = load(ADMIN, MemoryStore::moving()).unwrap();
         let db = Sqlite::new();
         let asked = run(answer(
             call(
@@ -877,7 +891,7 @@ mod tests {
 
     #[test]
     fn someone_asks_with_their_verified_email_and_the_admin_approves() {
-        let access = load(ADMIN, MemoryStore::with_emails()).unwrap();
+        let access = load(ADMIN, MemoryStore::moving()).unwrap();
         let db = Sqlite::new();
         let pat = || Ok(with_email("auth0|parent", "pat@example.com"));
         let on_db = |c: Call<'_>, who: Result<User, Rejection>| {
@@ -1206,6 +1220,7 @@ mod tests {
             "/api/me",
             "/api/access",
             "/api/access/request",
+            "/api/access/email",
             "/api/questions",
             "/api/notes",
             "/api/tracings",

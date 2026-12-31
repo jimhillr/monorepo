@@ -227,7 +227,7 @@ pub async fn warn<D: Db>(db: &D, now: u64) -> Result<usize, Error> {
         let about = About {
             notice: Notice::Unopened,
             learner: "",
-            email: "",
+            who: "",
             until: keep_until(row.opened(), now),
         };
         db.write(&[mail::queue_to(&row.sub, "", about, now)])

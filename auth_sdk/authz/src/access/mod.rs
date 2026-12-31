@@ -47,7 +47,7 @@ pub use d1::D1Store;
 pub use ended::{ACCESS_LOG, FLAGS_LOG, HISTORY_SECS};
 pub use error::{AccessError, StoreError};
 pub use memory::MemoryStore;
-pub use names::{MAX_NAME, Names};
+pub use names::{MAX_NAME, Names, name};
 pub use service::Access;
 pub use sql::Sql;
 pub use sql_admins::{BREAK_GLASS_REASON, EVERY_ADMIN};
@@ -80,7 +80,7 @@ pub struct Appointment {
     #[serde(default)]
     pub label: Option<String>,
     /// Always `None`, except in an app whose tables still keep emails
-    /// ([`Names::Emails`]).
+    /// ([`Names::Emails`], [`Names::Moving`]).
     #[serde(default)]
     pub email: Option<String>,
     /// The admin's `sub`.

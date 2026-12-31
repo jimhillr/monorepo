@@ -10,17 +10,20 @@ use super::{Request, SHARING_OFF};
 use crate::api::{ApiResponse, Call};
 use crate::feedback::store::FeedbackDb as Db;
 use crate::guardians::consent::Consent;
+use crate::lookup::Lookup;
 
 /// `GET` or `POST` [`super::wire::GRANTS_PATH`]: a 503 while either
 /// switch is off, whoever asks, then the token's rejection, then the
 /// grants page. `on` is both switches; `random` 32 bytes from
 /// `crypto.getRandomValues`.
-pub async fn answer_grants<S: AccessStore, D: Db>(
+#[allow(clippy::too_many_arguments)] // Each is one thing the Worker opened.
+pub async fn answer_grants<S: AccessStore, D: Db, L: Lookup>(
     call: Call<'_>,
     user: Result<User, Rejection>,
     access: Option<&Access<S>>,
     consent: Option<&Consent>,
     db: Option<&D>,
+    lookup: &L,
     on: bool,
     random: &[u8; 32],
 ) -> ApiResponse {
@@ -42,5 +45,5 @@ pub async fn answer_grants<S: AccessStore, D: Db>(
         now: call.now,
         random,
     };
-    super::handle(access, db, consent, request).await
+    super::handle(access, db, lookup, consent, request).await
 }

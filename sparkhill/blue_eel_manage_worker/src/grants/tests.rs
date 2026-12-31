@@ -11,6 +11,7 @@ use crate::feedback::tests::{Counted, Sqlite};
 use crate::guardians::consent::{Consent, Notice};
 use crate::guardians::wire::{DataPage, GuardianPage, Invitation, InvitationKind};
 use crate::guardians::{self, join};
+use crate::lookup::tests::Accounts;
 use crate::sessions;
 
 const PAT: &str = "auth0|pat";
@@ -111,6 +112,7 @@ fn post_at(
     let answer = run(handle(
         access,
         db,
+        &Accounts::default(),
         &consent(),
         Request {
             sub,
@@ -146,6 +148,7 @@ fn get(access: &Access<MemoryStore>, db: &Sqlite, sub: &str, now: u64) -> Grants
     let answer = run(handle(
         access,
         db,
+        &Accounts::default(),
         &consent(),
         Request {
             sub,
@@ -164,6 +167,7 @@ fn share(learner: &str) -> GrantsAction {
     GrantsAction::Share {
         learner: learner.into(),
         email: ANA.into(),
+        label: String::new(),
         scopes: vec![Scope::Drawings, Scope::Progress],
         notice: notice(),
     }
@@ -207,7 +211,10 @@ fn consent_level(db: &Sqlite, learner: &str) -> i64 {
 fn the_committed_migration_is_the_tables() {
     assert_eq!(
         include_str!("../../migrations/0009_blue_eel_grants.sql"),
-        tables::migration().unwrap(),
+        tables::migration()
+            .unwrap()
+            .replace("  label TEXT,\n", "")
+            .replace("  name TEXT,\n", ""),
         "regenerate migrations/0009_blue_eel_grants.sql from grants::tables::migration()"
     );
     assert_eq!(
@@ -394,6 +401,7 @@ fn nothing_is_shared_without_consent_or_the_current_notice() {
     let refused = run(handle(
         &access,
         &db,
+        &Accounts::default(),
         &closed,
         Request {
             sub: PAT,
@@ -409,6 +417,7 @@ fn nothing_is_shared_without_consent_or_the_current_notice() {
     let stale = GrantsAction::Share {
         learner: robin.clone(),
         email: ANA.into(),
+        label: String::new(),
         scopes: vec![Scope::Progress],
         notice: notice() - 1,
     };
@@ -505,6 +514,7 @@ fn only_an_appointed_expert_past_the_agreement_receives_and_never_the_admin() {
         let action = GrantsAction::Share {
             learner: robin.clone(),
             email: email.into(),
+            label: String::new(),
             scopes: vec![Scope::Progress],
             notice: notice(),
         };
@@ -514,6 +524,7 @@ fn only_an_appointed_expert_past_the_agreement_receives_and_never_the_admin() {
     let programs = GrantsAction::Share {
         learner: robin.clone(),
         email: ANA.into(),
+        label: String::new(),
         scopes: vec![Scope::Programs],
         notice: notice(),
     };
@@ -522,6 +533,7 @@ fn only_an_appointed_expert_past_the_agreement_receives_and_never_the_admin() {
     assert_eq!(post(&access, &db, SAM, &share(&robin)).0, 404);
     // The admin makes no follow link.
     let follow = GrantsAction::FollowLink {
+        name: String::new(),
         kind: Kind::Expert,
         scopes: vec![Scope::Progress],
     };
@@ -535,6 +547,7 @@ fn an_expert_follow_link_is_approved_once_by_a_guardian_on_join() {
     let access = access(&db);
     let robin = learner(&db, PAT, "Robin", 3);
     let follow = GrantsAction::FollowLink {
+        name: String::new(),
         kind: Kind::Expert,
         scopes: vec![Scope::Progress],
     };
@@ -550,6 +563,7 @@ fn an_expert_follow_link_is_approved_once_by_a_guardian_on_join() {
     assert_eq!(invitation.expires_at, NOW + REQUEST_SECONDS);
     assert!(!preview.body.contains('@') && !preview.body.contains("auth0"));
     let accept = GrantsAction::AcceptFollow {
+        label: String::new(),
         code: code.code.clone(),
         learner: robin.clone(),
         notice: notice(),
@@ -566,6 +580,7 @@ fn an_expert_follow_link_is_approved_once_by_a_guardian_on_join() {
     // After 14 days an unused link opens nothing.
     let (_, body) = post_at(&access, &db, EXPERT, &follow, NOW + 1);
     let late = GrantsAction::AcceptFollow {
+        label: String::new(),
         code: page(&body).code.unwrap().code,
         learner: robin,
         notice: notice(),
@@ -592,6 +607,7 @@ fn an_educator_accepts_a_guardians_share_link_until_the_school_year_ends() {
     let code = page(&body).code.unwrap();
     assert_eq!(code.kind, InvitationKind::ShareLearner);
     let accept = GrantsAction::AcceptShare {
+        name: String::new(),
         code: code.code.clone(),
     };
     // Someone who didn't confirm they teach can't take it.
@@ -671,6 +687,7 @@ fn the_share_panel_asks_during_a_session_and_the_guardian_answers() {
     let (_, body) = post_at(&access, &db, PAT, &ask, NOW + 1);
     let request = page(&body).waiting[0].id.clone();
     let approve = GrantsAction::Approve {
+        label: String::new(),
         request,
         notice: notice(),
     };
@@ -731,7 +748,7 @@ fn a_learner_is_shared_with_at_most_five_people() {
     let robin = learner(&db, PAT, "Robin", 3);
     for n in 0..5 {
         db.batch(&format!(
-            "INSERT INTO blue_eel_access_grants VALUES ('g{n}', '{robin}', 'auth0|t{n}', 't{n}@example.com', 'educator', 'progress', '{PAT}', {NOW}, {}, 5);",
+            "INSERT INTO blue_eel_access_grants (grant_id, learner_id, grantee_sub, email, kind, scopes, approved_by, approved_at, expires_at, notice) VALUES ('g{n}', '{robin}', 'auth0|t{n}', 't{n}@example.com', 'educator', 'progress', '{PAT}', {NOW}, {}, 5);",
             NOW + DAY
         ));
     }
@@ -790,7 +807,15 @@ fn leaving_or_deleting_an_account_takes_its_grants() {
     let (_, body) = post(&access, &db, SAM, &link);
     let code = page(&body).code.unwrap().code;
     confirm(&db, TEA, "educator");
-    let (_, body) = post(&access, &db, TEA, &GrantsAction::AcceptShare { code });
+    let (_, body) = post(
+        &access,
+        &db,
+        TEA,
+        &GrantsAction::AcceptShare {
+            name: String::new(),
+            code,
+        },
+    );
     let waiting = page(&body).held[0].id.clone();
     assert_eq!(post(&access, &db, TEA, &confirm_form(&waiting)).0, 200);
     assert_eq!(db.count("blue_eel_access_grants"), 1);
@@ -832,9 +857,9 @@ fn a_restore_replays_ended_grants_and_declined_requests() {
     assert_eq!(guardian_post(&db, PAT, &delete, 1).0, 200);
     // The restore brings both grants back, and a declined request.
     db.batch(&format!(
-        "INSERT INTO blue_eel_access_grants VALUES ('{grant}', '{robin}', '{EXPERT}', '{ANA}', 'expert', 'progress', '{PAT}', {NOW}, {}, 5);
-         INSERT INTO blue_eel_access_grants VALUES ('{kit_grant}', '{kit}', '{EXPERT}', '{ANA}', 'expert', 'progress', '{PAT}', {NOW}, {}, 5);
-         INSERT INTO blue_eel_grant_requests VALUES ('r1', 'ask', '{robin}', '{EXPERT}', '{ANA}', 'expert', 'progress', '{PAT}', {NOW}, {});
+        "INSERT INTO blue_eel_access_grants (grant_id, learner_id, grantee_sub, email, kind, scopes, approved_by, approved_at, expires_at, notice) VALUES ('{grant}', '{robin}', '{EXPERT}', '{ANA}', 'expert', 'progress', '{PAT}', {NOW}, {}, 5);
+         INSERT INTO blue_eel_access_grants (grant_id, learner_id, grantee_sub, email, kind, scopes, approved_by, approved_at, expires_at, notice) VALUES ('{kit_grant}', '{kit}', '{EXPERT}', '{ANA}', 'expert', 'progress', '{PAT}', {NOW}, {}, 5);
+         INSERT INTO blue_eel_grant_requests (request_id, via, learner_id, grantee_sub, email, kind, scopes, asked_by, made_at, expires_at) VALUES ('r1', 'ask', '{robin}', '{EXPERT}', '{ANA}', 'expert', 'progress', '{PAT}', {NOW}, {});
          INSERT INTO blue_eel_learner_history VALUES ('h1', {NOW}, '{robin}', '{PAT}', 'grant_declined', 'r1');
          INSERT INTO blue_eel_consent_forms VALUES ('{grant}', '{robin}', '{EXPERT}', '{PAT}', 'signed-form', {NOW}, 'application/pdf', 3, 'x', 'k', 'f');
          INSERT INTO blue_eel_consent_forms VALUES ('{kit_grant}', '{kit}', '{EXPERT}', '{PAT}', 'signed-form', {NOW}, 'application/pdf', 3, 'x', 'k', 'f');",
@@ -880,6 +905,7 @@ fn while_off_the_route_answers_503_and_needs_a_verified_email() {
         Some(&access),
         Some(&committed),
         Some(&db),
+        &Accounts::default(),
         false,
         &[1; 32],
     ));
@@ -894,6 +920,7 @@ fn while_off_the_route_answers_503_and_needs_a_verified_email() {
         Some(&access),
         Some(&committed),
         Some(&db),
+        &Accounts::default(),
         true,
         &[1; 32],
     ));
@@ -904,6 +931,7 @@ fn while_off_the_route_answers_503_and_needs_a_verified_email() {
         Some(&access),
         Some(&committed),
         Some(&db),
+        &Accounts::default(),
         true,
         &[1; 32],
     ));
@@ -920,9 +948,10 @@ fn the_grants_wire_file_is_what_the_worker_reads_and_writes() {
         page: GrantsPage,
     }
     let wire: Wire = serde_json::from_str(include_str!("../../tests/grants-wire.json")).unwrap();
-    assert_eq!(wire.actions.len(), 12);
+    assert_eq!(wire.actions.len(), 14);
     assert_eq!(wire.page.notice, notice());
     assert_eq!(wire.page.held[0].kind, Kind::Educator);
 }
 
+mod names;
 mod practice;

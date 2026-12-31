@@ -38,6 +38,7 @@ pub mod guard;
 pub mod guardians;
 pub mod health;
 pub mod help_desk;
+pub mod lookup;
 pub mod persona;
 pub mod programs;
 pub mod progress;
@@ -59,10 +60,12 @@ mod rpc;
 mod worker_glue {
     use crate::account as account_route;
     use crate::guardians::{consent::Consent, route as guardian};
+    use crate::lookup::{Lookup, Why};
     use crate::{
         access, agent, api, closing, flags, grants, guard, guardians, health, help_desk, persona,
         programs, retention, sessions, status, usage, waiting,
     };
+    use auth_sdk_access_ui::server as access_ui;
     use auth_sdk_account::product as account;
     use auth_sdk_authz::access::{Access, AccessError, D1Store};
     use auth_sdk_authz::flags::D1FlagStore;
@@ -203,6 +206,7 @@ mod worker_glue {
             Route::Personas => personas_call(req, env, method).await,
             Route::ProductHealth => health_call(&req, env).await,
             Route::Usage => usage_call(&req, env).await,
+            Route::AccessEmail => access_email_call(req, env, method).await,
             Route::ExpertSummary => summary_call(env, ip).await,
             Route::AgentAdmin | Route::AgentAsk | Route::AgentRead => {
                 agent_call(req, env, route).await
@@ -373,7 +377,7 @@ mod worker_glue {
             worker::console_log!("guardian mail: no send_email binding");
             return;
         };
-        match retention::mail::drain(&db, &CloudflareMail(binding), now).await {
+        match retention::mail::drain(&db, &CloudflareMail(binding), &account(&env), now).await {
             Ok(drained) => worker::console_log!("guardian mail: {drained:?}"),
             Err(e) => worker::console_log!("guardian mail stopped: {e}"),
         }
@@ -407,14 +411,8 @@ mod worker_glue {
                 );
             }
         }
-        let (Ok(service), Some(db), Some(random)) =
-            (env.service("ACCOUNT"), open_db(env), random())
-        else {
+        let (Some(account), Some(db), Some(random)) = (account(env), open_db(env), random()) else {
             return respond(try_again(), &headers);
-        };
-        let account = account::Account {
-            service,
-            product: closing::PRODUCT.to_owned(),
         };
         let record_id = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(random);
         let now = worker::Date::now().as_millis() / 1000;
@@ -870,6 +868,7 @@ mod worker_glue {
             access.as_ref(),
             consent.as_ref(),
             db.as_ref(),
+            &account(env),
             on,
             &random,
         )
@@ -943,6 +942,51 @@ mod worker_glue {
         let report = env.var(health::VAR).map_or_default(|v| v.to_string());
         let now = worker::Date::now().as_millis() / 1000;
         respond(health::answer(&report, now), &headers)
+    }
+
+    /// **Show current email** on the Experts page: the admin asks which
+    /// email one person there signs in with now, and nothing keeps it
+    /// (standards decision 0056). From Blue Eel, with the CORS headers.
+    async fn access_email_call(mut req: Request, env: &Env, method: &str) -> Result<Response> {
+        let headers = Headers::new();
+        if !same_origin(&req)
+            && let Some(refused) = cors(&req, env, &headers)?
+        {
+            return Ok(refused);
+        }
+        let user = match check(&req, env).await {
+            Ok(user) => user,
+            Err(rejection) => {
+                worker::console_log!("refused a current email: {}", rejection.reason());
+                return respond(api::ApiResponse::refused(rejection), &headers);
+            }
+        };
+        let now = worker::Date::now().as_millis() / 1000;
+        let acting = persona::acting(flag_store(env).as_ref(), user, now).await;
+        if let Some(words) = persona::refusal(&acting, api::Route::AccessEmail, method, "") {
+            return respond(api::ApiResponse::error(403, words), &headers);
+        }
+        let Some(access) = load(env).await else {
+            return respond(api::ApiResponse::error(503, api::UNREADABLE), &headers);
+        };
+        let body = req.text().await.unwrap_or_default();
+        let account = account(env);
+        let find = async |sub: &str| account.email_of(sub, Why::Check).await;
+        let reply = access_ui::handle_email(&access, &acting.real.sub, method, &body, find).await;
+        respond(reply.into(), &headers)
+    }
+
+    /// The account service, which owns deletion and knows everyone's email
+    /// now ([`crate::lookup`]); `None` without its binding.
+    fn account(env: &Env) -> Option<account::Account> {
+        let service = env
+            .service("ACCOUNT")
+            .inspect_err(|e| worker::console_log!("no account service: {e}"))
+            .ok()?;
+        Some(account::Account {
+            service,
+            product: closing::PRODUCT.to_owned(),
+        })
     }
 
     /// How much Blue Eel is used ([`usage`]), for the admin's **Usage**
@@ -1266,7 +1310,7 @@ mod worker_glue {
         let store = env
             .d1("DB")
             .ok()
-            .and_then(|db| D1Store::with_emails(db, access::TENANT).ok())
+            .and_then(|db| D1Store::moving(db, access::TENANT).ok())
             .map(D1Store::ending);
         let Some(store) = store else {
             worker::console_log!("the DB binding is missing");

@@ -14,7 +14,7 @@
 use super::send;
 use crate::Route;
 use crate::account::Role;
-use crate::components::grants::SharingKeeps;
+use crate::components::grants::{CallThem, CallYou, FAMILY_SEES, SharingKeeps};
 use crate::components::learner_session::SessionState;
 use crate::components::my_learners::GuardianPanel;
 use crate::grants;
@@ -46,6 +46,7 @@ pub fn Approve(token: String, code: String) -> Element {
     let mut declined = use_signal(|| false);
     let mut picked = use_signal(String::new);
     let mut agreed = use_signal(|| false);
+    let label = use_signal(String::new);
     let loading = token.clone();
     use_future(move || {
         let token = loading.clone();
@@ -111,6 +112,7 @@ pub fn Approve(token: String, code: String) -> Element {
                 } else if let Some(l) = page.learners.first() {
                     p { class: "eel-plain", "For {l.nickname}." }
                 }
+                CallThem { label, hint: "Leave it empty to use the name they gave. Blue Eel shows it instead of their email, and you can change it under Sharing." }
                 SharingKeeps { items: page.notice_items.clone() }
                 label { class: "eel-check",
                     input {
@@ -128,8 +130,12 @@ pub fn Approve(token: String, code: String) -> Element {
                         disabled: busy() || !agreed() || picked().is_empty(),
                         onclick: move |_| {
                             let token = token.clone();
-                            let (code, learner, notice) = (code.clone(), picked(), page.notice);
-                            let action = GrantsAction::AcceptFollow { code, learner, notice };
+                            let action = GrantsAction::AcceptFollow {
+                                code: code.clone(),
+                                learner: picked(),
+                                label: label().trim().to_owned(),
+                                notice: page.notice,
+                            };
                             spawn(async move {
                                 busy.set(true);
                                 error.set(None);
@@ -188,12 +194,16 @@ pub fn AcceptShare(token: String, code: String) -> Element {
     let mut error = use_signal(|| None::<String>);
     let mut busy = use_signal(|| false);
     let mut declined = use_signal(|| false);
+    let name = use_signal(String::new);
     if declined() {
         return rsx! { Declined {} };
     }
     let accept = move |_| {
         let token = token.clone();
-        let action = GrantsAction::AcceptShare { code: code.clone() };
+        let action = GrantsAction::AcceptShare {
+            code: code.clone(),
+            name: name().trim().to_owned(),
+        };
         spawn(async move {
             busy.set(true);
             error.set(None);
@@ -214,6 +224,7 @@ pub fn AcceptShare(token: String, code: String) -> Element {
             p { role: "alert", class: "eel-failed", "{words}" }
         }
         p { class: "eel-note", "Only Blue Eel's experts, and adults who confirmed they teach, can accept." }
+        CallYou { name, sees: FAMILY_SEES }
         div { class: "eel-row eel-gap-12",
             button { r#type: "button", class: "eel-button eel-button-2", disabled: busy(), onclick: accept, "Accept" }
             button {

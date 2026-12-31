@@ -9,6 +9,10 @@
 //! and the requests waiting first on My learners, the follow and share
 //! links accepted on `/join`, and the expert's follow link and held
 //! grants on Learners shared with me.
+//!
+//! A page names an expert or educator by the label a guardian gave them,
+//! which starts from the name they typed; their email is looked up when a
+//! guardian asks (standards decision 0056).
 
 pub mod consent_form;
 pub mod wire;
@@ -38,6 +42,13 @@ pub const fn kind_word(kind: Kind) -> &'static str {
         Kind::Expert => "expert",
         Kind::Educator => "educator",
     }
+}
+
+/// What a page calls someone: their `label`, or their `email` for a share
+/// from before labels.
+#[must_use]
+pub fn called<'a>(label: Option<&'a str>, email: &'a str) -> &'a str {
+    label.filter(|l| !l.is_empty()).unwrap_or(email)
 }
 
 /// What one scope shares, in plain words, as the learner notice says it.

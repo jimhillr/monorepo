@@ -76,7 +76,7 @@ shed = "Limited to a few requests a minute; past that, Blue Eel says it is busy 
 [[feature]]
 name = "The admin's People and access, Flags and Personas"
 class = "standard"
-routes = ["/api/access", "/api/flags", "/api/personas"]
+routes = ["/api/access", "/api/access/email", "/api/flags", "/api/personas"]
 conserve = "Nothing changes."
 shed = "Limited to a few requests a minute; past that, the page says when to try again."
 

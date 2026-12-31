@@ -6,6 +6,7 @@ use super::mail::{About, Drained, Mail, Notice, OutboxRow, Sender, compose, drai
 use super::*;
 use crate::access::tests::{NOW, run};
 use crate::feedback::tests::Sqlite;
+use crate::lookup::tests::Accounts;
 
 const PAT: &str = "auth0|pat";
 const SAM: &str = "auth0|sam";
@@ -37,7 +38,7 @@ fn family(pat_seen: u64) -> Sqlite {
 
 fn grant(db: &Sqlite, id: &str, learner: &str, expires_at: u64) {
     db.batch(&format!(
-        "INSERT INTO blue_eel_access_grants VALUES ('{id}', '{learner}', 'auth0|ed',
+        "INSERT INTO blue_eel_access_grants (grant_id, learner_id, grantee_sub, email, kind, scopes, approved_by, approved_at, expires_at, notice) VALUES ('{id}', '{learner}', 'auth0|ed',
            'ed@example.com', 'expert', 'progress', '{PAT}', {a}, {expires_at}, 9);
          INSERT INTO blue_eel_consent_forms VALUES ('{id}', '{learner}', 'auth0|ed', '{PAT}',
            'signed_form', {a}, 'application/pdf', 10, 'aa', 1, 'Zg==');",
@@ -47,7 +48,7 @@ fn grant(db: &Sqlite, id: &str, learner: &str, expires_at: u64) {
 
 fn request(db: &Sqlite, id: &str, expires_at: u64) {
     db.batch(&format!(
-        "INSERT INTO blue_eel_grant_requests VALUES ('{id}', 'ask', '{ROBIN}', 'auth0|ed',
+        "INSERT INTO blue_eel_grant_requests (request_id, via, learner_id, grantee_sub, email, kind, scopes, asked_by, made_at, expires_at) VALUES ('{id}', 'ask', '{ROBIN}', 'auth0|ed',
            'ed@example.com', 'expert', 'progress', '{PAT}', {m}, {expires_at})",
         m = expires_at - 14 * DAY
     ));
@@ -270,7 +271,12 @@ fn a_warning_from_the_rule_before_this_one_is_never_sent() {
          VALUES ('old', '{PAT}', 'inactive', '', '', '', {NOW}, {NOW})"
     ));
     let sender = Outbox::default();
-    assert_eq!(run(drain(&db, &sender, NOW)).unwrap().dropped, 1);
+    assert_eq!(
+        run(drain(&db, &sender, &Accounts::default(), NOW))
+            .unwrap()
+            .dropped,
+        1
+    );
     assert!(sender.0.borrow().is_empty());
 }
 
@@ -296,7 +302,7 @@ fn notices_skip_the_guardian_who_acted() {
     let about = About {
         notice: Notice::Ended,
         learner: ROBIN,
-        email: "ed@example.com",
+        who: "ed@example.com",
         until: 0,
     };
     let writes = run(mail::queue_for_guardians(&db, PAT, about, NOW)).unwrap();
@@ -323,7 +329,7 @@ fn waiting_mail_is_sent_within_the_daily_cap() {
     let about = About {
         notice: Notice::Requested,
         learner: ROBIN,
-        email: "ed@example.com",
+        who: "ed@example.com",
         until: 0,
     };
     for i in 0..30 {
@@ -332,16 +338,16 @@ fn waiting_mail_is_sent_within_the_daily_cap() {
     }
     assert_eq!(db.count("blue_eel_mail_outbox"), 60);
     let sender = Outbox::default();
-    let first = run(drain(&db, &sender, NOW + DAY)).unwrap();
+    let first = run(drain(&db, &sender, &Accounts::default(), NOW + DAY)).unwrap();
     assert_eq!(first.sent, usize::try_from(mail::PER_RUN).unwrap());
     let sent = sender.0.borrow();
     assert!(sent.iter().all(Mail::names_robin));
     drop(sent);
-    run(drain(&db, &sender, NOW + DAY)).unwrap();
-    run(drain(&db, &sender, NOW + DAY)).unwrap();
+    run(drain(&db, &sender, &Accounts::default(), NOW + DAY)).unwrap();
+    run(drain(&db, &sender, &Accounts::default(), NOW + DAY)).unwrap();
     // 60 a day, then nothing until tomorrow.
     assert_eq!(
-        run(drain(&db, &sender, NOW + DAY)).unwrap(),
+        run(drain(&db, &sender, &Accounts::default(), NOW + DAY)).unwrap(),
         Drained::default()
     );
     assert_eq!(db.count("blue_eel_mail_outbox"), 0);
@@ -357,13 +363,20 @@ fn mail_with_no_address_is_dropped_and_a_refused_send_waits() {
     let about = About {
         notice: Notice::Shared,
         learner: ROBIN,
-        email: "ed@example.com",
+        who: "ed@example.com",
         until: NOW + 90 * DAY,
     };
     let writes = run(mail::queue_for_guardians(&db, "", about, NOW)).unwrap();
     run(crate::feedback::store::FeedbackDb::write(&db, &writes)).unwrap();
     let refusing = Outbox(RefCell::default(), true);
-    let drained = run(drain(&db, &refusing, NOW)).unwrap();
+    // Nobody can say where Pat's goes yet, so it waits; Sam's kept email is
+    // used, and the send refuses it.
+    let drained = run(drain(&db, &refusing, &Accounts::default(), NOW)).unwrap();
+    assert_eq!((drained.waiting, drained.failed), (1, 1));
+    assert_eq!(db.count("blue_eel_mail_outbox"), 2);
+    // Pat has no email now; Sam does.
+    let accounts = Accounts::with(&[(SAM, "sam@new.example")]);
+    let drained = run(drain(&db, &refusing, &accounts, NOW)).unwrap();
     assert_eq!((drained.sent, drained.dropped, drained.failed), (0, 1, 1));
     assert_eq!(db.count("blue_eel_mail_outbox"), 1);
     // Unsent mail goes after 7 days.
@@ -403,4 +416,32 @@ impl Mail {
     fn names_robin(&self) -> bool {
         self.text.contains("Robin") && self.to.ends_with("@example.com")
     }
+}
+
+/// Standards decision 0056, item 5: a notice goes to the email the guardian
+/// has now, and never to a kept one the account service says is nobody's.
+#[test]
+fn a_notice_goes_to_the_email_the_guardian_has_now() {
+    let db = family(DAY);
+    let about = |who| About {
+        notice: Notice::Ended,
+        learner: ROBIN,
+        who,
+        until: 0,
+    };
+    for who in ["Ms. Rivera", "Mr. Okafor"] {
+        let writes = run(mail::queue_for_guardians(&db, "", about(who), NOW)).unwrap();
+        run(crate::feedback::store::FeedbackDb::write(&db, &writes)).unwrap();
+    }
+    let sender = Outbox::default();
+    let accounts = Accounts::with(&[(PAT, "pat@new.example")]);
+    let drained = run(drain(&db, &sender, &accounts, NOW)).unwrap();
+    assert_eq!((drained.sent, drained.dropped), (2, 2));
+    let sent = sender.0.borrow();
+    assert!(sent.iter().all(|mail| mail.to == "pat@new.example"));
+    assert!(sent.iter().any(|mail| mail.text.contains("Ms. Rivera")));
+    // Each guardian is looked up once a run.
+    let mut asked = accounts.asked.borrow().clone();
+    asked.sort_unstable();
+    assert_eq!(asked, [PAT, SAM]);
 }

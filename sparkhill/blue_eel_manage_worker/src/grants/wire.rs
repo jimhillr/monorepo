@@ -69,6 +69,9 @@ pub enum GrantsAction {
     Share {
         learner: String,
         email: String,
+        /// What the guardian calls them; may be empty.
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        label: String,
         scopes: Vec<Scope>,
         notice: u32,
     },
@@ -81,13 +84,27 @@ pub enum GrantsAction {
         notice: u32,
     },
     /// An expert or educator makes a follow link to hand to a family.
-    FollowLink { kind: Kind, scopes: Vec<Scope> },
+    FollowLink {
+        kind: Kind,
+        scopes: Vec<Scope>,
+        /// "What should they call you?"; may be empty.
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        name: String,
+    },
     /// The expert or educator accepts a guardian's share link.
-    AcceptShare { code: String },
+    AcceptShare {
+        code: String,
+        /// "What should they call you?"; may be empty.
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        name: String,
+    },
     /// A guardian approves a follow link for one of their learners.
     AcceptFollow {
         code: String,
         learner: String,
+        /// What the guardian calls them; empty for the name they gave.
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        label: String,
         notice: u32,
     },
     /// Blue Eel's Share panel, during the guardian's learner session:
@@ -98,7 +115,19 @@ pub enum GrantsAction {
         scopes: Vec<Scope>,
     },
     /// A guardian approves a waiting request.
-    Approve { request: String, notice: u32 },
+    Approve {
+        request: String,
+        /// What the guardian calls them; may be empty.
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        label: String,
+        notice: u32,
+    },
+    /// A guardian calls whoever holds a live grant `label` from now on;
+    /// empty for nothing.
+    SetLabel { grant: String, label: String },
+    /// A guardian asks which email whoever holds a live grant signs in
+    /// with now ([`GrantsPage::signs_in_with`]).
+    ShowEmail { grant: String },
     /// A guardian declines a waiting request.
     Decline { request: String },
     /// A guardian renews a grant for another term from now.
@@ -139,6 +168,18 @@ pub struct GrantsPage {
     /// drawings with `drawings`, from when it went live.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub practice: Option<crate::progress::Practice>,
+    /// The email [`GrantsAction::ShowEmail`] looked up, shown once.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub signs_in_with: Option<SignsInWith>,
+}
+
+/// The email somebody signs in with now, looked up for one answer.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SignsInWith {
+    /// The grant they hold.
+    pub grant: String,
+    /// `None` when they have no confirmed email.
+    pub email: Option<String>,
 }
 
 /// A request a guardian answers.
@@ -160,6 +201,11 @@ pub struct Given {
     pub id: String,
     pub learner: String,
     pub nickname: String,
+    /// What a guardian calls them, or the name they gave.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+    /// Shown only without a label. Still sent with one, for a Blue Eel from
+    /// before labels (`sparkhill/issues/blue-eel-emails-2-stop.md`).
     pub email: String,
     pub kind: Kind,
     pub scopes: Vec<Scope>,

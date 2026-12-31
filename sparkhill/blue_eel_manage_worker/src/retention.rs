@@ -41,6 +41,7 @@ use product_db::{Delete, Insert, Op, Order, Select, Write};
 use serde::Deserialize;
 
 use crate::feedback::store::FeedbackDb as Db;
+use crate::grants::called;
 use crate::grants::tables::{FORMS, GRANTS, REQUESTS};
 use crate::guardians::tables::{CODES, HISTORY};
 use crate::guardians::{adult_of, at, history, seconds};
@@ -117,6 +118,7 @@ struct Expiring {
 struct GrantEnd {
     grant_id: String,
     learner_id: String,
+    label: Option<String>,
     email: String,
     expires_at: i64,
 }
@@ -167,9 +169,9 @@ pub async fn seen<D: Db>(db: &D, sub: &str, email: Option<&str>, now: u64) {
 }
 
 /// Records that the adult `sub` signed in, with the email Auth0 verified,
-/// once each UTC day unless the email changed, so a count of the adults
-/// seen in 30 days is exact ([`crate::usage::adults`]), or they had been
-/// warned that their account will be deleted ([`unopened`]).
+/// once each UTC day, so a count of the adults seen in 30 days is exact
+/// ([`crate::usage::adults`]), and again if the email changed or they had
+/// been warned that their account will be deleted ([`unopened`]).
 /// `/api/me`, which Blue Eel asks after every sign-in, calls it too, so a
 /// sign-in counts whichever page it opens.
 ///
@@ -445,7 +447,7 @@ async fn reminders<D: Db>(db: &D, now: u64) -> Result<usize, product_db::Error> 
     let rows: Vec<GrantEnd> = db
         .all(
             &Select::all(&GRANTS)
-                .columns(&["grant_id", "learner_id", "email", "expires_at"])
+                .columns(&["grant_id", "learner_id", "label", "email", "expires_at"])
                 .filter("expires_at", Op::Gt, at(now))
                 .filter("expires_at", Op::Le, at(now + REMIND_BEFORE))
                 .order_by("expires_at", Order::Asc)
@@ -471,7 +473,7 @@ async fn reminders<D: Db>(db: &D, now: u64) -> Result<usize, product_db::Error> 
         let about = About {
             notice: Notice::Ending,
             learner: &row.learner_id,
-            email: &row.email,
+            who: called(row.label.as_deref(), &row.email),
             until: seconds(row.expires_at),
         };
         let mut writes = queue_for_guardians(db, "", about, now).await?;

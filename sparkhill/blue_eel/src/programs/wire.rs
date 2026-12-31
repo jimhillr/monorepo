@@ -62,7 +62,10 @@ pub struct ProgramLearner {
 /// learner's guardian sees it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EducatorProgram {
-    /// The email of the educator the share is with.
+    /// What a guardian calls the educator the share is with.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+    /// Their email, shown only without a label.
     pub email: String,
     pub program: Program,
 }

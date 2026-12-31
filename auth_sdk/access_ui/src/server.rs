@@ -15,7 +15,8 @@
 use auth_sdk_authz::access::{Access, AccessError, AccessStore};
 
 use crate::wire::{
-    ADMIN_RELATION, AccessPage, Action, Ask, ErrorBody, HistoryLine, MyRequest, OwnerPage,
+    ADMIN_RELATION, AccessPage, Action, Ask, CurrentEmail, EmailAsk, ErrorBody, HistoryLine,
+    MyRequest, OwnerPage,
 };
 
 /// An answer, before the Worker turns it into a response. The body is
@@ -183,6 +184,40 @@ pub async fn handle_owner<S: AccessStore>(
     }
 }
 
+/// Answers one call to [`EMAIL_PATH`](crate::wire::EMAIL_PATH) for `actor`:
+/// the email someone with a level signs in with now. `find` looks it up by
+/// account ID (the account service's `Account::email_of`): `None` is no
+/// confirmed one. It runs only for an admin, about someone on their page,
+/// and nothing here keeps the answer.
+pub async fn handle_email<S, E>(
+    access: &Access<S>,
+    actor: &str,
+    method: &str,
+    body: &str,
+    find: impl AsyncFnOnce(&str) -> Result<Option<String>, E>,
+) -> Reply
+where
+    S: AccessStore,
+{
+    let people = match access.appointments(actor).await {
+        Ok(people) => people,
+        Err(error) => return Reply::refused(&error),
+    };
+    if method != "POST" {
+        return Reply::error(405, "use POST");
+    }
+    let Ok(ask) = serde_json::from_str::<EmailAsk>(body) else {
+        return Reply::error(400, "that isn't something this page can do");
+    };
+    if !people.iter().any(|p| p.sub == ask.sub) {
+        return Reply::error(400, "they no longer have access; reload the page");
+    }
+    match find(&ask.sub).await {
+        Ok(email) => Reply::json(200, &CurrentEmail { email }),
+        Err(_) => Reply::error(503, NO_LOOKUP),
+    }
+}
+
 /// How many people are asking for access, for the admin's notice and tab
 /// ([`people_tab`](crate::wire::people_tab),
 /// [`waiting_text`](crate::wire::waiting_text)); `None` for anyone who may
@@ -207,6 +242,9 @@ pub async fn admin_changes<S: AccessStore>(
         .await
         .unwrap_or_default()
 }
+
+/// What **Show current email** says when the lookup didn't work.
+pub const NO_LOOKUP: &str = "their email couldn't be looked up; try again in a few minutes";
 
 /// What the "no access" page says when the sign-in carried no verified
 /// email to ask with.

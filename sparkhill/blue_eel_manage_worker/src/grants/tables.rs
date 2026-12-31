@@ -1,6 +1,6 @@
 //! The tables for guardian-approved grants (sparkhill decision 0006 item
 //! 5, rights phase 3), in Blue Eel's own D1 database through
-//! `product_db`. `migrations/0009_blue_eel_grants.sql` is [`migration`],
+//! `product_db`. `migrations/0009_blue_eel_grants.sql` is [`migration`] but for `0038`'s columns,
 //! and a test keeps the two equal. Every column is named in
 //! `../docs/privacy/learner-notice.toml`, and a test keeps that true too.
 //!
@@ -8,6 +8,7 @@
 //! [`DRAWINGS`], `super::practice`), so a grant never sees what was
 //! practiced before it went live and its practice goes when it does.
 
+use product_db::requests::{Clock, OnClose};
 use product_db::{Column, Index, Kind, Table};
 
 /// One live grant: a learner shared with one expert or educator, approved
@@ -21,8 +22,10 @@ pub static GRANTS: Table = Table {
         Column::new("learner_id", Kind::Text),
         // The expert's or educator's Auth0 `sub`.
         Column::new("grantee_sub", Kind::Text),
-        // The grantee's email, as their guardian knows them: the one the
-        // guardian typed, or the verified one the grantee signed in with.
+        // The grantee's email from their request: the one the guardian
+        // typed, or the verified one the grantee signed in with. Read only
+        // when there is no label, and going in
+        // `sparkhill/issues/blue-eel-emails-2-stop.md`.
         Column::new("email", Kind::Text),
         // `expert` or `educator`.
         Column::new("kind", Kind::Text),
@@ -35,6 +38,8 @@ pub static GRANTS: Table = Table {
         Column::new("expires_at", Kind::Integer),
         // The learner notice version the guardian approved under.
         Column::new("notice", Kind::Integer),
+        // What a guardian calls the grantee (standards decision 0056).
+        Column::optional("label", Kind::Text),
     ],
     key: &["grant_id"],
     indexes: &[
@@ -52,24 +57,34 @@ pub static GRANTS: Table = Table {
 /// Requests and invitations waiting for an answer, 14 days at most:
 /// a learner session's Share panel asking (`ask`), an expert's or
 /// educator's follow link (`follow`), or a guardian's share link
-/// (`share`).
+/// (`share`), or a grant waiting for its signed form (`consent`). An open
+/// request may hold the grantee's email and name; its row is deleted when
+/// it closes, for any reason (standards/docs/account-ids.md PID-102 and
+/// PID-103), so [`product_db::requests::open`] writes it.
 pub static REQUESTS: Table = Table {
     name: "blue_eel_grant_requests",
     columns: &[
         // For a link, the SHA-256 of its code; the code is never kept.
         Column::new("request_id", Kind::Text),
-        // `ask`, `follow` or `share`.
+        // `ask`, `follow`, `share` or `consent`.
         Column::new("via", Kind::Text),
         // Empty for a follow link, until a guardian picks a learner.
         Column::new("learner_id", Kind::Text),
         // Empty for a share link, until someone accepts it.
-        Column::new("grantee_sub", Kind::Text),
-        Column::new("email", Kind::Text),
+        Column::asker("grantee_sub"),
+        // The grantee's; empty for a share link.
+        Column {
+            required: true,
+            ..Column::shared_email("email")
+        },
         Column::new("kind", Kind::Text),
         Column::new("scopes", Kind::Text),
         Column::new("asked_by", Kind::Text),
         Column::new("made_at", Kind::Integer),
-        Column::new("expires_at", Kind::Integer),
+        Column::ends_at("expires_at", OnClose::DeleteRow, Clock::Seconds),
+        // What the grantee said to call them, or once a guardian approved,
+        // what the guardian does.
+        Column::shared_name("name"),
     ],
     key: &["request_id"],
     indexes: &[Index {
@@ -182,7 +197,8 @@ pub static DRAWINGS: Table = Table {
 /// Every table this module writes.
 pub static ALL: [&Table; 5] = [&GRANTS, &REQUESTS, &FORMS, &LETTERS, &DRAWINGS];
 
-/// The migration that made the grant tables (`0009`).
+/// The migration that made the grant tables (`0009`), with the columns
+/// `0038` added.
 ///
 /// # Errors
 ///

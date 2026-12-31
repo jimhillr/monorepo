@@ -613,12 +613,23 @@ pub(crate) const WRONG_EVENT: &str = "invite_code_wrong";
 
 /// How many wrong codes `sub` typed in the last [`WRONG_CODES_WINDOW`].
 pub(crate) async fn wrong_codes<D: Db>(db: &D, sub: &str, now: u64) -> Result<usize, ApiResponse> {
+    tries(db, sub, WRONG_EVENT, now).await
+}
+
+/// How many times `sub` did `event` in the last [`WRONG_CODES_WINDOW`],
+/// about no learner.
+pub(crate) async fn tries<D: Db>(
+    db: &D,
+    sub: &str,
+    event: &str,
+    now: u64,
+) -> Result<usize, ApiResponse> {
     count(
         db,
         Select::all(&HISTORY)
             .filter("learner_id", Op::Eq, "")
             .filter("actor", Op::Eq, sub)
-            .filter("event", Op::Eq, WRONG_EVENT)
+            .filter("event", Op::Eq, event)
             .filter("at", Op::Gt, at(now.saturating_sub(WRONG_CODES_WINDOW))),
     )
     .await

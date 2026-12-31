@@ -31,6 +31,12 @@ sources = []
 notes = "Sign-in pass, the admin only: the Experts page."
 
 [[endpoint]]
+path = "/api/access/email"
+access = "site-only"
+sources = []
+notes = "Sign-in pass, the admin only: the email one person on the Experts page signs in with now (standards decision 0056)."
+
+[[endpoint]]
 path = "/api/flags"
 access = "site-only"
 sources = []

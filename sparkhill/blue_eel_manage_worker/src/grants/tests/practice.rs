@@ -152,6 +152,7 @@ fn a_grant_keeps_only_what_it_carries() {
     let access = access(&db);
     let robin = learner(&db, PAT, "Robin", 3);
     let progress_only = GrantsAction::Share {
+        label: String::new(),
         learner: robin.clone(),
         email: ANA.into(),
         scopes: vec![Scope::Progress],

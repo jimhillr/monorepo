@@ -15,6 +15,7 @@ use crate::components::learner_session::{Picture, SessionState, call};
 use crate::components::page_head::{self, PageHead};
 use crate::components::sequence_note::{SEQUENCE_NOTE, SequenceNote};
 use crate::components::sign_in_here::SignInHere;
+use crate::grants::called;
 use crate::grown_ups::{GrownUpsPart, Part};
 use crate::learner_session::{self as session, Learner, Phase, Session};
 use crate::left_out::refusal;
@@ -192,7 +193,7 @@ fn choices_of(id: &str, learners: &[ProgramLearner]) -> Vec<Choice> {
         program,
     });
     let theirs = learner.from_educators.iter().map(|e| Choice {
-        from: Some(e.email.clone()),
+        from: Some(called(e.label.as_deref(), &e.email).to_owned()),
         program: e.program.clone(),
     });
     own.into_iter().chain(theirs).collect()
@@ -203,7 +204,7 @@ fn program_line(choice: &Choice) -> String {
     let from = choice
         .from
         .as_ref()
-        .map(|email| format!(", from {email}"))
+        .map(|who| format!(", from {who}"))
         .unwrap_or_default();
     format!(
         "Their program: {}{from}. It is filled in below; change anything for today's session.",
@@ -594,7 +595,7 @@ pub fn SessionForm(token: String) -> Element {
                             for (i, choice) in several.iter().enumerate() {
                                 option { value: "{i}",
                                     "{choice.program.name}"
-                                    if let Some(email) = &choice.from { " (from {email})" }
+                                    if let Some(who) = &choice.from { " (from {who})" }
                                 }
                             }
                         }
@@ -714,13 +715,11 @@ mod tests {
         assert_eq!(level_for(&words), Level::Words);
         words.practice = vec!["B".into()];
         assert_eq!(level_for(&words), Level::Capitals);
-        // The family's own first, then each educator's, by their email.
+        // The family's own first, then each educator's, by what a guardian calls them.
         let choices = choices_of("l1", &wire.learners);
         assert_eq!(choices.len(), 2);
         assert!(program_line(&choices[0]).starts_with("Their program: Week 1. "));
-        assert!(
-            program_line(&choices[1]).starts_with("Their program: Vowels, from tea@example.com. ")
-        );
+        assert!(program_line(&choices[1]).starts_with("Their program: Vowels, from Ms. Rivera. "));
         assert!(choices_of("l2", &wire.learners).is_empty());
     }
 

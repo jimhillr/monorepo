@@ -168,6 +168,7 @@ impl Sqlite {
             include_str!("../../migrations/0031_blue_eel_no_inactivity_warning.sql"),
             include_str!("../../migrations/0035_blue_eel_forget_turned_away.sql"),
             include_str!("../../migrations/0037_blue_eel_admin_in_app.sql"),
+            include_str!("../../migrations/0038_blue_eel_labels.sql"),
         ))
         .unwrap();
         db.execute_batch(include_str!(

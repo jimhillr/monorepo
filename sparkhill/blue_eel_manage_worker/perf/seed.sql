@@ -10,18 +10,18 @@
 
 -- 12 appointed experts, the caller past the expert agreement, and 20
 -- people asking to be one.
-INSERT INTO blue_eel_appointments (sub, relation, email, appointed_by, appointed_at)
-VALUES ('test|expert', 'domain_expert', 'expert@test.invalid', 'test|owner', 1797033600);
+INSERT INTO blue_eel_appointments (sub, relation, label, email, appointed_by, appointed_at)
+VALUES ('test|expert', 'domain_expert', 'Ana, school therapist', 'expert@test.invalid', 'test|owner', 1797033600);
 -- `agreement` is docs/privacy/expert-agreement.toml's version: on an older
 -- one the agent's read would be empty and measure nothing.
 INSERT INTO blue_eel_expert_asks (sub, note, asked_at, declined_at, agreed_at, agreement)
 VALUES ('test|expert', 'I teach reading.', 1797033500, NULL, 1797033700, 2);
 WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 11)
-INSERT INTO blue_eel_appointments (sub, relation, email, appointed_by, appointed_at)
-SELECT 'perf|expert' || i, 'domain_expert', 'expert' || i || '@test.invalid', 'test|owner', 1797033600 + i FROM n;
+INSERT INTO blue_eel_appointments (sub, relation, label, email, appointed_by, appointed_at)
+SELECT 'perf|expert' || i, 'domain_expert', 'Expert ' || i, 'expert' || i || '@test.invalid', 'test|owner', 1797033600 + i FROM n;
 WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 20)
-INSERT INTO blue_eel_access_requests (sub, email, requested_at)
-SELECT 'perf|asks' || i, 'asks' || i || '@test.invalid', CAST(strftime('%s', 'now') AS INTEGER) - i FROM n;
+INSERT INTO blue_eel_access_requests (sub, name, email, requested_at)
+SELECT 'perf|asks' || i, 'Asks ' || i, 'asks' || i || '@test.invalid', CAST(strftime('%s', 'now') AS INTEGER) - i FROM n;
 
 -- The experts' notes and replies.
 WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 500)
@@ -81,7 +81,7 @@ SELECT id, '94bfe317d40265c0', 1, label = 'right' FROM blue_eel_tracings;
 -- version current): on an older one they can't start a session.
 INSERT INTO blue_eel_adults
   (sub, guardian, educator, blocked, notice, confirmed_at, consent_method, consent_at)
-VALUES ('test|guardian', 1, 0, 0, 16, 1797033600, 'perf', 1797033600),
+VALUES ('test|guardian', 1, 0, 0, 17, 1797033600, 'perf', 1797033600),
   ('test|educator', 0, 1, 0, 1, 1797033600, 'perf', 1797033600);
 WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000)
 INSERT INTO blue_eel_adults
@@ -112,10 +112,10 @@ SELECT learner_id, created_by, created_at FROM blue_eel_learners WHERE learner_i
 -- with the expert (100 shares), one request waiting, and a grant to
 -- another expert on every other family's learner.
 INSERT INTO blue_eel_access_grants
-  (grant_id, learner_id, grantee_sub, email, kind, scopes, approved_by, approved_at, expires_at, notice)
+  (grant_id, learner_id, grantee_sub, label, email, kind, scopes, approved_by, approved_at, expires_at, notice)
 SELECT 'grant-' || learner_id,
   learner_id, CASE WHEN learner_id LIKE 'mine%' OR CAST(substr(learner_id, 7) AS INTEGER) BETWEEN 1 AND 97 THEN 'test|expert' ELSE 'perf|expert1' END,
-  'expert@test.invalid', 'expert', 'progress,drawings', created_by, created_at,
+  'Ana, school therapist', 'expert@test.invalid', 'expert', 'progress,drawings', created_by, created_at,
   CAST(strftime('%s', 'now') AS INTEGER) + 7776000, 10
 FROM blue_eel_learners WHERE learner_id NOT LIKE 'student%';
 INSERT INTO blue_eel_grant_requests
@@ -130,10 +130,10 @@ INSERT INTO blue_eel_programs
   (program_id, owner_sub, name, practice, technique, made_at, changed_at)
 SELECT 'program' || i, 'test|educator', 'Week ' || i, 'b,d,p', 'Tracing', 1797033600 + i, 1797033600 + i FROM n;
 INSERT INTO blue_eel_access_grants
-  (grant_id, learner_id, grantee_sub, email, kind, scopes, approved_by, approved_at, expires_at, notice)
-SELECT 'grant-' || learner_id, learner_id, 'test|educator', 'educator@test.invalid', 'educator',
+  (grant_id, learner_id, grantee_sub, label, email, kind, scopes, approved_by, approved_at, expires_at, notice)
+SELECT 'grant-' || learner_id, learner_id, 'test|educator', 'Ms. Rivera', 'educator@test.invalid', 'educator',
   'progress,programs,sessions', created_by, created_at,
-  CAST(strftime('%s', 'now') AS INTEGER) + 7776000, 16
+  CAST(strftime('%s', 'now') AS INTEGER) + 7776000, 17
 FROM blue_eel_learners WHERE learner_id LIKE 'student%';
 INSERT INTO blue_eel_grant_programs (grant_id, learner_id, grantee_sub, guardian_sub, program_id, set_at)
 SELECT 'grant-' || learner_id, learner_id, 'test|educator', created_by, 'program1', 1797033600

@@ -31,7 +31,8 @@ pub const TOO_BIG: &str =
 #[derive(Debug, Clone, Copy)]
 pub struct Share<'a> {
     pub nickname: &'a str,
-    /// The expert's or educator's email, when the page knows it.
+    /// The expert or educator, when the page knows them: what the guardian
+    /// calls them and the email they asked with.
     pub grantee: Option<&'a str>,
     pub kind: Kind,
     pub scopes: &'a [Scope],

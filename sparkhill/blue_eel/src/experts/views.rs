@@ -354,7 +354,11 @@ pub fn Workspace(name: String, admin: bool, waiting: usize, token: Token, page: 
                 Page::Learners => rsx! { LearnersView { token: token.0.clone() } },
                 Page::Admin => rsx! { InboxPage { token: token.0.clone() } },
                 Page::Experts => rsx! {
-                    PeopleAndAccess { url: crate::experts::api_url(wire::PATH), token: token.0.clone() }
+                    PeopleAndAccess {
+                        url: crate::experts::api_url(wire::PATH),
+                        email_url: crate::experts::api_url(wire::EMAIL_PATH),
+                        token: token.0.clone(),
+                    }
                 },
                 Page::Flags => rsx! {
                     FlagsAdmin { url: crate::experts::api_url(wire::flags::FLAGS_PATH), token: token.0.clone() }

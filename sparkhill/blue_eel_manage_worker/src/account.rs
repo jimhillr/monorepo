@@ -287,7 +287,7 @@ mod tests {
 
     #[test]
     fn a_new_account_holds_no_role_and_nothing_waits() {
-        let access = load(ADMIN, MemoryStore::with_emails()).unwrap();
+        let access = load(ADMIN, MemoryStore::moving()).unwrap();
         let db = Sqlite::new();
         let pat = account("auth0|pat", &access, &db);
         assert_eq!(pat.roles, Vec::<Role>::new());
@@ -302,7 +302,7 @@ mod tests {
 
     #[test]
     fn the_admin_is_listed_once_and_sees_who_is_waiting() {
-        let access = load(ADMIN, MemoryStore::with_emails()).unwrap();
+        let access = load(ADMIN, MemoryStore::moving()).unwrap();
         run(access.ask("auth0|pat", "", "pat@example.com", NOW)).unwrap();
         let db = Sqlite::new();
         let owner = account("auth0|owner", &access, &db);
@@ -335,7 +335,7 @@ mod tests {
 
     #[test]
     fn somebody_warned_is_not_told_all_is_well_when_their_visit_is_not_kept() {
-        let access = load(ADMIN, MemoryStore::with_emails()).unwrap();
+        let access = load(ADMIN, MemoryStore::moving()).unwrap();
         let db = Sqlite::new();
         confirm(&db, "auth0|pat", "guardian", 1980);
         db.batch(
@@ -354,7 +354,7 @@ mod tests {
 
     #[test]
     fn every_sign_in_keeps_the_email_current_whatever_it_opens() {
-        let access = load(ADMIN, MemoryStore::with_emails()).unwrap();
+        let access = load(ADMIN, MemoryStore::moving()).unwrap();
         let db = Sqlite::new();
         let (pat, sample) = ("auth0|pat", crate::persona::sample_sub("auth0|pat"));
         for sub in [pat, sample.as_str()] {
@@ -403,7 +403,7 @@ mod tests {
 
     #[test]
     fn someone_who_answered_as_a_child_holds_no_adult_role() {
-        let access = load(ADMIN, MemoryStore::with_emails()).unwrap();
+        let access = load(ADMIN, MemoryStore::moving()).unwrap();
         let db = Sqlite::new();
         confirm(&db, "auth0|kid", "guardian", 2016);
         assert_eq!(account("auth0|kid", &access, &db).roles, Vec::<Role>::new());

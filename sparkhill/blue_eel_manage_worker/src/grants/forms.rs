@@ -30,15 +30,15 @@
 use auth_sdk_authz::access::{Access, AccessStore};
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as B64;
-use product_db::{Delete, Insert, Op, Select, Update, Write};
+use product_db::{Delete, Insert, Op, Select, Update, Write, requests};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest as _, Sha256};
 
 use super::tables::{FORMS, REQUESTS};
-use super::wire::{MAX_FORM_BYTES, REQUEST_SECONDS, SIGNED_FORM};
+use super::wire::{MAX_FORM_BYTES, SIGNED_FORM};
 use super::{
-    NO_CONSENT, Once, Outcome, Request, RequestFields, approve, check, event, grant_id, live_grant,
-    live_request, may_take, room_for,
+    NO_CONSENT, Once, Outcome, Request, RequestFields, approve, called, check, event, grant_id,
+    live_grant, live_request, may_take, request_row, room_for,
 };
 use crate::api::ApiResponse;
 use crate::feedback::store::FeedbackDb as Db;
@@ -142,32 +142,23 @@ pub(crate) fn wait_for_form(
     actor: &str,
     event_name: &str,
     now: u64,
-) -> Vec<Write> {
+) -> Result<Vec<Write>, ApiResponse> {
     let id = grant_id(row.learner, row.grantee);
-    vec![
-        Insert::row(&REQUESTS)
-            .value("request_id", id.as_str())
-            .value("via", VIA)
-            .value("learner_id", row.learner)
-            .value("grantee_sub", row.grantee)
-            .value("email", row.email)
-            .value("kind", check::kind_name(row.kind))
-            .value("scopes", check::kept(row.scopes))
-            .value("asked_by", approved_by)
-            .value("made_at", at(now))
-            .value("expires_at", at(now + REQUEST_SECONDS))
-            .or_update(&[
-                "via",
-                "email",
-                "kind",
-                "scopes",
-                "asked_by",
-                "made_at",
-                "expires_at",
-            ])
-            .into(),
-        history(row.learner, actor, event_name, &id, now),
-    ]
+    let mut writes = wait(row, approved_by, now)?;
+    writes.push(history(row.learner, actor, event_name, &id, now));
+    Ok(writes)
+}
+
+/// [`wait_for_form`]'s row alone, in place of an earlier wait for the same
+/// learner and grantee.
+pub(crate) fn wait(
+    row: RequestFields<'_>,
+    approved_by: &str,
+    now: u64,
+) -> Result<Vec<Write>, ApiResponse> {
+    let id = grant_id(row.learner, row.grantee);
+    let ended = requests::close(&REQUESTS, &[id.as_str().into()]).map_err(|_| unreadable())?;
+    Ok(vec![ended, request_row(&id, VIA, row, approved_by, now)?])
 }
 
 /// The MIME type of a signed form, read from its first bytes: a PDF, a
@@ -248,7 +239,7 @@ pub(crate) async fn confirm<S: AccessStore, D: Db>(
     let about = About {
         notice: MailNotice::Shared,
         learner,
-        email: &waiting.email,
+        who: called(waiting.name.as_deref(), &waiting.email),
         until: check::term(kind, req.now),
     };
     let told = queue_for_guardians(db, "", about, req.now)
@@ -257,6 +248,7 @@ pub(crate) async fn confirm<S: AccessStore, D: Db>(
     let row = RequestFields {
         learner,
         grantee: req.sub,
+        name: waiting.name.as_deref(),
         email: &waiting.email,
         kind,
         scopes: &scopes,

@@ -9,13 +9,15 @@
 //! hourly cron sends what waits through Cloudflare Email Service from
 //! [`FROM`] (plan question 2: Jim picked Cloudflare Email Service for
 //! sign-in email on 2026-12-15) and deletes each row; the guardian's
-//! email is read only then, from [`super::tables::SEEN`]. While
+//! email is looked up only then ([`crate::lookup`]), and
+//! [`super::tables::SEEN`]'s is used only while nobody can say. While
 //! `GUARDIAN_MAIL` is off nothing is sent, and what waits is dropped
 //! after 7 days. The email before a delete counts only once it was accepted
 //! for sending.
 
 use product_db::{Delete, Insert, Op, Order, Select, Write};
 use serde::Deserialize;
+use std::collections::HashMap;
 
 use super::tables::{MAIL_DAYS, OUTBOX, SEEN};
 use super::{DAY, date, unopened};
@@ -23,6 +25,7 @@ use crate::feedback::check::id as row_id;
 use crate::feedback::store::FeedbackDb as Db;
 use crate::guardians::tables::LEARNERS;
 use crate::guardians::{at, guardians_of, seconds};
+use crate::lookup::{Lookup, Unknown, Why};
 
 /// Who guardian emails come from (standards/docs/email.md EML-101 and
 /// EML-102): the `send_email` binding in `wrangler.toml` allows only
@@ -101,8 +104,9 @@ impl Notice {
 pub struct About<'a> {
     pub notice: Notice,
     pub learner: &'a str,
-    /// The expert's or educator's email, or empty.
-    pub email: &'a str,
+    /// What the guardians call the expert or educator, or empty
+    /// ([`crate::grants::called`]).
+    pub who: &'a str,
     /// The date the notice names, or 0.
     pub until: u64,
 }
@@ -167,7 +171,7 @@ pub fn queue_to(to: &str, nickname: &str, about: About<'_>, now: u64) -> Write {
                 to,
                 about.notice.name(),
                 about.learner,
-                about.email,
+                about.who,
                 &about.until.to_string(),
                 &now.to_string(),
             ]),
@@ -176,7 +180,7 @@ pub fn queue_to(to: &str, nickname: &str, about: About<'_>, now: u64) -> Write {
         .value("notice", about.notice.name())
         .value("learner_id", about.learner)
         .value("nickname", nickname)
-        .value("about", about.email)
+        .value("about", about.who)
         .value("until_at", at(about.until))
         .value("made_at", at(now))
         .into()
@@ -331,6 +335,25 @@ pub struct Drained {
     /// Rows with no email to send to, or a notice this code doesn't know.
     pub dropped: usize,
     pub failed: usize,
+    /// Rows whose guardian's email nobody could look up yet.
+    pub waiting: usize,
+}
+
+/// Where a guardian's notice goes: the email `found` for them now, or while
+/// nobody can say, the one kept when they were last `seen`. `Ok(None)` is an
+/// account with no email.
+fn address<'a>(
+    found: &'a Result<Option<String>, Unknown>,
+    seen: Option<&'a EmailRow>,
+) -> Result<Option<&'a str>, Unknown> {
+    match found {
+        Ok(email) => Ok(email.as_deref()),
+        Err(unknown) => seen
+            .map(|seen| seen.email.as_str())
+            .filter(|kept| !kept.is_empty())
+            .map(Some)
+            .ok_or(*unknown),
+    }
 }
 
 /// Sends what waits in the outbox, oldest first, within today's cap,
@@ -339,12 +362,16 @@ pub struct Drained {
 /// while it waited, and names a day at least [`unopened::WARNED_FOR`] away
 /// however late it goes; once sent, it is recorded.
 ///
+/// `lookup` says where each goes. While it can't, the email kept from their
+/// last sign-in is used, and a guardian with none waits for the next run.
+///
 /// # Errors
 ///
 /// The database's error.
-pub async fn drain<D: Db, S: Sender>(
+pub async fn drain<D: Db, S: Sender, L: Lookup>(
     db: &D,
     sender: &S,
+    lookup: &L,
     now: u64,
 ) -> Result<Drained, product_db::Error> {
     let today = at(now / DAY);
@@ -371,9 +398,11 @@ pub async fn drain<D: Db, S: Sender>(
         )
         .await?;
     let mut writes: Vec<Write> = Vec::new();
+    // Each guardian is looked up once a run: lookups are few.
+    let mut found: HashMap<String, Result<Option<String>, Unknown>> = HashMap::new();
     for mut row in rows {
         let warning = row.notice == Notice::Unopened.name();
-        let to = db
+        let seen = db
             .all::<EmailRow>(
                 &Select::all(&SEEN)
                     .columns(&["email", "seen_at", "opened_at"])
@@ -382,18 +411,30 @@ pub async fn drain<D: Db, S: Sender>(
             )
             .await?
             .into_iter()
-            .next()
-            .filter(|to| !to.email.is_empty())
-            .filter(|to| {
-                !warning || seconds(to.seen_at.max(to.opened_at)) + unopened::WARN_AFTER < now
-            });
-        if warning {
-            row.until_at = row.until_at.max(at(now + unopened::WARNED_FOR));
-        }
-        let mail = to.as_ref().and_then(|to| compose(&row, &to.email));
+            .next();
         let delete = Delete::rows(&OUTBOX)
             .filter("mail_id", Op::Eq, row.mail_id.as_str())
             .into();
+        let unopened = seen.as_ref().is_some_and(|seen| {
+            seconds(seen.seen_at.max(seen.opened_at)) + unopened::WARN_AFTER < now
+        });
+        if warning && !unopened {
+            done.dropped += 1;
+            writes.push(delete);
+            continue;
+        }
+        if warning {
+            row.until_at = row.until_at.max(at(now + unopened::WARNED_FOR));
+        }
+        if !found.contains_key(&row.to_sub) {
+            let answer = lookup.email_of(&row.to_sub, Why::Notice).await;
+            found.insert(row.to_sub.clone(), answer);
+        }
+        let Ok(to) = address(&found[&row.to_sub], seen.as_ref()) else {
+            done.waiting += 1;
+            continue;
+        };
+        let mail = to.and_then(|email| compose(&row, email));
         match mail {
             None => {
                 done.dropped += 1;
@@ -402,8 +443,13 @@ pub async fn drain<D: Db, S: Sender>(
             Some(mail) if sender.send(&mail).await => {
                 done.sent += 1;
                 writes.push(delete);
-                if let Some(to) = to.filter(|_| warning) {
-                    writes.push(unopened::warned(&row.to_sub, to.seen_at, to.opened_at, now));
+                if let Some(seen) = seen.filter(|_| warning) {
+                    writes.push(unopened::warned(
+                        &row.to_sub,
+                        seen.seen_at,
+                        seen.opened_at,
+                        now,
+                    ));
                 }
             }
             Some(_) => done.failed += 1,

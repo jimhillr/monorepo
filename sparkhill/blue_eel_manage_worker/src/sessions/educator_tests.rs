@@ -26,6 +26,7 @@ fn grants(db: &Sqlite, sub: &str, action: &GrantsAction, now: u64) -> (u16, Stri
     let answer = run(crate::grants::handle(
         &with_expert(),
         db,
+        &crate::lookup::tests::Accounts::default(),
         &Consent::committed().unwrap(),
         crate::grants::Request {
             sub,
@@ -132,6 +133,7 @@ fn nothing_starts_before_the_signed_form_or_after_the_share() {
     assert_eq!(status, 200, "{body}");
     let page: crate::grants::wire::GrantsPage = serde_json::from_str(&body).unwrap();
     let accept = GrantsAction::AcceptFollow {
+        label: String::new(),
         code: page.code.unwrap().code,
         learner: robin.clone(),
         notice: page.notice,

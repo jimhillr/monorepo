@@ -61,7 +61,7 @@ fn LinkOnly() -> Element {
         });
     };
     rsx! {
-        ShareLinkForm { learners: learners(), notice: 16, notice_items: Vec::new(), busy: false, on_action }
+        ShareLinkForm { learners: learners(), notice: 17, notice_items: Vec::new(), busy: false, on_action }
     }
 }
 
@@ -69,11 +69,13 @@ fn LinkOnly() -> Element {
 fn approving_answers_that_request_with_the_notice_the_guardian_read() {
     let approve = GrantsAction::Approve {
         request: "r1".into(),
-        notice: 16,
+        label: "Ana".into(),
+        notice: 17,
     };
     let mut after = grants_page();
     after.waiting.clear();
     let mut screen = screen(&grants_page(), &[posts(GRANTS_PATH, &approve, &after)]);
+    screen.type_in("their-label", " Ana ");
     screen.click("Approve sharing Robin with ana@example.com");
     assert!(screen.ran(&call(GRANTS_PATH, Some(&approve))));
     assert!(!words(&screen).contains("waits for you"));
@@ -96,7 +98,7 @@ fn declining_approves_nothing() {
 fn renewing_and_stopping_are_for_the_share_pressed() {
     let renew = GrantsAction::Renew {
         grant: "g1".into(),
-        notice: 16,
+        notice: 17,
     };
     let stop_live = GrantsAction::Revoke { grant: "g1".into() };
     let stop_waiting = GrantsAction::Revoke { grant: "g3".into() };
@@ -111,14 +113,61 @@ fn renewing_and_stopping_are_for_the_share_pressed() {
             refuses(GRANTS_PATH, &stop_live, "try again in a minute"),
         ],
     );
-    screen.click("Renew sharing Robin with ana@example.com");
+    screen.click("Renew sharing Robin with Ana, school therapist");
     assert!(screen.ran(&call(GRANTS_PATH, Some(&renew))));
     screen.click("Stop sharing Robin with tea@example.com");
     assert!(!words(&screen).contains("tea@example.com"));
     // A stop that didn't go through says so and still lists the share.
-    screen.click("Stop sharing Robin with ana@example.com");
+    screen.click("Stop sharing Robin with Ana, school therapist");
     screen.assert_role("alert", "Try again in a minute.");
-    screen.assert_role("button", "Stop sharing Robin with ana@example.com");
+    screen.assert_role("button", "Stop sharing Robin with Ana, school therapist");
+}
+
+/// A share says what the guardian calls them; the email is looked up when
+/// they ask (standards decision 0056).
+#[test]
+fn a_guardian_renames_who_they_share_with_and_looks_up_their_email() {
+    let (rename, show) = (
+        GrantsAction::SetLabel {
+            grant: "g1".into(),
+            label: "Ana".into(),
+        },
+        GrantsAction::ShowEmail { grant: "g1".into() },
+    );
+    let mut page = grants_page();
+    page.signs_in_with = None;
+    page.waiting.clear();
+    let mut renamed = page.clone();
+    let live = renamed.given.iter_mut().find(|g| g.id == "g1").unwrap();
+    live.label = Some("Ana".into());
+    let with = |email: Option<&str>| {
+        let mut page = renamed.clone();
+        page.signs_in_with = Some(SignsInWith {
+            grant: "g1".into(),
+            email: email.map(str::to_owned),
+        });
+        page
+    };
+    let mut screen = screen(
+        &page,
+        &[
+            posts(GRANTS_PATH, &rename, &renamed),
+            posts(GRANTS_PATH, &show, &with(Some("ana@new.example"))),
+        ],
+    );
+    assert!(!screen.has_role("button", "Save"));
+    screen.click("Rename Ana, school therapist");
+    screen.click("Cancel");
+    assert!(!screen.has_role("button", "Save"));
+    screen.click("Rename Ana, school therapist");
+    screen.type_in("their-label", " Ana ");
+    screen.submit("What do you call them?");
+    assert!(screen.ran(&call(GRANTS_PATH, Some(&rename))));
+    assert!(!screen.has_role("button", "Save"));
+    assert!(!words(&screen).contains("ana@new.example"));
+    screen.click("Show current email of Ana");
+    screen.assert_role("status", "Ana signs in with ana@new.example now.");
+    assert_eq!(signs_in("Ana", None), "Ana has no confirmed email now.");
 }
 
 #[test]
@@ -126,8 +175,9 @@ fn sharing_by_email_waits_for_an_address_a_scope_and_the_tick() {
     let share = GrantsAction::Share {
         learner: KIT.into(),
         email: "bo@example.com".into(),
+        label: String::new(),
         scopes: vec![Scope::Drawings],
-        notice: 16,
+        notice: 17,
     };
     let page = grants_page();
     let mut screen = screen(&page, &[posts(GRANTS_PATH, &share, &page)]);
@@ -153,13 +203,13 @@ fn a_share_link_for_an_expert_never_carries_setting_programs() {
         learner: ROBIN.into(),
         kind: Kind::Educator,
         scopes: vec![Scope::Progress, Scope::Programs],
-        notice: 16,
+        notice: 17,
     };
     let for_expert = GrantsAction::ShareLink {
         learner: ROBIN.into(),
         kind: Kind::Expert,
         scopes: vec![Scope::Progress],
-        notice: 16,
+        notice: 17,
     };
     let mut screen = Screen::new(LinkOnly, (), &[]);
     let off = "disabled=true>Make the link</button>";

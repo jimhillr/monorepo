@@ -256,6 +256,7 @@ fn a_follow_link_is_approved_for_the_learner_picked_after_reading_what_it_keeps(
     let approve = GrantsAction::AcceptFollow {
         code: CODE.into(),
         learner: "l-kit".into(),
+        label: "Robin's teacher".into(),
         notice: 3,
     };
     let page: GrantsPage = part(GRANTS, "page");
@@ -277,6 +278,7 @@ fn a_follow_link_is_approved_for_the_learner_picked_after_reading_what_it_keeps(
         ],
     );
     screen.pick("learner", "l-kit");
+    screen.type_in("their-label", "Robin's teacher");
     assert_has(&words(&screen), &[off]);
     screen.pick("agree", "true");
     assert!(!words(&screen).contains(off));
@@ -303,6 +305,7 @@ fn a_follow_link_the_worker_refuses_shares_nothing_and_says_why() {
     let approve = GrantsAction::AcceptFollow {
         code: CODE.into(),
         learner: ROBIN.into(),
+        label: String::new(),
         notice: 3,
     };
     let why = "each learner shares with at most 5 people";
@@ -332,6 +335,7 @@ fn a_guardian_with_no_learner_adds_one_then_approves_for_them() {
     let approve = GrantsAction::AcceptFollow {
         code: CODE.into(),
         learner: ROBIN.into(),
+        label: String::new(),
         notice: 3,
     };
     let mut screen = signed_in(
@@ -353,7 +357,10 @@ fn a_guardian_with_no_learner_adds_one_then_approves_for_them() {
 
 #[test]
 fn a_share_opens_where_it_is_for_the_role_it_was_accepted_as() {
-    let accept = GrantsAction::AcceptShare { code: CODE.into() };
+    let accept = GrantsAction::AcceptShare {
+        code: CODE.into(),
+        name: "Ms. Rivera".into(),
+    };
     let wait = |kind, expires_at| Held {
         paused: false,
         learner: "l1".into(),
@@ -387,6 +394,7 @@ fn a_share_opens_where_it_is_for_the_role_it_was_accepted_as() {
             InvitationKind::ShareLearner,
             &[posts(GRANTS_PATH, &accept, &page)],
         );
+        screen.type_in("your-name", "Ms. Rivera ");
         screen.click("Accept");
         assert!(screen.ran(&call(GRANTS_PATH, Some(&accept))));
         assert!(screen.ran(&invitation::forget_js()));
@@ -396,11 +404,15 @@ fn a_share_opens_where_it_is_for_the_role_it_was_accepted_as() {
 
 #[test]
 fn a_share_link_the_worker_refuses_says_why_and_keeps_the_code() {
-    let accept = GrantsAction::AcceptShare { code: CODE.into() };
+    let accept = GrantsAction::AcceptShare {
+        code: CODE.into(),
+        name: "Ms. Rivera".into(),
+    };
     let mut refused = signed_in(
         InvitationKind::ShareLearner,
         &[refuses(GRANTS_PATH, &accept, "only experts can accept")],
     );
+    refused.type_in("your-name", "Ms. Rivera");
     refused.click("Accept");
     refused.assert_role("alert", "Only experts can accept.");
     assert!(!refused.ran(&invitation::forget_js()));

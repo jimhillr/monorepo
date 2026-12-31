@@ -130,7 +130,7 @@ fn grant(db: &Sqlite, learner: &str, scopes: &str, expires: u64) {
 pub(crate) fn grant_to(db: &Sqlite, sub: &str, learner: &str, scopes: &str, expires: u64) {
     let id = crate::grants::grant_id(learner, sub);
     db.batch(&format!(
-        "INSERT INTO blue_eel_access_grants VALUES ('{id}', '{learner}', '{sub}', '{sub}@example.com', 'educator', '{scopes}', '{PAT}', {NOW}, {expires}, {});",
+        "INSERT INTO blue_eel_access_grants (grant_id, learner_id, grantee_sub, email, kind, scopes, approved_by, approved_at, expires_at, notice) VALUES ('{id}', '{learner}', '{sub}', '{sub}@example.com', 'educator', '{scopes}', '{PAT}', {NOW}, {expires}, {});",
         Notice::committed().unwrap().version
     ));
 }
@@ -356,6 +356,7 @@ fn each_educators_program_for_a_learner_is_their_own() {
     let ended = run(crate::grants::handle(
         &access,
         &db,
+        &crate::lookup::tests::Accounts::default(),
         &Consent::committed().unwrap(),
         crate::grants::Request {
             sub: PAT,
