@@ -11,7 +11,6 @@
 //! | --- | --- | --- |
 //! | `learner-notice.toml` | `blue_eel_adults.notice`, each grant's `notice` | [`newest`] |
 //! | `expert-agreement.toml` | `blue_eel_expert_asks.agreement` | [`crate::asks::agreed`] |
-//! | `school-notice.toml` | `blue_eel_schools.terms` | [`crate::schools`] |
 //! | `consent-form.txt` | each form's `wording` | [`crate::grants::forms`] |
 
 use product_db::{Op, Update, Write};
@@ -28,7 +27,7 @@ pub const EXPERT: &str = include_str!("../../docs/privacy/expert-agreement.toml"
 
 /// What someone who agreed to an older notice is told when they try
 /// something that would keep or share more.
-pub const NOTICE_FIRST: &str = "what Blue Eel keeps has changed since you agreed; read it and agree on My learners or My class first";
+pub const NOTICE_FIRST: &str = "what Blue Eel keeps has changed since you agreed; read it and agree on My learners or My students first";
 
 /// The history event an adult agreeing to a newer notice writes, with an
 /// empty learner ID; its detail is `notice` and the version.

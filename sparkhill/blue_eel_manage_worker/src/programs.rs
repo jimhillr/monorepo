@@ -8,15 +8,15 @@
 //! as a practice link before any family is linked (decision 0008 item 6).
 //!
 //! Setting the program a learner practices is `assign_program` on the
-//! learner (`../authz/schema.zed`): `guardian + program_setter + educator`. A
+//! learner (`../authz/schema.zed`): `guardian + program_setter`. A
 //! guardian sets it for their own learners; an educator only while a live
 //! educator grant with the `programs` scope, which a guardian approved,
 //! names them. The Worker reads that grant at the time of each call, so a
-//! grant that ends or is revoked stops the educator at once. An educator
-//! acting for a school also sets the program of each learner in their
-//! classes while the school's link lasts (rights phase 6, [`crate::schools`]). The program
-//! they set stays on the learner until a guardian takes it off, the
-//! educator removes it, or either deletes their account.
+//! grant that ends or is revoked stops the educator at once. The program an
+//! educator sets is theirs for that learner ([`tables::GRANT_PROGRAMS`]):
+//! it is kept by the grant and goes with it, so two educators of one
+//! learner never overwrite each other's, nor the one the learner's
+//! guardians set ([`tables::LEARNER_PROGRAMS`]).
 //!
 //! Blue Eel applies what a learner sees in decision 0002 item 7's order:
 //! Blue Eel's defaults, then the learner's program, then what the guardian
@@ -33,24 +33,27 @@ pub mod tables;
 pub mod wire;
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 use std::collections::{HashMap, HashSet};
 
-use product_db::{Delete, Insert, Op, Order, Select, Update, Write};
+use product_db::{Delete, Insert, Op, Order, Select, Table, Update, Write};
 use serde::Deserialize;
 
 use crate::agreements::newest;
 use crate::api::ApiResponse;
 use crate::feedback::store::FeedbackDb as Db;
 use crate::grants::check::{kind, read as read_scopes};
+use crate::grants::grant_id;
 use crate::grants::tables::GRANTS;
 use crate::grants::wire::{Kind, Scope};
 use crate::guardians::tables::LEARNERS;
 use crate::guardians::wire::DataProgram;
 use crate::guardians::{adult_of, at, history, learner_ids, not_saved, unreadable};
-use tables::{LEARNER_PROGRAMS, PROGRAMS};
-use wire::{MAX_PROGRAMS, Program, ProgramLearner, ProgramsAction, ProgramsPage, Via};
+use tables::{GRANT_PROGRAMS, LEARNER_PROGRAMS, PROGRAMS};
+use wire::{
+    EducatorProgram, MAX_PROGRAMS, Program, ProgramLearner, ProgramsAction, ProgramsPage, Via,
+};
 
 /// The history events programs write. Each detail is a program's ID.
 /// `restore/replay-deletes.sql` reads [`event::REMOVED`] and
@@ -97,19 +100,27 @@ struct ProgramRow {
     technique: String,
 }
 
-#[derive(Debug, Deserialize)]
-struct AssignedRow {
-    program_id: String,
-    set_by: String,
-    set_at: i64,
-}
-
-/// One learner on the page and the program they practice.
-#[derive(Debug, Deserialize)]
+/// A program set for a learner, by a guardian or by an educator.
+#[derive(Debug, Clone, Deserialize)]
 struct SetRow {
     learner_id: String,
     program_id: String,
+    #[serde(alias = "grantee_sub")]
+    set_by: String,
+    set_at: i64,
+    /// The educator's share; empty for a guardian's.
+    #[serde(default)]
+    grant_id: String,
 }
+
+const SET_COLUMNS: [&str; 4] = ["learner_id", "program_id", "set_by", "set_at"];
+const GRANT_SET_COLUMNS: [&str; 5] = [
+    "learner_id",
+    "program_id",
+    "grantee_sub",
+    "set_at",
+    "grant_id",
+];
 
 /// One learner on the page.
 #[derive(Debug, Deserialize)]
@@ -124,11 +135,24 @@ struct LearnerRow {
     paused: i64,
 }
 
+/// A live grant, as programs read it.
 #[derive(Debug, Deserialize)]
 struct HeldRow {
+    grant_id: String,
     learner_id: String,
+    email: String,
     kind: String,
     scopes: String,
+}
+
+const HELD_COLUMNS: [&str; 5] = ["grant_id", "learner_id", "email", "kind", "scopes"];
+
+impl HeldRow {
+    /// Whether it lets the educator it names set a program.
+    fn sets_programs(&self) -> bool {
+        kind(&self.kind) == Some(Kind::Educator)
+            && read_scopes(&self.scopes).contains(&Scope::Programs)
+    }
 }
 
 const PROGRAM_COLUMNS: [&str; 5] = ["program_id", "owner_sub", "name", "practice", "technique"];
@@ -185,31 +209,10 @@ async fn act<D: Db>(
             name,
             practice,
             technique,
+            learner,
         } => {
             let fields = Fields::checked(&name, &practice, &technique)?;
-            if owned(db, req.sub).await?.len() >= MAX_PROGRAMS {
-                return Err(ApiResponse::error(
-                    400,
-                    "you can keep up to 20 programs; remove one first",
-                ));
-            }
-            let id = crate::guardians::check::hash(&format!(
-                "program {} {}",
-                req.sub,
-                crate::guardians::check::hex(req.random)
-            ));
-            Ok(vec![
-                Insert::row(&PROGRAMS)
-                    .value("program_id", id.as_str())
-                    .value("owner_sub", req.sub)
-                    .value("name", fields.name.as_str())
-                    .value("practice", fields.practice.as_str())
-                    .value("technique", fields.technique)
-                    .value("made_at", at(req.now))
-                    .value("changed_at", at(req.now))
-                    .into(),
-                history("", req.sub, event::MADE, &id, req.now),
-            ])
+            make(db, req, &fields, learner.as_deref()).await
         }
         ProgramsAction::Change {
             program,
@@ -238,35 +241,158 @@ async fn act<D: Db>(
             Ok(writes)
         }
         ProgramsAction::Assign { learner, program } => {
-            may_set(db, req.sub, &learner, req.now).await?;
+            let via = may_set(db, req.sub, &learner, req.now).await?;
             if let Some(program) = program {
                 mine(db, req.sub, &program).await?;
-                return Ok(vec![
-                    Insert::row(&LEARNER_PROGRAMS)
-                        .value("learner_id", learner.as_str())
-                        .value("program_id", program.as_str())
-                        .value("set_by", req.sub)
-                        .value("set_at", at(req.now))
-                        .or_update(&["program_id", "set_by", "set_at"])
-                        .into(),
-                    history(&learner, req.sub, event::SET, &program, req.now),
-                ]);
+                return set(db, req, via, &learner, &program).await;
             }
-            let was = assigned(db, &learner).await?;
-            Ok(vec![
-                Delete::rows(&LEARNER_PROGRAMS)
-                    .filter("learner_id", Op::Eq, learner.as_str())
-                    .into(),
-                history(
-                    &learner,
-                    req.sub,
-                    event::CLEARED,
-                    was.as_ref().map_or("", |w| w.program_id.as_str()),
-                    req.now,
-                ),
-            ])
+            clear(db, req, via, &learner).await
         }
     }
+}
+
+/// The writes that make a program of `req.sub`'s from `fields`, set for
+/// `learner` if there is one.
+async fn make<D: Db>(
+    db: &D,
+    req: Request<'_>,
+    fields: &Fields,
+    learner: Option<&str>,
+) -> Result<Vec<Write>, ApiResponse> {
+    let via = match learner {
+        Some(learner) => Some(may_set(db, req.sub, learner, req.now).await?),
+        None => None,
+    };
+    if owned(db, req.sub).await?.len() >= MAX_PROGRAMS {
+        return Err(ApiResponse::error(
+            400,
+            "you can keep up to 20 programs; remove one first",
+        ));
+    }
+    let id = crate::guardians::check::hash(&format!(
+        "program {} {}",
+        req.sub,
+        crate::guardians::check::hex(req.random)
+    ));
+    let mut writes: Vec<Write> = vec![
+        Insert::row(&PROGRAMS)
+            .value("program_id", id.as_str())
+            .value("owner_sub", req.sub)
+            .value("name", fields.name.as_str())
+            .value("practice", fields.practice.as_str())
+            .value("technique", fields.technique)
+            .value("made_at", at(req.now))
+            .value("changed_at", at(req.now))
+            .into(),
+        history("", req.sub, event::MADE, &id, req.now),
+    ];
+    if let (Some(learner), Some(via)) = (learner, via) {
+        writes.extend(set(db, req, via, learner, &id).await?);
+    }
+    Ok(writes)
+}
+
+/// The writes that take the program `req.sub` set by `via` off `learner`.
+async fn clear<D: Db>(
+    db: &D,
+    req: Request<'_>,
+    via: Via,
+    learner: &str,
+) -> Result<Vec<Write>, ApiResponse> {
+    let was = match via {
+        Via::Guardian => {
+            set_for(
+                db,
+                &LEARNER_PROGRAMS,
+                &SET_COLUMNS,
+                "learner_id",
+                &[learner],
+            )
+            .await?
+        }
+        Via::Grant => {
+            let grant = grant_id(learner, req.sub);
+            set_for(
+                db,
+                &GRANT_PROGRAMS,
+                &GRANT_SET_COLUMNS,
+                "grant_id",
+                &[&grant],
+            )
+            .await?
+        }
+    };
+    let clear = match via {
+        Via::Guardian => Delete::rows(&LEARNER_PROGRAMS).filter("learner_id", Op::Eq, learner),
+        Via::Grant => {
+            Delete::rows(&GRANT_PROGRAMS).filter("grant_id", Op::Eq, grant_id(learner, req.sub))
+        }
+    };
+    Ok(vec![
+        clear.into(),
+        history(
+            learner,
+            req.sub,
+            event::CLEARED,
+            was.first().map_or("", |w| w.program_id.as_str()),
+            req.now,
+        ),
+    ])
+}
+
+/// The writes that set `program` for `learner`, by `req.sub`, who may: as
+/// their guardians' one, or by the grant that lets an educator.
+async fn set<D: Db>(
+    db: &D,
+    req: Request<'_>,
+    via: Via,
+    learner: &str,
+    program: &str,
+) -> Result<Vec<Write>, ApiResponse> {
+    let row = match via {
+        Via::Guardian => Insert::row(&LEARNER_PROGRAMS)
+            .value("learner_id", learner)
+            .value("program_id", program)
+            .value("set_by", req.sub)
+            .value("set_at", at(req.now))
+            .or_update(&["program_id", "set_by", "set_at"]),
+        Via::Grant => {
+            let grant = grant_id(learner, req.sub);
+            Insert::row(&GRANT_PROGRAMS)
+                .value("grant_id", grant.as_str())
+                .value("learner_id", learner)
+                .value("grantee_sub", req.sub)
+                .value("guardian_sub", approved_by(db, &grant).await?)
+                .value("program_id", program)
+                .value("set_at", at(req.now))
+                .or_update(&["guardian_sub", "program_id", "set_at"])
+        }
+    };
+    Ok(vec![
+        row.into(),
+        history(learner, req.sub, event::SET, program, req.now),
+    ])
+}
+
+/// The guardian who approved the grant `id`.
+async fn approved_by<D: Db>(db: &D, id: &str) -> Result<String, ApiResponse> {
+    #[derive(Deserialize)]
+    struct Row {
+        approved_by: String,
+    }
+    let rows: Vec<Row> = db
+        .all(
+            &Select::all(&GRANTS)
+                .columns(&["approved_by"])
+                .filter("grant_id", Op::Eq, id)
+                .limit(1),
+        )
+        .await
+        .map_err(|_| unreadable())?;
+    rows.into_iter()
+        .next()
+        .map(|r| r.approved_by)
+        .ok_or_else(|| ApiResponse::error(404, NOT_YOURS))
 }
 
 /// A program's fields, checked.
@@ -314,12 +440,6 @@ async fn may_set<D: Db>(db: &D, sub: &str, learner: &str, now: u64) -> Result<Vi
         Via::Guardian
     } else if held(db, sub, now).await?.iter().any(|l| l == learner) {
         Via::Grant
-    } else if crate::schools::educator_learners(db, sub)
-        .await?
-        .iter()
-        .any(|l| l == learner)
-    {
-        Via::School
     } else {
         return Err(ApiResponse::error(404, NOT_YOURS));
     };
@@ -339,7 +459,7 @@ async fn held<D: Db>(db: &D, sub: &str, now: u64) -> Result<Vec<String>, ApiResp
     let rows: Vec<HeldRow> = db
         .all(
             &Select::all(&GRANTS)
-                .columns(&["learner_id", "kind", "scopes"])
+                .columns(&HELD_COLUMNS)
                 .filter("grantee_sub", Op::Eq, sub)
                 .filter("expires_at", Op::Gt, at(now))
                 .order_by("approved_at", Order::Asc)
@@ -349,10 +469,7 @@ async fn held<D: Db>(db: &D, sub: &str, now: u64) -> Result<Vec<String>, ApiResp
         .map_err(|_| unreadable())?;
     Ok(rows
         .into_iter()
-        .filter(|r| {
-            kind(&r.kind) == Some(Kind::Educator)
-                && read_scopes(&r.scopes).contains(&Scope::Programs)
-        })
+        .filter(HeldRow::sets_programs)
         .map(|r| r.learner_id)
         .collect())
 }
@@ -370,30 +487,18 @@ async fn owned<D: Db>(db: &D, sub: &str) -> Result<Vec<ProgramRow>, ApiResponse>
     .map_err(|_| unreadable())
 }
 
-async fn program_row<D: Db>(db: &D, id: &str) -> Result<Option<ProgramRow>, ApiResponse> {
-    let rows: Vec<ProgramRow> = db
-        .all(
-            &Select::all(&PROGRAMS)
-                .columns(&PROGRAM_COLUMNS)
-                .filter("program_id", Op::Eq, id)
-                .limit(1),
-        )
+/// The rows of `table`, one of the two that set programs, whose `column`
+/// is one of `ids`.
+async fn set_for<D: Db>(
+    db: &D,
+    table: &'static Table,
+    columns: &'static [&'static str],
+    column: &'static str,
+    ids: &[&str],
+) -> Result<Vec<SetRow>, ApiResponse> {
+    db.all_of(&Select::all(table).columns(columns), column, ids)
         .await
-        .map_err(|_| unreadable())?;
-    Ok(rows.into_iter().next())
-}
-
-async fn assigned<D: Db>(db: &D, learner: &str) -> Result<Option<AssignedRow>, ApiResponse> {
-    let rows: Vec<AssignedRow> = db
-        .all(
-            &Select::all(&LEARNER_PROGRAMS)
-                .columns(&["program_id", "set_by", "set_at"])
-                .filter("learner_id", Op::Eq, learner)
-                .limit(1),
-        )
-        .await
-        .map_err(|_| unreadable())?;
-    Ok(rows.into_iter().next())
+        .map_err(|_| unreadable())
 }
 
 async fn learner_row<D: Db>(db: &D, learner: &str) -> Result<Option<LearnerRow>, ApiResponse> {
@@ -419,29 +524,21 @@ fn program(row: ProgramRow, sub: &str) -> Program {
     }
 }
 
-/// The program each of `learners` practices, by learner. `owned` are the
-/// ones already read; the rest are another adult's.
+/// Each program `set` names, by its ID. `owned` are the ones already read;
+/// the rest are another adult's.
 async fn programs_of<D: Db>(
     db: &D,
-    learners: &[&str],
+    set: &[SetRow],
     owned: &[ProgramRow],
 ) -> Result<HashMap<String, ProgramRow>, ApiResponse> {
-    let set: Vec<SetRow> = db
-        .all_of(
-            &Select::all(&LEARNER_PROGRAMS).columns(&["learner_id", "program_id"]),
-            "learner_id",
-            learners,
-        )
-        .await
-        .map_err(|_| unreadable())?;
-    let mut programs: HashMap<&str, ProgramRow> = owned
+    let mut programs: HashMap<String, ProgramRow> = owned
         .iter()
-        .map(|p| (p.program_id.as_str(), p.clone()))
+        .map(|p| (p.program_id.clone(), p.clone()))
         .collect();
     let mut others: Vec<&str> = set
         .iter()
         .map(|s| s.program_id.as_str())
-        .filter(|id| !programs.contains_key(id))
+        .filter(|id| !programs.contains_key(*id))
         .collect();
     others.sort_unstable();
     others.dedup();
@@ -453,34 +550,47 @@ async fn programs_of<D: Db>(
         )
         .await
         .map_err(|_| unreadable())?;
-    for row in read {
-        if let Some(&id) = others.iter().find(|id| **id == row.program_id) {
-            programs.insert(id, row);
-        }
-    }
-    Ok(set
-        .iter()
-        .filter_map(|s| {
-            let program = programs.get(s.program_id.as_str())?;
-            Some((s.learner_id.clone(), program.clone()))
-        })
+    programs.extend(read.into_iter().map(|row| (row.program_id.clone(), row)));
+    Ok(programs)
+}
+
+/// The email of each educator whose live grant on one of `learners` lets
+/// them set a program, by grant.
+async fn educators_of<D: Db>(
+    db: &D,
+    learners: &[&str],
+    now: u64,
+) -> Result<HashMap<String, String>, ApiResponse> {
+    let rows: Vec<HeldRow> = db
+        .all_of(
+            &Select::all(&GRANTS)
+                .columns(&HELD_COLUMNS)
+                .filter("expires_at", Op::Gt, at(now)),
+            "learner_id",
+            learners,
+        )
+        .await
+        .map_err(|_| unreadable())?;
+    Ok(rows
+        .into_iter()
+        .filter(HeldRow::sets_programs)
+        .map(|r| (r.grant_id, r.email))
         .collect())
 }
 
 /// `sub`'s page at `now`, with a fixed number of queries and one more for
 /// each lot of learners, never one a learner: D1 answers at most 1,000 a
-/// request, and a teacher may have 2,400 learners.
+/// request, and a teacher may have 200 learners.
 async fn page<D: Db>(db: &D, sub: &str, now: u64) -> Result<ProgramsPage, ApiResponse> {
     let owned = owned(db, sub).await?;
     let guarded = learner_ids(db, sub).await.map_err(|_| unreadable())?;
     let shared = held(db, sub, now).await?;
-    let taught = crate::schools::educator_learners(db, sub).await?;
+
     let mut seen = HashSet::new();
     let all: Vec<(&str, Via)> = guarded
         .iter()
         .map(|id| (id.as_str(), Via::Guardian))
         .chain(shared.iter().map(|id| (id.as_str(), Via::Grant)))
-        .chain(taught.iter().map(|id| (id.as_str(), Via::School)))
         .filter(|(id, _)| seen.insert(*id))
         .collect();
     let ids: Vec<&str> = all.iter().map(|(id, _)| *id).collect();
@@ -496,16 +606,54 @@ async fn page<D: Db>(db: &D, sub: &str, now: u64) -> Result<ProgramsPage, ApiRes
         .into_iter()
         .map(|row| (row.learner_id.clone(), row))
         .collect();
-    let mut practiced = programs_of(db, &ids, &owned).await?;
+    let of_guardians: Vec<&str> = guarded.iter().map(String::as_str).collect();
+    let family = set_for(
+        db,
+        &LEARNER_PROGRAMS,
+        &SET_COLUMNS,
+        "learner_id",
+        &of_guardians,
+    )
+    .await?;
+    let taught = set_for(db, &GRANT_PROGRAMS, &GRANT_SET_COLUMNS, "learner_id", &ids).await?;
+    let educators = educators_of(db, &of_guardians, now).await?;
+    let all_set: Vec<SetRow> = family.iter().chain(&taught).cloned().collect();
+    let found = programs_of(db, &all_set, &owned).await?;
+    let read = |set: &SetRow| {
+        found
+            .get(&set.program_id)
+            .map(|row| program(row.clone(), sub))
+    };
     let learners = all
         .into_iter()
         .filter_map(|(id, via)| {
             let row = named.remove(id)?;
+            let theirs = |s: &&SetRow| s.learner_id == id;
+            let (mine, from_educators) = match via {
+                Via::Guardian => (
+                    family.iter().find(theirs),
+                    taught
+                        .iter()
+                        .filter(theirs)
+                        .filter_map(|s| {
+                            Some(EducatorProgram {
+                                email: educators.get(&s.grant_id)?.clone(),
+                                program: read(s)?,
+                            })
+                        })
+                        .collect(),
+                ),
+                Via::Grant => (
+                    taught.iter().filter(theirs).find(|s| s.set_by == sub),
+                    Vec::new(),
+                ),
+            };
             Some(ProgramLearner {
                 nickname: row.nickname,
                 avatar: row.avatar,
                 via,
-                program: practiced.remove(id).map(|p| program(p, sub)),
+                program: mine.and_then(read),
+                from_educators,
                 id: row.learner_id,
             })
         })
@@ -514,7 +662,7 @@ async fn page<D: Db>(db: &D, sub: &str, now: u64) -> Result<ProgramsPage, ApiRes
     Ok(ProgramsPage { programs, learners })
 }
 
-/// Removing `program`: the program and every learner's row naming it.
+/// Removing `program`: the program, and every row that sets it.
 fn remove(program: &str) -> Vec<Write> {
     vec![
         Delete::rows(&LEARNER_PROGRAMS)
@@ -523,11 +671,14 @@ fn remove(program: &str) -> Vec<Write> {
         Delete::rows(&PROGRAMS)
             .filter("program_id", Op::Eq, program)
             .into(),
+        Delete::rows(&GRANT_PROGRAMS)
+            .filter("program_id", Op::Eq, program)
+            .into(),
     ]
 }
 
-/// The deletes that take `learner`'s program off them, for the delete
-/// batch.
+/// The delete that takes the program `learner`'s guardians set off them,
+/// for the delete batch. An educator's goes with their grant.
 #[must_use]
 pub fn delete_for_learner(learner: &str) -> Vec<Write> {
     vec![
@@ -551,39 +702,53 @@ pub async fn delete_owned<D: Db>(db: &D, sub: &str) -> Result<Vec<Write>, ApiRes
         .collect())
 }
 
-/// `learner`'s program for their Data page and export: its name, what it
-/// practices, and who set it when, as `me` sees them.
+/// The programs set for `learner`, for their Data page and export: its
+/// name, what it practices, and who set it when, as `me` sees them. The
+/// guardians' first, then each educator's.
 ///
 /// # Errors
 ///
-/// The refusal to send when it can't be read.
+/// The refusal to send when they can't be read.
 pub async fn for_data<D: Db>(
     db: &D,
     learner: &str,
     me: &str,
-) -> Result<Option<DataProgram>, ApiResponse> {
-    let Some(set) = assigned(db, learner).await? else {
-        return Ok(None);
-    };
-    let Some(row) = program_row(db, &set.program_id).await? else {
-        return Ok(None);
-    };
-    Ok(Some(DataProgram {
-        name: row.name,
-        practice: check::read(&row.practice),
-        technique: row.technique,
-        set_by: if set.set_by == me {
-            "you".to_owned()
-        } else if learner_ids(db, &set.set_by)
-            .await
-            .map_err(|_| unreadable())?
-            .iter()
-            .any(|l| l == learner)
-        {
-            "another guardian".to_owned()
-        } else {
-            "an educator".to_owned()
-        },
-        set_at: crate::guardians::seconds(set.set_at),
-    }))
+) -> Result<Vec<DataProgram>, ApiResponse> {
+    let mut set = set_for(
+        db,
+        &LEARNER_PROGRAMS,
+        &SET_COLUMNS,
+        "learner_id",
+        &[learner],
+    )
+    .await?;
+    let taught = set_for(
+        db,
+        &GRANT_PROGRAMS,
+        &GRANT_SET_COLUMNS,
+        "learner_id",
+        &[learner],
+    )
+    .await?;
+    set.extend(taught);
+    let found = programs_of(db, &set, &[]).await?;
+    Ok(set
+        .into_iter()
+        .filter_map(|s| {
+            let row = found.get(&s.program_id)?.clone();
+            Some(DataProgram {
+                name: row.name,
+                practice: check::read(&row.practice),
+                technique: row.technique,
+                set_by: if s.set_by == me {
+                    "you".to_owned()
+                } else if s.grant_id.is_empty() {
+                    "another guardian".to_owned()
+                } else {
+                    "an educator".to_owned()
+                },
+                set_at: crate::guardians::seconds(s.set_at),
+            })
+        })
+        .collect())
 }

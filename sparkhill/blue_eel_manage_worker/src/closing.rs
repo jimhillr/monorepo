@@ -5,10 +5,9 @@
 //!
 //! - **close**, at once: everything about a child goes for good
 //!   ([`children_rows`]: learners only they look after, shares with the
-//!   practice they kept, a school only they run), because a child's data
+//!   practice they kept), because a child's data
 //!   has no undo window (PRIV-305). Everything of the adult's own is
-//!   hidden: their part in learners and schools others stay with, their
-//!   programs, their notes and tracings as an expert, and their
+//!   hidden: their part in learners others stay with, their programs, their notes and tracings as an expert, and their
 //!   appointment. An account that held nothing but such learners has
 //!   nothing left to undo, so its rows go for good too.
 //!   Blue Eel always has an admin (`auth_sdk` decision 0006 item 3), so
@@ -38,6 +37,7 @@ use serde::{Deserialize, Serialize};
 use auth_sdk_authz::levels::ADMIN;
 
 use crate::api::ApiResponse;
+
 use crate::feedback::check::id as row_id;
 use crate::feedback::store::FeedbackDb as Db;
 use crate::feedback::tables::{FEEDBACK, REPLIES};
@@ -46,10 +46,10 @@ use crate::guardians::tables::GUARDIANS;
 use crate::guardians::wire::MAX_GUARDIANS;
 use crate::guardians::{count, guardians_of, history};
 use crate::persona::{Scoped, sample, sample_sub};
-use crate::programs::tables::{LEARNER_PROGRAMS, PROGRAMS};
+use crate::programs::tables::{GRANT_PROGRAMS, LEARNER_PROGRAMS, PROGRAMS};
 use crate::questions::tables::{ANSWERS, REPLIES as ANSWER_REPLIES};
 use crate::retention::tables::OUTBOX;
-use crate::schools::tables::SCHOOL_EDUCATORS;
+
 use crate::tracings::tables::TRACINGS;
 use crate::whats_new::tables::OPENED;
 use tables::{ACCESS_REQUESTS, APPOINTMENTS, FLAG_USERS, OWNED, PARKED};
@@ -338,11 +338,13 @@ impl<D: Db> Closing<'_, D> {
             )
             .await?;
         for program in programs {
-            writes.push(
-                Delete::rows(&LEARNER_PROGRAMS)
-                    .filter("program_id", Op::Eq, program.program_id)
-                    .into(),
-            );
+            for table in [&LEARNER_PROGRAMS, &GRANT_PROGRAMS] {
+                writes.push(
+                    Delete::rows(table)
+                        .filter("program_id", Op::Eq, program.program_id.as_str())
+                        .into(),
+                );
+            }
         }
         writes.push(Delete::rows(&PARKED).filter("sub", Op::Eq, sub).into());
         writes.push(Delete::rows(&OUTBOX).filter("to_sub", Op::Eq, sub).into());
@@ -380,9 +382,8 @@ impl<D: Db> Closing<'_, D> {
     /// Whether `sub` has anything of their own that isn't about a learner
     /// only they look after. The adult question's answer alone isn't.
     async fn has_own(&self, sub: &str) -> Result<bool, Error> {
-        let own: [(&'static Table, &str); 8] = [
+        let own: [(&'static Table, &str); 7] = [
             (&PROGRAMS, "owner_sub"),
-            (&SCHOOL_EDUCATORS, "educator_sub"),
             (&FEEDBACK, "author_sub"),
             (&REPLIES, "author_sub"),
             (&TRACINGS, "uploaded_by"),

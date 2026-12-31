@@ -7,7 +7,7 @@ import { AUDIENCE, connect } from './worker-sign-in';
 /**
  * The educator's journey (sparkhill decision 0008 items 6 and 12), against
  * the real API Worker as journey-guardian.spec.ts runs it: a teacher makes
- * an account from the landing page, picks "I teach", sets up their class,
+ * an account from the landing page, picks "I teach", sets up their page,
  * makes a program, tries it and gets its practice link, before any family
  * is linked. A guardian who also teaches then sets that program on their
  * own learner, and the session form starts from it (decision 0002 item 7).
@@ -43,22 +43,22 @@ test.afterAll(async () => {
   tenant = undefined;
 });
 
-test('a teacher makes an account, sets up their class, makes a program and shares it as a link @eval:educator-journey', async ({ page, context }) => {
+test('a teacher makes an account, sets up their page, makes a program and shares it as a link @eval:educator-journey', async ({ page, context }) => {
   await connect(page, tenant!, worker!, 'teacher', ORIGIN);
 
   await createAccount(page, 1979);
   await expect(page).toHaveURL(/\/welcome$/);
   await page.getByRole('button', { name: /I teach/ }).click();
-  await expect(page).toHaveURL(/\/class$/);
+  await expect(page).toHaveURL(/\/students$/);
 
-  // Set up your class: about you first.
-  const setUp = page.getByRole('region', { name: 'Set up your class' });
+  // Set up your page: about you first.
+  const setUp = page.getByRole('region', { name: 'Set up your page' });
   await expect(setUp).toContainText('Step 1 of 3: About you');
   await expectNotAskedAgain(page);
   await setUp.getByRole('button', { name: 'Agree and continue' }).click();
 
   // Then make a program, before any family is linked.
-  const programs = page.getByRole('region', { name: 'Set up your class' });
+  const programs = page.getByRole('region', { name: 'Set up your page' });
   await expect(programs).toContainText('Step 1 of 3, about you: done.');
   const form = page.getByRole('form', { name: 'Step 2 of 3: Make a program' });
   await form.getByLabel('Name').fill('Week 1');
@@ -66,7 +66,8 @@ test('a teacher makes an account, sets up their class, makes a program and share
   await form.getByLabel('Technique').selectOption('Freeform');
   await form.getByRole('button', { name: 'Make the program' }).click();
   await expect(page.getByRole('heading', { name: 'Your programs' })).toBeVisible();
-  // The form is empty again for the next program.
+  // The next program's form is closed until it is asked for, and empty.
+  await page.getByText('Make another program').click();
   await expect(page.getByRole('form', { name: 'Make a program' }).getByLabel('Name')).toHaveValue('');
   const card = page.locator('.program-card', { hasText: 'Week 1' });
   await expect(card).toContainText('b, d, with Freeform.');
@@ -90,10 +91,9 @@ test('a teacher makes an account, sets up their class, makes a program and share
   await expect(tab.getByText('Try', { exact: false }).first()).toBeVisible();
   await tab.close();
 
-  // My class's empty state hands out the invitation; sharing is off here.
-  await expect(page.getByRole('heading', { name: 'Your class' })).toBeVisible();
-  await expect(page.locator('.class-empty')).toContainText('Make your invitation below');
-  await expect(page.locator('.class-invite-later')).toContainText("Inviting families isn't open yet");
+  // Sharing is off here, so no family can be invited yet.
+  await expect(page.getByRole('heading', { name: 'Your students' })).toBeVisible();
+  await expect(page.locator('.invite-later')).toContainText("Inviting families isn't open yet");
 });
 
 test('a guardian who teaches sets their learner a program and the session starts from it @eval:program-fills-session', async ({ page }) => {
@@ -108,23 +108,23 @@ test('a guardian who teaches sets their learner a program and the session starts
   await setUp.getByRole('button', { name: 'Add learner' }).click();
   await expect(setUp).toContainText('Robin is added.');
 
-  // The same adult also teaches: Add a role, then My class.
+  // The same adult also teaches: Add a role, then My students.
   await page.locator('.actor-chip').click();
   await page.getByRole('link', { name: 'Add a role' }).click();
   await expect(page).toHaveURL(/\/welcome$/);
   await page.getByRole('button', { name: /I teach/ }).click();
-  await expect(page).toHaveURL(/\/class$/);
+  await expect(page).toHaveURL(/\/students$/);
   // They already said they are an adult: the year isn't asked twice.
   await expect(page.getByText('You already confirmed you are an adult')).toBeVisible();
   await expect(page.getByLabel('What year were you born?')).toHaveCount(0);
   await page.getByRole('button', { name: 'Agree and continue' }).click();
-  const form = page.getByRole('form', { name: 'Step 2 of 3: Make a program' });
+  const form = page.getByRole('form', { name: 'Make a program' });
   await form.getByLabel('Name').fill('At home');
   await form.getByLabel('Letters and words').fill('p q');
   await form.getByRole('button', { name: 'Make the program' }).click();
-  const robin = page.locator('.class-learner', { hasText: 'Robin' });
+  const robin = page.locator('.own-learner', { hasText: 'Robin' });
   await expect(robin).toContainText("Your learner. Practicing: Blue Eel's usual course.");
-  await robin.getByLabel('Program for Robin').selectOption({ label: 'At home' });
+  await robin.locator('select[name="learner-program"]').selectOption({ label: 'At home' });
   await expect(robin).toContainText('Practicing: At home.');
 
   // The session form starts from Robin's program.

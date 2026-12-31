@@ -15,14 +15,17 @@
 //! Deleting a learner or leaving as a guardian (phase 2) ends it at once,
 //! because the guardian check fails; pausing does too.
 //!
-//! A teacher starts one the same way for a learner in their class
-//! (decision 0006 item 10, [`crate::schools::practice`]); its history
+//! An educator starts one the same way for a learner shared with them
+//! (decision 0006 item 10, [`educator`]); its history
 //! events are its own, so neither adult's session ever stands for the
 //! other's.
 //!
 //! The Worker answers 503 while `GUARDIAN_SIGN_UP` is off
 //! ([`route::answer_session`]).
 
+pub mod educator;
+#[cfg(test)]
+mod educator_tests;
 pub mod route;
 pub mod wire;
 
@@ -64,8 +67,9 @@ pub struct Request<'a> {
     pub verified: bool,
     /// Whether `LEARNER_SHARING` is on: only then is practice kept.
     pub sharing: bool,
-    /// Whether the `school_accounts` flag is on for them.
-    pub schools: bool,
+    /// Whether sharing is on for them, so they may start a session for a learner
+    /// shared with them.
+    pub teaching: bool,
     /// Upper case.
     pub method: &'a str,
     pub body: &'a str,
@@ -169,8 +173,8 @@ pub async fn handle<D: Db>(db: &D, req: Request<'_>) -> ApiResponse {
             "sign in with an email your jimhillr account has verified first",
         );
     }
-    if req.method == "POST" && SessionAction::body_for_school(req.body) {
-        return crate::schools::practice::handle(db, req).await;
+    if req.method == "POST" && SessionAction::body_by_educator(req.body) {
+        return educator::handle(db, req).await;
     }
     match adult_of(db, req.sub).await {
         Err(_) => return unreadable(),
@@ -210,7 +214,7 @@ pub async fn handle<D: Db>(db: &D, req: Request<'_>) -> ApiResponse {
         },
         SessionAction::End { learner, .. } => end(db, req, &learner).await,
         SessionAction::Practice { learner, tracing } => practice(db, req, &learner, &tracing).await,
-        // Only a teacher's session takes it, handled above.
+        // Only an educator's session takes it, handled above.
         SessionAction::Tried { .. } => {
             ApiResponse::error(400, "that isn't a learner session action")
         }

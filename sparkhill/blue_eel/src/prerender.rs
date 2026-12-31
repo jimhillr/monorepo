@@ -87,7 +87,7 @@ pub const PAGES: &[(&str, &str, Head)] = &[
     ("learners.html", "/learners", page_head::MY_LEARNERS),
     ("data.html", "/data", page_head::DATA),
     ("account.html", "/account", page_head::YOUR_ACCOUNT),
-    ("class.html", "/class", page_head::MY_CLASS),
+    ("students.html", "/students", page_head::MY_STUDENTS),
     ("sharing.html", "/sharing", page_head::SHARING),
     ("grown-ups.html", "/grown-ups", page_head::GROWN_UPS),
     ("join.html", "/join", page_head::JOIN),
@@ -333,7 +333,7 @@ mod tests {
             &[">My learners</h1>", ">Sign in</button>"],
             &[">Data</h1>", ">Sign in</button>"],
             &[">Your account</h1>", ">Sign in</button>"],
-            &[">My class</h1>", ">Sign in</button>"],
+            &[">My students</h1>", ">Sign in</button>"],
             &[">Sharing</h1>", ">Sign in</button>"],
             &[
                 ">What an account adds</h1>",

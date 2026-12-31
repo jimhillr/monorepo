@@ -313,6 +313,14 @@ fn history_events_have_words_of_their_own() {
             "uploaded the signed consent form, and the share began",
         ),
         (
+            "educator_session_started",
+            "started this learner's practice",
+        ),
+        (
+            "educator_session_ended",
+            "ended this learner's practice early",
+        ),
+        (
             "school_learner_added",
             "added this learner to a class at school",
         ),
@@ -338,7 +346,7 @@ fn history_events_have_words_of_their_own() {
         for (who, name) in [
             ("you", "You"),
             ("an expert or educator", "An expert or educator"),
-            ("their teacher", "Their teacher"),
+            ("their educator", "Their educator"),
             ("Blue Eel", "Blue Eel"),
         ] {
             let row = DataEvent {

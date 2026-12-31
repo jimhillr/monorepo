@@ -63,7 +63,7 @@ Or keep one version live and move everyone to it. Jim chose the second.
   before has no version, so every expert is asked again at their next
   visit, and until then an agent can't read their notes or answers.
 - Guardians and teachers on an older learner notice are asked on My
-  learners or My class. Until they agree they can't add or invite, start a
+  learners or My students. Until they agree they can't add or invite, start a
   session or share.
 - A renewal needs a signed form with today's words.
 

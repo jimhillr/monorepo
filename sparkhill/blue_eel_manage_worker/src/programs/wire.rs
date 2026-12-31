@@ -39,9 +39,6 @@ pub enum Via {
     Guardian,
     /// A guardian approved an educator grant with the `programs` scope.
     Grant,
-    /// They act for the school whose class the learner is in (rights
-    /// phase 6, `crate::schools`).
-    School,
 }
 
 /// A learner whose program the signed-in adult may set.
@@ -51,9 +48,23 @@ pub struct ProgramLearner {
     pub nickname: String,
     pub avatar: String,
     pub via: Via,
-    /// The program they practice, whoever set it.
+    /// The program the signed-in adult set for them: a guardian's is every
+    /// guardian's of theirs, an educator's is their own alone.
     #[serde(default)]
     pub program: Option<Program>,
+    /// The programs their educators set, for a guardian to see and pick
+    /// from. Always empty for an educator, who sees only their own.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub from_educators: Vec<EducatorProgram>,
+}
+
+/// A program an educator set for a learner shared with them, as the
+/// learner's guardian sees it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EducatorProgram {
+    /// The email of the educator the share is with.
+    pub email: String,
+    pub program: Program,
 }
 
 /// What `GET` answers.
@@ -69,11 +80,13 @@ pub struct ProgramsPage {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "action", rename_all = "snake_case", deny_unknown_fields)]
 pub enum ProgramsAction {
-    /// Make a program.
+    /// Make a program, and set it for `learner` if there is one.
     Make {
         name: String,
         practice: Vec<String>,
         technique: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        learner: Option<String>,
     },
     /// Change a program they made. Every learner practicing it gets the
     /// change.
@@ -85,8 +98,8 @@ pub enum ProgramsAction {
     },
     /// Remove a program they made, and take it off every learner.
     Remove { program: String },
-    /// Set the program `learner` practices, or `None` for Blue Eel's
-    /// usual course.
+    /// Set the adult's program for `learner`, or `None` for Blue Eel's
+    /// usual course. Another adult's program for them stays as it is.
     Assign {
         learner: String,
         program: Option<String>,

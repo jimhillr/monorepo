@@ -1,4 +1,4 @@
-//! My class rendered natively, from the Worker's `tests/programs-wire.json`.
+//! My students rendered natively, from the Worker's `tests/programs-wire.json`.
 
 use super::*;
 use crate::programs::wire::ProgramsPage;
@@ -13,12 +13,17 @@ fn page() -> ProgramsPage {
 #[component]
 fn Harness(page: ProgramsPage) -> Element {
     rsx! {
-        ClassPanel {
-            page,
+        StudentsPanel {
             origin: "https://blue-eel.jimhillr.com".to_owned(),
-            busy: false,
-            error: None,
-            on_action: |_| {},
+            grants: Ok(crate::test_worker::no_grants()),
+            desk: Desk {
+                busy: false,
+                said: None,
+                programs: page,
+                on_program: EventHandler::new(|_| {}),
+                on_grant: EventHandler::new(|_| {}),
+                on_start: EventHandler::new(|_| {}),
+            },
             on_copy: |_| {},
         }
     }
@@ -41,7 +46,7 @@ fn a_new_educator_is_asked_about_themselves_first() {
     dom.rebuild_in_place();
     let html = dioxus_ssr::render(&dom).replace("&#39;", "'");
     for words in [
-        ">Set up your class</h2>",
+        ">Set up your page</h2>",
         "Step 1 of 3: About you",
         "What year were you born?",
         "Check it before you continue",
@@ -62,8 +67,9 @@ fn before_any_program_the_educator_makes_one_first() {
     assert!(html.contains("Step 1 of 3, about you: done."));
     assert!(html.contains("Step 2 of 3: Make a program"));
     assert!(html.contains(">Make the program</button>"));
+    assert!(html.find("Step 2 of 3") < html.find(">Your students<"));
     // With nobody linked, the empty state says what comes next.
-    assert!(html.contains("No learner is in your class yet. Make your invitation below"));
+    assert!(html.contains("Nobody shares a learner with you yet."));
 }
 
 #[test]
@@ -85,7 +91,7 @@ fn a_program_is_tried_here_and_shared_as_a_link_with_no_name_in_it() {
 }
 
 #[test]
-fn the_class_lists_each_learner_with_their_program_to_change() {
+fn the_page_lists_each_learner_with_their_program_to_change() {
     let html = render(page());
     assert!(html.contains(">Robin</h3>") && html.contains(">Kit</h3>"));
     assert!(html.contains("Your learner. Practicing: Week 1."));

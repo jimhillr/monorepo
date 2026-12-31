@@ -1,8 +1,7 @@
 // Who may do what in Blue Eel (sparkhill decision 0002, item 2), checked by
 // auth_sdk_authz. The admins and the domain experts are rows in Blue Eel's
 // own database, given by an admin in the app (auth_sdk decision 0006); learners and programs are
-// written by the app (programs: blue_eel_manage_worker/src/programs.rs;
-// schools: blue_eel_manage_worker/src/schools.rs).
+// written by the app (programs: blue_eel_manage_worker/src/programs.rs).
 definition user {}
 
 definition blue_eel {
@@ -12,18 +11,10 @@ definition blue_eel {
   permission tune = domain_expert + admin
 }
 
-// A school (decision 0006 item 10): its educators agreed its terms
-// (`blue_eel_school_educators`): the one who added it and any teacher who
-// joined with a code from one of them (schools/educators.rs).
-definition school {
-  relation educator: user
-  permission create_learner = educator
-}
-
 // A learner is a profile a guardian owns (decision 0006 item 1). The
 // Worker keeps who holds each relation in Blue Eel's own database:
-// `guardian` from `blue_eel_guardians` (phase 1), and the viewer and
-// program relations only from live, guardian-approved grants (item 5,
+// `guardian` from `blue_eel_guardians` (phase 1), and the viewer, program
+// and session relations only from live, guardian-approved grants (item 5,
 // phase 3). An expert's relation also needs `tune` on `blue_eel:main` when
 // checked, so removing an expert ends every grant they hold. No arrows,
 // as auth_sdk decision 0001 requires.
@@ -32,17 +23,16 @@ definition learner {
   relation progress_viewer: user
   relation drawing_viewer: user
   relation program_setter: user
-  // A school learner's school and the educator who acts for it
-  // (`blue_eel_school_learners`, rights phase 6): the educator sets their
-  // program and sees no drawings.
-  relation school: school
-  relation educator: user
+  // An educator a guardian shared them with for it: only their timed
+  // practice.
+  relation session_starter: user
 
   permission manage = guardian
   permission approve_grant = guardian
-  permission view_progress = guardian + progress_viewer + educator
+  permission view_progress = guardian + progress_viewer
   permission view_drawings = guardian + drawing_viewer
-  permission assign_program = guardian + program_setter + educator
+  permission assign_program = guardian + program_setter
+  permission start_session = guardian + session_starter
 }
 
 // A program's owner is the adult who made it (`blue_eel_programs.owner_sub`);

@@ -41,7 +41,6 @@ mod progress;
 mod query_history;
 #[cfg(test)]
 mod render_tests;
-mod schools;
 mod seasonal;
 #[cfg(test)]
 mod session_flow_tests;
@@ -89,7 +88,7 @@ use help_desk::{AskPage as AskForHelp, SendFeedback, SupportRequestPage as Suppo
 use pages::{
     capital::Capital, congratulations::Congratulations, create_account::CreateAccount, data::Data,
     grown_ups::GrownUps, help::Help, home::Home, join::Join, letter::Letter, money::Money,
-    my_class::MyClass, my_learners::MyLearners, not_found::NotFound, personas::Personas,
+    my_learners::MyLearners, my_students::MyStudents, not_found::NotFound, personas::Personas,
     practice_settings::PracticeSettings, privacy::Privacy, sharing::Sharing, sign_in::SignIn,
     start_session::StartSession, welcome::Welcome, word::Word, your_account::YourAccount,
 };
@@ -214,10 +213,10 @@ mod routes {
         /// 0004).
         #[route("/account")]
         YourAccount {},
-        /// An educator's home, My class (sparkhill decision 0008 item 6):
+        /// An educator's home, My students (sparkhill decision 0008 item 6):
         /// their programs and the families who share with them.
-        #[route("/class")]
-        MyClass {},
+        #[route("/students")]
+        MyStudents {},
         #[route("/sharing")]
         Sharing {},
         /// What an account adds, for the grown-ups (sparkhill decision
@@ -483,10 +482,7 @@ fn Shell() -> Element {
     // 0009, src/native/grown_up_check.rs). Never on the website.
     #[cfg(feature = "native")]
     let (page_waits, grown_up_check) = {
-        let in_the_way = astray
-            || (session.closed)().is_some()
-            || (session.stopped)().is_some()
-            || matches!((session.phase)(), learner_session::Phase::Picking { .. });
+        let in_the_way = astray || (session.closed)().is_some() || (session.stopped)().is_some();
         let page_waits = native::grown_up_check::use_page_waits(use_route::<Route>(), in_the_way);
         (
             page_waits,
@@ -700,16 +696,12 @@ fn Shell() -> Element {
                     id: "content",
                     tabindex: "-1",
                     onmounted: move |e| main_content.set(Some(e.data())),
-                    // A class's pictures take the page's place, whatever
-                    // address the tablet is on.
                     if let Some(sign_in) = (session.closed)() {
                         GrownUpsPart { part: Part::ClosedAccount { sign_in } }
                     } else if let Some(stopped) = stopped() {
                         SignInStopped { stopped }
                     } else if finishing {
                         SignInFinishing {}
-                    } else if let learner_session::Phase::Picking { token, class } = (session.phase)() {
-                        GrownUpsPart { part: Part::ClassPictures { token, class } }
                     } else if !astray && !page_waits {
                         // A new page when a persona starts or stops, so
                         // none keeps what it read as the other account.
@@ -790,7 +782,7 @@ mod tests {
             ("/learners", Route::MyLearners {}),
             ("/data", Route::Data {}),
             ("/account", Route::YourAccount {}),
-            ("/class", Route::MyClass {}),
+            ("/students", Route::MyStudents {}),
             ("/sharing", Route::Sharing {}),
             ("/grown-ups", Route::GrownUps {}),
             ("/join", Route::Join {}),

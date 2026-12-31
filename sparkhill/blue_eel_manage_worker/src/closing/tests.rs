@@ -3,7 +3,7 @@
 
 use auth_sdk_account::product::Handler;
 
-use super::tables::{ACCESS_REQUESTS, APPOINTMENTS, FLAG_USERS, OWNED, PARKED, migration};
+use super::tables::{ACCESS_REQUESTS, APPOINTMENTS, FLAG_USERS, OWNED, PARKED};
 use super::*;
 use crate::access::tests::{NOW, run};
 use crate::feedback::tests::Sqlite;
@@ -42,7 +42,6 @@ fn everything(db: &Sqlite) -> Vec<(&'static str, String)> {
     tables.extend(crate::grants::tables::ALL);
     tables.extend(crate::programs::tables::ALL);
     tables.extend(crate::retention::tables::ALL);
-    tables.extend(crate::schools::tables::ALL);
     tables.extend(OWNED);
     tables.extend([
         &PARKED,
@@ -68,8 +67,8 @@ fn names(db: &Sqlite, sub: &str) -> Vec<&'static str> {
 
 /// Two guardians, a teacher and everything each can have: Robin with Pat
 /// and Sam, Kit with Pat alone, a program Robin practices, a share each
-/// way, a school with two teachers and one Pat runs alone, and Pat's work
-/// as an expert.
+/// way, Lou, who is Sam's, shared with Pat as their educator, with a program
+/// of Pat's, and Pat's work as an expert.
 pub(super) fn a_full_house() -> Sqlite {
     let db = Sqlite::with_personas();
     let end = NOW + 1_000_000;
@@ -78,30 +77,23 @@ pub(super) fn a_full_house() -> Sqlite {
            VALUES ('{PAT}', 1, 1, 0, 1, 5, '', 0), ('{SAM}', 1, 0, 0, 1, 5, '', 0), ('{TEA}', 0, 1, 0, 1, 5, '', 0);
          INSERT INTO blue_eel_learners (learner_id, nickname, avatar, consent_level, created_by, created_at, paused)
            VALUES ('robin', 'Robin', 'otter', 0, '{SAM}', 5, 0), ('kit', 'Kit', 'fox', 0, '{PAT}', 5, 0),
-                  ('lou', 'Lou', 'owl', 0, '{TEA}', 5, 0);
+                  ('lou', 'Lou', 'owl', 2, '{SAM}', 5, 0);
          INSERT INTO blue_eel_guardians (learner_id, guardian_sub, since)
-           VALUES ('robin', '{PAT}', 5), ('robin', '{SAM}', 5), ('kit', '{PAT}', 5);
+           VALUES ('robin', '{PAT}', 5), ('robin', '{SAM}', 5), ('kit', '{PAT}', 5), ('lou', '{SAM}', 5);
          INSERT INTO blue_eel_programs (program_id, owner_sub, name, practice, technique, made_at, changed_at)
            VALUES ('p1', '{PAT}', 'Vowels', 'a,e', '', 5, 5);
          INSERT INTO blue_eel_learner_programs (learner_id, program_id, set_by, set_at) VALUES ('robin', 'p1', '{PAT}', 5);
          INSERT INTO blue_eel_access_grants (grant_id, learner_id, grantee_sub, email, kind, scopes, approved_by, approved_at, expires_at, notice)
            VALUES ('g-pat', 'robin', '{TEA}', 'tea@example.com', 'educator', 'progress', '{PAT}', 5, {end}, 1),
                   ('g-sam', 'robin', '{PAT}', 'pat@example.com', 'expert', 'progress', '{SAM}', 5, {end}, 1),
-                  ('g-tea', 'robin', '{TEA}', 'tea@example.com', 'educator', 'progress', '{SAM}', 5, {end}, 1);
-         INSERT INTO blue_eel_schools (school_id, name, made_by, made_at, terms, agreed_at)
-           VALUES ('s1', 'Hill School', '{TEA}', 5, 1, 5), ('s2', 'Home School', '{PAT}', 5, 1, 5);
-         INSERT INTO blue_eel_school_educators (school_id, educator_sub, since)
-           VALUES ('s1', '{TEA}', 5), ('s1', '{PAT}', 5), ('s2', '{PAT}', 5);
-         INSERT INTO blue_eel_classes (class_id, school_id, name, school_year, made_by, made_at)
-           VALUES ('c2', 's2', 'Class 2', '2026-27', '{PAT}', 5);
-         INSERT INTO blue_eel_school_learners (learner_id, class_id, school_id, educator_sub, since, claimed)
-           VALUES ('lou', 'c2', 's2', '{PAT}', 5, 0);
-         INSERT INTO blue_eel_class_letters (learner_id, class_id, expression, level, tries, passes, last_at)
-           VALUES ('lou', 'c2', 'a', 'one', 3, 2, 6);
-         INSERT INTO blue_eel_class_picture_codes (class_id, school_id, seed, set_by, set_at)
-           VALUES ('c2', 's2', 'seed', '{PAT}', 5);
+                  ('g-tea', 'robin', '{TEA}', 'tea@example.com', 'educator', 'progress', '{SAM}', 5, {end}, 1),
+                  ('g-lou', 'lou', '{PAT}', 'pat@example.com', 'educator', 'progress,programs,sessions', '{SAM}', 5, {end}, 1);
+         INSERT INTO blue_eel_grant_programs (grant_id, learner_id, grantee_sub, guardian_sub, program_id, set_at)
+           VALUES ('g-lou', 'lou', '{PAT}', '{SAM}', 'p1', 5);
+         INSERT INTO blue_eel_grant_letters (grant_id, learner_id, grantee_sub, guardian_sub, expression, level, tries, passes, last_at)
+           VALUES ('g-lou', 'lou', '{PAT}', '{SAM}', 'a', 'letter', 3, 2, 6);
          INSERT INTO blue_eel_learner_codes (code_hash, kind, learner_id, made_by, expires_at)
-           VALUES ('x', 'invite', 'robin', '{PAT}', {end}), ('y', 'educator', 's1', '{PAT}', {end});
+           VALUES ('x', 'invite', 'robin', '{PAT}', {end});
          INSERT INTO blue_eel_adult_seen (sub, email, seen_at) VALUES ('{PAT}', 'pat@example.com', 5);
          INSERT INTO blue_eel_mail_outbox (mail_id, to_sub, notice, learner_id, nickname, about, until_at, made_at)
            VALUES ('m1', '{PAT}', 'ending', 'robin', 'Robin', '', 0, 5);",
@@ -141,18 +133,20 @@ fn shown(db: &Sqlite, table: &'static Table) -> usize {
 }
 
 #[test]
-fn the_committed_migration_is_the_one_product_db_writes() {
-    assert_eq!(
-        include_str!("../../migrations/0023_blue_eel_account_undo.sql"),
-        migration().unwrap(),
-        "regenerate migrations/0023_blue_eel_account_undo.sql from closing::tables::migration()"
-    );
+fn the_committed_migration_makes_the_educators_programs_product_db_describes() {
+    let written = include_str!("../../migrations/0032_blue_eel_one_to_one.sql");
+    let tables = product_db::migration(&crate::programs::tables::ALL).unwrap();
+    // The usage and deletion tables around them are already there.
+    let ours = tables.split(";\n").filter(|s| s.contains("grant_programs"));
+    for made in ours {
+        assert!(written.contains(made), "write this into 0032:\n{made}");
+    }
 }
 
 /// Tables that name an adult and are neither hidden nor parked, each for a
 /// reason. A new table that names one fails the test below until it is
 /// here, in `OWNED` or in `PARKED`'s kinds, so no delete forgets it.
-const NOT_THE_ADULTS: [&str; 22] = [
+const NOT_THE_ADULTS: [&str; 24] = [
     // A child's: erased at once by `children_rows`, or another adult's.
     "blue_eel_learners",
     "blue_eel_learner_codes",
@@ -162,7 +156,11 @@ const NOT_THE_ADULTS: [&str; 22] = [
     "blue_eel_consent_forms",
     "blue_eel_grant_letters",
     "blue_eel_grant_drawings",
+    "blue_eel_grant_programs",
+    // The school tables, empty since `0032`, until a migration drops them
+    // (`../../issues/blue-eel-drop-the-school-tables.md`).
     "blue_eel_schools",
+    "blue_eel_school_educators",
     "blue_eel_classes",
     "blue_eel_school_learners",
     "blue_eel_class_picture_codes",
@@ -222,7 +220,6 @@ fn the_migrations_make_every_table_as_declared() {
         .chain(crate::guardians::tables::ALL)
         .chain(crate::programs::tables::ALL)
         .chain(crate::retention::tables::ALL)
-        .chain(crate::schools::tables::ALL)
     {
         table.check().unwrap();
         let mut columns: Vec<&str> = table.names().collect();
@@ -231,10 +228,10 @@ fn the_migrations_make_every_table_as_declared() {
         // every query names its columns, so only which there are counts.
         columns.sort_unstable();
         let mut made = db.columns(table.name);
-        // No code reads these: only the Worker before `0030` and `0031` did
-        // (`../../issues/blue-eel-classes-drop-the-end-dates.md`).
+        // No code reads `warned_at`: only the Worker before `0031` did. The
+        // personas' rule reads `sample`, which `0032` makes itself.
         let left_over: &[&str] = match table.name {
-            "blue_eel_classes" => &["ends_at", "delete_at"],
+            "blue_eel_grant_programs" => &["sample"],
             "blue_eel_adult_seen" => &["warned_at"],
             _ => &[],
         };
@@ -254,17 +251,17 @@ fn closing_deletes_what_is_a_childs_and_hides_what_is_the_adults() {
     let db = a_full_house();
     close(&db, PAT);
     assert!(is_closed(&db, PAT) && !is_closed(&db, SAM));
-    // Kit, and Lou at the school only Pat ran, are gone for good.
-    assert_eq!(db.count("blue_eel_learners"), 1);
-    assert_eq!(db.count("blue_eel_schools"), 1);
-    assert_eq!(db.count("blue_eel_classes"), 0);
+    // Kit is gone for good. Lou stays with Sam, without Pat's
+    // program.
+    assert_eq!(db.count("blue_eel_learners"), 2);
+    assert!(db.dump("blue_eel_learners").contains("Lou"));
+    assert_eq!(db.count("blue_eel_grant_programs"), 0);
     // So are the shares Pat approved or held, and their codes and mail.
     assert!(db.dump("blue_eel_access_grants").contains("g-tea"));
     for table in [
         "blue_eel_learner_codes",
         "blue_eel_mail_outbox",
-        "blue_eel_class_letters",
-        "blue_eel_class_picture_codes",
+        "blue_eel_grant_letters",
     ] {
         assert_eq!(db.count(table), 0, "{table}");
     }
@@ -273,9 +270,8 @@ fn closing_deletes_what_is_a_childs_and_hides_what_is_the_adults() {
     // experts nor the admin.
     for (table, left) in [
         (&crate::guardians::tables::ADULTS, 2),
-        (&GUARDIANS, 1),
+        (&GUARDIANS, 2),
         (&PROGRAMS, 0),
-        (&SCHOOL_EDUCATORS, 1),
         (&crate::retention::tables::SEEN, 0),
         (&crate::asks::tables::ASKS, 0),
         (&FEEDBACK, 1),
@@ -306,9 +302,8 @@ fn keeping_the_account_brings_the_adults_own_things_back() {
     assert_eq!(db.count("blue_eel_parked_access"), 0);
     for (table, all) in [
         (&crate::guardians::tables::ADULTS, 3),
-        (&GUARDIANS, 2),
+        (&GUARDIANS, 3),
         (&PROGRAMS, 1),
-        (&SCHOOL_EDUCATORS, 2),
         (&FEEDBACK, 2),
         (&REPLIES, 1),
         (&TRACINGS, 1),
@@ -333,7 +328,7 @@ fn a_learner_never_gets_a_third_guardian_back() {
     );
     open(&db, PAT);
     let guardians = db.dump("blue_eel_guardians");
-    assert_eq!(db.count("blue_eel_guardians"), 2);
+    assert_eq!(db.count("blue_eel_guardians"), 3);
     assert!(!guardians.contains(PAT), "{guardians}");
 }
 
@@ -356,7 +351,6 @@ fn erasing_leaves_nothing_but_the_history_and_a_hash() {
     close(&db, PAT);
     erase(&db, PAT);
     assert!(!is_closed(&db, PAT));
-    // Which school or learner they made it is its other adults' record.
     assert_eq!(names(&db, PAT), Vec::<&str>::new());
     assert_eq!(db.count("blue_eel_learner_programs"), 0);
     // A tracing takes what the checks said of it along.
@@ -370,8 +364,8 @@ fn erasing_leaves_nothing_but_the_history_and_a_hash() {
     ] {
         assert!(db.events().contains(&e.to_owned()), "{e}");
     }
-    // Robin stays with Sam, with the share Sam approved.
-    assert_eq!(db.count("blue_eel_learners"), 1);
+    // Robin and Lou stay with Sam, with the share Sam approved.
+    assert_eq!(db.count("blue_eel_learners"), 2);
     assert_eq!(db.count("blue_eel_access_grants"), 1);
     // The account service may ask twice.
     let mut again = at(&db, NOW + 2 * EIGHT_DAYS);
@@ -598,11 +592,8 @@ fn a_restore_hides_a_deleted_account_again() {
         "blue_eel_access_grants",
         "blue_eel_learner_codes",
         "blue_eel_mail_outbox",
-        "blue_eel_schools",
-        "blue_eel_classes",
-        "blue_eel_school_learners",
-        "blue_eel_class_letters",
-        "blue_eel_class_picture_codes",
+        "blue_eel_grant_programs",
+        "blue_eel_grant_letters",
         "blue_eel_appointments",
         "blue_eel_flag_users",
         "blue_eel_parked_access",
@@ -683,4 +674,61 @@ fn answers_alone_are_enough_to_keep_an_undo() {
     assert_eq!(shown(&db, &crate::questions::tables::ANSWERS), 0);
     open(&db, SAM);
     assert_eq!(shown(&db, &crate::questions::tables::ANSWERS), 1);
+}
+
+/// `0032` on a database the school pages wrote to: what they kept goes, and
+/// a learner a guardian claimed stays with them (Jim, 2026-12-30).
+#[test]
+fn the_migration_deletes_what_schools_kept_and_no_guardians_learner() {
+    let db = Sqlite::before_one_to_one();
+    db.batch(&format!(
+        "INSERT INTO blue_eel_learners (learner_id, nickname, avatar, consent_level, created_by, created_at, paused)
+           VALUES ('typed', 'Lou', 'owl', 0, '{TEA}', 5, 0), ('claimed', 'Robin', 'otter', 0, '{TEA}', 5, 0),
+                  ('home', 'Kit', 'fox', 0, '{PAT}', 5, 0);
+         INSERT INTO blue_eel_guardians (learner_id, guardian_sub, since) VALUES ('claimed', '{PAT}', 5), ('home', '{PAT}', 5);
+         INSERT INTO blue_eel_programs (program_id, owner_sub, name, practice, technique, made_at, changed_at)
+           VALUES ('p1', '{TEA}', 'Vowels', 'a,e', '', 5, 5);
+         INSERT INTO blue_eel_learner_programs (learner_id, program_id, set_by, set_at)
+           VALUES ('typed', 'p1', '{TEA}', 5), ('home', 'p1', '{PAT}', 5), ('claimed', 'p1', '{TEA}', 5);
+         INSERT INTO blue_eel_access_grants (grant_id, learner_id, grantee_sub, email, kind, scopes, approved_by, approved_at, expires_at, notice)
+           VALUES ('g1', 'claimed', '{TEA}', 'tea@example.com', 'educator', 'progress,programs', '{PAT}', 5, 99, 1);
+         INSERT INTO blue_eel_schools (school_id, name, made_by, made_at, terms, agreed_at) VALUES ('s1', 'Hill School', '{TEA}', 5, 1, 5);
+         INSERT INTO blue_eel_school_educators (school_id, educator_sub, since) VALUES ('s1', '{TEA}', 5);
+         INSERT INTO blue_eel_classes (class_id, school_id, name, school_year, made_by, made_at) VALUES ('c1', 's1', 'Room 4', '2026-27', '{TEA}', 5);
+         INSERT INTO blue_eel_school_learners (learner_id, class_id, school_id, educator_sub, since, claimed)
+           VALUES ('typed', 'c1', 's1', '{TEA}', 5, 0), ('claimed', 'c1', 's1', '{TEA}', 5, 1);
+         INSERT INTO blue_eel_class_letters (learner_id, class_id, expression, level, tries, passes, last_at) VALUES ('typed', 'c1', 'a', 'letter', 3, 2, 6);
+         INSERT INTO blue_eel_class_picture_codes (class_id, school_id, seed, set_by, set_at) VALUES ('c1', 's1', 'x', '{TEA}', 5);
+         INSERT INTO blue_eel_learner_codes (code_hash, kind, learner_id, made_by, expires_at)
+           VALUES ('x', 'invite', 'home', '{PAT}', 9), ('y', 'educator', 's1', '{TEA}', 9), ('z', 'claim', 'typed', '{TEA}', 9);
+         INSERT INTO blue_eel_flag_states (flag, state, set_by, set_at) VALUES ('school_accounts', 'on', 'auth0|owner', 5), ('learner_sharing', 'on', 'auth0|owner', 5);
+         INSERT INTO blue_eel_flag_users (sub, flag, choice, expires_at, set_by, set_at, why)
+           VALUES ('{TEA}', 'school_accounts', 'on', NULL, 'auth0|owner', 5, ''), ('{TEA}', 'learner_sharing', 'on', NULL, 'auth0|owner', 5, '');"
+    ));
+    db.batch(crate::feedback::tests::ONE_TO_ONE);
+    for table in [
+        "schools",
+        "school_educators",
+        "classes",
+        "school_learners",
+        "class_letters",
+        "class_picture_codes",
+    ] {
+        assert_eq!(db.count(&format!("blue_eel_{table}")), 0, "{table}");
+    }
+    let learners = db.dump("blue_eel_learners");
+    assert!(!learners.contains("typed"), "{learners}");
+    assert!(learners.contains("claimed") && learners.contains("home"));
+    assert_eq!(db.count("blue_eel_guardians"), 2);
+    assert_eq!(db.count("blue_eel_programs"), 1, "a teacher's own stay");
+    for table in [
+        "learner_programs",
+        "grant_programs",
+        "learner_codes",
+        "flag_states",
+        "flag_users",
+    ] {
+        assert_eq!(db.count(&format!("blue_eel_{table}")), 1, "{table}");
+    }
+    assert_eq!(db.events(), ["learner_deleted", "school_link_ended"]);
 }

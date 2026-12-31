@@ -2,6 +2,7 @@
 //! answered from the Worker's own wire files (`tests/*-wire.json`), so a
 //! test sends and reads exactly what the Worker does.
 
+use crate::grants::wire::GrantsPage;
 use crate::guardian_mode::wire::{GUARDIAN_PATH, GuardianPage};
 use crate::learner_session::call_path_js;
 use crate::test_device::Screen;
@@ -17,6 +18,19 @@ pub fn guardian_page() -> GuardianPage {
     let mut page: GuardianPage = part(GUARDIANS, "page");
     page.code = None;
     page
+}
+
+/// The shares of an adult nobody shares a learner with.
+pub fn no_grants() -> GrantsPage {
+    GrantsPage {
+        notice: 15,
+        waiting: Vec::new(),
+        given: Vec::new(),
+        held: Vec::new(),
+        code: None,
+        opened: None,
+        practice: None,
+    }
 }
 
 /// The part named `name` of the wire file `wire`.

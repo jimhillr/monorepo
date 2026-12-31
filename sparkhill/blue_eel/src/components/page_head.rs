@@ -80,8 +80,8 @@ pub const MY_LEARNERS: Head = Head {
     title: "My learners · Blue Eel",
     description: "A guardian's learners: add a learner with a nickname and a picture to tap, and invite a second guardian.",
 };
-pub const MY_CLASS: Head = Head {
-    title: "My class · Blue Eel",
+pub const MY_STUDENTS: Head = Head {
+    title: "My students · Blue Eel",
     description: "A teacher's home: make programs of letters and words, try them, share them as a practice link, and invite families to share.",
 };
 pub const DATA: Head = Head {
@@ -204,7 +204,7 @@ mod tests {
         DATA,
         YOUR_ACCOUNT,
         PERSONAS,
-        MY_CLASS,
+        MY_STUDENTS,
         SHARED_LEARNERS,
         TRACINGS,
         FEEDBACK,

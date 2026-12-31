@@ -9,9 +9,8 @@
 //! - Daily, in the run at [`SWEEP_HOUR`] UTC: [`sweep`] deletes unanswered requests and
 //!   unused links past their 14 days, ended grants with their signed
 //!   forms, expired invite codes and history past three years, and
-//!   queues the reminder 14 days before a share ends. No account and no
-//!   school class is a step here: only a person deletes one (Jim,
-//!   2026-12-27).
+//!   queues the reminder 14 days before a share ends. No account is a
+//!   step here: only a person deletes one (Jim, 2026-12-27).
 //! - Every run: [`mail::drain`] sends the guardian emails
 //!   that wait, while `GUARDIAN_MAIL` is on.
 //!

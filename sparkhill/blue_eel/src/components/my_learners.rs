@@ -13,7 +13,7 @@ use crate::Route;
 use crate::carry_over;
 use crate::components::grants::GuardianGrants;
 use crate::components::learner_session::Picture;
-use crate::components::my_class::copy_js;
+use crate::components::my_students::copy_js;
 use crate::components::new_notice::NewNotice;
 use crate::components::set_up_family::{BringOver, SetUpFamily};
 use crate::guardian_mode::wire::{
@@ -341,9 +341,7 @@ pub(crate) fn AddLearner(
     }
 }
 
-/// Which of Blue Eel's pictures a learner taps to start, set in `picked`:
-/// for a guardian's learner, and a teacher's at school
-/// (`components/schools/class_card.rs`).
+/// Which of Blue Eel's pictures a learner taps to start, set in `picked`.
 #[component]
 pub(crate) fn PickPicture(picked: Signal<&'static str>) -> Element {
     let mut picked = picked;

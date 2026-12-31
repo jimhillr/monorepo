@@ -1,7 +1,7 @@
 //! What Blue Eel keeps has changed (standards decision 0057): an adult who
 //! agreed to an older learner notice (decision 0006 item 6) reads what
 //! changed and the whole list, and agrees, before Blue Eel keeps anything
-//! new. My learners shows it in place of the family, My class above the
+//! new. My learners shows it in place of the family, My students above the
 //! class. The Worker says when, with `GuardianPage::agree_again`, and
 //! refuses anything new until then; seeing, saving and deleting never wait.
 

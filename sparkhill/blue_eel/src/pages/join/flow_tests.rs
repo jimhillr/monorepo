@@ -185,7 +185,7 @@ fn an_expert_or_the_admin_who_accepts_as_a_guardian_gets_a_guardians_views() {
 fn an_acceptance_the_worker_refuses_keeps_the_code_to_try_again() {
     let why = "you already look after this learner";
     let mut screen = signed_in(
-        InvitationKind::SchoolLearner,
+        InvitationKind::SecondGuardian,
         &[
             guardian_reads(&guardian_page()),
             refuses(GUARDIAN_PATH, &accept_invite(), why),
@@ -204,7 +204,6 @@ fn declining_sends_nothing_and_forgets_the_code_for_every_kind() {
     family.learners.truncate(1);
     for kind in [
         InvitationKind::SecondGuardian,
-        InvitationKind::SchoolLearner,
         InvitationKind::FollowLearner,
         InvitationKind::ShareLearner,
     ] {
@@ -288,6 +287,18 @@ fn a_follow_link_is_approved_for_the_learner_picked_after_reading_what_it_keeps(
 }
 
 #[test]
+fn a_parent_with_no_profile_for_their_child_makes_it_first() {
+    let mut empty = guardian_page();
+    empty.learners.clear();
+    let screen = signed_in(InvitationKind::FollowLearner, &[guardian_reads(&empty)]);
+    assert_has(
+        &words(&screen),
+        &["your child's profile is yours. Then you share one learner."],
+    );
+    assert!(!screen.has_role("button", "Approve"));
+}
+
+#[test]
 fn a_follow_link_the_worker_refuses_shares_nothing_and_says_why() {
     let approve = GrantsAction::AcceptFollow {
         code: CODE.into(),
@@ -344,6 +355,8 @@ fn a_guardian_with_no_learner_adds_one_then_approves_for_them() {
 fn a_share_opens_where_it_is_for_the_role_it_was_accepted_as() {
     let accept = GrantsAction::AcceptShare { code: CODE.into() };
     let wait = |kind, expires_at| Held {
+        paused: false,
+        learner: "l1".into(),
         id: format!("w{expires_at}"),
         nickname: "Robin".into(),
         avatar: "otter".into(),
@@ -355,7 +368,7 @@ fn a_share_opens_where_it_is_for_the_role_it_was_accepted_as() {
     // Someone who is both an expert and a teacher, with an older share of
     // the other kind still waiting and a live one that ends much later.
     for (kind, other, role, heading) in [
-        (Kind::Educator, Kind::Expert, "Educator", "My class"),
+        (Kind::Educator, Kind::Expert, "Educator", "My students"),
         (
             Kind::Expert,
             Kind::Educator,

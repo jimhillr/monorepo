@@ -103,7 +103,7 @@ tablet) lists only that role's pages:
   **Grown-ups**, **What an account adds** and **Sign in**.
 - **A guardian** sees **My learners**, **Start a session**, **Sharing** and
   **Data**.
-- **An educator** (a teacher) sees **My class**, and under **Practice**,
+- **An educator** (a teacher) sees **My students**, and under **Practice**,
   the practice levels and **Practice settings**, to try a program on.
 - **An expert** sees the experts' pages, which have
   [their own guide](experts.md#getting-started).
@@ -132,12 +132,12 @@ guardian, a teacher, or a reading or handwriting expert) signs in once:
 2. A new account is asked **What brings you here?** (and the year you
    were born first, if you made it in another jimhillr app): **I'm a parent or
    guardian** opens **Set up your family** on **My learners**, **I teach** opens **Set
-   up your class** on **My class** (see [For teachers](#for-teachers-my-class)), and **I'm a reading or
+   up your page** on **My students** (see [For teachers](#for-teachers-my-students)), and **I'm a reading or
    handwriting expert** opens the page where you ask to join. **Carry on
    as a guest** goes back to practice. **Add a role**, in the round
    button's menu, asks the same question later.
 3. After that, signing in opens your role's home: **My learners** for a
-   guardian, **My class** for a teacher, **Learners shared with me** for
+   guardian, **My students** for a teacher, **Learners shared with me** for
    an expert, **Inbox** for the admin. Signing in from a page (**My learners**, say) brings you
    back to that page.
 
@@ -184,9 +184,9 @@ middle of the page, with the next step as a button:
 
 **Carry on as a guest** goes back to Blue Eel without signing in.
 
-## For teachers: My class
+## For teachers: My students
 
-**My class** is a teacher's home. The first time, **Set up your class**
+**My students** is a teacher's home. The first time, **Set up your page**
 shows what Blue Eel keeps, then asks for your first program. It asks the
 year you were born only if you haven't said it yet.
 
@@ -195,117 +195,80 @@ year you were born only if you haven't said it yet.
   spaces, up to 30), and a technique, or the learner's own. You keep up
   to 20 programs, and **Change** or **Remove** them at any time.
 - **Try it here** opens the program's practice in a new tab, so you see
-  what your class will.
+  what your students will.
 - **Share it as a link** gives the address that practices the program
   on any device, with no account, such as
   `https://blue-eel.jimhillr.com/letter?practice=b,d&tech=Freeform`.
   It carries only the letters and the technique, never your name or a
   learner's. **Copy the link** puts it on the clipboard.
-- **Your class** lists the learners whose program you can set: your own
-  learners, if you are also their guardian, and learners whose guardian
-  shared them with you for programs. Pick a program under **Program
-  for** a learner, or **Blue Eel's usual course** to take it off.
-- **Families who share with you** gives you your invitation to hand to
-  a family. Their guardian opens it, picks the learner and approves; you
-  upload the consent form they signed, and the learner joins your class.
-  Inviting families opens when Blue Eel opens sharing a learner.
+- **Your students** is at the top of the page once a family shares a
+  learner with you: see [Your students](#your-students), below. Your own
+  learners, if you are also their guardian, are there too. Pick a program
+  under **Program for** a learner, or **Blue Eel's usual course** to take
+  it off.
 
 When a guardian starts a session for a learner with a program, the
 session form fills in its letters, words and technique; the guardian
-can still change them for that session. A learner's program is on their
-**Data** page, with who set it and when, and goes when the learner, the
-program or the account that made it is deleted. Once a share ends, the
-teacher can no longer change the learner's program; the guardian can
-take it off.
+can still change them for that session. A learner can have a program from
+their family and one from each teacher. **Which program?** then lets the
+guardian pick, and says whose each one is. All of them are on the
+learner's **Data** page, with when each was set. A teacher sees only their
+own, and it goes when their share ends or the program is removed.
 
-### Your schools
+### Your students
 
-A few teachers are trying **Your schools** on **My class**, which adds a
-class's learners with the school's consent instead of each family's. You
-see it only if Blue Eel's admin turned it on for you.
+Each student is one child, shared with you by their own parent from the
+parent's account. You never type a child in, and there are no classes:
+each student has a program of their own. A child can have several
+teachers, and you can have several students. Inviting families opens when
+Blue Eel's admin turns sharing on for you and for the family; until then
+**My students** says inviting families isn't open yet, and your programs
+work as practice links.
 
-1. **Add a school.** Type its name, read the terms and the list you give
-   each family, tick that you agree for the school, and press **Add the
-   school**. You can act for up to 3 schools.
-2. **Send the list home.** **Print the list** or **Copy the words** of
-   **The list to send home**, and give it to each family before their
-   child practices. It says what Blue Eel keeps about their child, who
-   sees it, for how long, and what it never keeps.
-3. **Add a class**, with its school year, such as 2026-27. The year is
-   only a name that groups the classes; nothing happens on any date. A
-   school has up to 20 classes at once.
-4. **Add a learner** to the class: a first name or a made-up name and a
-   picture, nothing else. A class has up to 40. Each one is then under
-   **Your class**, where you set their program.
-5. **Make a code** for a learner's family if a parent or guardian wants to look
-   after their child on Blue Eel themselves. Give them the link, the QR
-   code or the short code. It works once, for 14 days, and Blue Eel shows
-   it only once. After a guardian has claimed the learner, no other code from
-   the class works, and only that guardian can invite another. See
-   [How to claim your child from their class](#how-to-claim-your-child-from-their-class).
+1. Press **Invite a family** and hand the invitation to one parent: the
+   link, its QR code or the short code. It works once, for 14 days, and
+   Blue Eel shows it only once. Make another for the next family.
+2. The parent opens it, picks their child and approves. The child then
+   shows under **Your students**. **Download the consent form**, have the
+   parent sign it, and **Upload the signed form**: nothing is shared until
+   you do, and the request ends by itself after 14 days. Press **Decline**
+   if you don't know the child.
+3. Pick their program under **Program for** the student, or open **Make a
+   program for** the student to make one just for them.
 
-#### Practice at school
+The share lasts until after the next 31 July, and the parent can stop it
+at any time.
 
-On the classroom tablet, sign in and open **My class**:
+#### Practice with a student
 
-1. Under the class, open **Practice in** (its name), pick how long, and
-   press **Show** its **pictures**. The tablet now shows the class's
-   pictures and nothing of yours.
-2. The learner taps their picture and starts at once, on the program you
-   set for them, or on the letters if you set none. They see only
-   practice until the time is up. Then Blue Eel signs you out, and you
-   sign in again for the next learner.
-3. To stop early or change something, press **Grown-up** and sign in
-   again: **My class** opens. Reloading the page while the pictures show
-   signs you out.
+On your tablet, sign in and open **My students**:
 
-**Turn on picture codes** if learners start as each other. Each learner
-then taps their own picture and three more, in order. You find the three
-beside each learner's name in the class. Turning the codes off and on
-again makes new ones. A code isn't a secret from anyone who watches.
+1. Under the student, open **Practice with** (their name), pick how long,
+   and press **Start**. The tablet opens on their practice, on the program
+   you set, or on the letters if you set none, and shows nothing of yours.
+2. When the time is up, Blue Eel signs you out. Sign in again for the next
+   student. To stop early, press **Grown-up**, sign in again and press
+   **End session now**.
 
-**See how** the class **is doing** lists, for each learner, the letters
-and words they practiced at school, how many tries they had, how many
-passed, and when they last practiced each. Every teacher at the school
-can see it. Drawings stay on the tablet. If a guardian claimed the
-learner, they see the same on their **Data** page, with each time a
-teacher looked. Practice at home never counts here.
+**See how** the student **is doing** lists the letters and words they
+practiced since the share started, at home and with you: how many tries
+they had, how many passed, and when they last practiced each. Practice you
+start never sends a drawing. Their guardians see the same on their
+**Data** page, with each time you looked.
 
-#### When a learner or a class leaves
+#### When a student leaves
 
-**Take out** removes one learner from the class. If no guardian claimed
-them, everything Blue Eel keeps about them is deleted at once, and their
-practice goes from the tablet you are holding; if one
-did, the learner stays with their guardian, and how they did at school is
-deleted.
+**Stop teaching**, under **More for** a student, ends their share with you
+at once, with the progress and the program you see. No learner is ever
+deleted: each one stays with their family.
 
-**Delete the** (year) **school year**, under the year's classes, does the
-same for every class of that year at the school, for every teacher there,
-after you confirm. It says first how many learners are deleted and how
-many stay with a guardian. Blue Eel never deletes a class by itself, so
-press it when a school year is over: until then, what it keeps about the
-children stays. If it stops part way, for example because the connection
-drops, press it again for the classes still there.
-
-**Clear** and the name **from this tablet**, under each learner, removes
-only the practice the tablet you are holding keeps for them. They stay in
-the class. Use it before you take out a learner a guardian claimed, since
-their practice otherwise stays on the tablet, and before a tablet goes to
-another class.
+**Clear** and the name **from this tablet** removes only the practice the
+tablet you are holding keeps for them. Use it before you stop, since their
+practice otherwise stays on the tablet.
 
 **Another tablet keeps its copy.** Blue Eel can't reach a tablet you
-aren't holding, so clear each learner on every tablet they used before
-you take them out: afterwards they are no longer in the list.
-
-To bring in another teacher at your school, press **Invite another
-teacher** and give them the code. In their own **My class** they open
-**Join a school with another teacher's code**, type it and agree to the
-same terms. Teachers at a school all see and change the same classes and
-learners. A school has up to 10. **Leave**, on the school's card, takes
-only you off it; **End** ends every class there, for every teacher, and
-clears the learners it deletes from the tablet you are holding. If the
-school terms change, Blue Eel asks you to agree again before you add
-another learner or one practices, and you give each family the new list.
+aren't holding, so clear each student on every tablet they used before
+you stop: afterwards they are no longer in the list.
 
 ## What an account adds
 
@@ -316,8 +279,8 @@ the grown-ups around them. **What an account adds** in the left bar (or
 
 - **Parents and guardians** add their learners, keep each one's place,
   and start a timed session that locks the tablet to practice.
-- **Educators** make a program of letters and words, hand it to a class,
-  and see progress families share with them.
+- **Educators** make a program of letters and words, hand it to their
+  students, and see progress families share with them.
 - **Reading and handwriting experts** review letter shapes and the
   practice families share with them. Blue Eel appoints its experts.
 
@@ -504,7 +467,7 @@ learner on that tablet only; the link sends nothing anywhere. To change
 them, ask the expert for a new link.
 
 A setup link is for a name typed on the tablet. It can't be saved for a
-learner a guardian or a teacher added, so **Which learner?** doesn't list
+learner a guardian added, so **Which learner?** doesn't list
 them. If the learner already practiced on this tablet under a typed name,
 **Bring over the practice already on this device** copies that name's
 choices too, when a guardian adds them.
@@ -542,8 +505,8 @@ open it on **/join**, sign in and accept. It works once, for 14 days.
 Then they ask you to sign the consent form, as above.
 
 For a teacher to choose what your learner practices, tick **programs** as
-well. With only **progress** ticked they see how your learner is doing but
-can't set [a program](#for-teachers-my-class).
+well, and **sessions** for them to start practice on their own tablet. With only **progress** ticked they see how your learner is doing but
+can't set [a program](#for-teachers-my-students).
 
 An expert can also hand you their **follow link**, and a teacher their
 **invitation**. Open it, sign in, pick the learner, read what sharing
@@ -571,9 +534,9 @@ only if a share includes drawings. Blue Eel keeps only what the
 share includes (progress, and the newest 3 drawings of each letter or
 word if you chose drawings), only from when the share went live, and
 deletes it when the share ends. Practice outside a session, or after
-the tablet reloads, stays on the tablet. They see it when they press
-**Open** beside the learner: an expert on **Learners shared with me**, a
-teacher on **My class**, under **Families who share with you**. You see it
+the tablet reloads, stays on the tablet. They see it when they ask
+for it: an expert with **Open** on **Learners shared with me**, a
+teacher on **My students**, with **See how** the learner **is doing**. You see it
 on the learner's **Data** page and in their export.
 
 ## How a guardian starts a learner session
@@ -678,22 +641,29 @@ stopped or deleted. The child's history says when a second guardian joins,
 and the other adult can read it, so tell us if that could put anyone in
 danger.
 
-## How to claim your child from their class
+## How to share your child with their teacher
 
-If your child's teacher added them to Blue Eel, the teacher can give you
-a code that makes you their guardian.
+If your child's teacher uses Blue Eel, they can hand you an invitation.
+Your child stays yours on Blue Eel: the teacher only sees what you share,
+and each teacher only what you shared with them.
 
 1. Open the teacher's link, scan the QR code, or type the short code at
    `blue-eel.jimhillr.com/join`.
-2. The page says what claiming your child gives you and what it never
-   shares. Press **Sign in**, which also makes a free jimhillr account.
-3. Press **Accept**. Your child is on your **My learners**, with
-   everything a guardian can do there, and stays with you when the class
-   ends. The teacher never sees your name or email.
+2. The page says what the teacher will see and do, what is never shared,
+   and for how long. Press **Sign in**, which also makes a free jimhillr
+   account.
+3. Pick your child. If you have no learner yet, add one first: a nickname
+   and a picture.
+4. Tick that you are their parent or legal guardian and approve. Then sign
+   the consent form and give it to the teacher. Nothing is shared until they
+   upload it.
 
-Once your child is yours on Blue Eel, no code from the class works for
-them anymore. Only you can add their other guardian: see
-[How to invite a second guardian](#how-to-invite-a-second-guardian).
+The teacher can then set a program for your child, start their practice on
+the teacher's tablet, and see which letters and words they tried and
+passed. Their program doesn't change yours or another teacher's: when you
+start a session, you pick which one it is on. On **Data** you see
+everything the teacher does, and each time they looked. To stop, open
+**Sharing** and stop the share.
 
 ## How to forget a learner on this device
 
@@ -722,7 +692,7 @@ A guardian's learner isn't listed under **Student**. To remove one from
 the tablet you are holding without deleting them, sign in, open **Data**,
 pick them, and press **Clear** and the name **from this tablet**, then
 **Yes, clear** and the name. A teacher finds the same button under each
-learner on **My class**.
+learner on **My students**.
 
 What Blue Eel keeps on this device, in the browser's storage:
 
@@ -811,12 +781,10 @@ Sign in, press your name in the header and then **Your account** (or go
 to <https://blue-eel.jimhillr.com/account>). There are three buttons:
 
 - **Save a copy of everything** saves one zip file with everything Blue
-  Eel keeps about you: your programs, the schools you teach at and their
-  classes, shares with your name on them and your history. For a guardian
+  Eel keeps about you: your programs, shares with your name on them and your history. For a guardian
   it holds each learner's data too. For an expert it holds your notes,
   answers, tracings and appointment. A `README.txt` inside says what each
-  file is. The learners in your classes, and the practice of learners
-  shared with you, aren't in it: their guardians can save that. Practice
+  file is. The learners shared with you, and their practice, aren't in it: their guardians can save that. Practice
   kept only on a tablet isn't in it either.
 - **Delete my account** deletes your jimhillr account, which signs you in
   to Blue Eel and our other apps, and what each app keeps for it. Read
@@ -828,21 +796,20 @@ to <https://blue-eel.jimhillr.com/account>). There are three buttons:
 
 **You have 90 days to change your mind** about deleting your account.
 Sign in to Blue Eel in that time and press **Keep my account**: your
-programs, your school places, the learners you look after with another
+programs, the learners you look after with another
 guardian and, for an expert, your appointment, notes, answers and tracings
 are back. **Erase now instead** skips the wait. After that nobody can bring
 it back.
 
-**What is a child's doesn't wait.** Each learner only you look after,
-every share you approved or were given, and a school only you teach at
-(with its learners no guardian has claimed) are erased straight away, and
+**What is a child's doesn't wait.** Each learner only you look after and
+every share you approved or were given are erased straight away, and
 keeping your account doesn't bring them back. If you want a copy, press
-**Save a copy first** where you confirm the delete. The practice of each learner deleted, yours
-or your class's, goes from the tablet you are holding too. Clear any other
-tablet first: a guardian on **Data**, as
+**Save a copy first** where you confirm the delete. The practice of each learner deleted
+goes from the tablet you are holding too. Clear any other tablet first: a
+guardian on **Data**, as
 [above](#how-to-see-save-or-delete-a-learners-data), and a teacher on
-**My class**. A learner a guardian claimed, or at a school with another
-teacher, keeps their practice.
+**My students**. The learners shared with a teacher are never deleted: they
+stay with their families.
 
 Four things stay: the history of each learner, with your account's ID,
 for three years, as the record of your consent; for an expert, the log
@@ -872,7 +839,7 @@ To ask about your data, press **Ask for help** in the left bar and pick
 **Privacy and my data**. You don't sign in or give an email or a name, and
 the answer comes on a [private link](#getting-help).
 
-When that notice changes, **My learners** and **My class** open with **What
+When that notice changes, **My learners** and **My students** open with **What
 Blue Eel keeps has changed**: what is new, the whole list, and **Agree and
 continue**. Until you agree, you can't add a learner, invite, start a
 session or share, and nothing new is kept. **Data** and **Your account**

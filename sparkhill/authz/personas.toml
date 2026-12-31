@@ -15,7 +15,7 @@
 
 [[sample]]
 key = "sample_family"
-description = "A sample guardian with two sample learners, Sample Ava and Sample Ben, who have no real progress or drawings and are kept on the device only (consent level 0). The domain expert also gets sample notes and tracings, and the educator a sample class."
+description = "A sample guardian with two sample learners, Sample Ava and Sample Ben, who have no real progress or drawings and are kept on the device only (consent level 0). The domain expert also gets sample notes and tracings, and the educator three sample students."
 
 [[persona]]
 key = "guardian"
@@ -39,8 +39,8 @@ sample = "sample_family"
 [[persona]]
 key = "educator"
 name = "Educator"
-description = "A teacher on My class, with a sample school and class and no programs yet, who can make and change sample programs."
-# My class shows schools only while this is on; the persona has it on for
-# itself, on its sample school, whatever the admin set for the account.
-flags = { school_accounts = "on" }
+description = "A teacher on My students, with three sample students and no programs yet, who can make and change sample programs."
+# My students shows learners only while this is on; the persona has it on
+# for itself, on its sample students, whatever the admin set for the account.
+flags = { learner_sharing = "on" }
 sample = "sample_family"

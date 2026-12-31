@@ -196,13 +196,13 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
             let key = progress::progress_key(&learner, &level, sequence.as_deref());
             let here = place::key(&learner);
             place_key.set(Some(here.clone()));
-            // A guardian's own typing is never sent. At school the sequence
-            // is the learner's program, which the Worker already has.
-            let at_school = session.is_some_and(|s| {
+            // A guardian's own typing is never sent. In an educator's session
+            // the sequence is their program, which the Worker already has.
+            let by_educator = session.is_some_and(|s| {
                 let phase = s.phase.peek();
-                phase.session().is_some_and(|running| running.school)
+                phase.session().is_some_and(|running| running.educator)
             });
-            sends.set(sequence.is_none() || at_school);
+            sends.set(sequence.is_none() || by_educator);
             if again.is_none() {
                 let saved_place = eval(&progress::load_js(&here))
                     .join::<String>()
@@ -313,16 +313,16 @@ pub fn Practice(state: Signal<AppState>, level: String) -> Element {
         let judgment = tracing_check::judge(check_mode(), letter_set(), &expr, &recording);
         let success = judgment.passed;
         let hint = judgment.hint;
-        // During a learner session, to the grants or the class that keep
+        // During a learner session, to the grants that keep
         // this learner's practice; practice doesn't wait for the answer. The
-        // drawing goes only when a grant carries drawings. A class never
-        // gets one: at school it stays on the tablet.
+        // drawing goes only when a grant carries drawings. An
+        // educator's session sends none: it stays on the tablet.
         if sends()
             && let Some(state) = session
             && let Some((running, token)) = (state.phase)()
                 .sends_practice()
                 .map(|(s, t)| (s.clone(), t.to_owned()))
-            && let Some(action) = if running.school {
+            && let Some(action) = if running.educator {
                 let level = level_name.peek();
                 Some(crate::learner_session::tried_action(
                     &running.learner,

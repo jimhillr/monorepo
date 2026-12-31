@@ -4,6 +4,9 @@
   accepted when he approves its PR; his answers to its questions are in it)
 - Decided by: Jim
 - Date: 2026-12-08
+- Amended: 2026-12-30, items 2, 4, 6 and 7: no schools and no classes;
+  every learner is a guardian's own, and each educator sets their own
+  program for a learner shared with them
 - Builds on: [auth_sdk decision 0001](../../../auth_sdk/docs/decisions/0001-roles-in-the-repo-sealed-grants.md)
   (role schemas in the repo, sealed grants), which this narrows for Blue
   Eel; [decision 0021](../../../standards/docs/decisions/0021-tenant-scoped-product-data.md)
@@ -78,15 +81,9 @@ programs for their own learners.
      permission tune = domain_expert + admin
    }
 
-   definition school {
-     relation educator: user
-     permission create_learner = educator
-   }
-
    definition learner {
      relation guardian: user
      relation educator: user
-     relation school: school
      permission manage = guardian
      permission assign_program = guardian + educator
      permission view_progress = guardian + educator
@@ -130,9 +127,8 @@ programs for their own learners.
    signs in on it once and picks the learner; the device gets a learner
    key, a random token scoped to that one learner that can only fetch the
    learner's program and can't read or change anything else. The adult
-   can revoke it from their account. On a shared classroom tablet the
-   learner taps their avatar (and, if the educator turns it on, a
-   three-picture code), never a typed password.
+   can revoke it from their account. A learner never
+   types a password.
 5. **Progress reaches the learner's adults; drawings never leave the
    device.** With a learner key, Blue Eel sends which letters and words
    the learner finished and when (Jim, 2026-12-08, answering open
@@ -143,31 +139,26 @@ programs for their own learners.
    sends nothing, as today. This changes SPRK-006, which the
    parents-and-learners phase rewords in a requirements PR for Jim, and
    the consent review must cover it.
-6. **A learner starts with a guardian or with a school.** Two ways in,
-   both written as relationships at runtime:
-   - **From a guardian.** The guardian creates the learner and sends an
-     invite link to an educator, or accepts one, which writes
-     `learner#educator`.
-   - **From a school** (Jim, 2026-12-08, answering open question 3:
-     "Schools too, with school consent"). An educator acting for a
-     school creates learners for a class, which writes `learner#school`
-     and `learner#educator`. The school gives consent for its learners,
-     as US schools may under COPPA for use only in school, so a school
-     learner's data is used only for that class's tracing work. The
-     educator agrees to the plain list of what is shared (item 11) for
-     the school, and the app gives them that list to send home. A
-     guardian can later claim the learner with a code from the
-     educator, which adds `learner#guardian`.
-   Removing an educator, the school ending its link, or deleting the
-   learner ends that access at once. The `school` definition, who may
-   act for a school, and the school consent wording are their own phase,
-   with the legal review widened to cover school consent.
+6. **A learner starts with a guardian.** Amended 2026-12-30 (Jim: "Schools
+   should not be making profiles or accounts on behalf of kids. For now we
+   shouldnt even need the concept of schools, just educators (a
+   teacher)."): the guardian makes the account and the learner, and shares
+   the learner with an educator, which writes `learner#educator`. A learner
+   can have many educators and an educator many learners, each a share of
+   its own ([decision 0006](0006-guardian-learner-expert-rights.md) item 10).
+   There are no classes (Jim, the same day: "No need for the concept of
+   classes"). Removing an educator, the guardian ending the share, or deleting the
+   learner ends that access at once.
+   Until then an educator acting for a school could also create learners
+   for a class, on the school's consent (`learner#school`).
 7. **Defaults come from experts, then programs, then the device.**
    What a learner sees is worked out in this order, later winning: Blue
    Eel's defaults (set by a domain expert: modes, letter set, lettering
-   version), the learner's program (set by an educator or guardian),
-   then anything set on the device. A learner with no account at all
+   version), the learner's program, then anything set on the device. A learner with no account at all
    keeps working exactly as today, with no sign-in (SPRK-001).
+   Amended 2026-12-30: a learner has one program from their guardians and
+   one from each educator. A session an educator starts is on that
+   educator's; in a guardian's, the guardian picks.
 8. **One sign-in page, two apps.** Adults use the management app
    (`sparkhill/blue_eel_manage`); its pages show what their permissions
    allow (the admin also sees Experts, an expert sees Letters and Feedback, a parent sees their
@@ -243,8 +234,9 @@ programs for their own learners.
    sealed grant, and the admin appoints domain experts in the app.
 2. Answered (Jim, 2026-12-08): yes, progress only, no drawings
    (item 5).
-3. Answered (Jim, 2026-12-08): schools too, with school consent
-   (item 6).
+3. Answered (Jim, 2026-12-08): schools too, with school consent.
+   Answered again (Jim, 2026-12-30): no schools and no
+   classes, only educators (item 6).
 
 ## Follow-up
 
@@ -255,5 +247,4 @@ programs for their own learners.
   drops the `blue-eel-expert` Auth0 role and permission for the sealed
   grant.
 - New issue files: parents and learners (since replaced by the [learner rights plan](../plans/2026-12-guardian-learner-expert-rights.md), decision 0006)
-  and educators and programs (built 2026-12-22, `blue_eel_manage_worker/src/programs.rs`),
-  and schools (built 2026-12-23, `blue_eel_manage_worker/src/schools.rs`).
+  and educators and programs (built 2026-12-22, `blue_eel_manage_worker/src/programs.rs`).

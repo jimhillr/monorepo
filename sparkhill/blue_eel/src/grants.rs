@@ -47,6 +47,7 @@ pub const fn scope_words(scope: Scope) -> &'static str {
         Scope::Progress => "progress: which letters and words, tries, passes and when",
         Scope::Drawings => "drawings: the newest 3 of each letter or word",
         Scope::Programs => "programs: setting which letters, words and modes they practice",
+        Scope::Sessions => "sessions: starting their timed practice on the educator's own tablet",
     }
 }
 
@@ -57,6 +58,7 @@ pub const fn scope_name(scope: Scope) -> &'static str {
         Scope::Progress => "progress",
         Scope::Drawings => "drawings",
         Scope::Programs => "programs",
+        Scope::Sessions => "practice sessions",
     }
 }
 
@@ -71,13 +73,60 @@ pub fn scope_list(scopes: &[Scope]) -> String {
     }
 }
 
-/// The scopes a grant to `kind` may carry: programs only for educators.
+/// The scopes a grant to `kind` may carry: programs and sessions only for
+/// educators.
 #[must_use]
 pub const fn scopes_for(kind: Kind) -> &'static [Scope] {
     match kind {
         Kind::Expert => &[Scope::Progress, Scope::Drawings],
-        Kind::Educator => &[Scope::Progress, Scope::Drawings, Scope::Programs],
+        Kind::Educator => &[
+            Scope::Progress,
+            Scope::Drawings,
+            Scope::Programs,
+            Scope::Sessions,
+        ],
     }
+}
+
+/// What an educator's invitation asks a family for: how the learner does, a
+/// program of their own for them, and starting their practice. No drawings.
+pub const TEACHING: &[Scope] = &[Scope::Progress, Scope::Programs, Scope::Sessions];
+
+/// Whether the page's refusal `words` say sharing isn't open for this
+/// adult yet (`SHARING_OFF` in `../blue_eel_manage_worker/src/grants.rs`).
+#[must_use]
+pub fn closed(words: &str) -> bool {
+    words == "Sharing a learner isn't open yet."
+}
+
+/// Whether the adult with `token` may start the practice of the learner
+/// with ID `learner`, as an educator they are shared with.
+pub async fn teaches(token: &str, learner: &str) -> bool {
+    let answer = Answer::parse(
+        &eval(&call_path_js(GRANTS_PATH, token, None))
+            .join::<String>()
+            .await
+            .unwrap_or_default(),
+    );
+    answer.status == 200 && has_student(&answer.body, learner)
+}
+
+/// Whether the page in `body` holds the learner with ID `learner` for
+/// sessions. It reads only what it needs: this runs in the main file when a
+/// session is unlocked, and reading the whole [`GrantsPage`] would add that
+/// to every learner's download (SPRK-013).
+#[must_use]
+pub fn has_student(body: &str, learner: &str) -> bool {
+    let page = serde_json::from_str::<serde_json::Value>(body).unwrap_or_default();
+    page["held"].as_array().is_some_and(|held| {
+        held.iter().any(|h| {
+            h["learner"] == learner
+                && h["waiting_for_form"] != true
+                && h["scopes"]
+                    .as_array()
+                    .is_some_and(|scopes| scopes.iter().any(|s| s == "sessions"))
+        })
+    })
 }
 
 #[cfg(test)]

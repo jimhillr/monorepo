@@ -2,7 +2,7 @@
 # (design_system decision 0004 point 5, design_system/docs/degradation.md
 # DEG-101 to DEG-110). `essential` never slows, `standard` is rate-limited
 # in shed mode, `optional` slows in conserve mode and stops in shed mode.
-# Every route in docs/api.toml, and the experts' and schools' routes the API
+# Every route in docs/api.toml, and the experts' and educators' routes the API
 # Worker's README lists, belongs to exactly one feature; a route that saves
 # someone's own work or protects a learner is essential, reads and all.
 #
@@ -53,9 +53,9 @@ conserve = "Nothing changes."
 shed = "Nothing changes."
 
 [[feature]]
-name = "Programs and schools, an educator's or guardian's own work"
+name = "Programs, an educator's or guardian's own work"
 class = "essential"
-routes = ["/api/programs", "/api/schools"]
+routes = ["/api/programs"]
 conserve = "Nothing changes."
 shed = "Nothing changes."
 

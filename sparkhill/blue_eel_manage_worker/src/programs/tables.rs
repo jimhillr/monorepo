@@ -29,14 +29,14 @@ pub static PROGRAMS: Table = Table {
     }],
 };
 
-/// Which program a learner practices: one row a learner, deleted with
-/// them, with the program, or when an adult takes it off.
+/// The program a learner's guardians set for them: one row a learner,
+/// deleted with them, with the program, or when a guardian takes it off.
 pub static LEARNER_PROGRAMS: Table = Table {
     name: "blue_eel_learner_programs",
     columns: &[
         Column::new("learner_id", Kind::Text),
         Column::new("program_id", Kind::Text),
-        // The guardian, or the educator whose grant let them.
+        // The guardian who set it.
         Column::new("set_by", Kind::Text),
         Column::new("set_at", Kind::Integer),
     ],
@@ -47,5 +47,34 @@ pub static LEARNER_PROGRAMS: Table = Table {
     }],
 };
 
+/// The program an educator set for a learner shared with them: one row a
+/// share, so each educator of a learner keeps their own. It goes with the
+/// share (`crate::grants::practice::delete_where`), with the program, or
+/// when the educator takes it off.
+pub static GRANT_PROGRAMS: Table = Table {
+    name: "blue_eel_grant_programs",
+    columns: &[
+        Column::new("grant_id", Kind::Text),
+        Column::new("learner_id", Kind::Text),
+        // The educator who set it.
+        Column::new("grantee_sub", Kind::Text),
+        // The guardian who approved the share.
+        Column::new("guardian_sub", Kind::Text),
+        Column::new("program_id", Kind::Text),
+        Column::new("set_at", Kind::Integer),
+    ],
+    key: &["grant_id"],
+    indexes: &[
+        Index {
+            name: "blue_eel_grant_programs_by_program",
+            columns: &["program_id"],
+        },
+        Index {
+            name: "blue_eel_grant_programs_by_learner",
+            columns: &["learner_id"],
+        },
+    ],
+};
+
 /// Every table this module writes.
-pub static ALL: [&Table; 2] = [&PROGRAMS, &LEARNER_PROGRAMS];
+pub static ALL: [&Table; 3] = [&PROGRAMS, &LEARNER_PROGRAMS, &GRANT_PROGRAMS];

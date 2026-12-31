@@ -33,7 +33,7 @@ pub enum Role {
     Expert,
     /// A learner's parent or legal guardian.
     Guardian,
-    /// Someone who teaches: their home is My class (decision 0008 item 6).
+    /// Someone who teaches: their home is My students (decision 0008 item 6).
     Educator,
 }
 
@@ -380,9 +380,9 @@ pub(crate) mod tests {
             parse(r#"{"sub":"auth0|1","roles":["expert"],"waiting":{"expert_agreement":true}}"#)
                 .unwrap();
         assert!(agreement.waiting.expert_agreement);
-        // An educator lands on My class (decision 0008 item 9).
+        // An educator lands on My students (decision 0008 item 9).
         let educator = parse(r#"{"sub":"auth0|1","roles":["educator"],"waiting":{}}"#).unwrap();
-        assert_eq!(educator.home(None), Route::MyClass {});
+        assert_eq!(educator.home(None), Route::MyStudents {});
     }
 
     #[test]

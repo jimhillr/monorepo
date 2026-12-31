@@ -1,6 +1,7 @@
 {
   "actions": [
     { "action": "make", "name": "Week 1", "practice": ["b", "d", "bed"], "technique": "Freeform" },
+    { "action": "make", "name": "For Kit", "practice": ["k"], "technique": "", "learner": "l2" },
     { "action": "change", "program": "p1", "name": "Week 1 letters", "practice": ["p", "q"], "technique": "" },
     { "action": "remove", "program": "p1" },
     { "action": "assign", "learner": "l1", "program": null }
@@ -15,7 +16,10 @@
         "nickname": "Robin",
         "avatar": "otter",
         "via": "guardian",
-        "program": { "id": "p1", "name": "Week 1", "practice": ["b", "d", "bed"], "technique": "Freeform", "mine": true }
+        "program": { "id": "p1", "name": "Week 1", "practice": ["b", "d", "bed"], "technique": "Freeform", "mine": true },
+        "from_educators": [
+          { "email": "tea@example.com", "program": { "id": "p9", "name": "Vowels", "practice": ["a", "e"], "technique": "", "mine": false } }
+        ]
       },
       { "id": "l2", "nickname": "Kit", "avatar": "fox", "via": "grant", "program": null }
     ]

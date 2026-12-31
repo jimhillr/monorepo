@@ -217,7 +217,7 @@ async fn practice(page: &Page) -> Result<(), String> {
     for (name, words) in [
         ("Practice settings", "Each student's progress"),
         ("Help", "How to practice a letter"),
-        ("Privacy", "What is never kept"),
+        ("Privacy", "Never shared"),
     ] {
         page.press(name).await?;
         page.wait_for(words).await?;

@@ -48,7 +48,8 @@ use views::Page;
 
 /// The experts' stylesheet, served from `public/assets/` and linked only
 /// on this page, on the design system's tokens (DS-001).
-const EXPERTS_CSS: &str = "/assets/experts.css";
+/// Also My students's, whose shares use the same cards (`components/my_students.rs`).
+pub const EXPERTS_CSS: &str = "/assets/experts.css";
 
 /// The Practice lab set up for something, not saved until the expert
 /// saves it.

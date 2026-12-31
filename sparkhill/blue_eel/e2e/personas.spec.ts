@@ -23,7 +23,7 @@ const PERSONAS = [
   ['guardian', 'Guardian', 'A parent or legal guardian of the sample family: My learners, Start a session and Data.'],
   ['learner', 'Learner', 'Sample Ava in a timed learner session, with the guardian\'s pages off.'],
   ['domain_expert', 'Domain expert', 'An appointed domain expert, with a few sample notes and labeled tracings.'],
-  ['educator', 'Educator', 'A teacher on My class, with a sample school and class and no programs yet, who can make and change sample programs.'],
+  ['educator', 'Educator', 'A teacher on My students, with three sample students and no programs yet, who can make and change sample programs.'],
 ].map(([key, name, description]) => ({ key, name, description, level: null, sample: 'sample_family', flags: [] }));
 
 /** The admin, with the Worker answering `/api/me` and `/api/personas` as for `persona` (none when null). */

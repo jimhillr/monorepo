@@ -26,7 +26,8 @@ pub static GRANTS: Table = Table {
         Column::new("email", Kind::Text),
         // `expert` or `educator`.
         Column::new("kind", Kind::Text),
-        // `progress`, `drawings` and `programs`, comma separated.
+        // `progress`, `drawings`, `programs` and `sessions`, comma
+        // separated.
         Column::new("scopes", Kind::Text),
         // The guardian who approved it.
         Column::new("approved_by", Kind::Text),

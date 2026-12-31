@@ -1,6 +1,6 @@
 # sparkhill: cost analysis. Format and rules: standards/docs/cost.md
 reviewed = "2026-12-30"
-summary = "The Spark Hill website is a static site on Cloudflare Pages. Blue Eel is one Worker, which serves the app's files and its API, runs an hourly job and keeps accounts, learners, schools, shares and feedback in its own D1 database; adults sign in through the shared Auth0 tenant. $0 a month on top of the Workers Paid plan the account already has."
+summary = "The Spark Hill website is a static site on Cloudflare Pages. Blue Eel is one Worker, which serves the app's files and its API, runs an hourly job and keeps accounts, learners, shares and feedback in its own D1 database; adults sign in through the shared Auth0 tenant. $0 a month on top of the Workers Paid plan the account already has."
 notes = """
 A learner practicing without an account costs nothing: Blue Eel's pages are static files, and practice stays on the device.
 
@@ -9,7 +9,7 @@ Usage below is an estimate at 1,000 people a month (cost decision 0004's "Now", 
 - 100x (100,000 people): about 4 million requests and 4.5 million rows written, 150,000 a day, 15 times that daily budget, so Jim would have to raise it first. Still inside what Workers Paid includes (10 million requests, 50 million rows written), if no other product used it. About 30,000 people signing in is past Auth0's free 25,000.
 - Counting visits (decision 0010) comes on top: at a guessed 40 page loads a person a month, 200,000 more requests at 5x and 4 million more at 100x, each also one Durable Object request and one row there, not in D1. Workers Paid includes 1 million Durable Object requests a month for all products together, so look at that count before 100x.
 
-Schools are open only to people the admin picks (the school_accounts flag). Each finished tracing in a class writes about 3 rows, so a class of 25 tracing 10 letters writes about 750, and about 13 such lessons a day fill the daily budget. Look at that before the flag goes on for everyone.
+Inviting families is open only to people the admin picks (the learner_sharing flag, on for both the educator and the parent). Each finished tracing in an educator's session with a student writes about 3 rows, so a session of 10 letters writes about 36 with its start and end, and about 250 such sessions a day would fill the daily budget. Look at that before the flag goes on for everyone.
 
 Guardian email is built but off (GUARDIAN_MAIL in blue_eel_manage_worker/wrangler.toml). Its limit is 60 a day, so about 1,800 a month of the 3,000 the whole account has included, shared with sign-in email. Past 3,000 Cloudflare bills by the email. Check what sign-in email uses before turning it on.
 """
@@ -29,8 +29,8 @@ why = "The Worker `jimhillr-blue-eel-api` serves Blue Eel on blue-eel.jimhillr.c
 workers = 1
 cron_triggers = 1
 # 1,000 people x 30% signed in x 8 visits is 80 signed-in visits a day, at
-# about 10 calls each; the rest is one class's tracings (250), 24 hourly
-# runs, status checks and the experts' pages (1,400 together). Each page
+# about 10 calls each; the rest is the tracings in educators' sessions
+# (250), 24 hourly runs, status checks and the experts' pages (1,400 together). Each page
 # load also counts one visit (decision 0010): one Worker request, one
 # Durable Object request and one row there, at a guessed 40 loads a month
 # each about 1,300 a day.
@@ -39,7 +39,7 @@ workers_requests_per_day = 2700
 [[service]]
 blip = "Cloudflare D1"
 plan = "free"
-why = "Blue Eel's own database, jimhillr-blue-eel (one database per product, decision 0021): guardians, educators and learners' nicknames, sessions and history, shares and their signed forms, programs, schools and class progress, the experts' notes, answers and tracings, and feedback and support requests. Written through product_db, which stops at 10,000 rows a day. One of the account's 10 free databases; the deploy creates it if it is missing."
+why = "Blue Eel's own database, jimhillr-blue-eel (one database per product, decision 0021): guardians, educators and learners' nicknames, sessions and history, shares and their signed forms, programs and the practice each share keeps, the experts' notes, answers and tracings, and feedback and support requests. Written through product_db, which stops at 10,000 rows a day. One of the account's 10 free databases; the deploy creates it if it is missing."
 [service.usage]
 d1_databases = 1
 # Most calls read under 20 rows. The experts' pages read the most: a page
@@ -47,8 +47,8 @@ d1_databases = 1
 # 1,500 rows, plus 10,000 for everyone else.
 d1_rows_read_per_day = 100000
 # 80 sessions at about 8 rows (its start and end in the history with their
-# index, the sign-in and the budget's own row), one class of 25 tracing 10
-# letters (750), and a few notes, answers and feedback.
+# index, the sign-in and the budget's own row), 10 letters traced in each of
+# the 25 that are an educator's (750), and a few notes, answers and feedback.
 d1_rows_written_per_day = 1500
 
 [[service]]

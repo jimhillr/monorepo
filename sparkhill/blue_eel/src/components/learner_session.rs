@@ -234,16 +234,16 @@ async fn start_up(
             id_token,
             back,
         } => {
-            let theirs = if session.school {
-                crate::schools::teaches(&token, &session.learner).await
+            let theirs = if session.educator {
+                crate::grants::teaches(&token, &session.learner).await
             } else {
                 guards(&token, &session).await
             };
             if theirs {
-                // They are back as the learner's guardian or teacher,
+                // They are back as the learner's guardian or educator,
                 // whatever else the account holds. For this page load only:
                 // it isn't a role they picked from the chip.
-                let role = if session.school {
+                let role = if session.educator {
                     Role::Educator
                 } else {
                     Role::Guardian
@@ -255,9 +255,9 @@ async fn start_up(
                 });
                 read_account(state, experts, nav, (token, id_token), back).await;
             } else {
-                state.problem.set(Some(if session.school {
+                state.problem.set(Some(if session.educator {
                     format!(
-                        "Only {}'s teacher can turn a teacher's features back on.",
+                        "Only {}'s educator can turn an educator's features back on.",
                         session.nickname
                     )
                 } else {
@@ -506,7 +506,7 @@ pub fn SessionBar() -> Element {
 
     rsx! {
         match phase() {
-            Phase::Off | Phase::Choosing { .. } | Phase::Picking { .. } | Phase::Locked { .. } => rsx! {
+            Phase::Off | Phase::Choosing { .. } | Phase::Locked { .. } => rsx! {
                 if reloaded() && matches!(phase(), Phase::Off) {
                     div {
                         class: "signed-out-notice",
@@ -539,7 +539,7 @@ pub fn SessionBar() -> Element {
                     role: "region",
                     "aria-label": "Learner session",
                     Picture { name: session.avatar.clone() }
-                    span { class: "eel-strong", if session.school { "Teacher features are on" } else { "Guardian features are on" } }
+                    span { class: "eel-strong", if session.educator { "Educator features are on" } else { "Guardian features are on" } }
                     span { class: "session-time", role: "timer", "{session.nickname}: {session::time_left(session.ends_at, clock())}" }
                     div { class: "eel-space" }
                     button { r#type: "button", class: "eel-button-quiet eel-button-inline", onclick: lock, "Lock and hand back" }
@@ -555,32 +555,24 @@ pub fn SessionBar() -> Element {
 
 /// What the header shows while a learner practices (decision 0007 item
 /// 5): the time left and the Grown-up button, which signs a guardian or
-/// the teacher in again. The chip beside it names the learner. While a
-/// class's pictures show, only the button does.
+/// the educator in again. The chip beside it names the learner.
 #[component]
 pub fn LearnerHeader() -> Element {
     let state = use_context::<SessionState>();
-    // Where a teacher signs in again before anyone has started: their class.
-    let (left, back) = match (state.phase)() {
-        Phase::Locked { session, .. } => (
-            Some(session::time_left(session.ends_at, (state.clock)())),
-            "/",
-        ),
-        Phase::Picking { .. } => (None, "/class"),
-        Phase::Off | Phase::Choosing { .. } | Phase::Unlocked { .. } => return rsx! {},
+    let Phase::Locked { session, .. } = (state.phase)() else {
+        return rsx! {};
     };
+    let left = session::time_left(session.ends_at, (state.clock)());
     rsx! {
         div {
             class: "learner-header",
             role: "region",
             "aria-label": "Learner session",
-            if let Some(left) = left {
-                span { class: "session-time", role: "timer", "{left}" }
-            }
+            span { class: "session-time", role: "timer", "{left}" }
             button {
                 r#type: "button",
                 class: "grown-up",
-                onclick: move |_| sign_in(state.problem, back),
+                onclick: move |_| sign_in(state.problem, "/"),
                 "Grown-up"
             }
         }

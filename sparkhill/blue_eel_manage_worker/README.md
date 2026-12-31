@@ -78,8 +78,7 @@ never the token or who asked.
 | `GET /api/tracings/scorecard` | `tune` | How often each tracing check agrees with the experts' labels, [`src/scorecard.rs`](src/scorecard.rs): for each letter and lettering version, how many tracings, and each check's `agreed`, `wrong_passes` and `wrong_misses`. Counts only. It scores up to 25 tracings that today's checks haven't scored, and `waiting` says how many are left |
 | `GET`, `POST /api/whats-new` | `tune` | What came in since the caller last looked, [`src/whats_new.rs`](src/whats_new.rs): `{"questions":2,"feedback":1,"answers":3,"notes":1}`, the questions and notes with anything new, and of those the new answers and notes themselves (the admin's line); `POST {"opened":"questions"}` (or `"feedback"`) keeps that they opened that view and answers the same |
 | `GET`, `POST /api/guardian` | signed in with a verified email, while `GUARDIAN_SIGN_UP` is `on` | The guardian's learners, [`src/guardians.rs`](src/guardians.rs); `POST` answers the adult question, agrees to a changed notice, adds a learner, makes an invite code or accepts one, and the data rights ([`src/guardians/rights.rs`](src/guardians/rights.rs)): a learner's Data page, an export zip, correct, pause, resume, delete a learner or the account; any adult may export and delete their own account |
-| `GET`, `POST /api/programs` | signed in with a verified email, while `GUARDIAN_SIGN_UP` is `on`, as an adult who answered the adult question as an educator or a guardian | Programs ([`src/programs.rs`](src/programs.rs), sparkhill decision 0002 item 7): the programs this adult made and the learners whose program they may set (their own, and those shared with them by an educator grant with `programs`); `POST` makes, changes or removes a program, or sets or clears a learner's |
-| `GET`, `POST /api/schools` | signed in with a verified email, while `GUARDIAN_SIGN_UP` is `on`, as an adult who answered the adult question as an educator, with the `school_accounts` flag on for them | Schools ([`src/schools.rs`](src/schools.rs), sparkhill decision 0006 item 10, rights phase 6): the school notice's terms and the list to send home, and the schools this educator acts for with their classes and learners; `POST` adds a school (agreeing the terms), agrees again after the notice changes, adds a class or a learner, makes a claim code, removes a learner, turns a class's picture codes on or off, opens a class's progress, ends the school, invites another teacher, joins a school with a teacher's code or leaves one |
+| `GET`, `POST /api/programs` | signed in with a verified email, while `GUARDIAN_SIGN_UP` is `on`, as an adult who answered the adult question as an educator or a guardian | Programs ([`src/programs.rs`](src/programs.rs), sparkhill decision 0002 item 7): the programs this adult made and the learners whose program they may set (their own, and those shared with them by an educator grant with `programs`); `POST` makes, changes or removes a program, or sets or clears the one this adult set for a learner: the guardians' and each educator's are kept apart |
 | `GET`, `POST /api/grants` | signed in with a verified email, while `GUARDIAN_SIGN_UP` is `on` and sharing is on for them: `LEARNER_SHARING` is `on`, or the admin turned the `learner_sharing` flag on for them or for everyone | Grants ([`src/grants.rs`](src/grants.rs), sparkhill decision 0006 item 5, rights phase 3): requests waiting for this guardian, grants on their learners and grants this adult holds; `POST` shares by an expert's email, makes a share or follow link, accepts one, asks from a learner session, approves, declines, renews, revokes, or opens a learner shared with them |
 | `POST /api/join` | anyone, while `GUARDIAN_SIGN_UP` is `on`, within 10 calls a minute per IP | What kind of invitation a code opens and when it ends, for Blue Eel's `/join` page before sign-in, [`src/guardians/join.rs`](src/guardians/join.rs) (sparkhill decision 0008 item 8); never who made it or for which learner |
 | `POST /api/feedback` | anyone, from Blue Eel's own origin, within 5 calls a minute per IP (`FEEDBACK_LIMITER`) | Send feedback ([`src/help_desk.rs`](src/help_desk.rs), SPRK-011): [`feedback_worker`](../../feedback/worker/README.md)'s `handle_feedback`, tenant `blue_eel`; `202` |
@@ -88,7 +87,7 @@ never the token or who asked.
 | `POST /api/support`, `/api/support/read`, `/api/support/reply` | anyone, from Blue Eel's own origin, within 5 calls a minute per IP; reading and replying need the link's secret | Ask for help: `handle_support` keeps the question and answers with a private link, `/support/<id>#<secret>`, no email asked |
 | `GET /support/<id>` | nothing | The page behind that link, Blue Eel's prerendered `support.html` with its page headers, `no-store` and `noindex` |
 | `GET`, `POST /api/manage/feedback`, `/api/manage/support` | `appoint` (the admin), from Blue Eel's own origin | The admin's People's feedback and Support pages, [`feedback_manage`](../../feedback/manage/README.md)'s `handle_staff` |
-| `GET`, `POST /api/learner/session` | a guardian's token with a verified email, from Blue Eel's origins, while `GUARDIAN_SIGN_UP` is `on`; or a teacher's, with the `school_accounts` flag on for them, for a learner in their class | A timed learner session, [`src/sessions.rs`](src/sessions.rs): the guardian's learners and the lengths (15, 30, 45 or 60 minutes); `POST` starts one, checks it is still running, or ends it early. With `school` set, a teacher does the same ([`src/schools/practice.rs`](src/schools/practice.rs)), and `tried` counts one finished tracing for the class |
+| `GET`, `POST /api/learner/session` | a guardian's token with a verified email, from Blue Eel's origins, while `GUARDIAN_SIGN_UP` is `on`; or an educator's, with sharing on for them, for a learner a guardian shared with them for `sessions` | A timed learner session, [`src/sessions.rs`](src/sessions.rs): the guardian's learners and the lengths (15, 30, 45 or 60 minutes); `POST` starts one, checks it is still running, or ends it early. With `educator` set, an educator does the same ([`src/sessions/educator.rs`](src/sessions/educator.rs)), and `tried` counts one finished tracing for their own share |
 
 `/api/access/request` records a request with the email from the token's
 verified email claim (`auth_sdk_token_check::EMAIL_CLAIM`, never from the
@@ -223,11 +222,11 @@ domain expert or an educator ([`src/persona.rs`](src/persona.rs),
 account, `sample|<hash of their sub>`, never as them, on a sample family
 loaded fresh each time it starts ([`src/persona/sample.rs`](src/persona/sample.rs)).
 The domain expert also gets three sample notes and three labeled tracings,
-and the educator a sample school and class. As experts share their notes,
+and the educator three sample students. As experts share their notes,
 one tester's sample notes show to another tester's domain expert too.
 Every table a persona reaches has a `sample` column
-(`migrations/0022_blue_eel_personas.sql` is `persona::migration()`, and a
-test keeps the two equal), and every query on them goes through
+(`migrations/0022_blue_eel_personas.sql`, and each table's own migration
+since), and every query on them goes through
 `product_db::Scope`: `sample = 1` while a persona is on, `sample = 0` for
 every real session and the crons. A persona can't give or change consent
 or grants, or delete the account. What a tester left as a persona goes
@@ -337,8 +336,8 @@ from [`src/guardians/tables.rs`](src/guardians/tables.rs)):
 - **The notice they agreed to.** `blue_eel_adults.notice` is the learner
   notice's version. When the committed notice is newer,
   [`src/agreements.rs`](src/agreements.rs) answers 409 to anything that
-  would keep or share more (a learner, an invitation, a session, a share, a
-  program, a class) until they send `agree_notice`; reading, exporting,
+  would keep or share more (a learner, an invitation, a session, a share or a
+  program) until they send `agree_notice`; reading, exporting,
   correcting, pausing, revoking and deleting never wait
   ([AGR rules](../../standards/docs/agreements.md)). The expert agreement
   works the same way on notes, answers and tracings, with a 403.
@@ -388,7 +387,7 @@ from [`src/guardians/tables.rs`](src/guardians/tables.rs)):
   for guardians, educators and experts alike. The account service says
   when an account closes, opens again or is erased. Closing erases what is
   a child's at once (learners only they look after, every share they
-  approved or were given, a school only they act for) and hides the
+  approved or were given) and hides the
   adult's own rows (`product_db` soft delete, the tables in
   [`src/closing/tables.rs`](src/closing/tables.rs)); `auth_sdk`'s
   appointment, request and flag rows, which can't be hidden, wait in
@@ -451,57 +450,26 @@ from [`src/guardians/tables.rs`](src/guardians/tables.rs)):
   tomorrow. Try a run locally with `wrangler dev --test-scheduled` and
   `curl "http://localhost:8787/__scheduled?cron=7+*+*+*+*"` (the sweep
   runs only in the 03:00 UTC hour).
-- **Schools** ([`src/schools.rs`](src/schools.rs), decision 0002 item 6,
-  decision 0006 item 10, rights phase 6,
-  [`migrations/0017_blue_eel_schools.sql`](migrations/0017_blue_eel_schools.sql)).
-  An educator with the `school_accounts` flag adds a school, agreeing to
-  the terms in [`../docs/privacy/school-notice.toml`](../docs/privacy/school-notice.toml)
-  by version, which makes them its educator (`blue_eel_schools`,
-  `blue_eel_school_educators`). They add classes, each with its school
-  year, a label (`blue_eel_classes`), and learners to a class
-  (`blue_eel_school_learners` plus a `blue_eel_learners` row with no
-  guardian), and set those learners' programs on `/api/programs`
-  (`Via::School`). The page carries the notice's `[home]` list, which
-  the educator sends home. A claim code (kind `claim` in
-  `blue_eel_learner_codes`, 14 days) lets a guardian take the learner
-  with `accept_invite`, as a second guardian's invite does, and `/join`
-  shows it as `school_learner`. Once a learner has a guardian, only that
-  guardian's own invite adds another: no claim code is made for them, and
-  any made earlier stops working. Joins are saved one at a time, however
-  many people use codes at once
-  ([`src/guardians/joining.rs`](src/guardians/joining.rs)). `delete_class`
-  deletes the class and its learners no guardian claimed, with every row
-  about them; claimed ones lose only the school's link. Blue Eel's button
-  for a school year sends it once a class, so the fullest class, not the
-  fullest year, has to fit in one call. No class ends by itself.
-  Removing a learner, ending the school, or its last educator deleting
-  their account does the same at once. An educator invites another
-  teacher at the school with `invite_educator` (kind `educator` in
-  `blue_eel_learner_codes`, the school's ID in `learner_id`, 14 days, at
-  most 10 teachers a school counting live invitations); the teacher types
-  it with `join_school`, agreeing to the notice themselves, and then acts
-  for every class and learner of the school
-  ([`src/schools/educators.rs`](src/schools/educators.rs)). `leave_school`,
-  or deleting their account, takes one teacher off while others remain.
-- **Practice at school** ([`src/schools/practice.rs`](src/schools/practice.rs),
-  decision 0002 item 4, decision 0006 item 10,
-  [`migrations/0022_blue_eel_class_practice.sql`](migrations/0022_blue_eel_class_practice.sql)).
-  A teacher starts a timed session for a learner in their class on
-  `/api/learner/session` with `school` set, once the school agreed to the
-  school notice as it is now, while the learner is in the class and unless a guardian
-  paused the learner. It has its own history events
-  (`school_session_started`, `school_session_ended`), so it never stands
-  for a guardian's session, or the other way round. Each finished tracing
-  is one `tried` action: a letter or word and whether it passed. It has
-  no field for a drawing, and one sent anyway is refused. The counts are
-  in `blue_eel_class_letters`, go with the school's link even for a
-  claimed learner, and never reach a guardian's grants. The teacher opens
-  them with `class_progress`, which writes `school_progress_opened` for
-  each claimed learner; their guardian sees the counts on the Data page
-  and in the export. With `picture_codes` on, Start needs the learner's
-  three pictures, which come from the class's random seed
-  (`blue_eel_class_picture_codes`) and the learner's ID, so only the seed
-  is kept.
+- **An educator's own program and practice** (decision 0006 item 10,
+  [`migrations/0032_blue_eel_one_to_one.sql`](migrations/0032_blue_eel_one_to_one.sql),
+  which also deleted what the school pages before it kept). There are no
+  schools and no classes: a guardian shares one learner with one educator
+  by the same grant as any share, for `progress`, `drawings`, `programs`
+  and `sessions`, the last two for educators only. A learner may have
+  several educators and an educator many learners. The program an educator
+  sets is a row of their grant (`blue_eel_grant_programs`), so it never
+  replaces another educator's or the guardians' (`blue_eel_learner_programs`),
+  and goes with the grant.
+- **An educator's session** ([`src/sessions/educator.rs`](src/sessions/educator.rs),
+  decision 0002 item 4). An educator with a live grant that carries
+  `sessions` starts a timed session for the learner on
+  `/api/learner/session` with `educator` set, unless a guardian paused
+  them. It has its own history events (`educator_session_started`,
+  `educator_session_ended`), so it never stands for a guardian's session,
+  or the other way round. Each finished tracing is one `tried` action: a
+  letter or word and whether it passed. It has no field for a drawing, and
+  one sent anyway is refused. The try is counted in the educator's own
+  grant (`blue_eel_grant_letters`) and no other.
 
 Codes and learner IDs come from the runtime's `crypto.getRandomValues`;
 only codes' SHA-256 are kept. Sign-up needs three things: `GUARDIAN_SIGN_UP`

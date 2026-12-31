@@ -105,15 +105,21 @@ fn who(sub: &str, me: &str) -> String {
     }
 }
 
-/// The part of a school's teacher, as a learner's guardian reads it.
-const TEACHER: &str = "their teacher";
+/// An educator's part, as a learner's guardian reads it.
+const TEACHER: &str = "their educator";
+
+/// Whether only an educator does `event`: their own session, or what a
+/// school's teacher did for a learner until schools went (2026-12-30).
+fn a_teachers(event: &str) -> bool {
+    use crate::sessions::educator::event::{ENDED, STARTED};
+    [STARTED, ENDED, "claim_code_made"].contains(&event) || event.starts_with("school_")
+}
 
 /// Everyone with a part in one learner, to name them by it.
 struct People<'a> {
     me: &'a str,
     guardians: &'a [GuardianRow],
-    /// Who did what only a school's teacher does (each such event starts
-    /// `school_`, or made a claim code).
+    /// Who did what only a teacher does ([`a_teachers`]).
     teachers: Vec<&'a str>,
 }
 
@@ -121,9 +127,7 @@ impl<'a> People<'a> {
     fn new(me: &'a str, guardians: &'a [GuardianRow], events: &'a [EventRow]) -> Self {
         let teachers = events
             .iter()
-            .filter(|e| {
-                e.event.starts_with("school_") || e.event == crate::schools::event::CLAIM_CODE_MADE
-            })
+            .filter(|e| a_teachers(&e.event))
             .map(|e| e.actor.as_str())
             .filter(|a| !a.is_empty())
             .collect();
@@ -148,19 +152,21 @@ impl<'a> People<'a> {
     }
 
     /// Who did `e`: as [`Self::part`], except that an expert or educator
-    /// acting on a grant (accepting, opening or ending it) is named by
-    /// that part, never as a guardian.
+    /// acting on a grant (accepting, opening or ending it) who isn't known
+    /// as their teacher is named by that part, never as a guardian.
     fn actor(&self, e: &EventRow) -> String {
-        if e.event.starts_with("grant_") && !e.actor.is_empty() && !self.guards(&e.actor) {
+        let part = self.part(&e.actor);
+        let other = !e.actor.is_empty() && !self.guards(&e.actor) && part != TEACHER;
+        if e.event.starts_with("grant_") && other {
             "an expert or educator".to_owned()
         } else {
-            self.part(&e.actor)
+            part
         }
     }
 
     /// A history detail with any account ID in it named by its part.
     /// Details hold a notice version, a session's end, a try's number, a
-    /// class's ID, a `sub` or a signed consent form's record.
+    /// program's ID, a `sub` or a signed consent form's record.
     fn detail(&self, text: &str) -> String {
         if let Some(mut record) = crate::grants::forms::Record::read(text) {
             record.guardian = self.part(&record.guardian);
@@ -270,9 +276,8 @@ pub async fn data<D: Db>(db: &D, sub: &str, learner: &str) -> Result<DataPage, A
             .collect(),
         grants: crate::grants::for_data(db, learner).await?,
         consent_forms: crate::grants::forms_for_data(db, learner).await?,
-        program: crate::programs::for_data(db, learner, sub).await?,
+        programs: crate::programs::for_data(db, learner, sub).await?,
         practice: crate::grants::practice::for_data(db, learner).await?,
-        school: crate::schools::practice::for_data(db, learner).await?,
         history: events
             .iter()
             .map(|e| DataEvent {
@@ -296,16 +301,16 @@ guardians, invitations waiting, shares and history. Other adults are\n\
 named by their part, never by their account.\n\
 \n\
 About you: account.json, in a copy of everything, holds what you\n\
-confirmed about yourself, when you last signed in, your programs, the\n\
-schools you teach at with their classes, the shares and requests with\n\
-your name on them and your own history. For an expert it also holds your\n\
+confirmed about yourself, when you last signed in, your programs,\n\
+the shares and requests with your name on them and your own\n\
+history. For an expert it also holds your\n\
 request, agreement and appointment, and your notes, answers and replies.\n\
 Each tracing you uploaded is a file in tracings/; if they are more than\n\
 8 MB together, account.json says how many have no file here.\n\
 Times are in seconds since 1 January 1970, UTC.\n\
 \n\
-Not in it: the learners in your classes and the practice of learners\n\
-shared with you. That is theirs, and their guardians can save it.\n\
+Not in it: the learners shared with you and their practice.\n\
+That is theirs, and their guardians can save it.\n\
 \n\
 Consent forms: each signed consent form behind a share is listed under\n\
 consent_forms, with its date, kind, size, wording version and SHA-256\n\
@@ -316,9 +321,8 @@ keeps the learner's practice for it from when it started, listed under\n\
 practice. Each drawing kept is also here as an SVG file, in\n\
 learners/<nickname>-drawings/.\n\
 \n\
-At school: while a learner is in a teacher's class on Blue Eel, how they\n\
-did in its sessions is listed under school: letters and words, tries and\n\
-passes, never a drawing.\n\
+Programs: what each educator you share the learner with set for them, and\n\
+what their guardians set, are listed under programs.\n\
 \n\
 What Blue Eel keeps and why: https://blue-eel.jimhillr.com/privacy\n";
 
@@ -533,7 +537,7 @@ pub(crate) fn delete_rows(learner: &str, sub: &str, now: u64) -> Vec<Write> {
     let mut writes = crate::grants::delete_for_learner(learner);
     writes.extend(crate::programs::delete_for_learner(learner));
     writes.extend(crate::retention::delete_for_learner(learner));
-    writes.extend(crate::schools::delete_for_learner(learner));
+
     writes.extend([
         Delete::rows(&CODES)
             .filter("learner_id", Op::Eq, learner)
@@ -627,7 +631,7 @@ pub async fn account_rows<D: Db>(
     Ok(writes)
 }
 
-/// How an adult leaves the learners and schools others stay with.
+/// How an adult leaves the learners others stay with.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Leaving {
     /// Their place is deleted.
@@ -648,8 +652,8 @@ pub struct Learners {
 
 /// What goes at once when `sub` leaves, either way, because it is a
 /// child's (PRIV-305): the learners only they look after, every share
-/// they approved or hold with the practice it kept, their invite codes,
-/// and a school only they act for with the learners nobody claimed.
+/// they approved or hold with the practice it kept, and their invite
+/// codes.
 ///
 /// # Errors
 ///
@@ -690,6 +694,5 @@ pub async fn children_rows<D: Db>(
         }
     }
     writes.extend(crate::grants::delete_held(sub));
-    writes.extend(crate::schools::delete_for_educator(db, sub, leaving, now).await?);
     Ok((writes, found))
 }

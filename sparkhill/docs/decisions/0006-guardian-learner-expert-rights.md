@@ -55,9 +55,13 @@
 - Amended: 2026-12-23, item 7: an adult's **Delete my account** has 90
   days to undo it
   ([risk decision 0004](../../../risk/docs/decisions/0004-self-serve-data-deletion.md)),
-  for educators and experts too. A learner, a share or a school the
+  for educators and experts too. A learner or a share the
   adult alone held is still erased at once, because a child's data has no
   undo window (PRIV-305). Deleting only what Blue Eel keeps stays at once
+- Amended: 2026-12-30, items 2, 5, 8 and 10: Blue Eel has no schools
+  and no classes. Every learner is a parent's own, shared one at a time
+  with one educator, who sets a program for that learner alone. Replaces
+  the school accounts of rights phase 6, which are deleted
 - Decided by: Jim
 - Date: 2026-12-13
 - Builds on: [decision 0002](0002-blue-eel-accounts-and-roles.md)
@@ -170,7 +174,7 @@ flowchart LR
    | --- | --- |
    | Admin | Jim is the first. Any other was an expert who accepted the expert agreement (item 11), which states they are 18 or over; the app refuses anyone else |
    | Domain expert | The admin vets the person before appointing them, and they accept the expert agreement (item 11), which states they are 18 or over |
-   | Educator | Confirms 18 or over and that they teach, on first use; a school educator is also named by the school under its terms (item 10) |
+   | Educator | Confirms 18 or over and that they teach, on first use |
    | Guardian | Confirms 18 or over and that they are the learner's parent or legal guardian, on first use; the verified parental consent method for their level (item 3) is the check, and a stronger method (a card or ID check) proves adulthood too if the legal review requires it |
 
    The confirmation is a neutral question (year of birth, with no hint
@@ -352,7 +356,7 @@ flowchart LR
    | Grants | Until they expire or are revoked (at most 12 months) |
    | Unanswered requests | 14 days |
    | A guardian's account and learners | Until they delete them (amended 2026-12-27; until then, 24 months without a sign-in, after an email at 21) |
-   | School learners (item 10) | Until a teacher deletes the school year, takes them out or ends the school, unless a guardian claims them (amended 2026-12-27; until then, the 31 August after their class ended) |
+   | An educator's program for a learner, and practice they started (item 10) | While the grant to the educator lasts |
    | History (item 9) | 3 years, as the record of each consent, then deleted |
 
    A daily cron on the management Worker (declared in its
@@ -372,8 +376,8 @@ flowchart LR
    whether Blue Eel should keep its promise to delete accounts after 24
    months without a sign-in, Jim chose "Remove it for now". The warning and
    the delete are out of the code, not only switched off, so turning
-   guardian emails on later deletes nobody. So an account, a learner and a
-   school class now stay until a person deletes them, and this item's
+   guardian emails on later deletes nobody. So an account and a learner
+   now stay until a person deletes them, and this item's
    heading holds only for the other rows. Whether that needs a limit is in
    [a to-do](../../issues/blue-eel-school-nobody-opens.md) and with the
    lawyer (item 11).
@@ -389,50 +393,53 @@ flowchart LR
    reads their learners' history on the Data page; the admin reads
    counts only, never which learner.
 
-10. **Classrooms have two ways in.**
-    - **A guardian links a teacher.** The common case: a grant of kind
-      `educator` with `progress` and `programs`, approved by the
-      guardian, until 31 July.
-    - **A school consents for school use only.** An educator acting for
-      a school creates learners for a class, as decision 0002 item 6
-      says, under the school's authorization for an educational purpose.
-      The FTC kept its existing guidance on school authorization and did
-      not write it into the 2025 COPPA amendments, and state student
-      privacy laws and FERPA apply, so this path stays off until the
-      legal review covers it and a school signs Blue Eel's school terms.
-      School learners can have only progress and programs, never
-      drawings shared, and a guardian can claim one with a code from the
-      educator, which makes them a normal learner.
-      Amended 2026-12-23 (Jim, 2026-12-20: "Lets not put a hard block on
-      lawyers but rather put things behind feature flags that experts can
-      enable"): the path is built behind the `school_accounts` per-user
-      flag instead of staying off; the educator agrees to the school
-      notice's terms ([`school-notice.toml`](../privacy/school-notice.toml))
-      in Blue Eel for each school, and the legal review decides when
-      the flag goes on for everyone. A claimed learner keeps their
-      class until it ends and then stays with their guardian.
-      Practice at school (built 2026-12-23): the teacher starts the
-      learner's timed session as a guardian does (item 4), and Blue Eel
-      keeps only counts for the class, never sending the drawing. The
-      counts belong to the school's link, so they are deleted when it
-      ends even for a claimed learner, whose guardian sees them, and each
-      time a teacher opened them, while it lasts.
-      Codes (amended 2026-12-24): a teacher's claim code is only for a
-      learner no guardian looks after. Once one does, every claim code
-      for the learner stops working, no new one is made, and only that
-      guardian's own invite (item 1) adds another.
-      No end date (amended 2026-12-27, Jim: "We should not have a school
-      end date on the software yet. Maybe just a button in the interface to
-      delete a particular school year. But let's not include some random
-      hardcoded date."): a class has a school year, a label its teacher
-      types, and no end day. The daily sweep's 31 August step is gone, and
-      one button deletes a school year's classes at a school, as taking out
-      each learner does. The cost is that a child nobody claimed stays until
-      a teacher acts, which this record's "nothing is kept for ever" (item
-      8) no longer covers; the school notice says so (version 3), and what
-      to do about a school nobody opens any more is
-      [a to-do](../../issues/blue-eel-school-nobody-opens.md) and a question
-      for the lawyer (item 11).
+10. **One learner is shared with one educator at a time.** Amended
+    2026-12-30. Jim: "all children should somehow flow through their
+    parents accounts in the end. [...] So the flow is always parents make
+    account, parents make child profile, parents share profiles with
+    educator/school/expert. Schools should not be making profiles or
+    accounts on behalf of kids. For now we shouldnt even need the concept
+    of schools, just educators (a teacher)." Then, the same day: "We don't
+    need a concept of a class. For now blue eel is one educator to one
+    student. Each student has an individualized program. No need for the
+    concept of classes." And: "A student can have many educators and a
+    educator can have many students."
+    - **It is an ordinary educator grant** (item 5), one for each learner
+      and educator: `progress`, `programs` and the new `sessions`, and
+      drawings only if the guardian picks them. An educator's invitation
+      is for one family, works once, and never asks for drawings. The
+      grant waits for the signed consent form as every share does, ends
+      after the next 31 July, and the guardian stops it at any time.
+    - **Each educator sets a program of their own for the learner.** It is
+      kept by the grant and goes with it, so two educators of one learner
+      never overwrite each other's, nor the one the family set. The
+      guardian sees all of them and picks which one a session at home is
+      on. An educator sees only their own.
+    - **`sessions` is practice on the educator's tablet.** The educator
+      starts the learner's timed session as a guardian does (item 4), on
+      their own program. Blue Eel keeps only which letter or word, whether
+      it passed and when, for that educator's grant, and never a drawing.
+      The guardian sees the same counts and each time the educator opened
+      them, and a guardian's pause stops it.
+    - **An educator never adds or deletes a learner.** Stopping, or
+      deleting the educator's account, ends the shares and leaves every
+      learner with their family.
+    - **It opens with sharing**: the `learner_sharing` flag on for the
+      educator and for the parent. The `school_accounts` flag is gone.
+
+    Until 2026-12-30 there was a second way in, built 2026-12-23 behind
+    the `school_accounts` flag: a teacher acting for a school typed
+    learners into a class on the school's consent, and a guardian could
+    claim one with a code. Jim chose to delete everything it kept: schools,
+    their classes and every child nobody claimed go when migration
+    [`0032`](../../blue_eel_manage_worker/migrations/0032_blue_eel_one_to_one.sql)
+    runs, and a child a guardian claimed stays with them. The cost is that
+    a teacher of thirty invites each family, starts each learner's practice
+    and sets each program one by one, and can't start with a child whose
+    parent does nothing: such a child practices as a guest, and nothing
+    about them is kept. What is gained is one kind of consent, the
+    parent's, so the question of whether a school may consent for a child
+    no longer has to be answered.
 
 11. **A lawyer reviews it; the review is pending, not blocking.**
     Guardian sign-up, learner sync and every grant ship off behind modes.
@@ -448,7 +455,7 @@ flowchart LR
     on a card. The legal review human task
     ([HUM task](../../../issues/human/review-blue-eel-guardian-consent-with-a-lawyer.md))
     stays open and sets `consent.toml`, the notice wording, the
-    countries sign-up opens in, the school terms and the expert
+    countries sign-up opens in and the expert
     agreement. It replaces
     decision 0005's narrower review: decision 0005's
     `LEARNER_SHARING` stays off until guardian grants (item 5) land.

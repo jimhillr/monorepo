@@ -14,7 +14,7 @@
 //!   [`SAMPLE_TABLES`] is pinned to `sample = 1` while a persona is on and
 //!   to `sample = 0` otherwise (`product_db::Scope`), so a persona never
 //!   reads or writes a real person's row and a real session never sees a
-//!   sample one. `../migrations/0022_blue_eel_personas.sql` is [`migration`].
+//!   sample one.
 //! - **What a persona may do** ([`refusal`]): never give or change consent
 //!   or grants, never delete the account, and never start inside a real
 //!   learner session ([`route`]).
@@ -29,8 +29,6 @@ pub mod route;
 pub mod sample;
 
 pub use auth_sdk_access_ui::wire::flags::PERSONAS_PATH;
-
-use std::fmt::Write as _;
 
 use auth_sdk_authz::access::{
     Access, AccessRequest, AccessStore, Appointment, Change, HistoryEntry, StoreError,
@@ -58,7 +56,7 @@ pub const GUARDIAN: &str = "guardian";
 pub const LEARNER: &str = "learner";
 /// An appointed domain expert, at that level.
 pub const DOMAIN_EXPERT: &str = "domain_expert";
-/// A teacher on My class.
+/// A teacher on My students.
 pub const EDUCATOR: &str = "educator";
 
 /// The one sample set every persona runs on.
@@ -68,7 +66,8 @@ pub const SAMPLE_FAMILY: &str = "sample_family";
 /// may do.
 pub const NOT_AS_PERSONA: &str = "a persona can't do this: it never gives or changes consent or sharing, or deletes an account; stop the persona first";
 
-/// Every table a persona can reach: migration 0022 gives each `sample`.
+/// Every table a persona can reach: `../migrations/` gives each `sample`
+/// (0022, and 0032 for the educators' programs), and a test checks it.
 /// `product_db_usage` and `blue_eel_mail_days` are the Worker's own
 /// counters and stay out.
 pub const SAMPLE_TABLES: &[&str] = &[
@@ -93,10 +92,7 @@ pub const SAMPLE_TABLES: &[&str] = &[
     "blue_eel_adult_seen",
     "blue_eel_mail_outbox",
     "blue_eel_grant_reminders",
-    "blue_eel_schools",
-    "blue_eel_school_educators",
-    "blue_eel_classes",
-    "blue_eel_school_learners",
+    "blue_eel_grant_programs",
     "blue_eel_question_answers",
     "blue_eel_question_replies",
     "blue_eel_question_outcomes",
@@ -105,41 +101,14 @@ pub const SAMPLE_TABLES: &[&str] = &[
 /// The tables left out of [`SAMPLE_TABLES`] on purpose: the day's mail
 /// count, and those whose keys keep a persona off every real row: when each
 /// expert last opened a view, keyed by their own sub (a persona's is its
-/// sample account's), a class's progress and picture codes, keyed by a
-/// learner or a class a persona only finds among the sample ones, and what
+/// sample account's), and what
 /// the checks said of each tracing, found only through the tracings a call
 /// may read (`crate::scorecard`).
 pub const OUTSIDE: &[&str] = &[
     "blue_eel_mail_days",
     "blue_eel_expert_opened",
-    "blue_eel_class_letters",
-    "blue_eel_class_picture_codes",
     "blue_eel_tracing_scores",
 ];
-
-/// The SQL that adds `sample` to every table in [`SAMPLE_TABLES`], for the
-/// committed migration.
-#[must_use]
-pub fn migration() -> String {
-    let mut sql = String::from(
-        "-- The `sample` row rule for Blue Eel's personas (auth_sdk decision 0007
--- item 6; sparkhill issues/flags-personas-4-blue-eel.md), from
--- persona::migration. Every table a persona can reach gets `sample`, 0 for
--- every row there is today. The Worker pins every query on these tables to
--- one value (product_db::Scope): 1 while a persona is on, 0 otherwise, so a
--- persona session never reads or writes a real row and a real session
--- never sees a sample one. product_db_usage and blue_eel_mail_days are
--- the Worker's own counters and stay out.
-",
-    );
-    for table in SAMPLE_TABLES {
-        let _ = writeln!(
-            sql,
-            "ALTER TABLE {table} ADD COLUMN {SAMPLE_COLUMN} INTEGER NOT NULL DEFAULT 0;"
-        );
-    }
-    sql
-}
 
 /// Blue Eel's personas, checked against its flags and levels, or none when
 /// a file doesn't parse (the audit's PER rules keep that off `main`), so
@@ -301,11 +270,13 @@ pub fn refusal(
     if !acting.is_persona() || method != "POST" {
         return None;
     }
+    let action: serde_json::Value = serde_json::from_str(body).unwrap_or_default();
+    let kind = action.get("action").and_then(serde_json::Value::as_str);
     match route {
-        Route::Grants => Some(NOT_AS_PERSONA),
+        // Opening a sample learner only reads, and changes no share.
+        Route::Grants => (kind != Some("open")).then_some(NOT_AS_PERSONA),
         Route::Guardian => {
-            let action: serde_json::Value = serde_json::from_str(body).ok()?;
-            let kind = action.get("action").and_then(serde_json::Value::as_str)?;
+            let kind = kind?;
             matches!(kind, "confirm_adult" | "agree_notice" | "delete_account")
                 .then_some(NOT_AS_PERSONA)
         }

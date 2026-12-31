@@ -12,16 +12,16 @@ use crate::guardians::SIGN_UP_OFF;
 /// `GET` or `POST` [`super::wire::SESSION_PATH`]: a 503 while the switch
 /// is off, whoever asks, then the token's rejection, then the session.
 /// `sharing` is `LEARNER_SHARING`: only while it is on is a learner's
-/// practice kept for the grants on them. `schools` is whether the
-/// `school_accounts` flag is on for the caller: only then may they start a
-/// session for a learner in their class.
+/// practice kept for the grants on them. `teaching` is whether sharing is on
+/// for the caller, by that switch or their flag: only then may an educator
+/// start a session for a learner shared with them.
 pub async fn answer_session<D: Db>(
     call: Call<'_>,
     user: Result<User, Rejection>,
     db: Option<&D>,
     on: bool,
     sharing: bool,
-    schools: bool,
+    teaching: bool,
 ) -> ApiResponse {
     if !on {
         return ApiResponse::error(503, SIGN_UP_OFF);
@@ -40,7 +40,7 @@ pub async fn answer_session<D: Db>(
         sub: &user.sub,
         verified: user.email.is_some(),
         sharing,
-        schools,
+        teaching,
         method: call.method,
         body: call.body,
         now: call.now,

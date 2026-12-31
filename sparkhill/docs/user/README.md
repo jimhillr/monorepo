@@ -18,11 +18,11 @@ with both; each has its own page with the details.
   who sit with them. It shows how each letter is written, then checks the
   learner's own tracing. Learners need no account and never sign in, and
   what a learner types and draws stays on the device, unless their
-  guardian shares their practice with an expert or a teacher. In a class
-  session at school, Blue Eel keeps which letters and words were tried and
-  how many passed, never a drawing.
+  guardian shares their practice with an expert or a teacher. From practice
+  a teacher starts, Blue Eel keeps which letters and words were tried and how many
+  passed, never a drawing.
 - **Blue Eel's grown-ups**, parents and guardians, teachers and Blue Eel's
-  experts, can have a free account. A guardian's or a teacher's learner is
+  experts, can have a free account. A guardian's learner is
   then kept by Blue Eel under a nickname and a picture:
   [what Blue Eel keeps](blue-eel.md#how-to-see-what-blue-eel-keeps).
 - **The website** is for families and adults who want to know what Spark
@@ -46,8 +46,8 @@ with both; each has its own page with the details.
 - [How domain experts compare the two tracing checks](blue-eel.md#how-to-compare-the-two-checks)
 - [How to share a learner's practice with an expert](blue-eel.md#how-to-share-a-learners-practice-with-an-expert)
 - [How a guardian starts a learner session](blue-eel.md#how-a-guardian-starts-a-learner-session)
-- [How a teacher adds a school, its classes and learners](blue-eel.md#your-schools)
-- [How to claim your child from their class](blue-eel.md#how-to-claim-your-child-from-their-class)
+- [How a teacher invites a family and teaches a student](blue-eel.md#your-students)
+- [How to share your child with their teacher](blue-eel.md#how-to-share-your-child-with-their-teacher)
 - [How to find something on the website and contact Spark Hill](website.md#how-to-find-something-on-the-website)
 - [How domain experts review the letters](experts.md#how-to-review-the-letters)
 - [How experts see the learners who shared with them](experts.md#how-to-see-learners-who-shared-with-you)

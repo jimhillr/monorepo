@@ -135,11 +135,6 @@ pub enum Route {
     /// (sparkhill decision 0002 item 7), answered by
     /// [`crate::programs::handle`].
     Programs,
-    /// `GET` or `POST` [`crate::schools::wire::SCHOOLS_PATH`]: a signed-in
-    /// educator acting for a school, adding classes and learners and
-    /// making claim codes (sparkhill decision 0006 item 10), answered by
-    /// [`crate::schools::handle`].
-    Schools,
     /// `POST` [`guardian::JOIN_PATH`]: anyone, signed in or not, asking
     /// what kind of invitation a code opens (sparkhill decision 0008 item
     /// 8), answered by [`crate::guardians::join::preview`].
@@ -211,7 +206,6 @@ impl Route {
                 | Route::WhatsNew
                 | Route::Guardian
                 | Route::Grants
-                | Route::Schools
                 | Route::Flags
                 | Route::Personas
                 | Route::AgentAdmin
@@ -236,7 +230,6 @@ impl Route {
                 | Route::WhatsNew
                 | Route::Guardian
                 | Route::Grants
-                | Route::Schools
                 | Route::Flags
                 | Route::Personas
                 | Route::AgentAdmin
@@ -257,7 +250,6 @@ impl Route {
                 | Route::WhatsNew
                 | Route::Guardian
                 | Route::Grants
-                | Route::Schools
                 | Route::Flags
                 | Route::Personas
                 | Route::AgentAdmin
@@ -314,7 +306,6 @@ pub fn route(method: &str, path: &str) -> Route {
         | guardian::GUARDIAN_PATH
         | grants::GRANTS_PATH
         | programs::PROGRAMS_PATH
-        | crate::schools::wire::SCHOOLS_PATH
         | guardian::JOIN_PATH
         | crate::flags::FLAGS_PATH
         | crate::persona::PERSONAS_PATH
@@ -330,7 +321,6 @@ pub fn route(method: &str, path: &str) -> Route {
         guardian::GUARDIAN_PATH if read_or_write => Route::Guardian,
         grants::GRANTS_PATH if read_or_write => Route::Grants,
         programs::PROGRAMS_PATH if read_or_write => Route::Programs,
-        crate::schools::wire::SCHOOLS_PATH if read_or_write => Route::Schools,
         guardian::JOIN_PATH if method == "POST" => Route::Join,
         "/api/health"
         | "/api/me"
@@ -345,7 +335,6 @@ pub fn route(method: &str, path: &str) -> Route {
         | guardian::GUARDIAN_PATH
         | grants::GRANTS_PATH
         | programs::PROGRAMS_PATH
-        | crate::schools::wire::SCHOOLS_PATH
         | guardian::JOIN_PATH
         | crate::flags::FLAGS_PATH
         | crate::persona::PERSONAS_PATH
@@ -393,7 +382,6 @@ pub async fn answer<S: AccessStore, D: FeedbackDb>(
         | Route::Guardian
         | Route::Grants
         | Route::Programs
-        | Route::Schools
         | Route::Flags
         | Route::Personas
         | Route::CallerFlags
@@ -459,7 +447,6 @@ pub async fn answer<S: AccessStore, D: FeedbackDb>(
         | Route::Guardian
         | Route::Grants
         | Route::Programs
-        | Route::Schools
         | Route::Flags
         | Route::Personas
         | Route::CallerFlags

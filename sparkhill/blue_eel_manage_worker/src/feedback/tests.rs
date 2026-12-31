@@ -46,12 +46,27 @@ pub struct Sqlite {
     budget: u64,
 }
 
+/// `0032`: what the school pages kept deleted, and each educator's own
+/// program for a learner.
+pub const ONE_TO_ONE: &str = include_str!("../../migrations/0032_blue_eel_one_to_one.sql");
+
 impl Sqlite {
     pub fn new() -> Self {
         Self::with_budget(budget::ROWS_WRITTEN_PER_DAY)
     }
 
     pub fn with_budget(budget: u64) -> Self {
+        let made = Self::up_to_schools(budget);
+        made.db.execute_batch(ONE_TO_ONE).unwrap();
+        made
+    }
+
+    /// As it was before `0032`, to test what that deletes.
+    pub fn before_one_to_one() -> Self {
+        Self::up_to_schools(budget::ROWS_WRITTEN_PER_DAY)
+    }
+
+    fn up_to_schools(budget: u64) -> Self {
         let db = Connection::open_in_memory().unwrap();
         db.execute_batch(include_str!("../../migrations/0001_blue_eel_access.sql"))
             .unwrap();
@@ -147,11 +162,8 @@ impl Sqlite {
         .unwrap();
         db.execute_batch(concat!(
             include_str!("../../migrations/0031_blue_eel_no_inactivity_warning.sql"),
+            include_str!("../../migrations/0035_blue_eel_forget_turned_away.sql"),
             include_str!("../../migrations/0037_blue_eel_admin_in_app.sql"),
-        ))
-        .unwrap();
-        db.execute_batch(include_str!(
-            "../../migrations/0035_blue_eel_forget_turned_away.sql"
         ))
         .unwrap();
         Self { db, budget }

@@ -20,7 +20,7 @@ fn robin(ends_at: u64) -> Session {
         ends_at,
         shares: false,
         drawings: false,
-        school: false,
+        educator: false,
     }
 }
 
@@ -398,7 +398,7 @@ fn a_signed_in_guardian_sets_the_session_up_and_the_learner_only_practices() {
         ends_at,
         shares: false,
         drawings: false,
-        school: false,
+        educator: false,
     };
     assert!(screen.ran(&session::save_js(&sky)));
     assert!(screen.ran_containing("hi, at"));
@@ -418,6 +418,57 @@ fn a_signed_in_guardian_sets_the_session_up_and_the_learner_only_practices() {
     assert!(!html.contains("aria-label=\"Views\""), "{html}");
     assert!(!html.contains("aria-label=\"Menu\""), "{html}");
     assert!(!html.contains("href=\"/settings\""), "{html}");
+}
+
+/// Each educator's program for a learner stands beside the family's own, so
+/// the guardian picks which one today's session is on.
+#[test]
+fn a_guardian_picks_between_their_program_and_each_educators() {
+    let program = |id: &str, name: &str, practice: &[&str]| {
+        serde_json::json!({
+            "id": id, "name": name, "practice": practice, "technique": "", "mine": id == "p1",
+        })
+    };
+    let programs = serde_json::json!({
+        "programs": [],
+        "learners": [{
+            "id": "l-robin", "nickname": "Robin", "avatar": "otter", "via": "guardian",
+            "program": program("p1", "At home", &["b", "d"]),
+            "from_educators": [
+                { "email": "tea@example.com", "program": program("p2", "Vowels", &["a", "e"]) },
+                { "email": "ot@example.com", "program": program("p3", "Short words", &["hi"]) },
+            ],
+        }],
+    });
+    let mut screen = open(&[
+        signed_in_from("/session"),
+        clock(),
+        account(&["guardian"]),
+        guardian_page(),
+        (
+            session::call_path_js(crate::programs::wire::PROGRAMS_PATH, TOKEN, None),
+            crate::test_worker::ok(&programs),
+        ),
+    ]);
+    screen.pick("Robin", "l-robin");
+    assert_has(
+        &screen.html(),
+        &[
+            "Which program?",
+            "Their program: At home. ",
+            "value=\"b, d\"",
+        ],
+    );
+    screen.pick("session-program", "1");
+    assert_has(
+        &screen.html(),
+        &[
+            "Their program: Vowels, from tea@example.com.",
+            "value=\"a, e\"",
+        ],
+    );
+    screen.pick("session-program", "2");
+    assert_has(&screen.html(), &["from ot@example.com", "value=\"hi\""]);
 }
 
 /// A drawing on the canvas, as the page reads it at Done.
@@ -487,7 +538,7 @@ fn a_share_changed_elsewhere_changes_what_this_tablet_sends() {
         ends_at,
         shares,
         drawings,
-        school: false,
+        educator: false,
     };
     let says = |shares: bool, drawings: bool| serde_json::json!({ "learner": "l-sky", "ends_at": ends_at, "shares": shares, "drawings": drawings });
     for (shares, drawings) in [(true, false), (false, false)] {
@@ -769,18 +820,18 @@ fn a_sign_in_during_a_session_opens_the_page_it_began_on() {
 }
 
 #[test]
-fn a_teacher_unlocks_to_my_class_as_an_educator() {
+fn a_teacher_unlocks_to_my_students_as_an_educator() {
     let running = Session {
-        school: true,
+        educator: true,
         ..robin(NOW + 600)
     };
     let screen = open(&[
         grown_up_from("/", &running),
         clock(),
         (
-            session::call_path_js(crate::schools::wire::SCHOOLS_PATH, TOKEN, None),
+            session::call_path_js(crate::grants::wire::GRANTS_PATH, TOKEN, None),
             crate::test_worker::ok(
-                &serde_json::json!({ "schools": [{ "classes": [{ "learners": [{ "id": "l-robin" }] }] }] }),
+                &serde_json::json!({ "held": [{ "learner": "l-robin", "scopes": ["sessions"] }] }),
             ),
         ),
         account(&["guardian", "educator"]),
@@ -788,9 +839,9 @@ fn a_teacher_unlocks_to_my_class_as_an_educator() {
     assert_has(
         &screen.html(),
         &[
-            ">My class</h1>",
+            ">My students</h1>",
             ">Educator</span>",
-            "Teacher features are on",
+            "Educator features are on",
         ],
     );
 }
@@ -1174,72 +1225,31 @@ fn a_copy_that_isnt_saved_says_why() {
     screen.assert_role("alert", "couldn't be saved on this device");
 }
 
-/// The Worker's schools page for a teacher: its wire file's school, with
-/// `educators` teachers. Robin is in the class; a guardian claimed Sam.
-fn schools_page(educators: u32) -> (String, String) {
-    let wire = include_str!("../../blue_eel_manage_worker/tests/schools-wire.json");
-    let mut wire: serde_json::Value = serde_json::from_str(wire).unwrap_or_default();
-    wire["page"]["schools"][0]["educators"] = educators.into();
-    (
-        session::call_path_js(crate::schools::wire::SCHOOLS_PATH, TOKEN, None),
-        crate::test_worker::ok(&wire["page"]),
-    )
-}
-
-const ROBIN: &str = "@0a1b2c3d4e5f60718293a4b5c6d7e8f9";
-const SAM: &str = "@f9e8d7c6b5a4938271605f4e3d2c1b0a";
-
-/// Your account for a teacher at a school with `educators` teachers.
-fn teacher(educators: u32) -> Screen {
+#[test]
+fn a_teachers_data_goes_and_their_students_stay_with_their_families() {
     use crate::guardian_mode::wire::{GUARDIAN_PATH, GuardianAction};
     let delete = serde_json::to_string(&GuardianAction::DeleteAccount).unwrap_or_default();
-    open(&[
+    let mut screen = open(&[
         signed_in_to_delete(),
         clock(),
         account(&["educator"]),
-        schools_page(educators),
         (
             session::call_path_js(GUARDIAN_PATH, TOKEN, Some(&delete)),
             crate::test_worker::ok(&crate::test_worker::guardian_page()),
         ),
-    ])
-}
-
-#[test]
-fn an_only_teachers_data_clears_the_tablet_of_the_class_nobody_claimed() {
-    let mut screen = teacher(1);
+    ]);
     screen.click("Delete only my Blue Eel data");
     assert_has(
         &screen.html(),
         &[
-            "so is a school only you teach at",
-            "goes from this tablet too",
-            "first open My class on that tablet",
+            "the learners shared with you stay with their families",
+            "first open My students on that tablet",
         ],
     );
     screen.click("Yes, delete my Blue Eel data");
-    assert!(screen.ran_containing(ROBIN));
-    assert!(!screen.ran_containing(SAM));
-}
-
-#[test]
-fn a_school_with_another_teacher_keeps_its_practice() {
-    let mut screen = teacher(2);
-    screen.click("Delete only my Blue Eel data");
-    let html = screen.html();
-    assert!(!html.contains("this tablet"), "{html}");
-    screen.click("Yes, delete my Blue Eel data");
     assert!(screen.ran_containing("delete_account"));
-    assert!(!screen.ran_containing(ROBIN));
-}
-
-#[test]
-fn a_teacher_whose_classes_cant_be_read_is_told_the_tablet_may_keep_them() {
-    let mut screen = open(&[signed_in_to_delete(), clock(), account(&["educator"])]);
-    screen.click("Delete my account");
-    let html = screen.html();
-    assert_has(&html, &["clear each one on My class first"]);
-    assert!(!html.contains("goes from this tablet too"), "{html}");
+    // No learner is deleted with a teacher, so nothing is cleared.
+    assert!(!screen.ran_containing("forget.learner"));
 }
 
 #[test]
@@ -1266,7 +1276,7 @@ fn a_learner_in_a_session_only_ever_sees_practice() {
         "/learners",
         "/welcome",
         "/data",
-        "/class",
+        "/students",
         "/account",
         "/help",
     ] {

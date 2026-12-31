@@ -24,8 +24,9 @@ pub fn email(typed: &str) -> Result<String, &'static str> {
     }
 }
 
-/// `scopes`, sorted and without repeats, if `kind` may hold them: at
-/// least one, and `programs` for educators only.
+/// `scopes`, sorted and without repeats, if someone may ask for them for
+/// `kind`: at least one, `programs` and `sessions` for educators
+/// only.
 ///
 /// # Errors
 ///
@@ -39,6 +40,9 @@ pub fn scopes(kind: Kind, scopes: &[Scope]) -> Result<Vec<Scope>, &'static str> 
     }
     if kind == Kind::Expert && sorted.contains(&Scope::Programs) {
         return Err("only an educator can set a learner's programs");
+    }
+    if kind == Kind::Expert && sorted.contains(&Scope::Sessions) {
+        return Err("only an educator can start a learner's practice");
     }
     Ok(sorted)
 }
@@ -61,6 +65,7 @@ pub fn read(kept: &str) -> Vec<Scope> {
             "progress" => Some(Scope::Progress),
             "drawings" => Some(Scope::Drawings),
             "programs" => Some(Scope::Programs),
+            "sessions" => Some(Scope::Sessions),
             _ => None,
         })
         .collect()
@@ -71,6 +76,7 @@ fn name(scope: Scope) -> &'static str {
         Scope::Progress => "progress",
         Scope::Drawings => "drawings",
         Scope::Programs => "programs",
+        Scope::Sessions => "sessions",
     }
 }
 

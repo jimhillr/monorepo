@@ -38,6 +38,9 @@ pub enum Scope {
     Drawings,
     /// Educators only: setting which letters, words and modes.
     Programs,
+    /// Educators only: starting the learner's timed practice on their own
+    /// tablet, whose tries and passes this grant keeps.
+    Sessions,
 }
 
 /// What a signed-in adult asks for. Unknown fields are refused.
@@ -154,11 +157,15 @@ pub struct Given {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Held {
     pub id: String,
+    pub learner: String,
     pub nickname: String,
     pub avatar: String,
     pub kind: Kind,
     pub scopes: Vec<Scope>,
     pub expires_at: u64,
+    /// Whether a guardian paused the learner, so they can't practice.
+    #[serde(default)]
+    pub paused: bool,
     /// A guardian wants to share: nothing is shared until this adult
     /// uploads the consent form the guardian signed.
     #[serde(default)]

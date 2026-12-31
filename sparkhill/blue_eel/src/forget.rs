@@ -1,18 +1,16 @@
 //! Forgetting a learner on this device: **Forget this learner** on the
 //! Practice settings page (`components/settings_form.rs`) removes the
 //! learner's name and everything Blue Eel keeps under it in this browser's
-//! `localStorage`, so a shared classroom or family tablet doesn't keep a
+//! `localStorage`, so a shared tablet doesn't keep a
 //! child's name and practice for good.
 //!
 //! A guardian's learner is kept under `@<their ID>` instead of a name
 //! (`progress::session_learner`). Deleting them on Data or with the account
 //! removes the same keys from the tablet in use ([`deleted_js`]), and
 //! **Clear from this tablet** on Data does it without deleting them
-//! ([`clear_js`]). A class's learner is kept the same way: taking one out
-//! or ending the school on My class removes those it deletes
-//! (`schools::deletes`), and **Clear from this tablet** is beside each. So
-//! does deleting the account of a school's only teacher
-//! (`schools::deleted_with_account`).
+//! ([`clear_js`]). An educator's student is kept the same way, and **Clear
+//! from this tablet** is beside each on My students: ending their share
+//! deletes no learner, so it clears nothing here.
 //! Blue Eel can't reach any other tablet.
 //!
 //! What is kept per learner, and so removed:
@@ -184,7 +182,7 @@ mod tests {
                 ends_at: 1,
                 shares: false,
                 drawings: false,
-                school: false,
+                educator: false,
             },
             token: "t".into(),
         };

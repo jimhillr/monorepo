@@ -48,7 +48,7 @@ pub const ROUTES: &[(&str, bool)] = &[
     ("learners", false),
     ("data", false),
     ("account", false),
-    ("class", false),
+    ("students", false),
     ("sharing", false),
     ("grown-ups", true),
     // An invitation's page (sparkhill decision 0008 item 8): opened by a

@@ -1,4 +1,4 @@
-//! `/join` for the two grant invitations, after sign-in (sparkhill
+//! `/join` for the three grant invitations, after sign-in (sparkhill
 //! decision 0006 item 5, rights phase 3; decision 0008 item 8):
 //!
 //! - **A follow link** from an expert or educator: the guardian answers
@@ -7,7 +7,7 @@
 //!   shared before.
 //! - **A share link** from a guardian: the expert or educator accepts it
 //!   (`accept_share`), and the page it is on opens: an expert's Learners
-//!   shared with me, or an educator's My class. The Worker refuses anyone
+//!   shared with me, or an educator's My students. The Worker refuses anyone
 //!   who isn't an appointed expert past the agreement or an adult who
 //!   confirmed they teach.
 
@@ -38,7 +38,7 @@ fn Declined() -> Element {
 /// A guardian answers an expert's or educator's follow link for one
 /// learner.
 #[component]
-pub fn ApproveFollow(token: String, code: String) -> Element {
+pub fn Approve(token: String, code: String) -> Element {
     let state = use_context::<SessionState>();
     let mut page = use_signal(|| None::<Result<GuardianPage, String>>);
     let mut error = use_signal(|| None::<String>);
@@ -87,7 +87,9 @@ pub fn ApproveFollow(token: String, code: String) -> Element {
             None => rsx! { p { role: "status", class: "eel-note", "Checking your account…" } },
             Some(Err(words)) => rsx! { p { role: "alert", class: "eel-failed", "{words}" } },
             Some(Ok(page)) if !page.adult.as_ref().is_some_and(|a| a.guardian) || page.learners.is_empty() => rsx! {
-                p { class: "eel-strong", "First, set up your family: guardians on Blue Eel are adults, and the request is for one of your learners." }
+                p { class: "eel-strong",
+                    "First, set up your family: guardians on Blue Eel are adults, and your child's profile is yours. Then you share one learner."
+                }
                 GuardianPanel { page, error: error(), busy: busy(), on_action: on_adult }
             },
             Some(Ok(page)) => rsx! {
@@ -126,7 +128,8 @@ pub fn ApproveFollow(token: String, code: String) -> Element {
                         disabled: busy() || !agreed() || picked().is_empty(),
                         onclick: move |_| {
                             let token = token.clone();
-                            let action = GrantsAction::AcceptFollow { code: code.clone(), learner: picked(), notice: page.notice };
+                            let (code, learner, notice) = (code.clone(), picked(), page.notice);
+                            let action = GrantsAction::AcceptFollow { code, learner, notice };
                             spawn(async move {
                                 busy.set(true);
                                 error.set(None);
@@ -174,7 +177,7 @@ fn accepted_as(page: &GrantsPage) -> Option<Kind> {
 const fn place(kind: Kind) -> (Role, Route) {
     match kind {
         Kind::Expert => (Role::Expert, Route::SharedLearners {}),
-        Kind::Educator => (Role::Educator, Route::MyClass {}),
+        Kind::Educator => (Role::Educator, Route::MyStudents {}),
     }
 }
 

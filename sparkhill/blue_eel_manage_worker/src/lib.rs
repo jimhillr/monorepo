@@ -43,7 +43,6 @@ pub mod programs;
 pub mod progress;
 pub mod questions;
 pub mod retention;
-pub mod schools;
 pub mod scorecard;
 pub mod sessions;
 pub mod start;
@@ -61,7 +60,7 @@ mod worker_glue {
     use crate::guardians::{consent::Consent, route as guardian};
     use crate::{
         access, agent, api, closing, flags, grants, guard, guardians, health, help_desk, persona,
-        programs, retention, schools, sessions, status, usage,
+        programs, retention, sessions, status, usage,
     };
     use auth_sdk_account::product as account;
     use auth_sdk_authz::access::{Access, AccessError, D1Store};
@@ -196,7 +195,6 @@ mod worker_glue {
             Route::Guardian => guardian_call(req, env, route, method).await,
             Route::Grants => grants_call(req, env, route, method).await,
             Route::Programs => programs_call(req, env, method).await,
-            Route::Schools => schools_call(req, env, method).await,
             Route::LearnerSession => session_call(req, env, route, method).await,
             Route::Join => join_call(req, env, ip).await,
             Route::Flags | Route::CallerFlags => flags_call(req, env, route, method).await,
@@ -579,16 +577,17 @@ mod worker_glue {
         };
         let db = scoped(db.as_ref(), acting.as_ref());
         let sharing = switch(env, "LEARNER_SHARING");
-        // Only a teacher's session asks whether schools are on for them:
+        // Only an educator's session asks whether sharing is on for them:
         // for their own account, which the flags and a persona are kept by.
-        let schools = match &acting {
-            Some(acting) if sessions::wire::SessionAction::body_for_school(&body) => {
-                flags::schools_on(flag_store(env).as_ref(), &acting.real.sub, call.now).await
+        let teaching = match &acting {
+            Some(acting) if sessions::wire::SessionAction::body_by_educator(&body) => {
+                let flags = flag_store(env);
+                flags::sharing_on(sharing, flags.as_ref(), &acting.real.sub, call.now).await
             }
             _ => false,
         };
         let answer =
-            sessions::route::answer_session(call, user, db.as_ref(), on, sharing, schools).await;
+            sessions::route::answer_session(call, user, db.as_ref(), on, sharing, teaching).await;
         respond(answer, &headers)
     }
 
@@ -1013,60 +1012,6 @@ mod worker_glue {
             random: &random,
         };
         respond(programs::handle(&db, request).await, &headers)
-    }
-
-    /// Schools (sparkhill decision 0006 item 10, rights phase 6): a
-    /// signed-in educator's Auth0 token, while `GUARDIAN_SIGN_UP` is `on`
-    /// and the admin turned the `school_accounts` flag on for them. From
-    /// Blue Eel, with the CORS headers.
-    async fn schools_call(mut req: Request, env: &Env, method: &str) -> Result<Response> {
-        let headers = Headers::new();
-        if !same_origin(&req)
-            && let Some(refused) = cors(&req, env, &headers)?
-        {
-            return Ok(refused);
-        }
-        if !switch(env, "GUARDIAN_SIGN_UP") {
-            return respond(
-                api::ApiResponse::error(503, guardians::SIGN_UP_OFF),
-                &headers,
-            );
-        }
-        let user = match check(&req, env).await {
-            Ok(user) => user,
-            Err(rejection) => {
-                worker::console_log!("refused the schools route: {}", rejection.reason());
-                return respond(api::ApiResponse::refused(rejection), &headers);
-            }
-        };
-        let now = worker::Date::now().as_millis() / 1000;
-        if !flags::schools_on(flag_store(env).as_ref(), &user.sub, now).await {
-            return respond(api::ApiResponse::error(403, schools::SCHOOLS_OFF), &headers);
-        }
-        let body = if method == "POST" {
-            req.text().await.unwrap_or_default()
-        } else {
-            String::new()
-        };
-        let (Some(db), Some(random)) = (open_db(env), random()) else {
-            return respond(
-                api::ApiResponse::error(503, "try again in a minute"),
-                &headers,
-            );
-        };
-        // A persona's school is its sample account's, on sample rows.
-        let acting = persona::acting(flag_store(env).as_ref(), user, now).await;
-        let user = acting.user();
-        let db = persona::Scoped::new(&db, acting.is_persona());
-        let request = schools::Request {
-            sub: &user.sub,
-            verified: user.email.is_some(),
-            method,
-            body: &body,
-            now,
-            random: &random,
-        };
-        respond(schools::handle(&db, request).await, &headers)
     }
 
     /// What a code opens, for Blue Eel's `/join` page (sparkhill decision

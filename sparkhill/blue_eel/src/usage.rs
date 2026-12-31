@@ -187,7 +187,7 @@ mod tests {
             ends_at: 10,
             shares: false,
             drawings: false,
-            school: false,
+            educator: false,
         }
     }
 

@@ -1,5 +1,5 @@
 //! What only a grown-up opens, as its own download (SPRK-013): My
-//! learners, Data, Sharing, My class, Your account, the session form,
+//! learners, Data, Sharing, My students, Your account, the session form,
 //! invitations, personas, the runway bar's preview, the seasonal touch and the help desk's
 //! forms, with everything they need. A learner practicing with no account
 //! never opens any of it, so the release keeps it out of the first visit's
@@ -8,15 +8,13 @@
 //! is fetched, the first time a grown-up opens one.
 
 use crate::account::Account;
-use crate::components::class_pictures::ClassPictures;
 use crate::components::learner_data::LearnerData;
-use crate::components::my_class::MyClass;
 use crate::components::my_learners::MyLearners;
+use crate::components::my_students::MyStudents;
 use crate::components::persona_bar::{Banner, PersonasPanel, Switcher};
 use crate::components::share_panel::AskForm;
 use crate::components::your_account::{AccountCards, ClosedAccount};
 use crate::help_desk::{desk, product};
-use crate::learner_session::HandedOver;
 use crate::pages::join::Invited;
 use crate::pages::sharing::Learners as Sharing;
 use crate::pages::start_session::SessionForm;
@@ -40,13 +38,8 @@ pub enum Part {
     Sharing {
         token: String,
     },
-    MyClass {
+    MyStudents {
         token: String,
-    },
-    /// The class's pictures on a tablet a teacher handed over.
-    ClassPictures {
-        token: String,
-        class: HandedOver,
     },
     /// What an invitation asks, under the page's heading.
     Join {
@@ -100,8 +93,7 @@ fn draw(part: Part) -> Element {
         Part::MyLearners { token } => rsx! { MyLearners { token } },
         Part::Data { token } => rsx! { LearnerData { token } },
         Part::Sharing { token } => rsx! { Sharing { token } },
-        Part::MyClass { token } => rsx! { MyClass { token } },
-        Part::ClassPictures { token, class } => rsx! { ClassPictures { token, class } },
+        Part::MyStudents { token } => rsx! { MyStudents { token } },
         Part::Join { token } => rsx! { Invited { token } },
         Part::AskToShare {
             shown,

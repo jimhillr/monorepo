@@ -58,10 +58,6 @@ fn an_adults_copy_holds_everything_of_theirs_a_delete_takes() {
     }
     assert_eq!(files.len(), 1);
     assert_eq!(files[0].0, "tracings/a-t1.json");
-    let schools = serde_json::to_string(&lists["schools"]).unwrap();
-    for name in ["Hill School", "Home School", "Class 2", "\"school_year\""] {
-        assert!(schools.contains(name), "{schools}");
-    }
     let text = saved(&db, PAT);
     for words in [
         "Vowels",
@@ -73,7 +69,7 @@ fn an_adults_copy_holds_everything_of_theirs_a_delete_takes() {
     ] {
         assert!(text.contains(words), "{words} is missing");
     }
-    // Neither what others wrote, a class's learner, nor who others are.
+    // Neither what others wrote, a shared learner, nor who others are.
     for words in [
         "Too tall",
         "Points",
@@ -96,7 +92,6 @@ fn every_table_a_delete_takes_from_an_adult_is_in_their_copy() {
     let copied: Vec<&str> = PARTS
         .iter()
         .map(|p| p.table.name)
-        .chain([SCHOOL_EDUCATORS.name])
         .chain(elsewhere)
         .collect();
     for table in OWNED {
@@ -157,7 +152,7 @@ fn a_column_is_left_out_only_for_a_reason() {
 fn an_educator_and_somebody_new_save_a_copy_but_only_a_guardian_a_learners() {
     let db = a_full_house();
     let text = saved(&db, TEA);
-    assert!(text.contains("Hill School") && text.contains("tea@example.com"));
+    assert!(text.contains("tea@example.com"));
     // The shared learner's practice is their guardian's to save.
     assert!(!text.contains("Robin") && !text.contains("learners/robin"));
     // An expert may never have answered the adult question.

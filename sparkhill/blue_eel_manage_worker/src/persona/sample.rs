@@ -3,7 +3,7 @@
 //! sample account ([`super::sample_sub`]), with two sample learners kept on
 //! the device only (consent level 0), with no progress, drawings, grants
 //! or programs. The domain expert also gets sample notes and tracings
-//! ([`expert`]) and the educator a sample school and class ([`class`]).
+//! ([`expert`]) and the educator three sample students ([`students`]).
 //!
 //! [`load`] writes it fresh each time a persona starts, in one batch on
 //! sample rows only: the sample learners' rows and links are replaced, the
@@ -22,11 +22,11 @@ use serde::Deserialize;
 use super::{DOMAIN_EXPERT, EDUCATOR, GUARDIAN, LEARNER, is_sample_sub};
 use crate::feedback::store::FeedbackDb as Db;
 use crate::guardians::check::hash;
-use crate::guardians::rights::{Leaving, account_rows, delete_rows};
+use crate::guardians::rights::{account_rows, delete_rows};
 use crate::guardians::tables::{ADULTS, CODES, GUARDIANS, HISTORY, LEARNERS};
 use crate::guardians::{at, count, guardians_of, history};
 use crate::programs::tables::LEARNER_PROGRAMS;
-use crate::schools::tables::SCHOOL_LEARNERS;
+
 use crate::sessions::wire::LENGTHS;
 use crate::sessions::{ENDED, STARTED};
 
@@ -38,7 +38,7 @@ pub const LEARNERS_: [(&str, &str); 2] = [("Sample Ava", "fox"), ("Sample Ben", 
 mod expert;
 
 /// What the educator finds to look at.
-mod class;
+mod students;
 
 /// The learner persona's session: the longest length Blue Eel offers.
 #[must_use]
@@ -85,10 +85,10 @@ pub async fn load<D: Db>(
         return Err(Refused::NotSample);
     }
     let cleared = clear(db, sub, now).await?;
-    // `once`: a second start in the same second ends the same school again.
+    // `once`: a second start in the same second writes the same history.
     let mut writes: Vec<Write> = cleared.into_iter().map(once).collect();
     writes.extend(expert::clear(sub));
-    writes.extend(class::clear(sub));
+    writes.extend(students::clear(sub));
     let guardian = matches!(persona, GUARDIAN | LEARNER);
     let educator = persona == EDUCATOR;
     // The adult question, answered for the sample account (an adult, by
@@ -137,7 +137,7 @@ pub async fn load<D: Db>(
     }
     match persona {
         DOMAIN_EXPERT => writes.extend(expert::load(sub, now)),
-        EDUCATOR => writes.extend(class::load(sub, now)),
+        EDUCATOR => writes.extend(students::load(sub, now)),
         _ => {}
     }
     let mut ends_at = None;
@@ -199,8 +199,8 @@ pub async fn erase<D: Db>(db: &D, sub: &str, now: u64) -> Result<(), Refused> {
     db.write(&writes.into_iter().map(once).collect::<Vec<_>>())
         .await
         .map_err(Refused::Store)?;
-    // The learners no guardian link leads to: an educator's and an
-    // expert's, and any a later start unlinked.
+    // The learners no guardian link leads to: an expert's, and any a later
+    // start unlinked.
     let made: Vec<LearnerId> = db
         .all(
             &Select::all(&LEARNERS)
@@ -209,14 +209,19 @@ pub async fn erase<D: Db>(db: &D, sub: &str, now: u64) -> Result<(), Refused> {
         )
         .await
         .map_err(Refused::Store)?;
-    let mut writes = Vec::new();
+    // An educator's students, whose guardian is made up.
+    let mut writes: Vec<Write> = Vec::new();
+    for learner in students::learner_ids(sub) {
+        let left = Select::all(&LEARNERS).filter("learner_id", Op::Eq, &*learner);
+        if count(db, left).await.map_err(Refused::Store)? > 0 {
+            writes.extend(delete_rows(&learner, sub, now).into_iter().map(once));
+        }
+    }
     for LearnerId { learner_id } in made {
-        let links = Select::all(&SCHOOL_LEARNERS).filter("learner_id", Op::Eq, &*learner_id);
         // One another tester's sample account still has stays with it.
         let held = count(db, guardians_of(&learner_id))
             .await
-            .map_err(Refused::Store)?
-            + count(db, links).await.map_err(Refused::Store)?;
+            .map_err(Refused::Store)?;
         if held == 0 {
             writes.extend(delete_rows(&learner_id, sub, now).into_iter().map(once));
         }
@@ -276,10 +281,7 @@ async fn clear<D: Db>(db: &D, sub: &str, now: u64) -> Result<Vec<Write>, Refused
         .await
         .map_err(|_| unreadable("programs"))?;
     writes.extend(programs);
-    let schools = crate::schools::delete_for_educator(db, sub, Leaving::ForGood, now)
-        .await
-        .map_err(|_| unreadable("schools"))?;
-    writes.extend(schools);
+    writes.extend(crate::grants::delete_held(sub));
     Ok(writes)
 }
 

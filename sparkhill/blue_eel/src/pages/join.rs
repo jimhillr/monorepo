@@ -8,16 +8,16 @@
 //!
 //! After sign-in, each kind is answered its own way: a second guardian
 //! accepts the guardian's code; a guardian picks one learner and approves
-//! an expert's or educator's follow link, seeing what sharing keeps
-//! first; an expert or educator accepts a guardian's share link
+//! or an expert's or educator's follow link,
+//! seeing what sharing keeps first; an expert or educator accepts a guardian's share link
 //! (`pages/join/grants.rs`, rights phase 3). Each then opens the page
 //! their share is on, in the role they accepted it as.
 //!
 //! The words are the learner notice's `[[invitation]]` entries
 //! (`../docs/privacy/learner-notice.toml`, compiled in by `build.rs`), so
 //! the page says what the notice says. The kinds are the second
-//! guardian and, from rights phase 3, follow and share a learner;
-//! schools add the claim.
+//! guardian, follow and share a learner (rights phase 3), and join a
+//! teacher's class (decision 0006 item 10).
 
 use crate::Route;
 use crate::account::Role;
@@ -38,7 +38,7 @@ use dioxus::prelude::*;
 #[cfg(test)]
 mod flow_tests;
 mod grants;
-use grants::{AcceptShare, ApproveFollow};
+use grants::{AcceptShare, Approve};
 
 include!(concat!(env!("OUT_DIR"), "/invitations.rs"));
 
@@ -58,9 +58,15 @@ pub struct InvitationWords {
 /// The notice's words for `invitation`'s kind.
 #[must_use]
 pub fn words_for(invitation: &Invitation) -> Option<InvitationWords> {
+    words_of(invitation.kind)
+}
+
+/// The notice's words for `kind`.
+#[must_use]
+pub fn words_of(kind: InvitationKind) -> Option<InvitationWords> {
     INVITATIONS
         .iter()
-        .find(|w| w.kind == kind_name(invitation.kind))
+        .find(|w| w.kind == kind_name(kind))
         .copied()
 }
 
@@ -119,8 +125,10 @@ pub fn Invited(token: Option<String>) -> Element {
                     InvitationCard { words, ends: invitation::ends(invitation.expires_at, now) }
                     if let Some(token) = token {
                         match invitation.kind {
-                            InvitationKind::SecondGuardian | InvitationKind::SchoolLearner => rsx! { Respond { token, code } },
-                            InvitationKind::FollowLearner => rsx! { ApproveFollow { token, code } },
+                            InvitationKind::SecondGuardian => rsx! { Respond { token, code } },
+                            InvitationKind::FollowLearner => rsx! {
+                                Approve { token, code }
+                            },
                             InvitationKind::ShareLearner => rsx! { AcceptShare { token, code } },
                         }
                     } else {
@@ -314,7 +322,6 @@ mod tests {
             InvitationKind::SecondGuardian,
             InvitationKind::FollowLearner,
             InvitationKind::ShareLearner,
-            InvitationKind::SchoolLearner,
         ] {
             let invitation = Invitation {
                 kind,

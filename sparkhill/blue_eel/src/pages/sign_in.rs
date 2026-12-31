@@ -19,7 +19,7 @@ pub const ADDS: [(&str, &str); 3] = [
     ),
     (
         "Educators",
-        "make a practice program for a class and share it as a link.",
+        "make a practice program for your students and share it as a link.",
     ),
     (
         "Reading and handwriting experts",

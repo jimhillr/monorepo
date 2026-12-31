@@ -62,7 +62,7 @@ flowchart TD
   invite["Invitation link"]
   welcome["Welcome: what brings you here?"]
   guardian["Guardian: set up your family"]
-  educator["Educator: set up your class"]
+  educator["Educator: set up your page"]
   expert["Expert: ask to join"]
   session["Learner session"]
   land -->|"Try a letter"| guest
@@ -108,7 +108,7 @@ flowchart TD
    | Progress kept | On this device, under a typed name | Per learner, under the guardian's learner |
    | Timed learner session that locks the tablet to practice | No | Guardian |
    | Share progress or drawings with someone | No | Guardian approves each one |
-   | Make a program for a class | A practice link only | Educator |
+   | Make a program for a student | A practice link only | Educator |
    | Review letters and shared practice | No | Expert (appointed) |
 
 3. **One sign-in, and the account says who you are.** `/sign-in` has one
@@ -147,15 +147,16 @@ flowchart TD
    page.
 
 6. **An educator gets value before any family is linked.** **Set up
-   your class**: about you (adult, and that they teach), then **Make a
+   your page**: about you (adult, and that they teach), then **Make a
    program** (which letters and words, which technique). The educator
    can **Try it here** at once and **Share it as a link** that any guest
    device opens with no account (the practice link of SPRK-008). Seeing
    a learner's progress needs a family to accept the educator's
-   invitation (item 8); the educator's home, **My class**, says so in
-   its empty state and gives the invitation to hand out. Classes made
-   by a school stay behind their per-user flag
-   ([`schools.rs`](../../blue_eel/src/components/schools.rs)).
+   invitation (item 8); the educator's home, **My students**, says so in
+   its empty state and gives the invitation to hand out. Amended
+   2026-12-30: each invitation is for one family, there are no classes,
+   and each student has a program of their own from this educator
+   ([decision 0006](0006-guardian-learner-expert-rights.md) item 10).
 
 7. **An expert asks to join and can see where the request stands.**
    **Ask to join** says plainly that Blue Eel appoints its experts, and
@@ -179,7 +180,6 @@ flowchart TD
    | Second guardian | Guardian | Another adult | Joins as a guardian of those learners (built today as a typed code) |
    | Follow a learner | Educator or expert | Guardian | A request the guardian approves per learner (decision 0006 item 5) |
    | Share a learner | Guardian | Educator or expert | The same grant, started by the guardian |
-   | Claim a school learner | Educator | Guardian | The learner becomes the guardian's (behind the schools flag) |
 
    The rules stay decision 0006's: nothing is shared before a guardian
    approves, an expert must be appointed, grants are scoped and expire.
@@ -190,7 +190,7 @@ flowchart TD
 
 9. **Every role has one home, and the app always says what to do next.**
    Signing in lands on the role's home: **My learners** (guardian), **My
-   class** (educator), **Learners shared with me** (expert), **Experts**
+   students** (educator), **Learners shared with me** (expert), **Experts**
    (admin; since 2026-12-24 **Inbox**, which says how many wait in each
    inbox and opens it, [standards decision 0055](../../../standards/docs/decisions/0055-each-product-stands-on-its-own.md)
    item 8). Each home shows what is waiting first and has an empty state
@@ -309,8 +309,7 @@ set on 2026-12-20:
    `/join` page (`blue_eel/src/pages/join.rs`) and the API Worker's
    `/api/join` (`src/guardians/join.rs`); its to-do is closed. Follow
    and share a learner come with the grants of rights phase 3
-   ([`grants.rs`](../../blue_eel_manage_worker/src/grants.rs)), and the
-   claim with schools ([`schools.rs`](../../blue_eel_manage_worker/src/schools.rs)).
+   ([`grants.rs`](../../blue_eel_manage_worker/src/grants.rs)).
 5. The expert's first run (item 7), built: **Ask to join** with a note
    and the request's state (`blue_eel/src/experts/ask.rs`), the API
    Worker's `asks.rs` (the note, "not this time" and the agreement, with
@@ -319,6 +318,6 @@ set on 2026-12-20:
    `e2e/journey-expert.spec.ts`.
 
 The educator's first run (item 6) was built with programs on 2026-12-22
-(`blue_eel/src/components/my_class.rs`), walked by
+(`blue_eel/src/components/my_students.rs`), walked by
 `e2e/journey-educator.spec.ts`; each to-do adds its actor's journey test
 (item 12).

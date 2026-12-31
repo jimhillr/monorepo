@@ -54,8 +54,8 @@ one `h1` on every page, and no sideways scroll at 393 px or 1280 px.
    result, on every learner session screen. Fixed on 2026-12-29: the name
    is cut to fit, and a learner's header is a darker teal.
 4. **A child who taps the wrong pictures reads an error meant for
-   programmers.** To-do:
-   [a learner's words](../../issues/blue-eel-wrong-pictures-in-a-learners-words.md).
+   programmers.** Fixed on 2026-12-30: it now says to tap their three
+   pictures again.
 5. **A sequence Blue Eel can't use is dropped without a word.** "3, é"
    started the whole course at b. Fixed on 2026-12-30: the form names what
    it left out.
@@ -63,8 +63,8 @@ one `h1` on every page, and no sideways scroll at 393 px or 1280 px.
    gave it. To-do:
    say to check the year (fixed).
 7. **My class hides the daily job.** About 5,600 px on a phone with three
-   learners, with practice below the programs. To-do:
-   [practice first](../../issues/blue-eel-my-class-starts-with-practice.md).
+   learners, with practice below the programs. Fixed on 2026-12-30: the page is now My
+   students, and the students and their practice come first.
 8. **A second guardian's invitation doesn't name the learner**, and has no
    copy button. To-do:
    name the learner (fixed).

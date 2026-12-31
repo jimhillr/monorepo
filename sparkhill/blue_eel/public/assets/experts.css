@@ -1,6 +1,7 @@
 /* The experts' pages in Blue Eel (src/experts.rs), on the design system with
    Blue Eel's own theme (blueeel). Only tokens, so the theme and accessible
-   mode carry over. Linked only on /experts. */
+   mode carry over. Linked on the experts' pages, and on
+   My students for its students. */
 
 .manage-header {
   display: flex;

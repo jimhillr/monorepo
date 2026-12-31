@@ -3,8 +3,6 @@
 //! (`src/pages/privacy.rs`), so the page says exactly what the management
 //! app's Worker says, with no TOML parser in the wasm. Its invitations'
 //! words go to `/join` (`src/pages/join.rs`, decision 0008 item 8). The
-//! school notice's `[home]` list (`../docs/privacy/school-notice.toml`)
-//! goes to the privacy page too, as the list a teacher sends home. The
 //! expert agreement (`../docs/privacy/expert-agreement.toml`) goes to the
 //! page an expert accepts it on (`src/experts/agreement.rs`). It also
 //! compiles in the user guide (`../docs/user`) for the help page
@@ -17,7 +15,6 @@ use std::{env, fs};
 
 const NOTICE: &str = "../docs/privacy/learner-notice.toml";
 const EXPERT_AGREEMENT: &str = "../docs/privacy/expert-agreement.toml";
-const SCHOOL_NOTICE: &str = "../docs/privacy/school-notice.toml";
 
 /// The site and the API Worker the native app may ask, as Rust constants.
 fn servers() -> String {
@@ -80,36 +77,6 @@ fn expert_agreement() -> String {
     )
 }
 
-/// The school notice: only what the privacy page shows.
-#[derive(serde::Deserialize)]
-struct SchoolNotice {
-    home: Home,
-}
-
-#[derive(serde::Deserialize)]
-struct Home {
-    shares: Vec<String>,
-    who_sees: Vec<String>,
-    kept: String,
-    never: Vec<String>,
-}
-
-/// The school notice's `[home]` as Rust constants.
-fn school_home() -> String {
-    println!("cargo::rerun-if-changed={SCHOOL_NOTICE}");
-    let text = fs::read_to_string(SCHOOL_NOTICE).unwrap_or_else(|e| panic!("{SCHOOL_NOTICE}: {e}"));
-    let SchoolNotice { home } =
-        toml::from_str(&text).unwrap_or_else(|e| panic!("{SCHOOL_NOTICE}: {e}"));
-    format!(
-        "/// What a school keeps about a learner, from the school notice.\n\
-         pub const SCHOOL_SHARES: &[&str] = &{:?};\n\
-         pub const SCHOOL_SEES: &[&str] = &{:?};\n\
-         pub const SCHOOL_KEPT: &str = {:?};\n\
-         pub const SCHOOL_NEVER: &[&str] = &{:?};\n",
-        home.shares, home.who_sees, home.kept, home.never
-    )
-}
-
 #[derive(serde::Deserialize)]
 struct Item {
     level: u8,
@@ -144,7 +111,6 @@ fn main() {
         let _ = writeln!(out, "    ({}, {:?}),", item.level, item.says);
     }
     out.push_str("];\n");
-    out.push_str(&school_home());
     let mut words = format!(
         "/// Each invitation's words: kind, title, asks, shares, never, days.\n\
          pub const INVITATIONS: [InvitationWords; {}] = [\n",

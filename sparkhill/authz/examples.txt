@@ -16,7 +16,7 @@ learner:l1#guardian@user:parent-1
 learner:l1#progress_viewer@user:teacher-1
 learner:l1#program_setter@user:teacher-1
 learner:l1#drawing_viewer@user:expert-1
-school:s1#educator@user:teacher-1
+learner:l1#session_starter@user:teacher-1
 
 allow learner:l1#manage@user:parent-1
 allow learner:l1#approve_grant@user:parent-1
@@ -37,8 +37,9 @@ deny learner:l1#approve_grant@user:expert-1
 deny learner:l2#view_progress@user:parent-1
 deny learner:l1#view_progress@user:owner-1
 
-allow school:s1#create_learner@user:teacher-1
-deny school:s1#create_learner@user:parent-1
+allow learner:l1#start_session@user:teacher-1
+allow learner:l1#start_session@user:parent-1
+deny learner:l1#start_session@user:expert-1
 
 program:p1#owner@user:teacher-1
 allow program:p1#edit@user:teacher-1

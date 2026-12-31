@@ -47,14 +47,10 @@
 //! so a share stopped on another device stops the sending here.
 //! Without the token (after a reload) nothing is sent.
 //!
-//! A teacher starts one for a learner in their class the same way
-//! (decision 0006 item 10): on My class they hand the tablet to the class
-//! ([`Phase::Picking`]), the learner taps their picture, and the session is
-//! [`Session::school`]. Blue Eel then sends only which letter or word was
+//! An educator starts one the same way for a learner a guardian shared with
+//! them (decision 0006 item 10), on My students, and the session is
+//! [`Session::educator`]. Blue Eel then sends only which letter or word was
 //! tried and whether it passed ([`tried_action`]), never the drawing.
-//! While the class's pictures show, everything of the teacher's is hidden
-//! as in a session, and nothing about it is kept on the device: a reload
-//! signs the teacher out.
 //!
 //! The guardian's sign-in asks for a second factor (the tenant's MFA
 //! Action) at every session start and unlock, and a session lasts at most
@@ -124,10 +120,10 @@ pub struct Session {
     /// Blue Eel sends hold the drawing (`share::tracing_json`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub drawings: bool,
-    /// A teacher started it, for a learner in their class: their practice
-    /// counts for the class's progress ([`tried_action`]).
+    /// An educator started it, for a learner shared with them: the practice
+    /// counts for their share alone ([`tried_action`]).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub school: bool,
+    pub educator: bool,
 }
 
 /// One learner's picture to tap, as the Worker sends it.
@@ -171,7 +167,7 @@ impl Page {
             ends_at: run.ends_at,
             shares: false,
             drawings: false,
-            school: false,
+            educator: false,
         })
     }
 }
@@ -262,18 +258,6 @@ pub struct Stopped {
     pub back: String,
 }
 
-/// The class a teacher handed the tablet to, on this page load only.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct HandedOver {
-    /// The class's name.
-    pub name: String,
-    pub learners: Vec<Learner>,
-    /// How long each session is, in minutes.
-    pub minutes: u16,
-    /// Whether a learner taps their own three pictures too.
-    pub codes: bool,
-}
-
 /// Where the app stands.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Phase {
@@ -283,9 +267,6 @@ pub enum Phase {
     /// (a guardian picks a learner and a length here). `page` is what the
     /// Worker last said about their learners.
     Choosing { token: String, page: Page },
-    /// A teacher handed the tablet to a class: its learners' pictures show
-    /// until one of them starts, and nothing of the teacher's.
-    Picking { token: String, class: HandedOver },
     /// A learner is practicing; guardian features are hidden. The token,
     /// while this page load still has it.
     Locked {
@@ -302,13 +283,13 @@ impl Phase {
     pub fn session(&self) -> Option<&Session> {
         match self {
             Phase::Locked { session, .. } | Phase::Unlocked { session, .. } => Some(session),
-            Phase::Off | Phase::Choosing { .. } | Phase::Picking { .. } => None,
+            Phase::Off | Phase::Choosing { .. } => None,
         }
     }
 
     /// Where a finished tracing goes: the running session and the adult's
     /// token, while this page load has it and the Worker said a live grant
-    /// or the learner's class keeps their practice. `None` otherwise,
+    /// keeps their practice. `None` otherwise,
     /// and nothing is sent.
     #[must_use]
     pub fn sends_practice(&self) -> Option<(&Session, &str)> {
@@ -332,14 +313,14 @@ impl Phase {
     pub fn guardian_token(&self) -> Option<&str> {
         match self {
             Phase::Choosing { token, .. } | Phase::Unlocked { token, .. } => Some(token),
-            Phase::Off | Phase::Picking { .. } | Phase::Locked { .. } => None,
+            Phase::Off | Phase::Locked { .. } => None,
         }
     }
 
     /// Whether guardian features (settings, setup links) are hidden.
     #[must_use]
     pub fn locked(&self) -> bool {
-        matches!(self, Phase::Locked { .. } | Phase::Picking { .. })
+        matches!(self, Phase::Locked { .. })
     }
 }
 
@@ -600,25 +581,21 @@ pub fn start_action(learner: &str, minutes: u16) -> String {
     serde_json::json!({ "action": "start", "learner": learner, "minutes": minutes }).to_string()
 }
 
-/// The `POST` body that starts one for a learner in the teacher's class,
-/// who tapped `pictures` if the class has picture codes on.
+/// The `POST` body that starts one for a learner shared with the educator.
 #[must_use]
-pub fn school_start_action(learner: &str, minutes: u16, pictures: &[String]) -> String {
-    let mut action = serde_json::json!({
-        "action": "start", "learner": learner, "minutes": minutes, "school": true,
-    });
-    if !pictures.is_empty() {
-        action["pictures"] = pictures.into();
-    }
-    action.to_string()
+pub fn educator_start_action(learner: &str, minutes: u16) -> String {
+    serde_json::json!({
+        "action": "start", "learner": learner, "minutes": minutes, "educator": true,
+    })
+    .to_string()
 }
 
 /// The `POST` body that ends `running` early.
 #[must_use]
 pub fn end_action(running: &Session) -> String {
     let mut action = serde_json::json!({ "action": "end", "learner": running.learner });
-    if running.school {
-        action["school"] = true.into();
+    if running.educator {
+        action["educator"] = true.into();
     }
     action.to_string()
 }
@@ -628,8 +605,8 @@ pub fn end_action(running: &Session) -> String {
 #[must_use]
 pub fn check_action(running: &Session) -> String {
     let mut action = serde_json::json!({ "action": "check", "learner": running.learner });
-    if running.school {
-        action["school"] = true.into();
+    if running.educator {
+        action["educator"] = true.into();
     }
     action.to_string()
 }
@@ -638,8 +615,8 @@ pub fn check_action(running: &Session) -> String {
 /// learner paused or deleted on another device stops here too.
 pub const CHECK_SECONDS: u64 = 180;
 
-/// The `POST` body that counts one finished tracing for the class of a
-/// school's learner: the letter or word and whether it passed, and never
+/// The `POST` body that counts one finished tracing for the share of
+/// the educator who started the session: the letter or word and whether it passed, and never
 /// the drawing, which stays on the tablet.
 #[must_use]
 pub fn tried_action(learner: &str, level: &str, expression: &str, passed: bool) -> String {
@@ -824,7 +801,7 @@ mod tests {
             ends_at,
             shares: false,
             drawings: false,
-            school: false,
+            educator: false,
         }
     }
 
@@ -898,23 +875,6 @@ mod tests {
         for body in ["", "<html>Sign in to the Wi-Fi</html>", "{}"] {
             assert!(!says(403, body), "{body}");
         }
-    }
-
-    #[test]
-    fn a_class_tablet_hides_the_teachers_pages_and_knows_no_session() {
-        let picking = Phase::Picking {
-            token: "t".into(),
-            class: HandedOver {
-                name: "Room 4".into(),
-                learners: Vec::new(),
-                minutes: 15,
-                codes: false,
-            },
-        };
-        assert!(picking.locked());
-        assert_eq!(picking.guardian_token(), None);
-        assert_eq!(picking.session(), None);
-        assert_eq!(picking.sends_practice(), None);
     }
 
     #[test]

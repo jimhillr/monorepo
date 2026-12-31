@@ -71,13 +71,6 @@ impl Actor {
                 avatar: session.avatar.clone(),
             }];
         }
-        // The class's pictures on a teacher's tablet: only the class shows.
-        if let Phase::Picking { class, .. } = phase {
-            return vec![Actor::Learner {
-                name: class.name.clone(),
-                avatar: String::new(),
-            }];
-        }
         let mut open = Vec::new();
         if let Some(account) = account {
             let name = account.name();
@@ -100,7 +93,7 @@ impl Actor {
         }
         // Whoever turned the grown-up's features back on during a session.
         match phase {
-            Phase::Unlocked { session, .. } if session.school => {
+            Phase::Unlocked { session, .. } if session.educator => {
                 if !open.iter().any(|a| matches!(a, Actor::Educator { .. })) {
                     open.push(Actor::Educator {
                         name: String::new(),
@@ -237,12 +230,12 @@ impl Actor {
                 }
                 vec![expert]
             }
-            // An educator's home is My class; Practice settings and the
+            // An educator's home is My students; Practice settings and the
             // practice pages are where a program is tried.
             Actor::Educator { .. } => vec![
                 Section {
                     title: "Educator",
-                    views: vec![View::MyClass],
+                    views: vec![View::MyStudents],
                 },
                 Section {
                     title: "Practice",
@@ -324,7 +317,7 @@ pub enum View {
     /// Everything kept about each learner (decision 0006 item 7).
     Data,
     /// An educator's home (decision 0008 item 6).
-    MyClass,
+    MyStudents,
     /// The expert's views (decision 0007 item 2).
     /// What a new expert does first, until they hide it (expert feedback
     /// phase 3).
@@ -376,7 +369,7 @@ impl View {
         View::MyLearners,
         View::Sharing,
         View::Data,
-        View::MyClass,
+        View::MyStudents,
         View::StartHere,
         View::Questions,
         View::SharedLearners,
@@ -412,7 +405,7 @@ impl View {
             View::MyLearners => Route::MyLearners {},
             View::Sharing => Route::Sharing {},
             View::Data => Route::Data {},
-            View::MyClass => Route::MyClass {},
+            View::MyStudents => Route::MyStudents {},
             View::StartHere => Route::StartHere {},
             View::Questions => Route::Questions {},
             View::SharedLearners => Route::SharedLearners {},
@@ -448,7 +441,7 @@ impl View {
             View::MyLearners => "My learners",
             View::Sharing => "Sharing",
             View::Data => "Data",
-            View::MyClass => "My class",
+            View::MyStudents => "My students",
             View::StartHere => "Start here",
             View::Questions => "Questions",
             View::SharedLearners => "Learners shared with me",
@@ -484,7 +477,7 @@ impl View {
             View::MyLearners => "Add learners and invite another guardian",
             View::Sharing => "Share a learner's practice with an expert",
             View::Data => "See, save, correct, pause or delete what is kept",
-            View::MyClass => "Programs to practice, and families who share",
+            View::MyStudents => "Learners shared with you, and programs to practice",
             View::StartHere => "The three things that help Blue Eel most",
             View::Questions => "What Blue Eel asks its experts",
             View::SharedLearners => "Practice that learners' guardians shared with you",
@@ -512,7 +505,7 @@ mod tests {
             ends_at: 10,
             shares: false,
             drawings: false,
-            school: false,
+            educator: false,
         }
     }
 
@@ -627,11 +620,11 @@ mod tests {
             Actor::open(&signed_in, Some(&picked)),
             vec![Actor::Guardian]
         );
-        // An educator's home is My class (decision 0008 item 6), with
+        // An educator's home is My students (decision 0008 item 6), with
         // practice to try a program on.
         let educator = Actor::open(&signed_in, Some(&holding(&[Role::Educator])));
         assert_eq!(educator[0].role(), "Educator");
-        assert_eq!(educator[0].first_route(), Route::MyClass {});
+        assert_eq!(educator[0].first_route(), Route::MyStudents {});
         assert!(views(&educator[0]).contains(&View::Letter));
         // A guardian who also teaches has both.
         let both = Actor::open(

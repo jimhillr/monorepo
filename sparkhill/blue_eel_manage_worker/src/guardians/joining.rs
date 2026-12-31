@@ -1,9 +1,7 @@
-//! How a learner gets a guardian by code (sparkhill decision 0006 items 1
-//! and 10): which codes work, and one join at a time.
+//! How a learner gets their second guardian by code (sparkhill decision
+//! 0006 item 1): which codes work, and one join at a time.
 //!
-//! A school learner's first guardian joins with the teacher's claim code.
-//! Once a learner has a guardian, only that guardian's own invite adds
-//! another: a claim code opens nothing from then on, whenever it was made.
+//! Only a learner's guardian adds another, with their own invite.
 //!
 //! Joining is several reads and then one batch, so each join also writes a
 //! history row whose ID comes from the joins before it ([`joined`]). Two
@@ -31,23 +29,13 @@ const JOINED: &str = "guardian_added";
 /// The most earlier joins read for [`joined`]'s ID, newest first.
 const JOINS_READ: u32 = 100;
 
-/// A code that adds a guardian to a learner.
-#[derive(Debug)]
-pub(crate) enum Opens {
-    /// A second guardian's invite, from the learner's guardian.
-    Invite(CodeRow),
-    /// A school learner's claim code, from their teacher.
-    Claim(CodeRow),
-}
-
 #[derive(Debug, Deserialize)]
 struct IdRow {
     id: String,
 }
 
-/// What the code typed as `typed` opens at `now`: an invite whose maker
-/// still looks after the learner, or a claim code for a learner no
-/// guardian looks after yet.
+/// The invite the code typed as `typed` opens at `now`, if its maker still
+/// looks after the learner.
 ///
 /// # Errors
 ///
@@ -56,29 +44,13 @@ pub(crate) async fn opens<D: Db>(
     db: &D,
     typed: &str,
     now: u64,
-) -> Result<Option<Opens>, ApiResponse> {
-    if let Some(code) = live_code(db, typed, "invite", now).await? {
-        let maker = guardians_of(&code.learner_id).filter("guardian_sub", Op::Eq, &*code.made_by);
-        let guards = count(db, maker).await.map_err(|_| unreadable())? > 0;
-        return Ok(guards.then_some(Opens::Invite(code)));
-    }
-    let Some(code) = live_code(db, typed, crate::schools::CLAIM, now).await? else {
+) -> Result<Option<CodeRow>, ApiResponse> {
+    let Some(code) = live_code(db, typed, "invite", now).await? else {
         return Ok(None);
     };
-    let taken = has_guardian(db, &code.learner_id).await?;
-    Ok((!taken).then_some(Opens::Claim(code)))
-}
-
-/// Whether anyone looks after `learner`.
-///
-/// # Errors
-///
-/// A 503 when the database can't be read.
-pub(crate) async fn has_guardian<D: Db>(db: &D, learner: &str) -> Result<bool, ApiResponse> {
-    let guardians = count(db, guardians_of(learner))
-        .await
-        .map_err(|_| unreadable())?;
-    Ok(guardians > 0)
+    let maker = guardians_of(&code.learner_id).filter("guardian_sub", Op::Eq, &*code.made_by);
+    let guards = count(db, maker).await.map_err(|_| unreadable())? > 0;
+    Ok(guards.then_some(code))
 }
 
 /// `req.sub` joins the learner the code typed as `typed` opens.
@@ -106,18 +78,14 @@ async fn joining<D: Db>(db: &D, req: Request<'_>, typed: &str) -> Result<Vec<Wri
     if wrong >= WRONG_CODES {
         return Err(ApiResponse::error(429, TOO_MANY_WRONG));
     }
-    let (code, claiming) = match opens(db, typed, req.now).await? {
-        Some(Opens::Invite(code)) => (code, false),
-        Some(Opens::Claim(code)) => (code, true),
-        None => {
-            // Counted in the history before answering, so the next try
-            // sees it.
-            let try_number = (wrong + 1).to_string();
-            db.write(&[history("", req.sub, WRONG_EVENT, &try_number, req.now)])
-                .await
-                .map_err(|e| not_saved(&e))?;
-            return Err(ApiResponse::error(404, WRONG_CODE));
-        }
+    let Some(code) = opens(db, typed, req.now).await? else {
+        // Counted in the history before answering, so the next try sees
+        // it.
+        let try_number = (wrong + 1).to_string();
+        db.write(&[history("", req.sub, WRONG_EVENT, &try_number, req.now)])
+            .await
+            .map_err(|e| not_saved(&e))?;
+        return Err(ApiResponse::error(404, WRONG_CODE));
     };
     let used = Delete::rows(&CODES)
         .filter("code_hash", Op::Eq, code.code_hash.as_str())
@@ -127,7 +95,7 @@ async fn joining<D: Db>(db: &D, req: Request<'_>, typed: &str) -> Result<Vec<Wri
         return Ok(vec![used]);
     }
     has_room(db, req.sub, learner).await?;
-    let mut writes = vec![
+    Ok(vec![
         joined(db, learner, req.sub, &code.made_by, req.now).await?,
         Insert::row(&GUARDIANS)
             .value("learner_id", learner)
@@ -135,18 +103,7 @@ async fn joining<D: Db>(db: &D, req: Request<'_>, typed: &str) -> Result<Vec<Wri
             .value("since", at(req.now))
             .into(),
         used,
-    ];
-    if claiming {
-        // A school learner's claim code (rights phase 6): they stay with
-        // this guardian when the class ends.
-        writes.extend(crate::schools::claim(
-            learner,
-            req.sub,
-            &code.made_by,
-            req.now,
-        ));
-    }
-    Ok(writes)
+    ])
 }
 
 /// Refuses when `learner` has all the guardians they can, or `sub` all the

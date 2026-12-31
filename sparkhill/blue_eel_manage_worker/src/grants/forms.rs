@@ -290,7 +290,7 @@ pub(crate) async fn confirm<S: AccessStore, D: Db>(
     // A grant going live starts with no practice: none from an earlier
     // grant to the same expert or educator that ended.
     if live_grant(db, grant, req.now).await?.is_none() {
-        writes.extend(super::practice::delete_grant(grant));
+        writes.extend(super::practice::clear(grant));
     }
     writes.extend(approve(
         row,

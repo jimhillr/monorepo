@@ -1,5 +1,5 @@
 //! **Clear from this tablet**, on a learner's Data page and beside a
-//! class's learner on My class (`components/schools/class_card.rs`):
+//! learner shared with an educator, on My students (`components/students.rs`):
 //! removes what this browser keeps for the learner (`forget.rs`) without
 //! deleting them, after the guardian or teacher confirms. Nothing is sent.
 

@@ -42,7 +42,7 @@ pub const PAGES: [&str; 41] = [
     "learners",
     "data",
     "account",
-    "class",
+    "students",
     "sharing",
     "grown-ups",
     "join",

@@ -6,8 +6,8 @@
 //! role** opens the same page later. A choice starts that role's first
 //! run: a guardian's is Set up your family on My learners
 //! (`components/set_up_family.rs`), an expert's is asking to join on
-//! the Experts page, and an educator's is Set up your class on My class
-//! (`pages/my_class.rs`, item 6).
+//! the Experts page, and an educator's is Set up your students on My students
+//! (`pages/my_students.rs`, item 6).
 
 use crate::Route;
 use crate::account::Role;
@@ -46,7 +46,7 @@ impl Choice {
                 "Set up your family in four short steps: about you, what Blue Eel keeps, your first learner, then their first session."
             }
             Choice::Educator => {
-                "Set up your class: make a program of letters and words, try it here, and share it as a link. Families can share their learners with you later."
+                "Meet your students: make a program of letters and words, try it here, and share it as a link. Families can share their learners with you later."
             }
             Choice::Expert => {
                 "Ask to join. Blue Eel appoints its experts, and you'll see where your request stands each time you sign in."
@@ -59,7 +59,7 @@ impl Choice {
     pub fn route(self) -> Route {
         match self {
             Choice::Guardian => Route::MyLearners {},
-            Choice::Educator => Route::MyClass {},
+            Choice::Educator => Route::MyStudents {},
             Choice::Expert => Route::Experts {},
         }
     }
@@ -135,7 +135,7 @@ mod tests {
         assert_eq!(Choice::Guardian.route(), Route::MyLearners {});
         assert_eq!(Choice::Expert.route(), Route::Experts {});
         assert_eq!(Choice::Guardian.role(), Some(Role::Guardian));
-        assert_eq!(Choice::Educator.route(), Route::MyClass {});
+        assert_eq!(Choice::Educator.route(), Route::MyStudents {});
         assert_eq!(Choice::Educator.role(), Some(Role::Educator));
         assert_eq!(Choice::Expert.role(), None);
     }

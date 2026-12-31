@@ -17,16 +17,16 @@
     "invites": [{ "made_by": "you", "expires_at": 1798243200 }],
     "grants": [],
     "consent_forms": [],
-    "school": {
-      "since": 1797033600,
-      "letters": [{ "expression": "a", "level": "letter", "tries": 5, "passes": 3, "last_at": 1797040800 }]
-    },
+    "programs": [
+      { "name": "At home", "practice": ["a"], "technique": "", "set_by": "you", "set_at": 1797040000 },
+      { "name": "Week 1", "practice": ["b", "d"], "technique": "Freeform", "set_by": "an educator", "set_at": 1797040100 }
+    ],
     "history": [
       { "at": 1797033600, "who": "you", "event": "learner_created", "detail": "" },
       { "at": 1797033660, "who": "you", "event": "invite_made", "detail": "" },
       { "at": 1797037200, "who": "another guardian", "event": "guardian_added", "detail": "you" },
       { "at": 1797040800, "who": "you", "event": "learner_session_started", "detail": "ends 1797041700" },
-      { "at": 1797044400, "who": "their teacher", "event": "school_progress_opened", "detail": "c1a5" }
+      { "at": 1797044400, "who": "their educator", "event": "grant_opened", "detail": "g3" }
     ]
   },
   "export": {

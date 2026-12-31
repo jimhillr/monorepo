@@ -9,12 +9,12 @@ use crate::guardians::consent::{Consent, Notice};
 use crate::guardians::wire::{DataPage, GuardianPage};
 use crate::guardians::{self};
 
-const PAT: &str = "auth0|pat";
-const TEA: &str = "auth0|tea";
-const SAM: &str = "auth0|sam";
-const DAY: u64 = 86_400;
+pub(crate) const PAT: &str = "auth0|pat";
+pub(crate) const TEA: &str = "auth0|tea";
+pub(crate) const SAM: &str = "auth0|sam";
+pub(crate) const DAY: u64 = 86_400;
 
-fn guardian_post(db: &Sqlite, sub: &str, body: &str, seed: u8) -> (u16, String) {
+pub(crate) fn guardian_post(db: &Sqlite, sub: &str, body: &str, seed: u8) -> (u16, String) {
     let random = [seed; 32];
     let answer = run(guardians::handle(
         db,
@@ -33,7 +33,7 @@ fn guardian_post(db: &Sqlite, sub: &str, body: &str, seed: u8) -> (u16, String) 
     (answer.status, answer.body)
 }
 
-fn confirm(db: &Sqlite, sub: &str, role: &str) {
+pub(crate) fn confirm(db: &Sqlite, sub: &str, role: &str) {
     let body = format!(
         r#"{{"action":"confirm_adult","role":"{role}","birth_year":1980,"notice":{}}}"#,
         Notice::committed().unwrap().version
@@ -42,7 +42,7 @@ fn confirm(db: &Sqlite, sub: &str, role: &str) {
 }
 
 /// `sub` as a guardian with a learner named `name`; the learner's ID.
-fn learner(db: &Sqlite, sub: &str, name: &str, seed: u8) -> String {
+pub(crate) fn learner(db: &Sqlite, sub: &str, name: &str, seed: u8) -> String {
     if !db.dump("blue_eel_adults").contains(sub) {
         confirm(db, sub, "guardian");
     }
@@ -96,6 +96,7 @@ fn make(name: &str, practice: &[&str], technique: &str) -> ProgramsAction {
         name: name.into(),
         practice: practice.iter().map(|w| (*w).to_owned()).collect(),
         technique: technique.into(),
+        learner: None,
     }
 }
 
@@ -123,13 +124,18 @@ fn assign(learner: &str, program: Option<&str>) -> ProgramsAction {
 /// A live educator grant on `learner` for `TEA` with `scopes`, as a
 /// guardian's approval and the signed form leave it, until `expires`.
 fn grant(db: &Sqlite, learner: &str, scopes: &str, expires: u64) {
+    grant_to(db, TEA, learner, scopes, expires);
+}
+
+pub(crate) fn grant_to(db: &Sqlite, sub: &str, learner: &str, scopes: &str, expires: u64) {
+    let id = crate::grants::grant_id(learner, sub);
     db.batch(&format!(
-        "INSERT INTO blue_eel_access_grants VALUES ('g-{learner}', '{learner}', '{TEA}', 'tea@example.com', 'educator', '{scopes}', '{PAT}', {NOW}, {expires}, {});",
+        "INSERT INTO blue_eel_access_grants VALUES ('{id}', '{learner}', '{sub}', '{sub}@example.com', 'educator', '{scopes}', '{PAT}', {NOW}, {expires}, {});",
         Notice::committed().unwrap().version
     ));
 }
 
-fn data(db: &Sqlite, sub: &str, learner: &str) -> DataPage {
+pub(crate) fn data(db: &Sqlite, sub: &str, learner: &str) -> DataPage {
     let body = format!(r#"{{"action":"data","learner":"{learner}"}}"#);
     let (status, body) = guardian_post(db, sub, &body, 1);
     assert_eq!(status, 200, "{body}");
@@ -211,7 +217,7 @@ fn only_a_confirmed_adult_with_a_verified_email_and_plain_fields() {
         .0,
         404
     );
-    let unknown = r#"{"action":"make","name":"a","practice":["a"],"technique":"","learner":"x"}"#;
+    let unknown = r#"{"action":"make","name":"a","practice":["a"],"technique":"","who":"x"}"#;
     let answer = run(handle(
         &db,
         Request {
@@ -244,14 +250,14 @@ fn a_guardian_sets_their_own_learners_program_and_takes_it_off() {
     assert_eq!(seen.learners.len(), 1);
     assert_eq!(seen.learners[0].via, Via::Guardian);
     assert_eq!(seen.learners[0].program.as_ref().unwrap().id, home.id);
-    let on_data = data(&db, PAT, &robin).program.unwrap();
+    let on_data = &data(&db, PAT, &robin).programs[0];
     assert_eq!(
         (on_data.name.as_str(), on_data.set_by.as_str()),
         ("At home", "you")
     );
     assert_eq!(post(&db, PAT, &assign(&robin, None)).0, 200);
     assert!(page(&db, PAT, NOW).learners[0].program.is_none());
-    assert!(data(&db, PAT, &robin).program.is_none());
+    assert!(data(&db, PAT, &robin).programs.is_empty());
     let events = db.events();
     assert!(events.contains(&event::SET.to_owned()));
     assert!(events.contains(&event::CLEARED.to_owned()));
@@ -263,12 +269,12 @@ fn an_educator_sets_a_program_only_while_a_live_grant_with_programs_names_them()
     let robin = learner(&db, PAT, "Robin", 3);
     let kit = learner(&db, PAT, "Kit", 4);
     confirm(&db, TEA, "educator");
-    let class = made(&db, TEA, "Class 2", 1);
+    let week = made(&db, TEA, "With Tea", 1);
     // No grant: the learner is not theirs, as one that doesn't exist.
-    assert_eq!(post(&db, TEA, &assign(&robin, Some(&class.id))).0, 404);
+    assert_eq!(post(&db, TEA, &assign(&robin, Some(&week.id))).0, 404);
     // A grant without `programs` doesn't let them.
     grant(&db, &kit, "progress", NOW + DAY);
-    assert_eq!(post(&db, TEA, &assign(&kit, Some(&class.id))).0, 404);
+    assert_eq!(post(&db, TEA, &assign(&kit, Some(&week.id))).0, 404);
     grant(&db, &robin, "progress,programs", NOW + DAY);
     let seen = page(&db, TEA, NOW);
     assert_eq!(
@@ -277,19 +283,18 @@ fn an_educator_sets_a_program_only_while_a_live_grant_with_programs_names_them()
         "only the learner shared for programs"
     );
     assert_eq!(seen.learners[0].via, Via::Grant);
-    assert_eq!(post(&db, TEA, &assign(&robin, Some(&class.id))).0, 200);
-    // The guardian sees it, not as theirs, and can take it off.
+    assert_eq!(post(&db, TEA, &assign(&robin, Some(&week.id))).0, 200);
+    // The guardian sees it beside their own, and who set it.
     let theirs = page(&db, PAT, NOW);
     let robin_seen = theirs.learners.iter().find(|l| l.id == robin).unwrap();
-    let program = robin_seen.program.as_ref().unwrap();
-    assert_eq!(program.name, "Class 2");
-    assert!(!program.mine);
-    assert_eq!(
-        data(&db, PAT, &robin).program.unwrap().set_by,
-        "an educator"
-    );
+    assert_eq!(robin_seen.program, None);
+    let theirs = &robin_seen.from_educators[0];
+    assert_eq!(theirs.program.name, "With Tea");
+    assert!(!theirs.program.mine);
+    assert!(theirs.email.contains(TEA));
+    assert_eq!(data(&db, PAT, &robin).programs[0].set_by, "an educator");
     // The guardian can't assign the educator's program, only their own.
-    assert_eq!(post(&db, PAT, &assign(&kit, Some(&class.id))).0, 404);
+    assert_eq!(post(&db, PAT, &assign(&kit, Some(&week.id))).0, 404);
     // Once the grant ends, the educator can't change it and doesn't see Robin.
     let later = NOW + 2 * DAY;
     assert_eq!(page(&db, TEA, later).learners, Vec::new());
@@ -297,10 +302,77 @@ fn an_educator_sets_a_program_only_while_a_live_grant_with_programs_names_them()
     assert_eq!(status, 404);
     // Removing the program takes it off Robin.
     assert_eq!(
-        post(&db, TEA, &ProgramsAction::Remove { program: class.id }).0,
+        post(&db, TEA, &ProgramsAction::Remove { program: week.id }).0,
         200
     );
-    assert!(data(&db, PAT, &robin).program.is_none());
+    assert!(data(&db, PAT, &robin).programs.is_empty());
+}
+
+/// A student can have many educators, each with a program of their own for
+/// them (Jim, 2026-12-30).
+#[test]
+fn each_educators_program_for_a_learner_is_their_own() {
+    let db = Sqlite::new();
+    let robin = learner(&db, PAT, "Robin", 3);
+    let home = made(&db, PAT, "At home", 1);
+    assert_eq!(post(&db, PAT, &assign(&robin, Some(&home.id))).0, 200);
+    for (sub, name, seed) in [(TEA, "With Tea", 2), (SAM, "With Sam", 3)] {
+        confirm(&db, sub, "educator");
+        grant_to(&db, sub, &robin, "programs", NOW + DAY);
+        // Made and set in one step.
+        let one_step = ProgramsAction::Make {
+            name: name.into(),
+            practice: vec!["b".into()],
+            technique: String::new(),
+            learner: Some(robin.clone()),
+        };
+        assert_eq!(send(&db, sub, Some(&one_step), NOW, seed).0, 200);
+    }
+    let names = |sub: &str| {
+        let seen = page(&db, sub, NOW).learners.remove(0);
+        let others = seen.from_educators.iter().map(|o| o.program.name.clone());
+        let mut others: Vec<String> = others.collect();
+        others.sort();
+        (seen.program.map(|p| p.name).unwrap_or_default(), others)
+    };
+    // Each sees their own alone; the guardian sees every one.
+    assert_eq!(names(TEA), ("With Tea".to_owned(), Vec::new()));
+    assert_eq!(names(SAM), ("With Sam".to_owned(), Vec::new()));
+    let all = vec!["With Sam".to_owned(), "With Tea".to_owned()];
+    assert_eq!(names(PAT), ("At home".to_owned(), all));
+    assert_eq!(data(&db, PAT, &robin).programs.len(), 3);
+    // Taking one off, or ending its share, leaves the others.
+    assert_eq!(post(&db, TEA, &assign(&robin, None)).0, 200);
+    assert_eq!(names(TEA).0, "");
+    assert_eq!(names(SAM).0, "With Sam");
+    assert_eq!(names(PAT).0, "At home");
+    assert_eq!(post(&db, PAT, &assign(&robin, None)).0, 200);
+    assert_eq!(names(SAM).0, "With Sam");
+    let access = crate::access::tests::with_expert();
+    let end = format!(
+        r#"{{"action":"revoke","grant":"{}"}}"#,
+        crate::grants::grant_id(&robin, SAM)
+    );
+    let ended = run(crate::grants::handle(
+        &access,
+        &db,
+        &Consent::committed().unwrap(),
+        crate::grants::Request {
+            sub: PAT,
+            email: Some("pat@example.com"),
+            method: "POST",
+            body: &end,
+            now: NOW,
+            random: &[9; 32],
+        },
+    ));
+    assert_eq!(ended.status, 200, "{}", ended.body);
+    assert_eq!(db.count("blue_eel_grant_programs"), 0);
+    assert_eq!(
+        page(&db, SAM, NOW).programs.len(),
+        1,
+        "Sam keeps the program"
+    );
 }
 
 #[test]
@@ -320,19 +392,20 @@ fn deleting_a_learner_or_an_account_takes_programs_with_it() {
     let kit = learner(&db, PAT, "Kit", 4);
     let home = made(&db, PAT, "At home", 1);
     confirm(&db, TEA, "educator");
-    let class = made(&db, TEA, "Class 2", 2);
+    let week = made(&db, TEA, "With Tea", 2);
     grant(&db, &kit, "programs", NOW + DAY);
     assert_eq!(post(&db, PAT, &assign(&robin, Some(&home.id))).0, 200);
-    assert_eq!(post(&db, TEA, &assign(&kit, Some(&class.id))).0, 200);
+    assert_eq!(post(&db, TEA, &assign(&kit, Some(&week.id))).0, 200);
     let delete = format!(r#"{{"action":"delete_learner","learner":"{robin}"}}"#);
     assert_eq!(guardian_post(&db, PAT, &delete, 1).0, 200);
-    assert_eq!(db.count("blue_eel_learner_programs"), 1);
+    assert_eq!(db.count("blue_eel_learner_programs"), 0);
+    assert_eq!(db.count("blue_eel_grant_programs"), 1);
     // The educator deletes their account: their program leaves Kit.
     assert_eq!(
         guardian_post(&db, TEA, r#"{"action":"delete_account"}"#, 1).0,
         200
     );
-    assert_eq!(db.count("blue_eel_learner_programs"), 0);
+    assert_eq!(db.count("blue_eel_grant_programs"), 0);
     assert!(!db.dump("blue_eel_programs").contains(TEA));
     assert!(db.dump("blue_eel_programs").contains(PAT));
 }
@@ -361,7 +434,7 @@ fn a_restore_replays_removed_programs_cleared_learners_and_deleted_accounts() {
         200
     );
     confirm(&db, TEA, "educator");
-    let class = made(&db, TEA, "Class 2", 3);
+    let week = made(&db, TEA, "With Tea", 3);
     assert_eq!(
         guardian_post(&db, TEA, r#"{"action":"delete_account"}"#, 1).0,
         200
@@ -369,13 +442,14 @@ fn a_restore_replays_removed_programs_cleared_learners_and_deleted_accounts() {
     // The restore brings back the rows from before.
     db.batch(&format!(
         "INSERT INTO blue_eel_learner_programs VALUES ('{robin}', '{}', '{PAT}', {NOW});
-         INSERT INTO blue_eel_learner_programs VALUES ('{kit}', '{}', '{TEA}', {NOW});
+         INSERT INTO blue_eel_grant_programs VALUES ('g-kit', '{kit}', '{TEA}', '{PAT}', '{}', {NOW}, 0);
          INSERT INTO blue_eel_programs (program_id, owner_sub, name, practice, technique, made_at, changed_at) VALUES ('{}', '{PAT}', 'Gone', 'a', '', {NOW}, {NOW});
-         INSERT INTO blue_eel_programs (program_id, owner_sub, name, practice, technique, made_at, changed_at) VALUES ('{}', '{TEA}', 'Class 2', 'a', '', {NOW}, {NOW});",
-        home.id, class.id, gone.id, class.id
+         INSERT INTO blue_eel_programs (program_id, owner_sub, name, practice, technique, made_at, changed_at) VALUES ('{}', '{TEA}', 'With Tea', 'a', '', {NOW}, {NOW});",
+        home.id, week.id, gone.id, week.id
     ));
     db.batch(include_str!("../../restore/replay-deletes.sql"));
     assert_eq!(db.count("blue_eel_learner_programs"), 0);
+    assert_eq!(db.count("blue_eel_grant_programs"), 0);
     assert_eq!(db.count("blue_eel_programs"), 1, "only At home stays");
     // Set again after the clear, a program stays through a replay.
     assert_eq!(
@@ -394,7 +468,8 @@ fn the_programs_wire_file_is_what_the_worker_reads_and_writes() {
         page: ProgramsPage,
     }
     let wire: Wire = serde_json::from_str(include_str!("../../tests/programs-wire.json")).unwrap();
-    assert_eq!(wire.actions.len(), 4);
+    assert_eq!(wire.actions.len(), 5);
     assert_eq!(wire.page.learners[1].via, Via::Grant);
     assert!(wire.page.learners[0].program.as_ref().unwrap().mine);
+    assert!(!wire.page.learners[0].from_educators[0].program.mine);
 }

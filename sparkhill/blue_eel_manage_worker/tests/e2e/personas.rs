@@ -218,29 +218,44 @@ fn domain_expert(lab: &Lab) -> Result<()> {
     Ok(())
 }
 
-/// `@persona:educator`: a sample class, with its progress and a session in
-/// it, though schools aren't open for the tester's own account.
+/// `@persona:educator`: three sample students, with a program, progress and
+/// a session of their own, none of them the tester's own account's.
 fn educator(lab: &Lab) -> Result<()> {
-    const SCHOOLS: &str = "/api/schools";
+    const GRANTS: &str = "/api/grants";
     let session = lab.persona("educator")?;
     let token = &session.token;
-    assert_eq!(session.choice("school_accounts"), Some("on"));
-    let page = lab.call(token, SCHOOLS, "", 200)?;
-    assert_eq!(each(&page["schools"], "name"), ["Sample School"]);
-    let class = &page["schools"][0]["classes"][0];
-    assert_eq!(
-        each(&class["learners"], "nickname"),
-        ["Sample Cam", "Sample Dan", "Sample Fay"]
-    );
-    let open = json!({"action": "class_progress", "class": class["id"]}).to_string();
-    let page = lab.call(token, SCHOOLS, &open, 200)?;
-    let learners = page["progress"]["learners"].as_array().map(Vec::len);
-    assert_eq!(learners, Some(2));
+    assert_eq!(session.choice("learner_sharing"), Some("on"));
+    let page = lab.call(token, GRANTS, "", 200)?;
+    let mut names = each(&page["held"], "nickname");
+    names.sort_unstable();
+    assert_eq!(names, ["Sample Cam", "Sample Dan", "Sample Fay"]);
+    let cam = page["held"]
+        .as_array()
+        .and_then(|held| held.iter().find(|h| h["nickname"] == "Sample Cam"))
+        .expect("Sample Cam is shared");
+    let open = json!({"action": "open", "grant": cam["id"]}).to_string();
+    let page = lab.call(token, GRANTS, &open, 200)?;
+    let letters = page["practice"]["letters"].as_array().map(Vec::len);
+    assert_eq!(letters, Some(2));
+    let make = json!({
+        "action": "make", "name": "For Cam", "practice": ["c"], "technique": "",
+        "learner": cam["learner"],
+    });
+    let page = lab.call(token, "/api/programs", &make.to_string(), 200)?;
+    let set: Vec<_> = page["learners"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|l| l["program"]["name"] == "For Cam")
+        .collect();
+    assert_eq!(set.len(), 1);
     let begin = json!({
-        "action": "start", "learner": class["learners"][0]["id"], "minutes": 15, "school": true,
+        "action": "start", "learner": cam["learner"], "minutes": 15, "educator": true,
     });
     lab.call(token, "/api/learner/session", &begin.to_string(), 200)?;
     lab.stop(token)?;
-    lab.call(token, SCHOOLS, "", 403)?;
+    // The tester's own account holds none of them.
+    let page = lab.call(token, GRANTS, "", 200)?;
+    assert_eq!(page["held"], json!([]));
     Ok(())
 }

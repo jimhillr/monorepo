@@ -1,8 +1,8 @@
 //! What a held grant kept of a learner's practice, shown after **Open**
 //! (sparkhill decision 0006 item 5): the progress table when the grant
 //! carries `progress`, the newest drawings when it carries `drawings`.
-//! Only what was practiced in the guardian's learner sessions since the
-//! grant went live. [`PracticeView`] only renders what it is given, so
+//! Only what was practiced in the guardian's learner sessions, and in the
+//! educator's own, since the grant went live. [`PracticeView`] only renders what it is given, so
 //! the SSR tests check it natively.
 
 use dioxus::prelude::*;
@@ -18,11 +18,16 @@ pub fn PracticeView(held: Held, practice: Practice) -> Element {
     let progress = held.scopes.contains(&Scope::Progress);
     let drawings = held.scopes.contains(&Scope::Drawings);
     let nickname = held.nickname.clone();
+    let sessions = if held.scopes.contains(&Scope::Sessions) {
+        "their guardian's learner sessions and in yours"
+    } else {
+        "their guardian's learner sessions"
+    };
     rsx! {
         section { class: "manage-card held-practice", "aria-labelledby": "practice-title",
             h3 { id: "practice-title", "{nickname}'s practice" }
             p { class: "manage-note",
-                "What {nickname} practiced in their guardian's learner sessions since the share started, and nothing from before."
+                "What {nickname} practiced in {sessions} since the share started, and nothing from before."
             }
             if progress {
                 if practice.letters.is_empty() {
@@ -123,6 +128,7 @@ mod tests {
 
     fn held(scopes: Vec<Scope>) -> Held {
         Held {
+            learner: "l1".into(),
             id: "g1".into(),
             nickname: "Robin".into(),
             avatar: "otter".into(),
@@ -130,6 +136,7 @@ mod tests {
             scopes,
             expires_at: 1_798_243_200,
             waiting_for_form: false,
+            paused: false,
         }
     }
 

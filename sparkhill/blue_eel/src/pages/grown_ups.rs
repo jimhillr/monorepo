@@ -26,7 +26,7 @@ pub const COMPARED: [(&str, &str, &str); 6] = [
         "Guardian approves each one",
     ),
     (
-        "Make a program for a class",
+        "Make a program for your students",
         "A practice link only",
         "Educator",
     ),

@@ -1,12 +1,12 @@
 //! Blue Eel's privacy page (sparkhill decision 0006 items 6 and 13): what
 //! stays on the device, then the learner notice item by item, as guardian
 //! mode's My learners shows it, then how sharing with an expert works
-//! (decision 0006 item 5), and what a school keeps when a teacher adds a
-//! learner (rights phase 6), as the list the teacher sends home, and who reads what
+//! (decision 0006 item 5), and what a teacher's invitation asks
+//! for, in its own words (item 10), and who reads what
 //! the domain experts write (expert feedback phase 4), and how long what
 //! people send us is kept (PRIV-307). The
-//! notices are compiled in from `../docs/privacy/learner-notice.toml` and
-//! `school-notice.toml` (`build.rs`), and release
+//! notice is compiled in from `../docs/privacy/learner-notice.toml`
+//! (`build.rs`), and release
 //! prerenders the page (`src/prerender.rs`), so it reads the same with no
 //! script and links nowhere off Blue Eel's origin: questions about privacy
 //! go to Ask for help (standards decision 0055 item 4).
@@ -16,8 +16,8 @@ use crate::components::my_learners::NoticeList;
 use crate::components::page_head::{self, PageHead};
 use crate::components::your_account::AT_ONCE;
 use crate::device::{local_get, local_remove, local_set};
-use crate::guardian_mode::wire::NoticeItem;
-use crate::schools::{HOW_LONG, KEPT, NEVER, SEES};
+use crate::guardian_mode::wire::{InvitationKind, NoticeItem};
+use crate::pages::join::words_of;
 use crate::usage::NOT_COUNTED;
 use design_system_dioxus::Copyright;
 use dioxus::document::eval;
@@ -101,17 +101,6 @@ pub fn notice_items() -> Vec<NoticeItem> {
         .collect()
 }
 
-/// One part of the list a school's families get.
-#[component]
-fn SchoolItems(title: &'static str, items: &'static [&'static str]) -> Element {
-    rsx! {
-        h3 { class: "eel-heading eel-heading-3", "{title}" }
-        ul { class: "eel-plain",
-            for (i, says) in items.iter().enumerate() { li { key: "{i}", "{says}" } }
-        }
-    }
-}
-
 /// Stops or starts counting this browser: one word kept in it, which the
 /// page reads before it sends anything (`usage.rs`).
 #[component]
@@ -142,6 +131,7 @@ fn CountedHere() -> Element {
 
 #[component]
 pub fn Privacy() -> Element {
+    let asked = words_of(InvitationKind::FollowLearner);
     rsx! {
         PageHead { head: page_head::PRIVACY }
         article {
@@ -153,7 +143,7 @@ pub fn Privacy() -> Element {
             section { class: "eel-card eel-card-2", "aria-labelledby": "privacy-device",
                 h2 { id: "privacy-device", class: "eel-heading eel-heading-4", "On this device" }
                 p { class: "eel-plain",
-                    "A learner's name, settings, progress and tracings stay {KEPT_IN}. Blue Eel sends none of it anywhere unless a guardian shares a learner's practice with an expert, or a teacher has a learner practice in their class (below). Forget this learner in Practice settings deletes one learner's data; a guardian deletes theirs from this device on Data, with Clear from this tablet or by deleting the learner; {DELETE_ALL} deletes everything."
+                    "A learner's name, settings, progress and tracings stay {KEPT_IN}. Blue Eel sends none of it anywhere unless a guardian shares a learner's practice with an expert or teacher (below). Forget this learner in Practice settings deletes one learner's data; a guardian deletes theirs from this device on Data, with Clear from this tablet or by deleting the learner; {DELETE_ALL} deletes everything."
                 }
                 p { class: "eel-plain",
                     "Accounts are for adults, so we ask what year you were born before you make one. We never keep the year. If you're too young, nothing is sent to us: this device only remembers, for one day, not to ask again."
@@ -175,16 +165,21 @@ pub fn Privacy() -> Element {
                     "Nothing is shared unless a learner's guardian approves it, for one learner and one expert or teacher, after reading what sharing keeps (above), and the expert or teacher then uploads the consent form the guardian signed: only then is anything shared. A share ends after 90 days for an expert or the next 31 July for a teacher, and the guardian can stop it at any time. Each share, open and stop is in the learner's history."
                 }
             }
-            section { class: "eel-card eel-card-2", "aria-labelledby": "privacy-school",
-                h2 { id: "privacy-school", class: "eel-heading eel-heading-4", "If a teacher adds a learner at school" }
+            section { class: "eel-card eel-card-2", "aria-labelledby": "privacy-teacher",
+                h2 { id: "privacy-teacher", class: "eel-heading eel-heading-4", "If your child's teacher invites you" }
                 p { class: "eel-plain",
-                    "A teacher can add a class's learners with the school's consent, after agreeing to our school terms, and gives each family this list first. Only teachers taking part in our trial can do this until our legal review approves it."
+                    "A teacher never adds a child. They hand you a link, and you share one learner with that one teacher, from your own account. Nothing is shared until then, and each teacher sees only what you share with them."
                 }
-                SchoolItems { title: KEPT, items: SCHOOL_SHARES }
-                SchoolItems { title: SEES, items: SCHOOL_SEES }
-                h3 { class: "eel-heading eel-heading-3", "{HOW_LONG}" }
-                p { class: "eel-plain", "{SCHOOL_KEPT}" }
-                SchoolItems { title: NEVER, items: SCHOOL_NEVER }
+                if let Some(asked) = asked {
+                    h3 { class: "eel-heading eel-heading-3", "If you accept" }
+                    ul { class: "eel-plain",
+                        for (i, says) in asked.shares.iter().enumerate() { li { key: "{i}", "{says}" } }
+                    }
+                    h3 { class: "eel-heading eel-heading-3", "Never shared" }
+                    ul { class: "eel-plain",
+                        for (i, says) in asked.never.iter().enumerate() { li { key: "{i}", "{says}" } }
+                    }
+                }
             }
             section { class: "eel-card eel-card-2", "aria-labelledby": "privacy-experts",
                 h2 { id: "privacy-experts", class: "eel-heading eel-heading-4", "What Blue Eel's experts write" }
@@ -330,20 +325,14 @@ mod tests {
     }
 
     #[test]
-    fn the_page_says_what_a_school_keeps_as_the_list_sent_home_does() {
+    fn the_page_says_what_a_teacher_asks_for_as_their_invitation_does() {
         let page = text(&crate::prerender::markup("/privacy"));
-        assert!(page.contains("If a teacher adds a learner at school"));
-        for says in SCHOOL_SHARES
-            .iter()
-            .chain(SCHOOL_SEES)
-            .chain([&SCHOOL_KEPT])
-            .chain(SCHOOL_NEVER)
-        {
-            assert!(
-                page.contains(says),
-                "missing from the school's list: {says}"
-            );
+        assert!(page.contains("A teacher never adds a child."));
+        let asked = words_of(InvitationKind::FollowLearner).expect("the notice has it");
+        for says in asked.shares.iter().chain(asked.never) {
+            assert!(page.contains(says), "missing: {says}");
         }
+        assert!(!page.to_lowercase().contains("school terms"));
     }
 
     #[test]

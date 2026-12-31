@@ -39,21 +39,16 @@ pub(crate) fn accepted(db: &Sqlite, sub: &str) {
 /// If it changes what someone agrees to, raise the file's `version`, say
 /// what changed in `changed`, and write both here. If it only fixes a typo,
 /// write the new fingerprint alone (standards AGR-103).
-const WORDS: [(&str, u32, &str); 4] = [
+const WORDS: [(&str, u32, &str); 3] = [
     (
         "learner-notice.toml",
-        14,
-        "d66036cf575e400a8f9840e43068fb2f56b82a2ccc8f0990062e9e0845060a07",
+        15,
+        "a7321d51e3acbc7b3bfd323e5310e1c06d7050ca87978079428a7679f206de40",
     ),
     (
         "expert-agreement.toml",
         2,
         "2d551e979ec12148f5c555bd136423df76b6311efba377fd6809a2cbcb3a2b58",
-    ),
-    (
-        "school-notice.toml",
-        4,
-        "056f18ab0e0cfd10b9e7f17fcb1324e85c0664953d47f35775818dda252b7e28",
     ),
     (
         "consent-form.txt",
@@ -71,18 +66,9 @@ fn a_change_to_the_words_is_a_new_version_on_purpose() {
         .map(|i| format!("{} {}", i.level, i.says))
         .collect();
     let expert = ExpertAgreement::committed().unwrap();
-    let school = crate::schools::Notice::committed().unwrap();
-    let home = &school.home;
-    let mut taught = school.terms.clone();
-    taught.push(home.title.clone());
-    taught.extend(home.shares.clone());
-    taught.extend(home.who_sees.clone());
-    taught.push(home.kept.clone());
-    taught.extend(home.never.clone());
     let now = [
         (notice.version, items.join("\n")),
         (expert.version, expert.terms.join("\n")),
-        (school.version, taught.join("\n")),
         (
             crate::grants::forms::wording(),
             crate::grants::forms::TEMPLATE.to_owned(),
@@ -95,7 +81,7 @@ fn a_change_to_the_words_is_a_new_version_on_purpose() {
             "{name}'s words or version changed: see WORDS"
         );
     }
-    for changed in [&notice.changed, &expert.changed, &school.changed] {
+    for changed in [&notice.changed, &expert.changed] {
         assert_ne!(changed.trim(), "");
     }
 }
@@ -176,7 +162,7 @@ fn an_older_notice_keeps_nothing_new_and_never_stops_a_right() {
                 sub: PAT,
                 verified: true,
                 sharing: true,
-                schools: true,
+                teaching: true,
                 method,
                 body,
                 now: NOW,
@@ -197,7 +183,7 @@ fn an_older_notice_keeps_nothing_new_and_never_stops_a_right() {
 }
 
 #[test]
-fn programs_and_schools_wait_for_the_notice_too() {
+fn programs_wait_for_the_notice_too() {
     let (db, _) = on_the_last_notice();
     let programs = |body| {
         run(crate::programs::handle(
@@ -216,26 +202,6 @@ fn programs_and_schools_wait_for_the_notice_too() {
     assert_eq!(made.status, 409, "{}", made.body);
     // Removing isn't refused for the notice: this one isn't theirs.
     assert_eq!(programs(r#"{"action":"remove","program":"x"}"#).status, 404);
-    let schools = |body| {
-        run(crate::schools::handle(
-            &db,
-            crate::schools::Request {
-                sub: PAT,
-                verified: true,
-                method: "POST",
-                body,
-                now: NOW,
-                random: &[5; 32],
-            },
-        ))
-    };
-    let added = schools(r#"{"action":"add_school","name":"Hill School","notice":2}"#);
-    assert_eq!(added.status, 409, "{}", added.body);
-    assert!(added.body.contains(NOTICE_FIRST));
-    assert_eq!(
-        schools(r#"{"action":"end_school","school":"x"}"#).status,
-        404
-    );
 }
 
 #[test]

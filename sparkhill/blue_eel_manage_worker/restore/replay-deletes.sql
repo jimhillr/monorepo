@@ -159,12 +159,35 @@ DELETE FROM blue_eel_learner_programs WHERE learner_id IN (
   SELECT learner_id FROM blue_eel_learner_history WHERE event = 'learner_deleted'
 );
 
--- A program taken off a learner, unless set again afterwards.
+DELETE FROM blue_eel_grant_programs WHERE learner_id IN (
+  SELECT learner_id FROM blue_eel_learner_history WHERE event = 'learner_deleted'
+);
+
+-- A program taken off a learner by the guardian or educator it was, unless
+-- set again afterwards. A guardian's clear leaves an educator's in place.
 DELETE FROM blue_eel_learner_programs WHERE EXISTS (
   SELECT 1 FROM blue_eel_learner_history h
   WHERE h.event = 'program_cleared'
     AND h.learner_id = blue_eel_learner_programs.learner_id
+    AND h.actor NOT IN (
+      SELECT grantee_sub FROM blue_eel_grant_programs g WHERE g.learner_id = h.learner_id
+    )
     AND h.at >= blue_eel_learner_programs.set_at
+);
+DELETE FROM blue_eel_grant_programs WHERE EXISTS (
+  SELECT 1 FROM blue_eel_learner_history h
+  WHERE h.event = 'program_cleared'
+    AND h.learner_id = blue_eel_grant_programs.learner_id
+    AND h.actor = blue_eel_grant_programs.grantee_sub
+    AND h.at >= blue_eel_grant_programs.set_at
+);
+
+-- An educator's program goes with their share, ended or run out.
+DELETE FROM blue_eel_grant_programs WHERE EXISTS (
+  SELECT 1 FROM blue_eel_learner_history h
+  WHERE h.event IN ('grant_revoked', 'grant_expired')
+    AND h.detail = blue_eel_grant_programs.grant_id
+    AND h.at >= blue_eel_grant_programs.set_at
 );
 
 -- A program its maker removed.
@@ -183,6 +206,9 @@ DELETE FROM blue_eel_programs WHERE EXISTS (
 
 -- And off every learner practicing a program that is gone.
 DELETE FROM blue_eel_learner_programs WHERE program_id NOT IN (
+  SELECT program_id FROM blue_eel_programs
+);
+DELETE FROM blue_eel_grant_programs WHERE program_id NOT IN (
   SELECT program_id FROM blue_eel_programs
 );
 
@@ -237,45 +263,10 @@ DELETE FROM blue_eel_grant_drawings WHERE EXISTS (
     AND h.at >= blue_eel_grant_drawings.at
 );
 
--- Schools (rights phase 6, src/schools.rs). A learner who left a class,
--- deleted or claimed: a link is made only with a new learner, so an ended
--- one never comes back.
-DELETE FROM blue_eel_school_learners WHERE learner_id IN (
-  SELECT learner_id FROM blue_eel_learner_history
-  WHERE event IN ('learner_deleted', 'school_link_ended')
-);
-
--- A class a teacher deleted, as each class of a school year is.
-DELETE FROM blue_eel_classes WHERE class_id IN (
-  SELECT detail FROM blue_eel_learner_history WHERE event = 'class_deleted'
-);
-
--- A school ended, with its classes and who acted for it; and a teacher
--- who left one, unless they joined again afterwards.
-DELETE FROM blue_eel_classes WHERE school_id IN (
-  SELECT detail FROM blue_eel_learner_history WHERE event = 'school_ended'
-);
-DELETE FROM blue_eel_school_educators WHERE school_id IN (
-  SELECT detail FROM blue_eel_learner_history WHERE event = 'school_ended'
-);
-DELETE FROM blue_eel_schools WHERE school_id IN (
-  SELECT detail FROM blue_eel_learner_history WHERE event = 'school_ended'
-);
-DELETE FROM blue_eel_school_educators WHERE EXISTS (
-  SELECT 1 FROM blue_eel_learner_history h
-  WHERE h.event = 'school_educator_left'
-    AND h.detail = blue_eel_school_educators.school_id
-    AND h.actor = blue_eel_school_educators.educator_sub
-    AND h.at >= blue_eel_school_educators.since
-);
-
--- And the class's progress and picture codes, which last only as long as
--- the link and the class.
-DELETE FROM blue_eel_class_letters WHERE learner_id NOT IN (
-  SELECT learner_id FROM blue_eel_school_learners
-);
-DELETE FROM blue_eel_class_picture_codes WHERE class_id NOT IN (
-  SELECT class_id FROM blue_eel_classes
+-- An educator's program with no share left, live or waiting for its form:
+-- every delete above.
+DELETE FROM blue_eel_grant_programs WHERE grant_id NOT IN (
+  SELECT grant_id FROM blue_eel_access_grants
 );
 
 -- Retention and guardian email (rights phase 4, src/retention.rs). The
@@ -294,30 +285,6 @@ DELETE FROM blue_eel_adult_seen WHERE EXISTS (
     AND h.learner_id = ''
     AND h.actor = blue_eel_adult_seen.sub
     AND h.at >= blue_eel_adult_seen.seen_at
-);
-
--- Schools (src/schools.rs): one that ended, with its classes, and a
--- teacher who left one or deleted their account, unless they joined again.
-DELETE FROM blue_eel_school_learners WHERE learner_id IN (
-  SELECT learner_id FROM blue_eel_learner_history WHERE event = 'learner_deleted'
-) OR school_id IN (
-  SELECT detail FROM blue_eel_learner_history WHERE event = 'school_ended'
-);
-DELETE FROM blue_eel_classes WHERE school_id IN (
-  SELECT detail FROM blue_eel_learner_history WHERE event = 'school_ended'
-);
-DELETE FROM blue_eel_school_educators WHERE school_id IN (
-  SELECT detail FROM blue_eel_learner_history WHERE event = 'school_ended'
-) OR EXISTS (
-  SELECT 1 FROM blue_eel_learner_history h
-  WHERE ((h.event = 'school_educator_left' AND h.detail = blue_eel_school_educators.school_id)
-      OR h.event = 'account_deleted')
-    AND h.learner_id = ''
-    AND h.actor = blue_eel_school_educators.educator_sub
-    AND h.at >= blue_eel_school_educators.since
-);
-DELETE FROM blue_eel_schools WHERE school_id IN (
-  SELECT detail FROM blue_eel_learner_history WHERE event = 'school_ended'
 );
 
 -- What a deleted account kept as an expert, or as somebody who asked to be
@@ -428,9 +395,6 @@ UPDATE blue_eel_guardians SET deleted_at = (
 );
 UPDATE blue_eel_programs SET deleted_at = (
   SELECT requested_at FROM product_db_deletions WHERE owner = blue_eel_programs.owner_sub
-);
-UPDATE blue_eel_school_educators SET deleted_at = (
-  SELECT requested_at FROM product_db_deletions WHERE owner = blue_eel_school_educators.educator_sub
 );
 UPDATE blue_eel_adult_seen SET deleted_at = (
   SELECT requested_at FROM product_db_deletions WHERE owner = blue_eel_adult_seen.sub

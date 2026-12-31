@@ -61,7 +61,7 @@ fn a_waiting_request_comes_first_with_approve_and_decline() {
 fn a_share_waiting_for_the_signed_form_says_so_with_the_form_and_no_renew() {
     let html = render(grants_page());
     assert!(html.contains(
-        "<strong>Robin</strong> is waiting for the signed form: you approved sharing progress with tea@example.com, an educator."
+        "<strong>Robin</strong> is waiting for the signed form: you approved sharing progress, programs and practice sessions with tea@example.com, an educator."
     ));
     assert!(html.contains(
         "give it to tea@example.com. They upload it to Blue Eel, and only then is anything shared."

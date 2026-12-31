@@ -38,7 +38,6 @@ function live(name: string): number {
 
 export const EXPERT_AGREEMENT = live('expert-agreement');
 export const LEARNER_NOTICE = live('learner-notice');
-export const SCHOOL_NOTICE = live('school-notice');
 
 /** The tools the Worker needs; `ci` in blue_eel's mise.toml installs them. */
 export function missingTools(): string[] {

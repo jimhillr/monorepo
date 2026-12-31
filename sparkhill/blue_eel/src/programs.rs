@@ -1,7 +1,7 @@
 //! Programs in Blue Eel (sparkhill decision 0002 items 6 and 7, decision
 //! 0008 item 6): which letters and words a learner practices, and which
-//! technique. An educator (or a guardian) makes one on My class
-//! (`pages/my_class.rs`), tries it at once, hands it out as a practice
+//! technique. An educator (or a guardian) makes one on My students
+//! (`pages/my_students.rs`), tries it at once, hands it out as a practice
 //! link any guest device opens with no account (SPRK-008), and sets it on
 //! the learners a guardian shared with them for programs. A guardian's
 //! session form starts from the learner's program
@@ -54,7 +54,7 @@ pub fn read(status: i64, body: &str) -> Result<ProgramsPage, String> {
     }
 }
 
-/// What My class says while the Worker has programs switched off.
+/// What My students says while the Worker has programs switched off.
 pub const NOT_OPEN: &str = "Programs aren't open yet. You can still pick letters in Practice settings and share that page's address.";
 
 /// What it says when the Worker couldn't be read.
@@ -154,10 +154,10 @@ mod tests {
     #[test]
     fn the_programs_wire_file_is_what_blue_eel_reads_and_writes() {
         let wire: Wire = serde_json::from_str(WIRE).unwrap();
-        assert_eq!(wire.actions.len(), 4);
+        assert_eq!(wire.actions.len(), 5);
         assert_eq!(wire.page.learners[1].via, Via::Grant);
         assert_eq!(
-            serde_json::to_value(&wire.actions[3]).unwrap(),
+            serde_json::to_value(&wire.actions[4]).unwrap(),
             serde_json::json!({"action": "assign", "learner": "l1", "program": null})
         );
     }

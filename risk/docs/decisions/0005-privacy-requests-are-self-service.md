@@ -80,7 +80,7 @@ be handled.
 | 6 | Don't sell or share it, no targeted ads | Nothing to do: we never do. The policy says so, and privacy signals are honored |
 | 7 | I'm the child's parent or guardian | App, if they hold the account. Otherwise a person |
 | 8 | I act for someone (agent, lawyer, estate) | Person |
-| 9 | We are the school | App, in the school's account |
+| 9 | We are the school | Nothing to do: no app has school accounts (Blue Eel's went on 2026-12-30); the child's parent holds the record |
 | 10 | You refused; look again | Person |
 | 11 | A complaint | Person |
 | 12 | A regulator or a legal demand | Person, at once |
@@ -105,8 +105,7 @@ and not re-tested:
 | Product | Holds on our side | See | Copy | Correct | Delete | Stop |
 | --- | --- | --- | --- | --- | --- | --- |
 | Blue Eel, guardians | Learners, practice, grants, history | Data page | Export | Edit | Learner, Blue Eel data, or the account with 90 days to undo | Pause, lower consent |
-| Blue Eel, educators and experts | Programs, school places, notes, tracings | In their pages | **Gap** ([to-do](../../../sparkhill/issues/blue-eel-export-for-every-adult.md)) | Edit | Account delete | Leave a grant |
-| Blue Eel, school accounts (behind a flag) | Class learners, counts | Class pages | **Gap** | Edit | Ends with the class; **no "delete this pupil now" for the school that we found** | End the link |
+| Blue Eel, educators and experts | Programs, notes, tracings | In their pages | **Gap** ([to-do](../../../sparkhill/issues/blue-eel-export-for-every-adult.md)) | Edit | Account delete | Leave a grant |
 | Cookbook, Cued | Sign-in only; nothing kept for the account yet | Nothing to show | Nothing | Nothing | **Gap: no delete button**, so a person who only used Cookbook can't remove their sign-in. Closed by [delete-this-product-first](../../../auth_sdk/issues/delete-this-product-first.md): the sign-in goes when no product holds anything | Privacy choices |
 | Bear Down | No accounts. Feedback with no ID, about 90 days | Can't be tied to a person | Same | Same | Ages out; **device button is a to-do** ([delete-this-device-data](../../../design_system/issues/delete-this-device-data.md)) | Privacy choices |
 | Feedback and support | Signed-in feedback, support requests | In the app | **Gap** | **Gap** | **Gap** ([to-do](../../../feedback/issues/delete-with-the-account.md)) | Not applicable |
@@ -197,7 +196,7 @@ own short path, so most never write a second mail.
 | No account; sent anonymous feedback | We can't tell whose it is (GDPR article 11), and it ages out in about 90 days. The page says so | None |
 | No account; wrote to the privacy address or support and wants that mail gone | Their reply lands in Needs a person | A person closes it with **Erase**. Worth automating only if it becomes common |
 | Named in someone else's data (a second parent, a person in a note) | None | A person |
-| A parent whose child is in a school's class | A guardian can already claim a class learner with a code from the teacher, and then holds every right. Otherwise the school answers, because the record is the school's and we act on its word | The school won't act: a person, and a lawyer's question |
+| A parent who shares their child with a teacher on Blue Eel | The child is the parent's own learner there (since 2026-12-30), so they hold every right and can stop the share | None |
 | A parent whose child is in another adult's account | The account's guardian can invite them as a second guardian, which gives them everything | They can't or won't ask that adult: the parent form, below |
 | A child asking for themselves | The page sends them to their guardian | A person, rarely |
 | An agent, lawyer or estate | None | A person: written authority, and the person confirms by signing in where they can |
@@ -327,7 +326,7 @@ order:
 7. [See and copy the shared account](../../../account/issues/see-and-copy-the-account.md); correcting its email is [already a to-do](../../../account/issues/change-email-2-account-service.md)
 8. [Feedback: see and copy your own](../../../feedback/issues/see-and-copy-your-own.md)
 9. Blue Eel: a parent outside the account: done, with [the parent form](../../../sparkhill/docs/privacy/parent-form.txt) and [its runbook](../../../standards/docs/runbooks/blue-eel-parent-outside-the-account.md)
-10. [Blue Eel: a school deletes a pupil now, and parents are sent to the school](../../../sparkhill/issues/blue-eel-school-record-requests.md)
+10. Blue Eel: school records. Not needed since 2026-12-30: Blue Eel has no school accounts, and a parent holds every child's record
 11. [Sponsor: what a sponsor can see and remove](../../../sponsor/issues/sponsor-data-rights.md)
 12. [Runbook for complaints, regulators and legal demands](../../issues/privacy-legal-demands-runbook.md)
 13. [Re-read the law page against the official texts](../../issues/privacy-law-recheck.md)

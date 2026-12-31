@@ -76,8 +76,7 @@ pub static CODES: Table = Table {
     name: "blue_eel_learner_codes",
     columns: &[
         Column::new("code_hash", Kind::Text),
-        // `invite`, `claim` (a school learner's) or `educator` (another
-        // teacher at a school; `learner_id` then holds the school's ID).
+        // `invite`.
         Column::new("kind", Kind::Text),
         Column::new("learner_id", Kind::Text),
         Column::new("made_by", Kind::Text),

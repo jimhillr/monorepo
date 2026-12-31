@@ -378,9 +378,7 @@ a feature that is off for everyone on for the experts who should try it
 first. The flags are:
 
 - **learner_sharing**: sharing a learner's practice with an expert or
-  educator.
-- **school_accounts**: educators adding learners for a class with the
-  school's consent.
+  educator, and a teacher teaching the learners shared with them.
 - **runway_bar**: a preview of the thin strip that shows how Blue Eel is
   doing. Turn it on for yourself or an expert to see it, from the next time
   they sign in. It can't be on for everyone until sponsorship is live.
@@ -398,7 +396,7 @@ first. The flags are:
 3. **History** lists every change, who made it and why, newest first.
 
 A share needs the feature on at both ends: for the guardian who approves
-it and for the expert who receives it. While **learner_sharing** is on
+it and for the expert or teacher who receives it. While **learner_sharing** is on
 for you, everything else about a share stays the same: a guardian of the
 learner approves it, and you upload the consent form they signed.
 
@@ -433,8 +431,8 @@ guardian with **Sample Ava** and **Sample Ben**, who have no real
 progress or drawings.
 
 The **Domain expert** also has a few sample notes and labeled tracings,
-and the **Educator** a **Sample School** with one class: Sample Cam and
-Sample Dan, who have some progress, and Sample Fay, who has none yet.
+and the **Educator** three sample students: Sample Cam and Sample Dan, who
+have some progress, and Sample Fay, who waits for a signed form.
 
 1. Pick a persona and select **Start**. A banner at the top of every
    page says **You're seeing this app as** that persona, and until when:

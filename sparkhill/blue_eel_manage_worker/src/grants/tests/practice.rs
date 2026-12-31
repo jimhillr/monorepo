@@ -37,7 +37,7 @@ fn session_post(db: &Sqlite, sub: &str, body: &str, now: u64, sharing: bool) -> 
             sub,
             verified: true,
             sharing,
-            schools: false,
+            teaching: false,
             method: "POST",
             body,
             now,

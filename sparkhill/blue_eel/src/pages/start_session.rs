@@ -4,10 +4,11 @@
 //! applied, and taps Start. The learner then sees only practice (item 5)
 //! until the time is up (decision 0006 item 4).
 //!
-//! A learner with a program (sparkhill decision 0002 item 7, set by their
-//! guardian or an educator they share with) starts from it: the form
-//! fills in its letters, words and technique over the last choices, and
-//! anything the guardian changes here wins for this session.
+//! A learner with a program (sparkhill decision 0002 item 7) starts from
+//! it: the form fills in its letters, words and technique over the last
+//! choices, and anything the guardian changes here wins for this session.
+//! Their guardians may set one and so may each educator they are shared
+//! with, so with more than one the guardian picks which.
 
 use crate::Route;
 use crate::components::learner_session::{Picture, SessionState, call};
@@ -79,7 +80,7 @@ impl Level {
 /// decision 0008 item 5), kept under [`choices_key`], so the learner's
 /// **Start** on My learners opens the form filled in and a usual day is two
 /// taps, and [`begin`] can tell a newly picked technique. It holds only the
-/// form's choices, or the class's program, and is never sent.
+/// form's choices, or the educator's program, and is never sent.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LastChoices {
     pub level: String,
@@ -174,33 +175,61 @@ pub fn program_of(id: &str, learners: &[ProgramLearner]) -> Option<Program> {
         .and_then(|l| l.program.clone())
 }
 
+/// A program set for a learner, and the educator's email if one set it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Choice {
+    from: Option<String>,
+    program: Program,
+}
+
+/// Every program set for the learner with ID `id`, the guardians' own first.
+fn choices_of(id: &str, learners: &[ProgramLearner]) -> Vec<Choice> {
+    let Some(learner) = learners.iter().find(|l| l.id == id) else {
+        return Vec::new();
+    };
+    let own = learner.program.clone().map(|program| Choice {
+        from: None,
+        program,
+    });
+    let theirs = learner.from_educators.iter().map(|e| Choice {
+        from: Some(e.email.clone()),
+        program: e.program.clone(),
+    });
+    own.into_iter().chain(theirs).collect()
+}
+
 /// What the form says about a learner's program.
-#[must_use]
-pub fn program_line(program: &Program) -> String {
+fn program_line(choice: &Choice) -> String {
+    let from = choice
+        .from
+        .as_ref()
+        .map(|email| format!(", from {email}"))
+        .unwrap_or_default();
     format!(
-        "Their program: {}. It is filled in below; change anything for today's session.",
-        program.name
+        "Their program: {}{from}. It is filled in below; change anything for today's session.",
+        choice.program.name
     )
 }
 
 /// Fills the form from `program`, over the last choices.
 fn apply(
-    program: Option<&Program>,
+    choice: Option<&Choice>,
     mut level: Signal<Level>,
     mut sequence: Signal<String>,
     mut technique: Signal<Technique>,
     mut line: Signal<Option<String>>,
 ) {
-    let Some(program) = program else {
+    let Some(choice) = choice else {
         line.set(None);
         return;
     };
+    let program = &choice.program;
     level.set(level_for(program));
     sequence.set(program.practice.join(", "));
     if let Some(t) = Technique::parse(&program.technique) {
         technique.set(t);
     }
-    line.set(Some(program_line(program)));
+    line.set(Some(program_line(choice)));
 }
 
 /// The length to start on: 30 minutes, or the nearest the Worker offers.
@@ -221,15 +250,15 @@ pub struct Start {
     pub sequence: String,
     pub technique: Technique,
     pub minutes: u16,
-    /// A teacher starts it, for a learner in their class.
-    pub school: bool,
+    /// An educator starts it, for a learner shared with them.
+    pub educator: bool,
 }
 
 impl Start {
-    /// A class's session of `minutes`, on the learner's `program`, or on
-    /// the whole course of letters.
+    /// An educator's session of `minutes`, on their `program` for the
+    /// learner, or on the whole course of letters.
     #[must_use]
-    pub fn at_school(program: Option<&Program>, minutes: u16) -> Start {
+    pub fn by_educator(program: Option<&Program>, minutes: u16) -> Start {
         Start {
             level: program.map_or(Level::Letters, level_for),
             sequence: program.map(|p| p.practice.join(", ")).unwrap_or_default(),
@@ -237,7 +266,7 @@ impl Start {
                 .and_then(|p| Technique::parse(&p.technique))
                 .unwrap_or_default(),
             minutes,
-            school: true,
+            educator: true,
         }
     }
 
@@ -279,7 +308,7 @@ pub async fn begin(
         ends_at,
         shares: keeps.shares,
         drawings: keeps.drawings,
-        school: start.school,
+        educator: start.educator,
     };
     let _ = eval(&session::save_js(&running)).join::<String>().await;
     let before = Settings::parse(
@@ -349,8 +378,6 @@ pub fn StartSession() -> Element {
                         "{session.nickname} is practicing. End that session before you start another."
                     }
                 },
-                // The class's pictures show instead of this page.
-                Phase::Picking { .. } => rsx! {},
             }
         }
     }
@@ -444,7 +471,7 @@ pub fn SessionForm(token: String) -> Element {
                 if let Some(id) = learner() {
                     fill(&id, &fresh.lengths, level, sequence, technique, minutes).await;
                     apply(
-                        program_of(&id, &programs.peek()).as_ref(),
+                        choices_of(&id, &programs.peek()).first(),
                         level,
                         sequence,
                         technique,
@@ -493,7 +520,7 @@ pub fn SessionForm(token: String) -> Element {
                 sequence: sequence(),
                 technique: technique(),
                 minutes: minutes(),
-                school: false,
+                educator: false,
             };
             busy.set(true);
             let started = begin(token, chosen, &action, start, state, saves).await;
@@ -507,6 +534,7 @@ pub fn SessionForm(token: String) -> Element {
             }
         });
     };
+    let several = learner().map_or_else(Vec::new, |id| choices_of(&id, &programs()));
     rsx! {
         form {
             class: "start-session eel-stack eel-gap-18",
@@ -538,13 +566,37 @@ pub fn SessionForm(token: String) -> Element {
                                         let (id, lengths) = (id.clone(), lengths.clone());
                                         spawn(async move {
                                             fill(&id, &lengths, level, sequence, technique, minutes).await;
-                                            apply(program_of(&id, &programs.peek()).as_ref(), level, sequence, technique, program_note);
+                                            apply(choices_of(&id, &programs.peek()).first(), level, sequence, technique, program_note);
                                         });
                                     }
                                 },
                             }
                             Picture { name: l.avatar.clone() }
                             span { "{l.nickname}" }
+                        }
+                    }
+                }
+                if several.len() > 1 {
+                    label { class: "eel-field eel-field-6",
+                        "Which program?"
+                        select {
+                            // A new learner starts on their first program.
+                            key: "{learner().unwrap_or_default()}",
+                            name: "session-program",
+                            class: "eel-input eel-input-2 eel-input-wide",
+                            onchange: {
+                                let several = several.clone();
+                                move |e: FormEvent| {
+                                    let picked = e.value().parse().ok().and_then(|i: usize| several.get(i));
+                                    apply(picked, level, sequence, technique, program_note);
+                                }
+                            },
+                            for (i, choice) in several.iter().enumerate() {
+                                option { value: "{i}",
+                                    "{choice.program.name}"
+                                    if let Some(email) = &choice.from { " (from {email})" }
+                                }
+                            }
                         }
                     }
                 }
@@ -662,7 +714,14 @@ mod tests {
         assert_eq!(level_for(&words), Level::Words);
         words.practice = vec!["B".into()];
         assert_eq!(level_for(&words), Level::Capitals);
-        assert!(program_line(&program).starts_with("Their program: Week 1."));
+        // The family's own first, then each educator's, by their email.
+        let choices = choices_of("l1", &wire.learners);
+        assert_eq!(choices.len(), 2);
+        assert!(program_line(&choices[0]).starts_with("Their program: Week 1. "));
+        assert!(
+            program_line(&choices[1]).starts_with("Their program: Vowels, from tea@example.com. ")
+        );
+        assert!(choices_of("l2", &wire.learners).is_empty());
     }
 
     #[test]

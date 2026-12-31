@@ -16,11 +16,13 @@ pub const TECHNIQUES: [(&str, &str); 4] = [
 ];
 
 /// The form, empty to make a program, or filled in from `editing` to
-/// change it. `title` heads it.
+/// change it. `title` heads it. A program made for one `learner` is set for
+/// them at once.
 #[component]
 pub fn ProgramForm(
     title: String,
     editing: Option<Program>,
+    #[props(default)] learner: Option<String>,
     busy: bool,
     on_action: EventHandler<ProgramsAction>,
     on_cancel: Option<EventHandler<()>>,
@@ -54,7 +56,7 @@ pub fn ProgramForm(
                 let practice = typed(&words());
                 let action = match id.clone() {
                     Some(program) => ProgramsAction::Change { program, name: name(), practice, technique: technique() },
-                    None => ProgramsAction::Make { name: name(), practice, technique: technique() },
+                    None => ProgramsAction::Make { name: name(), practice, technique: technique(), learner: learner.clone() },
                 };
                 on_action.call(action);
             },

@@ -199,7 +199,7 @@ test('an expert uploads the signed consent form, and only then opens the learner
   const actions: unknown[] = [];
   const signed = Buffer.from('%PDF-1.7 signed by the guardian');
   let held = [
-    { id: 'g4', nickname: 'Robin', avatar: 'otter', kind: 'expert', scopes: ['progress', 'drawings'], expires_at: END, waiting_for_form: true },
+    { id: 'g4', learner: 'l-robin', nickname: 'Robin', avatar: 'otter', kind: 'expert', scopes: ['progress', 'drawings'], expires_at: END, waiting_for_form: true },
   ];
   await page.goto('/');
   await mockExpert(page);

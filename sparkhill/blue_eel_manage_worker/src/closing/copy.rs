@@ -1,5 +1,5 @@
 //! What Blue Eel keeps about an adult themself, for the copy they may save
-//! before they delete it (PRIV-205): their programs, school places and
+//! before they delete it (PRIV-205): their programs and
 //! shares, and an expert's notes, answers, tracings and appointment. It
 //! joins `account.json` in the account export
 //! ([`crate::guardians::rights::export`]), for a guardian, an educator and
@@ -7,8 +7,8 @@
 //!
 //! It holds every row a delete takes that is theirs, and a test keeps the
 //! two equal. What is a child's stays out: a guardian has it in their
-//! learners' files, and a class's learners and a shared learner's practice
-//! belong to those families. No other adult's account ID is in it.
+//! learners' files, and a shared learner's practice belongs to that
+//! family. No other adult's account ID is in it.
 
 use product_db::{Error, MAX_ANY_OF, Op, Order, Select, Table};
 use serde::Deserialize;
@@ -22,7 +22,7 @@ use crate::grants::tables::{FORMS, GRANTS, REQUESTS};
 use crate::programs::tables::PROGRAMS;
 use crate::questions::tables::{ANSWERS, REPLIES as ANSWER_REPLIES};
 use crate::retention::tables::{OUTBOX, SEEN};
-use crate::schools::tables::{CLASSES, SCHOOL_EDUCATORS, SCHOOLS};
+
 use crate::tracings::tables::TRACINGS;
 use crate::whats_new::tables::OPENED;
 
@@ -55,8 +55,7 @@ const fn part(
     }
 }
 
-/// Every list but the schools and the tracings' files, which take more
-/// than one query.
+/// Every list but the tracings' files, which take more than one query.
 static PARTS: [Part; 17] = [
     part("sign_in", &SEEN, "sub", &["email", "seen_at"]),
     part(
@@ -197,12 +196,6 @@ static PARTS: [Part; 17] = [
 ];
 
 #[derive(Deserialize)]
-struct PlaceRow {
-    school_id: String,
-    since: i64,
-}
-
-#[derive(Deserialize)]
 struct FileRow {
     id: String,
     expression: String,
@@ -232,7 +225,7 @@ pub async fn of<D: Db>(
         rows.iter_mut().for_each(unfold);
         lists.insert(part.name.to_owned(), rows.into());
     }
-    lists.insert("schools".to_owned(), schools(db, sub).await?.into());
+
     let (files, left_out) = tracing_files(db, &lists["tracings"]).await?;
     if left_out > 0 {
         lists.insert("tracings_without_their_file".to_owned(), left_out.into());
@@ -249,44 +242,6 @@ fn unfold(row: &mut Value) {
             row[column] = json;
         }
     }
-}
-
-/// The schools `sub` teaches at, with the terms agreed for each and its
-/// classes, never who is in them.
-async fn schools<D: Db>(db: &D, sub: &str) -> Result<Vec<Value>, Error> {
-    let places: Vec<PlaceRow> = db
-        .all(
-            &Select::all(&SCHOOL_EDUCATORS)
-                .columns(&["school_id", "since"])
-                .filter("educator_sub", Op::Eq, sub)
-                .order_by("since", Order::Asc),
-        )
-        .await?;
-    let mut found = Vec::new();
-    for place in places {
-        let rows: Vec<Value> = db
-            .all(
-                &Select::all(&SCHOOLS)
-                    .columns(&["name", "terms", "agreed_at", "made_at"])
-                    .filter("school_id", Op::Eq, place.school_id.as_str()),
-            )
-            .await?;
-        let Some(mut school) = rows.into_iter().next() else {
-            continue;
-        };
-        let classes: Vec<Value> = db
-            .all(
-                &Select::all(&CLASSES)
-                    .columns(&["name", "school_year", "made_at"])
-                    .filter("school_id", Op::Eq, place.school_id.as_str())
-                    .order_by("made_at", Order::Asc),
-            )
-            .await?;
-        school["you_joined_at"] = place.since.into();
-        school["classes"] = classes.into();
-        found.push(school);
-    }
-    Ok(found)
 }
 
 /// Each of `tracings`' files as the expert uploaded it, up to

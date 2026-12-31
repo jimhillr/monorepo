@@ -105,9 +105,6 @@ pub enum InvitationKind {
     /// A guardian shares one learner with an expert or educator (rights
     /// phase 3), approved as they made it.
     ShareLearner,
-    /// A school learner's claim code from their educator (rights phase
-    /// 6): a guardian becomes the learner's guardian.
-    SchoolLearner,
 }
 
 /// What `/join` may show before sign-in: the kind of invitation and when
@@ -196,7 +193,7 @@ pub struct DataPage {
     pub learner: LearnerProfile,
     /// Seconds since the Unix epoch.
     pub created_at: u64,
-    /// Who added them: `you`, `another guardian` or `their teacher`.
+    /// Who added them: `you`, `another guardian` or `their educator`.
     pub created_by: String,
     pub guardians: Vec<DataGuardian>,
     /// Invite codes still waiting to be used. Only their end is kept to
@@ -210,18 +207,14 @@ pub struct DataPage {
     /// learner's grants: what each is, never the form.
     #[serde(default)]
     pub consent_forms: Vec<DataForm>,
-    /// The program they practice, if a guardian or an educator set one
-    /// (sparkhill decision 0002 item 7).
+    /// The programs set for them: one by their guardians and one by each
+    /// educator (sparkhill decision 0002 item 7).
     #[serde(default)]
-    pub program: Option<DataProgram>,
+    pub programs: Vec<DataProgram>,
     /// The practice each share kept since it started (its counts and
     /// drawings), ended shares' too until they are deleted.
     #[serde(default)]
     pub practice: Vec<DataPractice>,
-    /// The class they are in at school and how they did in it, while the
-    /// school's link lasts (sparkhill decision 0006 item 10).
-    #[serde(default)]
-    pub school: Option<DataSchool>,
     /// The learner's history, oldest first.
     pub history: Vec<DataEvent>,
 }
@@ -249,16 +242,6 @@ pub struct DataPractice {
     pub drawings: Vec<crate::experts::learners::wire::SharedTracing>,
 }
 
-/// What a learner's school keeps, on their Data page.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct DataSchool {
-    /// When their teacher added them, in seconds since the Unix epoch.
-    pub since: u64,
-    /// Tries and passes in their teacher's sessions, newest first; never
-    /// a drawing.
-    pub letters: Vec<crate::experts::learners::wire::LetterProgress>,
-}
-
 /// One of a learner's guardians.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DataGuardian {
@@ -282,7 +265,7 @@ pub struct DataInvite {
 pub struct DataGrant {
     /// `expert` or `educator`.
     pub kind: String,
-    /// `progress`, `drawings` or `programs`.
+    /// `progress`, `drawings`, `programs` or `sessions`.
     pub scopes: Vec<String>,
     /// Seconds since the Unix epoch.
     pub expires_at: u64,

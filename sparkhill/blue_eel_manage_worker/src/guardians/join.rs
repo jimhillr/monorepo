@@ -8,7 +8,7 @@
 //! `wrangler.toml`, threat SPK-T20) stands before it, and it answers 503
 //! while `GUARDIAN_SIGN_UP` is off, as every guardian route does.
 
-use super::joining::{Opens, opens};
+use super::joining::opens;
 use super::wire::{Invitation, InvitationKind, JoinAsk};
 use super::{SIGN_UP_OFF, WRONG_CODE, seconds};
 use crate::api::ApiResponse;
@@ -45,18 +45,12 @@ pub async fn preview<D: Db>(db: Option<&D>, body: &str, now: u64, on: bool) -> A
     }
 }
 
-/// The invitation `typed` opens at `now`: a second guardian's invite, a
-/// school learner's claim code (rights phase 6), or a grant's follow or
-/// share link (rights phase 3).
+/// The invitation `typed` opens at `now`: a second guardian's invite or a
+/// grant's follow or share link (rights phase 3).
 async fn found<D: Db>(db: &D, typed: &str, now: u64) -> Result<Option<Invitation>, ApiResponse> {
-    let code = match opens(db, typed, now).await? {
-        Some(Opens::Invite(code)) => Some((InvitationKind::SecondGuardian, code)),
-        Some(Opens::Claim(code)) => Some((InvitationKind::SchoolLearner, code)),
-        None => None,
-    };
-    if let Some((kind, code)) = code {
+    if let Some(code) = opens(db, typed, now).await? {
         return Ok(Some(Invitation {
-            kind,
+            kind: InvitationKind::SecondGuardian,
             expires_at: seconds(code.expires_at),
         }));
     }
@@ -222,10 +216,6 @@ mod tests {
             (
                 InvitationKind::ShareLearner,
                 crate::grants::wire::REQUEST_SECONDS,
-            ),
-            (
-                InvitationKind::SchoolLearner,
-                crate::schools::wire::CLAIM_SECONDS,
             ),
         ] {
             let kind = serde_json::to_value(kind).unwrap();

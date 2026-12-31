@@ -21,7 +21,6 @@ use crate::feedback::tests::Sqlite;
 use crate::guardians::consent::{Consent, Notice};
 use crate::guardians::tables::{ADULTS, LEARNERS};
 use crate::guardians::wire::GuardianPage;
-use crate::schools::wire::SchoolsPage;
 use crate::sessions::wire::SessionPage;
 
 const ADMIN: &str = "auth0|owner";
@@ -91,7 +90,7 @@ fn session<D: Db>(db: &D, sub: &str, method: &str, body: &str) -> ApiResponse {
             sub,
             verified: true,
             sharing: false,
-            schools: false,
+            teaching: false,
             method,
             body,
             now: NOW + 60,
@@ -158,22 +157,12 @@ fn nicknames(page: &GuardianPage) -> Vec<String> {
 }
 
 #[test]
-fn the_committed_migration_is_persona_migration() {
-    assert_eq!(
-        include_str!("../../migrations/0022_blue_eel_personas.sql"),
-        migration(),
-        "regenerate migrations/0022_blue_eel_personas.sql from persona::migration()"
-    );
-}
-
-#[test]
 fn every_table_a_route_writes_is_pinned_or_left_out_on_purpose() {
     let mut tables: Vec<&str> = Vec::new();
     tables.extend(crate::guardians::tables::ALL.iter().map(|t| t.name));
     tables.extend(crate::grants::tables::ALL.iter().map(|t| t.name));
     tables.extend(crate::programs::tables::ALL.iter().map(|t| t.name));
     tables.extend(crate::retention::tables::ALL.iter().map(|t| t.name));
-    tables.extend(crate::schools::tables::ALL.iter().map(|t| t.name));
     tables.push(crate::whats_new::tables::OPENED.name);
     tables.extend(
         [
@@ -299,21 +288,24 @@ fn starting_again_loads_the_sample_family_afresh() {
     assert!(nicknames(&again).starts_with(&["Sample Ava".to_owned(), "Sample Ben".to_owned()]));
 }
 
-/// `sub`'s call to `/api/schools` on `db`.
-fn schools<D: Db>(db: &D, sub: &str, method: &str, body: &str) -> SchoolsPage {
-    let answer = run(crate::schools::handle(
+/// The learners shared with `sub`, on `db`.
+fn students<D: Db>(db: &D, sub: &str) -> Vec<crate::grants::wire::Held> {
+    let answer = run(crate::grants::handle(
+        &with_expert(),
         db,
-        crate::schools::Request {
+        &Consent::committed().unwrap(),
+        crate::grants::Request {
             sub,
-            verified: true,
-            method,
-            body,
+            email: Some("tester@example.com"),
+            method: "GET",
+            body: "",
             now: NOW,
             random: &RANDOM,
         },
     ));
     assert_eq!(answer.status, 200, "{}", answer.body);
-    serde_json::from_str(&answer.body).unwrap()
+    let page: crate::grants::wire::GrantsPage = serde_json::from_str(&answer.body).unwrap();
+    page.held
 }
 
 #[test]
@@ -337,32 +329,30 @@ fn what_a_persona_looks_at_is_the_same_after_any_other_persona_or_tester() {
     assert_eq!((notes(ADMIN), notes(PAT)), (3, 3));
     assert_eq!(db.count("blue_eel_tracings"), 6);
     assert_eq!(db.count("blue_eel_tracing_scores"), 6);
-    // Only an educator has a class.
-    for table in ["schools", "classes", "school_learners", "class_letters"] {
+    // Only an educator has students.
+    for table in ["access_grants", "grant_letters"] {
         assert_eq!(db.count(&format!("blue_eel_{table}")), 0, "{table}");
     }
 }
 
 #[test]
-fn a_sample_class_another_tester_took_over_starts_afresh() {
+fn the_sample_students_a_tester_changed_start_afresh() {
     let db = Sqlite::with_personas();
     let access = with_expert();
     let flags = flags();
     let me = sample_sub(ADMIN);
     let sample = Scoped::new(&db, true);
     start(&access, &flags, &db, ADMIN, EDUCATOR);
-    let first = schools(&sample, &me, "GET", "");
-    let learner = &first.schools[0].classes[0].learners[0].id;
-    // Another tester joined the school, and one claimed a learner.
-    db.write_sql(&format!(
-        "INSERT INTO blue_eel_school_educators (school_id, educator_sub, since, sample)
-           SELECT school_id, 'sample|other', since, 1 FROM blue_eel_school_educators;
-         INSERT INTO blue_eel_guardians (learner_id, guardian_sub, since, sample)
-           VALUES ('{learner}', 'sample|other', 5, 1);
-         UPDATE blue_eel_school_learners SET claimed = 1 WHERE learner_id = '{learner}';"
-    ));
+    let first = students(&sample, &me);
+    // The tester ended one share.
+    let end = format!(
+        "DELETE FROM blue_eel_access_grants WHERE learner_id = '{}';",
+        first.iter().find(|h| !h.waiting_for_form).unwrap().learner
+    );
+    db.write_sql(&end);
+    assert_eq!(students(&sample, &me).len(), 2);
     start(&access, &flags, &db, ADMIN, EDUCATOR);
-    assert_eq!(schools(&sample, &me, "GET", "").schools, first.schools);
+    assert_eq!(students(&sample, &me), first);
 }
 
 // @persona:learner
@@ -509,7 +499,7 @@ fn a_persona_never_adds_a_permission() {
 
 // @persona:educator
 #[test]
-fn the_educator_persona_starts_on_my_class_with_a_class_and_no_programs() {
+fn the_educator_persona_starts_on_my_students_with_three_and_no_programs() {
     let db = Sqlite::with_personas();
     let access = with_expert();
     let flags = flags();
@@ -523,15 +513,24 @@ fn the_educator_persona_starts_on_my_class_with_a_class_and_no_programs() {
         .unwrap();
     assert_eq!(adults[0]["educator"], 1);
     assert_eq!(adults[0]["guardian"], 0);
-    let class = &schools(&acting.db(&db), &me.sub, "GET", "").schools[0].classes[0];
-    let open = format!(r#"{{"action":"class_progress","class":"{}"}}"#, class.id);
-    let progress = schools(&acting.db(&db), &me.sub, "POST", &open).progress;
-    assert_eq!(class.learners.len(), 3);
-    assert_eq!(progress.unwrap().learners.len(), 2);
-    // Schools are on for the persona alone, not for the tester.
-    assert!(run(crate::flags::schools_on(Some(&flags), ADMIN, NOW)));
+    let shared = students(&acting.db(&db), &me.sub);
+    assert_eq!(shared.len(), 3);
+    assert_eq!(shared.iter().filter(|h| h.waiting_for_form).count(), 1);
+    assert!(db.count("blue_eel_grant_letters") > 0);
+    // Sharing is on for the persona alone, not for the tester.
+    assert!(run(crate::flags::sharing_on(
+        false,
+        Some(&flags),
+        ADMIN,
+        NOW
+    )));
     let _ = run(flags.stop_persona(ADMIN, NOW));
-    assert!(!run(crate::flags::schools_on(Some(&flags), ADMIN, NOW)));
+    assert!(!run(crate::flags::sharing_on(
+        false,
+        Some(&flags),
+        ADMIN,
+        NOW
+    )));
     let answer = run(crate::programs::handle(
         &acting.db(&db),
         crate::programs::Request {
@@ -588,6 +587,9 @@ fn a_persona_never_gives_consent_or_shares() {
         );
     }
     assert_eq!(refusal(&acting, Route::Grants, "GET", ""), None);
+    // Looking at a sample learner's practice changes no share.
+    let open = r#"{"action":"open","grant":"g1"}"#;
+    assert_eq!(refusal(&acting, Route::Grants, "POST", open), None);
     assert_eq!(
         refusal(
             &acting,
@@ -666,10 +668,8 @@ fn use_every_persona(db: &Sqlite, tester: &str) -> String {
     db.batch(&format!(
         "INSERT INTO blue_eel_programs (program_id, owner_sub, name, practice, technique, made_at, changed_at, sample)
            VALUES ('p-{sub}', '{sub}', 'Vowels', 'a,e', '', 5, 5, 1);
-         INSERT INTO blue_eel_schools (school_id, name, made_by, made_at, terms, agreed_at, sample)
-           VALUES ('s-{sub}', 'Sample School', '{sub}', 5, 1, 5, 1);
-         INSERT INTO blue_eel_school_educators (school_id, educator_sub, since, sample)
-           VALUES ('s-{sub}', '{sub}', 5, 1);
+         INSERT INTO blue_eel_grant_programs (grant_id, learner_id, grantee_sub, guardian_sub, program_id, set_at, sample)
+           SELECT grant_id, learner_id, grantee_sub, approved_by, 'p-{sub}', 5, 1 FROM blue_eel_access_grants WHERE grantee_sub = '{sub}';
          INSERT INTO blue_eel_adult_seen (sub, email, seen_at, sample)
            VALUES ('{sub}', 'tester@example.com', 5, 1);
          INSERT INTO blue_eel_expert_asks (sub, asked_at, agreed_at, sample) VALUES ('{sub}', 5, 6, 1);

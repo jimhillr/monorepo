@@ -17,8 +17,8 @@ SPRK-029 to SPRK-038 are Blue Eel again: its questions for the experts,
 their notes on the practice, the page a new expert starts on, deleting an
 account, what is new since each expert last looked, how often each tracing
 check agrees with them, agents reading what the experts wrote, what a
-guardian controls about their learners, what happens to a child a
-teacher adds at school, how the native app matches the website, how a
+guardian controls about their learners, what an educator may do with
+a child shared with them, how the native app matches the website, how a
 grown-up signs in, a guardian's timed learner session, and the
 admin's flags and personas.
 
@@ -125,11 +125,10 @@ load it since 2026-11-27; the gaps that turned up are in
   - practice a guardian shares (SPRK-017): while a share is live, each
     finished tracing of the course in that guardian's learner session, by
     the learner's ID, never a name;
-  - practice at school (SPRK-034), which no guardian has to share: in a
-    session a teacher starts, on the school's consent and after agreeing to
-    [the school notice](privacy/school-notice.toml), which letter or word
-    each finished tracing was and whether it passed, by the learner's ID,
-    never the drawing and never a name;
+  - practice with an educator (SPRK-034): while a guardian shares a learner
+    with them for it, in a session that educator starts, which
+    letter or word each finished tracing was and whether it passed, by the
+    learner's ID, never the drawing and never a name;
   - that a page opened, or on a signed-in adult's page that it broke, to
     the app's own origin and never during a learner's session (SPRK-039).
 
@@ -354,8 +353,8 @@ load it since 2026-11-27; the gaps that turned up are in
   account** and **Erase now instead** for 90 days; keeping it brings back
   the adult's own things. Every adult, not only a guardian, can save a copy
   of what Blue Eel keeps about them on the same page, and both confirm
-  screens offer it first. A learner only they looked after, a share they
-  approved or held and a school only they taught at are erased at once,
+  screens offer it first. A learner only they looked after, and a share they
+  approved or held are erased at once,
   and the confirm screen says so first. A database restore brings none of
   it back.
 
@@ -389,45 +388,39 @@ load it since 2026-11-27; the gaps that turned up are in
   over to a learner on the device only. The lawyer review (HUM-EQXE) of
   consent and the notice's wording is pending, not blocking.
 
-## SPRK-034: A child added at school is kept only for their class, unless a guardian claims them
+## SPRK-034: A child is an educator's student only as their parent's own learner, shared by the parent
 
 - Priority: must
-- Why: a teacher adds children on the school's consent, before any
-  guardian has agreed to anything, so what Blue Eel keeps about them has
-  to be little, seen by few, easy for the teacher to delete, and handed to
-  the guardian who asks for it
+- Why: Jim, 2026-12-30: "the flow is always parents make account, parents
+  make child profile, parents share profiles with educator", and "blue eel
+  is one educator to one student. Each student has an individualized
+  program." A child's parent, never a teacher, decides what is kept about
+  them and who sees it
   ([decision 0006](decisions/0006-guardian-learner-expert-rights.md)
   item 10).
-- Accept: only an adult who teaches, with a verified email and the
-  `school_accounts` flag on for them, adds a school, and only after
-  agreeing to [the school notice](privacy/school-notice.toml)'s terms for
-  it. Its list for families, which says what is kept, who sees it and until
-  when, is there to print or copy before the first learner and is on the
-  privacy page. When the notice changes, a teacher agrees again before
-  adding another learner or starting practice. A learner is a nickname and
-  a picture in one class; only the school's teachers see them, and another
-  teacher joins only with a code from one of them. A learner practices at
-  school in a timed session a teacher starts. Only the letter or word,
-  whether the try passed and when are kept, for the class's teachers:
-  never a drawing, and nothing from a session at home. With picture codes
-  on, only a learner's own three pictures start their session. The
-  teacher's code lets one guardian claim their child; that guardian then
-  has every right in SPRK-033, sees the class's progress and each time a
-  teacher opened it, and keeps the child when the class is deleted. A
-  class has a school year, which is only a label, and no end date: Blue Eel
-  never deletes a class by itself (Jim, 2026-12-27), and the notice says
-  so. One button deletes a school year's classes at a school, after saying
-  how many learners go and how many stay. A learner nobody claimed is
-  deleted at once when a teacher takes them out or deletes the school year,
-  when the school ends, or when its only teacher deletes their account or
-  only their Blue Eel data; keeping the account after all (SPRK-029) doesn't bring them back. A
-  school with another teacher carries on. A learner deleted by a teacher's
-  tap leaves the tablet in use too; the words before deleting say other
-  tablets keep their copy. The class's progress goes with the school's
-  link, a claimed learner's too, and a database restore brings none of it
-  back. The history names nobody. The lawyer review (HUM-EQXE) of school
-  consent and the notice's wording is pending; until it is done the flag
-  goes on only for teachers the admin picks.
+- Accept: there are no schools and no classes. An educator can't type a
+  child in: with a verified email and sharing on for them, they invite one
+  family at a time, by a link that works once within 14 days. The guardian
+  who opens it reads what the educator will see and do, picks one of their
+  own learners and approves; nobody else shares a learner. It is a share
+  like any other (SPRK-017): nothing reaches the educator before the signed
+  consent form, it ends by itself after the next 31 July, and the guardian
+  stops it at any time. A learner can have several educators and an
+  educator several learners. Each educator sets a program of their own for
+  each learner, which changes neither another educator's nor the family's
+  and goes when their share ends; the guardian sees every one of them and
+  picks which one a session at home is on. If the share says so, the
+  educator starts the learner's timed practice on their own tablet, on
+  their program, and sees how they are doing. From that practice only the
+  letter or word, whether the try passed and when are kept, for that
+  educator: never a drawing. A paused learner starts nothing. The guardian
+  keeps every right in SPRK-033, and sees on **Data** that practice and
+  each time the educator opened it. Another educator sees and changes
+  nothing. Stopping, and deleting the educator's account, end the share and
+  what the educator saw, and never delete a learner; a database restore
+  brings none of it back. The words before an educator stops say that
+  tablets keep their copy until it is cleared there. The history names
+  nobody.
 
 ## SPRK-035: The native app works like the website
 

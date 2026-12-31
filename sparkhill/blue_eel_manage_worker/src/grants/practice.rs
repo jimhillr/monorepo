@@ -27,6 +27,8 @@ use super::tables::{DRAWINGS, GRANTS, LETTERS};
 use super::wire::Scope;
 use super::{Db, check};
 use crate::api::ApiResponse;
+use crate::programs::tables::GRANT_PROGRAMS;
+
 use crate::feedback::check::id as row_id;
 use crate::guardians::{at, not_saved, seconds, unreadable};
 use crate::progress::{
@@ -144,7 +146,8 @@ pub async fn keep<D: Db>(
     for (grant, scopes) in &grants {
         let before = writes.len();
         if scopes.contains(&Scope::Progress) {
-            writes.push(letter(db, learner, grant, tracing, now).await?);
+            let tried = (&*tracing.level, &*tracing.expression, tracing.passed);
+            writes.push(letter(db, learner, grant, tried, now).await?);
         }
         if scopes.contains(&Scope::Drawings)
             && let Some(recording) = &recording
@@ -160,12 +163,40 @@ pub async fn keep<D: Db>(
     Ok(kept)
 }
 
-/// The grant's count for the tracing's letter or word, one more try.
+/// Keeps one more try of `learner` for the live grant `grantee`, their
+/// educator, holds, and for no other: its level, its letter or word
+/// and whether it passed. Answers how many grants kept it, 0 or 1. The
+/// caller has checked the educator's session is running.
+///
+/// # Errors
+///
+/// A 503 when the database can't be read or written.
+pub async fn keep_try<D: Db>(
+    db: &D,
+    learner: &str,
+    grantee: &str,
+    tried: (&str, &str, bool),
+    now: u64,
+) -> Result<usize, ApiResponse> {
+    let grants = covering(db, learner, now).await?;
+    let Some((grant, _)) = grants
+        .iter()
+        .find(|(grant, scopes)| grant.grantee_sub == grantee && scopes.contains(&Scope::Progress))
+    else {
+        return Ok(0);
+    };
+    let write = letter(db, learner, grant, tried, now).await?;
+    db.write(&[write]).await.map_err(|e| not_saved(&e))?;
+    Ok(1)
+}
+
+/// The grant's count for one letter or word (`tried`: its level, itself
+/// and whether it passed), one more try.
 async fn letter<D: Db>(
     db: &D,
     learner: &str,
     grant: &Covering,
-    tracing: &Tracing,
+    (level, expression, passed): (&str, &str, bool),
     now: u64,
 ) -> Result<Write, ApiResponse> {
     let before: Vec<LetterRow> = db
@@ -173,21 +204,24 @@ async fn letter<D: Db>(
             &Select::all(&LETTERS)
                 .columns(&["expression", "level", "tries", "passes", "last_at"])
                 .filter("grant_id", Op::Eq, grant.grant_id.as_str())
-                .filter("expression", Op::Eq, tracing.expression.as_str())
+                .filter("expression", Op::Eq, expression)
                 .limit(1),
         )
         .await
         .map_err(|_| unreadable())?;
-    let (tries, passes) = before.first().map_or((0, 0), |row| (row.tries, row.passes));
+    let kept = before.first();
     Ok(Insert::row(&LETTERS)
         .value("grant_id", grant.grant_id.as_str())
         .value("learner_id", learner)
         .value("grantee_sub", grant.grantee_sub.as_str())
         .value("guardian_sub", grant.approved_by.as_str())
-        .value("expression", tracing.expression.as_str())
-        .value("level", tracing.level.as_str())
-        .value("tries", tries + 1)
-        .value("passes", passes + i64::from(tracing.passed))
+        .value("expression", expression)
+        .value("level", level)
+        .value("tries", kept.map_or(0, |row| row.tries) + 1)
+        .value(
+            "passes",
+            kept.map_or(0, |row| row.passes) + i64::from(passed),
+        )
         .value("last_at", at(now))
         .or_update(&["level", "tries", "passes", "last_at"])
         .into())
@@ -365,16 +399,25 @@ pub async fn for_data<D: Db>(db: &D, learner: &str) -> Result<Vec<DataPractice>,
     Ok(out)
 }
 
-/// Deletes the practice kept for the grant `grant`.
+/// Deletes the practice kept for the grant `grant`, which stays or starts
+/// again: the program the educator set stays.
 #[must_use]
-pub fn delete_grant(grant: &str) -> [Write; 2] {
+pub fn clear(grant: &str) -> [Write; 2] {
+    [&LETTERS, &DRAWINGS].map(|table| Delete::rows(table).filter("grant_id", Op::Eq, grant).into())
+}
+
+/// Deletes what goes with the grant `grant`: the practice it kept and
+/// the program the educator set.
+#[must_use]
+pub fn delete_grant(grant: &str) -> [Write; 3] {
     delete_where(&[("grant_id", grant)])
 }
 
-/// Deletes every row of both tables matching all of `filters`.
+/// Deletes every row that goes with a grant ([`delete_grant`]) matching
+/// all of `filters`.
 #[must_use]
-pub fn delete_where(filters: &[(&str, &str)]) -> [Write; 2] {
-    [&LETTERS, &DRAWINGS].map(|table| {
+pub fn delete_where(filters: &[(&str, &str)]) -> [Write; 3] {
+    [&LETTERS, &DRAWINGS, &GRANT_PROGRAMS].map(|table| {
         filters
             .iter()
             .fold(Delete::rows(table), |delete, (column, value)| {

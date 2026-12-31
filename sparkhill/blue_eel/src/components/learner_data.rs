@@ -9,7 +9,6 @@
 //! natively; [`LearnerData`] loads it and sends what the guardian does.
 
 use crate::components::learner_session::{Picture, SessionState};
-use crate::components::schools::letter_words;
 use crate::forget;
 use crate::guardian_mode::wire::{
     DataEvent, DataPage, ExportFile, GUARDIAN_PATH, GuardianAction, GuardianPage,
@@ -42,8 +41,8 @@ pub(crate) async fn send<T: serde::de::DeserializeOwned>(
 
 /// Removes what this tablet keeps for the learners with `ids`, just
 /// deleted. A session of theirs that is running here ends with them, and
-/// the guardian or teacher stays signed in.
-pub(crate) async fn clear_deleted(ids: &[String], session: Option<SessionState>) {
+/// the guardian stays signed in.
+async fn clear_deleted(ids: &[String], session: Option<SessionState>) {
     let phase = session.map_or(Phase::Off, |s| (s.phase)());
     if let Some(js) = forget::deleted_js(ids, &phase) {
         let _ = eval(&js).join::<String>().await;
@@ -123,6 +122,9 @@ pub fn event_words(e: &DataEvent) -> String {
         "grant_form_confirmed" => {
             "uploaded the signed consent form, and the share began".to_owned()
         }
+        "educator_session_started" => "started this learner's practice".to_owned(),
+        "educator_session_ended" => "ended this learner's practice early".to_owned(),
+        // What Blue Eel's schools wrote until 2026-12.
         "school_learner_added" => "added this learner to a class at school".to_owned(),
         "claim_code_made" => "made a code for a guardian to claim this learner".to_owned(),
         "learner_claimed" => "claimed this learner".to_owned(),
@@ -135,7 +137,7 @@ pub fn event_words(e: &DataEvent) -> String {
     let who = match who {
         "another guardian" => "Another guardian",
         "an expert or educator" => "An expert or educator",
-        "their teacher" => "Their teacher",
+        "their educator" => "Their educator",
         other => other,
     };
     format!("{} {who} {what}.", date(e.at))
@@ -180,23 +182,6 @@ pub fn practice_words(
     };
     format!(
         "Practice kept for {whom} since it started: {letters} practiced, {drawings}. It is in the export, and goes when the share does."
-    )
-}
-
-/// What the learner's school keeps, in plain words.
-#[must_use]
-pub fn school_words(school: &crate::guardian_mode::wire::DataSchool) -> String {
-    let link = format!(
-        "In a class at school since {}, until their teacher takes them out, deletes the class or ends the school there.",
-        date(school.since)
-    );
-    if school.letters.is_empty() {
-        return format!("{link} No practice at school yet.");
-    }
-    let letters: Vec<String> = school.letters.iter().map(letter_words).collect();
-    format!(
-        "{link} Their teachers see how they did at school, never a drawing: {}. It is in the export, and goes when that happens.",
-        letters.join("; ")
     )
 }
 
@@ -442,20 +427,11 @@ fn LearnerRecord(data: DataPage, busy: bool, on_action: EventHandler<GuardianAct
                 for (i, form) in data.consent_forms.iter().enumerate() {
                     li { key: "f{i}", "{form_words(form)}" }
                 }
-                if let Some(program) = &data.program {
-                    li { class: "data-program", "{program_words(program)}" }
+                for (i, program) in data.programs.iter().enumerate() {
+                    li { key: "g{i}", class: "data-program", "{program_words(program)}" }
                 }
                 if data.practice.is_empty() {
-                    li {
-                        if data.school.is_some() {
-                            "Practice at home and drawings: none kept by Blue Eel. They stay on the tablet, unless a share includes them."
-                        } else {
-                            "Practice and drawings: none kept by Blue Eel. They stay on the tablet, unless a share includes them."
-                        }
-                    }
-                }
-                if let Some(school) = &data.school {
-                    li { class: "data-school", "{school_words(school)}" }
+                    li { "Practice and drawings: none kept by Blue Eel. They stay on the tablet, unless a share includes them." }
                 }
                 for (i, kept) in data.practice.iter().enumerate() {
                     li { key: "p{i}", "{practice_words(kept, &data.grants)}" }

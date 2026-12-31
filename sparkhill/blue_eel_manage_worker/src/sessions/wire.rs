@@ -26,27 +26,23 @@ pub enum SessionAction {
     Start {
         learner: String,
         minutes: u16,
-        /// A teacher starts it, for a learner in one of their classes
-        /// (`crate::schools::practice`), instead of a guardian.
+        /// An educator starts it, for a learner shared with them
+        /// (`crate::sessions::educator`), instead of a guardian.
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-        school: bool,
-        /// The pictures the learner tapped, in order, when their teacher
-        /// turned picture codes on for the class.
-        #[serde(default, skip_serializing_if = "Vec::is_empty")]
-        pictures: Vec<String>,
+        educator: bool,
     },
     /// Is this adult's session with `learner` still running? Every
     /// later learner call asks the same question first.
     Check {
         learner: String,
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-        school: bool,
+        educator: bool,
     },
     /// The adult ended it early, or Blue Eel ended it on time.
     End {
         learner: String,
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-        school: bool,
+        educator: bool,
     },
     /// The learner finished a tracing during the session: kept only for
     /// the live grants on them that carry `progress` or `drawings`
@@ -54,11 +50,11 @@ pub enum SessionAction {
     /// [`LiveSession::shares`] says one does, and with the drawing only
     /// while [`LiveSession::drawings`] does. The answer is [`Kept`].
     Practice { learner: String, tracing: Tracing },
-    /// The learner finished a tracing during a teacher's session: one
-    /// more try on that letter or word for the class's progress. It has
-    /// no place for a drawing, and one sent anyway is refused, because a
-    /// school learner's drawings stay on the tablet (decision 0006 item
-    /// 10). The answer is [`Kept`].
+    /// The learner finished a tracing during an educator's session: one
+    /// more try on that letter or word kept by the educator's own
+    /// grant. It has no place for a drawing, and one sent anyway is
+    /// refused, because drawings made then stay on the tablet
+    /// (decision 0006 item 10). The answer is [`Kept`].
     Tried {
         learner: String,
         level: String,
@@ -68,30 +64,31 @@ pub enum SessionAction {
 }
 
 impl SessionAction {
-    /// Whether it is about a teacher's session, not a guardian's.
+    /// Whether it is about an educator's session, not a guardian's.
     #[must_use]
-    pub fn for_school(&self) -> bool {
+    pub fn by_educator(&self) -> bool {
         match self {
-            Self::Start { school, .. } | Self::Check { school, .. } | Self::End { school, .. } => {
-                *school
-            }
+            Self::Start { educator, .. }
+            | Self::Check { educator, .. }
+            | Self::End { educator, .. } => *educator,
             Self::Practice { .. } => false,
             Self::Tried { .. } => true,
         }
     }
 
-    /// Whether `body` is an action about a teacher's session.
+    /// Whether `body` is an action about an educator's session.
     #[must_use]
-    pub fn body_for_school(body: &str) -> bool {
-        serde_json::from_str::<Self>(body).is_ok_and(|a| a.for_school())
+    pub fn body_by_educator(body: &str) -> bool {
+        serde_json::from_str::<Self>(body).is_ok_and(|a| a.by_educator())
     }
 }
 
 /// The answer to [`SessionAction::Practice`] and [`SessionAction::Tried`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Kept {
-    /// How many grants kept it (1 for a class's progress): 0 when none carries it any more, and Blue
-    /// Eel stops sending for the rest of the session.
+    /// How many grants kept it (at most 1 for a try in an educator's session): 0 when none
+    /// carries it any more, and Blue Eel stops sending for the rest of the
+    /// session.
     pub kept: usize,
 }
 
@@ -121,12 +118,12 @@ pub struct LiveSession {
     pub ends_at: u64,
     /// Whether a live grant on the learner keeps their practice, so Blue
     /// Eel sends each finished tracing ([`SessionAction::Practice`]).
-    /// False while `LEARNER_SHARING` is off. True for a teacher's session:
-    /// Blue Eel sends [`SessionAction::Tried`] for the class's progress.
+    /// False while `LEARNER_SHARING` is off. True for an educator's
+    /// session: Blue Eel sends [`SessionAction::Tried`] for their own grant.
     #[serde(default)]
     pub shares: bool,
     /// Whether one of those grants carries `drawings`: only then does Blue
-    /// Eel send the drawing with a tracing. Always false for a teacher's
+    /// Eel send the drawing with a tracing. Always false for an educator's
     /// session, whose drawings stay on the tablet.
     #[serde(default)]
     pub drawings: bool,

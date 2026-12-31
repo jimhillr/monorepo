@@ -11,10 +11,10 @@ in before cleanup or chores work." He approved this order the same day.
 
 Jim (2026-12-20): "Lets not put a hard block on lawyers but rather put
 things behind feature flags that experts can enable." Learner sharing
-(rights phase 3) and schools stay behind per-user flags that Blue Eel's
-experts can turn on. The lawyer review
+(rights phase 3), with an educator's students, stays behind a per-user flag
+that Blue Eel's experts can turn on. The lawyer review
 ([HUM-EQXE](../../issues/human/review-blue-eel-guardian-consent-with-a-lawyer.md))
-informs when they go on for everyone.
+informs when it goes on for everyone.
 
 1. Expert: the [expert feedback](#expert-feedback) build-out, one at a time,
    because each one changes the API Worker (Jim, 2026-12-22: the Bevy

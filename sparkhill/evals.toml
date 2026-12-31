@@ -60,23 +60,23 @@ requirement = "SPRK-008"
 stages = ["ci"]
 kind = "playwright"
 grep = "@eval:educator-journey"
-description = "Decision 0008 items 6 and 12, against the real API Worker: a teacher makes an account from the landing page, picks I teach, sets up their class, makes a program, gets its practice link with no name in it, and tries it in a new tab, before any family is linked."
+description = "Decision 0008 items 6 and 12, against the real API Worker: a teacher makes an account from the landing page, picks I teach, sets up their page, makes a program, gets its practice link with no name in it, and tries it in a new tab, before any family is linked."
 
 [[eval]]
-id = "school-journey"
+id = "student-journey"
 requirement = "SPRK-034"
 stages = ["ci"]
 kind = "playwright"
-grep = "@eval:school-journey"
-description = "Rights phase 6, against the real API Worker: a teacher with the school_accounts flag agrees to the school's terms, adds a school, a class and two learners, prints the list that goes home and makes a claim code; a guardian claims their child with it on /join; a second teacher joins with a code and leaves; deleting a school year deletes its class and no other year's; and ending the school deletes the unclaimed learner and leaves the claimed one with their guardian."
+grep = "@eval:student-journey"
+description = "Decision 0006 item 10, against the real API Worker: an educator invites a family; a parent opens the invitation, makes an account and their child's profile, and shares the child with that educator; the educator uploads the signed form and only then teaches the child, on a program made for that child; when the educator stops, the child stays with their parent."
 
 [[eval]]
-id = "class-practice"
+id = "student-practice"
 requirement = "SPRK-034"
 stages = ["ci"]
 kind = "playwright"
-grep = "@eval:class-practice"
-description = "Practice at school, against the real API Worker: a teacher sets a learner's program, turns picture codes on and hands the tablet to the class; the learner taps their picture and their three pictures, traces a letter, and only the count reaches the Worker, never the drawing or a nickname; the teacher signs in again, ends the session, and sees how the class is doing."
+grep = "@eval:student-practice"
+description = "Practice on an educator's tablet, against the real API Worker: a student two educators teach starts on this educator's own program, not the one the other set later; they trace a letter, and only the count reaches the educator, never the drawing or a nickname; the educator signs in again, sees how they did and ends the session."
 
 [[eval]]
 id = "program-fills-session"
@@ -84,7 +84,7 @@ requirement = "SPRK-008"
 stages = ["ci"]
 kind = "playwright"
 grep = "@eval:program-fills-session"
-description = "Decision 0002 item 7, against the real API Worker: a guardian who also teaches sets their learner's program on My class, and the session form starts from its letters and technique."
+description = "Decision 0002 item 7, against the real API Worker: a guardian who also teaches sets their learner's program on My students, and the session form starts from its letters and technique."
 
 [[eval]]
 id = "expert-journey"
@@ -435,7 +435,7 @@ in the wrong place or the name box forgets Ada."""
 # SPRK-006: Nothing a learner types or draws leaves their device unless a
 # grown-up shares it. What does leave is checked with its own requirement:
 # `session-progress` and `sharing-sends-no-name` (SPRK-017) and
-# `class-practice` (SPRK-034).
+# `student-practice` (SPRK-034).
 
 [[eval]]
 id = "no-request-leaves-the-site"
@@ -473,7 +473,7 @@ requirement = "SPRK-006"
 stages = ["ci"]
 kind = "cargo"
 filter = "practice_goes_only_with_a_token_to_a_learner_shared_with_someone"
-description = "A finished tracing is sent only in a session whose learner has a live share or a class, and only while this page load has the grown-up's sign-in: never signed out, never after a reload."
+description = "A finished tracing is sent only in a session whose learner has a live share, and only while this page load has the grown-up's sign-in: never signed out, never after a reload."
 
 [[eval]]
 id = "practice-sends-no-drawing-unless-shared"
@@ -505,7 +505,7 @@ requirement = "SPRK-006"
 stages = ["ci"]
 kind = "playwright"
 grep = "@eval:delete-clears-the-tablet"
-description = "Deleting a learner on Data, the account that only looks after them, or a class's learner nobody claimed (Take out or End on My class, or the account of the school's only teacher) also removes their progress, place, modes and last session's choices from the browser in use and keeps everyone else's; Clear from this tablet does it without deleting the learner (SPK-T17)."
+description = "Deleting a learner on Data, or the account that only looks after them, also removes their progress, place, modes and last session's choices from the browser in use and keeps everyone else's; Clear from this tablet does it without deleting the learner (SPK-T17)."
 
 [[eval]]
 id = "connects-only-to-itself-live"
@@ -1252,7 +1252,7 @@ description = "The live llms.txt answers 200 with Blue Eel's summary."
 # (PERF-106) and a stand-in tenant that signs in made-up accounts, so the
 # real token check runs. Each step lasts 10 seconds. The routes that read
 # little hold 1, 20 and 50 requests a second; `/api/me` holds 1 and 20, and
-# the pages with one step 20. The notes, programs and schools pages, which
+# the pages with one step 20. The notes and programs pages, which
 # read the most, hold 1 and 5: the whole Worker gets about 50 calls a day
 # (docs/cost.toml), and in the sandbox (2026-12-23) they queue at 20 a
 # second. Budgets are from that run, with room for a shared runner.
@@ -1524,22 +1524,7 @@ duration = "10s"
 p95_ms = 100
 p99_ms = 300
 warn_until = "2026-12-30"
-description = "A teacher's 10 programs and the 25 learners in their class."
-
-[[eval]]
-id = "api-schools-under-load"
-requirement = "SPRK-034"
-stages = ["ci"]
-kind = "load"
-worker = "blue_eel_manage_worker"
-path = "/api/schools"
-header = "Authorization: Bearer ${PERF_TOKEN_EDUCATOR}"
-rate = [1, 20]
-duration = "10s"
-p95_ms = 100
-p99_ms = 300
-warn_until = "2026-12-30"
-description = "A teacher's school with a class of 25."
+description = "A teacher's 10 programs and the 25 learners shared with them."
 
 [[eval]]
 id = "api-join-refused-under-load"
@@ -1953,7 +1938,7 @@ requirement = "SPRK-029"
 stages = ["ci"]
 kind = "cargo"
 filter = "an_adults_copy_holds_everything_of_theirs_a_delete_takes"
-description = "The copy an adult saves holds everything of theirs a delete takes, a teacher's and an expert's too, and nothing of another adult or a class's learners."
+description = "The copy an adult saves holds everything of theirs a delete takes, a teacher's and an expert's too, and nothing of another adult or of the learners shared with them."
 
 [[eval]]
 id = "save-a-copy-first"
@@ -2178,280 +2163,141 @@ path = "/privacy"
 body_contains = "We ask your year of birth to check you are an adult but never keep it."
 description = "The live privacy page says the learner notice, before any script runs."
 
-# SPRK-034: A child added at school is kept only for their class, unless a
-# guardian claims them (blue_eel_manage_worker/src/schools
-# and blue_eel/src/components/schools). `school-journey`, `class-practice` and
-# `api-schools-under-load` are above, and SPRK-006's
+# SPRK-034: A child is an educator's student only as their parent's own
+# learner, shared by the parent (blue_eel_manage_worker/src/sessions/educator.rs,
+# programs.rs and grants.rs, and blue_eel/src/components/students.rs).
+# `student-journey` and `student-practice` are above, and SPRK-006's
 # `delete-clears-the-tablet` checks the tablet.
 
 [[eval]]
-id = "school-only-confirmed-teachers"
+id = "student-closed-says-so"
 requirement = "SPRK-034"
 stages = ["ci"]
 kind = "cargo"
-filter = "only_a_confirmed_teacher_with_a_verified_email_gets_in"
-description = "Schools open only to an adult who confirmed they teach, with a verified email."
+filter = "while_sharing_is_closed_the_page_says_so_and_programs_come_first"
+description = "While sharing is off for an educator, My students says inviting families isn't open yet, and their programs still work."
 
 [[eval]]
-id = "school-flag-off-shows-nothing"
+id = "student-invited-one-family-at-a-time"
 requirement = "SPRK-034"
 stages = ["ci"]
 kind = "cargo"
-filter = "nothing_shows_and_nothing_is_asked_while_schools_are_off"
-description = "While the school_accounts flag is off for a teacher, My class shows no schools and asks the Worker for none."
+filter = "an_educator_invites_one_family_with_a_link_shown_once"
+description = "An educator's only way to a learner is an invitation for one family, shown once, that never asks for drawings."
 
 [[eval]]
-id = "school-terms-before-the-school"
+id = "student-own-program-for-each-educator"
 requirement = "SPRK-034"
 stages = ["ci"]
 kind = "cargo"
-filter = "a_first_school_is_added_only_once_its_terms_are_agreed"
-description = "The terms and the list for families show before the school is added, and the button waits for the agreement."
+filter = "each_educators_program_for_a_learner_is_their_own"
+description = "Two educators and the family each set a program for one learner, none changes another's, and one goes when its share ends."
 
 [[eval]]
-id = "school-terms-as-shown"
+id = "student-guardian-picks-the-program"
 requirement = "SPRK-034"
 stages = ["ci"]
 kind = "cargo"
-filter = "the_notice_must_be_the_one_shown_and_names_and_days_are_checked"
-description = "The Worker refuses a school agreed under a notice other than the one it serves."
+filter = "a_guardian_picks_between_their_program_and_each_educators"
+description = "A guardian starting a session picks between the family's program and each educator's, by their email."
 
 [[eval]]
-id = "school-changed-notice-stops-learners"
+id = "student-program-made-for-them"
 requirement = "SPRK-034"
 stages = ["ci"]
 kind = "cargo"
-filter = "a_changed_notice_stops_new_learners_until_agreed_again"
-description = "After the school notice changes, no learner is added until the teacher agrees again."
+filter = "a_student_gets_a_program_made_for_them_alone"
+description = "A program made in a student's card is set for that student at once."
 
 [[eval]]
-id = "school-changed-notice-stops-practice"
+id = "student-waits-for-the-form"
 requirement = "SPRK-034"
 stages = ["ci"]
 kind = "cargo"
-filter = "nothing_is_kept_until_the_school_agrees_to_the_notice_that_names_it"
-description = "After the school notice changes, no session starts and no try is kept until the teacher agrees again."
+filter = "nothing_starts_before_the_signed_form_or_after_the_share"
+description = "No practice with an educator starts before the signed form is in, or once the share is over."
 
 [[eval]]
-id = "school-list-for-families"
+id = "student-guardian-sees-what-the-educator-saw"
 requirement = "SPRK-034"
 stages = ["ci"]
 kind = "cargo"
-filter = "the_school_notice_says_what_is_shared_and_what_never_is"
-description = "The list sent home names the tries and passes kept, that a teacher deletes them on no set day, and that drawings never leave."
+filter = "an_educator_starts_a_session_and_the_guardian_sees_what_they_saw"
+description = "A try in an educator's session reaches them as a letter, tries and passes, and the guardian sees the same and each time the educator looked."
 
 [[eval]]
-id = "school-list-copies-whole"
-requirement = "SPRK-034"
-stages = ["ci"]
-kind = "cargo"
-filter = "the_list_to_send_home_copies_every_item_as_text"
-description = "Copying the list for families copies every item."
-
-[[eval]]
-id = "school-list-on-the-privacy-page"
-requirement = "SPRK-034"
-stages = ["ci"]
-kind = "cargo"
-filter = "the_page_says_what_a_school_keeps_as_the_list_sent_home_does"
-description = "The privacy page says every item of the list sent home."
-
-[[eval]]
-id = "school-learner-is-a-nickname-in-a-class"
-requirement = "SPRK-034"
-stages = ["ci"]
-kind = "cargo"
-filter = "a_teacher_adds_a_school_a_class_and_a_learner"
-description = "A class shows its school year, and the history holds no name of a school, class or learner."
-
-[[eval]]
-id = "school-other-teachers-see-nothing"
-requirement = "SPRK-034"
-stages = ["ci"]
-kind = "cargo"
-filter = "another_teacher_sees_and_changes_nothing"
-description = "A teacher of another school sees none of it, and every action on it answers 404."
-
-[[eval]]
-id = "school-only-its-codes-join"
-requirement = "SPRK-034"
-stages = ["ci"]
-kind = "cargo"
-filter = "only_the_schools_teachers_invite_and_only_its_codes_join"
-description = "Only the school's teachers invite another; a guardian's claim code makes no teacher, and a teacher's invitation makes no guardian."
-
-[[eval]]
-id = "school-session-keeps-the-count"
-requirement = "SPRK-034"
-stages = ["ci"]
-kind = "cargo"
-filter = "a_teacher_starts_a_session_and_sees_how_the_learner_did"
-description = "A try in a teacher's session reaches the class's progress as a letter, tries and passes."
-
-[[eval]]
-id = "school-session-over-keeps-nothing"
+id = "student-session-over-keeps-nothing"
 requirement = "SPRK-034"
 stages = ["ci"]
 kind = "cargo"
 filter = "the_session_ends_on_time_or_early_and_then_keeps_nothing"
-description = "Once the session's time is up or the teacher ends it, no try is kept."
+description = "Once the session's time is up or the educator ends it, no try is kept."
 
 [[eval]]
-id = "school-never-a-drawing"
+id = "student-never-a-drawing"
 requirement = "SPRK-034"
 stages = ["ci"]
 kind = "cargo"
 filter = "a_drawing_is_refused_and_so_is_anything_but_a_letter_or_word"
-description = "The Worker refuses a drawing sent from a session at school, and anything that is no letter or word."
+description = "The Worker refuses a drawing sent from an educator's session, and anything that is no letter or word."
 
 [[eval]]
-id = "school-home-practice-stays-home"
+id = "student-session-not-a-guardians"
 requirement = "SPRK-034"
 stages = ["ci"]
 kind = "cargo"
-filter = "a_guardians_session_and_a_teachers_never_stand_for_each_other"
-description = "A session a guardian starts at home adds nothing to the class's progress."
+filter = "a_guardians_session_and_an_educators_never_stand_for_each_other"
+description = "An educator's session never works as a guardian's, nor a guardian's as an educator's."
 
 [[eval]]
-id = "school-picture-codes"
+id = "student-only-their-educator-starts"
 requirement = "SPRK-034"
 stages = ["ci"]
 kind = "cargo"
-filter = "with_picture_codes_on_only_the_learners_own_three_pictures_start"
-description = "With picture codes on, only a learner's own three pictures, in order, start their session."
+filter = "only_an_educator_the_learner_is_shared_with_starts_with_sharing_on"
+description = "Only an educator the learner is shared with for sessions starts their practice, and only while sharing is on."
 
 [[eval]]
-id = "school-guardian-claims"
-requirement = "SPRK-034"
-stages = ["ci"]
-kind = "cargo"
-filter = "a_guardian_claims_a_school_learner_with_a_code"
-description = "A guardian claims their child with the teacher's code, which works once and says nothing about the child before they sign in."
-
-[[eval]]
-id = "school-one-claim-at-once"
-requirement = "SPRK-034"
-stages = ["ci"]
-kind = "cargo"
-filter = "two_claim_codes_used_at_once_add_one_guardian"
-description = "Two claim codes used at the same moment add one guardian."
-
-[[eval]]
-id = "school-claimed-guardian-sees-it"
-requirement = "SPRK-034"
-stages = ["ci"]
-kind = "cargo"
-filter = "a_claimed_learners_guardian_sees_the_progress_and_who_opened_it"
-description = "The guardian's Data page shows the class's progress and each time a teacher opened it."
-
-[[eval]]
-id = "school-pause-holds-at-school"
+id = "student-pause-holds"
 requirement = "SPRK-034"
 stages = ["ci"]
 kind = "cargo"
 filter = "a_paused_learner_starts_nothing"
-description = "A guardian's pause stops practice at school too."
+description = "A guardian's pause stops practice with an educator too."
 
 [[eval]]
-id = "school-take-out-deletes"
+id = "student-stop-keeps-them"
 requirement = "SPRK-034"
 stages = ["ci"]
 kind = "cargo"
-filter = "removing_a_learner_deletes_them_unless_a_guardian_claimed_them"
-description = "Taking a learner out deletes them at once, but one a guardian claimed stays with every right."
+filter = "stopping_ends_the_share_and_keeps_them_with_their_family"
+description = "Stopping asks first, ends the share and says the learner stays with their family and that the tablet keeps its copy."
 
 [[eval]]
-id = "school-class-delete"
+id = "student-restore-deletes-again"
 requirement = "SPRK-034"
 stages = ["ci"]
 kind = "cargo"
-filter = "deleting_a_class_deletes_its_unclaimed_learners_and_no_other_class"
-description = "Deleting a class deletes its unclaimed learners at once, leaves a claimed one with their guardian and leaves another year's class alone."
+filter = "a_restore_replays_removed_programs_cleared_learners_and_deleted_accounts"
+description = "After a database restore, the replay takes ended shares' programs away again."
 
 [[eval]]
-id = "school-year-button"
+id = "student-school-data-gone"
 requirement = "SPRK-034"
 stages = ["ci"]
 kind = "cargo"
-filter = "a_school_year_is_deleted_class_by_class_after_asking"
-description = "One button deletes every class of a school year, after saying how many learners go and how many stay, and clears the deleted ones from the tablet."
+filter = "the_migration_deletes_what_schools_kept_and_no_guardians_learner"
+description = "The migration that ends schools deletes what they kept and no learner a guardian has."
 
 [[eval]]
-id = "school-no-end-date"
-requirement = "SPRK-034"
-stages = ["ci"]
-kind = "cargo"
-filter = "no_class_ends_by_itself"
-description = "Years later the daily sweep has deleted no class and no learner in one."
-
-[[eval]]
-id = "school-end-deletes"
-requirement = "SPRK-034"
-stages = ["ci"]
-kind = "cargo"
-filter = "ending_the_school_or_the_teachers_account_ends_every_link"
-description = "Ending the school, or its only teacher deleting their account, leaves no school, class or unclaimed learner."
-
-[[eval]]
-id = "school-goes-on-with-another-teacher"
-requirement = "SPRK-034"
-stages = ["ci"]
-kind = "cargo"
-filter = "a_teacher_deleting_their_account_leaves_the_school_to_the_others"
-description = "A school with another teacher keeps its classes and learners when one deletes their account."
-
-[[eval]]
-id = "school-undo-brings-no-learner-back"
-requirement = "SPRK-034"
-stages = ["ci"]
-kind = "cargo"
-filter = "closing_deletes_what_is_a_childs_and_hides_what_is_the_adults"
-description = "Deleting an account deletes the learners of a school only that teacher ran for good, not for the 90 days."
-
-[[eval]]
-id = "school-tablet-clears-only-the-deleted"
-requirement = "SPRK-034"
-stages = ["ci"]
-kind = "cargo"
-filter = "only_learners_no_guardian_claimed_are_deleted"
-description = "Blue Eel clears from the tablet only the learners the Worker deletes, never a claimed one."
-
-[[eval]]
-id = "school-progress-goes-with-the-link"
-requirement = "SPRK-034"
-stages = ["ci"]
-kind = "cargo"
-filter = "the_progress_goes_with_the_link_even_for_a_claimed_learner"
-description = "However the school's link ends, the class's progress goes with it, a claimed learner's too."
-
-[[eval]]
-id = "school-restore-deletes-again"
-requirement = "SPRK-034"
-stages = ["ci"]
-kind = "cargo"
-filter = "a_restore_deletes_ended_links_and_their_progress_again"
-description = "After a database restore, the replay deletes ended schools, classes and their progress again."
-
-[[eval]]
-id = "school-api-live-refuses-strangers"
-requirement = "SPRK-034"
-stages = ["cd"]
-kind = "http"
-deploy = "blue_eel_manage_worker"
-path = "/api/schools"
-status = 401
-body_contains = "sign in first"
-description = "The live Worker answers nobody about schools without a sign-in. The request changes nothing."
-
-[[eval]]
-id = "school-list-live"
+id = "student-on-the-privacy-page-live"
 requirement = "SPRK-034"
 stages = ["cd"]
 kind = "http"
 deploy = "blue_eel_manage_worker"
 path = "/privacy"
-body_contains = "Until a teacher at the school deletes the school year, takes your child out of the class or ends the school"
-description = "The live privacy page tells a family when a school learner is deleted, before any script runs."
+body_contains = "each teacher sees only what you share with them"
+description = "The live privacy page tells a family what a teacher's invitation asks for, before any script runs."
 
 # SPRK-036: A grown-up can make an account and sign in (sign-in-asks-auth0-in-full
 # and sign-in-reaches-the-login-page are above).

@@ -1,18 +1,14 @@
-//! My class, an educator's home (sparkhill decision 0008 items 6 and 9).
-//! A newcomer gets **Set up your class**: about you (the adult question,
+//! My students, an educator's home (sparkhill decision 0008 items 6 and 9).
+//! A newcomer gets **Set up your page**: about you (the adult question,
 //! answered as someone who teaches), then **Make a program**, which they
 //! can **Try it here** and **Share it as a link** at once, before any
-//! family is linked. Afterwards the page lists their programs, the
-//! learners whose program they may set (their own, and those a guardian
-//! shared with them for programs, decision 0006 item 10), and, below,
-//! their invitation to hand to a family with the shares waiting for a
-//! signed consent form (`experts/learners/held.rs`). An educator with the
-//! `school_accounts` flag also has their schools there
-//! (`components/schools.rs`).
+//! family is linked. Once a family shares a learner, **Your students**
+//! comes first (`components/students.rs`): each one with their own program
+//! and practice. Below are the programs.
 //!
-//! [`ClassPanel`] and [`AboutYou`] only render what they are given, so the
-//! SSR tests check them natively; [`MyClass`] loads both pages and sends
-//! what the educator does.
+//! [`Programs`] and [`AboutYou`] only render what they are given, so the
+//! SSR tests check them natively; [`MyStudents`] loads everything and sends
+//! what the educator does. An answer shows beside what was pressed.
 
 #[cfg(test)]
 mod flow_tests;
@@ -20,19 +16,19 @@ mod program_form;
 #[cfg(test)]
 mod tests;
 
+use crate::SettingsSaved;
 use crate::components::age::{BirthYear, TurnedAway, use_age};
-use crate::components::learner_session::Picture;
+use crate::components::learner_session::SessionState;
 use crate::components::my_learners::NoticeList;
 use crate::components::new_notice::NewNotice;
-use crate::components::schools::MySchools;
-use crate::experts::learners::held::HeldGrants;
-use crate::grants::wire::Kind;
+use crate::components::students::{Ask, Begin, Desk, Refused, Said, YourStudents};
+use crate::grants;
+use crate::grants::wire::{GrantsPage, Kind};
 use crate::guardian_mode::wire::{GUARDIAN_PATH, GuardianAction, GuardianPage, NoticeItem, Role};
 use crate::guardian_mode::{self};
-use crate::learner_session::{Answer, call_path_js};
-use crate::programs::wire::{
-    MAX_PROGRAMS, Program, ProgramLearner, ProgramsAction, ProgramsPage, Via,
-};
+use crate::learner_session::{Answer, call_path_js, educator_start_action};
+use crate::pages::start_session::{Start, begin, program_of};
+use crate::programs::wire::{MAX_PROGRAMS, Program, ProgramsAction, ProgramsPage};
 use crate::programs::{self, practice_path};
 use dioxus::document::eval;
 use dioxus::prelude::*;
@@ -64,15 +60,73 @@ pub fn copy_js(text: &str) -> String {
     crate::device::call("clipboard.copy", text)
 }
 
-/// My class for the adult with `token`.
+/// Everything My students shows, as last read.
+#[derive(Clone, Copy)]
+struct Shelf {
+    programs: Signal<Option<Result<ProgramsPage, String>>>,
+    grants: Signal<Option<Result<GrantsPage, String>>>,
+}
+
+impl Shelf {
+    /// Reads both for the educator with `token`, at once.
+    fn read(self, token: &str) {
+        let Shelf {
+            mut programs,
+            mut grants,
+        } = self;
+        let (one, two) = (token.to_owned(), token.to_owned());
+        spawn(async move { programs.set(Some(programs::send(&one, None).await)) });
+        spawn(async move { grants.set(Some(grants::send(&two, None).await)) });
+    }
+}
+
+/// Where an answer about the programs shows.
+const PROGRAMS: &str = "programs";
+
+/// The learner `action` is about, if it is about one.
+fn learner_of(action: &ProgramsAction) -> Option<&String> {
+    match action {
+        ProgramsAction::Assign { learner, .. } => Some(learner),
+        ProgramsAction::Make { learner, .. } => learner.as_ref(),
+        _ => None,
+    }
+}
+
+/// What `learner`'s card says once their program changed, from the `page`
+/// read after it.
+fn practices(page: &ProgramsPage, learner: &str) -> String {
+    page.learners
+        .iter()
+        .find(|l| l.id == learner)
+        .map(|l| {
+            let program = l
+                .program
+                .as_ref()
+                .map_or("Blue Eel's usual course", |p| p.name.as_str());
+            format!("{} practices {program} with you now.", l.nickname)
+        })
+        .unwrap_or_default()
+}
+
+/// My students for the adult with `token`.
 #[component]
-pub fn MyClass(token: String) -> Element {
+pub fn MyStudents(token: String) -> Element {
     let mut adult = use_signal(|| None::<Result<GuardianPage, String>>);
-    let mut page = use_signal(|| None::<Result<ProgramsPage, String>>);
     let mut error = use_signal(|| None::<String>);
+    let mut said = use_signal(|| None::<Said>);
     let mut busy = use_signal(|| false);
     let mut origin = use_signal(String::new);
-    let grants_on = use_signal(|| false);
+    let shelf = Shelf {
+        programs: use_signal(|| None),
+        grants: use_signal(|| None),
+    };
+    let state = try_use_context::<SessionState>();
+    let saves = try_use_context::<SettingsSaved>().map(|s| s.0);
+    // Only inside the router: the app always has one, a test may not.
+    let nav = try_use_context::<dioxus::router::RouterContext>().map(|_| navigator());
+    let mut tell = move |at: String, words: String, failed: bool| {
+        said.set(Some(Said { at, words, failed }));
+    };
     let loading = token.clone();
     use_future(move || {
         let token = loading.clone();
@@ -85,7 +139,7 @@ pub fn MyClass(token: String) -> Element {
             );
             let first = send_adult(&token, None).await;
             if first.as_ref().is_ok_and(teaches) {
-                page.set(Some(programs::send(&token, None).await));
+                shelf.read(&token);
             }
             adult.set(Some(first));
         }
@@ -99,7 +153,7 @@ pub fn MyClass(token: String) -> Element {
             match send_adult(&token, Some(&action)).await {
                 Ok(next) => {
                     if teaches(&next) {
-                        page.set(Some(programs::send(&token, None).await));
+                        shelf.read(&token);
                     }
                     adult.set(Some(Ok(next)));
                 }
@@ -109,46 +163,95 @@ pub fn MyClass(token: String) -> Element {
         });
     });
     let acting = token.clone();
-    let on_action = EventHandler::new(move |action: ProgramsAction| {
+    let on_program = EventHandler::new(move |action: ProgramsAction| {
         let token = acting.clone();
+        let mut programs = shelf.programs;
         spawn(async move {
             busy.set(true);
-            error.set(None);
+            said.set(None);
+            let learner = learner_of(&action).cloned();
             match programs::send(&token, Some(&action)).await {
-                Ok(next) => page.set(Some(Ok(next))),
-                Err(words) => error.set(Some(words)),
+                Ok(next) => {
+                    if let Some(learner) = learner {
+                        let words = practices(&next, &learner);
+                        tell(learner, words, false);
+                    }
+                    programs.set(Some(Ok(next)));
+                }
+                Err(words) => tell(learner.unwrap_or_else(|| PROGRAMS.to_owned()), words, true),
             }
             busy.set(false);
         });
     });
-    // A learner added or removed at school changes the class's list.
-    let rereading = token.clone();
-    let on_school_changed = move |()| {
-        let token = rereading.clone();
+    let sharing = token.clone();
+    let on_grant = EventHandler::new(move |ask: Ask| {
+        let token = sharing.clone();
+        let mut grants = shelf.grants;
         spawn(async move {
-            if let Ok(next) = programs::send(&token, None).await {
-                page.set(Some(Ok(next)));
+            busy.set(true);
+            said.set(None);
+            match grants::send(&token, Some(&ask.action)).await {
+                Ok(next) => {
+                    grants.set(Some(Ok(next)));
+                    // Who they may set a program for changed with it. What
+                    // can't be read stays as it was.
+                    let mut programs = shelf.programs;
+                    if let Ok(next) = programs::send(&token, None).await {
+                        programs.set(Some(Ok(next)));
+                    }
+                    tell(ask.done_at, ask.done, false);
+                }
+                Err(words) => tell(ask.refused_at, words, true),
             }
+            busy.set(false);
         });
-    };
-    let on_copy = EventHandler::new(move |link: String| {
+    });
+    let on_copy = EventHandler::new(move |(at, text): (String, String)| {
         spawn(async move {
-            let copied = eval(&copy_js(&link))
+            let copied = eval(&copy_js(&text))
                 .join::<String>()
                 .await
-                .unwrap_or_default();
-            if copied != "yes" {
-                error.set(Some(
-                    "Blue Eel couldn't copy it here. Select the link and copy it yourself.".into(),
-                ));
+                .is_ok_and(|answer| answer == "yes");
+            let words = if copied {
+                "Copied."
+            } else {
+                "Blue Eel couldn't copy it here. Select the link and copy it yourself."
+            };
+            tell(at, words.to_owned(), !copied);
+        });
+    });
+    let starting = token.clone();
+    let on_start = EventHandler::new(move |asked: Begin| {
+        let token = starting.clone();
+        let Some(state) = state else { return };
+        let program = match &*shelf.programs.peek() {
+            Some(Ok(page)) => program_of(&asked.learner.id, &page.learners),
+            _ => None,
+        };
+        spawn(async move {
+            busy.set(true);
+            said.set(None);
+            let at = asked.learner.id.clone();
+            let action = educator_start_action(&at, asked.minutes);
+            let start = Start::by_educator(program.as_ref(), asked.minutes);
+            match begin(token, asked.learner, &action, start, state, saves).await {
+                Ok(route) => {
+                    if let Some(nav) = nav {
+                        nav.push(route);
+                    }
+                }
+                Err(words) => tell(at, words, true),
             }
+            busy.set(false);
         });
     });
     let loaded_adult = adult.read().clone();
-    let loaded = page.read().clone();
+    let programs = shelf.programs.read().clone();
+    let grants = shelf.grants.read().clone();
     rsx! {
+        document::Link { rel: "stylesheet", href: crate::experts::EXPERTS_CSS }
         match loaded_adult {
-            None => rsx! { p { class: "eel-note", role: "status", "Reading your class…" } },
+            None => rsx! { p { class: "eel-note", role: "status", "Reading your students…" } },
             Some(Err(words)) => rsx! { p { class: "eel-failed", role: "alert", "{words}" } },
             Some(Ok(adult_page)) if !teaches(&adult_page) => rsx! {
                 AboutYou {
@@ -173,32 +276,56 @@ pub fn MyClass(token: String) -> Element {
                         on_action: on_adult,
                     }
                 }
-                match loaded {
-                    None => rsx! { p { class: "eel-note", role: "status", "Reading your programs…" } },
-                    Some(Err(words)) => rsx! { p { class: "eel-failed", role: "alert", "{words}" } },
-                    Some(Ok(page)) => rsx! {
-                        ClassPanel { page, origin: origin(), busy: busy(), error: error(), on_action, on_copy }
-                    },
-                }
-                MySchools { token: token.clone(), on_changed: on_school_changed }
-                section { class: "class-families eel-stack", "aria-labelledby": "families-title",
-                    h2 { id: "families-title", class: "eel-title eel-title-3", "Families who share with you" }
-                    p { class: "eel-note",
-                        "To see a learner's progress and set their program, their guardian approves your invitation for that learner and signs a consent form you upload."
-                    }
-                    HeldGrants { token: token.clone(), on: grants_on, kind: Kind::Educator }
-                    if !grants_on() {
-                        p { class: "class-invite-later eel-note",
-                            "Inviting families isn't open yet. Your programs already work as practice links."
+                match (programs, grants) {
+                    // Both at once, so nothing on the page moves.
+                    (None, _) | (_, None) => rsx! { p { class: "eel-note", role: "status", "Reading your students…" } },
+                    (Some(Err(words)), _) => rsx! { p { class: "eel-failed", role: "alert", "{words}" } },
+                    (Some(Ok(page)), Some(grants)) => rsx! {
+                        StudentsPanel {
+                            origin: origin(),
+                            grants,
+                            desk: Desk {
+                                busy: busy(),
+                                said: said(),
+                                programs: page,
+                                on_program,
+                                on_grant,
+                                on_start,
+                            },
+                            on_copy,
                         }
-                    }
+                    },
                 }
             },
         }
     }
 }
 
-/// Set up your class, step 1: the neutral adult question, answered as
+/// Your students first, then the programs; the other way round while there
+/// is nobody to teach.
+#[component]
+pub fn StudentsPanel(
+    origin: String,
+    grants: Result<GrantsPage, String>,
+    desk: Desk,
+    on_copy: EventHandler<(String, String)>,
+) -> Element {
+    let held = grants
+        .as_ref()
+        .is_ok_and(|g| g.held.iter().any(|h| h.kind == Kind::Educator));
+    let first = held || !desk.programs.learners.is_empty();
+    rsx! {
+        if first {
+            YourStudents { grants: grants.clone(), desk: desk.clone() }
+        }
+        Programs { origin, first_run: !first && desk.programs.programs.is_empty(), desk: desk.clone(), on_copy }
+        if !first {
+            YourStudents { grants, desk }
+        }
+    }
+}
+
+/// Set up your page, step 1: the neutral adult question, answered as
 /// someone who teaches, with what Blue Eel keeps, sent together. A
 /// guardian (`confirmed`) isn't asked the year again.
 #[component]
@@ -217,10 +344,10 @@ pub fn AboutYou(
         return rsx! { TurnedAway {} };
     }
     rsx! {
-        section { class: "set-up-class eel-stack eel-gap-12", "aria-labelledby": "set-up-class-title",
-            h2 { id: "set-up-class-title", class: "eel-title eel-title-2", "Set up your class" }
+        section { class: "set-up-page eel-stack eel-gap-12", "aria-labelledby": "set-up-page-title",
+            h2 { id: "set-up-page-title", class: "eel-title eel-title-2", "Set up your page" }
             p { class: "eel-note",
-                "About you first, then make a program your class can practice at once. Nobody's learner is shared with you until their guardian says so."
+                "About you first, then make a program your students can practice at once. Nobody's learner is shared with you until their guardian says so."
             }
             form {
                 class: "eel-stack eel-gap-12",
@@ -260,34 +387,34 @@ pub fn AboutYou(
     }
 }
 
-/// The programs and the class for `page`. `origin` is Blue Eel's own,
-/// for the practice links; `error` the last action's refusal.
+/// The educator's programs. `origin` is Blue Eel's own, for the practice
+/// links. `first_run` is for a newcomer with nobody to teach yet.
 #[component]
-pub fn ClassPanel(
-    page: ProgramsPage,
+fn Programs(
     origin: String,
-    busy: bool,
-    error: Option<String>,
-    on_action: EventHandler<ProgramsAction>,
-    on_copy: EventHandler<String>,
+    first_run: bool,
+    desk: Desk,
+    on_copy: EventHandler<(String, String)>,
 ) -> Element {
+    let page = desk.programs.clone();
+    let busy = desk.busy;
+    let on_action = desk.on_program;
     let mut editing = use_signal(|| None::<Program>);
-    let first_run = page.programs.is_empty();
-    let mine: Vec<Program> = page.programs.clone();
+    let count = page.programs.len();
     rsx! {
-        section { class: "class-programs eel-stack eel-gap-12", "aria-labelledby": "programs-title",
+        section { class: "educator-programs eel-stack eel-gap-12", "aria-labelledby": "programs-title",
             if first_run {
-                h2 { id: "programs-title", class: "eel-title eel-title-2", "Set up your class" }
+                h2 { id: "programs-title", class: "eel-title eel-title-2", "Set up your page" }
                 p { class: "set-up-done eel-done", "Step 1 of 3, about you: done." }
-                p { class: "eel-note",
-                    "A program is the letters and words your class practices, and how. Make one, try it here, then share it as a link: anyone who opens it practices those letters on their own device, with no account."
-                }
             } else {
                 h2 { id: "programs-title", class: "eel-title eel-title-2", "Your programs" }
             }
-            if let Some(words) = error {
-                p { role: "alert", class: "eel-failed", "{words}" }
+            if count == 0 {
+                p { class: "eel-note",
+                    "A program is the letters and words your students practice, and how. Make one, try it here, then share it as a link: anyone who opens it practices those letters on their own device, with no account."
+                }
             }
+            Refused { at: PROGRAMS, said: desk.said.clone() }
             for program in page.programs.clone() {
                 if editing().is_some_and(|e| e.id == program.id) {
                     ProgramForm {
@@ -304,38 +431,37 @@ pub fn ClassPanel(
                         program: program.clone(),
                         origin: origin.clone(),
                         on_action,
-                        on_copy,
+                        on_copy: move |link| on_copy.call((PROGRAMS.to_owned(), link)),
                         on_edit: move |p| editing.set(Some(p)),
                     }
                 }
             }
-            if mine.len() >= MAX_PROGRAMS {
+            if count >= MAX_PROGRAMS {
                 p { class: "eel-note", "You keep {MAX_PROGRAMS} programs, the most there is room for. Remove one to make another." }
+            } else if count == 0 {
+                ProgramForm {
+                    title: if first_run { "Step 2 of 3: Make a program".to_owned() } else { "Make a program".to_owned() },
+                    editing: None,
+                    busy,
+                    on_action,
+                    on_cancel: None,
+                }
             } else {
-            ProgramForm {
-                // A new key once a program is made empties the form.
-                key: "make-{mine.len()}",
-                title: if first_run { "Step 2 of 3: Make a program".to_owned() } else { "Make a program".to_owned() },
-                editing: None,
-                busy,
-                on_action,
-                on_cancel: None,
-            }
+                // A new key once a program is made empties and closes it.
+                details { key: "make-{count}", class: "make-program eel-card",
+                    summary { class: "eel-summary", "Make another program" }
+                    ProgramForm {
+                        title: "Make a program".to_owned(),
+                        editing: None,
+                        busy,
+                        on_action,
+                        on_cancel: None,
+                    }
+                }
             }
             if first_run {
                 h3 { class: "eel-step", "Step 3 of 3: Share it" }
                 p { class: "eel-note", "Once your program is made, its Share it as a link gives you the address to hand out." }
-            }
-        }
-        section { class: "class-learners eel-stack", "aria-labelledby": "class-title",
-            h2 { id: "class-title", class: "eel-title eel-title-3", "Your class" }
-            if page.learners.is_empty() {
-                p { class: "class-empty eel-note",
-                    "No learner is in your class yet. Make your invitation below and hand it to a family: once their guardian approves, the learner is here and you can set their program."
-                }
-            }
-            for learner in page.learners.clone() {
-                ClassLearner { key: "{learner.id}", learner, programs: mine.clone(), busy, on_action }
             }
         }
     }
@@ -399,61 +525,6 @@ fn ProgramCard(
                 button { r#type: "button", class: "eel-button",
                     onclick: move |_| on_copy.call(copied.clone()),
                     "Copy the link"
-                }
-            }
-        }
-    }
-}
-
-/// One learner whose program the adult may set, with the program they
-/// practice and a choice of the adult's own.
-#[component]
-fn ClassLearner(
-    learner: ProgramLearner,
-    programs: Vec<Program>,
-    busy: bool,
-    on_action: EventHandler<ProgramsAction>,
-) -> Element {
-    let how = match learner.via {
-        Via::Guardian => "Your learner",
-        Via::Grant => "Shared with you by their guardian",
-        Via::School => "In your class at school",
-    };
-    let current = learner.program.clone();
-    let now = current
-        .as_ref()
-        .map_or_else(|| "Blue Eel's usual course".to_owned(), |p| p.name.clone());
-    let chosen = current.as_ref().map(|p| p.id.clone()).unwrap_or_default();
-    let id = learner.id.clone();
-    // Another adult's program they practice stays listed so it reads true.
-    let theirs = current.filter(|p| !programs.iter().any(|m| m.id == p.id));
-    rsx! {
-        article { class: "class-learner eel-card",
-            div { class: "eel-with-picture",
-                Picture { name: learner.avatar.clone(), size: 32 }
-                h3 { class: "eel-heading eel-heading-2", "{learner.nickname}" }
-            }
-            p { class: "eel-note", "{how}. Practicing: {now}." }
-            label { class: "eel-field",
-                "Program for {learner.nickname}"
-                select {
-                    name: "learner-program",
-                    class: "eel-input",
-                    disabled: busy,
-                    onchange: move |e| {
-                        let value = e.value();
-                        on_action.call(ProgramsAction::Assign {
-                            learner: id.clone(),
-                            program: (!value.is_empty()).then_some(value),
-                        });
-                    },
-                    option { value: "", selected: chosen.is_empty(), "Blue Eel's usual course" }
-                    if let Some(other) = theirs {
-                        option { value: "{other.id}", selected: true, disabled: true, "{other.name} (set by someone else)" }
-                    }
-                    for program in programs {
-                        option { value: "{program.id}", selected: chosen == program.id, "{program.name}" }
-                    }
                 }
             }
         }

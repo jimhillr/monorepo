@@ -264,25 +264,19 @@ copy of the JSON checked against
 `../blue_eel_manage_worker/tests/guardians-wire.json`. It is reached only
 through the guardian sign-in, so it is off while `ON` is.
 
-### Schools
+### An educator's students
 
-`src/schools.rs` and `src/components/schools.rs` are **Your schools** on
-My class (sparkhill decision 0002 items 6 and 11, decision 0006 item 10,
-rights phase 6): an educator adds a school, its classes and learners,
-gives a family the code that claims their child (accepted on `/join`),
-prints or copies the list that goes home, and invites another teacher.
-`src/components/schools/class_practice.rs` hands the tablet to a class
-(`Phase::Picking`) and shows how the class is doing;
-`src/components/class_pictures.rs` is the class's screen, where a learner
-taps their picture, and their three pictures with picture codes on, and
-their session starts on their program. Finished tracings then go as counts
-(`learner_session::tried_action`), never drawings.
-The page asks `/v1/flags` first and shows only while the admin has the
-`school_accounts` flag on for them (`/flags`). Its copy of the JSON is
-held to the API Worker's by
-`../blue_eel_manage_worker/tests/schools-wire.json`, and
-`e2e/journey-school.spec.ts` runs it against the real Worker. The privacy
-page shows the same list, from `../docs/privacy/school-notice.toml`.
+`src/components/students.rs` is **Your students** on My students (sparkhill
+decision 0006 item 10): one card for each learner a guardian shared with
+the educator, with the educator's own program for them, how they are doing,
+and starting their timed practice on this tablet
+(`src/components/students/practice.rs`), whose finished tracings go as
+counts (`learner_session::tried_action`), never drawings. The educator
+invites one family at a time. There are no classes.
+Inviting opens with sharing (`LEARNER_SHARING`, or the `learner_sharing`
+flag of the educator and of the guardian); until then the API Worker
+answers 503 and the page says inviting families isn't open yet.
+`e2e/journey-students.spec.ts` runs it against the real Worker.
 
 ### The experts' pages
 
@@ -319,7 +313,7 @@ a learner session runs, and an expert's sign-in never unlocks one.
 The release fetches them as their own wasm file, only when an adult opens
 one of them (standards decision 0044 item 5, `src/experts/split.rs`), and
 does the same with what only a grown-up opens: My learners, Data,
-Sharing, My class, Your account, the session form, invitations, personas
+Sharing, My students, Your account, the session form, invitations, personas
 and the help desk's forms (`src/grown_ups.rs`). A first visit, about
 570 KB of JavaScript and wasm compressed, leaves both out (SPRK-013's limit is 600 KB); the grown-ups'
 file is about 470 KB and the experts' about 350 KB. Before you add

@@ -20,7 +20,7 @@ pub const ROLES: [(&str, &str, &str); 3] = [
     (
         "🍎",
         "Educators",
-        "Make a program of letters and words, hand it to a class, and see progress families share with you.",
+        "Make a program of letters and words, hand it to your students, and see progress families share with you.",
     ),
     (
         "✍️",

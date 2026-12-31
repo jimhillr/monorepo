@@ -54,10 +54,8 @@ fn the_data_page_shows_everything_kept_and_every_right() {
         "History (5)",
         "Another guardian joined as a second guardian.",
         "You started a learner session.",
-        "In a class at school since 2026-12-12, until their teacher takes them out, deletes the class or ends the school there.",
-        "Their teachers see how they did at school, never a drawing: a: 3 of 5 tries passed",
-        "Practice at home and drawings: none kept by Blue Eel.",
-        "Their teacher opened how this learner is doing in their class.",
+        "Practice and drawings: none kept by Blue Eel.",
+        "Their educator opened this learner's shared practice.",
         "Save a copy of Robin's data",
         "Pause Robin",
         "Correct the nickname or picture",
@@ -89,18 +87,23 @@ fn a_kept_consent_form_is_listed_never_shown() {
 #[test]
 fn a_learners_program_says_what_it_practices_and_who_set_it() {
     let mut data = rights().data;
+    // The wire file's two: the family's own, and an educator's for them.
+    let html = render(page(), Some(data.clone()));
+    assert!(html.contains("Program: At home (a), set by you"), "{html}");
+    assert!(html.contains("set by an educator on"), "{html}");
+    data.programs.clear();
     assert!(!render(page(), Some(data.clone())).contains("Program:"));
-    data.program = Some(crate::guardian_mode::wire::DataProgram {
-        name: "Class 2".into(),
+    data.programs = vec![crate::guardian_mode::wire::DataProgram {
+        name: "Week 2".into(),
         practice: vec!["b".into(), "d".into(), "bed".into()],
         technique: "Freeform".into(),
         set_by: "an educator".into(),
         set_at: 1_797_033_600,
-    });
+    }];
     let html = render(page(), Some(data));
     assert!(
         html.contains(
-            "Program: Class 2 (b, d, bed, with Freeform), set by an educator on 2026-12-12."
+            "Program: Week 2 (b, d, bed, with Freeform), set by an educator on 2026-12-12."
         ),
         "{html}"
     );
@@ -109,7 +112,6 @@ fn a_learners_program_says_what_it_practices_and_who_set_it() {
 #[test]
 fn practice_a_share_kept_is_counted_and_named_by_whom() {
     let mut data = rights().data;
-    data.school = None;
     let html = render(page(), Some(data.clone()));
     assert!(
         html.contains("Practice and drawings: none kept by Blue Eel."),

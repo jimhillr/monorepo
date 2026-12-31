@@ -7,7 +7,7 @@
 //! which answer passes. **Create a free account** asks it before Auth0's
 //! sign-up form opens. An account made anywhere else (another jimhillr
 //! app, or Auth0's own Sign up link) is asked it when it first comes here:
-//! on the welcome page, or in Set up your family, Set up your class or Ask
+//! on the welcome page, or in Set up your family, Set up your page or Ask
 //! to join, whichever it opens first ([`AgeFirst`], [`BirthYear`]).
 //!
 //! Someone too young is turned away ([`TurnedAway`]) here, on the device:

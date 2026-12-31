@@ -66,13 +66,11 @@ trust, privacy and safety first).
       deletes an account, or its learners, after 24 months without a
       sign-in: they stay until the guardian deletes them. Is that
       acceptable, or is a limit needed, and how long?
-   6. Can a school authorize collection for school use (FTC guidance;
-      FERPA; state student privacy laws), and what school terms do we
-      need? Since 2026-12-27 a class has no end date: a child no guardian
-      claimed is kept until a teacher deletes the school year. Is that
-      acceptable for school-authorized collection under the 2025 COPPA
-      amendment's retention rule, or does Blue Eel need a limit of its
-      own, such as deleting a school no teacher has opened for a set time?
+   6. Since 2026-12-30 a teacher sees a child only through a grant the
+      child's own guardian approved and signed for, and Blue Eel has no
+      school accounts. Is a guardian's signed form enough for practice on
+      the teacher's tablet, or does a teacher's use at a US public school bring in FERPA
+      or a state student privacy law all the same?
    7. Which countries can sign-up open in first, and what does each
       region need (GDPR consent age per country, a DPIA, the UK
       Children's Code, an EU or UK representative)?

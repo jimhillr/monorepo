@@ -2,8 +2,8 @@
 //! phase 3; plan `../docs/plans/2026-12-guardian-learner-expert-rights.md`).
 //!
 //! A grant shares one learner with one expert or educator, for the scopes
-//! a guardian approved (`progress`, `drawings`, and `programs` for
-//! educators), until it expires: an expert's after 90 days, an
+//! a guardian approved (`progress`, `drawings`, and `programs` and
+//! `sessions` for educators), until it expires: an expert's after 90 days, an
 //! educator's at the next 31 July, never more than 12 months on. Either
 //! side asks:
 //!
@@ -159,6 +159,7 @@ struct LearnerRow {
     learner_id: String,
     nickname: String,
     avatar: String,
+    paused: i64,
 }
 
 /// What an action writes and what the page shows once, or why it was
@@ -248,9 +249,31 @@ pub(crate) async fn live_request<D: Db>(
     Ok(rows.into_iter().next())
 }
 
-/// The link `typed` opens, made `via` (`follow` or `share`), with the
-/// signed-in wrong-code limit second guardians' invites have (threat
-/// SPK-T11): five wrong codes an hour, then a 429.
+/// How many wrong codes `sub` typed in the last hour, if they may try
+/// another: the signed-in limit second guardians' invites have (threat
+/// SPK-T11), five wrong codes an hour, then a 429.
+pub(crate) async fn may_try<D: Db>(db: &D, sub: &str, now: u64) -> Result<usize, ApiResponse> {
+    let wrong = wrong_codes(db, sub, now).await?;
+    if wrong >= WRONG_CODES {
+        return Err(ApiResponse::error(429, TOO_MANY_WRONG));
+    }
+    Ok(wrong)
+}
+
+/// The refusal of a code that opens nothing, counted after `wrong` others.
+pub(crate) async fn wrong_code<D: Db>(db: &D, sub: &str, wrong: usize, now: u64) -> ApiResponse {
+    let try_number = (wrong + 1).to_string();
+    match db
+        .write(&[history("", sub, WRONG_EVENT, &try_number, now)])
+        .await
+    {
+        Ok(()) => ApiResponse::error(404, WRONG_CODE),
+        Err(error) => not_saved(&error),
+    }
+}
+
+/// The link `typed` opens, made `via` (`follow` or `share`), within
+/// [`may_try`]'s limit.
 pub(crate) async fn link<D: Db>(
     db: &D,
     sub: &str,
@@ -258,22 +281,15 @@ pub(crate) async fn link<D: Db>(
     via: &str,
     now: u64,
 ) -> Result<RequestRow, ApiResponse> {
-    let wrong = wrong_codes(db, sub, now).await?;
-    if wrong >= WRONG_CODES {
-        return Err(ApiResponse::error(429, TOO_MANY_WRONG));
-    }
+    let wrong = may_try(db, sub, now).await?;
     let found = match crate::guardians::check::typed_code(typed) {
         Some(code) => live_request(db, &crate::guardians::check::hash(&code), via, now).await?,
         None => None,
     };
-    if let Some(found) = found {
-        return Ok(found);
+    match found {
+        Some(found) => Ok(found),
+        None => Err(wrong_code(db, sub, wrong, now).await),
     }
-    let try_number = (wrong + 1).to_string();
-    db.write(&[history("", sub, WRONG_EVENT, &try_number, now)])
-        .await
-        .map_err(|e| not_saved(&e))?;
-    Err(ApiResponse::error(404, WRONG_CODE))
 }
 
 /// A new link's request row and the code to show once.
@@ -393,7 +409,7 @@ async fn learner_rows<D: Db>(
 ) -> Result<HashMap<String, LearnerRow>, ApiResponse> {
     let rows: Vec<LearnerRow> = db
         .all_of(
-            &Select::all(&LEARNERS).columns(&["learner_id", "nickname", "avatar"]),
+            &Select::all(&LEARNERS).columns(&["learner_id", "nickname", "avatar", "paused"]),
             "learner_id",
             learners,
         )
@@ -409,11 +425,13 @@ async fn learner_rows<D: Db>(
 fn held_grant(row: &GrantRow, learner: &LearnerRow) -> Held {
     Held {
         id: row.grant_id.clone(),
+        learner: row.learner_id.clone(),
         nickname: learner.nickname.clone(),
         avatar: learner.avatar.clone(),
         kind: kind_of(&row.kind),
         scopes: check::read(&row.scopes),
         expires_at: seconds(row.expires_at),
+        paused: learner.paused != 0,
         waiting_for_form: false,
     }
 }
@@ -422,11 +440,13 @@ fn held_grant(row: &GrantRow, learner: &LearnerRow) -> Held {
 fn held_wait(row: &RequestRow, learner: &LearnerRow) -> Held {
     Held {
         id: row.request_id.clone(),
+        learner: row.learner_id.clone(),
         nickname: learner.nickname.clone(),
         avatar: learner.avatar.clone(),
         kind: kind_of(&row.kind),
         scopes: check::read(&row.scopes),
         expires_at: seconds(row.expires_at),
+        paused: learner.paused != 0,
         waiting_for_form: true,
     }
 }

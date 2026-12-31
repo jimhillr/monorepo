@@ -1,10 +1,12 @@
-//! Learners shared with an expert through a guardian's approval (sparkhill
-//! decision 0006 item 5, rights phase 3; decision 0008 item 7): the
-//! expert's follow link, which they hand to a family so a guardian can
+//! Learners shared with an expert or educator through a guardian's approval
+//! (sparkhill decision 0006 item 5, rights phase 3; decision 0008 item 7):
+//! the expert's follow link, which they hand to a family so a guardian can
 //! approve one learner on `/join`, and the learners they hold, each
 //! opened with **Open**, which the Worker writes into the learner's
 //! history and answers with the practice the grant kept
-//! (`practice.rs`). [`HeldList`] only renders what it is given, so the SSR tests
+//! (`practice.rs`). An educator's are on My students
+//! (`components/students.rs`), which reuses [`FormSteps`] for a learner who
+//! waits for the signed form. [`HeldList`] only renders what it is given, so the SSR tests
 //! check it natively; [`HeldGrants`] loads it and sends what the expert
 //! does. While sharing is off the Worker answers 503 and this part shows
 //! nothing, so the page reads as before.
@@ -19,23 +21,14 @@ use crate::grants::consent_form;
 use crate::grants::wire::{GRANTS_PATH, GrantsAction, GrantsPage, Held, Kind, Scope};
 use crate::grants::{kind_word, scope_list};
 
-/// What a follow link asks for: for an expert, progress and drawings,
-/// the most an expert's grant carries; for an educator, progress and
-/// programs (decision 0006 item 10). The guardian still sees each before
-/// approving.
-#[must_use]
-pub fn follow_scopes(kind: Kind) -> Vec<Scope> {
-    match kind {
-        Kind::Expert => vec![Scope::Progress, Scope::Drawings],
-        Kind::Educator => vec![Scope::Progress, Scope::Programs],
-    }
-}
+/// What an expert's follow link asks for: progress and drawings, the most
+/// their grant carries. The guardian still sees each before approving.
+const FOLLOW_SCOPES: [Scope; 2] = [Scope::Progress, Scope::Drawings];
 
-/// The held grants and follow link for the expert or educator (`kind`)
-/// with `token`. `on` turns true once the Worker answers, so the page
+/// The held grants and follow link for the expert with `token`. `on` turns true once the Worker answers, so the page
 /// drops the words for sharing that is off.
 #[component]
-pub fn HeldGrants(token: String, on: Signal<bool>, kind: Kind) -> Element {
+pub fn HeldGrants(token: String, on: Signal<bool>) -> Element {
     let mut on = on;
     let mut page = use_signal(|| None::<Result<GrantsPage, String>>);
     let mut error = use_signal(|| None::<String>);
@@ -64,7 +57,7 @@ pub fn HeldGrants(token: String, on: Signal<bool>, kind: Kind) -> Element {
     let loaded = page.read().clone();
     rsx! {
         if let Some(Ok(page)) = loaded {
-            HeldList { page, error: error(), kind, on_action }
+            HeldList { page, error: error(), on_action }
         }
     }
 }
@@ -75,13 +68,8 @@ pub fn HeldGrants(token: String, on: Signal<bool>, kind: Kind) -> Element {
 pub fn HeldList(
     page: GrantsPage,
     error: Option<String>,
-    kind: Kind,
     on_action: EventHandler<GrantsAction>,
 ) -> Element {
-    let (link_word, button) = match kind {
-        Kind::Expert => ("follow link", "Make my follow link"),
-        Kind::Educator => ("invitation", "Make my invitation"),
-    };
     rsx! {
         section { class: "held-grants", "aria-labelledby": "held-title",
             h2 { id: "held-title", "Shared by their guardian" }
@@ -90,7 +78,7 @@ pub fn HeldList(
             }
             if page.held.is_empty() {
                 p { class: "learners-quiet",
-                    "No guardian shares a learner with you yet. Make your {link_word} and hand it to a learner's guardian: they open it, sign in, pick the learner and approve. Nothing is shared before they do."
+                    "No guardian shares a learner with you yet. Make your follow link and hand it to a learner's guardian: they open it, sign in, pick the learner and approve. Nothing is shared before they do."
                 }
             }
             if let Some(code) = page.code.clone() {
@@ -98,8 +86,8 @@ pub fn HeldList(
             } else {
                 button {
                     class: "manage-button",
-                    onclick: move |_| on_action.call(GrantsAction::FollowLink { kind, scopes: follow_scopes(kind) }),
-                    "{button}"
+                    onclick: move |_| on_action.call(GrantsAction::FollowLink { kind: Kind::Expert, scopes: FOLLOW_SCOPES.to_vec() }),
+                    "Make my follow link"
                 }
             }
             if let Some(opened) = page.opened.clone() {
@@ -112,10 +100,12 @@ pub fn HeldList(
     }
 }
 
+/// One learner shared with this adult, or waiting for the signed form.
+/// `children` is what else the page offers for them.
 #[component]
-fn HeldCard(held: Held, on_action: EventHandler<GrantsAction>) -> Element {
+pub fn HeldCard(held: Held, on_action: EventHandler<GrantsAction>, children: Element) -> Element {
     if held.waiting_for_form {
-        return rsx! { WaitingForForm { held, on_action } };
+        return rsx! { WaitingForForm { held, on_action, children } };
     }
     let open = held.id.clone();
     let stop = held.id.clone();
@@ -126,6 +116,7 @@ fn HeldCard(held: Held, on_action: EventHandler<GrantsAction>) -> Element {
         article { class: "manage-card held-card",
             h3 { "{held.nickname}" }
             p { class: "manage-note", "Shared with you as an {kind}: {scopes}, until {ends}." }
+            {children}
             div { class: "learner-hide",
                 button {
                     class: "manage-button",
@@ -149,13 +140,40 @@ fn HeldCard(held: Held, on_action: EventHandler<GrantsAction>) -> Element {
 /// guardian to sign it outside Blue Eel, and uploads it here. Only then
 /// is the learner shared.
 #[component]
-fn WaitingForForm(held: Held, on_action: EventHandler<GrantsAction>) -> Element {
-    let mut refused = use_signal(|| None::<&'static str>);
-    let mut reading = use_signal(|| false);
-    let grant = held.id.clone();
-    let stop = held.id.clone();
+fn WaitingForForm(held: Held, on_action: EventHandler<GrantsAction>, children: Element) -> Element {
     let scopes = scope_list(&held.scopes);
     let ends = date::day(held.expires_at);
+    rsx! {
+        article { class: "manage-card held-card held-waiting-form",
+            h3 { "{held.nickname}" }
+            p { class: "manage-note",
+                "A guardian wants to share {held.nickname} with you: {scopes}. Get their signed consent form, then upload it here. Nothing is shared until you do, and the request ends by itself on {ends}."
+            }
+            FormSteps {
+                grant: held.id,
+                nickname: held.nickname,
+                kind: held.kind,
+                scopes: held.scopes,
+                on_action,
+            }
+            {children}
+        }
+    }
+}
+
+/// Getting the consent form for the waiting share `grant` signed: download
+/// it, have the guardian sign it, and upload it; or decline.
+#[component]
+pub fn FormSteps(
+    grant: String,
+    nickname: String,
+    kind: Kind,
+    scopes: Vec<Scope>,
+    on_action: EventHandler<GrantsAction>,
+) -> Element {
+    let mut refused = use_signal(|| None::<&'static str>);
+    let mut reading = use_signal(|| false);
+    let stop = grant.clone();
     let on_pick = move |event: FormEvent| {
         let grant = grant.clone();
         let picked = event.files().into_iter().next();
@@ -182,44 +200,38 @@ fn WaitingForForm(held: Held, on_action: EventHandler<GrantsAction>) -> Element 
         });
     };
     rsx! {
-        article { class: "manage-card held-card held-waiting-form",
-            h3 { "{held.nickname}" }
-            p { class: "manage-note",
-                "A guardian wants to share {held.nickname} with you: {scopes}. Get their signed consent form, then upload it here. Nothing is shared until you do, and the request ends by itself on {ends}."
+        ol { class: "held-form-steps",
+            li { "Download the consent form and give it to the guardian." }
+            li { "They print it, read it and sign it." }
+            li { "Upload a scan (PDF) or a photo (JPEG or PNG) of the signed form, up to 1 MB." }
+        }
+        if let Some(words) = refused() {
+            p { class: "learners-failed", role: "alert", "{words}" }
+        }
+        div { class: "learner-hide",
+            DownloadForm {
+                nickname: nickname.clone(),
+                grantee: None,
+                kind,
+                scopes,
+                class: "manage-link-button".to_owned(),
             }
-            ol { class: "held-form-steps",
-                li { "Download the consent form and give it to the guardian." }
-                li { "They print it, read it and sign it." }
-                li { "Upload a scan (PDF) or a photo (JPEG or PNG) of the signed form, up to 1 MB." }
+            label { class: "manage-button held-form-pick",
+                if reading() { "Reading the form…" } else { "Upload the signed form" }
+                input {
+                    r#type: "file",
+                    class: "tracings-input",
+                    accept: ".pdf,application/pdf,image/jpeg,image/png",
+                    aria_label: "Upload the signed consent form for {nickname}",
+                    disabled: reading(),
+                    onchange: on_pick,
+                }
             }
-            if let Some(words) = refused() {
-                p { class: "learners-failed", role: "alert", "{words}" }
-            }
-            div { class: "learner-hide",
-                DownloadForm {
-                    nickname: held.nickname.clone(),
-                    grantee: None,
-                    kind: held.kind,
-                    scopes: held.scopes.clone(),
-                    class: "manage-link-button".to_owned(),
-                }
-                label { class: "manage-button held-form-pick",
-                    if reading() { "Reading the form…" } else { "Upload the signed form" }
-                    input {
-                        r#type: "file",
-                        class: "tracings-input",
-                        accept: ".pdf,application/pdf,image/jpeg,image/png",
-                        aria_label: "Upload the signed consent form for {held.nickname}",
-                        disabled: reading(),
-                        onchange: on_pick,
-                    }
-                }
-                button {
-                    class: "manage-link-button",
-                    aria_label: "Decline sharing {held.nickname}",
-                    onclick: move |_| on_action.call(GrantsAction::Revoke { grant: stop.clone() }),
-                    "Decline"
-                }
+            button {
+                class: "manage-link-button",
+                aria_label: "Decline sharing {nickname}",
+                onclick: move |_| on_action.call(GrantsAction::Revoke { grant: stop.clone() }),
+                "Decline"
             }
         }
     }
@@ -244,7 +256,7 @@ mod tests {
 
     #[component]
     fn Harness(page: GrantsPage) -> Element {
-        rsx! { HeldList { page, error: None, kind: Kind::Expert, on_action: |_| {} } }
+        rsx! { HeldList { page, error: None, on_action: |_| {} } }
     }
 
     fn render(page: GrantsPage) -> String {
@@ -257,7 +269,9 @@ mod tests {
     fn a_held_learner_opens_and_stops() {
         let html = render(page());
         assert!(html.contains("<h3>Kit</h3>"));
-        assert!(html.contains("Shared with you as an educator: progress, until"));
+        assert!(html.contains(
+            "Shared with you as an educator: progress, programs and practice sessions, until"
+        ));
         assert!(html.contains(">Open</button>") && html.contains(">Stop following</button>"));
     }
 
