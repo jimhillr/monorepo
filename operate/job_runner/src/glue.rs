@@ -18,10 +18,12 @@ use worker::{
 };
 
 use crate::infra_drift::{self, InfraDrift, StackDrift};
-use crate::licenses::{self, Licenses};
+use crate::licenses;
+use crate::problems::Problems;
 use crate::run::{
     self, ContainerAnswer, ContainerAsk, NOT_RUN, RunRequest, RunResult, SELF_TEST_KEY,
 };
+use crate::secrets_history;
 use crate::start::{self, By, Ledger, Said, Startable};
 use crate::step::Step;
 use crate::tofu::{STACK, Stack, TofuAsk};
@@ -98,7 +100,10 @@ pub async fn scheduled(event: ScheduledEvent, env: Env, _ctx: ScheduleContext) {
     match crate::job_for_cron(&event.cron()) {
         Some(Scheduled::SelfTest) => self_test(&env).await,
         Some(Scheduled::WorkflowAudit) => start_workflow_audit(&env).await,
-        Some(Scheduled::Licenses) => licenses(&env).await,
+        Some(Scheduled::Licenses) => check(&env, Step::Licenses, licenses::REPORT_KEY).await,
+        Some(Scheduled::SecretsHistory) => {
+            check(&env, Step::SecretsHistory, secrets_history::REPORT_KEY).await;
+        }
         Some(Scheduled::EvalResults) => eval_results(&env).await,
         Some(Scheduled::EvalsObserve) => evals_observe(&env).await,
         Some(Scheduled::InfraDrift) => infra_drift(&env).await,
@@ -209,13 +214,14 @@ async fn workflow_audit(env: &Env) {
     keep_json(env, REPORT_KEY, &report).await;
 }
 
-/// The daily license audit, and its report for pane, written whether or not
-/// the audit could run.
-async fn licenses(env: &Env) {
-    let run = run_newest(env, Step::Licenses).await;
-    let report = Licenses::from_run(run::rfc3339(now_ms()), run.as_ref().map_err(Clone::clone));
+/// A step that looks for problems, and its report for pane at `key`, written
+/// whether or not the step could run.
+async fn check(env: &Env, step: Step, key: &str) {
+    let run = run_newest(env, step).await;
+    let report = Problems::from_run(run::rfc3339(now_ms()), run.as_ref().map_err(Clone::clone));
     console_log!(
-        "job runner licenses: {} problem(s){}",
+        "job runner {}: {} problem(s){}",
+        step.name(),
         report.problems.len(),
         if report.error.is_some() {
             ", couldn't finish"
@@ -223,7 +229,7 @@ async fn licenses(env: &Env) {
             ""
         }
     );
-    keep_json(env, licenses::REPORT_KEY, &report).await;
+    keep_json(env, key, &report).await;
 }
 
 /// The eval results for pane. The Runner keeps the step's file when it
@@ -463,7 +469,12 @@ impl Runner {
         match job {
             Startable::WorkflowAudit => workflow_audit(&self.env).await,
             Startable::InfraDrift => infra_drift(&self.env).await,
-            Startable::Licenses => licenses(&self.env).await,
+            Startable::Licenses => {
+                check(&self.env, Step::Licenses, job.report_key()).await;
+            }
+            Startable::SecretsHistory => {
+                check(&self.env, Step::SecretsHistory, job.report_key()).await;
+            }
         }
         let written = self
             .env

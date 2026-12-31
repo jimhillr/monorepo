@@ -321,7 +321,7 @@ Containers ($270 at 5x, $5,400 at 100x), so it has to shrink first
 | all-public-surfaces | Job, HTTP | Done 2026-12-29: on the [job engine](../../../operate/job_engine/README.md) | none |
 | all-retire-resources | Job, HTTP | Old Pages deployments done 2026-12-29, on the [job engine](../../../operate/job_engine/README.md); the rest in [jobs-retire-resources](../../../operate/issues/jobs-retire-resources.md) | Jim decides on a token that can delete Workers and Containers |
 | all-dependency-audit | Job | Done (#1878); delete the leftover manual workflow with the jobs below | none |
-| all-security-scans | Job, gitleaks | [jobs-security-scans](../../../operate/issues/jobs-security-scans.md): HTTP parts after the three HTTP jobs, gitleaks on the runner | None: the runner works live |
+| all-security-scans | Job, HTTP | [jobs-security-scans](../../../operate/issues/jobs-security-scans.md): gitleaks runs on the runner since 2026-12-30; the HTTP parts are left | None: the runner works live |
 | infra-drift | Job, OpenTofu | Done 2026-12-28: [runs on the job runner](../../../operate/docs/runbooks/infra-drift.md) | none |
 | telemetry-feedback-export | Job, git write | Done 2026-12-29: retired, Bear Down keeps its own feedback | none |
 | evals-triage | Job, git write | [jobs-evals-triage](../../../operate/issues/jobs-evals-triage.md) | relay write route ([relay phase 2](../../issues/relay-worker-phase-2-build.md)) |

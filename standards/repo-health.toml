@@ -251,11 +251,18 @@ pane = "/money"
 job = ["free-tier-usage", "billing-check"]
 
 [[domain.row]]
-area = "Secrets and live threats"
+area = "Secrets in history"
 runs = "Weekly"
-checks = "gitleaks over the full git history (SEC-001), GitHub security settings, the live threat check, and the resource sweep"
-red = "gitleaks found a secret in history, private vulnerability reporting is off, or the live threat check found a deployment that doesn't match its threat model"
-by_hand = "It scans the history and the live sites and changes nothing. Run Retired resources first when something is due to be deleted, or this stays red."
+checks = "gitleaks over every commit on every branch and tag, so a new rule finds an old secret (SEC-001, [Secrets](standards/docs/security.md#secrets)). Runs on our [job runner](operate/job_runner/README.md)"
+red = "a commit holds a secret (the light names its rule, file and commit, never the secret: [replace it](standards/docs/security.md#secrets)), or the scan couldn't finish or hasn't run for 2 weeks"
+job = ["secrets-history"]
+
+[[domain.row]]
+area = "Live threats"
+runs = "Weekly"
+checks = "GitHub security settings, the live threat check, and the resource sweep"
+red = "private vulnerability reporting is off, or the live threat check found a deployment that doesn't match its threat model"
+by_hand = "It reads the live sites and changes nothing. Run Retired resources first when something is due to be deleted, or this stays red."
 [[domain.row.badge]]
 alt = "Security scans"
 image = "https://github.com/jimhillr/monorepo/actions/workflows/all-security-scans.yml/badge.svg"

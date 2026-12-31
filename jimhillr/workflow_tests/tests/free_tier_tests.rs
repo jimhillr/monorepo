@@ -1027,26 +1027,9 @@ fn test_ci_minutes_run_daily_and_the_security_scans_weekly() {
     assert_eq!(minutes["on"]["schedule"][0]["cron"], "10 7 * * *");
     let security = read("all-security-scans.yml");
     assert_eq!(security["on"]["schedule"][0]["cron"], "0 15 * * 1");
-    for job in ["secrets-history", "repo-security", "threat-live"] {
+    for job in ["repo-security", "threat-live"] {
         assert!(security["jobs"][job].is_mapping(), "{job} runs weekly");
     }
-}
-
-#[test]
-fn test_weekly_run_scans_the_whole_history_for_secrets() {
-    let path = get_workflow_path("all-security-scans.yml");
-    let content = fs::read_to_string(&path).expect("read all-security-scans.yml");
-    let yaml: serde_yaml::Value = serde_yaml::from_str(&content).expect("parse workflow");
-    let steps =
-        serde_yaml::to_string(&yaml["jobs"]["secrets-history"]["steps"]).unwrap_or_default();
-    assert!(
-        steps.contains("fetch-depth: 0"),
-        "a full clone, every commit"
-    );
-    assert!(
-        steps.contains("secrets-check.sh history"),
-        "SEC-001 full-history scan"
-    );
 }
 
 fn run_guard(dir: &Path, path: &str, args: &[&str], envs: &[(&str, &str)]) -> Output {

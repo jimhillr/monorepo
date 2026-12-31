@@ -13,7 +13,7 @@ flowchart LR
   accTitle: How a job runner run flows
   accDescr: A bound Worker or a Cron Trigger calls the job runner Worker, whose one Runner Durable Object starts the Container, which fetches the commit read-only from the forge; the Runner keeps the log and result in R2.
   caller["Bound Worker<br/>(job engine, later CI and deploys)"] -- "POST /run<br/>service binding" --> worker["Job runner Worker<br/>jhr-sv-p1-7fmhtn6d"]
-  cron["Cron Triggers<br/>self-test, workflow audit, licenses, live checks, eval results, infra drift"] --> worker
+  cron["Cron Triggers<br/>self-test, workflow audit, licenses, secrets in history, live checks, eval results, infra drift"] --> worker
   worker --> runner["Runner Durable Object<br/>one run at a time"]
   pane["pane<br/>Run now"] -- "POST /start/&lt;job&gt;<br/>service binding" --> worker
   runner -- "start, POST /run, destroy" --> container["job-runner Container<br/>jhr-cp-p1-2ecdx1a4"]
@@ -45,7 +45,7 @@ The answer, also kept at `runs/<id>/result.json`:
   names its branch (`main` for most), its checkout depth, its Container
   instance type, its timeout, the inputs it takes and the file it makes, if
   any. Anything else is refused (`400`) before a Container
-  starts, and refused again inside the Container. Today there are six:
+  starts, and refused again inside the Container. Today there are seven:
   `git-log`, the dry run, prints the commit the way `git log -1` does;
   `zizmor` audits every GitHub Actions workflow (SEC-005) and exits with
   [zizmor's code](https://docs.zizmor.sh/usage/#exit-codes);
@@ -54,14 +54,17 @@ The answer, also kept at `runs/<id>/result.json`:
   requirements on `main`; and `infra-drift` compares one `infra` stack's live
   settings with its state, using OpenTofu. `licenses` checks every
   dependency's license on `main` against `standards/licenses.toml` and exits
-  with `2` when one breaks a rule.
+  with `2` when one breaks a rule. `secrets-history` runs gitleaks over every
+  commit on every branch and tag (SEC-001) and exits with `2` when it finds
+  a secret.
 - **One run at a time.** A second call while a step runs gets `409`. The
   jobs below ask again for up to 10 minutes.
 - **Exit codes.** `0` passed; `124` the step ran past its timeout; `125` it
   never ran (refused, or the checkout failed); anything else is the step's
   own. `error` says why when the Container didn't answer.
 - **Started by hand.** `POST /start/workflow-audit`,
-  `POST /start/licenses` and `POST /start/infra-drift` run what their cron runs, report included, and
+  `POST /start/licenses`, `POST /start/secrets-history` and
+  `POST /start/infra-drift` run what their cron runs, report included, and
   answer `202` at once, because they take minutes
   ([src/start.rs](src/start.rs)). `GET` on the same path answers
   `{"job": "infra-drift", "running": true}` until it is done, then `error`
@@ -87,6 +90,20 @@ The answer, also kept at `runs/<id>/result.json`:
   Licenses light reads it. The rules are
   [chores/license_rules](../../chores/license_rules/README.md); `chores
   licenses` finds the same by hand.
+- **Secrets in history.** Every Thursday at 15:10 UTC it runs
+  `secrets-history` with the rules on `main` (`.gitleaks.toml`,
+  `.gitleaksignore`) and writes `reports/secrets-history.json`
+  ([src/secrets_history.rs](src/secrets_history.rs)): each finding's rule,
+  file and commit, never the secret, where the log is, and why if it couldn't
+  finish. Pane's Secrets in history light reads it. gitleaks reads history
+  from a `git log` it starts itself, and the image has no git, so the step
+  writes that patch in Rust
+  ([container/src/history.rs](container/src/history.rs)) and gitleaks
+  finds this program under the name `git`, which prints it. The step fails
+  unless gitleaks says it scanned every commit in the patch.
+  `bash standards/scripts/secrets-check.sh history` in a full clone finds
+  the same by hand. What to do about a finding:
+  [security.md](../../standards/docs/security.md#secrets).
 - **Live checks.** Every day at 09:25 UTC it runs `evals-observe`: every
   project's `http` evals of what is live and each site's Rust live tests,
   built into the image, so a site that rarely deploys
@@ -155,7 +172,8 @@ own project in [container/](container/), which uses those rules.
 mise run ci                              # the Worker
 (cd container && mise run ci)            # the Container binary
 cd container && cargo run -- run https://github.com/jimhillr/monorepo.git main
-(cd container && TOFU=<path to tofu> cargo test -- --ignored)   # the drift step with the real OpenTofu
+(cd container && TOFU=<path to tofu> cargo test -- --ignored drift)   # the drift step with the real OpenTofu
+(cd container && GITLEAKS=<path to gitleaks> cargo test -- --ignored gitleaks)   # the secrets scan with the real gitleaks
 docker buildx build --platform linux/amd64 -f operate/job_runner/container/Dockerfile .   # from the repository's root
 ```
 

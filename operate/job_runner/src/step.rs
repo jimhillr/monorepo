@@ -50,6 +50,9 @@ pub enum Step {
     /// The daily license audit, with the rules `chores licenses` runs on pull
     /// requests ([`crate::licenses`]).
     Licenses,
+    /// The weekly secrets scan: gitleaks over every commit on every branch
+    /// and tag, with `main`'s rules ([`crate::secrets_history`]).
+    SecretsHistory,
     /// The weekly drift check of one `infra` stack: `OpenTofu`'s refresh-only
     /// plan, read by `infra/plan_rules` ([`crate::infra_drift`]).
     InfraDrift,
@@ -63,6 +66,7 @@ impl Step {
         Step::EvalResults,
         Step::EvalsObserve,
         Step::Licenses,
+        Step::SecretsHistory,
         Step::InfraDrift,
     ];
 
@@ -81,6 +85,7 @@ impl Step {
             Step::EvalResults => "eval-results",
             Step::EvalsObserve => "evals-observe",
             Step::Licenses => "licenses",
+            Step::SecretsHistory => "secrets-history",
             Step::InfraDrift => "infra-drift",
         }
     }
@@ -94,6 +99,7 @@ impl Step {
             | Step::Zizmor
             | Step::EvalsObserve
             | Step::Licenses
+            | Step::SecretsHistory
             | Step::InfraDrift => MAIN,
             Step::EvalResults => EVAL_RESULTS_BRANCH,
         }
@@ -110,7 +116,8 @@ impl Step {
             | Step::Zizmor
             | Step::EvalResults
             | Step::EvalsObserve
-            | Step::Licenses => false,
+            | Step::Licenses
+            | Step::SecretsHistory => false,
             Step::InfraDrift => true,
         }
     }
@@ -120,7 +127,11 @@ impl Step {
     #[must_use]
     pub fn output_key(self) -> Option<&'static str> {
         match self {
-            Step::GitLog | Step::Zizmor | Step::Licenses | Step::InfraDrift => None,
+            Step::GitLog
+            | Step::Zizmor
+            | Step::Licenses
+            | Step::SecretsHistory
+            | Step::InfraDrift => None,
             Step::EvalResults => Some(EVAL_RESULTS_KEY),
             Step::EvalsObserve => Some(OBSERVED_KEY),
         }
@@ -131,14 +142,19 @@ impl Step {
     #[must_use]
     pub fn reads_key(self) -> Option<&'static str> {
         match self {
-            Step::GitLog | Step::Zizmor | Step::Licenses | Step::InfraDrift => None,
+            Step::GitLog
+            | Step::Zizmor
+            | Step::Licenses
+            | Step::SecretsHistory
+            | Step::InfraDrift => None,
             Step::EvalResults | Step::EvalsObserve => Some(OBSERVED_KEY),
         }
     }
 
     /// How many commits of history the checkout fetches: `git log -1`
     /// needs one, the live checks read [`NEWEST_COMMITS`], and the others
-    /// read only today's files. A step that reads all of history (gitleaks) will say `None`.
+    /// read only today's files. `None` is all of history, on every branch and
+    /// tag, not only the step's own.
     #[must_use]
     pub fn depth(self) -> Option<u32> {
         match self {
@@ -146,6 +162,7 @@ impl Step {
                 Some(1)
             }
             Step::EvalsObserve => Some(NEWEST_COMMITS),
+            Step::SecretsHistory => None,
         }
     }
 
@@ -154,7 +171,8 @@ impl Step {
     /// `wrangler.toml`, so each step picks its own: `basic` is 1/4 vCPU,
     /// 1 GiB and 4 GB of disk, enough for a shallow checkout. `OpenTofu` gets
     /// `standard-1` (1/2 vCPU, 4 GiB, 8 GB): Cloudflare's provider is a
-    /// 210 MB program that loads its whole schema.
+    /// 210 MB program that loads its whole schema. The secrets
+    /// scan unpacks half a gigabyte of history.
     #[must_use]
     pub fn instance(self) -> &'static str {
         match self {
@@ -163,7 +181,7 @@ impl Step {
             | Step::EvalResults
             | Step::EvalsObserve
             | Step::Licenses => "basic",
-            Step::InfraDrift => "standard-1",
+            Step::SecretsHistory | Step::InfraDrift => "standard-1",
         }
     }
 
@@ -183,6 +201,9 @@ impl Step {
             // two minutes before the step gives up on it, and at most three
             // more in its live tests.
             Step::EvalsObserve => 480,
+            // Two and a half minutes at this size on Dec 30 2026, with 3,659
+            // commits. History only grows, so this leaves room for four times that.
+            Step::SecretsHistory => 600,
         }
     }
 
@@ -194,7 +215,8 @@ impl Step {
             | Step::Zizmor
             | Step::EvalResults
             | Step::EvalsObserve
-            | Step::Licenses => &[],
+            | Step::Licenses
+            | Step::SecretsHistory => &[],
             Step::InfraDrift => &[STACK],
         }
     }

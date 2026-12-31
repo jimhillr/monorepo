@@ -51,3 +51,33 @@ fn run_prints_the_log_of_a_step_that_could_not_run() {
     let log = String::from_utf8(refused.stdout).unwrap();
     assert!(log.contains("refused"), "{log}");
 }
+
+/// Started as `git`, it is only the stand-in gitleaks reads history from.
+#[test]
+#[expect(
+    clippy::disallowed_types,
+    clippy::disallowed_methods,
+    reason = "links and runs this crate's own program in a throwaway folder"
+)]
+fn started_as_git_it_prints_the_patch_and_nothing_else() {
+    let dir = std::env::temp_dir().join(format!("job-runner-as-git-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let git = dir.join("git");
+    std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_job-runner"), &git).unwrap();
+    let run = |args: &[&str]| {
+        let mut git = std::process::Command::new(&git);
+        git.args(args).current_dir(&dir).output().unwrap()
+    };
+    let missing = run(&["-C", ".", "log", "-p"]);
+    assert!(!missing.status.success() && !missing.stderr.is_empty());
+    std::fs::write(dir.join("history.patch"), "commit 1\n").unwrap();
+    let printed = run(&["-C", ".", "log", "-p", "-U0"]);
+    assert!(printed.status.success());
+    assert_eq!(printed.stdout, b"commit 1\n");
+    for args in [&["ls-remote"][..], &["--version"], &["serve"], &[]] {
+        let out = run(args);
+        assert!(!out.status.success() && out.stdout.is_empty(), "{args:?}");
+    }
+    std::fs::remove_dir_all(&dir).unwrap();
+}

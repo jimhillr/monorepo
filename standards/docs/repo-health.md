@@ -76,7 +76,8 @@ behind it. Triage can't fix this one: it asks Jim, with the runbook.
 | Threats: workflows | Daily | the audit couldn't run, or No report: it hasn't run for 2 days, so look at the job runner, not at a workflow. Yellow means a workflow has a medium or high finding: `bash standards/scripts/workflows-check.sh --all` lists them ([what to do](security.md#workflows)) |
 | Threats: Dependabot | Dependabot's schedule | Dependabot couldn't update a manifest |
 | Free tiers | Daily | a free allowance or Cloudflare's bill is at its limit, or a check couldn't read something or didn't run. The light names it |
-| Secrets and live threats | Weekly | gitleaks found a secret in history, private vulnerability reporting is off, or the live threat check found a deployment that doesn't match its threat model |
+| Secrets in history | Weekly | a commit holds a secret (the light names its rule, file and commit, never the secret: [replace it](security.md#secrets)), or the scan couldn't finish or hasn't run for 2 weeks |
+| Live threats | Weekly | private vulnerability reporting is off, or the live threat check found a deployment that doesn't match its threat model |
 | Threats: public surfaces | Weekly, and within a day of a change on `main` to what is exposed | a public host no threat model claims, a Worker that leaves workers.dev or preview URLs to Cloudflare's open defaults, or a live Worker, Pages domain or Access application the IaC doesn't define (the light names the first few), or the check couldn't read something or didn't run |
 
 ### Infrastructure

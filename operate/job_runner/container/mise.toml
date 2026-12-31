@@ -6,6 +6,8 @@
 
 # The zizmor version in the Dockerfile is the one this script pins:
 # affected-by: ../../../standards/scripts/workflows-check.sh
+# So is the gitleaks version, in this one:
+# affected-by: ../../../standards/scripts/secrets-check.sh
 # The image carries the evals command, so its format and main's agree.
 # affected-by: ../../../evals
 # It judges licenses with the same rules as `chores licenses`.

@@ -4,7 +4,8 @@
 #   secrets-check.sh staged         the staged diff (pre-commit hook)
 #   secrets-check.sh range <base>   the commits in <base>..HEAD (pre-push hook, PR CI),
 #                                   or up to a third argument instead of HEAD
-#   secrets-check.sh history        every commit (weekly full-history scan)
+#   secrets-check.sh history        every commit, by hand; weekly on every branch
+#                                   in the job runner (operate/job_runner)
 #
 # Rules are the gitleaks defaults plus ours in .gitleaks.toml; known false
 # positives are in .gitleaksignore. Findings are printed redacted, since CI

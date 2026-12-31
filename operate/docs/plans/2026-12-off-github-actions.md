@@ -114,7 +114,7 @@ Planned elsewhere, which this plan follows rather than repeats:
 | telemetry-feedback-export | Tue 14:00 | Job, HTTP + git write | Retired 2026-12-29: Bear Down keeps its own feedback | none |
 | evals-triage | daily 12:30 | Job, git write | Job engine | [jobs-evals-triage](../../issues/jobs-evals-triage.md) |
 | all-dependency-audit | daily 10:30 | Job | Job engine, OSV over HTTP | [jobs-dependency-audit](../../issues/jobs-dependency-audit.md) |
-| all-security-scans | Mon 15:00 | Job, needs gitleaks + git | Job engine Linux step | [jobs-security-scans](../../issues/jobs-security-scans.md) |
+| all-security-scans | Mon 15:00 | Job, HTTP only | Job engine; the secrets scan of history done 2026-12-30, the resource sweep, live threat check and GitHub setting left | [jobs-security-scans](../../issues/jobs-security-scans.md) |
 | infra-drift | Mon 15:30 | Job, needs OpenTofu | Job engine Linux step | done 2026-12-28 ([runbook](../runbooks/infra-drift.md)) |
 | bear-down-gameday | every 10 min on game days | Product compute | Bear Down odds container | [odds-compute-container-seat](../../../bear_down/issues/odds-compute-container-seat.md) |
 | push-main (deploy jobs) | push to main | Deploy | Deploy Worker | [phase 5](../../../forge/issues/private-github-phase-5-deploys-off-runners.md) |

@@ -1,6 +1,7 @@
 # gitleaks config for SEC-001 (standards/docs/security.md). Run through
-# standards/scripts/secrets-check.sh, never directly, so the hooks, PR CI and
-# the weekly full-history scan all use the same version and rules.
+# standards/scripts/secrets-check.sh, never directly. The hooks, PR CI and the
+# job runner's weekly scan of all of history (operate/job_runner) use the same
+# version and rules.
 #
 # The default rules cover Cloudflare, GitHub, Auth0, AWS, private keys, JWTs
 # (so Auth0 management API tokens), RapidAPI keys (rapidapi-access-token) and

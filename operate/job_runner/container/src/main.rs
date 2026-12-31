@@ -10,10 +10,15 @@
 //!
 //! `job-runner run <source> <sha> [step]` runs one step once and prints its
 //! answer, for trying the image by hand (`docker run`); it takes no token.
+//!
+//! Started under the name `git`, it is the stand-in that prints history to
+//! gitleaks ([`gitleaks::as_git`]).
 
 mod checkout;
 mod eval_results;
 mod evals;
+mod gitleaks;
+mod history;
 mod http;
 mod infra_drift;
 mod licenses;
@@ -34,11 +39,19 @@ const LISTEN: &str = "0.0.0.0:8080";
 const USAGE: &str = "usage: job-runner serve [--listen <addr:port>] | job-runner run <https source> <sha or main> [step] | job-runner --version";
 
 fn main() -> ExitCode {
+    let mut args = std::env::args();
+    let name = args.next().unwrap_or_default();
+    let args: Vec<String> = args.collect();
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    if Path::new(&name)
+        .file_name()
+        .is_some_and(|n| n == gitleaks::GIT)
+    {
+        return gitleaks::as_git(&args);
+    }
     // The process default: aws-lc-rs, post-quantum key exchange first
     // (security rule 6, IMG-004). Fails only if one is already installed.
     let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    let args: Vec<&str> = args.iter().map(String::as_str).collect();
     match args.as_slice() {
         ["--version"] => {
             println!(

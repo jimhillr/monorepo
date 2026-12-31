@@ -16,14 +16,20 @@ use operate_job_runner::run::is_commit_id;
 /// The local branch the fetched commit is written to.
 const LOCAL: &str = "refs/heads/run";
 
+/// Every branch, kept apart from [`LOCAL`], and every tag.
+const EVERYTHING: [&str; 2] = [
+    "+refs/heads/*:refs/remotes/origin/*",
+    "+refs/tags/*:refs/tags/*",
+];
+
 /// The user name a forge token goes with over HTTPS (GitHub's
 /// `x-access-token`; GitLab accepts any user name with a token).
 const TOKEN_USER: &str = "x-access-token";
 
 /// Fetches `rev` (a full commit id, or a branch, which the ask's check
 /// keeps to the step's own) from `source` into a new
-/// bare repository at `dir`, `depth` commits deep (all of history when
-/// `None`), and returns the repository and the commit's id.
+/// bare repository at `dir`, `depth` commits deep (when `None`, all of history,
+/// with every other branch and tag), and returns the repository and the commit's id.
 ///
 /// # Errors
 ///
@@ -37,15 +43,21 @@ pub fn fetch(
     dir: &Path,
 ) -> Result<(gix::Repository, ObjectId), String> {
     let repo = gix::init_bare(dir).map_err(|e| format!("making the repository: {e}"))?;
-    let spec = if is_commit_id(rev) {
+    let mut specs = vec![if is_commit_id(rev) {
         format!("+{rev}:{LOCAL}")
     } else {
         format!("+refs/heads/{rev}:{LOCAL}")
-    };
+    }];
+    if depth.is_none() {
+        specs.extend(EVERYTHING.map(str::to_string));
+    }
     let remote = repo
         .remote_at(source)
         .map_err(|e| format!("the source {source}: {e}"))?
-        .with_refspecs([spec.as_str()], gix::remote::Direction::Fetch)
+        .with_refspecs(
+            specs.iter().map(String::as_str),
+            gix::remote::Direction::Fetch,
+        )
         .map_err(|e| format!("the refspec: {e}"))?;
     let mut connection = remote
         .connect(gix::remote::Direction::Fetch)
@@ -199,6 +211,34 @@ pub(crate) mod tests {
         let _ = remove(&to);
         let (_, id) = fetch(origin.to_str().unwrap(), MAIN, Some(1), None, &to).unwrap();
         assert_eq!(id.to_string(), head);
+    }
+
+    /// A secret on another branch, or under a tag only, is still public.
+    #[test]
+    fn all_of_history_is_every_branch_and_tag() {
+        use crate::history::tests::{commit, git};
+        let (origin, head) = origin("everything");
+        git(&origin, &["checkout", "-q", "-b", "side"]);
+        let side = commit(&origin, "side.txt", "side", "side");
+        git(&origin, &["checkout", "-q", "--detach"]);
+        let tagged = commit(&origin, "tag.txt", "tag", "tag");
+        git(&origin, &["tag", "only-here"]);
+        git(&origin, &["checkout", "-q", "main"]);
+        let from = origin.to_str().unwrap();
+        let has = |repo: &gix::Repository, id: &str| {
+            repo.find_commit(ObjectId::from_hex(id.as_bytes()).unwrap())
+                .is_ok()
+        };
+        let to = checkout("everything");
+        let _ = remove(&to);
+        let (repo, id) = fetch(from, MAIN, None, None, &to).unwrap();
+        assert_eq!(id.to_string(), head);
+        assert!(has(&repo, &side) && has(&repo, &tagged));
+
+        let to = checkout("only-main");
+        let _ = remove(&to);
+        let (repo, _) = fetch(from, MAIN, Some(1), None, &to).unwrap();
+        assert!(!has(&repo, &side) && !has(&repo, &tagged));
     }
 
     #[test]

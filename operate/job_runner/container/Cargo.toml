@@ -24,13 +24,14 @@ unsafe_code = "forbid"
 [dependencies]
 # The step allow-list and the run's ask and answer, shared with the Worker.
 operate_job_runner = { path = ".." }
+serde = { version = "1", features = ["derive"] }
 serde_json = "1.0.157"
 # What a plan's differences mean, shared with the infra CLI.
 plan_rules = { path = "../../../infra/plan_rules" }
 # The checkout, in Rust: a shallow fetch of one commit over HTTPS, so the
 # image needs no git binary and no shell (IMG-003). HTTPS is reqwest on
 # rustls with aws-lc-rs and the system roots, as in the odds Container.
-gix = { version = "0.91", default-features = false, features = ["blocking-http-transport-reqwest-rust-tls", "sha1"] }
+gix = { version = "0.91", default-features = false, features = ["blocking-http-transport-reqwest-rust-tls", "sha1", "blob-diff"] }
 # The process's TLS provider: aws-lc-rs, post-quantum key exchange first
 # (security rule 6, IMG-004).
 rustls = { version = "0.23.49", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std", "tls12"] }

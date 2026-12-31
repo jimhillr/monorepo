@@ -27,7 +27,7 @@ use gix::ObjectId;
 use license_rules::built::left_out;
 use license_rules::lockfile::{self, Lock};
 use license_rules::{Audit, Lockfiles, Package, Repo, report};
-use operate_job_runner::licenses::FOUND;
+use operate_job_runner::problems::FOUND;
 
 /// crates.io's file server, where `cargo` downloads from too.
 const CRATES: &str = "https://static.crates.io/crates";

@@ -14,7 +14,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{infra_drift, licenses, workflow_audit};
+use crate::{infra_drift, licenses, secrets_history, workflow_audit};
 
 /// `/start/<job>`.
 pub const START_PREFIX: &str = "/start/";
@@ -58,10 +58,16 @@ pub enum Startable {
     WorkflowAudit,
     InfraDrift,
     Licenses,
+    SecretsHistory,
 }
 
 impl Startable {
-    pub const ALL: [Self; 3] = [Self::WorkflowAudit, Self::InfraDrift, Self::Licenses];
+    pub const ALL: &[Self] = &[
+        Self::WorkflowAudit,
+        Self::InfraDrift,
+        Self::Licenses,
+        Self::SecretsHistory,
+    ];
 
     /// The name of its report, which callers use.
     #[must_use]
@@ -70,6 +76,7 @@ impl Startable {
             Self::WorkflowAudit => "workflow-audit",
             Self::InfraDrift => "infra-drift",
             Self::Licenses => "licenses",
+            Self::SecretsHistory => "secrets-history",
         }
     }
 
@@ -80,6 +87,7 @@ impl Startable {
             Self::WorkflowAudit => workflow_audit::REPORT_KEY,
             Self::InfraDrift => infra_drift::REPORT_KEY,
             Self::Licenses => licenses::REPORT_KEY,
+            Self::SecretsHistory => secrets_history::REPORT_KEY,
         }
     }
 
@@ -99,7 +107,7 @@ impl Startable {
 
     fn under(prefix: &str, path: &str) -> Option<Self> {
         let name = path.strip_prefix(prefix)?;
-        Self::ALL.into_iter().find(|job| job.name() == name)
+        Self::ALL.iter().copied().find(|job| job.name() == name)
     }
 }
 
@@ -253,7 +261,7 @@ mod tests {
 
     #[test]
     fn only_checks_that_change_nothing_can_be_started() {
-        for job in Startable::ALL {
+        for &job in Startable::ALL {
             assert_eq!(Startable::at(&format!("/start/{}", job.name())), Some(job));
             assert!(job.report_key().ends_with(&format!("/{}.json", job.name())));
         }
@@ -329,7 +337,7 @@ mod tests {
 
     #[test]
     fn only_the_starter_knows_the_schedules_path() {
-        for job in Startable::ALL {
+        for &job in Startable::ALL {
             for by in [Person, Schedule] {
                 let path = format!("{}{}", by.prefix(), job.name());
                 assert_eq!(Startable::asked(&path), Some((job, by)));

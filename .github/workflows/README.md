@@ -403,13 +403,12 @@ Tests: `jimhillr/workflow_tests/tests/free_tier_tests.rs`.
 
 ## all-security-scans.yml
 
-Weekly (Mondays, 7 AM Pacific) or by hand. **Secret scan (full history)**
-runs gitleaks over every commit (`standards/scripts/secrets-check.sh
-history`), so a new rule catches an old commit within a week. **GitHub
+Weekly (Mondays, 7 AM Pacific) or by hand. **GitHub
 security settings** fails if private vulnerability reporting is off.
 **Live threat check** compares what is deployed on Cloudflare with the
 threat models (`standards/scripts/threat-live.sh`). They have their
-own badge.
+own badge. The scan of the whole history for secrets runs on our
+[job runner](../../operate/job_runner/README.md).
 
 ## all-codeql.yml
 

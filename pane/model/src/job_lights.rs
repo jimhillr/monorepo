@@ -9,7 +9,8 @@
 //! Something found is amber when the check only warns for now (SEC-003 to
 //! SEC-005, standards/docs/security.md), and red for infra drift, a setting
 //! someone changed outside the code, for something public that the code or a
-//! threat model doesn't know, for a license we don't allow, for a free
+//! threat model doesn't know, for a license we don't allow, for a
+//! secret in a commit, for a free
 //! allowance or a bill at its budget, and for a cleanup that left something.
 
 use std::collections::BTreeSet;
@@ -33,6 +34,9 @@ pub const INFRA_DRIFT: &str = "infra-drift";
 /// Every dependency's license against `standards/licenses.toml`
 /// (`operate/job_runner/src/licenses.rs`).
 pub const LICENSES: &str = "licenses";
+/// gitleaks over every commit on every branch and tag
+/// (`operate/job_runner/src/secrets_history.rs`).
+pub const SECRETS_HISTORY: &str = "secrets-history";
 /// Every live site's evals and the repo's rules, daily
 /// (`operate/job_runner`, `evals-observe`).
 pub const LIVE_CHECKS: &str = "evals-observe";
@@ -57,6 +61,7 @@ pub const JOBS: &[&str] = &[
     WORKFLOW_AUDIT,
     INFRA_DRIFT,
     LICENSES,
+    SECRETS_HISTORY,
     PUBLIC_SURFACES,
     RETIRE_RESOURCES,
     USAGE,
@@ -117,9 +122,10 @@ struct StackDrift {
     error: Option<String>,
 }
 
-/// `licenses.json`, version 1.
+/// `licenses.json` and `secrets-history.json`, version 1
+/// (`operate/job_runner/src/problems.rs`).
 #[derive(Deserialize)]
-struct Licenses {
+struct Problems {
     taken_at: String,
     problems: Vec<String>,
     error: Option<String>,
@@ -157,6 +163,7 @@ pub fn lookup(job: &str, answer: Result<Option<String>, String>) -> Lookup {
         WORKFLOW_AUDIT => serde_json::from_str(&text).map(|r| workflows(&r)),
         INFRA_DRIFT => serde_json::from_str(&text).map(|r| drift(&r)),
         LICENSES => serde_json::from_str(&text).map(|r| licenses(&r)),
+        SECRETS_HISTORY => serde_json::from_str(&text).map(|r| secrets_history(&r)),
         PUBLIC_SURFACES => serde_json::from_str(&text).map(|r| public_surfaces(&r)),
         RETIRE_RESOURCES => serde_json::from_str(&text).map(|r| retired(&r)),
         USAGE => serde_json::from_str(&text).map(|r| usage(&r)),
@@ -323,22 +330,33 @@ fn metered<'a>(
     (light, said.join("; "))
 }
 
-fn licenses(report: &Licenses) -> Lookup {
+fn licenses(report: &Problems) -> Lookup {
+    problems(
+        report,
+        "every dependency's license is allowed",
+        "breaks the license rules",
+        "couldn't check the licenses",
+    )
+}
+
+fn secrets_history(report: &Problems) -> Lookup {
+    problems(
+        report,
+        "no secret in any commit",
+        "a secret was committed",
+        "couldn't scan the history",
+    )
+}
+
+/// Red for a problem and for a check that didn't finish.
+fn problems(report: &Problems, well: &str, found: &str, broken: &str) -> Lookup {
     let (light, reason) = if let Some(why) = &report.error {
-        (Health::Red, format!("couldn't check the licenses: {why}"))
+        (Health::Red, format!("{broken}: {why}"))
     } else if report.problems.is_empty() {
-        (
-            Health::Green,
-            "every dependency's license is allowed".to_owned(),
-        )
+        (Health::Green, well.to_owned())
     } else {
-        (
-            Health::Red,
-            format!(
-                "breaks the license rules: {}",
-                named(report.problems.iter())
-            ),
-        )
+        let named = named(report.problems.iter());
+        (Health::Red, format!("{found}: {named}"))
     };
     Lookup::Reported {
         light,
@@ -586,6 +604,33 @@ mod tests {
         assert_eq!(
             report("", r#""exit 1""#),
             reported(Health::Red, "couldn't check the licenses: exit 1")
+        );
+    }
+
+    #[test]
+    fn a_secret_in_history_or_a_scan_cut_short_is_red() {
+        let report = |problems: &str, error: &str| {
+            said(
+                SECRETS_HISTORY,
+                &format!(
+                    r#"{{"version":1,"taken_at":"AT","commit":"c","problems":[{problems}],"log_key":"l","error":{error}}}"#
+                ),
+            )
+        };
+        assert_eq!(
+            report("", "null"),
+            reported(Health::Green, "no secret in any commit")
+        );
+        assert_eq!(
+            report(r#""github-pat in a.txt at 012345678""#, "null"),
+            reported(
+                Health::Red,
+                "a secret was committed: github-pat in a.txt at 012345678"
+            )
+        );
+        assert_eq!(
+            report("", r#""exit 1""#),
+            reported(Health::Red, "couldn't scan the history: exit 1")
         );
     }
 

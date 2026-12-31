@@ -394,7 +394,7 @@
     "quadrant": "Tools",
     "isNew": "TRUE",
     "kind": "technology",
-    "description": "Secret scanning (SEC-001): the staged diff in pre-commit, the pushed commits in pre-push, the PR's commits in PR CI and the whole history weekly. Pinned in standards/scripts/secrets-check.sh; our rules in .gitleaks.toml.",
+    "description": "Secret scanning (SEC-001): the staged diff in pre-commit, the pushed commits in pre-push, the PR's commits in PR CI and the whole history weekly on the job runner. Pinned in standards/scripts/secrets-check.sh; our rules in .gitleaks.toml.",
     "exemplars": [
       "standards"
     ],

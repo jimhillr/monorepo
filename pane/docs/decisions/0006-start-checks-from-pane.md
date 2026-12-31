@@ -88,8 +88,8 @@ Jim, 2026-12-27, about red lights that waited for Sunday's scheduled runs:
 > restart the run now into pane
 
 1. **Every light one of our own jobs gives has Run now**, except a job that
-   deletes, on the Health page: advisories (job engine), workflows, infra drift and, since 2026-12-29, licenses
-   (job runner), free tiers and public surfaces (job engine).
+   deletes, on the Health page: advisories (job engine), workflows, infra drift and, since 2026-12-29, licenses,
+   and since 2026-12-30 secrets in history (job runner), free tiers and public surfaces (job engine).
 2. **The job runner answers at once.** Its checks take minutes, so
    `POST /start/<job>` keeps the ask in a Durable Object whose alarm runs
    the check, and `GET /start/<job>` says whether it is still going (option
@@ -123,7 +123,7 @@ half a minute (workflows) to six minutes (infra drift) of Container time.
 
 | Scale | Money a month | Tightest limit | Claude Code effort |
 | --- | --- | --- | --- |
-| Now (5 buttons, a few taps a day) | $0; at most $0.75 if both runner checks are started 3 times every day | Container memory, 25 GiB-hours a month included, about 9 used | This PR |
+| Now (7 buttons, a few taps a day) | $0; at most about $2 if all four runner checks are started 3 times every day and each runs to its time limit | Container memory, 25 GiB-hours a month included, about 13 used | This PR |
 | 5x (25 buttons, 10 on the runner) | $0; at most about $5 at every daily limit | The same | None |
 | 100x (500 buttons, 200 on the runner) | $0 for the job engine, up to about $100 at every daily limit | The runner's one run at a time, long before the money | One daily limit for all runner checks together |
 

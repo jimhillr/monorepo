@@ -11,9 +11,10 @@
 //! on `main`, the dry-run step as a self-test, zizmor over every workflow
 //! ([`workflow_audit`]) and the license audit ([`licenses`]), whose reports
 //! pane reads, and every live site's evals;
-//! every 6 hours, the eval results pane shows; and weekly, `OpenTofu`'s drift check of each `infra`
-//! stack ([`infra_drift`]). A bound Worker starts the workflow audit, the
-//! license audit or the drift check by hand with `POST /start/<job>` ([`start`]).
+//! every 6 hours, the eval results pane shows; and weekly, the secrets
+//! scan of all of history ([`secrets_history`]) and `OpenTofu`'s drift check of
+//! each `infra` stack ([`infra_drift`]). A bound Worker starts any check with a
+//! report by hand with `POST /start/<job>` ([`start`]).
 //!
 //! The rules here are plain Rust, shared with the Container binary in
 //! `container/`, so `cargo test` checks them natively; `glue.rs` only
@@ -23,7 +24,9 @@
 
 pub mod infra_drift;
 pub mod licenses;
+pub mod problems;
 pub mod run;
+pub mod secrets_history;
 pub mod start;
 pub mod step;
 pub mod tofu;
@@ -76,6 +79,9 @@ pub enum Scheduled {
     EvalsObserve,
     /// The license audit, its report at [`licenses::REPORT_KEY`].
     Licenses,
+    /// The secrets scan of all of history, its report at
+    /// [`secrets_history::REPORT_KEY`].
+    SecretsHistory,
     /// `OpenTofu`'s drift check of every `infra` stack, its report at
     /// [`infra_drift::REPORT_KEY`].
     InfraDrift,
@@ -88,6 +94,7 @@ pub fn job_for_cron(cron: &str) -> Option<Scheduled> {
         "15 6 * * *" => Some(Scheduled::SelfTest),
         "35 10 * * *" => Some(Scheduled::WorkflowAudit),
         "50 10 * * *" => Some(Scheduled::Licenses),
+        "10 15 * * THU" => Some(Scheduled::SecretsHistory),
         "5 */6 * * *" => Some(Scheduled::EvalResults),
         "25 9 * * *" => Some(Scheduled::EvalsObserve),
         "43 15 * * MON" => Some(Scheduled::InfraDrift),
@@ -187,6 +194,7 @@ mod tests {
                 Some(Scheduled::Licenses),
                 Some(Scheduled::EvalResults),
                 Some(Scheduled::EvalsObserve),
+                Some(Scheduled::SecretsHistory),
                 Some(Scheduled::InfraDrift)
             ]
         );
@@ -213,6 +221,7 @@ mod tests {
                 "eval-results",
                 "evals-observe",
                 "licenses",
+                "secrets-history",
                 "infra-drift"
             ])
         );

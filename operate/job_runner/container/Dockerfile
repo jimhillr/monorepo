@@ -2,9 +2,9 @@
 # The job runner's Container: `job-runner serve` and nothing else
 # (operate/docs/plans/2026-12-off-github-actions.md, Linux steps; image rules in
 # standards/docs/containers.md). No git binary and no shell: the checkout is
-# Rust (gitoxide). A step that needs a tool (zizmor and OpenTofu today;
-# gitleaks next) adds that one static binary here, from its own build stage
-# or a COPY --from of its own pinned image.
+# Rust (gitoxide). A step that needs a tool (zizmor, gitleaks and
+# OpenTofu today) adds that one static binary here, from its own build stage or
+# a COPY --from of its own pinned image.
 # Build from the repository's root, so the Worker crate's step allow-list and
 # infra's plan rules, the evals command and the sites' live tests are in the
 # context:
@@ -75,6 +75,15 @@ ADD --checksum=sha256:05d49c0ba1ba20531b1abe24d839dac3a6d5600d81944547015195d7cf
     https://files.pythonhosted.org/packages/da/a7/de6527426732bf3bb701fdbddb31e124dec00b861b98a9f5d39d0c735c9a/zizmor-1.33.1-py3-none-musllinux_1_2_x86_64.whl /zizmor.zip
 RUN unzip -p /zizmor.zip 'zizmor-*.data/scripts/zizmor' > /zizmor && chmod 0755 /zizmor
 
+# The secrets scan's tool: gitleaks' own static binary, pinned by checksum. The
+# version is the one standards/scripts/secrets-check.sh pins (a test in
+# src/gitleaks/tests.rs compares them); a bump changes both lines of the ADD,
+# from the release's checksums file, and that script. The stage only unpacks.
+FROM mirror.gcr.io/library/rust:1-alpine@sha256:1906bb6dd3d6de828a5b0707f06fb35c1f1de4e79c3bceb0193df54e7caa6d32 AS gitleaks
+ADD --checksum=sha256:551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb \
+    https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz /gitleaks.tar.gz
+RUN mkdir /unpacked && tar -xzf /gitleaks.tar.gz -C /unpacked gitleaks && install -m 0755 /unpacked/gitleaks /gitleaks
+
 # The infra drift step's tool: OpenTofu's own static binary, pinned by
 # checksum. The version is the one infra/mise.toml pins (a test in
 # src/infra_drift/tests.rs compares them); a bump changes both lines of the ADD, from
@@ -91,6 +100,7 @@ COPY --from=build /job-runner /job-runner
 COPY --from=evals /evals /evals
 COPY --from=live-tests /live-tests /live-tests
 COPY --from=zizmor /zizmor /zizmor
+COPY --from=gitleaks /gitleaks /gitleaks
 COPY --from=tofu /tofu /tofu
 USER 65532:65532
 EXPOSE 8080

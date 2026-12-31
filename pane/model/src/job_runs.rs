@@ -12,7 +12,9 @@
 
 use serde::Deserialize;
 
-use crate::job_lights::{DEPENDENCY_AUDIT, INFRA_DRIFT, LICENSES, PUBLIC_SURFACES, WORKFLOW_AUDIT};
+use crate::job_lights::{
+    DEPENDENCY_AUDIT, INFRA_DRIFT, LICENSES, PUBLIC_SURFACES, SECRETS_HISTORY, WORKFLOW_AUDIT,
+};
 use crate::job_reports::{BILLING, USAGE};
 use crate::lights::workflow_file;
 use crate::repo_health::Row;
@@ -38,6 +40,7 @@ pub const STARTABLE: &[(&str, Runs)] = &[
     (WORKFLOW_AUDIT, Runs::Runner),
     (INFRA_DRIFT, Runs::Runner),
     (LICENSES, Runs::Runner),
+    (SECRETS_HISTORY, Runs::Runner),
 ];
 
 /// The startable job called `name`, and where it runs.
