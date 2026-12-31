@@ -16,7 +16,7 @@
 
 # Build stage: the toolchain lives here and never ships (IMG-003). Alpine's
 # Rust image is musl already, so the binary is static (IMG-004).
-FROM mirror.gcr.io/library/rust:1-alpine@sha256:1906bb6dd3d6de828a5b0707f06fb35c1f1de4e79c3bceb0193df54e7caa6d32 AS build
+FROM mirror.gcr.io/library/rust:1-alpine@sha256:b5a0944c89aab9e67dfe03ffeb9accbd9fc4841c15e4c852ba85862add6bcff6 AS build
 # What the binary reports on /infoz; Push Main CI/CD sets them (IMG-007).
 ARG DEPLOY_COMMIT
 ARG DEPLOY_TIME
@@ -33,7 +33,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
 # reads the evals.toml format main has (mise.toml redeploys on a change).
 # Its own registry cache: this stage builds beside the first one, and two
 # cargos unpacking into one cache break each other.
-FROM mirror.gcr.io/library/rust:1-alpine@sha256:1906bb6dd3d6de828a5b0707f06fb35c1f1de4e79c3bceb0193df54e7caa6d32 AS evals
+FROM mirror.gcr.io/library/rust:1-alpine@sha256:b5a0944c89aab9e67dfe03ffeb9accbd9fc4841c15e4c852ba85862add6bcff6 AS evals
 WORKDIR /src
 COPY evals evals
 WORKDIR /src/evals
@@ -47,7 +47,7 @@ RUN --mount=type=cache,id=evals-registry,target=/usr/local/cargo/registry \
 # their folder, as `evals observe --live-tests` looks them up. A test in
 # src/evals/tests.rs fails when a site's are missing here. Cargo says where it
 # put the program; when it built none, install has nothing to copy and fails.
-FROM mirror.gcr.io/library/rust:1-alpine@sha256:1906bb6dd3d6de828a5b0707f06fb35c1f1de4e79c3bceb0193df54e7caa6d32 AS live-tests
+FROM mirror.gcr.io/library/rust:1-alpine@sha256:b5a0944c89aab9e67dfe03ffeb9accbd9fc4841c15e4c852ba85862add6bcff6 AS live-tests
 WORKDIR /src
 COPY auth_sdk/edge_flags auth_sdk/edge_flags
 COPY design_system/Cargo.toml design_system/Cargo.toml
@@ -70,7 +70,7 @@ RUN --mount=type=cache,id=live-tests-registry,target=/usr/local/cargo/registry \
 # deploy. The version is the one standards/scripts/workflows-check.sh pins
 # (a test in src/zizmor.rs compares them); a bump changes both lines of the
 # ADD and that script. The stage only unzips, with the toolchain image above.
-FROM mirror.gcr.io/library/rust:1-alpine@sha256:1906bb6dd3d6de828a5b0707f06fb35c1f1de4e79c3bceb0193df54e7caa6d32 AS zizmor
+FROM mirror.gcr.io/library/rust:1-alpine@sha256:b5a0944c89aab9e67dfe03ffeb9accbd9fc4841c15e4c852ba85862add6bcff6 AS zizmor
 ADD --checksum=sha256:05d49c0ba1ba20531b1abe24d839dac3a6d5600d81944547015195d7cfccf336 \
     https://files.pythonhosted.org/packages/da/a7/de6527426732bf3bb701fdbddb31e124dec00b861b98a9f5d39d0c735c9a/zizmor-1.33.1-py3-none-musllinux_1_2_x86_64.whl /zizmor.zip
 RUN unzip -p /zizmor.zip 'zizmor-*.data/scripts/zizmor' > /zizmor && chmod 0755 /zizmor
@@ -88,7 +88,7 @@ RUN mkdir /unpacked && tar -xzf /gitleaks.tar.gz -C /unpacked gitleaks && instal
 # checksum. The version is the one infra/mise.toml pins (a test in
 # src/infra_drift/tests.rs compares them); a bump changes both lines of the ADD, from
 # the release's SHA256SUMS. The stage only unpacks.
-FROM mirror.gcr.io/library/rust:1-alpine@sha256:1906bb6dd3d6de828a5b0707f06fb35c1f1de4e79c3bceb0193df54e7caa6d32 AS tofu
+FROM mirror.gcr.io/library/rust:1-alpine@sha256:b5a0944c89aab9e67dfe03ffeb9accbd9fc4841c15e4c852ba85862add6bcff6 AS tofu
 ADD --checksum=sha256:f606b6117ee03177374806d56d580bde7b512aff69f86d2b9f3148dced4ca375 \
     https://github.com/opentofu/opentofu/releases/download/v1.13.10/tofu_1.13.10_linux_amd64.tar.gz /tofu.tar.gz
 RUN mkdir /unpacked && tar -xzf /tofu.tar.gz -C /unpacked tofu && install -m 0755 /unpacked/tofu /tofu
