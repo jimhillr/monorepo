@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-31T16:02:22.070052173Z",
+  "generated_at": "2026-12-31T17:54:02.608282903Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 30,
@@ -11,7 +11,7 @@
   },
   "piles": {
     "automated": {
-      "evals": 1094,
+      "evals": 1099,
       "passing": 1040,
       "failing": [],
       "never_run": [
@@ -36,6 +36,11 @@
         "bear_down live-visit-counted-under-load",
         "bear_down live-exposure-synthetic-under-load",
         "bear_down live-exposure-counted-under-load",
+        "cued add-tick-watched-in-a-browser",
+        "cued suggestion-says-if-listed",
+        "cued suggestion-joins-by-button",
+        "cued first-screen-says-what-cued-is",
+        "cued first-screen-in-a-browser",
         "operate publish-under-load",
         "sparkhill api-health-under-load",
         "sparkhill api-me-under-load",
@@ -2209,7 +2214,7 @@
           "priority": "must",
           "verdict": "unknown",
           "reasons": [
-            "no evals"
+            "no production-stage results yet"
           ]
         },
         {
