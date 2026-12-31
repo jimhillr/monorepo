@@ -17,12 +17,9 @@ sha256 = "1921fe34c1f37ef9895701351e7bd9ab0c038ff0b24be4ca01f012df05b7315a"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
-
-[[item.try]]
-number = 2
-seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "479ec649a1975cfc79034f92d860fb73cf691433495999280430bdd20ddb761d"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-02"
@@ -40,12 +37,9 @@ sha256 = "e3eb237255f6f0e516272d2f9541361bf261c3b3acf1e674548ad970aff83fd4"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
-
-[[item.try]]
-number = 2
-seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "dfdfd259aaa513d11453d7adcbfb80c49ce05123ce850eee548c3307aebd09aa"
+note = "Overturned: the wash is plain enough for the words; Ivy points as in the drawing."
 
 [[item]]
 id = "spread-03"
@@ -63,12 +57,16 @@ sha256 = "c3325846adb6ea4b641c8bc1bd17cee6d458161c0b9aa6ad0c86fc6ef3d4bdea"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "36f8e5063fa6fd068fa58f90dbbcbea5665e6f393bea5960abfc0fcde16a3a56"
+note = "Mended here: pip's bark is pale birch again. Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item.try]]
 number = 2
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "53e97048c8023af883d510c48f0a0b7a2179cb39c307ac28bc37b038e75c48e0"
+note = "Mended here: pip's bark is pale birch again. Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-04"
@@ -86,12 +84,16 @@ sha256 = "443b796187760e67f7d2f2ac764ac3fc719163ec8b824fb55fcbe814bb1c892b"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "e032197ab87659e001dc920d065f75974555784d4a18cbd740da54edb5f72438"
+note = "Mended here: pip's bark is pale birch again. Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item.try]]
 number = 2
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "8d230783b4e286bbb36e726e602d1b10fdc62ce2d81dc11ba1a1c9b48fee71bf"
+note = "Mended here: pip's bark is pale birch again. Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-05"
@@ -109,12 +111,9 @@ sha256 = "0cd6c439970fe12434e43b28806c0d4aa60b44d9214f0b242a9976efc883e9c1"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
-
-[[item.try]]
-number = 2
-seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "79fc5f28c94d9b5bafa92dd60d7df9bb753acf3cf3f685637223d39cc29de69c"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-06"
@@ -132,12 +131,16 @@ sha256 = "6eb2d45a85e57e1afb3f76860531cc40f24b707a4ea9ebccb1a9911f81cde500"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "965ef5396a8fd3161bf53bb2027ed3d246e6147b9e94437d184cb74e8cca68e1"
+note = "Mended here: pip's bark is pale birch again. Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item.try]]
 number = 2
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "59ea5dd7a7889ecba46be06a30ee53a3b040185dd5f88dd8f58dc1f339f685bb"
+note = "Mended here: pip's bark is pale birch again. Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-07"
@@ -155,12 +158,9 @@ sha256 = "7f5bc277c8d3ed5a04aa6cde9cdd72b96b50ab536eed1509304d58c1c7f196b9"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
-
-[[item.try]]
-number = 2
-seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "c085d0e95fbb78c45677dd4b49ae1da2059ff7484e53638f4c06d30d7ed454f5"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-08"
@@ -178,12 +178,9 @@ sha256 = "3dc1c83eec99181d40b4b9ce465f7849589356055c48110ac3932df2f7a28de3"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
-
-[[item.try]]
-number = 2
-seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "d637812f1eb4677b2011d3486d2e11e42d654b84a0e008ec1e182ea42772acdc"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-09"
@@ -201,12 +198,30 @@ sha256 = "1681de283c85e495ab3bbd2bbd9f68fee1ee15e2e85227cf5301df2a5c5bbe88"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "d8a28b4da6c759d04506b259bc9cc34a712d7671e227f98c9ceb9c994017120c"
+note = "Mended here: pip's bark is pale birch again. Overturned: Pip and Noel are a little larger and nearer the box, and nothing covers the words."
 
 [[item.try]]
 number = 2
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "47eebd48b9806aa97c8a85e708385832cb0d2fb358930b0e5b8bbb8e53d74d3c"
+note = "Mended here: pip's bark is pale birch again. Overturned: Pip and Noel are a little larger and nearer the box, and nothing covers the words."
+
+[[item.try]]
+number = 3
+seat = "person-flow"
+verdict = "pass"
+result_sha256 = "add4c30a7a05c4281168833f4dd2291a20b042edd1b4c060251479fc22270b35"
+note = "Mended here: Pip a little smaller, in pale birch bark. Overturned: he still pushes at the box; he is only clear of the arrow."
+
+[[item.try]]
+number = 4
+seat = "person-flow"
+verdict = "pass"
+result_sha256 = "096735e099ae11c48ce61a8eb6ff4074214e9febbe6ce4944d2c166b5a24d40c"
+note = "Mended here: Pip a little smaller, and in pale birch bark. Looked at beside its drawing: he still pushes at the box, clear of the arrow."
 
 [[item]]
 id = "spread-10"
@@ -224,12 +239,9 @@ sha256 = "0a781dd9a4999066115b6a0b59e19f965c926e7084e65dcefb90f0e2a30fbc29"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
-
-[[item.try]]
-number = 2
-seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "63a4f1ab8869f1da7036f7de09e1b2cb28867a653c8587439dee78bf52dac837"
+note = "Overturned: Ivy cheers in the same place."
 
 [[item]]
 id = "spread-11"
@@ -247,12 +259,9 @@ sha256 = "866fe424cb9afea8960493bb2647f271962cdc05de94e6b7fa59b0b56a5f32f1"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
-
-[[item.try]]
-number = 2
-seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "6880501ea74f76fb00a1a6cdbb4b01eaa0b2ef6bb03b6cd9919e606d66cacc55"
+note = "Overturned: Noel turns the dial in the same place."
 
 [[item]]
 id = "spread-12"
@@ -270,12 +279,9 @@ sha256 = "6786e3cdb3d5770f9024112040dd6bfd1d8d88559ed873c4d3b1119f3b8d979f"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
-
-[[item.try]]
-number = 2
-seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "f9f66ff612fa74d8c28f186cde24638882aa07babdabf3345357001f3cda8d73"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "cover-front"
@@ -293,12 +299,9 @@ sha256 = "0d55ffa491650b4daa98f26c9c3311bfc1e75ce6b1024be23b6f0030378903a7"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
-
-[[item.try]]
-number = 2
-seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "6b623c32ee054252c564b6c416089785d736c5bdd0e902b02a8b28abf0d680fd"
+note = "Overturned: everyone is a little larger, and the sky is still open for the title."
 
 [[item]]
 id = "cover-back"
@@ -316,9 +319,6 @@ sha256 = "0d55ffa491650b4daa98f26c9c3311bfc1e75ce6b1024be23b6f0030378903a7"
 [[item.try]]
 number = 1
 seat = "person-flow"
-verdict = "waiting"
-
-[[item.try]]
-number = 2
-seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "49c0de032df026ae13e37fe3048868328b4b2148a63f7bda99e85a1fd730088b"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."

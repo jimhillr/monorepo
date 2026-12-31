@@ -19,11 +19,6 @@ number = 1
 seat = "person-flow"
 verdict = "waiting"
 
-[[item.try]]
-number = 2
-seat = "person-flow"
-verdict = "waiting"
-
 [[item]]
 id = "spread-02"
 flow = "whole"
@@ -39,11 +34,6 @@ sha256 = "d42d5bf6b22a8ddf1d06c08ece9b176344ecd9248426f1d8c32501e51e7535e9"
 
 [[item.try]]
 number = 1
-seat = "person-flow"
-verdict = "waiting"
-
-[[item.try]]
-number = 2
 seat = "person-flow"
 verdict = "waiting"
 
@@ -65,11 +55,6 @@ number = 1
 seat = "person-flow"
 verdict = "waiting"
 
-[[item.try]]
-number = 2
-seat = "person-flow"
-verdict = "waiting"
-
 [[item]]
 id = "spread-04"
 flow = "whole"
@@ -85,11 +70,6 @@ sha256 = "ed68991c413165c942832e970620694a5b3c89bdad8d064c93717b4b67e7ed8d"
 
 [[item.try]]
 number = 1
-seat = "person-flow"
-verdict = "waiting"
-
-[[item.try]]
-number = 2
 seat = "person-flow"
 verdict = "waiting"
 
@@ -111,11 +91,6 @@ number = 1
 seat = "person-flow"
 verdict = "waiting"
 
-[[item.try]]
-number = 2
-seat = "person-flow"
-verdict = "waiting"
-
 [[item]]
 id = "spread-06"
 flow = "whole"
@@ -131,11 +106,6 @@ sha256 = "e99fb84a4ebecb97de39282e7df1a5d5ee338a8eedbdbcf647daf92eca1c4210"
 
 [[item.try]]
 number = 1
-seat = "person-flow"
-verdict = "waiting"
-
-[[item.try]]
-number = 2
 seat = "person-flow"
 verdict = "waiting"
 
@@ -157,11 +127,6 @@ number = 1
 seat = "person-flow"
 verdict = "waiting"
 
-[[item.try]]
-number = 2
-seat = "person-flow"
-verdict = "waiting"
-
 [[item]]
 id = "spread-08"
 flow = "whole"
@@ -177,11 +142,6 @@ sha256 = "3f6cfc14e700962bb41263e8326dbbe4d5ff17103356d8801dff5a76da8b6f51"
 
 [[item.try]]
 number = 1
-seat = "person-flow"
-verdict = "waiting"
-
-[[item.try]]
-number = 2
 seat = "person-flow"
 verdict = "waiting"
 
@@ -203,11 +163,6 @@ number = 1
 seat = "person-flow"
 verdict = "waiting"
 
-[[item.try]]
-number = 2
-seat = "person-flow"
-verdict = "waiting"
-
 [[item]]
 id = "spread-10"
 flow = "whole"
@@ -223,11 +178,6 @@ sha256 = "ad5531ebd3558ec6f3ee80fa69329ae9d6321d6db2b61ecf07c6959e28184cb7"
 
 [[item.try]]
 number = 1
-seat = "person-flow"
-verdict = "waiting"
-
-[[item.try]]
-number = 2
 seat = "person-flow"
 verdict = "waiting"
 
@@ -249,11 +199,6 @@ number = 1
 seat = "person-flow"
 verdict = "waiting"
 
-[[item.try]]
-number = 2
-seat = "person-flow"
-verdict = "waiting"
-
 [[item]]
 id = "spread-12"
 flow = "whole"
@@ -269,11 +214,6 @@ sha256 = "f83ece2750331ca525c0d8abf9eccfe2f79909b6db73657f49e47bd1084aebc6"
 
 [[item.try]]
 number = 1
-seat = "person-flow"
-verdict = "waiting"
-
-[[item.try]]
-number = 2
 seat = "person-flow"
 verdict = "waiting"
 
@@ -295,11 +235,6 @@ number = 1
 seat = "person-flow"
 verdict = "waiting"
 
-[[item.try]]
-number = 2
-seat = "person-flow"
-verdict = "waiting"
-
 [[item]]
 id = "cover-back"
 flow = "whole"
@@ -315,10 +250,5 @@ sha256 = "12a618a8fc25c53a61d08612938a3e430fb3913aa50ed1d1153915163a093fd9"
 
 [[item.try]]
 number = 1
-seat = "person-flow"
-verdict = "waiting"
-
-[[item.try]]
-number = 2
 seat = "person-flow"
 verdict = "waiting"

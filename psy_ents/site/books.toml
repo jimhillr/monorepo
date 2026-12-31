@@ -87,7 +87,7 @@ blurb = "A birthday cake rides ten bends down the river to Dad's camp."
 [[book]]
 n = 13
 slug = "decorating"
-editions = ["v3", "v2"]
+editions = ["v4", "v3", "v2"]
 blurb = "On the longest night of the year, Noel and Ivy light up the house so Grandma can find it."
 
 [[book]]
@@ -99,7 +99,7 @@ blurb = "Mina has one ticket left and a wish to ride the big wheel once it's lit
 [[book]]
 n = 15
 slug = "robot"
-editions = ["v3", "v2"]
+editions = ["v4", "v3", "v2"]
 blurb = "Ada and Lee build a robot to carry apples across the lawn to Grandpa."
 
 [[book]]
