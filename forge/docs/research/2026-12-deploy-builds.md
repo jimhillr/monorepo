@@ -86,7 +86,8 @@ made before the hand-over, in a step with no deploy token.
 
 ## Why the compile is slow
 
-Read from `mise-projects.yml`, not yet tested: a deploy job caches only its
+Read from `mise-projects.yml`, and tested a day later
+([below](#what-a-warm-build-folder-saves-measured-2026-12-31)): a deploy job caches only its
 own folder's `target/`, while the big releases compile in another one.
 `blue_eel_manage_worker` builds `../blue_eel` and `../blue_eel_bevy`,
 `pane/cloudflare` builds `../web`, `bear_down/cloudflare` builds the
@@ -110,3 +111,41 @@ The tightest free limit is a private repository's 2,000 minutes a month. Both
 ways are past it, and past the $10 a month Jim allows for CI and CD, so
 cutting the compile itself comes before moving it onto Containers. Claude Code
 effort: about three pull requests for either way.
+
+## What a warm build folder saves (measured 2026-12-31)
+
+The test the section above asked for, on a 4-core sandbox: each release
+built from nothing, then again from only what the Rust cache keeps (the
+dependencies, none of our own crates), with every source file as new as after
+a checkout. Compile steps only; `rustc` 1.100.1, one run each.
+
+| Release | Cold | From the cache | Cache size |
+| --- | ---: | ---: | ---: |
+| `pane/cloudflare` (snapshot, web app, Worker) | 161 s | 74 s | 96 MB for the Worker; `pane/` is 775 MB before compression |
+| `bear_down/cloudflare` (web app, admin, CLI) | 279 s | 179 s | 217 MB |
+| `blue_eel` and `blue_eel_bevy` (the Worker's own part left out) | 305 s | 197 s | 439 MB |
+
+The final link-time optimization of our own crates is what is left, and no
+cache keeps it: 114 of Bear Down's 179 seconds are its CLI.
+
+Two more causes turned up:
+
+- **A cache is written once and never updated, and a run without a release
+  could write it.** The Nightly CI of 2026-12-27 (run 52140280232) saved
+  `pane/cloudflare`'s after `mise run ci` alone, so its next deploys
+  would compile the release cold until a lockfile changed. Now only a deploying
+  project's own deploys save its cache.
+- **A workspace member's cache was empty.** Cargo builds `pane/web` in
+  `pane/target`, but the job cached `pane/web/target`. The 11 members now use
+  their workspace's folder. In `bear_down/web`, clippy, build and test compile
+  took 55 seconds from it instead of 91.
+
+And the browser tests' debug builds without debug info (`[profile.wasm-dev]`,
+`dx build` from nothing):
+
+| App | Build before | After | wasm before | After |
+| --- | ---: | ---: | ---: | ---: |
+| `pane/web` | 99 s | 69 s | 115 MB | 4 MB |
+| `cahokia/web` | 73 s | 53 s | 72 MB | 2 MB |
+| `cookbook/web` | 77 s | 56 s | 82 MB | 4 MB |
+| `bear_down/web` (had line tables only) | 68 s | 61 s | 32 MB | 4 MB |

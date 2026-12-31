@@ -22,6 +22,9 @@ DEPLOY_URL = "https://jimhillr-pane.jim-hill-r.workers.dev"
 # `mise run deploy` resolves ACCESS_AUD from Cloudflare Access when available.
 ACCESS_TEAM = "jimhillr"
 ACCESS_DOMAIN = "jimhillr-pane.jim-hill-r.workers.dev"
+# Beside its own folder, where its release compiles, for the Rust cache
+# (mise-projects.yml).
+RELEASE_BUILDS = "../web"
 
 [task_config]
 includes = ["../../standards/tasks/cloudflare-worker-assets.toml"]

@@ -500,13 +500,57 @@ jobs:
           cache_key: mise-tools-{{platform}}-p{{cache_period}}-${{ steps.toolset.outputs.key }}
           cache_save: ${{ github.ref == 'refs/heads/main' }}
 
-      # Only the project's own build (the evals CLI's is restored above).
+      # Which build folders the project's Rust cache holds. Cargo builds a
+      # workspace member in its workspace's target/, not its own, so the
+      # cache follows the workspace: keyed on the member's own folder, it
+      # kept nothing of what cahokia/cloudflare or pane/web compile. A
+      # deploying project also names the other folders its release compiles
+      # in RELEASE_BUILDS in its mise.toml [env]; without them, pane's web
+      # app and Blue Eel's started cold on every deploy (forge/docs/research/
+      # 2026-12-deploy-builds.md). A cache is never written twice, so who
+      # saves it decides what it holds:
+      # - a project that deploys: only its deploys, which run the release. A
+      #   nightly run saved pane/cloudflare's without one, and a reused
+      #   release (Bear Down's game days) compiles nothing;
+      # - a member that doesn't deploy: nobody; it restores its workspace's.
+      - name: Find the build folders
+        id: builds
+        if: ${{ steps.turn.outputs.skip != 'true' }}
+        working-directory: .
+        env:
+          PROJECT: ${{ matrix.project }}
+          RELEASES: ${{ inputs.deploy && !inputs.reuse_release }}
+        run: |
+          workspace() {
+            manifest=$(cd "$1" && cargo locate-project --workspace --message-format plain 2>/dev/null) || manifest=$1/Cargo.toml
+            realpath --relative-to=. "$(dirname "$manifest")"
+          }
+          own=$(workspace "$PROJECT")
+          folders=$own key=$own save=true
+          if grep -qE '^DEPLOY_(URL|PRIVATE) *=' "$PROJECT/mise.toml"; then
+            key=$PROJECT save=$RELEASES
+            for dir in $(sed -n 's/^RELEASE_BUILDS *= *"\(.*\)".*/\1/p' "$PROJECT/mise.toml"); do
+              folders+=$'\n'$(workspace "$PROJECT/$dir")
+            done
+          elif [ "$own" != "$PROJECT" ]; then
+            save=false
+          fi
+          [ "$GITHUB_REF" = refs/heads/main ] || save=false
+          {
+            echo "key=$key"
+            echo "save=$save"
+            echo "folders<<END"
+            awk '!seen[$0]++' <<<"$folders"
+            echo END
+          } | tee -a "$GITHUB_OUTPUT"
+
+      # Only the project's own builds (the evals CLI's is restored above).
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         if: ${{ steps.turn.outputs.skip != 'true' }}
         with:
-          workspaces: ${{ matrix.project }}
-          key: ${{ matrix.project }}
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          workspaces: ${{ steps.builds.outputs.folders }}
+          key: ${{ steps.builds.outputs.key }}
+          save-if: ${{ steps.builds.outputs.save }}
 
       # Playwright's browsers, for a project with Playwright tests. The e2e
       # task (standards/tasks/dioxus-web.toml) downloaded them on every run,

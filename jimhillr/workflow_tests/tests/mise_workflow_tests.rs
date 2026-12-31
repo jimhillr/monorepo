@@ -714,8 +714,15 @@ fn test_one_cache_holds_the_evals_cli_and_projects_only_restore_it() {
     );
 
     let own = &project[1].1["with"];
-    assert_eq!(own["workspaces"].as_str(), Some("${{ matrix.project }}"));
-    assert_eq!(own["save-if"], saved["save-if"], "saved from main only");
+    // Which folders and who saves: build_folders_tests.rs.
+    for (input, output) in [
+        ("workspaces", "folders"),
+        ("key", "key"),
+        ("save-if", "save"),
+    ] {
+        let from = format!("${{{{ steps.builds.outputs.{output} }}}}");
+        assert_eq!(own[input].as_str(), Some(from.as_str()));
+    }
 
     let mise = mise_projects_steps("project")
         .iter()

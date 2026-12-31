@@ -40,6 +40,9 @@ SMOKE_DIR = "../blue_eel"
 # (standards/tasks/cloudflare-worker-assets.toml), which only makes the
 # first admin. It goes with ../issues/admin-in-app-2-blue-eel.md.
 AUTHZ_PROJECT = "sparkhill"
+# Beside its own folder, where its release compiles, for the Rust cache
+# (mise-projects.yml).
+RELEASE_BUILDS = "../blue_eel ../blue_eel_bevy"
 
 [task_config]
 includes = ["../../standards/tasks/cloudflare-worker-assets.toml"]

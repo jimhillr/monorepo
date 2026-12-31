@@ -21,6 +21,9 @@ SMOKE_DIR = "../web"
 # The release cache (mise-projects.yml): a game-day run starts from the last
 # release of the same code, the bundled app with its past weeks.
 RELEASE_CACHE = "../web/dist"
+# Beside its own folder, where its release compiles, for the Rust cache
+# (mise-projects.yml): the workspace of ../web, ../admin and ../cli.
+RELEASE_BUILDS = "../web"
 
 [task_config]
 includes = ["../../standards/tasks/cloudflare-pages.toml"]

@@ -43,13 +43,21 @@ Called by the three workflows below.
    (pane, whose snapshot reads the whole repo).
 2. **ci (&lt;project&gt;)** runs once per project: installs the project's tools
    with `jdx/mise-action` (cached once per set of tools, so projects with
-   the same `[tools]` share an entry), restores the project's Rust cache and
+   the same `[tools]` share an entry), restores the project's Rust cache (below) and
    the admin CLIs' shared one (saved once, by the plan job), runs `mise run ci`, and
    then `mise run evals` (stage `ci` eval results in the job summary and a
    14-day artifact), and, when the `deploy` input is true, `mise run
    release` in a step with no secrets, then `mise run deploy`, which only
    uploads what release built (SEC-008: nothing compiles while the
    Cloudflare token is set).
+   The Rust cache follows the Cargo workspace, since that is where a member
+   compiles. A deploying project whose release compiles other folders too
+   names them in `RELEASE_BUILDS` in its mise.toml `[env]`, paths apart by
+   spaces (`pane/cloudflare` names `../web`), and only its deploys from `main`
+   save its cache, so the cache always holds a release. A member that
+   doesn't deploy restores its workspace's cache and never saves one.
+   Name only a folder that saves more minutes than its megabytes push out
+   of the 8 GB budget.
    A deploying project can set `RELEASE_CACHE` in its mise.toml `[env]`:
    each deploy from `main` that passes its `cd` evals then saves that build
    folder in the Actions cache, and a run with the `reuse_release` input

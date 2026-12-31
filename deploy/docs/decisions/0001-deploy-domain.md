@@ -37,7 +37,7 @@ It keeps what the Workflow was for: a step survives a restart and is tried again
 
 Point 2 has the gate send `merged` to the deploy Worker itself. The gate now tells [the event hub](../../../operate/events/README.md) of every landing (operate decision [0004](../../../operate/docs/decisions/0004-event-hub.md)), so the deploy service listens there: `forge.change.landed` carries `seq` and the files the landing changed. The gate says what changed, and the deploy service, which knows how targets are built, says which targets that means. The hub signs, keeps and resends each delivery, so the gate needs no second sender. `mr-updated` comes with infra plans in [phase 3](../issues/deploy-phase-3-tofu-dispatch.md).
 
-## Amendment (2026-12-30, Proposed): the bundle is built once, after landing
+## Amendment (2026-12-30, Accepted by Jim, 2026-12-31 02:33 UTC): the bundle is built once, after landing
 
 Point 7 has CD deploy the merge checks' own build. Measured on 2026-12-30 ([what a deploy spends its minutes on](../../../forge/docs/research/2026-12-deploy-builds.md)), the checks build no release bundle today, a deploying project is checked 1.52 times per pull request, and 36% of deploys land on files no accepted check covers. Building in the checks would cost about 1.9 times the compile minutes and still need a build after landing.
 

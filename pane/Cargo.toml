@@ -21,9 +21,13 @@ serde_json = "1"
 
 [profile]
 
+# No debug info: it was nearly all of the page the browser tests load. Panics
+# still name their file and line.
 [profile.wasm-dev]
 inherits = "dev"
 opt-level = 1
+debug = false
+strip = "debuginfo"
 
 [profile.server-dev]
 inherits = "dev"
