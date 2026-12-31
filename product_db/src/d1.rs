@@ -10,6 +10,7 @@ use crate::budget;
 use crate::deletion::{self, Erase, Pending, Swept};
 use crate::error::Error;
 use crate::query::Select;
+use crate::requests;
 use crate::schema::Table;
 use crate::statement::{Statement, check_statement};
 use crate::value::Value;
@@ -219,6 +220,18 @@ impl ProductDb {
             }
         }
         Ok(swept)
+    }
+
+    /// Closes every request and invitation in `tables` whose end date has
+    /// come, erasing its email and name ([`requests::close_ended`]). Run it
+    /// from the Worker's cron, at least daily.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::OverBudget`], a table that holds no requests, or the
+    /// database's error.
+    pub async fn close_ended(&self, tables: &[&'static Table]) -> Result<(), Error> {
+        self.write(&requests::close_ended(tables, now_ms())?).await
     }
 
     /// Checks the statement again before it leaves, then binds it.

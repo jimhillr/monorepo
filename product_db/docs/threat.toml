@@ -1,5 +1,5 @@
 # product_db: risk model. Format and rules: standards/docs/security.md
-reviewed = "2026-12-23"
+reviewed = "2026-12-30"
 summary = "A Rust library that each product's Worker uses to read and write its own D1 database (decision 0021, one database per product). It handles what people wrote in feedback, support and access requests."
 
 [[surface]]
@@ -32,3 +32,9 @@ id = "PDB-T4"
 stride = "information-disclosure"
 what = "Data of a person who deleted their account is still served, or never erased (risk decision 0004, PRIV-301 to PRIV-303)."
 mitigation = "A table with an owner column gets deleted_at; every Select on it adds deleted_at IS NULL unless the caller asks including_deleted, and products can't name deleted_at. The daily sweep erases every row of each due owner and strips the account ID from the deletion record, keeping a SHA-256 for restores. Tests cover every Select shape, undo and the sweep's budget stop."
+
+[[threat]]
+id = "PDB-T5"
+stride = "information-disclosure"
+what = "An email or name kept after the request that needed it reaches the wrong person, or someone is found by an address that has passed to somebody else (standards decision 0056)."
+mitigation = "Only a declared request or invitation table may have an email column, and any other column named like an email or phone number is refused. requests::open caps the end date at 30 days; closing, accepting, running out of time, an email change and a delete each erase the email and name in one write; and no query can filter, index or key on them. The product checks that an invitation's email is the account's confirmed one, and runs close_ended daily. The name check can't see an email inside a note."

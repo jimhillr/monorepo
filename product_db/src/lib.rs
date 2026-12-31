@@ -20,15 +20,20 @@
 //!   product can't spend the account's shared 100,000 rows a day.
 //! - A table with an owner column gets soft delete, undo and a daily
 //!   sweep ([`deletion`], risk decision 0004).
+//! - An email or phone number is kept only on an open request or
+//!   invitation, and erased when it closes ([`requests`], standards
+//!   decision 0056).
 //!
 //! In a Worker, the `d1` feature adds `ProductDb::open(env)`, which uses
 //! the Worker's `DB` binding.
 
 mod batch;
 pub mod budget;
+mod contact;
 pub mod deletion;
 mod error;
 mod query;
+pub mod requests;
 mod schema;
 mod scope;
 mod statement;

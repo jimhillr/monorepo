@@ -84,3 +84,14 @@ The musts that have no check in production yet are in
   change is refused.
 - Accept: each product's rows written a day and database size are reported
   weekly, with a warning from 80% of either limit.
+
+## PRDB-009: An email or name lasts only as long as the request it is on
+
+- Priority: must
+- Why: An email can change or pass to someone else, so a stored copy can
+  reach the wrong person (Jim, 2026-12-24, PID-101 to PID-104).
+- Accept: a product can keep an email or phone number only on a request or
+  invitation, open for 30 days at most; approving, declining, withdrawing,
+  accepting or running out of time erases the email and name in one write;
+  an email change or a delete ends that account's open requests for good; no
+  query finds a person by email or name.

@@ -7,7 +7,7 @@ order: 30
 added: 2026-12-24
 ---
 
-Step 1 of moving Blue Eel off stored emails: [standards decision 0056](../../standards/docs/decisions/0056-account-ids-not-emails.md). After [the library part](../../product_db/issues/request-details.md) and [the lookup](../../auth_sdk/account/README.md#looking-up-an-email). It only adds.
+Step 1 of moving Blue Eel off stored emails: [standards decision 0056](../../standards/docs/decisions/0056-account-ids-not-emails.md). After [the library part](../../product_db/docs/user/README.md#requests-and-invitations) and [the lookup](../../auth_sdk/account/README.md#looking-up-an-email). It only adds.
 
 - Migration: a nullable `name` on `blue_eel_access_requests` and `blue_eel_grant_requests`, and a nullable `label` on `blue_eel_appointments` and `blue_eel_access_grants`.
 - Asking for access, and asking a guardian to share, take an optional "What should they call you?" and say who will see the name and email. Both stay on the request, whose row is still deleted when it closes; test that for approved, declined, withdrawn and out of time.

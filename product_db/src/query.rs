@@ -5,6 +5,7 @@
 use std::fmt::Write as _;
 
 use crate::error::{Error, plain_name};
+use crate::requests::Part;
 use crate::schema::{DELETED_AT, Table};
 use crate::value::Value;
 
@@ -74,6 +75,8 @@ pub const MAX_ANY_OF: usize = 90;
 struct Filter {
     column: String,
     test: Test,
+    /// Made by the library itself, which may test the email on a request.
+    library: bool,
 }
 
 /// What a filter asks of its column.
@@ -88,6 +91,15 @@ impl Filter {
         Self {
             column: column.to_owned(),
             test: Test::Compare(op, value),
+            library: false,
+        }
+    }
+
+    /// A test the library makes itself; `op` takes no value.
+    fn library(column: &str, op: Op) -> Self {
+        Self {
+            library: true,
+            ..Self::compare(column, op, Value::Null)
         }
     }
 }
@@ -126,6 +138,14 @@ fn conditions(
     for f in filters {
         sql.push_str(if sql.is_empty() { " WHERE" } else { " AND" });
         let column = table.column_or_deleted_at(&f.column, library)?;
+        if !f.library && table.has_part(column, Part::is_detail) {
+            return Err(Error::BadQuery {
+                message: format!(
+                    "a query filters `{}` on `{column}`: find a person by account ID (PID-101)",
+                    table.name
+                ),
+            });
+        }
         match &f.test {
             Test::Compare(op @ (Op::IsNull | Op::IsNotNull), _) => {
                 let _ = write!(sql, " {column} {}", op.sql());
@@ -207,7 +227,14 @@ impl Select {
         self.filters.push(Filter {
             column: column.to_owned(),
             test: Test::AnyOf(values.into_iter().map(Into::into).collect()),
+            library: false,
         });
+        self
+    }
+
+    /// `column IS NULL` or `IS NOT NULL`, on any column of a request.
+    pub(crate) fn library_filter(mut self, column: &str, op: Op) -> Self {
+        self.filters.push(Filter::library(column, op));
         self
     }
 
@@ -309,6 +336,8 @@ pub struct Insert {
     update_on_conflict: Option<Vec<String>>,
     pin: Option<Pin>,
     add_on_conflict: Vec<String>,
+    /// Made by [`crate::requests::open`], which checked its end date.
+    opened: bool,
 }
 
 impl Insert {
@@ -320,6 +349,7 @@ impl Insert {
             update_on_conflict: None,
             pin: None,
             add_on_conflict: Vec::new(),
+            opened: false,
         }
     }
 
@@ -354,9 +384,54 @@ impl Insert {
         self.table
     }
 
+    /// The value it gives `column`, if any.
+    pub(crate) fn sets(&self, column: &str) -> Option<&Value> {
+        self.values
+            .iter()
+            .find(|(c, _)| c == column)
+            .map(|(_, v)| v)
+    }
+
+    /// Whether it changes the row it finds.
+    pub(crate) fn renews(&self) -> bool {
+        self.update_on_conflict
+            .as_ref()
+            .is_some_and(|c| !c.is_empty())
+    }
+
+    /// The row of a request or invitation that [`crate::requests::open`]
+    /// checked, with its end date. A renewal replaces that and `details`.
+    pub(crate) fn opened(
+        mut self,
+        column: &'static str,
+        ends_at: Value,
+        details: impl Iterator<Item = &'static str>,
+    ) -> Self {
+        self.opened = true;
+        if let Some(update) = self.update_on_conflict.as_mut().filter(|c| !c.is_empty()) {
+            for name in details.chain([column]) {
+                if !update.iter().any(|c| c == name) {
+                    update.push(name.to_owned());
+                }
+            }
+        }
+        self.value(column, ends_at)
+    }
+
     pub(crate) fn sql(&self, params: &mut Params) -> Result<String, Error> {
         let t = self.table;
         t.check()?;
+        if t.columns.iter().any(|c| c.part.is_some()) {
+            let added = |c: &String| t.has_part(c, |_| true);
+            if !self.opened || self.add_on_conflict.iter().any(added) {
+                return Err(Error::BadQuery {
+                    message: format!(
+                        "a row in `{}` is written with requests::open (PID-103)",
+                        t.name
+                    ),
+                });
+            }
+        }
         if self.values.is_empty() {
             return Err(Error::BadQuery {
                 message: format!("an insert into `{}` sets no columns", t.name),
@@ -454,6 +529,12 @@ impl Update {
         self
     }
 
+    /// `column IS NULL` or `IS NOT NULL`, on any column of a request.
+    pub(crate) fn library_filter(mut self, column: &str, op: Op) -> Self {
+        self.filters.push(Filter::library(column, op));
+        self
+    }
+
     pub(crate) fn pinned(mut self, pin: Pin) -> Self {
         self.pin = Some(pin);
         self
@@ -469,6 +550,15 @@ impl Update {
         if self.set.is_empty() {
             return Err(Error::BadQuery {
                 message: format!("an update of `{}` sets no columns", t.name),
+            });
+        }
+        let part = self.set.iter().find(|(c, _)| t.has_part(c, |_| true));
+        if let Some((column, _)) = part.filter(|_| !self.library) {
+            return Err(Error::BadQuery {
+                message: format!(
+                    "an update of `{}` sets `{column}`, which only product_db::requests writes",
+                    t.name
+                ),
             });
         }
         let set = self
@@ -512,6 +602,12 @@ impl Delete {
     #[must_use]
     pub fn filter(mut self, column: &str, op: Op, value: impl Into<Value>) -> Self {
         self.filters.push(Filter::compare(column, op, value.into()));
+        self
+    }
+
+    /// `column IS NULL` or `IS NOT NULL`, on any column of a request.
+    pub(crate) fn library_filter(mut self, column: &str, op: Op) -> Self {
+        self.filters.push(Filter::library(column, op));
         self
     }
 

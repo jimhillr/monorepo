@@ -3,6 +3,7 @@
 use std::fmt::Write as _;
 
 use crate::error::{Error, plain_name};
+use crate::requests::{self, Clock, OnClose, Part, Shape};
 
 /// The column every owned table gets from [`migration`]: when the owner
 /// asked to delete (unix ms), or `NULL`. Only the library reads or writes
@@ -37,6 +38,8 @@ pub struct Column {
     /// The person each row belongs to (their account ID), whose delete
     /// hides and then erases the row ([`crate::deletion`]).
     pub owner: bool,
+    /// What it holds of a request or invitation ([`crate::requests`]).
+    pub part: Option<Part>,
 }
 
 impl Column {
@@ -47,6 +50,7 @@ impl Column {
             kind,
             required: true,
             owner: false,
+            part: None,
         }
     }
 
@@ -57,6 +61,7 @@ impl Column {
             kind,
             required: false,
             owner: false,
+            part: None,
         }
     }
 
@@ -71,7 +76,51 @@ impl Column {
             kind,
             required: true,
             owner: true,
+            part: None,
         }
+    }
+
+    const fn part(name: &'static str, kind: Kind, required: bool, part: Part) -> Self {
+        Self {
+            name,
+            kind,
+            required,
+            owner: false,
+            part: Some(part),
+        }
+    }
+
+    /// The email on a request or invitation, for the person who answers
+    /// it. Only a table of those may keep one (PID-102).
+    #[must_use]
+    pub const fn shared_email(name: &'static str) -> Self {
+        Self::part(name, Kind::Text, false, Part::Email)
+    }
+
+    /// What to call the person, on a request or invitation.
+    #[must_use]
+    pub const fn shared_name(name: &'static str) -> Self {
+        Self::part(name, Kind::Text, false, Part::Name)
+    }
+
+    /// The account ID of who asked: the table holds requests.
+    #[must_use]
+    pub const fn asker(name: &'static str) -> Self {
+        Self::part(name, Kind::Text, true, Part::Asker)
+    }
+
+    /// The account ID of who accepted, empty until someone does: the
+    /// table holds invitations.
+    #[must_use]
+    pub const fn invitee(name: &'static str) -> Self {
+        Self::part(name, Kind::Text, false, Part::Invitee)
+    }
+
+    /// When a request or invitation closes by itself, kept in `clock`, and
+    /// what closing one does to its row.
+    #[must_use]
+    pub const fn ends_at(name: &'static str, on_close: OnClose, clock: Clock) -> Self {
+        Self::part(name, Kind::Integer, true, Part::EndsAt(on_close, clock))
     }
 }
 
@@ -95,9 +144,11 @@ pub struct Table {
 
 impl Table {
     /// Checks the names are plain, the key and indexes name its columns,
-    /// the name isn't one of the library's own tables, and an owned table
-    /// has one required owner column that leads its key or an index (so a
-    /// delete finds the owner's rows without reading the whole table).
+    /// the name isn't one of the library's own tables, an owned table has
+    /// one required owner column that leads its key or an index (so a
+    /// delete finds the owner's rows without reading the whole table), a
+    /// table of requests is declared whole ([`crate::requests`]), and no
+    /// other column is named like an email or phone number (PID-102).
     ///
     /// # Errors
     ///
@@ -129,6 +180,14 @@ impl Table {
                     "has a column `{DELETED_AT}`, which soft delete keeps for itself"
                 )));
             }
+            if column.part != Some(Part::Email) && crate::contact::refused(self.name, column) {
+                return Err(bad(format!(
+                    "has a column `{}`, named like an email, mail address or phone number: \
+                     PID-102 allows one only on an open request or invitation, declared with \
+                     `Column::shared_email` (standards/docs/account-ids.md)",
+                    column.name
+                )));
+            }
         }
         if self.key.is_empty() {
             return Err(bad("has no key".to_owned()));
@@ -145,28 +204,38 @@ impl Table {
                 return Err(bad(format!("has no column `{name}`")));
             }
         }
-        let owners: Vec<&Column> = self.columns.iter().filter(|c| c.owner).collect();
+        requests::check(self).map_err(bad)?;
+        self.check_owner().map_err(bad)
+    }
+
+    /// The owner column's half of [`Self::check`].
+    fn check_owner(&self) -> Result<(), String> {
+        let owners: Vec<&Column> = self
+            .columns
+            .iter()
+            .filter(|c| c.owner || self.owner() == Some(c.name))
+            .collect();
         match owners.as_slice() {
             [] => {}
             [owner] => {
-                if !owner.required {
-                    return Err(bad(format!("owner column `{}` is optional", owner.name)));
+                // An invitation has no account until someone accepts it.
+                if !owner.required && owner.part != Some(Part::Invitee) {
+                    return Err(format!("owner column `{}` is optional", owner.name));
                 }
                 if owner.kind != Kind::Text {
-                    return Err(bad(format!(
+                    return Err(format!(
                         "owner column `{}` isn't text (an account ID)",
                         owner.name
-                    )));
+                    ));
                 }
-                let leads = |columns: &[&str]| columns.first() == Some(&owner.name);
-                if !leads(self.key) && !self.indexes.iter().any(|i| leads(i.columns)) {
-                    return Err(bad(format!(
+                if !requests::leads(self, owner.name) {
+                    return Err(format!(
                         "owner column `{}` leads neither the key nor an index",
                         owner.name
-                    )));
+                    ));
                 }
             }
-            _ => return Err(bad("has more than one owner column".to_owned())),
+            _ => return Err("has more than one owner column".to_owned()),
         }
         Ok(())
     }
@@ -182,10 +251,24 @@ impl Table {
         self.columns.iter().map(|c| c.name)
     }
 
-    /// The owner column's name, when the table has one.
+    /// The owner column's name, when the table has one. The account ID on
+    /// a request or invitation whose row stays after closing is one too.
     #[must_use]
     pub fn owner(&self) -> Option<&'static str> {
-        self.columns.iter().find(|c| c.owner).map(|c| c.name)
+        let declared = self.columns.iter().find(|c| c.owner).map(|c| c.name);
+        declared.or_else(|| {
+            Shape::of(self)
+                .filter(Shape::keeps_ids)
+                .map(|shape| shape.account)
+        })
+    }
+
+    /// Whether `name` is a column of a request or invitation whose part
+    /// `wanted` picks.
+    pub(crate) fn has_part(&self, name: &str, wanted: fn(Part) -> bool) -> bool {
+        self.columns
+            .iter()
+            .any(|c| c.name == name && c.part.is_some_and(wanted))
     }
 
     pub(crate) fn column(&self, name: &str) -> Result<&'static str, Error> {

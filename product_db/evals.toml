@@ -202,3 +202,69 @@ stages = ["ci"]
 kind = "cargo"
 filter = "test_bad_owned_tables_are_refused"
 description = "So does a table whose owner column can't be found quickly."
+
+# PRDB-009: An email or name lasts only as long as the request it is on
+
+[[eval]]
+id = "closing-erases-the-email-and-name"
+requirement = "PRDB-009"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_closing_a_request_erases_the_email_and_name_in_one_write"
+description = "Closing a request leaves its account ID and no email or name."
+
+[[eval]]
+id = "accepting-erases-the-email"
+requirement = "PRDB-009"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_accepting_an_invitation_puts_the_account_on_and_erases_the_email"
+description = "Accepting an invitation puts the account ID on and erases the email in one write, and nobody can take it again."
+
+[[eval]]
+id = "ended-requests-are-erased"
+requirement = "PRDB-009"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_the_sweep_closes_exactly_the_ended_ones"
+description = "The sweep closes requests and invitations at their end date, and no others."
+
+[[eval]]
+id = "thirty-days-at-most"
+requirement = "PRDB-009"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_nothing_stays_open_more_than_30_days"
+description = "An end date more than 30 days ahead is refused, and no other write can move it."
+
+[[eval]]
+id = "an-email-change-ends-open-requests"
+requirement = "PRDB-009"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_an_email_change_deletes_only_that_accounts_open_requests"
+description = "An email change deletes that account's open requests and nobody else's."
+
+[[eval]]
+id = "a-deleted-accounts-requests-stay-gone"
+requirement = "PRDB-009"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_a_deleted_accounts_open_requests_never_come_back"
+description = "Keep my account brings back no open request."
+
+[[eval]]
+id = "nobody-is-found-by-email"
+requirement = "PRDB-009"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_no_query_finds_a_person_by_email_or_name"
+description = "Every kind of filter on the email or name is refused."
+
+[[eval]]
+id = "no-email-in-any-other-table"
+requirement = "PRDB-009"
+stages = ["ci"]
+kind = "cargo"
+filter = "test_an_email_or_phone_column_is_refused_anywhere_else"
+description = "A column named like an email, mail address or phone number is refused in any other table."

@@ -17,6 +17,7 @@
 use crate::batch::Write;
 use crate::error::Error;
 use crate::query::{Delete, Insert, Op, Order, Select, Update};
+use crate::requests::{self, Shape};
 use crate::schema::{Column, DELETED_AT, Index, Kind, Table};
 use crate::value::Value;
 
@@ -99,6 +100,11 @@ pub struct Swept {
 /// already has one is refused by the database (use [`erase_now`]).
 /// `id` is a fresh random ID; it is the only name the record keeps.
 ///
+/// `owner`'s open requests are deleted outright, so [`undo`] never puts one
+/// back ([standards decision 0056](../../standards/docs/decisions/0056-account-ids-not-emails.md)).
+/// A request table whose rows go when they close can be listed too, though
+/// it has no owner column.
+///
 /// # Errors
 ///
 /// [`Error::BadTable`] for a table with no owner column, or a write that
@@ -124,6 +130,12 @@ pub fn soft_delete(
             .into(),
     ];
     for &table in tables {
+        if holds_requests(table) {
+            writes.extend(requests::cancel(&[table], owner)?);
+        }
+        if only_open(table) {
+            continue;
+        }
         writes.push(
             Update::library(table)
                 .set(DELETED_AT, int(now_ms))
@@ -148,7 +160,7 @@ pub fn undo(tables: &[&'static Table], owner: &str) -> Result<Vec<Write>, Error>
             .filter("erased_at", Op::IsNull, Value::Null)
             .into(),
     ];
-    for &table in tables {
+    for &table in tables.iter().filter(|t| !only_open(t)) {
         writes.push(
             Update::library(table)
                 .set(DELETED_AT, Value::Null)
@@ -209,6 +221,10 @@ pub fn erase(
 ) -> Result<Vec<Write>, Error> {
     let mut writes = Vec::with_capacity(tables.len() + 1);
     for &table in tables {
+        if only_open(table) {
+            writes.extend(requests::cancel(&[table], owner)?);
+            continue;
+        }
         writes.push(
             Delete::rows(table)
                 .filter(owner_of(table)?, Op::Eq, owner)
@@ -246,6 +262,17 @@ pub fn owner_hash(owner: &str) -> String {
             let _ = write!(hex, "{byte:02x}");
             hex
         })
+}
+
+/// Whether `table` holds requests, which name who asked.
+fn holds_requests(table: &Table) -> bool {
+    Shape::of(table).is_some_and(|shape| !shape.invitation)
+}
+
+/// Whether every row of `table` is an open request, which a delete ends for
+/// good: closed ones are gone, and there is no owner to hide them by.
+fn only_open(table: &Table) -> bool {
+    holds_requests(table) && table.owner().is_none()
 }
 
 fn owner_of(table: &Table) -> Result<&'static str, Error> {

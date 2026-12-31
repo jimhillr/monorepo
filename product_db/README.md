@@ -35,6 +35,14 @@ and inside the free plan:
   batches and keeps only a deletion record (a random ID, a SHA-256 of the
   account ID and the dates).
 
+- **Requests and invitations**
+  ([standards decision 0056](../standards/docs/decisions/0056-account-ids-not-emails.md)).
+  An email or name is kept only on an open request or invitation, for at
+  most 30 days, and closing it for any reason erases both in one write. No
+  query can filter on them, and a column named like an email or phone
+  number in any other table is refused (`src/contact.rs` lists Blue Eel's
+  older ones, until it has moved off them).
+
 - **Scopes.** A `Scope` pins one column the table doesn't declare, such
   as personas' `sample` column (auth_sdk decision 0007), on a list of
   tables: every select, update and delete on them filters on it and every

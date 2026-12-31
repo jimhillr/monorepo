@@ -24,10 +24,10 @@ find the wrong person. Why, and how each case works, is in
 
 | ID | Rule | Enforcer | State |
 | --- | --- | --- | --- |
-| PID-101 | A table refers to a person by account ID only. No email, phone number or name is a key, an index, a join or a filter. | Review; `chores email-columns`; `product_db` | Open: [the check](../../chores/issues/email-columns-check.md), [the library](../../product_db/issues/request-details.md) |
-| PID-102 | An email is stored only on an open request or invitation, on its own row. | Same | Open: same. Columns that break it today are in [decision 0056](decisions/0056-account-ids-not-emails.md#what-breaks-the-rule-today) |
-| PID-103 | When a request or invitation closes, the same write erases its email and name. What remains names people by account ID. Every one has an end date, 30 days at most. | `product_db` and its tests | Open |
-| PID-104 | When an account's email changes, its open requests are deleted. | Tests | Open: [account 0001](../../account/docs/decisions/0001-change-your-account-email.md) |
+| PID-101 | A table refers to a person by account ID only. No email, phone number or name is a key, an index, a join or a filter. | Review; `chores email-columns`; `product_db` | `product_db`: built ([requests](../../product_db/docs/user/README.md#requests-and-invitations)). Open: [the check](../../chores/issues/email-columns-check.md) |
+| PID-102 | An email is stored only on an open request or invitation, on its own row. | Same | Same. Columns that break it today are in [decision 0056](decisions/0056-account-ids-not-emails.md#what-breaks-the-rule-today) |
+| PID-103 | When a request or invitation closes, the same write erases its email and name. What remains names people by account ID. Every one has an end date, 30 days at most. | `product_db` and its tests | `product_db`: built. Products: open, as each moves its requests to it |
+| PID-104 | When an account's email changes, its open requests are deleted. | `product_db`; tests | `product_db`: built (`requests::cancel`). Open: [account 0001](../../account/docs/decisions/0001-change-your-account-email.md) |
 | PID-105 | A form that asks for something says who will see the person's name and email. The page that shows them says when they were given. | Review; tests | The roles library does (AUTH-011); Blue Eel's own forms are open |
 | PID-106 | Mail to an account holder looks the address up as it is sent, and doesn't keep it. | Review; tests | [The lookup](../../auth_sdk/account/README.md#looking-up-an-email) is there; Blue Eel is open: [its steps](../../sparkhill/issues/blue-eel-emails-1-add.md) |
 | PID-107 | A list of people who have access shows a label. It never keeps an email for show. | Review; tests | The roles library does (AUTH-011); Blue Eel is open: [its steps](../../sparkhill/issues/blue-eel-emails-1-add.md) |

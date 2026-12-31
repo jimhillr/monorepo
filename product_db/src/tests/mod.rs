@@ -2,6 +2,7 @@
 
 mod budget;
 mod deletion;
+mod requests;
 mod scope;
 mod sqlite;
 mod statement;
