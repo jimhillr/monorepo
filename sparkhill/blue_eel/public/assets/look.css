@@ -56,6 +56,13 @@
   outline-offset: var(--ds-focus-offset);
 }
 
+/* The left bar, as a rail on a wide screen: in light it keeps the classic
+ * look's cream. */
+:root[data-blueeel-look] .rail {
+  background: var(--ds-color-surface);
+  border-right-color: var(--ds-color-border);
+}
+
 /* The menu drawer. */
 :root[data-blueeel-look] .drawer-backdrop {
   background: var(--ds-color-text);
@@ -84,10 +91,16 @@
   font-weight: var(--ds-weight-strong);
 }
 
+:root[data-blueeel-look] .left-bar-heading,
 :root[data-blueeel-look] .menu-item-caption,
 :root[data-blueeel-look] .menu-footer,
 :root[data-blueeel-look] .text-muted,
 :root[data-blueeel-look] .lettering-version {
+  color: var(--ds-color-text-muted);
+}
+
+/* Your account signed out: the line under Sign in. */
+:root[data-blueeel-look] .your-account-page > .eel-note {
   color: var(--ds-color-text-muted);
 }
 

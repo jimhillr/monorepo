@@ -576,6 +576,14 @@ grep = "@eval:no-serious-axe-findings"
 description = "axe finds no serious or critical problem on home, the menu, the settings panel, each level before and after Start, congratulations, privacy and the wrong page."
 
 [[eval]]
+id = "left-bar-reads-in-the-dark"
+requirement = "SPRK-007"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:left-bar-reads-in-the-dark"
+description = "In dark and light mode, on a phone and a wide screen, axe finds no words too faint to read in the left bar or on the pages that follow the device's dark mode: the help desk, Your account, a sign-in that didn't finish and the experts' and admin's views."
+
+[[eval]]
 id = "begin-opens-the-learners-level"
 requirement = "SPRK-005"
 stages = ["ci", "cd"]
