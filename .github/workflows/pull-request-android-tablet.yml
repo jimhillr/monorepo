@@ -20,6 +20,7 @@ name: Android tablet
     paths:
       - 'sparkhill/blue_eel/android/**'
       - 'sparkhill/blue_eel/tests/android_tablet/**'
+      - 'sparkhill/blue_eel/tests/tablet/**'
       - 'sparkhill/blue_eel/Dioxus.toml'
       - 'sparkhill/blue_eel/src/native.rs'
       - 'sparkhill/blue_eel/src/native/**'

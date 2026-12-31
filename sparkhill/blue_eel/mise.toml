@@ -175,3 +175,57 @@ timeout 180 "$adb" shell am wait-for-broadcast-idle >/dev/null || true
 "$adb" shell input keyevent KEYCODE_MENU
 cargo test --test android_tablet -- --ignored --test-threads 1
 '''
+
+# The iPad app (README.md, "The iPad app"). These need a Mac with Xcode 26 or
+# newer, so `mise run ci` leaves them to
+# .github/workflows/pull-request-ipad.yml.
+#
+# iPadOS 17 is the oldest it runs on, also in ios/Info.plist.
+#
+# dx copies nothing of its own but Info.plist and the program into the app,
+# so the rest goes in after it.
+[tasks."ipad:files"]
+description = "Put the iPad app's icon and privacy manifest in the app dx built (BUILD=debug, PLATFORM=iphonesimulator)"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+app=target/dx/blue_eel/${BUILD:?debug or release}/ios/BlueEel.app
+cp ios/PrivacyInfo.xcprivacy "$app/"
+xcrun actool ios/Assets.xcassets --compile "$app" --platform "${PLATFORM:?iphonesimulator or iphoneos}" \
+  --target-device ipad --minimum-deployment-target 17.0 --app-icon AppIcon \
+  --output-partial-info-plist target/ipad-icon.plist --errors --warnings --output-format human-readable-text
+'''
+
+[tasks.ipad]
+description = "Build the iPad app for a simulator on this Mac, with the test's way into its page"
+env = { IPHONEOS_DEPLOYMENT_TARGET = "17.0" }
+run = [
+  "rustup target add aarch64-apple-ios-sim",
+  "dx build --platform ios --target aarch64-apple-ios-sim --no-default-features --features driven",
+  "BUILD=debug PLATFORM=iphonesimulator mise run ipad:files",
+]
+
+# Unsigned: the certificate and the store are the release lane's
+# (../issues/native-2-release-lane.md).
+[tasks."release:ipad"]
+description = "Build the iPad app for iPads, unsigned, in target/dx/blue_eel/release/ios"
+env = { IPHONEOS_DEPLOYMENT_TARGET = "17.0" }
+run = [
+  "rustup target add aarch64-apple-ios",
+  "dx build --platform ios --release --target aarch64-apple-ios --no-default-features --features native",
+  "BUILD=release PLATFORM=iphoneos mise run ipad:files",
+]
+
+[tasks."ipad:simulator"]
+description = "Use the built iPad app in a simulator, with touches; pictures in target/ipad"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+# Built first, so nothing slows the iPad down once it is on.
+cargo test --test ipad --no-run
+id=$(xcrun simctl create "Blue Eel" "iPad (A16)")
+trap 'xcrun simctl shutdown "$id" || true; xcrun simctl delete "$id" || true' EXIT
+xcrun simctl bootstatus "$id" -b
+open -a Simulator --args -CurrentDeviceUDID "$id"
+BLUE_EEL_SIMULATOR=$id cargo test --test ipad -- --ignored --test-threads 1
+'''

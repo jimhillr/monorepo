@@ -5,8 +5,12 @@
 
 pub mod answers;
 pub mod back;
+#[cfg(feature = "driven")]
+pub mod driven;
 mod files;
 pub mod grown_up_check;
+#[cfg(target_os = "ios")]
+mod ipad;
 pub mod kept_file;
 pub mod links;
 mod page;

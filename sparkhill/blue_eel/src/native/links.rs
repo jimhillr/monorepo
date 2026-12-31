@@ -91,7 +91,7 @@ pub fn use_links() {
 }
 
 /// Opens `url` in the system's browser or mail app.
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 fn open(_: &Window, url: String) {
     // A thread of its own: a browser may take a while.
     std::thread::spawn(move || webbrowser::open(&url));
@@ -103,6 +103,12 @@ fn open(_: &Window, url: String) {
 fn open(window: &Window, url: String) {
     let url = serde_json::Value::from(url);
     window.0.eval(format!("window.BlueEelAndroid.open({url});"));
+}
+
+/// Opens `url` in the iPad's browser or mail app.
+#[cfg(target_os = "ios")]
+fn open(_: &Window, url: String) {
+    super::ipad::open(&url);
 }
 
 /// The private link pressed to open the page now on show, if it was one.

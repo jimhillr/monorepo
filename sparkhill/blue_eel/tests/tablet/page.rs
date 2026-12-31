@@ -1,17 +1,41 @@
-//! Blue Eel's page in the emulator, read over the web view's debugging
-//! connection. Buttons and tracing are touched on the screen, not here.
+//! Blue Eel's page on a tablet, for the tests that use the built app on one
+//! (`../android_tablet`, `../ipad`). Each has its own way to ask the page
+//! something and its own hands; buttons and tracing are touched on the
+//! screen, not here.
 
 use super::Worked;
-use super::tablet::{PATIENCE, Tablet};
 use serde::Deserialize;
-use serde_json::{Value, json};
-use std::io::{Read, Write};
-use std::net::TcpStream;
+use serde_json::Value;
 use std::thread::sleep;
 use std::time::{Duration, Instant};
-use tungstenite::{Message, WebSocket};
+
+/// How long anything may take: a pretend tablet is slow, above all at first.
+pub const PATIENCE: Duration = Duration::from_secs(90);
+
+/// How long a touch may take to be felt.
+const FELT: Duration = Duration::from_secs(8);
 
 const CHECK: &str = ".grown-up-check";
+
+/// The page's own answers.
+pub trait Answers {
+    /// Runs `js`, the inside of an `async` function, and reads what it
+    /// returns.
+    fn answer(&mut self, js: &str) -> Worked<Value>;
+}
+
+/// A person's hands, on the tablet's screen in the screen's own units.
+pub trait Hands {
+    fn tap(&self, at: (f64, f64)) -> Worked;
+
+    /// One finger down at the first of `points`, along the rest, and up.
+    fn draw(&self, points: &[(f64, f64)]) -> Worked;
+
+    /// Where to touch to find out where the page is. One place is enough
+    /// when a unit is a pixel of the page's `devicePixelRatio`; with two,
+    /// far apart, the page's size on the screen is measured.
+    fn feels_for_the_page(&self) -> Worked<Vec<(f64, f64)>>;
+}
 
 #[derive(Deserialize)]
 struct Point {
@@ -22,13 +46,12 @@ struct Point {
 }
 
 pub struct Page {
-    socket: WebSocket<TcpStream>,
-    asked: u64,
+    answers: Box<dyn Answers>,
     place: Option<Place>,
 }
 
 /// How far the page is from the screen's corner, and how many of the screen's
-/// pixels one of its own is.
+/// units one of its own pixels is.
 #[derive(Clone, Copy)]
 struct Place {
     left: f64,
@@ -43,67 +66,18 @@ impl Place {
 }
 
 impl Page {
-    /// The page behind `port`, once it is there.
-    pub fn at(port: u16) -> Worked<Self> {
-        let started = Instant::now();
-        loop {
-            match Self::found(port) {
-                Ok(page) => return Ok(page),
-                Err(e) if started.elapsed() > PATIENCE => return Err(e),
-                Err(_) => sleep(Duration::from_millis(300)),
-            }
-        }
-    }
-
-    fn found(port: u16) -> Worked<Self> {
-        let pages: Vec<Value> = serde_json::from_str(&get(port, "/json")?)?;
-        let page = pages
-            .iter()
-            .find(|page| page["type"] == "page")
-            .and_then(|page| page["webSocketDebuggerUrl"].as_str())
-            .ok_or_else(|| format!("no page in {pages:?}"))?;
-        let path = page
-            .find("/devtools/")
-            .map(|at| &page[at..])
-            .ok_or("no path")?;
-        let stream = connect(port)?;
-        let (socket, _) = tungstenite::client(format!("ws://127.0.0.1:{port}{path}"), stream)
-            .map_err(|e| e.to_string())?;
-        Ok(Self {
-            socket,
-            asked: 0,
+    pub fn new(answers: impl Answers + 'static) -> Self {
+        Self {
+            answers: Box::new(answers),
             place: None,
-        })
+        }
     }
 
     /// Runs `js` in the page and reads what it returns.
     pub fn run<T: serde::de::DeserializeOwned>(&mut self, js: &str) -> Worked<T> {
-        self.asked += 1;
-        let ask = json!({
-            "id": self.asked,
-            "method": "Runtime.evaluate",
-            "params": {
-                "expression": format!("(async () => {{ {js} }})()"),
-                "awaitPromise": true,
-                "returnByValue": true,
-            },
-        });
-        self.socket.send(Message::text(ask.to_string()))?;
-        loop {
-            let Message::Text(heard) = self.socket.read()? else {
-                continue;
-            };
-            let heard: Value = serde_json::from_str(heard.as_str())?;
-            if heard["id"] != self.asked {
-                continue;
-            }
-            let result = &heard["result"];
-            if heard.get("error").is_some() || result.get("exceptionDetails").is_some() {
-                return Err(format!("{js}: {heard}").into());
-            }
-            return Ok(serde_json::from_value(result["result"]["value"].clone())
-                .map_err(|e| format!("{js}: {e}: {heard}"))?);
-        }
+        let answer = self.answers.answer(js)?;
+        let read = serde_json::from_value(answer.clone());
+        Ok(read.map_err(|e| format!("{js}: {e}: {answer}"))?)
     }
 
     pub fn until(&mut self, js: &str) -> Worked {
@@ -130,10 +104,8 @@ impl Page {
         ))
     }
 
-    /// Where the page is, from one touch it never acts on. The clock and the
-    /// camera are beside or above it.
-    fn place(&mut self, tablet: &Tablet) -> Worked<Place> {
-        const AT: f64 = 300.0;
+    /// Where the page is, from touches it never acts on.
+    fn place(&mut self, hands: &impl Hands) -> Worked<Place> {
         if let Some(place) = self.place {
             return Ok(place);
         }
@@ -146,30 +118,58 @@ impl Page {
              window.stopStopping = () => { for (const kind of kinds) window.removeEventListener(kind, stop, { capture: true }); }; \
              return null;",
         )?;
-        tablet.tap((AT, AT))?;
-        self.until("return window.touched !== null;")?;
-        // A touch's click can come well after it on a slow emulator.
+        let touches = hands.feels_for_the_page()?;
+        let felt: Worked<Vec<Point>> = touches.iter().map(|at| self.feels(hands, *at)).collect();
+        // A touch's click can come well after it on a slow tablet.
         sleep(Duration::from_secs(2));
-        let touched: Point = self.run("window.stopStopping(); return window.touched;")?;
-        if touched.kind != "touch" {
-            return Err(format!("the page felt a {}, not a touch", touched.kind).into());
-        }
-        let scale: f64 = self.run("return devicePixelRatio;")?;
+        self.run::<()>("window.stopStopping(); return null;")?;
+        let felt = felt?;
+        let (Some(at), Some(touched)) = (touches.first(), felt.first()) else {
+            return Err("nowhere to touch".into());
+        };
+        let scale = match (touches.get(1), felt.get(1)) {
+            (Some(at_2), Some(touched_2)) => {
+                (at_2.0 - at.0).hypot(at_2.1 - at.1)
+                    / (touched_2.x - touched.x).hypot(touched_2.y - touched.y)
+            }
+            _ => self.run("return devicePixelRatio;")?,
+        };
         let place = Place {
-            left: AT - touched.x * scale,
-            top: AT - touched.y * scale,
+            left: at.0 - touched.x * scale,
+            top: at.1 - touched.y * scale,
             scale,
         };
         self.place = Some(place);
         Ok(place)
     }
 
+    /// Touches the screen at `at` until the page feels it, and says where.
+    /// The first touch can be lost: it may only bring the window forward.
+    fn feels(&mut self, hands: &impl Hands, at: (f64, f64)) -> Worked<Point> {
+        let started = Instant::now();
+        while started.elapsed() < PATIENCE {
+            self.run::<()>("window.touched = null; return null;")?;
+            hands.tap(at)?;
+            let touched = Instant::now();
+            while touched.elapsed() < FELT {
+                if let Some(point) = self.run::<Option<Point>>("return window.touched;")? {
+                    return if point.kind == "touch" {
+                        Ok(point)
+                    } else {
+                        Err(format!("the page felt a {}, not a touch", point.kind).into())
+                    };
+                }
+                sleep(Duration::from_millis(100));
+            }
+        }
+        Err(format!("the page never felt a touch at {at:?}").into())
+    }
+
     /// Touches the button or link named `name`, once it is there, ready and
-    /// still. A page can still move under a finger on a slow emulator, so,
+    /// still. A page can still move under a finger on a slow tablet, so,
     /// as a person would, it touches again when the button felt nothing.
-    pub fn press(&mut self, tablet: &Tablet, name: &str) -> Worked {
-        const FELT: Duration = Duration::from_secs(8);
-        let place = self.place(tablet)?;
+    pub fn press(&mut self, hands: &impl Hands, name: &str) -> Worked {
+        let place = self.place(hands)?;
         let find = format!(
             "if ([...document.querySelectorAll('link[rel=stylesheet]')].some((l) => !l.sheet)) return null; \
              const named = [...document.querySelectorAll('main button, main a')].find((e) => \
@@ -186,7 +186,7 @@ impl Page {
         while started.elapsed() < PATIENCE {
             match self.run::<Option<Point>>(&find)? {
                 Some(at) if last == Some((at.x, at.y)) => {
-                    tablet.tap(place.of(&at))?;
+                    hands.tap(place.of(&at))?;
                     let touched = Instant::now();
                     while touched.elapsed() < FELT {
                         if self.run("return window.felt === true;")? {
@@ -206,8 +206,8 @@ impl Page {
     }
 
     /// Draws each stroke of the letter on show, along its demonstration.
-    pub fn trace(&mut self, tablet: &Tablet) -> Worked {
-        let place = self.place(tablet)?;
+    pub fn trace(&mut self, hands: &impl Hands) -> Worked {
+        let place = self.place(hands)?;
         let path: Vec<Point> = self.run(
             "const box = document.querySelector('#eel-canvas').getBoundingClientRect(); \
              return window.eelCanvas.demonstrationPath().map((p) => \
@@ -223,7 +223,7 @@ impl Page {
         if strokes.is_empty() {
             return Err("there is no letter to trace".into());
         }
-        strokes.iter().try_for_each(|stroke| tablet.draw(stroke))
+        strokes.iter().try_for_each(|stroke| hands.draw(stroke))
     }
 
     /// Follows a link to `address`, written as Blue Eel's pages write them.
@@ -278,41 +278,5 @@ impl Page {
             "document.querySelector('{CHECK} [type=submit]').click(); return null;"
         ))?;
         self.check_closed()
-    }
-}
-
-fn connect(port: u16) -> Worked<TcpStream> {
-    let stream = TcpStream::connect(("127.0.0.1", port))?;
-    stream.set_read_timeout(Some(PATIENCE))?;
-    Ok(stream)
-}
-
-/// Asks the web view for `path`.
-fn get(port: u16, path: &str) -> Worked<String> {
-    let mut stream = connect(port)?;
-    write!(
-        stream,
-        "GET {path} HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n"
-    )?;
-    // The web view may leave the connection open, so the answer ends where
-    // it says it does.
-    let mut heard = Vec::new();
-    let mut some = [0; 4096];
-    loop {
-        let got = stream.read(&mut some)?;
-        heard.extend_from_slice(&some[..got]);
-        let text = String::from_utf8_lossy(&heard);
-        if let Some((head, body)) = text.split_once("\r\n\r\n") {
-            let length = head
-                .lines()
-                .filter_map(|line| line.split_once(':'))
-                .find(|(name, _)| name.eq_ignore_ascii_case("content-length"))
-                .and_then(|(_, length)| length.trim().parse::<usize>().ok());
-            if length.is_some_and(|length| body.len() >= length) || got == 0 {
-                return Ok(body.to_owned());
-            }
-        } else if got == 0 {
-            return Err("the web view gave no answer".into());
-        }
     }
 }

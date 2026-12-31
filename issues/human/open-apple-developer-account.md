@@ -2,7 +2,7 @@
 id: HUM-EB0X
 project: sparkhill
 added: 2026-12-24
-blocked: "waiting on decision 0009 and the iPad exit test (sparkhill native-2-ipad)"
+blocked: "waiting on iPad sign-in (sparkhill native-2-ipad-sign-in): the app passed its exit test in a simulator"
 unblocks: sparkhill native-2-release-lane, native-3-mac-app-store
 runbook: standards/docs/runbooks/open-apple-developer-account.md
 ---

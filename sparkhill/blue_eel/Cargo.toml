@@ -8,7 +8,9 @@ unwrap_used = "warn"
 expect_used = "warn"
 
 [lints.rust]
-unsafe_code = "forbid"
+# Two of Apple's calls on an iPad need it, both in src/native/ipad.rs
+# (standards/docs/rust.md says why).
+unsafe_code = "deny"
 
 [dependencies]
 dioxus = { version = "0.7.10", features = ["router"] }
@@ -61,11 +63,19 @@ rustls = { version = "0.23.48", default-features = false, features = ["aws_lc_rs
 tokio = { version = "1", features = ["rt", "sync"], optional = true }
 
 # On Android, android/MainActivity.kt does what these two are for.
-[target.'cfg(not(any(target_arch = "wasm32", target_os = "android")))'.dependencies]
+[target.'cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios")))'.dependencies]
 webbrowser = { version = "1", optional = true }
+[target.'cfg(not(any(target_arch = "wasm32", target_os = "android")))'.dependencies]
 # Where the system keeps an app's own data, for the native app's file
 # (src/native/kept_file.rs). Dioxus's window already uses it.
 dirs = { version = "6", optional = true }
+
+# Keeps the app's file out of iCloud and opens links (src/native/ipad.rs).
+# Dioxus's window already uses them.
+[target.'cfg(target_os = "ios")'.dependencies]
+objc2 = { version = "0.6", optional = true }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSDictionary", "NSError", "NSString", "NSURL", "NSValue"], optional = true }
+objc2-ui-kit = { version = "0.3", default-features = false, features = ["std", "UIApplication", "UIResponder", "block2"], optional = true }
 
 # The experts' pages call the API Worker with it (fetch). The
 # shared access pages already use it.
@@ -113,6 +123,11 @@ tungstenite = { version = "0.28", default-features = false, features = ["handsha
 kurbo = "0.13"
 write-fonts = "0.56"
 
+# The finger of the iPad test (tests/ipad): the mouse, in the simulator's
+# window. Dioxus's window already uses it.
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+core-graphics = "0.25"
+
 [features]
 default = ["web"]
 web = ["dioxus/web"]
@@ -120,11 +135,16 @@ native = [
     "dioxus/desktop",
     "dep:auth_sdk",
     "dep:dirs",
+    "dep:objc2",
+    "dep:objc2-foundation",
+    "dep:objc2-ui-kit",
     "dep:reqwest",
     "dep:rustls",
     "dep:tokio",
     "dep:webbrowser",
 ]
+# The iPad test's way into the page (src/native/driven.rs). In no release.
+driven = ["native"]
 # Fetches the grown-ups' and experts' parts from their own wasm files
 # (src/parts.rs); only for `dx bundle --wasm-split` (`mise run release`).
 split = ["dep:wasm_split"]

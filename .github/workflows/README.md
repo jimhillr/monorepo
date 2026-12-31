@@ -326,6 +326,20 @@ the `blue-eel-android-tablet` artifact for 7 days. It is here because the
 emulator needs KVM. It has no schedule
 ([native-2-android-weekly](../../sparkhill/issues/native-2-android-weekly.md)).
 
+## pull-request-ipad.yml (iPad)
+
+Runs on pull requests that change the iPad's own files in Blue Eel, and by
+hand (`workflow_dispatch`). On a standard `macos-26` runner, free while this
+repo is public, it builds the app, uses it in an iPad simulator with touches
+(`sparkhill/blue_eel/tests/ipad`), then builds the unsigned app for iPads and
+checks it. Pictures of the screen are in the `blue-eel-ipad` artifact for 7
+days. It has no schedule, like the Android one.
+
+GitHub has too few Macs for free runs in December 2026: a job no Mac takes in
+15 minutes ends as cancelled with no steps, and its run says "The job was not
+acquired by Runner of type hosted". Nothing is wrong with the change. Try
+again by moving the pull request to draft and back to ready.
+
 ## weekly-verification.yml
 
 **Weekly verification** runs Sundays at 4:23 AM Pacific, by hand, and on a

@@ -446,6 +446,7 @@ dependencies = [
  "auth_sdk_access_ui",
  "auth_sdk_token_check",
  "base64 0.23.1",
+ "core-graphics 0.25.0",
  "design_system_dioxus",
  "design_system_icons",
  "design_system_pretend_device",
@@ -459,6 +460,9 @@ dependencies = [
  "jimhillr_model",
  "js-sys",
  "kurbo",
+ "objc2",
+ "objc2-foundation",
+ "objc2-ui-kit",
  "qrcodegen",
  "reqwest 0.13.5",
  "rustls",
@@ -3943,6 +3947,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d87d638e33c06f577498cbcc50491496a3ed4246998a7fbba7ccb98b1e7eab22"
 dependencies = [
  "bitflags 2.13.2",
+ "block2",
  "objc2",
  "objc2-core-foundation",
  "objc2-foundation",

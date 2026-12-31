@@ -1,15 +1,13 @@
 //! The emulator, driven with `adb` as a person's hands would.
 
 use super::built::{android_home, apk, said};
-use super::page::Page;
+use super::devtools::DevTools;
+use super::page::{Hands, PATIENCE, Page};
 use super::{APP, Worked};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::thread::sleep;
 use std::time::{Duration, Instant};
-
-/// How long anything may take: an emulator is slow, above all at first.
-pub const PATIENCE: Duration = Duration::from_secs(90);
 
 pub struct Tablet {
     adb: PathBuf,
@@ -76,7 +74,7 @@ impl Tablet {
             "tcp:0",
             &format!("localabstract:webview_devtools_remote_{process}"),
         ])?;
-        Page::at(port.trim().parse()?)
+        Ok(Page::new(DevTools::at(port.trim().parse()?)?))
     }
 
     pub fn process(&self) -> Worked<String> {
@@ -131,30 +129,6 @@ impl Tablet {
 
     pub fn back(&self) -> Worked {
         self.shell("input keyevent KEYCODE_BACK")?;
-        Ok(())
-    }
-
-    pub fn tap(&self, (x, y): (f64, f64)) -> Worked {
-        self.shell(&format!("input tap {x:.1} {y:.1}"))?;
-        Ok(())
-    }
-
-    /// One finger down at the first of `points`, along the rest, and up, at
-    /// a child's speed: a slow emulator feels only some of a quick one.
-    pub fn draw(&self, points: &[(f64, f64)]) -> Worked {
-        let Some((last_x, last_y)) = points.last() else {
-            return Ok(());
-        };
-        let mut finger: Vec<String> = points
-            .iter()
-            .enumerate()
-            .map(|(i, (x, y))| {
-                let does = if i == 0 { "DOWN" } else { "MOVE" };
-                format!("input motionevent {does} {x:.1} {y:.1}")
-            })
-            .collect();
-        finger.push(format!("input motionevent UP {last_x:.1} {last_y:.1}"));
-        self.shell(&finger.join(" && sleep 0.05 && "))?;
         Ok(())
     }
 
@@ -240,5 +214,35 @@ impl Tablet {
             .output()?;
         std::fs::write(folder.join(format!("{name}.png")), screen.stdout)?;
         Ok(())
+    }
+}
+
+impl Hands for Tablet {
+    fn tap(&self, (x, y): (f64, f64)) -> Worked {
+        self.shell(&format!("input tap {x:.1} {y:.1}"))?;
+        Ok(())
+    }
+
+    /// At a child's speed: a slow emulator feels only some of a quick one.
+    fn draw(&self, points: &[(f64, f64)]) -> Worked {
+        let Some((last_x, last_y)) = points.last() else {
+            return Ok(());
+        };
+        let mut finger: Vec<String> = points
+            .iter()
+            .enumerate()
+            .map(|(i, (x, y))| {
+                let does = if i == 0 { "DOWN" } else { "MOVE" };
+                format!("input motionevent {does} {x:.1} {y:.1}")
+            })
+            .collect();
+        finger.push(format!("input motionevent UP {last_x:.1} {last_y:.1}"));
+        self.shell(&finger.join(" && sleep 0.05 && "))?;
+        Ok(())
+    }
+
+    /// The clock and the camera are beside or above it.
+    fn feels_for_the_page(&self) -> Worked<Vec<(f64, f64)>> {
+        Ok(vec![(300.0, 300.0)])
     }
 }

@@ -5,7 +5,9 @@
   [#1852](https://github.com/jimhillr/monorepo/pull/1852) and chose "push
   harder toward Rust", 2026-12-21). Points 1, 8 and 9 were amended the same
   day by E2E-008 and E2E-009 in [testing.md](../testing.md#end-to-end-ui-tests-e2e-rules)
-  after the [trial](../research/2026-12-e2e-ui-testing.md#the-playwright-rs-and-rustwright-trial)
+  after the [trial](../research/2026-12-e2e-ui-testing.md#the-playwright-rs-and-rustwright-trial).
+  Point 7 was amended 2026-12-30, when Blue Eel's iPad app got a simulator
+  test
 - Date: 2026-12-21
 - Deciders: Jim
 - Asked by: Jim, 2026-12-21: "Can we have fable do an analysis of our
@@ -96,11 +98,15 @@ Choose **D**.
    `chores` check fails a new `waitForTimeout`, with today's 34 as a
    baseline that only goes down, and Nightly CI lists every test that
    passed only on its retry.
-7. **Native apps get a launch test, on Android only** (E2E-007). A weekly
+7. **Native apps get a launch test** (E2E-007). A weekly
    job installs each APK in the Android emulator on a Linux runner,
    starts it, takes a screenshot and fails on a crash, driven by `adb`
-   from a `chores` command. No Appium, no Python. iOS native is not
-   covered.
+   from a `chores` command. No Appium, no Python. An iPad or iPhone app is
+   covered when its own files change, not weekly: a Rust test uses it in a
+   simulator on a macOS runner, through `simctl` and the mouse, with a
+   way into its page that only the test's build has
+   ([Blue Eel's](../../../sparkhill/blue_eel/README.md#the-ipad-app)).
+   macOS runners are free only while the repo is public.
 8. **Two trials, each a report and not a rollout:** one app's browser
    tests against its release bundle instead of the `dx serve` debug
    build, and one spec ported to playwright-rs and rustwright (done

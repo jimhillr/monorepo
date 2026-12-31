@@ -40,6 +40,7 @@ once Jim approves it.
 | --- | --- | --- |
 | `my_lang` | `JitRunner::call` in `src/jit.rs` | Calling LLVM JIT-compiled machine code through a function pointer has no safe API. |
 | `av4` | the `raw` module of `parity/src/win32.rs` (the `av4_parity` test tool, Windows only; not in the app customers install) | Finding, reading and pressing another program's windows goes through the Windows interfaces, which have no safe API without adding a wrapper crate. |
+| `sparkhill/blue_eel` | `src/native/ipad.rs` (the iPad app only; not in the website or the other apps) | Two calls to Apple's interfaces, which `objc2` marks unsafe because it can't check the types they are given: leave the app's folder out of iCloud, and open a link. No safe crate does either in full: `webbrowser` opens web pages but not mail links on an iPad, and `xattr` could only copy a mark Apple doesn't document. |
 
 ### Proper Error Handling
 

@@ -12,7 +12,8 @@
 //!
 //! **It stays on the device** (SPRK-006). Only the person signed in to the
 //! computer can read it. On tablets it is also left out of the system's
-//! backups: on Android by its folder and `../../android/AndroidManifest.xml`.
+//! backups: on Android by its folder and `../../android/AndroidManifest.xml`,
+//! and on an iPad by a mark on its folder (`ipad.rs`).
 
 use crate::kept::{Keys, Work, before, work_for};
 use serde_json::Value;
@@ -123,6 +124,10 @@ fn read(folder: &Path) -> io::Result<Keys> {
 
 /// Puts a whole new file with `keys` in the old one's place.
 fn write(folder: &Path, keys: &Keys) -> io::Result<()> {
+    // First, and on the folder: each save is a new file, which a mark on the
+    // old one wouldn't cover. Without the mark nothing is kept.
+    #[cfg(target_os = "ios")]
+    super::ipad::never_back_up(folder)?;
     let new = folder.join(NEW_FILE);
     let mut file = ours().truncate(true).open(&new)?;
     file.write_all(&serde_json::to_vec(keys)?)?;

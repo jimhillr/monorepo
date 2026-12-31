@@ -477,6 +477,50 @@ API about an invitation code nobody has, and opens the browser. It reads the
 permissions, the backup rules and the Android version out of the built app,
 and fails on a crash.
 
+### The iPad app
+
+The same native app, in the iPad's web view, for iPads with iPadOS 17 or
+newer. Everything only an iPad needs is in `ios/`, named in `Dioxus.toml`
+and `mise.toml`, and in `src/native/ipad.rs`:
+
+- **`Info.plist`** makes it an iPad app that turns every way up, can share
+  the screen, and asks for no permission.
+- **`PrivacyInfo.xcprivacy`** is the privacy manifest Apple requires: what
+  accounts keep, that nobody is tracked, and why the app reads its own
+  file's details.
+- **`Assets.xcassets`** is the icon, made by `mise run favicons` in
+  [`design_system`](../../design_system/docs/favicons.md).
+- **Nothing is backed up** (SPRK-006): before each save the app marks its
+  folder as one iCloud leaves out. If it can't, it keeps nothing.
+- **`src/native/ipad.rs`** has the crate's only `unsafe` code, the calls to
+  Apple for that mark and for opening links
+  ([exception](../../standards/docs/rust.md#approved-unsafe-exceptions)).
+- **Sign-in doesn't work yet**
+  ([native-2-ipad-sign-in](../issues/native-2-ipad-sign-in.md)): the app says
+  that sign-in didn't finish, with the code `not_on_ipad_yet`.
+
+```bash
+mise run ipad           # build it for a simulator
+mise run ipad:simulator # use it in an iPad simulator, with touches
+mise run release:ipad   # the unsigned app for iPads
+```
+
+They need a Mac with Xcode 26 or newer. `mise run ci` leaves them out;
+`.github/workflows/pull-request-ipad.yml` runs them on a GitHub macOS runner
+when a pull request changes the iPad's own files, and by hand.
+`tests/ipad/` is the test: with no connection it traces a letter by touch,
+turns the iPad, closes and opens the app and finds the progress again, in a
+folder with the mark. With one, it answers the grown-up check, asks the real
+API about an invitation code nobody has, and opens Safari. It checks the
+settings, the privacy manifest and the icon in the built app, and fails on a
+crash. It can't share the screen with a second app, which takes a person's
+drag, or rest a palm.
+
+Its touches are the Mac's mouse in the simulator's window. It reads the page
+through `src/native/driven.rs`, which is only in a build with the `driven`
+feature; the test fails if the release has it. `tests/tablet/page.rs` is what
+the Android and iPad tests share.
+
 ## Testing
 
 ```bash

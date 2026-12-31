@@ -340,6 +340,8 @@ fn App() -> Element {
     #[cfg(feature = "native")]
     {
         native::use_files();
+        #[cfg(feature = "driven")]
+        native::driven::use_questions();
         // What a browser does with the page after a sign-in or a sign-out.
         rsx! {
             for load in sign_ins.loads() {

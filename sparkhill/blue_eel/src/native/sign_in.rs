@@ -114,7 +114,7 @@ impl SignIns {
 }
 
 /// Signing in through the system's browser.
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 mod browser {
     use crate::learner_session::{AUDIENCE, AUTH0_DOMAIN, CLIENT_ID, SCOPE};
     use auth_sdk::native::loopback::{self, LoopbackConfig};
@@ -159,17 +159,23 @@ mod browser {
     }
 }
 
-/// Signing in on Android waits for its own way back from the browser
-/// (`../../../issues/native-2-android-sign-in.md`): an Android app can't be
-/// sure of staying awake to hear an answer on this device's own address.
-/// Until then the app says that sign-in didn't finish, with this code.
-#[cfg(target_os = "android")]
+/// Signing in on a tablet waits for its own way back from the browser
+/// (`../../../issues/native-2-android-sign-in.md` and
+/// `../../../issues/native-2-ipad-sign-in.md`): a tablet's app can't be sure
+/// of staying awake to hear an answer on this device's own address. Until
+/// then the app says that sign-in didn't finish, with this code.
+#[cfg(any(target_os = "android", target_os = "ios"))]
 mod browser {
     use auth_sdk::native::SignedIn;
     use auth_sdk::provider::AuthError;
 
     pub async fn sign_in() -> Result<SignedIn, AuthError> {
-        Err(AuthError::AuthorizationDenied("not_on_android_yet".into()))
+        let code = if cfg!(target_os = "ios") {
+            "not_on_ipad_yet"
+        } else {
+            "not_on_android_yet"
+        };
+        Err(AuthError::AuthorizationDenied(code.into()))
     }
 }
 

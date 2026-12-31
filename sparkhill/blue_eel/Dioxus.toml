@@ -7,6 +7,8 @@ android_manifest = "android/AndroidManifest.xml"
 android_main_activity = "android/MainActivity.kt"
 # What the Rust and C code is built for. The same number as below.
 android_min_sdk_version = 28
+# The iPad app (README.md, "The iPad app"): dx uses this file as it is.
+ios_info_plist = "ios/Info.plist"
 
 [android]
 # Not a name, because it can never change once the app is in Google Play
@@ -17,6 +19,10 @@ min_sdk = 28
 # Android 16, which Google Play asks for. dx would write 34.
 target_sdk = 36
 compile_sdk = 36
+
+# The same one, which can never change once the app is in the App Store.
+[ios]
+identifier = "com.jimhillr.ajm4nd0cm"
 
 [web.app]
 # The home page's title (src/components/page_head.rs); each route sets its own.

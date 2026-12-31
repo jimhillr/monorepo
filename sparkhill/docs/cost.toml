@@ -12,6 +12,8 @@ Usage below is an estimate at 1,000 people a month (cost decision 0004's "Now", 
 Inviting families is open only to people the admin picks (the learner_sharing flag, on for both the educator and the parent). Each finished tracing in an educator's session with a student writes about 3 rows, so a session of 10 letters writes about 36 with its start and end, and about 250 such sessions a day would fill the daily budget. Look at that before the flag goes on for everyone.
 
 Guardian email is built but off (GUARDIAN_MAIL in blue_eel_manage_worker/wrangler.toml). Its limit is 60 a day, so about 1,800 a month of the 3,000 the whole account has included, shared with sign-in email. Past 3,000 Cloudflare bills by the email. Check what sign-in email uses before turning it on.
+
+The iPad test (.github/workflows/pull-request-ipad.yml) is the only thing here that needs a Mac. GitHub's Mac runners are free while the repository is public: $0. On a private repository each minute costs about $0.062, so a run that reaches its 75-minute limit would cost up to $4.65, and each minute counts as 10 of the 2,000 free ones, so 3 such runs would use the month's. The job switches itself off on a private repository. Before the repository goes private, move the test to a Mac of our own or go without it (forge/issues/private-github-phase-7-flip.md).
 """
 
 [[service]]

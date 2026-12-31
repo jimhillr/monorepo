@@ -40,3 +40,8 @@ size = 192
 [[extra.output]]
 path = "blue_eel/public/assets/icons/icon-512.png"
 size = 512
+
+# The iPad app's icon (blue_eel/README.md, "The iPad app").
+[[extra.output]]
+path = "blue_eel/ios/Assets.xcassets/AppIcon.appiconset/icon.png"
+size = 1024

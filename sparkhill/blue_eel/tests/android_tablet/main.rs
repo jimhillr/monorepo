@@ -8,6 +8,8 @@
 //! which are the same code.
 
 mod built;
+mod devtools;
+#[path = "../tablet/page.rs"]
 mod page;
 mod tablet;
 
