@@ -20,7 +20,7 @@ for (const path of ['/no-such-page', '/family-tree/no/such/page']) {
     await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
 
     const header = page.locator('#header');
-    await expect(header.getByRole('link', { name: 'Home' })).toBeVisible();
+    await expect(header.getByRole('link', { name: 'Family Tree' })).toBeVisible();
   });
 }
 

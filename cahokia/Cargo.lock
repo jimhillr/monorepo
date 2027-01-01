@@ -5371,6 +5371,7 @@ name = "ui"
 version = "0.1.0"
 dependencies = [
  "core",
+ "design_system_dioxus",
  "dioxus",
  "dioxus-ssr",
  "thiserror 2.0.27",

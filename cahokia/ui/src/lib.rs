@@ -5,7 +5,7 @@ mod navbar;
 pub use navbar::Navbar;
 
 mod sidebar;
-pub use sidebar::Sidebar;
+pub use sidebar::{SIDEBAR_ID, Sidebar};
 
 mod family_tree;
 pub use family_tree::FamilyTreeView;

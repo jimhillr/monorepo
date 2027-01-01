@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { followSiteLink } from './site-menu';
 
 /**
  * Example Playwright test for Cahokia web application.
@@ -43,7 +44,7 @@ test.describe('Cahokia Web Application', () => {
     await expect(title).toHaveText('Cahokia');
   });
 
-  test('should have navigation links in header', async ({ page }) => {
+  test('should have navigation links in header', async ({ page, isMobile }) => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
     
@@ -51,11 +52,35 @@ test.describe('Cahokia Web Application', () => {
     const nav = page.locator('.header-nav');
     await expect(nav).toBeVisible();
     
-    // Check for all navigation links
-    await expect(nav.locator('a:has-text("Home")')).toBeVisible();
-    await expect(nav.locator('a:has-text("About")')).toBeVisible();
-    await expect(nav.locator('a:has-text("History")')).toBeVisible();
-    await expect(nav.locator('a:has-text("Explore")')).toBeVisible();
+    // The family tree is always there; a phone keeps the rest in the menu.
+    await expect(nav.getByRole('link', { name: 'Family Tree' })).toBeVisible();
+    for (const name of ['Home', 'About', 'History', 'Explore']) {
+      await expect(nav.getByRole('link', { name })).toBeVisible({ visible: !isMobile });
+    }
+  });
+
+  test('the menu links to every page', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Menu' }).click();
+    await expect(
+      page.getByRole('navigation', { name: 'Menu' }).getByRole('link'),
+    ).toHaveText(['Home', 'Family Tree', 'About', 'History', 'Explore']);
+  });
+
+  test('the home page leads to the family tree', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('link', { name: 'See a family tree' }).click();
+    await expect(page).toHaveURL(/\/family-tree$/);
+    await expect(page.locator('svg.family-tree')).toBeVisible();
+  });
+
+  test('every page ends with this year\'s copyright line', async ({ page }) => {
+    for (const path of ['/', '/about', '/history', '/explore', '/family-tree', '/no-such-page']) {
+      await page.goto(path);
+      await expect(page.getByRole('contentinfo')).toContainText(
+        `© ${new Date().getFullYear()} Jim Hill`,
+      );
+    }
   });
 
   test('should navigate to About page', async ({ page }) => {
@@ -63,7 +88,7 @@ test.describe('Cahokia Web Application', () => {
     await page.waitForLoadState('networkidle');
     
     // Click the About link
-    await page.locator('.header-nav a:has-text("About")').click();
+    await followSiteLink(page, 'About');
     await page.waitForLoadState('networkidle');
     
     // Check that we're on the about page
@@ -78,7 +103,7 @@ test.describe('Cahokia Web Application', () => {
     await page.waitForLoadState('networkidle');
     
     // Click the History link
-    await page.locator('.header-nav a:has-text("History")').click();
+    await followSiteLink(page, 'History');
     await page.waitForLoadState('networkidle');
     
     // Check that we're on the history page
@@ -93,7 +118,7 @@ test.describe('Cahokia Web Application', () => {
     await page.waitForLoadState('networkidle');
     
     // Click the Explore link
-    await page.locator('.header-nav a:has-text("Explore")').click();
+    await followSiteLink(page, 'Explore');
     await page.waitForLoadState('networkidle');
     
     // Check that we're on the explore page
@@ -108,7 +133,7 @@ test.describe('Cahokia Web Application', () => {
     await page.waitForLoadState('networkidle');
     
     // Click the Home link
-    await page.locator('.header-nav a:has-text("Home")').click();
+    await followSiteLink(page, 'Home');
     await page.waitForLoadState('networkidle');
     
     // Check that we're on the home page

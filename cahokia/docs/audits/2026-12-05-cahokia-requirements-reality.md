@@ -44,7 +44,7 @@ so the literal is gone from the wasm. Sign-in itself works: the
 `sign-in-config` Playwright smoke tests, which follow the real redirect on
 the live site, pass in the same runs. A must that is red for days for the
 wrong reason hides a real break when one comes.
-Issue: [home-page-live-eval-checks-a-string-the-bundle-lost](../../issues/home-page-live-eval-checks-a-string-the-bundle-lost.md) (priority).
+Issue: `home-page-live-eval-checks-a-string-the-bundle-lost` (done) (priority).
 
 ### 2. The issuer eval has not run since 2026-11-30
 
@@ -54,7 +54,7 @@ in `web/src/main.rs`. Because CI runs are partial, `collect` skips an eval
 with no matching test instead of recording an error, so the eval's last
 result is 2026-11-30 and the only trace is an EVL-003 warning. The same
 gap hides eight other evals in bogan and cookbook today.
-Issues: [issuer-eval-names-a-renamed-test](../../issues/issuer-eval-names-a-renamed-test.md),
+Issues: `issuer-eval-names-a-renamed-test` (done),
 [evals/renamed-test-silently-drops-an-eval](../../../evals/issues/renamed-test-silently-drops-an-eval.md).
 
 ### 3. CAHO-006 has tests but no eval
@@ -104,7 +104,7 @@ Issue: rewrote [web-sign-out-and-signed-in-state](../../web/issues/web-sign-out-
 
 - `cahokia/README.md` still carries the Dioxus workspace template
   (`your_project/`, `views/blog.rs`, `navbar.rs`).
-  Issue: [readme-drop-the-dioxus-template](../../issues/readme-drop-the-dioxus-template.md).
+  Issue: `readme-drop-the-dioxus-template` (done).
 - Playwright evals without `grep` select `@req:CAHO-00N`, and Playwright
   puts a parent `describe`'s title in its children's names, so the CAHO-007
   tests nested under "Family tree page @req:CAHO-001" also count for

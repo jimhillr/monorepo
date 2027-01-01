@@ -108,6 +108,36 @@ impl Viewport {
         }
     }
 
+    /// The viewport a view opens with: the whole layout, as [`Viewport::fit`]
+    /// shows it, unless that is smaller than `readable`. Then it is at
+    /// `readable` instead, centered from side to side, and from top to
+    /// bottom when the layout is short enough, else starting at its top.
+    pub fn opening(
+        content_width: f64,
+        content_height: f64,
+        view_width: f64,
+        view_height: f64,
+        margin: f64,
+        readable: f64,
+    ) -> Self {
+        let whole = Self::fit(
+            content_width,
+            content_height,
+            view_width,
+            view_height,
+            margin,
+        );
+        if whole.scale >= readable {
+            return whole;
+        }
+        let scale = clamp_scale(readable);
+        Viewport {
+            scale,
+            x: (view_width - content_width * scale) / 2.0,
+            y: ((view_height - content_height * scale) / 2.0).max(margin),
+        }
+    }
+
     /// The viewport moved by `dx`, `dy` screen pixels, as when dragging.
     pub fn panned(self, dx: f64, dy: f64) -> Self {
         Viewport {
@@ -339,6 +369,30 @@ mod tests {
         let view = Viewport::fit(100.0, 50.0, 500.0, 300.0, 10.0);
         assert_eq!(view.scale, 1.0);
         assert_eq!((view.x, view.y), (200.0, 125.0));
+    }
+
+    #[test]
+    fn opening_shows_the_whole_tree_when_it_is_readable() {
+        let whole = Viewport::fit(1000.0, 200.0, 920.0, 300.0, 10.0);
+        assert_eq!(whole.scale, 0.9);
+        assert_eq!(
+            Viewport::opening(1000.0, 200.0, 920.0, 300.0, 10.0, 0.8),
+            whole
+        );
+    }
+
+    #[test]
+    fn opening_on_a_phone_is_the_middle_of_the_tree_at_a_readable_size() {
+        let view = Viewport::opening(1000.0, 200.0, 400.0, 300.0, 10.0, 0.5);
+        assert_eq!(view.scale, 0.5);
+        // The tree's middle is the view's middle.
+        assert_close(view.to_screen(point(500.0, 100.0)), point(200.0, 150.0));
+    }
+
+    #[test]
+    fn opening_on_a_tall_tree_starts_at_its_top() {
+        let view = Viewport::opening(1000.0, 2000.0, 400.0, 300.0, 10.0, 0.5);
+        assert_close(view.to_screen(point(500.0, 0.0)), point(200.0, 10.0));
     }
 
     #[test]

@@ -11,6 +11,7 @@ use std::rc::Rc;
 use cahokia_core::{
     Edge, EdgeKind, FamilyTree, LineageRole, Node, Person, Point, Sex, Spacing, Viewport,
 };
+use design_system_dioxus::{Icon, IconName};
 use dioxus::html::geometry::WheelDelta;
 use dioxus::prelude::*;
 
@@ -38,6 +39,10 @@ const WHEEL_ZOOM_RATE: f64 = 0.0015;
 /// Lowest and highest height of the drawing area, in pixels.
 const MIN_VIEW_HEIGHT: f64 = 240.0;
 const MAX_VIEW_HEIGHT: f64 = 640.0;
+/// The smallest zoom the drawing opens at: names are then 12 pixels high. A
+/// tree too wide to show whole at this size, as on a phone, opens on its
+/// middle, and Fit shows the rest.
+const READABLE_SCALE: f64 = 0.8;
 
 // Colors, line widths and the frame's look are in `family_tree.css`, as
 // classes on each element, because a `style` attribute needs
@@ -61,7 +66,8 @@ const DIMMED_OPACITY: &str = "0.3";
 ///   else is dimmed. Click them again, choose "No one" or press Escape to
 ///   clear it.
 ///
-/// It starts with the whole tree fitted in view. The pan, zoom and
+/// It opens with the whole tree in view, or on a small screen with its
+/// middle at a size people can read. The pan, zoom and
 /// highlighting maths lives in `cahokia_core` ([`Viewport`] and
 /// [`cahokia_core::Lineage`]).
 ///
@@ -87,8 +93,9 @@ pub fn FamilyTreeView(
     initial_focus: Option<String>,
 ) -> Element {
     let layout = tree.tree_layout_with(spacing);
-    let content_width = layout.width() + 2.0 * MARGIN;
-    let content_height = layout.height() + 2.0 * MARGIN;
+    let (layout_width, layout_height) = (layout.width(), layout.height());
+    let content_width = layout_width + 2.0 * MARGIN;
+    let content_height = layout_height + 2.0 * MARGIN;
 
     let mut viewport = use_signal(|| Viewport::at(MARGIN, MARGIN));
     let mut focus = use_signal(move || initial_focus);
@@ -100,10 +107,7 @@ pub fn FamilyTreeView(
     // Top left of the drawing on screen and its size, once known.
     let mut origin = use_signal(|| Point { x: 0.0, y: 0.0 });
     let mut view_size = use_signal(|| None::<(f64, f64)>);
-    // Whether the user has moved or zoomed the tree since it was last
-    // fitted. Until they do, it is fitted again whenever the drawing
-    // changes size, such as when the page's styles load or a phone turns.
-    let mut moved_by_user = use_signal(|| false);
+    let mut framing = use_signal(|| Framing::Opening);
 
     if layout.nodes().is_empty() {
         return rsx! {
@@ -124,22 +128,30 @@ pub fn FamilyTreeView(
             y: height / 2.0,
         }
     };
-    let mut fit = move || {
-        moved_by_user.set(false);
-        if let Some((width, height)) = view_size() {
-            viewport.set(Viewport::fit(
-                content_width - 2.0 * MARGIN,
-                content_height - 2.0 * MARGIN,
+    let mut frame = move |next: Framing| {
+        framing.set(next);
+        if next == Framing::ByHand {
+            return;
+        }
+        let Some((width, height)) = view_size() else {
+            viewport.set(Viewport::at(MARGIN, MARGIN));
+            return;
+        };
+        viewport.set(if next == Framing::Whole {
+            Viewport::fit(layout_width, layout_height, width, height, MARGIN)
+        } else {
+            Viewport::opening(
+                layout_width,
+                layout_height,
                 width,
                 height,
                 MARGIN,
-            ));
-        } else {
-            viewport.set(Viewport::at(MARGIN, MARGIN));
-        }
+                READABLE_SCALE,
+            )
+        });
     };
     let mut move_to = move |next: Viewport| {
-        moved_by_user.set(true);
+        framing.set(Framing::ByHand);
         viewport.set(next);
     };
     // Re-reads where the drawing is on screen, as the page may have
@@ -161,6 +173,19 @@ pub fn FamilyTreeView(
         }
         let same = focus.read().as_deref() == Some(person_id.as_str());
         focus.set(if same { None } else { Some(person_id) });
+    };
+
+    // Tab can reach someone who is out of view, so bring them in. A press
+    // moves the focus too, but never the tree under the finger.
+    let show = move |center: Point| {
+        let Some((width, height)) = view_size() else {
+            return;
+        };
+        let at = viewport().to_screen(center);
+        let in_view = (0.0..=width).contains(&at.x) && (0.0..=height).contains(&at.y);
+        if pointers.read().is_empty() && !in_view {
+            move_to(viewport().centered_on(center, width, height));
+        }
     };
 
     let mut people: Vec<&Person> = tree.people.values().collect();
@@ -194,19 +219,19 @@ pub fn FamilyTreeView(
                     class: "family-tree-zoom-in",
                     "aria-label": "Zoom in",
                     onclick: move |_| move_to(viewport().zoomed_at(ZOOM_STEP, middle())),
-                    "+"
+                    Icon { name: IconName::Plus }
                 }
                 button {
                     r#type: "button",
                     class: "family-tree-zoom-out",
                     "aria-label": "Zoom out",
                     onclick: move |_| move_to(viewport().zoomed_at(1.0 / ZOOM_STEP, middle())),
-                    "−"
+                    Icon { name: IconName::Minus }
                 }
                 button {
                     r#type: "button",
                     class: "family-tree-fit",
-                    onclick: move |_| fit(),
+                    onclick: move |_| frame(Framing::Whole),
                     "Fit"
                 }
                 span { class: "family-tree-zoom-level", "aria-live": "polite", "{zoom_percent}%" }
@@ -250,15 +275,13 @@ pub fn FamilyTreeView(
                 onmounted: move |evt| async move {
                     drawing.set(Some(evt.data()));
                     if measure().await.is_some() {
-                        fit();
+                        frame(framing());
                     }
                 },
                 onresize: move |evt| {
                     if let Ok(size) = evt.data().get_border_box_size() {
                         view_size.set(Some((size.width, size.height)));
-                        if !moved_by_user() {
-                            fit();
-                        }
+                        frame(framing());
                     }
                 },
                 onpointerdown: move |evt| async move {
@@ -346,7 +369,7 @@ pub fn FamilyTreeView(
                         Key::Character(c) if c == "-" || c == "_" => view.zoomed_at(1.0 / ZOOM_STEP, middle()),
                         Key::Character(c) if c == "0" => {
                             evt.prevent_default();
-                            fit();
+                            frame(Framing::Whole);
                             return;
                         }
                         _ => return,
@@ -381,6 +404,7 @@ pub fn FamilyTreeView(
                                 person: tree.get_person(&node.person_id).cloned(),
                                 role: lineage.as_ref().map(|l| l.role(&node.person_id)),
                                 on_pick: pick,
+                                on_focus: show,
                             }
                         }
                     }
@@ -389,6 +413,19 @@ pub fn FamilyTreeView(
             p { class: "family-tree-status", "aria-live": "polite", "{status}" }
         }
     }
+}
+
+/// What decides the part of the tree in view. Until the user moves it, the
+/// tree is framed again whenever the drawing changes size, such as when the
+/// page's styles load or a phone turns.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Framing {
+    /// As the drawing opens, [`Viewport::opening`].
+    Opening,
+    /// The user asked for the whole tree, [`Viewport::fit`].
+    Whole,
+    /// The user moved or zoomed it.
+    ByHand,
 }
 
 /// How an [`EdgeLine`] is drawn relative to the focus person.
@@ -435,6 +472,8 @@ fn PersonBox(
     person: Option<Person>,
     role: Option<LineageRole>,
     on_pick: EventHandler<String>,
+    /// Called with the middle of the box when it gets the keyboard focus.
+    on_focus: EventHandler<Point>,
 ) -> Element {
     let name = person
         .as_ref()
@@ -472,6 +511,7 @@ fn PersonBox(
     } else {
         "false"
     };
+    let middle = node.center();
     let id = node.person_id.clone();
     let key_id = node.person_id.clone();
 
@@ -486,6 +526,7 @@ fn PersonBox(
             "aria-label": "{name}",
             opacity,
             onclick: move |_| on_pick.call(id.clone()),
+            onfocus: move |_| on_focus.call(middle),
             onkeydown: move |evt| {
                 if evt.key() == Key::Enter || evt.key() == Key::Character(" ".into()) {
                     evt.prevent_default();

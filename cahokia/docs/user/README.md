@@ -16,20 +16,24 @@ and keeping a signed-in family's tree private, comes next.
 ## Getting started
 
 1. Open <https://cahokia.jimhillr.com> in a browser on your computer,
-   tablet or phone. Nothing needs installing. The old address,
-   `jimhillr-cahokia.pages.dev`, still opens the same site for now.
-2. Press the menu button (☰) at the top right to open the sidebar, then
-   choose **Family Tree**.
+   tablet or phone. Nothing needs installing.
+2. Press **See a family tree**, or **Family Tree** at the top of any page.
 3. Press a person's box. Cahokia highlights their parents, grandparents,
    children and grandchildren, and fades everyone else.
 
-The Home, About, History and Explore links at the top tell you about the
-ancient city of Cahokia, which the app is named after.
+The About, History and Explore pages tell you about the ancient city of
+Cahokia, which the app is named after. They're linked at the top, or on a
+phone in the menu: press the menu button at the top right. To close the
+menu, press **Close** or the Escape key.
 
-Desktop (Windows, macOS and Linux) and phone apps show the same pages, but
-there are no downloads of them yet, so use the web address above.
+The desktop (Windows, macOS and Linux) and phone apps have just the home
+page and the family tree, with links to both at the top. There are no
+downloads of them yet, so use the web address above.
 
 ## How to find your way around the family tree
+
+On a small screen the tree opens with its middle in view, large enough to
+read the names. On a bigger one you see everyone at once.
 
 - **Move around:** drag the tree with your mouse or finger. With a keyboard,
   click the tree first, then use the arrow keys.
@@ -80,10 +84,18 @@ build yet."
 
 ## How to change how it looks
 
-Open the sidebar (☰). Its **Appearance** box sets the **Theme**, the
+Press the menu button at the top right. The menu's **Appearance** box sets the **Theme**, the
 **Colors** (light, dark or match your device) and **Accessible mode**,
 which raises the contrast. Cahokia remembers your choice on that device.
 In the desktop and phone apps the same box is at the foot of each page.
+
+## What Cahokia keeps
+
+- **On your device:** the look you chose under **Appearance**, until you
+  clear the site's data in your browser.
+- **While the tab is open:** that you're signed in, if you are.
+- **Page counts:** the website counts visits with Cloudflare Web Analytics,
+  which uses no cookies.
 
 ## Getting help
 
@@ -92,7 +104,8 @@ In the desktop and phone apps the same box is at the foot of each page.
 - **The tree is blank or the page won't load.** Reload the page. Cahokia
   needs a recent version of Chrome, Edge, Firefox or Safari with JavaScript
   turned on.
-- **I can't see the whole family.** Press **Fit**.
+- **I can't see the whole family.** Press **Fit**. On a phone the names
+  get small; zoom back in on the part you want.
 - **The page scrolls when I try to drag the tree.** Start the drag inside
   the tree's frame, not beside it.
 - **Sign in turns red, or doesn't bring me back.** Sign-in didn't work;

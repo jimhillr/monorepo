@@ -21,7 +21,7 @@ pub fn FamilyTreePage() -> Element {
         div {
             class: "page-content",
             h2 { "Family Tree" }
-            p { "A sample family, three generations deep. Drag to move around, scroll or pinch to zoom, and click or tap a person to highlight their ancestors and descendants." }
+            p { "A made-up sample family, three generations deep. Drag to move around, and scroll or pinch to zoom." }
             div {
                 class: "family-tree-frame",
                 FamilyTreeView { tree: sample_family_tree() }

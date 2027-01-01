@@ -34,13 +34,15 @@ pub const NOT_FOUND: Head = Head {
     description: "There is nothing at this address. Go to the Cahokia home page, or try the family tree with its made-up sample family.",
 };
 
-/// Writes the page's title and description into the document's head.
+/// Writes the page's title, description and canonical address into the
+/// document's head. A page with no address of its own has no canonical link.
 ///
 /// Set straight on the document. Not `document::Title`: Dioxus sets it
 /// through `eval`, which the Content Security Policy refuses. Not
-/// `document::Meta` either: it adds a second tag and never updates it.
+/// `document::Meta` or `document::Link` either: they add a second tag and
+/// never update it, so the canonical link named the first page opened.
 #[cfg(target_arch = "wasm32")]
-pub fn set_head(head: Head) {
+pub fn set_head(head: Head, canonical: Option<&str>) {
     let Some(document) = web_sys::window().and_then(|w| w.document()) else {
         return;
     };
@@ -48,6 +50,30 @@ pub fn set_head(head: Head) {
     // index.html always has the tag.
     if let Ok(Some(meta)) = document.query_selector("meta[name=\"description\"]") {
         let _ = meta.set_attribute("content", head.description);
+    }
+    set_canonical(&document, canonical);
+}
+
+/// Points the one canonical link at `address`, or removes it.
+#[cfg(target_arch = "wasm32")]
+fn set_canonical(document: &web_sys::Document, address: Option<&str>) {
+    let link = document.query_selector("link[rel=\"canonical\"]");
+    match (link, address) {
+        (Ok(Some(link)), Some(address)) => {
+            let _ = link.set_attribute("href", address);
+        }
+        (Ok(Some(link)), None) => link.remove(),
+        (Ok(None), Some(address)) => {
+            if let (Ok(link), Ok(Some(head))) = (
+                document.create_element("link"),
+                document.query_selector("head"),
+            ) {
+                let _ = link.set_attribute("rel", "canonical");
+                let _ = link.set_attribute("href", address);
+                let _ = head.insert_adjacent_element("beforeend", &link);
+            }
+        }
+        _ => {}
     }
 }
 

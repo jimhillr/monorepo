@@ -1,4 +1,5 @@
 import { test, expect, Page } from '@playwright/test';
+import { followSiteLink } from './site-menu';
 
 /**
  * Cahokia uses the design system's earthy theme by default: the page's
@@ -71,7 +72,7 @@ test.describe('Earthy theme', () => {
     await page.waitForLoadState('networkidle');
     const bg = await token(page, '--ds-color-bg');
     for (const link of ['About', 'History', 'Explore']) {
-      await page.locator(`.header-nav a:has-text("${link}")`).click();
+      await followSiteLink(page, link);
       await page.waitForLoadState('networkidle');
       expect(await style(page, 'body', 'background-color')).toBe(bg);
     }

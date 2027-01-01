@@ -43,7 +43,10 @@ fn DesktopNavbar() -> Element {
 
         Outlet::<Route> {}
 
-        footer { class: "appearance", design_system_dioxus::ThemePicker {} }
+        footer { class: "appearance",
+            design_system_dioxus::ThemePicker {}
+            p { design_system_dioxus::Copyright {} }
+        }
     }
 }
 

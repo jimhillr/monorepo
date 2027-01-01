@@ -38,7 +38,7 @@ repo.
    guide also names the old `pages.dev` host users don't need, says Home
    is about the ancient city (it only says "Discover your ancestors!"),
    and says nothing about what Cahokia keeps.
-   [user-guide-matches-every-app](../../issues/user-guide-matches-every-app.md)
+   `user-guide-matches-every-app` (done)
 2. **A sign-in error can't be read on a phone.** AccountButton shows the
    reason only as a tooltip and a visually hidden status; the guide's
    "point at the circle to see why" needs a mouse.
@@ -76,16 +76,16 @@ repo.
 ## Already tracked
 
 - The tree reachable only from ☰ (guide step 2's workaround):
-  [family-tree-hidden-behind-menu](../../web/issues/family-tree-hidden-behind-menu.md).
+  `family-tree-hidden-behind-menu` (done).
   Update the guide when it lands.
 - Fit at 35% on a phone, names unreadable (the guide's "Press Fit"):
-  [family-tree-readable-on-phones](../../ui/issues/family-tree-readable-on-phones.md).
+  `family-tree-readable-on-phones` (done).
 - Explore promising tours and galleries that don't exist:
   [placeholder-pages-promise-missing-features](../../web/issues/placeholder-pages-promise-missing-features.md).
 - An unknown address shows the router's raw error:
   [unknown-address-shows-router-error](../../web/issues/unknown-address-shows-router-error.md).
 - The closed sidebar's controls in the Tab order:
-  [sidebar-keyboard-and-screen-reader](../../ui/issues/sidebar-keyboard-and-screen-reader.md).
+  `sidebar-keyboard-and-screen-reader` (done).
 - A privacy page for Cahokia:
   [privacy-link-every-app](../../../design_system/issues/privacy-link-every-app.md).
 - Every page titled "CahokiaCahokia":

@@ -28,7 +28,10 @@
   text-decoration: underline;
 }
 
-#navbar button {
+/* The app's own buttons, such as Cancel. The account control inside
+   `.ds-account` keeps the design system's look: painted with the accent
+   color, its icon couldn't be seen. */
+#navbar > button {
   background-color: var(--ds-color-accent);
   color: var(--ds-color-on-accent);
   border: var(--ds-border-width) solid var(--ds-color-accent);
@@ -39,7 +42,7 @@
   transition: background-color var(--ds-motion-fast) var(--ds-ease);
 }
 
-#navbar button:hover {
+#navbar > button:hover {
   background-color: var(--ds-color-accent-hover);
 }
 
@@ -48,4 +51,12 @@
   background-color: var(--ds-color-danger);
   padding: var(--ds-space-2) var(--ds-space-4);
   border-radius: var(--ds-radius-sm);
+}
+
+/* A phone's height is for the page. */
+@media (max-width: 768px) {
+  #navbar {
+    padding-block: var(--ds-space-1);
+    border-bottom-width: var(--ds-border-width);
+  }
 }

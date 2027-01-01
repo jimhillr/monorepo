@@ -3,17 +3,22 @@
   position: fixed;
   top: 0;
   right: -300px; /* Start hidden off-screen to the right */
-  width: 300px;
+  width: min(300px, 100vw);
   height: 100vh;
   background-color: var(--ds-color-surface-raised);
   border-left: var(--ds-border-width) solid var(--ds-color-border-strong);
-  transition: right var(--ds-motion-slow) ease-in-out;
+  /* Hidden as well as off-screen, so the keyboard and screen readers skip it;
+     it stays visible until it has slid away. */
+  visibility: hidden;
+  transition: right var(--ds-motion-slow) ease-in-out, visibility 0s linear var(--ds-motion-slow);
   z-index: 1000;
   overflow-y: auto;
 }
 
 #sidebar.open {
   right: 0; /* Slide in to visible position */
+  visibility: visible;
+  transition: right var(--ds-motion-slow) ease-in-out;
   box-shadow: var(--ds-shadow-3);
 }
 

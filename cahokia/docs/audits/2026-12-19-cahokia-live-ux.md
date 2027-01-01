@@ -51,17 +51,17 @@ Screenshots and the raw walk (`walk.json`) are in the inbox folder,
    pages about the ancient city; the tree, the app's only feature, is
    reachable only from the ☰ sidebar, and the home page's "Discover your
    ancestors!" has nothing to press.
-   [family-tree-hidden-behind-menu](../../web/issues/family-tree-hidden-behind-menu.md)
+   `family-tree-hidden-behind-menu` (done)
 3. **The closed sidebar traps keyboard focus off-screen.** It is moved
    off-screen with `right: -300px` but stays focusable, so Tab goes
    through three selects, a link and Close that can't be seen (steps 7 to
    11 of the Tab order). The ☰ toggle has no label or `aria-expanded`,
    and Escape doesn't close the panel.
-   [sidebar-keyboard-and-screen-reader](../../ui/issues/sidebar-keyboard-and-screen-reader.md)
+   `sidebar-keyboard-and-screen-reader` (done)
 4. **The Sign in icon is invisible.** Cahokia's `#navbar button` rule
    fills AccountButton with the accent color, the same color the avatar
    is drawn in (rgb(154, 70, 58) on rgb(140, 82, 59), about 1.1:1).
-   [sign-in-avatar-invisible](../../ui/issues/sign-in-avatar-invisible.md)
+   `sign-in-avatar-invisible` (done)
 5. **Every page is titled "CahokiaCahokia", with no description.** dx
    writes `Dioxus.toml`'s title into a `<title>` that already has it, and
    no route sets its own (WEB-101).
@@ -77,7 +77,7 @@ Screenshots and the raw walk (`walk.json`) are in the inbox folder,
 8. **The tree is unreadable on a phone.** The header, wrapped links and
    sign-in band take 300px of a 664px screen, the frame starts at 509px,
    and Fit's 35% renders names about 7px tall.
-   [family-tree-readable-on-phones](../../ui/issues/family-tree-readable-on-phones.md)
+   `family-tree-readable-on-phones` (done)
 9. **Placeholder pages promise features that don't exist.** Explore
    lists virtual tours, artifact galleries and more "interactive
    features"; About and History are about the ancient city, not the app.
@@ -85,7 +85,7 @@ Screenshots and the raw walk (`walk.json`) are in the inbox folder,
 10. **No `main` landmark and two unlabeled navs.** axe reports
     `landmark-one-main`, `landmark-unique` and `region` (moderate) on
     every page, on every device (WEB-204).
-    [landmarks-main-and-nav-labels](../../web/issues/landmarks-main-and-nav-labels.md)
+    `landmarks-main-and-nav-labels` (done)
 
 ## Smaller notes
 

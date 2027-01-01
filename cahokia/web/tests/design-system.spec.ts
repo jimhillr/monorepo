@@ -7,7 +7,8 @@ import { join } from 'path';
  * Cahokia in every design system combination: five themes, light and
  * dark, standard and accessible (20 in all). Each loads every main page,
  * one test per page, with the reader's saved choice and runs axe for WCAG 2
- * A and AA, plus AAA contrast (7:1) in accessible mode.
+ * A and AA, plus AAA contrast (7:1) in accessible mode, and for the landmarks
+ * a screen reader jumps between (WEB-204 in standards/docs/web.md).
  *
  * The themes come from design_system/dist/tokens.json, so a new theme is
  * tested without editing this file. Runs in desktop Chromium only: the other
@@ -22,6 +23,7 @@ const tokens = JSON.parse(
 );
 const themes: string[] = tokens.$extensions.design_system.themes;
 const schemes = ['light', 'dark'];
+const LANDMARKS = ['landmark-one-main', 'landmark-unique', 'region'];
 const pages = ['/', '/about', '/history', '/explore', '/family-tree'];
 
 test.describe('Design system themes', () => {
@@ -54,6 +56,9 @@ test.describe('Design system themes', () => {
               .analyze();
             expect(aa.violations, `${name} ${path}`).toEqual([]);
 
+            const landmarks = await new AxeBuilder({ page }).withRules(LANDMARKS).analyze();
+            expect(landmarks.violations, `${name} ${path} (landmarks)`).toEqual([]);
+
             if (a11y === 'on') {
               const aaa = await new AxeBuilder({ page })
                 .withRules(['color-contrast-enhanced'])
@@ -64,6 +69,53 @@ test.describe('Design system themes', () => {
         }
       }
     }
+  }
+
+  test('the open menu has no accessibility violations', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Menu' }).click();
+    // Wait for the panel to finish sliding in.
+    await expect(page.locator('#sidebar')).toBeInViewport({ ratio: 1 });
+    const found = await new AxeBuilder({ page }).include('#sidebar').analyze();
+    expect(found.violations).toEqual([]);
+  });
+
+  for (const scheme of schemes) {
+    test(`the sign-in icon can be seen in every ${scheme} theme`, async ({ page }) => {
+      await page.goto('/');
+      const button = page.locator('#navbar .ds-account-sign-in');
+      await expect(button).toBeVisible();
+      for (const theme of themes) {
+        const ratio = await page.evaluate(
+          ([t, s]) => {
+            const root = document.documentElement;
+            root.dataset.theme = t;
+            root.dataset.scheme = s;
+            const luminance = (color: string) => {
+              const canvas = document.createElement('canvas').getContext('2d')!;
+              canvas.fillStyle = color;
+              canvas.fillRect(0, 0, 1, 1);
+              const [r, g, b] = [...canvas.getImageData(0, 0, 1, 1).data].map((v) => {
+                const c = v / 255;
+                return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+              });
+              return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+            };
+            const style = (selector: string) =>
+              getComputedStyle(document.querySelector(selector)!);
+            const behind = style('#navbar .ds-account-sign-in').backgroundColor;
+            const ground =
+              behind === 'rgba(0, 0, 0, 0)' ? style('#navbar').backgroundColor : behind;
+            const a = luminance(style('#navbar .ds-avatar .ds-icon').stroke);
+            const b = luminance(ground);
+            return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+          },
+          [theme, scheme],
+        );
+        // WCAG 1.4.11: an icon needs 3:1. It was 1.1:1.
+        expect(ratio, theme).toBeGreaterThanOrEqual(3);
+      }
+    });
   }
 
   test('the appearance picker changes and saves the theme', async ({ page }) => {

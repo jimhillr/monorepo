@@ -62,6 +62,17 @@ async function openFamilyTree(page: Page) {
   await page.waitForLoadState('networkidle');
 }
 
+/** Opens the page with everyone in view: a phone opens on the tree's middle. */
+async function openWholeTree(page: Page) {
+  await openFamilyTree(page);
+  await page.getByRole('button', { name: 'Fit' }).click();
+}
+
+/** The zoom level shown beside the buttons, such as 80 for "80%". */
+async function zoomLevel(page: Page): Promise<number> {
+  return parseInt((await page.locator('.family-tree-zoom-level').textContent()) ?? '0', 10);
+}
+
 test.describe('Family tree page @req:CAHO-001', () => {
   test('shows the page heading and the tree drawing', { tag: '@smoke' }, async ({ page }) => {
     await openFamilyTree(page);
@@ -95,7 +106,7 @@ test.describe('Family tree page @req:CAHO-001', () => {
   });
 
   test('takes its colors from the stylesheet, with no inline styles', async ({ page }) => {
-    await openFamilyTree(page);
+    await openWholeTree(page);
     await page.locator('[data-person-id="henry"]').click();
 
     // A strict CSP (no style-src 'unsafe-inline') blocks style attributes.
@@ -156,8 +167,40 @@ test.describe('Family tree page @req:CAHO-001', () => {
       expect(ay - by).toBeCloseTo(-30, 0);
     });
 
-    test('zooms with the buttons, the wheel and Fit', async ({ page, isMobile }) => {
+    test('opens at a size people can read, and Fit shows everyone', async ({ page, isMobile }) => {
       await openFamilyTree(page);
+      await expect.poll(() => zoomLevel(page)).toBeGreaterThanOrEqual(80);
+      // Names are drawn 15 units high, so 12 pixels at 80%.
+      const tree = await treeBox(page);
+      const screen = page.viewportSize();
+      expect(tree.height).toBeGreaterThan((screen?.height ?? 0) * 0.4);
+
+      await page.getByRole('button', { name: 'Fit' }).click();
+      if (isMobile) await expect.poll(() => zoomLevel(page)).toBeLessThan(80);
+      for (const id of ['thomas', 'samuel', 'daniel', 'sam']) {
+        const box = await page.locator(`[data-person-id="${id}"] rect`).boundingBox();
+        const frame = await treeBox(page);
+        expect(box?.x ?? -1, id).toBeGreaterThanOrEqual(frame.x);
+        expect((box?.x ?? 0) + (box?.width ?? 0), id).toBeLessThanOrEqual(frame.x + frame.width);
+      }
+    });
+
+    test('Tab brings someone out of view into it', async ({ page }) => {
+      await openFamilyTree(page);
+      for (let i = 0; i < 5; i++) await page.getByRole('button', { name: 'Zoom in' }).click();
+      await page.locator('[data-person-id="sam"]').focus();
+      await expect
+        .poll(async () => {
+          const box = await page.locator('[data-person-id="sam"] rect').boundingBox();
+          const frame = await treeBox(page);
+          const middle = (box?.x ?? 0) + (box?.width ?? 0) / 2;
+          return middle > frame.x && middle < frame.x + frame.width;
+        })
+        .toBe(true);
+    });
+
+    test('zooms with the buttons, the wheel and Fit', async ({ page, isMobile }) => {
+      await openWholeTree(page);
 
       const level = page.locator('.family-tree-zoom-level');
       const start = await level.textContent();
@@ -211,7 +254,7 @@ test.describe('Family tree page @req:CAHO-001', () => {
     });
 
     test('clicking a person highlights their ancestors and descendants', async ({ page }) => {
-      await openFamilyTree(page);
+      await openWholeTree(page);
 
       await page.locator('[data-person-id="henry"]').click();
       await expect(page.locator('[data-person-id="henry"]')).toHaveClass(/\bfocus\b/);

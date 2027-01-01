@@ -19,17 +19,19 @@ test.describe('Sidebar Component @req:CAHO-005', () => {
     const toggleButton = page.locator('.sidebar-toggle');
     await expect(toggleButton).toBeVisible();
     
-    // Verify it displays the hamburger menu icon
-    await expect(toggleButton).toHaveText('☰');
+    // It shows the menu icon and is called "Menu"
+    await expect(toggleButton).toHaveAccessibleName('Menu');
+    await expect(toggleButton.locator('.ds-icon-menu')).toBeVisible();
   });
 
   test('sidebar should be hidden by default', async ({ page }) => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
     
-    // Check that the sidebar exists
+    // Check that the sidebar exists, hidden and not only off-screen
     const sidebar = page.locator('#sidebar');
-    await expect(sidebar).toBeVisible();
+    await expect(sidebar).toHaveCount(1);
+    await expect(sidebar).toBeHidden();
     
     // Verify it does not have the 'open' class initially
     const hasOpenClass = await sidebar.evaluate((el) => el.classList.contains('open'));
@@ -171,16 +173,60 @@ test.describe('Sidebar Component @req:CAHO-005', () => {
     let hasOpenClass = await sidebar.evaluate((el) => el.classList.contains('open'));
     expect(hasOpenClass).toBe(true);
     
-    // Navigate to About page. Use the keyboard: on phone-width viewports the
+    // Navigate from the header. Use the keyboard: on phone-width viewports the
     // open sidebar drawer overlays the header nav, so a pointer click would
     // land on the drawer instead of the link.
-    await page.locator('.header-nav a:has-text("About")').focus();
+    await page.locator('.header-nav a:has-text("Family Tree")').focus();
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/about$/);
+    await expect(page).toHaveURL(/\/family-tree$/);
+    await expect(sidebar).toHaveClass('open');
+  });
+
+  test('the closed menu is out of the keyboard\'s way', async ({ page, browserName }) => {
+    // Safari's Tab key skips links unless the person turns that on.
+    test.skip(browserName === 'webkit', 'Tab skips links in WebKit');
+    await page.goto('/');
     await page.waitForLoadState('networkidle');
-    
-    // Note: The sidebar state might reset on navigation depending on implementation
-    // This test documents the current behavior
-    // If state should persist, the implementation would need to use a global state management solution
+
+    await page.locator('.sidebar-toggle').focus();
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.press('Tab');
+      const inside = await page.evaluate(
+        () => document.activeElement?.closest('#sidebar') !== null,
+      );
+      expect(inside, `Tab ${i + 1}`).toBe(false);
+    }
+  });
+
+  test('opening moves the keyboard into the menu, and closing moves it back', async ({ page }) => {
+    await page.goto('/');
+    await page.waitForLoadState('networkidle');
+    const sidebar = page.locator('#sidebar');
+    const toggle = page.getByRole('button', { name: 'Menu' });
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(toggle).toHaveAttribute('aria-controls', 'sidebar');
+
+    await toggle.focus();
+    await page.keyboard.press('Enter');
+    await expect(sidebar).toBeFocused();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await page.keyboard.press('Tab');
+    await expect(page.locator('.ds-theme-picker select').first()).toBeFocused();
+
+    await page.keyboard.press('Escape');
+    await expect(toggle).toBeFocused();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(sidebar).toBeHidden();
+
+    // Escape also works from the button itself.
+    await page.keyboard.press('Enter');
+    await expect(sidebar).toBeFocused();
+    await toggle.focus();
+    await page.keyboard.press('Escape');
+    await expect(sidebar).toBeHidden();
+
+    await page.keyboard.press('Enter');
+    await sidebar.getByRole('button', { name: 'Close' }).click();
+    await expect(toggle).toBeFocused();
   });
 });

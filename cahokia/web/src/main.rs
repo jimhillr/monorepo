@@ -11,11 +11,13 @@ use auth_sdk::web::{WebAuthProvider, fetch_origin_from_browser, fetch_query_from
 
 #[cfg(target_arch = "wasm32")]
 use dioxus::prelude::*;
+#[cfg(target_arch = "wasm32")]
+use std::rc::Rc;
 
 #[cfg(target_arch = "wasm32")]
-use design_system_dioxus::{AccountButton, AccountState};
+use design_system_dioxus::{AccountButton, AccountState, FooterLink, Icon, IconName, SiteFooter};
 #[cfg(target_arch = "wasm32")]
-use ui::{Navbar, Sidebar};
+use ui::{Navbar, SIDEBAR_ID, Sidebar};
 #[cfg(target_arch = "wasm32")]
 use views::about::About;
 #[cfg(target_arch = "wasm32")]
@@ -165,6 +167,7 @@ fn WebNavbar() -> Element {
     let auth = use_context::<Resource<Result<WebAuthProvider, AuthError>>>();
     let auth_state = auth.read();
     let mut sidebar_open = use_signal(|| false);
+    let mut sidebar_toggle = use_signal(|| None::<Rc<MountedData>>);
 
     // After a sign-in redirect the app loads at `/`; put the user back on the
     // page they signed in from.
@@ -178,66 +181,89 @@ fn WebNavbar() -> Element {
 
     let route = use_route::<Route>();
     let head = route.head();
-    use_effect(use_reactive!(|head| page_head::set_head(head)));
+    // Every real page names its address on the canonical host.
+    let canonical =
+        (!matches!(route, Route::NotFound { .. })).then(|| canonical_url(&route.to_string()));
+    use_effect(use_reactive!(|(head, canonical)| page_head::set_head(
+        head,
+        canonical.as_deref()
+    )));
 
     rsx! {
-        // Every real page names its address on the canonical host.
-        if !matches!(route, Route::NotFound { .. }) {
-            document::Link { rel: "canonical", href: canonical_url(&route.to_string()) }
-        }
-        // Header bar with Cahokia title and navigation links
-        div {
-            id: "header",
+        header {
+            // Header bar with Cahokia title and navigation links
             div {
-                class: "header-title",
-                h1 { "Cahokia" }
+                id: "header",
+                div {
+                    class: "header-title",
+                    h1 { "Cahokia" }
+                }
+                nav {
+                    class: "header-nav",
+                    aria_label: "Site",
+                    // A phone has room for the tree alone; the menu has them all.
+                    Link { class: "header-nav-wide", to: Route::Home {}, "Home" }
+                    Link { to: Route::FamilyTree {}, "Family Tree" }
+                    Link { class: "header-nav-wide", to: Route::About {}, "About" }
+                    Link { class: "header-nav-wide", to: Route::History {}, "History" }
+                    Link { class: "header-nav-wide", to: Route::Explore {}, "Explore" }
+                }
+                button {
+                    class: "sidebar-toggle",
+                    aria_label: "Menu",
+                    aria_expanded: if sidebar_open() { "true" } else { "false" },
+                    aria_controls: SIDEBAR_ID,
+                    onmounted: move |evt| sidebar_toggle.set(Some(evt.data())),
+                    onclick: move |_| sidebar_open.toggle(),
+                    onkeydown: move |evt| {
+                        if evt.key() == Key::Escape {
+                            sidebar_open.set(false);
+                        }
+                    },
+                    Icon { name: IconName::Menu }
+                }
             }
-            nav {
-                class: "header-nav",
-                Link { to: Route::Home {}, "Home" }
-                Link { to: Route::About {}, "About" }
-                Link { to: Route::History {}, "History" }
-                Link { to: Route::Explore {}, "Explore" }
-            }
-            button {
-                class: "sidebar-toggle",
-                onclick: move |_| sidebar_open.set(!sidebar_open()),
-                "☰"
-            }
-        }
 
-        Navbar {
-            AccountButton {
-                state: account_state(auth_state.as_ref()),
-                on_sign_in: move |()| {
-                    if let Some(Ok(provider)) = &*auth.peek()
-                        && let Err(e) = provider.login()
-                    {
-                        eprintln!("Sign-in error: {e}");
-                    }
-                },
-                on_sign_out: move |()| {
-                    if let Some(Ok(provider)) = &*auth.peek()
-                        && let Err(e) = provider.logout()
-                    {
-                        eprintln!("Sign-out error: {e}");
-                    }
-                },
+            Navbar {
+                AccountButton {
+                    state: account_state(auth_state.as_ref()),
+                    on_sign_in: move |()| {
+                        if let Some(Ok(provider)) = &*auth.peek()
+                            && let Err(e) = provider.login()
+                        {
+                            eprintln!("Sign-in error: {e}");
+                        }
+                    },
+                    on_sign_out: move |()| {
+                        if let Some(Ok(provider)) = &*auth.peek()
+                            && let Err(e) = provider.logout()
+                        {
+                            eprintln!("Sign-out error: {e}");
+                        }
+                    },
+                }
             }
         }
 
         Sidebar {
             is_open: sidebar_open,
+            label: "Controls",
+            toggle: sidebar_toggle,
             h2 { "Controls" }
             design_system_dioxus::ThemePicker {}
             nav {
                 class: "sidebar-links",
+                aria_label: "Menu",
                 ul {
-                    li {
-                        Link {
-                            to: Route::FamilyTree {},
-                            onclick: move |_| sidebar_open.set(false),
-                            "Family Tree"
+                    for (to, name) in [
+                        (Route::Home {}, "Home"),
+                        (Route::FamilyTree {}, "Family Tree"),
+                        (Route::About {}, "About"),
+                        (Route::History {}, "History"),
+                        (Route::Explore {}, "Explore"),
+                    ] {
+                        li { key: "{name}",
+                            Link { to, onclick: move |_| sidebar_open.set(false), {name} }
                         }
                     }
                 }
@@ -248,7 +274,9 @@ fn WebNavbar() -> Element {
             }
         }
 
-        Outlet::<Route> {}
+        main { Outlet::<Route> {} }
+
+        SiteFooter { app: "Cahokia", links: vec![FooterLink::about()] }
     }
 }
 

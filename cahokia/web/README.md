@@ -16,7 +16,7 @@ sidebar and Auth0 sign-in through `auth_sdk`. See
 | `/about` | About Cahokia. |
 | `/history` | History of Cahokia. |
 | `/explore` | Things to explore. |
-| `/family-tree` | `ui::FamilyTreePage`: the sample family from `core::sample`, drawn with `ui::FamilyTreeView`. Linked from the sidebar. The desktop and mobile apps route the same path to the same page. |
+| `/family-tree` | `ui::FamilyTreePage`: the sample family from `core::sample`, drawn with `ui::FamilyTreeView`. Linked from the header, the home page and the menu. The desktop and mobile apps route the same path to the same page. |
 
 ## Notes
 

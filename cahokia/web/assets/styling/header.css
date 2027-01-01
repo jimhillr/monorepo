@@ -52,6 +52,8 @@
   padding: var(--ds-space-2) var(--ds-space-4);
   border-radius: var(--ds-radius-sm);
   font-size: var(--ds-text-xl);
+  min-width: var(--ds-target-min);
+  min-height: var(--ds-target-min);
   cursor: pointer;
   transition: background-color var(--ds-motion-slow) var(--ds-ease);
   margin-left: var(--ds-space-4);
@@ -63,26 +65,32 @@
   box-shadow: var(--ds-shadow-2);
 }
 
-/* Mobile-specific styles to prevent nav from covering toggle button */
+/* On a phone the header is one row, so the page gets the height: the title,
+   the family tree and the menu, which has every link. */
 @media (max-width: 768px) {
   #header {
-    flex-wrap: wrap;
+    padding: var(--ds-space-2) var(--ds-space-4);
+  }
+
+  .header-title h1 {
+    font-size: var(--ds-text-xl);
   }
 
   .header-nav {
-    order: 3;
-    width: 100%;
-    flex-wrap: wrap;
-    gap: var(--ds-space-4);
-    margin-top: var(--ds-space-4);
+    margin-inline-start: auto;
+  }
+
+  .header-nav a {
+    padding-inline: var(--ds-space-2);
+    font-size: var(--ds-text-base);
+  }
+
+  .header-nav .header-nav-wide {
+    display: none;
   }
 
   .sidebar-toggle {
-    order: 2;
-    margin-left: auto;
-  }
-
-  .header-title {
-    order: 1;
+    margin-left: var(--ds-space-2);
+    padding-inline: var(--ds-space-2);
   }
 }

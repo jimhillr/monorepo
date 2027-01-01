@@ -27,7 +27,7 @@ for (const path of PAGES) {
     });
 
     await page.goto(path);
-    await expect(page.locator('#sidebar')).toBeVisible();
+    await expect(page.locator('#header')).toBeVisible();
     await page.waitForLoadState('networkidle');
 
     const violations = await page.evaluate(() => (window as any).__cspViolations);

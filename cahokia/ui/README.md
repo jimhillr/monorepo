@@ -4,9 +4,9 @@ Dioxus components shared by the cahokia web, desktop and mobile apps.
 
 | Component | What it shows |
 | --- | --- |
-| `Hero` | The home page banner. |
+| `Hero` | The home page banner, with room under the words for a link or button. |
 | `Navbar` | The top navigation bar. |
-| `Sidebar` | A slide-out side panel that wraps its children. |
+| `Sidebar` | A slide-out menu that wraps its children. Closed, the keyboard and screen readers skip it. Opening moves the keyboard into it; Escape closes it and moves the keyboard back to the button that opened it. |
 | `FamilyTreeView` | A family tree drawn as inline SVG that the user can pan, zoom and focus on one person in. |
 | `FamilyTreePage` | The `/family-tree` page every app routes to: the sample family in a pan and zoom frame. |
 
@@ -30,7 +30,9 @@ fn TreePage(tree: FamilyTree) -> Element {
 ```
 
 The drawing fills the width of its container and starts with the whole tree
-fitted in view. The user moves around it like a map:
+in view, or, where that would make the names too small to read (a phone),
+with the middle of the tree at 80%. Tabbing to someone out of view brings
+them into it. The user moves around it like a map:
 
 | To | Mouse or pen | Touch | Keyboard (drawing focused) |
 | --- | --- | --- | --- |
