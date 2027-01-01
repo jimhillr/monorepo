@@ -12,8 +12,9 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::Duration;
 
+use design_system_copyright::{html, this_year};
 use psy_ents_site::SITE_URL;
 use psy_ents_site::books::{self, Book};
 use psy_ents_site::pack::PAGES;
@@ -129,12 +130,8 @@ fn until_there(path: &str) {
 #[test]
 #[ignore = "needs the deployed site"]
 fn psye_003_live_copyright_names_this_year() {
-    let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap();
-    // The average year is close enough except in the first and last hours
-    // of one, and a deploy a week keeps the line fresh.
-    let year = 1970 + now.as_secs() / 31_556_952;
     until_good("/", |(status, _, body)| {
-        let html = String::from_utf8_lossy(body);
-        *status == 200 && html.contains(&format!("© {year} Jim Hill"))
+        let page = String::from_utf8_lossy(body);
+        *status == 200 && page.contains(&html(this_year()))
     });
 }

@@ -1,5 +1,6 @@
 //! The parts every page shares: the head, the header and the footer.
 
+use design_system_copyright::html;
 use dioxus::prelude::*;
 
 use crate::{MAIL, SITE_NAME, SITE_URL};
@@ -25,7 +26,7 @@ pub struct Head {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Fine {
     /// The year of the copyright line, taken when the site is built.
-    pub year: String,
+    pub year: i64,
 }
 
 /// Escape text for an HTML attribute or element.
@@ -37,18 +38,11 @@ pub fn escape(text: &str) -> String {
         .replace('"', "&quot;")
 }
 
-/// The copyright line, on every page (Jim, 2026-12-28, chose the name for
-/// every site and product).
-#[must_use]
-pub fn copyright(year: &str) -> String {
-    format!("© {year} Jim Hill")
-}
-
 /// A complete HTML document around `body`.
 #[must_use]
 pub fn document(head: &Head, fine: &Fine, body: &Element) -> String {
     let body = dioxus_ssr::render_element(body.clone());
-    let year = fine.year.clone();
+    let year = fine.year;
     let footer = dioxus_ssr::render_element(rsx! { Footer { year } });
     let header = dioxus_ssr::render_element(rsx! { Header {} });
     format!(
@@ -128,10 +122,11 @@ fn Header() -> Element {
 }
 
 #[component]
-fn Footer(year: String) -> Element {
+fn Footer(year: i64) -> Element {
     rsx! {
         footer { class: "bottom",
-            p { class: "copyright", {copyright(&year)} }
+            // The shared line (COPY-104), our own markup.
+            p { dangerous_inner_html: html(year) }
             p { "No ads, no cookies and no tracking." }
             nav { "aria-label": "Small print",
                 a { href: "/privacy", "Privacy" }

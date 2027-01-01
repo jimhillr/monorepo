@@ -2,13 +2,14 @@
 
 use std::fmt::Write as _;
 
+use design_system_copyright::notice;
+
 use crate::books::{Book, plain};
 use crate::pages::{DESCRIPTION, PRIVACY, made};
-use crate::shell::copyright;
 use crate::{SITE_NAME, SITE_URL};
 
 #[must_use]
-pub fn home(books: &[Book], year: &str) -> String {
+pub fn home(books: &[Book], year: i64) -> String {
     let mut out = format!("# {SITE_NAME}\n\n{DESCRIPTION}\n\n## Books\n\n");
     for book in books {
         let _ = writeln!(
@@ -24,13 +25,13 @@ pub fn home(books: &[Book], year: &str) -> String {
         out,
         "\n## How the books are made\n\n{}\n\n{}\n",
         made(books).join("\n\n"),
-        copyright(year)
+        notice(year)
     );
     out
 }
 
 #[must_use]
-pub fn book(book: &Book, year: &str) -> String {
+pub fn book(book: &Book, year: i64) -> String {
     let mut out = format!(
         "# {}\n\n{}\n\nScience words: {}.\n",
         book.title,
@@ -60,14 +61,14 @@ pub fn book(book: &Book, year: &str) -> String {
             );
         }
     }
-    let _ = write!(out, "\n{}\n", copyright(year));
+    let _ = write!(out, "\n{}\n", notice(year));
     out
 }
 
 #[must_use]
-pub fn privacy() -> String {
+pub fn privacy(year: i64) -> String {
     let parts = PRIVACY.map(|(title, text)| format!("## {title}\n\n{text}\n"));
-    format!("# Privacy\n\n{}", parts.join("\n"))
+    format!("# Privacy\n\n{}\n{}\n", parts.join("\n"), notice(year))
 }
 
 #[must_use]

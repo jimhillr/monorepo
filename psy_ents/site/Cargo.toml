@@ -25,6 +25,7 @@ path = "src/main.rs"
 
 [dependencies]
 anyhow = "1"
+design_system_copyright = { path = "../../design_system/copyright" }
 dioxus = { version = "0.7", default-features = false, features = ["macro", "html", "signals"] }
 dioxus-ssr = "0.7"
 serde = { version = "1", features = ["derive"] }

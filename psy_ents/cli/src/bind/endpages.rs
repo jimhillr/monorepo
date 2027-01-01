@@ -5,6 +5,7 @@
 use std::fmt::Write as _;
 
 use anyhow::{Result, bail};
+use design_system_copyright::notice;
 
 use super::PAGE;
 use super::covers::{SOFT, color_key};
@@ -136,14 +137,15 @@ fn science(book: &Book, letters: &Lettering) -> String {
     out
 }
 
-/// The page of every book in the series, this one marked.
+/// The page of every book in the series, this one marked, and the copyright
+/// line with the `year` the book was made (COPY-102, COPY-103).
 #[must_use]
-pub fn more(books: &[Book], this: &Book) -> String {
+pub fn more(books: &[Book], this: &Book, year: i64) -> String {
     let mut out = paper();
     out.push_str(&heading(MIDDLE, 70.0, "More Psy-Ents adventures", 34.0));
     #[expect(clippy::cast_precision_loss, reason = "a series has a few dozen books")]
-    let step = (520.0 / books.len().max(1) as f64).min(26.0);
-    let mut y = 110.0;
+    let step = (500.0 / books.len().max(1) as f64).min(25.0);
+    let mut y = 105.0;
     for book in books {
         let line = format!("{}. {}", book.n, book.title);
         let style = if book.n == this.n {
@@ -156,9 +158,15 @@ pub fn more(books: &[Book], this: &Book) -> String {
     }
     out.push_str(&text(
         MIDDLE,
-        650.0,
+        624.0,
         "Small things hide in every book. Look closely!",
         Style::bold(17.0, POWER),
+    ));
+    out.push_str(&text(
+        MIDDLE,
+        647.0,
+        &notice(year),
+        Style::new(13.0).color(SOFT),
     ));
     out
 }
@@ -199,10 +207,11 @@ mod tests {
     #[test]
     fn more_marks_this_book() -> Result<()> {
         let b = book("")?;
-        let page = more(std::slice::from_ref(&b), &b);
+        let page = more(std::slice::from_ref(&b), &b, 2031);
         assert!(page.contains(&format!(
             r#"text-anchor="middle" fill="{SCIENCE}">1. Go Climbing"#
         )));
+        assert!(page.contains(">© 2031 Jim Hill<"), "{page}");
         Ok(())
     }
 }

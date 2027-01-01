@@ -7,4 +7,8 @@ order: 130
 added: 2026-12-28
 ---
 
-Put a copyright line in each Psy-Ents book, on its title or last page, with the year the book was made ([rules](../../standards/docs/copyright.md)) (COPY-102, COPY-103). For version 4, settle [what copyright covers in model-painted pictures](v4-art-copyright-and-disclosure.md) first, so the page claims only what it can.
+Bring the copyright line into the finished version 4 books. `psy-ents art book` prints it on the More adventures page since 2027-01 ([cli README](../cli/README.md#book)), so a book gets it the next time it is set; the PDFs and website pictures made before don't have it.
+
+- Set a book again only when it changes anyway (version 5 does all 20). All 20 books are about 0.6 GB in Git LFS, a lot for one line.
+- Give `--year 2026` to a book finished in 2026 ([COPY-103](../../standards/docs/copyright.md)).
+- Delete this file when every book on the website shows the line.

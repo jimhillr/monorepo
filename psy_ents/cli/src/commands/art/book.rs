@@ -8,6 +8,7 @@ use std::sync::Arc;
 
 use anyhow::{Context, Error, Result, anyhow, bail};
 use clap::Args;
+use design_system_copyright::this_year;
 use image::{RgbImage, RgbaImage};
 use serde::Serialize;
 
@@ -61,6 +62,10 @@ pub struct Book {
     /// git: an approved book goes to Git LFS.
     #[arg(long, default_value = "target/psy-ents/books")]
     out: PathBuf,
+    /// The year on the copyright line: this year when left out. To make an
+    /// earlier book again, give the year it was made.
+    #[arg(long)]
+    year: Option<i64>,
 }
 
 /// What stands in for a cover's own painted picture.
@@ -158,12 +163,13 @@ impl Book {
         images.insert(BARK_NAME.to_owned(), Arc::new(bark_picture()));
         let sitters = self.portraits(&manifest, book, &painted.layers, &mut images)?;
 
+        let year = self.year.unwrap_or_else(this_year);
         let volume = Volume {
             title: book.title.clone(),
             front: covers::front(book, books.len(), &letters),
             story: self.story(&manifest, book, &letters, &mut images)?,
             meet: endpages::meet(book, &sitters, &letters)?,
-            more: endpages::more(&books, book),
+            more: endpages::more(&books, book, year),
             back: covers::back(book, &letters),
         };
         self.write(book, &volume, &images, &letters, draft, painted.sources)

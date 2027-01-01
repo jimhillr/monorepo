@@ -118,6 +118,10 @@ uploads a book plus reruns. Pieces is used for a spread that Whole keeps
 getting wrong, so one bad figure can be repainted alone. The first book
 is built both ways and Jim picks. The recipe is a setting per spread.
 
+Outcome, 2027-01-01: Whole painted 276 of the 280 pages of the 20 books,
+and the last 4 are being painted again. Go Climbing was never built as
+Pieces, and no clean pass was run.
+
 ### 3. Checks and the loop
 
 - **Code checks** on every result: size and shape; the calm area stays

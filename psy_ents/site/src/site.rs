@@ -79,9 +79,8 @@ pub fn build(paths: &Paths, deploy: &Deploy) -> anyhow::Result<usize> {
     let year = deploy
         .deployed_at
         .get(..4)
-        .filter(|y| y.bytes().all(|b| b.is_ascii_digit()))
-        .context("--deployed-at gives the copyright its year")?
-        .to_string();
+        .and_then(|y| y.parse::<i64>().ok())
+        .context("--deployed-at gives the copyright its year")?;
     if paths.out.exists() {
         fs::remove_dir_all(&paths.out)?;
     }
@@ -91,7 +90,7 @@ pub fn build(paths: &Paths, deploy: &Deploy) -> anyhow::Result<usize> {
         paths.out.join("favicon.svg"),
     )?;
     let reader = write_reader(&paths.reader, &paths.out)?;
-    for (name, body) in files(&books, deploy, &year, &reader) {
+    for (name, body) in files(&books, deploy, year, &reader) {
         let path = paths.out.join(&name);
         if let Some(folder) = path.parent() {
             fs::create_dir_all(folder)?;
@@ -220,12 +219,12 @@ fn write_reader(from: &Path, out: &Path) -> anyhow::Result<String> {
 
 /// Every text file of the site, by its path. The home page, the sitemap and
 /// `llms.txt` list each book once, at its newest edition.
-fn files(all: &[Book], deploy: &Deploy, year: &str, reader: &str) -> Vec<(String, String)> {
+fn files(all: &[Book], deploy: &Deploy, year: i64, reader: &str) -> Vec<(String, String)> {
     let newest: Vec<Book> = all.iter().filter(|b| b.is_newest()).cloned().collect();
     let books = newest.as_slice();
     let mut files = pages(books, all, year, reader);
     files.push(("index.md".into(), markdown::home(books, year)));
-    files.push(("privacy.md".into(), markdown::privacy()));
+    files.push(("privacy.md".into(), markdown::privacy(year)));
     for book in all {
         files.push((file(book, "md"), markdown::book(book, year)));
     }
@@ -246,10 +245,8 @@ fn file(book: &Book, kind: &str) -> String {
     format!("{}.{kind}", book.path().trim_start_matches('/'))
 }
 
-fn pages(books: &[Book], all: &[Book], year: &str, reader: &str) -> Vec<(String, String)> {
-    let fine = Fine {
-        year: year.to_string(),
-    };
+fn pages(books: &[Book], all: &[Book], year: i64, reader: &str) -> Vec<(String, String)> {
+    let fine = Fine { year };
     let picture = books.first().map_or_default(|b| b.picture(1));
     let home = Head {
         title: format!("{SITE_NAME}: picture books about real science"),
@@ -314,7 +311,7 @@ fn pages(books: &[Book], all: &[Book], year: &str, reader: &str) -> Vec<(String,
     out
 }
 
-fn book_head(book: &Book, year: &str, reader: &str) -> Head {
+fn book_head(book: &Book, year: i64, reader: &str) -> Head {
     let path = book.path();
     let (title, description) = if book.is_newest() {
         (

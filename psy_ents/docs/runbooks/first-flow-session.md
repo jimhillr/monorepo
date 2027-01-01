@@ -5,7 +5,7 @@ The steps for a version 4 book
 pictures in Flow, and an agent does everything between the sessions.
 
 - **Kind:** on demand (one book; the same steps serve the next ones)
-- **Status:** open ([v4-art-pilot-book](../../issues/v4-art-pilot-book.md))
+- **Status:** in use since 2026-12-24
 - **Time:** guesses until this first run: about 15 minutes for session 1,
   30 to 60 for session 2
 - **Cost:** $0 beyond Jim's Google AI Pro plan
@@ -78,8 +78,9 @@ title goes on afterward, and only the middle square is kept.
 
 - **Flow refuses a prompt:** don't reword it. Say which one in the thread
   and go on to the next; the pipeline records it and decides the next try.
-- **The allowance runs out:** say where you stopped. The rest waits, or
-  runs in the Gemini app with the same files and prompts.
+- **The allowance runs out:** say where you stopped. It came back after
+  about 5 hours on 2026-12-25 and about 18 hours on 2026-12-27. The rest
+  waits, or runs in the Gemini app with the same files and prompts.
 
 ## What the agent runs
 

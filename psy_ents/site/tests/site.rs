@@ -7,6 +7,7 @@
 use std::fs;
 use std::path::PathBuf;
 
+use design_system_copyright::{html, notice};
 use psy_ents_site::books::{self, Book};
 use psy_ents_site::pack;
 use psy_ents_site::site::{self, Deploy, Paths};
@@ -192,10 +193,15 @@ fn the_newest_version_of_every_book_can_be_downloaded() {
 
 #[test]
 fn every_page_has_this_years_copyright() {
-    for (name, html) in Built::new().pages() {
-        // The year comes from the deploy's date, here one in 2031.
-        let line = "© 2031 Jim Hill</p>";
-        assert!(html.contains(line), "{name}");
+    let built = Built::new();
+    // The year comes from the deploy's date, here one in 2031.
+    for (name, page) in built.pages() {
+        let (_, footer) = page.split_once("<footer").unwrap_or_default();
+        assert!(footer.contains(&html(2031)), "{name}");
+        if name != "404.html" {
+            let copy = built.read(&name.replace(".html", ".md"));
+            assert!(copy.ends_with(&format!("\n{}\n", notice(2031))), "{name}");
+        }
     }
 }
 

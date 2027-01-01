@@ -21,6 +21,7 @@ anyhow = "1.0"
 # The batch page holds its pictures inside itself; the version krilla-svg takes.
 base64 = "0.22"
 clap = { version = "4", features = ["derive"] }
+design_system_copyright = { path = "../../design_system/copyright" }
 # PNG out; ingest also reads the JPEG and WebP pictures the apps may download.
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
 # The books' PDFs: words stay text and drawings stay vector (decision 0002 point 1).

@@ -127,9 +127,10 @@ Two checks are printed and kept in `scaffold.toml`:
 
 The kit writes its side with `ONLY=svg`
 ([v3/tools](../v3/tools/README.md#layers-for-version-4)): the spreads, the
-two covers. Go Climbing is tagged; the other
-books are in
-[../issues/v4-art-tag-other-books.md](../issues/v4-art-tag-other-books.md).
+two covers. All 20 books are tagged. Redrawn on
+2027-01-01, 25 of the 280 pages print the drift check (0.2% to 1.2%) and 6
+the missing figures one. None of that stopped a painted page from passing
+its review.
 
 ## Batch
 
@@ -350,6 +351,9 @@ bytes.
 - **The clue:** the back cover ends with the book's `hint`, one line about
   one hidden thing. The hidden things themselves are never on the covers or
   the pages after the story (Jim, 2026-12-24).
+- **Copyright:** the More adventures page ends with the
+  [shared copyright line](../../standards/docs/copyright.md) and the year
+  the book is made. `--year 2026` keeps the year of a book made earlier.
 
 A draft of Go Climbing, all 12 spreads, takes about 12 seconds and 13 MB a
 PDF. The PDFs stay out of git until a book is approved, then go to Git LFS

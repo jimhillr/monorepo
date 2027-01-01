@@ -9,6 +9,6 @@ Paint every version 5 page in two passes, so the hidden things and arrows belong
 
 - **Pass 1** is today's whole flow. Then the pipeline sets the hidden things, arrows and pretend-power marks on the passed page. The verse, badge and title stay off: the model never paints words, so they still go on last as type.
 - **Pass 2** sends those pages back in one upload and one prompt: change almost nothing, and paint the added things into the scene (same washes, outlines, light and shadow, sitting on the ground or tucked behind something). The [clean flow](../cli/README.md#check) is most of this already: it needs the one-prompt batch, the overlays set on first, and its own prompt.
-- **Check it:** every hidden thing is still there and still hidden (the egg check exists for stitched spreads), every arrow points the same way, and nothing else moved. This gives `max_clean_change` its first real measurements.
+- **Check it:** every hidden thing is still there and still hidden (the egg check exists for stitched spreads), every arrow points the same way, and nothing else moved. This gives `max_clean_change` in [v4/pipeline.toml](../v4/pipeline.toml) its first real measurements: set it to what the passed tries measured, with a little room (Jim's pilot "light cleanup" measured 40%).
 - **The book step** must then leave those layers off, or each one shows twice.
 - Try it on one or two pages before a whole book. Goes with [painted arrows](v5-painted-arrows.md).
