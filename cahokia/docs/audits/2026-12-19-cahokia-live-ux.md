@@ -69,11 +69,11 @@ Screenshots and the raw walk (`walk.json`) are in the inbox folder,
 6. **The page is blank until the wasm runs.** `index.html` is an empty
    `<div id="main">`; with the wasm held back, the page stays white with
    no text at all (WEB-306, WEB-201).
-   [blank-until-wasm-loads](../../web/issues/blank-until-wasm-loads.md)
+   `blank-until-wasm-loads` (done)
 7. **The wasm is 980 KB gzip, over the 600 KB budget, with no size
    profile.** 3.5 MB raw; the workspace has no release profile for size
    (WEB-304, WEB-307).
-   [web-release-size-budget](../../issues/web-release-size-budget.md)
+   `web-release-size-budget` (done)
 8. **The tree is unreadable on a phone.** The header, wrapped links and
    sign-in band take 300px of a 664px screen, the frame starts at 509px,
    and Fit's 35% renders names about 7px tall.

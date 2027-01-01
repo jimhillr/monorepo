@@ -1,4 +1,5 @@
-import { test, expect, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { test } from './app';
 
 /**
  * Guards for the Auth0 sign-in config (cahokia/docs/plans/2026-11-prod-oidc-error.md).

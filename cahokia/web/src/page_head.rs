@@ -77,6 +77,11 @@ fn set_canonical(document: &web_sys::Document, address: Option<&str>) {
     }
 }
 
+/// Outside a browser there is no document: release writes the same words into
+/// each page's file (`site.rs`).
+#[cfg(not(target_arch = "wasm32"))]
+pub fn set_head(_head: Head, _canonical: Option<&str>) {}
+
 #[cfg(test)]
 mod tests {
     use super::*;

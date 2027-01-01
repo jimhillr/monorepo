@@ -49,7 +49,10 @@ const READABLE_SCALE: f64 = 0.8;
 // `style-src 'unsafe-inline'` in the Content Security Policy. The colors
 // are the design system's --ds- tokens, so the tree follows the page's
 // theme, light or dark, and accessible mode.
-const FAMILY_TREE_CSS: Asset = asset!("/assets/styling/family_tree.css");
+const FAMILY_TREE_CSS: Asset = asset!(
+    "/assets/styling/family_tree.css",
+    AssetOptions::css().with_static_head(true)
+);
 /// Opacity of people and lines outside the focus person's lineage.
 const DIMMED_OPACITY: &str = "0.3";
 
@@ -272,6 +275,9 @@ pub fn FamilyTreeView(
                 tabindex: "0",
                 width: "100%",
                 height: "{view_height}",
+                // Until the drawing's size is known, such as in a page from
+                // before the app runs, the browser centers the tree itself.
+                view_box: if view_size().is_none() { "0 0 {content_width} {view_height}" },
                 onmounted: move |evt| async move {
                     drawing.set(Some(evt.data()));
                     if measure().await.is_some() {
@@ -700,6 +706,13 @@ mod tests {
 
     fn render_with(tree: FamilyTree, spacing: Spacing) -> String {
         dioxus_ssr::render_element(rsx! { FamilyTreeView { tree, spacing } })
+    }
+
+    /// A page from before the app runs is never measured.
+    #[test]
+    fn the_browser_centers_the_tree_until_its_size_is_known() {
+        let html = dioxus_ssr::render_element(rsx! { FamilyTreeView { tree: family() } });
+        assert!(html.contains("viewBox=\"0 0 "), "{html}");
     }
 
     #[test]

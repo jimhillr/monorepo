@@ -1,4 +1,4 @@
-use crate::Route;
+use crate::route::Route;
 use dioxus::prelude::*;
 
 /// Shown for any address no other route matches, such as a mistyped link.

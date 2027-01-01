@@ -256,32 +256,45 @@ impl Relationship {
     }
 }
 
-/// Error type for FamilyTree operations
+/// Why a change to a family tree was refused.
+///
+/// The messages are for logs and developers. An app says it in its own words.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FamilyTreeError {
-    /// Person already exists in the tree
+    /// Someone with this id is already in the tree.
     PersonAlreadyExists(String),
-    /// Person not found in the tree
+    /// Nobody in the tree has this id.
     PersonNotFound(String),
-    /// Invalid relationship (e.g., adding a relationship to a person that doesn't exist)
-    InvalidRelationship(String),
+    /// Two people can't be related this way.
+    InvalidRelationship {
+        /// The id of the person the relationship starts from.
+        from_id: String,
+        /// The id of the person it points to.
+        to_id: String,
+        /// The relationship that was refused.
+        relationship: Relationship,
+    },
 }
 
+// Written out rather than derived with `thiserror`: its macro names `::core`,
+// which in this crate's doc examples is this crate.
 impl std::fmt::Display for FamilyTreeError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            FamilyTreeError::PersonAlreadyExists(id) => {
+            Self::PersonAlreadyExists(id) => {
+                write!(f, "person '{id}' is already in the family tree")
+            }
+            Self::PersonNotFound(id) => write!(f, "person '{id}' is not in the family tree"),
+            Self::InvalidRelationship {
+                from_id,
+                to_id,
+                relationship,
+            } => {
+                let relationship = relationship.description().to_lowercase();
                 write!(
                     f,
-                    "Person with id '{}' already exists in the family tree",
-                    id
+                    "person '{from_id}' can't be the {relationship} of person '{to_id}'"
                 )
-            }
-            FamilyTreeError::PersonNotFound(id) => {
-                write!(f, "Person with id '{}' not found in the family tree", id)
-            }
-            FamilyTreeError::InvalidRelationship(msg) => {
-                write!(f, "Invalid relationship: {}", msg)
             }
         }
     }
@@ -1566,6 +1579,29 @@ mod tests {
             result.unwrap_err(),
             FamilyTreeError::PersonNotFound(_)
         ));
+    }
+
+    /// QUAL-303: lowercase, no full stop, and the ids are fields.
+    #[test]
+    fn errors_say_who_in_lowercase_with_no_full_stop() {
+        let refused = FamilyTreeError::InvalidRelationship {
+            from_id: "p1".to_string(),
+            to_id: "p2".to_string(),
+            relationship: Relationship::Parent,
+        };
+        for (error, message) in [
+            (
+                FamilyTreeError::PersonAlreadyExists("p1".to_string()),
+                "person 'p1' is already in the family tree",
+            ),
+            (
+                FamilyTreeError::PersonNotFound("p1".to_string()),
+                "person 'p1' is not in the family tree",
+            ),
+            (refused, "person 'p1' can't be the parent of person 'p2'"),
+        ] {
+            assert_eq!(error.to_string(), message);
+        }
     }
 
     #[test]

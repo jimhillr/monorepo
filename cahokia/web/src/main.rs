@@ -1,89 +1,40 @@
-#[cfg(test)]
-use auth_sdk::auth0::Auth0Urls;
-#[cfg(test)]
-use auth_sdk::provider::ProviderConfig;
-#[cfg(target_arch = "wasm32")]
-use auth_sdk::provider::{AuthError, AuthProvider, ProviderConfig};
-#[cfg(any(target_arch = "wasm32", test))]
-use auth_sdk::redirect::redirect_url_for_origin;
-#[cfg(target_arch = "wasm32")]
-use auth_sdk::web::{WebAuthProvider, fetch_origin_from_browser, fetch_query_from_browser};
+//! The Cahokia website: its routes, the header, menu and footer around every
+//! page, the stylesheets and the CSP.
+//!
+//! Built for the browser this is the app. Built for this machine it writes
+//! the site's pages at release (`site.rs`).
 
-#[cfg(target_arch = "wasm32")]
-use dioxus::prelude::*;
-#[cfg(target_arch = "wasm32")]
-use std::rc::Rc;
-
-#[cfg(target_arch = "wasm32")]
-use design_system_dioxus::{AccountButton, AccountState, FooterLink, Icon, IconName, SiteFooter};
-#[cfg(target_arch = "wasm32")]
-use ui::{Navbar, SIDEBAR_ID, Sidebar};
-#[cfg(target_arch = "wasm32")]
-use views::about::About;
-#[cfg(target_arch = "wasm32")]
-use views::explore::Explore;
-#[cfg(target_arch = "wasm32")]
-use views::family_tree::FamilyTree;
-#[cfg(target_arch = "wasm32")]
-use views::history::History;
-#[cfg(target_arch = "wasm32")]
-use views::home::Home;
-#[cfg(target_arch = "wasm32")]
-use views::not_found::NotFound;
-
-#[cfg(any(target_arch = "wasm32", test))]
+mod account;
+mod first_paint;
 mod page_head;
+mod route;
+#[cfg(not(target_arch = "wasm32"))]
+mod site;
 mod views;
 
-/// Auth0 tenant. `ProviderConfig::auth0` builds the issuer (with the trailing
-/// slash OIDC discovery needs), authorize and token URLs from it.
-#[cfg(any(target_arch = "wasm32", test))]
-const AUTH0_DOMAIN: &str = "account.jimhillr.com";
-#[cfg(target_arch = "wasm32")]
-const CLIENT_ID: &str = "6CHDECRfCsyYdCFq1hwqKNwCHxxmum3E";
+use std::rc::Rc;
 
-#[cfg(target_arch = "wasm32")]
-#[derive(Debug, Clone, Routable, PartialEq)]
-#[rustfmt::skip]
-enum Route {
-    #[layout(WebNavbar)]
-    #[route("/")]
-    Home {},
-    #[route("/about")]
-    About {},
-    #[route("/history")]
-    History {},
-    #[route("/explore")]
-    Explore {},
-    #[route("/family-tree")]
-    FamilyTree {},
-    // Last, so it only takes what no route above matches. The deploy answers
-    // these addresses with 404 (`release` in ../cloudflare/mise.toml).
-    #[route("/:..segments")]
-    NotFound { segments: Vec<String> },
-}
+use design_system_dioxus::{FooterLink, Icon, IconName, SiteFooter};
+use dioxus::prelude::*;
+use ui::{Navbar, SIDEBAR_ID, Sidebar};
 
-#[cfg(target_arch = "wasm32")]
-impl Route {
-    /// The page's title and description.
-    fn head(&self) -> page_head::Head {
-        match self {
-            Self::Home {} => page_head::HOME,
-            Self::About {} => page_head::ABOUT,
-            Self::History {} => page_head::HISTORY,
-            Self::Explore {} => page_head::EXPLORE,
-            Self::FamilyTree {} => page_head::FAMILY_TREE,
-            Self::NotFound { .. } => page_head::NOT_FOUND,
-        }
-    }
-}
+use account::Account;
+use route::Route;
 
 #[cfg(target_arch = "wasm32")]
 const FAVICON: Asset = asset!("/assets/favicon.ico");
+// `dx bundle` also links these from `index.html`'s head (static head), so the
+// page is styled before the app runs (`site.rs`).
 #[cfg(target_arch = "wasm32")]
-const MAIN_CSS: Asset = asset!("/assets/main.css");
+const MAIN_CSS: Asset = asset!(
+    "/assets/main.css",
+    AssetOptions::css().with_static_head(true)
+);
 #[cfg(target_arch = "wasm32")]
-const HEADER_CSS: Asset = asset!("/assets/styling/header.css");
+const HEADER_CSS: Asset = asset!(
+    "/assets/styling/header.css",
+    AssetOptions::css().with_static_head(true)
+);
 
 /// Content Security Policy for the application
 /// - default-src 'none': Block all sources by default
@@ -101,7 +52,7 @@ const HEADER_CSS: Asset = asset!("/assets/styling/header.css");
 ///
 /// Note: The Auth0 origin is hardcoded in the CSP string because it must be a
 /// const. `test_csp_connect_src_matches_auth0_domain` checks it against
-/// `Auth0Urls::origin` for AUTH0_DOMAIN.
+/// `Auth0Urls::origin` for `account::AUTH0_DOMAIN`.
 #[cfg(any(target_arch = "wasm32", test))]
 const CONTENT_SECURITY_POLICY: &str = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com; connect-src 'self' https://account.jimhillr.com https://cloudflareinsights.com; img-src 'self'; style-src 'self'; font-src 'self'; base-uri 'self'; form-action 'self'";
 
@@ -110,33 +61,17 @@ fn main() {
     dioxus::launch(App);
 }
 
+/// Built for this machine, the same code writes the site's pages.
 #[cfg(not(target_arch = "wasm32"))]
-fn main() {
-    // This binary is only meant to run in a WebAssembly environment
-    eprintln!("This application is designed to run in a web browser as WebAssembly.");
-    eprintln!("Please use `dx serve` to run the development server.");
+fn main() -> std::process::ExitCode {
+    site::main()
 }
 
 #[cfg(target_arch = "wasm32")]
 #[component]
 fn App() -> Element {
-    // Read now, before the router below rewrites `/?code=...` to `/`.
-    let query = use_hook(|| fetch_query_from_browser().unwrap_or_default());
-    let auth = use_resource(move || {
-        let query = query.clone();
-        async move {
-            // Always the site root, so it matches Auth0's Allowed Callback URLs
-            // from any page; the user is sent back to their page after.
-            let redirect_url = fetch_origin_from_browser()
-                .map(|origin| redirect_url_for_origin(&origin))
-                .unwrap_or_default();
-            match ProviderConfig::auth0(AUTH0_DOMAIN, CLIENT_ID, redirect_url) {
-                Ok(config) => WebAuthProvider::with_query(config, &query).await,
-                Err(error) => Err(error),
-            }
-        }
-    });
-    use_context_provider(|| auth);
+    // Before the router below, which rewrites `/?code=...` to `/`.
+    account::use_sign_in_provider();
 
     rsx! {
         // Include this CSP in server response headers for defense in depth redundancy
@@ -161,33 +96,22 @@ fn App() -> Element {
     }
 }
 
-#[cfg(target_arch = "wasm32")]
+/// What surrounds every page: the header, the account, the menu and the
+/// footer.
 #[component]
 fn WebNavbar() -> Element {
-    let auth = use_context::<Resource<Result<WebAuthProvider, AuthError>>>();
-    let auth_state = auth.read();
     let mut sidebar_open = use_signal(|| false);
     let mut sidebar_toggle = use_signal(|| None::<Rc<MountedData>>);
 
-    // After a sign-in redirect the app loads at `/`; put the user back on the
-    // page they signed in from.
-    use_effect(move || {
-        if let Some(Ok(provider)) = &*auth.read()
-            && let Some(route) = provider.return_to().and_then(return_route)
-        {
-            navigator().replace(route);
-        }
-    });
-
-    let route = use_route::<Route>();
-    let head = route.head();
     // Every real page names its address on the canonical host.
-    let canonical =
-        (!matches!(route, Route::NotFound { .. })).then(|| canonical_url(&route.to_string()));
+    let route = use_route::<Route>();
+    let (head, canonical) = (route.head(), route.canonical());
     use_effect(use_reactive!(|(head, canonical)| page_head::set_head(
         head,
         canonical.as_deref()
     )));
+    // The page is drawn, so the copy that stood in for it can go.
+    use_effect(first_paint::done);
 
     rsx! {
         header {
@@ -225,23 +149,7 @@ fn WebNavbar() -> Element {
             }
 
             Navbar {
-                AccountButton {
-                    state: account_state(auth_state.as_ref()),
-                    on_sign_in: move |()| {
-                        if let Some(Ok(provider)) = &*auth.peek()
-                            && let Err(e) = provider.login()
-                        {
-                            eprintln!("Sign-in error: {e}");
-                        }
-                    },
-                    on_sign_out: move |()| {
-                        if let Some(Ok(provider)) = &*auth.peek()
-                            && let Err(e) = provider.logout()
-                        {
-                            eprintln!("Sign-out error: {e}");
-                        }
-                    },
-                }
+                Account {}
             }
         }
 
@@ -280,39 +188,15 @@ fn WebNavbar() -> Element {
     }
 }
 
-/// The jimhillr account state to show for the provider's state.
-#[cfg(target_arch = "wasm32")]
-fn account_state(auth: Option<&Result<WebAuthProvider, AuthError>>) -> AccountState {
-    match auth {
-        None => AccountState::Loading,
-        Some(Err(err)) => AccountState::Error(err.user_message().into()),
-        Some(Ok(provider)) => match provider.user() {
-            Some(user) if provider.is_authenticated() => AccountState::signed_in(
-                user.name.as_deref(),
-                user.preferred_username.as_deref(),
-                user.email.as_deref(),
-            ),
-            _ => AccountState::SignedOut,
-        },
-    }
-}
-
 /// The site's canonical origin, `DEPLOY_URL` in `cloudflare/mise.toml`.
 /// `jimhillr-cahokia.pages.dev` serves the same pages, so each one names its
 /// address here (SUB-006 in standards/docs/subdomains.md, WEB rules in
 /// standards/docs/web.md).
-#[cfg(any(target_arch = "wasm32", test))]
 const CANONICAL_ORIGIN: &str = "https://cahokia.jimhillr.com";
-
-/// The canonical URL of a page: the canonical origin and its path.
-#[cfg(any(target_arch = "wasm32", test))]
-fn canonical_url(path: &str) -> String {
-    format!("{CANONICAL_ORIGIN}{path}")
-}
 
 /// The route for a sign-in return path, or `None` when it is unknown or is
 /// the home page the redirect already landed on.
-#[cfg(target_arch = "wasm32")]
+#[cfg(any(target_arch = "wasm32", test))]
 fn return_route(path: &str) -> Option<Route> {
     // No route takes a query or hash, so match on the path alone.
     let path = path.split(['?', '#']).next().unwrap_or("/");
@@ -323,7 +207,12 @@ fn return_route(path: &str) -> Option<Route> {
 
 #[cfg(test)]
 mod tests {
+    use auth_sdk::auth0::Auth0Urls;
+    use auth_sdk::provider::ProviderConfig;
+    use auth_sdk::redirect::redirect_url_for_origin;
+
     use super::*;
+    use crate::account::AUTH0_DOMAIN;
 
     #[test]
     fn test_csp_contains_auth0_domain() {
@@ -431,14 +320,27 @@ mod tests {
 
     #[test]
     fn test_canonical_url_is_the_page_on_the_deploy_url() {
-        assert_eq!(
-            super::canonical_url("/family-tree"),
-            "https://cahokia.jimhillr.com/family-tree"
-        );
-        assert_eq!(super::canonical_url("/"), "https://cahokia.jimhillr.com/");
+        for (route, address) in [
+            (
+                Route::FamilyTree {},
+                "https://cahokia.jimhillr.com/family-tree",
+            ),
+            (Route::Home {}, "https://cahokia.jimhillr.com/"),
+        ] {
+            assert_eq!(route.canonical().as_deref(), Some(address));
+        }
+        assert_eq!(Route::NotFound { segments: vec![] }.canonical(), None);
         let mise = include_str!("../../cloudflare/mise.toml");
         let deploy = format!("DEPLOY_URL = \"{}\"", super::CANONICAL_ORIGIN);
         assert!(mise.lines().any(|l| l.trim() == deploy), "{deploy}");
+    }
+
+    #[test]
+    fn test_return_route_is_a_page_other_than_home() {
+        assert_eq!(return_route("/about?a=b#c"), Some(Route::About {}));
+        for stay in ["/", "/?code=abc", "/no-such-page"] {
+            assert_eq!(return_route(stay), None, "{stay}");
+        }
     }
 
     #[test]

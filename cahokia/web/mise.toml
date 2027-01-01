@@ -12,3 +12,13 @@ includes = ["../../standards/tasks/dioxus-web.toml"]
 
 [env]
 DX_PACKAGE = "web"  # app inside a Cargo workspace; see standards/tasks/dioxus-web.toml
+
+[tasks.release]
+description = "Release bundle into dist/, with each page's words in its own file"
+# The app, then a file for every page, with its words in it (src/site.rs).
+# Built native, not wasm.
+run = [
+  "rm -rf dist/public",
+  "dx bundle --platform web --release --out-dir dist --package $DX_PACKAGE",
+  "cargo run --quiet -- site dist/public",
+]

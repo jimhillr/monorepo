@@ -1,4 +1,5 @@
-import { test, expect, Page } from '@playwright/test';
+import { expect, Page } from '@playwright/test';
+import { test } from './app';
 
 /**
  * Playwright tests for the family tree page, which draws the sample family

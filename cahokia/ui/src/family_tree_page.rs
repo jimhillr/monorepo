@@ -5,7 +5,10 @@ use dioxus::prelude::*;
 
 use crate::FamilyTreeView;
 
-const FAMILY_TREE_PAGE_CSS: Asset = asset!("/assets/styling/family_tree_page.css");
+const FAMILY_TREE_PAGE_CSS: Asset = asset!(
+    "/assets/styling/family_tree_page.css",
+    AssetOptions::css().with_static_head(true)
+);
 
 /// The family tree page: a heading, a short note on how to move around, and
 /// the tree in a frame the user can pan, zoom and pick a focus person in.

@@ -1,4 +1,5 @@
-import { test, expect } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './app';
 
 /**
  * Playwright tests for authentication/login functionality in Cahokia web application.

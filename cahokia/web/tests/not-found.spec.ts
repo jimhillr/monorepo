@@ -1,4 +1,5 @@
-import { test, expect } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './app';
 
 /**
  * An address Cahokia has no page for, such as a mistyped link, shows a

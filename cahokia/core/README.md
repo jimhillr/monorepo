@@ -195,7 +195,7 @@ A graph-based structure that:
 The crate uses `FamilyTreeResult<T>` which can return:
 - `FamilyTreeError::PersonAlreadyExists` - Attempting to add a duplicate person
 - `FamilyTreeError::PersonNotFound` - Referencing a non-existent person
-- `FamilyTreeError::InvalidRelationship` - Invalid relationship operation
+- `FamilyTreeError::InvalidRelationship` - Two people who can't be related that way, with both ids and the relationship. Nothing refuses one yet: the layout copes with odd data instead
 
 ## Future Enhancements
 

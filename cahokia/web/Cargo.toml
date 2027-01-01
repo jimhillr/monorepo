@@ -9,14 +9,18 @@ workspace = true
 [dependencies]
 dioxus = { workspace = true, features = ["router"] }
 ui = { workspace = true }
-design_system_dioxus = { workspace = true }
-auth_sdk = { workspace = true }
+design_system_dioxus = { workspace = true, features = ["static-head"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
+auth_sdk = { workspace = true }
 web-sys = { version = "0.3.77", features = ["Document", "Element", "Window"] }
 
-[dev-dependencies]
+# Writes each page's file at release (src/site.rs).
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 dioxus-ssr = "0.7.3"
+
+[dev-dependencies]
+auth_sdk = { workspace = true }
 
 [features]
 default = ["web"]

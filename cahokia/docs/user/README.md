@@ -101,9 +101,11 @@ In the desktop and phone apps the same box is at the foot of each page.
 
 - **It says "Page not found".** The address is mistyped or out of date.
   Use the links on that page to go home or to the family tree.
-- **The tree is blank or the page won't load.** Reload the page. Cahokia
-  needs a recent version of Chrome, Edge, Firefox or Safari with JavaScript
-  turned on.
+- **The buttons or the tree don't answer.** Give the page a moment: on a slow
+  connection you can read it before the rest has arrived. If that lasts,
+  reload it. You can read every page in any browser; moving the tree, the
+  menu and signing in need a recent version of Chrome, Edge, Firefox or
+  Safari with JavaScript turned on.
 - **I can't see the whole family.** Press **Fit**. On a phone the names
   get small; zoom back in on the part you want.
 - **The page scrolls when I try to drag the tree.** Start the drag inside

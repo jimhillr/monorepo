@@ -94,3 +94,18 @@
     padding-inline: var(--ds-space-2);
   }
 }
+
+/* A page from before the app runs (src/first_paint.rs). While it is here, the
+   page the app is drawing waits out of sight. */
+#first-paint:not(:empty) ~ #main {
+  display: none;
+}
+
+/* As the app opens the tree: on a phone its middle, at a size people can read,
+   rather than all of it, tiny. */
+#first-paint svg.family-tree {
+  position: relative;
+  left: 50%;
+  min-width: 700px;
+  transform: translateX(-50%);
+}

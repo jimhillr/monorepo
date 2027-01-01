@@ -1,6 +1,9 @@
 use dioxus::prelude::*;
 
-const HERO_CSS: Asset = asset!("/assets/styling/hero.css");
+const HERO_CSS: Asset = asset!(
+    "/assets/styling/hero.css",
+    AssetOptions::css().with_static_head(true)
+);
 #[allow(dead_code)]
 const HEADER_SVG: Asset = asset!("/assets/header.svg");
 

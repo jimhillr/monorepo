@@ -2,7 +2,10 @@ use std::rc::Rc;
 
 use dioxus::prelude::*;
 
-const SIDEBAR_CSS: Asset = asset!("/assets/styling/sidebar.css");
+const SIDEBAR_CSS: Asset = asset!(
+    "/assets/styling/sidebar.css",
+    AssetOptions::css().with_static_head(true)
+);
 
 /// The `id` of the panel, for the `aria-controls` of the button that opens it.
 pub const SIDEBAR_ID: &str = "sidebar";
