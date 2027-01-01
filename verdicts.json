@@ -1,11 +1,11 @@
 {
-  "generated_at": "2027-01-01T14:17:30.332345181Z",
+  "generated_at": "2027-01-01T17:01:49.049262433Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 30,
-    "percent": 15.4,
-    "musts_percent": 21.1,
-    "judged_percent": 18.6,
+    "percent": 18.3,
+    "musts_percent": 23.6,
+    "judged_percent": 22.0,
     "warn_below": 80.0,
     "warning": true
   },
@@ -1984,9 +1984,9 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "nightly-android-download failed 6 of its last 7 cd runs",
-            "nightly-downloads-are-fresh failed 6 of its last 7 cd runs",
-            "nightly-macos-download failed 6 of its last 7 cd runs"
+            "nightly-android-download failed 5 of its last 7 cd runs",
+            "nightly-downloads-are-fresh failed 5 of its last 7 cd runs",
+            "nightly-macos-download failed 5 of its last 7 cd runs"
           ]
         },
         {
@@ -2346,10 +2346,10 @@
       "musts_in_production": 1,
       "coverage": {
         "requirements": 9,
-        "met": 0,
-        "percent": 0.0,
-        "musts_met": 0,
-        "musts_percent": 0.0,
+        "met": 3,
+        "percent": 33.3,
+        "musts_met": 1,
+        "musts_percent": 50.0,
         "warning": true
       },
       "requirements": [
@@ -2358,10 +2358,7 @@
           "file": "design_system/docs/requirements.md",
           "title": "Every theme is readable for everyone",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "newest production result is 3 days old"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "DSGN-002",
@@ -2380,8 +2377,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "live-theme-script-saves-choice failed 2 of its last 7 cd runs",
-            "newest production result is 3 days old"
+            "live-theme-script-saves-choice failed 2 of its last 7 cd runs"
           ]
         },
         {
@@ -2402,8 +2398,7 @@
           "verdict": "at-risk",
           "reasons": [
             "live-preview-loads-only-its-own-files failed 2 of its last 7 cd runs",
-            "live-preview-shows-gamey failed 2 of its last 7 cd runs",
-            "newest production result is 3 days old"
+            "live-preview-shows-gamey failed 2 of its last 7 cd runs"
           ]
         },
         {
@@ -2431,20 +2426,14 @@
           "file": "design_system/docs/requirements.md",
           "title": "An app can mark the season without getting in the way",
           "priority": "could",
-          "verdict": "at-risk",
-          "reasons": [
-            "newest production result is 3 days old"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "DSGN-009",
           "file": "design_system/docs/requirements.md",
           "title": "Every site and product can show a copyright line that stays current",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "newest production result is 3 days old"
-          ]
+          "verdict": "met"
         }
       ]
     },
@@ -4245,10 +4234,10 @@
       "musts_in_production": 2,
       "coverage": {
         "requirements": 12,
-        "met": 0,
-        "percent": 0.0,
-        "musts_met": 0,
-        "musts_percent": 0.0,
+        "met": 2,
+        "percent": 16.7,
+        "musts_met": 2,
+        "musts_percent": 28.6,
         "warning": true
       },
       "requirements": [
@@ -4257,10 +4246,7 @@
           "file": "secrets/docs/requirements.md",
           "title": "Strangers get nothing from secret management",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "newest production result is 3 days old"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "SECR-002",
@@ -4327,10 +4313,7 @@
           "file": "secrets/docs/requirements.md",
           "title": "A new sign-in works only after Jim approves it",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "newest production result is 3 days old"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "SECR-010",
@@ -4788,10 +4771,10 @@
       "musts_in_production": 3,
       "coverage": {
         "requirements": 5,
-        "met": 0,
-        "percent": 0.0,
-        "musts_met": 0,
-        "musts_percent": 0.0,
+        "met": 4,
+        "percent": 80.0,
+        "musts_met": 3,
+        "musts_percent": 75.0,
         "warning": true
       },
       "requirements": [
@@ -4800,30 +4783,21 @@
           "file": "telemetry/docs/requirements.md",
           "title": "Apps can send events from any page",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "no production result in the last 2 days"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "TELE-002",
           "file": "telemetry/docs/requirements.md",
           "title": "Bad events are refused and nothing unexpected is stored",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "no production result in the last 2 days"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "TELE-003",
           "file": "telemetry/docs/requirements.md",
           "title": "Opted-out page traffic and test traffic are never stored",
           "priority": "must",
-          "verdict": "at-risk",
-          "reasons": [
-            "no production result in the last 2 days"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "TELE-004",
@@ -4840,10 +4814,7 @@
           "file": "telemetry/docs/requirements.md",
           "title": "Every response carries the security headers",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "no production result in the last 2 days"
-          ]
+          "verdict": "met"
         }
       ]
     },
