@@ -75,9 +75,8 @@ tracking cookies and no new vendor. Bear Down is first.
   came from one of them, so going from Standings back to Picks started a
   visit. It is `same-origin` now, which still tells other sites nothing.
   Visitors were not affected.
-- Bear Down's admin has no page to sign in on
-  [yet](../../issues/visits-on-the-admin-page.md). Counting starts now,
-  so the history is there when they can.
+- The counts are on the admin page's **Visitors**
+  ([admin](../../admin/README.md)), for admins only.
 
 ## Cost at scale
 

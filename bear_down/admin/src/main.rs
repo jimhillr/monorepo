@@ -1,6 +1,6 @@
 //! Bear Down's admin page, `/admin`: what is wrong with the live service
-//! right now, who has access, and the flags (standards decision 0044: one
-//! app, every role's pages in it).
+//! right now, who has access, the flags and how many people came (standards
+//! decision 0044: one app, every role's pages in it).
 //!
 //! It is a bundle of its own, not a place in `../web`, so the fans' pages
 //! carry no sign-in code and never call Auth0. Fans need no account.
@@ -16,6 +16,7 @@
 mod account;
 mod problems;
 mod session;
+mod traffic;
 mod views;
 
 use design_system_dioxus::Stylesheets;

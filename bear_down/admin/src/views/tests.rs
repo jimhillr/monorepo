@@ -115,3 +115,9 @@ fn the_token_is_never_in_the_page() {
         assert!(!html.contains("secret-token"));
     }
 }
+
+#[test]
+fn an_admin_can_open_the_visitors_page() {
+    assert!(admin(None).contains(">Visitors</button>"));
+    assert!(!render(Standing::SignedOut, None).contains("Visitors"));
+}

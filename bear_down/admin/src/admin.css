@@ -65,6 +65,141 @@ body {
   color: var(--ds-color-text-muted);
 }
 
+/* The Visitors page. */
+
+.admin-visitors {
+  justify-items: stretch;
+}
+
+.admin-numbers {
+  display: grid;
+  gap: var(--ds-space-3);
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  margin: 0;
+}
+
+.admin-numbers dt {
+  color: var(--ds-color-text-muted);
+}
+
+.admin-numbers dd {
+  font-size: var(--ds-text-xl);
+  margin: 0;
+}
+
+.admin-visits {
+  color: var(--ds-color-data-1);
+}
+
+.admin-people {
+  color: var(--ds-color-data-2);
+}
+
+.admin-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-4);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.admin-legend span {
+  color: var(--ds-color-text);
+}
+
+.admin-legend li::before {
+  background: currentcolor;
+  border-radius: 50%;
+  content: "";
+  display: inline-block;
+  height: 0.75em;
+  margin-inline-end: var(--ds-space-2);
+  width: 0.75em;
+}
+
+.admin-chart {
+  display: grid;
+  gap: var(--ds-space-1) var(--ds-space-2);
+  grid-template-columns: auto 1fr;
+}
+
+.admin-chart svg {
+  height: 10rem;
+  overflow: visible;
+  width: 100%;
+}
+
+.admin-scale,
+.admin-ends {
+  color: var(--ds-color-text-muted);
+  display: flex;
+  font-variant-numeric: tabular-nums;
+  justify-content: space-between;
+}
+
+.admin-scale {
+  flex-direction: column;
+  line-height: 1;
+  text-align: end;
+}
+
+.admin-ends {
+  grid-column: 2;
+}
+
+.admin-line,
+.admin-dot {
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.admin-dot {
+  stroke-width: 8;
+}
+
+.admin-grid,
+.admin-picked {
+  stroke: var(--ds-color-border);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.admin-picked {
+  stroke: var(--ds-color-border-strong);
+}
+
+.admin-hit {
+  fill: transparent;
+}
+
+.admin-table summary {
+  cursor: pointer;
+  min-height: var(--ds-target-min);
+}
+
+.admin-table table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  width: 100%;
+}
+
+.admin-table th,
+.admin-table td {
+  border-block-end: var(--ds-border-width) solid var(--ds-color-border);
+  padding: var(--ds-space-1) var(--ds-space-2);
+  text-align: end;
+}
+
+.admin-table th:first-child {
+  font-weight: inherit;
+  text-align: start;
+}
+
 .admin-tabs {
   display: flex;
   flex-wrap: wrap;

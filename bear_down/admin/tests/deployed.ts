@@ -44,6 +44,24 @@ const LEVELS = [
   { relation: 'tester', name: 'Tester', description: 'Tries what is not finished yet.' },
 ];
 
+/** A month of made-up counts, the last day yesterday and one day with none. */
+function traffic() {
+  const date = (ago: number) => new Date(Date.now() - ago * 86_400_000).toISOString().slice(0, 10);
+  const days = Array.from({ length: 30 }, (_, at) => at + 1)
+    .filter((ago) => ago !== 12)
+    .map((ago) => ({ date: date(ago), visitors: 40 + ((ago * 37) % 61), visits: 90 + ((ago * 53) % 97) }));
+  const visitors = days.map((day) => day.visitors);
+  return {
+    today: { date: date(0), visitors: 31, visits: 58 },
+    last_30_days: {
+      visits: days.reduce((sum, day) => sum + day.visits, 0),
+      visitors_at_least: Math.max(...visitors),
+      visitors_at_most: visitors.reduce((sum, count) => sum + count, 0),
+    },
+    days,
+  };
+}
+
 /** The live service, for an account that is an admin or a stranger. */
 export async function pretendWorker(page: Page, { admin = false, owner = false, problems = [] as object[] }) {
   const seen = { tokens: new Set<string | null>(), becameAdmin: false };
@@ -72,6 +90,8 @@ export async function pretendWorker(page: Page, { admin = false, owner = false, 
           admins_in_app: true,
           labels: true,
         });
+      case '/api/traffic':
+        return answer(traffic());
       case '/api/flags':
         return answer({
           flags: [

@@ -208,6 +208,10 @@ You don't need this to use Bear Down. If you run it:
 3. **People and access** shows who can use this page. **Flags** turns an
    unfinished feature on for chosen people. Each change asks why, and is kept
    under **History**.
+4. **Visitors** shows how many people came and how often: today so far, the
+   last 30 days, and each day on a chart (press a day for its numbers) and in
+   a table. The 30 days' visitors are a range, because Bear Down never follows
+   anyone from one day to the next, so it can't tell who came back.
 
 Reloading the page signs you out of it; press the button again to come back.
 **Sign out** also signs you out of your jimhillr account on this browser. On a

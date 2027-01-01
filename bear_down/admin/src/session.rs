@@ -46,6 +46,19 @@ pub fn here(path: &str) -> String {
     format!("https://bear-down.example{path}")
 }
 
+/// Seconds since 1970, by the browser's clock.
+#[cfg(target_arch = "wasm32")]
+pub fn now() -> u64 {
+    (js_sys::Date::now() / 1000.0) as u64
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub fn now() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |since| since.as_secs())
+}
+
 /// Leaves for another page of the site.
 #[cfg(target_arch = "wasm32")]
 pub fn go(path: &str) {

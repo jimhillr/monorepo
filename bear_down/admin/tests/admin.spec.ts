@@ -18,7 +18,7 @@ async function axe(page: Page) {
   return (await new AxeBuilder({ page }).exclude('.access-make-admin').analyze()).violations;
 }
 
-test('an admin signs in and sees what is wrong, who has access and the flags', async ({ page }, info) => {
+test('an admin signs in and sees what is wrong, who has access, the flags and the visitors', async ({ page }, info) => {
   const blocked = await asDeployed(page);
   const tenant = await pretendAuth0(page, 'auth0|sam', 'Sam');
   const worker = await pretendWorker(page, { admin: true, problems: [PROBLEM] });
@@ -46,6 +46,20 @@ test('an admin signs in and sees what is wrong, who has access and the flags', a
   await expect(page.getByText('Runway bar', { exact: false }).first()).toBeVisible();
   expect(await axe(page)).toEqual([]);
   await page.screenshot({ path: info.outputPath('flags.png'), fullPage: true });
+
+  await page.getByRole('button', { name: 'Visitors' }).click();
+  await expect(page.getByRole('heading', { name: 'Visitors', exact: true })).toBeVisible();
+  await expect(page.getByText('Visits today so far')).toBeVisible();
+  await expect(page.getByText(' visitors, ')).toBeVisible();
+  const day = await page.getByText(' visitors, ').textContent();
+  await page.locator('.admin-hit').nth(3).click();
+  await expect(page.getByText(' visitors, ')).not.toHaveText(day ?? '');
+  await page.getByText('Every day in a table').click();
+  await expect(page.getByRole('row')).toHaveCount(31);
+  await page.getByText('Every day in a table').click();
+  expect(await axe(page)).toEqual([]);
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.screenshot({ path: info.outputPath('visitors.png'), fullPage: true });
 
   // The token is in memory only, so nothing on the device holds it.
   expect(worker.tokens).toEqual(new Set([`Bearer ${tenant.accessToken}`]));

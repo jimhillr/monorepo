@@ -14,6 +14,8 @@ use crate::account::{Me, Standing, Token};
 use crate::problems::{Live, Problem};
 use crate::session::{go, here};
 
+mod visitors;
+
 const APP: &str = "Bear Down";
 
 /// `/admin` for where the person stands. `live` is what the live service
@@ -135,7 +137,14 @@ fn NoAccess(me: Me, token: Token) -> Element {
 enum Tab {
     People,
     Flags,
+    Visitors,
 }
+
+const TABS: [(&str, Tab); 3] = [
+    ("People and access", Tab::People),
+    ("Flags", Tab::Flags),
+    ("Visitors", Tab::Visitors),
+];
 
 #[component]
 fn Admin(me: Me, token: Token, live: Option<Live>) -> Element {
@@ -148,7 +157,7 @@ fn Admin(me: Me, token: Token, live: Option<Live>) -> Element {
             AdminChangesNotice { changes: me.admin_changes }
         }
         nav { class: "admin-tabs", aria_label: "Admin pages",
-            for (name , this) in [("People and access", Tab::People), ("Flags", Tab::Flags)] {
+            for (name , this) in TABS {
                 button {
                     key: "{name}",
                     r#type: "button",
@@ -162,6 +171,7 @@ fn Admin(me: Me, token: Token, live: Option<Live>) -> Element {
         match tab() {
             Tab::People => rsx! { PeopleAndAccess { url: here(ACCESS_PATH), token: token.0 } },
             Tab::Flags => rsx! { FlagsAdmin { url: here(FLAGS_PATH), token: token.0 } },
+            Tab::Visitors => rsx! { visitors::Visitors { token } },
         }
     }
 }
