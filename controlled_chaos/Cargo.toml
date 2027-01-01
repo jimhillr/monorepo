@@ -21,6 +21,12 @@ bevy = "0.14.2"
 rand = { version = "0.8", features = ["small_rng"] }
 # The design system's colours as constants (gamey theme).
 design_system_palette = { path = "../design_system/palette" }
+# The copyright line every product shows.
+design_system_copyright = { path = "../design_system/copyright" }
+
+[dev-dependencies]
+# Reads the font's characters in src/font.rs's test. Bevy's own version.
+ab_glyph = "0.2"
 
 # Enable a small amount of optimization in the dev profile.
 [profile.dev]

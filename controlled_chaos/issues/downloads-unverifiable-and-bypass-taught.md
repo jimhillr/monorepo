@@ -1,8 +1,14 @@
 ---
-kind: fix
-priority: priority
+kind: todo
+priority: backlog
 tags: [agent-generated]
 added: 2026-12-12
+blocked_by: [issues/human/open-apple-developer-account.md]
 ---
 
-AR-06 in the [adversarial review](../../docs/reviews/2026-12-12-adversarial-review/deck.md). Players download the macOS zip and Android APK from the `controlled_chaos-nightly` release, whose assets are replaced in place and can be replaced by any token with `contents: write`; there is no checksum or signature a player can check, and the [user guide](../docs/user/README.md) and README tell players to click Open Anyway, run `xattr -dr com.apple.quarantine` and allow unknown apps. Remove the quarantine instructions now. Then either notarize the macOS build and sign the APK in a job the build code can't read ([deploy issue](../../deploy/issues/deploy-token-reaches-project-build-code.md)), or take the native downloads off the public guide and point players at the web build until we can. Notarizing needs an Apple Developer account ($99 a year): ask Jim with each option's cost before choosing. Moving the files to R2 ([forge issue](../../forge/docs/issues/forge-phase-1-downloads-to-r2.md)) does not make them verifiable.
+Offer the Mac and Android builds to players again once a player's device can check they came from us (AR-06 in the [adversarial review](../../docs/reviews/2026-12-12-adversarial-review/deck.md)). On 2027-01-01 the [player guide](../docs/user/README.md) stopped linking them and stopped telling players to click Open Anyway or allow unknown apps; it sends everyone to the browser. The [README](../README.md) still links both for our own playtests (CHAOS-008).
+
+- **Mac:** notarize the build, in a job that runs no dependency's build code ([deploy issue](../../deploy/issues/deploy-token-reaches-project-build-code.md)). It needs the Apple Developer account Blue Eel is waiting for ($99 a year, [human task](../../issues/human/open-apple-developer-account.md)), so it adds no cost of its own once Jim opens that.
+- **Android:** the APK is signed with our release key, but a player can't tell that from the file. Give it to players through a store, or leave it out; ask Jim, with each option's cost.
+
+Then put the links back in the guide, and take "Open Anyway" and "unknown apps" out of the [playtest runbook](../../standards/docs/runbooks/playtest-controlled-chaos.md).

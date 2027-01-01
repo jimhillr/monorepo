@@ -11,6 +11,7 @@ mod card;
 mod card_library;
 mod card_render;
 mod deck;
+mod font;
 mod game;
 mod input;
 mod rules;
@@ -47,6 +48,7 @@ pub fn main() -> AppExit {
         }),
         ..default()
     }))
+    .add_plugins(font::FontPlugin)
     .add_systems(Startup, setup_camera);
     match script {
         Some(plugin) => {

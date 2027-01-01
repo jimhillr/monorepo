@@ -4,7 +4,7 @@
 
 A digital tabletop card game built with [Bevy](https://bevyengine.org/), featuring turn-based card game mechanics and deck-building gameplay.
 
-**Players:** the [player guide](docs/user/README.md) covers installing the
+**Players:** the [player guide](docs/user/README.md) covers opening the
 game, playing a turn and getting help.
 
 ## Overview
@@ -22,11 +22,15 @@ cargo run
 | Where | How |
 | --- | --- |
 | Browser | <https://controlled-chaos.jimhillr.com>. Tap or click to play; on a keyboard, click the page once so it gets the keys. Redeployed on every merge to `main` that changes the game, and every night. |
-| macOS | [controlled_chaos-macos.zip](https://artifacts.jimhillr.com/controlled_chaos-nightly/controlled_chaos-macos.zip). Unzip and open "Controlled Chaos". It isn't notarized, so the first time macOS refuses: open System Settings > Privacy & Security, click **Open Anyway**, and confirm. (Or run `xattr -dr com.apple.quarantine "Controlled Chaos.app"`.) |
-| Android | [controlled_chaos-android.apk](https://artifacts.jimhillr.com/controlled_chaos-nightly/controlled_chaos-android.apk). Open the link on the phone and allow your browser to install unknown apps. Until a release key is set up, uninstall the old build before installing a new one. |
+| macOS | [controlled_chaos-macos.zip](https://artifacts.jimhillr.com/controlled_chaos-nightly/controlled_chaos-macos.zip), for our own playtests only: it isn't notarized, so macOS refuses it. |
+| Android | [controlled_chaos-android.apk](https://artifacts.jimhillr.com/controlled_chaos-nightly/controlled_chaos-android.apk), for our own playtests only: it isn't in an app store, so Android warns about it. |
 | Your computer | `mise run dev` (or `cargo run`) in this folder. |
 
-The macOS and Android builds are in the downloads bucket on
+Players are sent to the browser, never to the macOS or Android build:
+nothing lets a player check yet that those files came from us, and no doc
+for players tells them to switch off a safety check
+([to-do](issues/downloads-unverifiable-and-bypass-taught.md)). The builds are
+in the downloads bucket on
 <https://artifacts.jimhillr.com> ([manifest](https://artifacts.jimhillr.com/controlled_chaos-nightly/manifest.json)
 names each one's commit), rebuilt at 2:30 AM Pacific each Sunday from the latest `main` that passed CI
 (the Nightly downloads workflow; run it by hand from the Actions tab for a
@@ -48,6 +52,12 @@ design system's contrast checks cover the game too. The eight card
 categories are drawn in the theme's categorical colors, `data-1`
 (Technology) to `data-8` (Society), as the card frame and artwork block;
 card text sits on `surface`, never on the category color.
+
+The start screen ends with the copyright line every product shows
+([rules](../standards/docs/copyright.md)), with the year from the player's
+device. Bevy's default font has no `©`, so `src/font.rs` puts the same font
+with that sign in its place
+([Fira Mono](assets/fonts/FiraMono-OFL.txt), cut down to ASCII and `©`).
 
 The start screen has two settings:
 

@@ -8,7 +8,7 @@ other defends with one of theirs; the higher card wins. When the deck runs
 out, the happier society wins.
 
 It's for anyone who wants a short game: one game takes a few minutes, and
-you can play in a browser, on a Mac or on an Android phone. You don't need
+you play in the browser on your computer, tablet or phone. You don't need
 an account, and the game keeps no record of who you are.
 
 The game is an early playtest version. The [official rules](../official_rules.md)
@@ -18,28 +18,18 @@ describes.
 
 ## Getting started
 
-Pick where to play:
+Open <https://controlled-chaos.jimhillr.com>. Nothing needs installing, and
+you always get the newest version. On a computer, click the page once so the
+game hears your keyboard. The old address,
+`jimhillr-controlled-chaos.pages.dev`, still opens the same game for now.
 
-- **In a browser:** open <https://controlled-chaos.jimhillr.com>.
-  Nothing needs installing. On a computer, click the page once so the game
-  hears your keyboard. The old address,
-  `jimhillr-controlled-chaos.pages.dev`, still opens the same game for now.
-- **On a Mac:** download
-  [controlled_chaos-macos.zip](https://artifacts.jimhillr.com/controlled_chaos-nightly/controlled_chaos-macos.zip),
-  unzip it and open **Controlled Chaos**. The first time, macOS refuses to
-  open it because it isn't notarized: open **System Settings > Privacy &
-  Security**, click **Open Anyway**, and confirm.
-- **On an Android phone:** open
-  [controlled_chaos-android.apk](https://artifacts.jimhillr.com/controlled_chaos-nightly/controlled_chaos-android.apk)
-  on the phone and allow your browser to install unknown apps. Before
-  installing a newer build, uninstall the old one.
-
-The browser version updates whenever the game changes, and the Mac and
-Android downloads are rebuilt every week.
+There is no Mac or Android app to install for now. Your Mac or phone can't
+yet check that a copy of the game really came from us, so we don't ask you
+to turn that check off.
 
 The game opens on its start screen. Press **Start Game** to begin.
 
-![The start screen: Start Game, and the Colors and Accessible settings](start-screen.png)
+![The start screen: Start Game, the Colors and Accessible settings, and the copyright line](start-screen.png)
 
 ## How to play a game
 
@@ -88,8 +78,7 @@ used up, whoever wins.
   loses 20 Life, so today every game ends with the deck.)
 
 The result shows where the instructions were, such as "GAME OVER - Player
-1 wins! (Happiness: 65 vs 55)". To play again, reload the page in a browser,
-or close and reopen the app.
+1 wins! (Happiness: 65 vs 55)". To play again, reload the page.
 
 ### Tips
 
@@ -138,8 +127,7 @@ The start screen has two settings, below **Start Game**:
 
 Press a setting to switch it. The game remembers your choices on your
 device, never on a server. To go back to the defaults, clear the site's
-data in your browser, or delete the game's `settings.toml` file (on a Mac
-it's in `~/Library/Application Support/controlled_chaos/`).
+data in your browser.
 
 ## Getting help
 
@@ -148,22 +136,19 @@ it's in `~/Library/Application Support/controlled_chaos/`).
 - **The page stays blank.** Reload it. The game needs a recent Chrome,
   Edge, Firefox or Safari with JavaScript turned on, and it can take a few
   seconds to load the first time.
-- **macOS says the app can't be opened.** It isn't notarized yet. Open
-  **System Settings > Privacy & Security** and click **Open Anyway**.
-- **Android won't install a new build.** Uninstall the old Controlled
-  Chaos first, then install the new one.
+- **Your Mac or phone refuses an older download of the game.** Don't
+  override the warning. Delete the download and play in your browser.
 - **The game says "CPU is taking its turn..." for a long time.** It
-  normally moves on in a moment. If it doesn't, reload the page or reopen
-  the app; the game doesn't save a game in progress.
+  normally moves on in a moment. If it doesn't, reload the page; the game
+  doesn't save a game in progress.
 - **The game is over and nothing happens.** There is no "play again"
-  button yet: reload the page, or close and reopen the app.
+  button yet: reload the page.
 
-In the browser, the game reports when it starts, how far a game gets and
+The game reports when it starts, how far a game gets and
 any crash, so problems can be found without you doing anything. These
 reports carry nothing that identifies you, and none are sent if your
-browser sends Do Not Track or Global Privacy Control. The Mac and Android
-apps send nothing.
+browser sends Do Not Track or Global Privacy Control.
 
 The game has no feedback button yet. To report a problem or suggest an
-idea, tell the person who shared the game with you: say where you played
-(browser, Mac or Android), what you did, and what you saw.
+idea, tell the person who shared the game with you: say which browser and
+device you played on, what you did, and what you saw.

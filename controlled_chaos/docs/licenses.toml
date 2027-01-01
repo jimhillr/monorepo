@@ -1,0 +1,8 @@
+# The font the game draws its text in (standards/docs/licenses.md).
+
+[[asset]]
+name = "Fira Mono Medium, cut down to ASCII and the copyright sign"
+files = ["assets/fonts/FiraMono-Medium-subset.ttf"]
+license = "OFL-1.1"
+source = "https://github.com/google/fonts/tree/main/ofl/firamono"
+license_file = "assets/fonts/FiraMono-OFL.txt"

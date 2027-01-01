@@ -20,8 +20,9 @@ A copy of this folder needs:
    `cloudflare-account` section below). A new repo needs one workflow that
    runs `mise run ci` on pull requests and `mise run deploy` on `main`, and
    one that builds and publishes the weekly downloads.
-3. **Path dependencies.** None: the game depends only on crates from
-   crates.io.
+3. **Path dependencies.** Two small crates with no dependencies of their
+   own, `../design_system/palette` (the colors) and
+   `../design_system/copyright` (the copyright line): copy them along.
 4. **Secrets.** `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` for the
    web deploy, and `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD`
    for the signed APK ([android-release-key](../../standards/docs/runbooks/android-release-key.md)).

@@ -41,7 +41,7 @@ on the `evals-results` branch passed every `ci` and `cd` eval.
    `script-src 'self' 'wasm-unsafe-eval'`, and the live header already
    carries `https://static.cloudflareinsights.com` after it. The
    requirement and the header disagree, and the eval can't tell.
-   [csp-eval-checks-whole-script-src](../../issues/csp-eval-checks-whole-script-src.md)
+   `csp-eval-checks-whole-script-src`, since closed by the `web_headers_` tests and the whole-directive eval.
 2. **The production panic eval has never run, and its metric doesn't
    exist** (CHAOS-001). `no-panics-in-production` names
    `controlled_chaos_error_events`, which appears nowhere but
@@ -59,7 +59,7 @@ on the `evals-results` branch passed every `ci` and `cd` eval.
 5. **The nightly downloads' freshness (CHAOS-008) is unchecked.** The
    evals check that the assets exist, not that they are from last night.
    Both were from 2026-12-04 19:49 UTC at the time of the audit.
-   [nightly-downloads-are-fresh](../../issues/nightly-downloads-are-fresh.md)
+   `nightly-downloads-are-fresh`, since closed by the eval of the same name.
 6. **Settings on web and Android (CHAOS-005) are untested.** Only the
    desktop file store has tests; localStorage and Android's data folder
    are compiled only for their targets.

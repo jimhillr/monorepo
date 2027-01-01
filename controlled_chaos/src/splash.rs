@@ -1,4 +1,5 @@
 use bevy::prelude::*;
+use bevy::utils::SystemTime;
 
 use crate::state::AppState;
 use crate::theme::{self, GameTheme};
@@ -10,6 +11,11 @@ pub struct SplashRoot;
 /// Marks the "Start Game" button on the splash screen.
 #[derive(Component, Debug)]
 pub struct StartGameButton;
+
+/// Marks the copyright line under the display settings (COPY-102 in
+/// `standards/docs/copyright.md`).
+#[derive(Component, Debug)]
+pub struct CopyrightLine;
 
 /// A display setting the splash screen offers as a button.
 #[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
@@ -55,10 +61,10 @@ pub struct SplashButton;
 /// Plugin that manages the splash screen state.
 ///
 /// When the app is in [`AppState::Splash`] this plugin renders a full-screen
-/// overlay with the game title, a "Start Game" button and the display
-/// settings (light or dark, and accessible mode). Pressing Start Game
-/// transitions to [`AppState::InGame`] and the overlay is torn down; changing
-/// a setting redraws the splash screen in the new colors.
+/// overlay with the game title, a "Start Game" button, the display settings
+/// (light or dark, and accessible mode) and the copyright line. Pressing
+/// Start Game transitions to [`AppState::InGame`] and the overlay is torn
+/// down; changing a setting redraws the splash screen in the new colors.
 pub struct SplashPlugin;
 
 impl Plugin for SplashPlugin {
@@ -82,6 +88,9 @@ impl Plugin for SplashPlugin {
 /// Width of each splash screen button, in pixels.
 const SPLASH_BUTTON_WIDTH: f32 = 260.0;
 
+/// Size of the copyright line's text, before accessible mode enlarges it.
+const COPYRIGHT_FONT_PX: f32 = 16.0;
+
 /// Spawns the full-screen splash UI hierarchy.
 ///
 /// The layout is:
@@ -90,9 +99,10 @@ const SPLASH_BUTTON_WIDTH: f32 = 260.0;
 ///   ├── Title text  "Controlled Chaos"
 ///   ├── StartGameButton
 ///   │     └── "Start Game" label
-///   └── Settings row
-///         ├── SettingButton::Scheme      "Colors: Dark"
-///         └── SettingButton::Accessible  "Accessible: Off"
+///   ├── Settings row
+///   │     ├── SettingButton::Scheme      "Colors: Dark"
+///   │     └── SettingButton::Accessible  "Accessible: Off"
+///   └── CopyrightLine  "© 2027 Jim Hill"
 /// ```
 pub fn spawn_splash(mut commands: Commands, theme: Res<GameTheme>) {
     let tokens = theme.tokens();
@@ -143,7 +153,29 @@ pub fn spawn_splash(mut commands: Commands, theme: Res<GameTheme>) {
                     spawn_splash_button(row, &theme, setting, setting.label(&theme));
                 }
             });
+
+            root.spawn((
+                CopyrightLine,
+                TextBundle::from_section(
+                    design_system_copyright::notice(year(SystemTime::now())),
+                    TextStyle {
+                        font_size: theme.font(COPYRIGHT_FONT_PX),
+                        color: theme::color(tokens.text_muted),
+                        ..default()
+                    },
+                ),
+            ));
         });
+}
+
+/// The year `now` is in, in UTC. `now` is the player's device's clock: in a
+/// browser, where the standard library has none, Bevy's `SystemTime` asks
+/// the page.
+fn year(now: SystemTime) -> i64 {
+    let seconds = now
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .map_or(0, |since| since.as_secs());
+    design_system_copyright::year_at(seconds)
 }
 
 /// Spawns one splash screen button with a text label.
@@ -325,6 +357,35 @@ mod tests {
         SettingButton::Accessible.apply(&mut theme);
         assert_eq!(SettingButton::Scheme.label(&theme), "Colors: Light");
         assert_eq!(SettingButton::Accessible.label(&theme), "Accessible: On");
+    }
+
+    #[test]
+    fn splash_shows_the_copyright_line_once_with_this_year() {
+        let mut app = make_settings_app();
+        let button = setting_button(&mut app, SettingButton::Accessible);
+        app.world_mut()
+            .entity_mut(button)
+            .insert(Interaction::Pressed);
+        app.update();
+
+        let mut q = app
+            .world_mut()
+            .query_filtered::<&Text, With<CopyrightLine>>();
+        let section = &q.single(app.world()).sections[0];
+        assert_eq!(
+            section.value,
+            design_system_copyright::notice(design_system_copyright::this_year())
+        );
+    }
+
+    #[test]
+    fn the_copyright_year_follows_the_devices_clock() {
+        use std::time::Duration;
+        let at = |seconds| SystemTime::UNIX_EPOCH + Duration::from_secs(seconds);
+        assert_eq!(year(at(1_798_761_599)), 2026, "2026-12-31T23:59:59Z");
+        assert_eq!(year(at(1_798_761_600)), 2027, "2027-01-01T00:00:00Z");
+        // A clock set before 1970 still gets a line.
+        assert_eq!(year(SystemTime::UNIX_EPOCH - Duration::from_secs(1)), 1970);
     }
 
     #[test]
