@@ -437,7 +437,12 @@ any Rust live tests, then `evals.sh run` with `EVALS_STAGE=cd`:
 
 1. When the deploying project sets `SMOKE_DIR` in its `mise.toml` `[env]`
    (cookbook/cloudflare and cahokia/cloudflare set `"../web"`), `evals.sh smoke` runs that Playwright
-   project's `@smoke` tests in desktop Chromium against `DEPLOY_URL`. Its
+   project's `@smoke` tests in desktop Chromium against `DEPLOY_URL`. While
+   they run, the step asks `/version.json` which version answers: for a
+   while some of Cloudflare's servers still serve the old one, and a page
+   that mixes two versions doesn't start. If a test failed and the old
+   version was seen, only the failed tests run once more, after the new
+   version is steady, and that result counts. A warning on the run says so. Its
    `playwright.config.ts` reads `BASE_URL`: when set, it starts no dev
    server and keeps the video, screenshot and trace of each failing test
    (its user agent says `jimhillr-evals`, as in every Playwright run). The JSON report goes to

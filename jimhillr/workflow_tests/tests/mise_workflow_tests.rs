@@ -993,6 +993,12 @@ fn test_cd_evals_run_right_after_a_deploy() {
             && run.find("export EVALS_LIVE") < run.find("evals.sh\" run"),
         "it fails too on a failed live test nothing records (Jim, 2026-12-31)"
     );
+    assert!(
+        run.contains("[ -n \"${smoke_failed:-}\" ] && [ -s \"$seen\" ]")
+            && run.contains("--last-failed")
+            && run.find("--last-failed") < run.find("evals.sh\" run"),
+        "failed browser tests run again only when the old version was seen answering"
+    );
 }
 
 #[test]

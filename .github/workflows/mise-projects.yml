@@ -876,7 +876,62 @@ jobs:
           # (Jim, 2026-12-31): EVALS_LIVE says which kinds should have run.
           smoke_dir=$(mise exec -- bash -c 'printf %s "${SMOKE_DIR:-}"')
           live=${smoke_dir:+playwright}
+          # For a while after a deploy some of Cloudflare's servers still
+          # answer with the old version, which lacks the new page's files, so
+          # a good page can fail its test (Blue Eel, 2026-12-31). Ask which
+          # version answers while the tests run, which adds no time. Only when
+          # one failed and the old version was seen, wait for the new one (at
+          # most a minute) and run just the failed tests once more: their
+          # second result counts. With no old answer seen, a failure stands.
+          if [ -n "$smoke_dir" ]; then
+            want=$(git rev-parse HEAD)
+            is_old() {
+              local got
+              got=$(curl -sS -L --max-time 5 -A jimhillr-deploy "${DEPLOY_URL%/}/version.json" 2>/dev/null | jq -r '.commit // ""' 2>/dev/null) || return 1
+              [ -n "$got" ] && [ "$got" != "$want" ]
+            }
+            seen="$RUNNER_TEMP/cd/old-version-seen"
+            : > "$seen"
+            SECONDS=0
+            while :; do
+              if is_old; then echo "$SECONDS" >> "$seen"; fi
+              sleep 0.25
+            done &
+            watcher=$!
+          fi
           if ! mise exec -- bash "$GITHUB_WORKSPACE/standards/scripts/evals.sh" smoke; then
+            smoke_failed=true
+          fi
+          if [ -n "$smoke_dir" ]; then
+            kill "$watcher" 2>/dev/null || true
+            wait "$watcher" 2>/dev/null || true
+            if [ -s "$seen" ]; then
+              echo "::notice::the old version still answered $(grep -c . "$seen") times while the browser tests ran, last after $(tail -n 1 "$seen") s"
+            fi
+            report="$PWD/target/evals-reports/cd/playwright.json"
+            if [ -n "${smoke_failed:-}" ] && [ -s "$seen" ] && [ -s "$report" ]; then
+              SECONDS=0 row=0
+              while [ "$row" -lt 30 ] && [ "$SECONDS" -lt 60 ]; do
+                if is_old; then row=0; else row=$((row + 1)); fi
+                sleep 0.25
+              done
+              again="$RUNNER_TEMP/cd/playwright-again.json"
+              if (cd "$smoke_dir" && BASE_URL="$DEPLOY_URL" PLAYWRIGHT_JSON_OUTPUT_FILE="$again" mise exec -- \
+                npx playwright test --last-failed --grep @smoke --project "${SMOKE_PROJECT:-chromium}" \
+                --output "${report%/*}/test-results" --reporter=list,json); then
+                unset smoke_failed
+                echo "::warning::browser tests failed while the old version still answered, and passed when run again"
+              fi
+              # Put the second results in the report the evals read. Without
+              # them the first ones stand.
+              if jq -s '([.[1] | .. | objects | .specs? // empty | .[] | {(.id): .}] | add // {}) as $again
+                | .[0] | walk(if type == "object" and has("specs") then .specs |= map($again[.id] // .) else . end)' \
+                "$report" "$again" > "$again.merged"; then
+                mv "$again.merged" "$report"
+              fi
+            fi
+          fi
+          if [ -n "${smoke_failed:-}" ]; then
             echo "smoke_failed=true" >> "$GITHUB_OUTPUT"
             echo "::warning::smoke tests failed; see the log and the smoke-$slug artifact"
           fi
