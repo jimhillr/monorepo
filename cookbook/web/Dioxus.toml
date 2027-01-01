@@ -2,7 +2,7 @@
 
 [web.app]
 # HTML title tag content
-title = "Cookbook"
+title = "The Engineer's 365 Cookbook"
 
 # Web server configuration
 [web.server]

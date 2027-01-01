@@ -216,3 +216,13 @@
     font-size: var(--ds-text-sm);
     color: var(--ds-color-text);
 }
+
+/* A dinner to start the night before. */
+.plan-recipes .start-ahead-badge {
+    display: inline-block;
+    padding: 0 var(--ds-space-2);
+    border: var(--ds-border-width) solid var(--ds-color-border-strong);
+    border-radius: var(--ds-radius-sm);
+    font-size: var(--ds-text-sm);
+    color: var(--ds-color-text);
+}

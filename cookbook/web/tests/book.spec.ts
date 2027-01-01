@@ -65,7 +65,7 @@ test.describe('Book viewer', { tag: ['@req:COOK-014', '@smoke'] }, () => {
     await expect(page).toHaveURL(/\/book\/2$/);
 
     // Once the book is closed, the keys turn nothing.
-    await page.getByRole('link', { name: '← Cookbook' }).click();
+    await page.getByRole('link', { name: 'Cookbook' }).click();
     await expect(page).toHaveURL('/');
     await page.keyboard.press('ArrowRight');
     await expect(page).toHaveURL('/');

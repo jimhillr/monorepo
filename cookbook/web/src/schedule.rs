@@ -35,6 +35,7 @@ pub fn dinner_on(date: NaiveDate) -> Option<PlanDay> {
         title: recipe.title,
         date: Some(date),
         placeholder: recipe.status == RecipeStatus::Placeholder,
+        start_ahead_minutes: recipe.start_ahead_minutes,
     })
 }
 

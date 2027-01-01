@@ -24,6 +24,9 @@ pub struct PlanDay {
     pub date: Option<NaiveDate>,
     /// Whether the recipe is a generated placeholder, not a real recipe yet.
     pub placeholder: bool,
+    /// How long before cooking the recipe has to be started, in minutes, when
+    /// that is longer than an evening (see [`crate::start_ahead`]).
+    pub start_ahead_minutes: Option<u32>,
 }
 
 /// The number of recipes, one for each day of a common year.
@@ -162,15 +165,19 @@ pub fn week_plan_days(
                 recipe_day(&recipe.id)?,
                 recipe.title,
                 recipe.status == RecipeStatus::Placeholder,
+                recipe.start_ahead_minutes,
             ))
         })
         .enumerate()
-        .map(|(i, (day, title, placeholder))| PlanDay {
-            day,
-            title,
-            date: dates.map(|d| d[i]),
-            placeholder,
-        })
+        .map(
+            |(i, (day, title, placeholder, start_ahead_minutes))| PlanDay {
+                day,
+                title,
+                date: dates.map(|d| d[i]),
+                placeholder,
+                start_ahead_minutes,
+            },
+        )
         .collect()
 }
 

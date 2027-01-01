@@ -9,6 +9,7 @@ use std::sync::OnceLock;
 use cookbook_core::book::{Book as BookLayout, BookRecipe, IndexLine, Page};
 use cookbook_core::{PlanReader, Recipe, RecipeReader};
 use cookbook_data_md::embedded::{EmbeddedPlanStore, EmbeddedRecipeStore};
+use design_system_dioxus::{Icon, IconName};
 use dioxus::prelude::*;
 
 use crate::components::MarkdownBlocks;
@@ -114,15 +115,15 @@ pub fn Book(page: usize) -> Element {
             nav {
                 class: "book-toolbar",
                 "aria-label": "Book pages",
-                Link { class: "book-back", to: Route::Home {}, "← Cookbook" }
+                Link { class: "book-back", to: Route::Home {}, Icon { name: IconName::ArrowLeft } " Cookbook" }
                 div {
                     class: "book-pager",
                     if page > 1 {
-                        Link { class: "book-prev", to: Route::Book { page: page - 1 }, rel: "prev", "‹ Previous" }
+                        Link { class: "book-prev", to: Route::Book { page: page - 1 }, rel: "prev", Icon { name: IconName::ChevronLeft } " Previous" }
                     }
                     span { class: "book-position", "aria-live": "polite", "Page {page} of {last}" }
                     if page < last {
-                        Link { class: "book-next", to: Route::Book { page: page + 1 }, rel: "next", "Next ›" }
+                        Link { class: "book-next", to: Route::Book { page: page + 1 }, rel: "next", "Next " Icon { name: IconName::ChevronRight } }
                     }
                 }
                 div {

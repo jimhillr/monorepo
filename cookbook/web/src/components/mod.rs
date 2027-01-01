@@ -2,6 +2,7 @@
 
 mod book;
 mod book_keys;
+mod head;
 mod header;
 mod home;
 mod markdown;
@@ -14,6 +15,7 @@ mod sidebar;
 mod test_page;
 
 pub use book::{Book, BookStart};
+pub use head::PageHead;
 pub use header::Header;
 pub use home::Home;
 pub use markdown::MarkdownBlocks;

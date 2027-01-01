@@ -354,6 +354,28 @@ fn test_every_recipe_passes_the_safety_checks() {
     );
 }
 
+/// A recipe with a step that waits 4 hours or more, such as an overnight
+/// marinade, says when to start, so nobody finds out at step 1
+/// (`cookbook_core::start_ahead`).
+#[test]
+fn test_every_recipe_that_waits_says_when_to_start() {
+    let recipes = recipes_by_day();
+    let problems: Vec<String> = recipes
+        .values()
+        .filter_map(|recipe| {
+            let problem = cookbook_core::start_ahead::problem(recipe)?;
+            Some(format!("{}: {problem}", recipe.title))
+        })
+        .collect();
+    assert!(problems.is_empty(), "{}", problems.join("\n"));
+    let stated: Vec<u32> = recipes
+        .iter()
+        .filter(|(_, recipe)| recipe.start_ahead_minutes.is_some())
+        .map(|(day, _)| *day)
+        .collect();
+    assert_eq!(stated, [154, 170, 174, 188, 208, 273]);
+}
+
 /// Every recipe in `content/`, by its `day-<n>` tag.
 fn recipes_by_day() -> BTreeMap<u32, cookbook_core::Recipe> {
     let recipes =

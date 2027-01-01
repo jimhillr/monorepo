@@ -98,7 +98,7 @@ Progress toward the book itself has not moved: 0 of 365 recipes are
 - Staples sum per unit without converting ("4 teaspoons + 1 tablespoon
   kosher salt"). That meets COOK-003 as written.
 - The page title is "CookbookCookbook" (tracked:
-  [web-duplicate-page-title](../../issues/web-duplicate-page-title.md)).
+  `web-duplicate-page-title` (done)).
 - Untagged specs with no requirement: `auth-navbar`, `auth-redirect`,
   `csp`, `home-intro`, `privacy-note`, `sidebar`, `sidebar-toggle`,
   `sidebar-header-gap`. Covered by

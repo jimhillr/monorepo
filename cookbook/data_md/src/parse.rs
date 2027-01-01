@@ -12,6 +12,7 @@
 //! Status: draft
 //! Prep Time: 10 minutes
 //! Cook Time: 20 minutes
+//! Start Ahead: 8 hours
 //! Servings: 4
 //! Yield: 12 pancakes
 //! Source: Grandma Hill
@@ -29,7 +30,7 @@
 //!
 //! The `UUID:` line is required. The `ID:` line is optional and holds the recipe's legacy ID
 //! when it differs from the UUID; without it the caller's fallback ID is used. A missing
-//! `Status:` line means `draft`; an unknown status fails the recipe, and so does a prep or cook time that
+//! `Status:` line means `draft`; an unknown status fails the recipe, and so does a prep, cook or start-ahead time that
 //! can't be read in full. The full format is in `docs/content-format.md`.
 //!
 //! Plan files carry a `Recipe UUIDs: a, b, c, d, e, f, g` line, an optional `Theme:` line, and
@@ -41,12 +42,13 @@ use cookbook_core::{
 use uuid::Uuid;
 
 /// Lines above `## Ingredients` that hold a field rather than description text.
-const FIELD_PREFIXES: [&str; 10] = [
+const FIELD_PREFIXES: [&str; 11] = [
     "UUID:",
     "ID:",
     "Status:",
     "Prep Time:",
     "Cook Time:",
+    "Start Ahead:",
     "Servings:",
     "Yield:",
     "Source:",
@@ -78,6 +80,7 @@ pub(crate) fn recipe(
     recipe.instructions = list_section(content, "## Instructions");
     recipe.prep_time_minutes = time_field(content, "Prep Time:")?;
     recipe.cook_time_minutes = time_field(content, "Cook Time:")?;
+    recipe.start_ahead_minutes = time_field(content, "Start Ahead:")?;
     recipe.servings = number_field(content, "Servings:");
     recipe.yields = text_field(content, "Yield:");
     recipe.source = text_field(content, "Source:");
@@ -276,6 +279,7 @@ UUID: 550e8400-e29b-41d4-a716-446655440001
 Status: tested
 Prep Time: 10 minutes
 Cook Time: 3 hours 30 minutes
+Start Ahead: 8 hours
 Servings: 4 people
 Yield: 12 pancakes
 Source: Grandma Hill
@@ -315,6 +319,7 @@ Not a list item
         assert_eq!(recipe.instructions, vec!["Mix.", "Cook.", "Serve."]);
         assert_eq!(recipe.prep_time_minutes, Some(10));
         assert_eq!(recipe.cook_time_minutes, Some(210));
+        assert_eq!(recipe.start_ahead_minutes, Some(480));
         assert_eq!(recipe.servings, Some(4));
         assert_eq!(recipe.tags, vec!["breakfast", "sweet"]);
         assert_eq!(recipe.status, RecipeStatus::Tested);
@@ -383,7 +388,12 @@ Not a list item
 
     #[test]
     fn recipe_rejects_a_time_it_cannot_read_in_full() {
-        for line in ["Cook Time: 3 hours or so", "Cook Time: 15", "Prep Time:"] {
+        for line in [
+            "Cook Time: 3 hours or so",
+            "Cook Time: 15",
+            "Prep Time:",
+            "Start Ahead: overnight",
+        ] {
             let content = format!("# Stew\n\nUUID: {}\n{}\n", UUID_A, line);
             assert!(
                 matches!(

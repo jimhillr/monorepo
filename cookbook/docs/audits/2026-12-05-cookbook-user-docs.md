@@ -43,7 +43,7 @@ Complete, In progress and "missing" states, and the not-a-curator page.
 
 1. **The screenshots are stale.** The desktop home shot shows a **Login**
    button; the site and the guide say **Sign in with jimhillr**.
-   [user-guide-screenshots-current](../../issues/user-guide-screenshots-current.md)
+   `user-guide-screenshots-current`, since done
 2. **"One recipe for every day" isn't true around the new year.** In 2026
    week 53 repeats days 362 to 364 from week 52, and days 1 to 3 come back
    in week 1 of 2027.

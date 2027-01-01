@@ -26,8 +26,8 @@ test.describe('Header Navigation', { tag: ['@req:COOK-006', '@smoke'] }, () => {
     await page.goto('/');
     await pageReady(page);
     
-    // Check for title in header - the h1 with class "header-title" is directly in the header
-    const headerTitle = page.locator('#header h1.header-title');
+    // Check for title in header - the site's name, a link home
+    const headerTitle = page.locator('#header .header-title');
     // Be tolerant: ensure title is visible and contains the expected word
     await expect(headerTitle).toBeVisible();
     await expect(headerTitle).toContainText('Cookbook');
@@ -112,7 +112,7 @@ test.describe('Header Navigation', { tag: ['@req:COOK-006', '@smoke'] }, () => {
       await expect(header).toBeVisible();
       
       // Verify title is present
-      const headerTitle = page.locator('#header h1.header-title');
+      const headerTitle = page.locator('#header .header-title');
       await expect(headerTitle).toBeVisible();
       await expect(headerTitle).toContainText('Cookbook');
     }

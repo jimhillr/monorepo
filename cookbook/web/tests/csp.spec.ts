@@ -25,6 +25,14 @@ const csp = headers
 
 const pages = ['/', '/recipe/1', '/plan/1', '/privacy', '/curators', '/no-such-page'];
 
+/** Each page's title, which the app has to set without `eval`: the policy refuses it. */
+const titles: Record<string, string> = {
+  '/': "The Engineer's 365 Cookbook",
+  '/plan/1': 'Week 1 plan · Cookbook',
+  '/privacy': 'Privacy · Cookbook',
+  '/no-such-page': 'Page not found · Cookbook',
+};
+
 /** Records every CSP violation the page reports, from its first script on. */
 async function watchViolations(page: Page): Promise<string[]> {
   const violations: string[] = [];
@@ -66,7 +74,17 @@ test.describe('Content Security Policy', () => {
       await page.goto(path);
       await pageReady(page);
       await expect(page.locator('#header')).toBeVisible();
+      if (titles[path]) await expect(page).toHaveTitle(titles[path]);
       expect(violations).toEqual([]);
     });
   }
+
+  test('the title and description follow the reader to the next page', async ({ page }) => {
+    await watchViolations(page);
+    await page.goto('/recipe/188');
+    await expect(page).toHaveTitle('Grilled London Broil · Cookbook');
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /top round/);
+    await page.locator('.header-title').click();
+    await expect(page).toHaveTitle("The Engineer's 365 Cookbook");
+  });
 });

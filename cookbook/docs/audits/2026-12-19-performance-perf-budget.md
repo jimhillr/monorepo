@@ -168,8 +168,8 @@ WEB-3xx and [performance rules](../../../performance/docs/rules.md).
   still sets no `Cache-Control` (WEB-305, PERF-705).
 - [web-standard-public-recipes.md](../../issues/web-standard-public-recipes.md):
   prerendering.
-- [web-duplicate-page-title.md](../../issues/web-duplicate-page-title.md)
-  and [web-one-h1-and-main-landmark.md](../../issues/web-one-h1-and-main-landmark.md).
+- `web-duplicate-page-title` (done)
+  and `web-one-h1-and-main-landmark` (done).
 - [remove-public-sign-in.md](../../issues/remove-public-sign-in.md):
   would also close finding 3.
 - Lighthouse CI for every site:

@@ -68,7 +68,6 @@ fn HomeOn(today: NaiveDate) -> Element {
                 class: "navigation-cards",
                 div {
                     class: "navigation-card book-card",
-                    span { class: "card-icon", "📖" }
                     h2 { "The Book" }
                     p { "Page through the cookbook as it will print: one recipe a page, with an introduction and an index." }
                     Link { to: Route::BookStart {}, "Preview the book" }

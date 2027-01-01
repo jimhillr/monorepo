@@ -48,11 +48,13 @@ body {
 /* Hamburger menu button */
 .hamburger-btn {
   display: flex;
-  flex-direction: column;
-  justify-content: space-around;
+  align-items: center;
+  justify-content: center;
   width: 2rem;
   height: 2rem;
   background: transparent;
+  color: var(--ds-color-text);
+  --ds-icon-size: 2rem;
   border: none;
   cursor: pointer;
   padding: 0;
@@ -69,22 +71,19 @@ body {
   outline-offset: var(--ds-focus-offset);
 }
 
-.hamburger-icon {
-  width: 2rem;
-  height: 0.2rem;
-  background: var(--ds-color-text);
-  border-radius: 2px;
-  transition: all var(--ds-motion-slow) linear;
-  position: relative;
-  transform-origin: 1px;
-}
-
 .header-title {
   margin: 0;
+  font-family: var(--ds-font-heading);
   font-size: var(--ds-text-xl);
   color: var(--ds-color-accent);
   font-weight: var(--ds-weight-strong);
   letter-spacing: 0.02em;
+  text-decoration: none;
+}
+
+.header-title:focus-visible {
+  outline: var(--ds-focus-width) solid var(--ds-color-focus);
+  outline-offset: var(--ds-focus-offset);
 }
 
 .header-nav {

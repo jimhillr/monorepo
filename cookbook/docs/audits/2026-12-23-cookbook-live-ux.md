@@ -60,7 +60,7 @@ could see are still open and still true.
    [book-arrow-keys-work-at-once](../../issues/book-arrow-keys-work-at-once.md).
 5. **Six dinners need starting hours or a night ahead, and neither their
    times nor the plan says so.** Issue:
-   [recipe-says-when-to-start](../../issues/recipe-says-when-to-start.md).
+   `recipe-says-when-to-start` (done).
 6. **Today's dinner is hard to find from the home page.** It isn't named,
    and its button is 1,401 px down on a phone. Issue:
    [home-shows-todays-dinner](../../issues/home-shows-todays-dinner.md).
@@ -68,7 +68,7 @@ could see are still open and still true.
    [plan-lists-dinners-first](../../issues/plan-lists-dinners-first.md).
 8. **The recipe page leaves out equipment and the source credit** that the
    book prints. Issue:
-   [recipe-shows-equipment-and-source](../../issues/recipe-shows-equipment-and-source.md).
+   `recipe-shows-equipment-and-source` (done).
 9. **The book is unreadable on a phone**: 7.7 px steps and index links 9 px
    high. Issue: [book-readable-on-a-phone](../../issues/book-readable-on-a-phone.md).
 
@@ -97,15 +97,15 @@ could see are still open and still true.
 - Repeated recipes around the new year:
   `year-end-weeks-repeat-recipes`, since done.
 - `CookbookCookbook` as every title:
-  [web-duplicate-page-title](../../issues/web-duplicate-page-title.md).
+  `web-duplicate-page-title` (done).
 - Landmarks and two top headings:
-  [web-one-h1-and-main-landmark](../../issues/web-one-h1-and-main-landmark.md).
+  `web-one-h1-and-main-landmark` (done).
 - Every path answers 200 with the app shell:
   [web-shell-answers-every-path](../../issues/web-shell-answers-every-path.md).
 - The 404 page's debug text:
   [not-found-debug-dump](../../issues/not-found-debug-dump.md).
 - Emoji icons, including a calendar that says July 17:
-  [icons-jimhillr-set](../../issues/icons-jimhillr-set.md).
+  `icons-jimhillr-set` (done).
 - Recording before consent: [posthog-behind-consent](../../issues/posthog-behind-consent.md).
 - Sign-in that never finishes, and the curators' library page: PR
   [#2023](https://github.com/jimhillr/monorepo/pull/2023), open.

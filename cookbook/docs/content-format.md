@@ -60,6 +60,7 @@ in any order. Anything else there is the description.
 | Description | no | paragraphs | The headnote: what the dish is and why it's here. |
 | `Prep Time:` | no | a time (below) | Hands-on time. |
 | `Cook Time:` | no | a time (below) | Time on the heat or in the oven. |
+| `Start Ahead:` | when a step waits 4 hours or more | a time (below) | The least time before cooking the dish has to be started, for a brine, a long marinade or a night in the fridge. The recipe page, the plan and the book tell the reader to start the night before. |
 | `Servings:` | no | a whole number | How many people it feeds. |
 | `Yield:` | no | text | What it makes, in words, when servings don't say it: `24 cookies`, `one 9-inch loaf`, `1 quart`. |
 | `Source:` | no | text | Who or where the recipe came from, credited in the book. Name the person and, for a published recipe, the book or page and a link. |
@@ -131,6 +132,16 @@ COOK-007 (`test_duplicate_recipe_titles_do_not_increase` in
 adding a duplicate title fails CI, and replacing duplicate placeholder
 recipes requires lowering `DUPLICATE_TITLE_BASELINE` so the count strictly
 shrinks to zero.
+
+## When to start
+
+A recipe with a step that waits 4 hours or more with nobody cooking ("chill 4
+hours or overnight", "refrigerate overnight", which counts as 8 hours) has a
+`Start Ahead:` line at least that long, so nobody finds out at step 1. A step
+that gives a shorter choice ("at least 1 hour, or overnight") needs none, and
+neither does a slow cooker or a braise, whose hours are in `Cook Time:`.
+`test_every_recipe_that_waits_says_when_to_start` in `data_md` fails a recipe
+that leaves it out (`cookbook_core::start_ahead`).
 
 ## Safety checks
 

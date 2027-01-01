@@ -25,17 +25,21 @@
 //! - [`PlanReader`]: Trait for reading plans from a data source
 //! - [`PlanWriter`]: Trait for writing plans to a data source
 //! - [`calendar`]: Which recipe falls on which date, from the weekly plans
+//! - [`credit`]: Where a recipe came from, with its web address apart
 //! - [`duration`]: Reads and shows prep and cook times, in hours and minutes
 //! - [`markdown`]: A small Markdown parser for prose such as the home page intro
 //! - [`shopping`]: Sums a week's ingredients into a shopping list, with staples apart
 //! - [`safety`]: Allergens, diet tags and safe temperatures from a recipe's own text
+//! - [`start_ahead`]: Dishes to start the night before, and the words that say so
 
 pub mod book;
 pub mod calendar;
+pub mod credit;
 pub mod duration;
 pub mod markdown;
 pub mod safety;
 pub mod shopping;
+pub mod start_ahead;
 
 use std::fmt;
 use uuid::Uuid;
@@ -202,6 +206,8 @@ pub struct Recipe {
     pub prep_time_minutes: Option<u32>,
     /// Cooking time in minutes
     pub cook_time_minutes: Option<u32>,
+    /// How long before cooking the dish has to be started, for a brine or a long marinade
+    pub start_ahead_minutes: Option<u32>,
     /// Number of servings this recipe makes
     pub servings: Option<u32>,
     /// Tags for categorization (e.g., "vegetarian", "dessert", "quick")
@@ -230,6 +236,7 @@ impl Recipe {
             instructions: Vec::new(),
             prep_time_minutes: None,
             cook_time_minutes: None,
+            start_ahead_minutes: None,
             servings: None,
             tags: Vec::new(),
             status: RecipeStatus::default(),
@@ -251,6 +258,7 @@ impl Recipe {
             instructions: Vec::new(),
             prep_time_minutes: None,
             cook_time_minutes: None,
+            start_ahead_minutes: None,
             servings: None,
             tags: Vec::new(),
             status: RecipeStatus::default(),

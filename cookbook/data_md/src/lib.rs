@@ -244,6 +244,9 @@ impl MarkdownRecipeStore {
         if let Some(cook) = recipe.cook_time_minutes {
             content.push_str(&format!("Cook Time: {}\n", duration::long(cook)));
         }
+        if let Some(ahead) = recipe.start_ahead_minutes {
+            content.push_str(&format!("Start Ahead: {}\n", duration::long(ahead)));
+        }
         if let Some(servings) = recipe.servings {
             content.push_str(&format!("Servings: {}\n", servings));
         }
@@ -1291,6 +1294,7 @@ Tags: test
         recipe.yields = Some("one 9-inch loaf".to_string());
         recipe.source = Some("Grandma Hill, 1972".to_string());
         recipe.safe_temperature = Some("145°F (63°C) for the pork".to_string());
+        recipe.start_ahead_minutes = Some(480);
         recipe.equipment = vec!["Dutch oven".to_string(), "bench scraper".to_string()];
         recipe.ingredients = vec!["500 g flour".to_string()];
         recipe.instructions = vec!["Bake.".to_string()];
@@ -1298,6 +1302,7 @@ Tags: test
 
         let written = fs::read_to_string(temp_dir.join(format!("{}.md", recipe.uuid))).unwrap();
         assert!(written.contains("Status: book-ready\n"));
+        assert!(written.contains("Start Ahead: 8 hours\n"));
         assert!(written.contains("Yield: one 9-inch loaf\n"));
         assert!(written.contains("Source: Grandma Hill, 1972\n"));
         assert!(written.contains("Safe Temperature: 145°F (63°C) for the pork\n"));

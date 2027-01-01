@@ -96,13 +96,6 @@
   margin-bottom: var(--ds-space-2);
 }
 
-/* Icon/emoji styling for visual appeal */
-.card-icon {
-  font-size: 4rem;
-  margin-bottom: var(--ds-space-4);
-  display: block;
-}
-
 /* Responsive design */
 @media (max-width: 768px) {
   .home-container h1 {

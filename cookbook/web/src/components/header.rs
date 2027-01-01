@@ -1,5 +1,6 @@
 //! The header and the page layout around every route.
 
+use design_system_dioxus::{Icon, IconName};
 use dioxus::prelude::*;
 
 use crate::auth::render_auth_section;
@@ -24,13 +25,12 @@ pub fn Header() -> Element {
                     onclick: move |_| {
                         sidebar_visible.set(!sidebar_visible());
                     },
-                    "aria-label": "Toggle sidebar",
+                    "aria-label": "Menu",
                     "aria-expanded": "{sidebar_visible}",
-                    span { class: "hamburger-icon" }
-                    span { class: "hamburger-icon" }
-                    span { class: "hamburger-icon" }
+                    Icon { name: IconName::Menu }
                 }
-                h1 { class: "header-title", "Cookbook" }
+                // The site's name, not a heading: each page has its own h1.
+                Link { to: Route::Home {}, class: "header-title", "Cookbook" }
             }
             // Below 768 px these links move into the sidebar (see Sidebar),
             // so the header stays on one row.
@@ -52,7 +52,7 @@ pub fn Header() -> Element {
         div {
             id: "content",
             class: if !sidebar_visible() { "sidebar-hidden" } else { "" },
-            Outlet::<Route> {}
+            main { Outlet::<Route> {} }
             Footer {}
         }
     }

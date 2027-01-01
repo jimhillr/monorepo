@@ -7,7 +7,7 @@
 //! the printed book. Placeholder recipes are left out, so the book grows as
 //! real recipes replace them.
 
-use crate::{Recipe, RecipeStatus, duration, safety};
+use crate::{Recipe, RecipeStatus, duration, safety, start_ahead};
 
 /// The trim width of a printed page in inches: a standard 7 x 10 inch trim
 /// whose shape (0.7) is close to a medium tablet held upright, so one page
@@ -65,6 +65,9 @@ impl BookRecipe<'_> {
         }
         if let Some(cook) = recipe.cook_time_minutes {
             parts.push(format!("Cook {}", duration::short(cook)));
+        }
+        if recipe.start_ahead_minutes.is_some() {
+            parts.push(start_ahead::night_before(None));
         }
         if let Some(servings) = recipe.servings {
             parts.push(format!("Serves {servings}"));
@@ -396,6 +399,12 @@ mod tests {
         assert_eq!(
             at_day(&loaf, 1).facts(),
             "Prep 15 min · Cook 3 h 30 min · Serves 12 · Makes one 9-inch loaf"
+        );
+        loaf.start_ahead_minutes = Some(480);
+        assert!(
+            at_day(&loaf, 1)
+                .facts()
+                .contains(" · Start the night before · Serves 12")
         );
     }
 

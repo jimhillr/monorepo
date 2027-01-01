@@ -45,6 +45,23 @@
     border: var(--ds-border-width) solid var(--ds-color-border);
 }
 
+/* When to start a dish that waits overnight, above its times. */
+.recipe-start-ahead {
+    padding: var(--ds-space-3) var(--ds-space-4);
+    border: var(--ds-border-width) solid var(--ds-color-border);
+    border-left: calc(var(--ds-border-width) * 4) solid var(--ds-color-accent);
+    border-radius: var(--ds-radius-sm);
+    background-color: var(--ds-color-surface);
+}
+
+/* Who the recipe came from, after its tags. */
+.recipe-source {
+    margin-top: var(--ds-space-5);
+    font-size: var(--ds-text-sm);
+    color: var(--ds-color-text-muted);
+    overflow-wrap: anywhere;
+}
+
 .metadata-item {
     font-size: var(--ds-text-base);
     color: var(--ds-color-text);

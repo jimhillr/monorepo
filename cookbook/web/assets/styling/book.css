@@ -33,6 +33,19 @@
     background: var(--ds-color-bg);
 }
 
+/* An icon beside its words, as small as them so the bar stays short. */
+.book-toolbar {
+    --ds-icon-size: 1em;
+}
+
+.book-back,
+.book-prev,
+.book-next {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ds-space-1);
+}
+
 .book-pager,
 .book-jumps {
     display: flex;

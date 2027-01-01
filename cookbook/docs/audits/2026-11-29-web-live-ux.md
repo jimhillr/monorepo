@@ -65,12 +65,12 @@ off) are in the audit inbox folder, not in this repo.
 4. **Title `CookbookCookbook` on every page, and no description (WEB-101).**
    Seen live and locally: `dx` joins the `Dioxus.toml` title to the one in
    `index.html`. No route sets its own title or `meta description`.
-   Issue: [web-duplicate-page-title.md](../../issues/web-duplicate-page-title.md).
+   Issue: `web-duplicate-page-title` (done).
 5. **Two `h1` per page and no `main` (WEB-204).** The header's "Cookbook"
    is an `h1`, and routes render into `div#content`. axe:
    `landmark-one-main` and `region` on every page, on both viewports and
    both color schemes. Lighthouse's accessibility score is still 100.
-   Issue: [web-one-h1-and-main-landmark.md](../../issues/web-one-h1-and-main-landmark.md).
+   Issue: `web-one-h1-and-main-landmark` (done).
 6. **No cache headers (WEB-305).** `_headers` sets no `Cache-Control`;
    Lighthouse flags 10 resources in `uses-long-cache-ttl`.
    Issue: [web-cache-headers.md](../../issues/web-cache-headers.md).

@@ -10,6 +10,7 @@ mod schedule;
 use design_system_dioxus::ConsentProvider;
 use dioxus::prelude::*;
 
+use components::PageHead;
 use replay::{PRIVACY_HREF, PRIVACY_MANIFEST, Replay};
 
 #[cfg(target_arch = "wasm32")]
@@ -212,13 +213,14 @@ fn canonical_url(route: &Route) -> String {
     format!("{CANONICAL_ORIGIN}{route}")
 }
 
-/// The layout around every page: a `rel="canonical"` link for the page,
+/// The layout around every page: its title, and a `rel="canonical"` link,
 /// except the not-found page, which has no address of its own, and the
 /// curators' pages, which search engines are told to leave out.
 #[component]
 fn Canonical() -> Element {
     let route = use_route::<Route>();
     rsx! {
+        PageHead {}
         if !matches!(route, Route::PageNotFound { .. } | Route::Curators {}) {
             document::Link { rel: "canonical", href: canonical_url(&route) }
         }

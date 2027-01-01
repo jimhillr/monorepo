@@ -59,4 +59,21 @@ test.describe('Accessibility', { tag: ['@req:COOK-005', '@smoke'] }, () => {
 
     expect(results.violations).toEqual([]);
   });
+
+  // One heading and clean landmarks, so a screen reader finds the page itself
+  // (WEB-204). The header's site name used to be a second h1, outside main.
+  for (const path of ['/', '/recipe/188', '/plan/25', '/privacy', '/invalid-route']) {
+    test(`${path} has one h1, inside main`, async ({ page }) => {
+      await page.goto(path);
+      await pageReady(page);
+
+      await expect(page.locator('h1')).toHaveCount(1);
+      await expect(page.getByRole('main').locator('h1')).toHaveCount(1);
+      const results = await new AxeBuilder({ page })
+        .withRules(['landmark-one-main', 'landmark-no-duplicate-main', 'landmark-unique', 'page-has-heading-one', 'region'])
+        .analyze();
+
+      expect(results.violations).toEqual([]);
+    });
+  }
 });
