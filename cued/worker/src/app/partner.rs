@@ -2,16 +2,15 @@
 //! CUED-010).
 
 use auth_sdk_account::product::Store;
-use cued_catalog::Transport;
 use cued_core::suggestion::State;
 use cued_wire::{PartnerLists, Sent, Standing, TheirTitle, TitleId, WithPartner};
 
 use super::list::Side;
 use super::titles::Facts;
 use super::together::between;
-use super::{App, Fault};
+use super::{App, Fault, Sources};
 
-impl<S: Store, T: Transport> App<'_, S, T> {
+impl<S: Store, T: Sources> App<'_, S, T> {
     /// `GET /api/partner/lists`.
     pub(super) async fn partner_lists(&self, account: &str) -> Result<PartnerLists, Fault> {
         let partner = self.need_partner(account).await?;

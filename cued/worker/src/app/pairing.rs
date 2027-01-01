@@ -1,22 +1,16 @@
 //! Becoming partners through a link, and ending it.
 
 use auth_sdk_account::product::Store;
-use cued_catalog::Transport;
 use cued_core::Day;
 use cued_core::access::may_read;
 use cued_core::pairing::{self, Invite, PairingError, Partnered};
 use cued_wire::{Invited, Sharing};
-use product_db::{Delete, Insert, Op, Select, Update, Value, Write};
+use product_db::{Delete, Error, Insert, Op, Select, Update, Value, Write};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
-use super::{App, Fault, column};
-use crate::tables::{DAILY_USES, INVITES, PARTNERS, SUGGESTIONS, TOGETHER_ONLY, WATCHED};
-
-/// Links a person can make in a day.
-const LINKS_A_DAY: u32 = 10;
-
-const DAY_MS: u64 = 24 * 60 * 60 * 1000;
+use super::{App, Fault, Sources, column, limits};
+use crate::tables::{INVITES, PARTNERS, SUGGESTIONS, TOGETHER_ONLY, WATCHED};
 
 /// The one person who shares with whoever is asking.
 #[derive(Clone, Debug, Deserialize)]
@@ -30,12 +24,6 @@ pub(super) struct Partner {
 struct InviteRow {
     account_id: String,
     ends_at_ms: u64,
-}
-
-#[derive(Deserialize)]
-struct UsesRow {
-    day: u64,
-    uses: u32,
 }
 
 fn refused(error: PairingError) -> Fault {
@@ -57,10 +45,9 @@ fn hash(secret: &str) -> String {
     super::hex(&Sha256::digest(secret.as_bytes()))
 }
 
-impl<S: Store, T: Transport> App<'_, S, T> {
+impl<S: Store, T: Sources> App<'_, S, T> {
     async fn partner_row(&self, account: &str) -> Result<Option<Partner>, Fault> {
-        let row = Select::all(&PARTNERS).filter("account_id", Op::Eq, account);
-        Ok(self.store.all(&row).await?.into_iter().next())
+        Ok(partner_row(self.store, account).await?)
     }
 
     /// The person's partner, whose list and records they may read. This is
@@ -91,12 +78,17 @@ impl<S: Store, T: Transport> App<'_, S, T> {
                 invite_ends_ms: None,
             });
         }
-        let mine = Select::all(&INVITES).filter("account_id", Op::Eq, account);
-        let open = self.open_invite(mine).await?;
         Ok(Sharing {
-            invite_ends_ms: open.map(|invite| invite.ends_at_ms),
+            invite_ends_ms: self.invite_ends(account).await?,
             ..Sharing::default()
         })
+    }
+
+    /// When their open link stops working.
+    pub(super) async fn invite_ends(&self, account: &str) -> Result<Option<u64>, Fault> {
+        let mine = Select::all(&INVITES).filter("account_id", Op::Eq, account);
+        let open = self.open_invite(mine).await?;
+        Ok(open.map(|invite| invite.ends_at_ms))
     }
 
     async fn open_invite(&self, query: Select) -> Result<Option<InviteRow>, Fault> {
@@ -108,8 +100,7 @@ impl<S: Store, T: Transport> App<'_, S, T> {
     pub(super) async fn invite(&self, account: &str, secret: &str) -> Result<Invited, Fault> {
         let has_partner = self.partner_row(account).await?.is_some();
         let invite = pairing::invite(account, has_partner, self.now()).map_err(refused)?;
-        let words = "You have made many links today. Try again tomorrow.";
-        let count = self.count(account, "invite", LINKS_A_DAY, words).await?;
+        let count = self.count(account, &limits::LINKS, 1).await?;
         let ends_ms = invite.ends * 1000;
         let row = Insert::row(&INVITES)
             .value("account_id", account)
@@ -185,56 +176,43 @@ impl<S: Store, T: Transport> App<'_, S, T> {
     /// Ends sharing for both. Each keeps their own list and records; all
     /// that was between them goes.
     pub(super) async fn end_sharing(&self, account: &str) -> Result<(), Fault> {
-        let Some(partner) = self.partner_row(account).await? else {
+        let writes = ending(self.store, account).await?;
+        if writes.is_empty() {
             return Ok(());
-        };
-        let mut writes = Vec::new();
-        for (one, other) in [(account, partner.id.as_str()), (&partner.id, account)] {
-            for table in [&PARTNERS, &SUGGESTIONS, &TOGETHER_ONLY] {
-                let theirs = Delete::rows(table)
-                    .filter("account_id", Op::Eq, one)
-                    .filter("partner_id", Op::Eq, other);
-                writes.push(theirs.into());
-            }
-            let forget = Update::rows(&WATCHED)
-                .set("went_ahead", Value::Null)
-                .filter("account_id", Op::Eq, one)
-                .filter("went_ahead", Op::IsNotNull, Value::Null);
-            writes.push(forget.into());
         }
         Ok(self.store.write(&writes).await?)
     }
-
-    /// The write that counts one more `what` today, unless there were
-    /// already `most`.
-    pub(super) async fn count(
-        &self,
-        account: &str,
-        what: &str,
-        most: u32,
-        words: &'static str,
-    ) -> Result<Write, Fault> {
-        let day = self.now_ms / DAY_MS;
-        let query = Select::all(&DAILY_USES)
-            .filter("account_id", Op::Eq, account)
-            .filter("what", Op::Eq, what);
-        let rows: Vec<UsesRow> = self.store.all(&query).await?;
-        let today = rows.iter().find(|row| row.day == day);
-        let uses = today.map_or(0, |row| row.uses);
-        if uses >= most {
-            return Err(Fault::Refused(429, words));
-        }
-        Ok(Insert::row(&DAILY_USES)
-            .value("account_id", account)
-            .value("what", what)
-            .value("day", column(day))
-            .value("uses", i64::from(uses + 1))
-            .or_update(&["day", "uses"])
-            .into())
-    }
 }
 
-fn drop_invite(account: &str) -> Write {
+async fn partner_row(store: &impl Store, account: &str) -> Result<Option<Partner>, Error> {
+    let row = Select::all(&PARTNERS).filter("account_id", Op::Eq, account);
+    Ok(store.all(&row).await?.into_iter().next())
+}
+
+/// The writes that end what `account` shares, for both people. None when
+/// they share with nobody.
+pub(super) async fn ending(store: &impl Store, account: &str) -> Result<Vec<Write>, Error> {
+    let Some(partner) = partner_row(store, account).await? else {
+        return Ok(Vec::new());
+    };
+    let mut writes = Vec::new();
+    for (one, other) in [(account, partner.id.as_str()), (&partner.id, account)] {
+        for table in [&PARTNERS, &SUGGESTIONS, &TOGETHER_ONLY] {
+            let theirs = Delete::rows(table)
+                .filter("account_id", Op::Eq, one)
+                .filter("partner_id", Op::Eq, other);
+            writes.push(theirs.into());
+        }
+        let forget = Update::rows(&WATCHED)
+            .set("went_ahead", Value::Null)
+            .filter("account_id", Op::Eq, one)
+            .filter("went_ahead", Op::IsNotNull, Value::Null);
+        writes.push(forget.into());
+    }
+    Ok(writes)
+}
+
+pub(super) fn drop_invite(account: &str) -> Write {
     Delete::rows(&INVITES)
         .filter("account_id", Op::Eq, account)
         .into()

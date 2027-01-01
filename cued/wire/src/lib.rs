@@ -393,6 +393,24 @@ pub struct TogetherOnly {
     pub on: bool,
 }
 
+/// `GET /api/agreement`: what people agree to before Cued keeps anything
+/// new for them.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Agreement {
+    pub version: u32,
+    /// What this version changed.
+    pub changed: String,
+    pub points: Vec<String>,
+    /// The version the person asking agreed to, if any.
+    pub agreed: Option<u32>,
+}
+
+/// `POST /api/agreement`: the version they were shown.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Agree {
+    pub version: u32,
+}
+
 /// What went wrong, in words to show.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Problem {
@@ -452,4 +470,13 @@ mod tests {
         assert_eq!(credit, Some(Credit { source, url }));
         assert_eq!(Credit::of(TitleId::Film(FilmId(7))), None);
     }
+}
+
+/// What the Help page and the Worker's help desk must agree on.
+pub mod help {
+    pub const PRODUCT: &str = "cued";
+    /// What **Send feedback** is about.
+    pub const TOPICS: [&str; 5] = ["titles", "watching", "sharing", "account", "other"];
+    /// What **Ask for help** is about.
+    pub const SUBJECTS: [&str; 5] = ["titles", "sharing", "account", "privacy", "other"];
 }

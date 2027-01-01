@@ -12,9 +12,9 @@ things we have watched so we know which seasons we still need to watch."
 On 2026-12-30 he answered an interview that turned this into
 [the MVP plan](docs/plans/2026-12-mvp.md).
 
-The app is being built and nothing is live yet. On a local build, two
-people can each keep a list, record what they watched, see Up next and share
-as partners. This folder holds:
+The app is being built and nobody can reach it yet. On a local build, two
+people can each keep a list, record what they watched, see Up next, share as
+partners, and download or delete everything. This folder holds:
 
 - [`core/`](core/): the rules as a Rust crate with no network or storage: Up
   next, progress, partners, suggestions and together-only

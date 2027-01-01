@@ -13,6 +13,13 @@ purpose = "necessary"
 lifetime = "Until sign-in finishes or you close the tab"
 why = "Only while you sign in: random codes that prove the answer belongs to your request, and the page to put you back on."
 
+[[stored]]
+key = "jimhillr-support-links"
+kind = "local_storage"
+purpose = "necessary"
+lifetime = "Until you remove a question from Help or clear the browser's data"
+why = "Only if you ask for help: the private links to your questions, so you can find the answers from this browser."
+
 [[sent]]
 what = "The titles on your watchlist, and each movie and episode you mark as watched, with the day. They are kept under your account's ID, never your name or email address."
 to = "Cued's own server and database, on Cloudflare"
@@ -21,10 +28,31 @@ kept = "Until you remove them or delete your account"
 purpose = "necessary"
 
 [[sent]]
-what = "Who your partner is, by account ID, and since when. An invite link you make, as a code it can't be read back from. The titles you suggest and how your partner answered, the ones you two keep to watch together, and whether one of you went ahead alone. How many links and suggestions you made on the last day you made any."
+what = "Who your partner is, by account ID, and since when. An invite link you make, as a code it can't be read back from. The titles you suggest and how your partner answered, the ones you two keep to watch together, and whether one of you went ahead alone."
 to = "Cued's own server and database, on Cloudflare"
-why = "To share with one partner, and to keep a day's links and suggestions within reason. Cued sends no email or message, and never asks for your partner's address."
-kept = "A link until it is used or canceled, or for 7 days. What is between you and your partner until either of you ends sharing. The counts until you delete your account."
+why = "To share with one partner. Cued sends no email or message, and never asks for your partner's address."
+kept = "A link until it is used or canceled, or for 7 days. What is between you and your partner until either of you ends sharing or deletes their account."
+purpose = "necessary"
+
+[[sent]]
+what = "Which version of what you agree to you agreed to, and when. How many titles you looked up, things you saved, links you made and titles you suggested on the last day you did."
+to = "Cued's own server and database, on Cloudflare"
+why = "To ask you again only when the agreement changes, and to keep one person from using up what everyone shares."
+kept = "Until you delete your account"
+purpose = "necessary"
+
+[[sent]]
+what = "If you press Send on the Help page: the question or feedback you typed, what you said it is about, the page and Cued's version. Not your name, account or email address."
+to = "Cued's own server and database, on Cloudflare"
+why = "To answer you on your private link and to make Cued better. Only Cued's owner reads it."
+kept = "Feedback for about 2 years. A question until 12 months after it is closed, which happens by itself 30 days after an answer."
+purpose = "necessary"
+
+[[sent]]
+what = "When you press Delete my account: that you did, and when you last signed in."
+to = "The jimhillr account service, on Cloudflare, and Auth0"
+why = "To hide everything at once and erase it after 90 days, or right away if you choose. Sign in within the 90 days to keep your account. Sharing with a partner ends for good either way."
+kept = "Your account's ID until the account is erased. After that only that some account was erased, without saying whose."
 purpose = "necessary"
 
 [[sent]]

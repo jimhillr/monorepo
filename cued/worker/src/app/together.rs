@@ -3,7 +3,6 @@
 use std::collections::BTreeSet;
 
 use auth_sdk_account::product::Store;
-use cued_catalog::Transport;
 use cued_core::together;
 use cued_wire::{Standing, TitleId, Together};
 use product_db::{Delete, Insert, Op, Select, Write};
@@ -11,7 +10,7 @@ use serde::Deserialize;
 
 use super::list::Side;
 use super::pairing::Partner;
-use super::{App, Fault};
+use super::{App, Fault, Sources};
 use crate::tables::TOGETHER_ONLY;
 
 #[derive(Deserialize)]
@@ -19,7 +18,7 @@ struct Row {
     title: TitleId,
 }
 
-impl<S: Store, T: Transport> App<'_, S, T> {
+impl<S: Store, T: Sources> App<'_, S, T> {
     /// The titles `account` and their partner marked.
     pub(super) async fn together_only(
         &self,
@@ -49,6 +48,7 @@ impl<S: Store, T: Transport> App<'_, S, T> {
         if !on {
             return Ok(self.store.write(&lift(both, id)).await?);
         }
+        self.need_agreement(account).await?;
         let facts = self.facts_of(id).await?;
         let mine = self.standing(&self.side(account).await?, &facts);
         let theirs = self.standing(&self.side(&partner.id).await?, &facts);
@@ -62,8 +62,8 @@ impl<S: Store, T: Transport> App<'_, S, T> {
                 .or_update(&["partner_id"])
                 .into()
         };
-        let writes = [row(both[0], both[1]), row(both[1], both[0])];
-        Ok(self.store.write(&writes).await?)
+        let writes = vec![row(both[0], both[1]), row(both[1], both[0])];
+        self.save(account, writes).await
     }
 }
 

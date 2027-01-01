@@ -452,3 +452,38 @@ a.cued-button {
     border-bottom-color: var(--ds-color-accent);
   }
 }
+
+/* The Help page: the guide's own sheet leaves the space between its blocks
+   to the app. */
+.cued-help {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-6);
+}
+
+.cued-help .help-panel .help-body {
+  margin-top: var(--ds-space-2);
+}
+
+.cued-help .help-panel .help-body :is(ul, ol) {
+  padding-inline-start: var(--ds-space-5);
+}
+
+.cued-help .help-panel .help-body :is(p, ul, ol) + :is(p, ul, ol) {
+  margin-top: var(--ds-space-3);
+}
+
+.cued-help form button {
+  min-height: 2.75rem;
+  padding-inline: var(--ds-space-4);
+}
+
+/* Delete my account, in line with the page around it. */
+.cued-main-page .access-account {
+  margin-inline: 0;
+  padding-inline: 0;
+}
+
+.cued-main-page .access-account > button {
+  align-self: flex-start;
+}

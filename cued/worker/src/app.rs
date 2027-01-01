@@ -4,10 +4,15 @@
 //! asking; every read and write below is then for that account and no
 //! other, because each query filters on it.
 
+mod agreement;
+mod closing;
+mod export;
+mod limits;
 mod list;
 mod next;
 mod pairing;
 mod partner;
+mod queue;
 mod refresh;
 mod routes;
 mod search;
@@ -16,21 +21,26 @@ mod titles;
 mod together;
 mod watched;
 
+pub use closing::Closing;
+pub use queue::Sources;
 pub use refresh::Refreshed;
 pub use routes::Asked;
 pub use titles::{StoredFilm, StoredShow};
 
-use std::cell::Cell;
+use std::cell::RefCell;
 
 use auth_sdk_account::product::Store;
 use chrono::{DateTime, Datelike};
-use cued_catalog::{Catalog, Paces, Source, Transport, Unanswered};
+use cued_catalog::{Catalog, Paces, Source, Unanswered};
 use cued_core::Day;
 use cued_wire::Problem;
 use product_db::{Error, Insert, Op, Select};
 use serde::{Deserialize, Serialize};
 
 use crate::tables::PACES;
+use queue::Queue;
+
+const DAY_MS: u64 = 24 * 60 * 60 * 1000;
 
 /// What the title sources are told we are (`build.rs`).
 pub const CLIENT: &str = env!("CUED_CLIENT");
@@ -115,11 +125,13 @@ impl Fault {
 /// One moment of the API.
 pub struct App<'a, S, T> {
     store: &'a S,
-    catalog: Catalog<T>,
+    catalog: Catalog<Queue<'a, S, T>>,
+    /// The pauses as they were read, to tell whether they changed.
+    paces: Paces,
     now_ms: u64,
     today: Day,
-    /// Whether a source was asked, so what was asked is worth keeping.
-    asked: Cell<bool>,
+    /// Whose request this is, until their asking a source is counted.
+    asker: RefCell<Option<String>>,
 }
 
 #[derive(Deserialize)]
@@ -127,7 +139,7 @@ struct PacesRow {
     paces: String,
 }
 
-impl<'a, S: Store, T: Transport> App<'a, S, T> {
+impl<'a, S: Store, T: Sources> App<'a, S, T> {
     /// `day` is what the person's device says today is
     /// ([`cued_wire::DAY_HEADER`]). It counts only when it could be true
     /// somewhere on Earth; otherwise the day in UTC does.
@@ -137,24 +149,25 @@ impl<'a, S: Store, T: Transport> App<'a, S, T> {
     /// The database's.
     pub async fn open(
         store: &'a S,
-        transport: T,
+        sources: T,
         now_ms: u64,
         day: Option<&str>,
     ) -> Result<Self, Fault> {
         let rows: Vec<PacesRow> = store
             .all(&Select::all(&PACES).filter("id", Op::Eq, 1))
             .await?;
-        // Lost or unreadable counts start again from none.
+        // Lost or unreadable pauses start again from none.
         let paces: Paces = rows
             .first()
             .and_then(|row| serde_json::from_str(&row.paces).ok())
             .unwrap_or_default();
         Ok(Self {
             store,
-            catalog: Catalog::new(transport, CLIENT, paces),
+            catalog: Catalog::new(Queue { store, sources }, CLIENT, paces.clone()),
+            paces,
             now_ms,
             today: today(now_ms, day),
-            asked: Cell::new(false),
+            asker: RefCell::new(None),
         })
     }
 
@@ -162,28 +175,30 @@ impl<'a, S: Store, T: Transport> App<'a, S, T> {
         self.now_ms / 1000
     }
 
-    /// The catalog, about to be asked something.
-    fn sources(&self) -> &Catalog<T> {
-        self.asked.set(true);
-        &self.catalog
+    /// The catalog, about to be asked something. Counts it once for whoever
+    /// asks; nobody does in a refresh.
+    async fn sources(&self) -> Result<&Catalog<Queue<'a, S, T>>, Fault> {
+        let asker = self.asker.take();
+        if let Some(account) = asker {
+            let count = self.count(&account, &limits::LOOKUPS, 1).await?;
+            self.store.write(&[count]).await?;
+        }
+        Ok(&self.catalog)
     }
 
-    /// Keeps what was asked of the sources, for the next request to count.
-    /// Two requests at the same moment can each miss the other's. The
-    /// sources allow several times what we do, and an answer of "too many"
-    /// still stops us.
+    /// Keeps a source's wish to be left alone, for the next request.
     ///
     /// # Errors
     ///
     /// The database's.
     pub async fn close(self) -> Result<(), Fault> {
-        if !self.asked.get() {
+        let now = self.catalog.paces();
+        if now == self.paces {
             return Ok(());
         }
-        let paces = serde_json::to_string(&self.catalog.paces()).unwrap_or_default();
         let row = Insert::row(&PACES)
             .value("id", 1)
-            .value("paces", paces)
+            .value("paces", serde_json::to_string(&now).unwrap_or_default())
             .or_update(&["paces"]);
         Ok(self.store.write(&[row.into()]).await?)
     }
@@ -191,7 +206,6 @@ impl<'a, S: Store, T: Transport> App<'a, S, T> {
 
 /// The person's day, if `day` is within a day of UTC's, else UTC's.
 fn today(now_ms: u64, day: Option<&str>) -> Day {
-    const DAY_MS: u64 = 24 * 60 * 60 * 1000;
     let utc = day_of(now_ms);
     let near = [
         day_of(now_ms.saturating_sub(DAY_MS)),

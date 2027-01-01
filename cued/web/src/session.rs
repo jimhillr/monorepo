@@ -2,6 +2,7 @@
 //! only a press of Sign in does. The token stays in memory, so a reload
 //! signs in again (standards decision 0044 item 3).
 
+use auth_sdk_access_ui::{ui::SignIn, wire};
 use design_system_dioxus::AccountState;
 use dioxus::prelude::*;
 
@@ -29,6 +30,8 @@ pub enum Session {
     /// Signed in: the token to send, and the name to show.
     In {
         token: String,
+        /// Proves a recent sign-in, for erasing an account.
+        id_token: Option<String>,
         name: String,
     },
     /// Sign-in failed, in words to show.
@@ -45,6 +48,20 @@ impl Session {
             Self::Failed(words) => AccountState::Error(words.clone()),
         }
     }
+
+    /// What deleting or keeping the account sends. `None` signed out.
+    pub fn sign_in(&self) -> Option<SignIn> {
+        match self {
+            Self::In {
+                token, id_token, ..
+            } => Some(SignIn {
+                url: format!("{}{}", crate::api::origin(), wire::account::PATH),
+                access_token: token.clone(),
+                id_token: id_token.clone(),
+            }),
+            _ => None,
+        }
+    }
 }
 
 /// The session, and how to change it.
@@ -52,6 +69,9 @@ impl Session {
 pub struct Signing {
     pub session: ReadSignal<Session>,
     pub sign_in: Callback<()>,
+    /// Signs in again when the last time was over an hour ago, which
+    /// erasing an account asks for.
+    pub sign_in_again: Callback<()>,
     pub sign_out: Callback<()>,
 }
 
@@ -86,6 +106,7 @@ pub fn provide() {
             None => Session::SignedOut,
             Some((token, user)) => Session::In {
                 token: token.secret().to_owned(),
+                id_token: provider.id_token().map(ToOwned::to_owned),
                 name: shown_name(
                     user.name.as_deref(),
                     user.preferred_username.as_deref(),
@@ -98,6 +119,11 @@ pub fn provide() {
     let sign_in = use_callback(move |()| {
         if let Some(Ok(provider)) = &*auth.peek() {
             let _ = provider.login_to_api(AUDIENCE);
+        }
+    });
+    let sign_in_again = use_callback(move |()| {
+        if let Some(Ok(provider)) = &*auth.peek() {
+            let _ = provider.sign_in_again(AUDIENCE, std::time::Duration::from_secs(3600));
         }
     });
     let sign_out = use_callback(move |()| {
@@ -113,6 +139,7 @@ pub fn provide() {
     use_context_provider(|| Signing {
         session: session.into(),
         sign_in,
+        sign_in_again,
         sign_out,
     });
 }
@@ -127,6 +154,7 @@ pub fn provide() {
     use_context_provider(|| Signing {
         session: session.into(),
         sign_in: nothing,
+        sign_in_again: nothing,
         sign_out: nothing,
     });
 }

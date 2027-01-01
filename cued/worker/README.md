@@ -2,8 +2,8 @@
 
 Cued's Cloudflare Worker, `jhr-sv-p1-tf0wmm6e`: it serves
 [the app](../web/README.md) and its API on one address, and it alone decides
-what anyone may read or change. It isn't deployed yet
-([go-live to-do](../issues/mvp-go-live.md)).
+what anyone may read or change. It is deployed with no
+public address, so nobody can reach it yet ([go-live to-do](../issues/mvp-go-live.md)).
 
 - [`src/tables.rs`](src/tables.rs): everything Cued keeps, in its own D1
   database through [product_db](../../product_db/README.md). People are account
@@ -13,6 +13,16 @@ what anyone may read or change. It isn't deployed yet
 - [`src/glue.rs`](src/glue.rs): sign-in
   ([auth_sdk_token_check](../../auth_sdk/token_check/README.md)), headers,
   the title sources over `fetch`, and the hourly refresh.
+
+- [`src/help.rs`](src/help.rs): feedback, help requests and the owner's
+  inbox, from [feedback](../../feedback/README.md).
+
+## Limits
+
+[`src/app/limits.rs`](src/app/limits.rs) holds each person to a share of what
+everyone uses in a day, and `wrangler.toml` to so many requests a minute.
+Every request to a title source waits its turn in
+[one queue](src/app/queue.rs), so a burst never passes a source's limit.
 
 ## Routes
 
@@ -35,6 +45,11 @@ one it shares with, whom only [`App::partner`](src/app/pairing.rs) names.
 | `GET /api/partner/lists` | The partner's watchlist and what they watched, and the suggestions between the two |
 | `POST /api/partner/suggestions`, `POST /api/partner/suggestions/answer` | Suggests a title, and accepts or rejects one |
 | `POST /api/partner/together` | Sets or lifts the together-only mark |
+| `GET /api/agreement`, `POST /api/agreement` | [What people agree to](../docs/privacy/agreement.toml), and agreeing. Until then whatever keeps or shares something new is `409` |
+| `GET /api/export` | Everything kept about them, to download |
+| `/api/account/deletion` | Delete, keep or erase the account, through the [shared account service](../../auth_sdk/account_worker/README.md) |
+| `POST /api/feedback`, `POST /api/support`, `/read`, `/reply` | Send feedback and ask for help, for anyone |
+| `/api/manage/feedback`, `/api/manage/support` | The inbox, for Cued's owner only |
 | `/livez`, `/readyz`, `/startupz`, `/healthz`, `/infoz` | Health, for anyone |
 
 The bodies are in [`../wire`](../wire/src/lib.rs). A title that leaves the

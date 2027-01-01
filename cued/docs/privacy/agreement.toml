@@ -1,0 +1,21 @@
+# What people agree to before Cued keeps anything for them (CUED-015,
+# standards/docs/agreements.md). The Worker reads this file and sends it to
+# the page that shows it, so there is one copy. A change to what somebody
+# agrees to raises `version` and rewrites `changed`; everyone on an older one
+# is asked again at their next visit, and can still see, export and delete
+# everything meanwhile. A test in worker/src/app/tests/rights.rs holds a
+# fingerprint of these words.
+
+version = 1
+
+# What this version changed, for someone who agreed to the one before.
+changed = "This is the first version."
+
+points = [
+  "You are 18 or older.",
+  "Cued keeps your watchlist and what you marked as watched, with the days, under your account's ID. It never keeps your name or email address.",
+  "If you share with a partner, they see all of your watchlist and everything you marked as watched, with the days, until either of you ends it. Share only with someone you want to see that.",
+  "The facts about shows and movies come from TVmaze and Wikidata, and can be wrong or late.",
+  "Cued is free and new. It may change, stop working for a while or close one day. If it closes, you can download your data first.",
+  "You can download or delete everything at any time, on the Account page.",
+]

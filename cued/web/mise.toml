@@ -8,6 +8,10 @@
 # affected-by: ../../auth_sdk
 # affected-by: ../../design_system
 # affected-by: ../../product_db
+# affected-by: ../../feedback
+# The Help page is built from it.
+# affected-by: ../docs/user
+# affected-by: ../docs/privacy
 # The privacy page is built from it, and build.rs reads the other.
 # affected-by: ../docs/privacy.toml
 # affected-by: ../docs/product.toml

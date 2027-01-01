@@ -4,14 +4,13 @@
 use std::collections::BTreeMap;
 
 use auth_sdk_account::product::Store;
-use cued_catalog::Transport;
 use cued_core::{Film, FilmId, FilmSeries, SeriesId, Show, Suggested, up_next};
 use cued_wire::{Next, TitleId, Why};
 
 use super::titles::film_card;
-use super::{App, Fault};
+use super::{App, Fault, Sources};
 
-impl<S: Store, T: Transport> App<'_, S, T> {
+impl<S: Store, T: Sources> App<'_, S, T> {
     /// `GET /api/up-next`.
     pub(super) async fn up_next(&self, account: &str) -> Result<Vec<Next>, Fault> {
         let records = self.records(account).await?;

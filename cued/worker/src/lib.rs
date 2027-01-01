@@ -7,6 +7,7 @@
 
 pub mod app;
 pub mod health;
+pub mod help;
 pub mod tables;
 
 #[cfg(target_arch = "wasm32")]

@@ -12,10 +12,19 @@ const DEFAULT_PAUSE: u64 = 60;
 /// source off for good.
 const LONGEST_PAUSE: u64 = 24 * 60 * 60;
 
-/// What was asked of each source lately. The caller keeps it between
-/// searches and shares it across every copy of the app, since the sources
-/// count per address. Times are seconds since 1970.
+/// At most `requests` in any `seconds`. The sources count per address, so
+/// the caller holds every copy of the app to it together
+/// ([`crate::Transport::turn`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Limit {
+    pub requests: u32,
+    pub seconds: u64,
+}
+
+/// Which sources asked us to stay away, and until when, in seconds since
+/// 1970. The caller keeps it between requests.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Paces {
     tvmaze: Pace,
     wikidata: Pace,
@@ -31,34 +40,19 @@ impl Paces {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub(crate) struct Pace {
     /// Ask nothing before this time.
     paused_until: u64,
-    /// When each recent request was sent, oldest first.
-    sent: Vec<u64>,
-}
-
-/// At most `requests` in any `seconds`.
-#[derive(Clone, Copy, Debug)]
-pub(crate) struct Limit {
-    pub requests: usize,
-    pub seconds: u64,
 }
 
 impl Pace {
-    /// Counts a request about to be sent, or says how many seconds to wait
-    /// before asking again.
-    pub fn take(&mut self, limit: Limit, now: u64) -> Result<(), u64> {
-        if now < self.paused_until {
-            return Err(self.paused_until - now);
+    /// Says how many seconds to wait before asking again, if any.
+    pub fn check(&self, now: u64) -> Result<(), u64> {
+        match self.paused_until.checked_sub(now) {
+            None | Some(0) => Ok(()),
+            Some(seconds) => Err(seconds),
         }
-        self.sent.retain(|sent| now < sent + limit.seconds);
-        if self.sent.len() >= limit.requests {
-            let oldest = self.sent.first().copied().unwrap_or(now);
-            return Err((oldest + limit.seconds).saturating_sub(now).max(1));
-        }
-        self.sent.push(now);
-        Ok(())
     }
 
     /// The source asked us to stop. Gives the seconds to stay away.
@@ -78,27 +72,13 @@ impl Pace {
 mod tests {
     use super::*;
 
-    const LIMIT: Limit = Limit {
-        requests: 2,
-        seconds: 10,
-    };
-
-    #[test]
-    fn requests_past_the_limit_wait_for_the_oldest_to_age_out() {
-        let mut pace = Pace::default();
-        assert_eq!(pace.take(LIMIT, 100), Ok(()));
-        assert_eq!(pace.take(LIMIT, 104), Ok(()));
-        assert_eq!(pace.take(LIMIT, 105), Err(5));
-        assert_eq!(pace.take(LIMIT, 110), Ok(()));
-        assert_eq!(pace.take(LIMIT, 110), Err(4));
-    }
-
     #[test]
     fn a_pause_lasts_as_long_as_the_source_asked() {
         let mut pace = Pace::default();
+        assert_eq!(pace.check(100), Ok(()));
         assert_eq!(pace.pause(Some("9"), 100), 9);
-        assert_eq!(pace.take(LIMIT, 108), Err(1));
-        assert_eq!(pace.take(LIMIT, 109), Ok(()));
+        assert_eq!(pace.check(108), Err(1));
+        assert_eq!(pace.check(109), Ok(()));
     }
 
     #[test]

@@ -2,6 +2,8 @@
 //! looks.
 
 mod account;
+mod agreement;
+mod help;
 mod invite;
 mod partner;
 mod privacy;
@@ -10,7 +12,9 @@ mod up_next;
 mod watched;
 mod watchlist;
 
-pub use account::Account;
+pub use account::{Account, Deleted};
+pub use agreement::Agreed;
+pub use help::{Help, Inbox, Support};
 pub use invite::Invite;
 pub use partner::Partner;
 pub use privacy::Privacy;

@@ -3,7 +3,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use auth_sdk_account::product::Store;
-use cued_catalog::Transport;
 use cued_core::together::{Tick, tick};
 use cued_core::{Day, EpisodeId, FilmId, ShowId, Watched, progress};
 use cued_wire::{Mark, Marked, Progress, TitleId, WatchedTitle, What};
@@ -11,7 +10,7 @@ use product_db::{Delete, Insert, Op, Select, Write};
 use serde::Deserialize;
 
 use super::titles::Facts;
-use super::{App, Fault, column};
+use super::{App, Fault, Sources, column};
 use crate::tables::WATCHED;
 
 /// The most episodes one tap marks. D1 runs at most 1,000 statements for
@@ -20,12 +19,20 @@ const MOST_AT_ONCE: usize = 900;
 
 /// A row of [`WATCHED`].
 #[derive(Deserialize)]
-struct Row {
+pub(super) struct Row {
     item: String,
-    title: TitleId,
-    on_day: Day,
+    pub title: TitleId,
+    pub on_day: Day,
     at_ms: u64,
-    went_ahead: Option<u8>,
+    pub went_ahead: Option<u8>,
+}
+
+impl Row {
+    /// `None` for a film.
+    pub fn episode(&self) -> Option<EpisodeId> {
+        let number = self.item.strip_prefix("episode-")?;
+        number.parse().ok().map(EpisodeId)
+    }
 }
 
 /// A person's records: for the rules, and by title for the pages.
@@ -66,10 +73,14 @@ fn episode_item(id: EpisodeId) -> String {
     format!("episode-{}", id.0)
 }
 
-impl<S: Store, T: Transport> App<'_, S, T> {
-    pub(super) async fn records(&self, account: &str) -> Result<Records, Fault> {
+impl<S: Store, T: Sources> App<'_, S, T> {
+    pub(super) async fn watched_rows(&self, account: &str) -> Result<Vec<Row>, Fault> {
         let mine = Select::all(&WATCHED).filter("account_id", Op::Eq, account);
-        let rows: Vec<Row> = self.store.all(&mine).await?;
+        Ok(self.store.all(&mine).await?)
+    }
+
+    pub(super) async fn records(&self, account: &str) -> Result<Records, Fault> {
+        let rows = self.watched_rows(account).await?;
         let mut records = Records::default();
         for row in rows {
             match row.title {
@@ -77,9 +88,8 @@ impl<S: Store, T: Transport> App<'_, S, T> {
                     records.watched.films.insert(film, row.on_day);
                 }
                 TitleId::Show(_) => {
-                    let number = row.item.strip_prefix("episode-");
-                    if let Some(id) = number.and_then(|number| number.parse().ok()) {
-                        records.watched.episodes.insert(EpisodeId(id), row.on_day);
+                    if let Some(id) = row.episode() {
+                        records.watched.episodes.insert(id, row.on_day);
                     }
                 }
             }
@@ -104,6 +114,7 @@ impl<S: Store, T: Transport> App<'_, S, T> {
             self.store.write(&[unmark(account, mark.what)]).await?;
             return Ok(Marked::Done);
         }
+        self.need_agreement(account).await?;
         let partner = self.partner(account).await?;
         let marked = self.together_only(account, partner.as_ref()).await?;
         let together_only = marked.contains(&mark.what.title());
@@ -121,9 +132,7 @@ impl<S: Store, T: Transport> App<'_, S, T> {
                 return Ok(answer);
             }
         };
-        if !writes.is_empty() {
-            self.store.write(&writes).await?;
-        }
+        self.save(account, writes).await?;
         Ok(Marked::Done)
     }
 

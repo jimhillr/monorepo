@@ -28,14 +28,21 @@ chrono = { version = "0.4", default-features = false }
 cued_catalog = { path = "../catalog" }
 cued_core = { path = "../core" }
 cued_wire = { path = "../wire" }
+# The help desk: feedback, help requests and the owner's inbox.
+feedback_manage = { path = "../../feedback/manage" }
+feedback_worker = { path = "../../feedback/worker" }
 product_db = { path = "../../product_db", features = ["d1"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # An invite link's secret is kept as its hash only.
 sha2 = "0.11"
+# Reads the agreement file built in.
+toml = "1"
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 auth_sdk_token_check = { path = "../../auth_sdk/token_check" }
+feedback_manage = { path = "../../feedback/manage", features = ["worker"] }
+feedback_worker = { path = "../../feedback/worker", features = ["worker"] }
 getrandom = { version = "0.4", features = ["wasm_js"] }
 worker = "0.9"
 web-sys = { version = "0.3", features = ["AbortSignal"] }

@@ -12,8 +12,8 @@ files. A copy of this folder needs:
 1. **Tasks.** The `mise.toml` files include `rust.toml`, `dioxus-web.toml`
    and `cloudflare-worker-assets.toml` from `../standards/tasks/`. Copy those
    files into the new repo (or inline their tasks).
-2. **Libraries.** The crates it uses by path: `auth_sdk`, `auth_sdk/account`,
-   `auth_sdk/token_check`, `design_system` (its Dioxus and privacy crates),
+2. **Libraries.** The crates it uses by path: `auth_sdk` with its
+   `account`, `access_ui` and `token_check`, `feedback`, `design_system` (its Dioxus and privacy crates),
    `product_db` and, at build time, `jimhillr/model`.
 3. **Workflows.** None run anything for it yet beyond the shared
    `pull-request-ci.yml`, which calls `mise run ci`.
@@ -22,16 +22,16 @@ Nothing else in this repo depends on it.
 
 ## Shared resources
 
-Nothing is deployed, so nothing is shared live yet. These are the ones the
-code is written for.
+The Worker and its database are deployed with no public address, so nobody
+uses these yet.
 
 ### Cloudflare account (`cloudflare-account`)
 
 #### Why it is shared
 
 Every project's Workers run in one Cloudflare account, so there is one deploy
-token to rotate and one set of budgets to guard. Cued will have one Worker
-and its own D1 database, whose names are taken in [resources/](resources/).
+token to rotate and one set of budgets to guard. Cued has one Worker
+and its own D1 database, whose names are in [resources/](resources/).
 
 #### Migration guide
 
@@ -47,6 +47,8 @@ and its own D1 database, whose names are taken in [resources/](resources/).
 
 People sign in with the one jimhillr account. Cued has no application or API
 in the tenant until it goes live ([to-do](../issues/mvp-go-live.md)).
+Deleting an account is one act for every app, so Cued asks the shared account
+service (`auth_sdk/account_worker`) over a service binding.
 
 #### Migration guide
 
@@ -55,6 +57,8 @@ in the tenant until it goes live ([to-do](../issues/mvp-go-live.md)).
    policies (`web/src/main.rs`, `web/public/_headers`).
 2. Rows are keyed by account ID, so either move the users with their IDs or
    rewrite `account_id` from a map of old to new.
+3. Run a copy of `auth_sdk/account_worker` with Cued in its `PRODUCTS`, and
+   bind `ACCOUNT` in `worker/wrangler.toml` to it.
 
 ### jimhillr.com zone (`jimhillr-com-zone`)
 

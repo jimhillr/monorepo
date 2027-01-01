@@ -37,6 +37,7 @@ function accessToken(name: string): string {
 /** Lets `name` through whenever the page asks someone to sign in. */
 export async function playTenant(page: Page, name: string): Promise<void> {
   const token = accessToken(name);
+  await playAccountService(page);
   const json = (route: Route, body: object) =>
     route.fulfill({
       json: body,
@@ -98,10 +99,32 @@ export async function playTenant(page: Page, name: string): Promise<void> {
   });
 }
 
-/** Opens `path` as `name`, by pressing Sign in there. */
+/**
+ * Plays the account service, which the Worker reaches over a binding that
+ * isn't there on this machine.
+ */
+async function playAccountService(page: Page): Promise<void> {
+  let state: object = { state: 'open' };
+  await page.route('**/api/account/deletion', (route) => {
+    const body = route.request().postData();
+    const action = body ? JSON.parse(body).action : null;
+    if (action === 'delete') state = { state: 'deleted', erase_at: Date.now() + 90 * 86_400_000 };
+    if (action === 'keep') state = { state: 'open' };
+    return route.fulfill({ json: state });
+  });
+}
+
+/** Agrees to what the first page asks. */
+export async function agree(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'I agree' }).click();
+  await expect(page.getByRole('heading', { name: 'Before you start' })).toBeHidden();
+}
+
+/** Opens `path` as `name`, by pressing Sign in there, for the first time. */
 export async function signIn(page: Page, name: string, path = '/'): Promise<void> {
   await playTenant(page, name);
   await page.goto(path);
   await page.getByRole('main').getByRole('button', { name: 'Sign in with jimhillr' }).click();
   await expect(page.getByRole('navigation', { name: 'Pages' })).toBeVisible();
+  await agree(page);
 }

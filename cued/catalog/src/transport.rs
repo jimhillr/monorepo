@@ -1,6 +1,8 @@
 //! What the adapters ask the caller to send, so they need no runtime of
 //! their own and build for `wasm32-unknown-unknown`.
 
+use crate::{Limit, Source};
+
 /// A GET request to a title source.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Request {
@@ -22,10 +24,18 @@ pub struct Response {
 #[error("no answer: {0}")]
 pub struct NoAnswer(pub String);
 
-/// Sends one request. Cued's Worker implements it with `fetch`; tests answer
+/// Waits for a turn and sends one request. Cued's Worker implements it with `fetch`; tests answer
 /// from the files in `tests/data/`.
 #[allow(async_fn_in_trait)]
 pub trait Transport {
+    /// Waits until one more request to `source` stays inside `limit`,
+    /// counting every request any copy of the app has sent.
+    ///
+    /// # Errors
+    ///
+    /// Too many are waiting already: how many seconds to stay away.
+    async fn turn(&self, source: Source, limit: Limit) -> Result<(), u64>;
+
     /// # Errors
     ///
     /// When the request can't be sent or no answer comes back.

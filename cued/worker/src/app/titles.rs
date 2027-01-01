@@ -5,17 +5,15 @@
 use std::collections::BTreeMap;
 
 use auth_sdk_account::product::Store;
-use cued_catalog::{FilmFacts, ShowFacts, Source, Transport};
+use cued_catalog::{FilmFacts, ShowFacts, Source};
 use cued_core::{Day, Film, FilmId, FilmSeries, SeriesId, Show, ShowId};
 use cued_wire::{Card, TitleId};
 use product_db::{Insert, MAX_ANY_OF, Select, Table, Write};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
-use super::{App, Fault, column};
+use super::{App, DAY_MS, Fault, Sources, column};
 use crate::tables::{FILM_SERIES, FILMS, SHOWS};
-
-const DAY_MS: u64 = 24 * 60 * 60 * 1000;
 
 /// The facts kept in a row of [`SHOWS`].
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -94,7 +92,7 @@ fn film_lasts(film: &Film, today: Day) -> u64 {
 /// A series gets a new film now and then, whatever the others' dates.
 const SERIES_LASTS: u64 = 7 * DAY_MS;
 
-impl<S: Store, T: Transport> App<'_, S, T> {
+impl<S: Store, T: Sources> App<'_, S, T> {
     /// The rows of `table` with these IDs, in lots D1 can take.
     async fn stored<F: DeserializeOwned>(
         &self,
@@ -200,7 +198,7 @@ impl<S: Store, T: Transport> App<'_, S, T> {
 
     /// Reads the show from its source and keeps it.
     pub(super) async fn read_show(&self, id: ShowId) -> Result<StoredShow, Fault> {
-        let answer = self.sources().show(id, self.now()).await;
+        let answer = self.sources().await?.show(id, self.now()).await;
         let ShowFacts {
             show, year, ended, ..
         } = answer.map_err(|why| Fault::Source(Source::Tvmaze, why))?;
@@ -222,7 +220,7 @@ impl<S: Store, T: Transport> App<'_, S, T> {
     /// together: a film kept without its series would never suggest the
     /// rest of it.
     pub(super) async fn read_film(&self, id: FilmId) -> Result<StoredFilm, Fault> {
-        let answer = self.sources().film(id, self.now()).await;
+        let answer = self.sources().await?.film(id, self.now()).await;
         let FilmFacts { film, series } =
             answer.map_err(|why| Fault::Source(Source::Wikidata, why))?;
         let film = StoredFilm { film, series };
@@ -245,7 +243,7 @@ impl<S: Store, T: Transport> App<'_, S, T> {
         if ids.is_empty() {
             return Ok(Vec::new());
         }
-        let answer = self.sources().film_series(ids, self.now()).await;
+        let answer = self.sources().await?.film_series(ids, self.now()).await;
         let series = answer.map_err(|why| Fault::Source(Source::Wikidata, why))?;
         series
             .iter()

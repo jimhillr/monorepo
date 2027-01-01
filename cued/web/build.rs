@@ -17,5 +17,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "cargo::rustc-env=CUED_AUDIENCE={}/api",
         product.site_origin()
     );
+    // The Help page's guide (src/pages/help.rs).
+    feedback_help::build::embed("../docs/user");
     Ok(())
 }

@@ -410,26 +410,12 @@ fn a_limit_answer_stops_every_request_for_as_long_as_it_asks() -> Checked {
 }
 
 #[test]
-fn the_catalog_stays_inside_each_source_s_limit() {
-    let busy = catalog(Recorded::default());
-    let searches = (0..30).map(|_| block_on(busy.search("casino royale", NOW)));
-    let waits: Vec<Vec<Source>> = searches
-        .map(|searched| {
-            searched
-                .unanswered
-                .into_iter()
-                .map(|(source, _)| source)
-                .collect()
-        })
-        .collect();
-    assert!(waits[..10].iter().all(Vec::is_empty));
-    assert!(
-        waits[10..20]
-            .iter()
-            .all(|waiting| waiting == &[Source::Wikidata])
-    );
-    assert!(waits[20..].iter().all(|waiting| waiting.len() == 2));
-    assert_eq!(recorded::sent(&busy).len(), 30);
+fn a_source_with_no_turn_left_is_not_asked_and_the_other_still_is() {
+    let busy = catalog(Recorded::full(Source::Wikidata));
+    let searched = block_on(busy.search("casino royale", NOW));
+    let wait = Unanswered::Wait { seconds: 60 };
+    assert_eq!(searched.unanswered, [(Source::Wikidata, wait)]);
+    assert_eq!(recorded::sent(&busy).len(), 1);
 }
 
 #[test]

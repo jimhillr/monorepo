@@ -56,7 +56,8 @@ mod route {
 
     use crate::frame::{Frame, Personal};
     use crate::pages::{
-        Account, Invite, NotFound, Partner, Privacy, Title, UpNext, Watched, Watchlist,
+        Account, Help, Inbox, Invite, NotFound, Partner, Privacy, Support, Title, UpNext, Watched,
+        Watchlist,
     };
 
     #[derive(Clone, Routable, Debug, PartialEq)]
@@ -78,7 +79,13 @@ mod route {
                 Account {},
                 #[route("/titles/:id")]
                 Title { id: TitleId },
+                #[route("/inbox")]
+                Inbox {},
             #[end_layout]
+            #[route("/help#:section")]
+            Help { section: String },
+            #[route("/support/:id#:secret")]
+            Support { id: String, secret: String },
             #[route("/privacy")]
             Privacy {},
             #[route("/:..path")]
@@ -135,6 +142,13 @@ mod tests {
                 "/invite?x=1#0af3",
                 Some(Route::Invite {
                     link: "0af3".into(),
+                }),
+            ),
+            (
+                "/support/ab12#cd34",
+                Some(Route::Support {
+                    id: "ab12".into(),
+                    secret: "cd34".into(),
                 }),
             ),
             ("/", None),

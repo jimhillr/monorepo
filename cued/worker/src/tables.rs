@@ -122,8 +122,21 @@ pub static DAILY_USES: Table = Table {
     indexes: &[],
 };
 
+/// Which version of the agreement a person agreed to, and when.
+pub static PEOPLE: Table = Table {
+    name: "people",
+    columns: &[
+        Column::owner("account_id", Kind::Text),
+        Column::new("agreed_version", Kind::Integer),
+        Column::new("agreed_at_ms", Kind::Integer),
+    ],
+    key: &["account_id"],
+    indexes: &[],
+};
+
 /// Every table about a person.
-pub static OWNED: [&Table; 7] = [
+pub static OWNED: [&Table; 8] = [
+    &PEOPLE,
     &LIST_ITEMS,
     &WATCHED,
     &PARTNERS,
@@ -197,7 +210,21 @@ pub static SEARCHES: Table = Table {
     }],
 };
 
-/// One row: what was asked of each source lately (`cued_catalog::Paces`).
+/// The queue for each title source (`app::queue`): when each request may be
+/// sent, and never whose it was.
+pub static TURNS: Table = Table {
+    name: "turns",
+    columns: &[
+        Column::new("source", Kind::Text),
+        Column::new("n", Kind::Integer),
+        Column::new("at_ms", Kind::Integer),
+    ],
+    key: &["source", "n"],
+    indexes: &[],
+};
+
+/// One row: until when a source asked to be left alone
+/// (`cued_catalog::Paces`).
 pub static PACES: Table = Table {
     name: "paces",
     columns: &[
@@ -209,7 +236,8 @@ pub static PACES: Table = Table {
 };
 
 /// Every table, in the order the migration makes them.
-pub static ALL: [&Table; 12] = [
+pub static ALL: [&Table; 14] = [
+    &PEOPLE,
     &LIST_ITEMS,
     &WATCHED,
     &PARTNERS,
@@ -221,6 +249,7 @@ pub static ALL: [&Table; 12] = [
     &FILMS,
     &FILM_SERIES,
     &SEARCHES,
+    &TURNS,
     &PACES,
 ];
 

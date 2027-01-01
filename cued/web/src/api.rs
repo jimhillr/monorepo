@@ -42,6 +42,11 @@ pub fn origin() -> String {
     String::new()
 }
 
+fn address(path: &str) -> Result<reqwest::Url, Failed> {
+    let url = format!("{}{path}", origin());
+    reqwest::Url::parse(&url).map_err(|_| Failed::Said(NO_ANSWER.into()))
+}
+
 /// Calls for the person signed in now.
 #[derive(Clone, Copy, PartialEq)]
 pub struct Api {
@@ -64,6 +69,13 @@ impl Api {
 
     pub async fn get<T: DeserializeOwned>(self, path: &str) -> Result<T, Failed> {
         self.send(reqwest::Method::GET, path, None).await
+    }
+
+    /// The answer as it came, to save as a file.
+    pub async fn text(self, path: &str) -> Result<String, Failed> {
+        let (status, body) = self.ask(reqwest::Method::GET, address(path)?, None).await?;
+        read::<serde::de::IgnoredAny>(status, &body)?;
+        Ok(body)
     }
 
     /// `GET` with `q`, which the client writes into the address.
@@ -109,21 +121,19 @@ impl Api {
         path: &str,
         body: Option<String>,
     ) -> Result<T, Failed> {
-        let url = format!("{}{path}", origin());
-        let url = reqwest::Url::parse(&url).map_err(|_| Failed::Said(NO_ANSWER.into()))?;
-        self.fetch(method, url, body).await
+        self.fetch(method, address(path)?, body).await
     }
 
     #[expect(
         clippy::disallowed_types,
         reason = "calls Cued's own Worker, on the page's own address"
     )]
-    async fn fetch<T: DeserializeOwned>(
+    async fn ask(
         self,
         method: reqwest::Method,
         url: reqwest::Url,
         body: Option<String>,
-    ) -> Result<T, Failed> {
+    ) -> Result<(u16, String), Failed> {
         let mut request = reqwest::Client::new()
             .request(method, url)
             .bearer_auth(self.token()?)
@@ -136,7 +146,17 @@ impl Api {
         let no_answer = |_| Failed::Said(NO_ANSWER.into());
         let response = request.send().await.map_err(no_answer)?;
         let status = response.status().as_u16();
-        read(status, &response.text().await.map_err(no_answer)?)
+        Ok((status, response.text().await.map_err(no_answer)?))
+    }
+
+    async fn fetch<T: DeserializeOwned>(
+        self,
+        method: reqwest::Method,
+        url: reqwest::Url,
+        body: Option<String>,
+    ) -> Result<T, Failed> {
+        let (status, body) = self.ask(method, url, body).await?;
+        read(status, &body)
     }
 }
 

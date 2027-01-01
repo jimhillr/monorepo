@@ -51,7 +51,13 @@ fn anyone_signed_in_has_their_own_cued_and_nobody_else_gets_in() -> Result<()> {
     let list = |token: &str| cued.ask("GET", "/api/watchlist", Some(token), "");
     assert_eq!(list(&ada), (200, "[]".into()));
 
+    // Nothing new is kept before they agree.
     let add = r#"{"id":"show-2913"}"#;
+    assert_eq!(cued.ask("POST", "/api/watchlist", Some(&ada), add).0, 409);
+    for who in [&ada, &bob] {
+        let agreed = cued.ask("POST", "/api/agreement", Some(who), r#"{"version":1}"#);
+        assert_eq!(agreed.0, 200, "{agreed:?}\n{}", cued.0.log());
+    }
     let added = cued.ask("POST", "/api/watchlist", Some(&ada), add);
     assert_eq!(added.0, 200, "{added:?}\n{}", cued.0.log());
     let (status, hers) = list(&ada);
@@ -66,9 +72,14 @@ fn anyone_signed_in_has_their_own_cued_and_nobody_else_gets_in() -> Result<()> {
     let (_, found) = cued.ask("GET", "/api/search?q=casino%20royale", Some(&ada), "");
     assert!(found.contains("film-2430466"), "{found}");
 
+    let (_, download) = cued.ask("GET", "/api/export", Some(&ada), "");
+    assert!(download.contains("Black Sails"), "{download}");
+
     two_people_pair_once(&cued, &ada, &bob);
+    help_and_deletion_stay_shut(&cued, &ada);
     nobody_else_gets_in(&cued, &ada)?;
     health_and_files(&cued);
+    a_burst_is_slowed(&cued)?;
 
     // The hourly refresh runs, with nothing due yet.
     let (status, _) = cued.ask(
@@ -111,6 +122,38 @@ fn two_people_pair_once(cued: &Cued, ada: &str, bob: &str) {
     assert!(hers.contains("Black Sails"), "{hers}");
     assert_eq!(ask(bob, "DELETE", "/api/partner", "").0, 200);
     assert_eq!(ask(bob, "GET", "/api/partner/lists", "").0, 409);
+}
+
+/// Here there is no account service and no owner, so nobody reads the
+/// inbox, and a forged word that an account changed does nothing.
+fn help_and_deletion_stay_shut(cued: &Cued, ada: &str) {
+    let forged = r#"{"sub":"auth0|ada"}"#;
+    let path = "/api/account/deletion/changed";
+    assert_eq!(cued.ask("POST", path, Some(ada), forged).0, 404);
+    assert_eq!(cued.ask("GET", "/api/watchlist", Some(ada), "").0, 200);
+
+    let feedback =
+        r#"{"product":"cued","build":"test","page":"/help","topic":"sharing","note":"Nice"}"#;
+    let (status, body) = cued.ask("POST", "/api/feedback", None, feedback);
+    assert_eq!(status, 202, "{body}\n{}", cued.0.log());
+    for path in ["/api/manage/feedback", "/api/manage/support"] {
+        assert_eq!(cued.ask("GET", path, None, "").0, 401, "{path}");
+        assert_eq!(cued.ask("GET", path, Some(ada), "").0, 403, "{path}");
+    }
+}
+
+/// One account past its limit is told to wait, and nobody else is.
+fn a_burst_is_slowed(cued: &Cued) -> Result<()> {
+    let (eve, bob) = (cued.token("eve", AUDIENCE)?, cued.token("bob", AUDIENCE)?);
+    let search = |who: &str| {
+        let path = "/api/search?q=casino%20royale";
+        cued.ask("GET", path, Some(who), "").0
+    };
+    let burst: Vec<u16> = (0..45).map(|_| search(&eve)).collect();
+    assert!(burst.contains(&429), "{burst:?}");
+    assert_eq!(burst[0], 200);
+    assert_eq!(search(&bob), 200);
+    Ok(())
 }
 
 fn nobody_else_gets_in(cued: &Cued, ada: &str) -> Result<()> {

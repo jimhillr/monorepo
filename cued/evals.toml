@@ -206,7 +206,7 @@ requirement = "CUED-015"
 stages = ["ci"]
 kind = "cargo"
 filter = "cued_015_"
-description = "Signed out, the first screen says what Cued is and offers Sign in, and links to no page of a person's own."
+description = "Signed out, the first screen says what Cued is and offers Sign in, and links to no page of a person's own. After it, nothing new is kept or shared until they agree to the current terms."
 
 [[eval]]
 id = "first-screen-in-a-browser"
@@ -245,6 +245,22 @@ body_contains = "TVmaze"
 description = "The part a signed-out visitor can see: the privacy page names the title sources and what they are sent."
 
 # CUED-017: You can take your data out or delete it
+
+[[eval]]
+id = "export-delete-and-undo"
+requirement = "CUED-017"
+stages = ["ci"]
+kind = "cargo"
+filter = "cued_017_"
+description = "The download has everything kept, by name, without agreeing first; deleting ends sharing at once and hides the rest, undoing brings back all but the partner, and erasing leaves no row."
+
+[[eval]]
+id = "own-data-in-a-browser"
+requirement = "CUED-017"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:own-data-in-a-browser"
+description = "In a browser with the real Worker: agree, save the download as a file, delete with one tap and one confirm, and keep the account. The account service is a stand-in there."
 
 [[eval]]
 id = "live-privacy-page-says-how-to-delete"

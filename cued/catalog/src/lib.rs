@@ -19,7 +19,7 @@ use std::cell::RefCell;
 use cued_core::{Day, FilmId, FilmSeries, SeriesId, ShowId};
 use serde::{Deserialize, Serialize};
 
-pub use pace::Paces;
+pub use pace::{Limit, Paces};
 pub use source::{Credited, Source, SourceId};
 pub use transport::{NoAnswer, Request, Response, Transport};
 pub use tvmaze::ShowFacts;
@@ -100,7 +100,7 @@ impl<T: Transport> Catalog<T> {
         }
     }
 
-    /// What was asked so far, for the caller to keep.
+    /// Who asked us to stay away, for the caller to keep.
     pub fn paces(&self) -> Paces {
         self.paces.borrow().clone()
     }
@@ -194,8 +194,13 @@ impl<T: Transport> Catalog<T> {
             Source::Tvmaze => tvmaze::LIMIT,
             Source::Wikidata => wikidata::LIMIT,
         };
-        let taken = self.paces.borrow_mut().of(source).take(limit, now);
-        taken.map_err(|seconds| Unanswered::Wait { seconds })?;
+        let wait = |seconds| Unanswered::Wait { seconds };
+        self.paces
+            .borrow_mut()
+            .of(source)
+            .check(now)
+            .map_err(wait)?;
+        self.transport.turn(source, limit).await.map_err(wait)?;
         let headers = vec![
             ("user-agent", self.client.clone()),
             ("accept", "application/json".into()),

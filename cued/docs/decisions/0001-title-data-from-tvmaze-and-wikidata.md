@@ -106,7 +106,10 @@ their terms, so these come from web search excerpts of the pages linked,
   there, so the catalog searches inside the query service, in one request.
 
 The catalog asks TVmaze at most 20 times in 10 seconds and Wikidata at most
-10 times a minute. When either says stop, it asks that one nothing for as
+10 times a minute. Every request waits its turn in one queue kept in Cued's
+database (`worker/src/app/queue.rs`), so this holds however many people search
+at once; someone who would wait over 10 seconds is told which source is busy.
+When either says stop, it asks that one nothing for as
 long as it says, and the search tells the person which source didn't answer.
 It names itself to both, and the Worker will give Cued's own address as the
 contact.
@@ -134,7 +137,7 @@ Scale is people using Cued.
 | --- | --- | --- | --- | --- |
 | Now | 2 | $0 | None near | About 2 sessions to build both adapters |
 | 5x | 10 | $0 | None near | None |
-| 100x | 200 | $0 | Our own cap of 10 Wikidata requests a minute, then TVmaze's 20 calls per 10 seconds per IP, during a burst of new searches; served from our copy otherwise | One PR for a search queue |
+| 100x | 200 | $0 | Our own cap of 10 Wikidata requests a minute, then TVmaze's 20 calls per 10 seconds per IP, during a burst of new searches, when some people are asked to try again; served from our copy otherwise | None: the search queue is built |
 
 TVmaze's paid tiers are $250 and $500 a month (its plans page) and are
 not needed while searches are cached.

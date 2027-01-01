@@ -1,12 +1,12 @@
 //! Searching the title sources by name.
 
 use auth_sdk_account::product::Store;
-use cued_catalog::{Found, Kind, Searched, Source, Transport, clean_words};
+use cued_catalog::{Found, Kind, Searched, Source, clean_words};
 use cued_wire::{Card, FoundTitle, Search, Standing, TitleId};
 use product_db::{Insert, Op, Select};
 use serde::Deserialize;
 
-use super::{App, Fault, column};
+use super::{App, Fault, Sources, column};
 use crate::tables::SEARCHES;
 
 /// How long an answer is used again for the same words.
@@ -17,7 +17,7 @@ struct Row {
     found: String,
 }
 
-impl<S: Store, T: Transport> App<'_, S, T> {
+impl<S: Store, T: Sources> App<'_, S, T> {
     /// `GET /api/search?q=`.
     pub(super) async fn search(&self, account: &str, typed: &str) -> Result<Search, Fault> {
         let Some(words) = clean_words(typed) else {
@@ -71,7 +71,7 @@ impl<S: Store, T: Transport> App<'_, S, T> {
 
     /// Asks the sources, and keeps the answer when both gave one.
     async fn ask(&self, words: &str) -> Result<Searched, Fault> {
-        let searched = self.sources().search(words, self.now()).await;
+        let searched = self.sources().await?.search(words, self.now()).await;
         if let (true, Ok(found)) = (
             searched.unanswered.is_empty(),
             serde_json::to_string(&searched.found),

@@ -1,6 +1,6 @@
 # Cued's Cloudflare Worker (README.md). Free plan features only: no
 # usage_model, no [limits], no logpush (standards/docs/free-tiers.md, FT-005).
-# Not deployed yet: ../issues/mvp-go-live.md.
+# Deployed with no public address yet: ../issues/mvp-go-live.md.
 
 name = "jhr-sv-p1-tf0wmm6e"
 main = "build/worker/shim.mjs"
@@ -39,6 +39,43 @@ binding = "DB"
 database_name = "jhr-db-p1-6bjyerth"
 database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "migrations"
+
+# The account service: it checks who may delete their account, asks Cued to
+# close or erase it (src/app/closing.rs), and says whose account the owner's
+# email is (src/glue.rs).
+[[services]]
+binding = "ACCOUNT"
+service = "jhr-sv-p1-aa57ecnj"
+
+# Rate limits, free on every plan. Periods must be 10 or 60 seconds, counts
+# are per Cloudflare location, and namespaces are shared by the account
+# (others hold 1001 to 1014). One signed-in account, on everything:
+[[ratelimits]]
+name = "API_LIMITER"
+namespace_id = "1015"
+
+  [ratelimits.simple]
+  limit = 120
+  period = 60
+
+# One signed-in account's searches, which ask the title sources:
+[[ratelimits]]
+name = "SEARCH_LIMITER"
+namespace_id = "1016"
+
+  [ratelimits.simple]
+  limit = 20
+  period = 60
+
+# One address on Send feedback and Ask for help, which need no sign-in
+# (src/help.rs). The address is never stored.
+[[ratelimits]]
+name = "FEEDBACK_LIMITER"
+namespace_id = "1017"
+
+  [ratelimits.simple]
+  limit = 5
+  period = 60
 
 # Workers Logs, inside the free plan's daily log allowance. The Worker logs
 # why it refused a request, never the token, the account or what was typed.

@@ -1,7 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
-import { playTenant, signIn } from './sign-in';
+import { readFileSync } from 'fs';
+
+import { agree, playTenant, signIn } from './sign-in';
 
 /** An account of its own for each test and device, so no test sees another's lists. */
 const account = (name: string) => `${name}-${test.info().project.name}-${test.info().retry}`;
@@ -149,6 +151,7 @@ test('two people pair by a link, share, suggest and keep a title for together', 
   await bob.goto(link);
   await expect(bob.getByText('Someone invited you to share watchlists.')).toBeVisible();
   await bob.getByRole('main').getByRole('button', { name: 'Sign in with jimhillr' }).click();
+  await agree(bob);
   await expect(bob.getByText('everything you marked as watched')).toBeVisible();
   await accessible(bob);
   await bob.getByRole('button', { name: 'Accept and share' }).click();
@@ -208,6 +211,68 @@ test('two people pair by a link, share, suggest and keep a title for together', 
   await expect(bob.getByRole('link', { name: 'One Piece' })).toBeVisible();
   await context.close();
   expect(wrong).toEqual([]);
+});
+
+test('what they agree to comes first, and the data is theirs to take and delete', { tag: '@eval:own-data-in-a-browser' }, async ({ page }) => {
+  const wrong = await watch(page);
+  await playTenant(page, account('dee'));
+  await page.goto('/');
+  await page.getByRole('main').getByRole('button', { name: 'Sign in with jimhillr' }).click();
+  await expect(page.getByRole('heading', { name: 'Before you start' })).toBeVisible();
+  await accessible(page);
+  // Account opens all the same.
+  await go(page, 'Account');
+  await expect(page.getByRole('heading', { name: 'Account', level: 1 })).toBeVisible();
+  await go(page, 'Watchlist');
+  await agree(page);
+  await page.getByLabel('Add a movie or show').fill('casino royale');
+  await page.getByRole('button', { name: 'Search' }).click();
+  await page.getByRole('button', { name: 'Add Casino Royale (Movie, 2006) to your watchlist' }).click();
+  await expect(page.getByText('On your watchlist: Casino Royale.')).toBeVisible();
+
+  await go(page, 'Account');
+  const saving = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download my data' }).click();
+  const file = await saving;
+  expect(file.suggestedFilename()).toBe('cued-data.json');
+  const data = JSON.parse(readFileSync(await file.path(), 'utf8'));
+  expect(data.watchlist[0].title).toBe('Casino Royale');
+  await expect(page.getByText('Downloaded as cued-data.json.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Delete my account' }).click();
+  await expect(page.getByText('that ends now for both of you')).toBeVisible();
+  await accessible(page);
+  await page.getByRole('button', { name: 'Delete my account' }).click();
+  await expect(page.getByRole('heading', { name: 'This account is deleted' })).toBeVisible();
+  await accessible(page);
+  await page.getByRole('button', { name: 'Keep my account' }).click();
+  await go(page, 'Watchlist');
+  await expect(page.getByRole('link', { name: 'Casino Royale' })).toBeVisible();
+  expect(wrong).toEqual([]);
+});
+
+test('help needs no sign-in, and sends only on Send', async ({ page }) => {
+  const wrong = await watch(page);
+  await page.goto('/help#how-up-next-works');
+  await expect(page.getByRole('heading', { name: 'How Up next works' })).toBeInViewport();
+  await accessible(page);
+  await page.getByRole('button', { name: 'Send feedback' }).click();
+  await accessible(page);
+  await page.getByRole('radio', { name: 'Sharing with a partner' }).check();
+  await page.getByRole('button', { name: /^Send/ }).click();
+  await expect(page.getByText(/thank you/i)).toBeVisible();
+  await page.goto('/help');
+  await page.getByRole('button', { name: 'Ask for help' }).click();
+  await accessible(page);
+  await page.goto('/support/00112233445566778899aabbccddeeff#00112233445566778899aabbccddeeff');
+  await expect(page.getByRole('heading', { name: 'Your question' })).toBeVisible();
+  expect(wrong).toEqual([]);
+});
+
+test('the inbox is only for the owner', async ({ page }) => {
+  await signIn(page, account('eli'), '/inbox');
+  await expect(page.getByRole('heading', { name: 'Inbox', level: 1 })).toBeVisible();
+  await expect(page.getByRole('main')).toContainText('Only the people who answer support can see this.');
 });
 
 test('the other pages work, and nothing is wider than the screen', async ({ page }) => {

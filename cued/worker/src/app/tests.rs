@@ -2,6 +2,7 @@
 //! recorded answers. A test whose name starts with a requirement checks it.
 #![allow(clippy::unwrap_used)]
 
+mod rights;
 mod sharing;
 mod world;
 

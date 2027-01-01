@@ -18,6 +18,8 @@ pedantic = { level = "warn", priority = -1 }
 unsafe_code = "forbid"
 
 [dependencies]
+# Delete my account, and what a deleted account sees.
+auth_sdk_access_ui = { path = "../../auth_sdk/access_ui", features = ["ui"] }
 chrono = { version = "0.4", default-features = false, features = ["clock", "wasmbind"] }
 cued_core = { path = "../core" }
 cued_wire = { path = "../wire" }
@@ -25,6 +27,11 @@ design_system_dioxus = { path = "../../design_system/dioxus", features = ["stati
 # Builds the /privacy page from ../docs/privacy.toml.
 design_system_privacy = { path = "../../design_system/privacy" }
 dioxus = { version = "0.7.10", features = ["web", "router"] }
+# The Help page: the user guide, asking for help and sending feedback, and
+# the owner's inbox.
+feedback_dioxus = { path = "../../feedback/dioxus" }
+feedback_help = { path = "../../feedback/help" }
+feedback_manage = { path = "../../feedback/manage", features = ["ui"] }
 # The browser's own fetch.
 reqwest = { version = "0.13", default-features = false }
 serde = "1"
@@ -33,11 +40,14 @@ serde_json = "1"
 # Sign-in only runs in a browser.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 auth_sdk = { path = "../../auth_sdk" }
-# Copies an invite link.
+# Saves the export as a file, and copies an invite link.
+js-sys = "0.3"
+wasm-bindgen = "0.2"
 wasm-bindgen-futures = "0.4"
-web-sys = { version = "0.3", features = ["Clipboard", "Navigator", "Window"] }
+web-sys = { version = "0.3", features = ["Blob", "BlobPropertyBag", "Clipboard", "Document", "Element", "HtmlAnchorElement", "Navigator", "Url", "Window"] }
 
 [build-dependencies]
+feedback_help = { path = "../../feedback/help", features = ["build"] }
 jimhillr_model = { path = "../../jimhillr/model" }
 
 [dev-dependencies]

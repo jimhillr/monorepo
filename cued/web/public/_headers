@@ -10,3 +10,7 @@
   X-Frame-Options: DENY
   Permissions-Policy: camera=(), geolocation=(), microphone=(), payment=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
+# Someone's private link to a question they asked.
+/support/*
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, nofollow

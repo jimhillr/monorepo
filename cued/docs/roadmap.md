@@ -1,7 +1,8 @@
 # Cued roadmap
 
-The rules, the title catalog and one person's own list (search, ticks,
-Watched and Up next) are built, on a local build. Nothing is live yet. Jim
+Everything in the first release is built, on a local build: your own list and
+Up next, sharing with a partner, download and delete. What is left is putting
+it live. Jim
 answered the interview on 2026-12-30, and the first release is planned in
 [the MVP plan](plans/2026-12-mvp.md). The work is tracked as issue files in [`../issues/`](../issues/README.md).
 

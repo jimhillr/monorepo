@@ -1,6 +1,6 @@
 # cued: threat model. Format and rules: standards/docs/security.md
 reviewed = "2026-12-31"
-summary = "A Worker with its own database, and the app it serves, on a local build only: nothing is deployed and nobody's data is kept yet. What a person watches is personal. Each request is for one account, the one its token names, and reads one other: the partner that account shares with now. Redo this before go-live."
+summary = "A Worker with its own database, and the app it serves. It is deployed with no public address, so nobody can reach it and nobody's data is kept yet. What a person watches is personal. Each request is for one account, the one its token names, and reads one other: the partner that account shares with now. Redo this before go-live."
 
 [[surface]]
 name = "docs"
@@ -28,7 +28,7 @@ name = "api"
 kind = "api"
 access = "auth0"
 data = "personal"
-notes = "cued/worker: /api/*, for anyone with a jimhillr account. Not deployed. Keeps, by account ID and never an email: the titles on a watchlist with when each was added, and each film or episode watched with the day; who their partner is, an open invite link as a hash, and the suggestions and together-only marks between the two. Beside them, public facts about titles and a day of searches by their words alone."
+notes = "cued/worker: /api/*, for anyone with a jimhillr account, 120 requests a minute each, 20 of them searches (API_LIMITER, SEARCH_LIMITER). Keeps, by account ID and never an email: the titles on a watchlist with when each was added, and each film or episode watched with the day; who their partner is, an open invite link as a hash, and the suggestions and together-only marks between the two; which agreement they agreed to and when; and four counts of what they did on their last day (src/app/limits.rs). Beside them, public facts about titles, a day of searches by their words alone, and when each source was last asked. Nothing new is kept or shared before the person agrees to the newest docs/privacy/agreement.toml; seeing, downloading, removing and deleting never wait for that."
 [[surface.endpoint]]
 path = "/api/watchlist"
 methods = ["GET", "POST"]
@@ -58,12 +58,39 @@ path = "/api/up-next"
 methods = ["GET"]
 notes = "What is left of what the account started, from its own records only (CUED-T3)."
 
+[[surface.endpoint]]
+path = "/api/agreement"
+methods = ["GET", "POST"]
+notes = "What people agree to, and agreeing to the version they were shown."
+[[surface.endpoint]]
+path = "/api/export"
+methods = ["GET"]
+notes = "Everything kept about the account, with titles by name and nobody else's ID (CUED-T13)."
+[[surface.endpoint]]
+path = "/api/account/deletion"
+methods = ["GET", "POST"]
+notes = "Passed as it is to the shared account service, which checks the token itself (auth_sdk decision 0008). /api/account/deletion/changed answers only to that service, and asks it back what to do (CUED-T12)."
+[[surface.endpoint]]
+path = "/api/feedback"
+methods = ["POST"]
+access = "public"
+notes = "Send feedback, with no sign-in: only from Cued's own page, 5 a minute per address (FEEDBACK_LIMITER, the address is never stored), at most 500 characters, with emails and phone numbers replaced (feedback_worker). Deleted after 2 years."
+[[surface.endpoint]]
+path = "/api/support"
+methods = ["POST"]
+access = "public"
+notes = "Ask for help, with /api/support/read and /api/support/reply for the private link: the same door and limit as feedback. Only the SHA-256 of the link's secret is kept, and a wrong link answers as none. Deleted 12 months after it is closed."
+[[surface.endpoint]]
+path = "/api/manage/support"
+methods = ["GET", "POST"]
+notes = "The inbox, with /api/manage/feedback: only for the account the account service names for the owner's email, the AUTHZ_BOOTSTRAP_ADMIN secret (CUED-T14)."
+
 [[surface]]
 name = "app"
 kind = "worker"
 access = "public"
 data = "public"
-notes = "cued/web, served by the Worker from its own address. Signed out it shows only what Cued is and the privacy page. Signed in, it shows what the api surface answers; the access token stays in memory."
+notes = "cued/web, served by the Worker from its own address. Signed out it shows only what Cued is, the privacy and help pages, and a private help link to whoever has it (/support/*, never cached or indexed; its secret is after the #). Signed in, it shows what the api surface answers; the access token stays in memory."
 headers = "cued/web/public/_headers"
 [[surface.endpoint]]
 path = "/*"
@@ -131,7 +158,7 @@ surface = "catalog"
 id = "CUED-T6"
 stride = "denial-of-service"
 what = "A burst of searches gets Cued banned by a source, and nobody can look up a title."
-mitigation = "The catalog counts its own requests against each source's limit and stops when told to (pace.rs). The Worker keeps the count in one row of its database (paces), answers the same words from its own copy for a day, and waits 15 seconds at most. Two requests at the same moment can miss each other's count, which is why the counts allow well under each limit. Limits per person come with issues/mvp-limits-and-agreement.md."
+mitigation = "Every request to a source takes a turn from one queue in Cued's database (src/app/queue.rs), whose key keeps two requests from taking the same one, whichever copy of the Worker they reached. A turn waits up to 10 seconds, and after that the person is told which source is busy. A test sends 60 searches at once and checks that no stretch of time passes a limit. The same words are answered from Cued's own copy for a day, a source that says stop is left alone as long as it says, and one person can search 20 times a minute and look up 300 times a day."
 surface = "catalog"
 
 [[threat]]
@@ -152,7 +179,7 @@ surface = "api"
 id = "CUED-T9"
 stride = "denial-of-service"
 what = "One person marks or opens so much that nobody can save anything until midnight UTC."
-mitigation = "product_db refuses writes past Cued's 10,000 rows a day, so it can't spend other products' share, and says to come back tomorrow; reading still works. One tap marks at most 900 episodes. A share per person comes with issues/mvp-limits-and-agreement.md, before go-live."
+mitigation = "One person can save at most 3,000 rows a day, about three very long shows, of the 10,000 Cued may write (src/app/limits.rs, tested); past that they are told to come back tomorrow, and removing, seeing and deleting still work. Four people who each do that on one day do use it up, and then nobody saves anything until midnight UTC, while reading works: accepted for the preview, and issues/mvp-go-live.md says to watch it. product_db keeps Cued from spending other products' share."
 surface = "api"
 
 [[threat]]
@@ -169,3 +196,24 @@ stride = "information-disclosure"
 what = "Someone pressures another into sharing, or keeps watching what they watch after they fall out."
 mitigation = "Both pages say what the other will see before anyone can share. Either ends it alone, at once, and Cued sends the other nothing about it. Everything between the two is deleted."
 surface = "app"
+
+[[threat]]
+id = "CUED-T12"
+stride = "tampering"
+what = "Someone deletes, erases or brings back another person's account or lists."
+mitigation = "The Worker vouches for nobody: the account service checks the token itself, and a sign-in from the last hour before it deletes or erases. Its word that an account changed is taken only under its internal host name, says only whose, and what to do is asked back over Cued's own binding, so a forged call does nothing (the end-to-end test sends one). Deleting hides everything for 90 days first."
+surface = "api"
+
+[[threat]]
+id = "CUED-T13"
+stride = "information-disclosure"
+what = "A download, or an account brought back, tells someone what they may no longer see."
+mitigation = "The export has the person's own rows and what is between the two while they share, never the partner's lists or either account's ID (tested). Closing an account ends sharing for both before it hides the rest, and undoing never brings it back (src/app/closing.rs, tests in src/app/tests/rights.rs)."
+surface = "api"
+
+[[threat]]
+id = "CUED-T14"
+stride = "elevation-of-privilege"
+what = "Someone who isn't the owner reads what people asked for help with."
+mitigation = "The inbox opens only for the account whose confirmed email is the owner's, asked of the account service on each request; no secret, no answer or any error means no. Nothing in it says who asked. Whoever controls the owner's mailbox could get in, as with every app here (AUTH-T22)."
+surface = "api"

@@ -1,9 +1,11 @@
 //! What is around every page, and the page for people who aren't signed in.
 
+use auth_sdk_access_ui::ui::AccountGate;
 use design_system_dioxus::{AccountButton, FooterLink, SIGN_IN_LABEL, SiteFooter};
 use dioxus::prelude::*;
 
 use crate::Route;
+use crate::pages::{Agreed, Deleted};
 use crate::parts::Waiting;
 use crate::session::{CameFrom, Session, use_sign};
 use crate::sharing::{self, use_ours};
@@ -68,15 +70,22 @@ pub fn Frame() -> Element {
         main { id: "cued-main", class: "cued-main-page", tabindex: "-1", Outlet::<Route> {} }
         SiteFooter {
             app: APP,
-            links: vec![FooterLink::about(), FooterLink::privacy("/privacy")],
+            links: vec![
+                FooterLink::help("/help"),
+                FooterLink::about(),
+                FooterLink::privacy("/privacy"),
+            ],
         }
     }
 }
 
-/// The pages about one person: signed out, they all say what Cued is.
+/// The pages about one person: signed out, they all say what Cued is, and
+/// a deleted account sees only how to keep it.
 #[component]
 pub fn Personal() -> Element {
-    let session = use_sign().session;
+    let sign = use_sign();
+    let session = sign.session;
+    let deleted = use_context_provider(|| Deleted(Signal::new(0))).0;
     let invited = matches!(use_route::<Route>(), Route::Invite { .. });
     match &*session.read() {
         Session::Loading => rsx! { Waiting {} },
@@ -85,7 +94,13 @@ pub fn Personal() -> Element {
             p { class: "cued-trouble", role: "alert", "{words}" }
             Welcome { invited }
         },
-        Session::In { .. } => rsx! { Outlet::<Route> {} },
+        Session::In { .. } => rsx! {
+            if let Some(sign_in) = session.read().sign_in() {
+                AccountGate { key: "{deleted}", sign_in, on_sign_in_again: sign.sign_in_again,
+                    Agreed { Outlet::<Route> {} }
+                }
+            }
+        },
     }
 }
 

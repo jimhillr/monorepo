@@ -5,6 +5,13 @@ CREATE TABLE IF NOT EXISTS product_db_usage (
   budget INTEGER NOT NULL,
   CHECK (rows_written <= budget)
 );
+CREATE TABLE IF NOT EXISTS people (
+  account_id TEXT NOT NULL,
+  agreed_version INTEGER NOT NULL,
+  agreed_at_ms INTEGER NOT NULL,
+  deleted_at INTEGER,
+  PRIMARY KEY (account_id)
+);
 CREATE TABLE IF NOT EXISTS list_items (
   account_id TEXT NOT NULL,
   title TEXT NOT NULL,
@@ -94,6 +101,12 @@ CREATE TABLE IF NOT EXISTS searches (
   PRIMARY KEY (words)
 );
 CREATE INDEX IF NOT EXISTS searches_by_time ON searches (at_ms);
+CREATE TABLE IF NOT EXISTS turns (
+  source TEXT NOT NULL,
+  n INTEGER NOT NULL,
+  at_ms INTEGER NOT NULL,
+  PRIMARY KEY (source, n)
+);
 CREATE TABLE IF NOT EXISTS paces (
   id INTEGER NOT NULL,
   paces TEXT NOT NULL,

@@ -2,25 +2,21 @@
 //! CUED-012).
 
 use auth_sdk_account::product::Store;
-use cued_catalog::Transport;
 use cued_core::suggestion::{self, Answer, State, SuggestError};
 use cued_wire::{Standing, TitleId};
 use product_db::{Insert, Op, Select, Update};
 use serde::Deserialize;
 
 use super::pairing::Partner;
-use super::{App, Fault, column};
+use super::{App, Fault, Sources, column, limits};
 use crate::tables::SUGGESTIONS;
-
-/// Titles a person can suggest in a day.
-const SUGGESTIONS_A_DAY: u32 = 50;
 
 /// A row of [`SUGGESTIONS`].
 #[derive(Deserialize)]
 pub(super) struct Suggested {
     pub title: TitleId,
     pub state: State,
-    at_ms: u64,
+    pub at_ms: u64,
 }
 
 /// A state as its column has it.
@@ -43,7 +39,7 @@ fn refused(error: SuggestError) -> Fault {
     )
 }
 
-impl<S: Store, T: Transport> App<'_, S, T> {
+impl<S: Store, T: Sources> App<'_, S, T> {
     /// Everything `from` suggested to `to`, the latest first.
     pub(super) async fn suggested(&self, from: &str, to: &str) -> Result<Vec<Suggested>, Fault> {
         let query = Select::all(&SUGGESTIONS)
@@ -79,10 +75,7 @@ impl<S: Store, T: Transport> App<'_, S, T> {
             before.map(|row| row.state),
         )
         .map_err(refused)?;
-        let words = "You have suggested a lot today. Try again tomorrow.";
-        let count = self
-            .count(account, "suggest", SUGGESTIONS_A_DAY, words)
-            .await?;
+        let count = self.count(account, &limits::SUGGESTIONS, 1).await?;
         let row = Insert::row(&SUGGESTIONS)
             .value("account_id", account)
             .value("title", id.to_string())
@@ -113,6 +106,7 @@ impl<S: Store, T: Transport> App<'_, S, T> {
             .filter("title", Op::Eq, id.to_string());
         let mut writes = vec![update.into()];
         if state == State::Accepted {
+            self.need_agreement(account).await?;
             let facts = self.facts_of(id).await?;
             if self.standing(&self.side(account).await?, &facts) == Standing::Neither {
                 writes.push(self.list_row(account, id));

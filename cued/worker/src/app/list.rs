@@ -3,7 +3,6 @@
 use std::collections::BTreeSet;
 
 use auth_sdk_account::product::Store;
-use cued_catalog::Transport;
 use cued_core::{Episode, Show, Watched, progress};
 use cued_wire::{
     Card, Credit, Detail, EpisodeLine, Listed, Season, SeriesFilm, SeriesLine, Standing, TitleId,
@@ -14,14 +13,14 @@ use serde::Deserialize;
 
 use super::titles::{Facts, StoredFilm, film_card};
 use super::watched::Records;
-use super::{App, Fault, column};
+use super::{App, Fault, Sources, column};
 use crate::tables::LIST_ITEMS;
 
 /// A row of [`LIST_ITEMS`].
 #[derive(Deserialize)]
-struct Row {
-    title: TitleId,
-    added_at_ms: u64,
+pub(super) struct Row {
+    pub title: TitleId,
+    pub added_at_ms: u64,
 }
 
 /// One person's list and records, for telling where a title stands with
@@ -33,11 +32,17 @@ pub(super) struct Side {
     pub records: Records,
 }
 
-impl<S: Store, T: Transport> App<'_, S, T> {
-    async fn added(&self, account: &str) -> Result<Vec<TitleId>, Fault> {
+impl<S: Store, T: Sources> App<'_, S, T> {
+    /// Every title the person has added, the latest first.
+    pub(super) async fn list_rows(&self, account: &str) -> Result<Vec<Row>, Fault> {
         let mine = Select::all(&LIST_ITEMS).filter("account_id", Op::Eq, account);
         let mut rows: Vec<Row> = self.store.all(&mine).await?;
         rows.sort_by_key(|row| (std::cmp::Reverse(row.added_at_ms), row.title));
+        Ok(rows)
+    }
+
+    async fn added(&self, account: &str) -> Result<Vec<TitleId>, Fault> {
+        let rows = self.list_rows(account).await?;
         Ok(rows.into_iter().map(|row| row.title).collect())
     }
 
@@ -106,7 +111,7 @@ impl<S: Store, T: Transport> App<'_, S, T> {
         if mine.added.contains(&id) {
             return Ok(());
         }
-        Ok(self.store.write(&[self.list_row(account, id)]).await?)
+        self.save(account, vec![self.list_row(account, id)]).await
     }
 
     pub(super) fn list_row(&self, account: &str, id: TitleId) -> Write {

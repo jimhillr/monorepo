@@ -7,6 +7,10 @@
 # affected-by: ../../auth_sdk/account
 # affected-by: ../../auth_sdk/token_check
 # affected-by: ../../product_db
+# affected-by: ../../feedback/manage
+# affected-by: ../../feedback/worker
+# What people agree to (src/app/agreement.rs).
+# affected-by: ../docs/privacy
 # The name and address the title sources are told (build.rs).
 # affected-by: ../docs/product.toml
 # affected-by: ../../jimhillr/model
@@ -19,7 +23,10 @@ node = "24"
 "npm:wrangler" = "4"
 "cargo:worker-build" = "0.9.0"
 
-# No DEPLOY_URL, so nothing deploys it yet: ../issues/mvp-go-live.md adds it.
+[env]
+# It deploys with no public address, so its database is made and nobody can
+# reach it yet: ../issues/mvp-go-live.md opens it.
+DEPLOY_PRIVATE = "1"
 
 [task_config]
 includes = ["../../standards/tasks/cloudflare-worker-assets.toml"]

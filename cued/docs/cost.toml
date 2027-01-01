@@ -1,6 +1,6 @@
 # cued: cost analysis. Format and rules: standards/docs/cost.md
 reviewed = "2026-12-31"
-summary = "The rules, the title catalog, a Worker with its own database and the app, on a local build only; nothing deployed. The Worker is made to write little: a title is one row however many episodes it has, a tick is one row, and the same search asks the sources once a day. TVmaze and Wikidata are free with no key. $0 a month. The MVP plan prices the app at $0 up to 200 people (docs/plans/2026-12-mvp.md)."
+summary = "The rules, the title catalog, a Worker with its own database and the app, deployed with no public address yet. The Worker is made to write little: a title is one row however many episodes it has, a tick is one row, and the same search asks the sources once a day. TVmaze and Wikidata are free with no key. $0 a month. The MVP plan prices the app at $0 up to 200 people (docs/plans/2026-12-mvp.md)."
 
 # What it will use once live (issues/mvp-go-live.md), at two people.
 
@@ -23,13 +23,14 @@ d1_databases = 1
 # A page reads the person's own rows, their partner's and their titles: at most
 # a few hundred.
 d1_rows_read_per_day = 40000
-# A tick is 2 rows with the budget charge. A whole season is about 10, a new
-# title 3, and each hourly refresh at most 30.
+# A tick is 3 rows with the budget charge and the person's daily count. A whole
+# season is about 11, a new title 5, and each hourly refresh at most 30. One
+# person can write at most 3,000 a day (worker/src/app/limits.rs).
 d1_rows_written_per_day = 1000
 
 [[service]]
 blip = "Auth0"
 plan = "free"
-why = "Sign-in with the shared jimhillr account. Cued has no application there yet."
+why = "Sign-in with the shared jimhillr account. Cued has no application there yet: the free plan holds ten, all in use, so one has to be retired first (issues/mvp-go-live.md)."
 [service.usage]
 auth0_mau = 2

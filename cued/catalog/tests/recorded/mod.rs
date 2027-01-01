@@ -4,7 +4,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use cued_catalog::{Catalog, NoAnswer, Paces, Request, Response, Transport};
+use cued_catalog::{Catalog, Limit, NoAnswer, Paces, Request, Response, Source, Transport};
 
 pub const NOW: u64 = 1_798_700_000;
 pub const CLIENT: &str = "cued-tests";
@@ -12,6 +12,8 @@ pub const CLIENT: &str = "cued-tests";
 #[derive(Clone, Default)]
 pub struct Recorded {
     sent: Rc<RefCell<Vec<Request>>>,
+    /// Has no turn left for this source.
+    full: Option<Source>,
     /// Hosts with this in their name answer this status and `Retry-After`.
     refuses: Option<(&'static str, u16, Option<&'static str>)>,
     series: Option<&'static str>,
@@ -22,6 +24,13 @@ impl Recorded {
     pub fn refusing(host: &'static str, status: u16, retry_after: Option<&'static str>) -> Self {
         Self {
             refuses: Some((host, status, retry_after)),
+            ..Self::default()
+        }
+    }
+
+    pub fn full(source: Source) -> Self {
+        Self {
+            full: Some(source),
             ..Self::default()
         }
     }
@@ -64,6 +73,13 @@ pub fn sent(tested: &Tested) -> Vec<Request> {
 
 #[allow(clippy::unused_async_trait_impl)] // A file never waits; the trait is async for fetch.
 impl Transport for Recorded {
+    async fn turn(&self, source: Source, limit: Limit) -> Result<(), u64> {
+        match self.full {
+            Some(full) if full == source => Err(limit.seconds),
+            _ => Ok(()),
+        }
+    }
+
     #[expect(clippy::disallowed_methods, reason = "reads the recorded answers")]
     async fn send(&self, request: Request) -> Result<Response, NoAnswer> {
         let url = request.url.clone();
