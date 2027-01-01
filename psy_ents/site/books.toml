@@ -111,23 +111,23 @@ blurb = "Ollie can't stop wobbling, and the meadow is full of tiny things to loo
 [[book]]
 n = 17
 slug = "music"
-editions = ["v3"]
+editions = ["v4", "v3"]
 blurb = "Leo's trumpet squeaks, and the concert is tonight."
 
 [[book]]
 n = 18
 slug = "rocket"
-editions = ["v3"]
+editions = ["v4", "v3"]
 blurb = "Zoe and Ravi turn a bottle, tape and card into a rocket for the sky's far end."
 
 [[book]]
 n = 19
 slug = "kite"
-editions = ["v3"]
+editions = ["v4", "v3"]
 blurb = "Two sticks, some paper and some string: will Mia and Eli's kite stay up?"
 
 [[book]]
 n = 20
 slug = "fort"
-editions = ["v3"]
+editions = ["v4", "v3"]
 blurb = "Lena and Omar find a pile of fallen branches just the right size for a fort."
