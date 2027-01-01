@@ -1,17 +1,17 @@
 {
-  "generated_at": "2026-12-31T17:54:02.608282903Z",
+  "generated_at": "2027-01-01T04:11:48.344379540Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 30,
-    "percent": 16.7,
-    "musts_percent": 22.3,
-    "judged_percent": 20.2,
+    "percent": 14.9,
+    "musts_percent": 21.1,
+    "judged_percent": 18.6,
     "warn_below": 80.0,
     "warning": true
   },
   "piles": {
     "automated": {
-      "evals": 1099,
+      "evals": 1104,
       "passing": 1040,
       "failing": [],
       "never_run": [
@@ -39,8 +39,13 @@
         "cued add-tick-watched-in-a-browser",
         "cued suggestion-says-if-listed",
         "cued suggestion-joins-by-button",
+        "cued two-partners-in-a-browser",
+        "cued add-from-partner-and-both-lists",
+        "cued waiting-suggestions-are-counted",
         "cued first-screen-says-what-cued-is",
         "cued first-screen-in-a-browser",
+        "cued export-delete-and-undo",
+        "cued own-data-in-a-browser",
         "operate publish-under-load",
         "sparkhill api-health-under-load",
         "sparkhill api-me-under-load",
@@ -1913,7 +1918,7 @@
           "verdict": "at-risk",
           "reasons": [
             "no-panics-in-production has no observe results yet",
-            "newest production result is 3 days old"
+            "newest production result is 4 days old"
           ]
         },
         {
@@ -1963,7 +1968,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "newest production result is 3 days old"
+            "newest production result is 4 days old"
           ]
         },
         {
@@ -1995,7 +2000,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "newest production result is 3 days old"
+            "newest production result is 4 days old"
           ]
         }
       ]
@@ -2254,7 +2259,7 @@
           "priority": "must",
           "verdict": "unknown",
           "reasons": [
-            "no evals"
+            "no production-stage results yet"
           ]
         },
         {
@@ -2274,7 +2279,7 @@
           "priority": "should",
           "verdict": "unknown",
           "reasons": [
-            "no evals"
+            "no production-stage results yet"
           ]
         },
         {
@@ -2362,7 +2367,7 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "no production result in the last 2 days"
+            "newest production result is 3 days old"
           ]
         },
         {
@@ -2383,7 +2388,7 @@
           "verdict": "at-risk",
           "reasons": [
             "live-theme-script-saves-choice failed 2 of its last 7 cd runs",
-            "no production result in the last 2 days"
+            "newest production result is 3 days old"
           ]
         },
         {
@@ -2405,7 +2410,7 @@
           "reasons": [
             "live-preview-loads-only-its-own-files failed 2 of its last 7 cd runs",
             "live-preview-shows-gamey failed 2 of its last 7 cd runs",
-            "no production result in the last 2 days"
+            "newest production result is 3 days old"
           ]
         },
         {
@@ -2435,7 +2440,7 @@
           "priority": "could",
           "verdict": "at-risk",
           "reasons": [
-            "no production result in the last 2 days"
+            "newest production result is 3 days old"
           ]
         },
         {
@@ -2445,7 +2450,7 @@
           "priority": "should",
           "verdict": "at-risk",
           "reasons": [
-            "no production result in the last 2 days"
+            "newest production result is 3 days old"
           ]
         }
       ]
@@ -4261,7 +4266,7 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "no production result in the last 2 days"
+            "newest production result is 3 days old"
           ]
         },
         {
@@ -4331,7 +4336,7 @@
           "priority": "must",
           "verdict": "at-risk",
           "reasons": [
-            "no production result in the last 2 days"
+            "newest production result is 3 days old"
           ]
         },
         {
@@ -4385,8 +4390,8 @@
       "musts_in_production": 18,
       "coverage": {
         "requirements": 37,
-        "met": 15,
-        "percent": 40.5,
+        "met": 16,
+        "percent": 43.2,
         "musts_met": 8,
         "musts_percent": 38.1,
         "warning": true
@@ -4397,9 +4402,9 @@
           "file": "sparkhill/docs/requirements.md",
           "title": "A learner can start practising straight away",
           "priority": "must",
-          "verdict": "not-met",
+          "verdict": "at-risk",
           "reasons": [
-            "visitor-journey failed in cd at 2026-12-31 15:40:51.286868653 UTC"
+            "first-session-judged has no judge results yet"
           ]
         },
         {
@@ -4451,10 +4456,7 @@
           "file": "sparkhill/docs/requirements.md",
           "title": "Blue Eel works and installs like an app on a phone or tablet",
           "priority": "should",
-          "verdict": "at-risk",
-          "reasons": [
-            "no-serious-axe-findings failed in cd at 2026-12-31 15:40:51.286868653 UTC"
-          ]
+          "verdict": "met"
         },
         {
           "requirement": "SPRK-008",
@@ -4793,10 +4795,10 @@
       "musts_in_production": 3,
       "coverage": {
         "requirements": 5,
-        "met": 4,
-        "percent": 80.0,
-        "musts_met": 3,
-        "musts_percent": 75.0,
+        "met": 0,
+        "percent": 0.0,
+        "musts_met": 0,
+        "musts_percent": 0.0,
         "warning": true
       },
       "requirements": [
@@ -4805,21 +4807,30 @@
           "file": "telemetry/docs/requirements.md",
           "title": "Apps can send events from any page",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "no production result in the last 2 days"
+          ]
         },
         {
           "requirement": "TELE-002",
           "file": "telemetry/docs/requirements.md",
           "title": "Bad events are refused and nothing unexpected is stored",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "no production result in the last 2 days"
+          ]
         },
         {
           "requirement": "TELE-003",
           "file": "telemetry/docs/requirements.md",
           "title": "Opted-out page traffic and test traffic are never stored",
           "priority": "must",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "no production result in the last 2 days"
+          ]
         },
         {
           "requirement": "TELE-004",
@@ -4836,7 +4847,10 @@
           "file": "telemetry/docs/requirements.md",
           "title": "Every response carries the security headers",
           "priority": "should",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "no production result in the last 2 days"
+          ]
         }
       ]
     },
