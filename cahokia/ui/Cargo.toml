@@ -13,5 +13,10 @@ thiserror = { workspace = true }
 cahokia_core = { package = "core", path = "../core" }
 design_system_dioxus = { workspace = true }
 
+# For the desktop and mobile apps' sign-in (src/native_sign_in.rs); the website
+# signs in through its own code.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+auth_sdk = { workspace = true }
+
 [dev-dependencies]
 dioxus-ssr = "0.7.3"

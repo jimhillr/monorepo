@@ -10,6 +10,11 @@ Dioxus components shared by the cahokia web, desktop and mobile apps.
 | `FamilyTreeView` | A family tree drawn as inline SVG that the user can pan, zoom and focus on one person in. |
 | `FamilyTreePage` | The `/family-tree` page every app routes to: the sample family in a pan and zoom frame. |
 
+The `native_sign_in` module holds what the desktop and mobile apps' sign-in
+share: the Auth0 tenant and client ID, the provider settings, and the name and
+error text people see. How the browser comes back to each app stays in its own
+`src/auth.rs`. The website doesn't build it.
+
 ## FamilyTreeView
 
 Draws a `core::FamilyTree` with the coordinates from

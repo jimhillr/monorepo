@@ -12,21 +12,12 @@
 //! Plan: `auth_sdk/docs/plans/2026-11-native-sign-in.md` (phase 5).
 
 use auth_sdk::native::{NativeAuthClient, PendingLogin, SignedIn};
-use auth_sdk::provider::{AuthError, ProviderConfig, User};
+use auth_sdk::provider::AuthError;
 use design_system_dioxus::{AccountButton, AccountState};
 use dioxus::prelude::*;
-
-/// The Auth0 tenant cahokia signs in with, the same one as the web app. The
-/// trailing slash matters: discovery checks the issuer exactly.
-pub const AUTH0_ISSUER: &str = "https://account.jimhillr.com/";
-
-/// The public client ID of cahokia's native Auth0 application, shared with
-/// the desktop app. Native sign-in phase 3
-/// (`infra/issues/native-sign-in-phase-3-auth0-native-app.md`) creates the
-/// application; until then a build can pass one in with
-/// `CAHOKIA_NATIVE_CLIENT_ID`, and without one Login says sign-in isn't set
-/// up. It is public, like the web app's, so it is not a secret.
-pub const NATIVE_CLIENT_ID: Option<&str> = option_env!("CAHOKIA_NATIVE_CLIENT_ID");
+use ui::native_sign_in::{
+    AUTH0_ISSUER, NATIVE_CLIENT_ID, display_name, error_message, provider_config,
+};
 
 /// The app's custom URL scheme, the reverse of a domain we own so no other
 /// app is likely to claim it. `ios/Info.plist` registers it, and phase 3
@@ -74,24 +65,6 @@ pub struct Session(
     Option<SignedIn>,
 );
 
-/// The provider settings for `client_id`, redirecting to [`REDIRECT_URI`].
-///
-/// # Errors
-///
-/// [`AuthError::ConfigError`] when `client_id` is `None` or empty.
-pub fn provider_config(client_id: Option<&str>, issuer: &str) -> Result<ProviderConfig, AuthError> {
-    let client_id = client_id
-        .filter(|id| !id.is_empty())
-        .ok_or_else(|| AuthError::ConfigError("no native client ID in this build".to_string()))?;
-    Ok(ProviderConfig {
-        client_id: client_id.to_string(),
-        auth_url: String::new(),
-        token_url: String::new(),
-        redirect_url: REDIRECT_URI.to_string(),
-        issuer_url: Some(issuer.to_string()),
-    })
-}
-
 /// Start a sign-in: discover the provider, then open its authorize URL with
 /// `open`. The app passes [`open_system_browser`], tests a fake browser.
 ///
@@ -103,7 +76,7 @@ pub async fn begin(
     issuer: &str,
     open: impl FnOnce(&str) -> Result<(), AuthError>,
 ) -> Result<InFlight, AuthError> {
-    let client = NativeAuthClient::new(provider_config(client_id, issuer)?).await?;
+    let client = NativeAuthClient::new(provider_config(client_id, issuer, REDIRECT_URI)?).await?;
     let request = client.begin_login();
     open(&request.authorize_url)?;
     Ok(InFlight {
@@ -147,38 +120,6 @@ pub fn open_system_browser(url: &str) -> Result<(), AuthError> {
 #[must_use]
 pub fn unsupported_reason(os: &str) -> Option<&'static str> {
     (os == "android").then_some(ANDROID_NOT_YET)
-}
-
-/// The name to show for a signed-in user: their name, else their username,
-/// else their email. The `sub` (such as `auth0|64f...`) means nothing to a
-/// person, so it is never shown.
-#[must_use]
-pub fn display_name(user: &User) -> String {
-    [&user.name, &user.preferred_username, &user.email]
-        .into_iter()
-        .flatten()
-        .map(|s| s.trim())
-        .find(|s| !s.is_empty())
-        .unwrap_or("you")
-        .to_string()
-}
-
-/// A short message for a failed sign-in, in words a user can act on. The
-/// full error goes to the log.
-#[must_use]
-pub fn error_message(error: &AuthError) -> String {
-    match error {
-        AuthError::ConfigError(_) => "Sign-in isn't set up in this build yet.",
-        AuthError::AuthorizationDenied(_) => "Sign-in was cancelled.",
-        AuthError::BrowserApiError(_) => "Couldn't open your browser to sign in.",
-        AuthError::OidcDiscoveryFailed(_)
-        | AuthError::HttpClientError(_)
-        | AuthError::Unreachable(_) => {
-            "Couldn't reach the sign-in service. Check your connection and try again."
-        }
-        _ => "Sign-in failed. Try again.",
-    }
-    .to_string()
 }
 
 /// The view after a sign-in finishes.
@@ -325,17 +266,6 @@ mod tests {
         dioxus_ssr::render_element(rsx! { Harness { view } })
     }
 
-    fn user() -> User {
-        User {
-            sub: "auth0|abc123".to_string(),
-            name: None,
-            email: None,
-            email_verified: None,
-            picture: None,
-            preferred_username: None,
-        }
-    }
-
     #[test]
     fn mobile_signed_out_shows_only_login() {
         let html = render(AuthView::SignedOut);
@@ -376,60 +306,13 @@ mod tests {
     }
 
     #[test]
-    fn mobile_name_falls_back_to_username_then_email_never_the_sub() {
-        let mut u = user();
-        assert_eq!(display_name(&u), "you");
-        u.email = Some("ada@example.com".to_string());
-        assert_eq!(display_name(&u), "ada@example.com");
-        u.preferred_username = Some("ada".to_string());
-        assert_eq!(display_name(&u), "ada");
-        u.name = Some("  ".to_string());
-        assert_eq!(display_name(&u), "ada");
-        u.name = Some("Ada Hill".to_string());
-        assert_eq!(display_name(&u), "Ada Hill");
-    }
-
-    #[test]
-    fn mobile_error_messages_never_leak_details() {
-        let cases = [
-            (AuthError::ConfigError("detail-123".into()), "set up"),
-            (
-                AuthError::AuthorizationDenied("access_denied".into()),
-                "cancelled",
-            ),
-            (
-                AuthError::BrowserApiError("detail-123".into()),
-                "open your browser",
-            ),
-            (
-                AuthError::HttpClientError("detail-123".into()),
-                "Check your connection",
-            ),
-            (
-                AuthError::CallbackMismatch("detail-123".into()),
-                "Sign-in failed",
-            ),
-        ];
-        for (error, expected) in cases {
-            let message = error_message(&error);
-            assert!(message.contains(expected), "{error:?}: {message}");
-            assert!(!message.contains("detail-123"), "leaks detail: {message}");
-        }
-    }
-
-    #[test]
     fn mobile_redirect_is_the_custom_scheme() {
         assert_eq!(REDIRECT_URI, format!("{URL_SCHEME}://callback"));
-        let config = provider_config(Some("abc"), AUTH0_ISSUER).unwrap_or_else(|e| panic!("{e}"));
+        let config = provider_config(Some("abc"), AUTH0_ISSUER, REDIRECT_URI)
+            .unwrap_or_else(|e| panic!("{e}"));
         assert_eq!(config.redirect_url, REDIRECT_URI);
         assert_eq!(config.client_id, "abc");
         assert_eq!(config.issuer_url.as_deref(), Some(AUTH0_ISSUER));
-        for id in [None, Some("")] {
-            assert!(matches!(
-                provider_config(id, AUTH0_ISSUER),
-                Err(AuthError::ConfigError(_))
-            ));
-        }
     }
 
     #[test]

@@ -48,9 +48,9 @@ repo.
    site, so most visitors have no such person. The shared feedback and
    help libraries (standards decision 0020) now exist.
    [report-a-problem-and-help](../../issues/report-a-problem-and-help.md)
-4. **Nothing checks the guide's steps.** All of them proved scriptable;
-   an eval would stop the guide drifting from the app.
-   [user-guide-steps-eval](../../issues/user-guide-steps-eval.md)
+4. **Nothing checks the guide's steps.** Done 2027-01-01:
+   [user-guide.spec.ts](../../web/tests/user-guide.spec.ts) walks the web
+   steps in CI and after each deploy, and names the guide line that broke.
 
 ## Smaller notes
 

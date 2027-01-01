@@ -8,20 +8,12 @@ use std::time::Duration;
 
 use auth_sdk::native::SignedIn;
 use auth_sdk::native::loopback::{self, LoopbackConfig};
-use auth_sdk::provider::{AuthError, ProviderConfig, User};
+use auth_sdk::provider::AuthError;
 use design_system_dioxus::{AccountButton, AccountState};
 use dioxus::prelude::*;
-
-/// The Auth0 tenant cahokia signs in with, the same one as the web app. The
-/// trailing slash matters: discovery checks the issuer exactly.
-pub const AUTH0_ISSUER: &str = "https://account.jimhillr.com/";
-
-/// The public client ID of cahokia's native Auth0 application. Native
-/// sign-in phase 3 (`infra/issues/native-sign-in-phase-3-auth0-native-app.md`)
-/// creates the application; until then a build can pass one in with
-/// `CAHOKIA_NATIVE_CLIENT_ID`, and without one Login says sign-in isn't set
-/// up. It is public, like the web app's, so it is not a secret.
-pub const NATIVE_CLIENT_ID: Option<&str> = option_env!("CAHOKIA_NATIVE_CLIENT_ID");
+use ui::native_sign_in::{
+    AUTH0_ISSUER, NATIVE_CLIENT_ID, display_name, error_message, provider_config,
+};
 
 /// What the navbar shows about sign-in.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -50,25 +42,6 @@ pub struct Session(
     Option<SignedIn>,
 );
 
-/// The provider settings for `client_id`, or a config error when this build
-/// has no client ID. The redirect URL is filled in by the loopback listener.
-///
-/// # Errors
-///
-/// [`AuthError::ConfigError`] when `client_id` is `None` or empty.
-pub fn provider_config(client_id: Option<&str>, issuer: &str) -> Result<ProviderConfig, AuthError> {
-    let client_id = client_id
-        .filter(|id| !id.is_empty())
-        .ok_or_else(|| AuthError::ConfigError("no native client ID in this build".to_string()))?;
-    Ok(ProviderConfig {
-        client_id: client_id.to_string(),
-        auth_url: String::new(),
-        token_url: String::new(),
-        redirect_url: String::new(),
-        issuer_url: Some(issuer.to_string()),
-    })
-}
-
 /// Sign in through the system browser and a loopback port.
 ///
 /// `open` opens the authorize URL; the app passes
@@ -83,44 +56,8 @@ pub async fn sign_in(
     loopback: &LoopbackConfig,
     open: impl FnOnce(&str) -> Result<(), AuthError>,
 ) -> Result<SignedIn, AuthError> {
-    let config = provider_config(client_id, issuer)?;
+    let config = provider_config(client_id, issuer, "")?;
     loopback::sign_in_with(config, loopback, open).await
-}
-
-/// The name to show for a signed-in user: their name, else their username,
-/// else their email. The `sub` (such as `auth0|64f...`) means nothing to a
-/// person, so it is never shown.
-#[must_use]
-pub fn display_name(user: &User) -> String {
-    [&user.name, &user.preferred_username, &user.email]
-        .into_iter()
-        .flatten()
-        .map(|s| s.trim())
-        .find(|s| !s.is_empty())
-        .unwrap_or("you")
-        .to_string()
-}
-
-/// A short message for a failed sign-in, in words a user can act on. The
-/// full error goes to the log.
-#[must_use]
-pub fn error_message(error: &AuthError) -> String {
-    match error {
-        AuthError::ConfigError(_) => "Sign-in isn't set up in this build yet.",
-        AuthError::SignInTimedOut(_) => "Sign-in timed out. Try again.",
-        AuthError::AuthorizationDenied(_) => "Sign-in was cancelled.",
-        AuthError::BrowserApiError(_) => "Couldn't open your browser to sign in.",
-        AuthError::OidcDiscoveryFailed(_)
-        | AuthError::HttpClientError(_)
-        | AuthError::Unreachable(_) => {
-            "Couldn't reach the sign-in service. Check your connection and try again."
-        }
-        AuthError::LoopbackError(_) => {
-            "Couldn't start sign-in: another app is using the sign-in ports."
-        }
-        _ => "Sign-in failed. Try again.",
-    }
-    .to_string()
 }
 
 /// The view after a sign-in finishes.
@@ -225,17 +162,6 @@ mod tests {
         dioxus_ssr::render_element(rsx! { Harness { view } })
     }
 
-    fn user() -> User {
-        User {
-            sub: "auth0|abc123".to_string(),
-            name: None,
-            email: None,
-            email_verified: None,
-            picture: None,
-            preferred_username: None,
-        }
-    }
-
     #[test]
     fn the_app_starts_signed_out() {
         let html = dioxus_ssr::render_element(rsx! { DesktopAuth {} });
@@ -280,69 +206,6 @@ mod tests {
         assert!(html.contains("role=\"status\""), "{html}");
         assert!(html.contains("Sign-in timed out. Try again."), "{html}");
         assert!(html.contains("Sign in with jimhillr"), "{html}");
-    }
-
-    #[test]
-    fn the_name_falls_back_to_username_then_email_never_the_sub() {
-        let mut u = user();
-        assert_eq!(display_name(&u), "you");
-        u.email = Some("ada@example.com".to_string());
-        assert_eq!(display_name(&u), "ada@example.com");
-        u.preferred_username = Some("ada".to_string());
-        assert_eq!(display_name(&u), "ada");
-        u.name = Some("  ".to_string());
-        assert_eq!(display_name(&u), "ada");
-        u.name = Some("Ada Hill".to_string());
-        assert_eq!(display_name(&u), "Ada Hill");
-    }
-
-    #[test]
-    fn errors_become_short_messages() {
-        let cases = [
-            (AuthError::ConfigError("detail-123".into()), "isn't set up"),
-            (AuthError::SignInTimedOut("detail-123".into()), "timed out"),
-            (
-                AuthError::AuthorizationDenied("access_denied".into()),
-                "cancelled",
-            ),
-            (
-                AuthError::BrowserApiError("detail-123".into()),
-                "open your browser",
-            ),
-            (
-                AuthError::OidcDiscoveryFailed("detail-123".into()),
-                "Check your connection",
-            ),
-            (
-                AuthError::LoopbackError("detail-123".into()),
-                "sign-in ports",
-            ),
-            (AuthError::CsrfValidationFailed, "Sign-in failed"),
-        ];
-        for (error, expected) in cases {
-            let message = error_message(&error);
-            assert!(message.contains(expected), "{error:?}: {message}");
-            assert!(!message.contains("detail-123"), "leaks detail: {message}");
-        }
-    }
-
-    #[test]
-    fn no_client_id_is_a_config_error() {
-        for id in [None, Some("")] {
-            assert!(matches!(
-                provider_config(id, AUTH0_ISSUER),
-                Err(AuthError::ConfigError(_))
-            ));
-        }
-        let config = provider_config(Some("abc"), AUTH0_ISSUER).unwrap_or_else(|e| panic!("{e}"));
-        assert_eq!(config.client_id, "abc");
-        assert_eq!(config.issuer_url.as_deref(), Some(AUTH0_ISSUER));
-    }
-
-    #[test]
-    fn the_issuer_is_the_web_apps_tenant_with_its_trailing_slash() {
-        assert!(AUTH0_ISSUER.starts_with("https://"));
-        assert!(AUTH0_ISSUER.ends_with(".jimhillr.com/"));
     }
 
     #[tokio::test]
