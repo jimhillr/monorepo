@@ -10,12 +10,13 @@ use std::fmt;
 use bear_down_core::{Outcome, Team, Tiebreak};
 
 use crate::certificate::{Leaf, Node, Size};
-use crate::claim::{Claim, Fact, Says, claims};
+use crate::claim::{Claim, Fact, Kind, Says, claims};
 use crate::field::{Allowed, Field, Goal, Left};
 use crate::margin::Open;
 use crate::rules::{
     Bounds, OUTCOMES, Value, may_end_on, missed, played, reaches_unless, unsettled, value,
 };
+use crate::tight::one_lower;
 
 /// Why a certificate proves nothing.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -60,6 +61,8 @@ pub enum Refusal {
     NotAFinish,
     /// A finish that has the value it was meant to rule out.
     FinishProvesNothing,
+    /// A finish that doesn't reach the number one lower.
+    FallsShort,
 }
 
 impl fmt::Display for Refusal {
@@ -105,6 +108,7 @@ impl fmt::Display for Refusal {
             Refusal::FinishProvesNothing => {
                 write!(f, "the finish has the value it should rule out")
             }
+            Refusal::FallsShort => write!(f, "the finish doesn't reach one fewer"),
         }
     }
 }
@@ -432,4 +436,45 @@ pub fn seed_finish(
         Some(better) => finish(field, team, better, results, Value::In),
         None => Ok(()),
     }
+}
+
+/// Whether `results` shows that the number at `place` in `kind` can't be one
+/// lower: a finish the claims with one fewer cover, which isn't In.
+pub fn tight(
+    field: &Field,
+    team: Team,
+    goal: Goal,
+    kind: &Kind,
+    place: usize,
+    results: &[Outcome],
+) -> Result<(), Refusal> {
+    finish(field, team, goal, results, Value::In)?;
+    let lower = one_lower(kind, place).ok_or(Refusal::NotAClaim)?;
+    let claims = claims(field, team, goal, &lower).ok_or(Refusal::NotAClaim)?;
+    if claims.iter().any(|claim| covers(field, claim, results)) {
+        Ok(())
+    } else {
+        Err(Refusal::FallsShort)
+    }
+}
+
+/// Whether `claim` says something of this finish: every result is one it
+/// allows, and no team ends past its cap.
+pub(crate) fn covers(field: &Field, claim: &Claim, results: &[Outcome]) -> bool {
+    let given = &claim.given;
+    let fixed: Vec<Allowed> = results.iter().copied().map(Allowed::only).collect();
+    // `None` too when there isn't a result for every game.
+    let Some(bounds) = Bounds::of(field, &fixed) else {
+        return false;
+    };
+    let allowed = given.allowed.iter().zip(results);
+    allowed.len() == field.left.len()
+        && allowed
+            .into_iter()
+            .all(|(allowed, &result)| allowed.allows(result))
+        && bounds
+            .high
+            .iter()
+            .zip(&given.caps)
+            .all(|(ends, cap)| ends <= cap)
 }

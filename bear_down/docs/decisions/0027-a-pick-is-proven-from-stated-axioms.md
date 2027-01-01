@@ -239,8 +239,7 @@ week and 32 after them:
 | Giants at Lions | Giants | Holds on the curve, over the whole range of home rates | The North by about 9 points, the 1 seed the other way by less than 0.1 |
 | Browns at Ravens, Patriots at Jets, Buccaneers at Falcons | None | Can't change the Bears' seed | Nothing |
 
-These agree with the named tests of
-[exact-4](../../issues/exact-4-which-games-matter-and-how.md).
+These agree with the named tests of `exact-4`.
 
 **Giants over Lions is a closer call than it looks.** On the curve it is worth
 0.30 points of title chance. But most of what winning the North is worth on

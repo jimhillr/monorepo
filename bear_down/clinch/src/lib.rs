@@ -83,6 +83,9 @@ pub mod swing;
 pub mod tally;
 #[cfg(test)]
 mod tests;
+pub mod tight;
+#[cfg(test)]
+mod tight_tests;
 #[cfg(kani)]
 mod verification;
 pub mod verify;
@@ -99,4 +102,4 @@ mod margin_tests;
 
 pub use field::{Field, FieldError, Goal};
 pub use numbers::{Needs, State};
-pub use verify::{needs, possible_seeds, state};
+pub use verify::{needs, needs_and_limits, possible_seeds, state};

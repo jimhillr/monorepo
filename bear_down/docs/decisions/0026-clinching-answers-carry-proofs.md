@@ -577,8 +577,8 @@ already takes about 40. No answer takes more than its fixed number of
 positions, so past that it is "ran out of time".
 
 Not done here: numbers that are proven tight
-([exact-4](../../issues/exact-4-which-games-matter-and-how.md)), the depth at
-which a game matters, and wild card races with many teams level, where most answers still run
+(`exact-4`, done [below](#numbers-that-go-no-lower-exact-4-and-exact-11-2027-01-01)),
+the depth at which a game matters, and wild card races with many teams level, where most answers still run
 out of time ([exact-12](../../issues/exact-12-settle-more-games-in-time.md)).
 
 ### Certificates and a checker (exact-1, 2026-12-26)
@@ -669,8 +669,8 @@ after, in a release build. The difference is finding and playing the finishes th
 goal is open (about a fifth of it when measured), writing the trees,
 checking them, and proving each listed way to clinch a second time.
 
-Not done here, and where it is: numbers are proven valid, not yet tight
-([exact-4](../../issues/exact-4-which-games-matter-and-how.md)).
+Not done here, and where it is: numbers were proven valid, not yet tight
+(`exact-4`, done [below](#numbers-that-go-no-lower-exact-4-and-exact-11-2027-01-01)).
 The comparison with every finish of a last week is below (exact-2).
 
 ### A tie that can't change the goal (exact-9, 2026-12-27)
@@ -797,8 +797,8 @@ its row keeps the short way.
 Not done here: a tie that reaches points still counts as unsettled while
 games are left (section 10), a few races are certain in every finish that
 the search can't prove yet (the 2003 Cowboys before the last week, by
-`exact-2`'s check), and numbers are proven valid, not yet tight
-([exact-4](../../issues/exact-4-which-games-matter-and-how.md)).
+`exact-2`'s check), and numbers were proven valid, not yet tight
+(`exact-4`, done [below](#numbers-that-go-no-lower-exact-4-and-exact-11-2027-01-01)).
 
 ### Every finish of a last week (exact-2, 2026-12-27)
 
@@ -818,8 +818,8 @@ so neither the search, the checker nor the list of claims judges itself.
   step stronger. The other 40 are right and too cautious. In 39 of them, in
   four seasons (2002, 2003, 2005 and 2025), some finish rests on strength of
   victory or schedule and the search ran out before it had a proof. In one
-  the search kept a number higher than it needed
-  ([exact-11](../../issues/exact-11-numbers-no-lower-than-needed.md)).
+  the search kept a number higher than it needed (`exact-11`, mended
+  [below](#numbers-that-go-no-lower-exact-4-and-exact-11-2027-01-01)).
   It was 229 before exact-9 and 113 before exact-3.
 - **Not held against every finish**: the side given to each game
   (scenarios-1), which has tests of its own.
@@ -838,6 +838,53 @@ Pull requests run the versions without ties, in about a minute. The full
 run takes about 3 CPU-minutes a season and is a command; putting it on the
 job runner every week is
 [exact-10](../../issues/exact-10-every-finish-weekly.md).
+
+### Numbers that go no lower (exact-4 and exact-11, 2027-01-01)
+
+Point 7's second half. For each number the search now tries one lower
+([`clinch/src/tight.rs`](../../clinch/src/tight.rs)):
+
+- **A finish reaches one fewer and isn't In**: the number is tight, and the
+  checker plays that finish (`check::tight`).
+- **One fewer is enough and covers more finishes**: the number goes lower.
+  The search used to lower each number once, from one above records to
+  records. A tie on a team's record leaves half a win over, so a rival that
+  could no longer win the division kept a 1. Before the last week of 2014
+  the Panthers' page asked for a Saints loss nobody needed (`exact-11`).
+- **One fewer covers the same finishes**: the number stays. Taking it out
+  would drop rivals that are still in the race from the page, for nothing.
+  This one is the search's word, held against random finishes in the tests.
+- **Not known**: time ran out, or the finish the search stopped at rests on
+  a tie it can't settle. The number is proven valid and may be too high.
+
+Counted for the playoffs and the four division winners' seeds, all 32
+teams, 2004 to 2025 without 2022 (`clinch-truth numbers`):
+
+| Weeks left | Numbers | Tight | Say the same | Too high | Not known |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 1,172 | 1,011 | 157 | 4 | 0 |
+| 2 | 3,715 | 2,561 | 1,121 | Not told apart | 33 |
+| 3 | 9,409 | 4,696 | 4,127 | Not told apart | 586 |
+
+The 4 are the 2005 Giants' numbers for the playoffs. The search can't settle
+them and playing every finish does: they were already in, by strength of
+victory and schedule. With more weeks left there are too many finishes to
+play, so a number that is too high is among the unknown.
+
+Of 10,080 answers in those weeks, 32 changed. Most are a No. 2 or No. 3 seed
+that is now counted against other divisions: those are the search's choice,
+it works out every choice, and the one with the smallest magic number is
+shown. The build's log says how many numbers rest on that choice, next to
+the count of each kind above.
+
+Every finish of the last week of all 23 seasons was played again: nothing
+broken, and nothing higher than it needs to be for no known reason. Such an
+answer now fails the check, as a wrong one does. Finding the finishes took 3
+seconds more for all 32 teams on the 2026 snapshot (2.2 before), and 3.5 more
+(28.5 before) three weeks before the end of 2021, the slowest week measured.
+
+Not done here: settling the 623 that are not known or too high
+([exact-12](../../issues/exact-12-settle-more-games-in-time.md)).
 
 ## Alternatives
 

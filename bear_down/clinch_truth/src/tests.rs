@@ -15,7 +15,7 @@ use crate::run::{EVERY, EVERY_WITHOUT_TIES, SHORT_WITHOUT_TIES, last_week_of, ra
 use crate::seasons::{
     before, field, last_week, one_game_each, real, snapshot_2026, two_games_each, years,
 };
-use crate::{every, forward, lemmas};
+use crate::{every, forward, lemmas, numbers};
 
 type Tested = Result<(), Box<dyn Error>>;
 
@@ -333,5 +333,15 @@ fn the_command_runs_a_check_by_name() -> Tested {
     for wrong in [args(&[]), args(&["guess"]), args(&["drawn", "soon"])] {
         assert!(run(&wrong, &mut |_| {}).is_err());
     }
+    Ok(())
+}
+
+/// The `numbers` check: before a last week each number is settled, with no
+/// finish refused.
+#[test]
+fn the_numbers_check_counts_why_each_isnt_lower() -> Tested {
+    let count = numbers::count(&real()?, 2014, 17)?;
+    assert_eq!((count.unknown, count.refused), (0, 0), "{count}");
+    assert!(count.tight > 50 && count.say_the_same > 0, "{count}");
     Ok(())
 }

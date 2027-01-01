@@ -49,10 +49,12 @@ cargo run --release -p bear_down_clinch_truth -- last-week 2024 2025
 | `short` | Made-up seasons of one and two games a team, everyone 0-0, each of the 65,536 finishes with no tie | One of each length |
 | `drawn` | 1,000 random finishes before every week of every season | Four weeks, 500 each |
 | `score` | Every game of every week of five seasons, asked for all 32 teams: how many the picks in use prove, and whether each answer is right | Four weeks |
+| `numbers` | Nothing. It counts why each magic number before the last three weeks isn't lower, in the calculator's own words ([clinch/README.md](../clinch/README.md#how-low-a-number-is)) | One week |
 | `compare` | Two scored versions of the picks: whether the newer may replace the older | On the committed scores |
 | `forward` | Real seasons played on from every week to their real end | Two seasons, last four weeks |
 
-It exits 1 when an answer is wrong, and prints the finish that shows it.
+It exits 1 when an answer is wrong, and prints the finish that shows it. It
+exits 1 for a "missed" answer too.
 
 `score` writes its two files to
 [`data/pick-versions/`](../data/pick-versions/README.md)
@@ -67,7 +69,7 @@ The pages show nothing of it.
 | tight | One step stronger (a win fewer, a number one lower, a goal it calls open) and some finish breaks it, so the answer says no less than it could |
 | say the same | One step stronger is true, but only because it is about the same finishes. With two rivals to pass, one number can be lower on paper when the other already asks for as much |
 | too cautious | One step stronger is true, and some finish it is about comes down to strength of victory or schedule, which the search can't always prove yet ([decision 0026](../docs/decisions/0026-clinching-answers-carry-proofs.md)) |
-| missed | One step stronger is true and none of that explains it. The answer is right and asks for more than it needs ([exact-11](../issues/exact-11-numbers-no-lower-than-needed.md)) |
+| missed | One step stronger is true and none of that explains it. The answer is right and asks for more than it needs, so it is a bug |
 | not known | Nothing broke the stronger statement, and not every finish was played |
 
 A made-up season has so many coin tosses that only 4 ways of tossing them

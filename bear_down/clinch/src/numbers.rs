@@ -29,10 +29,13 @@ use bear_down_core::{Division, Outcome, Team};
 
 use crate::certificate::Node;
 use crate::check;
-use crate::claim::{Claim, Fact, Given, Kind, MOST_GAMES_LEFT, Says, Way, cap, own_results};
+use crate::claim::{
+    Claim, Fact, Given, Kind, MOST_GAMES_LEFT, Says, Way, cap, claims, own_results,
+};
 use crate::field::{DIVISION_SEEDS, Field, Goal};
 use crate::rules::{OUTCOMES, Value};
 use crate::search::{Finish, prove};
+use crate::tight::{Limit, Tight, adds, one_lower};
 
 /// Where a team is on a goal.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -320,19 +323,20 @@ fn witness(
         |_| Outcome::AwayWin,
         |index| OUTCOMES[index % 2],
     ];
-    fills.into_iter().find_map(|fill| {
-        let results: Vec<Outcome> = (0..field.left.len())
-            .map(|index| {
-                finish
-                    .fixed
-                    .get(index)
-                    .copied()
-                    .flatten()
-                    .unwrap_or_else(|| fill(index))
-            })
-            .collect();
-        shows(&results).then_some(results)
-    })
+    fills
+        .into_iter()
+        .map(|fill| filled(field, finish, fill))
+        .find(|results| shows(results))
+}
+
+/// The results the search had fixed, and `fill`'s for the games it left.
+fn filled(field: &Field, finish: &Finish, fill: impl Fn(usize) -> Outcome) -> Vec<Outcome> {
+    (0..field.left.len())
+        .map(|index| {
+            let fixed = finish.fixed.get(index).copied().flatten();
+            fixed.unwrap_or_else(|| fill(index))
+        })
+        .collect()
 }
 
 /// The rivals `team` can choose to get past for a seed that takes `others`
@@ -449,9 +453,81 @@ fn all_of(
             Err(_) => numbers[place].1 += 1,
         }
     }
+    // A tie on a team's record leaves half a win over in its number, and a
+    // rival that no finish puts ahead, or level and winning the tie, needs no
+    // number at all. So a number goes lower still while that says more. One
+    // lower can make room for another, so it starts over after each.
+    let mut place = 0;
+    while place < numbers.len() {
+        let lower = (numbers[place].1 > 0
+            && adds(field, team, ways, &numbers, place) == Some(true))
+        .then(|| {
+            let mut lower = numbers.clone();
+            lower[place].1 -= 1;
+            let fewer = clinches(&lower).ok()?;
+            Some((lower, fewer))
+        });
+        if let Some(Some((lower, fewer))) = lower {
+            (numbers, trees) = (lower, fewer);
+            place = 0;
+        } else {
+            place += 1;
+        }
+    }
     numbers.retain(|&(_, number)| number > 0);
     numbers.sort_by_key(|&(_, number)| Reverse(number));
     Some((numbers, trees))
+}
+
+/// Why each number in `facts` isn't lower, in the order of the facts. Not to
+/// be trusted until [`crate::check::tight`] has played the finishes.
+pub fn limits(field: &Field, team: Team, goal: Goal, facts: &[Fact]) -> Vec<Limit> {
+    let mut limits = Vec::new();
+    for Fact { kind, .. } in facts {
+        let places = match kind {
+            Kind::AllOf(numbers) | Kind::WinningOut(numbers) => numbers.len(),
+            Kind::AnyOf(..) | Kind::Wins(_) => 1,
+            _ => 0,
+        };
+        limits.extend((0..places).map(|place| Limit {
+            kind: kind.clone(),
+            place,
+            why: limit(field, team, goal, kind, place),
+        }));
+    }
+    limits
+}
+
+fn limit(field: &Field, team: Team, goal: Goal, kind: &Kind, place: usize) -> Tight {
+    let claims = one_lower(kind, place).and_then(|lower| claims(field, team, goal, &lower));
+    let Some(claims) = claims else {
+        return Tight::Unknown;
+    };
+    for claim in &claims {
+        if let Err(finish) = prove(field, claim) {
+            let shows =
+                |results: &[Outcome]| check::tight(field, team, goal, kind, place, results).is_ok();
+            if let Some(results) = witness(field, &finish, shows) {
+                return Tight::Shown(results);
+            }
+        }
+    }
+    let ways = own_results(field, team);
+    let best = 2 * field.games_left(team);
+    let same = match kind {
+        Kind::AllOf(numbers) => adds(field, team, &ways, numbers, place),
+        Kind::WinningOut(numbers) => {
+            let ways: Vec<Way> = ways.into_iter().filter(|w| w.gained == best).collect();
+            adds(field, team, &ways, numbers, place)
+        }
+        Kind::AnyOf(rival, number) => adds(field, team, &ways, &[(*rival, *number)], 0),
+        _ => None,
+    };
+    if same == Some(false) {
+        Tight::SaysTheSame
+    } else {
+        Tight::Unknown
+    }
 }
 
 /// Whether `rival` has the better of `team` in the games they have played.

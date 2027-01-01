@@ -9,16 +9,40 @@ use crate::check;
 use crate::claim::Kind;
 use crate::field::{DIVISION_SEEDS, Field, Goal};
 use crate::numbers::{
-    Answer, Needs, State, every_rivals_help, one_rivals_help, search, seed_search, state_search,
+    Answer, Needs, State, every_rivals_help, limits, one_rivals_help, search, seed_search,
+    state_search,
 };
 use crate::rules::Value;
 use crate::tally;
+use crate::tight::Tight;
 
 /// What `team` needs for `goal`: the search's answer, less anything whose
 /// certificate the checker refused. What was verified and what was dropped
 /// is counted in [`crate::tally`].
 pub fn needs(field: &Field, team: Team, goal: Goal) -> Needs {
     let answer = search(field, team, goal);
+    verified(field, team, &answer)
+}
+
+/// [`needs`], and for each number in the answer why it isn't lower, counted
+/// in [`crate::tally`]. It takes about half as long again, so it is for the
+/// numbers a page shows and not for those worked out on the way.
+pub fn needs_and_limits(field: &Field, team: Team, goal: Goal) -> Needs {
+    let answer = search(field, team, goal);
+    for limit in limits(field, team, goal, &answer.facts) {
+        let checked = match &limit.why {
+            Tight::Shown(results) => Some(check::tight(
+                field,
+                team,
+                goal,
+                &limit.kind,
+                limit.place,
+                results,
+            )),
+            Tight::SaysTheSame | Tight::Unknown => None,
+        };
+        tally::count_limit(field, team, goal, &limit, checked);
+    }
     verified(field, team, &answer)
 }
 

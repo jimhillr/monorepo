@@ -81,7 +81,7 @@ The standings code in `core`, [`rules.rs`](src/rules.rs),
 the search: [`search.rs`](src/search.rs), [`numbers.rs`](src/numbers.rs)
 and [`week.rs`](src/week.rs) can be wrong, and the answer is then dropped,
 not published. [`verify.rs`](src/verify.rs) is the only way the CLI asks (`needs`,
-`state` and `possible_seeds`), and it builds its answers from the facts
+`needs_and_limits`, `state` and `possible_seeds`), and it builds its answers from the facts
 that verified.
 
 [`moves.rs`](src/moves.rs) and [`ledger.rs`](src/ledger.rs) work the answers
@@ -99,8 +99,8 @@ level, and shows a finish that comes down to it.
 
 What is not proven yet, and which to-do does it:
 
-- That a number is **tight** (one fewer isn't enough): numbers are proven
-  valid only. [exact-4](../issues/exact-4-which-games-matter-and-how.md).
+- That some numbers two weeks out are **tight** (one fewer isn't enough): see
+  [How low a number is](#how-low-a-number-is).
 - What some games can do, mostly in wild card races with many teams level:
   the search runs out of time and nothing is said of them.
   [exact-12](../issues/exact-12-settle-more-games-in-time.md).
@@ -109,10 +109,28 @@ What is not proven yet, and which to-do does it:
   the No. 1 seed, the Bears are the No. 2 seed or better either way.
   [exact-5](../issues/exact-5-points-steps.md).
 - Which divisions a No. 2 or No. 3 seed's numbers are counted against is
-  the search's choice. The numbers shown are proven for that choice;
-  that no other choice has a smaller number is not.
+  the search's choice. It works out every choice and shows the one with the
+  smallest magic number; where it ran out of time on another, that one
+  could be smaller. The build counts these numbers.
 - An open goal the search gave up on has no finish to show and is counted
   as such ("ran out of time" in the decision).
+
+## How low a number is
+
+A proof shows that a number is enough. Why it isn't lower is a second
+question, and [`tight.rs`](src/tight.rs) has three answers:
+
+| Answer | Means | Who says so |
+| --- | --- | --- |
+| Tight | A finish reaches one fewer and the team isn't In | The checker plays it (`check::tight`) |
+| Says the same | One fewer covers the same finishes, because the team's own results or another rival's number already ask for as much. The number stays where records put it, so the page keeps naming a rival that is still in the race | The search, held against random finishes in the tests |
+| Not known | The search ran out of time, or stopped at a tie it can't settle | Nobody, and the build counts it |
+
+When one fewer is enough and says more, the number goes lower. So a rival
+that can't win the division in any finish has no number, as the Saints had
+none for the Panthers before the last week of 2014. How many numbers get
+each answer, by week, is in
+[decision 0026](../docs/decisions/0026-clinching-answers-carry-proofs.md#numbers-that-go-no-lower-exact-4-and-exact-11-2027-01-01).
 
 ## What a magic number is here
 

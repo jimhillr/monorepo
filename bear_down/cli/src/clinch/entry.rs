@@ -12,7 +12,7 @@ use crate::why::{list, nickname};
 use bear_down_clinch::claim::MOST_GAMES_LEFT;
 use bear_down_clinch::field::DIVISION_SEEDS;
 use bear_down_clinch::week::{Result, Span, scenarios};
-use bear_down_clinch::{Field, Goal, Needs, State, needs, possible_seeds, state};
+use bear_down_clinch::{Field, Goal, Needs, State, needs_and_limits, possible_seeds, state};
 
 /// The most rivals named for one goal.
 const MOST_RIVALS: usize = 3;
@@ -131,7 +131,7 @@ pub struct RivalEntry {
 /// `team`'s section, or `None` while nothing is certain or close. The sides are
 /// of the games in `week`, or in the week being played.
 pub fn section(field: &Field, team: Team, week: Option<u8>) -> Option<Clinch> {
-    let playoffs = needs(field, team, Goal::Playoffs);
+    let playoffs = needs_and_limits(field, team, Goal::Playoffs);
     let close = field.games_left(team) <= MOST_GAMES_LEFT;
     let (goals, open) = match playoffs.state {
         State::Out => (vec![bare(&playoffs, "Out of reach", None)], Vec::new()),
@@ -203,7 +203,9 @@ fn rows(field: &Field, team: Team, playoffs: Needs, close: bool) -> (Vec<GoalEnt
         let better = (1..DIVISION_SEEDS + field.wild_cards)
             .rev()
             .filter(|seed| *seed <= DIVISION_SEEDS || possible.contains(seed));
-        ladder.extend(better.map(|seed| needs(field, team, Goal::seeded(seed, field.wild_cards))));
+        ladder.extend(
+            better.map(|seed| needs_and_limits(field, team, Goal::seeded(seed, field.wild_cards))),
+        );
     }
     // What a game does is worked out on each goal's own answer.
     let own = ladder.clone();

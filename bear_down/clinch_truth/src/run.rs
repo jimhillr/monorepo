@@ -13,7 +13,7 @@ use crate::promise::Published;
 use crate::score::{SEASONS, ask};
 use crate::scorecard::Scorecard;
 use crate::seasons::{before, last_week, one_game_each, real, two_games_each, years};
-use crate::{drawn, every, forward, lemmas};
+use crate::{drawn, every, forward, lemmas, numbers};
 
 const HOW_TO: &str = "\
 usage: clinch-truth <check> [year...]
@@ -22,6 +22,7 @@ usage: clinch-truth <check> [year...]
   drawn       1,000 random finishes before every week of each season
   forward     each season played on to its real end, from every week
   short       every finish without ties of the made-up short seasons
+  numbers     why each magic number of the last three weeks isn't lower
   score       how many games the picks in use prove; writes data/pick-versions/
   compare     two scored versions, the newer one last: `compare 3.1 4.0`
 With no year it takes every season from 2002 on, without 2022.";
@@ -45,7 +46,8 @@ pub const SHORT_WITHOUT_TIES: How = How {
 };
 
 /// Runs the check `args` names and `print`s a report for each season.
-/// `true` when nothing published was wrong.
+/// `true` when nothing published was wrong, and no answer asks for more than
+/// it needs without a reason we know.
 pub fn run(args: &[String], print: &mut impl FnMut(String)) -> Result<bool, Box<dyn Error>> {
     let (check, chosen) = args.split_first().ok_or(HOW_TO)?;
     if check == "compare" {
@@ -64,7 +66,7 @@ pub fn run(args: &[String], print: &mut impl FnMut(String)) -> Result<bool, Box<
     let full = real()?;
     let mut good = true;
     let mut report = |report: Report| {
-        good &= report.breaks == 0;
+        good &= report.breaks == 0 && report.missed.is_empty();
         print(report.to_string());
     };
     match check.as_str() {
@@ -84,6 +86,15 @@ pub fn run(args: &[String], print: &mut impl FnMut(String)) -> Result<bool, Box<
             for year in chosen {
                 let weeks: Vec<u8> = (1..=last_week(year)).collect();
                 report(forward::check(&full, year, &weeks)?);
+            }
+        }
+        "numbers" => {
+            for year in chosen {
+                for week in last_week(year) - 2..=last_week(year) {
+                    let count = numbers::count(&full, year, week)?;
+                    good &= count.refused == 0;
+                    print(count.to_string());
+                }
             }
         }
         "short" => {

@@ -140,17 +140,15 @@ fact it states is checked against a certificate
 ([clinch/README.md](../clinch/README.md)). `exact-3` is done: strength of
 victory and of schedule are worked out exactly while games are left.
 `exact-2` is done too: every finish of every last week since 2002 is held
-against what is published ([clinch_truth/README.md](../clinch_truth/README.md)). Work
-`exact-4` next. `exact-10` runs the long checks every week. `exact-11`
-(numbers no higher than needed) is separate.
-`exact-5` to `exact-8` are separate and wait only for `exact-4`; `exact-8`
-fuzzes the finished proofs.
+against what is published ([clinch_truth/README.md](../clinch_truth/README.md)).
+`exact-4` and `exact-11` are done: what each game can do to a goal is proven,
+and each magic number says why it isn't lower. `exact-10` runs the long checks
+every week. `exact-5` to `exact-8` are separate and wait for nothing;
+`exact-8` fuzzes the finished proofs.
 The sides (`scenarios-1`) are worked out in that crate too, and nothing else
 in the scenarios work waits: later `exact` to-dos make the same
 answers more exact without changing their shape.
-What each game this week can do to a goal is proven (the main part of
-`exact-4`). Its to-do keeps what is left, tight magic numbers, and `exact-12`
-settles more games in time. Nothing waits for either.
+`exact-12` settles more games in time. Nothing waits for it.
 [ties-in-the-clinching-answers](ties-in-the-clinching-answers.md) counts fewer
 of the ties still to come, for later.
 `exact-9` is done: a tie that can't change the goal no longer holds it back.

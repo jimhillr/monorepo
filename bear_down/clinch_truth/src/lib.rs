@@ -10,6 +10,7 @@
 //! - [`lemmas`]: the facts the proofs rest on, tested on the same finishes.
 //! - [`drawn`]: random finishes, for the weeks with too many to list.
 //! - [`forward`]: real seasons played on to their real end.
+//! - [`numbers`]: why each magic number isn't lower, counted.
 //! - [`score`]: how many games a version of the picks proves, and
 //!   [`sides`], whether each of those answers is right.
 //! - [`scorecard`]: a version's score as files, and two of them compared.
@@ -23,6 +24,7 @@ pub mod every;
 pub mod finish;
 pub mod forward;
 pub mod lemmas;
+pub mod numbers;
 pub mod places;
 pub mod promise;
 pub mod run;
