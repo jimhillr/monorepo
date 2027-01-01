@@ -144,11 +144,10 @@ grep -q "Plan SHA-256" "$work/summary.md" && ok "summary has the plan hash" || f
 ! grep -q -- "-exclude=" "$work/tofu.log" && ok "no excludes when the granted scopes are unknown" || fail "excluded without scopes"
 : >"$work/tofu.log"
 all="read:clients read:resource_servers read:roles read:actions read:branding read:custom_domains read:tenant_settings read:guardian_factors read:mfa_policies"
-base_env TOFU_LOCK=false STUB_A0_READ_TOKEN="{\"access_token\":\"t\",\"scope\":\"$all read:flows\"}" \
+base_env TOFU_LOCK=false STUB_A0_READ_TOKEN="{\"access_token\":\"t\",\"scope\":\"$all read:prompts\"}" \
   bash "$script" plan auth0 read "$work/scoped" >/dev/null 2>&1 || fail "scoped plan"
-grep -q -- "-exclude=auth0_form.verify_email" "$work/tofu.log" &&
-  grep -q -- "-exclude=auth0_flow_vault_connection.verify_email" "$work/tofu.log" &&
-  ! grep -q -- "-exclude=auth0_flow\.\|-exclude=auth0_client" "$work/tofu.log" &&
+grep -q -- "-exclude=auth0_connection.username_password" "$work/tofu.log" &&
+  ! grep -q -- "-exclude=auth0_prompt\|-exclude=auth0_client" "$work/tofu.log" &&
   ok "plan leaves out only resources whose read scope is missing" || fail "excludes: $(grep plan "$work/tofu.log")"
 grep -q -- "-exclude=data.auth0_connection.username_password" "$work/tofu.log" &&
   grep -q -- "-exclude=auth0_connection.username_password" "$work/tofu.log" &&
@@ -316,7 +315,7 @@ grep -q "::add-mask::a0-mgmt-token" "$work/a0.log" &&
 
 : >"$work/tofu.log"
 : >"$work/curl.log"
-full_scopes='["read:clients","update:clients","create:clients","delete:clients","update:client_keys","read:client_grants","create:client_grants","update:client_grants","read:resource_servers","create:resource_servers","update:resource_servers","read:roles","create:roles","update:roles","read:actions","create:actions","update:actions","read:branding","update:branding","read:custom_domains","create:custom_domains","update:custom_domains","read:tenant_settings","update:tenant_settings","read:guardian_factors","update:guardian_factors","read:mfa_policies","update:mfa_policies","read:forms","create:forms","update:forms","read:flows","create:flows","update:flows","read:flows_vault_connections","create:flows_vault_connections","update:flows_vault_connections","read:connections","read:connections_options","update:connections","update:connections_options","read:prompts","update:prompts"]'
+full_scopes='["read:clients","update:clients","create:clients","delete:clients","update:client_keys","read:client_grants","create:client_grants","update:client_grants","read:resource_servers","create:resource_servers","update:resource_servers","read:roles","create:roles","update:roles","read:actions","create:actions","update:actions","read:branding","update:branding","read:custom_domains","create:custom_domains","update:custom_domains","read:tenant_settings","update:tenant_settings","read:guardian_factors","update:guardian_factors","read:mfa_policies","update:mfa_policies","read:forms","create:forms","update:forms","delete:forms","read:flows","create:flows","update:flows","delete:flows","read:flows_vault_connections","create:flows_vault_connections","update:flows_vault_connections","delete:flows_vault_connections","read:connections","read:connections_options","update:connections","update:connections_options","read:prompts","update:prompts"]'
 base_env AUTH0_INFRA_CREDENTIALS_DOMAIN=a0.example AUTH0_INFRA_CREDENTIALS_CLIENT_ID=cred-id \
   AUTH0_INFRA_CREDENTIALS_CLIENT_SECRET=cred-secret \
   STUB_A0_GRANTS="[{\"id\":\"cgr-1\",\"scope\":$full_scopes}]" \

@@ -290,7 +290,7 @@ and one daily job, and its key gains one permission (`read:users`). The design a
 
 | | Money a month | Tightest free limit | Claude Code effort |
 | --- | --- | --- | --- |
-| Now | $0 | Auth0 Free's 5 Actions and Forms: stays at 3, and 2 once the [retired form](../../../infra/issues/delete-verify-email-check-flow.md) goes | About 6 threads, one per to-do |
+| Now | $0 | Auth0 Free's 5 Actions and Forms: stays at 3, and 2 since the retired email check form went (2026-12-31) | About 6 threads, one per to-do |
 | 5x projects | $0 | Same; each new product reads the standing from `auth_sdk` and adds no Auth0 piece | About an hour per product to place the line and the card |
 | 100x projects | $0 | Auth0's 25,000 monthly active users, where unconfirmed sign-ups now count for up to 14 days; resent mail is capped at 5 a day an account | Same per product |
 

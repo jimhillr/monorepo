@@ -121,9 +121,11 @@ pub const DELETABLE_TYPES: &[&str] = &[
     "auth0_custom_domain",
     // Only a choice of domain; a delete leaves the live choice as it is.
     "auth0_custom_domain_default",
-    // Definitions only; the vault connection is left out, as it holds the
-    // key Infra Mint put in it.
     "auth0_flow",
+    // Holds only the key of an Auth0 application Infra Mint made and has
+    // deleted; the one we had is retired
+    // (infra/issues/delete-verify-email-check-flow.md).
+    "auth0_flow_vault_connection",
     "auth0_form",
     "auth0_resource_server",
     "auth0_resource_server_scope",

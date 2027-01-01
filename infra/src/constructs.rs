@@ -193,6 +193,10 @@ pub struct ManagementApi {
     /// Blue Eel, where a guardian starts a timed learner session (sparkhill
     /// decision 0006 item 4). It gets its own single-page application.
     pub product_app: Option<ProductApp>,
+    /// Whether the app is for anyone with an account, and not for managers:
+    /// its sign-ins skip the Post-Login Actions that ask for a second
+    /// factor and put a verified email in the token.
+    pub for_anyone: bool,
 }
 
 /// A product app that signs adults in for its management API, on its own
@@ -290,7 +294,24 @@ impl ManagementApi {
             role: None,
             app_origins: Vec::new(),
             product_app: None,
+            for_anyone: false,
         }
+    }
+
+    /// The API of an app anyone may sign in to (Cued), a token audience and
+    /// nothing else: the app sees only an account's ID, never its email.
+    pub fn for_anyone(project: &str, identifier: &str) -> Self {
+        Self {
+            api_name: project.replace('_', "-"),
+            for_anyone: true,
+            ..Self::audience_only(project).identified_by(identifier)
+        }
+    }
+
+    /// The Terraform resource ID of its API.
+    pub fn api_tf_id(&self) -> String {
+        let kind = if self.for_anyone { "api" } else { "manage" };
+        format!("{}_{kind}", self.project)
     }
 
     /// Serve the management app from `origin` (no trailing slash), which

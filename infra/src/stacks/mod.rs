@@ -7,7 +7,6 @@ pub mod auth0;
 pub mod auth0_branding;
 pub mod auth0_mfa;
 pub mod auth0_passkeys;
-pub mod auth0_verify_email;
 pub mod billing_alert;
 pub mod cloudflare;
 pub mod email_routing;
@@ -127,6 +126,11 @@ pub fn management_apis() -> Vec<ManagementApi> {
             // fans' pages load none.
             .product_app("Bear Down", &["https://bear-down.jimhillr.com"])
             .signing_in_at("/admin"),
+        // Cued's API, in its own Worker (cued/worker). Anyone with an
+        // account signs in, and each sees only their own lists and their
+        // partner's.
+        ManagementApi::for_anyone("cued", "https://cued.jimhillr.com/api")
+            .product_app("Cued", &["https://cued.jimhillr.com"]),
     ]
 }
 
@@ -272,6 +276,28 @@ mod tests {
             Some(app.origins.join(" ").as_str()),
             vars["ALLOWED_ORIGIN"].as_str()
         );
+        Ok(())
+    }
+
+    /// Cued's API is the one its Worker checks tokens for.
+    #[test]
+    fn cueds_api_is_the_one_its_worker_checks() -> anyhow::Result<()> {
+        let apis = management_apis();
+        let api = apis.iter().find(|a| a.project == "cued");
+        let api = api.ok_or_else(|| anyhow::anyhow!("no API for cued"))?;
+        // Its Worker and its web app both build the audience from this file.
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../cued/docs/product.toml");
+        let product: toml::Table = std::fs::read_to_string(path)?.parse()?;
+        let site = format!(
+            "https://{}",
+            product["site_host"].as_str().unwrap_or_default()
+        );
+        assert_eq!(api.identifier, format!("{site}/api"));
+        assert_eq!(
+            api.product_app.as_ref().map(|app| app.origins.clone()),
+            Some(vec![site])
+        );
+        assert!(api.for_anyone && api.role.is_none());
         Ok(())
     }
 
@@ -568,9 +594,7 @@ mod tests {
         // (`AUTH0_INFRA_CREDENTIALS_CLIENT_ID`).
         let minted = include_str!("../../docs/secrets.toml")
             .lines()
-            .filter(|line| {
-                ["mint = \"auth0-app\"", "mint = \"auth0-flow-connection\""].contains(line)
-            })
+            .filter(|line| *line == "mint = \"auth0-app\"")
             .count();
         let all = here + minted + 1;
         assert!(

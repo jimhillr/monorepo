@@ -30,8 +30,6 @@ struct Vendors {
     grants: BTreeMap<String, Value>,
     /// Management API calls (not logins) that answer 429 before any other.
     auth0_limited: u32,
-    /// Existing Auth0 Flows vault connections.
-    vaults: Vec<Value>,
     /// Auth0's email provider as the API shows it (never the password).
     email_provider: Option<Value>,
     /// The SMTP password Auth0 was last given.
@@ -114,10 +112,6 @@ impl Vendors {
             grants,
             members: vec![member("owner@example.com", "accepted")],
             clients: vec![json!({"client_id": "id-read", "name": "infra-read"})],
-            // As Infra Apply leaves it: made, but empty.
-            vaults: vec![
-                json!({"id": "ac_verify", "name": "jimhillr-verify-email", "ready": false}),
-            ],
             ..Self::default()
         }
     }
@@ -228,14 +222,10 @@ impl Vendors {
                 self.clients.push(json!({"client_id": id, "name": name}));
                 ok(&json!({"client_id": id, "client_secret": format!("new-{short}")}))
             }
-            ("GET", "/api/v2/flows/vault/connections") => {
-                ok(&json!({"connections": self.vaults.clone(), "total": self.vaults.len()}))
-            }
-            ("PATCH", p) if p.starts_with("/api/v2/flows/vault/connections/") => {
+            ("DELETE", p) if p.starts_with("/api/v2/clients/") => {
                 let id = json!(p.rsplit('/').next().unwrap_or_default());
-                let found = self.vaults.iter_mut().filter(|v| v["id"] == id);
-                found.for_each(|v| v["ready"] = json!(true));
-                ok(&json!({}))
+                self.clients.retain(|c| c["client_id"] != id);
+                (204, String::new())
             }
             ("GET", "/api/v2/client-grants") => {
                 let query = url.split("client_id=").nth(1).unwrap_or_default();
@@ -1292,85 +1282,43 @@ fn a_raised_generation_rolls_the_turnstile_secret_in_place() -> anyhow::Result<(
     Ok(())
 }
 
-fn vault_fills(calls: &str) -> Vec<&str> {
-    calls
-        .lines()
-        .filter(|l| l.starts_with("PATCH https://a0.example/api/v2/flows/vault/connections/"))
-        .collect()
-}
-
 #[test]
-fn a_first_run_fills_the_verify_email_vault_connection_and_no_github_secret() -> anyhow::Result<()>
-{
-    let run = first_run()?;
-    let fills = vault_fills(&run.calls);
-    assert_eq!(fills.len(), 1, "{fills:?}");
-    assert!(
-        fills[0].starts_with("PATCH https://a0.example/api/v2/flows/vault/connections/ac_verify ")
-    );
-    for part in [
-        r#""type":"OAUTH_APP""#,
-        r#""client_id":"id-jimhillr-verify-email""#,
-        r#""client_secret":"new-jimhillr-verify-email""#,
-        r#""domain":"a0.example""#,
-    ] {
-        assert!(fills[0].contains(part), "{part} missing from {}", fills[0]);
-    }
-    assert!(
-        run.calls
-            .contains(r#""client_id":"id-jimhillr-verify-email","scope":["update:users"]"#)
-    );
-    assert!(run.log.contains("::add-mask::new-jimhillr-verify-email"));
-    assert!(
-        !run.log
-            .replace("::add-mask::new-jimhillr-verify-email", "")
-            .contains("new-jimhillr-verify-email")
-    );
-    assert!(
-        !run.gh
-            .secrets
-            .values()
-            .any(|v| v == "new-jimhillr-verify-email"),
-        "the vault secret reached GitHub"
-    );
-    Ok(())
-}
-
-#[test]
-fn the_verify_email_app_waits_for_its_vault_connection() -> anyhow::Result<()> {
+fn a_retired_app_is_deleted_once_and_no_other_is() -> anyhow::Result<()> {
     let (mut v, mut gh) = (Vendors::new(), GitHub::default());
-    v.vaults.clear();
-    let (outcome, _) = mint(&mut v, &mut gh, &declared(), &[])?;
-    assert!(vault_fills(&v.log()).is_empty());
-    assert!(
-        !v.clients
-            .iter()
-            .any(|c| c["name"] == "jimhillr-verify-email")
+    v.clients
+        .push(json!({"client_id": "id-old", "name": "old-app"}));
+    let mut d = declared();
+    d.retired_app = vec![crate::declared::RetiredApp {
+        name: "old-app".into(),
+        why: "nothing uses it".into(),
+    }];
+    let (outcome, _) = mint(&mut v, &mut gh, &d, &[])?;
+    let deletes = |v: &Vendors| -> Vec<String> {
+        let calls = v.calls.iter();
+        calls
+            .filter(|c| c.starts_with("DELETE https://a0.example"))
+            .map(|c| c.trim_end().to_string())
+            .collect()
+    };
+    assert_eq!(
+        deletes(&v),
+        ["DELETE https://a0.example/api/v2/clients/id-old"]
     );
-    let row = outcome.rows.iter().find(|(n, _)| n == "auth0-verify-email");
-    assert!(row.is_some_and(|(_, r)| r.contains("run Infra Mint again after Infra Apply")));
-    Ok(())
-}
-
-#[test]
-fn a_remade_verify_email_app_rotates_its_secret_into_the_vault() -> anyhow::Result<()> {
-    let (mut v, mut gh) = (Vendors::new(), GitHub::default());
-    let d = declared();
-    mint(&mut v, &mut gh, &d, &[])?;
+    assert!(made(&outcome).contains(&"old-app"));
+    assert!(v.clients.iter().any(|c| c["name"] == "infra-read"));
     v.calls.clear();
-    gh.calls.clear();
-    let (outcome, _) = mint(&mut v, &mut gh, &d, &["auth0-verify-email"])?;
-    let log = v.log();
-    assert!(
-        log.contains(
-            "POST https://a0.example/api/v2/clients/id-jimhillr-verify-email/rotate-secret"
-        )
-    );
-    let fills = vault_fills(&log);
-    assert_eq!(fills.len(), 1, "{fills:?}");
-    assert!(fills[0].contains(r#""client_secret":"rotated-other""#));
-    assert_eq!(gh.sets(), 0, "{:?}", gh.calls);
-    assert_eq!(made(&outcome), ["auth0-verify-email"]);
+    let (outcome, _) = mint(&mut v, &mut gh, &d, &[])?;
+    assert!(deletes(&v).is_empty(), "it is already gone");
+    assert!(!made(&outcome).contains(&"old-app"));
+    Ok(())
+}
+
+#[test]
+fn an_app_a_credential_still_uses_cannot_be_retired() -> anyhow::Result<()> {
+    let text = std::fs::read_to_string(DEFAULT_PATH)?;
+    let bad = format!("{text}\n[[retired_app]]\nname = \"infra-read\"\nwhy = \"a slip\"\n");
+    let refused = Declarations::parse(&bad).err().map(|e| e.to_string());
+    assert!(refused.is_some_and(|e| e.contains("still uses the retired app infra-read")));
     Ok(())
 }
 

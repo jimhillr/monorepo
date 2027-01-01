@@ -292,7 +292,6 @@ impl<'a> Minter<'a> {
             Mint::Password,
             Mint::StateOrigin,
             Mint::Auth0App,
-            Mint::Auth0FlowConnection,
             Mint::Auth0EmailProvider,
             Mint::AndroidKeystore,
             Mint::AuthzKey,
@@ -307,6 +306,9 @@ impl<'a> Minter<'a> {
             .flat_map(|kind| declared.credential.iter().filter(move |c| c.mint == *kind));
         for c in due {
             self.make(c)?;
+        }
+        for app in &declared.retired_app {
+            auth0::retire(self, &app.name)?;
         }
         self.prune(declared)
     }
@@ -362,7 +364,6 @@ impl<'a> Minter<'a> {
         match c.mint {
             Mint::CloudflareToken => cloudflare::token(self, c),
             Mint::Auth0App => auth0::app(self, c),
-            Mint::Auth0FlowConnection => auth0::flow_connection(self, c),
             Mint::Auth0EmailProvider => auth0_email::provider(self, c),
             Mint::Password => self.password(c),
             Mint::StateOrigin => self.origin(c),

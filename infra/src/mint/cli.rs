@@ -169,4 +169,22 @@ mod tests {
         assert!(loaded.is_some_and(|d| d.get("auth0-email-smtp").is_some()));
         Ok(())
     }
+
+    /// The file before the commit that retired a kind still loads, without
+    /// the credential of that kind.
+    #[test]
+    fn an_older_file_with_a_retired_kind_still_loads() -> anyhow::Result<()> {
+        let old = std::fs::read_to_string(crate::declared::DEFAULT_PATH)?.replacen(
+            "id = \"state-read-password\"\nmint = \"password\"",
+            "id = \"state-read-password\"\nmint = \"auth0-flow-connection\"",
+            1,
+        );
+        assert!(crate::declared::Declarations::parse(&old).is_err());
+        let mut file = tempfile::NamedTempFile::new()?;
+        file.write_all(old.as_bytes())?;
+        let loaded = before(Some(file.path()))?.unwrap_or_default();
+        assert!(loaded.get("auth0-email-smtp").is_some());
+        assert!(loaded.get("state-read-password").is_none());
+        Ok(())
+    }
 }

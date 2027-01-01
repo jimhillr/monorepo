@@ -58,6 +58,20 @@ const NAMES_BEFORE_0003: &[&str] = &["ANDROID_KEYSTORE_BASE64"];
 pub struct Declarations {
     #[serde(default)]
     pub credential: Vec<Credential>,
+    /// Auth0 applications Infra Mint made once and now deletes.
+    #[serde(default)]
+    pub retired_app: Vec<RetiredApp>,
+}
+
+/// An Auth0 application nothing uses anymore. Infra Mint deletes the one
+/// with exactly this name, and passes when it is already gone.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RetiredApp {
+    /// Its name in Auth0, which no credential here may still use.
+    pub name: String,
+    /// Why it may go, for whoever reads the list.
+    pub why: String,
 }
 
 /// How a credential is made.
@@ -83,11 +97,6 @@ pub enum Mint {
     /// summary to commit. Made with a short-lived token holding only
     /// `scopes.account`, deleted after use.
     TurnstileWidget,
-    /// An Auth0 Machine to Machine app whose id and secret go only into
-    /// the Auth0 Flows vault connection named its `vendor_name`, for a
-    /// Flow to call the Management API (the verify-email Flows in the
-    /// `auth0` stack). No GitHub secret: nothing outside Auth0 holds it.
-    Auth0FlowConnection,
     /// A Cloudflare token holding only Email Sending, written straight into
     /// Auth0's email provider as its SMTP password (`mint/auth0_email.rs`):
     /// Auth0 sends sign-in email through Cloudflare Email Service. No
@@ -234,9 +243,17 @@ impl Declarations {
 
     /// Parse declarations without today's rules: for an older copy, such
     /// as Infra Mint's `--before`, which only compares generations and may
-    /// predate a rule that changed in the same commit.
+    /// predate a rule that changed in the same commit. One of a kind we no
+    /// longer make is left out: nothing can raise its generation.
     pub fn parse_unchecked(text: &str) -> anyhow::Result<Self> {
-        Ok(toml::from_str(text)?)
+        let mut file: toml::Table = toml::from_str(text)?;
+        if let Some(old) = file.get_mut("credential").and_then(|c| c.as_array_mut()) {
+            old.retain(|c| {
+                let mint = c.get("mint").cloned();
+                mint.is_some_and(|m| m.try_into::<Mint>().is_ok())
+            });
+        }
+        Ok(file.try_into()?)
     }
 
     /// Read and validate the declarations file.
@@ -321,6 +338,14 @@ impl Declarations {
                         c.id
                     ));
                 }
+            }
+        }
+        for app in &self.retired_app {
+            if app.name.is_empty() || app.why.is_empty() {
+                problems.push("a retired app needs its name and why it may go".into());
+            }
+            if let Some(c) = self.credential.iter().find(|c| c.vendor_name() == app.name) {
+                problems.push(format!("{}: still uses the retired app {}", c.id, app.name));
             }
         }
         if problems.is_empty() {
@@ -610,14 +635,12 @@ impl Credential {
             Mint::TurnstileWidget => self.turnstile_rules(one_secret),
             Mint::SshSigningKey => self.signing_key_rules(one_secret),
             Mint::OwnerEmail => self.owner_email_rules(),
-            Mint::Auth0FlowConnection => self.flow_connection_rules(),
             Mint::Auth0EmailProvider => self.email_provider_rules(),
         };
         let vendor = matches!(
             self.mint,
             Mint::CloudflareToken
                 | Mint::Auth0App
-                | Mint::Auth0FlowConnection
                 | Mint::Auth0EmailProvider
                 | Mint::GithubApp
                 | Mint::TurnstileWidget
@@ -830,27 +853,6 @@ impl Credential {
         ]
     }
 
-    fn flow_connection_rules(&self) -> Vec<(bool, &'static str)> {
-        let s = &self.scopes;
-        let others = !s.account.is_empty() || !s.zone.is_empty() || !s.github.is_empty();
-        vec![
-            (
-                self.vendor_name.is_none(),
-                "an Auth0 Flows connection needs its vendor_name, the vault connection and app name",
-            ),
-            (
-                s.auth0.is_empty() || others,
-                "an Auth0 Flows connection has only scopes.auth0",
-            ),
-            (
-                !self.targets.is_empty()
-                    || self.stored_names().next().is_some()
-                    || !self.variables.is_empty(),
-                "an Auth0 Flows connection's secret lives only in Auth0's vault: no targets, secrets, plain or variables",
-            ),
-        ]
-    }
-
     fn email_provider_rules(&self) -> Vec<(bool, &'static str)> {
         let s = &self.scopes;
         vec![
@@ -876,10 +878,7 @@ impl Credential {
 
     /// Whether the value lives only at a vendor, never in a GitHub secret.
     fn lives_at_vendor(&self) -> bool {
-        matches!(
-            self.mint,
-            Mint::Auth0FlowConnection | Mint::Auth0EmailProvider
-        )
+        self.mint == Mint::Auth0EmailProvider
     }
 
     fn auth0_names_ok(&self) -> bool {

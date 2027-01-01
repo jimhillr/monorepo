@@ -171,12 +171,11 @@ pub fn synth(
         add_edge_sign_in(&mut stack, site);
     }
 
-    if !management_apis.is_empty() {
-        add_mfa_action(&mut stack, management_apis)?;
-        // Retired 2026-12-15, kept unused through the 7-day grace
-        // (infra/issues/delete-verify-email-check-flow.md).
-        crate::stacks::auth0_verify_email::add(&mut stack);
-        add_email_action(&mut stack, management_apis)?;
+    // Only a management app needs a second factor and a verified email.
+    let managed: Vec<&ManagementApi> = management_apis.iter().filter(|a| !a.for_anyone).collect();
+    if !managed.is_empty() {
+        add_mfa_action(&mut stack, &managed)?;
+        add_email_action(&mut stack, &managed)?;
     }
 
     add_tenant(&mut stack);
@@ -226,7 +225,7 @@ fn add_tenant(stack: &mut terrars::Stack) {
 /// its own single-page application if it says where it is served.
 fn add_management_api(stack: &mut terrars::Stack, api: &ManagementApi) {
     let resource_server = BuildResourceServer {
-        tf_id: format!("{}_manage", api.project),
+        tf_id: api.api_tf_id(),
         identifier: api.identifier.as_str().into(),
     }
     .build(stack)
@@ -359,7 +358,7 @@ fn add_edge_sign_in(stack: &mut terrars::Stack, site: &EdgeSignIn) {
 /// management API's audience and every manager role.
 fn add_mfa_action(
     stack: &mut terrars::Stack,
-    management_apis: &[ManagementApi],
+    management_apis: &[&ManagementApi],
 ) -> anyhow::Result<()> {
     let audiences: Vec<&str> = management_apis
         .iter()
@@ -402,7 +401,7 @@ fn add_mfa_action(
 /// management API's access token.
 fn add_email_action(
     stack: &mut terrars::Stack,
-    management_apis: &[ManagementApi],
+    management_apis: &[&ManagementApi],
 ) -> anyhow::Result<()> {
     let audiences: Vec<&str> = management_apis
         .iter()
@@ -832,14 +831,9 @@ mod tests {
         assert!(code.contains("Your jimhillr account's email isn't verified yet."));
         assert!(!code.contains("api.prompt.render"));
         assert!(!code.contains("onContinuePostLogin"));
-        // The retired form, Flows and vault connection stay unused through
-        // the 7-day grace.
-        assert!(resources["auth0_form"]["verify_email"].is_object());
-        assert!(
-            resources["auth0_flow_vault_connection"]["verify_email"]
-                .get("setup")
-                .is_none()
-        );
+        for gone in ["auth0_form", "auth0_flow", "auth0_flow_vault_connection"] {
+            assert!(resources.get(gone).is_none(), "{gone} is retired");
+        }
 
         let trigger = &resources["auth0_trigger_action"]["post_login_verified_email_for_managers"];
         assert_eq!(trigger["trigger"], "post-login");
@@ -849,6 +843,28 @@ mod tests {
         );
         assert_eq!(trigger["display_name"], "verified-email-for-managers");
         assert_eq!(trigger["lifecycle"]["prevent_destroy"], true);
+        Ok(())
+    }
+
+    #[test]
+    fn an_api_for_anyone_asks_for_no_second_factor_and_no_email() -> anyhow::Result<()> {
+        let cued = ManagementApi::for_anyone("cued", "https://cued.example/api")
+            .product_app("Cued", &["https://cued.example"]);
+        let alone = synth(&[], std::slice::from_ref(&cued), &[])?;
+        let resources = &alone.json["resource"];
+        assert!(resources.get("auth0_action").is_none());
+        let api = &resources["auth0_resource_server"]["cued_api"];
+        assert_eq!(api["name"], "cued");
+        assert_eq!(api["identifier"], "https://cued.example/api");
+        let client = &resources["auth0_client"]["cued_product"];
+        assert_eq!(client["callbacks"], json!(["https://cued.example/"]));
+        assert!(alone.json["output"]["cued_client_id"].is_object());
+
+        // Beside a management app, the Actions name only that one.
+        let both = synth(&[], &[cookbook_manage(), cued], &[])?;
+        let actions = both.json["resource"]["auth0_action"].to_string();
+        assert!(actions.contains("cookbook-manage"));
+        assert!(!actions.contains("cued.example"));
         Ok(())
     }
 
