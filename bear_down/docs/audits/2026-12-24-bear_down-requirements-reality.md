@@ -64,7 +64,7 @@ and every guide has the week's 16 games once.
    [PR 2139](https://github.com/jimhillr/monorepo/pull/2139), so it has no to-do.
 7. **A win banner can outlast its three days (BEAR-023).** It counts from
    the league's latest game, not the team's.
-   [win-banner-counts-from-the-teams-own-game](../../issues/win-banner-counts-from-the-teams-own-game.md)
+   `win-banner-counts-from-the-teams-own-game`, fixed since
 8. **A team's own game isn't always a pick (BEAR-001).** Clinched teams
    keep a playoff tab where nothing matters, and Schedule tells a fan
    whose team is out that its own game doesn't matter.

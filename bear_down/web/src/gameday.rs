@@ -35,7 +35,14 @@ pub fn header(rooting: &Rooting, now_ms: f64) -> Option<Header> {
             .banner
             .as_ref()
             .map(|b| (b.headline.as_str(), b.lines.as_slice())),
-        latest_gameday: rooting.latest_game.as_ref().map(|g| g.gameday.as_str()),
+        // The banner's days count from the team's own win (BEAR-023). An
+        // older guide doesn't have its day, so there it is the league's
+        // latest game.
+        latest_gameday: rooting
+            .banner
+            .as_ref()
+            .and_then(|b| b.gameday.as_deref())
+            .or(rooting.latest_game.as_ref().map(|g| g.gameday.as_str())),
         nickname: teams::nickname,
     };
     bear_down_core::gameday::header(&schedule, now_ms)
@@ -124,6 +131,28 @@ mod tests {
         assert_eq!(h.headline, "Next up: Bears at Bills.");
         assert_eq!(h.lines, vec!["Sun, Dec 13 · 1:00 PM ET."]);
         assert_eq!(h.cry.as_deref(), Some("Bear Down!"));
+    }
+
+    #[test]
+    fn a_later_game_between_other_teams_does_not_keep_the_win_up() {
+        let mut r = with_game("CHI", "BUF", "2026-12-13", "13:00");
+        let Some(banner) = r.banner.as_mut() else {
+            panic!("the sample has a win");
+        };
+        assert_eq!(banner.gameday.as_deref(), Some("2026-11-26"));
+        let Some(latest) = r.latest_game.as_mut() else {
+            panic!("the sample has a latest game");
+        };
+        latest.gameday = "2026-11-30".to_string();
+        // Three days from Thursday's win: up on Saturday, gone on Sunday,
+        // though Monday's game between others is the latest one.
+        assert_eq!(shown(&r, at("2026-11-28", "23:00")).cry, None);
+        let h = shown(&r, at("2026-11-29", "00:30"));
+        assert_eq!(h.headline, "Next up: Bears at Bills.");
+        assert_eq!(shown(&r, at("2026-12-01", "12:00")).headline, h.headline);
+        // A guide from before the day was kept counts from the latest game.
+        r.banner.as_mut().map(|b| b.gameday.take());
+        assert_eq!(shown(&r, at("2026-12-01", "12:00")).cry, None);
     }
 
     #[test]

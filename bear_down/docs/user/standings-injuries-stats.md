@@ -73,6 +73,12 @@ Nothing here is an odd or a prediction. Every way shown was played out
 with the NFL's tiebreakers, taking no game left to end in a tie. The page
 is worked out when the site is built, so open it again after a final.
 
+**In the playoffs** the seeds are set, so the page says your team's next
+game first. Then each team still in has its round, whose home the game
+would be at, and which games have to go which way before it. The best seed
+left always plays the worst, so other teams' results can change who you
+get. Once your team is out, the page says which game ended its season.
+
 ## How to see who is hurt
 
 **Injuries** in the menu opens the injuries page on your team's game,

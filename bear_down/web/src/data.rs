@@ -102,6 +102,9 @@ pub struct Banner {
     pub headline: String,
     #[serde(default)]
     pub lines: Vec<String>,
+    /// The day of the win; missing in older files.
+    #[serde(default)]
+    pub gameday: Option<String>,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq)]

@@ -56,7 +56,8 @@ week is worked out again every time, kept weeks included. The deploy builds it i
 bundled site's `archive/` (`web/dist/public/archive/`).
 `bear_down matchups --site <dir>` writes the Matchups pages: who each team
 can still meet in the playoffs, in which round and on which seeds, from
-results and tiebreakers alone (BEAR-027).
+results and tiebreakers alone (BEAR-027). Once the seeds are set the pages
+follow the playoff bracket instead, after each game.
 `bear_down ahead --dir <dir>` writes the same for every week still to come,
 from the results so far (BEAR-025); the deploy builds it into `ahead/`.
 `bear_down threats --site <dir>` writes each team's biggest threats to

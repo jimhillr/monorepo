@@ -150,10 +150,9 @@ any time in your browser's settings for this site.
 
 What feedback sends, where
 it goes and how long it's kept are under
-[How to tell us a verdict is wrong](rooting-guide.md#how-to-tell-us-a-verdict-is-wrong). Cloudflare Web
-Analytics counts visits without cookies or a personal id.
+[How to tell us a verdict is wrong](rooting-guide.md#how-to-tell-us-a-verdict-is-wrong).
 
-Bear Down also counts how many people use it and how often, on its own
+Bear Down counts how many people use it and how often, on its own
 server. When a page opens it says so, and whether that starts a new visit:
 no cookie, no id, and nothing kept in your browser. To count you once a
 day, our server mixes your IP address and your browser's name with a random

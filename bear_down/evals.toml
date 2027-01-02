@@ -1120,6 +1120,21 @@ kind = "cargo"
 filter = "the_pages_open_with_four_weeks_left_and_close_after_the_last"
 
 [[eval]]
+id = "matchups-follow-the-playoffs"
+requirement = "BEAR-027"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_page_follows_each_playoff_round"
+
+[[eval]]
+id = "matchups-every-real-playoff-game-was-listed"
+requirement = "BEAR-027"
+stages = ["ci"]
+kind = "cargo"
+filter = "every_real_playoff_game_was_one_the_page_listed"
+description = "Every playoff game since 2002 but 2022's was listed before its round was played, in its round and at its home."
+
+[[eval]]
 id = "matchups-missing-file-never-fails-the-build"
 requirement = "BEAR-027"
 stages = ["ci"]

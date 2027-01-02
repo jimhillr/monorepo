@@ -269,7 +269,12 @@ fn header(guide: &Guide, now: f64) -> Option<Header> {
             .banner
             .as_ref()
             .map(|b| (b.headline.as_str(), b.lines.as_slice())),
-        latest_gameday: guide.latest_game.as_ref().map(|g| g.gameday.as_str()),
+        // The team's own win, as `web/src/gameday.rs` has it.
+        latest_gameday: guide
+            .banner
+            .as_ref()
+            .and_then(|b| b.gameday.as_deref())
+            .or(guide.latest_game.as_ref().map(|g| g.gameday.as_str())),
         nickname,
     };
     gameday::header(&schedule, now)

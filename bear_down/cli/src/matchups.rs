@@ -8,7 +8,8 @@
 //! the NFL's tiebreakers, with no odds or ratings (decision 0028). A way
 //! shown was played through the standings code, and "can't happen" is said
 //! only with a proof. The pages open with four weeks of the regular season
-//! left (Jim, 2026-12-28) and say so before that.
+//! left (Jim, 2026-12-28) and say so before that. Once the seeds are set they
+//! follow the bracket, after each playoff game (`matchups/playoffs.rs`).
 //!
 //! Static HTML in the app's look (`chrome.rs`): it reads with JavaScript
 //! off (WEB-201) and links nothing off the site. When the games file can't
@@ -35,6 +36,11 @@ use bear_down_core::{Conference, Outcome, Season, Team};
 
 use crate::prerender::escape;
 use crate::why::{list, nickname, other_conference, possessive, the};
+
+mod bracket;
+mod playoffs;
+
+use playoffs::Playoffs;
 
 /// Where the pages are served: `/matchups` and `/matchups/<team>`.
 pub const PATH: &str = "/matchups";
@@ -79,7 +85,9 @@ pub enum Matchups {
     Early {
         opens_after_week: u8,
     },
-    /// The regular season is over, and the seeds are set.
+    /// The seeds are set, and the page follows the playoffs.
+    Playoffs(Box<Playoffs>),
+    /// The regular season is over, but we can't say who has which seed.
     Over,
     Open(Box<Open>),
 }
@@ -96,6 +104,11 @@ impl Matchups {
         let Ok(field) = Field::new(season) else {
             return Matchups::Unavailable;
         };
+        if field.left.is_empty() {
+            return Playoffs::new(&field, season).map_or(Matchups::Over, |playoffs| {
+                Matchups::Playoffs(Box::new(playoffs))
+            });
+        }
         let (Some(week), Some(last)) = (field.week, field.left.iter().map(|g| g.week).max()) else {
             return Matchups::Over;
         };
@@ -155,6 +168,9 @@ pub fn league(matchups: &Matchups) -> String {
         "<h1>{title}</h1>\n<p>Can your team still meet a certain team in the playoffs? Pick your team to see who, in which round, and the seeds that get them there.</p>\n"
     );
     body += &closed(matchups, None);
+    if let Matchups::Playoffs(playoffs) = matchups {
+        body += &playoffs.league();
+    }
     body += "<h2>Pick a team</h2>\n<ul class=\"team-links\">\n";
     for abbr in names::ALL {
         let _ = writeln!(
@@ -178,7 +194,7 @@ fn closed(matchups: &Matchups, ours: Option<&str>) -> String {
         Matchups::Over => format!(
             "<p>The regular season is over and the seeds are set. The playoff field is on <a href=\"{standings}\">Standings</a>.</p>\n"
         ),
-        Matchups::Open(_) => String::new(),
+        Matchups::Open(_) | Matchups::Playoffs(_) => String::new(),
     }
 }
 
@@ -191,6 +207,9 @@ pub fn team(matchups: &Matchups, abbr: &str, built_at: &str) -> String {
     body += &closed(matchups, Some(abbr));
     if let (Matchups::Open(open), Some(ours)) = (matchups, Team::from_abbr(abbr)) {
         body += &open.sections(ours, built_at);
+    }
+    if let (Matchups::Playoffs(playoffs), Some(ours)) = (matchups, Team::from_abbr(abbr)) {
+        body += &playoffs.sections(ours, built_at);
     }
     let _ = writeln!(
         body,

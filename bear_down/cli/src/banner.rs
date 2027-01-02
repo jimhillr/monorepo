@@ -27,6 +27,10 @@ const STREAK: usize = 3;
 pub struct Banner {
     pub headline: String,
     pub lines: Vec<String>,
+    /// The day of the win, which the page counts the banner's three days
+    /// from. Missing in older guides.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gameday: Option<String>,
 }
 
 /// What the banner is worked out from.
@@ -110,7 +114,11 @@ pub fn banner(context: &Context<'_>) -> Option<Banner> {
     .flatten()
     .take(MAX_LINES)
     .collect();
-    Some(Banner { headline, lines })
+    Some(Banner {
+        headline,
+        lines,
+        gameday: Some(game.gameday.to_string()),
+    })
 }
 
 /// Where a playoff win in `conference` sends them.
@@ -162,7 +170,9 @@ fn division_line(context: &Context<'_>, game: &Game) -> Option<String> {
     } else if lead == 0.0 {
         Some(format!("Tied for first place in the {name}."))
     } else {
-        let games = if lead == 1.0 {
+        let games = if lead == 0.5 {
+            "half a game".to_string()
+        } else if lead == 1.0 {
             "a game".to_string()
         } else {
             format!("{lead} games")
@@ -314,7 +324,28 @@ mod tests {
                     "Tied for first place in the NFC North.".to_string(),
                     "Now 1-0.".to_string(),
                 ],
+                gameday: Some("2026-10-03".to_string()),
             })
+        );
+    }
+
+    #[test]
+    fn half_a_game_is_said_in_words_and_the_day_is_the_teams_own() {
+        // The Packers have a tie, and a later game between other teams
+        // doesn't move the banner's day.
+        let rows = [
+            (1, "REG", "CHI", "DET", "21", "14"),
+            (1, "REG", "GB", "DAL", "20", "20"),
+            (2, "REG", "KC", "LV", "27", "20"),
+            (3, "REG", "CHI", "GB", "", ""),
+        ];
+        let Some(banner) = banner_for(&rows) else {
+            panic!("the Bears won");
+        };
+        assert_eq!(banner.gameday.as_deref(), Some("2026-10-02"));
+        assert_eq!(
+            banner.lines[0],
+            "Alone in first place in the NFC North, half a game ahead of the Vikings."
         );
     }
 
@@ -345,6 +376,7 @@ mod tests {
             Some(Banner {
                 headline: "Bears win! Chicago 24, Packers 17.".to_string(),
                 lines: vec!["On to the divisional round.".to_string()],
+                gameday: Some("2026-10-20".to_string()),
             })
         );
         let rows = [(22, "SB", "CHI", "BUF", "31", "20")];
@@ -372,6 +404,7 @@ mod tests {
                     "Tied for first place in the AFC West.".to_string(),
                     "Now 1-0.".to_string(),
                 ],
+                gameday: Some("2026-10-02".to_string()),
             })
         );
         assert_eq!(banner_for_team(&rows, Team::BEARS), None);
