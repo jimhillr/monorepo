@@ -1,7 +1,8 @@
 # Try zooming Blue Eel on a phone
 
 - **Kind:** on demand (when a change to zoom or the canvas's touch handling ships)
-- **Status:** open (issues/human/try-blue-eel-zoom-on-a-phone.md)
+- **Status:** done on Android on 2027-01-02 (Jim: all three steps worked); an
+  iPhone or iPad is still to try ([check-blue-eel-touch-on-iphone](check-blue-eel-touch-on-iphone.md))
 - **Time:** about 2 minutes
 - **Cost:** $0
 
@@ -44,5 +45,5 @@ Say so in the thread. To turn zoom off again until it is fixed, put
 
 ## When it's done
 
-Delete `issues/human/try-blue-eel-zoom-on-a-phone.md` in a PR. Keep this
-runbook for the next change.
+Update the status above in a PR, and delete the human task that asked for
+the try. Keep this runbook for the next change.
