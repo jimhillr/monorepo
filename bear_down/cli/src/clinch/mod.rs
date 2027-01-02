@@ -6,6 +6,7 @@
 //! ratings, odds or simulation, and publishes only what its checker
 //! verified (decision 0026). This module puts them into words:
 //!
+//! - `before`: the sides of before the week, for its finished games.
 //! - `entry`: the section in `rooting.json`, in the page's words.
 //! - `moves`: the side each of this week's games has, in the page's words.
 //! - `brief`: the one line of a row.
@@ -17,6 +18,7 @@
 //! - `news`: what a win settled, for the header after it.
 //! - `marks`: the marks and numbers on the standings page.
 
+mod before;
 mod brief;
 mod entry;
 pub mod html;
@@ -34,6 +36,7 @@ pub use bear_down_clinch::Goal;
 use bear_down_core::{Season, Team};
 
 use crate::pick_words::NoSide;
+pub use before::{fill, refresh_before};
 pub use entry::Clinch;
 pub use marks::Marks;
 pub use moves::Move;

@@ -29,6 +29,10 @@ pub struct Played {
     pub away_score: u16,
     pub home_score: u16,
     pub champion: Verdict,
+    /// The side the rules alone took before the week's first game, where
+    /// they took one (decision 0024). Missing in older files.
+    #[serde(default)]
+    pub by_rules: Option<String>,
     #[serde(default)]
     pub tv: Option<Tv>,
 }
@@ -89,11 +93,17 @@ pub fn FinalGame(
 ) -> Element {
     let nick = teams::nickname(&team).to_string();
     let own = game.away == team || game.home == team;
-    let proven = answer.map(|answer| schedule_words::finished(&answer, &team, game.winner(), past));
-    let outcome = proven
+    let settled = schedule_words::finished_without_odds(
+        answer,
+        game.by_rules.as_deref(),
+        (&team, own),
+        game.winner(),
+        past,
+    );
+    let outcome = settled
         .as_ref()
         .map_or_else(|| game.outcome(), |said| said.outcome);
-    let label = match &proven {
+    let label = match &settled {
         Some(said) => said.label.clone(),
         None => outcome_label(outcome, &game.champion.tier, &nick),
     };
@@ -102,7 +112,7 @@ pub fn FinalGame(
         Outcome::Bad => "ds-pill week-matters week-bad",
         Outcome::Tie | Outcome::NoMatter => "ds-pill week-matters",
     };
-    let said = if let Some(said) = proven {
+    let said = if let Some(said) = settled {
         said.said
     } else if past {
         words::model_said(
@@ -166,6 +176,7 @@ mod tests {
                 tier: tier.to_string(),
                 swing: -0.0019,
             },
+            by_rules: None,
             tv: None,
         }
     }

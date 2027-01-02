@@ -194,6 +194,7 @@ fn export(answer: &Path, out: &Path, teams_dir: &Path, games: &str) -> anyhow::R
             (&schedule, &season, Team::from_abbr(&row.team))
         {
             crate::clinch::refresh(&mut value, season, team)?;
+            crate::clinch::refresh_before(&mut value, schedule, team);
             crate::proven::refresh(&mut value, season, last.as_ref(), team)?;
             crate::proven::refresh_before(&mut value, schedule, team)?;
             value["banner"] = serde_json::to_value(crate::banner::of(schedule, team))?;

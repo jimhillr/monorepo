@@ -275,7 +275,12 @@ while part of the week is played; if it fails, `played` is left out and
 the guide still ships. Missing when no game has finished, and in older
 files. Where `proven_before` settles a game, the page goes by it: "Good" or
 "Bad" for the proven side, "Couldn't affect" or "Could have gone either way",
-opening onto what was proven, with no number. The section names its sources and build time, and says
+opening onto what was proven, with no number. `by_rules` is the team the
+rules took before the week, from the standings and tiebreakers alone
+([decision 0024](decisions/0024-rules-first-then-ratings-then-odds.md)),
+missing when they took none: a game with no proof is good or bad by that
+side, and only a game with neither goes by the odds. The team's own game is
+always judged by whether it won, even once it is out. The section names its sources and build time, and says
 so when the guide is more than 26 hours old.
 
 ## Example

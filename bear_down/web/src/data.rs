@@ -248,9 +248,12 @@ impl Rooting {
             .into_iter()
             .partition(|game| game.final_score.is_some());
         self.games = open;
+        let clinch = self.clinch.as_ref();
         self.played.extend(over.into_iter().filter_map(|game| {
             let score = game.final_score?;
+            let by_rules = clinch.and_then(|clinch| clinch.side(&game.id));
             Some(crate::week_final::Played {
+                by_rules: by_rules.map(|side| side.root_for.clone()),
                 id: game.id,
                 gameday: game.gameday,
                 gametime: game.gametime,
@@ -858,6 +861,22 @@ mod tests {
         let mut now = Rooting::parse(SAMPLE).expect("sample parses");
         now.proven = Some(proven_side(&id));
         assert_eq!(now.with_finals().proven_before, None);
+    }
+
+    #[test]
+    fn a_past_weeks_final_has_the_side_the_rules_took_before_its_week() {
+        let mut past = Rooting::parse(SAMPLE).expect("sample parses");
+        let id = past.games[0].id.clone();
+        for game in &mut past.games[..2] {
+            game.final_score = Some(FinalScore { away: 27, home: 20 });
+        }
+        let clinch = serde_json::json!({"goals": [], "moves": [{
+            "id": id, "root_for": "BUF", "line": "", "decided_by": "rules", "scenarios": []
+        }]});
+        past.clinch = Some(serde_json::from_value(clinch).expect("a section"));
+        let week = past.with_finals();
+        let sides: Vec<_> = week.played.iter().map(|g| g.by_rules.as_deref()).collect();
+        assert_eq!(sides, [Some("BUF"), None]);
     }
 
     #[test]

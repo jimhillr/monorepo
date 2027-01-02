@@ -171,7 +171,7 @@ fn upcoming(game: &GameEntry, guide: &Guide, now: f64) -> String {
 pub(super) fn pick(guide: &Guide, game: &GameEntry) -> (String, bool) {
     let team = guide.team.as_str();
     let own = game.away == team || game.home == team;
-    if let Some(answer) = answer(guide, game) {
+    if let Some(answer) = schedule_words::settled(answer(guide, game), own) {
         schedule_words::proven(&answer, team)
     } else {
         matters_label(
@@ -193,14 +193,21 @@ fn finished(game: &PlayedEntry, guide: &Guide) -> String {
         std::cmp::Ordering::Less => Some(game.away.as_str()),
         std::cmp::Ordering::Equal => None,
     };
-    // What the calculator said before the week's first game stands in place
-    // of the estimate of then (`schedule_words.rs`).
-    let proven = guide
+    // What the calculator said before the week's first game, or else the side
+    // the rules took, stands in place of the estimate of then
+    // (`schedule_words.rs`).
+    let answer = guide
         .proven_before
         .as_ref()
-        .and_then(|proven| proven.answer(&game.id, own))
-        .map(|answer| schedule_words::finished(&answer, team, winner, false));
-    let outcome = proven.as_ref().map_or_else(
+        .and_then(|proven| proven.answer(&game.id, own));
+    let settled = schedule_words::finished_without_odds(
+        answer,
+        game.by_rules.as_deref(),
+        (team, own),
+        winner,
+        false,
+    );
+    let outcome = settled.as_ref().map_or_else(
         || Outcome::of(game.champion.root_for.as_deref(), winner),
         |said| said.outcome,
     );
@@ -209,7 +216,7 @@ fn finished(game: &PlayedEntry, guide: &Guide) -> String {
         Outcome::Bad => "ds-pill week-matters week-bad",
         Outcome::Tie | Outcome::NoMatter => "ds-pill week-matters",
     };
-    let (label, said) = match proven {
+    let (label, said) = match settled {
         Some(said) => (said.label, said.said),
         None => (
             words::outcome_label(outcome, &game.champion.tier, nick),
@@ -414,6 +421,17 @@ mod tests {
             "version": "4.0", "sides": [], "out_of_time": ["2026_13_KC_BUF"]
         })));
         assert!(finished(&played, &guide).contains("We rooted for the Chiefs"));
+        // So does one the rules had no side in; where they had one, the page
+        // named that.
+        let mut ruled = played.clone();
+        ruled.by_rules = Some("BUF".to_string());
+        let html = finished(&ruled, &guide);
+        assert!(html.contains("week-bad\">Bad for the Bears"), "{html}");
+        assert!(
+            html.contains("<p>We rooted for the Bills: by the "),
+            "{html}"
+        );
+        assert!(!html.contains('%'), "{html}");
         guide.proven_before = Some(proven(serde_json::json!({
             "version": "4.0", "sides": [], "cannot_matter": ["2026_13_KC_BUF"]
         })));
@@ -423,5 +441,33 @@ mod tests {
             html.contains("no result here could change the Bears"),
             "{html}"
         );
+    }
+
+    /// A team that is out, in a week the calculator left open: the odds say
+    /// that its own game can't matter.
+    #[test]
+    fn a_teams_own_game_is_its_pick_once_it_is_out() {
+        let mut guide = sample();
+        guide.proven = None;
+        guide.proven_before = None;
+        guide.clinch = None;
+        guide.games[0].champion.root_for = None;
+        guide.games[0].champion.tier = "none".to_string();
+        assert!(!pick(&guide, &guide.games[0]).1);
+        guide.games[0].home = "CHI".to_string();
+        assert_eq!(
+            pick(&guide, &guide.games[0]),
+            ("Root for the Bears".to_string(), true)
+        );
+        let lost: PlayedEntry = serde_json::from_value(serde_json::json!({
+            "id": "2026_13_CHI_BUF", "gameday": "2026-11-26", "gametime": "20:20",
+            "away": "CHI", "home": "BUF", "away_score": 10, "home_score": 20,
+            "home_win_probability": 0.59, "odds_source": "elo",
+            "champion": {"root_for": null, "tier": "none", "swing": 0.0},
+            "playoffs": {"root_for": null, "tier": "none", "swing": 0.0}
+        }))
+        .unwrap_or_else(|error| panic!("{error}"));
+        let html = finished(&lost, &guide);
+        assert!(html.contains("week-bad\">Bad for the Bears"), "{html}");
     }
 }

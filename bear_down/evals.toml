@@ -41,6 +41,14 @@ filter = "a_team_that_is_out_still_sees_its_own_game"
 description = "A team eliminated from the playoffs still gets its own game as a pick, with its kickoff and where to watch it, and no ranking."
 
 [[eval]]
+id = "own-game-on-schedule"
+requirement = "BEAR-001"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_teams_own_game_is_its_pick_once_it_is_out"
+description = "Schedule shows a team's own game as its pick once the team is out, not as a game that doesn't matter."
+
+[[eval]]
 id = "guide-page-verdicts"
 requirement = "BEAR-001"
 stages = ["ci", "cd"]
@@ -873,6 +881,14 @@ path = "/rooting.json"
 deploy = "cloudflare"
 body_contains = "\"tv\""
 description = "The deployed guide carries who shows each game, so the week ahead can say where to watch. On a miss, check data/broadcasts/<season>.toml covers the season."
+
+[[eval]]
+id = "finished-game-by-the-rules"
+requirement = "BEAR-018"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_finished_game_keeps_the_side_the_rules_took_before_the_week"
+description = "A finished game with no proof is judged by the side the standings and tiebreakers took before the week, not by the odds."
 
 [[eval]]
 id = "week-ahead-finished-games"

@@ -435,8 +435,10 @@ reports once the first ones are out.
 **A past week** shows what was known before it: what was certain for your
 team then, its odds and which games to root for, proven sides first, as on
 the week being played. **Schedule** has every
-final score and whether it was good or bad for your team, by the proven side
-where there was one. **Standings**
+final score and whether it was good or bad for your team. That goes by the
+proven side where there was one, then by the side the standings and
+tiebreakers took, and by the odds only when neither had one. Your team's own
+game is good when it won, even once it was out. **Standings**
 has the table as it stood after that week, **Injuries** that week's last
 reports, and **Stats** your team's game that week and its season up to then.
 **What's certain** shows for the weeks when your team had clinched
