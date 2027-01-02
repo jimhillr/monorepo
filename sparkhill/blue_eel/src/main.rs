@@ -51,6 +51,7 @@ mod setup;
 #[cfg(test)]
 mod setup_flow_tests;
 mod share;
+mod site_pages;
 mod state;
 mod strokes;
 mod technique;

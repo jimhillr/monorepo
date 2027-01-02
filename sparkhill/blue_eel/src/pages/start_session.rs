@@ -361,7 +361,7 @@ pub fn StartSession() -> Element {
     let state = use_context::<SessionState>();
     let phase = (state.phase)();
     rsx! {
-        PageHead { head: page_head::START_SESSION }
+        PageHead { head: page_head::START_SESSION.head }
         section {
             class: "eel-page",
             "aria-labelledby": "start-session-title",

@@ -13,4 +13,4 @@ Once Blue Eel's domain experts approve the design system look (the `look` mode, 
 
 This now also covers the old to-do on Dioxus 0.7 styles (`webapp-dioxus-0-7-for-design-system`); a comment in `.github/dependabot.yml` still names that file, so take the name out with this change. Report: [libraries pattern-drift](../../design_system/docs/audits/2026-11-29-libraries-pattern-drift.md).
 
-Seen 2026-12-24: the grown-ups' screens (My learners, Data, Sharing, My students) keep the classic look's colors in this look, and their page titles (`--eel-title`) are too faint on its background (axe `color-contrast` in `e2e/journey-students.spec.ts` with the look on). Their colors are now the `--eel-*` properties at the top of their part of [app.css](../blue_eel/public/assets/app.css), so set those from `--ds-` tokens in `look.css` before asking the expert. An agent can do this part now, since only people who picked this look see it; the rest waits for the experts.
+The grown-ups' screens already take their colors from `--ds-` tokens in this look, in light and dark, with a contrast check (`e2e/look.spec.ts`, `e2e/in-the-look.ts`).

@@ -102,7 +102,7 @@ fn page() -> String {
 pub fn SendFeedback() -> Element {
     let page = page();
     rsx! {
-        PageHead { head: page_head::SEND_FEEDBACK }
+        PageHead { head: page_head::SEND_FEEDBACK.head }
         document::Link { rel: "stylesheet", href: feedback_dioxus::FEEDBACK_CSS }
         div { class: "page help-desk",
             h1 { "Tell Blue Eel what you think" }
@@ -119,7 +119,7 @@ pub fn SendFeedback() -> Element {
 pub fn AskPage() -> Element {
     let page = page();
     rsx! {
-        PageHead { head: page_head::ASK_FOR_HELP }
+        PageHead { head: page_head::ASK_FOR_HELP.head }
         document::Link { rel: "stylesheet", href: feedback_dioxus::FEEDBACK_CSS }
         div { class: "page help-desk",
             h1 { "Get help with Blue Eel" }
@@ -138,7 +138,7 @@ pub fn AskPage() -> Element {
 pub fn SupportRequestPage(id: String) -> Element {
     let _ = id;
     rsx! {
-        PageHead { head: page_head::SUPPORT_REQUEST }
+        PageHead { head: page_head::SUPPORT_REQUEST.head }
         document::Link { rel: "stylesheet", href: feedback_dioxus::FEEDBACK_CSS }
         div { class: "page help-desk",
             h1 { "Your question to Blue Eel" }

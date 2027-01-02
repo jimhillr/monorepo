@@ -78,7 +78,7 @@ pub fn Join() -> Element {
     let state = use_context::<SessionState>();
     let token = (state.phase)().guardian_token().map(str::to_owned);
     rsx! {
-        PageHead { head: page_head::JOIN }
+        PageHead { head: page_head::JOIN.head }
         section {
             class: "join eel-page eel-page-words",
             "aria-labelledby": "join-title",

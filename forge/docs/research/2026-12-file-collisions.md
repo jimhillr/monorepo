@@ -79,7 +79,7 @@ to-do is [splitting Cookbook](../../../evals/issues/requirements-split-pilot.md)
    length (FTM-101), and Blue Eel's epic notes no longer record what is done
    (FTM-106).
 2. [Requirements, one file each](../../../evals/issues/requirements-split-pilot.md).
-3. [Blue Eel: a page's route, title and words in one place](../../../sparkhill/issues/blue-eel-page-in-one-place.md).
+3. Blue Eel: a page's route, title and words in one place (done: `sparkhill/blue_eel/src/site_pages.rs`).
 4. [Each product's privacy state in its own project](../../../standards/issues/privacy-state-per-product.md).
 5. [Risks, one file each](../../../risk/issues/move-risk-entries-to-files.md).
 6. [Bear Down's web `main.rs` by page](../../../bear_down/issues/web-main-by-page.md).

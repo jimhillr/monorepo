@@ -11,7 +11,7 @@ pub fn NotFound(segments: Vec<String>) -> Element {
     // must read the same for any of them.
     let _ = segments;
     rsx! {
-        PageHead { head: page_head::NOT_FOUND }
+        PageHead { head: page_head::NOT_FOUND.head }
         div {
             class: "page not-found eel-centered",
             SadFace {}

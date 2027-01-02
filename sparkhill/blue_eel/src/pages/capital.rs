@@ -8,7 +8,7 @@ use dioxus::prelude::*;
 pub fn Capital() -> Element {
     let state = use_signal(|| AppState::new("capital"));
     rsx! {
-        PageHead { head: page_head::CAPITAL }
+        PageHead { head: page_head::CAPITAL.head }
         Practice { state, level: "capital".to_string() }
     }
 }

@@ -13,7 +13,7 @@ use dioxus::prelude::*;
 pub fn YourAccount() -> Element {
     let state = use_context::<SessionState>();
     rsx! {
-        PageHead { head: page_head::YOUR_ACCOUNT }
+        PageHead { head: page_head::YOUR_ACCOUNT.head }
         div {
             class: "your-account your-account-page",
             h1 { class: "eel-plain", "Your account" }

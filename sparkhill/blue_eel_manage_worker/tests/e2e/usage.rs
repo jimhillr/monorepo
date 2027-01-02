@@ -60,11 +60,11 @@ pub fn usage(
         }
     }
     let (status, body) = request(port, "GET", "/api/usage", admin)?;
-    // One visitor, one visit, one crash; adults aren't counted yet.
+    // One visitor, one visit, one crash, and a number of adults.
     for want in [
         r#""visitors":1,"visits":1"#,
         r#""place":"src/grants.rs:88""#,
-        r#""adults":null"#,
+        r#""adults":{"#,
     ] {
         if status != 200 || !body.contains(want) {
             failures.push(format!(

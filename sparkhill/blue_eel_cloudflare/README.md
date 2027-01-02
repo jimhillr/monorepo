@@ -27,12 +27,12 @@ Why it's named: it is `blue_eel` plus `_cloudflare`, what Blue Eel needs to
 be served from Cloudflare, so it isn't confused with `../cloudflare`, which
 deploys the Spark Hill website.
 
-`release` also writes the page to
-`letter.html`, `word.html`, `capital.html` and `congratulations.html`, so
-each of the app's routes loads directly with 200, and to `404.html`, so
+`release` also writes the page to one file per route, such as
+`letter.html`, so each of the app's routes loads directly with 200, and to `404.html`, so
 any other address answers a real 404 (web standard WEB-106) and the app
-shows its wrong-page screen. `tests/config.rs` checks the copies
-match the routes in `../blue_eel/src/main.rs`; add a new route to both.
+shows its wrong-page screen. The pages come
+from their entries in `../blue_eel/src/site_pages.rs`, which
+`tests/config.rs` checks against the routes in `../blue_eel/src/main.rs`.
 
 Caching follows WEB-305: `_headers` makes every page, `version.json` and
 the manifest revalidate, and gives the fonts and icons, whose names stay
@@ -40,7 +40,7 @@ the same across builds, a day. `release` then adds a year-long,
 `immutable` rule for each wasm and JavaScript file dx named with its
 content hash, one rule per file, because Cloudflare joins the values of every
 rule that matches a path, so a `/assets/*` rule would also catch the fonts.
-A new route needs its own revalidate rule too; `tests/config.rs` checks it.
+`site_files` adds each page's own revalidate rule from its entry too.
 
 Around a deploy, some of Cloudflare's servers have the new version and some
 the old ([deploy decision 0005](../../deploy/docs/decisions/0005-safe-to-deliver.md),

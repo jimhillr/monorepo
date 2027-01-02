@@ -21,7 +21,7 @@ pub fn Sharing() -> Element {
     let state = use_context::<SessionState>();
     let token = (state.phase)().guardian_token().map(str::to_owned);
     rsx! {
-        PageHead { head: page_head::SHARING }
+        PageHead { head: page_head::SHARING.head }
         section {
             "aria-labelledby": "sharing-title",
             class: "eel-page",

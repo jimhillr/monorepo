@@ -6,54 +6,23 @@
 
 use serde::{Deserialize, Serialize};
 
-/// The names a page may have: the first word of its address, `home` for the
-/// start page and `other` for an address Blue Eel doesn't have. A test
-/// in the app (`../../../blue_eel/src/usage.rs`) finds each of its routes
-/// here.
-pub const PAGES: [&str; 41] = [
-    "home",
-    "other",
-    "letter",
-    "word",
-    "capital",
-    "congratulations",
-    "experts",
-    "admin",
-    "flags",
-    "usage",
-    "agent-access",
-    "support-inbox",
-    "feedback-inbox",
-    "start-here",
-    "questions",
-    "shared-learners",
-    "tracings",
-    "feedback",
-    "lettering",
-    "contact-sheets",
-    "setup-links",
-    "practice-lab",
-    "settings",
-    "sign-in",
-    "create-account",
-    "welcome",
-    "personas",
-    "session",
-    "learners",
-    "data",
-    "account",
-    "students",
-    "sharing",
-    "grown-ups",
-    "join",
-    "help",
-    "privacy",
-    "send-feedback",
-    "ask",
-    "money",
-    // A private link's page, whose ID and secret are never sent.
-    "support",
-];
+/// The app's pages, from its own list.
+#[path = "../../../blue_eel/src/site_pages.rs"]
+mod site_pages;
+
+/// Whether a report may name this page: the first word of a page's address,
+/// `home` for the start page and `other` for an address Blue Eel doesn't
+/// have.
+#[must_use]
+pub fn is_page(name: &str) -> bool {
+    match name {
+        "home" | "other" => true,
+        // The files behind those two, which no address starts with.
+        "index" | "404" => false,
+        _ => site_pages::NAMES.contains(&name),
+    }
+}
+
 /// The kinds of JavaScript error a report may name.
 pub const ERRORS: [&str; 8] = [
     "Error",
@@ -79,7 +48,7 @@ pub const REPORTS_PER_DAY: u32 = 500;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Crash {
-    /// One of [`PAGES`].
+    /// A page Blue Eel has ([`is_page`]).
     pub page: String,
     /// `src/state.rs:120`, a line of Blue Eel's code or a library's, or
     /// `js:TypeError`, one of [`ERRORS`].
@@ -94,7 +63,7 @@ impl Crash {
     #[must_use]
     pub fn read(body: &str) -> Option<Self> {
         let crash: Self = serde_json::from_str(body).ok()?;
-        let page = PAGES.contains(&crash.page.as_str());
+        let page = is_page(&crash.page);
         (page && is_place(&crash.place) && is_version(&crash.version)).then_some(crash)
     }
 }

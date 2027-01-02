@@ -371,15 +371,17 @@ There are two levels, and the page says what each can do:
 Only the admin has **Usage**, under **Experts** in the left bar. It shows
 numbers, never who:
 
-- **Last 30 days**: visits, visitors as a range, and how many adults signed
-  in (**not counted yet** until the notice guardians agree to says so).
-  Visitors are a range because one day is never matched to another.
+- **Last 30 days**: visits, visitors as a range, and how many guardians
+  and educators signed in. Visitors are a range because one day is never
+  matched to another.
 - **Each day**: visitors and visits. A day ends at midnight UTC.
 - **Crashes**: when a signed-in adult's page broke, the page, the line of
   code, the version and how often, for 90 days.
 
-Nothing is counted during a learner's session, in the native app, or in a
-browser that asks not to be, so the numbers are a little low.
+No visit is counted during a learner's session, in the native app, or in a
+browser that asks not to be, so visits and visitors are a little low. The
+adults' number uses only the date Blue Eel keeps of each one's last
+sign-in, so it includes them all.
 
 ## How to turn a feature on for a few people (Flags, the admin)
 

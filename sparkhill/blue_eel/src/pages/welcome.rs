@@ -88,7 +88,7 @@ pub fn Welcome() -> Element {
         nav.push(choice.route());
     };
     rsx! {
-        PageHead { head: page_head::WELCOME }
+        PageHead { head: page_head::WELCOME.head }
         section {
             class: "eel-page",
             "aria-labelledby": "welcome-title",

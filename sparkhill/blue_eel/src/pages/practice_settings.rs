@@ -19,7 +19,7 @@ pub fn PracticeSettings() -> Element {
         navigator().push(back);
     };
     rsx! {
-        PageHead { head: page_head::SETTINGS }
+        PageHead { head: page_head::SETTINGS.head }
         section {
             "aria-labelledby": "practice-settings-title",
             class: "practice-settings-page",

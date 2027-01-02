@@ -658,6 +658,12 @@ one. The icons come from the jimhillr favicon system: `[[extra]]` `blue_eel` in
 [`../docs/favicon.toml`](../docs/favicon.toml) (run `mise run favicons` in
 `design_system` after changing it).
 
+A new page is a route in `src/main.rs` and one entry in
+`src/site_pages.rs`: its address, title, description, whether search may
+list it and words to check. The release's files and headers, the prerender,
+the usage count's page names and the tests all read that list. A link to it
+in the left bar is one entry in `views!` in `src/actor.rs`.
+
 Release prerenders every page (WEB-101, WEB-201, WEB-306,
 SPRK-018): `cargo run -- prerender dist/public` (`src/prerender.rs`)
 renders the header and each route's page from the app's own components

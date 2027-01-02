@@ -8,7 +8,7 @@ use dioxus::prelude::*;
 pub fn Letter() -> Element {
     let state = use_signal(|| AppState::new("letter"));
     rsx! {
-        PageHead { head: page_head::LETTER }
+        PageHead { head: page_head::LETTER.head }
         Practice { state, level: "letter".to_string() }
     }
 }

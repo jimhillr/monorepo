@@ -1,6 +1,7 @@
 import { answerAge } from './age';
 import { expect, test, type Page } from './csp';
 import { mockAccount } from './account';
+import { expectReadableInLook } from './in-the-look';
 import { goToView } from './settings-panel';
 
 /**
@@ -105,6 +106,7 @@ test('a new account picks guardian, adds a learner and starts their session ther
   await expect(page).toHaveURL(/\/welcome$/);
   await expect(page.locator('.actor-role')).toHaveText('Signed in');
   await answerAge(page, 1980);
+  await expectReadableInLook(page, 'welcome');
   await page.getByRole('button', { name: /I'm a parent or guardian/ }).click();
   await expect(page).toHaveURL(/\/learners$/);
   await expect(page.locator('.actor-role')).toHaveText('Guardian');
@@ -112,12 +114,14 @@ test('a new account picks guardian, adds a learner and starts their session ther
   const view = page.getByRole('region', { name: 'My learners' });
   await expect(view).toContainText('Before you start');
   await expect(view).toContainText('For each learner you add');
+  await expectReadableInLook(page, 'the notice to agree to');
   await view.getByRole('button', { name: 'Agree and continue' }).click();
 
   await view.getByLabel('Nickname').fill('Robin');
   await view.getByLabel(/Otter/).check();
   await view.getByRole('button', { name: 'Add learner' }).click();
   await expect(view.getByRole('img', { name: 'Otter' })).toBeVisible();
+  await expectReadableInLook(page, 'My learners');
   expect(seen.actions).toEqual([
     { action: 'confirm_adult', role: 'guardian', birth_year: 1980, notice: 3 },
     { action: 'add_learner', nickname: 'Robin', avatar: 'otter' },
@@ -130,6 +134,7 @@ test('a new account picks guardian, adds a learner and starts their session ther
   await goToView(page, /Start a session/);
   const start = page.getByRole('region', { name: 'Start a session' });
   await expect(start.getByRole('radio', { name: 'Robin', exact: true })).toBeVisible();
+  await expectReadableInLook(page, 'Start a session');
 });
 
 test('a guardian page opened signed out says what it is for, and signing in comes back to it', async ({ page }) => {

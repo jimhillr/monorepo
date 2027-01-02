@@ -1,10 +1,8 @@
 //! What is counted, what is refused, and that none of it is about anyone.
 
-use std::collections::HashSet;
-
 use telemetry_visits::count::{Past, Today, traffic};
 
-use super::crash::{ERRORS, KEEP_DAYS, KINDS_PER_DAY, PAGES, REPORTS_PER_DAY, drop_old, keep};
+use super::crash::{ERRORS, KEEP_DAYS, KINDS_PER_DAY, REPORTS_PER_DAY, drop_old, is_page, keep};
 use super::*;
 use crate::access::tests::{NOW, run};
 use crate::feedback::tests::Sqlite;
@@ -112,8 +110,12 @@ fn a_crash_report_has_no_room_for_words() {
         body[extra] = "Ava".into();
         assert_eq!(Crash::read(&body.to_string()), None, "{extra}");
     }
-    let pages: HashSet<_> = PAGES.iter().collect();
-    assert_eq!(pages.len(), PAGES.len());
+    for page in ["home", "other", "letter", "support"] {
+        assert!(is_page(page), "{page}");
+    }
+    for no_page in ["", "index", "404", "ava", "letter/ava"] {
+        assert!(!is_page(no_page), "{no_page}");
+    }
     assert!(ERRORS.iter().all(|e| e.ends_with("Error")));
 }
 

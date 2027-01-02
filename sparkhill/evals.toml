@@ -584,6 +584,14 @@ grep = "@eval:left-bar-reads-in-the-dark"
 description = "In dark and light mode, on a phone and a wide screen, axe finds no words too faint to read in the left bar or on the pages that follow the device's dark mode: the help desk, Your account, a sign-in that didn't finish and the experts' and admin's views."
 
 [[eval]]
+id = "look-reads-in-both-schemes"
+requirement = "SPRK-007"
+stages = ["ci"]
+kind = "playwright"
+grep = "@eval:look-reads-in-both-schemes"
+description = "With the design system look picked, in dark and light mode, on a phone and a wide screen, axe finds no words too faint to read on any page a visitor can open. The students' journey and guardian mode check the signed-in pages the same way."
+
+[[eval]]
 id = "begin-opens-the-learners-level"
 requirement = "SPRK-005"
 stages = ["ci", "cd"]

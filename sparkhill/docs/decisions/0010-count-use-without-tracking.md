@@ -38,9 +38,12 @@ Children use Blue Eel, and someone who isn't signed in may be one.
 2. **Signed-in adults: exactly, by the month.** Blue Eel already keeps the
    date each guardian or educator was last seen. The Worker counts those
    dates: how many adults were seen in the last 30 days, kept as one
-   number a day. Nothing new is kept about anyone. **This stays off**
-   (`COUNT_ADULTS`) until the learner notice, which says what that date is
-   for, says this too; a test stops it going on sooner.
+   number a day. Nothing new is kept about anyone. **On since January
+   2027** (`COUNT_ADULTS`), when the learner notice, which says what that
+   date is for, said this too (version 17); a test fails if the
+   notice stops saying so. It includes an adult in the native app or whose
+   browser asks not to be tracked, because nothing is read from either, and
+   the privacy page says that.
 3. **A crash on a signed-in adult's page: three facts.** See below.
 4. **A learner's session sends nothing.** No visit and no crash, from the
    moment the session starts, or a class's pictures show, until it ends,
@@ -49,10 +52,10 @@ Children use Blue Eel, and someone who isn't signed in may be one.
    profiles aren't counted at all: that needs a new notice version and
    every family agreeing again
    ([to-do](../../issues/blue-eel-count-learners-practice.md)).
-5. **Anyone can say no**: Do Not Track, Global Privacy Control, or **Don't
+5. **Anyone can say no** to being counted as a visitor: Do Not Track, Global Privacy Control, or **Don't
    count this browser** on the privacy page. Our own tests and crawlers
    aren't counted either.
-6. **The native app has none of this** ([decision 0009](0009-native-apps.md)
+6. **The native app sends none of this** ([decision 0009](0009-native-apps.md)
    item 12).
 7. **Only the admin sees the numbers**, on **Usage**. No other company gets
    them, and pane may repeat one number, never hold them.

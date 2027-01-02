@@ -120,22 +120,22 @@ impl Page {
     #[must_use]
     pub fn head(self) -> Head {
         match self {
-            Page::Admin => page_head::ADMIN_INBOX,
-            Page::Experts => page_head::EXPERTS,
-            Page::Flags => page_head::FLAGS,
-            Page::Usage => page_head::USAGE,
-            Page::Agents => page_head::AGENT_ACCESS,
-            Page::Start => page_head::START_HERE,
-            Page::Questions => page_head::QUESTIONS,
-            Page::Support => page_head::SUPPORT_INBOX,
-            Page::Inbox => page_head::FEEDBACK_INBOX,
-            Page::Learners => page_head::SHARED_LEARNERS,
-            Page::Tracings => page_head::TRACINGS,
-            Page::Feedback => page_head::FEEDBACK,
-            Page::Letters => page_head::LETTERING,
-            Page::Sheets => page_head::CONTACT_SHEETS,
-            Page::Setup => page_head::SETUP_LINKS,
-            Page::Lab => page_head::PRACTICE_LAB,
+            Page::Admin => page_head::ADMIN_INBOX.head,
+            Page::Experts => page_head::EXPERTS.head,
+            Page::Flags => page_head::FLAGS.head,
+            Page::Usage => page_head::USAGE.head,
+            Page::Agents => page_head::AGENT_ACCESS.head,
+            Page::Start => page_head::START_HERE.head,
+            Page::Questions => page_head::QUESTIONS.head,
+            Page::Support => page_head::SUPPORT_INBOX.head,
+            Page::Inbox => page_head::FEEDBACK_INBOX.head,
+            Page::Learners => page_head::SHARED_LEARNERS.head,
+            Page::Tracings => page_head::TRACINGS.head,
+            Page::Feedback => page_head::FEEDBACK.head,
+            Page::Letters => page_head::LETTERING.head,
+            Page::Sheets => page_head::CONTACT_SHEETS.head,
+            Page::Setup => page_head::SETUP_LINKS.head,
+            Page::Lab => page_head::PRACTICE_LAB.head,
         }
     }
 

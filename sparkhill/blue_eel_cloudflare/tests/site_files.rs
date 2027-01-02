@@ -5,7 +5,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::{Command, Output};
 
-use blue_eel_cloudflare::site::{ORIGIN, ROUTES};
+use blue_eel_cloudflare::site::{ORIGIN, page_headers, pages};
 
 /// A new empty bundle folder for one test.
 fn bundle(name: &str) -> PathBuf {
@@ -32,6 +32,8 @@ fn it_writes_the_search_and_agent_files_and_a_page_per_route() {
     let dir = bundle("ok");
     fs::copy("../blue_eel/index.html", dir.join("index.html"))
         .unwrap_or_else(|e| panic!("copying index.html: {e}"));
+    fs::write(dir.join("_headers"), "/*\n  X-Frame-Options: DENY\n")
+        .unwrap_or_else(|e| panic!("writing _headers: {e}"));
     let out = site_files(&[dir.as_os_str(), "2026-12-09".as_ref()]);
     assert!(
         out.status.success(),
@@ -42,7 +44,13 @@ fn it_writes_the_search_and_agent_files_and_a_page_per_route() {
     assert!(read(&dir.join("robots.txt")).contains(&format!("Sitemap: {ORIGIN}/sitemap.xml")));
     assert!(read(&dir.join("sitemap.xml")).contains("<lastmod>2026-12-09</lastmod>"));
     assert!(read(&dir.join("llms.txt")).contains("Blue Eel"));
-    for &(route, _) in ROUTES {
+    let headers = read(&dir.join("_headers"));
+    assert!(headers.starts_with("/*\n"), "the shared rules stay");
+    assert!(
+        headers.ends_with(&page_headers()),
+        "each page's rules follow"
+    );
+    for route in pages::routes().map(|page| page.name) {
         let page = read(&dir.join(format!("{route}.html")));
         assert!(
             page.contains(&format!(

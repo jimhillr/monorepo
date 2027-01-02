@@ -15,7 +15,7 @@ pub fn MyLearners() -> Element {
     let state = use_context::<SessionState>();
     let token = (state.phase)().guardian_token().map(str::to_owned);
     rsx! {
-        PageHead { head: page_head::MY_LEARNERS }
+        PageHead { head: page_head::MY_LEARNERS.head }
         // The view's own region is My learners' panel, named by its label.
         div {
             class: "eel-page",

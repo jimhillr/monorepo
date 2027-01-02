@@ -8,7 +8,7 @@ use dioxus::prelude::*;
 pub fn Word() -> Element {
     let state = use_signal(|| AppState::new("word"));
     rsx! {
-        PageHead { head: page_head::WORD }
+        PageHead { head: page_head::WORD.head }
         Practice { state, level: "word".to_string() }
     }
 }

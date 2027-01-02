@@ -100,9 +100,9 @@ GUARDIAN_SIGN_UP = "on"
 # with emails off"); turning it on is a needs-human PR.
 GUARDIAN_MAIL = "off"
 # Counting how many signed-in adults used Blue Eel in 30 days (sparkhill
-# decision 0010, src/usage.rs). "off" until the learner notice says the date
-# of an adult's last sign-in is used for it; a test holds the two together.
-COUNT_ADULTS = "off"
+# decision 0010, src/usage.rs). On since the learner notice says the date of
+# an adult's last sign-in is used for it; a test holds the two together.
+COUNT_ADULTS = "on"
 # How Blue Eel is doing, for the runway bar (src/health.rs): the report
 # `cost health` makes, which the deploy puts here (cost/docs/health.md).
 # Empty means nobody knows, so the bar is gray.

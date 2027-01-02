@@ -280,57 +280,217 @@ pub struct Section {
     pub views: Vec<View>,
 }
 
-/// A place the left bar links to.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum View {
-    Letter,
-    Word,
-    Capital,
-    Settings,
+/// Makes [`View`] from one entry per view: its route, its name in the left
+/// bar and the line under its name.
+macro_rules! views {
+    ($($(#[$doc:meta])* $view:ident {
+        route: $route:expr,
+        name: $name:literal,
+        caption: $caption:literal,
+    })*) => {
+        /// A place the left bar links to.
+        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+        pub enum View {
+            $($(#[$doc])* $view,)*
+        }
+
+        impl View {
+            /// Every view, for the tests that check each.
+            #[cfg(test)]
+            pub const ALL: &[View] = &[$(View::$view),*];
+
+            #[must_use]
+            pub fn route(self) -> Route {
+                match self {
+                    $(View::$view => $route,)*
+                }
+            }
+
+            /// Its name in the left bar. The levels keep the live app's
+            /// names.
+            #[must_use]
+            pub fn name(self) -> &'static str {
+                match self {
+                    $(View::$view => $name,)*
+                }
+            }
+
+            /// The line under its name.
+            #[must_use]
+            pub fn caption(self) -> &'static str {
+                match self {
+                    $(View::$view => $caption,)*
+                }
+            }
+        }
+    };
+}
+
+views! {
+    Letter {
+        route: Route::Letter {},
+        name: "Letter Practice",
+        caption: "Practice writing individual letters with assistance or freeform",
+    }
+    Word {
+        route: Route::Word {},
+        name: "Word Practice",
+        caption: "Practice combining letters to form complete words",
+    }
+    Capital {
+        route: Route::Capital {},
+        name: "Capital Practice",
+        caption: "Practice writing capital letters",
+    }
+    Settings {
+        route: Route::PracticeSettings {},
+        name: "Practice settings",
+        caption: "Who is practicing, what and how",
+    }
     /// The admin's home: how many wait in each inbox (standards decision
     /// 0055 item 8).
-    AdminInbox,
+    AdminInbox {
+        route: Route::AdminInbox {},
+        name: "Inbox",
+        caption: "What waits for you",
+    }
     /// The admin's page that appoints the experts (also where an expert
     /// signs in).
-    Experts,
+    Experts {
+        route: Route::Experts {},
+        name: "Experts",
+        caption: "Appoint Blue Eel's domain experts",
+    }
     /// The admin's per-user flags (auth_sdk decision 0007).
-    Flags,
+    Flags {
+        route: Route::Flags {},
+        name: "Flags",
+        caption: "Turn features on for everyone or a few",
+    }
     /// How much Blue Eel is used (sparkhill decision 0010).
-    Usage,
+    Usage {
+        route: Route::Usage {},
+        name: "Usage",
+        caption: "How many people use Blue Eel, and what broke",
+    }
     /// The admin's Support and Feedback inbox (user feedback phase 6).
-    SupportInbox,
-    FeedbackInbox,
+    SupportInbox {
+        route: Route::SupportInbox {},
+        name: "Support",
+        caption: "Answer what grown-ups ask",
+    }
+    FeedbackInbox {
+        route: Route::FeedbackInbox {},
+        name: "People's feedback",
+        caption: "Read what people send",
+    }
     /// The admin's and testers' personas (auth_sdk decision 0007 item 5),
     /// in the left bar's Testing section.
-    Personas,
+    Personas {
+        route: Route::Personas {},
+        name: "Personas",
+        caption: "See Blue Eel as someone else, on sample data",
+    }
     /// What agents ask the admin to read (feedback decision 0001 item 4).
-    AgentAccess,
+    AgentAccess {
+        route: Route::AgentAccess { code: String::new() },
+        name: "Agent access",
+        caption: "Let an agent read the experts' feedback",
+    }
     /// What an account adds (sparkhill decision 0008 item 9).
-    GrownUps,
-    SignIn,
+    GrownUps {
+        route: Route::GrownUps {},
+        name: "What an account adds",
+        caption: "For parents, educators and experts",
+    }
+    SignIn {
+        route: Route::SignIn {},
+        name: "Sign in",
+        caption: "One sign-in, or a free account, for every grown-up",
+    }
     /// A signed-in account's one question, and Add a role (decision 0008
     /// item 4).
-    Welcome,
-    StartSession,
-    MyLearners,
-    Sharing,
+    Welcome {
+        route: Route::Welcome {},
+        name: "Add a role",
+        caption: "Guardian, educator or expert: pick what brings you here",
+    }
+    StartSession {
+        route: Route::StartSession {},
+        name: "Start a session",
+        caption: "Who practices, what, and for how long",
+    }
+    MyLearners {
+        route: Route::MyLearners {},
+        name: "My learners",
+        caption: "Add learners and invite another guardian",
+    }
+    Sharing {
+        route: Route::Sharing {},
+        name: "Sharing",
+        caption: "Share a learner's practice with an expert",
+    }
     /// Everything kept about each learner (decision 0006 item 7).
-    Data,
+    Data {
+        route: Route::Data {},
+        name: "Data",
+        caption: "See, save, correct, pause or delete what is kept",
+    }
     /// An educator's home (decision 0008 item 6).
-    MyStudents,
+    MyStudents {
+        route: Route::MyStudents {},
+        name: "My students",
+        caption: "Learners shared with you, and programs to practice",
+    }
     /// The expert's views (decision 0007 item 2).
     /// What a new expert does first, until they hide it (expert feedback
     /// phase 3).
-    StartHere,
+    StartHere {
+        route: Route::StartHere {},
+        name: "Start here",
+        caption: "The three things that help Blue Eel most",
+    }
     /// What Blue Eel asks its experts (expert feedback phase 1).
-    Questions,
-    SharedLearners,
-    Tracings,
-    Feedback,
-    Lettering,
-    ContactSheets,
-    SetupLinks,
-    PracticeLab,
+    Questions {
+        route: Route::Questions {},
+        name: "Questions",
+        caption: "What Blue Eel asks its experts",
+    }
+    SharedLearners {
+        route: Route::SharedLearners {},
+        name: "Learners shared with me",
+        caption: "Practice that learners' guardians shared with you",
+    }
+    Tracings {
+        route: Route::Tracings {},
+        name: "Tracings",
+        caption: "Upload tracings for the check's scorecard",
+    }
+    Feedback {
+        route: Route::Feedback {},
+        name: "Feedback",
+        caption: "Every note on the letters and the practice",
+    }
+    Lettering {
+        route: Route::Lettering {},
+        name: "Letters",
+        caption: "Each letter at each lettering version",
+    }
+    ContactSheets {
+        route: Route::ContactSheets {},
+        name: "Contact sheets",
+        caption: "Every letter on one sheet, to print",
+    }
+    SetupLinks {
+        route: Route::SetupLinks {},
+        name: "Setup links",
+        caption: "A link that sets a learner's modes",
+    }
+    PracticeLab {
+        route: Route::PracticeLab {},
+        name: "Practice lab",
+        caption: "Try the experts' modes on this device",
+    }
 }
 
 impl View {
@@ -346,149 +506,6 @@ impl View {
         View::SetupLinks,
         View::PracticeLab,
     ];
-
-    /// Every view, for the tests that check each has words and a route.
-    #[cfg(test)]
-    pub const ALL: &[View] = &[
-        View::Personas,
-        View::Letter,
-        View::Word,
-        View::Capital,
-        View::Settings,
-        View::AdminInbox,
-        View::Experts,
-        View::Flags,
-        View::Usage,
-        View::AgentAccess,
-        View::SupportInbox,
-        View::FeedbackInbox,
-        View::GrownUps,
-        View::SignIn,
-        View::Welcome,
-        View::StartSession,
-        View::MyLearners,
-        View::Sharing,
-        View::Data,
-        View::MyStudents,
-        View::StartHere,
-        View::Questions,
-        View::SharedLearners,
-        View::Tracings,
-        View::Feedback,
-        View::Lettering,
-        View::ContactSheets,
-        View::SetupLinks,
-        View::PracticeLab,
-    ];
-
-    #[must_use]
-    pub fn route(self) -> Route {
-        match self {
-            View::Letter => Route::Letter {},
-            View::Word => Route::Word {},
-            View::Capital => Route::Capital {},
-            View::Settings => Route::PracticeSettings {},
-            View::AdminInbox => Route::AdminInbox {},
-            View::Experts => Route::Experts {},
-            View::Flags => Route::Flags {},
-            View::Usage => Route::Usage {},
-            View::SupportInbox => Route::SupportInbox {},
-            View::FeedbackInbox => Route::FeedbackInbox {},
-            View::Personas => Route::Personas {},
-            View::AgentAccess => Route::AgentAccess {
-                code: String::new(),
-            },
-            View::GrownUps => Route::GrownUps {},
-            View::SignIn => Route::SignIn {},
-            View::Welcome => Route::Welcome {},
-            View::StartSession => Route::StartSession {},
-            View::MyLearners => Route::MyLearners {},
-            View::Sharing => Route::Sharing {},
-            View::Data => Route::Data {},
-            View::MyStudents => Route::MyStudents {},
-            View::StartHere => Route::StartHere {},
-            View::Questions => Route::Questions {},
-            View::SharedLearners => Route::SharedLearners {},
-            View::Tracings => Route::Tracings {},
-            View::Feedback => Route::Feedback {},
-            View::Lettering => Route::Lettering {},
-            View::ContactSheets => Route::ContactSheets {},
-            View::SetupLinks => Route::SetupLinks {},
-            View::PracticeLab => Route::PracticeLab {},
-        }
-    }
-
-    /// Its name in the left bar. The levels keep the live app's names.
-    #[must_use]
-    pub fn name(self) -> &'static str {
-        match self {
-            View::Letter => "Letter Practice",
-            View::Word => "Word Practice",
-            View::Capital => "Capital Practice",
-            View::Settings => "Practice settings",
-            View::AdminInbox => "Inbox",
-            View::Experts => "Experts",
-            View::Flags => "Flags",
-            View::Usage => "Usage",
-            View::SupportInbox => "Support",
-            View::FeedbackInbox => "People's feedback",
-            View::Personas => "Personas",
-            View::AgentAccess => "Agent access",
-            View::GrownUps => "What an account adds",
-            View::SignIn => "Sign in",
-            View::Welcome => "Add a role",
-            View::StartSession => "Start a session",
-            View::MyLearners => "My learners",
-            View::Sharing => "Sharing",
-            View::Data => "Data",
-            View::MyStudents => "My students",
-            View::StartHere => "Start here",
-            View::Questions => "Questions",
-            View::SharedLearners => "Learners shared with me",
-            View::Tracings => "Tracings",
-            View::Feedback => "Feedback",
-            View::Lettering => "Letters",
-            View::ContactSheets => "Contact sheets",
-            View::SetupLinks => "Setup links",
-            View::PracticeLab => "Practice lab",
-        }
-    }
-
-    /// The line under its name.
-    #[must_use]
-    pub fn caption(self) -> &'static str {
-        match self {
-            View::Letter => "Practice writing individual letters with assistance or freeform",
-            View::Word => "Practice combining letters to form complete words",
-            View::Capital => "Practice writing capital letters",
-            View::Settings => "Who is practicing, what and how",
-            View::AdminInbox => "What waits for you",
-            View::Experts => "Appoint Blue Eel's domain experts",
-            View::Flags => "Turn features on for everyone or a few",
-            View::Usage => "How many people use Blue Eel, and what broke",
-            View::SupportInbox => "Answer what grown-ups ask",
-            View::FeedbackInbox => "Read what people send",
-            View::Personas => "See Blue Eel as someone else, on sample data",
-            View::AgentAccess => "Let an agent read the experts' feedback",
-            View::GrownUps => "For parents, educators and experts",
-            View::SignIn => "One sign-in, or a free account, for every grown-up",
-            View::Welcome => "Guardian, educator or expert: pick what brings you here",
-            View::StartSession => "Who practices, what, and for how long",
-            View::MyLearners => "Add learners and invite another guardian",
-            View::Sharing => "Share a learner's practice with an expert",
-            View::Data => "See, save, correct, pause or delete what is kept",
-            View::MyStudents => "Learners shared with you, and programs to practice",
-            View::StartHere => "The three things that help Blue Eel most",
-            View::Questions => "What Blue Eel asks its experts",
-            View::SharedLearners => "Practice that learners' guardians shared with you",
-            View::Tracings => "Upload tracings for the check's scorecard",
-            View::Feedback => "Every note on the letters and the practice",
-            View::Lettering => "Each letter at each lettering version",
-            View::ContactSheets => "Every letter on one sheet, to print",
-            View::SetupLinks => "A link that sets a learner's modes",
-            View::PracticeLab => "Try the experts' modes on this device",
-        }
-    }
 }
 
 #[cfg(test)]

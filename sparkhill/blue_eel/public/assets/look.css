@@ -11,6 +11,66 @@
  * (../../../issues/blue-eel-design-system-default.md).
  */
 
+/* The grown-ups' screens and the pages anyone can open: the colors their
+ * parts share (the --eel- properties in app.css), from the design system, so
+ * they follow the device's dark mode too. */
+:root[data-blueeel-look] {
+  --eel-text: var(--ds-color-text);
+  --eel-text-quiet: var(--ds-color-text-muted);
+  --eel-text-hint: var(--ds-color-text-muted);
+  --eel-text-soft: var(--ds-color-text-muted);
+  --eel-title: var(--ds-color-accent);
+  --eel-title-tablet: var(--ds-color-accent);
+  --eel-action: var(--ds-color-accent);
+  --eel-paper: var(--ds-color-surface-raised);
+  --eel-line: var(--ds-color-border);
+  --eel-edge: var(--ds-color-border);
+  --eel-danger: var(--ds-color-danger);
+  --eel-failed: var(--ds-color-danger);
+}
+
+/* On a filled button the words are the classic look's paper: here they have
+ * a color of their own, dark on the light accent of dark mode. */
+:root[data-blueeel-look] .shell :is(.eel-button, .eel-button-edge-filled, .student-card .manage-button) {
+  color: var(--ds-color-on-accent);
+}
+
+:root[data-blueeel-look] .shell :is(.eel-button-danger, .eel-button-end) {
+  color: var(--ds-color-on-danger);
+}
+
+/* The parts that have a light background of their own in the classic look. */
+:root[data-blueeel-look] .shell :is(.signed-out-notice, .grown-ups-picture) {
+  background: var(--ds-color-accent-soft);
+}
+
+:root[data-blueeel-look] .shell :is(.session-unlocked, .session-ended) {
+  background: var(--ds-color-surface);
+  border-color: var(--ds-color-warning);
+}
+
+:root[data-blueeel-look] .shell :is(.setup-prompt, .actor-menu) {
+  background: var(--ds-color-surface-raised);
+  box-shadow: var(--ds-shadow-3);
+}
+
+:root[data-blueeel-look] .shell .actor-menu-item {
+  color: var(--ds-color-text);
+}
+
+:root[data-blueeel-look] .shell .forget-learner {
+  border-top-color: var(--ds-color-border);
+}
+
+/* The one detail in a learner's picture. */
+:root[data-blueeel-look] .learner-picture .ds-icon-accent {
+  stroke: var(--ds-color-warning);
+}
+
+:root[data-blueeel-look] .learner-picture .ds-icon-accent-fill {
+  fill: var(--ds-color-warning);
+}
+
 /* The page and its words. The letters font mode keeps its own font. */
 :root[data-blueeel-look] .shell {
   background-color: var(--ds-color-bg);

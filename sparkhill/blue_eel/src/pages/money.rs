@@ -34,7 +34,7 @@ const PARTS: [(&str, &str); 4] = [
 #[component]
 pub fn Money() -> Element {
     rsx! {
-        PageHead { head: page_head::MONEY }
+        PageHead { head: page_head::MONEY.head }
         article {
             class: "page money eel-page eel-page-wide eel-page-words",
             h1 { class: "eel-plain eel-teal", "Where the money goes" }
