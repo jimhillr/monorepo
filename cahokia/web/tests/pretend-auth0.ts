@@ -25,6 +25,10 @@ function jwt(claims: object, key: KeyObject): string {
 export interface PretendAuth0 {
   /** Where each sign-out asked to go back to, in order. */
   signOuts: (string | null)[];
+  /** Whether the shared sign-in page remembers the account, from any app. */
+  signedIn: boolean;
+  /** How many times an app asked that page, in a hidden frame, who it is. */
+  silentAsks: number;
   /** Claims to put in the ID token instead of the good ones. */
   claims: object;
   /** Signs the ID token with a key the tenant does not publish. */
@@ -33,7 +37,7 @@ export interface PretendAuth0 {
 
 /** Signs `sub`, called `name`, in whenever the page asks the tenant to. */
 export async function pretendAuth0(page: Page, sub: string, name: string): Promise<PretendAuth0> {
-  const tenant: PretendAuth0 = { signOuts: [], claims: {}, forged: false };
+  const tenant: PretendAuth0 = { signOuts: [], signedIn: false, silentAsks: 0, claims: {}, forged: false };
   let asked = new URLSearchParams();
   const json = (route: Route, body: object) => route.fulfill({ json: body, headers: CORS });
 
@@ -56,6 +60,22 @@ export async function pretendAuth0(page: Page, sub: string, name: string): Promi
       }
       case '/authorize': {
         asked = url.searchParams;
+        if (asked.get('prompt') === 'none') {
+          // As Auth0 answers a hidden frame: a message to the page around it,
+          // and only if that page is the app's.
+          tenant.silentAsks += 1;
+          const state = asked.get('state');
+          const response = tenant.signedIn
+            ? { code: 'made-up-code', state }
+            : { error: 'login_required', error_description: 'Login required', state };
+          const message = JSON.stringify({ type: 'authorization_response', response });
+          const app = JSON.stringify(new URL(asked.get('redirect_uri') ?? '').origin);
+          return route.fulfill({
+            contentType: 'text/html',
+            body: `<!doctype html><script>parent.postMessage(${message}, ${app})</script>`,
+          });
+        }
+        tenant.signedIn = true;
         const back = new URL(asked.get('redirect_uri') ?? '');
         back.searchParams.set('code', 'made-up-code');
         back.searchParams.set('state', asked.get('state') ?? '');
@@ -91,6 +111,7 @@ export async function pretendAuth0(page: Page, sub: string, name: string): Promi
         });
       }
       case '/oidc/logout':
+        tenant.signedIn = false;
         tenant.signOuts.push(url.searchParams.get('post_logout_redirect_uri'));
         return route.fulfill({ contentType: 'text/html', body: 'Signed out' });
       default:

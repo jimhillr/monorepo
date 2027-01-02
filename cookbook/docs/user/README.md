@@ -32,8 +32,11 @@ always opens today's recipe and **Plans** this week's plan.
 The small round person with **Sign in** beside it at the top right signs
 you in with your jimhillr account, the one account that works in every
 jimhillr app. Once you're in, the circle shows your initial; press it to
-see your name and **Sign out**. Nothing on the
-site needs it yet, so you can ignore it.
+see your name and **Sign out**. After that one press, Cookbook opens signed
+in on that browser whenever you are signed in to your jimhillr account,
+even from another app, until you press **Sign out** here. On a computer you
+share, sign out when you finish. Nothing on the site needs it yet, so you
+can ignore it.
 
 ![The home page on a computer: the sidebar with this week's days and plans, and the cards for today's dinner and this week's plan](desktop-home.png)
 

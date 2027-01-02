@@ -64,6 +64,19 @@ pub(crate) struct OidcClient {
     keys: Vec<Jwk>,
 }
 
+impl OidcClient {
+    /// The origin of the provider's sign-in page, the only one a silent
+    /// answer is taken from.
+    #[cfg(any(target_arch = "wasm32", test))]
+    pub(crate) fn sign_in_origin(&self) -> String {
+        self.code_flow
+            .auth_uri()
+            .url()
+            .origin()
+            .ascii_serialization()
+    }
+}
+
 /// The scopes a sign-in asks for unless its [`Ask`] says otherwise. `openid` is what makes it OIDC and
 /// returns an ID token; `profile` and `email` fill [`User`].
 pub(crate) const SCOPES: [&str; 6] = [
@@ -91,6 +104,23 @@ pub struct Ask {
     /// Ask for the password or passkey again, whoever the browser is signed
     /// in as (`prompt=login`).
     pub sign_in_again: bool,
+    /// Answer without showing the person anything, to the page that holds
+    /// the frame this is asked in (`prompt=none`, `web::silent`).
+    pub silent: bool,
+}
+
+impl Ask {
+    /// Who is already signed in, if anyone. Without `offline_access`, so a
+    /// page load leaves no refresh token behind at the provider.
+    #[cfg(any(target_arch = "wasm32", test))]
+    pub(crate) fn silent(audience: Option<&str>) -> Self {
+        Self {
+            scopes: ["openid", "profile", "email"].map(str::to_string).to_vec(),
+            audience: audience.map(str::to_string),
+            silent: true,
+            ..Self::default()
+        }
+    }
 }
 
 impl Default for Ask {
@@ -100,6 +130,7 @@ impl Default for Ask {
             audience: None,
             max_age: None,
             sign_in_again: false,
+            silent: false,
         }
     }
 }
@@ -219,6 +250,11 @@ pub(crate) fn begin(client: &OidcClient, ask: &Ask) -> (Url, PendingLogin) {
     }
     if ask.sign_in_again {
         request = request.add_extra_param("prompt", "login");
+    }
+    if ask.silent {
+        request = request
+            .add_extra_param("prompt", "none")
+            .add_extra_param("response_mode", "web_message");
     }
     let (url, csrf_token) = request.set_pkce_challenge(pkce_challenge).url();
     (
@@ -376,6 +412,55 @@ mod tests {
     use super::*;
 
     const REDIRECT: &str = "http://127.0.0.1:53682/callback";
+
+    fn client() -> OidcClient {
+        let url = |path: &str| format!("https://account.example{path}");
+        OidcClient {
+            code_flow: Client::new(ClientId::new("app".to_string()))
+                .set_auth_uri(AuthUrl::new(url("/authorize")).unwrap_or_else(|e| panic!("{e}")))
+                .set_token_uri(TokenUrl::new(url("/token")).unwrap_or_else(|e| panic!("{e}")))
+                .set_redirect_uri(
+                    RedirectUrl::new(REDIRECT.to_string()).unwrap_or_else(|e| panic!("{e}")),
+                ),
+            issuer: url("/"),
+            client_id: "app".to_string(),
+            keys: Vec::new(),
+        }
+    }
+
+    fn asked(ask: &Ask, name: &str) -> Option<String> {
+        let (url, _) = begin(&client(), ask);
+        url.query_pairs()
+            .find(|(key, _)| key == name)
+            .map(|(_, value)| value.into_owned())
+    }
+
+    #[test]
+    fn a_silent_ask_shows_no_page_and_leaves_no_refresh_token() {
+        let silent = Ask::silent(Some("https://api.example/"));
+        for (name, value) in [
+            ("prompt", "none"),
+            ("response_mode", "web_message"),
+            ("scope", "openid profile email"),
+            ("audience", "https://api.example/"),
+            ("code_challenge_method", "S256"),
+        ] {
+            assert_eq!(asked(&silent, name).as_deref(), Some(value), "{name}");
+        }
+        for name in ["state", "nonce", "code_challenge"] {
+            assert!(
+                asked(&silent, name).is_some_and(|v| !v.is_empty()),
+                "{name}"
+            );
+        }
+        assert_eq!(asked(&Ask::default(), "prompt"), None);
+        assert_eq!(asked(&Ask::default(), "response_mode"), None);
+    }
+
+    #[test]
+    fn a_silent_answer_is_taken_only_from_the_sign_in_page() {
+        assert_eq!(client().sign_in_origin(), "https://account.example");
+    }
 
     #[test]
     fn state_must_match() {

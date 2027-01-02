@@ -6,7 +6,7 @@
 # web/src/replay.rs keeps the two in step.
 
 app = "Cookbook"
-last_changed = "2026-12-28"
+last_changed = "2027-01-02"
 
 [[stored]]
 key = "ds-theme"
@@ -28,6 +28,13 @@ kind = "session_storage"
 purpose = "necessary"
 lifetime = "Until sign-in finishes or you close the tab"
 why = "Only while you sign in: random codes that prove the answer belongs to your request."
+
+[[stored]]
+key = "auth_signed_in_here"
+kind = "local_storage"
+purpose = "necessary"
+lifetime = "Until you sign out or clear site data"
+why = "Only once you sign in: a note that somebody signed in on this browser, not who, so Cookbook opens signed in while you are signed in to your jimhillr account."
 
 [[stored]]
 key = "ph_phc_CraDKPCKB7kBc3WiwDhDCfj3S5nD8vha3xtDBVQzS8Ak_posthog"
@@ -94,6 +101,13 @@ what = "Only when you press Sign in: what you type on the sign-in page, such as 
 to = "Auth0, on our sign-in page at account.jimhillr.com"
 why = "To sign you in to the one jimhillr account. Every recipe and plan works without it."
 kept = "Until you delete your account"
+purpose = "necessary"
+
+[[sent]]
+what = "Only after you sign in here, and until you sign out: each time a page loads, a question whether you are still signed in, which carries the sign-in page's own cookies and your IP address."
+to = "Auth0, on our sign-in page at account.jimhillr.com"
+why = "So Cookbook opens signed in, whichever jimhillr app you signed in from."
+kept = "Auth0 keeps the account until you delete it"
 purpose = "necessary"
 
 [[sent]]

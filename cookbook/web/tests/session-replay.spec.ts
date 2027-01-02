@@ -221,6 +221,18 @@ test.describe('On the production host', () => {
     expect(asked).toEqual([]);
   });
 
+  test('with a yes, PostHog stays off for someone who signed in here before', async ({ page }) => {
+    // The app may sign them back in at any moment (auth_sdk decision 0011),
+    // and no third-party script runs beside a token.
+    const asked = await visitor(page);
+    await answered(page, ['replay']);
+    await page.addInitScript(() => localStorage.setItem('auth_signed_in_here', '1'));
+    await page.goto(PRODUCTION);
+    await expect(page.locator('#header')).toBeVisible();
+    await page.waitForTimeout(500);
+    expect(asked).toEqual([]);
+  });
+
   for (const { path, loads } of [
     { path: '/', loads: true },
     { path: '/recipe/1', loads: true },

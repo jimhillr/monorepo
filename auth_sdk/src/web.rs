@@ -1,3 +1,5 @@
+pub mod silent;
+
 use std::time::Duration;
 
 use web_sys::UrlSearchParams;
@@ -72,6 +74,7 @@ impl WebAuthProvider {
                 let app_state = fetch_app_state_from_browser().ok();
                 remove_app_state_from_browser();
                 let signed_in = result?;
+                silent::remember();
                 let return_to =
                     safe_return_path(app_state.as_ref().and_then(|s| s.return_to.as_deref()));
                 (Some(signed_in), Some(return_to))
@@ -92,6 +95,19 @@ impl WebAuthProvider {
             user,
             return_to,
         })
+    }
+
+    /// Somebody [`silent::resume`] found already signed in.
+    fn resumed(client: OidcClient, config: ProviderConfig, signed_in: SignedIn) -> Self {
+        Self {
+            client,
+            issuer_url: config.issuer_url.unwrap_or_default(),
+            client_id: config.client_id,
+            access_token: Some(signed_in.access_token),
+            id_token: Some(signed_in.id_token),
+            user: Some(signed_in.user),
+            return_to: None,
+        }
     }
 
     /// The same-origin path the user was on when they clicked Login.
@@ -162,9 +178,9 @@ impl WebAuthProvider {
 }
 
 impl AuthProvider for WebAuthProvider {
-    /// Signed in on this page load. Tokens live in memory only, so a reload
-    /// signs out of the app (Auth0's own session still signs the person
-    /// straight back in from the button).
+    /// Signed in on this page load. Tokens live in memory only; an app that
+    /// calls [`silent::resume`] as it starts signs the person back in after a
+    /// reload, and any other waits for the button.
     fn is_authenticated(&self) -> bool {
         self.access_token.is_some()
     }
@@ -189,6 +205,7 @@ impl AuthProvider for WebAuthProvider {
     /// page left behind never comes back signed in, not even with the
     /// browser's Back button.
     fn logout(&self) -> Result<(), AuthError> {
+        silent::forget();
         remove_app_state_from_browser();
         let origin = fetch_origin_from_browser()
             .ok_or_else(|| AuthError::BrowserApiError("no page origin".to_string()))?;

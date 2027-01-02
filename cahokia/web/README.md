@@ -41,7 +41,10 @@ the release fails without them.
 ## Sign-in
 
 Nothing is asked of Auth0 until someone presses **Sign in**, or comes back
-from its sign-in page (`src/account.rs`), so the button works as soon as the
+from its sign-in page (`src/account.rs`), or has signed in to Cahokia on this
+browser before. Then a hidden frame asks whether they still are, from any
+jimhillr app ([auth_sdk decision 0011](../../auth_sdk/docs/decisions/0011-open-signed-in.md),
+`tests/already-signed-in.spec.ts`). For everyone else nothing is asked, so the button works as soon as the
 page does, and a visit never waits for a second host or shows its errors. When
 Auth0 doesn't answer, the button turns red and pressing it tries again.
 `tests/auth-login.spec.ts` checks this against a pretend Auth0
