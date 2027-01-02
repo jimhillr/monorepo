@@ -56,6 +56,11 @@ fn now_ms() -> i64 {
     worker::Date::now().as_millis() as i64
 }
 
+/// Minutes since the epoch, which pick whose turn it is to be read.
+fn minute_now() -> u64 {
+    worker::Date::now().as_millis() / 60_000
+}
+
 #[durable_object(alarm)]
 pub struct Coordinator {
     state: State,
@@ -190,10 +195,11 @@ impl Coordinator {
                 out["refuse"] = serde_json::to_value(st.to_refuse()).map_err(err)?;
                 out["stacked"] = serde_json::to_value(st.to_tell_stacked()).map_err(err)?;
                 out["lfs"] = serde_json::to_value(st.to_tell_lfs()).map_err(err)?;
+                out["blocked"] = serde_json::to_value(st.to_tell_blocked()).map_err(err)?;
                 out["stopped"] = st.stopped.clone().into();
             }
             (Method::Get, "/lfs-held") => {
-                let turn = usize::try_from(now / 60_000).unwrap_or_default() / 2;
+                let turn = minute_now() / 2;
                 // A read: it stores nothing and sets no alarm.
                 return Ok(Some(json!({ "held": st.lfs_held(turn) })));
             }
@@ -218,6 +224,7 @@ impl Coordinator {
                 notes.extend(st.lfs_asked(s(&v, "head"), hold, now));
             }
             (Method::Post, "/told-lfs") => st.told_lfs(s(&v, "head")),
+            (Method::Post, "/told-blocked") => st.told_blocked(s(&v, "head")),
             (Method::Post, "/git-wait") => {
                 let until = v["until_ms"].as_i64().unwrap_or(now);
                 st.wait_for_git(until, s(&v, "why"));
@@ -326,7 +333,7 @@ pub async fn parity(env: &Env) -> Result<Response> {
 
 /// One cron run: read one forge and hand the snapshot to the coordinator.
 pub async fn tick(env: &Env) -> Result<()> {
-    let minute = (now_ms() / 60_000) as usize;
+    let minute = minute_now();
     let forge = if minute.is_multiple_of(2) {
         "gitlab"
     } else {
@@ -382,7 +389,7 @@ pub async fn tick(env: &Env) -> Result<()> {
 }
 
 /// The `n` items to read this run, starting at a different one each minute.
-pub(crate) fn rotate<T: Clone>(items: &[T], minute: usize, n: usize) -> Vec<T> {
+pub(crate) fn rotate<T: Clone>(items: &[T], minute: u64, n: usize) -> Vec<T> {
     coord::pick(items, |_| false, minute / 2, n)
 }
 
@@ -577,7 +584,7 @@ impl GitLab {
     }
 }
 
-async fn gitlab_snapshot(env: &Env, minute: usize) -> Result<Snapshot> {
+async fn gitlab_snapshot(env: &Env, minute: u64) -> Result<Snapshot> {
     let mut gl = GitLab::new(env)?;
     let owner = env.var("PROJECT_OWNER").ok().map(|v| v.to_string());
     let main = gl.get("repository/branches/main").await?;
@@ -732,7 +739,7 @@ async fn wanted(env: &Env) -> Vec<String> {
         .unwrap_or_default()
 }
 
-async fn github_snapshot(env: &Env, minute: usize, must: Option<String>) -> Result<Snapshot> {
+async fn github_snapshot(env: &Env, minute: u64, must: Option<String>) -> Result<Snapshot> {
     let mut hub = Hub::sign_in(env).await?;
     let main_sha = hub.main_sha().await?;
     let pulls = hub
@@ -1090,7 +1097,7 @@ async fn act_on(env: &Env, event: &str, payload: &Value) -> Result<Response> {
         return Ok(Response::empty()?.with_status(if handled { 202 } else { 204 }));
     }
     console_log!("coordinator: webhook {event}: reading github now");
-    let minute = (now_ms() / 60_000) as usize;
+    let minute = minute_now();
     let must = crate::hook::head_of(event, payload);
     let (path, body) = match github_snapshot(env, minute, must).await {
         Ok(s) => ("/observe", serde_json::to_value(s).map_err(err)?),
@@ -1278,9 +1285,9 @@ async fn read_file_at(hub: &mut Hub, path: &str, git_ref: &str) -> Result<String
     String::from_utf8(bytes).map_err(err)
 }
 
-/// Closes landed changes that are still open, and while merges are
-/// stopped says so on the approved changes it holds up (live only, on the
-/// closing minutes): at most 3 a run, each a note and, for a landed one, a
+/// Closes landed changes that are still open, and says on an approved
+/// change why it isn't landing (merges are stopped, a conflict with main and
+/// the like; live only, on the closing minutes): at most 3 a run, each a note and, for a landed one, a
 /// close. `true` when there was anything to do.
 pub async fn close_landed(env: &Env) -> Result<bool> {
     let mut r = call_do(env, Method::Get, "/closing", None).await?;
@@ -1341,6 +1348,11 @@ pub async fn close_landed(env: &Env) -> Result<bool> {
             (forge, reference, note, false, "/told-lfs", head)
         }),
     );
+    let blocked: Vec<(String, String, String, String)> =
+        serde_json::from_value(v["blocked"].clone()).unwrap_or_default();
+    items.extend(blocked.into_iter().map(|(forge, reference, head, note)| {
+        (forge, reference, note, false, "/told-blocked", head)
+    }));
     if items.is_empty() {
         return Ok(false);
     }

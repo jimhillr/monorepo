@@ -37,6 +37,9 @@ const OLD_TOO_DEEP: &str = "the branch is more than 100 commits from main";
 /// Builds before line merge refused any file both sides changed, with this
 /// prefix and without [`BASE_NOTE`]; those changes get one more try.
 const OLD_FILE_CONFLICT: &str = "this branch and main both changed ";
+/// Builds before 2027-01 refused a folder both sides had added, whatever
+/// was in it, with this note.
+const OLD_BOTH_ADDED: &str = "(added on both sides)";
 /// What a refusal says once line merge is live.
 pub const LINES_NOTE: &str = "(the same lines, or a file that can't be merged by lines)";
 /// What a file conflict says once the merge base is the newest commit both
@@ -48,6 +51,7 @@ pub const BASE_NOTE: &str = "from the newest shared commit";
 /// Whether a refusal came from an older build that a newer one may pass.
 fn retry_after_upgrade(blocked: &str) -> bool {
     blocked.starts_with(OLD_TOO_DEEP)
+        || blocked.contains(OLD_BOTH_ADDED)
         || (blocked.starts_with(OLD_FILE_CONFLICT) && !blocked.contains(BASE_NOTE))
 }
 /// How a landing a forge refused starts its reason after the forge name
@@ -255,6 +259,10 @@ pub struct Change {
     /// When (ms) a change blocked as [`UNFINISHED`] is tried again.
     #[serde(default)]
     pub retry_after: Option<i64>,
+    /// What its author was last told about why it isn't landing
+    /// ([`crate::blocked`]).
+    #[serde(default)]
+    pub blocked_told: Option<crate::blocked::Block>,
     /// Git LFS objects its files name that the LFS store lacks, or couldn't
     /// be asked about (forge decision 0021 point 7). It waits until the
     /// store has them all; its head doesn't have to change.
@@ -842,7 +850,7 @@ impl State {
     /// Changes held for LFS objects, as (head, hold), for a landing run to
     /// ask the store about again: at most [`lfs::RECHECKED`], in turns.
     #[must_use]
-    pub fn lfs_held(&self, turn: usize) -> Vec<(String, Hold)> {
+    pub fn lfs_held(&self, turn: u64) -> Vec<(String, Hold)> {
         let held: Vec<(String, Hold)> = self
             .queue
             .iter()
@@ -1652,12 +1660,13 @@ pub fn recently(at: &str, since: &str) -> bool {
 /// behind it. A turn moves a whole window on: with 85 open pull requests
 /// and 5 reads a run, each is read every 17 runs, not every 85.
 #[must_use]
-pub fn pick<T: Clone>(items: &[T], first: impl Fn(&T) -> bool, turn: usize, n: usize) -> Vec<T> {
-    fn window<T: Clone>(group: &[&T], turn: usize, n: usize) -> Vec<T> {
+pub fn pick<T: Clone>(items: &[T], first: impl Fn(&T) -> bool, turn: u64, n: usize) -> Vec<T> {
+    fn window<T: Clone>(group: &[&T], turn: u64, n: usize) -> Vec<T> {
         if group.is_empty() || n == 0 {
             return vec![];
         }
-        let start = turn.wrapping_mul(n) % group.len();
+        let at = turn.wrapping_mul(n as u64) % group.len() as u64;
+        let start = usize::try_from(at).unwrap_or_default();
         group
             .iter()
             .cycle()
@@ -2196,6 +2205,15 @@ mod tests {
             T0 + 100,
         );
         assert_eq!(s.queue[0].blocked.as_deref(), Some(lines.as_str()));
+        // A folder both sides added is merged now.
+        s.queue[0].blocked = Some(format!(
+            "this branch and main both changed docs (added on both sides) since m0, {BASE_NOTE}"
+        ));
+        s.observe(
+            snap("gitlab", "m0", vec![seen("gitlab", "h1", true, true)]),
+            T0 + 110,
+        );
+        assert!(s.queue[0].blocked.is_none());
         // Other refusals stay until the head changes.
         s.queue[0].blocked = Some("conflict".into());
         s.observe(

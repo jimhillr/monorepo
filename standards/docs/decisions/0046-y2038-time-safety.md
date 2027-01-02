@@ -49,8 +49,7 @@ operating systems, file systems and clocks we will choose ourselves.
    - Phase 2: a `chores` check in the audit for 32-bit time fields, time
      columns and time-to-`usize` casts
      ([issue](../../../chores/issues/time-width-check.md)), and the
-     `forge/merger` casts fixed
-     ([issue](../../../forge/issues/merger-time-casts-u64.md)).
+     `forge/merger` casts fixed (done 2027-01-01).
    - Phase 3: the twelve calendar conversions replaced by one library,
      with boundary tests
      ([issue](../../issues/one-date-library-tested-past-2038.md)).

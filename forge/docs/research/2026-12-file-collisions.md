@@ -14,9 +14,8 @@ another pull request landed **while it was already open**.
 - When a pull request opened is not in git, so it is bounded: it was open by
   the time any higher-numbered one landed. That misses changes that were
   being written but had no number yet, so these counts are a floor.
-- Lines that only sit next to each other count. The gate has treated those
-  as a conflict too
-  ([issue](../issues/land-merge-silent-wait-on-adjacent-lines.md)).
+- Lines that only sit next to each other count: git and the gate both treat
+  them as a conflict.
 - Conflicts an agent resolved can't be read back directly, because each
   branch ends as one squashed commit.
 

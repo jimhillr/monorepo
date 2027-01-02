@@ -209,7 +209,7 @@ pub fn pointer_sized(size: u64) -> bool {
 
 /// A path as it can stand in a comment's code span: no backtick or control
 /// character ends the span or the line.
-fn in_code(path: &str) -> String {
+pub(crate) fn in_code(path: &str) -> String {
     path.chars()
         .map(|c| if c == '`' || c.is_control() { '?' } else { c })
         .collect()

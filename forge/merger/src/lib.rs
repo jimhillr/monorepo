@@ -19,6 +19,7 @@
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
 
 pub mod app;
+pub mod blocked;
 pub mod bridge;
 pub mod changed;
 pub mod coord;
@@ -654,7 +655,7 @@ mod glue {
         let mrs: Vec<Mr> = api
             .get("merge_requests?state=opened&target_branch=main&wip=no&approved_by_ids=Any&with_merge_status_recheck=true&per_page=100&order_by=created_at&sort=asc")
             .await?;
-        let turn = (worker::Date::now().as_millis() / 300_000) as usize;
+        let turn = worker::Date::now().as_millis() / 300_000;
         let mrs = crate::decide::order(mrs, turn);
         let mut in_flight = false;
         let mut cut_short = false;

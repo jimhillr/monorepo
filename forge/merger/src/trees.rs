@@ -3,7 +3,7 @@
 //! path, with no checkout and no file contents.
 //!
 //! For each directory it compares the base's entry for a name with the
-//! head's and main's. Whichever side changed it wins; if both changed it the
+//! head's and main's. Whichever s                .filter(|id| known(id).is_none()),e changed it wins; if both changed it the
 //! same way, that's kept; if both changed a directory, it merges inside it;
 //! if both changed a regular file, its lines are merged like `git
 //! merge-file` ([`crate::lines`]); anything else (overlapping line changes,
@@ -22,6 +22,13 @@ use std::hash::BuildHasher;
 
 /// A tree entry's mode for a directory.
 pub const DIR: &str = "40000";
+
+/// The ID of the tree with no entries. Forges may not serve it, so it is
+/// never fetched.
+const EMPTY_TREE: Id = [
+    0x4b, 0x82, 0x5d, 0xc6, 0x42, 0xcb, 0x6e, 0xb9, 0xa0, 0x60, 0xe5, 0x4b, 0xf8, 0xd6, 0x92, 0x88,
+    0xfb, 0xee, 0x49, 0x04,
+];
 
 /// One entry of a tree object.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -212,13 +219,18 @@ fn merge_dir<S: BuildHasher, B: BuildHasher>(
     if main == base {
         return Ok(head);
     }
-    let (Some(in_base), Some(in_head), Some(in_main)) =
-        (have.get(&base), have.get(&head), have.get(&main))
+    let known = |id: &Id| -> Option<&[Entry]> {
+        if *id == EMPTY_TREE {
+            return Some(&[]);
+        }
+        have.get(id).map(Vec::as_slice)
+    };
+    let (Some(in_base), Some(in_head), Some(in_main)) = (known(&base), known(&head), known(&main))
     else {
         cx.need.trees.extend(
             [base, head, main]
                 .into_iter()
-                .filter(|id| !have.contains_key(id)),
+                .filter(|id| known(id).is_none()),
         );
         return Ok(main);
     };
@@ -263,9 +275,11 @@ fn merge_dir<S: BuildHasher, B: BuildHasher>(
                         None => Some(xm.clone()),
                     }
                 }
-                // Both added the same new directory: merge it from empty.
+                // Both added the same new directory: merge it from empty, so
+                // only a path they both added differently is a conflict.
                 (None, Some(xh), Some(xm)) if xh.is_dir() && xm.is_dir() => {
-                    return Err(format!("{here} (added on both sides)"));
+                    let id = merge_dir(EMPTY_TREE, xh.id, xm.id, &format!("{here}/"), cx)?;
+                    Some(Entry { id, ..xm.clone() })
                 }
                 _ => return Err(here),
             }
@@ -566,6 +580,54 @@ mod tests {
         assert_eq!(new, vec![merged_src, want]);
     }
 
+    /// #1210 and #1151, 2026-12-05: main had just added the same folder.
+    #[test]
+    fn a_folder_both_sides_added_merges_from_empty() {
+        let mut s = Store::new();
+        let base = s.tree(&[file("a", "1")]);
+        let in_head = write_tree(&[file("0002.md", "h"), file("same.md", "s")]);
+        let in_main = write_tree(&[file("0001.md", "m"), file("same.md", "s")]);
+        let head = s.tree(&[file("a", "1"), dir("decisions", &in_head)]);
+        let main = s.tree(&[file("a", "1"), dir("decisions", &in_main)]);
+        // It asks for the two folders, never for the empty tree.
+        let mut want_need = vec![in_head.id(), in_main.id()];
+        want_need.sort_unstable();
+        assert_eq!(
+            merge(base.id(), head.id(), main.id(), &s.0, &NONE),
+            Merged::Need {
+                trees: want_need,
+                blobs: vec![]
+            }
+        );
+        s.0.insert(in_head.id(), parse_tree(&in_head.data).unwrap());
+        s.0.insert(in_main.id(), parse_tree(&in_main.data).unwrap());
+        let both = write_tree(&[
+            file("0001.md", "m"),
+            file("0002.md", "h"),
+            file("same.md", "s"),
+        ]);
+        let want = write_tree(&[file("a", "1"), dir("decisions", &both)]);
+        assert_eq!(
+            merge(base.id(), head.id(), main.id(), &s.0, &NONE),
+            Merged::Done {
+                root: want.id(),
+                new: vec![both, want]
+            }
+        );
+        // The same new path with different contents is still a conflict.
+        let other = s.tree(&[file("0001.md", "not m")]);
+        let head = s.tree(&[file("a", "1"), dir("decisions", &other)]);
+        assert_eq!(
+            merge(base.id(), head.id(), main.id(), &s.0, &NONE),
+            Merged::Conflict("decisions/0001.md".into())
+        );
+    }
+
+    #[test]
+    fn the_empty_tree_has_gits_id() {
+        assert_eq!(write_tree(&[]).id(), EMPTY_TREE);
+    }
+
     #[test]
     fn one_sided_changes_need_no_fetch_or_new_trees() {
         let s = Store::new();
@@ -730,6 +792,22 @@ mod against_git {
         assert!(ok, "git merges the lines");
         let (have, blobs) = all_trees(&tmp);
         match merge(id(&base3), id(&head3), id(&main3), &have, &blobs) {
+            Merged::Done { root, .. } => assert_eq!(hex(&root), want.lines().next().unwrap()),
+            other => panic!("{other:?}"),
+        }
+        // Both sides add the same new folder, and a folder inside it, with
+        // different files.
+        git(&tmp, &["checkout", "-q", "-b", "topic4"]);
+        write(&tmp, "genai/docs/decisions/0002.md", "two\n");
+        let head4 = commit(&tmp, "topic4");
+        git(&tmp, &["checkout", "-q", "main"]);
+        write(&tmp, "genai/docs/decisions/0001.md", "one\n");
+        write(&tmp, "genai/README.md", "genai\n");
+        let main4 = commit(&tmp, "main adds genai");
+        let (ok, want) = git(&tmp, &["merge-tree", "--write-tree", "main", "topic4"]);
+        assert!(ok, "git merges the folders");
+        let (have, blobs) = all_trees(&tmp);
+        match merge(id(&main3), id(&head4), id(&main4), &have, &blobs) {
             Merged::Done { root, .. } => assert_eq!(hex(&root), want.lines().next().unwrap()),
             other => panic!("{other:?}"),
         }

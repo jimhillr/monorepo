@@ -114,7 +114,7 @@ pub fn is_machine(login: &str) -> bool {
 /// rebase step), then MRs whose status GitLab is still checking. Those last
 /// start at a different MR each run (`turn`), so a long list still gets read
 /// within a few runs.
-pub fn order(mut mrs: Vec<Mr>, turn: usize) -> Vec<Mr> {
+pub fn order(mut mrs: Vec<Mr>, turn: u64) -> Vec<Mr> {
     let rank = |m: &Mr| match m.detailed_merge_status.as_str() {
         "mergeable" => 0,
         "ci_must_pass" | "ci_still_running" => 1,
@@ -125,7 +125,7 @@ pub fn order(mut mrs: Vec<Mr>, turn: usize) -> Vec<Mr> {
     let start = mrs.iter().position(|m| rank(m) == 3).unwrap_or(mrs.len());
     let rest = mrs.len() - start;
     if rest > 1 {
-        mrs[start..].rotate_left(turn % rest);
+        mrs[start..].rotate_left(usize::try_from(turn % rest as u64).unwrap_or_default());
     }
     mrs
 }

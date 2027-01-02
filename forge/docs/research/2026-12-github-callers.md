@@ -187,5 +187,5 @@ To-do: [github-budgets-in-one-file](../../issues/github-budgets-in-one-file.md).
 | Push size (2 GB) and object size (100 MB) | The relay caps a push at 48 MB over git and 4 MB through the API. |
 | Statuses for one commit and context (1,000) | The gate posts check runs, one for each head. |
 | Workflow chains (3 levels) and events from `GITHUB_TOKEN` | Infra Mint starts other workflows with `workflow_dispatch`, which is allowed. |
-| No runs on a conflicting pull request | Known since 2026-12-20; the note to the author is the open [gate-note-conflicting-pr](../../issues/gate-note-conflicting-pr.md). |
+| No runs on a conflicting pull request | Known since 2026-12-20; when an approved change conflicts, the gate says so on it once ([`blocked.rs`](../../merger/src/blocked.rs)). |
 | One identity for each job | Four Apps exist for separation of duties, not for more budget. The decision makes that a rule, because GitHub's terms forbid sharing tokens "to exceed GitHub's rate limitations". |
