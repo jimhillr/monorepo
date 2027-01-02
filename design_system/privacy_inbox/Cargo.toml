@@ -28,7 +28,7 @@ serde_json = "1"
 # The Worker glue only builds for wasm, so `cargo test` checks the logic
 # natively without it.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-worker = { version = "0.9.0", features = ["d1"] }
+worker = { version = "0.10.0", features = ["d1"] }
 # The `open_requests` and `close_request` RPC methods (src/rpc.rs).
 # worker-build sets WASM_BINDGEN_USE_JS_SYS=1, so the async exports expand
 # to `js_sys::` and `wasm_bindgen_futures::` paths.
