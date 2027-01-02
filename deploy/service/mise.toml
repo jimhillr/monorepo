@@ -12,10 +12,8 @@ node = "24"
 # affected-by: ../../forge/oidc
 
 [env]
-# Not a DEPLOY_URL yet: deploy.jimhillr.com exists only once infra's
-# cloudflare stack applies after the first deploy, and a deploy checks that
-# address (forge/issues/deploys-2-keep-the-checked-bundle.md).
-DEPLOY_PRIVATE = "1"
+# Production URL. CD records the deploy and checks its /version.json.
+DEPLOY_URL = "https://deploy.jimhillr.com"
 
 [task_config]
 includes = ["../../standards/tasks/cloudflare-worker.toml"]

@@ -328,17 +328,17 @@ jobs:
           SERVICE: https://deploy.jimhillr.com
         run: |
           set -euo pipefail
-          # Until infra's cloudflare stack has made the address, there is
-          # nobody to hand them to.
-          if ! getent hosts "${SERVICE#https://}" >/dev/null; then
-            echo "::warning::$SERVICE has no address yet, so no bundle was handed over (forge/issues/deploys-2-keep-the-checked-bundle.md)"
-            exit 0
-          fi
           failed=0
-          while IFS=$'\t' read -r project slug; do
-            bundle=bundles/bundle-$slug/bundle.tar.gz
+          while read -r project; do
+            # One artifact downloads straight into bundles/, several into
+            # bundles/<artifact>/, so each is found by what it says it is.
+            about=$(find bundles -name bundle.json -exec \
+              jq -r --arg p "$project" --arg c "$GITHUB_SHA" \
+              'select(.project == $p and .commit == $c) | input_filename' {} +)
+            [ -f "$about" ] || { echo "::error::no bundle of $project at this commit was downloaded"; exit 1; }
+            bundle=$(dirname "$about")/bundle.tar.gz
             sha=$(sha256sum "$bundle" | cut -d' ' -f1)
-            [ "$sha" = "$(jq -r .sha256 "bundles/bundle-$slug/bundle.json")" ] || { echo "::error::the bundle of $project isn't what was built"; exit 1; }
+            [ "$sha" = "$(jq -r .sha256 "$about")" ] || { echo "::error::the bundle of $project isn't what was built"; exit 1; }
             token=$(curl -fsS --retry 3 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
               "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=jimhillr-deploy" | jq -r .value)
             status=$(curl -sS --retry 3 --max-time 120 -o answer.txt -w '%{http_code}' \
@@ -350,7 +350,7 @@ jobs:
               200 | 201) ;;
               *) echo "::error::the deploy service didn't keep the bundle of $project (HTTP $status)"; failed=1 ;;
             esac
-          done < <(jq -r 'to_entries[] | [.key, .value] | @tsv' <<<"$BUNDLES")
+          done < <(jq -r 'keys[]' <<<"$BUNDLES")
           exit "$failed"
 
   # Commit the eval results to the evals-results branch, even when a
